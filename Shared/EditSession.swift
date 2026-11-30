@@ -175,6 +175,53 @@ struct EditSession: Codable, Equatable {
             return !piece.isEmpty && text.contains(piece)
         }
     }
+
+    /// 再润色、再问的时候，输入框里的字还算不算这次会话：算就接在同一条历史后面，不算就另开一条（KeyboardModel.dropSession）。
+    /// 比 belongs 宽：除了原样包含原话或某一版，从某一版轻改出来的也算：去掉空白、标点、大小写后互相包含
+    /// （只放进了一部分、或输入框只读到其中一段），或者只差几个字（编辑距离不超过较长那段的 1/5）。
+    /// 不到 8 个字的只认原样包含，免得把别的话认成这一段。
+    /// 11-30 cvbk：问答写了一段好评，放进输入框时标点变了一处，再润色成英文，历史里断成了两条。
+    func continues(in fieldText: String) -> Bool {
+        if belongs(to: fieldText) { return true }
+        let text = Self.letters(fieldText)
+        guard text.unicodeScalars.count >= Self.fuzzyMinLength else { return false }
+        return ([original] + versions).contains { piece in
+            let piece = Self.letters(piece)
+            guard piece.unicodeScalars.count >= Self.fuzzyMinLength else { return false }
+            return text.contains(piece) || piece.contains(text) || Self.nearlySame(text, piece)
+        }
+    }
+
+    static let fuzzyMinLength = 8
+
+    /// 只留字母、汉字和数字，英文转小写：比较时不管空格、换行、标点。
+    static func letters(_ text: String) -> String {
+        var kept = String.UnicodeScalarView()
+        kept.append(contentsOf: text.lowercased().unicodeScalars.lazy.filter { CharacterSet.alphanumerics.contains($0) })
+        return String(kept)
+    }
+
+    /// 两段（已经 letters 过的）字只差几个字：编辑距离不超过较长那段的 1/5。太长的不算（只在点键时算一次，也不让它慢）。
+    static func nearlySame(_ a: String, _ b: String) -> Bool {
+        let a = Array(a.unicodeScalars), b = Array(b.unicodeScalars)
+        let limit = max(a.count, b.count) / 5
+        guard limit > 0, abs(a.count - b.count) <= limit, a.count * b.count <= 1_000_000 else { return false }
+        var previous = Array(0...b.count)
+        var current = [Int](repeating: 0, count: b.count + 1)
+        for i in 1...a.count {
+            current[0] = i
+            var rowMin = i
+            for j in 1...b.count {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+                rowMin = min(rowMin, current[j])
+            }
+            // 这一行最小的都超了，后面只会更大。
+            if rowMin > limit { return false }
+            swap(&previous, &current)
+        }
+        return previous[b.count] <= limit
+    }
 }
 
 enum SessionStore {
