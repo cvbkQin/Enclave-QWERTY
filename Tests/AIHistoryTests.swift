@@ -97,6 +97,88 @@ final class AIHistoryTests: XCTestCase {
         XCTAssertEqual(entries[0].usedIndex, 0)
     }
 
+    /// 11-30 cvbk：输入框空着用「问答」写了一段好评（帮我写会话），放进输入框时标点变了一处，再 ✨ 润色成英文。
+    /// 输入框里的字还算这次会话（不另开一条），润色那版接在同一条里标「润」，写「✨ 润色」不写「换成」。
+    func testPolishAfterAnswerStaysInOneEntry() throws {
+        let answer = "今天来这家餐厅吃饭，体验特别好，尤其是服务员 Anita，态度热情又周到，全程都很有耐心，推荐菜品也很实在。菜品味道不错，环境也舒服，下次还会再来。"
+        let pasted = answer.replacingOccurrences(of: "实在。", with: "实在\n")
+        var session = EditSession(mode: .write, original: "帮我写一段餐厅的好评，服务员是 anita")
+        session.appendAsk(answer, answer: true, replacingLast: false,
+                          source: .init(question: "帮我写一段餐厅的好评，服务员是 anita", context: ""))
+        session.noteCurrent(style: nil, provider: "DeepSeek", source: EditSession.VersionSource.ask, ms: 1000)
+
+        XCTAssertFalse(session.belongs(to: pasted))
+        XCTAssertTrue(session.continues(in: pasted))
+
+        session.append("Came to this restaurant today and had a really great experience.")
+        session.noteCurrent(style: "润色", provider: "DeepSeek", source: EditSession.VersionSource.polish, ms: 1500)
+        session.markCurrentUsed("replaced")
+
+        let entry = try XCTUnwrap(AIHistoryEntry(session: session))
+        XCTAssertEqual(entry.kind, .answer)
+        XCTAssertEqual(entry.original, "帮我写一段餐厅的好评，服务员是 anita")
+        XCTAssertEqual(entry.versions.count, 2)
+        XCTAssertEqual(entry.versionKind(0), .answer)
+        XCTAssertEqual(entry.versionKind(1), .polish)
+        XCTAssertEqual(entry.usedIndex, 1)
+        XCTAssertNil(entry.switchedStyle(at: 1))
+    }
+
+    /// 帮我写会话里：帮我写、按要求改出来的算回答，润色的不算，手改的跟着改的那一版。
+    func testWriteSessionAnswerFlags() throws {
+        var session = EditSession(mode: .write, original: "写一句请假的话")
+        session.append("明天想请一天假。")
+        session.noteCurrent(style: "正式", provider: "DeepSeek", source: EditSession.VersionSource.write)
+        session.append("明天我想请一天假，望批准。")
+        session.noteCurrent(style: "正式", provider: "DeepSeek", source: EditSession.VersionSource.polish)
+        session.append("明天我想请一天假，望您批准。", edited: true)
+        session.noteEdit(from: 1)
+        session.append("明天想请假一天。", edited: true)
+        session.noteEdit(from: 0)
+
+        let entry = try XCTUnwrap(AIHistoryEntry(session: session))
+        XCTAssertEqual(entry.kind, .answer)
+        XCTAssertEqual(entry.versions.map { $0.answer }, [true, false, false, true])
+    }
+
+    /// 「换成『X』」只和前面润色、帮回的那版比：中间隔着手改、识意不算换；问答后第一次润色也不算。
+    func testSwitchedStyle() throws {
+        var session = EditSession(mode: .polish, original: "原文原文")
+        session.append("一")
+        session.noteCurrent(style: "正式", provider: nil, source: EditSession.VersionSource.polish)
+        session.append("二", edited: true)
+        session.noteEdit(from: 0)
+        session.append("三")
+        session.noteCurrent(style: "正式", provider: nil, source: EditSession.VersionSource.polish)
+        session.append("四")
+        session.noteCurrent(style: "口语", provider: nil, source: EditSession.VersionSource.polish)
+        session.appendAsk("五", answer: true, replacingLast: false)
+        session.noteCurrent(style: "直击要害", provider: nil, source: EditSession.VersionSource.ask)
+        session.append("六")
+        session.noteCurrent(style: "口语", provider: nil, source: EditSession.VersionSource.polish)
+
+        let entry = try XCTUnwrap(AIHistoryEntry(session: session))
+        XCTAssertEqual([0, 2, 3, 5].map { entry.switchedStyle(at: $0) }, [nil, nil, "口语", nil])
+    }
+
+    /// 还算不算这次会话：原样包含照旧算；轻改（标点、空白、大小写、几个字）、只放进一部分也算；别的话、太短的不算。
+    func testSessionContinues() {
+        var session = EditSession(mode: .polish, original: "那个明天的会我可能去不了")
+        session.append("明天的会议我可能无法参加，抱歉。")
+        XCTAssertTrue(session.continues(in: ""))
+        XCTAssertTrue(session.continues(in: "好的。明天的会议我可能无法参加，抱歉。"))
+        XCTAssertTrue(session.continues(in: "明天的会议我可能无法参加 抱歉"))
+        XCTAssertTrue(session.continues(in: "明天的会议我可能没法参加，抱歉。"))
+        XCTAssertTrue(session.continues(in: "明天的会议我可能无法参加"))
+        XCTAssertFalse(session.continues(in: "周末一起去爬山吧，天气好像不错"))
+        XCTAssertFalse(session.continues(in: "明天见"))
+
+        var english = EditSession(mode: .polish, original: "see you tomorrow at the station")
+        english.append("See you tomorrow at the station!")
+        XCTAssertTrue(english.continues(in: "see you tomorrow at the STATION"))
+        XCTAssertFalse(english.continues(in: "Are you free for lunch on Friday?"))
+    }
+
     func testPruned() throws {
         let now = Date()
         func entry(daysAgo: Double) throws -> AIHistoryEntry {

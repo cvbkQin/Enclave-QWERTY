@@ -4,8 +4,24 @@
 用法：
   python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> [--online server/dicts] [--blocklist <敏感词表>]
                                     [--baike <zhwiki-*.dict.yaml> [--baike-blocklist <百科补充屏蔽表>]]
+                                    [--grammar <wanxiang-lts-zh-hans.gram>]
+  python3 scripts/build-ext-dicts.py --catalog-only --online server/dicts [--grammar <…gram>]
+      只按目录里现有的词库文件重写 catalog.json（不重新生成词库）。
+  python3 scripts/build-ext-dicts.py --only lvyou,renwu,osm --wikidata <目录> --online server/dicts --blocklist <敏感词表>
+      只重新生成列出的词库，别的词库文件不动（builtin.json、catalog.json 里它们的条目按现有文件重算）。
+      只有 Wikidata 词库时不用给万象、THUOCL 目录（拼音已经在 tsv 里）。
 
-在线词库和清单 catalog.json 写到 --online 目录，原样放到 enclavekb.cn/dicts/（见 server/README.md）。
+景点机场地标（lvyou，内置）、人物（renwu，在线）来自 Wikidata（CC0，T106）：scripts/fetch-wikidata-names.py
+在 Mac 上拉数据、标好拼音，写出 lvyou.tsv、renwu.tsv（词、拼音、热度），--wikidata 指到那个目录。
+海外餐厅（osm，在线）来自 OpenStreetMap（ODbL，单独成一个词库）：scripts/fetch-osm-names.py 写出 osm.tsv，放在同一个目录。
+这些 tsv 不进仓库（同目录还有交 05 的人名待审文件）；没给 --wikidata 就沿用现有的词库文件。
+
+在线词库和清单 catalog.json 写到 --online 目录，用 server/publish-dicts.sh 发到 enclavekb.cn/dicts/（见 server/README.md）。
+
+版本号（第 99 条）：词库内容没变就沿用文件里原来的 version，文件一字不改（sha256 不变，App 不会误报「有更新」）；
+变了才写当天日期，同一天第二次改写成「2026-11-26.2」。App 按 sha256 判断有没有更新，version 只用来显示「X 月 X 日版」。
+清单 schema 2：url 带「?v=sha256 前 8 位」（缓存不会拿旧文件配新清单）；加 updated、grammar（整句模型）、
+builtinUpdates（内置词库的服务器版，放在 builtin/ 下；不能放进 dicts，老版本 App 会把它当成可以下载的词库）。
 
 拼音：整词在万象词库里有就用万象的读音（多音字词读得对），没有就逐字取单字表里最常用的读音。
 有字查不到读音（英文、数字、生僻字）的词跳过。
@@ -19,7 +35,7 @@ import re
 import shutil
 import sys
 import unicodedata
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +54,7 @@ BUILTIN = [
     ("diming", "thuocl", "THUOCL_diming.txt"),
     ("it", "thuocl", "THUOCL_IT.txt"),
     ("caijing", "thuocl", "THUOCL_caijing.txt"),
+    ("lvyou", "wikidata", "lvyou.tsv"),
 ]
 # 在线：放 enclavekb.cn/dicts/，在 App 里点「下载」才下。
 ONLINE = [
@@ -45,13 +62,27 @@ ONLINE = [
     ("law", "thuocl", "THUOCL_law.txt"),
     ("poem", "thuocl", "THUOCL_poem.txt"),
     ("lishimingren", "thuocl", "THUOCL_lishimingren.txt"),
+    ("renwu", "wikidata", "renwu.tsv"),
+    ("osm", "osm", "osm.tsv"),
+    # 网红餐厅和打卡地：自己整理的短表（scripts/ext-dicts/daka.txt），05 审过；变得快，放在线词库随时补。
+    ("daka", "self", "daka.txt"),
 ]
+# 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
+TSV_KINDS = ("wikidata", "osm")
+# 过敏感词表用包含匹配的（别的都是整词精确匹配）。
+CONTAINS_KINDS = ("osm",)
 ONLINE_NAMES = {
     "medical": {"zh": "医学", "en": "Medicine", "ja": "医学"},
     "law": {"zh": "法律", "en": "Law", "ja": "法律"},
     "poem": {"zh": "诗词", "en": "Poetry", "ja": "詩詞"},
     "lishimingren": {"zh": "历史名人", "en": "Historical figures", "ja": "歴史上の人物"},
+    "renwu": {"zh": "名人", "en": "Famous people", "ja": "著名人"},
+    "osm": {"zh": "海外餐厅", "en": "Restaurants abroad", "ja": "海外のレストラン"},
+    "daka": {"zh": "网红打卡", "en": "Trending spots", "ja": "話題のスポット"},
 }
+# 05（compliance/词库-Wikidata/许可和审核要求.md）定的来源写法：词库文件头、许可页、服务器 README 一致。
+OSM_SOURCE = "OpenStreetMap（openstreetmap.org），© OpenStreetMap contributors，按 ODbL 1.0 使用（本文件也按 ODbL 1.0 发布）；只取名称；拼音标注、筛选和整理由飞地输入法完成"
+WIKIDATA_SOURCE = "Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成"
 # 百科词库：中文维基百科条目标题（fcitx5-pinyin-zhwiki 的 release，已转成简体），过敏感词表、精简到 20 万条。
 # 没给 --baike 时沿用 --online 目录里上次生成的；一次都没生成过，清单里 url 写 null，App 显示「准备中」。
 BAIKE_LIMIT = 200_000
@@ -59,6 +90,17 @@ BAIKE = {
     "id": "baike", "name": {"zh": "百科词库", "en": "Wikipedia", "ja": "ウィキペディア辞書"},
     "summary": {"zh": "人名、地名、作品、游戏角色", "en": "People, places, works and game characters", "ja": "人名、地名、作品、ゲームキャラクター"},
     "license": "wiki", "entries": 200000, "size": 5470000, "version": "", "sha256": None, "url": None,
+}
+
+# 整句模型（万象 LTS 11-18 版）：两条线路的地址、大小、sha256。给 --grammar 时按那个文件重算大小和 sha256。
+GRAMMAR = {
+    "version": "2026-11-18",
+    "size": 390786092,
+    "sha256": "e9ddd501b7d536bc5ea1346f8f900ae49a719a05be349e0a17cb27e717143ca5",
+    "urls": {
+        "cn": "https://enclavekb.cn/grammar/wanxiang-lts-zh-hans.gram",
+        "global": "https://github.com/amzxyz/rime-wanxiang-data/releases/download/LTS/wanxiang-lts-zh-hans.gram",
+    },
 }
 
 TONES = str.maketrans({"ü": "v", "ǖ": "v", "ǘ": "v", "ǚ": "v", "ǜ": "v"})
@@ -123,8 +165,11 @@ def pinyin(word, words, chars):
 
 
 def read_words(kind, path):
-    """(词, 词频)。自整理的没有词频，按在表里的先后给。"""
+    """(词, 词频)。自整理的没有词频，按在表里的先后给。Wikidata 的 tsv 是（词, 热度），拼音另外读（read_readings）。"""
     text = path.read_text(encoding="utf-8")
+    if kind in TSV_KINDS:
+        return [(fields[0], int(fields[2])) for fields in (line.split("\t") for line in text.splitlines())
+                if len(fields) >= 3 and not fields[0].startswith("#")]
     rows = []
     for line in text.splitlines():
         line = line.strip()
@@ -138,6 +183,12 @@ def read_words(kind, path):
     return rows
 
 
+def read_readings(path):
+    """Wikidata 的 tsv 里 fetch-wikidata-names.py 按万象标好的拼音。"""
+    return {fields[0]: fields[1] for fields in (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines())
+            if len(fields) >= 3 and not fields[0].startswith("#")}
+
+
 def weight(freq, top):
     """压到 1–9：按对数词频，最高的 9。"""
     if top <= 1:
@@ -147,31 +198,41 @@ def weight(freq, top):
 
 def build(pack, kind, path, words, chars, blocklist, out):
     rows = read_words(kind, path)
+    given = read_readings(path) if kind in TSV_KINDS else {}
     top = max((f for _, f in rows), default=1)
     seen, kept, skipped, blocked = set(), [], 0, []
+    # OSM 的店名是长名字（香港可能有带政治口号的店名），整词匹配拦不住，改用包含匹配（05 核对 PR #127 第 2 条）。
+    contains = sorted(blocklist, key=len) if kind in CONTAINS_KINDS else None
     for word, freq in rows:
         if word in seen:
             continue
         seen.add(word)
-        if word in blocklist:
+        if word in blocklist or (contains and any(bad in word for bad in contains)):
             blocked.append(word)
             continue
-        code = pinyin(word, words, chars)
+        code = given.get(word) or (pinyin(word, words, chars) if words else None)
         if not code or not re.fullmatch(r"[a-z]+( [a-z]+)*", code):
             skipped += 1
             continue
         kept.append((word, code, weight(freq, top)))
-    source = "THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP" \
-        if kind == "thuocl" else "飞地输入法整理"
-    version = date.today().isoformat()
+    source = {"thuocl": "THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP",
+              "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
     target = out / f"ext_{pack}.dict.yaml"
-    with target.open("w", encoding="utf-8") as f:
-        f.write(f"# 飞地输入法扩展词库 · 来源：{source}\n# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。\n")
-        f.write(f"---\nname: ext_{pack}\nversion: \"{version}\"\nsort: by_weight\n...\n")
-        for word, code, w in kept:
-            f.write(f"{word}\t{code}\t{w}\n")
-    print(f"  {pack}: {len(kept)} 条（查不到读音 {skipped}，过滤 {len(blocked)}{'：' + '、'.join(blocked) if blocked else ''}）")
-    return {"id": pack, "entries": len(kept), "version": version, "size": target.stat().st_size}
+    header = f"# 飞地输入法扩展词库 · 来源：{source}\n# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。\n"
+    version = write_dict(target, header, f"ext_{pack}", "".join(f"{word}\t{code}\t{w}\n" for word, code, w in kept))
+    # Wikidata 的过滤结果可能很长、有敏感人名，只写文件不打印。
+    shown = '：' + '、'.join(blocked) if blocked and kind not in TSV_KINDS else ''
+    print(f"  {pack}: {len(kept)} 条，版本 {version}（查不到读音 {skipped}，过滤 {len(blocked)}{shown}）")
+    if kind in TSV_KINDS:
+        # 过表删掉的词交 05 看（05 第三节），和待审文件放一起，不进仓库。
+        (path.parent / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
+    return manifest_entry(pack, target)
+
+
+def manifest_entry(pack, target):
+    """builtin.json 里的一条：按词库文件算。"""
+    return {"id": pack, "entries": count_entries(target), "version": dict_version(target), "size": target.stat().st_size,
+            "sha256": sha256_file(target)}
 
 
 # 标题里有这些字（代词、语气词），多半是歌名、书名一类的短句，不收。
@@ -206,6 +267,26 @@ def starts_with_word(rest, words):
     return any(rest[:k] in words for k in (2, 3, 4) if len(rest) >= k)
 
 
+WIKIDATA_LICENSE = """景点、机场、地标、餐厅和名人词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml）来源说明
+
+景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
+Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
+観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
+
+CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/
+只用了 Wikidata 的中文标签和别名，没有用维基百科的条目正文、摘要或描述。
+"""
+
+
+OSM_LICENSE = """海外餐厅词库（ext_osm.dict.yaml）许可说明
+
+海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用。
+本词库也按 ODbL 1.0 发布：https://opendatacommons.org/licenses/odbl/1-0/
+只取了餐厅、咖啡馆的名称（name:zh-Hans、name:zh），没有坐标、地址和其他信息。拼音标注、筛选和整理由飞地输入法完成。
+OpenStreetMap 版权和许可：https://www.openstreetmap.org/copyright
+"""
+
+
 BAIKE_LICENSE = """百科词库（ext_baike.dict.yaml）许可说明
 
 来源：中文维基百科条目标题（zh.wikipedia.org），词条由维基百科各位贡献者（Wikipedia contributors）撰写。
@@ -218,6 +299,53 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 本词库按同一许可分发：可以自由使用、修改和再分发，但需要署名，修改后的版本也要用 CC BY-SA 4.0 发布。
 """
+
+
+def next_version(old, today):
+    """同一天第二次改：2026-11-26 → 2026-11-26.2 → 2026-11-26.3；别的日子写当天。"""
+    if old and old.split(".")[0] == today:
+        parts = old.split(".", 1)
+        n = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 1
+        return f"{today}.{n + 1}"
+    return today
+
+
+def render_dict(header, name, version, body):
+    return f"{header}---\nname: {name}\nversion: \"{version}\"\nsort: by_weight\n...\n{body}"
+
+
+def write_dict(target, header, name, body):
+    """写词库文件，返回版本号。内容（版本号以外）和原来的一样就沿用原版本号，不改文件。"""
+    today = date.today().isoformat()
+    old_version = None
+    if target.exists():
+        old = target.read_text(encoding="utf-8")
+        m = re.search(r'^version: "([^"]*)"$', old, re.M)
+        if m:
+            old_version = m.group(1)
+            if old == render_dict(header, name, old_version, body):
+                return old_version
+    version = next_version(old_version, today)
+    target.write_text(render_dict(header, name, version, body), encoding="utf-8")
+    return version
+
+
+def sha256_file(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def versioned_url(name, sha):
+    """「ext_medical.dict.yaml?v=153c8ba4」：nginx 忽略问号后面，缓存把它当新地址。"""
+    return f"{name}?v={sha[:8]}"
+
+
+def dict_version(path):
+    m = re.search(r'^version: "([^"]*)"$', path.read_text(encoding="utf-8"), re.M)
+    return m.group(1) if m else ""
+
+
+def count_entries(path):
+    return sum(1 for _ in rime_entries(path))
 
 
 def read_blocklist(path):
@@ -279,33 +407,83 @@ def build_baike(path, words, chars, char_freq, blocklist, extra_block, out):
         rows.append((score, text, reading))
     rows.sort(key=lambda r: -r[0])
     kept = rows[:BAIKE_LIMIT]
-    version = date.today().isoformat()
     target = out / "ext_baike.dict.yaml"
-    with target.open("w", encoding="utf-8") as f:
-        f.write("# 飞地输入法扩展词库 · 来源：中文维基百科条目标题（zh.wikipedia.org），CC BY-SA 4.0；"
-                f"标题表取自 fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki，{path.name}）\n"
-                "# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注，按 CC BY-SA 4.0 分发。\n")
-        f.write(f"---\nname: ext_baike\nversion: \"{version}\"\nsort: by_weight\n...\n")
-        n = len(kept)
-        for i, (_, text, reading) in enumerate(kept):
-            f.write(f"{text}\t{reading}\t{max(1, 5 - (5 * i) // max(n, 1))}\n")
+    header = ("# 飞地输入法扩展词库 · 来源：中文维基百科条目标题（zh.wikipedia.org），CC BY-SA 4.0；"
+              f"标题表取自 fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki，{path.name}）\n"
+              "# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注，按 CC BY-SA 4.0 分发。\n")
+    n = len(kept)
+    body = "".join(f"{text}\t{reading}\t{max(1, 5 - (5 * i) // max(n, 1))}\n" for i, (_, text, reading) in enumerate(kept))
+    version = write_dict(target, header, "ext_baike", body)
     (out / "LICENSE-baike.txt").write_text(BAIKE_LICENSE.format(source=path.name), encoding="utf-8")
-    print(f"  baike: {len(kept)} 条（候选 {len(rows)}，生僻字或查不到读音 {skipped}，"
+    print(f"  baike: {len(kept)} 条，版本 {version}（候选 {len(rows)}，生僻字或查不到读音 {skipped}，"
           f"过滤 {len(blocked)}{'：' + '、'.join(blocked[:30]) + ('…' if len(blocked) > 30 else '') if blocked else ''}）")
+    sha = sha256_file(target)
     return {**BAIKE, "entries": len(kept), "size": target.stat().st_size, "version": version,
-            "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), "url": target.name}
+            "sha256": sha, "url": versioned_url(target.name, sha)}
 
 
 def previous_baike(out):
-    """没给 --baike：清单里上次生成的百科条目还对得上文件就沿用。"""
+    """没给 --baike：目录里上次生成的百科词库还在就沿用（大小、sha256 按文件重算）。"""
+    target = out / "ext_baike.dict.yaml"
+    if not target.exists():
+        return BAIKE
+    sha = sha256_file(target)
+    return {**BAIKE, "entries": count_entries(target), "size": target.stat().st_size, "version": dict_version(target),
+            "sha256": sha, "url": versioned_url(target.name, sha)}
+
+
+def online_entry(out, pack, kind):
+    path = out / f"ext_{pack}.dict.yaml"
+    sha = sha256_file(path)
+    # App 里许可的写法（ExtDict.License）：自己整理的叫 own，别的和 kind 同名。
+    license = "own" if kind == "self" else kind
+    return {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
+            "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
+
+
+def grammar_entry(out, gram_path):
+    """整句模型：给了 --grammar 就按文件重算大小和 sha256（内容变了版本写当天）；没给沿用上次清单里的，再没有用 GRAMMAR。"""
+    previous = GRAMMAR
     try:
-        old = json.loads((out / "catalog.json").read_text(encoding="utf-8"))
-        entry = next(d for d in old["dicts"] if d["id"] == "baike")
-        if entry.get("url") and (out / entry["url"]).exists():
-            return {**BAIKE, **{k: entry[k] for k in ("entries", "size", "version", "sha256", "url")}}
-    except (OSError, ValueError, KeyError, StopIteration):
+        previous = json.loads((out / "catalog.json").read_text(encoding="utf-8")).get("grammar") or GRAMMAR
+    except (OSError, ValueError):
         pass
-    return BAIKE
+    if not gram_path:
+        return previous
+    path = Path(gram_path)
+    sha = sha256_file(path)
+    version = previous["version"] if sha == previous.get("sha256") else date.today().isoformat()
+    return {**previous, "version": version, "size": path.stat().st_size, "sha256": sha}
+
+
+def builtin_updates(out):
+    """内置词库的服务器版：把 Configs/ExtDicts 里的拷到 builtin/，App 里自带的比它旧时下载这份。"""
+    folder = out / "builtin"
+    folder.mkdir(parents=True, exist_ok=True)
+    updates = []
+    for pack, _, _ in BUILTIN:
+        src = OUT / f"ext_{pack}.dict.yaml"
+        if not src.exists():
+            continue
+        dst = folder / src.name
+        if not dst.exists() or dst.read_bytes() != src.read_bytes():
+            shutil.copyfile(src, dst)
+        sha = sha256_file(dst)
+        updates.append({"id": pack, "entries": count_entries(dst), "size": dst.stat().st_size, "version": dict_version(dst),
+                        "sha256": sha, "url": versioned_url(f"builtin/{dst.name}", sha)})
+    return updates
+
+
+def write_catalog(out, dicts, gram_path):
+    catalog = {
+        "schema": 2,
+        "updated": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
+        "grammar": grammar_entry(out, gram_path),
+        "dicts": dicts,
+        "builtinUpdates": builtin_updates(out),
+    }
+    (out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"清单：{out / 'catalog.json'}（{catalog['updated']}）")
 
 
 def main():
@@ -320,35 +498,79 @@ def main():
     online_dir = option("--online")
     block_path = option("--blocklist")
     baike_path = option("--baike")
-    wanxiang, thuocl = Path(args[0]), Path(args[1])
+    gram_path = option("--grammar")
+    if "--catalog-only" in args:
+        if not online_dir:
+            sys.exit("--catalog-only 要和 --online 一起用")
+        out = Path(online_dir)
+        dicts = [previous_baike(out)] + [online_entry(out, pack, kind) for pack, kind, _ in ONLINE
+                                         if (out / f"ext_{pack}.dict.yaml").exists()]
+        write_catalog(out, dicts, gram_path)
+        return
+    only = set(filter(None, (option("--only") or "").split(",")))
+    wikidata_dir = option("--wikidata")
+    wikidata = Path(wikidata_dir) if wikidata_dir else None
+    known = {pack for pack, _, _ in BUILTIN + ONLINE}
+    if only - known:
+        sys.exit(f"--only 里有不认识的词库：{', '.join(sorted(only - known))}")
+    # 只重新生成 Wikidata 词库时拼音已经在 tsv 里，不用万象、THUOCL。
+    needs_sources = not only or any(kind not in TSV_KINDS for pack, kind, _ in BUILTIN + ONLINE if pack in only)
+    if needs_sources and len(args) < 2:
+        sys.exit(__doc__)
+    wanxiang, thuocl = (Path(args[0]), Path(args[1])) if len(args) >= 2 else (None, None)
     baike_block_path = option("--baike-blocklist")
     # 整词精确匹配：词和表里一模一样才删，不做包含匹配（见 05 的敏感词表说明）。
     blocklist = read_blocklist(block_path) if block_path else set()
     baike_block = read_blocklist(baike_block_path) if baike_block_path else set()
     if not block_path:
         print("提醒：没给 --blocklist，没过敏感词过滤，只能用于开发测试。")
-    words, chars, char_freq = load_readings(wanxiang)
+    words, chars, char_freq = load_readings(wanxiang) if wanxiang else ({}, {}, {})
+
+    def source(kind, name):
+        """这个词库的源文件；None = 这次不重新生成（沿用现有文件）。"""
+        if kind in TSV_KINDS:
+            path = wikidata / name if wikidata else None
+            return path if path and path.exists() else None
+        return (SRC if kind == "self" else thuocl) / name
+
+    def rebuild(pack, kind, name):
+        return (not only or pack in only) and source(kind, name) is not None
+
     OUT.mkdir(parents=True, exist_ok=True)
     print("内置词库：")
     manifest = []
     for pack, kind, name in BUILTIN:
-        path = (SRC if kind == "self" else thuocl) / name
-        manifest.append(build(pack, kind, path, words, chars, blocklist, OUT))
-    (OUT / "builtin.json").write_text(json.dumps({"filtered": bool(block_path), "dicts": manifest}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if rebuild(pack, kind, name):
+            manifest.append(build(pack, kind, source(kind, name), words, chars, blocklist, OUT))
+        elif (OUT / f"ext_{pack}.dict.yaml").exists():
+            manifest.append(manifest_entry(pack, OUT / f"ext_{pack}.dict.yaml"))
+            print(f"  {pack}: 沿用现有文件")
+    previous_filtered = True
+    try:
+        previous_filtered = json.loads((OUT / "builtin.json").read_text(encoding="utf-8")).get("filtered", True)
+    except (OSError, ValueError):
+        pass
+    filtered = bool(block_path) and (not only or previous_filtered)
+    (OUT / "builtin.json").write_text(json.dumps({"filtered": filtered, "dicts": manifest}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if online_dir:
         out = Path(online_dir)
         out.mkdir(parents=True, exist_ok=True)
         print("在线词库：")
-        catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if baike_path else previous_baike(out)]
+        rebuild_baike = baike_path and (not only or "baike" in only)
+        catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if rebuild_baike else previous_baike(out)]
         for pack, kind, name in ONLINE:
-            info = build(pack, kind, thuocl / name, words, chars, blocklist, out)
-            path = out / f"ext_{pack}.dict.yaml"
-            catalog.append({"id": pack, "name": ONLINE_NAMES[pack], "license": kind, "entries": info["entries"],
-                            "size": info["size"], "version": info["version"],
-                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "url": path.name})
-        # THUOCL 的 MIT 许可原文跟在线词包放在一起分发。
+            if rebuild(pack, kind, name):
+                build(pack, kind, source(kind, name), words, chars, blocklist, out)
+            elif (out / f"ext_{pack}.dict.yaml").exists():
+                print(f"  {pack}: 沿用现有文件")
+            else:
+                continue
+            catalog.append(online_entry(out, pack, kind))
+        # THUOCL 的 MIT 许可原文跟在线词包放在一起分发；Wikidata 词库的来源说明也放一份。
         shutil.copyfile(OUT / "LICENSE-THUOCL.txt", out / "LICENSE-THUOCL.txt")
-        (out / "catalog.json").write_text(json.dumps({"dicts": catalog}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (out / "LICENSE-wikidata.txt").write_text(WIKIDATA_LICENSE, encoding="utf-8")
+        (out / "LICENSE-osm.txt").write_text(OSM_LICENSE, encoding="utf-8")
+        write_catalog(out, catalog, gram_path)
 
 
 if __name__ == "__main__":
