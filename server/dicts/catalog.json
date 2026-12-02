@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-02T23:51:45+08:00",
+ "updated": "2026-12-03T00:05:27+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -214,11 +214,11 @@
   },
   {
    "id": "meme",
-   "entries": 140,
-   "size": 3677,
-   "version": "2026-10-31",
-   "sha256": "24708877296a2ba122ebd65ae46398b9be7292e212ed99ac34449a9cf6ea67f8",
-   "url": "builtin/ext_meme.dict.yaml?v=24708877"
+   "entries": 306,
+   "size": 9853,
+   "version": "2026-12-02",
+   "sha256": "e142cb5d1e2d38a2fdfa045026700592f07e85ced0570262a7c0ede303979b79",
+   "url": "builtin/ext_meme.dict.yaml?v=e142cb5d"
   },
   {
    "id": "chengyu",

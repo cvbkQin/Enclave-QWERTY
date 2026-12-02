@@ -3,7 +3,7 @@
 `scripts/build-ext-dicts.py` 把这里的词表和 THUOCL 词表转成 Rime 词库（带拼音），输出到 `Configs/ExtDicts/`（随 App 带的内置词库）和服务器用的在线词库目录。
 
 - `*.txt`：飞地自整理的词包，一行一个词，`#` 开头是注释。只从官方公开资料（官网的英雄、角色列表、公告）自己整理，不照搬别人整理好的词表，不抓 fan wiki。
-- 游戏词包用 `scripts/fetch-game-words.py` 从官网、官方维基的公开数据整理（先 `fetch` 下载原始数据，再 `parse` 写词表）；网络流行语还是占位，正式发布前要换成整理好的词表。
+- 游戏词包用 `scripts/fetch-game-words.py` 从官网、官方维基的公开数据整理（先 `fetch` 下载原始数据，再 `parse` 写词表）；网络流行语 `meme.txt` 是 T108 整理的第一批（1,823 条，05 12-02 全量审过；去掉万象已有的词后约 300 条进词库）。以后每批新增先交 05 全量审，再改这个文件。流行语包除了整词匹配，还对敏感词表「低俗网络用语」一节做包含匹配（`CONTAINS_SECTIONS`）。
 - 发布前所有词包都要过敏感词过滤：`--blocklist <词表文件>`，词表文件不进仓库。
 
 生成：
@@ -17,7 +17,7 @@ python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> --
 
 许可：THUOCL 是 MIT（Copyright (c) 2018 THUNLP），分发时附上 `Configs/ExtDicts/LICENSE-THUOCL.txt`。
 
-专业领域词库（T108，项目文件 `research/词库扩展/给01的需求.md`）：在线的饮食 `food`、汽车 `car`、动物 `animal` 来自 THUOCL。T108 起新加的词库（`FRESH_PACKS`）去掉万象里已有的词、单字和有生僻字的词；老词库不动。只生成这几个：`--only food,car,animal`。
+专业领域词库（T108，项目文件 `research/词库扩展/给01的需求.md`）：在线的饮食 `food`、汽车 `car`、动物 `animal` 来自 THUOCL。T108 起新加或重整的词库（`FRESH_PACKS`，含流行语 `meme`）去掉万象里已有的词、单字和有生僻字的词；别的老词库不动。每个词库过敏感词表删掉的词写在敏感词表旁边的 `<词库>-blocked.txt`，交 05。只生成这几个：`--only food,car,animal`。
 
 ## 景点、机场、地标、餐厅和名人（Wikidata，T106）
 
