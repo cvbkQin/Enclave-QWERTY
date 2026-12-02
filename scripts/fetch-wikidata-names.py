@@ -376,6 +376,30 @@ def person_forms(name, sitelinks=SURNAME_MIN_SITELINKS):
     return forms
 
 
+# 带称呼的别名不收（05 12-02 审核意见第 2 条）：「孙中山先生」「先总理」「某某主席」。
+TITLES = ("先生", "主席", "总理", "总统", "委员长", "总书记", "总裁")
+
+
+def titled(name):
+    return any(title in name for title in TITLES)
+
+
+def load_rules(rules):
+    """05 审过的人物规则（不进仓库，放在输出目录的 rules/ 下，build 时从项目文件 compliance/词库-Wikidata/人物规则/ 拷过来）：
+    keep-*.tsv：待审名单里 05 保留的（Wikidata 编号\t名字…），只收列出的名字；drop.txt：成品里要删的词（整词）。"""
+    keep, drop = set(), set()
+    if rules.is_dir():
+        for path in sorted(rules.glob("keep-*.tsv")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                fields = line.split("\t")
+                if len(fields) >= 2 and not line.startswith("#"):
+                    keep.add((fields[0], fields[1]))
+        if (rules / "drop.txt").exists():
+            drop = {line.strip() for line in (rules / "drop.txt").read_text(encoding="utf-8").splitlines()
+                    if line.strip() and not line.startswith("#")}
+    return keep, drop
+
+
 def simplified_chars(words):
     """万象基础词库（jichu 等）里出现过的字：都是简体。词里有这之外的字（「國際機場」「維」）就是繁体写法混进了简体标签，不收。"""
     return {char for word in words for char in word}
@@ -468,6 +492,9 @@ def parse(raw, wanxiang, out):
     blocked = load_ids(raw, "exclude_*.json")
     politicians = load_ids(raw, "review_politician.json") | load_ids(raw, "review_position.json")
     convicted = load_ids(raw, "review_convicted.json")
+    keep, drop = load_rules(out / "rules")
+    if keep or drop:
+        print(f"  05 的规则：保留 {len(keep)} 个待审名字，删 {len(drop)} 个词")
     scored, scored_en, review_politicians, review_convicted = {}, {}, [], []
     for q, (sl, zh, en_label, en_alias) in people.items():
         en = english_names(en_label, en_alias)
@@ -476,14 +503,30 @@ def parse(raw, wanxiang, out):
             excluded += [("职业或组织", q, name) for name in names]
             continue
         if q in politicians or q in convicted:
+            # 05 保留的名字照收（只收列出的那几个写法，不另加单独的姓）；没列出的写进待审文件。
+            kept = {name for name in names if (q, name) in keep}
+            for name in kept:
+                if english(name):
+                    scored_en[name] = max(scored_en.get(name, 0), sl)
+                elif not titled(name):
+                    full = "".join(p for p in DOTS.split(name) if p)
+                    scored[full] = max(scored.get(full, 0), sl)
             target = review_politicians if q in politicians else review_convicted
-            target += [(q, name, sl) for name in names]
+            target += [(q, name, sl) for name in names if name not in kept]
             continue
         for name in map(clean, zh):
+            if titled(name):
+                excluded.append(("带称呼的别名", q, name))
+                continue
             for form in person_forms(name, sl):
                 scored[form] = max(scored.get(form, 0), sl)
         for name in filter(None, map(english, en)):
             scored_en[name] = max(scored_en.get(name, 0), sl)
+    for word in drop & set(scored):
+        excluded.append(("05 删", "", word))
+        del scored[word]
+    for word in drop & set(scored_en):
+        del scored_en[word]
     finish("renwu", scored)
     write_english(out, "renwu", scored_en)
     header = [("# 待审（05）：Wikidata 编号\t名字\t热度（sitelinks）。看完标出保留的，保留的由 01 加回词库。",)]

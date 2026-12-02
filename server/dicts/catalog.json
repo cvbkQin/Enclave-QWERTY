@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-02T13:32:21+08:00",
+ "updated": "2026-12-02T13:38:29+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -85,6 +85,20 @@
    "version": "2026-10-31",
    "sha256": "2febbd243969069e02c40bf51b43d98567d8580479ed8810f0ec0e1c89a55d67",
    "url": "ext_lishimingren.dict.yaml?v=2febbd24"
+  },
+  {
+   "id": "renwu",
+   "name": {
+    "zh": "名人",
+    "en": "Famous people",
+    "ja": "著名人"
+   },
+   "license": "wikidata",
+   "entries": 35328,
+   "size": 1458904,
+   "version": "2026-12-02",
+   "sha256": "b97917c54699a980d311e204d6fda2f0c7c75b1e9222277259fa5aa8cdcb77f4",
+   "url": "ext_renwu.dict.yaml?v=b97917c5"
   },
   {
    "id": "osm",

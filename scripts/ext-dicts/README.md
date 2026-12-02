@@ -28,6 +28,8 @@ python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> --
 python3 scripts/build-ext-dicts.py --only lvyou,renwu --wikidata ~/Enclave-QWERTY/wikidata --online server/dicts --blocklist <敏感词表>
 ```
 
+人物规则（05 12-02 定）：抓取前把项目文件 `compliance/词库-Wikidata/人物规则/` 整个复制到 `~/Enclave-QWERTY/wikidata/rules/`。里面 `keep-politicians.tsv`、`keep-convicted.tsv` 是 05 审过保留的政治人物和有犯罪记录的人物（QID 和名字），这些人直接收录，其余同类人物照旧进待审；`drop.txt` 是 05 要求删掉的词。带「先生、主席、总理、总统、委员长、总书记、总裁」等称呼的别名一律不收。这三份文件含敏感人名，不进仓库。以后重新抓取时规则照用，只有新出现的人进待审交 05。
+
 `--only` 只重新生成列出的词库，别的词库文件不动。过敏感词表删掉的词写到 `--wikidata` 目录的 `lvyou-blocked.txt`、`renwu-blocked.txt`，和待审文件一起交 05。在线目录里同时写出 `LICENSE-wikidata.txt`。
 
 英文名（用户 11-27：「这些都需要中英文的」）：同一次抓取还写出 `en-lvyou.tsv`、`en-renwu.tsv`（英文名、热度）。
