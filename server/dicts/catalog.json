@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-11-26T17:59:15+08:00",
+ "updated": "2026-12-02T13:38:29+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -85,6 +85,48 @@
    "version": "2026-10-31",
    "sha256": "2febbd243969069e02c40bf51b43d98567d8580479ed8810f0ec0e1c89a55d67",
    "url": "ext_lishimingren.dict.yaml?v=2febbd24"
+  },
+  {
+   "id": "renwu",
+   "name": {
+    "zh": "名人",
+    "en": "Famous people",
+    "ja": "著名人"
+   },
+   "license": "wikidata",
+   "entries": 35328,
+   "size": 1458904,
+   "version": "2026-12-02",
+   "sha256": "b97917c54699a980d311e204d6fda2f0c7c75b1e9222277259fa5aa8cdcb77f4",
+   "url": "ext_renwu.dict.yaml?v=b97917c5"
+  },
+  {
+   "id": "osm",
+   "name": {
+    "zh": "海外餐厅",
+    "en": "Restaurants abroad",
+    "ja": "海外のレストラン"
+   },
+   "license": "osm",
+   "entries": 2592,
+   "size": 106685,
+   "version": "2026-12-02",
+   "sha256": "80cf8f72cf9bbceb7e508d0a0456e30a79544390fc81acf361724deb3480df84",
+   "url": "ext_osm.dict.yaml?v=80cf8f72"
+  },
+  {
+   "id": "daka",
+   "name": {
+    "zh": "网红打卡",
+    "en": "Trending spots",
+    "ja": "話題のスポット"
+   },
+   "license": "own",
+   "entries": 173,
+   "size": 5407,
+   "version": "2026-12-02",
+   "sha256": "8e251d20f6e431645d26504d54cd477ddf8c56171aa3179e224b06e15c3ccb00",
+   "url": "ext_daka.dict.yaml?v=8e251d20"
   }
  ],
  "builtinUpdates": [
@@ -167,6 +209,14 @@
    "version": "2026-10-31",
    "sha256": "0bbc75c76893a8a808a955ee832e0e6f0ac8936de3cf1a6b2e7fc10c1daf7bdb",
    "url": "builtin/ext_caijing.dict.yaml?v=0bbc75c7"
+  },
+  {
+   "id": "lvyou",
+   "entries": 6867,
+   "size": 289246,
+   "version": "2026-12-02",
+   "sha256": "bc043e9fb0567cb94eb4cebb01df2a0435916d59c5b65ca6a38df35b53696b81",
+   "url": "builtin/ext_lvyou.dict.yaml?v=bc043e9f"
   }
  ]
 }

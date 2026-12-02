@@ -70,6 +70,13 @@
    "version": "2026-10-31",
    "size": 98933,
    "sha256": "0bbc75c76893a8a808a955ee832e0e6f0ac8936de3cf1a6b2e7fc10c1daf7bdb"
+  },
+  {
+   "id": "lvyou",
+   "entries": 6867,
+   "version": "2026-12-02",
+   "size": 289246,
+   "sha256": "bc043e9fb0567cb94eb4cebb01df2a0435916d59c5b65ca6a38df35b53696b81"
   }
  ]
 }
