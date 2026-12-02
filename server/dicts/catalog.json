@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-02T13:38:29+08:00",
+ "updated": "2026-12-02T23:51:45+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -85,6 +85,48 @@
    "version": "2026-10-31",
    "sha256": "2febbd243969069e02c40bf51b43d98567d8580479ed8810f0ec0e1c89a55d67",
    "url": "ext_lishimingren.dict.yaml?v=2febbd24"
+  },
+  {
+   "id": "food",
+   "name": {
+    "zh": "饮食",
+    "en": "Food",
+    "ja": "飲食"
+   },
+   "license": "thuocl",
+   "entries": 5296,
+   "size": 182419,
+   "version": "2026-12-02",
+   "sha256": "accb5ee1840c3a2f0ba7ff4a6b49a62a51e2566e6e7238c03e15c70d200c0776",
+   "url": "ext_food.dict.yaml?v=accb5ee1"
+  },
+  {
+   "id": "car",
+   "name": {
+    "zh": "汽车",
+    "en": "Cars",
+    "ja": "自動車"
+   },
+   "license": "thuocl",
+   "entries": 1121,
+   "size": 45369,
+   "version": "2026-12-02",
+   "sha256": "7f1087adf9551d63e2dd8087304cb8d9857fdbcfc1eb954373e09d3489c0216c",
+   "url": "ext_car.dict.yaml?v=7f1087ad"
+  },
+  {
+   "id": "animal",
+   "name": {
+    "zh": "动物",
+    "en": "Animals",
+    "ja": "動物"
+   },
+   "license": "thuocl",
+   "entries": 15032,
+   "size": 599771,
+   "version": "2026-12-02",
+   "sha256": "f4a0562e99aa2f209a174d7c7d105c447fa1205b840d35c12337d461408c4df6",
+   "url": "ext_animal.dict.yaml?v=f4a0562e"
   },
   {
    "id": "renwu",

@@ -17,6 +17,8 @@ python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> --
 
 许可：THUOCL 是 MIT（Copyright (c) 2018 THUNLP），分发时附上 `Configs/ExtDicts/LICENSE-THUOCL.txt`。
 
+专业领域词库（T108，项目文件 `research/词库扩展/给01的需求.md`）：在线的饮食 `food`、汽车 `car`、动物 `animal` 来自 THUOCL。T108 起新加的词库（`FRESH_PACKS`）去掉万象里已有的词、单字和有生僻字的词；老词库不动。只生成这几个：`--only food,car,animal`。
+
 ## 景点、机场、地标、餐厅和名人（Wikidata，T106）
 
 内置词库 `lvyou`（景点、机场、地标、城市）和在线词库 `renwu`（名人）的词条名称来自 Wikidata 的中文标签和别名，CC0 1.0。许可写法和人物筛选规则是 05 定的（项目文件 `compliance/词库-Wikidata/许可和审核要求.md`）。
