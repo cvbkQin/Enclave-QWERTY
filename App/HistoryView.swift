@@ -822,8 +822,7 @@ extension AIHistoryEntry {
                 parts.append(L("✨ 识意改写", "✨ Smart rewrite", "✨ 意図を読んで書き直し"))
             }
         default:
-            let previous = index > 0 ? versions[index - 1].style : nil
-            if index > 0, let style = version.style, style != previous {
+            if let style = switchedStyle(at: index) {
                 parts.append(L("换成「\(style)」", "Switched to \"\(style)\"", "「\(style)」に変更"))
             } else {
                 parts.append(L("✨ 润色", "✨ Polish", "✨ 整える"))

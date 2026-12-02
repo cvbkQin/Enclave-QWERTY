@@ -95,6 +95,33 @@ struct AIHistoryEntry: Codable, Identifiable, Equatable {
         return kind
     }
 
+    /// 这一版换了润色风格：和前面最近一版用润色风格写的（润色、帮回）比，历史页写「换成『X』」。
+    /// 中间隔着手改、识意的不影响；前面只有问答、帮我写（问答后接着润色，11-30）不算换，写「✨ 润色」。
+    func switchedStyle(at index: Int) -> String? {
+        let styled = [EditSession.VersionSource.polish, EditSession.VersionSource.reply]
+        guard versions.indices.contains(index), let style = versions[index].style,
+              let previous = versions[..<index].last(where: { styled.contains($0.source ?? "") })
+        else { return nil }
+        return previous.style == style ? nil : style
+    }
+
+    /// 这一版是不是回答：识意的回答按记的；帮我写会话里写出来的（帮我写、按要求改、识意）也算。
+    /// 接在后面 ✨ 润色出来的不算（11-30：问答写的一段拿去润色，接在同一条里标「润」），手改的跟着改的那一版。
+    static func isAnswer(_ index: Int, in session: EditSession) -> Bool {
+        if session.answerVersions?.contains(index) ?? false { return true }
+        guard session.mode == .write else { return false }
+        let info = session.versionInfo?[String(index)]
+        switch info?.source ?? "" {
+        case EditSession.VersionSource.polish:
+            return false
+        case EditSession.VersionSource.edit:
+            guard let from = info?.editedFrom, from < index else { return true }
+            return isAnswer(from, in: session)
+        default:
+            return true
+        }
+    }
+
     /// 0.96_11 以前单独的帮回（一轮写几种帮回风格）记的：按轮显示。
     var isLegacyReply: Bool { kind == .reply && versions.contains { $0.round != nil } }
 
@@ -124,7 +151,7 @@ struct AIHistoryEntry: Codable, Identifiable, Equatable {
                            use: session.usedVersions?[key].flatMap(Use.init(rawValue:)),
                            at: info?.at, source: info?.source, ms: info?.ms, editedFrom: info?.editedFrom,
                            searchAt: info?.searchAt, searchAuto: info?.searchAuto, usedAt: session.usedTimes?[key])
-            version.answer = session.mode == .write || (session.answerVersions?.contains(index) ?? false)
+            version.answer = Self.isAnswer(index, in: session)
             if let reply {
                 version.message = reply.message
                 version.meaning = reply.meaning
