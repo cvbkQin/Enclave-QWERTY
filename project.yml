@@ -17,8 +17,8 @@ settings:
     # DEV_LABEL 写「0.95_N」显示在关于页。测好合并进 main 时版本号进一位（0.95_N 合并叫 0.96，构建号 96），DEV_LABEL 清空；
     # 下一轮开发版是 0.96_1、0.96_2…。版本号、构建号统一由版本管理（04）分配和修改，功能线程不自己改。
     MARKETING_VERSION: "0.97"
-    CURRENT_PROJECT_VERSION: "9715"
-    DEV_LABEL: "0.97_15"
+    CURRENT_PROJECT_VERSION: "9721"
+    DEV_LABEL: "0.97_21"
     # 开发者版装机（04 装到自己手机上）时命令行加 DEV_BUILD=YES：App 设置里出现「AI 购买状态（测试）」，默认已解锁。
     # TestFlight、公测、正式包都不加；gen-builtin-secrets.py 检查它不和 INTERNAL_BUILD、PUBLIC_BUILD 一起打开。
     DEV_BUILD: "NO"
@@ -78,7 +78,7 @@ targets:
         outputFiles:
           - $(SRCROOT)/Generated/$(TARGET_NAME)/BuiltinSecrets.swift
         basedOnDependencyAnalysis: false
-    # iCloud 同步的后台模式：ICLOUD_SYNC=YES 时才写进编好的 Info.plist。输入写 Info.plist，Xcode 就会等它处理完再跑，签名在最后。
+    # 后台模式：词库自动更新每个包都有，iCloud 同步的 ICLOUD_SYNC=YES 时才写进编好的 Info.plist。输入写 Info.plist，Xcode 就会等它处理完再跑，签名在最后。
     postBuildScripts:
       - name: iCloud background modes
         script: python3 "$SRCROOT/scripts/icloud-background-modes.py"
@@ -126,7 +126,8 @@ targets:
         # iCloud 同步（App/Sync）：这个包有没有 iCloud 能力、用哪个 CloudKit 容器。没有能力时代码不碰 CKContainer。
         EnclaveICloudSync: $(ICLOUD_SYNC)
         EnclaveCloudContainer: iCloud.$(BUNDLE_ID_PREFIX).enclave
-        # 后台同步的后台模式和后台任务编号不写在这里：只在 ICLOUD_SYNC=YES 的包里由 scripts/icloud-background-modes.py 加上（见下面 postBuildScripts）。
+        # 后台模式和后台任务编号不写在这里：由 scripts/icloud-background-modes.py 加上（见上面 postBuildScripts）。
+        # 后台刷新和词库自动更新的编号每个包都有；iCloud 同步的只在 ICLOUD_SYNC=YES 的包里有。
         CFBundleURLTypes:
           - CFBundleURLName: enclave
             CFBundleURLSchemes: [enclave]

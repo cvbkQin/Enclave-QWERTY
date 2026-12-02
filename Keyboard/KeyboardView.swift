@@ -25,7 +25,7 @@ struct KeyboardView: View {
                 // 替换 / 插入键在结果卡左边，和卡片一样高；弹出方式的另一个按钮浮在下面一行上，所以这一块叠在最上层。
                 // 自由编辑时左边的键收起，编辑框占满整行、连识意框那块一起用（FE3）。
                 let freeEdit = model.target == .card
-                // AI 帮回（帮回并入润色）也是这一张回答卡和替换键，卡片照旧是润色紫。
+                // AI 帮回（帮回并入润色）也是这一张回答卡和替换键，颜色跟着功能走：帮回绿、问答天蓝、润色紫（cvbk 11-26）。
                 HStack(spacing: KeyboardMetrics.resultKeyGap) {
                     if !freeEdit {
                         ResultKey(model: model)
@@ -78,15 +78,6 @@ struct KeyboardView: View {
                     }
                 }
                 .frame(height: KeyboardMetrics.topRow)
-                // 自动保存存下一条（T97 CA2 ①）：盖在 AI 栏左边（润色、问答上面），不盖帮回键；点按照常穿透。
-                .overlay(alignment: .leading) {
-                    if model.clipSavedToast {
-                        ClipSavedToast()
-                            .padding(.leading, inset + KeyboardMetrics.topRow)
-                            .transition(.opacity)
-                            .allowsHitTesting(false)
-                    }
-                }
                 // 长按候选的小气泡朝下，盖在按键上（键盘画不到候选栏上面）。
                 .overlay(alignment: .topLeading) {
                     if let menu = model.candidateMenu {
@@ -1027,9 +1018,9 @@ struct ResultCard: View {
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
     /// 只在生成中播放；App 里关了动画或系统开了「减弱动态效果」就不播。
-    /// 帮回等待条走满后的 0.9 秒是绿光闪（helpWaitFlash），闪完再换流光边框和扫光，两样不叠在一起。
+    /// 帮回等待条走满（二之三，HW4）：流光边框马上在底下转，卡边的绿（helpWaitFlash）淡掉就露出来；卡里扫光晚 0.16 秒淡入。
     private var animating: Bool {
-        model.isRunning && model.searchPrompt == nil && model.settings.polishAnimation && !reduceMotion && !model.helpWaitFlashing
+        model.isRunning && model.searchPrompt == nil && model.settings.polishAnimation && !reduceMotion
     }
 
     var body: some View {
@@ -1069,7 +1060,7 @@ struct ResultCard: View {
                 if case .error = look, model.failure == nil { shape.fill(Color.red.opacity(0.07)) }
             }
             .overlay {
-                if animating { SweepBand().clipShape(shape).allowsHitTesting(false) }
+                if animating { SweepBand(since: model.helpWaitLanded).clipShape(shape).allowsHitTesting(false) }
             }
             .overlay {
                 border(look).allowsHitTesting(false)
@@ -1110,7 +1101,7 @@ struct ResultCard: View {
             if case .error = look, model.failure == nil { shape.fill(Color.red.opacity(0.07)) }
         }
         .overlay {
-            if animating { SweepBand().clipShape(shape).allowsHitTesting(false) }
+            if animating { SweepBand(since: model.helpWaitLanded).clipShape(shape).allowsHitTesting(false) }
         }
         .overlay {
             border(look).allowsHitTesting(false)
@@ -1140,6 +1131,8 @@ struct ResultCard: View {
             case .waiting(let wait): HelpWaitCardBody(model: model, wait: wait, leading: textLeading)
             }
         }
+        // 帮回等待条到位（二之三第 4 条）：卡头 0.2 秒换成「AI 正在帮回…」，原话虚掉，不是一下跳过去。
+        .animation(.easeOut(duration: 0.2), value: model.helpWait == nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // 帮回等待条（HW1–HW3）：绿色笔刷画在这一块（iPhone 上半格、iPad 左边结果区、横屏九宫格右边）后面。
         .background { HelpWaitBrush(model: model, openEdge: brushOpenEdge) }
@@ -1177,8 +1170,14 @@ struct ResultCard: View {
 
     // MARK: 结果
 
-    /// 自由编辑框描边：当前模式的颜色（问答天蓝，其余紫）。
-    private var editStroke: Color { model.session?.currentIsAnswer == true ? Brand.answerBorder : Brand.tagSelectedText }
+    /// 自由编辑框描边：当前这一版的功能色（问答天蓝，帮回绿，其余紫）。
+    private var editStroke: Color {
+        switch model.cardTint {
+        case .answer: return Brand.answerBorder
+        case .help: return HelpStyle.ring
+        case .polish: return Brand.tagSelectedText
+        }
+    }
 
     /// 正文左边距 14（AK2：左边模式格去掉，正文往左占满）。
     private var textLeading: CGFloat { 14 }
@@ -1191,14 +1190,14 @@ struct ResultCard: View {
                 // 问答中途停了（PS6）：「AI 回答 · 已停止」。
                 ResultHeader(answer: true, style: nil, searched: false, stopped: true)
                     .padding(.leading, textLeading)
-                    .padding(.top, 8)
+                    .padding(.top, KeyboardMetrics.headerTop)
             } else if !model.isRunning, let session = model.session, session.current != nil {
                 ResultHeader(answer: session.currentIsAnswer,
                              style: session.versionInfo?[String(session.currentIndex)]?.style,
                              searched: session.currentSearchedBy != nil,
                              reply: session.currentReplySource?.message)
                     .padding(.leading, textLeading)
-                    .padding(.top, 8)
+                    .padding(.top, KeyboardMetrics.headerTop)
                     .opacity(faded ? 0.6 : 1)
             }
             // 生成中第一行是流光小字「AI 正在改写… / 正在回答…」（QA10），出结果后这行字消失，
@@ -1210,7 +1209,7 @@ struct ResultCard: View {
                     // 8 秒还没出第一个字（ER4）：后面加灰字「模型响应较慢」，右边小「取消」。
                     if model.responseSlow {
                         Text(L("模型响应较慢", "Slow to respond", "応答が遅れています"))
-                            .font(.system(size: 13))
+                            .font(.system(size: KeyboardMetrics.headerFont))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         Spacer(minLength: 4)
@@ -1219,19 +1218,21 @@ struct ResultCard: View {
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(Color.primary)
                                 .padding(.horizontal, 10)
-                                .frame(height: 22)
+                                .frame(height: KeyboardMetrics.compactCard ? 18 : 22)
                                 .background(Capsule().fill(Brand.searchDeclineFill))
                         }
                         .buttonStyle(KeyPressStyle())
                     }
                 }
+                .frame(height: KeyboardMetrics.headerHeight)
                 .padding(.leading, textLeading)
-                .padding(.top, 8)
+                .padding(.top, KeyboardMetrics.headerTop)
             }
+            // 紧凑版（T104）：正文贴到卡片底边，最下面 7pt 渐隐成卡片底色（resultText 里），不露半截字。
             resultText(faded: faded)
                 .padding(.leading, textLeading)
-                .padding(.top, model.isRunning || model.session?.current != nil ? 4 : 8)
-                .padding(.bottom, 8)
+                .padding(.top, model.isRunning || model.session?.current != nil ? KeyboardMetrics.headerGap : 8)
+                .padding(.bottom, KeyboardMetrics.compactCard ? 0 : 8)
                 .contentShape(Rectangle())
                 // 文字区上下滑留给滚动（展开、收起都一样），翻版本在右边的 ▲▼ 上滑；只有收起时生成中整块滑动翻版本。长按复制。
                 // 滑动放在主手势、长按放在同时识别，onLongPressGesture 会把拖动吞掉。
@@ -1242,7 +1243,7 @@ struct ResultCard: View {
                 .simultaneousGesture(SpatialTapGesture(count: 3).onEnded { value in
                     guard model.hasResult, let text = model.session?.current else { return }
                     // 减掉文字区的内边距；展开卡片滚动过时按未滚动估算，进入后可以再点一次调整。
-                    let point = CGPoint(x: value.location.x - textLeading, y: value.location.y - 4)
+                    let point = CGPoint(x: value.location.x - textLeading, y: value.location.y - KeyboardMetrics.headerGap)
                     model.beginFreeEdit(caret: CardTextHit.index(at: point, in: text, width: textWidth))
                 })
                 // VoiceOver 用不了滑动、长按、连点三下：上下轻扫（可调整）翻版本，「操作」里有分词和修改。
@@ -1367,7 +1368,13 @@ struct ResultCard: View {
         }
     }
 
-    private var runningColor: Color { model.askKind == .answer ? Brand.answerText : Brand.purpleText }
+    private var runningColor: Color {
+        switch model.cardTint {
+        case .answer: return Brand.answerText
+        case .help: return HelpStyle.title
+        case .polish: return Brand.purpleText
+        }
+    }
 
     @ViewBuilder
     private func resultText(faded: Bool) -> some View {
@@ -1387,13 +1394,16 @@ struct ResultCard: View {
                 .padding(.top, 6)
             } else if model.cardTall || !model.isRunning {
                 // 展开的四行和收起的两行都能上下滚着看全文（收起时翻版本靠右边的 ▲▼）。
+                // 紧凑版（T104）多留 7pt 空白在最下面，滚到底时最后一行不被渐隐盖住。
                 ScrollView {
                     text.frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, KeyboardMetrics.compactCard ? Self.bottomFade : 0)
                 }
                 .hidingScrollEdgeEffect()
+                .mask(fadeMask)
             } else {
-                // 两行高、生成中：第一行是「AI 正在…」，正文只露最新的一行。
-                text.lineLimit(1).truncationMode(.head)
+                // 两行高、生成中：第一行是「AI 正在…」，正文只露最新的一行；紧凑版（T104）露最新的两行。
+                text.lineLimit(KeyboardMetrics.compactCard ? 2 : 1).truncationMode(.head)
             }
         }
         .font(.system(size: 15))
@@ -1405,54 +1415,43 @@ struct ResultCard: View {
         })
     }
 
-    // MARK: 修改中
+    /// 紧凑版（T104）正文最下面渐隐成卡片底色的高度。
+    private static let bottomFade: CGFloat = 7
 
-    /// 卡片里的文字可以直接改：光标前、正在拼的拼音（紫色下划线）、闪烁的光标、光标后。
-    private var editView: some View {
-        HStack(alignment: .top, spacing: 2) {
-            ScrollViewReader { reader in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        editText
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(GeometryReader { proxy in
-                                Color.clear.onAppear { textWidth = proxy.size.width }
-                            })
-                            .contentShape(Rectangle())
-                            .simultaneousGesture(SpatialTapGesture().onEnded { value in
-                                model.beginCardEdit(caret: CardTextHit.index(at: value.location, in: model.cardDraft,
-                                                                             width: textWidth))
-                            })
-                        Color.clear.frame(height: 1).id("end")
-                    }
-                }
-                .hidingScrollEdgeEffect()
-                .onChange(of: model.cardDraft) { _ in
-                    // 在末尾打字时跟着滚到最下面。
-                    if model.cardCaret >= model.cardDraft.count - 1 { reader.scrollTo("end", anchor: .bottom) }
-                }
-                .onAppear {
-                    if model.cardCaret >= model.cardDraft.count { reader.scrollTo("end", anchor: .bottom) }
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+    /// 紧凑版正文底下 7pt 渐隐；横屏、iPad 不渐隐（底下本来就留 8 的边）。
+    private var fadeMask: some View {
+        VStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: KeyboardMetrics.compactCard ? Self.bottomFade : 0)
         }
     }
 
-    private var editText: some View {
-        let draft = model.cardDraft
-        let split = draft.index(draft.startIndex, offsetBy: min(model.cardCaret, draft.count))
-        return TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let visible = Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0 || model.isComposing
-            (Text(draft[..<split])
-                + Text(model.composition).underline(color: Brand.tagSelectedText)
-                + Text(Image(uiImage: CardTextHit.caret)).foregroundColor(visible ? Brand.tagSelectedText : .clear)
-                    .baselineOffset(-3)
-                + Text(draft[split...]))
-                .font(.system(size: 15))
-                .foregroundStyle(Color.primary)
-        }
+    // MARK: 修改中
+
+    /// 卡片里的文字可以直接改：光标、正在拼的拼音（紫色下划线）、选中、拖柄（CardEditText）。
+    /// 内边（左右 12、上下 8）在 CardEditText 里面，拖柄的圆点画在内边里不被切掉。
+    /// 选中的底色和拖柄跟卡片功能色（T105 ES1）；编辑菜单（CardEditMenu）弹在选中文字下面，盖在卡片下沿、拼音行和按键上
+    /// （回答卡这一块 zIndex 2，在下面几行之上）。
+    private var editView: some View {
+        let colors = CardEditMenu.selectionColors(model.cardTint)
+        return CardEditText(model: model, caretColor: Brand.tagSelectedText, selectionFill: colors.fill, handleColor: colors.handle)
+            .overlay(alignment: .topLeading) {
+                if model.cardMenu != nil, let anchor = model.cardMenuAnchor {
+                    let items = model.cardMenuItems
+                    if !items.isEmpty {
+                        GeometryReader { geo in
+                            let width = CardEditMenu.width(items)
+                            // 靠边时整个菜单往里挪（卡片离屏幕边约 4，再留 4），箭头还对着字。
+                            let x = min(max(anchor.x - width / 2, 4), max(4, geo.size.width - width - 4))
+                            CardEditMenu(items: items, arrowX: anchor.x - x) { model.performCardMenu($0) }
+                                .offset(x: x, y: anchor.y + 2)
+                        }
+                        .transition(.opacity)
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.12), value: model.cardMenu)
     }
 
     /// ✦ 状态、复制、展开：15pt 线性图标，24×18 点击区，上中下对齐。
@@ -1577,12 +1576,12 @@ struct ResultCard: View {
         switch look {
         case .running:
             if animating {
-                FlowingBorder(shape: shape, colors: model.askKind == .answer ? Brand.answerRing : Brand.gradient)
+                FlowingBorder(shape: shape, colors: runningRing)
             } else {
-                shape.strokeBorder((model.askKind == .answer ? Brand.answerBorder : Brand.purpleText).opacity(0.5), lineWidth: 1)
+                shape.strokeBorder(runningColor.opacity(0.5), lineWidth: 1)
             }
         case .fresh:
-            // 整块描边跟着结果：问答天蓝，改写（润色也算）紫（MG3、MG4）。
+            // 整块描边跟着结果：问答天蓝，帮回绿，改写（润色也算）紫（MG3、MG4；帮回 cvbk 11-26）。
             shape.strokeBorder(resultRing, lineWidth: 1.5)
         case .faded:
             shape.strokeBorder(resultRing.opacity(0.45), lineWidth: 1.5)
@@ -1598,7 +1597,10 @@ struct ResultCard: View {
             shape.strokeBorder(editStroke, lineWidth: 2)
         case .search:
             shape.strokeBorder(Brand.answerBorder, lineWidth: 1.5)
-        case .checklist, .hint, .waiting:
+        case .waiting:
+            // 帮回开始前等着（HW1）：帮回绿。
+            shape.strokeBorder(HelpStyle.ring, lineWidth: 1.5)
+        case .checklist, .hint:
             shape.strokeBorder(Brand.rewriteRing, lineWidth: 1.5)
         }
     }
@@ -1609,7 +1611,22 @@ struct ResultCard: View {
         return KeyboardMetrics.pad != nil ? .trailing : .bottom
     }
 
-    private var resultRing: Color { model.session?.currentIsAnswer == true ? Brand.answerBorder : Brand.rewriteRing }
+    private var resultRing: Color {
+        switch model.cardTint {
+        case .answer: return Brand.answerBorder
+        case .help: return HelpStyle.ring
+        case .polish: return Brand.rewriteRing
+        }
+    }
+
+    /// 生成中边框的流光：问答天蓝、帮回绿、其余紫。
+    private var runningRing: [Color] {
+        switch model.cardTint {
+        case .answer: return Brand.answerRing
+        case .help: return HelpStyle.flowRing
+        case .polish: return Brand.gradient
+        }
+    }
 
     // MARK: 提示、出错、检查清单
 
@@ -1854,13 +1871,17 @@ struct FlowingBorder: View {
 }
 
 /// 卡片里的扫光：约 300pt 宽的斜向光带从左往右匀速扫过，中间最深（#7C3AED 16%），一趟 1.6 秒，和边框同步。
+/// since：帮回等待条走满的那一刻（二之三第 4 条）：晚 0.16 秒再 0.2 秒淡入，不和整卡闪光挤在一起；平时是 nil，直接画。
 struct SweepBand: View {
+    var since: Date? = nil
+
     var body: some View {
         GeometryReader { geo in
             TimelineView(.animation) { context in
                 let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
                 let band: CGFloat = 300
-                LinearGradient(colors: [Brand.violet.opacity(0), Brand.violet.opacity(0.16), Brand.violet.opacity(0)],
+                let fade = since.map { min(max((context.date.timeIntervalSince($0) - 0.16) / 0.2, 0), 1) } ?? 1
+                LinearGradient(colors: [Brand.violet.opacity(0), Brand.violet.opacity(0.16 * fade), Brand.violet.opacity(0)],
                                startPoint: .leading, endPoint: .trailing)
                     .frame(width: band, height: geo.size.height * 2)
                     .rotationEffect(.degrees(18))
@@ -1937,23 +1958,7 @@ struct FreeEditToast: View {
     }
 }
 
-/// 「✓ 已存进剪贴板记录」：34 高的胶囊，浅色模式深底、深色模式浅底（和其他小提示同一套颜色）。
-struct ClipSavedToast: View {
-    var body: some View {
-        Label(L("已存进剪贴板记录", "Saved to clipboard history", "クリップボード履歴に保存しました"), systemImage: "checkmark")
-            .font(.system(size: 13.5, weight: .semibold))
-            .foregroundStyle(Brand.candidateMenuText)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.leading, 11)
-            .padding(.trailing, 14)
-            .frame(height: 34)
-            .background(Capsule().fill(Brand.candidateMenuFill))
-            .shadow(color: .black.opacity(0.18), radius: 7, y: 4)
-    }
-}
-
-/// 回答卡正文上面一行标题（AK2，取代左边的模式格）：13pt 粗体。
+/// 回答卡正文上面一行标题（AK2，取代左边的模式格）：13pt 粗体；iPhone 竖屏 12pt（T104，尺寸见 KeyboardMetrics.header*）。
 /// 改写「✨ AI 改写 · 正式」主色；问答「[问答图标] AI 回答 · 直击要害」蓝色，后面跟联网标签（只是状态，不能点）。
 /// 手改的那版没有风格名，只写「AI 改写」。
 struct ResultHeader: View {
@@ -1979,23 +1984,24 @@ struct ResultHeader: View {
         HStack(spacing: 0) {
             Group {
                 if answer {
-                    AskIcon(size: 15)
+                    AskIcon(size: KeyboardMetrics.headerIcon)
                 } else {
-                    PolishStars(size: 15, running: false, glowing: false, doneAt: nil, tint: color)
-                        .frame(width: 15, height: 15)
+                    PolishStars(size: KeyboardMetrics.headerIcon, running: false, glowing: false, doneAt: nil, tint: color)
+                        .frame(width: KeyboardMetrics.headerIcon, height: KeyboardMetrics.headerIcon)
                 }
             }
             .padding(.trailing, 4)
             Text((style.map { "\(head) · \($0)" } ?? head) + (stopped ? L(" · 已停止", " · Stopped", "・停止") : ""))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: KeyboardMetrics.headerFont, weight: .bold))
                 .lineLimit(1)
                 .truncationMode(.tail)
-            if answer, !stopped {
+            // 紧凑版（T104）去掉联网标签：联网过的回答识意行右边已经有「🌐 已联网 · Kimi」。
+            if answer, !stopped, !KeyboardMetrics.compactCard {
                 WebTag(on: searched).padding(.leading, 6).fixedSize()
             }
         }
         .foregroundStyle(color)
-        .frame(height: 18)
+        .frame(height: KeyboardMetrics.headerHeight)
         .accessibilityElement(children: .combine)
     }
 }
@@ -2040,11 +2046,11 @@ struct RunningLabel: View {
 
     var body: some View {
         let label = HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
-            Text(text).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+            Image(systemName: icon).font(.system(size: KeyboardMetrics.compactCard ? 10 : 11, weight: .semibold))
+            Text(text).font(.system(size: KeyboardMetrics.headerFont, weight: .semibold)).lineLimit(1)
         }
         .foregroundStyle(color)
-        .frame(height: 18)
+        .frame(height: KeyboardMetrics.headerHeight)
         if animating {
             label.overlay {
                 GeometryReader { geo in
