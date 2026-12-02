@@ -28,7 +28,7 @@ enum PrivacyPolicy {
 
 ## 一、核心原则
 
-1. **本应用不设账号体系。您的 AI 请求由设备直接发送给您选择的服务商，无第三方中转；我们不收集、不上传您的输入内容。我们的服务器仅用于接收您主动提交的反馈（见第二条第（七）项）和提供可选的词库文件下载。**
+1. **本应用不设账号体系。您的 AI 请求由设备直接发送给您选择的服务商，无第三方中转；我们不收集、不上传您的输入内容。我们的服务器仅用于接收您主动提交的反馈（见第二条第（七）项）和提供词库文件的下载与更新。**
 2. 打字、候选词计算和输入习惯学习全部在您的设备本地完成。[[icloud]]如您开启 iCloud 同步，学到的词等数据会以端到端加密的方式存入您自己的 iCloud 账户，我们和 Apple 都无法读取（见第三条“iCloud 同步”）。[[/icloud]]
 3. 只有在您主动使用 AI 功能时，相关文字才会发送到**您自己填写**的模型服务接口，且不经过我们。
 
@@ -38,7 +38,12 @@ enum PrivacyPolicy {
 
 拼音输入、候选词计算、联想预测和输入习惯学习均在您的设备本地完成，不通过网络传输任何内容。[[icloud]]键盘本身不连接 iCloud。[[/icloud]]
 
-如您主动下载词库文件，本应用会从文件服务器下载：在“键盘 › 词库 › 热门词库”中下载的在线词库（如游戏、网络流行语、百科词库），来自我们的服务器 enclavekb.cn；拼音设置中的“整句模型”，中国大陆店面来自 enclavekb.cn，其他地区来自 GitHub。下载请求不包含您的输入内容；我们的服务器会依法记录访问日志（IP 地址、时间、请求地址、设备标识），保存 6 个月后删除。
+本应用会从文件服务器获取以下文件，请求中不包含您的输入内容：
+
+1. **热门词库：** 在“键盘 › 词库 › 热门词库”中下载的在线词库（如百科、医学词库）来自我们的服务器 enclavekb.cn。您打开热门词库页时，本应用会从 enclavekb.cn 获取词库清单，用于显示可下载的词库和更新。“**自动更新词库**”**默认开启**：开启时，本应用约每 7 天（在您打开 App 时，或在系统允许的后台刷新时）从 enclavekb.cn 获取一次词库清单；如您已下载的词库或 App 自带的词库（如游戏、网络流行语、成语）有新版本，会自动下载并替换，低数据模式下不自动下载。您可以在热门词库页关闭“自动更新词库”，关闭后只在您打开热门词库页或点击“检查更新”时获取清单，更新需要您手动点击。
+2. **整句模型：** 拼音设置中的“整句模型”只在您点击“下载”或“更新”时下载。下载线路可以选择“非中国大陆”（GitHub）或“中国大陆”（我们的服务器 enclavekb.cn），默认按 App Store 地区选择；从 GitHub 下载时适用 GitHub 的隐私政策。整句模型有新版本时只提示，不会自动下载。
+
+我们的服务器会依法记录访问日志（IP 地址、时间、请求地址、设备标识），保存 6 个月后删除。
 
 您从文件导入的词库（细胞词库 .scel、Rime 词库 .dict.yaml）在您的设备本地读取和转换，不会上传。
 
@@ -58,7 +63,7 @@ enum PrivacyPolicy {
 
 本应用预设的模型服务仅为方便填写，您可以自由选择其他服务。我们建议您选择依法完成备案的模型服务。
 
-**AI 帮回：** 帮回是润色的一种：用您当前的润色风格，为您复制的别人的一句话写一条回复。**仅在您点击帮回时**（润色风格下拉框最上面的“帮回”、刚复制内容时在问答键右边弹出的“帮回”键、输入框为空时换成帮回图标的润色键，或剪贴板记录长按菜单里的“帮回这条”），本应用才读取系统剪贴板（读取时系统会显示“粘贴自…”的提示；从剪贴板记录发起时，使用本机已保存的那条记录），并将以下信息直接发送至您为润色配置的模型服务接口（即上述主接口），生成一条回复：1. 您复制的那段文字；2. 当前润色风格的说明文字；3. 您在识意框中写的要求（如有）；4. 输入框中您自己打的字（如有），作为您想表达的意思。发送前同样适用润色接口地址的发送同意。帮回不使用联网搜索。在您点击之前，键盘只通过系统提供的变更标记和内容类型（例如是否为链接或纯数字），判断是否有可以帮回的新复制内容，不读取内容。判断到有时：如开启“复制后弹出帮回键”，问答键右边弹出“帮回”键；如关闭，则只把润色键的图标换成帮回图标，输入框为空时点击润色键即为帮回。无论开关如何，您都可以从润色风格下拉框或剪贴板记录中点击帮回。“复制后弹出帮回键”默认开启，可以在 App 的“接口和提示词 › 接口”的“润色”一栏中关闭，也可以用润色风格下拉框中“帮回”一行的图钉切换；关闭润色时，帮回也一并不可用。读取到的文字会存入剪贴板记录，生成的回复和润色、问答一起存入 AI 历史记录，都只保存在本机。别人发给您的消息里可能含有对方的个人信息，请只对您有权处理的内容使用帮回。
+**AI 帮回：** 帮回是润色的一种：用您当前的润色风格，为您复制的别人的一句话写一条回复。**仅在您点击帮回时**（润色风格下拉框最上面的“帮回”、刚复制内容时在问答键右边弹出的“帮回”键、输入框为空时换成帮回图标的润色键，或剪贴板记录长按菜单里的“帮回这条”），本应用才读取系统剪贴板（读取时系统会显示“粘贴自…”的提示；从剪贴板记录发起时，使用本机已保存的那条记录），并将以下信息直接发送至您为润色配置的模型服务接口（即上述主接口），生成一条回复：1. 您复制的那段文字；2. 当前润色风格的说明文字；3. 您在识意框中写的要求（如有）；4. 输入框中您自己打的字（如有），作为您想表达的意思。发送前同样适用润色接口地址的发送同意。帮回不使用联网搜索。在您点击之前，键盘只通过系统提供的变更标记和内容类型（例如是否为链接或纯数字），判断是否有可以帮回的新复制内容，不为帮回读取内容（如您开启了下文第三条的“自动保存复制的内容”，新复制的文字会被读取并存入剪贴板记录，但在您点击帮回之前不会发送给任何模型服务）。判断到有时：如开启“复制后弹出帮回键”，问答键右边弹出“帮回”键；如关闭，则只把润色键的图标换成帮回图标，输入框为空时点击润色键即为帮回。无论开关如何，您都可以从润色风格下拉框或剪贴板记录中点击帮回。“复制后弹出帮回键”默认开启，可以在 App 的“接口和提示词 › 接口”的“润色”一栏中关闭，也可以用润色风格下拉框中“帮回”一行的图钉切换；关闭润色时，帮回也一并不可用。读取到的文字会存入剪贴板记录，生成的回复和润色、问答一起存入 AI 历史记录，都只保存在本机。别人发给您的消息里可能含有对方的个人信息，请只对您有权处理的内容使用帮回。
 
 ### （三）识意问答与联网（联网仅在问答接口为千问、Kimi、智谱或腾讯混元时可用）
 
@@ -99,7 +104,7 @@ enum PrivacyPolicy {
 
 1. 您填写的模型服务 API 密钥（包括主接口、问答接口及您保存的接口方案），保存在系统钥匙串中；[[icloud]]如您开启“同步接口 Key”，还会经 iCloud 钥匙串同步到您登录同一 Apple 账户的其他设备；[[/icloud]]
 2. AI 历史记录（润色、问答和帮回），包括原文与生成结果；
-3. 剪贴板记录：您在键盘中点开剪贴板时读取到的文字，最多 20 条；
+3. 剪贴板记录：您在键盘中点开剪贴板时读取到的文字，以及您开启“自动保存复制的内容”后键盘读取到的文字，默认最多 20 条（可设为 10、20、50 或 100 条）；
 4. 拼音输入学习记录；
 5. 您的提示词、常用词、键盘、接口及语言设置；
 6. 试用开始日期、购买状态、当日 AI 使用次数和按天使用统计；
@@ -107,13 +112,17 @@ enum PrivacyPolicy {
 
 AI 历史记录仅保存在本机，不会上传。您可以在“历史”页右上角的 ⋯ 菜单中关闭记录、设置保留时长或清空历史；在“设置 › 隐私”中可以清除 AI 历史记录和拼音输入学习记录。
 
-本应用**只在您点开键盘上的剪贴板或点击“帮回”时**读取系统剪贴板，读取时系统会显示“飞地输入法粘贴自…”的提示；不会在后台读取或监听剪贴板，判断剪贴板是否有新内容时只查看系统提供的变更标记和内容类型，不读取内容。剪贴板记录仅保存在本机，最多 20 条，超过 24 小时自动删除，不会上传；您可以在剪贴板面板中删除单条记录，在 App 的“键盘”页清除全部剪贴板记录，或关闭“剪贴板记录”开关（关闭时已有记录一并删除）。
+默认情况下，本应用**只在您使用键盘上的剪贴板（点开剪贴板面板，或点击其中的“点一下粘贴”）或点击“帮回”时**读取系统剪贴板：点开剪贴板面板时，如有新复制的文字，会读取并存为剪贴板记录的第一条，不会自动粘贴，您点击该条才会输入；剪贴板一栏收起时不读取。读取时系统会显示“飞地输入法粘贴自…”的提示。
+
+如您在 App 的“键盘”页开启“**自动保存复制的内容**”（**默认关闭**），在键盘显示于屏幕上期间，每当发现有新复制的文字，键盘就会读取并存入剪贴板记录；此时即使您没有点击，系统也会显示上述提示。键盘收起时本应用无法运行，不会读取剪贴板，因此键盘收起期间复制的多段文字只能存下最后一段。第一次开启时，App 会先说明上述做法，经您确认后才开启。关闭该开关后，恢复为上一段的默认方式。
+
+无论是否开启，本应用都不会在后台读取或监听剪贴板，也不会上传剪贴板内容；判断剪贴板是否有新内容时只查看系统提供的变更标记和内容类型，不读取内容。系统标记为隐藏的内容（例如密码管理器复制的密码）和纯数字（例如短信验证码、手机号）不会被自动读取或存入记录，只在您点击“点一下粘贴”时读取并输入，也不保存。剪贴板记录仅保存在本机，默认最多 20 条（可在 App 的“键盘”页设为 10、20、50 或 100 条，超过上限时删除最早的一条），超过 24 小时自动删除，不会上传；您可以在剪贴板面板中删除单条记录，在 App 的“键盘”页清除全部剪贴板记录，或关闭“剪贴板记录”开关（关闭时已有记录一并删除，自动保存也随之停止）。
 
 **卸载本应用后，上述信息将全部从设备上删除**（购买记录由 App Store 保存，重新安装后可恢复）。[[icloud]]已同步到 iCloud 的数据不会随卸载删除，删除方法见下文“iCloud 同步”。[[/icloud]]
 
-**备份与恢复：** 在“设置 › 数据 › 备份与恢复”中，您可以把数据导出为备份文件，或从备份文件恢复。备份文件存放的位置由您在系统文件选择器中选择，例如本机或 iCloud 云盘，由您自行保管和删除。备份文件默认包含您的设置（包括您保存的接口方案，不含密钥）、常用词、提示词和拼音学习记录；AI 历史记录默认不包含，可以勾选。备份文件**默认不包含 API 密钥**；如您主动勾选，密钥会用您设置的密码加密（PBKDF2 + AES-GCM）后写入备份文件，我们不保存这个密码，也无法帮您找回。剪贴板记录、购买状态和试用信息从不包含在备份文件中：购买可在新设备上通过“恢复购买”找回，试用期不会因恢复备份而重置或延长。导出和恢复都在您的设备上完成，**我们的服务器接触不到您的备份**。[[icloud]]
+**备份与恢复：** 在“设置 › 同步 › 同步与备份”中，您可以把数据导出为备份文件，或从备份文件恢复。备份文件存放的位置由您在系统文件选择器中选择，例如本机或 iCloud 云盘，由您自行保管和删除。备份文件默认包含您的设置（包括您保存的接口方案，不含密钥）、常用词、提示词和拼音学习记录；AI 历史记录默认不包含，可以勾选。备份文件**默认不包含 API 密钥**；如您主动勾选，密钥会用您设置的密码加密（PBKDF2 + AES-GCM）后写入备份文件，我们不保存这个密码，也无法帮您找回。剪贴板记录、购买状态和试用信息从不包含在备份文件中：购买可在新设备上通过“恢复购买”找回，试用期不会因恢复备份而重置或延长。导出和恢复都在您的设备上完成，**我们的服务器接触不到您的备份**。[[icloud]]
 
-**iCloud 同步（默认关闭）：** 在“设置 › 数据 › 备份与恢复”中开启“iCloud 同步”后，App 主程序会把以下数据同步到**您自己的 iCloud 账户**（Apple 的 CloudKit 私有数据库），供您登录同一 Apple 账户的其他设备合并使用：
+**iCloud 同步（默认关闭）：** 在“设置 › 同步 › 同步与备份”中开启“iCloud 同步”后，App 主程序会把以下数据同步到**您自己的 iCloud 账户**（Apple 的 CloudKit 私有数据库），供您登录同一 Apple 账户的其他设备合并使用：
 
 1. 拼音输入学习记录（学到的词）；
 2. 常用词和键盘常用语；
@@ -139,7 +148,7 @@ AI 历史记录仅保存在本机，不会上传。您可以在“历史”页�
 
 **通讯录（可选）：** 用于读取联系人姓名作为候选词。不开启时，候选词中不出现联系人姓名。
 
-**剪贴板：** 键盘读取剪贴板需要开启“允许完全访问”，且只在您点开剪贴板或点击“帮回”时读取（见第三条）。
+**剪贴板：** 键盘读取剪贴板需要开启“允许完全访问”。默认只在您点开剪贴板或点击“帮回”时读取；您开启“自动保存复制的内容”（默认关闭）后，键盘显示时发现新复制的文字也会读取并保存在本机（见第三条）。
 
 [[icloud]]**后台 App 刷新：** 开启 iCloud 同步后，App 主程序会利用系统的后台刷新在后台同步。您可以在 iOS“设置 › 通用 › 后台 App 刷新”中关闭；关闭后，或设备处于低电量模式时，基本只在您打开本应用时同步。
 
@@ -187,7 +196,7 @@ Enclave (the "App") is provided by {developer} ("we", "us"). This Privacy Policy
 
 ## 1. Information We Collect
 
-The App has no user accounts. Your AI requests go straight from your device to the provider you chose, with no third-party relay, and we never collect or upload what you type. Our own server is used only to receive feedback you choose to send (see "Feedback" below) and to offer optional dictionary downloads.[[icloud]] If you turn on iCloud Sync, data such as your learned words is stored, end-to-end encrypted, in your own iCloud account. Neither we nor Apple can read it (see "iCloud Sync" in section 3).[[/icloud]]
+The App has no user accounts. Your AI requests go straight from your device to the provider you chose, with no third-party relay, and we never collect or upload what you type. Our own server is used only to receive feedback you choose to send (see "Feedback" below) and to offer dictionary downloads and updates.[[icloud]] If you turn on iCloud Sync, data such as your learned words is stored, end-to-end encrypted, in your own iCloud account. Neither we nor Apple can read it (see "iCloud Sync" in section 3).[[/icloud]]
 
 ## 2. How Each Feature Handles Information
 
@@ -195,7 +204,12 @@ The App has no user accounts. Your AI requests go straight from your device to t
 
 Pinyin input, candidate generation and input learning are performed entirely on your device. No content is transmitted over the network.[[icloud]] The keyboard itself never connects to iCloud.[[/icloud]]
 
-If you choose to download a dictionary file, the App downloads it from a file server. Online dictionaries you download under Keyboard › Dictionaries › Popular dictionaries (such as games, internet slang or the encyclopedia dictionary) come from our server enclavekb.cn. The sentence model in the Pinyin settings comes from enclavekb.cn for the mainland China storefront and from GitHub elsewhere. The download request contains nothing you type; our server keeps access logs (IP address, time, requested address, device identifier) for 6 months as required by law, then deletes them.
+The App fetches the following files from file servers. The requests contain nothing you type.
+
+1. **Popular dictionaries.** Online dictionaries you download under Keyboard › Dictionaries › Popular dictionaries (such as the encyclopedia or medical dictionary) come from our server enclavekb.cn. When you open the Popular dictionaries page, the App fetches the dictionary list from enclavekb.cn to show what can be downloaded or updated. "**Auto-Update Dictionaries**" is **on by default**: while it is on, about every 7 days (when you open the App, or during background refresh when the system allows it) the App fetches the dictionary list from enclavekb.cn, and if a dictionary you downloaded or one built into the App (such as games, internet slang or idioms) has a new version, it downloads and replaces it automatically. It does not download automatically in Low Data Mode. You can turn off "Auto-Update Dictionaries" on the Popular dictionaries page; the App then fetches the list only when you open that page or tap "Check Now", and you update by hand.
+2. **Sentence model.** The sentence model in the Pinyin settings is downloaded only when you tap Download or Update. You can choose the download source "Outside Mainland China" (GitHub) or "Mainland China" (our server enclavekb.cn); the default follows your App Store region. Downloads from GitHub are subject to GitHub's privacy policy. When a new version of the sentence model is available, the App only tells you and does not download it automatically.
+
+Our server keeps access logs (IP address, time, requested address, device identifier) for 6 months as required by law, then deletes them.
 
 Dictionaries you import from a file (.scel cell dictionaries or Rime .dict.yaml files) are read and converted on your device and never uploaded.
 
@@ -215,7 +229,7 @@ Before the first transmission, and whenever you change the endpoint address, the
 
 **AI-generated content:** Text returned by AI features is generated by the model you configured, and the App labels it on screen with tags such as "AI-generated", "AI edit" and "AI Q&A". It may be inaccurate, so please check it before use. We never insert any marker into your text.
 
-**AI Help Reply.** Help Reply is a kind of Polish: it writes one reply, in your current polish style, to a message you copied from someone else. **Only when you tap Help Reply** (Help Reply at the top of the polish style menu, the Help Reply key that pops up next to the Ask key after you copy something, the Polish key when it shows the Help Reply icon and the input field is empty, or "Help Reply to This" in the long-press menu of a clipboard item), the App reads the system clipboard (the system shows its "pasted from" banner when it does; when you start from a clipboard item, the item already saved on your device is used) and sends the following directly to the model service API you configured for Polish (the main API above): the text you copied; the description of your current polish style; any instructions you wrote in the intent box; and any text you typed in the input field yourself, as what you want to say. The consent you gave for the Polish API address applies. Help Reply never uses web search. Before you tap, the keyboard only uses the change marker and content type the system provides (for example whether it is a link or just a number) to tell whether there is something new to reply to, without reading the contents. When there is: with "Show Help Reply key after copying" on, a Help Reply key pops up next to the Ask key; with it off, only the Polish key's icon changes to the Help Reply icon, and tapping Polish with an empty input field starts Help Reply. Either way, you can tap Help Reply from the polish style menu or your clipboard history. "Show Help Reply key after copying" is on by default. You can turn it off in the Polish section under API & Prompts › API in the App, or with the pin on the Help Reply row of the polish style menu. When Polish is turned off, Help Reply is unavailable too. The text read is saved to your clipboard history, and the reply is saved to your AI history along with Polish and Ask, all only on your device. Messages from other people may contain their personal information, so please use Help Reply only on content you are entitled to process.
+**AI Help Reply.** Help Reply is a kind of Polish: it writes one reply, in your current polish style, to a message you copied from someone else. **Only when you tap Help Reply** (Help Reply at the top of the polish style menu, the Help Reply key that pops up next to the Ask key after you copy something, the Polish key when it shows the Help Reply icon and the input field is empty, or "Help Reply to This" in the long-press menu of a clipboard item), the App reads the system clipboard (the system shows its "pasted from" banner when it does; when you start from a clipboard item, the item already saved on your device is used) and sends the following directly to the model service API you configured for Polish (the main API above): the text you copied; the description of your current polish style; any instructions you wrote in the intent box; and any text you typed in the input field yourself, as what you want to say. The consent you gave for the Polish API address applies. Help Reply never uses web search. Before you tap, the keyboard only uses the change marker and content type the system provides (for example whether it is a link or just a number) to tell whether there is something new to reply to, and does not read the contents for Help Reply (if you turn on "Auto-Save Copied Text" described in section 3, newly copied text is read and saved to your clipboard history, but it is not sent to any model service until you tap Help Reply). When there is: with "Show Help Reply key after copying" on, a Help Reply key pops up next to the Ask key; with it off, only the Polish key's icon changes to the Help Reply icon, and tapping Polish with an empty input field starts Help Reply. Either way, you can tap Help Reply from the polish style menu or your clipboard history. "Show Help Reply key after copying" is on by default. You can turn it off in the Polish section under API & Prompts › API in the App, or with the pin on the Help Reply row of the polish style menu. When Polish is turned off, Help Reply is unavailable too. The text read is saved to your clipboard history, and the reply is saved to your AI history along with Polish and Ask, all only on your device. Messages from other people may contain their personal information, so please use Help Reply only on content you are entitled to process.
 
 ### Ask Answers and Web Search (web search only with a Qwen, Kimi, Zhipu or Tencent Hunyuan answers API)
 
@@ -248,20 +262,24 @@ The server forwards it to us by email right away (sent through Tencent QQ Mail) 
 
 - the model service API keys you entered (for the main API, the answers API and any API setups you saved), in the system Keychain;[[icloud]] if you turn on "Sync API Keys", they are also synced through iCloud Keychain to your other devices signed in to the same Apple Account;[[/icloud]]
 - your AI history (Polish, Ask and Help Reply), including the original text and the results;
-- your clipboard history: text read when you open the clipboard in the keyboard, up to 20 items;
+- your clipboard history: text read when you open the clipboard in the keyboard, and text the keyboard reads after you turn on "Auto-Save Copied Text", up to 20 items by default (you can set 10, 20, 50 or 100);
 - your pinyin input learning data;
 - your style, keyboard, endpoint and language settings;
 - the trial start date, purchase status and today's AI usage count.
 
 Your AI history stays on your device and is never uploaded. From the ⋯ menu at the top right of the History tab you can turn history off, choose how long it is kept, or clear it; under Settings › Privacy you can clear the AI history and the input learning data.
 
-The App reads the system clipboard **only when you open the clipboard in the keyboard or tap Help Reply**, and the system then shows a "pasted from" banner for the App. It never reads or monitors the clipboard in the background: to tell whether there is something new, it only checks the change marker and content type the system provides, without reading the contents. Clipboard history stays on your device only, is limited to 20 items, is deleted automatically after 24 hours, and is never uploaded. You can delete single items in the clipboard panel, clear all of them on the App's Keyboard page, or turn off Clipboard History there (which also deletes existing items).
+By default, the App reads the system clipboard **only when you use the clipboard in the keyboard (opening the clipboard panel, or tapping "Tap to paste" in it) or tap Help Reply**. When you open the clipboard panel and there is newly copied text, it is read and saved as the first item of your clipboard history; it is not pasted until you tap it. Nothing is read while the clipboard column is collapsed. The system shows a "pasted from" banner for the App whenever the clipboard is read.
+
+If you turn on "**Auto-Save Copied Text**" on the App's Keyboard page (**off by default**), then while the keyboard is on screen, the keyboard reads any newly copied text and saves it to your clipboard history, and the system shows the banner even though you did not tap anything. The App cannot run while the keyboard is hidden and does not read the clipboard then, so if you copy several things while the keyboard is hidden, only the last one can be saved. The first time you turn it on, the App explains this and turns it on only after you confirm. When you turn the switch off, the default behavior above applies again.
+
+Either way, the App never reads or monitors the clipboard in the background and never uploads clipboard contents. To tell whether there is something new, it only checks the change marker and content type the system provides, without reading the contents. Content the system marks as concealed (such as a password copied from a password manager) and text that is only digits (such as a verification code or phone number) is never read or saved automatically; it is read only when you tap "Tap to paste", and then it is entered but not saved. Clipboard history stays on your device only, is limited to 20 items by default (you can set 10, 20, 50 or 100 on the App's Keyboard page; when the limit is reached, the oldest item is deleted), is deleted automatically after 24 hours, and is never uploaded. You can delete single items in the clipboard panel, clear all of them on the App's Keyboard page, or turn off Clipboard History there (which also deletes existing items and stops auto-saving).
 
 Deleting the App removes all of this information from your device (your purchase is kept by the App Store and can be restored after reinstalling).[[icloud]] Data already synced to iCloud is not deleted with the App; see "iCloud Sync" below for how to delete it.[[/icloud]]
 
-**Backup and restore.** In Settings › Data › Backup & Restore you can export your data to a backup file or restore from one. You choose where the file is saved in the system file picker, for example on your device or in iCloud Drive, and you keep and delete it yourself. By default the file includes your settings (including saved endpoint configurations, without keys), custom words, prompts and pinyin learning data. AI history is left out by default, and you can choose to include it. The file **leaves out your API keys by default**. If you choose to include them, they are encrypted with a password you set (PBKDF2 + AES-GCM) before being written to the file. We never store this password and cannot recover it for you. Clipboard history, purchase status and trial information are never included: you can get your purchase back on a new device with Restore Purchases, and restoring a backup does not reset or extend the trial. Export and restore happen on your device, and **our server cannot access your backups**.[[icloud]]
+**Backup and restore.** In Settings › Sync › Sync & Backup you can export your data to a backup file or restore from one. You choose where the file is saved in the system file picker, for example on your device or in iCloud Drive, and you keep and delete it yourself. By default the file includes your settings (including saved endpoint configurations, without keys), custom words, prompts and pinyin learning data. AI history is left out by default, and you can choose to include it. The file **leaves out your API keys by default**. If you choose to include them, they are encrypted with a password you set (PBKDF2 + AES-GCM) before being written to the file. We never store this password and cannot recover it for you. Clipboard history, purchase status and trial information are never included: you can get your purchase back on a new device with Restore Purchases, and restoring a backup does not reset or extend the trial. Export and restore happen on your device, and **our server cannot access your backups**.[[icloud]]
 
-**iCloud Sync (off by default).** When you turn on iCloud Sync in Settings › Data › Backup & Restore, the App syncs the following to **your own iCloud account** (Apple's CloudKit private database), so your other devices signed in to the same Apple Account can merge it:
+**iCloud Sync (off by default).** When you turn on iCloud Sync in Settings › Sync › Sync & Backup, the App syncs the following to **your own iCloud account** (Apple's CloudKit private database), so your other devices signed in to the same Apple Account can merge it:
 
 - your pinyin input learning data (learned words);
 - your custom words and keyboard phrases;
@@ -287,7 +305,7 @@ For Apple Accounts in mainland China, iCloud is operated by Guizhou-Cloud Big Da
 
 **Contacts (optional).** Only if you turn on "Use names from Contacts", the keyboard reads contact names through the system interface to offer them as candidates. It does not read phone numbers or other details, and nothing is uploaded.
 
-**Clipboard.** Reading the clipboard from the keyboard requires Allow Full Access, and happens only when you open the clipboard or tap Help Reply (see section 3).
+**Clipboard.** Reading the clipboard from the keyboard requires Allow Full Access. By default it happens only when you open the clipboard or tap Help Reply; if you turn on "Auto-Save Copied Text" (off by default), the keyboard also reads newly copied text while it is on screen and saves it on your device (see section 3).
 
 [[icloud]]**Background App Refresh.** With iCloud Sync on, the App uses the system's background refresh to sync in the background. You can turn this off in iOS Settings › General › Background App Refresh; the App then syncs essentially only when you open it, as it also does in Low Power Mode.
 
@@ -324,7 +342,7 @@ Enclave（以下「本アプリ」）は {developer}（以下「当方」）が�
 
 ## 1. 収集する情報
 
-本アプリにはアカウント機能がありません。AI へのリクエストは端末から選択したサービスへ直接送信され、第三者の中継はありません。入力内容を当方が収集・送信することはありません。当方のサーバーは、お客様が送信したフィードバックの受け取り（下記「フィードバック」）と任意の辞書ファイルの配布にのみ使います。[[icloud]]iCloud 同期をオンにした場合、学習した語句などのデータはエンドツーエンドで暗号化され、お客様ご自身の iCloud アカウントに保存されます。当方も Apple も読み取ることはできません（第 3 節「iCloud 同期」を参照）。[[/icloud]]
+本アプリにはアカウント機能がありません。AI へのリクエストは端末から選択したサービスへ直接送信され、第三者の中継はありません。入力内容を当方が収集・送信することはありません。当方のサーバーは、お客様が送信したフィードバックの受け取り（下記「フィードバック」）と辞書ファイルの配布・更新にのみ使います。[[icloud]]iCloud 同期をオンにした場合、学習した語句などのデータはエンドツーエンドで暗号化され、お客様ご自身の iCloud アカウントに保存されます。当方も Apple も読み取ることはできません（第 3 節「iCloud 同期」を参照）。[[/icloud]]
 
 ## 2. 機能ごとの情報の取り扱い
 
@@ -332,7 +350,12 @@ Enclave（以下「本アプリ」）は {developer}（以下「当方」）が�
 
 ピンイン入力、候補の生成、入力の学習はすべてお客様の端末上で行われ、内容がネットワークで送信されることはありません。[[icloud]]キーボード自体が iCloud に接続することはありません。[[/icloud]]
 
-辞書ファイルをダウンロードすることを選んだ場合、本アプリはファイルサーバーからダウンロードします。「キーボード › 辞書 › 人気の辞書」でダウンロードするオンライン辞書（ゲーム、ネット流行語、百科辞書など）は当方のサーバー enclavekb.cn から、ピンイン設定の整句モデルは中国本土のストアでは enclavekb.cn、その他の地域では GitHub からダウンロードします。リクエストに入力内容は含まれません。当方のサーバーは法令に基づきアクセスログ（IP アドレス、日時、リクエスト先、端末識別情報）を 6 か月保存した後に削除します。
+本アプリは次のファイルをファイルサーバーから取得します。リクエストに入力内容は含まれません。
+
+1. **人気の辞書：** 「キーボード › 辞書 › 人気の辞書」でダウンロードするオンライン辞書（百科辞書、医学辞書など）は当方のサーバー enclavekb.cn から取得します。人気の辞書のページを開いたとき、ダウンロードできる辞書や更新を表示するため、enclavekb.cn から辞書の一覧を取得します。「**辞書を自動更新**」は**初期設定でオン**です。オンの間は約 7 日ごとに（アプリを開いたとき、またはシステムが許可するバックグラウンド更新のときに）enclavekb.cn から辞書の一覧を取得し、ダウンロード済みの辞書やアプリに内蔵の辞書（ゲーム、ネット流行語、成語など）に新しい版があれば、自動でダウンロードして置き換えます。低データモードでは自動ダウンロードしません。「辞書を自動更新」は人気の辞書のページでオフにでき、オフにすると、一覧を取得するのはそのページを開いたときか「今すぐ確認」をタップしたときだけになり、更新は手動になります。
+2. **整句モデル：** ピンイン設定の「整句モデル」は、「ダウンロード」または「更新」をタップしたときだけダウンロードします。ダウンロード元は「中国本土以外」（GitHub）と「中国本土」（当方のサーバー enclavekb.cn）から選べ、初期設定は App Store の地域に従います。GitHub からダウンロードする場合は GitHub のプライバシーポリシーが適用されます。新しい版がある場合はお知らせするだけで、自動ではダウンロードしません。
+
+当方のサーバーは法令に基づきアクセスログ（IP アドレス、日時、リクエスト先、端末識別情報）を 6 か月保存した後に削除します。
 
 ファイルから読み込んだ辞書（セル辞書 .scel、Rime 辞書 .dict.yaml）は端末内で読み込み・変換され、アップロードされることはありません。
 
@@ -352,7 +375,7 @@ Enclave（以下「本アプリ」）は {developer}（以下「当方」）が�
 
 **AI 生成コンテンツの表示：** AI 機能が返す文章は、お客様が設定したモデルが生成したもので、本アプリは画面上で「AI 生成」「AI書換」「AI回答」などのラベルで表示します。不正確な場合があるため、ご自身で確認してからお使いください。お客様の文章に目印を入れることはありません。
 
-**AI 返信アシスト：** 返信アシストは「整える」の一種で、コピーした相手のメッセージへの返信を、現在の整えるスタイルで 1 つ作ります。**返信アシストをタップしたときだけ**（スタイルのメニューの一番上の「返信アシスト」、コピー直後に「質問」キーの右に出てくる「返信アシスト」キー、入力欄が空のときに返信アシストのアイコンに変わる「整える」キー、クリップボード履歴の長押しメニューの「この内容に返信」）、本アプリはシステムのクリップボードを読み取り（読み取る際はシステムが「ペースト元」のバナーを表示します。クリップボード履歴から始めた場合は、端末内に保存済みの履歴を使います）、次の情報を「整える」用に設定したモデルサービスの API（上記のメインの API）に直接送信して、返信を 1 つ作ります：コピーした文章、現在の整えるスタイルの説明文、意図入力欄に書いた指示（あれば）、入力欄にお客様が自分で入力した文章（あれば。伝えたい内容として）。「整える」用 API の URL について同意いただいた内容が適用されます。返信アシストではウェブ検索を使いません。タップするまで、キーボードはシステムが提供する変更の目印と内容の種類（リンクや数字だけかどうかなど）だけで返信できる新しいコピーがあるかを判断し、内容は読み取りません。新しいコピーがある場合、「コピー後に返信アシストキーを表示」がオンなら「質問」キーの右に「返信アシスト」キーが出てきます。オフなら「整える」キーのアイコンだけが返信アシストのアイコンに変わり、入力欄が空のときに「整える」をタップすると返信アシストになります。どちらの場合も、スタイルのメニューやクリップボード履歴からタップして返信アシストを使えます。「コピー後に返信アシストキーを表示」は初期設定でオンで、アプリの「API とプロンプト › API」の「整える」欄でオフにできるほか、スタイルのメニューの「返信アシスト」の行のピンでも切り替えられます。「整える」をオフにすると、返信アシストも使えなくなります。読み取った文章はクリップボード履歴に、作った返信は整える・質問と同じ AI の履歴に保存され、どれも端末内にのみ保存されます。他の人から届いたメッセージにはその人の個人情報が含まれることがあるため、返信アシストはお客様が扱う権限のある内容にのみお使いください。
+**AI 返信アシスト：** 返信アシストは「整える」の一種で、コピーした相手のメッセージへの返信を、現在の整えるスタイルで 1 つ作ります。**返信アシストをタップしたときだけ**（スタイルのメニューの一番上の「返信アシスト」、コピー直後に「質問」キーの右に出てくる「返信アシスト」キー、入力欄が空のときに返信アシストのアイコンに変わる「整える」キー、クリップボード履歴の長押しメニューの「この内容に返信」）、本アプリはシステムのクリップボードを読み取り（読み取る際はシステムが「ペースト元」のバナーを表示します。クリップボード履歴から始めた場合は、端末内に保存済みの履歴を使います）、次の情報を「整える」用に設定したモデルサービスの API（上記のメインの API）に直接送信して、返信を 1 つ作ります：コピーした文章、現在の整えるスタイルの説明文、意図入力欄に書いた指示（あれば）、入力欄にお客様が自分で入力した文章（あれば。伝えたい内容として）。「整える」用 API の URL について同意いただいた内容が適用されます。返信アシストではウェブ検索を使いません。タップするまで、キーボードはシステムが提供する変更の目印と内容の種類（リンクや数字だけかどうかなど）だけで返信できる新しいコピーがあるかを判断し、返信アシストのために内容を読み取ることはありません（第 3 節の「コピーした内容を自動保存」をオンにしている場合、新しくコピーした文字は読み取られてクリップボード履歴に保存されますが、返信アシストをタップするまでモデルサービスに送信されることはありません）。新しいコピーがある場合、「コピー後に返信アシストキーを表示」がオンなら「質問」キーの右に「返信アシスト」キーが出てきます。オフなら「整える」キーのアイコンだけが返信アシストのアイコンに変わり、入力欄が空のときに「整える」をタップすると返信アシストになります。どちらの場合も、スタイルのメニューやクリップボード履歴からタップして返信アシストを使えます。「コピー後に返信アシストキーを表示」は初期設定でオンで、アプリの「API とプロンプト › API」の「整える」欄でオフにできるほか、スタイルのメニューの「返信アシスト」の行のピンでも切り替えられます。「整える」をオフにすると、返信アシストも使えなくなります。読み取った文章はクリップボード履歴に、作った返信は整える・質問と同じ AI の履歴に保存され、どれも端末内にのみ保存されます。他の人から届いたメッセージにはその人の個人情報が含まれることがあるため、返信アシストはお客様が扱う権限のある内容にのみお使いください。
 
 ### 質問への回答とウェブ検索（ウェブ検索は回答用 API が Qwen・Kimi・Zhipu・Tencent Hunyuan のときのみ）
 
@@ -385,20 +408,24 @@ Enclave（以下「本アプリ」）は {developer}（以下「当方」）が�
 
 - お客様が入力したモデルサービスの API キー（メインの API、回答用 API、保存した API の設定を含む。システムのキーチェーンに保存[[icloud]]。「API キーを同期」をオンにした場合は、同じ Apple アカウントでサインインしているほかの端末にも iCloud キーチェーンで同期[[/icloud]]）
 - AI の履歴（整える・質問・返信アシスト。元の文章と結果）
-- クリップボード履歴（キーボードでクリップボードを開いたときに読み取った文字。最大 20 件）
+- クリップボード履歴（キーボードでクリップボードを開いたときに読み取った文字と、「コピーした内容を自動保存」をオンにした後にキーボードが読み取った文字。初期設定で最大 20 件。10・20・50・100 件から選べます）
 - ピンイン入力の学習データ
 - 文体、キーボード、API、言語の設定
 - 無料体験の開始日、購入状況、当日の AI 使用回数
 
 AI の履歴は端末内にのみ保存され、送信されることはありません。「履歴」タブ右上の ⋯ メニューで、記録をオフにする、保存期間を選ぶ、履歴を消去することができます。AI の履歴と入力の学習データは「設定 › プライバシー」でも消去できます。
 
-本アプリは、**キーボードでクリップボードを開いたとき、または「返信アシスト」をタップしたときにのみ**システムのクリップボードを読み取ります。読み取る際はシステムが「ペースト元」のバナーを表示します。バックグラウンドでクリップボードを読み取ったり監視したりすることはなく、新しい内容があるかどうかはシステムが提供する変更の目印と内容の種類だけで判断し、内容は読み取りません。クリップボード履歴は端末内にのみ保存され、最大 20 件、24 時間を過ぎると自動的に削除され、送信されることはありません。クリップボードパネルで 1 件ずつ削除できるほか、本アプリの「キーボード」ページですべて消去したり、「クリップボード履歴」をオフにしたり（既存の履歴も削除されます）できます。
+初期設定では、本アプリは**キーボードのクリップボードを使うとき（クリップボードパネルを開いたとき、またはその中の「タップで貼り付け」をタップしたとき）、または「返信アシスト」をタップしたときにのみ**システムのクリップボードを読み取ります。クリップボードパネルを開いたときに新しくコピーした文字があれば、読み取ってクリップボード履歴の先頭に保存します。自動では入力されず、その項目をタップしたときに入力されます。クリップボードの欄を閉じているときは読み取りません。読み取る際はシステムが「ペースト元」のバナーを表示します。
+
+本アプリの「キーボード」ページで「**コピーした内容を自動保存**」をオンにすると（**初期設定はオフ**）、キーボードが画面に表示されている間、新しくコピーした文字を見つけるたびにキーボードが読み取ってクリップボード履歴に保存します。このとき、お客様が何もタップしていなくてもシステムはバナーを表示します。キーボードが閉じている間は本アプリは動作せず、クリップボードを読み取らないため、その間に複数回コピーした場合は最後の 1 つだけが保存されます。初めてオンにするときは、アプリがこの動作を説明し、お客様が確認してからオンになります。オフにすると、上記の初期設定の動作に戻ります。
+
+どちらの場合も、バックグラウンドでクリップボードを読み取ったり監視したりすることはなく、クリップボードの内容を送信することもありません。新しい内容があるかどうかはシステムが提供する変更の目印と内容の種類だけで判断し、内容は読み取りません。システムが非表示として扱う内容（パスワード管理アプリでコピーしたパスワードなど）と数字だけの文字（確認コードや電話番号など）は、自動で読み取ったり履歴に保存したりせず、「タップで貼り付け」をタップしたときだけ読み取って入力し、保存はしません。クリップボード履歴は端末内にのみ保存され、初期設定で最大 20 件（本アプリの「キーボード」ページで 10・20・50・100 件から選べます。上限を超えると最も古いものから削除されます）、24 時間を過ぎると自動的に削除され、送信されることはありません。クリップボードパネルで 1 件ずつ削除できるほか、本アプリの「キーボード」ページですべて消去したり、「クリップボード履歴」をオフにしたり（既存の履歴も削除され、自動保存も停止します）できます。
 
 本アプリを削除すると、これらの情報は端末からすべて削除されます（購入履歴は App Store が保持しており、再インストール後に復元できます）。[[icloud]]iCloud に同期済みのデータはアプリを削除しても消えません。削除方法は下記「iCloud 同期」を参照してください。[[/icloud]]
 
-**バックアップと復元：** 「設定 › データ › バックアップと復元」で、データをバックアップファイルに書き出したり、バックアップファイルから復元したりできます。保存先はシステムのファイル選択画面でお客様が選び（端末内や iCloud Drive など）、保管と削除はお客様ご自身で行います。初期設定では設定（保存した API の設定を含み、キーは含みません）、ユーザー辞書、プロンプト、ピンイン学習データが含まれます。AI 履歴は初期設定では含まれず、選択して含めることができます。**API キーは初期設定では含まれません**。含めることを選択した場合、キーはお客様が設定したパスワードで暗号化（PBKDF2 + AES-GCM）されてからファイルに書き込まれます。当方はこのパスワードを保存せず、復元することもできません。クリップボード履歴、購入状況、無料体験の情報は含まれません。購入は新しい端末で「購入を復元」から取り戻せます。バックアップを復元しても無料体験の期間がリセットされたり延長されたりすることはありません。書き出しと復元は端末上で行われ、**当方のサーバーからバックアップにアクセスすることはできません**。[[icloud]]
+**バックアップと復元：** 「設定 › 同期 › 同期とバックアップ」で、データをバックアップファイルに書き出したり、バックアップファイルから復元したりできます。保存先はシステムのファイル選択画面でお客様が選び（端末内や iCloud Drive など）、保管と削除はお客様ご自身で行います。初期設定では設定（保存した API の設定を含み、キーは含みません）、ユーザー辞書、プロンプト、ピンイン学習データが含まれます。AI 履歴は初期設定では含まれず、選択して含めることができます。**API キーは初期設定では含まれません**。含めることを選択した場合、キーはお客様が設定したパスワードで暗号化（PBKDF2 + AES-GCM）されてからファイルに書き込まれます。当方はこのパスワードを保存せず、復元することもできません。クリップボード履歴、購入状況、無料体験の情報は含まれません。購入は新しい端末で「購入を復元」から取り戻せます。バックアップを復元しても無料体験の期間がリセットされたり延長されたりすることはありません。書き出しと復元は端末上で行われ、**当方のサーバーからバックアップにアクセスすることはできません**。[[icloud]]
 
-**iCloud 同期（初期設定はオフ）：** 「設定 › データ › バックアップと復元」で「iCloud 同期」をオンにすると、本アプリは次のデータを**お客様ご自身の iCloud アカウント**（Apple の CloudKit プライベートデータベース）に同期し、同じ Apple アカウントでサインインしているほかの端末で統合できるようにします。
+**iCloud 同期（初期設定はオフ）：** 「設定 › 同期 › 同期とバックアップ」で「iCloud 同期」をオンにすると、本アプリは次のデータを**お客様ご自身の iCloud アカウント**（Apple の CloudKit プライベートデータベース）に同期し、同じ Apple アカウントでサインインしているほかの端末で統合できるようにします。
 
 - ピンイン入力の学習データ（学習した語句）
 - ユーザー辞書とキーボードの定型文
@@ -424,7 +451,7 @@ AI の履歴は端末内にのみ保存され、送信されることはあり�
 
 **連絡先（任意）：** 「連絡先の名前を使う」をオンにした場合に限り、キーボードはシステムの仕組みを通じて連絡先の名前を候補として読み込みます。電話番号などの情報は読み取らず、送信もしません。
 
-**クリップボード：** キーボードがクリップボードを読み取るには「フルアクセスを許可」が必要で、読み取るのはクリップボードを開いたときか「返信アシスト」をタップしたときだけです（第 3 節を参照）。
+**クリップボード：** キーボードがクリップボードを読み取るには「フルアクセスを許可」が必要です。初期設定では、読み取るのはクリップボードを開いたときか「返信アシスト」をタップしたときだけです。「コピーした内容を自動保存」（初期設定はオフ）をオンにすると、キーボードの表示中に新しくコピーした文字も読み取り、端末内に保存します（第 3 節を参照）。
 
 [[icloud]]**Appのバックグラウンド更新：** iCloud 同期がオンのとき、本アプリはシステムのバックグラウンド更新を使って同期します。iOS の「設定 › 一般 › Appのバックグラウンド更新」でオフにでき、その場合や低電力モードのときは、基本的に本アプリを開いたときにのみ同期します。
 

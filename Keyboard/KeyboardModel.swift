@@ -50,6 +50,15 @@ final class KeyboardModel: ObservableObject {
     @Published var askRunning = false
     /// 正在帮回（生成中的小字写「AI 正在帮回…」）。
     @Published var replyRunning = false
+    /// 帮回开始前的 1.5 秒等待（对齐清单第 94、98 条，HW1–HW4）：开新的一句、识意框空着时先等，中途点识意框就停下等要求。
+    @Published var helpWait: HelpWait?
+    /// 等待条走满、开始帮回的那一刻：笔刷提亮淡掉、整卡闪光、卡边绿色、生成中扫光晚一点进来都按它算。
+    @Published var helpWaitLanded: Date?
+    /// 走满后 0.45 秒内：整张卡闪一下、卡边绿色淡成底下已经在转的生成中流光（二之三，HW4）。
+    @Published var helpWaitFlashing = false
+    /// 笔刷要不要画（等着、打断后回收淡掉的 0.9 秒、走满后提亮淡掉的 0.5 秒）；画完就关，TimelineView 不再一直走。
+    @Published var helpWaitBrushOn = false
+    var helpWaitTimer: DispatchWorkItem?
     @Published var askKind: AskMode?
     /// 这次识意是回车发起、让 AI 自己判断的（第 70 条）：生成中那一行写「识意 · 判断中 / 判断为改写」。
     @Published var askAuto = false
@@ -120,7 +129,8 @@ final class KeyboardModel: ObservableObject {
     /// 出了一半断了（ER3）：保留已出的字，下面一行橙字「没写完，连接断了」+ 重试。answer 是当时识意判断的方式。
     @Published var partialResult: (text: String, answer: Bool?)?
     /// 重试用：上一次发出去的请求，原样再发一次（结果作为新的一版进翻页）。
-    private var lastRun: (messages: [ChatMessage], pending: EditSession, ask: AskRequest?, reply: ReplyRequest?, origin: RunOrigin)?
+    private var lastRun: (messages: [ChatMessage], pending: EditSession, ask: AskRequest?, reply: ReplyRequest?, origin: RunOrigin,
+                          polish: Bool)?
     /// 8 秒还没出字：卡片第一行后面加「模型响应较慢」和「取消」（界面等稿）。出字或结束时清掉。
     @Published var responseSlow = false
     @Published var notice: String?
@@ -142,6 +152,12 @@ final class KeyboardModel: ObservableObject {
     /// 在结果卡片里直接改（target == .card）：改到一半的文字和光标位置（按字符数）。
     @Published private(set) var cardDraft = ""
     @Published private(set) var cardCaret = 0
+    /// 修改时选中的一段（按字符数，不为空）；nil 是没选、只有光标。选中时打字、删除都替换这一段。
+    @Published private(set) var cardSelection: Range<Int>?
+    /// 修改时弹的编辑菜单（T105，design/edit-select ES1）：没选中时「选择 / 全选 / 粘贴」，选中时「剪切 / 拷贝 / 粘贴 / 全选」。
+    @Published private(set) var cardMenu: CardMenu?
+    /// 菜单箭头对着的点（编辑框里的坐标：选中范围中间、最后一行的下沿；没选中时是光标下沿）。CardEditTextView 排版后写。
+    @Published var cardMenuAnchor: CGPoint?
     /// 常用词，候选栏里给它们加个小紫点。
     @Published private(set) var commonWordTexts: Set<String> = []
 
@@ -177,6 +193,8 @@ final class KeyboardModel: ObservableObject {
                     if askSelected { askSelected = false }
                     target = .host
                 }
+                // 帮回等着的时候收起回答卡：取消，不回，也不算次数。
+                if !aiExpanded { cancelHelpWait() }
             }
             heightMayChange?()
         }
@@ -184,7 +202,12 @@ final class KeyboardModel: ObservableObject {
     /// 收起时生成了结果（快速模式替换成功）还没展开看过：展开键变紫、右上角加紫点。
     @Published private(set) var unseenResult = false
     var showsNewResult: Bool { unseenResult && !aiExpanded && hasResult }
-    @Published var composition = ""
+    @Published var composition = "" {
+        didSet {
+            // 帮回等着的时候在识意框里打拼音：算是开始写要求，停下来不自动回（HW2）。
+            if helpWait?.interrupted == false, target == .instruction, !composition.isEmpty { interruptHelpWait() }
+        }
+    }
     /// 上次 syncEngine 时引擎的原始输入（不发布）。拼音栏的选项按它算：选了一个拼音而拼写栏、候选正好没变时，
     /// 靠它变了来重画，不然拼音栏还停在上一个音节（选拼音「没反应」，再点就点到了后面那个音节上）。
     var syncedRawInput = ""
@@ -237,17 +260,32 @@ final class KeyboardModel: ObservableObject {
         didSet {
             if (keysPanel == .words) != (oldValue == .words) { heightMayChange?() }
             if keysPanel != oldValue { markScreen() }
+            // 离开「常用 / 剪贴板」：之后再存进来的记录，下次打开标「新」（T97）。
+            if oldValue == .quickWords && keysPanel != .quickWords { noteClipboardPanelLeft() }
         }
     }
     /// iPad 全宽 9 键中间那块现在放什么（PK17、PK18）：#@¥ 的符号、常用语和剪贴板；nil 是平时的联想 / 候选。
     /// 123 照旧是数字页（layer == .digits），见 padMiddleShown。
-    @Published var padMiddle: PadMiddle? { didSet { if padMiddle != oldValue { markScreen() } } }
+    @Published var padMiddle: PadMiddle? {
+        didSet {
+            if padMiddle != oldValue { markScreen() }
+            if oldValue == .quick && padMiddle != .quick { noteClipboardPanelLeft() }
+        }
+    }
     /// 分词面板拆的那段字：打开时取当前版本，之后版本变了也不跟。
     @Published var wordPanelText = ""
     @Published var wordPanelFading = false
     /// 剪贴板（B1）：有没有新复制的内容（只看 changeCount、hasStrings，不读内容）、记录列表。
     @Published var clipboardHasNew = false
     @Published var clipItems: [ClipItem] = []
+    /// 新复制的像密码或验证码（条目带隐藏标记，或系统判断是纯数字）：不读不存，最上面留一行虚线「点一下粘贴」（T97）。
+    @Published var clipboardSensitive = false
+    /// 上面那一判断是对哪一次复制（changeCount）做的。
+    var clipboardSensitiveCount: Int?
+    /// 这次打开面板时，上次离开面板的时间：比它晚存进来的记录标「新」。
+    var clipNewAfter = Date.distantFuture
+    /// 正在用 detectPatterns 查是不是验证码的那次复制（changeCount），免得轮询和打开面板各查一遍、存两次。
+    var clipboardChecking: Int?
     /// 「常用 / 剪贴板」面板（对齐清单第 62 条）：左栏的常用语（打开面板时读一次）、显示方式、左栏占的比例。
     @Published var quickPhrases: [KeyboardPhrase] = []
     @Published var phraseDisplay: PhraseDisplay = .both
@@ -655,9 +693,9 @@ final class KeyboardModel: ObservableObject {
 
         case (false, true):
             // 润色：总是润输入框里现在的文字（可能是替换后又手改过的），结果接在这次会话后面，翻页还能找回之前的版本。
-            var pending = EditSession(mode: .polish, original: command.content)
-            if let session, session.mode == .polish { pending = session }
-            run(Prompts.polish(command.content, style: style), pending: pending)
+            // 问答、帮我写出来的一段拿去润色也接着（11-30 cvbk：问答写的好评再润色成英文，历史串成一条）。
+            let pending = session ?? EditSession(mode: .polish, original: command.content)
+            run(Prompts.polish(command.content, style: style), pending: pending, polish: true)
 
         case (true, false):
             // 帮我写：有进行中的帮我写会话就接着追问，否则新开一个。
@@ -822,6 +860,8 @@ final class KeyboardModel: ObservableObject {
             finishComposition()
         }
         cardCaret = min(max(caret ?? cardDraft.count, 0), cardDraft.count)
+        cardSelection = nil
+        cardMenu = nil
         target = .card
     }
 
@@ -830,6 +870,8 @@ final class KeyboardModel: ObservableObject {
         guard target == .card else { return }
         finishComposition()
         target = restingTarget
+        cardSelection = nil
+        cardMenu = nil
         let text = cardDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var session, !text.isEmpty, cardDraft != session.current else { return }
         let from = session.currentIndex
@@ -849,23 +891,164 @@ final class KeyboardModel: ObservableObject {
         syncEngine()
         target = restingTarget
         cardDraft = ""
+        cardSelection = nil
+        cardMenu = nil
     }
 
     func insertInCard(_ text: String) {
+        cardMenu = nil
+        if let selection = cardSelection {
+            replaceInCard(selection, with: text)
+            return
+        }
         let index = cardDraft.index(cardDraft.startIndex, offsetBy: cardCaret)
         cardDraft.insert(contentsOf: text, at: index)
         cardCaret += text.count
     }
 
     func deleteInCard() {
+        cardMenu = nil
+        if let selection = cardSelection {
+            replaceInCard(selection, with: "")
+            return
+        }
         guard cardCaret > 0 else { return }
         let index = cardDraft.index(cardDraft.startIndex, offsetBy: cardCaret - 1)
         cardDraft.remove(at: index)
         cardCaret -= 1
     }
 
+    /// 选中时左右挪光标：和系统一样先收到选区这一头（往左收到开头、往右收到末尾），不再多挪。
     func moveCardCaret(by offset: Int) {
+        cardMenu = nil
+        if let selection = cardSelection {
+            cardSelection = nil
+            cardCaret = offset < 0 ? selection.lowerBound : selection.upperBound
+            return
+        }
         cardCaret = min(max(cardCaret + offset, 0), cardDraft.count)
+    }
+
+    /// 选中时打拼音（第一个字母）：先删掉选中的字，和系统一样（ES1 打字）。syncEngine 出了拼音时调。
+    func dropCardSelectionForComposing() {
+        guard target == .card, let selection = cardSelection else { return }
+        cardMenu = nil
+        replaceInCard(selection, with: "")
+    }
+
+    // MARK: 选中、拷贝、剪切、粘贴（修改模式，T105）
+
+    enum CardMenu: Equatable {
+        /// 点了一下光标：「选择 / 全选 / 粘贴」。
+        case caret
+        /// 有选中：「剪切 / 拷贝 / 粘贴 / 全选」。
+        case selection
+    }
+
+    enum CardMenuItem: CaseIterable {
+        case select, selectAll, cut, copy, paste
+
+        var title: String {
+            switch self {
+            case .select: return L("选择", "Select", "選択")
+            case .selectAll: return L("全选", "Select All", "すべてを選択")
+            case .cut: return L("剪切", "Cut", "カット")
+            case .copy: return L("拷贝", "Copy", "コピー")
+            case .paste: return L("粘贴", "Paste", "ペースト")
+            }
+        }
+    }
+
+    /// 菜单里有哪几项，顺序照系统。剪贴板里没有字时没有「粘贴」；已经全选时没有「全选」（ES1 ④）。
+    /// 只看 hasStrings，不读剪贴板内容，系统不弹「粘贴自…」。
+    var cardMenuItems: [CardMenuItem] {
+        guard let cardMenu else { return [] }
+        let paste = UIPasteboard.general.hasStrings
+        switch cardMenu {
+        case .caret:
+            return (cardDraft.isEmpty ? [] : [.select, .selectAll]) + (paste ? [.paste] : [])
+        case .selection:
+            let all = cardSelection == 0..<cardDraft.count
+            return [.cut, .copy] + (paste ? [.paste] : []) + (all ? [] : [.selectAll])
+        }
+    }
+
+    func performCardMenu(_ item: CardMenuItem) {
+        switch item {
+        case .select: selectWordBeforeCaret()
+        case .selectAll: selectAllInCard()
+        case .cut: cutCardSelection()
+        case .copy: copyCardSelection()
+        case .paste: pasteInCard()
+        }
+    }
+
+    /// 弹出、收起菜单：拖拖柄时收起，松手再弹；点光标、点选区切换。
+    func showCardMenu(_ menu: CardMenu?) {
+        guard target == .card else { return }
+        let menu = menu == .selection && cardSelection == nil ? nil : menu
+        if cardMenu != menu { cardMenu = menu }
+        if menu == nil, cardMenuAnchor != nil { cardMenuAnchor = nil }
+    }
+
+    /// 选中一段（长按选词、按住拖、拖两头的拖柄）。空的一段就只放光标。正在打拼音的先上屏。
+    func selectInCard(_ range: Range<Int>) {
+        guard target == .card else { return }
+        finishComposition()
+        let lower = min(max(range.lowerBound, 0), cardDraft.count)
+        let upper = min(max(range.upperBound, lower), cardDraft.count)
+        let selection = lower < upper ? lower..<upper : nil
+        if selection != cardSelection { cardSelection = selection }
+        if cardCaret != upper { cardCaret = upper }
+    }
+
+    /// 全选：整段选中，菜单换成「剪切 / 拷贝 / 粘贴」（ES1 ④）。
+    func selectAllInCard() {
+        selectInCard(0..<cardDraft.count)
+        showCardMenu(.selection)
+    }
+
+    /// 「选择」：选中光标前面的那个词（光标在最前面时选后面的），进选中菜单（ES1 ③ → ①）。
+    func selectWordBeforeCaret() {
+        guard let word = CardTextEditing.wordRange(at: max(cardCaret - 1, 0), in: cardDraft) else { return }
+        selectInCard(word)
+        showCardMenu(.selection)
+    }
+
+    var cardSelectedText: String? {
+        cardSelection.map { CardTextEditing.substring($0, of: cardDraft) }
+    }
+
+    /// 拷贝选中的字：写进系统剪贴板，记成自己复制的（不弹帮回键、剪贴板不亮小紫点）。菜单收起、选中留着，和系统一样。
+    func copyCardSelection() {
+        guard let text = cardSelectedText, !text.isEmpty else { return }
+        UIPasteboard.general.string = text
+        noteOwnCopy()
+        keyFeedback(for: .space)
+        showCardMenu(nil)
+    }
+
+    /// 剪切：拷贝后删掉选中的字，光标停在原处。
+    func cutCardSelection() {
+        guard let selection = cardSelection else { return }
+        copyCardSelection()
+        replaceInCard(selection, with: "")
+    }
+
+    /// 粘贴系统剪贴板里的字：有选中就换掉，没有就插在光标处，光标停在粘进来的字后面。剪贴板里没有字就不动。
+    func pasteInCard() {
+        showCardMenu(nil)
+        guard target == .card, let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        finishComposition()
+        keyFeedback(for: .space)
+        insertInCard(text)
+    }
+
+    private func replaceInCard(_ range: Range<Int>, with text: String) {
+        let result = CardTextEditing.replacing(range, in: cardDraft, with: text)
+        cardSelection = nil
+        cardDraft = result.text
+        cardCaret = result.caret
     }
 
     func dismissGate() {
@@ -920,7 +1103,9 @@ final class KeyboardModel: ObservableObject {
         var forceSearch = false
     }
 
-    func run(_ messages: [ChatMessage], pending: EditSession, ask: AskRequest? = nil, reply: ReplyRequest? = nil) {
+    /// polish：这是一次 ✨ 润色（不是帮我写、按要求改）。接在帮我写的会话后面时，历史里这一版标「润」，不进帮我写的多轮对话。
+    func run(_ messages: [ChatMessage], pending: EditSession, ask: AskRequest? = nil, reply: ReplyRequest? = nil,
+             polish: Bool = false) {
         // 开着 Key 的 iCloud 同步时，别的设备换的接口可能在键盘开着时同步进来了，手上的设置还是旧地址：
         // 先换成存着的最新地址再取 Key（Key 按最新地址配对，见 Keychain），不拿新 Key 请求旧地址。没开同步时不读。
         if Keychain.syncsToICloud {
@@ -949,7 +1134,7 @@ final class KeyboardModel: ObservableObject {
         let handOffKey = answerKey
         isRunning = true
         clearFailure()
-        lastRun = (messages, pending, ask, reply, runOrigin ?? .polish)
+        lastRun = (messages, pending, ask, reply, runOrigin ?? .polish, polish)
         streamingText = ""
         stoppedAnswer = nil
         askRunning = ask != nil
@@ -1123,7 +1308,7 @@ final class KeyboardModel: ObservableObject {
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
                     let redo = ask.map { ask in !ask.forceSearch && (pending.askSources?.values.contains { $0.question == ask.question } ?? false) } ?? false
                     let source = reply != nil ? EditSession.VersionSource.reply
-                        : ask == nil ? (pending.mode == .write ? EditSession.VersionSource.write : EditSession.VersionSource.polish)
+                        : ask == nil ? (pending.mode == .write && !polish ? EditSession.VersionSource.write : EditSession.VersionSource.polish)
                         : (redo ? EditSession.VersionSource.redo : EditSession.VersionSource.ask)
                     if let ask, ask.forceSearch, let searchedBy {
                         updated.replaceCurrentAnswer(result, searchedBy: searchedBy)
@@ -1140,7 +1325,7 @@ final class KeyboardModel: ObservableObject {
                     updated.noteCurrent(style: versionStyle, provider: client.settings.providerName, source: source,
                                         ms: Int(Date().timeIntervalSince(started) * 1000),
                                         searchAt: searchedBy == nil ? nil : searchAt, searchAuto: searchedBy == nil ? nil : searchAuto)
-                    if updated.mode == .write, ask == nil, reply == nil {
+                    if updated.mode == .write, ask == nil, reply == nil, !polish {
                         updated.conversation.append(.assistant(result))
                     }
                     self.session = updated
@@ -1214,7 +1399,7 @@ final class KeyboardModel: ObservableObject {
         guard let last = lastRun, !isRunning else { return }
         errorMessage = nil
         clearFailure()
-        start(from: last.origin) { run(last.messages, pending: last.pending, ask: last.ask, reply: last.reply) }
+        start(from: last.origin) { run(last.messages, pending: last.pending, ask: last.ask, reply: last.reply, polish: last.polish) }
     }
 
     /// 出错卡的「去设置」：提示去 App 的接口页。
@@ -1225,6 +1410,8 @@ final class KeyboardModel: ObservableObject {
     /// 点了「润色」或「再润」：记下是哪个按钮，没开始生成（提示、出错）就清掉。
     func start(from origin: RunOrigin, _ action: () -> Void) {
         endCelebration()
+        // 帮回还在等，又点了别的（问答、润色）：不等了，照新点的做。
+        cancelHelpWait()
         runOrigin = origin
         action()
         if !isRunning { runOrigin = nil }
@@ -1450,9 +1637,10 @@ final class KeyboardModel: ObservableObject {
     /// 输入框里的文字和当前会话对不上时丢掉会话，返回是否丢掉了。
     /// 会话存在共享存储里，不清掉的话润色、风格和按要求改都会把上一次的内容带进来。
     /// 刚把结果替换或插入进输入框的，手改过也还算这次会话，再润的结果接着往后翻。
+    /// 没用替换、插入键（复制过去、改了几个字）但还是从这一段轻改出来的也算（EditSession.continues），历史接在同一条。
     @discardableResult
     func dropSession(unlessItBelongsTo fieldText: String) -> Bool {
-        guard let session, resultUse == nil, !session.belongs(to: fieldText) else { return false }
+        guard let session, resultUse == nil, !session.continues(in: fieldText) else { return false }
         self.session = nil
         SessionStore.save(nil)
         return true
@@ -1535,6 +1723,8 @@ final class KeyboardModel: ObservableObject {
     }
 
     private func storeInstruction(_ text: String, caret: Int) {
+        // 帮回等着的时候往识意框里写字：停下来，等写好要求再点帮回（HW2）。
+        if helpWait?.interrupted == false, text != instruction { interruptHelpWait() }
         // 字改了，手动选的改写 / 问答就不再跟着。
         if askChoice != nil, text != askChoiceText { askChoice = nil }
         instruction = text
