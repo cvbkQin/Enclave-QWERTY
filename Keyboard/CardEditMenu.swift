@@ -4,7 +4,7 @@ import UIKit
 /// 修改 AI 结果时的编辑菜单（T105，design/edit-select ES1，cvbk 11-26 16:53 交付）：自绘，样子照系统气泡。
 /// 横排胶囊高 38、圆角 19；浅色近白（#FAFAFC 96%）黑字，深色 #3A3A3C 97% 白字；阴影 0 6 22（浅色 22%、深色 60%）；
 /// 项之间 0.5pt 细线；每项左右 14、字 15。顶上 8pt 小箭头朝上，对着选中的字。
-/// 弹在选中文字下面（往上弹会被键盘顶边切掉），位置由 ResultCard.editView 算。
+/// 弹在选中文字下面（往上弹会被键盘顶边切掉），位置由 ResultCard.editMenu 算，叠在卡片边框上面。
 struct CardEditMenu: View {
     var items: [KeyboardModel.CardMenuItem]
     /// 箭头尖在菜单里的横坐标。
@@ -14,6 +14,8 @@ struct CardEditMenu: View {
 
     static let height: CGFloat = 38
     static let arrow: CGFloat = 8
+    /// 靠边时离卡片左右边留多少（ES1「靠边时整个菜单往里挪，留 8」）。
+    static let edgeMargin: CGFloat = 8
     private static let itemPadding: CGFloat = 14
     private static let fontSize: CGFloat = 15
 

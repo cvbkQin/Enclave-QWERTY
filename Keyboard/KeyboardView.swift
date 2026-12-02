@@ -1066,6 +1066,7 @@ struct ResultCard: View {
                 border(look).allowsHitTesting(false)
             }
             .helpWaitFlash(model: model, shape: shape)
+            .overlay(alignment: .topLeading) { editMenu(look) }
         }
     }
 
@@ -1107,6 +1108,7 @@ struct ResultCard: View {
             border(look).allowsHitTesting(false)
         }
         .helpWaitFlash(model: model, shape: shape)
+        .overlay(alignment: .topLeading) { editMenu(look) }
     }
 
     /// 识意框激活：打字进识意框。选风格改成下拉框（KB2）后下半格一直是识意框。
@@ -1431,27 +1433,31 @@ struct ResultCard: View {
 
     /// 卡片里的文字可以直接改：光标、正在拼的拼音（紫色下划线）、选中、拖柄（CardEditText）。
     /// 内边（左右 12、上下 8）在 CardEditText 里面，拖柄的圆点画在内边里不被切掉。
-    /// 选中的底色和拖柄跟卡片功能色（T105 ES1）；编辑菜单（CardEditMenu）弹在选中文字下面，盖在卡片下沿、拼音行和按键上
-    /// （回答卡这一块 zIndex 2，在下面几行之上）。
+    /// 选中的底色和拖柄跟卡片功能色（T105 ES1）；编辑菜单不在这里画，见 editMenu。
     private var editView: some View {
         let colors = CardEditMenu.selectionColors(model.cardTint)
         return CardEditText(model: model, caretColor: Brand.tagSelectedText, selectionFill: colors.fill, handleColor: colors.handle)
-            .overlay(alignment: .topLeading) {
-                if model.cardMenu != nil, let anchor = model.cardMenuAnchor {
-                    let items = model.cardMenuItems
-                    if !items.isEmpty {
-                        GeometryReader { geo in
-                            let width = CardEditMenu.width(items)
-                            // 靠边时整个菜单往里挪（卡片离屏幕边约 4，再留 4），箭头还对着字。
-                            let x = min(max(anchor.x - width / 2, 4), max(4, geo.size.width - width - 4))
-                            CardEditMenu(items: items, arrowX: anchor.x - x) { model.performCardMenu($0) }
-                                .offset(x: x, y: anchor.y + 2)
-                        }
-                        .transition(.opacity)
-                    }
+    }
+
+    /// 编辑菜单（CardEditMenu，T105 ES1）：弹在选中文字下面，盖在卡片下沿、拼音行和按键上（回答卡这一块 zIndex 2，在下面几行之上）。
+    /// 叠在整张卡最上面（卡片边框之后）：原来画在 editView 里，卡片 2pt 的编辑边框压在菜单上（06 12-02 iPad 发现）。
+    /// 锚点是 CardEditText 自己的坐标；修改中正文那块占满整张卡、从卡片左上角起（padBody、phoneBody 修改中都只有 content），
+    /// 和卡片的坐标一样。靠边时整个菜单往里挪，离卡片左右边各留 8，箭头还对着字。
+    private func editMenu(_ look: Look) -> some View {
+        ZStack(alignment: .topLeading) {
+            if case .editing = look, model.cardMenu != nil, let anchor = model.cardMenuAnchor, !model.cardMenuItems.isEmpty {
+                let items = model.cardMenuItems
+                GeometryReader { geo in
+                    let width = CardEditMenu.width(items)
+                    let margin = CardEditMenu.edgeMargin
+                    let x = min(max(anchor.x - width / 2, margin), max(margin, geo.size.width - width - margin))
+                    CardEditMenu(items: items, arrowX: anchor.x - x) { model.performCardMenu($0) }
+                        .offset(x: x, y: anchor.y + 2)
                 }
+                .transition(.opacity)
             }
-            .animation(.easeOut(duration: 0.12), value: model.cardMenu)
+        }
+        .animation(.easeOut(duration: 0.12), value: model.cardMenu)
     }
 
     /// ✦ 状态、复制、展开：15pt 线性图标，24×18 点击区，上中下对齐。
