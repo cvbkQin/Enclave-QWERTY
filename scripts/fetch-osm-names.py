@@ -101,6 +101,8 @@ def parse(raw, wanxiang, out):
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
     words, chars, _ = build.load_readings(wanxiang)
+    # 万象基础词库里出现过的字都是简体；有别的字（name:zh-Hans 里混进的繁体）不收。
+    simplified = {char for word in words for char in word}
     zh_count, en_count = collections.Counter(), collections.Counter()
     hkmo = set()
     for code, _ in REGIONS:
@@ -123,7 +125,7 @@ def parse(raw, wanxiang, out):
                 en_count[name] += 1 + bonus
     rows, skipped = [], 0
     for word, popularity in sorted(zh_count.items(), key=lambda kv: (-kv[1], kv[0])):
-        if word in words:
+        if word in words or any(char not in simplified for char in word):
             continue
         reading = build.pinyin(word, words, chars)
         if not reading or not re.fullmatch(r"[a-z]+( [a-z]+)*", reading) or len(reading.split()) != len(word):

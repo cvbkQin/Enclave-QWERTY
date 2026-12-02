@@ -27,6 +27,9 @@ TOKEN = re.compile(r"[A-Za-z][A-Za-z']*")
 PER_SITELINK = 8
 MAX_WEIGHT = 3000
 LIMIT = 40_000
+# 冷门地名（热度低于这个）的词不收：英文补全里全是 Wapolu、Ignateva 这种词，会挤掉正常单词。
+MIN_POPULARITY = 30
+OSM_MIN_STORES = 2
 DAKA = Path(__file__).resolve().parent / "ext-dicts" / "daka-en.txt"
 DAKA_POPULARITY = 100
 OSM_HEADER = "# 来源：OpenStreetMap，© OpenStreetMap contributors，ODbL 1.0（本文件也按 ODbL 1.0 发布）；由 scripts/build-english-names.py 生成，不要手改。\n"
@@ -48,13 +51,15 @@ def blocked_token(token, blocklist):
     return lower.replace("'", "") in blocklist or any(part in blocklist for part in lower.split("'") if part)
 
 
-def write(names, known, stem, header, blocklist, blocked_path):
+def write(names, known, stem, header, blocklist, blocked_path, min_popularity=MIN_POPULARITY):
     """names：[(英文名, 热度)] → Keyboard/English/<stem>.tsv 和 <stem>_next.tsv。
     名字里有一个词在英文屏蔽词表里（整词，不分大小写），整条不收，写进 blocked_path 交 05。"""
     weights, spellings = {}, {}
     pairs = collections.defaultdict(collections.Counter)
     blocked = []
     for name, popularity in names:
+        if popularity < min_popularity:
+            continue
         tokens = TOKEN.findall(name)
         if any(blocked_token(token, blocklist) for token in tokens):
             blocked.append(name)
@@ -108,7 +113,8 @@ def main():
     known |= write(names, known, "en_names", HEADER, blocklist, source / "en-names-blocked.txt")
     if (source / "en-osm.tsv").exists():
         # OSM 来的单独一个文件，按 ODbL 发布（05 第四节）；热度是同名店的家数，折算方式一样。
-        write(read(source / "en-osm.tsv"), known, "en_osm", OSM_HEADER, blocklist, source / "en-osm-blocked.txt")
+        # OSM 的热度是同名店家数（1、2、3…，有 wikidata 标签的加 3）：只收至少两家店、或有 wikidata 的连锁和名店，单店的英文名错拼多。
+        write(read(source / "en-osm.tsv"), known, "en_osm", OSM_HEADER, blocklist, source / "en-osm-blocked.txt", min_popularity=OSM_MIN_STORES)
 
 
 if __name__ == "__main__":

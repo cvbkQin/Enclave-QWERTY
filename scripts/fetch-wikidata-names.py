@@ -313,20 +313,23 @@ def clean(text):
 
 
 def load_items(raw, pattern):
-    """{qid: (sitelinks, {中文名和别名}, {英文名和别名})}"""
+    """{qid: (sitelinks, {中文名和别名}, {英文名}, {英文别名})}"""
     items = {}
     for path in sorted(raw.glob(pattern)):
         if path.name.endswith("_prefix.json"):
             continue
         for row in json.loads(path.read_text(encoding="utf-8")):
             q = qid(row)
-            sl, zh, en = items.get(q, (0, set(), set()))
+            sl, zh, en, en_alias = items.get(q, (0, set(), set(), set()))
             sl = max(sl, int(row["sl"]["value"]))
             for key in ("label", "alias"):
                 if key in row:
                     lang = row[key].get("xml:lang", "zh-hans")
-                    (en if lang == "en" else zh).add(row[key]["value"])
-            items[q] = (sl, zh, en)
+                    if lang != "en":
+                        zh.add(row[key]["value"])
+                    else:
+                        (en if key == "label" else en_alias).add(row[key]["value"])
+            items[q] = (sl, zh, en, en_alias)
     return items
 
 
@@ -360,13 +363,22 @@ def place_forms(name, prefixes):
     return forms
 
 
-def person_forms(name):
-    """「唐纳德·特朗普」→「唐纳德特朗普」和姓「特朗普」（两个字以上）；中文名照原样。"""
+# 外国人名只收姓（「特朗普」）的热度下限：太冷门的人单收个姓（「鲍沃斯」）只会挤占正常打字的候选。
+SURNAME_MIN_SITELINKS = 80
+
+
+def person_forms(name, sitelinks=SURNAME_MIN_SITELINKS):
+    """「唐纳德·特朗普」→「唐纳德特朗普」和姓「特朗普」（两个字以上、够有名的才单收姓）；中文名照原样。"""
     parts = [p for p in DOTS.split(name) if p]
     forms = {"".join(parts)}
-    if len(parts) > 1 and len(parts[-1]) >= 2:
+    if len(parts) > 1 and len(parts[-1]) >= 2 and sitelinks >= SURNAME_MIN_SITELINKS:
         forms.add(parts[-1])
     return forms
+
+
+def simplified_chars(words):
+    """万象基础词库（jichu 等）里出现过的字：都是简体。词里有这之外的字（「國際機場」「維」）就是繁体写法混进了简体标签，不收。"""
+    return {char for word in words for char in word}
 
 
 def place_denied(name):
@@ -383,6 +395,13 @@ def english(name):
     if not EN_NAME.fullmatch(name) or any(word in name.lower() for word in EN_DENY):
         return None
     return name
+
+
+def english_names(labels, aliases):
+    """英文名：标签都收；别名只收和标签有同一个词的（「Changi Airport」跟「Singapore Changi Airport」），
+    「Big Smoke」「Londinium」这类外号、古称不收，不然补全里全是怪词。"""
+    words = {w.lower() for label in labels for w in re.findall(r"[A-Za-z]{3,}", label)}
+    return set(labels) | {a for a in aliases if words & {w.lower() for w in re.findall(r"[A-Za-z]{3,}", a)}}
 
 
 def write_english(out, pack, scored):
@@ -405,14 +424,18 @@ def write_tsv(path, rows):
 def parse(raw, wanxiang, out):
     build = readings_module()
     words, chars, _ = build.load_readings(wanxiang)
+    simplified = simplified_chars(words)
     out.mkdir(parents=True, exist_ok=True)
     excluded = []
 
     def finish(pack, scored):
         """scored: {词: 热度}。万象里已经有的词不收（基础词库打得出来），标不出拼音的不收，按热度取前 LIMITS 条。"""
-        rows, skipped = [], 0
+        rows, skipped, traditional = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
             if word in words or not HAN.fullmatch(word):
+                continue
+            if any(char not in simplified for char in word):
+                traditional += 1
                 continue
             reading = build.pinyin(word, words, chars)
             if not reading or not re.fullmatch(r"[a-z]+( [a-z]+)*", reading) or len(reading.split()) != len(word):
@@ -421,13 +444,14 @@ def parse(raw, wanxiang, out):
             rows.append((word, reading, popularity))
         rows = rows[:LIMITS[pack]]
         write_tsv(out / f"{pack}.tsv", rows)
-        print(f"  {pack}: {len(rows)} 条（标不出拼音 {skipped}）")
+        print(f"  {pack}: {len(rows)} 条（标不出拼音 {skipped}，有繁体或生僻字 {traditional}）")
 
     print("景点、机场、地标：")
     prefixes = load_prefixes(raw)
     places = {**load_items(raw, "place_*.json"), **load_items(raw, "airport*.json")}
     scored, scored_en = {}, {}
-    for q, (sl, zh, en) in places.items():
+    for q, (sl, zh, en_label, en_alias) in places.items():
+        en = english_names(en_label, en_alias)
         for name in map(clean, zh):
             if place_denied(name):
                 excluded.append(("地名写法", q, name))
@@ -445,7 +469,8 @@ def parse(raw, wanxiang, out):
     politicians = load_ids(raw, "review_politician.json") | load_ids(raw, "review_position.json")
     convicted = load_ids(raw, "review_convicted.json")
     scored, scored_en, review_politicians, review_convicted = {}, {}, [], []
-    for q, (sl, zh, en) in people.items():
+    for q, (sl, zh, en_label, en_alias) in people.items():
+        en = english_names(en_label, en_alias)
         names = sorted(map(clean, zh)) + sorted(filter(None, map(english, en)))
         if q in blocked:
             excluded += [("职业或组织", q, name) for name in names]
@@ -455,7 +480,7 @@ def parse(raw, wanxiang, out):
             target += [(q, name, sl) for name in names]
             continue
         for name in map(clean, zh):
-            for form in person_forms(name):
+            for form in person_forms(name, sl):
                 scored[form] = max(scored.get(form, 0), sl)
         for name in filter(None, map(english, en)):
             scored_en[name] = max(scored_en.get(name, 0), sl)

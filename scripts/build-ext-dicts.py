@@ -435,7 +435,9 @@ def previous_baike(out):
 def online_entry(out, pack, kind):
     path = out / f"ext_{pack}.dict.yaml"
     sha = sha256_file(path)
-    return {"id": pack, "name": ONLINE_NAMES[pack], "license": kind, "entries": count_entries(path),
+    # App 里许可的写法（ExtDict.License）：自己整理的叫 own，别的和 kind 同名。
+    license = "own" if kind == "self" else kind
+    return {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
             "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
 
 
