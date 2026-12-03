@@ -1,0 +1,53 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_douluo
+version: "2026-12-03"
+sort: by_weight
+...
+斗罗大陆	dou luo da lu	9
+戴沐白	dai mu bai	9
+朱竹清	zhu zhu qing	9
+宁荣荣	ning rong rong	9
+马红俊	ma hong jun	9
+弗兰德	fu lan de	9
+玉小刚	yu xiao gang	9
+柳二龙	liu er long	9
+邪月	xie yue	8
+唐昊	tang hao	8
+唐晨	tang chen	8
+独孤博	du gu bo	8
+宁风致	ning feng zhi	8
+骨斗罗	gu dou luo	8
+菊斗罗	ju dou luo	8
+鬼斗罗	gui dou luo	8
+史莱克学院	shi lai ke xue yuan	8
+史莱克七怪	shi lai ke qi guai	8
+天斗帝国	tian dou di guo	8
+七宝琉璃宗	qi bao liu li zong	8
+昊天宗	hao tian zong	8
+蓝电霸王龙宗	lan dian ba wang long zong	8
+天斗皇家学院	tian dou huang jia xue yuan	8
+诺丁学院	nuo ding xue yuan	7
+落日森林	luo ri sen lin	7
+星斗大森林	xing dou da sen lin	7
+杀戮之都	sha lu zhi du	7
+魂师	hun shi	7
+魂环	hun huan	7
+魂骨	hun gu	7
+魂兽	hun shou	7
+封号斗罗	feng hao dou luo	7
+魂圣	hun sheng	6
+魂帝	hun di	6
+魂王	hun wang	6
+魂宗	hun zong	6
+魂尊	hun zun	6
+大魂师	da hun shi	6
+蓝银草	lan yin cao	6
+昊天锤	hao tian chui	5
+七宝琉璃塔	qi bao liu li ta	5
+海神三叉戟	hai shen san cha ji	4
+玄天功	xuan tian gong	4
+暗器百解	an qi bai jie	4
+鬼影迷踪	gui ying mi zong	3
+紫极魔瞳	zi ji mo tong	2

@@ -1,0 +1,26 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_otome
+version: "2026-12-03"
+sort: by_weight
+...
+恋与深空	lian yu shen kong	9
+沈星回	shen xing hui	9
+黎深	li shen	9
+祁煜	qi yu	9
+秦彻	qin che	9
+夏以昼	xia yi zhou	8
+李泽言	li ze yan	8
+许墨	xu mo	8
+周棋洛	zhou qi luo	8
+凌肖	ling xiao	8
+齐司礼	qi si li	7
+萧逸	xiao yi	7
+查理苏	cha li su	6
+夏鸣星	xia ming xing	6
+左然	zuo ran	5
+莫弈	mo yi	5
+夏彦	xia yan	4
+陆景和	lu jing he	4
+时空中的绘旅人	shi kong zhong de hui lv ren	3

@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_hpjy
-version: "2026-10-31"
+version: "2026-12-03"
 sort: by_weight
 ...
 吃鸡	chi ji	9
@@ -11,26 +11,120 @@ sort: by_weight
 三级甲	san ji jia	9
 信号圈	xin hao quan	9
 决赛圈	jue sai quan	9
-平底锅	ping di guo	8
-海岛地图	hai dao di tu	8
-雨林地图	yu lin di tu	8
-李恩菲尔德狙击枪	li en fei er de ju ji qiang	8
-赤霄突击步枪	chi xiao tu ji bu qiang	8
-沙漠之鹰	sha mo zhi ying	8
-狙击枪	ju ji qiang	8
-突击步枪	tu ji bu qiang	8
-轻机枪	qing ji qiang	8
-冲锋枪	chong feng qiang	7
-射手步枪	she shou bu qiang	7
-手枪	shou qiang	7
-狙击步枪	ju ji bu qiang	7
-霰弹枪	xian dan qiang	7
-渣土车	zha tu che	6
-挖掘机	wa jue ji	6
-电动巴士	dian dong ba shi	6
-有蓬皮卡	you peng pi ka	6
-轿车	jiao che	5
-迷你巴士	mi ni ba shi	5
-三轮摩托	san lun mo tuo	4
-吉普车	ji pu che	4
-防弹吉普	fang dan ji pu	3
+平底锅	ping di guo	9
+海岛地图	hai dao di tu	9
+雨林地图	yu lin di tu	9
+李恩菲尔德狙击枪	li en fei er de ju ji qiang	9
+赤霄突击步枪	chi xiao tu ji bu qiang	9
+沙漠之鹰	sha mo zhi ying	9
+狙击枪	ju ji qiang	9
+突击步枪	tu ji bu qiang	9
+轻机枪	qing ji qiang	9
+冲锋枪	chong feng qiang	9
+射手步枪	she shou bu qiang	9
+手枪	shou qiang	9
+狙击步枪	ju ji bu qiang	9
+霰弹枪	xian dan qiang	9
+渣土车	zha tu che	9
+挖掘机	wa jue ji	9
+电动巴士	dian dong ba shi	9
+有蓬皮卡	you peng pi ka	9
+轿车	jiao che	9
+迷你巴士	mi ni ba shi	9
+三轮摩托	san lun mo tuo	9
+吉普车	ji pu che	9
+防弹吉普	fang dan ji pu	9
+沙漠地图	sha mo di tu	9
+雪地地图	xue di di tu	9
+海岛	hai dao	9
+雨林	yu lin	9
+雪地	xue di	8
+经典模式	jing dian mo shi	8
+团队竞技	tuan dui jing ji	8
+军备竞赛	jun bei jing sai	8
+火力对决	huo li dui jue	8
+地铁逃生	di tie tao sheng	8
+绿洲世界	lv zhou shi jie	8
+突击模式	tu ji mo shi	8
+安全区	an quan qu	8
+毒圈	du quan	8
+蓝圈	lan quan	8
+轰炸区	hong zha qu	8
+航线	hang xian	8
+跳伞	tiao san	8
+落地成盒	luo di cheng he	8
+舔包	tian bao	8
+伏地魔	fu di mo	8
+天命圈	tian ming quan	8
+苟分	gou fen	8
+刚枪	gang qiang	8
+拉枪线	la qiang xian	8
+卡毒	ka du	8
+跑毒	pao du	8
+圈边	quan bian	8
+物资点	wu zi dian	8
+野区	ye qu	8
+自闭城	zi bi cheng	8
+军事基地	jun shi ji di	8
+防空洞	fang kong dong	8
+学校	xue xiao	8
+医院	yi yuan	8
+监狱	jian yu	8
+机场	ji chang	8
+港口	gang kou	8
+渔村	yu cun	8
+农场	nong chang	8
+皮卡多	pi ka duo	8
+圣马丁	sheng ma ding	8
+狮城	shi cheng	8
+一级头	yi ji tou	8
+二级头	er ji tou	8
+一级甲	yi ji jia	7
+二级甲	er ji jia	7
+一级包	yi ji bao	7
+二级包	er ji bao	7
+三级包	san ji bao	7
+吉利服	ji li fu	7
+空投箱	kong tou xiang	7
+信号枪	xin hao qiang	7
+急救包	ji jiu bao	7
+医疗箱	yi liao xiang	7
+绷带	beng dai	7
+止痛药	zhi tong yao	7
+能量饮料	neng liang yin liao	7
+肾上腺素	shen shang xian su	7
+手雷	shou lei	7
+烟雾弹	yan wu dan	7
+闪光弹	shan guang dan	7
+燃烧瓶	ran shao ping	7
+震爆弹	zhen bao dan	7
+红点瞄准镜	hong dian miao zhun jing	7
+全息瞄准镜	quan xi miao zhun jing	7
+二倍镜	er bei jing	7
+三倍镜	san bei jing	7
+四倍镜	si bei jing	6
+六倍镜	liu bei jing	6
+八倍镜	ba bei jing	6
+扩容弹匣	kuo rong dan xia	6
+快速弹匣	kuai su dan xia	6
+消音器	xiao yin qi	6
+补偿器	bu chang qi	6
+消焰器	xiao yan qi	6
+垂直握把	chui zhi wo ba	6
+直角握把	zhi jiao wo ba	6
+半截式握把	ban jie shi wo ba	6
+轻型握把	qing xing wo ba	6
+拇指握把	mu zhi wo ba	5
+战术枪托	zhan shu qiang tuo	5
+托腮板	tuo sai ban	5
+子弹袋	zi dan dai	5
+十字弩	shi zi nu	5
+热血青铜	re xue qing tong	5
+不屈白银	bu qu bai yin	5
+英勇黄金	ying yong huang jin	4
+坚韧铂金	jian ren bo jin	4
+不朽星钻	bu xiu xing zuan	4
+荣耀皇冠	rong yao huang guan	4
+超级王牌	chao ji wang pai	3
+无敌战神	wu di zhan shen	3
+特种兵	te zhong bing	2

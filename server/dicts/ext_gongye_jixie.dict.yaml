@@ -1,0 +1,4944 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_jixie
+version: "2026-12-03"
+sort: by_weight
+...
+金属切削工具	jin shu qie xiao gong ju	9
+通用手工具	tong yong shou gong ju	9
+金属集装箱	jin shu ji zhuang xiang	9
+金属丝绳制品	jin shu si sheng zhi pin	9
+搪瓷制品	tang ci zhi pin	9
+不锈钢日用制品	bu xiu gang ri yong zhi pin	9
+铝制日用品	lv zhi ri yong pin	9
+铜制日用品	tong zhi ri yong pin	9
+金属制厨房调理器具	jin shu zhi chu fang tiao li qi ju	9
+金属制日用杂品	jin shu zhi ri yong za pin	9
+金属焊接材料	jin shu han jie cai liao	9
+非电力相关原动机	fei dian li xiang guan yuan dong ji	9
+金属切削机床	jin shu qie xiao ji chuang	9
+焊接设备	han jie she bei	9
+轻小型起重设备	qing xiao xing qi zhong she bei	9
+工业车辆	gong ye che liang	9
+连续搬运设备	lian xu ban yun she bei	9
+立体仓库设备	li ti cang ku she bei	9
+气体压缩机	qi ti ya suo ji	9
+真空应用设备	zhen kong ying yong she bei	9
+利用温度变化加工机械	li yong wen du bian hua jia gong ji xie	9
+包装专用设备	bao zhuang zhuan yong she bei	9
+矿山专用设备	kuang shan zhuan yong she bei	9
+建筑工程用机械	jian zhu gong cheng yong ji xie	9
+冶金专用设备	ye jin zhuan yong she bei	9
+橡胶加工专用设备	xiang jiao jia gong zhuan yong she bei	9
+塑料加工专用设备	su liao jia gong zhuan yong she bei	9
+食品制造机械	shi pin zhi zao ji xie	9
+乳品加工机械	ru pin jia gong ji xie	9
+农产品加工专用设备	nong chan pin jia gong zhuan yong she bei	9
+饲料生产专用设备	si liao sheng chan zhuan yong she bei	9
+印刷专用设备	yin shua zhuan yong she bei	9
+信息化学品生产设备	xin xi hua xue pin sheng chan she bei	9
+制药专用设备	zhi yao zhuan yong she bei	9
+照明器具生产专用设备	zhao ming qi ju sheng chan zhuan yong she bei	9
+日用化工专用设备	ri yong hua gong zhuan yong she bei	9
+纺织专用设备	fang zhi zhuan yong she bei	9
+电工机械专用设备	dian gong ji xie zhuan yong she bei	9
+电子工业专用设备	dian zi gong ye zhuan yong she bei	9
+金属处理机械	jin shu chu li ji xie	9
+渔业捕捞养殖机械	yu ye bu lao yang zhi ji xie	9
+农产品初加工机械	nong chan pin chu jia gong ji xie	9
+医用消毒灭菌设备	yi yong xiao du mie jun she bei	9
+环境污染防治专用设备	huan jing wu ran fang zhi zhuan yong she bei	9
+地质勘查专用设备	di zhi kan cha zhuan yong she bei	9
+水资源专用机械	shui zi yuan zhuan yong ji xie	9
+工矿有轨专用车辆	gong kuang you gui zhuan yong che liang	9
+摩托车整车	mo tuo che zheng che	9
+金属船舶	jin shu chuan bo	9
+非金属船舶	fei jin shu chuan bo	9
+船用配套设备	chuan yong pei tao she bei	9
+航标器材	hang biao qi cai	9
+非机械驱动车辆	fei ji xie qu dong che liang	9
+预制建筑物	yu zhi jian zhu wu	9
+工具系统	gong ju xi tong	9
+手工锯	shou gong ju	9
+通用手工具可互换部件	tong yong shou gong ju ke hu huan bu jian	9
+专用手工具	zhuan yong shou gong ju	9
+农林牧通用金属手工具	nong lin mu tong yong jin shu shou gong ju	9
+畜牧专用手工具	xu mu zhuan yong shou gong ju	9
+理发用手工具	li fa yong shou gong ju	9
+修饰用手工具	xiu shi yong shou gong ju	9
+保温集装箱	bao wen ji zhuang xiang	9
+开顶集装箱	kai ding ji zhuang xiang	9
+特种集装箱	te zhong ji zhuang xiang	9
+金属压力容器	jin shu ya li rong qi	9
+大型金属容器	da xing jin shu rong qi	9
+金属包装容器	jin shu bao zhuang rong qi	9
+锌丝	xin si	9
+锡丝	xi si	9
+钛丝	tai si	9
+铑丝	lao si	9
+钢铁丝制品	gang tie si zhi pin	9
+铜丝制品	tong si zhi pin	9
+铝丝制品	lv si zhi pin	9
+镍丝制品	nie si zhi pin	9
+锌丝制品	xin si zhi pin	9
+金属紧固件	jin shu jin gu jian	9
+钢铁制紧固件	gang tie zhi jin gu jian	9
+铜制紧固件	tong zhi jin gu jian	9
+铝制紧固件	lv zhi jin gu jian	9
+钢铁制弹簧	gang tie zhi tan huang	9
+铜弹簧	tong tan huang	9
+锁具附件	suo ju fu jian	9
+供暖用散热器	gong nuan yong san re qi	9
+金属软管	jin shu ruan guan	9
+金属制卫浴水暧器具	jin shu zhi wei yu shui ai qi ju	9
+金属建筑装饰材料	jin shu jian zhu zhuang shi cai liao	9
+金属制安全帽	jin shu zhi an quan mao	9
+搪瓷洗涤器具	tang ci xi di qi ju	9
+搪瓷制厨房用具	tang ci zhi chu fang yong ju	9
+搪瓷餐具	tang ci can ju	9
+不锈钢制厨用器皿	bu xiu gang zhi chu yong qi min	9
+不锈钢餐具	bu xiu gang can ju	9
+铝制卫生器具	lv zhi wei sheng qi ju	9
+铝制餐具	lv zhi can ju	9
+铜制餐具	tong zhi can ju	9
+厨房用手动机械器具	chu fang yong shou dong ji xie qi ju	9
+金属链条	jin shu lian tiao	9
+船用推进器	chuan yong tui jin qi	9
+电站锅炉	dian zhan guo lu	9
+工业锅炉	gong ye guo lu	9
+汽车用发动机	qi che yong fa dong ji	9
+航空器用发动机	hang kong qi yong fa dong ji	9
+船舶用发动机	chuan bo yong fa dong ji	9
+摩托车用发动机	mo tuo che yong fa dong ji	9
+特种加工机床	te zhong jia gong ji chuang	9
+螺纹加工机床	luo wen jia gong ji chuang	9
+齿轮加工机床	chi lun jia gong ji chuang	9
+金属加工压力机	jin shu jia gong ya li ji	9
+金属拉拔机	jin shu la ba ji	9
+数控金属切削机床	shu kong jin shu qie xiao ji chuang	9
+数控金属成形机床	shu kong jin shu cheng xing ji chuang	9
+机床数控系统	ji chuang shu kong xi tong	9
+工具夹具	gong ju jia ju	9
+特殊辅助装置	te shu fu zhu zhuang zhi	9
+数控机床功能部件	shu kong ji chuang gong neng bu jian	9
+气体焊接机械	qi ti han jie ji xie	9
+钎焊机械	qian han ji xie	9
+手动葫芦	shou dong hu lu	9
+汽车举升机	qi che ju sheng ji	9
+门座起重机	men zuo qi zhong ji	9
+塔式起重机	ta shi qi zhong ji	9
+流动式起重机	liu dong shi qi zhong ji	9
+悬臂起重机	xuan bi qi zhong ji	9
+移动式吊运架	yi dong shi diao yun jia	9
+内燃叉车	nei ran cha che	9
+短距离牵引车	duan ju li qian yin che	9
+短距离固定平台搬运车	duan ju li gu ding ping tai ban yun che	9
+跨运车	kua yun che	9
+输送机械	shu song ji xie	9
+装卸机械	zhuang xie ji xie	9
+给料机械	gei liao ji xie	9
+连续运载乘客输送机	lian xu yun zai cheng ke shu song ji	9
+仓储货物堆放架	cang chu huo wu dui fang jia	9
+灌装码垛系统搬运设备	guan zhuang ma duo xi tong ban yun she bei	9
+机械式停车设备	ji xie shi ting che she bei	9
+机场专用搬运机械	ji chang zhuan yong ban yun ji xie	9
+液体提升机	ye ti ti sheng ji	9
+制冷设备用压缩机	zhi leng she bei yong ya suo ji	9
+非制冷设备用压缩机	fei zhi leng she bei yong ya suo ji	9
+液压辅件	ye ya fu jian	9
+真空镀膜设备	zhen kong du mo she bei	9
+真空浸渍设备	zhen kong jin zi she bei	9
+真空干燥设备	zhen kong gan zao she bei	9
+齿轮传动轴	chi lun chuan dong zhou	9
+齿轮传动装置	chi lun chuan dong zhuang zhi	9
+金属密封件	jin shu mi feng jian	9
+机械密封件	ji xie mi feng jian	9
+炉用燃烧器	lu yong ran shao qi	9
+非电热金属处理用炉	fei dian re jin shu chu li yong lu	9
+梭式窑	suo shi yao	9
+保护气氛窑炉	bao hu qi fen yao lu	9
+氮化窑	dan hua yao	9
+烧成窑炉	shao cheng yao lu	9
+工业风扇	gong ye feng shan	9
+气体发生器	qi ti fa sheng qi	9
+制氮设备	zhi dan she bei	9
+气体纯化设备	qi ti chun hua she bei	9
+气体液化设备	qi ti ye hua she bei	9
+热交换装置	re jiao huan zhuang zhi	9
+加热设备	jia re she bei	9
+冷却设备	leng que she bei	9
+工商用制冷设备	gong shang yong zhi leng she bei	9
+工商用空调设备	gong shang yong kong tiao she bei	9
+风动手提工具	feng dong shou ti gong ju	9
+电动手提式工具	dian dong shou ti shi gong ju	9
+喷射机械	pen she ji xie	9
+工业用衡器	gong ye yong heng qi	9
+商业用衡器	shang ye yong heng qi	9
+家用秤	jia yong cheng	9
+铜铸件	tong zhu jian	9
+建井设备	jian jing she bei	9
+矿山提升设备	kuang shan ti sheng she bei	9
+矿物破碎机械	kuang wu po sui ji xie	9
+矿物粉磨机械	kuang wu fen mo ji xie	9
+矿山设备专用配套件	kuang shan she bei zhuan yong pei tao jian	9
+石油钻井设备	shi you zuan jing she bei	9
+采油设备	cai you she bei	9
+修井设备	xiu jing she bei	9
+固井压裂设备	gu jing ya lie she bei	9
+原油稳定站专用设备	yuan you wen ding zhan zhuan yong she bei	9
+石油专用工程车辆设备	shi you zhuan yong gong cheng che liang she bei	9
+石油测井仪器设备	shi you ce jing yi qi she bei	9
+石油钻井工具	shi you zuan jing gong ju	9
+捣固机	dao gu ji	9
+工程钻机	gong cheng zuan ji	9
+公共工程用机械	gong gong gong cheng yong ji xie	9
+建筑工程用货运自卸车	jian zhu gong cheng yong huo yun zi xie che	9
+混凝土机械	hun ning tu ji xie	9
+水泥专用设备	shui ni zhuan yong she bei	9
+建筑材料专用窑炉	jian zhu cai liao zhuan yong yao lu	9
+玻璃纤维加工机械	bo li xian wei jia gong ji xie	9
+建筑卫生陶瓷机械	jian zhu wei sheng tao ci ji xie	9
+复合材料成型设备	fu he cai liao cheng xing she bei	9
+建筑材料制品成型机械	jian zhu cai liao zhi pin cheng xing ji xie	9
+矿石烘干机	kuang shi hong gan ji	9
+石材加工机床	shi cai jia gong ji chuang	9
+玻璃制品制造机械	bo li zhi pin zhi zao ji xie	9
+玻璃材料加工机床	bo li cai liao jia gong ji chuang	9
+日用陶瓷制品成型机械	ri yong tao ci zhi pin cheng xing ji xie	9
+金属冶炼设备	jin shu ye lian she bei	9
+铸造机械	zhu zao ji xie	9
+金属轧制设备	jin shu zha zhi she bei	9
+冶金专用有轨车辆	ye jin zhuan yong you gui che liang	9
+冶金专用设备配套件	ye jin zhuan yong she bei pei tao jian	9
+塔类设备	ta lei she bei	9
+化工专用炉	hua gong zhuan yong lu	9
+混合搅拌设备	hun he jiao ban she bei	9
+化工用液体运送机械	hua gong yong ye ti yun song ji xie	9
+橡胶前加工机械	xiang jiao qian jia gong ji xie	9
+橡胶初加工机械	xiang jiao chu jia gong ji xie	9
+炼胶机械	lian jiao ji xie	9
+橡胶挤出机	xiang jiao ji chu ji	9
+橡胶压延机械	xiang jiao ya yan ji xie	9
+橡胶注射机	xiang jiao zhu she ji	9
+橡胶成型压力机	xiang jiao cheng xing ya li ji	9
+橡胶硫化设备	xiang jiao liu hua she bei	9
+再生橡胶设备	zai sheng xiang jiao she bei	9
+裁切橡胶专用机械	cai qie xiang jiao zhuan yong ji xie	9
+橡胶制品加工机械	xiang jiao zhi pin jia gong ji xie	9
+挤塑机	ji su ji	9
+塑料成型机械	su liao cheng xing ji xie	9
+塑料二次加工机械	su liao er ci jia gong ji xie	9
+木工机床	mu gong ji chuang	9
+木质板材挤压加工机械	mu zhi ban cai ji ya jia gong ji xie	9
+玻璃制品用模具	bo li zhi pin yong mu ju	9
+矿物材料用模具	kuang wu cai liao yong mu ju	9
+塑料用模具	su liao yong mu ju	9
+橡胶用模具	xiang jiao yong mu ju	9
+硬质材料加工机床	ying zhi cai liao jia gong ji chuang	9
+糖果生产专用机械	tang guo sheng chan zhuan yong ji xie	9
+酿酒设备	niang jiu she bei	9
+烟草加工机械	yan cao jia gong ji xie	9
+制糖机械	zhi tang ji xie	9
+油脂加工机械	you zhi jia gong ji xie	9
+薯类加工机械	shu lei jia gong ji xie	9
+食用菌生产机械	shi yong jun sheng chan ji xie	9
+养蚕机械	yang can ji xie	9
+淀粉加工机械	dian fen jia gong ji xie	9
+水产品加工机械	shui chan pin jia gong ji xie	9
+制浆设备	zhi jiang she bei	9
+纸制品生产专用机械	zhi zhi pin sheng chan zhuan yong ji xie	9
+印刷机设备	yin shua ji she bei	9
+装订机械	zhuang ding ji xie	9
+印刷包装机械	yin shua bao zhuang ji xie	9
+光盘复制生产设备	guang pan fu zhi sheng chan she bei	9
+软磁盘复制生产设备	ruan ci pan fu zhi sheng chan she bei	9
+感光胶片生产设备	gan guang jiao pian sheng chan she bei	9
+化学药原料药生产设备	hua xue yao yuan liao yao sheng chan she bei	9
+饮片生产机械	yin pian sheng chan ji xie	9
+制药专用粉碎机械	zhi yao zhuan yong fen sui ji xie	9
+药品专用包装机械	yao pin zhuan yong bao zhuang ji xie	9
+制剂生产设备	zhi ji sheng chan she bei	9
+玻壳加工机械	bo ke jia gong ji xie	9
+合成洗涤剂专用设备	he cheng xi di ji zhuan yong she bei	9
+肥皂成型专用设备	fei zao cheng xing zhuan yong she bei	9
+火柴专用生产设备	huo chai zhuan yong sheng chan she bei	9
+搪瓷制品生产设备	tang ci zhi pin sheng chan she bei	9
+文教体育用品专用机械	wen jiao ti yu yong pin zhuan yong ji xie	9
+日用杂品生产专用设备	ri yong za pin sheng chan zhuan yong she bei	9
+棉纺前纺设备	mian fang qian fang she bei	9
+纺织纤维梳理机	fang zhi xian wei shu li ji	9
+精梳机械	jing shu ji xie	9
+纺织纱线处理机械	fang zhi sha xian chu li ji xie	9
+织造准备设备	zhi zao zhun bei she bei	9
+非织造机械	fei zhi zao ji xie	9
+生皮处理机械	sheng pi chu li ji xie	9
+皮革鞣制加工机械	pi ge rou zhi jia gong ji xie	9
+皮革制品制作机械	pi ge zhi pin zhi zuo ji xie	9
+服装裁剪定型设备	fu zhuang cai jian ding xing she bei	9
+羽绒加工设备	yu rong jia gong she bei	9
+制帽机械	zhi mao ji xie	9
+电器绝缘材料设备	dian qi jue yuan cai liao she bei	9
+电池生产专用设备	dian chi sheng chan zhuan yong she bei	9
+芯片制造设备	xin pian zhi zao she bei	9
+封装测试设备	feng zhuang ce shi she bei	9
+电子真空器件生产设备	dian zi zhen kong qi jian sheng chan she bei	9
+平板显示器件	ping ban xian shi qi jian	9
+电子整机装联设备	dian zi zheng ji zhuang lian she bei	9
+民用枪械	min yong qiang xie	9
+民用弹	min yong dan	9
+金属表面处理机械	jin shu biao mian chu li ji xie	9
+航天试验专用设备	hang tian shi yan zhuan yong she bei	9
+特种结构拖拉机	te zhong jie gou tuo la ji	9
+土壤耕整机械	tu rang geng zheng ji xie	9
+种植施肥机械	zhong zhi shi fei ji xie	9
+田间管理机械	tian jian guan li ji xie	9
+收获机械	shou huo ji xie	9
+收获后处理机械	shou huo hou chu li ji xie	9
+设施农业设备	she shi nong ye she bei	9
+农田基本建设机械	nong tian ji ben jian she ji xie	9
+喷灌机械设备	pen guan ji xie she bei	9
+林地清理机械	lin di qing li ji xie	9
+造林机械	zao lin ji xie	9
+风力灭火机具	feng li mie huo ji ju	9
+竹木采集机械	zhu mu cai ji ji xie	9
+木材运输机械	mu cai yun shu ji xie	9
+木生产专用工具	mu sheng chan zhuan yong gong ju	9
+草原建设机械	cao yuan jian she ji xie	9
+畜牧饲养机械	xu mu si yang ji xie	9
+养蜂设备	yang feng she bei	9
+渔业养殖机械	yu ye yang zhi ji xie	9
+捕捞机械	bu lao ji xie	9
+鱼货起卸设备	yu huo qi xie she bei	9
+渔业织网机械	yu ye zhi wang ji xie	9
+网片处理机械	wang pian chu li ji xie	9
+碾米机械	nian mi ji xie	9
+茶叶加工机械	cha ye jia gong ji xie	9
+纺织纤维初加工机械	fang zhi xian wei chu jia gong ji xie	9
+农用包装机械	nong yong bao zhuang ji xie	9
+医用高频仪器设备	yi yong gao pin yi qi she bei	9
+医用电泳仪	yi yong dian yong yi	9
+牙钻机	ya zuan ji	9
+口腔综合治疗设备	kou qiang zong he zhi liao she bei	9
+口腔科手术器械	kou qiang ke shou shu qi xie	9
+口腔治疗用器械	kou qiang zhi liao yong qi xie	9
+气体消毒灭菌设备	qi ti xiao du mie jun she bei	9
+特种消毒灭菌设备	te zhong xiao du mie jun she bei	9
+医用消毒灭菌器具	yi yong xiao du mie jun qi ju	9
+诊断专用器械	zhen duan zhuan yong qi xie	9
+注射穿刺器械	zhu she chuan ci qi xie	9
+外科手术器械	wai ke shou shu qi xie	9
+中医治疗器具	zhong yi zhi liao qi ju	9
+机械治疗器具	ji xie zhi liao qi ju	9
+电疗仪器	dian liao yi qi	9
+光谱辐射治疗仪器	guang pu fu she zhi liao yi qi	9
+磁疗设备	ci liao she bei	9
+眼科康复治疗仪器	yan ke kang fu zhi liao yi qi	9
+低温治疗仪器	di wen zhi liao yi qi	9
+医用刺激器	yi yong ci ji qi	9
+体外循环设备	ti wai xun huan she bei	9
+婴儿保育设备	ying er bao yu she bei	9
+呼吸器具	hu xi qi ju	9
+医用低温设备	yi yong di wen she bei	9
+矫形器具	jiao xing qi ju	9
+心脏起搏器	xin zang qi bo qi	9
+植入人体支夹	zhi ru ren ti zhi jia	9
+手术台床	shou shu tai chuang	9
+大气污染防治设备	da qi wu ran fang zhi she bei	9
+水质污染防治设备	shui zhi wu ran fang zhi she bei	9
+固体废弃物处理设备	gu ti fei qi wu chu li she bei	9
+地质钻探机	di zhi zuan tan ji	9
+实验室选矿制样设备	shi yan shi xuan kuang zhi yang she bei	9
+专用勘探设备	zhuan yong kan tan she bei	9
+邮政分拣机	you zheng fen jian ji	9
+信件处理机械	xin jian chu li ji xie	9
+邮政专用器材	you zheng zhuan yong qi cai	9
+洗衣店用洗衣机械	xi yi dian yong xi yi ji xie	9
+消防自动系统	xiao fang zi dong xi tong	9
+取证鉴定专用器材	qu zheng jian ding zhuan yong qi cai	9
+安全检查仪器	an quan jian cha yi qi	9
+监控电视摄像机	jian kong dian shi she xiang ji	9
+道路交通安全管制设备	dao lu jiao tong an quan guan zhi she bei	9
+铁道电气交通管理设备	tie dao dian qi jiao tong guan li she bei	9
+清淤机械	qing yu ji xie	9
+水利专用机械	shui li zhuan yong ji xie	9
+自来水生产专用设备	zi lai shui sheng chan zhuan yong she bei	9
+工业机器人	gong ye ji qi ren	9
+具有独立功能专用机械	ju you du li gong neng zhuan yong ji xie	9
+城市轨道车辆	cheng shi gui dao che liang	9
+铁路特殊用途车辆	tie lu te shu yong tu che liang	9
+窄轨非机动车辆	zhai gui fei ji dong che liang	9
+窄轨牵引机车	zhai gui qian yin ji che	9
+改装汽车	gai zhuang qi che	9
+两轮摩托车	liang lun mo tuo che	9
+两轮脚踏自行车	liang lun jiao ta zi xing che	9
+三轮脚踏自行车	san lun jiao ta zi xing che	9
+特种脚踏自行车	te zhong jiao ta zi xing che	9
+残疾人座车	can ji ren zuo che	9
+两轮助动自行车	liang lun zhu dong zi xing che	9
+休闲专用车	xiu xian zhuan yong che	9
+民用钢质船舶	min yong gang zhi chuan bo	9
+钢质机动货船	gang zhi ji dong huo chuan	9
+钢质机动非货船	gang zhi ji dong fei huo chuan	9
+钢质非机动船	gang zhi fei ji dong chuan	9
+非金属捕鱼船	fei jin shu bu yu chuan	9
+娱乐用船舶	yu le yong chuan bo	9
+船用甲板机械	chuan yong jia ban ji xie	9
+船舶专用设备	chuan bo zhuan yong she bei	9
+船用环保设备	chuan yong huan bao she bei	9
+海上救生设备	hai shang jiu sheng she bei	9
+无动力航空器	wu dong li hang kong qi	9
+潜水水下作业用装备	qian shui shui xia zuo ye yong zhuang bei	9
+水下潜器	shui xia qian qi	9
+畜力拖曳车辆	chu li tuo ye che liang	9
+锌制建筑结构体	xin zhi jian zhu jie gou ti	9
+完整房屋	wan zheng fang wu	9
+金属切削机床用刀片	jin shu qie xiao ji chuang yong dao pian	9
+孔加工刀具	kong jia gong dao ju	9
+螺纹刀具	luo wen dao ju	9
+锯削刀具	ju xue dao ju	9
+木工专用切削工具	mu gong zhuan yong qie xiao gong ju	9
+钟表匠用工具	zhong biao jiang yong gong ju	9
+锻工手工具	duan gong shou gong ju	9
+林业用器类工具	lin ye yong qi lei gong ju	9
+园艺专用刀剪手工具	yuan yi zhuan yong dao jian shou gong ju	9
+伐木专用工具	fa mu zhuan yong gong ju	9
+畜牧专用剪刀	xu mu zhuan yong jian dao	9
+日常用剪刀	ri chang yong jian dao	9
+剪刀类似品	jian dao lei si pin	9
+日常用刀	ri chang yong dao	9
+修指甲用剪刀	xiu zhi jia yong jian dao	9
+钢铁压力容器	gang tie ya li rong qi	9
+包装铝制压力容器	bao zhuang lv zhi ya li rong qi	9
+钢铁制大型金属容器	gang tie zhi da xing jin shu rong qi	9
+铝制大型金属容器	lv zhi da xing jin shu rong qi	9
+钢铁制包装容器	gang tie zhi bao zhuang rong qi	9
+铝制包装容器	lv zhi bao zhuang rong qi	9
+铅制包装容器	qian zhi bao zhuang rong qi	9
+锌制包装容器	xin zhi bao zhuang rong qi	9
+锡制包装容器	xi zhi bao zhuang rong qi	9
+非合金钢钢丝	fei he jin gang gang si	9
+合金钢钢丝	he jin gang gang si	9
+精炼铜丝	jing lian tong si	9
+铜合金丝	tong he jin si	9
+非合金铝丝	fei he jin lv si	9
+铝合金丝	lv he jin si	9
+钢铁丝环形带	gang tie si huan xing dai	9
+钢丝布	gang si bu	9
+钢铁丝网	gang tie si wang	9
+铜丝制布	tong si zhi bu	9
+铜丝制网	tong si zhi wang	9
+铜丝制格栅	tong si zhi ge shan	9
+铜丝制网眼铜板	tong si zhi wang yan tong ban	9
+铝丝制布	lv si zhi bu	9
+钢铁制垫圈	gang tie zhi dian juan	9
+铜制螺钉	tong zhi luo ding	9
+钢铁制钉	gang tie zhi ding	9
+铜制钉	tong zhi ding	9
+压缩弹簧	ya suo tan huang	9
+拉伸弹簧	la shen tan huang	9
+扭转弹簧	niu zhuan tan huang	9
+钢铁涡旋弹簧	gang tie wo xuan tan huang	9
+机动车用锁	ji dong che yong suo	9
+金属制档案柜	jin shu zhi dang an gui	9
+金属制文件柜	jin shu zhi wen jian gui	9
+搪瓷制大型金属容器	tang ci zhi da xing jin shu rong qi	9
+搪瓷制建筑装饰材料	tang ci zhi jian zhu zhuang shi cai liao	9
+钢铁铰接链	gang tie jiao jie lian	9
+钢铁制非铰接链	gang tie zhi fei jiao jie lian	9
+蒸汽冷凝器	zheng qi leng ning qi	9
+锅炉用辅助设备	guo lu yong fu zhu she bei	9
+汽车用汽油发动机	qi che yong qi you fa dong ji	9
+汽车用柴油发动机	qi che yong chai you fa dong ji	9
+活塞式发动机	huo sai shi fa dong ji	9
+涡轮发动机	wo lun fa dong ji	9
+船舶用汽油发动机	chuan bo yong qi you fa dong ji	9
+船舶用柴油发动机	chuan bo yong chai you fa dong ji	9
+摩托车用汽油机	mo tuo che yong qi you ji	9
+点燃式活塞内燃机	dian ran shi huo sai nei ran ji	9
+电站用汽轮机	dian zhan yong qi lun ji	9
+工业用汽轮机	gong ye yong qi lun ji	9
+发电用燃气轮机	fa dian yong ran qi lun ji	9
+船舶用燃气轮机	chuan bo yong ran qi lun ji	9
+机车用燃气轮机	ji che yong ran qi lun ji	9
+混流式水轮机	hun liu shi shui lun ji	9
+轴流式水轮机	zhou liu shi shui lun ji	9
+冲击式水轮机	chong ji shi shui lun ji	9
+贯流式水轮机	guan liu shi shui lun ji	9
+水泵水轮机	shui beng shui lun ji	9
+放电加工机床	fang dian jia gong ji chuang	9
+模锻机械压力机	mo duan ji xie ya li ji	9
+切边压力机	qie bian ya li ji	9
+机械式压力机	ji xie shi ya li ji	9
+数控特种加工机床	shu kong te zhong jia gong ji chuang	9
+数控钻床	shu kong zuan chuang	9
+数控铣床	shu kong xi chuang	9
+数控螺纹加工机床	shu kong luo wen jia gong ji chuang	9
+数控磨床	shu kong mo chuang	9
+数控刨床	shu kong bao chuang	9
+数控齿轮加工机床	shu kong chi lun jia gong ji chuang	9
+数控锯床	shu kong ju chuang	9
+数控金属加工压力机	shu kong jin shu jia gong ya li ji	9
+数控剪切机床	shu kong jian qie ji chuang	9
+数控冲床	shu kong chong chuang	9
+数控冲孔机床	shu kong chong kong ji chuang	9
+数控机床用电机	shu kong ji chuang yong dian ji	9
+回转工作台	hui zhuan gong zuo tai	9
+数控刀架	shu kong dao jia	9
+数控动力刀架	shu kong dong li dao jia	9
+数控铣头	shu kong xi tou	9
+数控转台	shu kong zhuan tai	9
+电弧焊接机	dian hu han jie ji	9
+等离子弧焊接机	deng li zi hu han jie ji	9
+电阻焊接机	dian zu han jie ji	9
+电子束焊接机	dian zi shu han jie ji	9
+激光焊接机	ji guang han jie ji	9
+摩擦焊接机	mo ca han jie ji	9
+超声波焊接机	chao sheng bo han jie ji	9
+金属感应焊接机	jin shu gan ying han jie ji	9
+热塑性材料焊接机	re su xing cai liao han jie ji	9
+手提喷焊器	shou ti pen han qi	9
+油压千斤顶	you ya qian jin ding	9
+机械千斤顶	ji xie qian jin ding	9
+冶金起重机	ye jin qi zhong ji	9
+专用桥式起重机	zhuan yong qiao shi qi zhong ji	9
+港口门座起重机	gang kou men zuo qi zhong ji	9
+轮式起重机	lun shi qi zhong ji	9
+斗式提升输送机	dou shi ti sheng shu song ji	9
+刮板输送机	gua ban shu song ji	9
+埋刮板输送机	mai gua ban shu song ji	9
+滚子输送机	gun zi shu song ji	9
+连续装船机	lian xu zhuang chuan ji	9
+连续卸船机	lian xu xie chuan ji	9
+堆取料机械	dui qu liao ji xie	9
+铁路敞车翻车机系统	tie lu chang che fan che ji xi tong	9
+铁路货车卸车机	tie lu huo che xie che ji	9
+动力式泵	dong li shi beng	9
+空调压缩机	kong tiao ya suo ji	9
+冰箱压缩机	bing xiang ya suo ji	9
+容积式压缩机	rong ji shi ya suo ji	9
+回转式压缩机	hui zhuan shi ya suo ji	9
+速度式压缩机	su du shi ya suo ji	9
+普通阀门	pu tong fa men	9
+真空阀门	zhen kong fa men	9
+液粘调速	ye nian tiao su	9
+气动执行元件	qi dong zhi xing yuan jian	9
+气动控制元件	qi dong kong zhi yuan jian	9
+气源处理元件	qi yuan chu li yuan jian	9
+差动齿轮	cha dong chi lun	9
+气体燃烧器	qi ti ran shao qi	9
+电感应炉	dian gan ying lu	9
+离心式通风机	li xin shi tong feng ji	9
+轴流式通风机	zhou liu shi tong feng ji	9
+工业用排气风扇	gong ye yong pai qi feng shan	9
+粗馏塔	cu liu ta	9
+酒精回收设备	jiu jing hui shou she bei	9
+发酵设备	fa jiao she bei	9
+提取罐	ti qu guan	9
+干燥设备	gan zao she bei	9
+均质乳化设备	jun zhi ru hua she bei	9
+浮头列管式换热器	fu tou lie guan shi huan re qi	9
+加氢换热器	jia qing huan re qi	9
+圆块孔式换热器	yuan kuai kong shi huan re qi	9
+矩形块孔式换热器	ju xing kuai kong shi huan re qi	9
+列管式再沸器	lie guan shi zai fei qi	9
+蒸煮设备	zheng zhu she bei	9
+烛式过滤机	zhu shi guo lv ji	9
+液体真空过滤器	ye ti zhen kong guo lv qi	9
+反渗透制水装置	fan shen tou zhi shui zhuang zhi	9
+机械法气体过滤器	ji xie fa qi ti guo lv qi	9
+气体真空过滤机	qi ti zhen kong guo lv ji	9
+气体净化器	qi ti jing hua qi	9
+涤气器	di qi qi	9
+脱水离心机	tuo shui li xin ji	9
+过滤离心机	guo lv li xin ji	9
+离心干燥机	li xin gan zao ji	9
+医用离心机	yi yong li xin ji	9
+密闭离心机	mi bi li xin ji	9
+冷冻冷藏陈列展示柜	leng dong leng cang chen lie zhan shi gui	9
+房间空调器	fang jian kong tiao qi	9
+单元式空调机组	dan yuan shi kong tiao ji zu	9
+水泥灌装机	shui ni guan zhuang ji	9
+纸板箱装箱包装机	zhi ban xiang zhuang xiang bao zhuang ji	9
+贴标签机械	tie biao qian ji xie	9
+地上衡	di shang heng	9
+地中衡	de zhong heng	9
+料斗秤	liao dou cheng	9
+吊秤	diao cheng	9
+分类秤	fen lei cheng	9
+特种秤	te zhong cheng	9
+商业用案秤	shang ye yong an cheng	9
+商业用台秤	shang ye yong tai cheng	9
+灰铸铁件	hui zhu tie jian	9
+球墨铸铁件	qiu mo zhu tie jian	9
+可锻铸铁件	ke duan zhu tie jian	9
+自由锻件	zi you duan jian	9
+有色金属锻件	you se jin shu duan jian	9
+平巷掘进机	ping hang jue jin ji	9
+天井掘进设备	tian jing jue jin she bei	9
+装药填充设备	zhuang yao tian chong she bei	9
+矿用挖掘机	kuang yong wa jue ji	9
+矿井提升机	kuang jing ti sheng ji	9
+矿用提升绞车	kuang yong ti sheng jiao che	9
+矿用辅助绞车	kuang yong fu zhu jiao che	9
+矿物筛分设备	kuang wu shai fen she bei	9
+矿物洗选设备	kuang wu xi xuan she bei	9
+地下矿用车辆	di xia kuang yong che liang	9
+陆地石油钻机	lu di shi you zuan ji	9
+海洋石油钻采设备	hai yang shi you zuan cai she bei	9
+井上工具	jing shang gong ju	9
+机械铲	ji xie chan	9
+机动压路机	ji dong ya lu ji	9
+非机动压路机	fei ji dong ya lu ji	9
+机动捣固机	ji dong dao gu ji	9
+锚固工程钻机	mao gu gong cheng zuan ji	9
+锚杆旋喷工程钻机	mao gan xuan pen gong cheng zuan ji	9
+冲击式工程钻机	chong ji shi gong cheng zuan ji	9
+回旋工程钻机	hui xuan gong cheng zuan ji	9
+三轴深搅工程钻机	san zhou shen jiao gong cheng zuan ji	9
+打桩锤	da zhuang chui	9
+柴油锤打桩架	chai you chui da zhuang jia	9
+摊铺机械	tan pu ji xie	9
+线路铺装机械	xian lu pu zhuang ji xie	9
+扫雪设备	sao xue she bei	9
+水泥回转窑	shui ni hui zhuan yao	9
+砖瓦生产专用窑炉	zhuan wa sheng chan zhuan yong yao lu	9
+平板玻璃制造机械	ping ban bo li zhi zao ji xie	9
+平板玻璃深加工设备	ping ban bo li shen jia gong she bei	9
+光导纤维生产机械	guang dao xian wei sheng chan ji xie	9
+玻璃纤维专用加工机械	bo li xian wei zhuan yong jia gong ji xie	9
+原料制备设备	yuan liao zhi bei she bei	9
+建筑陶瓷机械	jian zhu tao ci ji xie	9
+卫生陶瓷机械	wei sheng tao ci ji xie	9
+制管机械	zhi guan ji xie	9
+烧结类制砖生产机械	shao jie lei zhi zhuan sheng chan ji xie	9
+加气混凝土装备	jia qi hun ning tu zhuang bei	9
+瓦片模压机	wa pian mo ya ji	9
+石棉瓦设备	shi mian wa she bei	9
+轻质隔墙体板成型设备	qing zhi ge qiang ti ban cheng xing she bei	9
+人工制砂成型机械	ren gong zhi sha cheng xing ji xie	9
+防水材料加工成型设备	fang shui cai liao jia gong cheng xing she bei	9
+保温绝热材料加工设备	bao wen jue re cai liao jia gong she bei	9
+石材加工锯床	shi cai jia gong ju chuang	9
+玻璃热加工机械	bo li re jia gong ji xie	9
+压制玻璃器皿专用机械	ya zhi bo li qi min zhuan yong ji xie	9
+玻璃吹制机械	bo li chui zhi ji xie	9
+玻璃冷加工机床	bo li leng jia gong ji chuang	9
+造块设备	zao kuai she bei	9
+炼焦设备	lian jiao she bei	9
+炼铁设备	lian tie she bei	9
+炼钢设备	lian gang she bei	9
+有色金属冶炼设备	you se jin shu ye lian she bei	9
+连续铸钢设备	lian xu zhu gang she bei	9
+铸锭设备	zhu ding she bei	9
+自动造型线	zi dong zao xing xian	9
+砂处理机	sha chu li ji	9
+铸造清理机	zhu zao qing li ji	9
+开坯轧机	kai pi zha ji	9
+板带材轧机	ban dai cai zha ji	9
+无缝钢管轧机	wu feng gang guan zha ji	9
+型材轧机	xing cai zha ji	9
+特殊轧机	te shu zha ji	9
+轧材精整设备	ya cai jing zheng she bei	9
+轧材深加工设备	ya cai shen jia gong she bei	9
+金属冶炼设备配套件	jin shu ye lian she bei pei tao jian	9
+金属轧制设备用配套件	jin shu zha zhi she bei yong pei tao jian	9
+石油化工用加氢反应器	shi you hua gong yong jia qing fan ying qi	9
+充气轮胎模塑成型机	chong qi lun tai mo su cheng xing ji	9
+力车胎成型机	li che tai cheng xing ji	9
+胶管成型机	jiao guan cheng xing ji	9
+橡胶带成组成型机	xiang jiao dai cheng zu cheng xing ji	9
+平板硫化机	ping ban liu hua ji	9
+鼓式硫化机	gu shi liu hua ji	9
+气囊硫化机	qi nang liu hua ji	9
+隔膜硫化机	ge mo liu hua ji	9
+轮胎定型硫化机	lun tai ding xing liu hua ji	9
+翻胎硫化机	fan tai liu hua ji	9
+硫化装置	liu hua zhuang zhi	9
+橡胶连续硫化生产线	xiang jiao lian xu liu hua sheng chan xian	9
+木工锯床	mu gong ju chuang	9
+木工刨床	mu gong bao chuang	9
+木工铣床	mu gong xi chuang	9
+木工砂光机	mu gong sha guang ji	9
+木工抛光机	mu gong pao guang ji	9
+木工钻孔机床	mu gong zuan kong ji chuang	9
+木工弯曲机床	mu gong wan qu ji chuang	9
+木工粘合机床	mu gong nian he ji chuang	9
+木材挤压装配机械	mu cai ji ya zhuang pei ji xie	9
+木工组合加工机床	mu gong zu he jia gong ji chuang	9
+金属铸造模具	jin shu zhu zao mu ju	9
+饼干生产线	bing gan sheng chan xian	9
+方便面生产线	fang bian mian sheng chan xian	9
+甘蔗榨汁机械	gan zhe zha zhi ji xie	9
+甜菜榨糖机械	tian cai zha tang ji xie	9
+蔗糖加工机械	zhe tang jia gong ji xie	9
+屠宰分割设备	tu zai fen ge she bei	9
+肉制品加工机械	rou zhi pin jia gong ji xie	9
+鱼类处理加工机械	yu lei chu li jia gong ji xie	9
+虾类处理加工机械	xia lei chu li jia gong ji xie	9
+贝类加工机械	bei lei jia gong ji xie	9
+水产熟制品加工机械	shui chan shu zhi pin jia gong ji xie	9
+造纸用蒸煮设备	zao zhi yong zheng zhu she bei	9
+瓦楞纸加工机	wa leng zhi jia gong ji	9
+瓦楞纸板生产线	wa leng zhi ban sheng chan xian	9
+平版制版设备	ping ban zhi ban she bei	9
+凹版制版设备	ao ban zhi ban she bei	9
+凸版制版设备	tu ban zhi ban she bei	9
+平版印刷机	ping ban yin shua ji	9
+凹版印刷机	ao ban yin shua ji	9
+数字印刷机	shu zi yin shua ji	9
+网式印刷机	wang shi yin shua ji	9
+组合印刷机	zu he yin shua ji	9
+重复图案印刷设备	chong fu tu an yin shua she bei	9
+特种印刷设备	te zhong yin shua she bei	9
+胶囊剂生产机械	jiao nang ji sheng chan ji xie	9
+丸剂机械	wan ji ji xie	9
+片剂生产机械	pian ji sheng chan ji xie	9
+口服液生产机械	kou fu ye sheng chan ji xie	9
+药物检测设备	yao wu jian ce she bei	9
+药物检测仪器	yao wu jian ce yi qi	9
+煤制品生产专用机械	mei zhi pin sheng chan zhuan yong ji xie	9
+毛刷加工机械	mao shua jia gong ji xie	9
+长丝纺丝设备	chang si fang si she bei	9
+长丝后加工设备	chang si hou jia gong she bei	9
+短丝纺丝设备	duan si fang si she bei	9
+短丝后加工设备	duan si hou jia gong she bei	9
+短丝纺牵联合机	duan si fang qian lian he ji	9
+原液制取设备	yuan ye zhi qu she bei	9
+原液纺纺丝设备	yuan ye fang fang si she bei	9
+原液纺后处理设备	yuan ye fang hou chu li she bei	9
+人造纤维设备	ren zao xian wei she bei	9
+抓棉机	zhua mian ji	9
+开棉机	kai mian ji	9
+混棉机	hun mian ji	9
+清棉机	qing mian ji	9
+棉纺除尘杂机	mian fang chu chen za ji	9
+棉纺用棉箱	mian fang yong mian xiang	9
+毛预处理机械	mao yu chu li ji xie	9
+麻预处理机械	ma yu chu li ji xie	9
+棉纤维型梳理机	mian xian wei xing shu li ji	9
+毛纤维型梳理机	mao xian wei xing shu li ji	9
+麻纤维梳理机	ma xian wei shu li ji	9
+棉精梳准备机械	mian jing shu zhun bei ji xie	9
+棉纺并条机	mian fang bing tiao ji	9
+棉纺粗纱机	mian fang cu sha ji	9
+毛纺粗纱机	mao fang cu sha ji	9
+麻纺粗纱机	ma fang cu sha ji	9
+棉纺细纱机	mian fang xi sha ji	9
+毛纺细纱机	mao fang xi sha ji	9
+麻纺细纱机	ma fang xi sha ji	9
+转杯纺纱机	zhuan bei fang sha ji	9
+并纱	bing sha	9
+络纱机	luo sha ji	9
+动力梭织机	dong li suo zhi ji	9
+毛巾织机	mao jin zhi ji	9
+特种织机	te zhong zhi ji	9
+圆型纬编机	yuan xing wei bian ji	9
+袜机	wa ji	9
+经编整经机	jing bian zheng jing ji	9
+特利考经编机	te li kao jing bian ji	9
+拉舍尔经编机	la she er jing bian ji	9
+缝编机	feng bian ji	9
+钩编机	gou bian ji	9
+后整理机械	hou zheng li ji xie	9
+非织造布生产线联合机	fei zhi zao bu sheng chan xian lian he ji	9
+纺织用废棉处理设备	fang zhi yong fei mian chu li she bei	9
+纺织用废纺处理设备	fang zhi yong fei fang chu li she bei	9
+皮革制品通用制作机械	pi ge zhi pin tong yong zhi zuo ji xie	9
+鞋靴专用生产机械	xie xue zhuan yong sheng chan ji xie	9
+家用型缝纫机	jia yong xing feng ren ji	9
+工业用缝纫机	gong ye yong feng ren ji	9
+铁芯制造专用设备	tie xin zhi zao zhuan yong she bei	9
+线圈绕线机	xian quan rao xian ji	9
+嵌线设备	qian xian she bei	9
+绝缘处理设备	jue yuan chu li she bei	9
+键合设备	jian he she bei	9
+运动用枪械	yun dong yong qiang xie	9
+普通猎枪	pu tong lie qiang	9
+大型拖拉机	da xing tuo la ji	9
+小型拖拉机	xiao xing tuo la ji	9
+耕地机械	geng di ji xie	9
+整地机械	zheng di ji xie	9
+播种机械	bo zhong ji xie	9
+育苗机械设备	yu miao ji xie she bei	9
+栽植机械	zai zhi ji xie	9
+地膜机械	di mo ji xie	9
+中耕机械	zhong geng ji xie	9
+修剪机械	xiu jian ji xie	9
+谷物收获机械	gu wu shou huo ji xie	9
+玉米收获机械	yu mi shou huo ji xie	9
+棉麻作物收获机械	mian ma zuo wu shou huo ji xie	9
+果实收获机械	guo shi shou huo ji xie	9
+蔬菜收获机械	shu cai shou huo ji xie	9
+籽粒作物收获机械	zi li zuo wu shou huo ji xie	9
+根茎作物收获机械	gen jing zuo wu shou huo ji xie	9
+饲料作物收获机械	si liao zuo wu shou huo ji xie	9
+脱粒机械	tuo li ji xie	9
+清选机械	qing xuan ji xie	9
+农产品干燥机械	nong chan pin gan zao ji xie	9
+种子加工机械	zhong zi jia gong ji xie	9
+仓储机械	cang chu ji xie	9
+农田挖掘机械	nong tian wa jue ji xie	9
+农田平地机械	nong tian ping di ji xie	9
+棉花加工机械	mian hua jia gong ji xie	9
+麻类加工机械	ma lei jia gong ji xie	9
+蚕丝捻丝前预处理机	can si nian si qian yu chu li ji	9
+射线断层摄影设备	she xian duan ceng she ying she bei	9
+医用高能射线治疗设备	yi yong gao neng she xian zhi liao she bei	9
+核素标本测定装置	he su biao ben ce ding zhuang zhi	9
+医用超声诊断仪器设备	yi yong chao sheng zhen duan yi qi she bei	9
+超声治疗设备	chao sheng zhi liao she bei	9
+超声换能器	chao sheng huan neng qi	9
+心电诊断仪器	xin dian zhen duan yi qi	9
+脑电诊断仪器	nao dian zhen duan yi qi	9
+医用磁共振设备	yi yong ci gong zhen she bei	9
+电子压力测定装置	dian zi ya li ce ding zhuang zhi	9
+电声诊断仪器	dian sheng zhen duan yi qi	9
+闪烁摄影装置	shan shuo she ying zhuang zhi	9
+激光诊断仪器	ji guang zhen duan yi qi	9
+弱激光体外治疗仪器	ruo ji guang ti wai zhi liao yi qi	9
+激光手术器械	ji guang shou shu qi xie	9
+高频电熨设备	gao pin dian yun she bei	9
+微波诊断设备	wei bo zhen duan she bei	9
+微波治疗设备	wei bo zhi liao she bei	9
+射频治疗设备	she pin zhi liao she bei	9
+高频电极装置	gao pin dian ji zhuang zhi	9
+中医诊断仪器	zhong yi zhen duan yi qi	9
+中医治疗仪器	zhong yi zhi liao yi qi	9
+无创病人监护仪器	wu chuang bing ren jian hu yi qi	9
+有创式电生理仪器	you chuang shi dian sheng li yi qi	9
+生物反馈仪	sheng wu fan kui yi	9
+医用记录仪器	yi yong ji lu yi qi	9
+血液分析仪器设备	xue ye fen xi yi qi she bei	9
+血气分析系统	xue qi fen xi xi tong	9
+生理研究实验仪器	sheng li yan jiu shi yan yi qi	9
+生化分析仪器	sheng hua fen xi yi qi	9
+免疫分析系统	mian yi fen xi xi tong	9
+细菌分析系统	xi jun fen xi xi tong	9
+低压电泳仪	di ya dian yong yi	9
+中压电泳仪	zhong ya dian yong yi	9
+高压电泳仪	gao ya dian yong yi	9
+医用培养箱	yi yong pei yang xiang	9
+病理分析前处理设备	bing li fen xi qian chu li she bei	9
+血液化验器具	xue ye hua yan qi ju	9
+呼吸功能测定装置	hu xi gong neng ce ding zhuang zhi	9
+诊察治疗设备	zhen cha zhi liao she bei	9
+诊断用内窥镜	zhen duan yong nei kui jing	9
+手术用窥镜	shou shu yong kui jing	9
+管状金属针头	guan zhuang jin shu zhen tou	9
+牲畜乳房疾病治疗仪器	sheng chu ru fang ji bing zhi liao yi qi	9
+显微外科手术器械	xian wei wai ke shou shu qi xie	9
+基础外科手术器械	ji chu wai ke shou shu qi xie	9
+神经外科手术器械	shen jing wai ke shou shu qi xie	9
+眼科手术器械	yan ke shou shu qi xie	9
+耳鼻喉科手术器械	er bi hou ke shou shu qi xie	9
+腹部外科手术器械	fu bu wai ke shou shu qi xie	9
+泌尿肛肠外科手术器械	mi niao gang chang wai ke shou shu qi xie	9
+妇产科用手术器械	fu chan ke yong shou shu qi xie	9
+输血设备	shu xue she bei	9
+负压吸引装置	fu ya xi yin zhuang zhi	9
+电动按摩器具	dian dong an mo qi ju	9
+手动式按摩器	shou dong shi an mo qi	9
+机械疗法器械	ji xie liao fa qi xie	9
+氧气治疗器	yang qi zhi liao qi	9
+心理功能测验装置	xin li gong neng ce yan zhuang zhi	9
+肾脏透析设备	shen zang tou xi she bei	9
+植入式人工器具	zhi ru shi ren gong qi ju	9
+空气净化装置	kong qi jing hua zhuang zhi	9
+池类设备	chi lei she bei	9
+生物处理设备	sheng wu chu li she bei	9
+化学法处理设备	hua xue fa chu li she bei	9
+厌氧类设备	yan yang lei she bei	9
+物理法处理设备	wu li fa chu li she bei	9
+废弃物专用处理机械	fei qi wu zhuan yong chu li ji xie	9
+垃圾焚烧炉	la ji fen shao lu	9
+无害化处理设备	wu hai hua chu li she bei	9
+资源再利用设备	zi yuan zai li yong she bei	9
+放射性污染防治设备	fang she xing wu ran fang zhi she bei	9
+放射性材料处理炉	fang she xing cai liao chu li lu	9
+大型邮资机	da xing you zi ji	9
+中型邮资机	zhong xing you zi ji	9
+小型邮资机	xiao xing you zi ji	9
+饮料自动销售机	yin liao zi dong xiao shou ji	9
+自动售票机	zi dong shou piao ji	9
+道路交通安全检测设备	dao lu jiao tong an quan jian ce she bei	9
+铁路内燃机车	tie lu nei ran ji che	9
+内燃动车组	nei ran dong che zu	9
+厢式客车	xiang shi ke che	9
+卧铺客车	wo pu ke che	9
+铁路机车转向架	tie lu ji che zhuan xiang jia	9
+铁路机车轴	tie lu ji che zhou	9
+基本型乘用车	ji ben xing cheng yong che	9
+多功能乘用车	duo gong neng cheng yong che	9
+运动型多用途乘用车	yun dong xing duo yong tu cheng yong che	9
+交叉型乘用车	jiao cha xing cheng yong che	9
+重型载货车	zhong xing zai huo che	9
+中型载货车	zhong xing zai huo che	9
+轻型载货车	qing xing zai huo che	9
+微型载货车	wei xing zai huo che	9
+公路机动车底盘	gong lu ji dong che di pan	9
+改装载货汽车	gai zhuang zai huo qi che	9
+改装自卸汽车	gai zhuang zi xie qi che	9
+改装客车	gai zhuang ke che	9
+改装厢式汽车	gai zhuang xiang shi qi che	9
+改装罐式汽车	gai zhuang guan shi qi che	9
+改装仓栅式汽车	gai zhuang cang zha shi qi che	9
+改装特种结构汽车	gai zhuang te zhong jie gou qi che	9
+改装专用自卸汽车	gai zhuang zhuan yong zi xie qi che	9
+机动车制动系统	ji dong che zhi dong xi tong	9
+变速器总成	bian su qi zong cheng	9
+驱动桥总成	qu dong qiao zong cheng	9
+非驱动桥总成	fei qu dong qiao zong cheng	9
+机动车车轮总成	ji dong che che lun zong cheng	9
+机动车悬挂减震器	ji dong che xuan gua jian zhen qi	9
+离合器总成	li he qi zong cheng	9
+机动车用控制装置总成	ji dong che yong kong zhi zhuang zhi zong cheng	9
+普通型摩托车	pu tong xing mo tuo che	9
+踏板摩托车	ta ban mo tuo che	9
+城市用自行车	cheng shi yong zi xing che	9
+非动力残疾人车	fei dong li can ji ren che	9
+液化石油气	ye hua shi you qi	9
+液化天然气	ye hua tian ran qi	9
+全集装箱船	quan ji zhuang xiang chuan	9
+民用直升机	min yong zhi sheng ji	9
+交通管理用发光标志	jiao tong guan li yong fa guang biao zhi	9
+桥梁用钢铁结构	qiao liang yong gang tie jie gou	9
+塔桅钢结构	ta wei gang jie gou	9
+钢制装配结构件	gang zhi zhuang pei jie gou jian	9
+门式钢架轻型厂房结构	men shi gang jia qing xing chang fang jie gou	9
+拱型波纹钢屋盖结构	gong xing bo wen gang wu gai jie gou	9
+城市建设钢制品	cheng shi jian she gang zhi pin	9
+重型工业厂房结构	zhong xing gong ye chang fang jie gou	9
+锅炉钢结构	guo lu gang jie gou	9
+钢铁管状立柱	gang tie guan zhuang li zhu	9
+钢铁可伸缩格子平顶梁	gang tie ke shen suo ge zi ping ding liang	9
+钢铁制水闸门	gang tie zhi shui zha men	9
+钢铁制道口拦路杆	gang tie zhi dao kou lan lu gan	9
+特种构筑物	te zhong gou zhu wu	9
+住宅钢结构	zhu zhai gang jie gou	9
+钢铁结构体部件	gang tie jie gou ti bu jian	9
+钢铁结构体加工钢材	gang tie jie gou ti jia gong gang cai	9
+锌制檐槽	xin zhi yan cao	9
+锌制屋顶构件	xin zhi wu ding gou jian	9
+锌制暖房框架	xin zhi nuan fang kuang jia	9
+锌制建筑结构体部件	xin zhi jian zhu jie gou ti bu jian	9
+活动报亭	huo dong bao ting	9
+活动卫生间	huo dong wei sheng jian	9
+不完整房屋	bu wan zheng fang wu	9
+钢铁制推拉门	gang tie zhi tui la men	9
+钢铁制滑门	gang tie zhi hua men	9
+钢铁制旋转门	gang tie zhi xuan zhuan men	9
+钢铁制防火门	gang tie zhi fang huo men	9
+钢铁制卷帘门	gang tie zhi juan lian men	9
+钢铁制防盗门	gang tie zhi fang dao men	9
+钢铁制栅栏门	gang tie zhi zha lan men	9
+铝合金推拉门	lv he jin tui la men	9
+铝合金滑门	lv he jin hua men	9
+铝合金旋转门	lv he jin xuan zhuan men	9
+铝合金防火门	lv he jin fang huo men	9
+铝合金卷帘门	lv he jin juan lian men	9
+钢铁制推拉窗	gang tie zhi tui la chuang	9
+钢铁制百叶窗	gang tie zhi bai ye chuang	9
+铝制推拉窗	lv zhi tui la chuang	9
+铝合金百叶窗	lv he jin bai ye chuang	9
+钢铁制窗护网	gang tie zhi chuang hu wang	9
+铝合金窗护网	lv he jin chuang hu wang	9
+钢铁制窗护栏	gang tie zhi chuang hu lan	9
+硬质合金刀片	ying zhi he jin dao pian	9
+陶瓷刀片	tao ci dao pian	9
+金属陶瓷刀片	jin shu tao ci dao pian	9
+立方氮化硼刀片	li fang dan hua peng dao pian	9
+金刚石刀片	jin gang shi dao pian	9
+可转位硬质合金铣刀	ke zhuan wei ying zhi he jin xi dao	9
+整体硬质合金铣刀	zheng ti ying zhi he jin xi dao	9
+高速钢铣刀	gao su gang xi dao	9
+高速钢钻头	gao su gang zuan tou	9
+整体硬质合金钻头	zheng ti ying zhi he jin zuan tou	9
+可转位硬质合金钻头	ke zhuan wei ying zhi he jin zuan tou	9
+金刚石钻头	jin gang shi zuan tou	9
+镗刀	tang dao	9
+手用丝锥	shou yong si zhui	9
+拉削刀具	la xue dao ju	9
+插齿刀	cha chi dao	9
+剃齿刀	ti chi dao	9
+金属圆锯	jin shu yuan ju	9
+双金属带锯条	shuang jin shu dai ju tiao	9
+硬质合金带锯条	ying zhi he jin dai ju tiao	9
+金刚石带锯条	jin gang shi dai ju tiao	9
+机用锯条	ji yong ju tiao	9
+车削工具系统	che xiao gong ju xi tong	9
+镗铣工具系统	tang xian gong ju xi tong	9
+金工用手工锯	jin gong yong shou gong ju	9
+木工用手工锯	mu gong yong shou gong ju	9
+钢锉	gang cuo	9
+木锉	mu cuo	9
+钢木两用锉	gang mu liang yong cuo	9
+钳式切管器	qian shi qie guan qi	9
+螺栓切头器	luo shuan qie tou qi	9
+螺栓剪钳	luo shuan jian qian	9
+链条切割器	lian tiao qie ge qi	9
+平头剪	ping tou jian	9
+切割剪	qie ge jian	9
+钮孔冲孔器	niu kong chong kong qi	9
+剪票钳	jian piao qian	9
+鞍工冲子	an gong chong zi	9
+带锯片	dai ju pian	9
+链锯条	lian ju tiao	9
+直锯片	zhi ju pian	9
+可互换扳手套筒	ke hu huan ban shou tao tong	9
+金刚石制凿岩钻探工具	jin gang shi zhi zao yan zuan tan gong ju	9
+木工用刨子	mu gong yong bao zi	9
+木工用凿子	mu gong yong zao zi	9
+木工用辐刀	mu gong yong fu dao	9
+木工用木刨刀	mu gong yong mu bao dao	9
+木工用刻刀	mu gong yong ke dao	9
+木工用拉刮刀	mu gong yong la gua dao	9
+木工用锛头	mu gong yong ben tou	9
+压钻工具	ya zuan gong ju	9
+摆轮平衡器	bai lun ping heng qi	9
+铆砧	mao zhen	9
+主发条卷绕器	zhu fa tiao juan rao qi	9
+枢轴抛光工具	shu zhou pao guang gong ju	9
+摆轮平衡螺钉安装工具	bai lun ping heng luo ding an zhuang gong ju	9
+平头錾	ping tou zan	9
+陷型模	xian xing mo	9
+套锤	tao chui	9
+撬杆	qiao gan	9
+截石錾	jie shi zan	9
+夯土器	hang tu qi	9
+油灰托盘	you hui tuo pan	9
+凹纹滚子	ao wen gun zi	9
+手摇油泵	shou yao you beng	9
+喷油枪	pen you qiang	9
+滑脂枪	hua zhi qiang	9
+钩刀	gou dao	9
+砍刀类似砍伐工具	kan dao lei si kan fa gong ju	9
+秣刀	mo dao	9
+种植器	zhong zhi qi	9
+点播器	dian bo qi	9
+摘果器	zhai guo qi	9
+单手操作剪刀	dan shou cao zuo jian dao	9
+双手操作剪刀	shuang shou cao zuo jian dao	9
+伐木楔子	fa mu xie zi	9
+木钩	mu gou	9
+木钳	mu qian	9
+木镐	mu hao	9
+马鬃剪	ma zong jian	9
+马蹄剪	ma ti jian	9
+羊毛剪	yang mao jian	9
+羊毛抓子	yang mao zhua zi	9
+动物用标记钳	dong wu yong biao ji qian	9
+专用匕首	zhuan yong bi shou	9
+专用剑器	zhuan yong jian qi	9
+民用剪刀	min yong jian dao	9
+小型折叠剪刀	xiao xing zhe die jian dao	9
+缝纫剪刀	feng ren jian dao	9
+厨房用刀	chu fang yong dao	9
+折叠式刀	zhe die shi dao	9
+办公用刀	ban gong yong dao	9
+刀具刀片	dao ju dao pian	9
+金属刀柄	jin shu dao bing	9
+成套刀具	cheng tao dao ju	9
+理发专用剪刀	li fa zhuan yong jian dao	9
+手动理发推剪	shou dong li fa tui jian	9
+削发器	xue fa qi	9
+手动剃须刀	shou dong ti xu dao	9
+手动剃须刀片	shou dong ti xu dao pian	9
+修指甲用具	xiu zhi jia yong ju	9
+修脚用具	xiu jiao yong ju	9
+轻便锻炉	qing bian duan lu	9
+液体运输集装箱	ye ti yun shu ji zhuang xiang	9
+气体运输集装箱	qi ti yun shu ji zhuang xiang	9
+不锈钢压力容器	bu xiu gang ya li rong qi	9
+碳钢压力容器	tan gang ya li rong qi	9
+搪瓷压力容器	tang ci ya li rong qi	9
+零售包装铝制压力容器	ling shou bao zhuang lv zhi ya li rong qi	9
+铜制压力容器	tong zhi ya li rong qi	9
+不锈钢制大型金属容器	bu xiu gang zhi da xing jin shu rong qi	9
+铝制大型槽	lv zhi da xing cao	9
+铝制大型罐	lv zhi da xing guan	9
+铝制大型桶	lv zhi da xing tong	9
+铜制大型容器	tong zhi da xing rong qi	9
+钢铁容器	gang tie rong qi	9
+焊边接合钢铁罐	han bian jie he gang tie guan	9
+铝制软管容器	lv zhi ruan guan rong qi	9
+铅制软管容器	qian zhi ruan guan rong qi	9
+锌制软管容器	xin zhi ruan guan rong qi	9
+锡制软管容器	xi zhi ruan guan rong qi	9
+铜制包装容器	tong zhi bao zhuang rong qi	9
+金属制冠形瓶塞	jin shu zhi guan xing ping sai	9
+牛奶瓶用手撕封盖	niu nai ping yong shou si feng gai	9
+金属箔制组合式盖子	jin shu bo zhi zu he shi gai zi	9
+金属制封志	jin shu zhi feng zhi	9
+热镀锌低碳钢丝	re du xin di tan gang si	9
+预应力钢丝	yu ying li gang si	9
+弹簧钢丝	tan huang gang si	9
+回火胎圈钢丝	hui huo tai quan gang si	9
+低合金钢钢丝	di he jin gang gang si	9
+合金弹簧钢丝	he jin tan huang gang si	9
+合金焊接钢丝	he jin han jie gang si	9
+合金轴承钢丝	he jin zhou cheng gang si	9
+管桩钢丝	guan zhuang gang si	9
+不锈钢钢丝	bu xiu gang gang si	9
+铜锌合金丝	tong xin he jin si	9
+铜镍合金丝	tong nie he jin si	9
+铜镍锌合金丝	tong nie xin he jin si	9
+合金铝丝	he jin lv si	9
+非合金铅丝	fei he jin qian si	9
+铅合金丝	qian he jin si	9
+非合金锌丝	fei he jin xin si	9
+锌合金丝	xin he jin si	9
+非合金镍丝	fei he jin nie si	9
+镍合金丝	nie he jin si	9
+非锡合金丝	fei xi he jin si	9
+锡合金丝	xi he jin si	9
+非合金钛丝	fei he jin tai si	9
+钛合金丝	tai he jin si	9
+非合金镁丝	fei he jin mei si	9
+镁合金丝	mei he jin si	9
+纯金丝	chun jin si	9
+金合金丝	jin he jin si	9
+纯银丝	chun yin si	9
+银合金丝	yin he jin si	9
+钼丝	mu si	9
+非合金铂丝	fei he jin bo si	9
+铂合金丝	bo he jin si	9
+非合金钯丝	fei he jin ba si	9
+钯合金丝	ba he jin si	9
+非合金铑丝	fei he jin lao si	9
+铑合金丝	lao he jin si	9
+铱丝	yi si	9
+钌丝	liao si	9
+轮胎用钢帘线	lun tai yong gang lian xian	9
+矿井用钢丝绳	kuang jing yong gang si sheng	9
+钻井用钢丝绳	zuan jing yong gang si sheng	9
+电梯用钢丝绳	dian ti yong gang si sheng	9
+胶带用钢丝绳	jiao dai yong gang si sheng	9
+航空用钢丝绳	hang kong yong gang si sheng	9
+钢绳缆	gang sheng lan	9
+钢铁编带	gang tie bian dai	9
+钢丝绳吊具	gang si sheng diao ju	9
+铜丝绞线	tong si jiao xian	9
+铜丝缆	tong si lan	9
+铜丝编带	tong si bian dai	9
+钢芯铝绞股线	gang xin lv jiao gu xian	9
+钢芯铝制缆	gang xin lv zhi lan	9
+不锈钢制机器用环形带	bu xiu gang zhi ji qi yong huan xing dai	9
+不锈钢制相关机织布	bu xiu gang zhi xiang guan ji zhi bu	9
+镀锌钢丝布	du xin gang si bu	9
+交点焊接钢丝网	jiao dian han jie gang si wang	9
+镀锌钢丝网	du xin gang si wang	9
+涂塑钢丝网	tu su gang si wang	9
+网眼钢铁板	wang yan gang tie ban	9
+带刺钢铁丝	dai ci gang tie si	9
+围篱钢铁绞带	wei li gang tie jiao dai	9
+围篱钢铁单股扁丝	wei li gang tie dan gu bian si	9
+围篱用钢铁松绞丝	wei li yong gang tie song jiao si	9
+工业用铜丝制布	gong ye yong tong si zhi bu	9
+非工业用铜丝制布	fei gong ye yong tong si zhi bu	9
+工业用铜丝制网	gong ye yong tong si zhi wang	9
+非工业用铜丝制网	fei gong ye yong tong si zhi wang	9
+工业用铜丝制格栅	gong ye yong tong si zhi ge shan	9
+非工业用铜丝制格栅	fei gong ye yong tong si zhi ge shan	9
+工业用铜丝制网眼铜板	gong ye yong tong si zhi wang yan tong ban	9
+工业用铝丝布	gong ye yong lv si bu	9
+非工业用铝丝布	fei gong ye yong lv si bu	9
+镍丝布	nie si bu	9
+网眼镍板	wang yan nie ban	9
+锌丝制布	xin si zhi bu	9
+锌丝制网	xin si zhi wang	9
+锌丝制网眼锌板	xin si zhi wang yan xin ban	9
+方头螺钉	fang tou luo ding	9
+钩头螺钉	gou tou luo ding	9
+环头螺钉	huan tou luo ding	9
+螺栓端	luo shuan duan	9
+双头螺栓	shuang tou luo shuan	9
+簧环	huang huan	9
+铜制木螺钉	tong zhi mu luo ding	9
+铜制螺栓	tong zhi luo shuan	9
+铜制螺母	tong zhi luo mu	9
+铜制垫圈	tong zhi dian juan	9
+铝制螺钉	lv zhi luo ding	9
+铝制螺栓	lv zhi luo shuan	9
+铝制螺母	lv zhi luo mu	9
+铝制铆钉	lv zhi mao ding	9
+圆铁钉	yuan tie ding	9
+钩头道钉	gou tou dao ding	9
+波纹钉	bo wen ding	9
+针布钉	zhen bu ding	9
+钢铁制大头钉	gang tie zhi da tou ding	9
+圆铜钉	yuan tong ding	9
+铜制大头钉	tong zhi da tou ding	9
+铜头铁钉	tong tou tie ding	9
+铜头钢钉	tong tou gang ding	9
+铝制钉	lv zhi ding	9
+铁道车辆用压缩弹簧	tie dao che liang yong ya suo tan huang	9
+铁道车辆用拉伸弹簧	tie dao che liang yong la shen tan huang	9
+铁道车辆用扭转弹簧	tie dao che liang yong niu zhuan tan huang	9
+铁道车辆用碟形弹簧	tie dao che liang yong die xing tan huang	9
+铁道车辆用涡旋弹簧	tie dao che liang yong wo xuan tan huang	9
+磷青铜弹簧	lin qing tong tan huang	9
+铍铜弹簧	pi tong tan huang	9
+铝青铜弹簧	lv qing tong tan huang	9
+硅青铜弹簧	gui qing tong tan huang	9
+黄铜弹簧	huang tong tan huang	9
+德银弹簧	de yin tan huang	9
+自行车锁	zi xing che suo	9
+家具用锁	jia ju yong suo	9
+机动车用中央控制门锁	ji dong che yong zhong yang kong zhi men suo	9
+数码锁	shu ma suo	9
+电子程控锁	dian zi cheng kong suo	9
+锁具零件	suo ju ling jian	9
+金属制铰链	jin shu zhi jiao lian	9
+金属制折叶	jin shu zhi zhe ye	9
+金属制小脚轮	jin shu zhi xiao jiao lun	9
+家具腿用保护饰钉	jia ju tui yong bao hu shi ding	9
+门窗用五金件	men chuang yong wu jin jian	9
+金属制自动闭门器	jin shu zhi zi dong bi men qi	9
+金属制晾衣架	jin shu zhi liang yi jia	9
+金属制窗帘杆	jin shu zhi chuang lian gan	9
+信箱板	xin xiang ban	9
+金属跳板	jin shu tiao ban	9
+金属水泥钢隔板	jin shu shui ni gang ge ban	9
+金属制滑轨	jin shu zhi hua gui	9
+车内行李架	che nei xing li jia	9
+开窗机件	kai chuang ji jian	9
+专用金属烟灰缸	zhuan yong jin shu yan hui gang	9
+金属制后车厢板扣件	jin shu zhi hou che xiang ban kou jian	9
+铸铁制供暖用散热器	zhu tie zhi gong nuan yong san re qi	9
+钢铁制集中供暖散热器	gang tie zhi ji zhong gong nuan san re qi	9
+暖气分布器	nuan qi fen bu qi	9
+空气加热器	kong qi jia re qi	9
+钢铁制软管	gang tie zhi ruan guan	9
+有色金属制软管	you se jin shu zhi ruan guan	9
+金属制淋浴喷头	jin shu zhi lin yu pen tou	9
+非金属制淋浴喷头	fei jin shu zhi lin yu pen tou	9
+花洒升降架	hua sa sheng jiang jia	9
+金属瓦	jin shu wa	9
+锌制刻花模板	xin zhi ke hua mu ban	9
+金属装饰板	jin shu zhuang shi ban	9
+金属天花板	jin shu tian hua ban	9
+金属护板	jin shu hu ban	9
+保险库门	bao xian ku men	9
+便携式保险箱	bian xie shi bao xian xiang	9
+金属制档案索引柜	jin shu zhi dang an suo yin gui	9
+金属制台式文件柜	jin shu zhi tai shi wen jian gui	9
+消防员用钢制头盔	xiao fang yuan yong gang zhi tou kui	9
+搪瓷反应罐	tang ci fan ying guan	9
+搪瓷制储存罐	tang ci zhi chu cun guan	9
+电热水器用搪瓷内胆	dian re shui qi yong tang ci nei dan	9
+微波炉用搪瓷内胆	wei bo lu yong tang ci nei dan	9
+烤箱用搪瓷内壳	kao xiang yong tang ci nei ke	9
+高层建筑用搪瓷储水箱	gao ceng jian zhu yong tang ci chu shui xiang	9
+搪瓷制内外墙板	tang ci zhi nei wai qiang ban	9
+卫生间搪瓷隔板	wei sheng jian tang ci ge ban	9
+建筑用搪瓷管道	jian zhu yong tang ci guan dao	9
+工业用搪瓷制管道	gong ye yong tang ci zhi guan dao	9
+工业用搪瓷制阀门	gong ye yong tang ci zhi fa men	9
+搪瓷浴缸	tang ci yu gang	9
+搪瓷洗涤槽	tang ci xi di cao	9
+搪瓷盥洗盆	tang ci guan xi pen	9
+搪瓷针盒	tang ci zhen he	9
+搪瓷大便器	tang ci da bian qi	9
+搪瓷壶	tang ci hu	9
+搪瓷钢铁制烧烤炉	tang ci gang tie zhi shao kao lu	9
+搪瓷盘	tang ci pan	9
+搪瓷碟	tang ci die	9
+搪瓷口杯	tang ci kou bei	9
+搪瓷调味汁壶	tang ci tiao wei zhi hu	9
+金属制卫生器具	jin shu zhi wei sheng qi ju	9
+金属制烹饪炊具	jin shu zhi peng ren chui ju	9
+金属制餐具	jin shu zhi can ju	9
+不锈钢洗涤槽	bu xiu gang xi di cao	9
+不锈钢盥洗盆	bu xiu gang guan xi pen	9
+不锈钢壶	bu xiu gang hu	9
+不锈钢碟	bu xiu gang die	9
+精铝制卫生器具	jing lv zhi wei sheng qi ju	9
+精铝锅	jing lv guo	9
+精铝壶	jing lv hu	9
+精铝制盆	jing lv zhi pen	9
+精铝餐具	jing lv can ju	9
+铜制盆	tong zhi pen	9
+铜制锅	tong zhi guo	9
+铜制壶	tong zhi hu	9
+铜制碗	tong zhi wan	9
+铜制盘	tong zhi pan	9
+铜制杯	tong zhi bei	9
+铸铁浴缸	zhu tie yu gang	9
+镍制盥洗盆	nie zhi guan xi pen	9
+锡制餐具	xi zhi can ju	9
+手动切菜机	shou dong qie cai ji	9
+手动绞肉机	shou dong jiao rou ji	9
+手动削皮机	shou dong xiao pi ji	9
+面包切片机	mian bao qie pian ji	9
+面条切割机	mian tiao qie ge ji	9
+坚果脱壳器	jian guo tuo ke qi	9
+切蛋器	qie dan qi	9
+碎冰锥	sui bing zhui	9
+金属制成套吸烟用具	jin shu zhi cheng tao xi yan yong ju	9
+金属制环扣	jin shu zhi huan kou	9
+铝箔纸制品	lv bo zhi zhi pin	9
+非法定货币硬币	fei fa ding huo bi ying bi	9
+法定货币硬币	fa ding huo bi ying bi	9
+铂催化剂	bo cui hua ji	9
+贵金属容器	gui jin shu rong qi	9
+贵金属电镀阳极	gui jin shu dian du yang ji	9
+纯金片状金阳极	chun jin pian zhuang jin yang ji	9
+银阳极片	yin yang ji pian	9
+银挤压型材	yin ji ya xing cai	9
+铂阳极波纹铂片	bo yang ji bo wen bo pian	9
+气焊条	qi han tiao	9
+升降链	sheng jiang lian	9
+牵拖链	qian tuo lian	9
+日字环节链	ri zi huan jie lian	9
+焊接链	han jie lian	9
+褥式排链	ru shi pai lian	9
+铜制链条	tong zhi lian tiao	9
+铝制链条	lv zhi lian tiao	9
+喷水推进器	pen shui tui jin qi	9
+侧向推进器	ce xiang tui jin qi	9
+船用螺旋桨桨叶	chuan yong luo xuan jiang jiang ye	9
+金属真空容器	jin shu zhen kong rong qi	9
+亚临界电站锅炉	ya lin jie dian zhan guo lu	9
+超高压电站锅炉	chao gao ya dian zhan guo lu	9
+高压电站锅炉	gao ya dian zhan guo lu	9
+中压电站锅炉	zhong ya dian zhan guo lu	9
+低压电站锅炉	di ya dian zhan guo lu	9
+水管锅炉	shui guan guo lu	9
+混合式锅炉	hun he shi guo lu	9
+有机热载体锅炉	you ji re zai ti guo lu	9
+船用蒸汽锅炉	chuan yong zheng qi guo lu	9
+表面冷凝器	biao mian leng ning qi	9
+混合式冷凝器	hun he shi leng ning qi	9
+空冷式冷凝器	kong leng shi leng ning qi	9
+节热器	jie re qi	9
+蒸汽收集器	zheng qi shou ji qi	9
+烟垢清除器	yan gou qing chu qi	9
+气体回收器	qi ti hui shou qi	9
+泥渣刮除器	ni zha gua chu qi	9
+未辐照相关组件	wei fu zhao xiang guan zu jian	9
+星形发动机	xing xing fa dong ji	9
+水平对置型发动机	shui ping dui zhi xing fa dong ji	9
+涡轮喷气发动机	wo lun pen qi fa dong ji	9
+涡轮风扇发动机	wo lun feng shan fa dong ji	9
+涡轮螺桨发动机	wo lun luo jiang fa dong ji	9
+涡轮轴发动机	wo lun zhou fa dong ji	9
+冲压式发动机	chong ya shi fa dong ji	9
+脉冲式发动机	mai chong shi fa dong ji	9
+船用舷外发动机	chuan yong xian wai fa dong ji	9
+船用低速柴油机	chuan yong di su chai you ji	9
+船用中速柴油机	chuan yong zhong su chai you ji	9
+船用高速柴油机	chuan yong gao su chai you ji	9
+摩托车用汽油发动机	mo tuo che yong qi you fa dong ji	9
+摩托车用柴油发动机	mo tuo che yong chai you fa dong ji	9
+沼气发动机	zhao qi fa dong ji	9
+船舶动力用汽轮机	chuan bo dong li yong qi lun ji	9
+电站水轮机	dian zhan shui lun ji	9
+水轮机调节器	shui lun ji tiao jie qi	9
+潮汐能源原动机	chao xi neng yuan yuan dong ji	9
+风力提水机组	feng li ti shui ji zu	9
+太阳能源原动机	tai yang neng yuan yuan dong ji	9
+组合机床	zu he ji chuang	9
+超声波加工机床	chao sheng bo jia gong ji chuang	9
+线切割加工机床	xian qie ge jia gong ji chuang	9
+成形加工机床	cheng xing jia gong ji chuang	9
+小孔加工机床	xiao kong jia gong ji chuang	9
+离子束加工机床	li zi shu jia gong ji chuang	9
+电子束加工机床	dian zi shu jia gong ji chuang	9
+快速成形加工机床	kuai su cheng xing jia gong ji chuang	9
+高压水射流加工机床	gao ya shui she liu jia gong ji chuang	9
+重型卧式车床	zhong xing wo shi che chuang	9
+重型立式车床	zhong xing li shi che chuang	9
+龙门式钻床	long men shi zuan chuang	9
+立式镗床	li shi tang chuang	9
+落地式铣镗床	luo di shi xian tang chuang	9
+龙门式铣镗床	long men shi xian tang chuang	9
+升降台式铣床	sheng jiang tai shi xi chuang	9
+龙门铣床	long men xi chuang	9
+床身铣床	chuang shen xi chuang	9
+成形铣床	cheng xing xi chuang	9
+钻铣床	zuan xi chuang	9
+螺纹铣床	luo wen xi chuang	9
+平面磨床	ping mian mo chuang	9
+导轨磨床	dao gui mo chuang	9
+坐标磨床	zuo biao mo chuang	9
+立式磨床	li shi mo chuang	9
+轧辊磨床	zha gun mo chuang	9
+工具磨床	gong ju mo chuang	9
+金属珩磨机床	jin shu hang mo ji chuang	9
+金属研磨机床	jin shu yan mo ji chuang	9
+插床	cha chuang	9
+拉床	la chuang	9
+珩齿机	heng chi ji	9
+剃齿机	ti chi ji	9
+成形铣齿机	cheng xing xian chi ji	9
+成形磨齿机	cheng xing mo chi ji	9
+弓锯床	gong ju chuang	9
+圆锯床	yuan ju chuang	9
+带锯床	dai ju chuang	9
+砂轮锯床	sha lun ju chuang	9
+直线移动式动力头机床	zhi xian yi dong shi dong li tou ji chuang	9
+自由锻锤	zi you duan chui	9
+模锻锤	mo duan chui	9
+自由锻液压机	zi you duan ye ya ji	9
+模锻压机	mo duan ya ji	9
+多向模锤压机	duo xiang mo chui ya ji	9
+金属挤压机	jin shu ji ya ji	9
+金属滚压机	jin shu gun ya ji	9
+金属辊锻机	jin shu gun duan ji	9
+热模锻压力机	re mo duan ya li ji	9
+摩擦螺旋压力机	mo ca luo xuan ya li ji	9
+电动螺旋压力机	dian dong luo xuan ya li ji	9
+离合器式螺旋压力机	li he qi shi luo xuan ya li ji	9
+平锻机	ping duan ji	9
+高速热镦锻机	gao su re dui duan ji	9
+高速冷温镦锻机	gao su leng wen dui duan ji	9
+标准件镦锻成形机	biao zhun jian dui duan cheng xing ji	9
+楔横轧机	xie heng zha ji	9
+冷温锻压力机	leng wen duan ya li ji	9
+液压切边压力机	ye ya qie bian ya li ji	9
+机械式切边压力机	ji xie shi qie bian ya li ji	9
+粉末成形压力机	fen mo cheng xing ya li ji	9
+液压式压力机	ye ya shi ya li ji	9
+开式机械式压力机	kai shi ji xie shi ya li ji	9
+气压式压力机	qi ya shi ya li ji	9
+矫直机床	jiao zhi ji chuang	9
+矫平机	jiao ping ji	9
+剪切机床	jian qie ji chuang	9
+冲孔机床	chong kong ji chuang	9
+开槽机床	kai cao ji chuang	9
+金属螺纹滚轧机	jin shu luo wen gun zha ji	9
+旋压螺纹机床	xuan ya luo wen ji chuang	9
+旋压车床	xuan ya che chuang	9
+抛光机床	pao guang ji chuang	9
+摩擦切断机	mo ca qie duan ji	9
+砂轮切断机	sha lun qie duan ji	9
+金属冷拔管机	jin shu leng ba guan ji	9
+金属拔丝机	jin shu ba si ji	9
+金属丝加工机	jin shu si jia gong ji	9
+旋锻机	xuan duan ji	9
+软管加工机	ruan guan jia gong ji	9
+超重型龙门式加工中心	chao zhong xing long men shi jia gong zhong xin	9
+重型龙门式加工中心	zhong xing long men shi jia gong zhong xin	9
+大型龙门式加工中心	da xing long men shi jia gong zhong xin	9
+中小型龙门式加工中心	zhong xiao xing long men shi jia gong zhong xin	9
+数控组合机床	shu kong zu he ji chuang	9
+数控激光	shu kong ji guang	9
+数控超声波加工机床	shu kong chao sheng bo jia gong ji chuang	9
+数控相关放电加工机床	shu kong xiang guan fang dian jia gong ji chuang	9
+数控离子束加工机床	shu kong li zi shu jia gong ji chuang	9
+数控电子束加工机床	shu kong dian zi shu jia gong ji chuang	9
+数控快速成形加工机床	shu kong kuai su cheng xing jia gong ji chuang	9
+数控超重型卧式车床	shu kong chao zhong xing wo shi che chuang	9
+数控重型卧式车床	shu kong zhong xing wo shi che chuang	9
+数控大型卧式车床	shu kong da xing wo shi che chuang	9
+数控中小型卧式车床	shu kong zhong xiao xing wo shi che chuang	9
+数控超重型立式车床	shu kong chao zhong xing li shi che chuang	9
+数控重型立式车床	shu kong zhong xing li shi che chuang	9
+数控大型立式车床	shu kong da xing li shi che chuang	9
+数控中小型立式车床	shu kong zhong xiao xing li shi che chuang	9
+数控立式钻床	shu kong li shi zuan chuang	9
+数控龙门式钻床	shu kong long men shi zuan chuang	9
+数控摇臂钻床	shu kong yao bi zuan chuang	9
+数控深孔钻床	shu kong shen kong zuan chuang	9
+钻削中心	zuan xue zhong xin	9
+数控坐标镗床	shu kong zuo biao tang chuang	9
+数控立式镗床	shu kong li shi tang chuang	9
+数控卧式镗床	shu kong wo shi tang chuang	9
+数控重型落地式铣镗床	shu kong zhong xing luo di shi xian tang chuang	9
+数控大型落地式铣镗床	shu kong da xing luo di shi xian tang chuang	9
+数控升降台式铣床	shu kong sheng jiang tai shi xi chuang	9
+数控超重型龙门铣床	shu kong chao zhong xing long men xi chuang	9
+数控重型龙门铣床	shu kong zhong xing long men xi chuang	9
+数控大型龙门铣床	shu kong da xing long men xi chuang	9
+数控床身铣床	shu kong chuang shen xi chuang	9
+数控钻铣床	shu kong zuan xi chuang	9
+数控成形铣床	shu kong cheng xing xi chuang	9
+数控螺纹车床	shu kong luo wen che chuang	9
+数控螺纹铣床	shu kong luo wen xi chuang	9
+数控螺纹磨床	shu kong luo wen mo chuang	9
+数控平面磨床	shu kong ping mian mo chuang	9
+数控导轨磨床	shu kong dao gui mo chuang	9
+数控外圆磨床	shu kong wai yuan mo chuang	9
+数控内圆磨床	shu kong nei yuan mo chuang	9
+数控坐标磨床	shu kong zuo biao mo chuang	9
+数控成形磨床	shu kong cheng xing mo chuang	9
+数控轧辊磨床	shu kong zha gun mo chuang	9
+数控工具机床	shu kong gong ju ji chuang	9
+数控金属珩磨机床	shu kong jin shu hang mo ji chuang	9
+数控金属研磨机床	shu kong jin shu yan mo ji chuang	9
+数控龙门刨床	shu kong long men bao chuang	9
+数控插床	shu kong cha chuang	9
+数控拉床	shu kong la chuang	9
+数控超重型滚齿机	shu kong chao zhong xing gun chi ji	9
+数控重型滚齿机	shu kong zhong xing gun chi ji	9
+数控大型滚齿机	shu kong da xing gun chi ji	9
+数控中小型滚齿机	shu kong zhong xiao xing gun chi ji	9
+数控插齿机	shu kong cha chi ji	9
+数控磨齿机	shu kong mo chi ji	9
+数控珩齿机	shu kong heng chi ji	9
+数控剃齿机	shu kong ti chi ji	9
+数控弓锯床	shu kong gong ju chuang	9
+数控圆锯床	shu kong yuan ju chuang	9
+数控带锯床	shu kong dai ju chuang	9
+数控砂轮锯床	shu kong sha lun ju chuang	9
+数控自由锻锤	shu kong zi you duan chui	9
+数控模锻锤	shu kong mo duan chui	9
+数控自由锻液压机	shu kong zi you duan ye ya ji	9
+数控模锻压机	shu kong mo duan ya ji	9
+数控多向模锤压机	shu kong duo xiang mo chui ya ji	9
+数控液压挤压机	shu kong ye ya ji ya ji	9
+数控机械式挤压机	shu kong ji xie shi ji ya ji	9
+数控金属滚压机	shu kong jin shu gun ya ji	9
+数控金属辊锻机	shu kong jin shu gun duan ji	9
+数控重型液压式压力机	shu kong zhong xing ye ya shi ya li ji	9
+数控大型液压式压力机	shu kong da xing ye ya shi ya li ji	9
+数控中型液压式压力机	shu kong zhong xing ye ya shi ya li ji	9
+数控小型液压式压力机	shu kong xiao xing ye ya shi ya li ji	9
+数控气压式压力机	shu kong qi ya shi ya li ji	9
+数控折弯机	shu kong zhe wan ji	9
+数控折叠机	shu kong zhe die ji	9
+数控矫直机床	shu kong jiao zhi ji chuang	9
+数控矫平机	shu kong jiao ping ji	9
+数控矫正机	shu kong jiao zheng ji	9
+数控板带纵剪机床	shu kong ban dai zong jian ji chuang	9
+数控板带横剪机床	shu kong ban dai heng jian ji chuang	9
+数控转塔冲床	shu kong zhuan ta chong chuang	9
+高速数控冲床	gao su shu kong chong chuang	9
+数控开槽机床	shu kong kai cao ji chuang	9
+数控旋压螺纹机床	shu kong xuan ya luo wen ji chuang	9
+数控旋压车床	shu kong xuan ya che chuang	9
+机床数控装置	ji chuang shu kong zhuang zhi	9
+主轴伺服驱动单元	zhu zhou si fu qu dong dan yuan	9
+进给伺服驱动单元	jin ji si fu qu dong dan yuan	9
+自动定心卡盘	zi dong ding xin ka pan	9
+单动卡盘	dan dong ka pan	9
+动力卡盘	dong li ka pan	9
+钻夹头	zuan jia tou	9
+丝锥夹头	si zhui jia tou	9
+弹簧夹头	tan huang jia tou	9
+铣夹头	xian jia tou	9
+车床刀架	che chuang dao jia	9
+砂轮架	sha lun jia	9
+刀杆	dao gan	9
+机械回转工作台	ji xie hui zhuan gong zuo tai	9
+自启板牙切头	zi qi ban ya qie tou	9
+普通虎钳	pu tong hu qian	9
+多联组合虎钳	duo lian zu he hu qian	9
+机械分度头	ji xie fen du tou	9
+数控分度头	shu kong fen du tou	9
+普通数控刀架	pu tong shu kong dao jia	9
+电机直驱数控刀架	dian ji zhi qu shu kong dao jia	9
+普通数控动力刀架	pu tong shu kong dong li dao jia	9
+电机直驱动力刀架	dian ji zhi qu dong li dao jia	9
+数控镗铣头	shu kong tang xian tou	9
+数控刀柄铣头	shu kong dao bing xian tou	9
+电机直驱数控铣头	dian ji zhi qu shu kong xi tou	9
+机械传动数控转台	ji xie chuan dong shu kong zhuan tai	9
+电机直驱数控转台	dian ji zhi qu shu kong zhuan tai	9
+数控平旋盘	shu kong ping xuan pan	9
+导轨防护装置	dao gui fang hu zhuang zhi	9
+滚珠丝杠副	gun zhu si gang fu	9
+滚动导轨副	gun dong dao gui fu	9
+直线导轨副	zhi xian dao gui fu	9
+滚动花键副	gun dong hua jian fu	9
+自动半自动电弧焊接机	zi dong ban zi dong dian hu han jie ji	9
+自动半自动电阻焊接机	zi dong ban zi dong dian zu han jie ji	9
+自动半自动激光焊接机	zi dong ban zi dong ji guang han jie ji	9
+自动半自动摩擦焊接机	zi dong ban zi dong mo ca han jie ji	9
+气焊机	qi han ji	9
+高压喷焊器	gao ya pen han qi	9
+低压喷焊器	di ya pen han qi	9
+表面回火机	biao mian hui huo ji	9
+钎焊烙铁	qian han lao tie	9
+电动式手拉葫芦	dian dong shi shou la hu lu	9
+钢丝绳电动葫芦	gang si sheng dian dong hu lu	9
+板链电动葫芦	ban lian dian dong hu lu	9
+单相微型电动葫芦	dan xiang wei xing dian dong hu lu	9
+卷绕式卷扬机	juan rao shi juan yang ji	9
+摩擦式卷扬机	mo ca shi juan yang ji	9
+手动卷扬机	shou dong juan yang ji	9
+立式油压千斤顶	li shi you ya qian jin ding	9
+分离式油压千斤顶	fen li shi you ya qian jin ding	9
+螺旋千斤顶	luo xuan qian jin ding	9
+齿条千斤顶	chi tiao qian jin ding	9
+液压式汽车举升机	ye ya shi qi che ju sheng ji	9
+机械式汽车举升机	ji xie shi qi che ju sheng ji	9
+轻小型起重设备配套件	qing xiao xing qi zhong she bei pei tao jian	9
+通用桥式起重机	tong yong qiao shi qi zhong ji	9
+电动葫芦梁式起重机	dian dong hu lu liang shi qi zhong ji	9
+铸造起重机	zhu zao qi zhong ji	9
+加料起重机	jia liao qi zhong ji	9
+脱锭起重机	tuo ding qi zhong ji	9
+板坯起重机	ban pi qi zhong ji	9
+夹钳起重机	jia qian qi zhong ji	9
+料耙起重机	liao ba qi zhong ji	9
+揭盖起重机	jie gai qi zhong ji	9
+锻造起重机	duan zao qi zhong ji	9
+淬火起重机	cui huo qi zhong ji	9
+电解起重机	dian jie qi zhong ji	9
+核电站桥式起重机	he dian zhan qiao shi qi zhong ji	9
+防爆桥式起重机	fang bao qiao shi qi zhong ji	9
+桥式堆垛起重机	qiao shi dui duo qi zhong ji	9
+手动桥	shou dong qiao	9
+通用门式起重机	tong yong men shi qi zhong ji	9
+水电站门式起重机	shui dian zhan men shi qi zhong ji	9
+造船用门式起重机	zao chuan yong men shi qi zhong ji	9
+手动门式起重机	shou dong men shi qi zhong ji	9
+通用抓斗装卸桥	tong yong zhua dou zhuang xie qiao	9
+抓斗卸船起重机	zhua dou xie chuan qi zhong ji	9
+岸边集装箱装卸桥	an bian ji zhuang xiang zhuang xie qiao	9
+缆索起重机	lan suo qi zhong ji	9
+通用门座起重机	tong yong men zuo qi zhong ji	9
+带斗门座起重机	dai dou men zuo qi zhong ji	9
+集装箱门座起重机	ji zhuang xiang men zuo qi zhong ji	9
+多用途门座起重机	duo yong tu men zuo qi zhong ji	9
+造船门座起重机	zao chuan men zuo qi zhong ji	9
+建筑门座起重机	jian zhu men zuo qi zhong ji	9
+轨道式塔式起重机	gui dao shi ta shi qi zhong ji	9
+固定塔式起重机	gu ding ta shi qi zhong ji	9
+自升式塔式起重机	zi sheng shi ta shi qi zhong ji	9
+轮式塔式起重机	lun shi ta shi qi zhong ji	9
+履带式塔式起重机	lv dai shi ta shi qi zhong ji	9
+汽车起重机	qi che qi zhong ji	9
+轮胎起重机	lun tai qi zhong ji	9
+越野轮胎起重机	yue ye lun tai qi zhong ji	9
+履带式起重机	lv dai shi qi zhong ji	9
+特殊底盘起重机	te shu di pan qi zhong ji	9
+随车起重机	sui che qi zhong ji	9
+柱式臂架起重机	zhu shi bi jia qi zhong ji	9
+壁上起重机	bi shang qi zhong ji	9
+平衡起重机	ping heng qi zhong ji	9
+胶轮移动式吊运架	jiao lun yi dong shi diao yun jia	9
+铁路起重机	tie lu qi zhong ji	9
+起重机专用配套件	qi zhong ji zhuan yong pei tao jian	9
+电动平衡重乘驾式叉车	dian dong ping heng zhong cheng jia shi cha che	9
+电动乘驾式仓储叉车	dian dong cheng jia shi cang chu cha che	9
+电动步行式仓储车辆	dian dong bu xing shi cang chu che liang	9
+内燃室内叉车	nei ran shi nei cha che	9
+标准内燃平衡重式叉车	biao zhun nei ran ping heng zhong shi cha che	9
+集装箱叉车	ji zhuang xiang cha che	9
+集装箱正面吊运机	ji zhuang xiang zheng mian diao yun ji	9
+内燃侧面式叉车	nei ran ce mian shi cha che	9
+越野叉车	yue ye cha che	9
+电动牵引车	dian dong qian yin che	9
+内燃牵引车	nei ran qian yin che	9
+电动固定平台搬运车	dian dong gu ding ping tai ban yun che	9
+内燃固定平台搬运车	nei ran gu ding ping tai ban yun che	9
+电动游览车	dian dong you lan che	9
+集装箱跨运车	ji zhuang xiang kua yun che	9
+手动托盘搬运车	shou dong tuo pan ban yun che	9
+手动平台搬运车	shou dong ping tai ban yun che	9
+手动托盘堆跺车	shou dong tuo pan dui duo che	9
+手动液压油桶搬运车	shou dong ye ya you tong ban yun che	9
+手推拣选车	shou tui jian xuan che	9
+自动导向小车	zi dong dao xiang xiao che	9
+工业车辆专用配套件	gong ye che liang zhuan yong pei tao jian	9
+带式斗式提升机	dai shi dou shi ti sheng ji	9
+固定通用带式输送机	gu ding tong yong dai shi shu song ji	9
+移动带式输送机	yi dong dai shi shu song ji	9
+波状挡边带式输送机	bo zhuang dang bian dai shi shu song ji	9
+气垫带式输送机	qi dian dai shi shu song ji	9
+管状带式输送机	guan zhuang dai shi shu song ji	9
+高刮板输送机	gao gua ban shu song ji	9
+管式刮板输送机	guan shi gua ban shu song ji	9
+通用埋刮板输送机	tong yong mai gua ban shu song ji	9
+特殊型埋刮板输送机	te shu xing mai gua ban shu song ji	9
+平板式输送机	ping ban shi shu song ji	9
+鳞板式输送机	lin ban shi shu song ji	9
+通用悬挂输送机	tong yong xuan gua shu song ji	9
+积放式悬挂输送机	ji fang shi xuan gua shu song ji	9
+地面链输送机	di mian lian shu song ji	9
+链式托架输送机提升机	lian shi tuo jia shu song ji ti sheng ji	9
+动力式滚子输送机	dong li shi gun zi shu song ji	9
+无动力滚子输送机	wu dong li gun zi shu song ji	9
+滚轮输送机	gun lun shu song ji	9
+螺旋输送机	luo xuan shu song ji	9
+气力输送机	qi li shu song ji	9
+货运架空索道	huo yun jia kong suo dao	9
+客运架空索道	ke yun jia kong suo dao	9
+滑雪拉索	hua xue la suo	9
+输送机械专用配套件	shu song ji xie zhuan yong pei tao jian	9
+移动式连续装船机	yi dong shi lian xu zhuang chuan ji	9
+链斗卸船机	lian dou xie chuan ji	9
+气力卸船机	qi li xie chuan ji	9
+臂式堆料机	bi shi dui liao ji	9
+臂式斗轮堆取料机	bi shi dou lun dui qu liao ji	9
+桥门式斗轮堆取料机	qiao men shi dou lun dui qu liao ji	9
+刮板式取料机	gua ban shi qu liao ji	9
+单车翻车机系统	dan che fan che ji xi tong	9
+多车翻车机系统	duo che fan che ji xi tong	9
+不解列翻车机系统	bu jie lie fan che ji xi tong	9
+铁路货车装车机	tie lu huo che zhuang che ji	9
+链斗卸车机	lian dou xie che ji	9
+螺旋卸车机	luo xuan xie che ji	9
+物料装载机	wu liao zhuang zai ji	9
+装卸机械专用配套件	zhuang xie ji xie zhuan yong pei tao jian	9
+圆盘给料机	yuan pan gei liao ji	9
+螺旋给料机	luo xuan gei liao ji	9
+带式给料机	dai shi gei liao ji	9
+叶轮给料机	ye lun gei liao ji	9
+往复式给料机	wang fu shi gei liao ji	9
+给料机专用配套件	gei liao ji zhuan yong pei tao jian	9
+杂货电梯	za huo dian ti	9
+自动人行道	zi dong ren xing dao	9
+小型货物升降机	xiao xing huo wu sheng jiang ji	9
+施工升降机	shi gong sheng jiang ji	9
+装修用升降机	zhuang xiu yong sheng jiang ji	9
+升降工作平台	sheng jiang gong zuo ping tai	9
+有轨巷道堆垛机	you gui hang dao dui duo ji	9
+有轨巷道堆垛机转移机	you gui hang dao dui duo ji zhuan yi ji	9
+自动拣选机	zi dong jian xuan ji	9
+立体仓库循环货架系统	li ti cang ku xun huan huo jia xi tong	9
+钢铁制仓储用货架	gang tie zhi cang chu yong huo jia	9
+铝制仓储用货架	lv zhi cang chu yong huo jia	9
+锌制货架	xin zhi huo jia	9
+升降横移类停车设备	sheng jiang heng yi lei ting che she bei	9
+平面移动类停车设备	ping mian yi dong lei ting che she bei	9
+简易升降类停车设备	jian yi sheng jiang lei ting che she bei	9
+垂直循环类停车设备	chui zhi xun huan lei ting che she bei	9
+水平循环类停车设备	shui ping xun huan lei ting che she bei	9
+巷道堆垛类停车设备	hang dao dui duo lei ting che she bei	9
+旅客登机桥	lv ke deng ji qiao	9
+行李传送设备	xing li chuan song she bei	9
+飞机牵引车	fei ji qian yin che	9
+机场集装箱	ji chang ji zhuang xiang	9
+矿车推动机	kuang che tui dong ji	9
+货车倾卸装置	huo che qing xie zhuang zhi	9
+铁路货车推车器	tie lu huo che tui che qi	9
+电动平车	dian dong ping che	9
+薄气垫搬运设备	bao qi dian ban yun she bei	9
+舞台机械化搬运设备	wu tai ji xie hua ban yun she bei	9
+单级单吸清水离心泵	dan ji dan xi qing shui li xin beng	9
+单级双吸清水离心泵	dan ji shuang xi qing shui li xin beng	9
+多级清水离心泵	duo ji qing shui li xin beng	9
+热水循环泵	re shui xun huan beng	9
+冷凝泵	leng ning beng	9
+化工流程泵	hua gong liu cheng beng	9
+潜水电泵	qian shui dian beng	9
+潜水排污泵	qian shui pai wu beng	9
+船用泵	chuan yong beng	9
+家用泵	jia yong beng	9
+食品泵	shi pin beng	9
+无堵塞排污泵	wu du se pai wu beng	9
+电动往复泵	dian dong wang fu beng	9
+液压隔膜泵	ye ya ge mo beng	9
+气动往复泵	qi dong wang fu beng	9
+单转子泵	dan zhuan zi beng	9
+双转子泵	shuang zhuan zi beng	9
+滑片泵	hua pian beng	9
+旋片真空泵	xuan pian zhen kong beng	9
+罗茨真空泵	luo ci zhen kong beng	9
+滑阀真空泵	hua fa zhen kong beng	9
+蒸汽流真空泵	zheng qi liu zhen kong beng	9
+干式真空泵	gan shi zhen kong beng	9
+往复真空泵	wang fu zhen kong beng	9
+分子筛吸附泵	fen zi shai xi fu beng	9
+升运鼓轮	sheng yun gu lun	9
+阿基米德螺旋式提升机	a ji mi de luo xuan shi ti sheng ji	9
+车用空调压缩机	che yong kong tiao ya suo ji	9
+隔膜式压缩机	ge mo shi ya suo ji	9
+空气压缩机	kong qi ya suo ji	9
+工艺压缩机	gong yi ya suo ji	9
+轴流式压缩机	zhou liu shi ya suo ji	9
+挡板阀	dang ban fa	9
+翻板阀	fan ban fa	9
+电磁压差阀	dian ci ya cha fa	9
+散热器放水龙头	san re qi fang shui long tou	9
+润滑油龙头	run hua you long tou	9
+罐瓶机用龙头	guan ping ji yong long tou	9
+阀门零件	fa men ling jian	9
+龙头零件	long tou ling jian	9
+齿轮式液压泵	chi lun shi ye ya beng	9
+叶片式液压泵	ye pian shi ye ya beng	9
+轴向柱塞泵	zhou xiang zhu sai beng	9
+径向柱塞泵	jing xiang zhu sai beng	9
+螺杆式液压泵	luo gan shi ye ya beng	9
+叶片马达	ye pian ma da	9
+摆动马达	bai dong ma da	9
+低速大扭矩马达	di su da niu ju ma da	9
+方向阀	fang xiang fa	9
+高压重型液压缸	gao ya zhong xing ye ya gang	9
+车辆工程系列液压缸	che liang gong cheng xi lie ye ya gang	9
+拉杆式液压缸	la gan shi ye ya gang	9
+回转液压缸	hui zhuan ye ya gang	9
+摆动液压缸	bai dong ye ya gang	9
+整体静液压传动装置	zheng ti jing ye ya chuan dong zhuang zhi	9
+液压蓄能器	ye ya xu neng qi	9
+吸油系列过滤器	xi you xi lie guo lv qi	9
+磁性系列过滤器	ci xing xi lie guo lv qi	9
+压力管路过滤器	ya li guan lu guo lv qi	9
+回油系列过滤器	hui you xi lie guo lv qi	9
+双筒系列过滤器	shuang tong xi lie guo lv qi	9
+液压管件系列	ye ya guan jian xi lie	9
+油箱辅件	you xiang fu jian	9
+向心涡轮定轴式	xiang xin wo lun ding zhou shi	9
+内分流双涡轮	nei fen liu shuang wo lun	9
+向心涡轮三项	xiang xin wo lun san xiang	9
+单向轴流式涡轮	dan xiang zhou liu shi wo lun	9
+单向向心涡轮	dan xiang xiang xin wo lun	9
+调速型	tiao su xing	9
+限矩型	xian ju xing	9
+调速机组	tiao su ji zu	9
+液粘离合器	ye nian li he qi	9
+气马达	qi ma da	9
+管道式气动阀	guan dao shi qi dong fa	9
+管道式气动调节阀	guan dao shi qi dong tiao jie fa	9
+方向控制阀	fang xiang kong zhi fa	9
+压力控制阀	ya li kong zhi fa	9
+流量控制阀	liu liang kong zhi fa	9
+油雾器	you wu qi	9
+气动电磁线圈	qi dong dian ci xian quan	9
+真空卷绕镀膜机	zhen kong juan rao du mo ji	9
+光学镀膜机	guang xue du mo ji	9
+太阳能镀膜设备	tai yang neng du mo she bei	9
+真空压力浸渍设备	zhen kong ya li jin zi she bei	9
+真空耙式干燥机	zhen kong ba shi gan zao ji	9
+双锥真空回转干燥机	shuang zhui zhen kong hui zhuan gan zao ji	9
+真空冷冻干燥机	zhen kong leng dong gan zao ji	9
+真空热风干燥设备	zhen kong re feng gan zao she bei	9
+倾斜式真空干燥机	qing xie shi zhen kong gan zao ji	9
+圆筒式真空干燥器	yuan tong shi zhen kong gan zao qi	9
+回转真空干燥机	hui zhuan zhen kong gan zao ji	9
+真空充氮退火炉	zhen kong chong dan tui huo lu	9
+真空热处理炉	zhen kong re chu li lu	9
+真空烧结炉	zhen kong shao jie lu	9
+高温真空钎焊炉	gao wen zhen kong qian han lu	9
+真空熔炼炉	zhen kong rong lian lu	9
+深沟球轴承	shen gou qiu zhou cheng	9
+调心球轴承	diao xin qiu zhou cheng	9
+锥形滚子轴承	zhui xing gun zi zhou cheng	9
+带座外球面球轴承	dai zuo wai qiu mian qiu zhou cheng	9
+组合轴承	zu he zhou cheng	9
+直线运动轴承	zhi xian yun dong zhou cheng	9
+关节轴承	guan jie zhou cheng	9
+转盘轴承	zhuan pan zhou cheng	9
+未装配轴承座滑动轴承	wei zhuang pei zhou cheng zuo hua dong zhou cheng	9
+已装配轴承座滑动轴承	yi zhuang pei zhou cheng zuo hua dong zhou cheng	9
+轴承保持器	zhou cheng bao chi qi	9
+船舶用传动轴	chuan bo yong chuan dong zhou	9
+活动关节轴	huo dong guan jie zhou	9
+粉末冶金圆柱齿轮	fen mo ye jin yuan zhu chi lun	9
+塑料圆柱齿轮	su liao yuan zhu chi lun	9
+粉末冶金锥齿轮	fen mo ye jin zhui chi lun	9
+塑料锥齿轮	su liao zhui chi lun	9
+粉末冶金非圆齿轮	fen mo ye jin fei yuan chi lun	9
+塑料非圆齿轮	su liao fei yuan chi lun	9
+粉末冶金齿条	fen mo ye jin chi tiao	9
+塑料齿条	su liao chi tiao	9
+粉末冶金差动齿轮	fen mo ye jin cha dong chi lun	9
+塑料差动齿轮	su liao cha dong chi lun	9
+圆柱齿轮减速机	yuan zhu chi lun jian su ji	9
+圆柱蜗杆减速机	yuan zhu wo gan jian su ji	9
+环面蜗杆减速机	huan mian wo gan jian su ji	9
+普通行星齿轮减速机	pu tong xing xing chi lun jian su ji	9
+少齿差行星齿轮减速机	shao chi cha xing xing chi lun jian su ji	9
+摆线针轮减速机	bai xian zhen lun jian su ji	9
+有级变速器	you ji bian su qi	9
+机械无级变速器	ji xie wu ji bian su qi	9
+滚子螺杆传动轴	gun zi luo gan chuan dong zhou	9
+滚珠螺杆传动装置	gun zhu luo gan chuan dong zhuang zhi	9
+摩擦圆盘联轴节	mo ca yuan pan lian zhou jie	9
+摩擦锥体联轴节	mo ca zhui ti lian zhou jie	9
+摩擦离合器	mo ca li he qi	9
+犬牙式	quan ya shi	9
+自动离心离合器	zi dong li xin li he qi	9
+压缩空气离合器	ya suo kong qi li he qi	9
+液压离合器	ye ya li he qi	9
+超越离合器	chao yue li he qi	9
+套管联轴器	tao guan lian zhou qi	9
+凸轮联轴器	tu lun lian zhou qi	9
+挠性联轴器	nao xing lian zhou qi	9
+液压联轴器	ye ya lian zhou qi	9
+金属密封垫	jin shu mi feng dian	9
+多层金属片制密封垫	duo ceng jin shu pian zhi mi feng dian	9
+滑动密封环	hua dong mi feng huan	9
+弹簧密封环	tan huang mi feng huan	9
+天然气燃烧器	tian ran qi ran shao qi	9
+煤气燃烧器	mei qi ran shao qi	9
+煤粉燃烧器	mei fen ran shao qi	9
+油气混合燃烧器	you qi hun he ran shao qi	9
+机械炉篦	ji xie lu bi	9
+机械吹灰器	ji xie chui hui qi	9
+自动出渣器	zi dong chu zha qi	9
+可控气氛热处理炉	ke kong qi fen re chu li lu	9
+间歇作业式电阻炉	jian xie zuo ye shi dian zu lu	9
+连续作业式电阻炉	lian xu zuo ye shi dian zu lu	9
+氢气电阻炉	qing qi dian zu lu	9
+空气电阻炉	kong qi dian zu lu	9
+低频感应炉	di pin gan ying lu	9
+高频感应炉	gao pin gan ying lu	9
+介质电容炉	jie zhi dian rong lu	9
+红外线辐射烘箱	hong wai xian fu she hong xiang	9
+牙科用电烘箱	ya ke yong dian hong xiang	9
+金属熔化炉	jin shu rong hua lu	9
+热处理窑炉	re chu li yao lu	9
+精铸烤壳炉	jing zhu kao ke lu	9
+电热辊道窑	dian re gun dao yao	9
+非电热辊道窑	fei dian re gun dao yao	9
+电热隧道窑	dian re sui dao yao	9
+非电热隧道窑	fei dian re sui dao yao	9
+电热梭式窑	dian re suo shi yao	9
+非电热梭式窑	fei dian re suo shi yao	9
+电推板窑炉	dian tui ban yao lu	9
+非电推板窑	fei dian tui ban yao	9
+电热保护气氛窑	dian re bao hu qi fen yao	9
+非电热保护气氛窑炉	fei dian re bao hu qi fen yao lu	9
+电热氮化窑	dian re dan hua yao	9
+非电热氮化窑	fei dian re dan hua yao	9
+电子陶瓷烧成窑炉	dian zi tao ci shao cheng yao lu	9
+纳米材料烧成窑	na mi cai liao shao cheng yao	9
+烘烤干燥炉	hong kao gan zao lu	9
+锅炉用通风机	guo lu yong tong feng ji	9
+通风换气用通风机	tong feng huan qi yong tong feng ji	9
+工业炉用通风机	gong ye lu yong tong feng ji	9
+矿井用风机	kuang jing yong feng ji	9
+煤粉用通风机	mei fen yong tong feng ji	9
+高温风机	gao wen feng ji	9
+空调风机	kong tiao feng ji	9
+消防风机	xiao fang feng ji	9
+烟草风机	yan cao feng ji	9
+粮食风机	liang shi feng ji	9
+船用风机	chuan yong feng ji	9
+排尘风机	pai chen feng ji	9
+纺织风机	fang zhi feng ji	9
+横流式通风机	heng liu shi tong feng ji	9
+混流式通风机	hun liu shi tong feng ji	9
+罗茨鼓风机	luo ci gu feng ji	9
+叶氏鼓风机	ye shi gu feng ji	9
+螺杆式鼓风机	luo gan shi gu feng ji	9
+工业吊扇	gong ye diao shan	9
+工业换气扇	gong ye huan qi shan	9
+工业壁扇	gong ye bi shan	9
+工业用排风扇	gong ye yong pai feng shan	9
+自由活塞式发生器	zi you huo sai shi fa sheng qi	9
+循环气罩	xun huan qi zhao	9
+发生炉煤气发生器	fa sheng lu mei qi fa sheng qi	9
+水解乙炔气体发生器	shui jie yi que qi ti fa sheng qi	9
+氧气发生器	yang qi fa sheng qi	9
+氢气发生器	qing qi fa sheng qi	9
+氮气发生器	dan qi fa sheng qi	9
+空气发生器	kong qi fa sheng qi	9
+乙烯发生器	yi xi fa sheng qi	9
+深冷法制氮设备	shen leng fa zhi dan she bei	9
+变压吸附制氮设备	bian ya xi fu zhi dan she bei	9
+膜分离制氮设备	mo fen li zhi dan she bei	9
+水电解制氢设备	shui dian jie zhi qing she bei	9
+甲醇重整制氢设备	jia chun chong zheng zhi qing she bei	9
+氨分解制氢设备	an fen jie zhi qing she bei	9
+深冷法制氧设备	shen leng fa zhi yang she bei	9
+变压吸附制氧设备	bian ya xi fu zhi yang she bei	9
+膜分离制氧设备	mo fen li zhi yang she bei	9
+稀有气体提取设备	xi you qi ti ti qu she bei	9
+氢气提纯装置	qing qi ti chun zhuang zhi	9
+加氢脱氧纯化装置	jia qing tuo yang chun hua zhuang zhi	9
+天然气液化设备	tian ran qi ye hua she bei	9
+氧液化设备	yang ye hua she bei	9
+氮液化设备	dan ye hua she bei	9
+氩液化设备	ya ye hua she bei	9
+煤气液化设备	mei qi ye hua she bei	9
+提净塔	ti jing ta	9
+泡罩式粗馏塔	pao zhao shi cu liu ta	9
+斜孔板式精馏塔	xie kong ban shi jing liu ta	9
+釜式精镏塔	fu shi jing liu ta	9
+玻璃降膜再沸式精馏塔	bo li jiang mo zai fei shi jing liu ta	9
+高真空蒸馏塔	gao zhen kong zheng liu ta	9
+分子蒸馏设备	fen zi zheng liu she bei	9
+甲醇回收塔	jia chun hui shou ta	9
+酒精回收塔	jiu jing hui shou ta	9
+多功能酒精回收器	duo gong neng jiu jing hui shou qi	9
+废酒精回收系统	fei jiu jing hui shou xi tong	9
+水洗塔	shui xi ta	9
+普通罐型发酵设备	pu tong guan xing fa jiao she bei	9
+伍式罐型发酵设备	wu shi guan xing fa jiao she bei	9
+自吸式罐型发酵设备	zi xi shi guan xing fa jiao she bei	9
+锥型发酵设备	zhui xing fa jiao she bei	9
+多功能提取罐	duo gong neng ti qu guan	9
+动态提取罐	dong tai ti qu guan	9
+物料罐	wu liao guan	9
+真空蒸发器	zhen kong zheng fa qi	9
+薄膜蒸发器	bao mo zheng fa qi	9
+氨蒸发器	an zheng fa qi	9
+旋转蒸发器	xuan zhuan zheng fa qi	9
+悬框式蒸发器	xuan kuang shi zheng fa qi	9
+螺旋管蒸发器	luo xuan guan zheng fa qi	9
+真空减压浓缩罐	zhen kong jian ya nong suo guan	9
+外循环浓缩锅	wai xun huan nong suo guo	9
+动态热回流提取浓缩机	dong tai re hui liu ti qu nong suo ji	9
+真空浓缩器	zhen kong nong suo qi	9
+套管结晶机	tao guan jie jing ji	9
+结晶釜	jie jing fu	9
+多功能真空冻干设备	duo gong neng zhen kong dong gan she bei	9
+流化床干燥设备	liu hua chuang gan zao she bei	9
+喷雾干燥设备	pen wu gan zao she bei	9
+气流干燥设备	qi liu gan zao she bei	9
+桨叶式干燥设备	jiang ye shi gan zao she bei	9
+盘式干燥设备	pan shi gan zao she bei	9
+耙式干燥设备	ba shi gan zao she bei	9
+回转干燥设备	hui zhuan gan zao she bei	9
+转鼓干燥设备	zhuan gu gan zao she bei	9
+太阳能干燥	tai yang neng gan zao	9
+微波干燥设备	wei bo gan zao she bei	9
+远红外干燥设备	yuan hong wai gan zao she bei	9
+造粒设备	zao li she bei	8
+煅烧设备	duan shao she bei	8
+蒸汽回转干燥机	zheng qi hui zhuan gan zao ji	8
+流态化煅烧机	liu tai hua duan shao ji	8
+组合干燥设备	zu he gan zao she bei	8
+管束式干燥机	guan shu shi gan zao ji	8
+旋转闪蒸干燥机	xuan zhuan shan zheng gan zao ji	8
+真空均质乳化成套设备	zhen kong jun zhi ru hua cheng tao she bei	8
+真空均质乳化锅	zhen kong jun zhi ru hua guo	8
+高剪切混合乳化机	gao jian qie hun he ru hua ji	8
+重整换热器	chong zheng huan re qi	8
+石墨制圆块孔式换热器	shi mo zhi yuan kuai kong shi huan re qi	8
+螺旋板式换热器	luo xuan ban shi huan re qi	8
+淋洒式换热器	lin sa shi huan re qi	8
+套筒式换热器	tao tong shi huan re qi	8
+碟片式换热器	die pian shi huan re qi	8
+汽蒸设备	qi zheng she bei	8
+碱熔锅	jian rong guo	8
+固碱锅	gu jian guo	8
+洗液锅	xi ye guo	8
+水油相溶解锅	shui you xiang rong jie guo	8
+水解木材用压热器	shui jie mu cai yong ya re qi	8
+硫化橡胶用压热器	liu hua xiang jiao yong ya re qi	8
+分汽缸	fen qi gang	8
+冰盐冷却装置	bing yan leng que zhuang zhi	8
+气体冷凝器	qi ti leng ning qi	8
+反渗透装置	fan shen tou zhuang zhi	8
+超滤设备	chao lv she bei	8
+纳滤装置	na lv zhuang zhi	8
+精滤装置	jing lv zhuang zhi	8
+机械过滤装置	ji xie guo lv zhuang zhi	8
+中水回用装置	zhong shui hui yong zhuang zhi	8
+厢式压滤机	xiang shi ya lv ji	8
+隔膜压榨式压滤机	ge mo ya zha shi ya lv ji	8
+板框式压滤机	ban kuang shi ya lv ji	8
+带式压滤机	dai shi ya lv ji	8
+全自动压滤机	quan zi dong ya lv ji	8
+单式过滤器	dan shi guo lv qi	8
+双联过滤器	shuang lian guo lv qi	8
+预涂式烛式过滤机	yu tu shi zhu shi guo lv ji	8
+倒立式烛式过滤机	dao li shi zhu shi guo lv ji	8
+烛式硅藻土过滤机	zhu shi gui zao tu guo lv ji	8
+转筒式真空过滤机	zhuan tong shi zhen kong guo lv ji	8
+间歇式真空过滤机	jian xie shi zhen kong guo lv ji	8
+高效真空净油机	gao xiao zhen kong jing you ji	8
+自动频繁倒极电渗析器	zi dong pin fan dao ji dian shen xi qi	8
+滤袋式过滤器	lv dai shi guo lv qi	8
+网式过滤器	wang shi guo lv qi	8
+转鼓过滤器	zhuan gu guo lv qi	8
+纸质过滤器	zhi zhi guo lv qi	8
+纤维填充过滤器	xian wei tian chong guo lv qi	8
+滤烟器	lv yan qi	8
+圆盘真空过滤机	yuan pan zhen kong guo lv ji	8
+转台真空过滤机	zhuan tai zhen kong guo lv ji	8
+转鼓真空过滤机	zhuan gu zhen kong guo lv ji	8
+再生式气体净化器	zai sheng shi qi ti jing hua qi	8
+有害气体净化器	you hai qi ti jing hua qi	8
+干湿涤气器	gan shi di qi qi	8
+旋转涤气器	xuan zhuan di qi qi	8
+降膜吸收器	jiang mo xi shou qi	8
+石墨降膜吸收器	shi mo jiang mo xi shou qi	8
+吸气过滤器	xi qi guo lv qi	8
+机动车净化装置	ji dong che jing hua zhuang zhi	8
+污泥脱水离心机	wu ni tuo shui li xin ji	8
+高速脱水离心机	gao su tuo shui li xin ji	8
+螺旋卸料沉降离心机	luo xuan xie liao chen jiang li xin ji	8
+三足式沉降离心机	san zu shi chen jiang li xin ji	8
+管式分离机	guan shi fen li ji	8
+碟式分离机	die shi fen li ji	8
+刮刀卸料沉降离心机	gua dao xie liao chen jiang li xin ji	8
+立式锥篮离心机	li shi zhui lan li xin ji	8
+上悬式离心机	shang xuan shi li xin ji	8
+卧式刮刀卸料离心机	wo shi gua dao xie liao li xin ji	8
+卧式活塞推料离心机	wo shi huo sai tui liao li xin ji	8
+螺旋卸料过滤离心机	luo xuan xie liao guo lv li xin ji	8
+旁滤式离心机	pang lv shi li xin ji	8
+颗粒离心干燥机	ke li li xin gan zao ji	8
+热风离心干燥机	re feng li xin gan zao ji	8
+普通离心式喷雾干燥机	pu tong li xin shi pen wu gan zao ji	8
+高速离心喷雾干燥机	gao su li xin pen wu gan zao ji	8
+离心真空干燥机	li xin zhen kong gan zao ji	8
+冷冻超速离心机	leng dong chao su li xin ji	8
+冷冻高速离心机	leng dong gao su li xin ji	8
+低速离心机	di su li xin ji	8
+人工卸料密闭离心机	ren gong xie liao mi bi li xin ji	8
+工商用制冰机	gong shang yong zhi bing ji	8
+雪泥机	xue ni ji	8
+工商用冰淇淋机	gong shang yong bing qi lin ji	8
+食品真空冷冻干燥机	shi pin zhen kong leng dong gan zao ji	8
+谷物冷却机	gu wu leng que ji	8
+组合式冷库	zu he shi leng ku	8
+冷冻陈列展示柜	leng dong chen lie zhan shi gui	8
+冷藏陈列展示柜	leng cang chen lie zhan shi gui	8
+食品冷冻冷藏箱	shi pin leng dong leng cang xiang	8
+工作台冰箱	gong zuo tai bing xiang	8
+活塞式冷水	huo sai shi leng shui	8
+涡旋式冷水	wo xuan shi leng shui	8
+螺杆式冷水	luo gan shi leng shui	8
+离心式冷水	li xin shi leng shui	8
+溴化锂式冷水机组	xiu hua li shi leng shui ji zu	8
+水源热泵机组	shui yuan re beng ji zu	8
+壁挂式空调器	bi gua shi kong tiao qi	8
+屋顶式空调	wu ding shi kong tiao	8
+多联式空调	duo lian shi kong tiao	8
+风管送风式空调	feng guan song feng shi kong tiao	8
+专用空调机组	zhuan yong kong tiao ji zu	8
+车用空调设备	che yong kong tiao she bei	8
+风动钻机	feng dong zuan ji	8
+风镐	feng hao	8
+风铲	feng chan	8
+手提式气动锯	shou ti shi qi dong ju	8
+手提式链锯	shou ti shi lian ju	8
+液压混凝土振动器	ye ya hun ning tu zhen dong qi	8
+风动攻丝机	feng dong gong si ji	8
+风动铰孔机	feng dong jiao kong ji	8
+风动镗孔机	feng dong tang kong ji	8
+风砂轮	feng sha lun	8
+风动锤	feng dong chui	8
+风动锉机	feng dong cuo ji	8
+风动研磨机	feng dong yan mo ji	8
+风板机	feng ban ji	8
+气动螺刀	qi dong luo dao	8
+气动剪刀	qi dong jian dao	8
+气动式手提夹钳工具	qi dong shi shou ti jia qian gong ju	8
+气动手提打包机	qi dong shou ti da bao ji	8
+气动式油脂枪	qi dong shi you zhi qiang	8
+电动链锯	dian dong lian ju	8
+手提式电刨	shou ti shi dian bao	8
+电动锤	dian dong chui	8
+电动锉削机	dian dong cuo xue ji	8
+电动雕刻工具	dian dong diao ke gong ju	8
+电动射钉枪	dian dong she ding qiang	8
+电动铆钉枪	dian dong mao ding qiang	8
+电动锉具	dian dong cuo ju	8
+电动手提磨床	dian dong shou ti mo chuang	8
+电动手提砂光机	dian dong shou ti sha guang ji	8
+电动手提抛光器	dian dong shou ti pao guang qi	8
+电动刷具	dian dong shua ju	8
+手动喷枪	shou dong pen qiang	8
+离子风喷枪	li zi feng pen qiang	8
+精细空气喷枪	jing xi kong qi pen qiang	8
+光触媒喷枪	guang chu mei pen qiang	8
+高能喷涂枪	gao neng pen tu qiang	8
+推式喷涂枪	tui shi pen tu qiang	8
+拉式喷涂枪	la shi pen tu qiang	8
+静电喷涂机	jing dian pen tu ji	8
+实验喷涂机	shi yan pen tu ji	8
+高压无气喷涂机	gao ya wu qi pen tu ji	8
+二液无气喷涂机	er ye wu qi pen tu ji	8
+管道内壁喷涂器	guan dao nei bi pen tu qi	8
+旋蝶喷漆设备	xuan die pen qi she bei	8
+液体喷砂机	ye ti pen sha ji	8
+干式喷砂机	gan shi pen sha ji	8
+循环回收式喷砂机	xun huan hui shou shi pen sha ji	8
+喷汽机	pen qi ji	8
+灰浆机	hui jiang ji	8
+喷砂房	pen sha fang	8
+船用洗舱机	chuan yong xi cang ji	8
+冲洗机械装置	chong xi ji xie zhuang zhi	8
+安瓿擦瓶机	an bu ca ping ji	8
+包装容器专用干燥机械	bao zhuang rong qi zhuan yong gan zao ji xie	8
+灭菌检漏设备	mie jun jian lou she bei	8
+手提式液体食品灌装机	shou ti shi ye ti shi pin guan zhuang ji	8
+饮料真空包装机	yin liao zhen kong bao zhuang ji	8
+饮料收缩包装机	yin liao shou suo bao zhuang ji	8
+饮料充气机	yin liao chong qi ji	8
+全自动水泥灌包机	quan zi dong shui ni guan bao ji	8
+固体产品真空包装机	gu ti chan pin zhen kong bao zhuang ji	8
+裹包机	guo bao ji	8
+贴体包装机	tie ti bao zhuang ji	8
+吸塑包装机	xi su bao zhuang ji	8
+塑料袋封口机	su liao dai feng kou ji	8
+泡罩包装机	pao zhao bao zhuang ji	8
+热成型包装机	re cheng xing bao zhuang ji	8
+物料整理排列机	wu liao zheng li pai lie ji	8
+移动式定量包装车	yi dong shi ding liang bao zhuang che	8
+装箱机	zhuang xiang ji	8
+装盒机	zhuang he ji	8
+纸箱封口机	zhi xiang feng kou ji	8
+封罐机	feng guan ji	8
+振荡落盖装置	zhen dang luo gai zhuang zhi	8
+掀盖装置	xian gai zhuang zhi	8
+标签压印器	biao qian ya yin qi	8
+便携式打包器械	bian xie shi da bao qi xie	8
+热缩包装机	re suo bao zhuang ji	8
+地上平台秤	de shang ping tai cheng	8
+地上汽车衡	di shang qi che heng	8
+地上钢材秤	di shang gang cai cheng	8
+地上轴重秤	di shang zhou zhong cheng	8
+地上轮重秤	de shang lun zhong cheng	8
+地上牲畜秤	di shang sheng chu cheng	8
+地上飞机秤	di shang fei ji cheng	8
+地中平台秤	de zhong ping tai cheng	8
+地中汽车衡	de zhong qi che heng	8
+地中钢材秤	de zhong gang cai cheng	8
+地中轴重秤	de zhong zhou zhong cheng	8
+地中轮重秤	de zhong lun zhong cheng	8
+地中牲畜秤	de zhong sheng chu cheng	8
+地中飞机秤	de zhong fei ji cheng	8
+标准轨道衡	biao zhun gui dao heng	8
+自动轨道衡	zi dong gui dao heng	8
+静态轨道衡	jing tai gui dao heng	8
+轻轨衡	qing gui heng	8
+煤塔秤	mei ta cheng	8
+粮食秤	liang shi cheng	8
+液体秤	ye ti cheng	8
+容器秤	rong qi cheng	8
+秤量车	cheng liang che	8
+灌装秤	guan zhuang cheng	8
+有线式吊秤	you xian shi diao cheng	8
+无线式吊秤	wu xian shi diao cheng	8
+单托辊皮带秤	dan tuo gun pi dai cheng	8
+多托辊皮带秤	duo tuo gun pi dai cheng	8
+悬浮式皮带秤	xuan fu shi pi dai cheng	8
+悬臂式皮带秤	xuan bi shi pi dai cheng	8
+滚轮式皮带秤	gun lun shi pi dai cheng	8
+核子皮带秤	he zi pi dai cheng	8
+重量检验秤	zhong liang jian yan cheng	8
+重量分选秤	zhong liang fen xuan cheng	8
+重量标签秤	zhong liang biao qian cheng	8
+容重秤	rong zhong cheng	8
+宝石秤	bao shi cheng	8
+病床秤	bing chuang cheng	8
+计价案秤	ji jia an cheng	8
+计重案秤	ji zhong an cheng	8
+计数案秤	ji shu an cheng	8
+包裹案秤	bao guo an cheng	8
+信函案秤	xin han an cheng	8
+运费案秤	yun fei an cheng	8
+度盘案秤	du pan an cheng	8
+百分案秤	bai fen an cheng	8
+计价台秤	ji jia tai cheng	8
+包裹台秤	bao guo tai cheng	8
+度盘台秤	du pan tai cheng	8
+百分台秤	bai fen tai cheng	8
+称重系统	cheng zhong xi tong	8
+婴儿秤	ying er cheng	8
+配餐秤	pei can cheng	8
+浴室秤	yu shi cheng	8
+家用便携秤	jia yong bian xie cheng	8
+称重显示控制器	cheng zhong xian shi kong zhi qi	8
+称重传感器	cheng zhong chuan gan qi	8
+工业用灰铸铁制品	gong ye yong hui zhu tie zhi pin	8
+非工业用灰铸铁制品	fei gong ye yong hui zhu tie zhi pin	8
+工业用球墨铸铁制品	gong ye yong qiu mo zhu tie zhi pin	8
+非工业用球墨铸铁制品	fei gong ye yong qiu mo zhu tie zhi pin	8
+工业用可锻铸铁制品	gong ye yong ke duan zhu tie zhi pin	8
+非工业用可锻铸铁制品	fei gong ye yong ke duan zhu tie zhi pin	8
+特种铸铁件	te zhong zhu tie jian	8
+碳钢铸钢件	tan gang zhu gang jian	8
+合金钢铸钢件	he jin gang zhu gang jian	8
+不锈钢铸钢件	bu xiu gang zhu gang jian	8
+工业用铜铸件	gong ye yong tong zhu jian	8
+非工业用铜铸件	fei gong ye yong tong zhu jian	8
+工业用铝铸件	gong ye yong lv zhu jian	8
+非工业用铝铸件	fei gong ye yong lv zhu jian	8
+锌铸件	xin zhu jian	8
+镁铸件	mei zhu jian	8
+冷锻件	leng duan jian	8
+特殊成形锻件	te shu cheng xing duan jian	8
+铜锻件	tong duan jian	8
+铝锻件	lv duan jian	8
+钛合金锻件	tai he jin duan jian	8
+拉深件	la shen jian	8
+冲裁件	chong cai jian	8
+粉末冶金结构件	fen mo ye jin jie gou jian	8
+粉末冶金含油轴承	fen mo ye jin han you zhou cheng	8
+粉末冶金双金属制品	fen mo ye jin shuang jin shu zhi pin	8
+粉末冶金摩擦片	fen mo ye jin mo ca pian	8
+全断面掘进机	quan duan mian jue jin ji	8
+部分断面巷道掘进机	bu fen duan mian hang dao jue jin ji	8
+天井吊罐	tian jing diao guan	8
+天井吊盘	tian jing diao pan	8
+井爬罐	jing pa guan	8
+伞形钻架	san xing zuan jia	8
+靠壁式抓岩机	kao bi shi zhua yan ji	8
+中心回转式抓岩机	zhong xin hui zhuan shi zhua yan ji	8
+环形轨道式抓岩机	huan xing gui dao shi zhua yan ji	8
+自推进凿岩机	zi tui jin zao yan ji	8
+非自推进凿岩机	fei zi tui jin zao yan ji	8
+掘进钻车	jue jin zuan che	8
+采矿钻车	cai kuang zuan che	8
+锚杆钻车	mao gan zuan che	8
+螺旋钻机	luo xuan zuan ji	8
+凿岩钻机	zao yan zuan ji	8
+多功能钻机	duo gong neng zuan ji	8
+炮孔填充机	pao kong tian chong ji	8
+矿用单斗挖掘机	kuang yong dan dou wa jue ji	8
+矿用步行式拉铲	kuang yong bu xing shi la chan	8
+矿用轮斗挖掘机	kuang yong lun dou wa jue ji	8
+矿用链斗挖掘机	kuang yong lian dou wa jue ji	8
+铲斗装岩机	chan dou zhuang yan ji	8
+耙斗装岩机	ba dou zhuang yan ji	8
+矿用铲斗式装载机	kuang yong chan dou shi zhuang zai ji	8
+矿用装运机	kuang yong zhuang yun ji	8
+矿用地下铲运机	kuang yong di xia chan yun ji	8
+矿用连续式装载机	kuang yong lian xu shi zhuang zai ji	8
+矿车翻车机	kuang che fan che ji	8
+自动化刨煤机	zi dong hua pao mei ji	8
+非自动化刨煤机	fei zi dong hua pao mei ji	8
+连续式采煤机	lian xu shi cai mei ji	8
+液压牵引采煤机	ye ya qian yin cai mei ji	8
+电磁调速电牵引采煤机	dian ci tiao su dian qian yin cai mei ji	8
+交流电牵引采煤机	jiao liu dian qian yin cai mei ji	8
+自推进截煤机	zi tui jin jie mei ji	8
+非自推进截煤机	fei zi tui jin jie mei ji	8
+采掘辅助设备	cai jue fu zhu she bei	8
+缠绕式提升机	chan rao shi ti sheng ji	8
+摩擦式提升机	mo ca shi ti sheng ji	8
+液压提升机	ye ya ti sheng ji	8
+凿井提升机	zao jing ti sheng ji	8
+电器防爆提升机	dian qi fang bao ti sheng ji	8
+液压防爆提升机	ye ya fang bao ti sheng ji	8
+电器防爆提升绞车	dian qi fang bao ti sheng jiao che	8
+液压防爆提升绞车	ye ya fang bao ti sheng jiao che	8
+凿井绞车	zao jing jiao che	8
+耙矿绞车	ba kuang jiao che	8
+气动绞车	qi dong jiao che	8
+旋回破碎机	xuan hui po sui ji	8
+圆锥破碎机	yuan zhui po sui ji	8
+旋盘破碎机	xuan pan po sui ji	8
+反击式破碎机	fan ji shi po sui ji	8
+立式复合破碎机	li shi fu he po sui ji	8
+立式冲击破碎机	li shi chong ji po sui ji	8
+破碎筛分联合设备	po sui shai fen lian he she bei	8
+振动磨机	zhen dong mo ji	8
+钢球磨煤机	gang qiu mo mei ji	8
+辊盘式磨煤机	gun pan shi mo mei ji	8
+风扇磨煤机	feng shan mo mei ji	8
+微介质水泥磨机	wei jie zhi shui ni mo ji	8
+摆式磨粉机	bai shi mo fen ji	8
+立式水泥磨机	li shi shui ni mo ji	8
+分级设备	fen ji she bei	8
+重力选矿设备	zhong li xuan kuang she bei	8
+脱水设备	tuo shui she bei	8
+露天矿用移设车	lu tian kuang yong yi she che	8
+运矿车辆	yun kuang che liang	8
+运人车辆	yun ren che liang	8
+辅助车辆	fu zhu che liang	8
+建井设备专用配套件	jian jing she bei zhuan yong pei tao jian	8
+破碎机械专用配套件	po sui ji xie zhuan yong pei tao jian	8
+粉磨机械专用配套件	fen mo ji xie zhuan yong pei tao jian	8
+筛分设备专用配套件	shai fen she bei zhuan yong pei tao jian	8
+洗选设备专用配套件	xi xuan she bei zhuan yong pei tao jian	8
+沙漠钻机	sha mo zuan ji	8
+机械驱动钻机	ji xie qu dong zuan ji	8
+交流变频电驱动钻机	jiao liu bian pin dian qu dong zuan ji	8
+车载钻机	che zai zuan ji	8
+海上石油钻机	hai shang shi you zuan ji	8
+油气水处理系统	you qi shui chu li xi tong	8
+平台修井模块	ping tai xiu jing mo kuai	8
+海上石油生产平台	hai shang shi you sheng chan ping tai	8
+系列搅拌机	xi lie jiao ban ji	8
+潜油电机	qian you dian ji	8
+车载多元配注装置	che zai duo yuan pei zhu zhuang zhi	8
+聚合物分散溶解装置	ju he wu fen san rong jie zhuang zhi	8
+系列修井机	xi lie xiu jing ji	8
+泥浆固控系统	ni jiang gu kong xi tong	8
+泥浆振动筛	ni jiang zhen dong shai	8
+除砂清洁器	chu sha qing jie qi	8
+泥浆清洁器	ni jiang qing jie qi	8
+真空除气器	zhen kong chu qi qi	8
+圆弧齿蜗轮泥浆搅拌器	yuan hu chi wo lun ni jiang jiao ban qi	8
+砂泵	sha beng	8
+普通型高效分水器	pu tong xing gao xiao fen shui qi	8
+智能型高效分水器	zhi neng xing gao xiao fen shui qi	8
+油井多项存储收集器	you jing duo xiang cun chu shou ji qi	8
+石油测井车	shi you ce jing che	8
+石油压裂车	shi you ya lie che	8
+石油混砂车	shi you hun sha che	8
+双侧向测井仪	shuang ce xiang ce jing yi	8
+微球型聚焦测井仪	wei qiu xing ju jiao ce jing yi	8
+高分辨率声波测井仪	gao fen bian lv sheng bo ce jing yi	8
+声波变密度测井仪	sheng bo bian mi du ce jing yi	8
+自然伽马测井仪	zi ran ga ma ce jing yi	8
+补偿中子测井仪	bu chang zhong zi ce jing yi	8
+小井眼系列测井仪	xiao jing yan xi lie ce jing yi	8
+卡瓦	ka wa	8
+螺杆钻具	luo gan zuan ju	8
+震击器	zhen ji qi	8
+取芯器	qu xin qi	8
+高压旋塞阀	gao ya xuan sai fa	8
+射孔枪	she kong qiang	8
+井下测试设备	jing xia ce shi she bei	8
+履带式挖掘机	lv dai shi wa jue ji	8
+轮式挖掘机	lun shi wa jue ji	8
+挖装机	wa zhuang ji	8
+特种挖掘机	te zhong wa jue ji	8
+履带式推土机	lv dai shi tui tu ji	8
+侧铲推土机	ce chan tui tu ji	8
+单向控制机械铲	dan xiang kong zhi ji xie chan	8
+双向控制机械铲	shuang xiang kong zhi ji xie chan	8
+路面开凿机	lu mian kai zao ji	8
+非自推进铲运机	fei zi tui jin chan yun ji	8
+手扶式压路机	shou fu shi ya lu ji	8
+机动打夯机	ji dong da hang ji	8
+非机动打夯机	fei ji dong da hang ji	8
+气动捣固机	qi dong dao gu ji	8
+振动器捣固机	zhen dong qi dao gu ji	8
+清筛捣固车	qing shai dao gu che	8
+非自推进式捣固机	fei zi tui jin shi dao gu ji	8
+电动履带式桩机	dian dong lv dai shi zhuang ji	8
+履带式螺纹桩机	lv dai shi luo wen zhuang ji	8
+步履式桩机	bu lv shi zhuang ji	8
+地下连续墙钻机	di xia lian xu qiang zuan ji	8
+非圆形桩钻机	fei yuan xing zhuang zuan ji	8
+振动沉拔桩机	zhen dong chen ba zhuang ji	8
+步履沉拔桩机	bu lv chen ba zhuang ji	8
+机械式压桩机	ji xie shi ya zhuang ji	8
+液压式压桩机	ye ya shi ya zhuang ji	8
+柴油打桩锤	chai you da zhuang chui	8
+液压打桩锤	ye ya da zhuang chui	8
+振动桩锤	zhen dong zhuang chui	8
+走管式柴油锤打桩架	zou guan shi chai you chui da zhuang jia	8
+履带式柴油锤打桩架	lv dai shi chai you chui da zhuang jia	8
+步履式柴油锤打桩架	bu lv shi chai you chui da zhuang jia	8
+轨道式柴油锤打桩架	gui dao shi chai you chui da zhuang jia	8
+轮胎式柴油锤打桩架	lun tai shi chai you chui da zhuang jia	8
+沥青混凝土摊铺机	li qing hun ning tu tan pu ji	8
+混凝土摊铺整平机	hun ning tu tan pu zheng ping ji	8
+稳定土摊铺机	wen ding tu tan pu ji	8
+散状物料撒布机	san zhuang wu liao sa bu ji	8
+多功能混凝土摊铺机	duo gong neng hun ning tu tan pu ji	8
+沥青路面机械	li qing lu mian ji xie	8
+混凝土路面机械	hun ning tu lu mian ji xie	8
+通用路面机械	tong yong lu mian ji xie	8
+管道吊管机	guan dao diao guan ji	8
+铺设机	pu she ji	8
+管道疏通机械	guan dao shu tong ji xie	8
+混凝土泵车	hun ning tu beng che	8
+混凝土搅拌车	hun ning tu jiao ban che	8
+散装水泥车	san zhuang shui ni che	8
+布料杆	bu liao gan	8
+推土机机铲	tui tu ji ji chan	8
+挖掘机用铲	wa jue ji yong chan	8
+原料均化设备	yuan liao jun hua she bei	8
+立式辊磨机	li shi gun mo ji	8
+熟料冷却机	shu liao leng que ji	8
+旋风预热器	xuan feng yu re qi	8
+增湿塔	zeng shi ta	8
+水泥烘干机	shui ni hong gan ji	8
+水泥散装设备	shui ni san zhuang she bei	8
+干法回转窑	gan fa hui zhuan yao	8
+机械立窑	ji xie li yao	8
+石灰石分解炉	shi hui shi fen jie lu	8
+浮法玻璃熔窑	fu fa bo li rong yao	8
+浮法玻璃锡槽	fu fa bo li xi cao	8
+浮法玻璃退火窑	fu fa bo li tui huo yao	8
+旋转式石膏炉	xuan zhuan shi shi gao lu	8
+建筑陶瓷辊道窑	jian zhu tao ci gun dao yao	8
+建筑陶瓷隧道窑	jian zhu tao ci sui dao yao	8
+建筑陶瓷多孔推板窑	jian zhu tao ci duo kong tui ban yao	8
+卫生陶瓷隧道窑	wei sheng tao ci sui dao yao	8
+卫生陶瓷梭式窑	wei sheng tao ci suo shi yao	8
+窑车自动运转系统	yao che zi dong yun zhuan xi tong	8
+玻璃纤维熔窑	bo li xian wei rong yao	8
+浮法玻璃生产成套设备	fu fa bo li sheng chan cheng tao she bei	8
+平板玻璃投料机	ping ban bo li tou liao ji	8
+平板玻璃拉边机	ping ban bo li la bian ji	8
+平板玻璃连续压延机	ping ban bo li lian xu ya yan ji	8
+平板玻璃掰边机	ping ban bo li bai bian ji	8
+平板玻璃原片输送机	ping ban bo li yuan pian shu song ji	8
+平板玻璃自动码片机	ping ban bo li zi dong ma pian ji	8
+平板玻璃横切机	ping ban bo li heng qie ji	8
+平板玻璃纵切机	ping ban bo li zong qie ji	8
+平板玻璃随动切割机	ping ban bo li sui dong qie ge ji	8
+平板玻璃切割台	ping ban bo li qie ge tai	8
+钢化玻璃设备	gang hua bo li she bei	8
+夹层玻璃设备	jia ceng bo li she bei	8
+镀膜玻璃设备	du mo bo li she bei	8
+光纤拉丝机	guang xian la si ji	8
+光纤焊接机	guang xian han jie ji	8
+光纤强度筛选机	guang xian qiang du shai xuan ji	8
+光纤着色机	guang xian zhuo se ji	8
+光纤挤出机	guang xian ji chu ji	8
+光纤预制棒生产设备	guang xian yu zhi bang sheng chan she bei	8
+制球机	zhi qiu ji	8
+加球机	jia qiu ji	8
+玻璃纤维拉丝机	bo li xian wei la si ji	8
+玻璃纤维捻线机	bo li xian wei nian xian ji	8
+玻璃纤维分条整经机	bo li xian wei fen tiao zheng jing ji	8
+玻璃纤维制毡机组	bo li xian wei zhi zhan ji zu	8
+玻璃纤维烘干炉	bo li xian wei hong gan lu	8
+无捻粗纱络纱机	wu nian cu sha luo sha ji	8
+纤维短切机组	xian wei duan qie ji zu	8
+制浆制粉搅拌机	zhi jiang zhi fen jiao ban ji	8
+喷雾干燥塔	pen wu gan zao ta	8
+增湿造粒机	zeng shi zao li ji	8
+大颗粒制备系统	da ke li zhi bei xi tong	8
+泥浆磁选机	ni jiang ci xuan ji	8
+液压全自动压砖机	ye ya quan zi dong ya zhuan ji	8
+卧式辊道干燥器	wo shi gun dao gan zao qi	8
+立式干燥器	li shi gan zao qi	8
+瓷质砖抛光线	ci zhi zhuan pao guang xian	8
+抛坯机	pao pi ji	8
+机械台式注浆机	ji xie tai shi zhu jiang ji	8
+微压组合浇注线	wei ya zu he jiao zhu xian	8
+低压快排水注浆线	di ya kuai pai shui zhu jiang xian	8
+中压注浆机组	zhong ya zhu jiang ji zu	8
+高压注浆机组	gao ya zhu jiang ji zu	8
+加热泥浆罐	jia re ni jiang guan	8
+室式干燥器	shi shi gan zao qi	8
+隧道干燥器	sui dao gan zao qi	8
+施釉彩饰设备	shi you cai shi she bei	8
+拉挤机	la ji ji	8
+连续制板机	lian xu zhi ban ji	8
+混凝土配料机	hun ning tu pei liao ji	8
+螺带式混合机	luo dai shi hun he ji	8
+锥形悬臂双螺旋混合机	zhui xing xuan bi shuang luo xuan hun he ji	8
+双轴无重力混合机	shuang zhou wu chong li hun he ji	8
+单轴梨刀式混合机	dan zhou li dao shi hun he ji	8
+立式强力混合机	li shi qiang li hun he ji	8
+混凝土搅拌机	hun ning tu jiao ban ji	8
+沥青混凝土搅拌设备	li qing hun ning tu jiao ban she bei	8
+干粉砂浆生产设备	gan fen sha jiang sheng chan she bei	8
+矿石混合机	kuang shi hun he ji	8
+挤压制管机	ji ya zhi guan ji	8
+混凝土管离心式模制机	hun ning tu guan li xin shi mo zhi ji	8
+水管离心成型机	shui guan li xin cheng xing ji	8
+水管悬辊成型机	shui guan xuan gun cheng xing ji	8
+陶管模压机	tao guan mo ya ji	8
+陶管挤出机	tao guan ji chu ji	8
+混凝土块材液压成型机	hun ning tu kuai cai ye ya cheng xing ji	8
+真空挤砖机	zhen kong ji zhuan ji	8
+切条切	qie tiao qie	8
+切坯机	qie pi ji	8
+翻坯机组	fan pi ji zu	8
+码坯机	ma pi ji	8
+二次码烧工艺设备	er ci ma shao gong yi she bei	8
+浇注机	jiao zhu ji	8
+加气混凝土切割机	jia qi hun ning tu qie ge ji	8
+辊压成型隐形瓦机	gun ya cheng xing yin xing wa ji	8
+彩钢琉璃瓦机	cai gang liu li wa ji	8
+自动拉模压瓦机	zi dong la mo ya wa ji	8
+彩瓦生产设备	cai wa sheng chan she bei	8
+全自动彩瓦设备生产线	quan zi dong cai wa she bei sheng chan xian	8
+石棉瓦机	shi mian wa ji	8
+石棉瓦生产线	shi mian wa sheng chan xian	8
+路缘石砖机	lu yuan shi zhuan ji	8
+液压花砖机	ye ya hua zhuan ji	8
+马路花砖机	ma lu hua zhuan ji	8
+环形电杆离心成型机	huan xing dian gan li xin cheng xing ji	8
+双管电杆离心成型机	shuang guan dian gan li xin cheng xing ji	8
+模压机	mo ya ji	8
+模压成型机	mo ya cheng xing ji	8
+墙板挤压机	qiang ban ji ya ji	8
+悬臂式喷射成型机组	xuan bi shi pen she cheng xing ji zu	8
+复合墙板成型机	fu he qiang ban cheng xing ji	8
+彩板辊压成型机	cai ban gun ya cheng xing ji	8
+轻质条板挤压成型机	qing zhi tiao ban ji ya cheng xing ji	8
+石膏墙板成型机	shi gao qiang ban cheng xing ji	8
+配筋轻质墙板成型机	pei jin qing zhi qiang ban cheng xing ji	8
+石膏制品模制成型机械	shi gao zhi pin mo zhi cheng xing ji xie	8
+冲击式制砂机	chong ji shi zhi sha ji	8
+成型机组	cheng xing ji zu	8
+聚氨酯复合板成型机械	ju an zhi fu he ban cheng xing ji xie	8
+转筒烘干机	zhuan tong hong gan ji	8
+转筒干燥机	zhuan tong gan zao ji	8
+矿用烘干机	kuang yong hong gan ji	8
+矿石干燥机	kuang shi gan zao ji	8
+圆盘锯床	yuan pan ju chuang	8
+钢丝锯床	gang si ju chuang	8
+石材锯切机	shi cai ju qie ji	8
+多片横切机	duo pian heng qie ji	8
+红外线桥切机	hong wai xian qiao qie ji	8
+磨边倒角机	mo bian dao jiao ji	8
+石料研磨机床	shi liao yan mo ji chuang	8
+石料抛光机床	shi liao pao guang ji chuang	8
+石料压纹机床	shi liao ya wen ji chuang	8
+连续式玻璃热弯炉	lian xu shi bo li re wan lu	8
+制玻璃珠用机械	zhi bo li zhu yong ji xie	8
+玻璃制品模制机	bo li zhi pin mo zhi ji	8
+玻璃器皿压制成型机	bo li qi min ya zhi cheng xing ji	8
+玻璃器皿压制生产线	bo li qi min ya zhi sheng chan xian	8
+制瓶机	zhi ping ji	8
+制保温瓶设备	zhi bao wen ping she bei	8
+吹制玻璃器皿专用机械	chui zhi bo li qi min zhuan yong ji xie	8
+玻璃圆盘锯床	bo li yuan pan ju chuang	8
+玻璃钢丝锯床	bo li gang si ju chuang	8
+玻璃冷加工研磨机床	bo li leng jia gong yan mo ji chuang	8
+玻璃冷加工抛光机床	bo li leng jia gong pao guang ji chuang	8
+玻璃切割机	bo li qie ge ji	8
+玻璃刻花机	bo li ke hua ji	8
+陶瓷坯体精加工设备	tao ci pi ti jing jia gong she bei	8
+模制陶瓷假牙用机械	mo zhi tao ci jia ya yong ji xie	8
+烧结设备	shao jie she bei	8
+球团设备	qiu tuan she bei	8
+顶装式焦炉设备	ding zhuang shi jiao lu she bei	8
+捣固式焦炉设备	dao gu shi jiao lu she bei	8
+高炉设备	gao lu she bei	8
+直接还原设备	zhi jie huan yuan she bei	8
+熔融还原设备	rong rong huan yuan she bei	8
+混铁炉	hun tie lu	8
+炉前机械设备	lu qian ji xie she bei	8
+转炉炼钢设备	zhuan lu lian gang she bei	8
+电炉炼钢设备	dian lu lian gang she bei	8
+炉外精炼设备	lu wai jing lian she bei	8
+真空熔炼设备	zhen kong rong lian she bei	8
+电渣重熔设备	dian zha chong rong she bei	8
+铁合金冶炼设备	tie he jin ye lian she bei	8
+冶炼电炉	ye lian dian lu	8
+闪速炉	shan su lu	8
+方坯连铸机	fang pi lian zhu ji	8
+圆坯连铸机	yuan pi lian zhu ji	8
+薄板坯连铸机	bao ban pi lian zhu ji	8
+有色金属连铸设备	you se jin shu lian zhu she bei	8
+生铁铸锭设备	sheng tie zhu ding she bei	8
+钢锭真空铸锭设备	gang ding zhen kong zhu ding she bei	8
+有色金属铸锭设备	you se jin shu zhu ding she bei	8
+压力浇铸机	ya li jiao zhu ji	8
+离心浇铸机	li xin jiao zhu ji	8
+砂模成型机	sha mo cheng xing ji	8
+摇震压缩型造型机	yao zhen ya suo xing zao xing ji	8
+砂芯机	sha xin ji	8
+树脂砂生产线	shu zhi sha sheng chan xian	8
+铸砂搅拌机	zhu sha jiao ban ji	8
+松砂机	song sha ji	8
+落砂机	luo sha ji	8
+滚筒式清理机	gun tong shi qing li ji	8
+抛丸清理机	pao wan qing li ji	8
+熔炼浇注设备	rong lian jiao zhu she bei	8
+金属型压铸机	jin shu xing ya zhu ji	8
+非电动铸造工具	fei dian dong zhu zao gong ju	8
+电动铸造工具	dian dong zhu zao gong ju	8
+初轧机	chu zha ji	8
+板坯轧机	ban pi zha ji	8
+薄板坯轧机	bao ban pi zha ji	8
+热轧板带材轧机	re zha ban dai cai zha ji	8
+冷轧板带材轧机	leng ya ban dai cai zha ji	8
+热轧无缝管轧机	re zha wu feng guan zha ji	8
+冷轧无缝管轧机	leng ya wu feng guan zha ji	8
+轨梁轧机	gui liang zha ji	8
+大型型材轧机	da xing xing cai zha ji	8
+中型型材轧机	zhong xing xing cai zha ji	8
+小型型材轧机	xiao xing xing cai zha ji	8
+高速线材轧机	gao su xian cai zha ji	8
+高速无扭线材轧机	gao su wu niu xian cai zha ji	8
+棒线材轧机	bang xian cai zha ji	8
+预应力轧机线材生产线	yu ying li zha ji xian cai sheng chan xian	8
+车轮轧机	che lun zha ji	8
+齿轮轧机	chi lun zha ji	8
+轧材剪切设备	ya cai jian qie she bei	8
+锯切设备	ju qie she bei	8
+冷弯成型设备	leng wan cheng xing she bei	8
+管棒材拉拔机	guan bang cai la ba ji	8
+金属制品设备	jin shu zhi pin she bei	8
+轧材涂层设备	ya cai tu ceng she bei	8
+轧材镀层设备	ya cai du ceng she bei	8
+铁水车	tie shui che	8
+混铁水车	hun tie shui che	8
+钢水车	gang shui che	8
+铸锭车	zhu ding che	8
+钢锭保温车	gang ding bao wen che	8
+烧结矿运输车	shao jie kuang yun shu che	8
+铝氧矿车	lv yang kuang che	8
+渣罐车	zha guan che	8
+料槽车	liao cao che	8
+转炉修炉车	zhuan lu xiu lu che	8
+焦炉零件	jiao lu ling jian	8
+钢坯连铸机用结晶器	gang pi lian zhu ji yong jie jing qi	8
+钢坯连铸机用振动装置	gang pi lian zhu ji yong zhen dong zhuang zhi	8
+连铸机扇形段	lian zhu ji shan xing duan	8
+金属轧机用轧辊	jin shu ya ji yong zha gun	8
+泡罩塔	pao zhao ta	8
+浮阀塔	fu fa ta	8
+浮动喷射塔	fu dong pen she ta	8
+高压反应釜	gao ya fan ying fu	8
+烷化歧化反应釜	wan hua qi hua fan ying fu	8
+树脂反应釜	shu zhi fan ying fu	8
+回转筒式反应器	hui zhuan tong shi fan ying qi	8
+多功能分散反应釜	duo gong neng fen san fan ying fu	8
+板焊结构加氢反应器	ban han jie gou jia qing fan ying qi	8
+锻焊结构加氢反应器	duan han jie gou jia qing fan ying qi	8
+蒸汽煅烧炉	zheng qi duan shao lu	8
+乙烯裂解炉	yi xi lie jie lu	8
+电烷化炉	dian wan hua lu	8
+沸腾干氨炉	fei teng gan an lu	8
+沸腾凉碱炉	fei teng liang jian lu	8
+双螺旋双锥型混合机	shuang luo xuan shuang zhui xing hun he ji	8
+液环泵	ye huan beng	8
+化工用屏蔽泵	hua gong yong ping bi beng	8
+内圆弧齿轮输送泵	nei yuan hu chi lun shu song beng	8
+高粘度旋转活塞泵	gao nian du xuan zhuan huo sai beng	8
+蜗壳辐流泵	wo ke fu liu beng	8
+陶瓷清液泵	tao ci qing ye beng	8
+原料混合机	yuan liao hun he ji	8
+胶浆搅拌机	jiao jiang jiao ban ji	8
+立式胶浆搅拌机	li shi jiao jiang jiao ban ji	8
+约片机	yue pian ji	8
+压薄机	ya bao ji	8
+选粒机	xuan li ji	8
+胶乳凝固槽	jiao ru ning gu cao	8
+密闭式炼胶机	mi bi shi lian jiao ji	8
+开放式炼胶机	kai fang shi lian jiao ji	8
+翻斗式密炼机	fan dou shi mi lian ji	8
+橡胶捏炼机	xiang jiao nie lian ji	8
+炼塑机	lian su ji	8
+橡胶冷喂料挤出机	xiang jiao leng wei liao ji chu ji	8
+橡胶过滤挤出机	xiang jiao guo lv ji chu ji	8
+二辊立	er gun li	8
+立式三辊压延机	li shi san gun ya yan ji	8
+四辊压延机	si gun ya yan ji	8
+五辊压延机	wu gun ya yan ji	8
+橡胶压片机	xiang jiao ya pian ji	8
+橡胶注射成型机	xiang jiao zhu she cheng xing ji	8
+胎面压出联动装置	tai mian ya chu lian dong zhuang zhi	8
+层贴法成型机	ceng tie fa cheng xing ji	8
+套筒法成型机	tao tong fa cheng xing ji	8
+子午线轮胎成型机	zi wu xian lun tai cheng xing ji	8
+轮胎装卸胶囊定型机	lun tai zhuang xie jiao nang ding xing ji	8
+胎面压合机	tai mian ya he ji	8
+软边胎成型机	ruan bian tai cheng xing ji	8
+单面胶管成型机	dan mian jiao guan cheng xing ji	8
+双面胶管成型机	shuang mian jiao guan cheng xing ji	8
+吸引胶管成型机	xi yin jiao guan cheng xing ji	8
+胶管无芯成型机	jiao guan wu xin cheng xing ji	8
+运输带成型机	yun shu dai cheng xing ji	8
+三角带挤压法组成型机	san jiao dai ji ya fa zu cheng xing ji	8
+胶球成型机	jiao qiu cheng xing ji	8
+腭式三角带平板硫化机	e shi san jiao dai ping ban liu hua ji	8
+六工位平板硫化机	liu gong wei ping ban liu hua ji	8
+三角带鼓式硫化机	san jiao dai gu shi liu hua ji	8
+平带鼓式硫化机	ping dai gu shi liu hua ji	8
+环行带鼓式硫化机	huan xing dai gu shi liu hua ji	8
+水压三层气囊硫化机	shui ya san ceng qi nang liu hua ji	8
+水压三层隔膜硫化机	shui ya san ceng ge mo liu hua ji	8
+双模轮胎定型硫化机	shuang mo lun tai ding xing liu hua ji	8
+局部翻胎硫化机	ju bu fan tai liu hua ji	8
+自动翻胎硫化机	zi dong fan tai liu hua ji	8
+微波硫化装置	wei bo liu hua zhuang zhi	8
+热风硫化装置	re feng liu hua zhuang zhi	8
+破胶机	po jiao ji	8
+橡胶精炼机	xiang jiao jing lian ji	8
+胶丝切割机	jiao si qie ge ji	8
+单刀切胶机	dan dao qie jiao ji	8
+橡胶定长裁断装置	xiang jiao ding chang cai duan zhuang zhi	8
+内胎阀孔切割机	nei tai fa kong qie ge ji	8
+海绵滚切机	hai mian gun qie ji	8
+橡胶切条机	xiang jiao qie tiao ji	8
+衬里片割机	chen li pian ge ji	8
+橡胶制品包布机	xiang jiao zhi pin bao bu ji	8
+垫布整理机	dian bu zheng li ji	8
+帘布裂布机	lian bu lie bu ji	8
+大胎层布贴合机	da tai ceng bu tie he ji	8
+吸引胶管包胶机	xi yin jiao guan bao jiao ji	8
+胶球包皮机	jiao qiu bao pi ji	8
+辊式干燥机	gun shi gan zao ji	8
+螺杆去水机	luo gan qu shui ji	8
+转筒式脱胶罐	zhuan tong shi tuo jiao guan	8
+二爪加重式扩胎机	er zhua jia zhong shi kuo tai ji	8
+内胎接头机	nei tai jie tou ji	8
+轮胎胎胚刺孔机	lun tai tai pei ci kong ji	8
+胶管穿管机	jiao guan chuan guan ji	8
+吸引胶管解绳机	xi yin jiao guan jie sheng ji	8
+吸引胶管解水布机	xi yin jiao guan jie shui bu ji	8
+炼胶辊	lian jiao gun	8
+塑料注射成型机械	su liao zhu she cheng xing ji xie	8
+单螺杆挤出机	dan luo gan ji chu ji	8
+组合式挤出机	zu he shi ji chu ji	8
+双阶式挤出机	shuang jie shi ji chu ji	8
+往复式挤出机	wang fu shi ji chu ji	8
+塑料造粒机	su liao zao li ji	8
+塑料吹瓶机	su liao chui ping ji	8
+自动模内贴标机	zi dong mo nei tie biao ji	8
+塑料中空成型机	su liao zhong kong cheng xing ji	8
+塑料压延成型机	su liao ya yan cheng xing ji	8
+滚塑机	gun su ji	8
+发泡成型机	fa pao cheng xing ji	8
+真空模塑机	zhen kong mo su ji	8
+塑料破碎机	su liao po sui ji	8
+塑料研磨机	su liao yan mo ji	8
+塑料搅拌机	su liao jiao ban ji	8
+塑料切粒机	su liao qie li ji	8
+塑料热成型机	su liao re cheng xing ji	8
+塑料真空蒸镀机	su liao zhen kong zheng du ji	8
+塑料异型材拼装机械	su liao yi xing cai pin zhuang ji xie	8
+自动计量供料装置	zi dong ji liang gong liao zhuang zhi	8
+注塑制品自动取出装置	zhu su zhi pin zi dong qu chu zhuang zhi	8
+注塑模具冷却机	zhu su mu ju leng que ji	8
+连续混炼挤出造粒机	lian xu hun lian ji chu zao li ji	8
+数控木工锯床	shu kong mu gong ju chuang	8
+数控木工刨床	shu kong mu gong bao chuang	8
+数控木工铣床	shu kong mu gong xi chuang	8
+数控木工砂光机	shu kong mu gong sha guang ji	8
+数控木工抛光机	shu kong mu gong pao guang ji	8
+数控木工钻孔机床	shu kong mu gong zuan kong ji chuang	8
+数控凿	shu kong zao	8
+数控木工车床	shu kong mu gong che chuang	8
+数控木工弯曲机床	shu kong mu gong wan qu ji chuang	8
+数控木工粘合机床	shu kong mu gong nian he ji chuang	8
+数控木工挤压装配机械	shu kong mu gong ji ya zhuang pei ji xie	8
+数控木工组合加工机床	shu kong mu gong zu he jia gong ji chuang	8
+数控封边机	shu kong feng bian ji	8
+纤维板挤压机	xian wei ban ji ya ji	8
+刨花板预热压机	bao hua ban yu re ya ji	8
+刨花板生产线	bao hua ban sheng chan xian	8
+中密度板专用生产线	zhong mi du ban zhuan yong sheng chan xian	8
+胶合板专用生产线	jiao he ban zhuan yong sheng chan xian	8
+木材硬化压力机	mu cai ying hua ya li ji	8
+浸渍木材压力机	jin zi mu cai ya li ji	8
+木材干燥机	mu cai gan zao ji	8
+喷水树皮剥离机	pen shui shu pi bao li ji	8
+软木处理机	ruan mu chu li ji	8
+木粉磨制机械	mu fen mo zhi ji xie	8
+制桶机	zhi tong ji	8
+金属铸造用型箱	jin shu zhu zao yong xing xiang	8
+型模底板	xing mo di ban	8
+阳模	yang mo	8
+金属冲压模具	jin shu chong ya mu ju	8
+重力铸造模具	zhong li zhu zao mu ju	8
+金属锻造模具	jin shu duan zao mu ju	8
+金属粉末冶金模具	jin shu fen mo ye jin mu ju	8
+拉丝模具	la si mu ju	8
+玻璃建筑材料用模具	bo li jian zhu cai liao yong mu ju	8
+制瓶模	zhi ping mo	8
+中空玻璃器皿模具	zhong kong bo li qi min mu ju	8
+玻璃绝缘子模具	bo li jue yuan zi mu ju	8
+玻璃加工成形模具	bo li jia gong cheng xing mu ju	8
+陶瓷制品用模具	tao ci zhi pin yong mu ju	8
+水泥制品用模具	shui ni zhi pin yong mu ju	8
+砂轮成型模具	sha lun cheng xing mu ju	8
+石膏制品用模具	shi gao zhi pin yong mu ju	8
+灰泥制品用模具	hui ni zhi pin yong mu ju	8
+塑料注射模	su liao zhu she mo	8
+塑料压注模	su liao ya zhu mo	8
+塑料压缩模	su liao ya suo mo	8
+塑料挤出模	su liao ji chu mo	8
+塑封模	su feng mo	8
+橡胶注射模	xiang jiao zhu she mo	8
+橡胶压胶模	xiang jiao ya jiao mo	8
+硫化轮胎用囊式模具	liu hua lun tai yong nang shi mu ju	8
+硬质材料组合加工机床	ying zhi cai liao zu he jia gong ji chuang	8
+硬质材料加工锯床	ying zhi cai liao jia gong ju chuang	8
+硬质材料切削成形机械	ying zhi cai liao qie xiao cheng xing ji xie	8
+硬质材料抛光机械	ying zhi cai liao pao guang ji xie	8
+硬质材料弯曲机械	ying zhi cai liao wan qu ji xie	8
+硬质材料装配机械	ying zhi cai liao zhuang pei ji xie	8
+硬质材料剖刮削机械	ying zhi cai liao pou gua xiao ji xie	8
+硬质材料加工车床	ying zhi cai liao jia gong che chuang	8
+砂轮成型机	sha lun cheng xing ji	8
+石墨电极磨制用机械	shi mo dian ji mo zhi yong ji xie	8
+非专用容量分配装置	fei zhuan yong rong liang fen pei zhuang zhi	8
+电动震抖装置	dian dong zhen dou zhuang zhi	8
+电磁振动机	dian ci zhen dong ji	8
+装有机械装置容器	zhuang you ji xie zhuang zhi rong qi	8
+铆钉铆接机械	mao ding mao jie ji xie	8
+烘炒设备	hong chao she bei	8
+烹煮器	peng zhu qi	8
+烹炸设备	peng zha she bei	8
+食品工业用压热器	shi pin gong ye yong ya re qi	8
+食品工业用冷却器	shi pin gong ye yong leng que qi	8
+巴氏杀菌器	ba shi sha jun qi	8
+电力食品烘箱	dian li shi pin hong xiang	8
+调粉机	diao fen ji	8
+醒发机	xing fa ji	8
+熟化机	shu hua ji	8
+轧片机	ya pian ji	8
+切面机	qie mian ji	8
+分面机	fen mian ji	8
+揉圆机	rou yuan ji	8
+连续挤出机	lian xu ji chu ji	8
+填馅机械	tian xian ji xie	8
+糕点装模机	gao dian zhuang mo ji	8
+糕点模制机	gao dian mo zhi ji	8
+饼干成型机	bing gan cheng xing ji	8
+威化饼干机	wei hua bing gan ji	8
+调浆机	diao jiang ji	8
+片冷却机	pian leng que ji	8
+威化饼干切片机	wei hua bing gan qie pian ji	8
+华夫饼干机	hua fu bing gan ji	8
+饼干喷油机	bing gan pen you ji	8
+饼干筛糖机	bing gan shai tang ji	8
+饼干冷却机	bing gan leng que ji	8
+饼干盐糖撒播机	bing gan yan tang sa bo ji	8
+饼干理饼机	bing gan li bing ji	8
+饼干夹心机	bing gan jia xin ji	8
+饼干喷淋机	bing gan pen lin ji	8
+转弯机	zhuan wan ji	8
+饼干喷蛋机	bing gan pen dan ji	8
+挂面机	gua mian ji	8
+复合轧片机	fu he ya pian ji	8
+叠片机	die pian ji	8
+蒸面机	zheng mian ji	8
+切割分排机	qie ge fen pai ji	8
+切断落盒机	qie duan luo he ji	8
+谷物膨化机	gu wu peng hua ji	8
+食品膨化机	shi pin peng hua ji	8
+糖果拉条机	tang guo la tiao ji	8
+糖衣锅	tang yi guo	8
+糖果滚压机械	tang guo gun ya ji xie	8
+可可豆碾粉机械	ke ke dou nian fen ji xie	8
+可可混合机	ke ke hun he ji	8
+提取可可脂压榨机	ti qu ke ke zhi ya zha ji	8
+可可粉用生产机械	ke ke fen yong sheng chan ji xie	8
+巧克力均化处理机械	qiao ke li jun hua chu li ji xie	8
+调味食品加工机械	tiao wei shi pin jia gong ji xie	8
+奶油分离器	nai you fen li qi	8
+搅乳机	jiao ru ji	8
+黄油加工机	huang you jia gong ji	8
+搅乳加工联合机	jiao ru jia gong lian he ji	8
+乳品模制机械	ru pin mo zhi ji xie	8
+奶酪压制机	nai lao ya zhi ji	8
+奶粉喷粉机械	nai fen pen fen ji xie	8
+牛奶巴氏灭菌设备	niu nai ba shi mie jun she bei	8
+牛奶浓缩设备	niu nai nong suo she bei	8
+牛奶冷却设备	niu nai leng que she bei	8
+乳品热交换器	ru pin re jiao huan qi	8
+人造黄油固化槽	ren zao huang you gu hua cao	8
+结晶缸	jie jing gang	8
+脱臭机	tuo chou ji	8
+水果轧碎机	shui guo ya sui ji	8
+酿酒用催芽机	niang jiu yong cui ya ji	8
+麦芽压榨机	mai ya ya zha ji	8
+麦芽浆桶	mai ya jiang tong	8
+泄料桶	xie liao tong	8
+啤酒花煎熬容器	pi jiu hua jian ao rong qi	8
+啤酒巴氏杀菌器	pi jiu ba shi sha jun qi	8
+醋化机械设备	cu hua ji xie she bei	8
+打叶复烤生产线	da ye fu kao sheng chan xian	8
+烟叶制丝生产线	yan ye zhi si sheng chan xian	8
+烟用加温加湿机械	yan yong jia wen jia shi ji xie	8
+烟用解把机械	yan yong jie ba ji xie	8
+烟用叶梗分离机械	yan yong ye geng fen li ji xie	8
+烟用烘烤机械	yan yong hong kao ji xie	8
+烟用预压打包机械	yan yong yu ya da bao ji xie	8
+烟用开	yan yong kai	8
+烟用叶片分切机械	yan yong ye pian fen qie ji xie	8
+烟用切丝机械	yan yong qie si ji xie	8
+烟用烘丝机械	yan yong hong si ji xie	8
+烟用冷却机械	yan yong leng que ji xie	8
+烟用压梗机械	yan yong ya geng ji xie	8
+烟丝膨胀机械	yan si peng zhang ji xie	8
+烟用输送机械	yan yong shu song ji xie	8
+烟用储存机械	yan yong chu cun ji xie	8
+再造烟叶机械	zai zao yan ye ji xie	8
+烟用卷接机械	yan yong juan jie ji xie	8
+烟用包装机械	yan yong bao zhuang ji xie	8
+烟用滤棒成型机械	yan yong lv bang cheng xing ji xie	8
+烟用装封箱机械	yan yong zhuang feng xiang ji xie	8
+采盐机械	cai yan ji xie	8
+盐加工机械	yan jia gong ji xie	8
+切蔗机	qie zhe ji	8
+甘蔗纤维分离机	gan zhe xian wei fen li ji	8
+甘蔗撕裂机	gan zhe si lie ji	8
+甘蔗轧碎机	gan zhe ya sui ji	8
+甘蔗压榨机	gan zhe ya zha ji	8
+甜菜冲洗机	tian cai chong xi ji	8
+甜菜抱丝机	tian cai bao si ji	8
+甜菜浸出器	tian cai jin chu qi	8
+浸出汁除渣器	jin chu zhi chu zha qi	8
+泥汁罐	ni zhi guan	8
+甜菜榨糖蒸发罐	tian cai zha tang zheng fa guan	8
+甜菜榨糖结晶罐	tian cai zha tang jie jing guan	8
+糖糊混合机	tang hu hun he ji	8
+硫熏器	liu xun qi	8
+抽汁罐	chou zhi guan	8
+蔗糖蒸发罐	zhe tang zheng fa guan	8
+蔗糖结晶罐	zhe tang jie jing guan	8
+助晶罐	zhu jing guan	8
+卸料离心机	xie liao li xin ji	8
+提净容器	ti jing rong qi	8
+糖汁浓缩设备	tang zhi nong suo she bei	8
+真空煮沸锅	zhen kong zhu fei guo	8
+碳化槽	tan hua cao	8
+亚硫酸化槽	ya liu suan hua cao	8
+精炼桶	jing lian tong	8
+刮毛机	gua mao ji	8
+拔毛机	ba mao ji	8
+扯皮机	che pi ji	8
+剁肉机	duo rou ji	8
+骨肉分离机	gu rou fen li ji	8
+打肉机	da rou ji	8
+剥胗肝机	bao zhen gan ji	8
+挖肺机	wa fei ji	8
+洗牛肚机	xi niu du ji	8
+吹粪机	chui fen ji	8
+内脏清洗机	nei zang qing xi ji	8
+腌肉机	yan rou ji	8
+骨泥加工机	gu ni jia gong ji	8
+预处理机械	yu chu li ji xie	8
+去壳机	qu ke ji	8
+油料轧坯机	you liao ya pi ji	8
+榨油成套设备	zha you cheng tao she bei	8
+麻油加工成套设备	ma you jia gong cheng tao she bei	8
+榨油用磨粉机	zha you yong mo fen ji	8
+榨油专用破碎机	zha you zhuan yong po sui ji	8
+预榨机	yu zha ji	8
+蒸脱机	zheng tuo ji	8
+蒸炒锅	zheng chao guo	8
+轧粕机	ya po ji	8
+油脂浸出设备	you zhi jin chu she bei	8
+振动流化床干燥机	zhen dong liu hua chuang gan zao ji	8
+板框式毛油过滤机	ban kuang shi mao you guo lv ji	8
+油脂精炼设备	you zhi jing lian she bei	8
+脱臭罐	tuo chou guan	8
+脱色罐	tuo se guan	8
+脱皂机比配混合机	tuo zao ji bi pei hun he ji	8
+净化油槽	jing hua you cao	8
+蔬菜脱水机械	shu cai tuo shui ji xie	8
+水果去皮机	shui guo qu pi ji	8
+水果磨切机械	shui guo mo qie ji xie	8
+酱菜切口机	jiang cai qie kou ji	8
+水浴灭菌机	shui yu mie jun ji	8
+蔬菜速冻机	shu cai su dong ji	8
+软化机	ruan hua ji	8
+水果破碎机	shui guo po sui ji	8
+果汁浓缩机	guo zhi nong suo ji	8
+蔬菜腌制机械	shu cai yan zhi ji xie	8
+薯类切片切丝机	shu lei qie pian qie si ji	8
+薯类磨浆机	shu lei mo jiang ji	8
+薯类搅糊机	shu lei jiao hu ji	8
+菌类装袋机	jun lei zhuang dai ji	8
+木耳袋装粉机	mu er dai zhuang fen ji	8
+木耳栽种机	mu er zai zhong ji	8
+木耳压块机	mu er ya kuai ji	8
+切桑叶机	qie sang ye ji	8
+蚕种催青机	can zhong cui qing ji	8
+加热补湿器	jia re bu shi qi	8
+蚕种浸酸架	can zhong jin suan jia	8
+养脱蚕用水机	yang tuo can yong shui ji	8
+蚕茧收烘处理器具	can jian shou hong chu li qi ju	8
+淀粉去杂机	dian fen qu za ji	8
+玉米籽粒浸泡罐	yu mi zi li jin pao guan	8
+籽粒破碎机	zi li po sui ji	8
+液浆泵	ye jiang beng	8
+冲击磨	chong ji mo	8
+锉磨机	cuo mo ji	8
+细磨机	xi mo ji	8
+离心筛	li xin shai	8
+旋转振动筛	xuan zhuan zhen dong shai	8
+曲筛	qu shai	8
+淀粉分离机	dian fen fen li ji	8
+螺旋沉降分离机	luo xuan chen jiang fen li ji	8
+浓缩分离机旋液分离器	nong suo fen li ji xuan ye fen li qi	8
+胚芽旋流器	pei ya xuan liu qi	8
+真空脱水机	zhen kong tuo shui ji	8
+淀粉烘干机	dian fen hong gan ji	8
+螺旋进粉器	luo xuan jin fen qi	8
+悬浮机	xuan fu ji	8
+真空过滤机	zhen kong guo lv ji	8
+淀粉加工压滤机	dian fen jia gong ya lv ji	8
+浸出液水分蒸发器	jin chu ye shui fen zheng fa qi	8
+糖化罐	tang hua guan	8
+连续糖化器	lian xu tang hua qi	8
+油脂分离器	you zhi fen li qi	8
+滤布清洗机	lv bu qing xi ji	8
+淀粉加工过滤机	dian fen jia gong guo lv ji	8
+淀粉加工蒸发器	dian fen jia gong zheng fa qi	8
+管罩式热交换器	guan zhao shi re jiao huan qi	8
+扑集器	pu ji qi	8
+气压冷凝器	qi ya leng ning qi	8
+淀粉加工冷却器	dian fen jia gong leng que qi	8
+粉丝烘干机	fen si hong gan ji	8
+洗鱼机	xi yu ji	8
+鱼品分级机	yu pin fen ji ji	8
+自动投鱼机	zi dong tou yu ji	8
+刮鳞机	gua lin ji	8
+去内脏机械	qu nei zang ji xie	8
+去鱼头机械	qu yu tou ji xie	8
+鱼段机	yu duan ji	8
+鱼片机	yu pian ji	8
+鱼肉采集机	yu rou cai ji ji	8
+鱼肉精滤机	yu rou jing lv ji	8
+鱼肉调质机	yu rou tiao zhi ji	8
+鱼糜成形机	yu mi cheng xing ji	8
+虾仁机	xia ren ji	8
+虾仁清理机	xia ren qing li ji	8
+摘虾头机	zhai xia tou ji	8
+虾仁脱壳机	xia ren tuo ke ji	8
+贝壳脱壳机	bei ke tuo ke ji	8
+贝类清洗机	bei lei qing xi ji	8
+紫菜切洗机	zi cai qie xi ji	8
+紫菜制饼机	zi cai zhi bing ji	8
+紫菜脱水机	zi cai tuo shui ji	8
+碎鱼机械	sui yu ji xie	8
+预煮机	yu zhu ji	8
+鱼粉磨制机	yu fen mo zhi ji	8
+榨饼松散机	zha bing song san ji	8
+鱼粉干燥机械	yu fen gan zao ji xie	8
+鱼油分离机械	yu you fen li ji xie	8
+饲料磨粉机	si liao mo fen ji	8
+颗粒饲料微粉碎机	ke li si liao wei fen sui ji	8
+油饼轧碎机	you bing ya sui ji	8
+饲料混合机	si liao hun he ji	8
+饲料制粒机	si liao zhi li ji	8
+饲料膨化机	si liao peng hua ji	8
+蒸球	zheng qiu	8
+造纸用蒸锅	zao zhi yong zheng guo	8
+喷放锅	pen fang guo	8
+连续蒸煮器	lian xu zheng zhu qi	8
+爆破法纤维分离机	bao po fa xian wei fen li ji	8
+洗浆机	xi jiang ji	8
+滤浆器	lv jiang qi	8
+精浆机	jing jiang ji	8
+纤维回收机	xian wei hui shou ji	8
+造纸原料粉碎机	zao zhi yuan liao fen sui ji	8
+圆网造纸机	yuan wang zao zhi ji	8
+板纸机	ban zhi ji	8
+复卷机	fu juan ji	8
+卷纸机	juan zhi ji	8
+打包线	da bao xian	8
+纸张浸渍机	zhi zhang jin zi ji	8
+绉纸加工机	zhou zhi jia gong ji	8
+纸张调湿机	zhi zhang diao shi ji	8
+瓦楞机	wa leng ji	8
+纵切机	zong qie ji	8
+横断机	heng duan ji	8
+接纸机	jie zhi ji	8
+纵切复绕机	zong qie fu rao ji	8
+堆叠机	dui die ji	8
+平压平模切机	ping ya ping mo qie ji	8
+圆压平模切机	yuan ya ping mo qie ji	8
+圆压圆模切机	yuan ya yuan mo qie ji	8
+平压圆模切机	ping ya yuan mo qie ji	8
+纸塑铝复合罐生产设备	zhi su lv fu he guan sheng chan she bei	8
+纸制品模制成型机械	zhi zhi pin mo zhi cheng xing ji xie	8
+切角开槽机	qie jiao kai cao ji	8
+订箱机	ding xiang ji	8
+粘箱机	nian xiang ji	8
+激光照相排版设备	ji guang zhao xiang pai ban she bei	8
+模版制版设备	mo ban zhi ban she bei	8
+凹版晒版机	ao ban shai ban ji	8
+凹版碳素纸过版机	ao ban tan su zhi guo ban ji	8
+凹版腐蚀机	ao ban fu shi ji	8
+凹版镀铬机	ao ban du ge ji	8
+铅版制版机	qian ban zhi ban ji	8
+感光树脂版制版设备	gan guang shu zhi ban zhi ban she bei	8
+铜锌版制版设备	tong xin ban zhi ban she bei	8
+直接制版系统	zhi jie zhi ban xi tong	8
+特种模压机	te zhong mo ya ji	8
+铸字机	zhu zi ji	8
+单张纸平版印刷机	dan zhang zhi ping ban yin shua ji	8
+卷筒纸平版印刷机	juan tong zhi ping ban yin shua ji	8
+卷筒纸凸版印刷机	juan tong zhi tu ban yin shua ji	8
+柔版印刷机	rou ban yin shua ji	8
+照相凹版印刷机	zhao xiang ao ban yin shua ji	8
+单张纸凹版印刷机	dan zhang zhi ao ban yin shua ji	8
+卷筒纸凹版印刷机	juan tong zhi ao ban yin shua ji	8
+数字喷墨印刷机	shu zi pen mo yin shua ji	8
+圆网印刷机	yuan wang yin shua ji	8
+平网印刷机	ping wang yin shua ji	8
+印刷装订联动机	yin shua zhuang ding lian dong ji	8
+平版凸版组合印刷机	ping ban tu ban zu he yin shua ji	8
+平版凹版组合印刷机	ping ban ao ban zu he yin shua ji	8
+网版凸版组合印刷机	wang ban tu ban zu he yin shua ji	8
+印袋机	yin dai ji	8
+印铁机	yin tie ji	8
+塑料烫印机	su liao tang yin ji	8
+贴花印刷机	tie hua yin shua ji	8
+软管印刷机	ruan guan yin shua ji	8
+电化铝烫印机	dian hua lv tang yin ji	8
+刻版印刷机	ke ban yin shua ji	8
+盲文印刷机	mang wen yin shua ji	8
+磁性移印机	ci xing yi yin ji	8
+热转移印刷机	re zhuan yi yin shua ji	8
+不干胶印刷机	bu gan jiao yin shua ji	8
+水松纸印刷机	shui song zhi yin shua ji	8
+凹凸印刷机	ao tu yin shua ji	8
+膜版印刷机	mo ban yin shua ji	8
+制卡设备	zhi ka she bei	8
+搭页机	da ye ji	8
+数纸机	shu zhi ji	8
+锁线装订机	suo xian zhuang ding ji	8
+胶订机	jiao ding ji	8
+金属线缝合机	jin shu xian feng he ji	8
+三面切书机	san mian qie shu ji	8
+装订联动机械	zhuang ding lian dong ji xie	8
+无线胶订书刊生产线	wu xian jiao ding shu kan sheng chan xian	8
+平装胶订生产线	ping zhuang jiao ding sheng chan xian	8
+精装书籍装订生产线	jing zhuang shu ji zhuang ding sheng chan xian	8
+印刷捆扎机	yin shua kun za ji	8
+印刷打包机	yin shua da bao ji	8
+印刷用辅助机械	yin shua yong fu zhu ji xie	8
+用于光盘精密注塑机	yong yu guang pan jing mi zhu su ji	8
+真空金属溅镀机	zhen kong jin shu jian du ji	8
+保护胶涂覆机	bao hu jiao tu fu ji	8
+金属母盘生产设备	jin shu mu pan sheng chan she bei	8
+高速数码复录母机	gao su shu ma fu lu mu ji	8
+高速数码复录子机	gao su shu ma fu lu zi ji	8
+裁带机	cai dai ji	8
+格式化仪	ge shi hua yi	8
+电影胶片生产设备	dian ying jiao pian sheng chan she bei	8
+摄影胶片生产设备	she ying jiao pian sheng chan she bei	8
+医疗胶片生产设备	yi liao jiao pian sheng chan she bei	8
+药用反应设备	yao yong fan ying she bei	8
+药用结晶设备	yao yong jie jing she bei	8
+药用萃取设备	yao yong cui qu she bei	8
+洗药机	xi yao ji	8
+润药机	run yao ji	8
+炒药机	chao yao ji	8
+机械式药用粉碎机	ji xie shi yao yong fen sui ji	8
+低温粉碎机	di wen fen sui ji	8
+药用粉碎机组	yao yong fen sui ji zu	8
+药用计数充填机	yao yong ji shu chong tian ji	8
+安瓿印字包装机	an bu yin zi bao zhuang ji	8
+胶囊印字机	jiao nang yin zi ji	8
+药用泡罩包装机	yao yong pao zhao bao zhuang ji	8
+多功能药用瓶装包装机	duo gong neng yao yong ping zhuang bao zhuang ji	8
+药用袋装包装机	yao yong dai zhuang bao zhuang ji	8
+药用盒装包装机	yao yong he zhuang bao zhuang ji	8
+微型铝塑包装机	wei xing lv su bao zhuang ji	8
+空心胶囊制造机	kong xin jiao nang zhi zao ji	8
+硬胶囊充填机	ying jiao nang chong tian ji	8
+胶囊套合机	jiao nang tao he ji	8
+胶囊重量选择机	jiao nang zhong liang xuan ze ji	8
+软胶囊药液配料设备	ruan jiao nang yao ye pei liao she bei	8
+软胶囊清洗机	ruan jiao nang qing xi ji	8
+废胶囊绞碎机	fei jiao nang jiao sui ji	8
+软胶囊生产线	ruan jiao nang sheng chan xian	8
+滴丸机	di wan ji	8
+擦丸机	ca wan ji	8
+选丸机	xuan wan ji	8
+丸剂生产线	wan ji sheng chan xian	8
+药片包衣机	yao pian bao yi ji	8
+水针生产线	shui zhen sheng chan xian	8
+药液配料设备	yao ye pei liao she bei	8
+口服液生产线	kou fu ye sheng chan xian	8
+溶胶器	rong jiao qi	8
+检片机	jian pian ji	8
+硬度检测仪	ying du jian ce yi	8
+溶出试验仪	rong chu shi yan yi	8
+除气仪	chu qi yi	8
+崩解仪	beng jie yi	8
+脆碎仪	cui sui yi	8
+冻力仪	dong li yi	8
+脏器生化制药机械	zang qi sheng hua zhi yao ji xie	8
+灯泡吹制机	deng pao chui zhi ji	8
+闪光灯泡玻壳加工机	shan guang deng pao bo ke jia gong ji	8
+基座垫块加工设备	ji zuo dian kuai jia gong she bei	8
+灯头加工设备	deng tou jia gong she bei	8
+灯丝支架加工设备	deng si zhi jia jia gong she bei	8
+灯泡真空封口机	deng pao zhen kong feng kou ji	8
+喷焊器	pen han qi	8
+电子真空器件组装设备	dian zi zhen kong qi jian zu zhuang she bei	8
+喷粉塔	pen fen ta	8
+配料罐	pei liao guan	8
+后配料混合器	hou pei liao hun he qi	8
+皂类切割机	zao lei qie ge ji	8
+香皂真空出条机	xiang zao zhen kong chu tiao ji	8
+皂类自动打印机	zao lei zi dong da yin ji	8
+牙膏配制机	ya gao pei zhi ji	8
+真空均质制膏机	zhen kong jun zhi zhi gao ji	8
+软管冲挤机	ruan guan chong ji ji	8
+刮扳式浸花机	gua ban shi jin hua ji	8
+火柴浸渍机	huo chai jin zi ji	8
+搪瓷烧成炉	tang ci shao cheng lu	8
+搪瓷施釉设备	tang ci shi you she bei	8
+搪瓷制坯设备	tang ci zhi pi she bei	8
+搪瓷涂搪设备	tang ci tu tang she bei	8
+搪瓷饰花设备	tang ci shi hua she bei	8
+搪瓷静电喷涂设备	tang ci jing dian pen tu she bei	8
+铅笔木杆加工机械	qian bi mu gan jia gong ji xie	8
+石墨铅笔芯挤出机械	shi mo qian bi xin ji chu ji xie	8
+粉笔用模制机械	fen bi yong mo zhi ji xie	8
+灰泥制品模制成型机械	hui ni zhi pin mo zhi cheng xing ji xie	8
+制木纽扣用机械	zhi mu niu kou yong ji xie	8
+拉链设备	la lian she bei	8
+煤粉混合机械	mei fen hun he ji xie	8
+蜂窝煤成型机	feng wo mei cheng xing ji	8
+煤球机	mei qiu ji	8
+制刷机	zhi shua ji	8
+再造粒设备	zai zao li she bei	8
+熔体冷却器	rong ti leng que qi	8
+熔体过滤器	rong ti guo lv qi	8
+水下切粒机	shui xia qie li ji	8
+间歇式切片干燥机	jian xie shi qie pian gan zao ji	8
+间歇式固相缩聚设备	jian xie shi gu xiang suo ju she bei	8
+连续式固相缩聚设备	lian xu shi gu xiang suo ju she bei	8
+复合长丝纺丝卷绕机	fu he chang si fang si juan rao ji	8
+氨纶长丝纺丝卷绕机	an lun chang si fang si juan rao ji	8
+涤纶长丝纺丝机	di lun chang si fang si ji	8
+锦纶长丝纺丝机	jin lun chang si fang si ji	8
+丙纶长丝纺丝机	bing lun chang si fang si ji	8
+复合长丝纺丝机	fu he chang si fang si ji	8
+涤纶长丝高速卷绕机	di lun chang si gao su juan rao ji	8
+涤纶长丝牵伸卷绕机	di lun chang si qian shen juan rao ji	8
+长丝并丝机	chang si bing si ji	8
+长丝倍捻机	chang si bei nian ji	8
+工业长丝初捻机	gong ye chang si chu nian ji	8
+工业长丝复捻机	gong ye chang si fu nian ji	8
+工业长丝直捻机	gong ye chang si zhi nian ji	8
+涤纶短丝纺丝机	di lun duan si fang si ji	8
+涤纶中空短丝纺丝机	di lun zhong kong duan si fang si ji	8
+复合短丝纺丝机	fu he duan si fang si ji	8
+涤纶短丝后处理设备	di lun duan si hou chu li she bei	8
+纤维打包机	xian wei da bao ji	8
+氨纶原液制取设备	an lun yuan ye zhi qu she bei	8
+芳纶原液制取设备	fang lun yuan ye zhi qu she bei	8
+腈纶溶液混合器	jing lun rong ye hun he qi	8
+腈纶聚合釜	jing lun ju he fu	8
+腈纶脱单塔	jing lun tuo dan ta	8
+腈纶后溶解设备	jing lun hou rong jie she bei	8
+腈纶脱泡桶	jing lun tuo pao tong	8
+腈纶板框压滤机	jing lun ban kuang ya lv ji	8
+腈纶干法纺丝机	jing lun gan fa fang si ji	8
+腈纶湿法纺丝机	jing lun shi fa fang si ji	8
+氨纶原液纺丝机	an lun yuan ye fang si ji	8
+芳纶原液纺丝机	fang lun yuan ye fang si ji	8
+腈纶丝束水洗机	jing lun si shu shui xi ji	8
+腈纶干燥机	jing lun gan zao ji	8
+腈纶定型机	jing lun ding xing ji	8
+丝束直接成条机	si shu zhi jie cheng tiao ji	8
+芳纶后处理联合机机	fang lun hou chu li lian he ji ji	8
+腈纶短丝打包机	jing lun duan si da bao ji	8
+粘胶老成设备	nian jiao lao cheng she bei	8
+粘胶黄化机	nian jiao huang hua ji	8
+粘胶后熔解机	nian jiao hou rong jie ji	8
+粘胶过滤机	nian jiao guo lv ji	8
+粘胶真空脱泡机	nian jiao zhen kong tuo pao ji	8
+粘胶长丝离心式纺丝机	nian jiao chang si li xin shi fang si ji	8
+粘胶长丝连续式纺丝机	nian jiao chang si lian xu shi fang si ji	8
+粘胶短丝纺丝机	nian jiao duan si fang si ji	8
+粘胶长丝后处理联合机	nian jiao chang si hou chu li lian he ji	8
+粘胶短丝后处理联合机	nian jiao duan si hou chu li lian he ji	8
+粘胶并丝机	nian jiao bing si ji	8
+粘胶初复捻机	nian jiao chu fu nian ji	8
+粘胶络丝机	nian jiao luo si ji	8
+粘胶打包机	nian jiao da bao ji	8
+生物纤维设备	sheng wu xian wei she bei	8
+特种纤维设备	te zhong xian wei she bei	8
+圆盘抓棉机	yuan pan zhua mian ji	8
+往复抓棉机	wang fu zhua mian ji	8
+帘子输送给棉机	lian zi shu song gei mian ji	8
+混开棉机	hun kai mian ji	8
+多仓混棉机	duo cang hun mian ji	8
+精开棉机	jing kai mian ji	8
+滚筒式清棉机	gun tong shi qing mian ji	8
+强力除尘机	qiang li chu chen ji	8
+除微尘机	chu wei chen ji	8
+储棉箱	chu mian xiang	8
+成卷用棉箱	cheng juan yong mian xiang	8
+清梳联用棉箱	qing shu lian yong mian xiang	8
+成卷机	cheng juan ji	8
+洗毛机	xi mao ji	8
+开毛机	kai mao ji	8
+混毛机	hun mao ji	8
+亚麻预处理机械	ya ma yu chu li ji xie	8
+苎麻预处理机械	zhu ma yu chu li ji xie	8
+黄麻预处理机械	huang ma yu chu li ji xie	8
+剑麻预处理机械	jian ma yu chu li ji xie	8
+真丝预处理机械	zhen si yu chu li ji xie	8
+绢纺预处理机械	juan fang yu chu li ji xie	8
+清梳联合机	qing shu lian he ji	8
+成卷用梳棉机	cheng juan yong shu mian ji	8
+清梳联用梳棉机	qing shu lian yong shu mian ji	8
+粗毛纺梳理机	cu mao fang shu li ji	8
+精毛纺梳理机	jing mao fang shu li ji	8
+特种毛纺梳理机	te zhong mao fang shu li ji	8
+亚麻纤维梳理机	ya ma xian wei shu li ji	8
+苎麻纤维梳理机	zhu ma xian wei shu li ji	8
+黄麻纤维梳理机	huang ma xian wei shu li ji	8
+绢纺梳绵机械	juan fang shu mian ji xie	8
+棉纺条卷机	mian fang tiao juan ji	8
+棉纺并卷机	mian fang bing juan ji	8
+棉纺条并卷机	mian fang tiao bing juan ji	8
+棉精梳机	mian jing shu ji	8
+毛精梳机	mao jing shu ji	8
+麻精梳机	ma jing shu ji	8
+单眼并条机	dan yan bing tiao ji	8
+双眼并条机	shuang yan bing tiao ji	8
+混条机	hun tiao ji	8
+毛条针梳机	mao tiao zhen shu ji	8
+螺杆式针梳机	luo gan shi zhen shu ji	8
+链条式针梳机	lian tiao shi zhen shu ji	8
+回转头式针梳机	hui zhuan tou shi zhen shu ji	8
+齿盘式针梳机	chi pan shi zhen shu ji	8
+托锭粗纱机	tuo ding cu sha ji	8
+悬锭粗纱机	xuan ding cu sha ji	8
+毛有捻粗纱机	mao you nian cu sha ji	8
+毛无捻粗纱机	mao wu nian cu sha ji	8
+卧式无捻粗纱机	wo shi wu nian cu sha ji	8
+立式无捻粗纱机	li shi wu nian cu sha ji	8
+亚麻纺粗纱机	ya ma fang cu sha ji	8
+苎麻纺粗纱机	zhu ma fang cu sha ji	8
+绢纺粗纱机	juan fang cu sha ji	8
+自动落纱棉细纱机	zi dong luo sha mian xi sha ji	8
+毛纺环锭细纱机	mao fang huan ding xi sha ji	8
+毛粗纺细纱机	mao cu fang xi sha ji	8
+毛精纺细纱机	mao jing fang xi sha ji	8
+绒线细纱机	rong xian xi sha ji	8
+亚麻长麻纺细纱机	ya ma zhang ma fang xi sha ji	8
+亚麻短麻纺细纱机	ya ma duan ma fang xi sha ji	8
+苎麻长麻细纱机	zhu ma zhang ma xi sha ji	8
+苎麻短麻环锭细纱机	zhu ma duan ma huan ding xi sha ji	8
+黄麻细纱机	huang ma xi sha ji	8
+绢纺环锭细纱机	juan fang huan ding xi sha ji	8
+自排风式转杯纺纱机	zi pai feng shi zhuan bei fang sha ji	8
+抽气式转杯纺纱机	chou qi shi zhuan bei fang sha ji	8
+全自动转杯纺纱机	quan zi dong zhuan bei fang sha ji	8
+喷气纺纱机	pen qi fang sha ji	8
+摩擦纺纱机	mo ca fang sha ji	8
+并纱机	bing sha ji	8
+并捻机	bing nian ji	8
+环锭捻线机	huan ding nian xian ji	8
+多捻机	duo nian ji	8
+槽筒络筒机	cao tong luo tong ji	8
+精密络筒机	jing mi luo tong ji	8
+松式络筒机	song shi luo tong ji	8
+全自动络筒机	quan zi dong luo tong ji	8
+摇纱机	yao sha ji	8
+分批整经机	fen pi zheng jing ji	8
+分条整经机	fen tiao zheng jing ji	8
+长丝整经机	chang si zheng jing ji	8
+球经整经机	qiu jing zheng jing ji	8
+分纱整经机	fen sha zheng jing ji	8
+小样整经机	xiao yang zheng jing ji	8
+短纤浆纱机	duan xian jiang sha ji	8
+长丝浆纱机	chang si jiang sha ji	8
+染浆联合机	ran jiang lian he ji	8
+牵浆整联合机	qian jiang zheng lian he ji	8
+捻丝机	nian si ji	8
+丝束直接纺纱机	si shu zhi jie fang sha ji	8
+整经筒子架	zheng jing tong zi jia	8
+并轴机	bing zhou ji	8
+整浆联合机	zheng jiang lian he ji	8
+低速剑杆织机	di su jian gan zhi ji	8
+多相织机	duo xiang zhi ji	8
+磁力引纬织机	ci li yin wei zhi ji	8
+动力地毯梭织机	dong li di tan suo zhi ji	8
+手工梭织机	shou gong suo zhi ji	8
+毛巾剑杆织机	mao jin jian gan zhi ji	8
+毛巾喷气织机	mao jin pen qi zhi ji	8
+提花剑杆织机	ti hua jian gan zhi ji	8
+提花喷气织机	ti hua pen qi zhi ji	8
+窄幅织物织机	zhai fu zhi wu zhi ji	8
+多梭圆织机	duo suo yuan zhi ji	8
+宽重织机	kuan zhong zhi ji	8
+双层织物织机	shuang ceng zhi wu zhi ji	8
+纬编机	wei bian ji	8
+纬编准备机械	wei bian zhun bei ji xie	8
+单面圆纬机	dan mian yuan wei ji	8
+双面圆纬机	shuang mian yuan wei ji	8
+双针筒圆纬机	shuang zhen tong yuan wei ji	8
+人造毛皮机	ren zao mao pi ji	8
+纬编无缝内衣机	wei bian wu feng nei yi ji	8
+提花纬编机	ti hua wei bian ji	8
+调线纬编机	diao xian wei bian ji	8
+移圈纬编机	yi quan wei bian ji	8
+手动横机	shou dong heng ji	8
+半自动横机	ban zi dong heng ji	8
+全自动横机	quan zi dong heng ji	8
+缝合机	feng he ji	8
+手套机	shou tao ji	8
+单针筒袜机	dan zhen tong wa ji	8
+双针筒袜机	shuang zhen tong wa ji	8
+电脑袜机	dian nao wa ji	8
+经编分段整经机	jing bian fen duan zheng jing ji	8
+经编分条整经机	jing bian fen tiao zheng jing ji	8
+经编花经轴整经机	jing bian hua jing zhou zheng jing ji	8
+高速经编机	gao su jing bian ji	8
+毛圈经编机	mao quan jing bian ji	8
+全幅衬纬经编机	quan fu chen wei jing bian ji	8
+花压板经编机	hua ya ban jing bian ji	8
+多轴向经编机	duo zhou xiang jing bian ji	8
+双轴向特利考经编机	shuang zhou xiang te li kao jing bian ji	8
+双针床特利考经编机	shuang zhen chuang te li kao jing bian ji	8
+高速拉舍尔经编机	gao su la she er jing bian ji	8
+贾卡经编机	jia ka jing bian ji	8
+全幅衬纬拉舍尔经编机	quan fu chen wei la she er jing bian ji	8
+多梳栉拉舍尔经编机	duo shu zhi la she er jing bian ji	8
+双轴向拉舍尔经编机	shuang zhou xiang la she er jing bian ji	8
+双针床拉舍尔经编机	shuang zhen chuang la she er jing bian ji	8
+全成型拉舍尔经编机	quan cheng xing la she er jing bian ji	8
+纱线型缝编机	sha xian xing feng bian ji	8
+底布型缝编机	di bu xing feng bian ji	8
+纤网型缝编机	xian wang xing feng bian ji	8
+非缝线型缝编机	fei feng xian xing feng bian ji	8
+缕线型缝编机	lv xian xing feng bian ji	8
+多轴向缝编机	duo zhou xiang feng bian ji	8
+舌针钩编机	she zhen gou bian ji	8
+钩针钩编机	gou zhen gou bian ji	8
+干法成网机械	gan fa cheng wang ji xie	8
+湿法成网机械	shi fa cheng wang ji xie	8
+聚合物直接成网机械	ju he wu zhi jie cheng wang ji xie	8
+加固机械	jia gu ji xie	8
+针刺非织造布生产线	zhen ci fei zhi zao bu sheng chan xian	8
+水刺非织造布生产线	shui ci fei zhi zao bu sheng chan xian	8
+热风非织造布生产线	re feng fei zhi zao bu sheng chan xian	8
+喷胶棉非织造布生产线	pen jiao mian fei zhi zao bu sheng chan xian	8
+合成革基布生产线	he cheng ge ji bu sheng chan xian	8
+造纸毛毯生产线	zao zhi mao tan sheng chan xian	8
+纺粘非织造布生产线	fang nian fei zhi zao bu sheng chan xian	8
+熔喷非织造布生产线	rong pen fei zhi zao bu sheng chan xian	8
+成网缝编生产线	cheng wang feng bian sheng chan xian	8
+非织造布深加工生产线	fei zhi zao bu shen jia gong sheng chan xian	8
+叠层复合生产线	die ceng fu he sheng chan xian	8
+废棉除杂机组	fei mian chu za ji zu	8
+粗纱头机	cu sha tou ji	8
+纤维切断机	xian wei qie duan ji	8
+多功能开松机	duo gong neng kai song ji	8
+印染前处理设备	yin ran qian chu li she bei	8
+染色设备	ran se she bei	8
+印花设备	yin hua she bei	8
+整理设备	zheng li she bei	8
+成品设备	cheng pin she bei	8
+织造辅助机械	zhi zao fu zhu ji xie	8
+织机辅助装置	zhi ji fu zhu zhuang zhi	8
+制革去肉机	zhi ge qu rou ji	8
+刮皮机	gua pi ji	8
+挤水伸展机	ji shui shen zhan ji	8
+皮革拉软机	pi ge la ruan ji	8
+量革机	liang ge ji	8
+鞣革机	rou ge ji	8
+滚筒敲打机	gun tong qiao da ji	8
+锤打机	chui da ji	8
+锤实机	chui shi ji	8
+皮革砂磨机	pi ge sha mo ji	8
+刷皮机	shua pi ji	8
+皮革柔软整理机	pi ge rou ruan zheng li ji	8
+打光机	da guang ji	8
+起粒机	qi li ji	8
+片皮机	pian pi ji	8
+皮革特定形状切割机	pi ge te ding xing zhuang qie ge ji	8
+皮革穿孔机	pi ge chuan kong ji	8
+皮革刺孔机	pi ge ci kong ji	8
+皮箱接头机	pi xiang jie tou ji	8
+片底机	pian di ji	8
+片帮机	pian bang ji	8
+皮革切槽机	pi ge qie cao ji	8
+楦鞋机	xuan xie ji	8
+主跟成型机	zhu gen cheng xing ji	8
+合布机	he bu ji	8
+抿边机	min bian ji	8
+粘底机	zhan di ji	8
+上底机	shang di ji	8
+底工转车	di gong zhuan che	8
+帮角熨平机	bang jiao yun ping ji	8
+鞋靴拉撑机	xie xue la cheng ji	8
+毛皮加工机	mao pi jia gong ji	8
+皮毛染色机械	pi mao ran se ji xie	8
+普通家用型缝纫机	pu tong jia yong xing feng ren ji	8
+多功能家用型缝纫机	duo gong neng jia yong xing feng ren ji	8
+工业用电控平缝机	gong ye yong dian kong ping feng ji	8
+工业用相关电控缝纫机	gong ye yong xiang guan dian kong feng ren ji	8
+工业用非电控缝纫机	gong ye yong fei dian kong feng ren ji	8
+缝纫机针	feng ren ji zhen	8
+缝纫机旋梭	feng ren ji xuan suo	8
+蒸汽人像机	zheng qi ren xiang ji	8
+蒸烫机	zheng tang ji	8
+粘合机	nian he ji	8
+羽绒预分机	yu rong yu fen ji	8
+羽绒除灰机	yu rong chu hui ji	8
+羽绒四厢分毛机	yu rong si xiang fen mao ji	8
+羽绒洗脱机	yu rong xi tuo ji	8
+羽绒烘干机	yu rong hong gan ji	8
+充绒机	chong rong ji	8
+毡呢压机	zhan ne ya ji	8
+滚筒压机	gun tong ya ji	8
+毡呢帽扩张机	zhan ne mao kuo zhang ji	8
+帽边成形机	mao bian cheng xing ji	8
+帽坯磨光机	mao pi mo guang ji	8
+帽沿上浆机	mao yan shang jiang ji	8
+楦帽机	xuan mao ji	8
+沙压机	sha ya ji	8
+帽模	mao mo	8
+电机定子铁芯迭压机	dian ji ding zi tie xin die ya ji	8
+自制定子铁芯卷迭机	zi zhi ding zi tie xin juan die ji	8
+电线线圈卷绕机	dian xian xian quan juan rao ji	8
+绝缘材料线圈绕线机	jue yuan cai liao xian quan rao xian ji	8
+线圈包扎设备	xian quan bao za she bei	8
+定子线圈绕线机	ding zi xian quan rao xian ji	8
+电磁铁线圈绕线机	dian ci tie xian quan rao xian ji	8
+绕嵌线机	rao qian xian ji	8
+定子绕组嵌线机	ding zi rao zu qian xian ji	8
+槽绝缘片插入机	cao jue yuan pian cha ru ji	8
+自动连续沉浸机	zi dong lian xu chen jin ji	8
+滚浸机	gun jin ji	8
+滴漆机	di qi ji	8
+充磁机	chong ci ji	8
+静电粉末涂敷机	jing dian fen mo tu fu ji	8
+拉线机	la xian ji	8
+型线轧拉机	xing xian ya la ji	8
+拉线联合机组	la xian lian he ji zu	8
+铜粉流屑过滤机	tong fen liu xie guo lv ji	8
+镀锡机	du xi ji	8
+高速绞线机	gao su jiao xian ji	8
+上胶设备	shang jiao she bei	8
+不干胶带涂机	bu gan jiao dai tu ji	8
+卷制设备	juan zhi she bei	8
+绝缘材料涂复卷管机	jue yuan cai liao tu fu juan guan ji	8
+板纸复合机组	ban zhi fu he ji zu	8
+蓄电池流程生产线	xu dian chi liu cheng sheng chan xian	8
+圆筒干电池生产线	yuan tong gan dian chi sheng chan xian	8
+扣式电池生产线	kou shi dian chi sheng chan xian	8
+太阳能电池生产线	tai yang neng dian chi sheng chan xian	8
+电子材料切片机	dian zi cai liao qie pian ji	8
+电子器件研磨机	dian zi qi jian yan mo ji	8
+电子器件抛光机	dian zi qi jian pao guang ji	8
+硅片倒角机	gui pian dao jiao ji	8
+外延设备	wai yan she bei	8
+制版设备	zhi ban she bei	8
+掩模修补设备	yan mo xiu bu she bei	8
+光学光刻设备	guang xue guang ke she bei	8
+电子束光刻机	dian zi shu guang ke ji	8
+离子束投影光刻机	li zi shu tou ying guang ke ji	8
+蚀刻设备	shi ke she bei	8
+掺杂设备	chan za she bei	8
+快速热处理设备	kuai su re chu li she bei	8
+薄膜生长设备	bao mo sheng zhang she bei	8
+化学气相淀积设备	hua xue qi xiang dian ji she bei	8
+中测设备	zhong ce she bei	8
+晶圆划片设备	jing yuan hua pian she bei	8
+贴膜设备	tie mo she bei	8
+芯片贴装机	xin pian tie zhuang ji	8
+引线键合机	yin xian jian he ji	8
+封装设备	feng zhuang she bei	8
+焊凸形成设备	han tu xing cheng she bei	8
+晶片检测设备	jing pian jian ce she bei	8
+掩膜检查设备	yan mo jian cha she bei	8
+晶圆检测设备	jing yuan jian ce she bei	8
+线宽测量设备	xian kuan ce liang she bei	8
+终测设备	zhong ce she bei	8
+厚膜电路生产设备	hou mo dian lu sheng chan she bei	8
+薄膜电路生产设备	bao mo dian lu sheng chan she bei	8
+电位器生产设备	dian wei qi sheng chan she bei	8
+陶瓷电容器生产设备	tao ci dian rong qi sheng chan she bei	8
+薄膜电容器生产设备	bao mo dian rong qi sheng chan she bei	8
+铝电解电容器生产设备	lv dian jie dian rong qi sheng chan she bei	8
+钽电解电容器生产设备	tan dian jie dian rong qi sheng chan she bei	8
+敏感元件生产设备	min gan yuan jian sheng chan she bei	8
+传感器生产设备	chuan gan qi sheng chan she bei	8
+压电晶体生产设备	ya dian jing ti sheng chan she bei	8
+表面波滤波器生产设备	biao mian bo lv bo qi sheng chan she bei	8
+电声器件生产设备	dian sheng qi jian sheng chan she bei	8
+开关接插件生产设备	kai guan jie cha jian sheng chan she bei	8
+特种线缆加工设备	te zhong xian lan jia gong she bei	8
+镍氢电池生产设备	nie qing dian chi sheng chan she bei	8
+锂离子电池生产设备	li li zi dian chi sheng chan she bei	8
+太阳能电池片生产设备	tai yang neng dian chi pian sheng chan she bei	8
+玻壳生产设备	bo ke sheng chan she bei	8
+彩管生产设备	cai guan sheng chan she bei	8
+真空开关管生产设备	zhen kong kai guan guan sheng chan she bei	8
+液晶显示器件	ye jing xian shi qi jian	8
+等离子显示器件	deng li zi xian shi qi jian	8
+空气净化设备	kong qi jing hua she bei	8
+高纯气体制取设备	gao chun qi ti zhi qu she bei	8
+超纯水制取设备	chao chun shui zhi qu she bei	8
+废水处理设备	fei shui chu li she bei	8
+电磁屏蔽设备	dian ci ping bi she bei	8
+防静电设备	fang jing dian she bei	8
+力学试验设备	li xue shi yan she bei	8
+气候环境模拟试验设备	qi hou huan jing mo ni shi yan she bei	8
+综合试验箱	zong he shi yan xiang	8
+普通气枪	pu tong qi qiang	8
+单管猎枪	dan guan lie qiang	8
+运动枪械用弹	yun dong qiang xie yong dan	8
+弩枪式无痛捕杀器子弹	nu qiang shi wu tong bu sha qi zi dan	8
+驱雹火箭弹	qu bao huo jian dan	8
+人工降雨弹	ren gong jiang yu dan	8
+石油射孔弹	shi you she kong dan	8
+全自动氧化生产线	quan zi dong yang hua sheng chan xian	8
+全自动磷化生产线	quan zi dong lin hua sheng chan xian	8
+宇航模拟设备	yu hang mo ni she bei	8
+航天器总装调试设备	hang tian qi zong zhuang tiao shi she bei	8
+生产重水	sheng chan zhong shui	8
+电磁式同位素分离器	dian ci shi tong wei su fen li qi	8
+大型履带式拖拉机	da xing lv dai shi tuo la ji	8
+中型履带式拖拉机	zhong xing lv dai shi tuo la ji	8
+小四轮拖拉机	xiao si lun tuo la ji	8
+运输型拖拉机	yun shu xing tuo la ji	8
+船式拖拉机	chuan shi tuo la ji	8
+高架拖拉机	gao jia tuo la ji	8
+坡地拖拉机	po di tuo la ji	8
+铧式犁	hua shi li	8
+圆盘犁	yuan pan li	8
+栅条犁	zha tiao li	8
+田园管理机	tian yuan guan li ji	8
+浅松机	qian song ji	8
+浅耕深松机	qian geng shen song ji	8
+机滚船	ji gun chuan	8
+机耕船	ji geng chuan	8
+弹齿耙	dan chi ba	8
+圆盘耙	yuan pan ba	8
+滚子耙	gun zi ba	8
+驱动耙	qu dong ba	8
+镇压器	zhen ya qi	8
+合墒器	he shang qi	8
+灭茬机	mie cha ji	8
+穴播机	xue bo ji	8
+异性种子播种机	yi xing zhong zi bo zhong ji	8
+小粒种子播种机	xiao li zhong zi bo zhong ji	8
+根茎类种子播种机	gen jing lei zhong zi bo zhong ji	8
+免耕播种机	mian geng bo zhong ji	8
+秧盘播种成套设备	yang pan bo zhong cheng tao she bei	8
+秧田播种机	yang tian bo zhong ji	8
+种子处理设备	zhong zi chu li she bei	8
+营养钵压制机	ying yang bo ya zhi ji	8
+起苗机	qi miao ji	8
+蔬菜移栽机	shu cai yi zai ji	8
+油菜直播机	you cai zhi bo ji	8
+水稻抛秧机	shui dao pao yang ji	8
+水稻摆秧机	shui dao bai yang ji	8
+甘蔗种植机	gan zhe zhong zhi ji	8
+草皮栽补机	cao pi zai bu ji	8
+树木移栽机	shu mu yi zai ji	8
+追肥机	zhui fei ji	8
+中耕追肥机	zhong geng zhui fei ji	8
+地膜覆盖机	di mo fu gai ji	8
+残膜回收机	can mo hui shou ji	8
+培土机	pei tu ji	8
+埋藤机	mai teng ji	8
+手动喷雾器	shou dong pen wu qi	8
+电动喷雾器	dian dong pen wu qi	8
+机动喷雾喷粉机	ji dong pen wu pen fen ji	8
+动力喷雾机	dong li pen wu ji	8
+喷杆喷雾机	pen gan pen wu ji	8
+风送喷雾机	feng song pen wu ji	8
+嫁接设备	jia jie she bei	8
+茶树修剪机	cha shu xiu jian ji	8
+果树修剪机	guo shu xiu jian ji	8
+草坪修剪机	cao ping xiu jian ji	8
+背负式谷物联合收割机	bei fu shi gu wu lian he shou ge ji	8
+牵引式谷物联合收割机	qian yin shi gu wu lian he shou ge ji	8
+半喂入联合收割机	ban wei ru lian he shou ge ji	8
+梳穗联合收割机	shu sui lian he shou ge ji	8
+大豆收获专用割台	da dou shou huo zhuan yong ge tai	8
+割捆机	ge kun ji	8
+背负式玉米收获机	bei fu shi yu mi shou huo ji	8
+牵引式玉米收获机	qian yin shi yu mi shou huo ji	8
+自走式玉米联合收获机	zi zou shi yu mi lian he shou huo ji	8
+穗茎兼收玉米收获机	sui jing jian shou yu mi shou huo ji	8
+棉花收获机	mian hua shou huo ji	8
+麻类作物收获机	ma lei zuo wu shou huo ji	8
+葡萄收获机	pu tao shou huo ji	8
+果实捡拾机	guo shi jian shi ji	8
+草莓收获机	cao mei shou huo ji	8
+豆类蔬菜收获机	dou lei shu cai shou huo ji	8
+叶类蔬菜收获机	ye lei shu cai shou huo ji	8
+果类蔬菜收获机	guo lei shu cai shou huo ji	8
+花卉采收机	hua hui cai shou ji	8
+啤酒花收获机	pi jiu hua shou huo ji	8
+采茶机	cai cha ji	8
+油菜籽收获机	you cai zi shou huo ji	8
+葵花籽收获机	kui hua zi shou huo ji	8
+草籽收获机	cao zi shou huo ji	8
+花生收获机	hua sheng shou huo ji	8
+薯类收获机	shu lei shou huo ji	8
+大蒜收获机	da suan shou huo ji	8
+甜菜收获机	tian cai shou huo ji	8
+药材挖掘机	yao cai wa jue ji	8
+甘蔗收获机	gan zhe shou huo ji	8
+甘蔗割铺机	gan zhe ge pu ji	8
+甘蔗剥叶机	gan zhe bao ye ji	8
+青饲料收获机	qing si liao shou huo ji	8
+牧草收获机	mu cao shou huo ji	8
+翻晒机	fan shai ji	8
+捡拾压捆机	jian shi ya kun ji	8
+压捆机	ya kun ji	8
+茎秆收集处理机械	jing gan shou ji chu li ji xie	8
+秸秆粉碎还田机	jie gan fen sui huan tian ji	8
+高秆作物割晒机	gao gan zuo wu ge shai ji	8
+稻麦脱粒机	dao mai tuo li ji	8
+玉米脱粒机	yu mi tuo li ji	8
+脱扬机	tuo yang ji	8
+粮食清选机	liang shi qing xuan ji	8
+种子清选机	zhong zi qing xuan ji	8
+甜菜清理机	tian cai qing li ji	8
+籽棉清理机	zi mian qing li ji	8
+扬场机	yang chang ji	8
+玉米剥壳机	yu mi bao ke ji	8
+花生脱壳机	hua sheng tuo ke ji	8
+棉籽剥壳机	mian zi bao ke ji	8
+干坚果脱壳机	gan jian guo tuo ke ji	8
+青豆脱壳机	qing dou tuo ke ji	8
+大蒜去皮机	da suan qu pi ji	8
+粮食烘干机	liang shi hong gan ji	8
+种子烘干机	zhong zi hong gan ji	8
+籽棉烘干机	zi mian hong gan ji	8
+果蔬烘干机	guo shu hong gan ji	8
+药材烘干机	yao cai hong gan ji	8
+油菜籽烘干机	you cai zi hong gan ji	8
+脱芒	tuo mang	8
+种子分级机	zhong zi fen ji ji	8
+种子包衣机	zhong zi bao yi ji	8
+种子加工机组	zhong zi jia gong ji zu	8
+种子丸化处理机	zhong zi wan hua chu li ji	8
+棉籽脱绒成套设备	mian zi tuo rong cheng tao she bei	8
+金属筒仓	jin shu tong cang	8
+输粮机	shu liang ji	8
+简易保鲜储藏设备	jian yi bao xian chu cang she bei	8
+日光温室设施设备	ri guang wen shi she shi she bei	8
+塑料大棚设施设备	su liao da peng she shi she bei	8
+连栋温室设施设备	lian dong wen shi she shi she bei	8
+农田挖掘机	nong tian wa jue ji	8
+农田挖坑机	nong tian wa keng ji	8
+农田推土机	nong tian tui tu ji	8
+农田平地机	nong tian ping di ji	8
+农田铲运机	nong tian chan yun ji	8
+微灌设备	wei guan she bei	8
+草坪机动割草机	cao ping ji dong ge cao ji	8
+起草皮机	qi cao pi ji	8
+除灌机	chu guan ji	8
+植树机	zhi shu ji	8
+容器苗栽植机	rong qi miao zai zhi ji	8
+飞机播种装置	fei ji bo zhong zhuang zhi	8
+树木挖根机	shu mu wa gen ji	8
+树木移植机	shu mu yi zhi ji	8
+树木削枝机	shu mu xue zhi ji	8
+林木种子加工机械	lin mu zhong zi jia gong ji xie	8
+采种机	cai zhong ji	8
+风力灭火器	feng li mie huo qi	8
+伐木集材机	fa mu ji cai ji	8
+树桩挖除机	shu zhuang wa chu ji	8
+竹木材出河机	zhu mu cai chu he ji	8
+摇树机	yao shu ji	8
+运材挂车	yun cai gua che	8
+原木装车机	yuan mu zhuang che ji	8
+抓具	zhua ju	8
+木材出河机	mu cai chu he ji	8
+木材装载机	mu cai zhuang zai ji	8
+编扎机	bian zha ji	8
+装排机	zhuang pai ji	8
+牧草补播种机	mu cao bu bo zhong ji	8
+草地深松机	cao di shen song ji	8
+网围栏设备	wang wei lan she bei	8
+青贮切碎机	qing zhu qie sui ji	8
+揉丝机	rou si ji	8
+饲料破碎机	si liao po sui ji	8
+饲料分级筛	si liao fen ji shai	8
+饲料打浆机	si liao da jiang ji	8
+颗粒饲料压制机	ke li si liao ya zhi ji	8
+饲料搅拌机	si liao jiao ban ji	8
+饲料加工成套设备	si liao jia gong cheng tao she bei	8
+育雏保温伞	yu chu bao wen san	8
+螺旋喂料机	luo xuan wei liao ji	8
+清粪机	qing fen ji	8
+鸡笼鸡架	ji long ji jia	8
+药浴机	yao yu ji	8
+牛奶分离机	niu nai fen li ji	8
+储奶罐	chu nai guan	8
+家禽脱羽设备	jia qin tuo yu she bei	8
+家禽浸烫设备	jia qin jin tang she bei	8
+生猪浸烫设备	sheng zhu jin tang she bei	8
+生猪刮毛设备	sheng zhu gua mao she bei	8
+屠宰加工成套设备	tu zai jia gong cheng tao she bei	8
+榨蜜机	zha mi ji	8
+巢础机	chao chu ji	8
+蜂巢重熔用热水浴器	feng chao chong rong yong re shui yu qi	8
+投饵机械	tou er ji xie	8
+增氧机械	zeng yang ji xie	8
+工厂化养殖机械	gong chang hua yang zhi ji xie	8
+网箱养殖设备	wang xiang yang zhi she bei	8
+藻类养殖机械	zao lei yang zhi ji xie	8
+水体净化处理设备	shui ti jing hua chu li she bei	8
+水产品采集机械	shui chan pin cai ji ji xie	8
+绞钢机械	jiao gang ji xie	8
+起网机械	qi wang ji xie	8
+起钓机械	qi diao ji xie	8
+绞贝类捕捞机械	jiao bei lei bu lao ji xie	8
+船用吸鱼机	chuan yong xi yu ji	8
+码头吸鱼机	ma tou xi yu ji	8
+鱼货出舱机	yu huo chu cang ji	8
+织网机	zhi wang ji	8
+编网机	bian wang ji	8
+网片定型机	wang pian ding xing ji	8
+网片拉伸机	wang pian la shen ji	8
+网片染色机	wang pian ran se ji	8
+网片脱水机	wang pian tuo shui ji	8
+砻谷机	long gu ji	8
+谷糙分离机	gu cao fen li ji	8
+砻碾组合米机	long nian zu he mi ji	8
+碾米加工成套设备	nian mi jia gong cheng tao she bei	8
+打麦机	da mai ji	8
+洗麦机	xi mai ji	8
+面粉加工成套设备	mian fen jia gong cheng tao she bei	8
+切茶机	qie cha ji	8
+炒茶机	chao cha ji	8
+拣梗机	jian geng ji	8
+茶叶压实机械	cha ye ya shi ji xie	8
+茶叶加工成套机械	cha ye jia gong cheng tao ji xie	8
+茶叶炒	cha ye chao	8
+茶叶萎凋机	cha ye wei diao ji	8
+茶叶揉切机	cha ye rou qie ji	8
+茶叶解块筛选机	cha ye jie kuai shai xuan ji	8
+茶叶发酵机	cha ye fa jiao ji	8
+茶叶烘干机	cha ye hong gan ji	8
+茶叶筛分机	cha ye shai fen ji	8
+茶叶风选机	cha ye feng xuan ji	8
+茶叶炒车机	cha ye chao che ji	8
+茶叶切细机	cha ye qie xi ji	8
+特种茶叶加工机械	te zhong cha ye jia gong ji xie	8
+皮棉清理机	pi mian qing li ji	8
+剥绒机	bao rong ji	8
+棉花打包机	mian hua da bao ji	8
+刮麻机	gua ma ji	8
+剥麻机	bao ma ji	8
+洗麻机	xi ma ji	8
+蚕茧成套剥衣机	can jian cheng tao bao yi ji	8
+抽丝用容器	chou si yong rong qi	8
+蛋类光电检验器	dan lei guang dian jian yan qi	8
+蛋类光电分级器	dan lei guang dian fen ji qi	8
+磁性分级机	ci xing fen ji ji	8
+电磁分级机	dian ci fen ji ji	8
+分级簸扬机	fen ji bo yang ji	8
+旋转簸扬机	xuan zhuan bo yang ji	8
+筛选带	shai xuan dai	8
+水果分级机	shui guo fen ji ji	8
+水果打蜡机	shui guo da la ji	8
+蔬菜清洗机	shu cai qing xi ji	8
+薯类分级机	shu lei fen ji ji	8
+蔬菜分级机	shu cai fen ji ji	8
+农用计量包装机	nong yong ji liang bao zhuang ji	8
+农用灌装机	nong yong guan zhuang ji	8
+医用透视荧光屏	yi yong tou shi ying guang ping	8
+医用增感屏	yi yong zeng gan ping	8
+电动摄影平床	dian dong she ying ping chuang	8
+电动导管床	dian dong dao guan chuang	8
+电动断层床	dian dong duan ceng chuang	8
+无轨悬吊装置	wu gui xuan diao zhuang zhi	8
+医用电子直线加速器	yi yong dian zi zhi xian jia su qi	8
+医用回旋加速器	yi yong hui xuan jia su qi	8
+医用中子治疗机	yi yong zhong zi zhi liao ji	8
+医用质子治疗机	yi yong zhi zi zhi liao ji	8
+放射性核素透视机	fang she xing he su tou shi ji	8
+放射性核素扫描仪	fang she xing he su sao miao yi	8
+甲状腺放射性核素显像	jia zhuang xian fang she xing he su xian xiang	8
+核素听诊器	he su ting zhen qi	8
+核素后装近距离治疗机	he su hou zhuang jin ju li zhi liao ji	8
+植入式放射源	zhi ru shi fang she yuan	8
+放射免疫测定仪	fang she mian yi ce ding yi	8
+医用离子射线检验设备	yi yong li zi she xian jian yan she bei	8
+彩色超声波诊断仪	cai se chao sheng bo zhen duan yi	8
+超声多普勒设备	chao sheng duo pu le she bei	8
+超声血流检测设备	chao sheng xue liu jian ce she bei	8
+超声骨密度检测设备	chao sheng gu mi du jian ce she bei	8
+超声结肠镜	chao sheng jie chang jing	8
+超声内窥镜	chao sheng nei kui jing	8
+超声宫内镜	chao sheng gong nei jing	8
+复合式扫描超声诊断仪	fu he shi sao miao chao sheng zhen duan yi	8
+相控阵超声诊断仪	xiang kong zhen chao sheng zhen duan yi	8
+多普勒超声血流成像仪	duo pu le chao sheng xue liu cheng xiang yi	8
+超声胎儿监护仪	chao sheng tai er jian hu yi	8
+眼科乳化手术系统	yan ke ru hua shou shu xi tong	8
+超声手术刀	chao sheng shou shu dao	8
+超声癌症治疗机	chao sheng ai zheng zhi liao ji	8
+超声外科吸引装置	chao sheng wai ke xi yin zhuang zhi	8
+经颅超声多普勒	jing lu chao sheng duo pu le	8
+高强度聚焦超声系统	gao qiang du ju jiao chao sheng xi tong	8
+超声治疗机	chao sheng zhi liao ji	8
+超声雾化器	chao sheng wu hua qi	8
+穴位超声治疗机	xue wei chao sheng zhi liao ji	8
+超声骨折治疗机	chao sheng gu zhe zhi liao ji	8
+超声洁牙机	chao sheng jie ya ji	8
+超声去脂仪	chao sheng qu zhi yi	8
+超声理疗美容仪	chao sheng li liao mei rong yi	8
+腔内换能器	qiang nei huan neng qi	8
+导管式换能器	dao guan shi huan neng qi	8
+穿刺换能器	chuan ci huan neng qi	8
+血管换能器	xue guan huan neng qi	8
+线阵换能器	xian zhen huan neng qi	8
+凸阵换能器	tu zhen huan neng qi	8
+环阵换能器	huan zhen huan neng qi	8
+单晶片换能器	dan jing pian huan neng qi	8
+相控阵换能器	xiang kong zhen huan neng qi	8
+连续多普勒笔形换能器	lian xu duo pu le bi xing huan neng qi	8
+声表面波换能器	sheng biao mian bo huan neng qi	8
+浅表高频换能器	qian biao gao pin huan neng qi	8
+食道超声换能器	shi dao chao sheng huan neng qi	8
+心电图记录仪	xin dian tu ji lu yi	8
+心音描记器	xin yin miao ji qi	7
+心动冲击图仪器	xin dong chong ji tu yi qi	7
+心磁图仪器	xin ci tu yi qi	7
+心输出量测定仪器	xin shu chu liang ce ding yi qi	7
+心脏检查器	xin zang jian cha qi	7
+心电阻描记器	xin dian zu miao ji qi	7
+心电分析仪	xin dian fen xi yi	7
+晚电位测试仪	wan dian wei ce shi yi	7
+无损伤心功能检测仪	wu sun shang xin gong neng jian ce yi	7
+心率变异性检测仪	xin lv bian yi xing jian ce yi	7
+运动心电功量计	yun dong xin dian gong liang ji	7
+心电遥测仪	xin dian yao ce yi	7
+心电电话传递系统	xin dian dian hua chuan di xi tong	7
+实时心律分析记录仪	shi shi xin lv fen xi ji lu yi	7
+长程心电记录仪	chang cheng xin dian ji lu yi	7
+心电标测图仪	xin dian biao ce tu yi	7
+心电工作站	xin dian gong zuo zhan	7
+脑电图机	nao dian tu ji	7
+脑电阻仪	nao dian zu yi	7
+脑电流描记器	nao dian liu miao ji qi	7
+脑电波分析仪	nao dian bo fen xi yi	7
+脑地形图仪	nao di xing tu yi	7
+脑电实时分析记录仪	nao dian shi shi fen xi ji lu yi	7
+核磁共振成像装置	he ci gong zhen cheng xiang zhuang zhi	7
+甲状腺功能测定仪	jia zhuang xian gong neng ce ding yi	7
+永磁型共振成像系统	yong ci xing gong zhen cheng xiang xi tong	7
+常导型磁共振成像系统	chang dao xing ci gong zhen cheng xiang xi tong	7
+超导型磁共振成像系统	chao dao xing ci gong zhen cheng xiang xi tong	7
+脑血流描述器	nao xue liu miao shu qi	7
+阻抗血流图仪	zu kang xue liu tu yi	7
+电磁血流量计	dian ci xue liu liang ji	7
+无创心输出量计	wu chuang xin shu chu liang ji	7
+脉搏描述器	mai bo miao shu qi	7
+无创性电子血压计	wu chuang xing dian zi xue ya ji	7
+插入式血压计	cha ru shi xue ya ji	7
+体脂肪计	ti zhi fang ji	7
+电子血压脉搏仪	dian zi xue ya mai bo yi	7
+动态血压监护仪	dong tai xue ya jian hu yi	7
+视网膜电描述器	shi wang mo dian miao shu qi	7
+心音图仪	xin yin tu yi	7
+舌音图仪	she yin tu yi	7
+胃肠电流图仪	wei chang dian liu tu yi	7
+诱发电位检测系统	you fa dian wei jian ce xi tong	7
+医用伽玛	yi yong ga ma	7
+闪烁扫描器	shan shuo sao miao qi	7
+医用红外热像仪	yi yong hong wai re xiang yi	7
+红外经乳腺诊断仪	hong wai jing ru xian zhen duan yi	7
+红外线凝固仪器	hong wai xian ning gu yi qi	7
+紫外线治疗机	zi wai xian zhi liao ji	7
+红外线治疗机	hong wai xian zhi liao ji	7
+远红外辐射治疗机	yuan hong wai fu she zhi liao ji	7
+氦镉激光器	hai ge ji guang qi	7
+激光白内障诊断装置	ji guang bai nei zhang zhen duan zhuang zhi	7
+激光眼科诊断仪	ji guang yan ke zhen duan yi	7
+激光肿瘤光谱诊断装置	ji guang zhong liu guang pu zhen duan zhuang zhi	7
+激光荧光肿瘤诊断仪	ji guang ying guang zhong liu zhen duan yi	7
+眼科激光扫描仪	yan ke ji guang sao miao yi	7
+激光血液分析仪	ji guang xue ye fen xi yi	7
+激光多普勒血流仪	ji guang duo pu le xue liu yi	7
+气体激光手术设备	qi ti ji guang shou shu she bei	7
+眼科激光光凝机	yan ke ji guang guang ning ji	7
+固体激光手术设备	gu ti ji guang shou shu she bei	7
+氮分子激光治疗仪	dan fen zi ji guang zhi liao yi	7
+晶体激光乳化设备	jing ti ji guang ru hua she bei	7
+激光血管焊接机	ji guang xue guan han jie ji	7
+介入式激光诊治仪器	jie ru shi ji guang zhen zhi yi qi	7
+氦镉激光治疗机	hai ge ji guang zhi liao ji	7
+激光针灸治疗仪	ji guang zhen jiu zhi liao yi	7
+激光显微手术器	ji guang xian wei shou shu qi	7
+高频扁桃体手术器	gao pin bian tao ti shou shu qi	7
+高频息肉手术器	gao pin xi rou shou shu qi	7
+高频眼科电凝器	gao pin yan ke dian ning qi	7
+内窥镜高频手术器	nei kui jing gao pin shou shu qi	7
+后尿道电切开刀	hou niao dao dian qie kai dao	7
+高频腋臭治疗仪	gao pin ye chou zhi liao yi	7
+高频鼻甲电凝器	gao pin bi jia dian ning qi	7
+高频痔疮治疗仪	gao pin zhi chuang zhi liao yi	7
+射频控温热凝器	she pin kong wen re ning qi	7
+高频电灼器	gao pin dian zhuo qi	7
+高频妇科电熨器	gao pin fu ke dian yun qi	7
+高频五官科电熨器	gao pin wu guan ke dian yun qi	7
+微波肿瘤诊断仪	wei bo zhong liu zhen duan yi	7
+微波手术刀	wei bo shou shu dao	7
+微波肿瘤热疗仪	wei bo zhong liu re liao yi	7
+微波前列腺治疗仪	wei bo qian lie xian zhi liao yi	7
+微波治疗机	wei bo zhi liao ji	7
+射频前列腺治疗仪	she pin qian lie xian zhi liao yi	7
+射频消融治疗仪	she pin xiao rong zhi liao yi	7
+内生物肿瘤热疗系统	nei sheng wu zhong liu re liao xi tong	7
+肿瘤射频热疗机	zhong liu she pin re liao ji	7
+短波治疗机	duan bo zhi liao ji	7
+超短波电疗机	chao duan bo dian liao ji	7
+电凝钳	dian ning qian	7
+电凝镊	dian ning nie	7
+手术电极	shou shu dian ji	7
+中医诊断仪	zhong yi zhen duan yi	7
+痛阈测量仪	tong yu ce liang yi	7
+经络分析仪	jing luo fen xi yi	7
+综合电针仪	zong he dian zhen yi	7
+电麻仪	dian ma yi	7
+定量针麻仪	ding liang zhen ma yi	7
+电子穴位测定治疗仪	dian zi xue wei ce ding zhi liao yi	7
+探穴针麻仪	tan xue zhen ma yi	7
+穴位测试仪	xue wei ce shi yi	7
+耳穴探测治疗机	er xue tan ce zhi liao ji	7
+心律失常监护报警器	xin lv shi chang jian hu bao jing qi	7
+麻醉气体监护扩护仪	ma zui qi ti jian hu kuo hu yi	7
+呼吸功能监护仪	hu xi gong neng jian hu yi	7
+睡眠监护评价系统	shui mian jian hu ping jia xi tong	7
+分娩监护仪	fen mian jian hu yi	7
+体外震波碎石机	ti wai zhen bo sui shi ji	7
+病人有创监护系统	bing ren you chuang jian hu xi tong	7
+颅内压监护仪	lu nei ya jian hu yi	7
+有创心输出量计	you chuang xin shu chu liang ji	7
+有创多导生理记录仪	you chuang duo dao sheng li ji lu yi	7
+心内希氏束电图机	xin nei xi shi shu dian tu ji	7
+心内外膜标测图仪	xin nei wai mo biao ce tu yi	7
+有创性电子血压计	you chuang xing dian zi xue ya ji	7
+肌电生物反馈仪	ji dian sheng wu fan kui yi	7
+温度生物反馈仪	wen du sheng wu fan kui yi	7
+心率反馈仪	xin lv fan kui yi	7
+气囊式体外反搏装置	qi nang shi ti wai fan bo zhuang zhi	7
+睡眠呼吸治疗系统	shui mian hu xi zhi liao xi tong	7
+心电导联线	xin dian dao lian xian	7
+热笔记录仪	re bi ji lu yi	7
+热阵记录仪	re zhen ji lu yi	7
+喷笔记录仪	pen bi ji lu yi	7
+光记录仪	guang ji lu yi	7
+磁记录仪	ci ji lu yi	7
+固态记录仪	gu tai ji lu yi	7
+血红蛋白测定仪	xue hong dan bai ce ding yi	7
+血小板聚集仪	xue xiao ban ju ji yi	7
+全自动血细胞分析仪	quan zi dong xue xi bao fen xi yi	7
+全自动涂片机	quan zi dong tu pian ji	7
+流式细胞分析仪	liu shi xi bao fen xi yi	7
+全自动凝血纤溶分析仪	quan zi dong ning xue xian rong fen xi yi	7
+半自动血细胞分析仪	ban zi dong xue xi bao fen xi yi	7
+血凝分析仪	xue ning fen xi yi	7
+自动血库系统	zi dong xue ku xi tong	7
+血糖分析仪	xue tang fen xi yi	7
+血液粘度计	xue ye nian du ji	7
+红细胞变形仪	hong xi bao bian xing yi	7
+血液流变参数测试仪	xue ye liu bian can shu ce shi yi	7
+血栓弹力仪	xue shuan tan li yi	7
+全自动血气分析仪	quan zi dong xue qi fen xi yi	7
+组织氧含量测定仪	zu zhi yang han liang ce ding yi	7
+经皮血氧分压监测仪	jing pi xue yang fen ya jian ce yi	7
+血气酸碱分析仪	xue qi suan jian fen xi yi	7
+电化学测氧仪	dian hua xue ce yang yi	7
+方波生理仪	fang bo sheng li yi	7
+生物电脉冲分析仪	sheng wu dian mai chong fen xi yi	7
+生物电脉冲频率分析仪	sheng wu dian mai chong pin lv fen xi yi	7
+微电极控制器	wei dian ji kong zhi qi	7
+微操纵器	wei cao zong qi	7
+微电极监视器	wei dian ji jian shi qi	7
+全自动生化分析仪	quan zi dong sheng hua fen xi yi	7
+全自动快速	quan zi dong kuai su	7
+半自动生化分析仪	ban zi dong sheng hua fen xi yi	7
+全自动免疫分析仪	quan zi dong mian yi fen xi yi	7
+特定蛋白分析仪	te ding dan bai fen xi yi	7
+化学发光测定仪	hua xue fa guang ce ding yi	7
+荧光免疫分析仪	ying guang mian yi fen xi yi	7
+酶免仪	mei mian yi	7
+半自动酶标仪	ban zi dong mei biao yi	7
+荧光显微检测系统	ying guang xian wei jian ce xi tong	7
+细菌测定系统	xi jun ce ding xi tong	7
+结核杆菌分析仪	jie he gan jun fen xi yi	7
+药敏分析仪	yao min fen xi yi	7
+快速细菌培养仪	kuai su xi jun pei yang yi	7
+幽门螺旋杆菌测定仪	you men luo xuan gan jun ce ding yi	7
+精子分析仪	jing zi fen xi yi	7
+生物芯片阅读仪	sheng wu xin pian yue du yi	7
+自动尿液分析仪	zi dong niao ye fen xi yi	7
+临床医学检验辅助设备	lin chuang yi xue jian yan fu zhu she bei	7
+核酸电泳仪	he suan dian yong yi	7
+毛细管电泳仪	mao xi guan dian yong yi	7
+细胞电泳仪	xi bao dian yong yi	7
+超净恒温培养箱	chao jing heng wen pei yang xiang	7
+厌氧培养装置	yan yang pei yang zhuang zhi	7
+整体切片机	zheng ti qie pian ji	7
+自动组织脱水机	zi dong zu zhi tuo shui ji	7
+组织处理机	zu zhi chu li ji	7
+红白血球吸管	hong bai xue qiu xi guan	7
+微量血液搅拌器	wei liang xue ye jiao ban qi	7
+微量血液振荡器	wei liang xue ye zhen dang qi	7
+电动牙钻机	dian dong ya zuan ji	7
+涡轮牙钻机	wo lun ya zuan ji	7
+牙科综合治疗机	ya ke zong he zhi liao ji	7
+牙科综合治疗台	ya ke zong he zhi liao tai	7
+牙钻机专用牙钻	ya zuan ji zhuan yong ya zuan	7
+牙钻机专用金刚砂片	ya zuan ji zhuan yong jin gang sha pian	7
+牙钻机专用刷子	ya zuan ji zhuan yong shua zi	7
+牙科直手机	ya ke zhi shou ji	7
+连扣直手机	lian kou zhi shou ji	7
+牙科弯手机	ya ke wan shou ji	7
+连扣弯手机	lian kou wan shou ji	7
+低速牙科手机	di su ya ke shou ji	7
+涡轮手机	wo lun shou ji	7
+电动手机	dian dong shou ji	7
+牙根管长度测定仪	ya gen guan chang du ce ding yi	7
+牙打磨机	ya da mo ji	7
+牙抛光机	ya pao guang ji	7
+牙冠机	ya guan ji	7
+医用洁牙机	yi yong jie ya ji	7
+牙髓活力测试仪	ya sui huo li ce shi yi	7
+根管治疗仪	gen guan zhi liao yi	7
+包埋材料搅拌机	bao mai cai liao jiao ban ji	7
+强力吸引器	qiang li xi yin qi	7
+吸唾器	xi tuo qi	7
+电动抽吸系统	dian dong chou xi xi tong	7
+牙模测试仪	ya mo ce shi yi	7
+口腔科用刀	kou qiang ke yong dao	7
+口腔科用凿	kou qiang ke yong zao	7
+口腔科用剪	kou qiang ke yong jian	7
+口腔科用牙钳	kou qiang ke yong ya qian	7
+口腔科用牙挺	kou qiang ke yong ya ting	7
+切除颌骨用器械	qie chu he gu yong qi xie	7
+治疗牙神经用器械	zhi liao ya shen jing yong qi xie	7
+口腔镜	kou qiang jing	7
+口腔治疗用枪头	kou qiang zhi liao yong qiang tou	7
+口腔治疗通用器械	kou qiang zhi liao tong yong qi xie	7
+压力蒸汽灭菌设备	ya li zheng qi mie jun she bei	7
+干热消毒灭菌设备	gan re xiao du mie jun she bei	7
+煮沸消毒设备	zhu fei xiao du she bei	7
+环氧乙烷灭菌器	huan yang yi wan mie jun qi	7
+轻便型自动气体灭菌器	qing bian xing zi dong qi ti mie jun qi	7
+辐射消毒灭菌设备	fu she xiao du mie jun she bei	7
+超声波消毒设备	chao sheng bo xiao du she bei	7
+微波消毒设备	wei bo xiao du she bei	7
+真空蒸气灭菌器	zhen kong zheng qi mie jun qi	7
+高压电离灭菌设备	gao ya dian li mie jun she bei	7
+医用内窥镜清洗机	yi yong nei kui jing qing xi ji	7
+灭菌指示条	mie jun zhi shi tiao	7
+无电能体温计	wu dian neng ti wen ji	7
+电能体温计	dian neng ti wen ji	7
+电子血压计	dian zi xue ya ji	7
+示波计	shi bo ji	7
+测颅器	ce lu qi	7
+骨盆测量器	gu pen ce liang qi	7
+综合肺功能测定器	zong he fei gong neng ce ding qi	7
+呼吸功能测试仪	hu xi gong neng ce shi yi	7
+肺通气功能测试仪	fei tong qi gong neng ce shi yi	7
+肺量计	fei liang ji	7
+舌象仪	she xiang yi	7
+脑脊液贮存器	nao ji ye zhu cun qi	7
+耳鼻喉科检查治疗台	er bi hou ke jian cha zhi liao tai	7
+额带反光镜	e dai fan guang jing	7
+电额灯	dian e deng	7
+反光喉镜	fan guang hou jing	7
+检眼灯	jian yan deng	7
+内窥镜冷光源	nei kui jing leng guang yuan	7
+胰腺电子内窥镜	yi xian dian zi nei kui jing	7
+心内窥镜	xin nei kui jing	7
+血管内窥镜	xue guan nei kui jing	7
+高频电切手术用窥镜	gao pin dian qie shou shu yong kui jing	7
+玻璃注射器	bo li zhu she qi	7
+静脉采血针	jing mai cai xie zhen	7
+一次性注射针	yi ci xing zhu she zhen	7
+一次性静脉输液针	yi ci xing jing mai shu ye zhen	7
+一次性使用光纤针	yi ci xing shi yong guang xian zhen	7
+套针	tao zhen	7
+弱视镜	ruo shi jing	7
+眼膜曲率器	yan mo qu lv qi	7
+斜视镜	xie shi jing	7
+角膜散光计	jiao mo san guang ji	7
+验光镜箱	yan guang jing xiang	7
+去势器	qu shi qi	7
+阉割夹钳	yan ge jia qian	7
+卵巢切除器械	luan chao qie chu qi xie	7
+牲畜生产机械助产器	sheng chu sheng chan ji xie zhu chan qi	7
+乳头扩张器	ru tou kuo zhang qi	7
+乳头穿刺探针	ru tou chuan ci tan zhen	7
+母牛产褥热治疗器械	mu niu chan ru re zhi liao qi xie	7
+母牛生乳热治疗器械	mu niu sheng ru re zhi liao qi xie	7
+人工授精器	ren gong shou jing qi	7
+剪尾器	jian wei qi	7
+截角器	jie jiao qi	7
+器官疾病治疗喷雾器	qi guan ji bing zhi liao pen wu qi	7
+专用控制器械	zhuan yong kong zhi qi xie	7
+药物特殊注射器	yao wu te shu zhu she qi	7
+远距离注射器	yuan ju li zhu she qi	7
+投药器械	tou yao qi xie	7
+检查鸡雏雌雄用内窥器	jian cha ji chu ci xiong yong nei kui qi	7
+显微外科用剪	xian wei wai ke yong jian	7
+显微外科用钳	xian wei wai ke yong qian	7
+显微合拢器	xian wei he long qi	7
+通用外科用刀	tong yong wai ke yong dao	7
+通用外科用剪	tong yong wai ke yong jian	7
+通用外科用钳	tong yong wai ke yong qian	7
+通用外科用开口器	tong yong wai ke yong kai kou qi	7
+通用外科用皮肤刮匙	tong yong wai ke yong pi fu gua shi	7
+神经外科脑内用刀	shen jing wai ke nao nei yong dao	7
+神经外科脑内用钳	shen jing wai ke nao nei yong qian	7
+神经外科脑内用镊	shen jing wai ke nao nei yong nie	7
+神经外科脑内用钩	shen jing wai ke nao nei yong gou	7
+神经外科脑内用刮匙	shen jing wai ke nao nei yong gua shi	7
+后颅凹牵开器	hou lu ao qian kai qi	7
+脑膜剥离器	nao mo bo li qi	7
+脑活检抽吸器	nao huo jian chou xi qi	7
+脑吸引器	nao xi yin qi	7
+脑打针锤	nao da zhen chui	7
+手摇颅骨钻	shou yao lu gu zuan	7
+眼科手术用刀剪	yan ke shou shu yong dao jian	7
+眼科手术用钳	yan ke shou shu yong qian	7
+角膜环钻	jiao mo huan zuan	7
+眼用板铲	yan yong ban chan	7
+玻璃体切割器	bo li ti qie ge qi	7
+耳鼻喉科用刀	er bi hou ke yong dao	7
+耳鼻喉科用凿	er bi hou ke yong zao	7
+耳鼻喉科用剪	er bi hou ke yong jian	7
+耳鼻喉科用钳	er bi hou ke yong qian	7
+耳鼻喉科用针	er bi hou ke yong zhen	7
+耳鼻喉科用钩	er bi hou ke yong gou	7
+耳用刮匙	er yong gua shi	7
+耳鼻喉科用镜	er bi hou ke yong jing	7
+乳突牵开器	ru tu qian kai qi	7
+扁桃体吸引管	bian tao ti xi yin guan	7
+乳突吸引管	ru tu xi yin guan	7
+胸腔心血管外科用刀	xiong qiang xin xue guan wai ke yong dao	7
+胸腔心血管外科用剪	xiong qiang xin xue guan wai ke yong jian	7
+血管阻断钳	xue guan zu duan qian	7
+胸腔心血管止血钳	xiong qiang xin xue guan zhi xue qian	7
+胸腔心血管外科用夹器	xiong qiang xin xue guan wai ke yong jia qi	7
+腹部外科用剪	fu bu wai ke yong jian	7
+腹部外科用钳	fu bu wai ke yong qian	7
+腹外科用针	fu wai ke yong zhen	7
+腹外科用钩	fu wai ke yong gou	7
+荷包成型器	he bao cheng xing qi	7
+腹壁固定牵开器	fu bi gu ding qian kai qi	7
+泌尿肛肠科用剪	mi niao gang chang ke yong jian	7
+泌尿肛肠科用钳	mi niao gang chang ke yong qian	7
+泌尿肛肠科用针	mi niao gang chang ke yong zhen	7
+泌尿肛肠科用钩	mi niao gang chang ke yong gou	7
+尿道扩张器	niao dao kuo zhang qi	7
+妇产科用剪	fu chan ke yong jian	7
+妇产科用钳	fu chan ke yong qian	7
+妇产科用镊	fu chan ke yong nie	7
+妇产科用针	fu chan ke yong zhen	7
+妇产科用钩	fu chan ke yong gou	7
+妇科用牵开器	fu ke yong qian kai qi	7
+输卵管通液器	shu luan guan tong ye qi	7
+骨盆测量计	gu pen ce liang ji	7
+子宫刮匙	zi gong gua shi	7
+宫内节育器	gong nei jie yu qi	7
+手术机器人	shou shu ji qi ren	7
+手术导航系统	shou shu dao hang xi tong	7
+脑立体定向仪	nao li ti ding xiang yi	7
+单采血浆机	dan cai xie jiang ji	7
+人体血液处理机	ren ti xue ye chu li ji	7
+腹水浓缩机	fu shui nong suo ji	7
+血液成分输血装置	xue ye cheng fen shu xue zhuang zhi	7
+血液成分分离机	xue ye cheng fen fen li ji	7
+血液过滤装置	xue ye guo lv zhuang zhi	7
+血液净化管路	xue ye jing hua guan lu	7
+人工心肺机血路	ren gong xin fei ji xue lu	7
+自体血回输装置	zi ti xue hui shu zhuang zhi	7
+血液解毒	xue ye jie du	7
+血液净化体外循环血路	xue ye jing hua ti wai xun huan xue lu	7
+立式麻醉机	li shi ma zui ji	7
+综合麻醉机	zong he ma zui ji	7
+小儿麻醉机	xiao er ma zui ji	7
+麻醉开口器	ma zui kai kou qi	7
+麻醉咽喉镜	ma zui yan hou jing	7
+麻醉面罩	ma zui mian zhao	7
+电动呼吸机	dian dong hu xi ji	7
+气动呼吸机	qi dong hu xi ji	7
+同步呼吸机	tong bu hu xi ji	7
+洗肠机	xi chang ji	7
+胃肠冲吸器	wei chang chong xi qi	7
+胃肠减压器	wei chang jian ya qi	7
+输卵管通气机	shu luan guan tong qi ji	7
+流产吸引器	liu chan xi yin qi	7
+中医用针	zhong yi yong zhen	7
+灸类器械	jiu lei qi xie	7
+拔火罐类器械	ba huo guan lei qi xie	7
+中医骨伤器具	zhong yi gu shang qi ju	7
+震颤按摩器	zhen chan an mo qi	7
+超声波安眠器	chao sheng bo an mian qi	7
+磁力按摩床	ci li an mo chuang	7
+按摩褥垫	an mo ru dian	7
+手握式按摩圈	shou wo shi an mo quan	7
+足底按摩轮	zu di an mo lun	7
+橡胶滚筒按摩器具	xiang jiao gun tong an mo qi ju	7
+上肢综合训练器	shang zhi zong he xun lian qi	7
+手指功能恢复器具	shou zhi gong neng hui fu qi ju	7
+旋转活动脚部器具	xuan zhuan huo dong jiao bu qi ju	7
+活动躯干器具	huo dong qu gan qi ju	7
+练习行走器具	lian xi xing zou qi ju	7
+下肢康复运动器	xia zhi kang fu yun dong qi	7
+机动式多功能器具	ji dong shi duo gong neng qi ju	7
+空气加压氧舱	kong qi jia ya yang cang	7
+氧气加压氧舱	yang qi jia ya yang cang	7
+臭氧治疗器	chou yang zhi liao qi	7
+喷雾治疗器	pen wu zhi liao qi	7
+人工呼吸器	ren gong hu xi qi	7
+测验肢体灵巧程度装置	ce yan zhi ti ling qiao cheng du zhuang zhi	7
+智商测试装置	zhi shang ce shi zhuang zhi	7
+牵引装置	qian yin zhuang zhi	7
+胸背部矫正装置	xiong bei bu jiao zheng zhuang zhi	7
+防治打鼾器械	fang zhi da han qi xie	7
+仿真性辅助器具	fang zhen xing fu zhu qi ju	7
+音频电疗机	yin pin dian liao ji	7
+差频电疗机	cha pin dian liao ji	7
+体内低频脉冲治疗仪	ti nei di pin mai chong zhi liao yi	7
+电化学癌症治疗机	dian hua xue ai zheng zhi liao ji	7
+离子导入治疗仪	li zi dao ru zhi liao yi	7
+高压低频脉冲治疗机	gao ya di pin mai chong zhi liao ji	7
+场效应治疗仪	chang xiao ying zhi liao yi	7
+电击治疗设备	dian ji zhi liao she bei	7
+常规光源医疗机	chang gui guang yuan yi liao ji	7
+光量子血液治疗机	guang liang zi xue ye zhi liao ji	7
+光谱治疗仪	guang pu zhi liao yi	7
+强光辐射治疗仪	qiang guang fu she zhi liao yi	7
+透热疗法设备	tou re liao fa she bei	7
+磁疗机	ci liao ji	7
+磁感应电疗机	ci gan ying dian liao ji	7
+低频电磁综合治疗机	di pin dian ci zong he zhi liao ji	7
+特定电磁波治疗机	te ding dian ci bo zhi liao ji	7
+离子电渗治疗设备	li zi dian shen zhi liao she bei	7
+视力训练仪	shi li xun lian yi	7
+弱视治疗仪	ruo shi zhi liao yi	7
+水疗仪器	shui liao yi qi	7
+液氮冷疗机	ye dan leng liao ji	7
+宫腔冷冻治疗仪	gong qiang leng dong zhi liao yi	7
+冷冻低温治疗机	leng dong di wen zhi liao ji	7
+低温变速降温仪	di wen bian su jiang wen yi	7
+压缩式冷冻治疗仪	ya suo shi leng dong zhi liao yi	7
+体内肿瘤低温治疗仪	ti nei zhong liu di wen zhi liao yi	7
+肝脏冷冻治疗仪	gan zang leng dong zhi liao yi	7
+直肠癌低温治疗仪	zhi chang ai di wen zhi liao yi	7
+带刺激器心脏工作站	dai ci ji qi xin zang gong zuo zhan	7
+声刺激器	sheng ci ji qi	7
+光刺激器	guang ci ji qi	7
+血液透析机	xue ye tou xi ji	7
+血液透析管	xue ye tou xi guan	7
+血液透析装置	xue ye tou xi zhuang zhi	7
+血液透析滤过装置	xue ye tou xi lv guo zhuang zhi	7
+透析血路	tou xi xue lu	7
+中空纤维透析器	zhong kong xian wei tou xi qi	7
+多层平板型透析器	duo ceng ping ban xing tou xi qi	7
+人工心肺机	ren gong xin fei ji	7
+气泡去除器	qi pao qu chu qi	7
+微栓过滤器	wei shuan guo lv qi	7
+鼓泡式氧合器	gu pao shi yang he qi	7
+膜式氧合器	mo shi yang he qi	7
+早产儿培养箱	zao chan er pei yang xiang	7
+辐射式新生儿抢救台	fu she shi xin sheng er qiang jiu tai	7
+新生儿运输培养箱	xin sheng er yun shu pei yang xiang	7
+医用制氧机	yi yong zhi yang ji	7
+氧浓度监察仪	yang nong du jian cha yi	7
+氧气减压装置	yang qi jian ya zhuang zhi	7
+手提氧气发生器	shou ti yang qi fa sheng qi	7
+制氧袋	zhi yang dai	7
+吸排氧三通阀箱	xi pai yang san tong fa xiang	7
+吸氧调节器	xi yang tiao jie qi	7
+自备式呼吸器具	zi bei shi hu xi qi ju	7
+带呼吸装置辐射防护服	dai hu xi zhuang zhi fu she fang hu fu	7
+冷冻干燥血浆机	leng dong gan zao xue jiang ji	7
+真空冷冻干燥箱	zhen kong leng dong gan zao xiang	7
+低温生物降温仪	di wen sheng wu jiang wen yi	7
+人造关节	ren zao guan jie	7
+人造乳房	ren zao ru fang	7
+人工颅骨	ren gong lu gu	7
+人工颌骨	ren gong he gu	7
+人工肛门封闭器	ren gong gang men feng bi qi	7
+颌骨治疗器具	he gu zhi liao qi ju	7
+肱骨夹	gong gu jia	7
+矫治脊柱器具	jiao zhi ji zhu qi ju	7
+脚部矫形器具	jiao bu jiao xing qi ju	7
+假牙固定件	jia ya gu ding jian	7
+人造假肢	ren zao jia zhi	7
+外戴式助听器	wai dai shi zhu ting qi	7
+植入式助听器	zhi ru shi zhu ting qi	7
+植入式心脏起搏器	zhi ru shi xin zang qi bo qi	7
+体外心脏起搏器	ti wai xin zang qi bo qi	7
+心脏除颤器	xin zang chu chan qi	7
+心脏调搏器	xin zang diao bo qi	7
+主动脉内囊反搏器	zhu dong mai nei nang fan bo qi	7
+心脏除颤起搏器	xin zang chu chan qi bo qi	7
+血管吻合夹	xue guan wen he jia	7
+血管内支架	xue guan nei zhi jia	7
+食管支架	shi guan zhi jia	7
+动脉瘤支架	dong mai liu zhi jia	7
+有创医用传感器	you chuang yi yong chuan gan qi	7
+电动综合手术台	dian dong zong he shou shu tai	7
+综合产床	zong he chan chuang	7
+骨科手术床	gu ke shou shu chuang	7
+烫伤翻转床	tang shang fan zhuan chuang	7
+特种矫形手术台	te zhong jiao xing shou shu tai	7
+手动手术床	shou dong shou shu chuang	7
+液压牙科椅	ye ya ya ke yi	7
+电动牙科椅	dian dong ya ke yi	7
+机械牙科椅	ji xie ya ke yi	7
+带机械装置病床	dai ji xie zhuang zhi bing chuang	7
+电动间隙牵引床	dian dong jian xi qian yin chuang	7
+普通病床	pu tong bing chuang	7
+防褥疮床垫	fang ru chuang chuang dian	7
+医用特制坐具	yi yong te zhi zuo ju	7
+装有脚轮架床	zhuang you jiao lun jia chuang	7
+旋风式除尘器	xuan feng shi chu chen qi	7
+颗粒层除尘器	ke li ceng chu chen qi	7
+组合式电除尘器	zu he shi dian chu chen qi	7
+氧化还原净化装置	yang hua huan yuan jing hua zhuang zhi	7
+生物法净化装置	sheng wu fa jing hua zhuang zhi	7
+冷凝净化装置	leng ning jing hua zhuang zhi	7
+辐照净化装置	fu zhao jing hua zhuang zhi	7
+吸收装置	xi shou zhuang zhi	7
+平流沉砂装置	ping liu chen sha zhuang zhi	7
+辐流沉砂装置	fu liu chen sha zhuang zhi	7
+旋流沉砂装置	xuan liu chen sha zhuang zhi	7
+曝气沉砂装置	bao qi chen sha zhuang zhi	7
+管式沉砂装置	guan shi chen sha zhuang zhi	7
+搅拌沉砂装置	jiao ban chen sha zhuang zhi	7
+平流沉淀装置	ping liu chen dian zhuang zhi	7
+辐流沉淀装置	fu liu chen dian zhuang zhi	7
+上浮池	shang fu chi	7
+粗滤池	cu lv chi	7
+调节池	tiao jie chi	7
+搅拌池	jiao ban chi	7
+生物滤塔	sheng wu lv ta	7
+生物流化床	sheng wu liu hua chuang	7
+生物活性炭床	sheng wu huo xing tan chuang	7
+氧化还原装置	yang hua huan yuan zhuang zhi	7
+湿式催化氧化装置	shi shi cui hua yang hua zhuang zhi	7
+兼氧活性污泥反应器	jian yang huo xing wu ni fan ying qi	7
+水解酸化厌氧反应器	shui jie suan hua yan yang fan ying qi	7
+厌氧污泥床	yan yang wu ni chuang	7
+厌氧流化床	yan yang liu hua chuang	7
+厌氧膨胀床	yan yang peng zhang chuang	7
+折流板厌氧反应器	zhe liu ban yan yang fan ying qi	7
+厌氧生物膜反应器	yan yang sheng wu mo fan ying qi	7
+萃取装置	cui qu zhuang zhi	7
+混凝装置	hun ning zhuang zhi	7
+絮凝装置	xu ning zhuang zhi	7
+气浮分离装置	qi fu fen li zhuang zhi	7
+膜分离装置	mo fen li zhuang zhi	7
+离子交换装置	li zi jiao huan zhuang zhi	7
+螺旋桨式搅拌机	luo xuan jiang shi jiao ban ji	7
+框式双桨搅拌机	kuang shi shuang jiang jiao ban ji	7
+带罐框架式搅拌机	dai guan kuang jia shi jiao ban ji	7
+污泥浓缩装置	wu ni nong suo zhuang zhi	7
+污泥脱水装置	wu ni tuo shui zhuang zhi	7
+污泥干燥装置	wu ni gan zao zhuang zhi	7
+污泥消化装置	wu ni xiao hua zhuang zhi	7
+污泥焚烧装置	wu ni fen shao zhuang zhi	7
+组合式污水处理装置	zu he shi wu shui chu li zhuang zhi	7
+一体化污水处理装置	yi ti hua wu shui chu li zhuang zhi	7
+水质污染防治用格栅	shui zhi wu ran fang zhi yong ge shan	7
+废弃物压缩装置	fei qi wu ya suo zhuang zhi	7
+废弃物剪切式破碎机	fei qi wu jian qie shi po sui ji	7
+废弃物湿式破碎机	fei qi wu shi shi po sui ji	7
+废弃物筛分机	fei qi wu shai fen ji	7
+气流分选机	qi liu fen xuan ji	7
+辊筒式静电分选机	gun tong shi jing dian fen xuan ji	7
+光电分选机	guang dian fen xuan ji	7
+垃圾焚化电炉	la ji fen hua dian lu	7
+平推式炉排炉	ping tui shi lu pai lu	7
+斜推式炉排炉	xie tui shi lu pai lu	7
+逆推式炉排炉	ni tui shi lu pai lu	7
+辊筒式炉排炉	gun tong shi lu pai lu	7
+流化床焚烧炉	liu hua chuang fen shao lu	7
+回转窑室焚烧炉	hui zhuan yao shi fen shao lu	7
+堆肥翻堆机	dui fei fan dui ji	7
+堆肥发酵装置	dui fei fa jiao zhuang zhi	7
+水泥固化装置	shui ni gu hua zhuang zhi	7
+塑料固化装置	su liao gu hua zhuang zhi	7
+熔融固化装置	rong rong gu hua zhuang zhi	7
+填埋气体回收利用设备	tian mai qi ti hui shou li yong she bei	7
+废物转化回收装置	fei wu zhuan hua hui shou zhuang zhi	7
+废液处理用分离器	fei ye chu li yong fen li qi	7
+汞回收设备	gong hui shou she bei	7
+废物回收装置	fei wu hui shou zhuang zhi	7
+阻性消声器	zu xing xiao sheng qi	7
+抗性消声器	kang xing xiao sheng qi	7
+阻抗复合消声器	zu kang fu he xiao sheng qi	7
+微穿孔板消声器	wei chuan kong ban xiao sheng qi	7
+高压气体排放消声器	gao ya qi ti pai fang xiao sheng qi	7
+特殊消声器	te shu xiao sheng qi	7
+薄板共振吸声结构	bao ban gong zhen xi sheng jie gou	7
+穿孔板共振吸声结构	chuan kong ban gong zhen xi sheng jie gou	7
+空间吸声体	kong jian xi sheng ti	7
+装饰性吸声体	zhuang shi xing xi sheng ti	7
+隔振元件	ge zhen yuan jian	7
+放射性废物压实机	fang she xing fei wu ya shi ji	7
+放射燃料用分离器	fang she ran liao yong fen li qi	7
+放射性废物焚烧炉	fang she xing fei wu fen shao lu	7
+电磁波污染防治设备	dian ci bo wu ran fang zhi she bei	7
+工程勘察钻机	gong cheng kan cha zuan ji	7
+地质岩心钻机	di zhi yan xin zuan ji	7
+物探钻机	wu tan zuan ji	7
+坑探钻机	keng tan zuan ji	7
+水文水井钻机	shui wen shui jing zuan ji	7
+微机激电仪	wei ji ji dian yi	7
+高密度电测仪	gao mi du dian ce yi	7
+质子核旋磁力仪	zhi zi he xuan ci li yi	7
+重力法勘探设备	zhong li fa kan tan she bei	7
+电法勘探设备	dian fa kan tan she bei	7
+磁法勘探设备	ci fa kan tan she bei	7
+大型喷印式邮资机	da xing pen yin shi you zi ji	7
+大型机械戳印式邮资机	da xing ji xie chuo yin shi you zi ji	7
+动态称重邮资机	dong tai cheng zhong you zi ji	7
+中型机械戳印机邮资机	zhong xing ji xie chuo yin ji you zi ji	7
+中型喷印式邮资机	zhong xing pen yin shi you zi ji	7
+小型热转印式邮资机	xiao xing re zhuan yin shi you zi ji	7
+小型喷印式邮资机	xiao xing pen yin shi you zi ji	7
+小型机械戳印式邮资机	xiao xing ji xie chuo yin shi you zi ji	7
+邮资盖戳机	you zi gai chuo ji	7
+包裹分拣设备	bao guo fen jian she bei	7
+印刷品分拣机	yin shua pin fen jian ji	7
+信件折迭机	xin jian she die ji	7
+信件开封机	xin jian kai feng ji	7
+推挂机	tui gua ji	7
+信盒输送系统	xin he shu song xi tong	7
+邮局自助缴费机	you ju zi zhu jiao fei ji	7
+电话计费器	dian hua ji fei qi	7
+交接箱	jiao jie xiang	7
+邮政集装箱	you zheng ji zhuang xiang	7
+加热饮料自动销售机	jia re yin liao zi dong xiao shou ji	7
+冷饮料自动销售机	leng yin liao zi dong xiao shou ji	7
+自动售货机	zi dong shou huo ji	7
+火车票自动售票机	huo che piao zi dong shou piao ji	7
+邮票自动售票机	you piao zi dong shou piao ji	7
+钱币自动兑换机	qian bi zi dong dui huan ji	7
+理发用椅	li fa yong yi	7
+自动擦鞋器	zi dong ca xie qi	7
+洗涤干燥两用机	xi di gan zao liang yong ji	7
+离心干衣机	li xin gan yi ji	7
+焚尸电炉	fen shi dian lu	7
+非电热焚尸炉	fei dian re fen shi lu	7
+自动化消防设备	zi dong hua xiao fang she bei	7
+自动灭火系统	zi dong mie huo xi tong	7
+湿式自动喷水系统	shi shi zi dong pen shui xi tong	7
+泡沫灭火器	pao mo mie huo qi	7
+背负式灭火器	bei fu shi mie huo qi	7
+背式水枪	bei shi shui qiang	7
+灭火器用装配药	mie huo qi yong zhuang pei yao	7
+扑火工具	pu huo gong ju	7
+消防接口破拆工具	xiao fang jie kou po chai gong ju	7
+消防钩	xiao fang gou	7
+防爆扳手	fang bao ban shou	7
+防爆锤	fang bao chui	7
+警察等用灌铅手杖	jing cha deng yong guan qian shou zhang	7
+烟雾喷射罐	yan wu pen she guan	7
+刑侦现场勘查器材	xing zhen xian chang kan cha qi cai	7
+刑侦检验鉴定分析器材	xing zhen jian yan jian ding fen xi qi cai	7
+行李包裹安检仪	xing li bao guo an jian yi	7
+安全检查人行通道	an quan jian cha ren xing tong dao	7
+虹膜输入装置	hong mo shu ru zhuang zhi	7
+指纹输入装置	zhi wen shu ru zhuang zhi	7
+补光智能型摄像机	bu guang zhi neng xing she xiang ji	7
+日夜转换型摄像机	ri ye zhuan huan xing she xiang ji	7
+一体化彩色摄像机	yi ti hua cai se she xiang ji	7
+低照度彩色摄像机	di zhao du cai se she xiang ji	7
+机动车辆防盗装置	ji dong che liang fang dao zhuang zhi	7
+防火报警器	fang huo bao jing qi	7
+电气气体报警器	dian qi qi ti bao jing qi	7
+火焰报警器	huo yan bao jing qi	7
+区域交通中心控制机	qu yu jiao tong zhong xin kong zhi ji	7
+雷达测速仪	lei da ce su yi	7
+气动破拆工具	qi dong po chai gong ju	7
+气动破拆气枪	qi dong po chai qi qiang	7
+便携式多功能钳	bian xie shi duo gong neng qian	7
+剪断器	jian duan qi	7
+无火花电锯	wu huo hua dian ju	7
+起重气垫	qi zhong qi dian	7
+液压开门器	ye ya kai men qi	7
+牵拉器	qian la qi	7
+盲人过街音响器	mang ren guo jie yin xiang qi	7
+路口自动信号装置	lu kou zi dong xin hao zhuang zhi	7
+停车场用电气信号装置	ting che chang yong dian qi xin hao zhuang zhi	7
+轨道控制设备	gui dao kong zhi she bei	7
+内河航道电气信号装置	nei he hang dao dian qi xin hao zhuang zhi	7
+港口用电气信号装置	gang kou yong dian qi xin hao zhuang zhi	7
+飞机场用盲降控制设备	fei ji chang yong mang jiang kong zhi she bei	7
+飞机场用交通控制设备	fei ji chang yong jiao tong kong zhi she bei	7
+飞机场用电气信号装置	fei ji chang yong dian qi xin hao zhuang zhi	7
+地平线开凿机系统	di ping xian kai zao ji xi tong	7
+沟渠清淤机械	gou qu qing yu ji xie	7
+水库清淤机械	shui ku qing yu ji xie	7
+港口清淤机械	gang kou qing yu ji xie	7
+水电站尾水清淤机械	shui dian zhan wei shui qing yu ji xie	7
+管道清淤机械	guan dao qing yu ji xie	7
+排水机械	pai shui ji xie	6
+闸门启闭机	zha men qi bi ji	6
+拦污装置	lan wu zhuang zhi	6
+破冰机械	po bing ji xie	6
+自动加压给水设备	zi dong jia ya ji shui she bei	6
+无塔供水装置	wu ta gong shui zhuang zhi	6
+多功能工业机器人	duo gong neng gong ye ji qi ren	6
+焊接专用机器人	han jie zhuan yong ji qi ren	6
+机械式遥控操作装置	ji xie shi yao kong cao zuo zhuang zhi	6
+蒸发式空气冷却器	zheng fa shi kong qi leng que qi	6
+涂敷研磨料机械	tu fu yan mo liao ji xie	6
+发动机启动器	fa dong ji qi dong qi	6
+泵式自动加润滑脂机	beng shi zi dong jia run hua zhi ji	6
+电焊条涂层机	dian han tiao tu ceng ji	6
+清洗胶印墨辊机械	qing xi jiao yin mo gun ji xie	6
+重涂胶印墨辊机械	chong tu jiao yin mo gun ji xie	6
+金属芯拔除机	jin shu xin ba chu ji	6
+微机控制直流电力机车	wei ji kong zhi zhi liu dian li ji che	6
+交流电力机车	jiao liu dian li ji che	6
+液力传动柴油机车	ye li chuan dong chai you ji che	6
+机械传动柴油机车	ji xie chuan dong chai you ji che	6
+铁路蒸汽机车	tie lu zheng qi ji che	6
+蓄电池电力机车	xu dian chi dian li ji che	6
+集中动力动车组	ji zhong dong li dong che zu	6
+分散动力动车组	fen san dong li dong che zu	6
+集中式动力动车组	ji zhong shi dong li dong che zu	6
+分散式动力动车组	fen san shi dong li dong che zu	6
+轻轨车辆	qing gui che liang	6
+单轨车辆	dan gui che liang	6
+单层硬座客车	dan ceng ying zuo ke che	6
+双层硬座客车	shuang ceng ying zuo ke che	6
+单层软座客车	dan ceng ruan zuo ke che	6
+双层软座客车	shuang ceng ruan zuo ke che	6
+单层硬卧客车	dan ceng ying wo ke che	6
+双层硬卧客车	shuang ceng ying wo ke che	6
+单层软卧客车	dan ceng ruan wo ke che	6
+双层软卧客车	shuang ceng ruan wo ke che	6
+娱乐车	yu le che	6
+铁路油罐货车	tie lu you guan huo che	6
+铁路自动卸货车	tie lu zi dong xie huo che	6
+铁路带篷货车	tie lu dai peng huo che	6
+铁路液罐车	tie lu ye guan che	6
+铁路运输用特种平车	tie lu yun shu yong te zhong ping che	6
+铁路双层货车	tie lu shuang ceng huo che	6
+铁路载运活物特制货车	tie lu zai yun huo wu te zhi huo che	6
+铁路起居车	tie lu qi ju che	6
+轨道流动邮政车	gui dao liu dong you zheng che	6
+装甲客车	zhuang jia ke che	6
+铁路用通讯特种车	tie lu yong tong xun te zhong che	6
+轨路文教车	gui lu wen jiao che	6
+窄轨客车	zhai gui ke che	6
+窄轨货车	zhai gui huo che	6
+窄轨电力机车	zhai gui dian li ji che	6
+窄轨内燃机车	zhai gui nei ran ji che	6
+窄轨蒸汽机车	zhai gui zheng qi ji che	6
+铁路机车驾驶转向架	tie lu ji che jia shi zhuan xiang jia	6
+铁路机车直轴	tie lu ji che zhi zhou	6
+铁路机车曲轴	tie lu ji che qu zhou	6
+压缩空气制动器	ya suo kong qi zhi dong qi	6
+真空助力制动器	zhen kong zhu li zhi dong qi	6
+铁路车辆用手刹车	tie lu che liang yong shou sha che	6
+铁路车辆用车辆减速器	tie lu che liang yong che liang jian su qi	6
+铁路机车用挂接装置	tie lu ji che yong gua jie zhuang zhi	6
+铁路机车用联结器	tie lu ji che yong lian jie qi	6
+车身零件	che shen ling jian	6
+转向架用液压减震器	zhuan xiang jia yong ye ya jian zhen qi	6
+隧道限界检查车	sui dao xian jie jian cha che	6
+钢轨在线打磨列车	gang gui zai xian da mo lie che	6
+轨道检验车	gui dao jian yan che	6
+轨道查道车	gui dao cha dao che	6
+保养路轨用机动查道车	bao yang lu gui yong ji dong cha dao che	6
+轨道试验车	gui dao shi yan che	6
+钢轨探伤车	gang gui tan shang che	6
+电气化接触网架线机	dian qi hua jie chu wang jia xian ji	6
+轨道抢修车	gui dao qiang xiu che	6
+铁路用工具货车	tie lu yong gong ju huo che	6
+轨道发电车	gui dao fa dian che	6
+铁道起重车辆	tie dao qi zhong che liang	6
+双向配碴整形车	shuang xiang pei cha zheng xing che	6
+长钢轨拉伸机	chang gang gui la shen ji	6
+起拨道机	qi bo dao ji	6
+轨缝调整器	gui feng tiao zheng qi	6
+方枕器	fang zhen qi	6
+钢轨调直机	gang gui diao zhi ji	6
+已装配轨道	yi zhuang pei gui dao	6
+月台缓冲器	yue tai huan chong qi	6
+量载规	liang zai gui	6
+导轮器	dao lun qi	6
+锁固器	suo gu qi	6
+弹条扣件	dan tiao kou jian	6
+平交道口控制器	ping jiao dao kou kong zhi qi	6
+道岔控制器	dao cha kong zhi qi	6
+道岔锁闭器	dao cha suo bi qi	6
+道岔表示器	dao cha biao shi qi	6
+道岔辅助组合	dao cha fu zhu zu he	6
+道岔安装装置	dao cha an zhuang zhuang zhi	6
+轨道自动计轴设备	gui dao zi dong ji zhou she bei	6
+铁路专用调度设备	tie lu zhuan yong diao du she bei	6
+铁路站场通信设备	tie lu zhan chang tong xin she bei	6
+铁路站内区间移频柜	tie lu zhan nei qu jian yi pin gui	6
+站内区间发送盒	zhan nei qu jian fa song he	6
+铁路轨道防雷网络箱	tie lu gui dao fang lei wang luo xiang	6
+站内区间防雷柜	zhan nei qu jian fang lei gui	6
+信号箱设备	xin hao xiang she bei	6
+轨道边沿装置	gui dao bian yan zhuang zhi	6
+火车止车器	huo che zhi che qi	6
+自动浓雾信号装置	zi dong nong wu xin hao zhuang zhi	6
+钢轨探伤仪	gang gui tan shang yi	6
+平面调车测试仪	ping mian diao che ce shi yi	6
+轴温报警仪	zhou wen bao jing yi	6
+汽油型大型客车	qi you xing da xing ke che	6
+柴油型大型客车	chai you xing da xing ke che	6
+大型无轨电车	da xing wu gui dian che	6
+汽油型中型客车	qi you xing zhong xing ke che	6
+柴油型中型客车	chai you xing zhong xing ke che	6
+中型无轨电车	zhong xing wu gui dian che	6
+汽油型轻型客车	qi you xing qing xing ke che	6
+柴油型轻型客车	chai you xing qing xing ke che	6
+轻型无轨电车	qing xing wu gui dian che	6
+汽油重型载货车	qi you zhong xing zai huo che	6
+柴油重型载货车	chai you zhong xing zai huo che	6
+汽油中型载货车	qi you zhong xing zai huo che	6
+柴油中型载货车	chai you zhong xing zai huo che	6
+汽油轻型载货车	qi you qing xing zai huo che	6
+柴油轻型载货车	chai you qing xing zai huo che	6
+汽油微型载货车	qi you wei xing zai huo che	6
+柴油微型载货车	chai you wei xing zai huo che	6
+半挂牵引车	ban gua qian yin che	6
+乘用车底盘	cheng yong che di pan	6
+客运机动车底盘	ke yun ji dong che di pan	6
+货车底盘	huo che di pan	6
+汽车起重车底盘	qi che qi zhong che di pan	6
+非公路用自卸车底盘	fei gong lu yong zi xie che di pan	6
+汽油机改装货车	qi you ji gai zhuang huo che	6
+柴油机改装货车	chai you ji gai zhuang huo che	6
+汽油机改装自卸汽车	qi you ji gai zhuang zi xie qi che	6
+柴油机改装自卸汽车	chai you ji gai zhuang zi xie qi che	6
+改装牵引汽车	gai zhuang qian yin qi che	6
+汽油型公路客车	qi you xing gong lu ke che	6
+柴油型公路客车	chai you xing gong lu ke che	6
+汽油机改装厢式汽车	qi you ji gai zhuang xiang shi qi che	6
+柴油机改装厢式汽车	chai you ji gai zhuang xiang shi qi che	6
+汽油机改装罐式汽车	qi you ji gai zhuang guan shi qi che	6
+柴油机改装罐式汽车	chai you ji gai zhuang guan shi qi che	6
+汽油机改装仓栅式汽车	qi you ji gai zhuang cang zha shi qi che	6
+柴油机改装仓栅式汽车	chai you ji gai zhuang cang zha shi qi che	6
+机动钻探车	ji dong zuan tan che	6
+机动拖修车	ji dong tuo xiu che	6
+机动电源车	ji dong dian yuan che	6
+无线电通信车	wu xian dian tong xin che	6
+机动环境监测车	ji dong huan jing jian ce che	6
+机动放射线检查车	ji dong fang she xian jian cha che	6
+机动医疗车	ji dong yi liao che	6
+飞机加油车	fei ji jia you che	6
+调温车	tiao wen che	6
+清洁车辆	qing jie che liang	6
+液化石油气汽车罐车	ye hua shi you qi qi che guan che	6
+液化天然气汽车罐车	ye hua tian ran qi qi che guan che	6
+三轮载货汽车	san lun zai huo qi che	6
+多功能乘用车车身	duo gong neng cheng yong che che shen	6
+大型客车车身	da xing ke che che shen	6
+中型客车车身	zhong xing ke che che shen	6
+轻型客车车身	qing xing ke che che shen	6
+货运机动车辆车身	huo yun ji dong che liang che shen	6
+市政工程用挂车	shi zheng gong cheng yong gua che	6
+搬家具用挂车	ban jia ju yong gua che	6
+运输木材用挂车	yun shu mu cai yong gua che	6
+低车架挂车	di che jia gua che	6
+公路铁路两用挂车	gong lu tie lu liang yong gua che	6
+特制挂车	te zhi gua che	6
+载客用机动车挂车	zai ke yong ji dong che gua che	6
+游艺场用大篷车	you yi chang yong da peng che	6
+机动车制动摩擦片	ji dong che zhi dong mo ca pian	6
+防抱死制动系统	fang bao si zhi dong xi tong	6
+机动车制动器	ji dong che zhi dong qi	6
+机动车缓冲器	ji dong che huan chong qi	6
+机动车保险杠	ji dong che bao xian gang	6
+牵引车用变速器总成	qian yin che yong bian su qi zong cheng	6
+拖拉机用变速器总成	tuo la ji yong bian su qi zong cheng	6
+汽油货车用变速器总成	qi you huo che yong bian su qi zong cheng	6
+牵引车用驱动桥总成	qian yin che yong qu dong qiao zong cheng	6
+拖拉机用驱动桥总成	tuo la ji yong qu dong qiao zong cheng	6
+汽油货车用驱动桥总成	qi you huo che yong qu dong qiao zong cheng	6
+牵引车用非驱动桥总成	qian yin che yong fei qu dong qiao zong cheng	6
+拖拉机用非驱动桥总成	tuo la ji yong fei qu dong qiao zong cheng	6
+牵引车车轮总成	qian yin che che lun zong cheng	6
+大型机动客车车轮总成	da xing ji dong ke che che lun zong cheng	6
+轻型柴油货车车轮总成	qing xing chai you huo che che lun zong cheng	6
+汽油货车车轮总成	qi you huo che che lun zong cheng	6
+重型柴油货车车轮总成	zhong xing chai you huo che che lun zong cheng	6
+拖拉机用车轮总成	tuo la ji yong che lun zong cheng	6
+乘用车悬挂减震器	cheng yong che xuan gua jian zhen qi	6
+机动车辆散热器	ji dong che liang san re qi	6
+机动车辆消声器	ji dong che liang xiao sheng qi	6
+机动车辆排气管	ji dong che liang pai qi guan	6
+牵引车用离合器总成	qian yin che yong li he qi zong cheng	6
+拖拉机用离合器总成	tuo la ji yong li he qi zong cheng	6
+汽油货车用离合器总成	qi you huo che yong li he qi zong cheng	6
+牵引车用控制装置总成	qian yin che yong kong zhi zhuang zhi zong cheng	6
+拖拉机用控制装置总成	tuo la ji yong kong zhi zhuang zhi zong cheng	6
+座椅安全带	zuo yi an quan dai	6
+安全气囊装置	an quan qi nang zhuang zhi	6
+车窗玻璃升降器	che chuang bo li sheng jiang qi	6
+摩托车齿轮传动装置	mo tuo che chi lun chuan dong zhuang zhi	6
+摩托车变速箱	mo tuo che bian su xiang	6
+摩托车离合器	mo tuo che li he qi	6
+摩托车鞍座	mo tuo che an zuo	6
+摩托车保险杠	mo tuo che bao xian gang	6
+摩托车液压式减震器	mo tuo che ye ya shi jian zhen qi	6
+摩托车边车	mo tuo che bian che	6
+折叠自行车	zhe die zi xing che	6
+小轮自行车	xiao lun zi xing che	6
+载客三轮脚踏自行车	zai ke san lun jiao ta zi xing che	6
+载货三轮脚踏自行车	zai huo san lun jiao ta zi xing che	6
+双人脚踏自行车	shuang ren jiao ta zi xing che	6
+独轮脚踏自行车	du lun jiao ta zi xing che	6
+自行车车闸	zi xing che che zha	6
+自行车车把	zi xing che che ba	6
+自行车前叉	zi xing che qian cha	6
+自行车轮辋	zi xing che lun wang	6
+自行车脚蹬	zi xing che jiao deng	6
+自行车链轮曲柄	zi xing che lian lun qu bing	6
+自行车鞍座	zi xing che an zuo	6
+自行车辐条	zi xing che fu tiao	6
+自行车飞轮	zi xing che fei lun	6
+自行车内变速	zi xing che nei bian su	6
+自行车拨链器	zi xing che bo lian qi	6
+自行车轮毂	zi xing che lun gu	6
+动力残疾人车	dong li can ji ren che	6
+两轮电动自行车	liang lun dian dong zi xing che	6
+电动自行车车架	dian dong zi xing che che jia	6
+电动自行车用轮毂	dian dong zi xing che yong lun gu	6
+电动自行车用电机	dian dong zi xing che yong dian ji	5
+电动自行车用控制器	dian dong zi xing che yong kong zhi qi	5
+电动自行车用充电器	dian dong zi xing che yong chong dian qi	5
+运动休闲两轮越野车	yun dong xiu xian liang lun yue ye che	5
+运动休闲两轮跑车	yun dong xiu xian liang lun pao che	5
+农夫车	nong fu che	5
+休闲雪地车	xiu xian xue di che	5
+草地车	cao di che	5
+钢质货运船舶	gang zhi huo yun chuan bo	5
+钢质非货运船舶	gang zhi fei huo yun chuan bo	5
+液化石油气船	ye hua shi you qi chuan	5
+兼用船	jian yong chuan	5
+小汽车运输船	xiao qi che yun shu chuan	5
+海峡渡船	hai xia du chuan	5
+捕捞渔船	bu lao yu chuan	5
+渔业辅助船	yu ye fu zhu chuan	5
+顶推船	ding tui chuan	5
+航标船	hang biao chuan	5
+海底钻探船	hai di zuan tan chuan	5
+引航船	yin hang chuan	5
+钢质驳船	gang zhi bo chuan	5
+铝合金船舶	lv he jin chuan bo	5
+玻璃钢渔船	bo li gang yu chuan	5
+木渔船	mu yu chuan	5
+玻璃钢客货运输船	bo li gang ke huo yun shu chuan	5
+娱乐用充气快艇	yu le yong chong qi kuai ting	5
+娱乐用帆船	yu le yong fan chuan	5
+皮船	pi chuan	5
+游览用船舶	you lan yong chuan bo	5
+锚泊设备	mao bo she bei	5
+船舶专用起重设备	chuan bo zhuan yong qi zhong she bei	5
+船用拖曳机械	chuan yong tuo ye ji xie	5
+快速止索器等	kuai su zhi suo qi deng	5
+辅助甲板机械	fu zhu jia ban ji xie	5
+机舱自动化控制装置	ji cang zi dong hua kong zhi zhuang zhi	5
+综合船桥系统	zong he chuan qiao xi tong	5
+船舶用陀螺稳定器	chuan bo yong tuo luo wen ding qi	5
+船用海水淡化装置	chuan yong hai shui dan hua zhuang zhi	5
+船舶安全装置	chuan bo an quan zhuang zhi	5
+船舶防污监测系统	chuan bo fang wu jian ce xi tong	5
+船用垃圾焚烧炉	chuan yong la ji fen shao lu	5
+生化法污水处理装置	sheng hua fa wu shui chu li zhuang zhi	5
+船用油污水分离装置	chuan yong you wu shui fen li zhuang zhi	5
+个人救生设备	ge ren jiu sheng she bei	5
+浮吊	fu diao	5
+浮柜	fu gui	5
+潜水箱	qian shui xiang	5
+泊位平台	bo wei ping tai	5
+作坞门用浮动结构体	zuo wu men yong fu dong jie gou ti	5
+浮式生产储油船	fu shi sheng chan chu you chuan	5
+自升式平台	zi sheng shi ping tai	5
+潜水式平台	qian shui shi ping tai	5
+超大型海上结构物	chao da xing hai shang jie gou wu	5
+专用气球	zhuan yong qi qiu	4
+机动飞艇	ji dong fei ting	4
+航空器发射装置	hang kong qi fa she zhuang zhi	4
+甲板停机装置	jia ban ting ji zhuang zhi	4
+船上设备	chuan shang she bei	4
+飞船地面设备	fei chuan di mian she bei	4
+卫星有效载荷	wei xing you xiao zai he	4
+星上设备	xing shang she bei	4
+卫星地面设备	wei xing di mian she bei	4
+箭体结构	jian ti jie gou	4
+火箭发动机	huo jian fa dong ji	4
+箭上设备	jian shang she bei	4
+运载火箭地面设备	yun zai huo jian di mian she bei	4
+气象火箭	qi xiang huo jian	4
+通风式重潜水装备	tong feng shi zhong qian shui zhuang bei	4
+氦氧重潜水装备	hai yang zhong qian shui zhuang bei	4
+轻潜水装备	qing qian shui zhuang bei	4
+水下喷焊器	shui xia pen han qi	4
+潜水通讯装置	qian shui tong xun zhuang zhi	4
+潜水供气设备	qian shui gong qi she bei	4
+湿式潜水服	shi shi qian shui fu	4
+干式潜水服	gan shi qian shui fu	4
+潜水水暖服	qian shui shui nuan fu	4
+载人水下潜器	zai ren shui xia qian qi	4
+有缆无人水下潜器	you lan wu ren shui xia qian qi	3
+无缆无人水下潜器	wu lan wu ren shui xia qian qi	3
+汽车牌	qi che pai	3
+手推运货车	shou tui yun huo che	3
+自卸手推车	zi xie shou tui che	3
+行李手推车	xing li shou tui che	3
+手推餐车	shou tui can che	3
+小型保温手推车	xiao xing bao wen shou tui che	3
+超市购物车	chao shi gou wu che	2
+游览观光用马车	you lan guan guang yong ma che	2
+畜力滑撬	chu li hua qiao	2
+运货用兽力车	yun huo yong shou li che	2

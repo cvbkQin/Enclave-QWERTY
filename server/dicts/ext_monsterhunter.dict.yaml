@@ -1,0 +1,44 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_monsterhunter
+version: "2026-12-03"
+sort: by_weight
+...
+怪物猎人	guai wu lie ren	9
+灭尽龙	mie jin long	9
+冰咒龙	bing zhou long	9
+轰龙	hong long	9
+迅龙	xun long	9
+雷狼龙	lei lang long	9
+碎龙	sui long	9
+冥灯龙	ming deng long	9
+炎王龙	yan wang long	8
+炎妃龙	yan fei long	8
+钢龙	gang long	8
+熔山龙	rong shan long	8
+搔鸟	sao niao	8
+蛮颚龙	man e long	8
+黑角龙	hei jiao long	8
+大凶豺龙	da xiong chai long	8
+浮空龙	fu kong long	8
+毒妖鸟	du yao niao	8
+惨爪龙	can zhua long	8
+爆鳞龙	bao lin long	8
+风漂龙	feng piao long	8
+骨锤龙	gu chui long	8
+泥鱼龙	ni yu long	8
+岩贼龙	yan zei long	8
+爆锤龙	bao chui long	7
+天彗龙	tian hui long	7
+怨虎龙	yuan hu long	7
+雷神龙	lei shen long	7
+风神龙	feng shen long	7
+爵银龙	jue yin long	7
+艾露猫	ai lu mao	7
+狩猎笛	shou lie di	6
+铳枪	chong qiang	6
+斩击斧	zhan ji fu	5
+充能斧	chong neng fu	5
+轻弩	qing nu	5
+重弩	zhong nu	4
