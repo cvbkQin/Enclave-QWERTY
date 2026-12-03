@@ -1,0 +1,27 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_wc3sc
+version: "2026-12-03"
+sort: by_weight
+...
+魔兽争霸	mo shou zheng ba	9
+冰封王座	bing feng wang zuo	9
+混乱之治	hun luan zhi zhi	9
+牛头人酋长	niu tou ren qiu zhang	9
+暗影猎手	an ying lie shou	9
+死亡骑士	si wang qi shi	8
+地穴领主	di xue ling zhu	8
+山丘之王	shan qiu zhi wang	8
+血魔法师	xue mo fa shi	8
+星际争霸	xing ji zheng ba	8
+刀锋女王	dao feng nv wang	7
+阿塔尼斯	a ta ni si	7
+刺蛇	ci she	7
+攻城坦克	gong cheng tan ke	6
+大和战舰	da he zhan jian	6
+虚空辉光舰	xu kong hui guang jian	6
+母巢之战	mu chao zhi zhan	4
+自由之翼	zi you zhi yi	4
+虫群之心	chong qun zhi xin	3
+虚空之遗	xu kong zhi yi	2

@@ -73,3 +73,13 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 这几款游戏的玩家维基是 CC BY-NC-SA 或禁止抓取，按 05 意见（项目文件 `compliance/词库-游戏维基/05意见-玩家维基许可.md` 第 2 节）不导出维基，
 由 01 按游戏官方简体中文版的名称自己整理最有名的 100–300 个名字，05 全量审过（12-03）。做成在线词库，许可写「飞地输入法整理」（`own`），
 生成时去掉万象已有的词（`GAME_SHORT_PACKS`）。多音字标错的在 `build-ext-dicts.py` 的 `READING_FIXES` 里改。
+
+第二批（12-03 晚，05 全量审过，删了 2 条）：`pokemon`、`pvz`、`overwatch`、`identityv`、`monsterhunter`、`wukong`、`redalert`、`wc3sc`、
+`witcher`、`cyberpunk`、`sekiro`、`darksouls`、`dontstarve`、`hollowknight`、`zelda`、`mario`、`xianjian`、`residentevil`，
+加上两份通用的 `sanguo`（三国人物）和 `qipai`（棋牌）。做法同上。
+
+- 棋牌以后补词，**不收**：下注、押注、抽水、上分、下分、赌资、筹码兑换、放水这类赌博说法；百家乐、炸金花、牛牛、推筒子、骰宝、老虎机这类以赌博为主的玩法；德州扑克（05 意见）。
+- 只收官方叫法，不收玩家外号。
+- `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
+- `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
+  只收专有名词。`en_words.tsv` 里已有的词会被跳过，所以普通英文单词（Persona、Destiny 这类）收了也没用，还容易误会，不要加。

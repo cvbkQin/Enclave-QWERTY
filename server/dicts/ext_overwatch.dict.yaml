@@ -1,0 +1,26 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_overwatch
+version: "2026-12-03"
+sort: by_weight
+...
+守望先锋	shou wang xian feng	9
+法老之鹰	fa lao zhi ying	9
+索杰恩	suo jie en	8
+奥丽莎	ao li sha	8
+西格玛	xi ge ma	8
+末日铁拳	mo ri tie quan	7
+弗蕾娅	fu lei ya	7
+骇灾	hai zai	7
+艾什	ai shi	7
+秩序之光	zhi xu zhi guang	7
+国王大道	guo wang da dao	6
+伊利奥斯	yi li ao si	6
+绿洲城	lv zhou cheng	6
+渣客镇	zha ke zhen	5
+艾兴瓦尔德	ai xing wa er de	5
+暴雪世界	bao xue shi jie	4
+新渣客城	xin zha ke cheng	4
+智械危机	zhi xie wei ji	3
+守望先锋归来	shou wang xian feng gui lai	2
