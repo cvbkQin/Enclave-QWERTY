@@ -80,6 +80,15 @@ ONLINE = [
     ("gongye_nonglin", "gov", "gongye_nonglin.txt"),
     ("yaoxie", "gov", "yaoxie.txt"),
     ("huaxue", "gov", "huaxue.txt"),
+    # 游戏短表（T111，05 意见「玩家维基许可」第 2 节）：01 按官方中文版名称自己整理，05 全量审过；不导出任何玩家维基。
+    ("wow", "self", "wow.txt"),
+    ("minecraft", "self", "minecraft.txt"),
+    ("arknights", "self", "arknights.txt"),
+    ("terraria", "self", "terraria.txt"),
+    ("eldenring", "self", "eldenring.txt"),
+    ("azurlane", "self", "azurlane.txt"),
+    ("bluearchive", "self", "bluearchive.txt"),
+    ("stardew", "self", "stardew.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -106,6 +115,14 @@ ONLINE_NAMES = {
     "gongye_nonglin": {"zh": "工业品·农林牧渔", "en": "Industrial · Farm, forest & fishery", "ja": "工業製品・農林水産"},
     "yaoxie": {"zh": "药品与器械", "en": "Drugs & devices", "ja": "医薬品と医療機器"},
     "huaxue": {"zh": "化学品", "en": "Chemicals", "ja": "化学品"},
+    "wow": {"zh": "魔兽世界", "en": "World of Warcraft", "ja": "ワールド オブ ウォークラフト"},
+    "minecraft": {"zh": "我的世界", "en": "Minecraft", "ja": "マインクラフト"},
+    "arknights": {"zh": "明日方舟", "en": "Arknights", "ja": "アークナイツ"},
+    "terraria": {"zh": "泰拉瑞亚", "en": "Terraria", "ja": "テラリア"},
+    "eldenring": {"zh": "艾尔登法环", "en": "Elden Ring", "ja": "エルデンリング"},
+    "azurlane": {"zh": "碧蓝航线", "en": "Azur Lane", "ja": "アズールレーン"},
+    "bluearchive": {"zh": "蔚蓝档案", "en": "Blue Archive", "ja": "ブルーアーカイブ"},
+    "stardew": {"zh": "星露谷物语", "en": "Stardew Valley", "ja": "スターデューバレー"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -131,6 +148,9 @@ MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
 # （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
 FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
+# 游戏短表（T111）也去掉万象已有的词。
+GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew"}
+FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
 # 05（compliance/词库-Wikidata/许可和审核要求.md）定的来源写法：词库文件头、许可页、服务器 README 一致。
@@ -195,9 +215,18 @@ def load_readings(wanxiang):
     return {k: v[0] for k, v in words.items()}, {k: v[0] for k, v in chars.items()}, {k: v[1] for k, v in chars.items()}
 
 
+# 自动标错的读音（多音字按常用读音标错的），手工改。
+READING_FIXES = {
+    "荷莱露": "he lai lu", "早露": "zao lu", "维什戴尔": "wei shi dai er", "刻俄柏": "ke e bo", "伺夜": "si ye",
+    "溺尸": "ni shi", "发光蘑菇地": "fa guang mo gu di",
+}
+
+
 def pinyin(word, words, chars):
     """整词有就用整词的；没有就切成万象里有的词，切的段数最少、单字最少（「长沙火车站」= 长沙 + 火车站，长读 chang），
     切不出的字用单字最常用的读音。"""
+    if word in READING_FIXES:
+        return READING_FIXES[word]
     if word in words:
         return words[word]
     n = len(word)

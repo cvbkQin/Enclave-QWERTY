@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T13:46:58+08:00",
+ "updated": "2026-12-03T15:34:52+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -340,6 +340,118 @@
     "en": "Chinese compound names from Wikidata",
     "ja": "名称は Wikidata の化合物の中国語名から"
    }
+  },
+  {
+   "id": "wow",
+   "name": {
+    "zh": "魔兽世界",
+    "en": "World of Warcraft",
+    "ja": "ワールド オブ ウォークラフト"
+   },
+   "license": "own",
+   "entries": 101,
+   "size": 3342,
+   "version": "2026-12-03",
+   "sha256": "f7668843f43007427526516431f09478db413d37a24c3829593aca3a6400762d",
+   "url": "ext_wow.dict.yaml?v=f7668843"
+  },
+  {
+   "id": "minecraft",
+   "name": {
+    "zh": "我的世界",
+    "en": "Minecraft",
+    "ja": "マインクラフト"
+   },
+   "license": "own",
+   "entries": 104,
+   "size": 3276,
+   "version": "2026-12-03",
+   "sha256": "28aba45bb738d154f70839ba762d9dd8e1d8aeae1eb726aa728d4e8a1e54f6fb",
+   "url": "ext_minecraft.dict.yaml?v=28aba45b"
+  },
+  {
+   "id": "arknights",
+   "name": {
+    "zh": "明日方舟",
+    "en": "Arknights",
+    "ja": "アークナイツ"
+   },
+   "license": "own",
+   "entries": 81,
+   "size": 2136,
+   "version": "2026-12-03",
+   "sha256": "311c73106b25b54c1e66becdcdf91e47c1843c2a44a9146a28f693a77103d64d",
+   "url": "ext_arknights.dict.yaml?v=311c7310"
+  },
+  {
+   "id": "terraria",
+   "name": {
+    "zh": "泰拉瑞亚",
+    "en": "Terraria",
+    "ja": "テラリア"
+   },
+   "license": "own",
+   "entries": 60,
+   "size": 2047,
+   "version": "2026-12-03",
+   "sha256": "01b58cb17cab780de543f7bb840e90e87ae03ae024f07fa04dce9d198eac61fa",
+   "url": "ext_terraria.dict.yaml?v=01b58cb1"
+  },
+  {
+   "id": "eldenring",
+   "name": {
+    "zh": "艾尔登法环",
+    "en": "Elden Ring",
+    "ja": "エルデンリング"
+   },
+   "license": "own",
+   "entries": 42,
+   "size": 1490,
+   "version": "2026-12-03",
+   "sha256": "3617634ae088cd5adb3ff3bc5089c4a415da7ae7f302c96d41a68112359eedb2",
+   "url": "ext_eldenring.dict.yaml?v=3617634a"
+  },
+  {
+   "id": "azurlane",
+   "name": {
+    "zh": "碧蓝航线",
+    "en": "Azur Lane",
+    "ja": "アズールレーン"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 693,
+   "version": "2026-12-03",
+   "sha256": "0fc9c1143083e2633e71eaa3af2940b14da842ac920e669e7866f968bfed17de",
+   "url": "ext_azurlane.dict.yaml?v=0fc9c114"
+  },
+  {
+   "id": "bluearchive",
+   "name": {
+    "zh": "蔚蓝档案",
+    "en": "Blue Archive",
+    "ja": "ブルーアーカイブ"
+   },
+   "license": "own",
+   "entries": 33,
+   "size": 1219,
+   "version": "2026-12-03",
+   "sha256": "42743f70ff2a5564f47ae1c40f1b95e6c30dfa832b5b49707fc1b65de6b129ca",
+   "url": "ext_bluearchive.dict.yaml?v=42743f70"
+  },
+  {
+   "id": "stardew",
+   "name": {
+    "zh": "星露谷物语",
+    "en": "Stardew Valley",
+    "ja": "スターデューバレー"
+   },
+   "license": "own",
+   "entries": 33,
+   "size": 1045,
+   "version": "2026-12-03",
+   "sha256": "b6fce3e2c62e2e104a9fbd260ed6977094cbf3e148e423fd731bba90daa11105",
+   "url": "ext_stardew.dict.yaml?v=b6fce3e2"
   }
  ],
  "builtinUpdates": [
