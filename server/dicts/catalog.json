@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T20:47:57+08:00",
+ "updated": "2026-12-03T20:54:16+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -1082,6 +1082,160 @@
    "version": "2026-12-03",
    "sha256": "750f780245012a92aca89b78870d4f1e19d51123cc9ae2ace4698070f0d6a0dc",
    "url": "ext_moregames.dict.yaml?v=750f7802"
+  },
+  {
+   "id": "gamenames",
+   "name": {
+    "zh": "游戏名",
+    "en": "Game titles",
+    "ja": "ゲームタイトル"
+   },
+   "license": "own",
+   "entries": 175,
+   "size": 6462,
+   "version": "2026-12-03",
+   "sha256": "5a90d2044da6c0881f2aa70413c45c2fd4b65677ab11bef8e5aa74b964d8da18",
+   "url": "ext_gamenames.dict.yaml?v=5a90d204"
+  },
+  {
+   "id": "gameterms",
+   "name": {
+    "zh": "游戏术语",
+    "en": "Gaming terms",
+    "ja": "ゲーム用語"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 1017,
+   "version": "2026-12-03",
+   "sha256": "fb05935af878c5147bf8484ce6e60e92dd9ce503d5bac65cfc8d8cfc4b49b5c4",
+   "url": "ext_gameterms.dict.yaml?v=fb05935a"
+  },
+  {
+   "id": "xiuxian",
+   "name": {
+    "zh": "修仙",
+    "en": "Xianxia cultivation",
+    "ja": "修仙"
+   },
+   "license": "own",
+   "entries": 12,
+   "size": 491,
+   "version": "2026-12-03",
+   "sha256": "f9511d0ce6d8c60c97dd4d709dcbd39d19f43f66403dec2771eadf9d57fc3abf",
+   "url": "ext_xiuxian.dict.yaml?v=f9511d0c"
+  },
+  {
+   "id": "tft",
+   "name": {
+    "zh": "金铲铲之战",
+    "en": "Teamfight Tactics",
+    "ja": "チームファイト・タクティクス"
+   },
+   "license": "own",
+   "entries": 24,
+   "size": 988,
+   "version": "2026-12-03",
+   "sha256": "df81ba472ad807af9023a82b6ced35dbad0903b5436d69210263fd7aa1b014f4",
+   "url": "ext_tft.dict.yaml?v=df81ba47"
+  },
+  {
+   "id": "valorant",
+   "name": {
+    "zh": "无畏契约",
+    "en": "Valorant",
+    "ja": "ヴァロラント"
+   },
+   "license": "own",
+   "entries": 26,
+   "size": 853,
+   "version": "2026-12-03",
+   "sha256": "6a4f8e172f36ff4440524827bd111d7f2d0473ffca29255d20dcafe8bb338a21",
+   "url": "ext_valorant.dict.yaml?v=6a4f8e17"
+  },
+  {
+   "id": "hearthstone",
+   "name": {
+    "zh": "炉石传说",
+    "en": "Hearthstone",
+    "ja": "ハースストーン"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 668,
+   "version": "2026-12-03",
+   "sha256": "a21a9b25c701155512dfeb6e2bc4d7c78320f618815eeb13906a7554a1ac3759",
+   "url": "ext_hearthstone.dict.yaml?v=a21a9b25"
+  },
+  {
+   "id": "rockstar",
+   "name": {
+    "zh": "侠盗猎车手与荒野大镖客",
+    "en": "GTA & Red Dead",
+    "ja": "GTA、レッド・デッド"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 759,
+   "version": "2026-12-03",
+   "sha256": "a7b44e6fb9a8b27f0183e9941473376afa16352bf04f3d18ebdff4ed6a7ce9bd",
+   "url": "ext_rockstar.dict.yaml?v=a7b44e6f"
+  },
+  {
+   "id": "nintendo",
+   "name": {
+    "zh": "任天堂",
+    "en": "Nintendo games",
+    "ja": "任天堂"
+   },
+   "license": "own",
+   "entries": 23,
+   "size": 845,
+   "version": "2026-12-03",
+   "sha256": "a2552d5c0dc13ea8b55c4e56f52a8ca74556534e7c69e27e0d35bce942847a09",
+   "url": "ext_nintendo.dict.yaml?v=a2552d5c"
+  },
+  {
+   "id": "jrpg",
+   "name": {
+    "zh": "最终幻想与勇者斗恶龙",
+    "en": "Final Fantasy & Dragon Quest",
+    "ja": "ファイナルファンタジー、ドラゴンクエスト"
+   },
+   "license": "own",
+   "entries": 18,
+   "size": 712,
+   "version": "2026-12-03",
+   "sha256": "5ce57e5a6f67faf47b17f167939a55e0bd32285df68b3ce7664c0b727623765d",
+   "url": "ext_jrpg.dict.yaml?v=5ce57e5a"
+  },
+  {
+   "id": "wangyou",
+   "name": {
+    "zh": "国产网游",
+    "en": "Chinese MMOs",
+    "ja": "中国のMMO"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 577,
+   "version": "2026-12-03",
+   "sha256": "63b3641de9a215cd0231cdd04e3bc976ed11e7e66ac62a5d29561e7801f7cbcf",
+   "url": "ext_wangyou.dict.yaml?v=63b3641d"
+  },
+  {
+   "id": "childhood",
+   "name": {
+    "zh": "童年游戏",
+    "en": "Childhood web games",
+    "ja": "子供の頃のウェブゲーム"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 772,
+   "version": "2026-12-03",
+   "sha256": "459dd64dc960b4ac56da7112359b8102ea910860913d863a468947655c3efb5f",
+   "url": "ext_childhood.dict.yaml?v=459dd64d"
   }
  ],
  "builtinUpdates": [

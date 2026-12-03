@@ -135,6 +135,17 @@ ONLINE = [
     ("godofwar", "self", "godofwar.txt"),
     ("fighting", "self", "fighting.txt"),
     ("moregames", "self", "moregames.txt"),
+    ("gamenames", "self", "gamenames.txt"),
+    ("gameterms", "self", "gameterms.txt"),
+    ("xiuxian", "self", "xiuxian.txt"),
+    ("tft", "self", "tft.txt"),
+    ("valorant", "self", "valorant.txt"),
+    ("hearthstone", "self", "hearthstone.txt"),
+    ("rockstar", "self", "rockstar.txt"),
+    ("nintendo", "self", "nintendo.txt"),
+    ("jrpg", "self", "jrpg.txt"),
+    ("wangyou", "self", "wangyou.txt"),
+    ("childhood", "self", "childhood.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -214,6 +225,17 @@ ONLINE_NAMES = {
     "godofwar": {"zh": "战神", "en": "God of War", "ja": "ゴッド・オブ・ウォー"},
     "fighting": {"zh": "格斗游戏", "en": "Fighting games", "ja": "格闘ゲーム"},
     "moregames": {"zh": "单机游戏", "en": "Single-player classics", "ja": "シングルプレイヤーゲーム"},
+    "gamenames": {"zh": "游戏名", "en": "Game titles", "ja": "ゲームタイトル"},
+    "gameterms": {"zh": "游戏术语", "en": "Gaming terms", "ja": "ゲーム用語"},
+    "xiuxian": {"zh": "修仙", "en": "Xianxia cultivation", "ja": "修仙"},
+    "tft": {"zh": "金铲铲之战", "en": "Teamfight Tactics", "ja": "チームファイト・タクティクス"},
+    "valorant": {"zh": "无畏契约", "en": "Valorant", "ja": "ヴァロラント"},
+    "hearthstone": {"zh": "炉石传说", "en": "Hearthstone", "ja": "ハースストーン"},
+    "rockstar": {"zh": "侠盗猎车手与荒野大镖客", "en": "GTA & Red Dead", "ja": "GTA、レッド・デッド"},
+    "nintendo": {"zh": "任天堂", "en": "Nintendo games", "ja": "任天堂"},
+    "jrpg": {"zh": "最终幻想与勇者斗恶龙", "en": "Final Fantasy & Dragon Quest", "ja": "ファイナルファンタジー、ドラゴンクエスト"},
+    "wangyou": {"zh": "国产网游", "en": "Chinese MMOs", "ja": "中国のMMO"},
+    "childhood": {"zh": "童年游戏", "en": "Childhood web games", "ja": "子供の頃のウェブゲーム"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -241,7 +263,8 @@ MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
 # 游戏短表（T111）也去掉万象已有的词。
 GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai",
-                    "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames"}
+                    "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames",
+                    "gamenames", "gameterms", "xiuxian", "tft", "valorant", "hearthstone", "rockstar", "nintendo", "jrpg", "wangyou", "childhood"}
 FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
@@ -316,7 +339,7 @@ READING_FIXES = {
     "地主牌": "di zhu pai", "地胡": "di hu", "长将": "chang jiang", "长连禁手": "chang lian jin shou",
     "太卜司": "tai bu si", "地衡司": "di heng si", "希露瓦": "xi lu wa", "素裳": "su shang", "新艾利都": "xin ai li du",
     "新艾利都治安局": "xin ai li du zhi an ju", "长离": "chang li", "暗拂": "an fu", "角都": "jiao du", "团藏": "tuan zang",
-    "荣都": "rong du", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
+    "荣都": "rong du", "信长之野望": "xin chang zhi ye wang", "幽邃地窟": "you sui di ku", "率土之滨": "shuai tu zhi bin", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
 }
 
 
