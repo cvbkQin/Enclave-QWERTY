@@ -1,4 +1,4 @@
-# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
+# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡和游戏的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt、games-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
 aachen	Aachen	512
 aalborg	AALBORG	240
 aapravasi	Aapravasi	288
@@ -161,6 +161,7 @@ ardebil	Ardebil	336
 arenal	Arenal	336
 argentino	Argentino	352
 arkaim	Arkaim	248
+arknights	Arknights	800
 arlanda	Arlanda	432
 arsizio	Arsizio	464
 arslantepe	Arslantepe	256
@@ -223,11 +224,12 @@ ayutthaya	Ayutthaya	360
 azadi	Azadi	376
 azam	Azam	328
 azerbaijani	Azerbaijani	248
+azeroth	Azeroth	800
 azikiwe	Azikiwe	248
 azof	Azof	1072
 azoff	Azoff	1072
 azov	Azov	1072
-azur	AZUR	384
+azur	Azur	800
 baalbek	Baalbek	696
 babia	Babia	248
 babur	Babur	256
@@ -256,6 +258,8 @@ bak	Bak	800
 bakhchysarai	Bakhchysarai	328
 balasagun	Balasagun	272
 balaton	Balaton	776
+balatro	Balatro	800
+baldurs	Baldur's	800
 balkash	Balkash	712
 balkhash	Balkhash	712
 balmoral	Balmoral	496
@@ -351,6 +355,7 @@ biscay	Biscay	848
 bislett	Bislett	248
 bissalanca	Bissalanca	248
 bitexco	Bitexco	256
+bladepoint	Bladepoint	800
 blagnac	Blagnac	320
 blanc	Blanc	1016
 bmo	BMO	368
@@ -642,6 +647,7 @@ cristobal	Cristobal	328
 cristoforo	Cristoforo	256
 croce	Croce	376
 croke	Croke	304
+crossfire	CrossFire	800
 cruijff	Cruijff	432
 cruyff	Cruyff	432
 ctesiphon	Ctesiphon	600
@@ -692,6 +698,7 @@ dastgheib	Dastgheib	272
 daxing	Daxing	408
 dazu	Dazu	360
 debod	Debod	240
+deepspace	Deepspace	800
 degli	degli	592
 dei	dei	400
 deified	Deified	248
@@ -773,6 +780,7 @@ doro	d'Oro	280
 dorsay	D'Orsay	976
 dorta	d'Orta	320
 dorval	Dorval	360
+dota	Dota	800
 dotonbori	Dotonbori	800
 douala	Douala	264
 dougga	Dougga	368
@@ -805,6 +813,7 @@ edificio	Edificio	400
 eelde	Eelde	248
 efteling	Efteling	320
 egeskov	Egeskov	264
+eggy	Eggy	800
 eiger	Eiger	464
 eilat	Eilat	248
 eindhoven	EINDHOVEN	344
@@ -813,6 +822,7 @@ elbert	Elbert	304
 elbrus	Elbrus	904
 elbruz	Elbruz	904
 elche	ELCHE	328
+elden	Elden	800
 eleftherios	Eleftherios	480
 elephanta	Elephanta	456
 elgon	Elgon	352
@@ -832,10 +842,12 @@ emas	Emas	328
 embakasi	Embakasi	416
 emei	Emei	440
 emeishan	Emeishan	440
+endfield	Endfield	800
 engelsberg	Engelsberg	344
 englischer	Englischer	352
 ennedi	Ennedi	280
 ennio	Ennio	272
+enshrouded	Enshrouded	800
 entebbe	Entebbe	344
 entzheim	ENTZHEIM	264
 eoligarry	Eoligarry	256
@@ -921,6 +933,7 @@ fontenay	Fontenay	320
 fonteneau	Fonteneau	312
 footbol	Footbol	392
 fora	fora	296
+fortnite	Fortnite	800
 fortuna	Fortuna	264
 frederiksborg	Frederiksborg	280
 freiburg	Freiburg	408
@@ -983,6 +996,7 @@ gemaldegalerie	Gemaldegalerie	304
 gendarmenmarkt	Gendarmenmarkt	248
 generalife	Generalife	376
 geneve	Geneve	416
+genshin	Genshin	800
 genting	Genting	264
 gerasimov	Gerasimov	304
 geres	Geres	264
@@ -1117,6 +1131,7 @@ hayek	Hayek	288
 hazor	Hazor	336
 hazrat	Hazrat	336
 hbf	Hbf	384
+heartopia	Heartopia	800
 hedeby	Hedeby	344
 hegra	Hegra	472
 heizel	Heizel	328
@@ -1173,6 +1188,7 @@ honghe	Honghe	320
 hongqiao	Hongqiao	376
 hongyadong	Hongyadong	800
 hongze	Hongze	248
+honkai	Honkai	800
 hoo	Hoo	312
 hopolapa	hopolapa	336
 hora	hora	248
@@ -1214,6 +1230,7 @@ husayn	Husayn	288
 hwaseong	Hwaseong	328
 hymettus	Hymettus	248
 hypogeum	Hypogeum	376
+hyrule	Hyrule	800
 ibirapuera	Ibirapuera	288
 ibrahim	Ibrahim	304
 ibrox	Ibrox	328
@@ -1231,6 +1248,7 @@ ikia	IKIA	384
 ilal	Ilal	488
 iliamna	Iliamna	264
 illampu	Illampu	272
+illidan	Illidan	800
 illimani	Illimani	328
 illinizas	Illinizas	240
 ilmen	Ilmen	416
@@ -1384,6 +1402,7 @@ karisimbi	Karisimbi	336
 kariye	Kariye	360
 karlstejn	Karlstejn	408
 karnak	Karnak	528
+kartrider	KartRider	800
 karzai	Karzai	416
 kasra	Kasra	256
 kasubi	Kasubi	456
@@ -1422,6 +1441,7 @@ kenyatta	Kenyatta	416
 keoladeo	Keoladeo	456
 ker	Ker	256
 kerkouane	Kerkouane	360
+kerrigan	Kerrigan	800
 kevladev	Kevladev	456
 kew	Kew	416
 kfc	KFC	784
@@ -1744,6 +1764,7 @@ mantar	Mantar	384
 mantineia	Mantineia	248
 manu	Manu	376
 manyara	Manyara	264
+maplestory	MapleStory	800
 maputo	Maputo	264
 maqbara	Maqbara	560
 maracaibo	Maracaibo	576
@@ -1952,9 +1973,11 @@ napata	Napata	368
 naqada	Naqada	240
 naqsh	Naqsh	536
 naracoorte	Naracoorte	288
+naraka	Naraka	800
 narendra	Narendra	272
 narita	Narita	536
 narodnaya	Narodnaya	344
+naruto	Naruto	800
 narva	Narva	320
 nasca	Nasca	544
 nasir	Nasir	304
@@ -2078,6 +2101,7 @@ omei	Omei	440
 omo	Omo	488
 onega	Onega	672
 onego	Onego	672
+onmyoji	Onmyoji	800
 onze	Onze	312
 optimus	Optimus	256
 orangerie	Orangerie	280
@@ -2124,6 +2148,7 @@ palenque	Palenque	536
 palese	Palese	280
 palmas	Palmas	312
 palmeral	Palmeral	280
+palworld	Palworld	800
 pamir	Pamir	312
 pammakaristos	Pammakaristos	248
 pamplona	Pamplona	248
@@ -2152,6 +2177,7 @@ patos	Patos	296
 pattadakal	Pattadakal	392
 patthar	Patthar	264
 pavagadh	Pavagadh	336
+peacekeeper	Peacekeeper	800
 pedrosa	Pedrosa	336
 peipsi	Peipsi	536
 peipus	Peipus	536
@@ -2260,6 +2286,7 @@ priene	Priene	288
 pristina	Pristina	376
 prora	Prora	264
 pskov	Pskov	536
+pubg	PUBG	800
 pudahuel	Pudahuel	320
 pudong	Pudong	528
 puensum	Puensum	512
@@ -2363,6 +2390,7 @@ rinjani	Rinjani	376
 ritsa	Ritsa	376
 riyue	Riyue	288
 robben	Robben	576
+roblox	Roblox	800
 robson	Robson	264
 roca	Roca	288
 rocas	Rocas	416
@@ -2434,6 +2462,7 @@ sandro	Sandro	320
 sangay	Sangay	368
 sangha	Sangha	288
 sangiran	Sangiran	336
+sanguosha	Sanguosha	800
 sankar	Sankar	256
 sanlitun	Sanlitun	800
 sanqing	Sanqing	376
@@ -2492,6 +2521,7 @@ seafirst	Seafirst	240
 seawell	Seawell	264
 seda	Seda	336
 seeb	Seeb	344
+sekiro	Sekiro	800
 seko	Seko	712
 seleucia	Seleucia	352
 seliger	Seliger	280
@@ -2590,6 +2620,7 @@ sigiriya	Sigiriya	512
 signoria	Signoria	280
 sikri	Sikri	688
 siljan	Siljan	272
+silksong	Silksong	800
 sils	Sils	240
 silvio	Silvio	256
 simbel	Simbel	752
@@ -2614,6 +2645,7 @@ slamet	Slamet	256
 sleng	Sleng	344
 smolikas	Smolikas	280
 sneferu	Sneferu	344
+snowbreak	Snowbreak	800
 snowdon	Snowdon	400
 snt	Snt	416
 sochi	Sochi	336
@@ -2642,6 +2674,7 @@ spas	spas	336
 spasskaya	Spasskaya	248
 speicherstadt	Speicherstadt	328
 speyer	Speyer	456
+splatoon	Splatoon	800
 spodek	Spodek	240
 srebarna	Srebarna	376
 srei	Srei	256
@@ -2654,6 +2687,8 @@ staedel	Staedel	256
 stageira	Stageira	296
 stanislas	Stanislas	264
 stansted	Stansted	480
+starcraft	StarCraft	800
+stardew	Stardew	800
 stari	Stari	488
 starnberg	Starnberg	392
 stavanger	Stavanger	240
@@ -2707,6 +2742,7 @@ svobody	Svobody	240
 svp	SVP	368
 swaminarayan	Swaminarayan	288
 sybaris	Sybaris	280
+sylvanas	Sylvanas	800
 synevyr	Synevyr	248
 syntagma	Syntagma	272
 syvash	Syvash	424
@@ -2730,6 +2766,7 @@ taihu	Taihu	416
 taikoo	Taikoo	800
 taiping	Taiping	248
 taisha	Taisha	800
+taiwu	Taiwu	800
 takalik	Takalik	264
 takht	Takht	408
 taksim	Taksim	400
@@ -2769,10 +2806,12 @@ tbilisi	Tbilisi	360
 tbz	TBZ	280
 tchad	Tchad	840
 tchogha	Tchogha	544
+teamfight	Teamfight	800
 teatro	Teatro	240
 tegel	Tegel	440
 teh	Teh	800
 teide	Teide	840
+tekken	Tekken	800
 telekom	Telekom	264
 teletskoye	Teletskoye	368
 telia	Telia	424
@@ -2892,6 +2931,7 @@ tsitsernakaberd	Tsitsernakaberd	304
 tso	Tso	376
 tsodilo	Tsodilo	424
 tsukiji	Tsukiji	800
+tsushima	Tsushima	800
 tubbataha	Tubbataha	344
 tugela	Tugela	336
 tugendhat	Tugendhat	376
@@ -2950,9 +2990,11 @@ val	Val	376
 valcamonica	Valcamonica	344
 valdes	Valdes	464
 valerio	Valerio	288
+valheim	Valheim	800
 valle	Valle	304
 vallee	Vallee	320
 vallo	Vallo	248
+valorant	Valorant	800
 valtice	Valtice	256
 vank	Vank	256
 vanoise	Vanoise	264
@@ -3037,6 +3079,7 @@ walensee	Walensee	280
 walesa	Walesa	288
 walhalla	Walhalla	312
 wankdorf	Wankdorf	368
+warframe	Warframe	800
 warisan	Warisan	320
 warrs	Warr's	272
 warszawa	Warszawa	272
@@ -3053,6 +3096,7 @@ wenceslas	Wenceslas	328
 wendys	Wendy's	384
 westland	Westland	248
 whataburger	Whataburger	360
+whiteout	Whiteout	800
 wien	Wien	552
 wienerschnitzel	Wienerschnitzel	312
 wieskirche	Wieskirche	360
@@ -3062,6 +3106,7 @@ willandra	Willandra	336
 windermere	Windermere	296
 windhoek	Windhoek	272
 winnipegosis	Winnipegosis	288
+witcher	Witcher	800
 wolar	Wolar	248
 wolfgangsee	Wolfgangsee	248
 wrangell	Wrangell	344
@@ -3069,15 +3114,18 @@ wtc	WTC	592
 wugong	Wugong	800
 wukang	Wukang	800
 wukesong	Wukesong	248
+wukong	Wukong	800
 wular	Wular	248
 wulingyuan	Wulingyuan	440
 wullar	Wullar	248
 wuppertal	Wuppertal	296
 wutai	Wutai	392
+wuthering	Wuthering	800
 wuyi	Wuyi	440
 wuyuan	Wuyuan	800
 xanadu	Xanadu	384
 xanthos	Xanthos	344
+xenoblade	Xenoblade	800
 xiabu	Xiabu	800
 xiamen	Xiamen	264
 xian	Xi'an	320
@@ -3141,6 +3189,7 @@ zeche	Zeche	280
 zedong	Zedong	288
 zell	Zell	296
 zengcuoan	Zengcuoan	800
+zenless	Zenless	800
 zhaisang	Zhaisang	376
 zhangjiajie	Zhangjiajie	312
 zhengzhou	Zhengzhou	336

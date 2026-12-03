@@ -1,0 +1,42 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_wuwa
+version: "2026-12-03"
+sort: by_weight
+...
+共鸣者	gong ming zhe	9
+声骸	sheng hai	9
+残象	can xiang	9
+鸣式	ming shi	9
+无音区	wu yin qu	9
+今州	jin zhou	9
+黎那汐塔	li na xi ta	9
+华胥研究院	hua xu yan jiu yuan	9
+今汐	jin xi	9
+长离	chang li	8
+忌炎	ji yan	8
+吟霖	yin lin	8
+卡卡罗	ka ka luo	8
+维里奈	wei li nai	8
+凌阳	ling yang	8
+鉴心	jian xin	8
+秧秧	yang yang	8
+炽霞	chi xia	8
+丹瑾	dan jin	8
+桃祈	tao qi	8
+渊武	yuan wu	7
+莫特斐	mo te fei	7
+釉瑚	you hu	7
+相里要	xiang li yao	7
+守岸人	shou an ren	7
+珂莱塔	ke lai ta	7
+坎特蕾拉	kan te lei la	6
+赞妮	zan ni	6
+卡提希娅	ka ti xi ya	6
+夏空	xia kong	6
+弗洛洛	fu luo luo	5
+岁主	sui zhu	5
+无冠者	wu guan zhe	4
+鸣钟之龟	ming zhong zhi gui	3
+燎照之骑	liao zhao zhi qi	2
