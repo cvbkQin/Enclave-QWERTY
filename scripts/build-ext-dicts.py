@@ -268,6 +268,101 @@ ONLINE_SUMMARIES = {
                "en": "Chinese compound names from Wikidata",
                "ja": "名称は Wikidata の化合物の中国語名から"},
 }
+# 热门词库页分组（T109，design/dict-groups/说明.md「分组从哪来」）：common 常用、pop 明星和热梗、game 游戏、industry 行业，没写的算常用。
+GROUP_OF = {"renwu": "pop", "daka": "pop",
+            "medical": "industry", "law": "industry", "yaoxie": "industry", "huaxue": "industry"}
+# 收进二级页的：同一个 family 在首页合成一行。名字和二级页底下那句灰字放清单顶层 families。
+FAMILIES = {
+    "game": {"name": {"zh": "游戏词库", "en": "Game Dictionaries", "ja": "ゲーム辞書"},
+             "note": {"zh": "只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。",
+                      "en": "Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.",
+                      "ja": "キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲームタイトル」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。"}},
+    "gongye": {"name": {"zh": "工业品", "en": "Industrial", "ja": "工業製品"},
+               "note": {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与国家统计局无关，词条不代表其官方解释。",
+                        "en": "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by the National Bureau of Statistics.",
+                        "ja": "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。国家統計局とは関係がなく、公式の解釈を示すものではありません。"}},
+}
+# 游戏词库（family game）：按平台分组，组内按热度排（照 research/词库扩展/游戏词库候选.md 的顺序）。
+# 每项：平台、搜索用的简称和合进来的游戏名、收什么。hot 热门、general 通用（不分平台）、mobile 手机、pc 电脑、steam、console 主机、retro 小游戏和怀旧。
+GAME_INFO = [
+    ("starrail", "hot", "星铁 崩铁 星穹铁道", "角色、光锥、遗器、敌人、地点"),
+    ("gamenames", "general", "游戏 游戏名字", "几百款游戏的中文名"),
+    ("sanguo", "general", "三国 三国志 三国演义", "三国人物"),
+    ("qipai", "general", "斗地主 麻将 象棋 围棋", "棋类、牌类的说法"),
+    ("gameterms", "general", "术语 黑话", "排位、副本、抽卡这些玩家常用说法"),
+    ("xiuxian", "general", "修真 鬼谷八荒 了不起的修仙模拟器 太吾绘卷 问道", "境界、门派、法宝"),
+    ("boardgame", "general", "狼人杀 剧本杀 阿瓦隆 血染钟楼 谁是卧底 卡坦岛", "狼人杀、剧本杀的角色和说法，桌游名"),
+    ("rhythm", "general", "音游 节奏大师 太鼓达人 喵斯快跑 韵律源点", "音游名和音游术语"),
+    ("esports", "general", "电子竞技 比赛 赛事", "赛事名和比赛说法"),
+    ("zzz", "mobile", "ZZZ", "代理人、阵营、地点"),
+    ("honkai3", "mobile", "崩三 崩坏三 崩坏", "女武神、律者、组织、地点"),
+    ("wuwa", "mobile", "", "共鸣者、地区、设定"),
+    ("tft", "mobile", "云顶之弈 云顶 金铲铲 TFT", "装备、玩法"),
+    ("naruto", "mobile", "火影忍者手游 火影", "忍者、忍村、忍术"),
+    ("onmyoji", "mobile", "", "式神、玩法"),
+    ("sanguosha", "mobile", "", "身份、卡牌、武将技能"),
+    ("identityv", "mobile", "第五", "求生者、监管者、地图"),
+    ("sky", "mobile", "光遇 光·遇", "地图、道具"),
+    ("supercell", "mobile", "部落冲突 皇室战争 COC", "部队、英雄、卡牌、建筑"),
+    ("douluo", "mobile", "斗罗 斗罗大陆：魂师对决 魂师对决", "人物、宗门、武魂"),
+    ("onepiece", "mobile", "海贼王 航海王：热血航线 热血航线", "人物、势力、地名"),
+    ("otome", "mobile", "恋与深空 恋与制作人 光与夜之恋 未定事件簿", "男主角名"),
+    ("gacha2", "mobile", "战双帕弥什 战双 重返未来：1999 重返未来 明日方舟：终末地 终末地", "战双、重返未来、终末地的人物和地名"),
+    ("arknights", "mobile", "方舟", "干员、敌人、地点"),
+    ("azurlane", "mobile", "碧蓝", "舰船、阵营"),
+    ("bluearchive", "mobile", "碧蓝档案 BA", "学生、学园"),
+    ("valorant", "pc", "瓦罗兰特 瓦", "特工、地图、术语"),
+    ("hearthstone", "pc", "炉石", "模式、卡牌关键词、职业英雄"),
+    ("overwatch", "pc", "守望 OW", "英雄、地图"),
+    ("wc3sc", "pc", "魔兽争霸 魔兽争霸3 星际争霸 星际争霸2 War3", "种族、英雄、单位"),
+    ("diablo", "pc", "暗黑 暗黑破坏神4 暗黑破坏神2", "地名、人物、职业"),
+    ("wow", "pc", "魔兽 WOW", "种族、职业、主城、副本"),
+    ("dnf", "pc", "DNF 地下城 地下城与勇士：起源", "职业、转职、地名"),
+    ("menghuan", "pc", "梦幻 梦幻西游手游", "门派、角色、地点（含手游）"),
+    ("jx3", "pc", "剑网三 剑三", "门派、心法、地点"),
+    ("nishuihan", "pc", "逆水寒手游", "门派、人物、地点（含手游）"),
+    ("shooter", "pc", "穿越火线 CF 穿越火线：枪战王者 逆战 反恐精英 CS CS2", "穿越火线、逆战、反恐精英的武器、地图、模式"),
+    ("wangyou", "pc", "诛仙 诛仙世界 天涯明月刀 倩女幽魂 天龙八部 大话西游 武林外传", "门派、人物、地点"),
+    ("naraka", "pc", "永劫", "英雄、武器、地图"),
+    ("poe", "pc", "流放之路2 POE", "职业、地名"),
+    ("chuanqi", "pc", "传奇", "地图、装备、Boss、技能"),
+    ("maplestory", "pc", "", "职业、地图"),
+    ("minecraft", "pc", "MC", "方块、生物、维度"),
+    ("pubg", "steam", "吃鸡 PUBG", "地图、物资"),
+    ("apex", "steam", "Apex", "传奇、地图"),
+    ("wukong", "steam", "黑神话 悟空", "人物、地点"),
+    ("monsterhunter", "steam", "怪猎 怪物猎人荒野 怪物猎人世界 怪物猎人崛起", "怪物、武器、地点"),
+    ("xianjian", "steam", "仙剑", "人物、地点"),
+    ("gujian", "steam", "古剑", "人物、地点"),
+    ("xuanyuan", "steam", "", "人物、地点"),
+    ("eldenring", "steam", "老头环", "人物、地点、Boss"),
+    ("sekiro", "steam", "", "人物、地点"),
+    ("darksouls", "steam", "黑魂", "人物、地点、Boss"),
+    ("cyberpunk", "steam", "2077", "人物、地点"),
+    ("rockstar", "steam", "GTA GTA5 侠盗猎车手 侠盗猎车手5 荒野大镖客 荒野大镖客：救赎2 大表哥", "人物、地名"),
+    ("witcher", "steam", "巫师", "人物、地点、怪物"),
+    ("terraria", "steam", "", "Boss、物品、生物群系"),
+    ("dontstarve", "steam", "", "角色、生物"),
+    ("stardew", "steam", "星露谷", "村民、地点"),
+    ("hollowknight", "steam", "丝之歌", "人物、地点"),
+    ("moregames", "steam", "杀戮尖塔 戴森球计划 求生之路 英雄无敌 文明", "杀戮尖塔、戴森球计划、求生之路、英雄无敌、文明"),
+    ("pokemon", "console", "口袋妖怪 神奇宝贝", "宝可梦、地区、道具"),
+    ("zelda", "console", "塞尔达", "人物、地点"),
+    ("mario", "console", "马力欧 马里奥 马力欧赛车", "人物、道具"),
+    ("nintendo", "console", "动物森友会 动森 星之卡比 卡比 斯普拉遁 大乱斗 任天堂明星大乱斗", "动森、卡比、斯普拉遁、大乱斗"),
+    ("persona_fe", "console", "女神异闻录 火焰纹章 P5", "人物、设定"),
+    ("godofwar", "console", "", "人物、九界、武器"),
+    ("jrpg", "console", "最终幻想 勇者斗恶龙 FF FF14", "人物、召唤兽、地名"),
+    ("residentevil", "console", "生化", "人物、地点、怪物"),
+    ("fighting", "console", "拳皇 街头霸王 街霸 铁拳", "拳皇、街霸的角色和招式"),
+    ("pvz", "retro", "植物大战僵尸2 PVZ", "植物、僵尸"),
+    ("redalert", "retro", "红警 红色警戒2 红色警戒", "阵营、单位"),
+    ("childhood", "retro", "赛尔号 洛克王国 摩尔庄园 奥比岛 4399", "赛尔号、洛克王国、摩尔庄园、4399 小游戏"),
+]
+GAME_PLATFORMS = ("hot", "general", "mobile", "pc", "steam", "console", "retro")
+GAME_SUMMARY_FALLBACK = {"en": "Names from the game", "ja": "ゲーム内の名前"}
+# 只收了游戏名的游戏（scripts/ext-dicts/game-titles.tsv）：游戏词库页搜索第二组。
+GAME_TITLES = SRC / "game-titles.tsv"
 GOV_SOURCE = {
     "gongye": "国家统计局《统计用产品分类目录》（2010）",
     "yaoxie": "《国家基本医疗保险、生育保险和工伤保险药品目录》（2025 年）、国家药品监督管理局《医疗器械分类目录》（2017 年）",
@@ -707,6 +802,50 @@ def online_entry(out, pack, kind):
     return entry
 
 
+GAME_BY_ID = {pack: (platform, aliases.split(), what) for pack, platform, aliases, what in GAME_INFO}
+
+
+def group_fields(pack):
+    """热门词库页的分组（T109）：group、family，游戏再加 platform、aliases 和「收什么」。"""
+    if pack in GAME_BY_ID:
+        platform, aliases, what = GAME_BY_ID[pack]
+        fields = {"group": "game", "family": "game", "platform": platform}
+        if aliases:
+            fields["aliases"] = aliases
+        if pack not in ONLINE_SUMMARIES:
+            fields["summary"] = {"zh": what, **GAME_SUMMARY_FALLBACK}
+        return fields
+    if pack.startswith("gongye_"):
+        return {"group": "industry", "family": "gongye"}
+    return {"group": GROUP_OF.get(pack, "common")}
+
+
+def normalize_title(name):
+    return re.sub(r"[0-9]+$", "", re.sub(r"[：·\s]", "", name))
+
+
+def game_titles():
+    """只收了游戏名的游戏：名字得在「游戏名」词库里（不然装上也打不出来），已经有单独词库（名字或简称对上）的不列。"""
+    # 对源文件（生成词库时万象已有的游戏名被去掉了，那些本来就打得出来）。
+    names = {line.strip() for line in (SRC / "gamenames.txt").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
+    covered = {ONLINE_NAMES[pack]["zh"] for pack in GAME_BY_ID} | {a for _, aliases, _ in GAME_BY_ID.values() for a in aliases}
+    titles, missing = [], []
+    for line in GAME_TITLES.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        name, platform = line.split("\t")
+        assert platform in GAME_PLATFORMS, line
+        if name in covered or normalize_title(name) in covered:
+            continue
+        if not ({name, name.replace("：", "").replace("·", ""), normalize_title(name)} & names):
+            missing.append(name)
+            continue
+        titles.append({"name": name, "platform": platform})
+    if missing:
+        print(f"提醒：{len(missing)} 个游戏名不在「游戏名」词库里，没列：{'、'.join(missing)}")
+    return titles
+
+
 def grammar_entry(out, gram_path):
     """整句模型：给了 --grammar 就按文件重算大小和 sha256（内容变了版本写当天）；没给沿用上次清单里的，再没有用 GRAMMAR。"""
     previous = GRAMMAR
@@ -740,13 +879,21 @@ def builtin_updates(out):
     return updates
 
 
+def order_dicts(dicts):
+    """游戏按热度排（GAME_INFO 的顺序），别的照 ONLINE 的顺序排在前面。"""
+    heat = {pack: i for i, (pack, _, _, _) in enumerate(GAME_INFO)}
+    return sorted(dicts, key=lambda d: heat.get(d["id"], -1))
+
+
 def write_catalog(out, dicts, gram_path):
     catalog = {
         "schema": 2,
         "updated": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
         "grammar": grammar_entry(out, gram_path),
-        "dicts": dicts,
+        "dicts": order_dicts([{**d, **group_fields(d["id"])} for d in dicts]),
         "builtinUpdates": builtin_updates(out),
+        "families": FAMILIES,
+        "gameTitles": game_titles(),
     }
     (out / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"清单：{out / 'catalog.json'}（{catalog['updated']}）")

@@ -90,6 +90,20 @@ def main():
         if query != f"v={sha[:8]}":
             problems.append(f"{entry['id']}：url 应该带 ?v={sha[:8]}")
 
+    # 热门词库页分组（T109）：游戏都要有平台，二级页都要有名字。
+    platforms = {"hot", "general", "mobile", "pc", "steam", "console", "retro"}
+    families = catalog.get("families") or {}
+    for entry in catalog.get("dicts", []):
+        if entry.get("group", "common") not in ("common", "pop", "game", "industry"):
+            problems.append(f"{entry['id']}：group 写的 {entry.get('group')} 不认识")
+        if entry.get("family") and entry["family"] not in families:
+            problems.append(f"{entry['id']}：family {entry['family']} 在清单顶层 families 里没有")
+        if entry.get("family") == "game" and entry.get("platform") not in platforms:
+            problems.append(f"{entry['id']}：游戏词库没写平台（platform）")
+    for title in catalog.get("gameTitles", []):
+        if title.get("platform") not in platforms:
+            problems.append(f"只收游戏名的「{title.get('name')}」平台写的 {title.get('platform')} 不认识")
+
     if problems:
         print("\n不通过，不要上传：")
         for p in problems:
