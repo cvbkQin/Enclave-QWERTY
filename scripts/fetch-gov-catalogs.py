@@ -6,7 +6,7 @@
 用法：
   python3 scripts/fetch-gov-catalogs.py all [输出目录]        # 下面三步一起跑（默认输出到 ~/Enclave-QWERTY/wikidata/gov）
   python3 scripts/fetch-gov-catalogs.py stats [输出目录]      # 统计局《统计用产品分类目录》（2010），逐页抓，约上万页
-  python3 scripts/fetch-gov-catalogs.py docs [输出目录]       # 医保药品目录、医疗器械分类目录、危化品目录和管制品种目录的附件
+  python3 scripts/fetch-gov-catalogs.py docs [输出目录]       # 医保药品目录、医疗器械分类目录和管制品种目录（排除表核对用）的附件
   python3 scripts/fetch-gov-catalogs.py wikidata [输出目录]   # Wikidata 化合物的中文名（CC0）
 
 跑到一半断了再跑一次就行：下好的页面和文件不重下。
@@ -21,7 +21,7 @@
   stats/pages/…            统计局目录的原始页面（缓存）
   stats-rows.tsv           编码\\t名称（编码只用来按大类拆包，不进词库）
   docs/<名字>/…            各目录的附件原文件，docs/<名字>/page.html 是附件所在的公告页
-  wikidata-chem.tsv        QID\\tsitelinks\\t中文标签\\t中文别名（用 | 分隔）
+  wikidata-chem.tsv        QID\\tsitelinks\\t简体中文标签\\t简体中文别名（用 | 分隔；build-gov-dicts.py 不用别名）
 """
 import gzip
 import http.client
@@ -48,12 +48,6 @@ DOCS = {
     # 《医疗器械分类目录》（2017 年第 104 号公告）
     "devices-2017": ["https://www.nmpa.gov.cn/directory/web/nmpa/xxgk/ggtg/ylqxggtg/ylqxqtggtg/20170904150301406.html",
                      "https://www.nmpa.gov.cn/directory/web/nmpa/images/MjAxN8TqtdoxMDS6xbmruOa4vbz+LmRvY3g=.docx"],
-    # 《危险化学品目录（2015 版）》和 2026 年增列的 5 种
-    # 应急管理部的页面下不到时，用转载了同一份附件的政府和高校网站。
-    "chem-2015": ["https://www.mem.gov.cn/gk/gwgg/xgxywj/wxhxp_228/201503/t20150309_232632.shtml",
-                  "https://yjglj.beijing.gov.cn/attach/0/" + urllib.parse.quote("危险化学品目录（2015版）.doc"),
-                  "https://hse.hkust-gz.edu.cn/wp-content/uploads/2023/05/" + urllib.parse.quote("危险化学品目录（2015版）.pdf")],
-    "chem-2026": ["https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202604/t20260429_602103.shtml"],
     # 排除表用（05 第 2 节）：麻醉药品和精神药品品种目录（2013 年版）、非药用类管制品种增补目录、易制毒化学品品种目录
     "narcotics-2013": ["https://www.nmpa.gov.cn/directory/web/nmpa/images/yrPSqbzg0qm7r7zgobIyMDEzobMyMzC6xSC4vbz+LmRvYw==.doc"],
     "nonmedical": ["https://www.nmpa.gov.cn/directory/web/nmpa/images/t8fSqdPDwODC6dft0qnGt7rNvqvJ8dKpxre53NbGxrfW1tT2srnEv8K8LmRvY3g=.docx",
@@ -268,8 +262,10 @@ def wikidata(out):
             q = row["item"]["value"].rsplit("/", 1)[1]
             lang = row["label"].get("xml:lang", "")
             name = row["label"]["value"]
+            if not is_simplified(name, lang):
+                continue
             if row["kind"]["value"] == "label":
-                # 简体标签优先（zh-hans、zh-cn），没有才用 zh（可能是繁体，生成词库时按字过滤）。
+                # 简体标签（zh-hans、zh-cn）优先；没有的才用通过简体检查的 zh 标签。
                 if lang != "zh" or q not in labels:
                     labels[q] = name
             else:
@@ -280,6 +276,24 @@ def wikidata(out):
             if q in labels:
                 f.write(f"{q}\t{ids[q]}\t{labels[q]}\t{'|'.join(dict.fromkeys(aliases.get(q, [])))}\n")
     print(f"Wikidata 化合物：{sum(1 for q in qids if q in labels)} 个有中文名 → {target}")
+
+
+# 港台化学用字：大陆写「酰」「烃」等，台湾写「醯」「烴」，这几个字本身在 GB2312 里，单靠编码查不出来。
+TW_CHEM_CHARS = set("醯烴")
+
+
+def is_simplified(name, lang):
+    """需求第 5 节：繁体转简体或丢弃。不含港台化学用字；只标 zh 的可能是繁体，
+    还要能用 GB2312 编码（只含简体常用字）。zh-hans、zh-cn 不查编码，免得丢掉 GB2312 以外的简体化学用字。"""
+    if TW_CHEM_CHARS & set(name):
+        return False
+    if lang in ("zh-hans", "zh-cn"):
+        return True
+    try:
+        name.encode("gb2312")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def main():

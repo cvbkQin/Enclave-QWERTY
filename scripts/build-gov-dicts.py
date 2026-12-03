@@ -8,7 +8,8 @@
 读目录里 fetch-gov-catalogs.py 的输出（stats-rows.tsv、docs/…、wikidata-chem.tsv），在 <目录>/lists/ 写：
   gongye_<行业>.txt   工业品，按统计局目录的大类拆包（GONGYE_PACKS），一行一个名称
   yaoxie.txt          药品与器械：医保药品目录（2025）的药品名 + 医疗器械分类目录（2017）的「品名举例」
-  huaxue.txt          化学品：危险化学品目录（2015 版）的品名和别名 + Wikidata 化合物中文名（sitelinks ≥ CHEM_MIN_SITELINKS）
+  huaxue.txt          化学品：Wikidata 化合物的简体中文标签（sitelinks ≥ CHEM_MIN_SITELINKS），不收别名
+                      （用户 12-03 定不用危险化学品目录）
   huaxue-excluded.txt 按化学品排除表删掉的词（交 05）
 然后 build-ext-dicts.py --gov <目录>/lists 生成词库（标拼音、去掉万象已有的词、过敏感词表）。
 
@@ -23,7 +24,6 @@
 import re
 import subprocess
 import sys
-import tempfile
 from collections import OrderedDict
 from pathlib import Path
 
@@ -178,34 +178,6 @@ def yaoxie(folder, out):
 
 # ---------- 化学品 ----------
 
-def to_text(path):
-    """doc、docx、xls、pdf 转成纯文本（pdftotext、LibreOffice）。"""
-    if path.suffix.lower() == ".pdf":
-        return pdf_text(path)
-    with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["soffice", "--headless", "--convert-to", "txt:Text (encoded):UTF8" if path.suffix.lower() in (".doc", ".docx", ".wps")
-                        else "csv:Text - txt - csv (StarCalc):44,34,76", "--outdir", tmp, str(path)],
-                       capture_output=True, check=True, timeout=300)
-        produced = next(Path(tmp).iterdir())
-        return produced.read_text(encoding="utf-8", errors="replace")
-
-
-def hazardous_names(folder):
-    """危险化学品目录（2015 版）：表格每行「序号 品名 别名 CAS 号 备注」；品名和别名里的纯中文名。"""
-    names = []
-    for key in ("chem-2015", "chem-2026"):
-        for path in sorted((folder / "docs" / key).glob("*")):
-            if path.suffix.lower() not in (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".wps", ".et"):
-                continue
-            for line in to_text(path).splitlines():
-                for cell in re.split(r"[\t,;；]|\s{2,}", line):
-                    for part in re.split(r"[、；;]", cell):
-                        part = re.sub(r"[（(].*?[）)]", "", part).strip()
-                        if HAN.fullmatch(part):
-                            names.append(part)
-    return names
-
-
 def read_exclude(path):
     words, roots, section = set(), [], ""
     for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -222,17 +194,15 @@ def read_exclude(path):
 
 def huaxue(folder, out, exclude_path):
     names = OrderedDict()
-    for n in hazardous_names(folder):
-        names.setdefault(n)
     wd = folder / "wikidata-chem.tsv"
     if wd.exists():
         rows = [l.split("\t") for l in wd.read_text(encoding="utf-8").splitlines()]
         rows = [r for r in rows if len(r) >= 3 and int(r[1]) >= CHEM_MIN_SITELINKS]
         rows.sort(key=lambda r: -int(r[1]))
         for r in rows:
-            for n in [r[2]] + (r[3].split("|") if len(r) > 3 and r[3] else []):
-                if HAN.fullmatch(n):
-                    names.setdefault(n)
+            # 只用中文标签（正式名）。别名里俗称、港台写法、玩笑名（「一氧化二氢」）、毒品别名混在一起，没法逐条把关，不收（05：只收正式名和常见别名）。
+            if HAN.fullmatch(r[2]):
+                names.setdefault(r[2])
     words, roots = read_exclude(exclude_path) if exclude_path else (set(), [])
     kept, excluded = [], []
     for n in names:

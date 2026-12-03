@@ -116,15 +116,16 @@ ONLINE_SUMMARIES = {
     "yaoxie": {"zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
                "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
                "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"},
-    "huaxue": {"zh": "名称整理自《危险化学品目录》（2015 版）和 Wikidata",
-               "en": "Names from the Catalogue of Hazardous Chemicals (2015) and Wikidata",
-               "ja": "名称は『危険化学品目録』（2015年版）と Wikidata から整理"},
+    "huaxue": {"zh": "名称来自 Wikidata 的化合物中文名",
+               "en": "Chinese compound names from Wikidata",
+               "ja": "名称は Wikidata の化合物の中国語名から"},
 }
 GOV_SOURCE = {
     "gongye": "国家统计局《统计用产品分类目录》（2010）",
     "yaoxie": "《国家基本医疗保险、生育保险和工伤保险药品目录》（2025 年）、国家药品监督管理局《医疗器械分类目录》（2017 年）",
-    "huaxue": "《危险化学品目录》（2015 版）；Wikidata 化合物中文标签（CC0 1.0）",
 }
+# 化学品（用户 12-03 定：不用危化品目录）只用 Wikidata 化合物中文名，许可按 Wikidata（CC0）写；名称表照样由 build-gov-dicts.py 整理（排除表在那里过）。
+LICENSE_OF = {"huaxue": "wikidata"}
 # 药品与器械去掉 THUOCL 医学词库已有的词（需求第 4 节）。
 MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
@@ -280,7 +281,9 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
         kept.append((word, code, weight(freq, top)))
     source = {"thuocl": "THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP",
               "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
-    if kind == "gov":
+    if pack in LICENSE_OF:
+        source = WIKIDATA_SOURCE
+    elif kind == "gov":
         source = f"名称整理自{GOV_SOURCE[pack.split('_')[0]]}等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关"
     target = out / f"ext_{pack}.dict.yaml"
     header = f"# 飞地输入法扩展词库 · 来源：{source}\n# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。\n"
@@ -335,11 +338,11 @@ def starts_with_word(rest, words):
     return any(rest[:k] in words for k in (2, 3, 4) if len(rest) >= k)
 
 
-WIKIDATA_LICENSE = """景点、机场、地标、餐厅和名人词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml）来源说明
+WIKIDATA_LICENSE = """景点、机场、地标、餐厅、名人和化学品词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml、ext_huaxue.dict.yaml）来源说明
 
-景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
-Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
-観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
+景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
+Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
+観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
 
 CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/
 只用了 Wikidata 的中文标签和别名，没有用维基百科的条目正文、摘要或描述。
@@ -526,7 +529,7 @@ def online_entry(out, pack, kind):
     path = out / f"ext_{pack}.dict.yaml"
     sha = sha256_file(path)
     # App 里许可的写法（ExtDict.License）：自己整理的叫 own，别的和 kind 同名。
-    license = "own" if kind == "self" else kind
+    license = LICENSE_OF.get(pack) or ("own" if kind == "self" else kind)
     entry = {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
              "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
     if pack in ONLINE_SUMMARIES:

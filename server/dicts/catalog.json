@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T13:00:01+08:00",
+ "updated": "2026-12-03T13:43:09+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -320,6 +320,25 @@
     "zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
     "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
     "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"
+   }
+  },
+  {
+   "id": "huaxue",
+   "name": {
+    "zh": "化学品",
+    "en": "Chemicals",
+    "ja": "化学品"
+   },
+   "license": "wikidata",
+   "entries": 6448,
+   "size": 207419,
+   "version": "2026-12-03",
+   "sha256": "dad64373fd2e9723e133faf579f14aaa6077891f918258e0ebfbba2edd9aa4a6",
+   "url": "ext_huaxue.dict.yaml?v=dad64373",
+   "summary": {
+    "zh": "名称来自 Wikidata 的化合物中文名",
+    "en": "Chinese compound names from Wikidata",
+    "ja": "名称は Wikidata の化合物の中国語名から"
    }
   }
  ],

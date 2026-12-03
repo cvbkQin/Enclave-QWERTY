@@ -1,0 +1,6455 @@
+# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_huaxue
+version: "2026-12-03"
+sort: by_weight
+...
+对乙酰氨基酚	dui yi xian an ji fen	9
+去甲肾上腺素	qu jia shen shang xian su	9
+番木鳖碱	fan mu bie jian	9
+丁氨苯丙酮	ding an ben bing tong	9
+丙二酸	bing er suan	9
+烟堇酸	yan jin suan	9
+黑索金	hei suo jin	9
+吡哆醇	bi duo chun	9
+乙二胺四乙酸	yi er an si yi suan	9
+三碘甲腺原氨酸	san dian jia xian yuan an suan	9
+甲基丙二酸	jia ji bing er suan	9
+普瑞巴林	pu rui ba lin	9
+高氯酸钾	gao lv suan jia	9
+水合氢离子	shui he qing li zi	9
+季戊四醇四硝酸酯	ji wu si chun si xiao suan zhi	9
+五氧化二氮	wu yang hua er dan	9
+三碘甲烷	san dian jia wan	9
+秋水仙素	qiu shui xian su	9
+人绒毛膜促性腺激素	ren rong mao mo cu xing xian ji su	9
+叠氮酸	die dan suan	9
+四氧化锇	si yang hua e	9
+肉豆蔻酸	rou dou kou suan	9
+氧化铍	yang hua pi	9
+乙酸乙烯酯	yi suan yi xi zhi	9
+高氯酸根离子	gao lv suan gen li zi	9
+十一烷	shi yi wan	9
+黄素腺嘌呤二核苷酸	huang su xian piao ling er he gan suan	9
+二甲基甲酰胺	er jia ji jia xian an	9
+赤藓醇	chi xian chun	9
+十二烷	shi er wan	9
+氧化汞	yang hua gong	9
+氯酸根离子	lv suan gen li zi	9
+亚氯酸	ya lv suan	9
+氯化钴	lv hua gu	9
+鲁米诺	lu mi nuo	9
+氧化钾	yang hua jia	9
+联苯胺	lian ben an	9
+甲硅烷	jia gui wan	9
+氟锑酸	fu ti suan	9
+重铬酸铵	zhong ge suan an	9
+丁香油酚	ding xiang you fen	9
+艾司西酞普兰	ai si xi tai pu lan	9
+乙酰磺胺酸钾	yi xian huang an suan jia	9
+胆钙化醇	dan gai hua chun	9
+硫化锌	liu hua xin	9
+氯化铯	lv hua se	9
+甲基丙烯酸甲酯	jia ji bing xi suan jia zhi	9
+百里酚	bai li fen	9
+三氧化二锑	san yang hua er ti	9
+葡糖醛酸	pu tang quan suan	9
+甲基硫醇	jia ji liu chun	9
+双硫仑	shuang liu lun	9
+香叶醇	xiang ye chun	9
+过氧化苯甲酰	guo yang hua ben jia xian	9
+磷化铝	lin hua lv	9
+四氧化三铅	si yang hua san qian	9
+促胰液素	cu yi ye su	9
+叠氮化铅	die dan hua qian	9
+麦角钙化醇	mai jiao gai hua chun	9
+三碘化氮	san dian hua dan	9
+五氧化二钒	wu yang hua er fan	9
+乙酸正丁酯	yi suan zheng ding zhi	9
+硫氰酸钾	liu qing suan jia	9
+氯化苄	lv hua bian	9
+十二烷基硫酸钠	shi er wan ji liu suan na	9
+骨螺紫	gu luo zi	9
+麦角固醇	mai jiao gu chun	9
+十三烷	shi san wan	9
+二十烷	er shi wan	9
+氯化亚汞	lv hua ya gong	9
+七氧化二锰	qi yang hua er meng	9
+亚硝酸异戊酯	ya xiao suan yi wu zhi	9
+对氨基苯甲酸	dui an ji ben jia suan	9
+巴黎绿	ba li lv	9
+二氧化锆	er yang hua gao	9
+三氧化二氮	san yang hua er dan	9
+六氟化铀	liu fu hua you	9
+一氯乙酸	yi lv yi suan	9
+吡咯赖氨酸	bi ge lai an suan	9
+二氟化氧	er fu hua yang	9
+氯化镉	lv hua ge	9
+诺龙	nuo long	9
+新戊烷	xin wu wan	9
+胆绿素	dan lv su	9
+锑化氢	ti hua qing	9
+五氯化磷	wu lv hua lin	9
+苯甲醚	ben jia mi	9
+枞酸	cong suan	9
+溴百里酚蓝	xiu bai li fen lan	9
+硫化亚铁	liu hua ya tie	9
+壳聚糖	ke ju tang	9
+长春新碱	chang chun xin jian	9
+三氯化氮	san lv hua dan	9
+氢化铝锂	qing hua lv li	9
+乙烯醇	yi xi chun	9
+碳酸铜	tan suan tong	9
+乙酰乙酸	yi xian yi suan	9
+氯丁二烯	lv ding er xi	9
+邻苯二甲酸酐	lin ben er jia suan gan	9
+氧化硼	yang hua peng	9
+二氟化氙	er fu hua xian	9
+度洛西汀	du luo xi ting	9
+马尿酸	ma niao suan	9
+乙酰丙酮	yi xian bing tong	9
+异氟醚	yi fu mi	9
+氨基氰	an ji qing	9
+土臭素	tu chou su	9
+二磷酸鸟苷	er lin suan niao gan	9
+异戊烷	yi wu wan	9
+三氯乙醛	san lv yi quan	9
+二十二碳六烯酸	er shi er tan liu xi suan	9
+鞘氨醇	qiao an chun	9
+促甲状腺激素释放激素	cu jia zhuang xian ji su shi fang ji su	9
+偏二甲肼	pian er jia jing	9
+正辛醇	zheng xin chun	9
+硫化镉	liu hua ge	9
+异氰酸	yi qing suan	9
+蝇蕈碱	ying xun jian	9
+过一硫酸	guo yi liu suan	9
+棉子糖	mian zi tang	9
+花生四烯乙醇胺	hua sheng si xi yi chun an	9
+三氧化氙	san yang hua xian	9
+羰基硫	tang ji liu	9
+苯甲酰氯	ben jia xian lv	9
+环丙烯	huan bing xi	9
+乙酸戊酯	yi suan wu zhi	9
+阿托莫西汀	a tuo mo xi ting	9
+柳氮磺胺吡啶	liu dan huang an bi ding	9
+丙二烯	bing er xi	9
+四氟甲烷	si fu jia wan	9
+二甲硫醚	er jia liu mi	9
+硬脂精	ying zhi jing	9
+苏木精	su mu jing	9
+桉树脑	an shu nao	9
+右旋安非他命	you xuan an fei ta ming	9
+三氯化金	san lv hua jin	9
+氯化铍	lv hua pi	9
+氢氧化铯	qing yang hua se	9
+硫化钙	liu hua gai	9
+氮丙环	dan bing huan	9
+氯化亚砜	lv hua ya feng	9
+次磷酸	ci lin suan	9
+苯并呋喃	ben bing fu nan	9
+碲化氢	di hua qing	9
+氯金酸	lv jin suan	9
+二氧化硒	er yang hua xi	9
+氯化铬	lv hua ge	9
+异喹啉	yi kui lin	9
+棕榈油酸	zong lv you suan	9
+乙酸甲酯	yi suan jia zhi	9
+瑞舒伐他汀	rui shu fa ta ting	9
+氢氧化铍	qing yang hua pi	9
+二甲基汞	er jia ji gong	9
+埃索美拉唑	ai suo mei la zuo	9
+碘化锂	dian hua li	9
+莫诺拉韦	mo nuo la wei	9
+氢氧化铷	qing yang hua ru	9
+二氧化锡	er yang hua xi	9
+十四烷	shi si wan	9
+氨基钠	an ji na	9
+肾上腺素红	shen shang xian su hong	9
+天竺葵酸	tian zhu kui suan	9
+黄素单核苷酸	huang su dan he gan suan	9
+吡咯烷	bi ge wan	9
+硫酸锰	liu suan meng	9
+二苯基甲酮	er ben ji jia tong	9
+花生酸	hua sheng suan	9
+特屈儿	te qu er	9
+靛蓝胭脂红	dian lan yan zhi hong	9
+吩噻嗪	fen sai qin	9
+氟磺酸	fu huang suan	9
+氧化亚钴	yang hua ya gu	9
+三氟化氯	san fu hua lv	9
+解表木碱	jie biao mu jian	9
+三氧化二磷	san yang hua er lin	9
+胺甲酸	an jia suan	9
+粪臭素	fen chou su	9
+顺丁烯二酸酐	shun ding xi er suan gan	9
+天仙子碱	tian xian zi jian	9
+烯丙醇	xi bing chun	9
+氯化氰	lv hua qing	9
+过硫酸钾	guo liu suan jia	9
+水杨苷	shui yang gan	9
+硫代硫酸	liu dai liu suan	9
+硫化银	liu hua yin	9
+二氟一氯甲烷	er fu yi lv jia wan	9
+苏糖	su tang	9
+亚砷酸	ya shen suan	9
+己二胺	ji er an	9
+异恶唑	yi e zuo	9
+十五烷	shi wu wan	9
+甲羟戊酸	jia qiang wu suan	9
+茴香脑	hui xiang nao	9
+三氟甲磺酸	san fu jia huang suan	9
+沃替西汀	wo ti xi ting	9
+阿戈美拉汀	a ge mei la ting	9
+乙硼烷	yi peng wan	9
+铬酸钠	ge suan na	9
+脱氢表雄酮	tuo qing biao xiong tong	9
+高氯酸钠	gao lv suan na	9
+草脱净	cao tuo jing	9
+脱磷酸裸盖菇素	tuo lin suan luo gai gu su	9
+三溴甲烷	san xiu jia wan	9
+正丁基锂	zheng ding ji li	9
+硫酸氢钾	liu suan qing jia	9
+五氧化二砷	wu yang hua er shen	9
+三氯化锑	san lv hua ti	9
+亚氯酸钠	ya lv suan na	9
+硫酸镍	liu suan nie	9
+二氧化三碳	er yang hua san tan	9
+甲基叔丁基醚	jia ji shu ding ji mi	9
+乙醛酸	yi quan suan	9
+葡萄糖酸钙	pu tao tang suan gai	9
+庚二酸	geng er suan	9
+一氧化锰	yi yang hua meng	9
+次溴酸	ci xiu suan	9
+巴龙霉素	ba long mei su	9
+氧化锶	yang hua si	9
+氯化铷	lv hua ru	9
+奥克托今	ao ke tuo jin	9
+单磷酸鸟苷	dan lin suan niao gan	9
+皮质甾酮	pi zhi zai tong	9
+二十二酸	er shi er suan	9
+一氟三氯甲烷	yi fu san lv jia wan	9
+二氟二氯甲烷	er fu er lv jia wan	9
+环庚烷	huan geng wan	9
+超重水	chao zhong shui	9
+三聚乙醛	san ju yi quan	9
+环戊二烯	huan wu er xi	9
+氟奋乃静	fu fen nai jing	9
+氢化钾	qing hua jia	9
+赛克利嗪	sai ke li qin	9
+偶氮苯	ou dan ben	9
+一氧化二氯	yi yang hua er lv	9
+碘化铝	dian hua lv	9
+正壬醇	zheng ren chun	9
+碘化锌	dian hua xin	9
+氧化亚锡	yang hua ya xi	9
+香芹酚	xiang qin fen	9
+溴化铝	xiu hua lv	9
+赛洛唑啉	sai luo zuo lin	9
+苯硫酚	ben liu fen	9
+二氯化硫	er lv hua liu	9
+二十碳五烯酸	er shi tan wu xi suan	9
+氯磺酸	lv huang suan	9
+伐尼克兰	fa ni ke lan	9
+氟氩化氢	fu ya hua qing	9
+二氟化氪	er fu hua ke	9
+苯甲腈	ben jia jing	9
+氮化锂	dan hua li	9
+氮化铝	dan hua lv	9
+乳糖醇	ru tang chun	9
+苯丁酸氮芥	ben ding suan dan jie	9
+铬酰氯	ge xian lv	9
+次氟酸	ci fu suan	9
+亚硝酰氯	ya xiao xian lv	9
+硝酸锶	xiao suan si	9
+丁二炔	ding er que	9
+氢化钙	qing hua gai	9
+阿洛酮糖	a luo tong tang	9
+狄氏剂	di shi ji	9
+均三甲苯	jun san jia ben	9
+亚氯酸根离子	ya lv suan gen li zi	9
+正己醇	zheng ji chun	9
+三氯氧磷	san lv yang lin	9
+硫化汞	liu hua gong	9
+叶绿基甲萘醌	ye lv ji jia nai kun	9
+氧化镉	yang hua ge	9
+克多炎	ke duo yan	9
+苯并三唑	ben bing san zuo	9
+磷脂丝胺酸	lin zhi si an suan	9
+一氧化硫	yi yang hua liu	9
+艾氏剂	ai shi ji	9
+硫代硫酸根离子	liu dai liu suan gen li zi	9
+洒尔佛散	sa er fo san	9
+硫柳汞	liu liu gong	9
+箭毒蛙碱	jian du wa jian	9
+碘化亚铜	dian hua ya tong	9
+五氟化锑	wu fu hua ti	9
+硫化钡	liu hua bei	9
+道诺霉素	dao nuo mei su	9
+四氧化氙	si yang hua xian	9
+乙醇钠	yi chun na	9
+二氯乙酸	er lv yi suan	9
+二苯甲烷	er ben jia wan	9
+四氟化硅	si fu hua gui	9
+立方烷	li fang wan	9
+硫氢化钠	liu qing hua na	9
+苯甲酸钙	ben jia suan gai	9
+四羰基镍	si tang ji nie	9
+碳酸锰	tan suan meng	9
+三氯化硼	san lv hua peng	9
+氯化亚铬	lv hua ya ge	9
+五氯化锑	wu lv hua ti	9
+氢氧化钴	qing yang hua gu	9
+苯甲酰胺	ben jia xian an	9
+环丝霉素	huan si mei su	9
+甲硫咪唑	jia liu mi zuo	9
+氟甲烷	fu jia wan	9
+氟马西尼	fu ma xi ni	9
+鞣花酸	rou hua suan	9
+二十四酸	er shi si suan	9
+环硼氮烷	huan peng dan wan	9
+三氯硝基甲烷	san lv xiao ji jia wan	9
+忽得	hu de	9
+乳清酸	ru qing suan	9
+甲磺酸赖氨酸安非他命	jia huang suan lai an suan an fei ta ming	9
+环辛烷	huan xin wan	9
+辛二酸	xin er suan	9
+羟乙醛	qiang yi quan	9
+氦合氢离子	hai he qing li zi	9
+扎那米韦	zha na mi wei	9
+茴香醛	hui xiang quan	9
+溴化锌	xiu hua xin	9
+砹化氢	ai hua qing	9
+美法仑	mei fa lun	9
+三氧化二铋	san yang hua er bi	9
+过氧化钾	guo yang hua jia	9
+四氟化氙	si fu hua xian	9
+过二硫酸	guo er liu suan	9
+毒扁豆碱	du bian dou jian	9
+碘酸钠	dian suan na	9
+一氧化镍	yi yang hua nie	9
+美服培酮	mei fu pei tong	9
+三氯化砷	san lv hua shen	9
+碳酸铅	tan suan qian	9
+三聚氰酸	san ju qing suan	9
+甲氧氟醚	jia yang fu mi	9
+过氧化锂	guo yang hua li	9
+育亨宾	yu heng bin	9
+愈创木酚	yu chuang mu fen	9
+氯酸钡	lv suan bei	9
+对硫磷	dui liu lin	9
+反式油酸	fan shi you suan	9
+乙二酰氯	yi er xian lv	9
+碳酸锶	tan suan si	9
+塔格糖	ta ge tang	9
+水杨醛	shui yang quan	9
+恩博	en bo	9
+安替比林	an ti bi lin	9
+氟化铍	fu hua pi	9
+达卡巴嗪	da ka ba qin	9
+亚硫酸钾	ya liu suan jia	9
+碘乙烷	dian yi wan	9
+苯甲酸甲酯	ben jia suan jia zhi	9
+碳化硼	tan hua peng	9
+三氧化钨	san yang hua wu	9
+烟粉	yan fen	9
+异硫氰酸烯丙酯	yi liu qing suan xi bing zhi	9
+去铁胺	qu tie an	9
+赤藓红	chi xian hong	9
+溴化镁	xiu hua mei	9
+毒参碱	du can jian	9
+乙烯基乙炔	yi xi ji yi que	9
+哌拉西林	pai la xi lin	9
+咖啡醇	ka fei chun	9
+三苯甲烷	san ben jia wan	9
+美司钠	mei si na	9
+五氧化二钽	wu yang hua er tan	9
+二氟化银	er fu hua yin	9
+碘化镉	dian hua ge	9
+三氧化二钒	san yang hua er fan	9
+正癸醇	zheng gui chun	9
+三氧化硒	san yang hua xi	9
+查耳酮	cha er tong	9
+乙酰丙酸	yi xian bing suan	9
+十七烷	shi qi wan	9
+十八烷	shi ba wan	9
+十二烷醇	shi er wan chun	9
+放线菌素	fang xian jun su	9
+乙酸锌	yi suan xin	9
+七氧化二氯	qi yang hua er lv	9
+双氯西林	shuang lv xi lin	9
+二氧化铬	er yang hua ge	9
+氯化亚金	lv hua ya jin	9
+索磷布韦	suo lin bu wei	9
+梭链孢酸	suo lian bao suan	9
+培哚普利	pei duo pu li	9
+对异丙基甲苯	dui yi bing ji jia ben	9
+甲芬那酸	jia fen na suan	9
+乌头酸	wu tou suan	9
+水蛭素	shui zhi su	9
+地诺单抗	de nuo dan kang	9
+硫酰氯	liu xian lv	9
+莨菪烷	lang dang wan	9
+氟乙酸钠	fu yi suan na	9
+雄烯二酮	xiong xi er tong	9
+六氟化氙	liu fu hua xian	9
+二嗪磷	er qin lin	9
+氯化锶	lv hua si	9
+前列环素	qian lie huan su	9
+四氢噻吩	si qing sai fen	9
+五羰基铁	wu tang ji tie	9
+氟硼酸	fu peng suan	9
+癸二酸	gui er suan	9
+亚硒酸	ya xi suan	9
+巴豆酸	ba dou suan	9
+溴酸根离子	xiu suan gen li zi	9
+一氯化碘	yi lv hua dian	9
+五氟化磷	wu fu hua lin	9
+次碘酸	ci dian suan	9
+四氟化硫	si fu hua liu	9
+苯甲地那铵	ben jia di na an	9
+一氧化硅	yi yang hua gui	9
+环丁二烯	huan ding er xi	9
+茉莉酮酸	mo li tong suan	9
+碘化镁	dian hua mei	9
+胭脂红酸	yan zhi hong suan	9
+二羟丙酮磷酸	er qiang bing tong lin suan	9
+碳酸铯	tan suan se	9
+一甲基肼	yi jia ji jing	9
+烯丙基胺	xi bing ji an	9
+补骨脂素	bu gu zhi su	9
+磷酸一氢钠	lin suan yi qing na	9
+磷酸吡哆醛	lin suan bi duo quan	9
+硝酸镉	xiao suan ge	9
+善宁	shan ning	9
+阿米洛利	a mi luo li	9
+雷酸银	lei suan yin	9
+甜菜根红素	tian cai gen hong su	9
+氧雄龙	yang xiong long	9
+乙烯酮	yi xi tong	9
+吗氯贝胺	ma lv bei an	9
+四乙酸铅	si yi suan qian	9
+硫化镁	liu hua mei	9
+二氧化碲	er yang hua di	9
+甲苯噻嗪	jia ben sai qin	9
+米屈肼	mi qu jing	9
+乙酰乙酸乙酯	yi xian yi suan yi zhi	9
+乙二醇二硝酸酯	yi er chun er xiao suan zhi	9
+去甲替林	qu jia ti lin	9
+拉坦前列素	la tan qian lie su	9
+二苯基乙二酮	er ben ji yi er tong	9
+锰酸钾	meng suan jia	9
+氙酸	xian suan	9
+氢氧化锶	qing yang hua si	9
+氯化镭	lv hua lei	9
+十硼烷	shi peng wan	9
+氟化锌	fu hua xin	9
+四氯化锆	si lv hua gao	9
+苯佐那酯	ben zuo na zhi	9
+乙酸异戊酯	yi suan yi wu zhi	9
+亚当氏毒气	ya dang shi du qi	9
+对氨基苯磺酸	dui an ji ben huang suan	9
+硫氰酸	liu qing suan	9
+巴夫龙	ba fu long	9
+水苏糖	shui su tang	9
+氧化锕	yang hua a	9
+角黄素	jiao huang su	9
+隐黄质	yin huang zhi	9
+次氯酸根离子	ci lv suan gen li zi	9
+六亚甲基三过氧化二胺	liu ya jia ji san guo yang hua er an	9
+六氯苯	liu lv ben	9
+斑螯素	ban ao su	9
+硫酸银	liu suan yin	9
+磷酸烯醇式丙酮酸	lin suan xi chun shi bing tong suan	9
+氢氧化铅	qing yang hua qian	9
+邻苯二甲酰亚胺	lin ben er jia xian ya an	9
+四氢吡喃	si qing bi nan	9
+二氧化钚	er yang hua bu	9
+重氮甲烷	zhong dan jia wan	9
+碲化镉	di hua ge	9
+肉豆蔻醚	rou dou kou mi	9
+肌氨酸	ji an suan	9
+甲醇钠	jia chun na	9
+硫酸锶	liu suan si	9
+钼酸钠	mu suan na	9
+五氧化二碘	wu yang hua er dian	9
+二氯化二硫	er lv hua er liu	9
+三氧化二金	san yang hua er jin	9
+四甲基硅烷	si jia ji gui wan	9
+氟虫腈	fu chong jing	9
+利福昔明	li fu xi ming	9
+核糖醇	he tang chun	9
+鲁拉西酮	lu la xi tong	9
+六氟化铂	liu fu hua bo	9
+硝基乙烷	xiao ji yi wan	9
+过三氧化氢	guo san yang hua qing	9
+氯法齐明	lv fa qi ming	9
+六氟化钨	liu fu hua wu	9
+异丙醚	yi bing mi	9
+地氟醚	de fu mi	9
+二氯化苄	er lv hua bian	9
+过硫酸钠	guo liu suan na	9
+三氧化二锰	san yang hua er meng	9
+三氟化溴	san fu hua xiu	9
+百里酚蓝	bai li fen lan	9
+氯胍	lv gua	9
+硒化镉	xi hua ge	9
+溴化铍	xiu hua pi	9
+奥美沙坦	ao mei sha tan	9
+碘化钡	dian hua bei	9
+乙琥胺	yi hu an	9
+雄甾酮	xiong zai tong	9
+沙奎那韦	sha kui na wei	9
+克百威	ke bai wei	9
+木酮糖	mu tong tang	9
+异狄氏剂	yi di shi ji	9
+四溴化碳	si xiu hua tan	9
+二甲基砜	er jia ji feng	9
+乙酸苄酯	yi suan bian zhi	9
+蓖麻酸	bi ma suan	9
+硫氰酸钠	liu qing suan na	9
+哌唯嗪	pai wei qin	9
+当归酸	dang gui suan	9
+羟脯胺酸	qiang pu an suan	9
+二十四烷	er shi si wan	9
+氟达拉滨	fu da la bin	9
+甲萘醌	jia nai kun	9
+磺胺醋酰	huang an cu xian	9
+亚碲酸	ya di suan	9
+碳酰氟	tan xian fu	9
+五氯化钼	wu lv hua mu	9
+多库酯	duo ku zhi	9
+卡利拉嗪	ka li la qin	9
+阿坎酸	a kan suan	9
+丙烯酸甲酯	bing xi suan jia zhi	9
+硫鸟嘌呤	liu niao piao ling	9
+高氯酸锂	gao lv suan li	9
+芦藤酮	lu teng tong	9
+六硝基六氮杂异伍兹烷	liu xiao ji liu dan za yi wu zi wan	9
+三羟甲基氨基甲烷	san qiang jia ji an ji jia wan	9
+展青霉素	zhan qing mei su	9
+连二亚硫酸钠	lian er ya liu suan na	9
+氧化钇	yang hua yi	9
+氟化银	fu hua yin	9
+硝酸钴	xiao suan gu	9
+羊毛固醇	yang mao gu chun	9
+橙花醇	cheng hua chun	9
+硫氰酸铵	liu qing suan an	9
+邻苯二甲酸二丁酯	lin ben er jia suan er ding zhi	9
+甲锗烷	jia zhe wan	9
+六氯乙烷	liu lv yi wan	9
+溴化苄	xiu hua bian	9
+四氧化钌	si yang hua liao	9
+甲基黄	jia ji huang	9
+五氟化溴	wu fu hua xiu	9
+氟化钴	fu hua gu	9
+一氟化氯	yi fu hua lv	9
+氰化银	qing hua yin	9
+氢化铍	qing hua pi	9
+苯乙炔	ben yi que	9
+金雀儿碱	jin que er jian	9
+碱式硫酸铬	jian shi liu suan ge	9
+吲哚洛尔	yin duo luo er	9
+阿托喹酮	a tuo kui tong	9
+钨酸钠	wu suan na	9
+二氧化铪	er yang hua ha	9
+硫酸铝铵	liu suan lv an	9
+亚溴酸	ya xiu suan	9
+氯酸钙	lv suan gai	9
+三氯苯达唑	san lv ben da zuo	9
+碳酸钴	tan suan gu	9
+拓扑替康	tuo pu ti kang	9
+阿仑单抗	a lun dan kang	9
+溴化氰	xiu hua qing	9
+膦甲酸	lin jia suan	9
+长春瑞滨	chang chun rui bin	9
+二氧化钍	er yang hua tu	9
+腐胂酸	fu shen suan	9
+氢氧化镉	qing yang hua ge	9
+焦硫酸	jiao liu suan	9
+高溴酸	gao xiu suan	9
+丁酰苯	ding xian ben	9
+叔戊酸	shu wu suan	9
+脱氧胞苷	tuo yang bao gan	9
+三氟氯甲烷	san fu lv jia wan	9
+臭氧化物	chou yang hua wu	9
+氨甲酰磷酸	an jia xian lin suan	9
+矾木烯	fan mu xi	9
+碳化铝	tan hua lv	9
+对氯间二甲苯酚	dui lv jian er jia ben fen	9
+胍法新	gua fa xin	9
+四唑	si zuo	9
+磷酸锌	lin suan xin	9
+磷酸三丁酯	lin suan san ding zhi	9
+黑芥子苷	hei jie zi gan	9
+苏沃雷生	su wo lei sheng	9
+均苯三酚	jun ben san fen	9
+十七酸	shi qi suan	9
+铬酸钙	ge suan gai	9
+利拉利汀	li la li ting	9
+甲基紫	jia ji zi	9
+硝酸异山梨酯	xiao suan yi shan li zhi	9
+蔡斯盐	cai si yan	9
+环硫乙烷	huan liu yi wan	9
+二氟化氡	er fu hua dong	9
+珠氯噻醇	zhu lv sai chun	9
+七氧化二锝	qi yang hua er de	9
+氟胞嘧啶	fu bao mi ding	9
+阿莫地喹	a mo de kui	9
+五溴化磷	wu xiu hua lin	9
+高铼酸	gao lai suan	9
+高碘酸钠	gao dian suan na	9
+布瑞哌唑	bu rui pai zuo	9
+邻苯二胺	lin ben er an	9
+翠雀花素	cui que hua su	9
+并四苯	bing si ben	9
+乙胺嗪	yi an qin	9
+氟硅酸	fu gui suan	9
+二甲基乙酰胺	er jia ji yi xian an	9
+氯铂酸	lv bo suan	9
+环丁烯	huan ding xi	9
+四聚乙醛	si ju yi quan	9
+单磷酸胞苷	dan lin suan bao gan	9
+硫化铝	liu hua lv	9
+甲基磺酸	jia ji huang suan	9
+一氧化铬	yi yang hua ge	9
+碘化汞	dian hua gong	9
+紫脲酸铵	zi niao suan an	9
+毒死蜱	du si pi	9
+过硼酸钠	guo peng suan na	9
+乙酸正丙酯	yi suan zheng bing zhi	9
+三溴化硼	san xiu hua peng	9
+伞形花内酯	san xing hua nei zhi	9
+三溴化磷	san xiu hua lin	9
+四碘化碳	si dian hua tan	9
+二硝基甲苯	er xiao ji jia ben	9
+恩氟醚	en fu mi	9
+甲锡烷	jia xi wan	9
+碳酸银	tan suan yin	9
+硝酸汞	xiao suan gong	9
+氧化铯	yang hua se	9
+溴化镉	xiu hua ge	9
+五氟化碘	wu fu hua dian	9
+硫化锂	liu hua li	9
+碳酸镍	tan suan nie	9
+希普利敏	xi pu li min	9
+甲酸钾	jia suan jia	9
+丙酸甲酯	bing suan jia zhi	9
+硒化钠	xi hua na	9
+三氯氢硅	san lv qing gui	9
+苯并噻唑	ben bing sai zuo	9
+三氟化钴	san fu hua gu	9
+苯并噻吩	ben bing sai fen	9
+硫酸铍	liu suan pi	9
+硝酸亚汞	xiao suan ya gong	9
+四氟化铀	si fu hua you	9
+阿仑膦酸盐	a lun lin suan yan	9
+喹啉黄	kui lin huang	9
+氟乙酸	fu yi suan	9
+半乳糖醇	ban ru tang chun	9
+四氢化萘	si qing hua nai	9
+异丙胺	yi bing an	9
+麦芽酚	mai ya fen	9
+亚铁菲绕啉离子	ya tie fei rao lin li zi	9
+二氯化铂	er lv hua bo	9
+百里酚酞	bai li fen tai	9
+氯化钪	lv hua kang	9
+氟化锶	fu hua si	9
+一氯化溴	yi lv hua xiu	9
+四氯化钒	si lv hua fan	9
+三氯化钒	san lv hua fan	9
+二氯化钒	er lv hua fan	9
+溴丙酮	xiu bing tong	9
+溴化亚铁	xiu hua ya tie	9
+二氧化钒	er yang hua fan	9
+环庚三烯	huan geng san xi	9
+二溴甲烷	er xiu jia wan	9
+脱氧腺苷	tuo yang xian gan	9
+卡麦角林	ka mai jiao lin	9
+并五苯	bing wu ben	9
+芹菜素	qin cai su	9
+碳酸铷	tan suan ru	9
+涕必灵	ti bi ling	9
+碘化铋	dian hua bi	9
+锑化铝	ti hua lv	9
+氧化铷	yang hua ru	9
+十一酸	shi yi suan	9
+阿瑞匹坦	a rui pi tan	9
+环辛四烯	huan xin si xi	9
+炔丙醇	que bing chun	9
+甲基乙二醛	jia ji yi er quan	9
+褐煤酸	he mei suan	9
+景天庚酮糖	jing tian geng tong tang	9
+环癸烷	huan gui wan	9
+三氧化二钴	san yang hua er gu	9
+十九烷	shi jiu wan	9
+苯乙肼	ben yi jing	9
+肉桂醇	rou gui chun	9
+铬酸锌	ge suan xin	9
+一氯化铝	yi lv hua lv	9
+柠檬酸锂	ning meng suan li	9
+砷化铝	shen hua lv	9
+米托蒽醌	mi tuo en kun	9
+二磷烷	er lin wan	9
+别孕烷醇酮	bie yun wan chun tong	9
+诺西那生	nuo xi na sheng	9
+氨基锂	an ji li	9
+链脲佐菌素	lian niao zuo jun su	9
+铋酸钠	bi suan na	9
+醋酸甲羟孕酮	cu suan jia qiang yun tong	9
+环戊醇	huan wu chun	9
+叔丁基锂	shu ding ji li	9
+三氯化镓	san lv hua jia	9
+树脂毒素	shu zhi du su	9
+硫酸铯	liu suan se	9
+六氟化钼	liu fu hua mu	9
+亚硫酸氢钾	ya liu suan qing jia	9
+尿苷二磷酸	niao gan er lin suan	9
+二异丙基氨基锂	er yi bing ji an ji li	9
+丙胺卡因	bing an ka yin	9
+甲基锂	jia ji li	9
+超氧化钠	chao yang hua na	9
+神经酸	shen jing suan	9
+偏钒酸铵	pian fan suan an	9
+乙硫异烟胺	yi liu yi yan an	9
+木犀草素	mu xi cao su	9
+苊烯	e xi	9
+碲化铋	di hua bi	9
+奥马珠单抗	ao ma zhu dan kang	9
+溴化铁	xiu hua tie	9
+锂钴氧化物	li gu yang hua wu	9
+氯铬酸吡啶盐	lv ge suan bi ding yan	9
+尿黑酸	niao hei suan	9
+喷他脒	pen ta mi	9
+熊果酸	xiong guo suan	9
+硬脂酸镁	ying zhi suan mei	9
+二氧化钌	er yang hua liao	9
+七氟化碘	qi fu hua dian	9
+氧化镧	yang hua lan	9
+异戊烯焦磷酸	yi wu xi jiao lin suan	9
+三氯化钛	san lv hua tai	9
+五氯化铌	wu lv hua ni	9
+甲乙醚	jia yi mi	9
+溴化亚铜	xiu hua ya tong	9
+可林斯提拉明酯	ke lin si ti la ming zhi	9
+氧化钪	yang hua kang	9
+三碘化磷	san dian hua lin	9
+异丁醛	yi ding quan	9
+醋酸格拉替美	cu suan ge la ti mei	9
+高铁酸钾	gao tie suan jia	9
+七氧化二铼	qi yang hua er lai	9
+柚皮素	you pi su	9
+亚铁氰化钠	ya tie qing hua na	9
+十五酸	shi wu suan	9
+异油酸	yi you suan	9
+甲基环己烷	jia ji huan ji wan	9
+过氧化镁	guo yang hua mei	9
+丁二酰胺	ding er xian an	9
+二苯醚	er ben mi	9
+偏亚砷酸钠	pian ya shen suan na	9
+五氧化二铌	wu yang hua er ni	9
+亚硝基硫酸	ya xiao ji liu suan	9
+氟化氢钾	fu hua qing jia	9
+氟化铷	fu hua ru	9
+苯六甲酸酐	ben liu jia suan gan	9
+氯化铋	lv hua bi	9
+罗匹尼罗	luo pi ni luo	9
+二氟化二氧	er fu hua er yang	9
+碳化钛	tan hua tai	9
+米那普仑	mi na pu lun	9
+苯甲酸乙酯	ben jia suan yi zhi	9
+溴化铷	xiu hua ru	9
+溴乙酸	xiu yi suan	9
+马拉韦罗	ma la wei luo	9
+硫酸铁铵	liu suan tie an	9
+碘化铍	dian hua pi	9
+亚硝酸铵	ya xiao suan an	9
+拉替拉韦	la ti la wei	9
+频哪醇	pin na chun	9
+氧杂蒽酮	yang za en tong	9
+脱氧鸟苷	tuo yang niao gan	9
+氨基甲酸乙酯	an ji jia suan yi zhi	9
+去郁敏	qu yu min	9
+焦硫酸钾	jiao liu suan jia	9
+硫酰氟	liu xian fu	9
+二巯基丁二酸	er qiu ji ding er suan	9
+异抗坏血酸	yi kang huai xue suan	9
+胭脂素	yan zhi su	9
+表阿霉素	biao a mei su	9
+三氟化铋	san fu hua bi	9
+氯苯酮	lv ben tong	9
+氮川三乙酸	dan chuan san yi suan	9
+惕格酸	ti ge suan	9
+三氯甲苯	san lv jia ben	9
+六嗪	liu qin	9
+奥沙尼喹	ao sha ni kui	9
+苯六甲酸	ben liu jia suan	9
+羟基酪醇	qiang ji lao chun	9
+环壬烷	huan ren wan	9
+亚硫酸钙	ya liu suan gai	9
+全氟辛烷磺酸	quan fu xin wan huang suan	9
+来那卡帕韦	lai na ka pa wei	9
+吡咯里西啶	bi ge li xi ding	9
+一氧化铝	yi yang hua lv	9
+肌醇三磷酸	ji chun san lin suan	9
+二十九烷	er shi jiu wan	9
+钙泊三醇	gai po san chun	9
+三氟拉嗪	san fu la qin	9
+硫化锶	liu hua si	9
+阿糖醇	a tang chun	9
+三甲基丁烷	san jia ji ding wan	9
+艾多沙班	ai duo sha ban	9
+氯酸银	lv suan yin	9
+四氟硼酸银	si fu peng suan yin	9
+氯铂酸钾	lv bo suan jia	9
+甲酸钙	jia suan gai	9
+丁酸丁酯	ding suan ding zhi	9
+碲化钠	di hua na	9
+碘酸银	dian suan yin	9
+邻二氯苯	lin er lv ben	9
+氮化钙	dan hua gai	9
+头孢噻吩	tou bao sai fen	9
+十八碳四烯酸	shi ba tan si xi suan	9
+过氧化丁酮	guo yang hua ding tong	9
+醋硝香豆醇	cu xiao xiang dou chun	9
+丙烯酸乙酯	bing xi suan yi zhi	9
+米拉贝隆	mi la bei long	9
+偏三甲苯	pian san jia ben	9
+羧甲基纤维素	suo jia ji xian wei su	9
+三氟溴甲烷	san fu xiu jia wan	9
+六甲基苯	liu jia ji ben	9
+八硝基立方烷	ba xiao ji li fang wan	9
+硫酸亚铊	liu suan ya ta	9
+硫胺素焦磷酸	liu an su jiao lin suan	9
+甲萘威	jia nai wei	9
+六甲蜜胺	liu jia mi an	9
+洛莫司汀	luo mo si ting	9
+纽甜	niu tian	9
+一溴化碘	yi xiu hua dian	9
+环丁砜	huan ding feng	9
+碳酸二甲酯	tan suan er jia zhi	9
+氰酸钾	qing suan jia	9
+色甘酸	se gan suan	9
+硝酸铀酰	xiao suan you xian	9
+乙酸锂	yi suan li	9
+阿的平	a de ping	9
+焦磷酸二甲基烯丙酯	jiao lin suan er jia ji xi bing zhi	9
+丁烯酮	ding xi tong	9
+辛可卡因	xin ke ka yin	9
+二硼化镁	er peng hua mei	9
+六氟丙烯	liu fu bing xi	9
+乙内酰脲	yi nei xian niao	9
+降冰片烷	jiang bing pian wan	9
+烟堇酸二甲酯	yan jin suan er jia zhi	9
+氰基硼氢化钠	qing ji peng qing hua na	9
+二苯甲醇	er ben jia chun	9
+乙酸镁	yi suan mei	9
+氧化镓	yang hua jia	9
+三氟化锑	san fu hua ti	9
+三氟化碘	san fu hua dian	9
+三氯硫磷	san lv liu lin	9
+十三酸	shi san suan	9
+五氧化二锑	wu yang hua er ti	9
+氯化钯	lv hua ba	9
+硫化铋	liu hua bi	9
+喹喔啉	kui o lin	9
+达沙替尼	da sha ti ni	9
+降冰片烯	jiang bing pian xi	9
+呕吐毒素	ou tu du su	9
+血小板活化因子	xue xiao ban huo hua yin zi	9
+正戊醛	zheng wu quan	9
+丁酸甲酯	ding suan jia zhi	9
+三十酸	san shi suan	9
+正丁胺	zheng ding an	9
+碘化钴	dian hua gu	9
+水杨酸苯酯	shui yang suan ben zhi	9
+阿替卡因	a ti ka yin	9
+一碳化钒	yi tan hua fan	9
+磷化钙	lin hua gai	9
+酒石酸锑钾	jiu shi suan ti jia	9
+二甲基联胂	er jia ji lian shen	9
+恩夫韦地	en fu wei de	9
+西多福韦	xi duo fu wei	9
+硫代乙酸	liu dai yi suan	9
+尿苷二磷酸葡萄糖	niao gan er lin suan pu tao tang	9
+豆固醇	dou gu chun	9
+氮化镁	dan hua mei	9
+六氟化硒	liu fu hua xi	9
+氯化亚铊	lv hua ya ta	9
+硫酸铬钾	liu suan ge jia	9
+希塞菩	xi sai pu	9
+苯乙硝唑	ben yi xiao zuo	9
+六氯酚	liu lv fen	9
+吖丁啶	a ding ding	9
+金丝桃素	jin si tao su	9
+苯乙腈	ben yi jing	9
+苏拉明	su la ming	9
+喹唑啉	kui zuo lin	9
+氰酸铵	qing suan an	9
+碘化铷	dian hua ru	9
+硼氢化锂	peng qing hua li	9
+邻三甲苯	lin san jia ben	9
+五唑	wu zuo	9
+阿莫沙平	a mo sha ping	9
+半胱胺	ban guang an	9
+异吲哚	yi yin duo	9
+异苯并呋喃	yi ben bing fu nan	9
+己二腈	ji er jing	9
+氰基乙炔	qing ji yi que	9
+二氰乙炔	er qing yi que	9
+群多普利	qun duo pu li	9
+环十一烷	huan shi yi wan	9
+环十二烷	huan shi er wan	9
+二氢卟吩	er qing bu fen	9
+一氟化铝	yi fu hua lv	9
+氯酸铵	lv suan an	9
+氧化铒	yang hua er	9
+灵猫酮	ling mao tong	9
+硒化锌	xi hua xin	9
+氮杂环庚三烯	dan za huan geng san xi	9
+利扎曲坦	li zha qu tan	9
+氢化铷	qing hua ru	9
+对羟基苯甲酸	dui qiang ji ben jia suan	9
+二氯化锗	er lv hua zhe	9
+连二硫酸	lian er liu suan	9
+单线态氧	dan xian tai yang	9
+叠氮化锂	die dan hua li	9
+三氟乙醇	san fu yi chun	9
+碘化亚锡	dian hua ya xi	9
+氰化汞	qing hua gong	9
+溴化铋	xiu hua bi	9
+氢氧化金	qing yang hua jin	9
+亚硝酸钴钠	ya xiao suan gu na	9
+法尼基焦磷酸	fa ni ji jiao lin suan	9
+三苯甲醇	san ben jia chun	9
+一氧化二碳	yi yang hua er tan	9
+神经氨酸	shen jing an suan	9
+硝唑尼特	xiao zuo ni te	9
+三氯化钌	san lv hua liao	9
+吐根碱	tu gen jian	9
+阿昔单抗	a xi dan kang	9
+硝基胺	xiao ji an	9
+非那吡啶	fei na bi ding	9
+金化铯	jin hua se	9
+欧油榄苷	ou you lan gan	9
+四氧化三锰	si yang hua san meng	9
+苯硫脲	ben liu niao	9
+硝呋噻氧	xiao fu sai yang	9
+十九酸	shi jiu suan	9
+甲基环戊烷	jia ji huan wu wan	9
+氧杂蒽	yang za en	9
+钇钡铜氧	yi bei tong yang	9
+威尔金森催化剂	wei er jin sen cui hua ji	9
+氯化钇	lv hua yi	9
+龙胆二糖	long dan er tang	9
+卡莫司汀	ka mo si ting	9
+氟班色林	fu ban se lin	9
+四氟化钒	si fu hua fan	9
+铬酸银	ge suan yin	9
+三乙基铝	san yi ji lv	9
+三甲基铝	san jia ji lv	9
+丙酸钾	bing suan jia	9
+硝酸钯	xiao suan ba	9
+乙酸银	yi suan yin	9
+焦碳酸二甲酯	jiao tan suan er jia zhi	9
+舍勒绿	she le lv	9
+甲酚红	jia fen hong	9
+柔速瑞	rou su rui	9
+四氧嘧啶	si yang mi ding	9
+龙胆酸	long dan suan	9
+氯氧化铋	lv yang hua bi	9
+氯马斯汀	lv ma si ting	9
+西吡氯铵	xi bi lv an	9
+二乙醇胺	er yi chun an	9
+砷化铟	shen hua yin	9
+乙炔银	yi que yin	9
+甾烷	zai wan	9
+醋丁洛尔	cu ding luo er	9
+松柏醇	song bai chun	9
+双环戊二烯	shuang huan wu er xi	9
+六氟化碲	liu fu hua di	9
+环吡酮	huan bi tong	9
+草蒿脑	cao hao nao	9
+丙二腈	bing er jing	9
+三氯化碘	san lv hua dian	9
+二氟一氯一溴甲烷	er fu yi lv yi xiu jia wan	9
+白桦脂醇	bai hua zhi chun	9
+异噻唑	yi sai zuo	9
+美拉胂醇	mei la shen chun	9
+四氢生物蝶呤	si qing sheng wu die ling	9
+丙嗪	bing qin	9
+四氧化三钴	si yang hua san gu	9
+山梨酸钠	shan li suan na	9
+色原酮	se yuan tong	9
+三甲基氯硅烷	san jia ji lv gui wan	9
+异麦芽酮糖	yi mai ya tong tang	9
+溴化钴	xiu hua gu	9
+苄胺唑啉	bian an zuo lin	9
+溴化铜	xiu hua tong	9
+二乙基锌	er yi ji xin	9
+假尿嘧啶	jia niao mi ding	9
+霉酚酸	mei fen suan	9
+氰化铵	qing hua an	9
+六氟合铂酸氙	liu fu he bo suan xian	9
+正丁腈	zheng ding jing	9
+邻氨基苯甲酸甲酯	lin an ji ben jia suan jia zhi	9
+溴酚蓝	xiu fen lan	9
+乙酸钡	yi suan bei	9
+三氯氧钒	san lv yang fan	9
+胆色素原	dan se su yuan	9
+乙酸钴	yi suan gu	9
+氯化筒箭毒碱	lv hua tong jian du jian	9
+硝酸铍	xiao suan pi	9
+三氯化钚	san lv hua bu	9
+丹曲林	dan qu lin	9
+托品酮	tuo pin tong	9
+四乙氧基矽烷	si yi yang ji xi wan	9
+石竹烯	shi zhu xi	9
+氟氯甲烷	fu lv jia wan	9
+吲哚酚	yin duo fen	9
+单硝酸异山梨酯	dan xiao suan yi shan li zhi	9
+三氟化磷	san fu hua lin	9
+偶氮二异丁腈	ou dan er yi ding jing	9
+羟丙甲纤维素	qiang bing jia xian wei su	9
+草酰琥珀酸	cao xian hu po suan	9
+软骨藻酸	ruan gu zao suan	9
+葡糖二酸	pu tang er suan	9
+毒莠定	du you ding	9
+嘌呤霉素	piao ling mei su	9
+硝酸脲	xiao suan niao	9
+奎尼酸	kui ni suan	9
+四氟化锗	si fu hua zhe	9
+溴甲酚紫	xiu jia fen zi	9
+三硫化二砷	san liu hua er shen	9
+山梨酸钙	shan li suan gai	9
+氟化镉	fu hua ge	9
+二茂铑	er mao lao	9
+氯丙酮	lv bing tong	9
+伊伐布雷定	yi fa bu lei ding	9
+四氯化铂	si lv hua bo	9
+巴瑞替尼	ba rui ti ni	9
+洛沙平	luo sha ping	9
+碘化亚汞	dian hua ya gong	9
+没食子酸丙酯	mo shi zi suan bing zhi	9
+对硝基苯酚	dui xiao ji ben fen	9
+降冰片二烯	jiang bing pian er xi	9
+吡哌酸	bi pai suan	9
+乙二醇单甲醚	yi er chun dan jia mi	9
+三氟化钒	san fu hua fan	9
+氟铝酸钠	fu lv suan na	9
+多替拉韦	duo ti la wei	9
+五氟化铋	wu fu hua bi	9
+醋酸乌利司他	cu suan wu li si ta	9
+对香豆酸	dui xiang dou suan	9
+三氯叔丁醇	san lv shu ding chun	9
+姜酮	jiang tong	9
+乙硅烷	yi gui wan	9
+质体醌	zhi ti kun	9
+三十一烷	san shi yi wan	9
+帕布昔利布	pa bu xi li bu	9
+亚磷酸三甲酯	ya lin suan san jia zhi	9
+雷迪帕韦	lei di pa wei	9
+普拉佐米星	pu la zuo mi xing	9
+甲硼烷	jia peng wan	9
+正丙硫醇	zheng bing liu chun	9
+伊班膦酸	yi ban lin suan	9
+溴化亚汞	xiu hua ya gong	9
+三氟化金	san fu hua jin	9
+正丁硫醇	zheng ding liu chun	9
+贝利木单抗	bei li mu dan kang	9
+氰化锌	qing hua xin	9
+氟化亚锡	fu hua ya xi	9
+二硫化锡	er liu hua xi	9
+次磷酸钠	ci lin suan na	9
+乙二醇单乙醚	yi er chun dan yi mi	9
+叔戊醇	shu wu chun	9
+乙酸辛酯	yi suan xin zhi	9
+佐米曲普坦	zuo mi qu pu tan	9
+丙酮氰醇	bing tong qing chun	9
+频哪醇酮	pin na chun tong	9
+烯丙基溴	xi bing ji xiu	9
+二氧五环	er yang wu huan	9
+四氯化钍	si lv hua tu	9
+没食子酸辛酯	mo shi zi suan xin zhi	9
+三氢阳离子	san qing yang li zi	9
+一氧化银	yi yang hua yin	9
+二甲基乙醇胺	er jia ji yi chun an	9
+二硫化锗	er liu hua zhe	9
+二硫酚	er liu fen	9
+草酸铁钾	cao suan tie jia	9
+水杨酰胺	shui yang xian an	9
+吲哚啉	yin duo lin	9
+氯亚铂酸钾	lv ya bo suan jia	9
+四氯化铪	si lv hua ha	9
+环戊二烯基钠	huan wu er xi ji na	9
+高锝酸	gao de suan	9
+二硒化碳	er xi hua tan	9
+阿巴西普	a ba xi pu	9
+阿齐沙坦	a qi sha tan	9
+一硫化碳	yi liu hua tan	9
+罗库溴铵	luo ku xiu an	9
+松二糖	song er tang	9
+丙酸乙酯	bing suan yi zhi	9
+羟基乙叉二膦酸	qiang ji yi cha er lin suan	9
+乙酸阿比特龙	yi suan a bi te long	9
+三聚磷酸	san ju lin suan	9
+对甲基苯基磺酰氯	dui jia ji ben ji huang xian lv	9
+氯甲酸乙酯	lv jia suan yi zhi	9
+次硝酸	ci xiao suan	9
+叶醇	ye chun	9
+墨角藻糖	mo jiao zao tang	9
+硫化氢钾	liu hua qing jia	9
+氮化铍	dan hua pi	9
+吖啶橙	a ding cheng	9
+依托孕烯	yi tuo yun xi	9
+利福喷丁	li fu pen ding	9
+丁香酸	ding xiang suan	9
+磺胺多辛	huang an duo xin	9
+碳化铍	tan hua pi	9
+右美托咪定	you mei tuo mi ding	9
+四硝基甲烷	si xiao ji jia wan	9
+六氟苯	liu fu ben	9
+丁苯那嗪	ding ben na qin	9
+克拉屈滨	ke la qu bin	9
+荆芥内酯	jing jie nei zhi	9
+苯扎托品	ben zha tuo pin	9
+二氧化钼	er yang hua mu	9
+犬尿氨酸	quan niao an suan	9
+硫氰酸汞	liu qing suan gong	9
+溴化十六烷基三甲铵	xiu hua shi liu wan ji san jia an	9
+六甲基磷酰胺	liu jia ji lin xian an	9
+乙二醇二甲醚	yi er chun er jia mi	9
+六氯丁二烯	liu lv ding er xi	9
+溴化锶	xiu hua si	9
+硫酸亚汞	liu suan ya gong	9
+高碘酸钾	gao dian suan jia	9
+戊硼烷	wu peng wan	9
+芥子酸	jie zi suan	9
+氨基脲	an ji niao	9
+高氯酸镁	gao lv suan mei	9
+甲基异丁基酮	jia ji yi ding ji tong	9
+香叶基焦磷酸	xiang ye ji jiao lin suan	9
+一氟二氯甲烷	yi fu er lv jia wan	9
+一氟化溴	yi fu hua xiu	9
+吲苷	yin gan	9
+三氯化铕	san lv hua you	9
+二乙烯酮	er yi xi tong	9
+依他尼酸	yi ta ni suan	9
+磷酸三苯酯	lin suan san ben zhi	9
+六氟磷酸	liu fu lin suan	9
+阿莫达非尼	a mo da fei ni	9
+毒藜碱	du li jian	9
+五氟化氯	wu fu hua lv	9
+苯基锂	ben ji li	9
+二苯并呋喃	er ben bing fu nan	9
+灭蚁乐	mie yi le	9
+三氧化碲	san yang hua di	9
+氢氧化镓	qing yang hua jia	9
+三氟化铬	san fu hua ge	9
+三氟化锰	san fu hua meng	9
+氟化铅	fu hua qian	9
+氰化亚铜	qing hua ya tong	9
+三溴化锑	san xiu hua ti	9
+三聚氰氯	san ju qing lv	9
+二甲基二硫	er jia ji er liu	9
+氧化三甲胺	yang hua san jia an	9
+帕洛诺司琼	pa luo nuo si qiong	9
+巴豆醇	ba dou chun	9
+甲酸铵	jia suan an	9
+氰化钙	qing hua gai	9
+二异丁基氢化铝	er yi ding ji qing hua lv	9
+植烷酸	zhi wan suan	9
+六氯化钨	liu lv hua wu	9
+溴鼠灵	xiu shu ling	9
+原白头翁素	yuan bai tou weng su	9
+原甲酸三乙酯	yuan jia suan san yi zhi	9
+氟卡尼	fu ka ni	9
+碘化镍	dian hua nie	9
+硫代硫酸铵	liu dai liu suan an	9
+碳酸亚铁	tan suan ya tie	9
+二碘化钐	er dian hua shan	9
+地达诺新	de da nuo xin	9
+二亚胺	er ya an	9
+乙二酰二胺	yi er xian er an	9
+阿司咪唑	a si mi zuo	9
+槟榔碱	bing lang jian	9
+邻苯二甲酸二甲酯	lin ben er jia suan er jia zhi	9
+氯普噻吨	lv pu sai dun	9
+甲基异噻唑啉酮	jia ji yi sai zuo lin tong	9
+三聚甲醛	san ju jia quan	9
+乙基叔丁基醚	yi ji shu ding ji mi	9
+番红花苷	fan hong hua gan	9
+丁二酮肟	ding er tong wo	9
+三溴化砷	san xiu hua shen	9
+焦硫酸钠	jiao liu suan na	9
+二氯卡宾	er lv ka bin	9
+三氟化砷	san fu hua shen	9
+五氟化砷	wu fu hua shen	9
+松萝酸	song luo suan	9
+硝酸甲酯	xiao suan jia zhi	9
+茚达特罗	yin da te luo	9
+异丙叉丙酮	yi bing cha bing tong	9
+二苯并噻吩	er ben bing sai fen	9
+索利那新	suo li na xin	9
+二苯并氮杂环庚三烯	er ben bing dan za huan geng san xi	9
+苯吡丙胺	ben bi bing an	9
+令癌莎	ling ai sha	9
+桂利嗪	gui li qin	9
+高铼酸铵	gao lai suan an	9
+依普沙坦	yi pu sha tan	9
+硝酸铋	xiao suan bi	9
+三乙酸甘油酯	san yi suan gan you zhi	9
+二乙二醇二甲醚	er yi er chun er jia mi	9
+环庚烯	huan geng xi	9
+尼可刹米	ni ke sha mi	9
+肌苷酸二纳	ji gan suan er na	9
+环氧乙烯	huan yang yi xi	9
+四甲基乙二胺	si jia ji yi er an	9
+六氟异丙醇	liu fu yi bing chun	9
+溴化苯镁	xiu hua ben mei	9
+台盼蓝	tai pan lan	9
+噻丁环	sai ding huan	9
+氧化亚汞	yang hua ya gong	9
+氟化汞	fu hua gong	9
+二碳酸二叔丁酯	er tan suan er shu ding zhi	9
+二氧化铂	er yang hua bo	9
+双氯苯卓醇	shuang lv ben zhuo chun	9
+四氯化锇	si lv hua e	9
+奎宁环	kui ning huan	9
+四氟化碲	si fu hua di	9
+氢化铝钠	qing hua lv na	9
+二茂钴	er mao gu	9
+戈舍瑞林	ge she rui lin	9
+四氧化二锑	si yang hua er ti	9
+高氯酸银	gao lv suan yin	9
+熔凝石英	rong ning shi ying	9
+氢化铯	qing hua se	9
+克菌丹	ke jun dan	9
+甲基环丙烷	jia ji huan bing wan	9
+四氯化碲	si lv hua di	9
+碳氧血红蛋白	tan yang xue hong dan bai	9
+四氯化钼	si lv hua mu	9
+溴二氟甲烷	xiu er fu jia wan	9
+三氟胸苷	san fu xiong gan	9
+亚碲酸钠	ya di suan na	9
+三硫化四磷	san liu hua si lin	9
+十氟化二硫	shi fu hua er liu	9
+四氟化硒	si fu hua xi	9
+二甲基庚烷	er jia ji geng wan	9
+三碘化锑	san dian hua ti	9
+一氧化氯	yi yang hua lv	9
+邻硝基苯胺	lin xiao ji ben an	9
+头孢孟多酯	tou bao meng duo zhi	9
+头孢替坦	tou bao ti tan	9
+氯铂酸铵	lv bo suan an	9
+磷酸亚铁	lin suan ya tie	9
+过一硫酸氢钾复合盐	guo yi liu suan qing jia fu he yan	9
+亚硝酰氟	ya xiao xian fu	9
+三氧化二氯	san yang hua er lv	9
+磷酸银	lin suan yin	9
+番红花酸	fan hong hua suan	9
+地美环素	de mei huan su	9
+五氟化钒	wu fu hua fan	9
+间氯过氧苯甲酸	jian lv guo yang ben jia suan	9
+欧亚班	ou ya ban	9
+过氧化叔丁醇	guo yang hua shu ding chun	9
+阿伐那非	a fa na fei	9
+氧化亚铊	yang hua ya ta	9
+二溴化锡	er xiu hua xi	9
+苯基羟胺	ben ji qiang an	9
+五氟化金	wu fu hua jin	9
+氨基甲酸铵	an ji jia suan an	9
+贝西沙星	bei xi sha xing	9
+毒芹素	du qin su	9
+地拉韦啶	de la wei ding	9
+三氟氯乙烯	san fu lv yi xi	9
+六氟化铼	liu fu hua lai	9
+氯化铒	lv hua er	9
+维拉佐酮	wei la zuo tong	9
+异烟酸	yi yan suan	9
+氯化镝	lv hua di	9
+四氟化钚	si fu hua bu	9
+泛影酸	fan ying suan	9
+一氧化锗	yi yang hua zhe	9
+二苯乙醇酸	er ben yi chun suan	9
+特立帕肽	te li pa tai	9
+米替福新	mi ti fu xin	9
+尼罗替尼	ni luo ti ni	9
+六羰基钼	liu tang ji mu	9
+氰酸钠	qing suan na	9
+戈利木单抗	ge li mu dan kang	9
+三油酸甘油酯	san you suan gan you zhi	9
+亚砷酸钾	ya shen suan jia	9
+六羰基钨	liu tang ji wu	9
+覆盆子酮	fu pen zi tong	9
+氟化锰	fu hua meng	9
+乙炔铜	yi que tong	9
+碘化锰	dian hua meng	9
+氮杂胞苷	dan za bao gan	9
+氟化镍	fu hua nie	9
+奈法唑酮	nai fa zuo tong	9
+乙酸铯	yi suan se	9
+二甲基二氯硅烷	er jia ji er lv gui wan	9
+溴酸钙	xiu suan gai	9
+铬酸铯	ge suan se	9
+氯甲噻唑	lv jia sai zuo	9
+三氯化铑	san lv hua lao	9
+替尼泊甙	ti ni po dai	9
+噻环庚三烯	sai huan geng san xi	9
+芝麻酚	zhi ma fen	9
+桑色素	sang se su	9
+二氯硅烷	er lv gui wan	9
+锑化铟	ti hua yin	9
+巴利昔单抗	ba li xi dan kang	9
+三氧化铼	san yang hua lai	9
+氟化亚铊	fu hua ya ta	9
+二乙醇	er yi chun	9
+溴化亚铊	xiu hua ya ta	9
+乙酸亚铬	yi suan ya ge	9
+三溴化金	san xiu hua jin	9
+仲钼酸铵	zhong mu suan an	9
+氟化铁	fu hua tie	9
+一氯五氟乙烷	yi lv wu fu yi wan	9
+二甲基脲	er jia ji niao	9
+四碘化钛	si dian hua tai	9
+氟代脱氧葡萄糖	fu dai tuo yang pu tao tang	9
+三氧化二镍	san yang hua er nie	9
+硫化锰	liu hua meng	9
+异丁香油酚	yi ding xiang you fen	9
+双环辛四烯合铀	shuang huan xin si xi he you	9
+噻氯吡啶	sai lv bi ding	9
+三氨基三硝基苯	san an ji san xiao ji ben	9
+四甲基氢氧化铵	si jia ji qing yang hua an	9
+六氟化铱	liu fu hua yi	9
+三氯化铀	san lv hua you	9
+三碘化硼	san dian hua peng	9
+氟乙烯	fu yi xi	9
+硅化镁	gui hua mei	9
+碳酸乙烯酯	tan suan yi xi zhi	9
+三乙基硼烷	san yi ji peng wan	9
+氯化镧	lv hua lan	9
+对苯二甲酸二甲酯	dui ben er jia suan er jia zhi	9
+钛酸锶	tai suan si	9
+异丙烟肼	yi bing yan jing	9
+二氧化钨	er yang hua wu	9
+三溴化钒	san xiu hua fan	9
+氧化钬	yang hua huo	9
+氮杂环庚烷	dan za huan geng wan	9
+丙酸氯倍他索	bing suan lv bei ta suo	9
+山梗菜碱	shan geng cai jian	9
+维莫非尼	wei mo fei ni	9
+甘素	gan su	9
+硬脂酸钙	ying zhi suan gai	9
+西立伐他汀	xi li fa ta ting	9
+分支酸	fen zhi suan	9
+硼酸甲酯	peng suan jia zhi	9
+三硝基胺	san xiao ji an	9
+三氧化二钕	san yang hua er nv	9
+硼烷氨	peng wan an	9
+米吐尔	mi tu er	9
+精氨基琥珀酸	jing an ji hu po suan	9
+叠氮化钡	die dan hua bei	9
+番红花醛	fan hong hua quan	9
+六甲基二硅氮烷	liu jia ji er gui dan wan	9
+四氢唑啉	si qing zuo lin	9
+异丙安替比林	yi bing an ti bi lin	9
+丙吡胺	bing bi an	9
+岩沙海葵毒素	yan sha hai kui du su	9
+碘化亚铊	dian hua ya ta	9
+二氯苯基二甲脲	er lv ben ji er jia niao	9
+三氧化铀	san yang hua you	9
+脱氧胆酸	tuo yang dan suan	9
+乙酸香叶酯	yi suan xiang ye zhi	9
+硝酸镓	xiao suan jia	9
+三氯化钼	san lv hua mu	9
+柠檬酸氢镁	ning meng suan qing mei	9
+替诺昔康	ti nuo xi kang	9
+柠檬酸铁铵	ning meng suan tie an	9
+氟化氢铵	fu hua qing an	9
+一碘化砹	yi dian hua ai	9
+达拉他韦	da la ta wei	9
+三氧化二铕	san yang hua er you	9
+犬尿喹啉酸	quan niao kui lin suan	9
+替韦立马	ti wei li ma	9
+米格列醇	mi ge lie chun	9
+连二次硝酸	lian er ci xiao suan	9
+印楝素	yin lian su	9
+四氯化铅	si lv hua qian	9
+宝丹酮	bao dan tong	9
+甘露庚酮糖	gan lu geng tong tang	9
+立德粉	li de fen	9
+衣康酸	yi kang suan	9
+双氰胺	shuang qing an	9
+过氧化酮	guo yang hua tong	9
+均四甲苯	jun si jia ben	9
+扎鲁司特	zha lu si te	9
+叔丁硫醇	shu ding liu chun	9
+氯磺丙脲	lv huang bing niao	9
+超氧化氢	chao yang hua qing	9
+磷酸铜	lin suan tong	9
+醋甲唑胺	cu jia zuo an	9
+盐酸右哌甲酯	yan suan you pai jia zhi	9
+二丁醚	er ding mi	9
+奈拉滨	nai la bin	9
+四氟化钛	si fu hua tai	9
+硅酸铝	gui suan lv	9
+双水杨酯	shuang shui yang zhi	9
+二十一烷	er shi yi wan	9
+磷酸钴	lin suan gu	9
+高锰酸铵	gao meng suan an	9
+乙氧喹	yi yang kui	9
+玉米赤霉烯酮	yu mi chi mei xi tong	9
+氟化亚汞	fu hua ya gong	9
+奥沙普秦	ao sha pu qin	9
+多拉司琼	duo la si qiong	9
+氯乙醛	lv yi quan	9
+齐考诺肽	qi kao nuo tai	9
+蛇麻烯	she ma xi	9
+恩扎卢胺	en zha lu an	9
+碲化锌	di hua xin	9
+硫酸亚锡	liu suan ya xi	9
+叔丁基氯	shu ding ji lv	9
+氯乙酰胺	lv yi xian an	9
+高锰酸银	gao meng suan yin	9
+卢美哌隆	lu mei pai long	9
+雷酸钾	lei suan jia	9
+奥沙替尼	ao sha ti ni	9
+正钒酸钠	zheng fan suan na	9
+二氯异氰尿酸钠	er lv yi qing niao suan na	9
+仲丁基锂	zhong ding ji li	9
+四氯化硒	si lv hua xi	9
+氮化钒	dan hua fan	9
+砷酸钠	shen suan na	9
+蒟酚	ju fen	9
+四氟化钍	si fu hua tu	9
+氧杂环庚烷	yang za huan geng wan	9
+碳酸铍	tan suan pi	9
+丙炔酸	bing que suan	9
+六氟化磷酸锂	liu fu hua lin suan li	9
+四氟一氧化氙	si fu yi yang hua xian	9
+预苯酸	yu ben suan	9
+氰化钴	qing hua gu	9
+三氧化二钛	san yang hua er tai	9
+磷化钠	lin hua na	9
+氢氧化亚铊	qing yang hua ya ta	9
+苯丙羟基香豆素	ben bing qiang ji xiang dou su	9
+佛波酯	fo bo zhi	9
+泰利霉素	tai li mei su	9
+乙二硫醇	yi er liu chun	9
+埃替拉韦	ai ti la wei	9
+甲基异丙基酮	jia ji yi bing ji tong	9
+艾杜糖醛酸	ai du tang quan suan	9
+奥喹酸	ao kui suan	9
+己内酯	ji nei zhi	9
+氢负离子	qing fu li zi	9
+四溴化锡	si xiu hua xi	9
+布康唑	bu kang zuo	9
+三亚苯	san ya ben	9
+铜铁试剂	tong tie shi ji	9
+胸苷三磷酸	xiong gan san lin suan	9
+硫酰胺	liu xian an	9
+咪唑啉啶	mi zuo lin ding	9
+高氯酸铯	gao lv suan se	9
+三甲基膦	san jia ji lin	9
+氟化亚砜	fu hua ya feng	9
+新戊醇	xin wu chun	9
+一氧化二硫	yi yang hua er liu	9
+酪醇	lao chun	9
+木馏油酚	mu liu you fen	9
+六氟化钚	liu fu hua bu	9
+艾日布林	ai ri bu lin	9
+环丙酮	huan bing tong	9
+大豆素	da dou su	9
+三硫化二锑	san liu hua er ti	9
+头孢洛林	tou bao luo lin	9
+四羰基氢钴	si tang ji qing gu	9
+氢氧化铬	qing yang hua ge	9
+地特胰岛素注射液	di te yi dao su zhu she ye	9
+四溴化钛	si xiu hua tai	9
+赛洛多辛	sai luo duo xin	9
+利莫那班	li mo na ban	9
+放线菌酮	fang xian jun tong	9
+氮杂环丁二烯	dan za huan ding er xi	9
+四甲基锡	si jia ji xi	9
+艾司佐匹克隆	ai si zuo pi ke long	9
+亚硝酸钴钾	ya xiao suan gu jia	9
+铝试剂	lv shi ji	9
+兰尼单抗	lan ni dan kang	9
+亚磷酸三乙酯	ya lin suan san yi zhi	9
+甲氧安福林	jia yang an fu lin	9
+氯化铟	lv hua yin	9
+正四面体烷	zheng si mian ti wan	9
+溴化锰	xiu hua meng	9
+阿洛司琼	a luo si qiong	9
+盆苯	pen ben	9
+二磷酸胞苷	er lin suan bao gan	9
+氟化亚铜	fu hua ya tong	9
+溴二氯甲烷	xiu er lv jia wan	9
+伊替福林	yi ti fu lin	9
+五氟化铀	wu fu hua you	9
+碳化铪	tan hua ha	9
+二茂镍	er mao nie	9
+缩水甘油	suo shui gan you	9
+三乙烯四胺	san yi xi si an	9
+四氟苯菊酯	si fu ben ju zhi	9
+柚皮苷	you pi gan	9
+焦磷酸钠	jiao lin suan na	9
+偏钒酸钠	pian fan suan na	9
+叠氮化银	die dan hua yin	9
+原儿茶酸	yuan er cha suan	9
+齐墩果醇酸	qi dun guo chun suan	9
+三氯化铱	san lv hua yi	9
+丙二醛	bing er quan	9
+乙酸汞	yi suan gong	9
+锑化镓	ti hua jia	9
+松三糖	song san tang	9
+二茂铬	er mao ge	9
+芥子醇	jie zi chun	9
+磷杂茂	lin za mao	9
+脱氧尿苷	tuo yang niao gan	9
+羟赖氨酸	qiang lai an suan	9
+苯乙醚	ben yi mi	9
+二氢吡喃	er qing bi nan	9
+氧化铊	yang hua ta	9
+驱蛔萜	qu hui tie	9
+丁酸戊酯	ding suan wu zhi	9
+二烯丙基二硫	er xi bing ji er liu	9
+氯甲酸甲酯	lv jia suan jia zhi	9
+二硫化钨	er liu hua wu	9
+甲基丁香酚	jia ji ding xiang fen	9
+一氟化碘	yi fu hua dian	9
+氧化钆	yang hua ga	9
+瞬烯	shun xi	9
+诺香草胺	nuo xiang cao an	9
+乙酰溴	yi xian xiu	9
+胍乙啶	gua yi ding	9
+舒更葡糖	shu geng pu tang	9
+胡椒基丁醚	hu jiao ji ding mi	9
+二乙硫醚	er yi liu mi	9
+七氟化铼	qi fu hua lai	9
+二氯硫化碳	er lv liu hua tan	9
+金诺芬	jin nuo fen	9
+硝酸铬	xiao suan ge	9
+米氏酸	mi shi suan	9
+葡萄糖酸亚铁	pu tao tang suan ya tie	9
+碳酸镧	tan suan lan	9
+硫酸二乙酯	liu suan er yi zhi	9
+三光气	san guang qi	9
+辛弗林	xin fu lin	9
+六羰基铬	liu tang ji ge	9
+八羰基二钴	ba tang ji er gu	9
+乙二醇单丁醚	yi er chun dan ding mi	9
+依库珠单抗	yi ku zhu dan kang	9
+替拉那韦	ti la na wei	9
+甲基麦角新碱	jia ji mai jiao xin jian	9
+苦味酸铵	ku wei suan an	9
+收敛酸铅	shou lian suan qian	9
+刺尾鱼毒素	ci wei yu du su	9
+棱晶烷	leng jing wan	9
+乙酰丙嗪	yi xian bing qin	9
+阿米庚酸	a mi geng suan	9
+硼氢化铍	peng qing hua pi	9
+羟苯甲酮	qiang ben jia tong	9
+右雷佐生	you lei zuo sheng	9
+二苄基甲酮	er bian ji jia tong	9
+氟硅酸钠	fu gui suan na	9
+色醇	se chun	9
+乙酰胂胺	yi xian shen an	9
+特丁基对苯二酚	te ding ji dui ben er fen	9
+莱克多巴胺	lai ke duo ba an	9
+铬酸锶	ge suan si	9
+多沙普仑	duo sha pu lun	9
+司美匹韦	si mei pi wei	9
+香叶基香叶基焦磷酸	xiang ye ji xiang ye ji jiao lin suan	9
+美索比妥	mei suo bi tuo	9
+胡桃醌	hu tao kun	9
+二苯基乙炔	er ben ji yi que	9
+高香草酸	gao xiang cao suan	9
+群勃龙	qun bo long	9
+伏立诺他	fu li nuo ta	9
+焦磷酸四乙酯	jiao lin suan si yi zhi	9
+均苯三甲酸	jun ben san jia suan	9
+硫酸亚铜	liu suan ya tong	9
+二氧化氙	er yang hua xian	9
+叠氮化钾	die dan hua jia	9
+薯蓣皂苷配基	shu yu zao gan pei ji	9
+异氢氰酸	yi qing qing suan	9
+四甲基哌啶锂	si jia ji pai ding li	9
+氢氧化亚锡	qing yang hua ya xi	9
+碘化氰	dian hua qing	9
+硝基胍	xiao ji gua	9
+哈尔明	ha er ming	9
+四氮化四硫	si dan hua si liu	9
+氰酸银	qing suan yin	9
+维兰特罗	wei lan te luo	9
+他卡西醇	ta ka xi chun	9
+阿杜卡努单抗	a du ka nu dan kang	9
+替奈普酶	ti nai pu mei	9
+磷化亚铜	lin hua ya tong	9
+乙炔醇	yi que chun	9
+扭曲烷	niu qu wan	9
+四溴化硅	si xiu hua gui	9
+羟吲哚	qiang yin duo	9
+碘化锡	dian hua xi	9
+阿替利珠单抗	a ti li zhu dan kang	9
+草酸钡	cao suan bei	9
+四甲基哌啶氧化物	si jia ji pai ding yang hua wu	9
+非奈利酮	fei nai li tong	9
+硫代丙酮	liu dai bing tong	9
+卵苯	luan ben	9
+四氟化二硼	si fu hua er peng	9
+二甲基碲	er jia ji di	9
+亚硫酸镁	ya liu suan mei	9
+托品	tuo pin	9
+莨菪亭	lang dang ting	9
+原碳酸	yuan tan suan	9
+天竺葵素	tian zhu kui su	9
+吡哆醛	bi duo quan	9
+硝酸氯	xiao suan lv	9
+叔丁基溴	shu ding ji xiu	9
+硫氰酸铅	liu qing suan qian	9
+氧化铥	yang hua diu	9
+高铼酸钠	gao lai suan na	9
+芸香糖	yun xiang tang	9
+逸香木苷	yi xiang mu gan	9
+碳酸亚铊	tan suan ya ta	9
+二碳化三铬	er tan hua san ge	9
+阿利马嗪	a li ma qin	9
+三氯化六氨合钴	san lv hua liu an he gu	9
+次氯酸锂	ci lv suan li	9
+乙酸亚铁	yi suan ya tie	9
+溴酸银	xiu suan yin	9
+三碘化砷	san dian hua shen	9
+四溴化碲	si xiu hua di	9
+二十烯酸	er shi xi suan	9
+盐酸阿比朵尔	yan suan a bi duo er	9
+头孢地尔	tou bao de er	9
+乙炔二醇	yi que er chun	9
+氮化银	dan hua yin	9
+丙酮二羧酸	bing tong er suo suan	9
+焦亚硫酸	jiao ya liu suan	9
+虫漆蜡酸	chong qi la suan	9
+番茄碱	fan qie jian	9
+六氟磷酸钠	liu fu lin suan na	9
+八氯化四金	ba lv hua si jin	9
+磷酸锂铁	lin suan li tie	9
+二甲砷氧	er jia shen yang	9
+拉布立海	la bu li hai	9
+丙酸丙酯	bing suan bing zhi	9
+对甲酚	dui jia fen	9
+邻甲酚	lin jia fen	9
+亚牛磺酸	ya niu huang suan	9
+碘托葡甲胺	dian tuo pu jia an	9
+胺菊酯	an ju zhi	9
+过氧甲酸	guo yang jia suan	9
+六苯基苯	liu ben ji ben	9
+多效唑	duo xiao zuo	9
+全氟己烷	quan fu ji wan	9
+氯卡色林	lv ka se lin	9
+丙烯酸丁酯	bing xi suan ding zhi	9
+乙酸亚铑	yi suan ya lao	9
+红藻氨酸	hong zao an suan	9
+甲基氯化镁	jia ji lv hua mei	9
+三氟化钚	san fu hua bu	9
+氨基钾	an ji jia	9
+异卡波肼	yi ka bo jing	9
+阿尔玛蓝	a er ma lan	9
+三氯化钕	san lv hua nv	9
+夫罗曲坦	fu luo qu tan	9
+氟羟甲酮	fu qiang jia tong	9
+甲缩醛	jia suo quan	9
+三氟乙酸酐	san fu yi suan gan	9
+溴化钇	xiu hua yi	9
+苔黑酚	tai hei fen	9
+吉妥单抗	ji tuo dan kang	9
+高钌酸四正丙基铵	gao liao suan si zheng bing ji an	9
+乙二酸二甲酯	yi er suan er jia zhi	9
+二叔丁基过氧化物	er shu ding ji guo yang hua wu	9
+山道年	shan dao nian	9
+四氢噻喃	si qing sai nan	9
+普莱贡	pu lai gong	9
+托卡朋	tuo ka peng	9
+溴乙酸乙酯	xiu yi suan yi zhi	9
+依克多因	yi ke duo yin	9
+三庚酸甘油酯	san geng suan gan you zhi	9
+茴香酮	hui xiang tong	9
+氯化钆	lv hua ga	9
+苏糖醇	su tang chun	9
+喹哪啶	kui na ding	9
+偶氮甲酰胺	ou dan jia xian an	9
+盐酸胍	yan suan gua	9
+碲化铍	di hua pi	9
+四氯化锝	si lv hua de	9
+六氟丙酮	liu fu bing tong	9
+二苯氧基化物	er ben yang ji hua wu	9
+双硫腙	shuang liu zong	9
+蜜胺酸	mi an suan	9
+长春地辛	chang chun de xin	9
+异抗坏血酸钠	yi kang huai xue suan na	9
+福避痛	fu bi tong	9
+一氟化二银	yi fu hua er yin	9
+富烯	fu xi	9
+杀螟硫磷	sha ming liu lin	9
+恶唑烷	e zuo wan	9
+氧化铟锡	yang hua yin xi	9
+帕尼单抗	pa ni dan kang	9
+碘化锶	dian hua si	9
+多萜醇	duo tie chun	9
+正十二面体烷	zheng shi er mian ti wan	9
+酸式焦磷酸钠	suan shi jiao lin suan na	9
+正缬氨酸	zheng xie an suan	9
+八氢喹嗪	ba qing kui qin	9
+五氟乙烷	wu fu yi wan	9
+六羰基钒	liu tang ji fan	9
+副黄嘌呤	fu huang piao ling	9
+鹰爪豆碱	ying zhao dou jian	9
+四氟化锰	si fu hua meng	9
+亚硝基苯	ya xiao ji ben	9
+溴化镍	xiu hua nie	9
+氟化铜	fu hua tong	9
+酚苄明	fen bian ming	9
+枯茗醛	ku ming quan	9
+喜树碱	xi shu jian	9
+芦竹碱	lu zhu jian	9
+氧化镝	yang hua di	9
+二异丙胺	er yi bing an	9
+铅烷	qian wan	9
+氧化钯	yang hua ba	9
+乙酰碘	yi xian dian	9
+三苯基氧化膦	san ben ji yang hua lin	9
+碳化锂	tan hua li	9
+二氢麦角胺	er qing mai jiao an	9
+三氧化二钐	san yang hua er shan	9
+三氟化钛	san fu hua tai	9
+氟化亚铁	fu hua ya tie	9
+二苯氯胂	er ben lv shen	9
+叠氮化铜	die dan hua tong	9
+氯碘甲烷	lv dian jia wan	9
+氯溴甲烷	lv xiu jia wan	9
+溴敌隆	xiu di long	9
+偶氮二甲酸二乙酯	ou dan er jia suan er yi zhi	9
+金精	jin jing	9
+抗坏血酸棕榈酸酯	kang huai xue suan zong lv suan zhi	9
+新橙皮苷二氢查耳酮	xin cheng pi gan er qing cha er tong	9
+聚乙烯醇缩丁醛	ju yi xi chun suo ding quan	9
+脱氧胞苷三磷酸	tuo yang bao gan san lin suan	9
+邻苯二甲酸氢钾	lin ben er jia suan qing jia	9
+半乳糖二酸	ban ru tang er suan	9
+苯乙醛	ben yi quan	9
+杜瓦苯	du wa ben	9
+姥鲛烷	lao jiao wan	9
+蚕蛾醇	can e chun	9
+醋酸环丙孕酮	cu suan huan bing yun tong	9
+高氯酰氟	gao lv xian fu	9
+甜菊醇	tian ju chun	9
+二甲基甘氨酸	er jia ji gan an suan	9
+二硫化钛	er liu hua tai	9
+硫氰酸银	liu qing suan yin	9
+阿莫罗布单抗	a mo luo bu dan kang	9
+苯基哌嗪	ben ji pai qin	9
+比伐卢定	bi fa lu ding	9
+迷迭香酸	mi die xiang suan	9
+尼泊金丙酯	ni po jin bing zhi	9
+草酸钴	cao suan gu	9
+地拉罗司	de la luo si	9
+二氮杂环丙烷	er dan za huan bing wan	9
+达必妥	da bi tuo	9
+蛤蟆蕈氨酸	ha ma xun an suan	9
+肉豆蔻烯酸	rou dou kou xi suan	9
+环阿屯醇	huan a tun chun	9
+一粒眠	yi li mian	9
+米卡芬净	mi ka fen jing	9
+对氨基苯胂酸	dui an ji ben shen suan	9
+匹莫范色林	pi mo fan se lin	9
+瑞他莫林	rui ta mo lin	9
+鲁索利替尼	lu suo li ti ni	9
+沙利姆单抗	sha li mu dan kang	9
+苯烯莫德	ben xi mo de	9
+氟溴甲烷	fu xiu jia wan	9
+正戊胺	zheng wu an	9
+对苯二甲酰氯	dui ben er jia xian lv	9
+磷钼酸	lin mu suan	9
+三苯胺	san ben an	9
+篮烷	lan wan	9
+收敛酸	shou lian suan	9
+艾替班特	ai ti ban te	9
+方酸	fang suan	9
+偏苯三酚	pian ben san fen	9
+地奈德	de nai de	9
+四苯硼钠	si ben peng na	9
+二氯胺	er lv an	9
+十溴二苯醚	shi xiu er ben mi	9
+碲化银	di hua yin	9
+二十一酸	er shi yi suan	9
+葫芦巴碱	hu lu ba jian	9
+杨梅素	yang mei su	9
+连二硫酸钠	lian er liu suan na	9
+氟碘甲烷	fu dian jia wan	9
+氨基磺酸铵	an ji huang suan an	9
+砷化镉	shen hua ge	9
+氘代氯仿	dao dai lv fang	9
+咪达普利	mi da pu li	9
+玛伐凯泰	ma fa kai tai	9
+八氮立方烷	ba dan li fang wan	9
+五氧化二镤	wu yang hua er pu	9
+硫酸亚铬	liu suan ya ge	9
+甲烯	jia xi	9
+葡萄糖酸内酯	pu tao tang suan nei zhi	9
+舒泽曲近	shu ze qu jin	9
+硫代水杨酸	liu dai shui yang suan	9
+氢化亚铜	qing hua ya tong	9
+二氢骆驼蓬碱	er qing luo tuo peng jian	9
+锦葵花素	jin kui hua su	9
+羟基苯并三唑	qiang ji ben bing san zuo	9
+氯喹那多	lv kui na duo	9
+氟化氢钠	fu hua qing na	9
+植基	zhi ji	9
+硫化铬	liu hua ge	9
+四伸苯	si shen ben	9
+六氟磷酸钾	liu fu lin suan jia	9
+五甲基环戊二烯	wu jia ji huan wu er xi	9
+草酸银	cao suan yin	9
+硫化镍	liu hua nie	9
+四氟化锡	si fu hua xi	9
+溴化镓	xiu hua jia	9
+四碘化硅	si dian hua gui	9
+佐芬普利	zuo fen pu li	9
+四氯化铬	si lv hua ge	9
+偏铝酸锂	pian lv suan li	9
+硫酸鱼精蛋白	liu suan yu jing dan bai	9
+亚磷酸三苯酯	ya lin suan san ben zhi	9
+二硫化硅	er liu hua gui	9
+二氯甲基醚	er lv jia ji mi	9
+己基间苯二酚	ji ji jian ben er fen	9
+诺梅克斯	nuo mei ke si	9
+亚硫酸铵	ya liu suan an	9
+四碘化锆	si dian hua gao	9
+扎西他滨	zha xi ta bin	9
+四碘化碲	si dian hua di	9
+藻蓝胆素	zao lan dan su	9
+五氯化钨	wu lv hua wu	9
+二硅化钼	er gui hua mu	9
+乙酸苯汞	yi suan ben gong	9
+硫康唑	liu kang zuo	9
+胰激肽	yi ji tai	9
+二氧化铼	er yang hua lai	9
+高良姜素	gao liang jiang su	9
+玫红黄质	mei hong huang zhi	9
+叠氮化铵	die dan hua an	9
+异麦芽酚	yi mai ya fen	9
+噻康唑	sai kang zuo	9
+硝酰氟	xiao xian fu	9
+一硫化镓	yi liu hua jia	9
+二氯乙基胂	er lv yi ji shen	9
+脱氧胞苷单磷酸	tuo yang bao gan dan lin suan	9
+三苯氯甲烷	san ben lv jia wan	9
+妥尔油	tuo er you	9
+木蜡醇	mu la chun	9
+间羟基苯甲酸	jian qiang ji ben jia suan	9
+三十一酸	san shi yi suan	9
+甲氯芬那酸	jia lv fen na suan	9
+叔丁醇钾	shu ding chun jia	9
+二甲酚橙	er jia fen cheng	9
+仲丁胺	zhong ding an	9
+紫檀芪	zi tan qi	9
+查科茄碱	cha ke qie jian	9
+氯化锕	lv hua a	9
+磷化硼	lin hua peng	9
+苯并氮杂环庚三烯	ben bing dan za huan geng san xi	9
+氢化铀	qing hua you	9
+凯库勒烯	kai ku le xi	9
+乙烯二酮	yi xi er tong	9
+异丙醇铝	yi bing chun lv	9
+己酸烯丙酯	ji suan xi bing zhi	9
+四羰基铁酸二钠	si tang ji tie suan er na	9
+一氯化硒	yi lv hua xi	9
+伐地考昔	fa de kao xi	9
+三氧化二铑	san yang hua er lao	9
+单氟磷酸钠	dan fu lin suan na	9
+硫乙拉嗪	liu yi la qin	9
+萘钠	nai na	9
+二甲基巯基丙酸	er jia ji qiu ji bing suan	9
+四氟肼	si fu jing	9
+白桦脂酸	bai hua zhi suan	9
+戊酸甲酯	wu suan jia zhi	9
+磺胺甲噻二唑	huang an jia sai er zuo	9
+托瑞米芬	tuo rui mi fen	9
+二氧化铌	er yang hua ni	9
+左旋布诺洛尔	zuo xuan bu nuo luo er	9
+二氢尿嘧啶	er qing niao mi ding	9
+二茂钌	er mao liao	9
+三溴化钼	san xiu hua mu	9
+三氟甲苯	san fu jia ben	9
+碘苷	dian gan	9
+氯化钬	lv hua huo	9
+奥法妥木单抗	ao fa tuo mu dan kang	9
+氯乙酰氯	lv yi xian lv	9
+二硼化铝	er peng hua lv	9
+甲氧滴滴涕	jia yang di di ti	9
+碲化汞	di hua gong	9
+异香豆素	yi xiang dou su	9
+六氟化铑	liu fu hua lao	9
+四氯化铀	si lv hua you	9
+硫酸四氨合铜	liu suan si an he tong	9
+三溴化氮	san xiu hua dan	9
+磷杂苯	lin za ben	9
+二苯基膦	er ben ji lin	9
+硫酸肼	liu suan jing	9
+四氰乙烯	si qing yi xi	9
+乙拌磷	yi ban lin	9
+五氯化钽	wu lv hua tan	9
+三苯基砷	san ben ji shen	9
+氟化钐	fu hua shan	9
+依曲韦林	yi qu wei lin	9
+地乐酚	de le fen	9
+硝酸正戊酯	xiao suan zheng wu zhi	9
+富瓦烯	fu wa xi	9
+四甲基丁烷	si jia ji ding wan	9
+蔓长春胺	man chang chun an	9
+特伯试剂	te bo shi ji	9
+重铀酸铵	zhong you suan an	9
+延胡索酸亚铁	yan hu suo suan ya tie	9
+三氯卡班	san lv ka ban	9
+碘化汞钾	dian hua gong jia	9
+过氧苯甲酸	guo yang ben jia suan	9
+硝酸乙酯	xiao suan yi zhi	9
+硒化汞	xi hua gong	9
+甲基膦酸二甲酯	jia ji lin suan er jia zhi	9
+甲基磺酰氯	jia ji huang xian lv	9
+六亚甲基二异氰酸酯	liu ya jia ji er yi qing suan zhi	9
+三碘化钒	san dian hua fan	9
+黄栌素	huang lu su	9
+噻虫胺	sai chong an	9
+硅酸钾	gui suan jia	9
+细辛脑	xi xin nao	9
+庚酸乙酯	geng suan yi zhi	9
+对羟基肉桂醇	dui qiang ji rou gui chun	9
+二氯酚靛酚	er lv fen dian fen	9
+长春西汀	chang chun xi ting	9
+石蒜碱	shi suan jian	9
+五硫化二锑	wu liu hua er ti	9
+四苯甲烷	si ben jia wan	9
+地黄苷元	di huang gan yuan	9
+氟化苄	fu hua bian	9
+溴乙烯	xiu yi xi	9
+甲草胺	jia cao an	9
+乙酸铀酰	yi suan you xian	9
+三氯松	san lv song	9
+四正丁基氟化铵	si zheng ding ji fu hua an	9
+苯哌利多	ben pai li duo	9
+六氯环己烷	liu lv huan ji wan	9
+阿力甜	a li tian	9
+氯化铥	lv hua diu	9
+甲砜霉素	jia feng mei su	9
+苯丙酮酸	ben bing tong suan	9
+重氮基二硝基酚	zhong dan ji er xiao ji fen	9
+氟硼酸钠	fu peng suan na	9
+达克罗宁	da ke luo ning	9
+五氯苯	wu lv ben	9
+丙醇二酸	bing chun er suan	9
+碳化钽	tan hua tan	9
+二氨基二硝基乙烯	er an ji er xiao ji yi xi	9
+钛酸钙	tai suan gai	9
+五氯乙烷	wu lv yi wan	9
+二十三酸	er shi san suan	9
+没食子酸乙酯	mo shi zi suan yi zhi	9
+醋酸己脲	cu suan ji niao	9
+磷钼酸铵	lin mu suan an	9
+阿尼芬净	a ni fen jing	9
+连二亚硫酸	lian er ya liu suan	9
+头孢匹林	tou bao pi lin	9
+溴化亚砜	xiu hua ya feng	9
+佛尔酮	fo er tong	9
+过氧化锌	guo yang hua xin	9
+奈帕芬胺	nai pa fen an	9
+环八硫	huan ba liu	9
+帕唑帕尼	pa zuo pa ni	9
+罗醚酯肽	luo mi zhi tai	9
+他林洛尔	ta lin luo er	9
+妥拉磺脲	tuo la huang niao	9
+三甲基硼烷	san jia ji peng wan	9
+苯六酚	ben liu fen	9
+美替拉酮	mei ti la tong	9
+丙酸氟替卡松	bing suan fu ti ka song	9
+双原子碳	shuang yuan zi tan	9
+氢分子离子	qing fen zi li zi	9
+芬苯达唑	fen ben da zuo	9
+硝酸亚铁	xiao suan ya tie	9
+砷杂苯	shen za ben	9
+六氯丙酮	liu lv bing tong	9
+六氧化二氯	liu yang hua er lv	9
+硫酸乙酯	liu suan yi zhi	9
+地西他滨	de xi ta bin	9
+戊酸乙酯	wu suan yi zhi	9
+超原子	chao yuan zi	9
+异戊酸薄荷酯	yi wu suan bo he zhi	9
+二氮化二硫	er dan hua er liu	9
+聚偏二氯乙烯	ju pian er lv yi xi	9
+苯甲酸铵	ben jia suan an	9
+断马钱子苷	duan ma qian zi gan	9
+变色酸	bian se suan	9
+二十七酸	er shi qi suan	9
+达非那新	da fei na xin	9
+兰瑞肽	lan rui tai	9
+噻环庚烷	sai huan geng wan	9
+二茂锰	er mao meng	9
+偏苯三甲酸	pian ben san jia suan	9
+奥美珠单抗	ao mei zhu dan kang	9
+异丙醇钛	yi bing chun tai	9
+代森锌	dai sen xin	9
+多甲藻素	duo jia zao su	9
+他氟前列素	ta fu qian lie su	9
+烟酰胺单核苷酸	yan xian an dan he gan suan	9
+四硫富瓦烯	si liu fu wa xi	9
+粘康酸	nian kang suan	9
+铁氰酸盐	tie qing suan yan	9
+五嗪	wu qin	9
+根皮素	gen pi su	9
+亚硝酸银	ya xiao suan yin	9
+苯胺盐酸盐	ben an yan suan yan	9
+美他环素	mei ta huan su	9
+砷唑	shen zuo	9
+氯环力嗪	lv huan li qin	9
+房烷	fang wan	9
+硝酸钪	xiao suan kang	9
+利生奇珠单抗	li sheng qi zhu dan kang	9
+二苯基汞	er ben ji gong	9
+曲美布汀	qu mei bu ting	9
+羟基乙腈	qiang ji yi jing	9
+异吲哚啉	yi yin duo lin	9
+二硫化铅	er liu hua qian	9
+伊米苷酶	yi mi gan mei	9
+尼麦角林	ni mai jiao lin	9
+二氯甲基胂	er lv jia ji shen	9
+棕榈酸酸异丙酯	zong lv suan suan yi bing zhi	9
+硒化铝	xi hua lv	9
+曲贝替定	qu bei ti ding	9
+二氧化二氯	er yang hua er lv	9
+五氟化铌	wu fu hua ni	9
+磷酸丝氨酸	lin suan si an suan	9
+羰基氰化物间氯苯腙	tang ji qing hua wu jian lv ben zong	9
+六硝基苯	liu xiao ji ben	9
+硫酸锆	liu suan gao	9
+曲法罗汀	qu fa luo ting	9
+曲司氯铵	qu si lv an	9
+胍基乙酸	gua ji yi suan	9
+四氟硼酸锂	si fu peng suan li	9
+吐根酊	tu gen ding	9
+丙酮二酸	bing tong er suan	9
+苦氨酸	ku an suan	9
+正丙苯	zheng bing ben	9
+四环庚烷	si huan geng wan	9
+司他比锝	si ta bi de	9
+五硫化二砷	wu liu hua er shen	9
+五氯化砷	wu lv hua shen	9
+十羰基二锰	shi tang ji er meng	9
+三硒化二锑	san xi hua er ti	9
+重氮乙酸乙酯	zhong dan yi suan yi zhi	9
+二氧化四碳	er yang hua si tan	9
+二磷	er lin	9
+戊二腈	wu er jing	9
+氟化锕	fu hua a	9
+硫辛酰胺	liu xin xian an	9
+一碲化锗	yi di hua zhe	9
+含羞草酸	han xiu cao suan	9
+偏硼酸	pian peng suan	9
+苯硒酚	ben xi fen	9
+二氧化溴	er yang hua xiu	9
+奥昔康唑	ao xi kang zuo	9
+全氟丁烷	quan fu ding wan	9
+氯甲酸	lv jia suan	9
+蛙皮素	wa pi su	9
+曲前列环素	qu qian lie huan su	9
+二氧化镤	er yang hua pu	9
+二硒酚	er xi fen	9
+二氟化锗	er fu hua zhe	9
+环丙醇	huan bing chun	9
+氢氧化锔	qing yang hua ju	9
+亚铬酸铜	ya ge suan tong	9
+高锰酸钡	gao meng suan bei	9
+碘化亚铁	dian hua ya tie	9
+氧化三丁基锡	yang hua san ding ji xi	9
+磺胺二甲嘧啶	huang an er jia mi ding	9
+托美丁	tuo mei ding	9
+原甲酸三甲酯	yuan jia suan san jia zhi	9
+异氰酸苯酯	yi qing suan ben zhi	9
+普罗替林	pu luo ti lin	9
+黄苷	huang gan	9
+刺芒柄花素	ci mang bing hua su	9
+六氯环戊二烯	liu lv huan wu er xi	9
+异噻唑啉酮	yi sai zuo lin tong	9
+羽扇豆醇	yu shan dou chun	9
+二乙酰基过氧化物	er yi xian ji guo yang hua wu	9
+苯酚钠	ben fen na	9
+磷酸三乙酯	lin suan san yi zhi	9
+苯基二氯化膦	ben ji er lv hua lin	9
+钽酸锂	tan suan li	9
+二碘甲状腺素	er dian jia zhuang xian su	9
+全氟异丁烯	quan fu yi ding xi	9
+氯乙酸钠	lv yi suan na	9
+硝酸胍	xiao suan gua	9
+碳酰溴	tan xian xiu	9
+苯甲基磺酰氟	ben jia ji huang xian fu	9
+铬酸铵	ge suan an	9
+二溴氯甲烷	er xiu lv jia wan	9
+丁草胺	ding cao an	9
+花旗松素	hua qi song su	9
+久效磷	jiu xiao lin	9
+羽扇豆碱	yu shan dou jian	9
+鼠尾草酸	shu wei cao suan	9
+二氟化二氮	er fu hua er dan	9
+二乙氨基三氟化硫	er yi an ji san fu hua liu	9
+二氢尿苷	er qing niao gan	9
+蚊蝇醚	wen ying mi	9
+碳酸二苯酯	tan suan er ben zhi	9
+根皮苷	gen pi gan	9
+恶唑啉	e zuo lin	9
+环庚三烯酮	huan geng san xi tong	9
+全氟萘烷	quan fu nai wan	9
+氢氧化亚锰	qing yang hua ya meng	9
+美伐他汀	mei fa ta ting	9
+过氧化氢异丙苯	guo yang hua qing yi bing ben	9
+乙硫磷	yi liu lin	9
+艾雷待平	ai lei dai ping	9
+阿糖腺苷	a tang xian gan	9
+鹅肌肽	e ji tai	9
+异佛尔酮二异氰酸酯	yi fo er tong er yi qing suan zhi	9
+氮化钽	dan hua tan	9
+异佛尔酮	yi fo er tong	9
+茶黄素	cha huang su	9
+蝇毒磷	ying du lin	9
+并六苯	bing liu ben	9
+六氟化锝	liu fu hua de	9
+氟芬那酸	fu fen na suan	9
+吡咯酰胺	bi ge xian an	9
+氯酸锂	lv suan li	9
+甲磺酸乙酯	jia huang suan yi zhi	9
+异丁胺	yi ding an	9
+雄甾烯酮	xiong zai xi tong	9
+赤藓糖醇四硝酸酯	chi xian tang chun si xiao suan zhi	9
+缬氨霉素	xie an mei su	9
+二亚苄基丙酮	er ya bian ji bing tong	9
+羊毛硫氨酸	yang mao liu an suan	9
+硼酸三乙酯	peng suan san yi zhi	9
+香柏酮	xiang bai tong	9
+七胺醇	qi an chun	9
+三氯杀螨醇	san lv sha man chun	9
+没食子酸月桂酯	mo shi zi suan yue gui zhi	9
+亚硝基脲	ya xiao ji niao	9
+倍硫磷	bei liu lin	9
+重铀酸钠	zhong you suan na	9
+亚硫酸二甲酯	ya liu suan er jia zhi	9
+乙酸正己酯	yi suan zheng ji zhi	9
+氟乙酰胺	fu yi xian an	9
+六甲基二硅氧烷	liu jia ji er gui yang wan	9
+哌仑西平	pai lun xi ping	9
+乙酸镉	yi suan ge	9
+艾地苯醌	ai di ben kun	9
+苯菌灵	ben jun ling	9
+炔丙基氯	que bing ji lv	9
+普罗黄素	pu luo huang su	9
+三氧化二锔	san yang hua er ju	9
+焦碳酸二乙酯	jiao tan suan er yi zhi	9
+三甲基胂	san jia ji shen	9
+地棘蛙素	de ji wa su	9
+麦草畏	mai cao wei	9
+二茂锇	er mao e	9
+四氮烯起爆药	si dan xi qi bao yao	9
+替洛利生	ti luo li sheng	9
+丙二酸二甲酯	bing er suan er jia zhi	9
+乙酰丙酮氧钒	yi xian bing tong yang fan	9
+油酰胺	you xian an	9
+亚苄基丙酮	ya bian ji bing tong	9
+硫氰酸钴	liu qing suan gu	9
+替加色罗	ti jia se luo	9
+溴化砹	xiu hua ai	9
+二乙烯醚	er yi xi mi	9
+布可立嗪	bu ke li qin	9
+头孢比普	tou bao bi pu	9
+叠氮化氯	die dan hua lv	9
+克里唑替尼	ke li zuo ti ni	9
+雌四醇	ci si chun	9
+二氟化硫	er fu hua liu	9
+硫酸锑	liu suan ti	9
+四乙基甲烷	si yi ji jia wan	9
+托芬那酸	tuo fen na suan	9
+艾杜醇	ai du chun	9
+环乙烯砜	huan yi xi feng	9
+三氮烷	san dan wan	9
+麦角硫因	mai jiao liu yin	9
+四氯对苯醌	si lv dui ben kun	9
+乙酸钯	yi suan ba	9
+四氯化铌	si lv hua ni	9
+硫代碳酸	liu dai tan suan	9
+普芦卡必利	pu lu ka bi li	9
+来那替尼	lai na ti ni	9
+庚酸炔诺酮	geng suan que nuo tong	9
+顺反子	shun fan zi	9
+奥利万星	ao li wan xing	9
+泊马度胺	po ma du an	9
+他司美琼	ta si mei qiong	9
+替莫瑞林	ti mo rui lin	9
+三氟碘甲烷	san fu dian jia wan	9
+三苯基硼	san ben ji peng	9
+雷氏盐	lei shi yan	9
+硝呋酚酰肼	xiao fu fen xian jing	9
+三甲双酮	san jia shuang tong	9
+波吲洛尔	bo yin luo er	9
+溴碘甲烷	xiu dian jia wan	9
+砷化硼	shen hua peng	9
+甲基乙烯基醚	jia ji yi xi ji mi	9
+二溴二氟甲烷	er xiu er fu jia wan	9
+三氟甲磺酸甲酯	san fu jia huang suan jia zhi	9
+异硫氰酸甲酯	yi liu qing suan jia zhi	9
+去水醋酸	qu shui cu suan	9
+喷布洛尔	pen bu luo er	9
+硒化银	xi hua yin	9
+六甲基乙硅烷	liu jia ji yi gui wan	9
+雪松醇	xue song chun	9
+硼酸苯汞	peng suan ben gong	9
+三环己基膦	san huan ji ji lin	9
+四氧化碳	si yang hua tan	9
+醋竹桃霉素	cu zhu tao mei su	9
+二溴化二硫	er xiu hua er liu	9
+三甲基碘硅烷	san jia ji dian gui wan	9
+美西林	mei xi lin	9
+卡非佐米	ka fei zuo mi	9
+二十九酸	er shi jiu suan	9
+帕立骨化醇	pa li gu hua chun	9
+卢立康唑	lu li kang zuo	9
+并七苯	bing qi ben	9
+聚乙二醇非格司亭	ju yi er chun fei ge si ting	9
+邻苯二甲酸二异丁酯	lin ben er jia suan er yi ding zhi	9
+苯茚满二酮	ben yin man er tong	9
+半重水	ban zhong shui	9
+三苯醋锡	san ben cu xi	9
+氟化镧	fu hua lan	9
+氯酰氟	lv xian fu	9
+西那卡塞	xi na ka sai	9
+达塞布韦	da sai bu wei	9
+硅化铜	gui hua tong	9
+贝凡洛尔	bei fan luo er	9
+曲普瑞林	qu pu rui lin	9
+石榴酸	shi liu suan	9
+六甲基钨	liu jia ji wu	9
+过氧化铬	guo yang hua ge	9
+齐美利定	qi mei li ding	9
+二氧化锇	er yang hua e	9
+硫化亚锡	liu hua ya xi	9
+氮化锆	dan hua gao	9
+苯并蒽酮	ben bing en tong	9
+二溴二甲基乙内酰脲	er xiu er jia ji yi nei xian niao	9
+头孢洛扎	tou bao luo zha	9
+十二羰基三钌	shi er tang ji san liao	9
+乙基汞	yi ji gong	9
+胸苷二磷酸	xiong gan er lin suan	9
+二氯吡啶酸	er lv bi ding suan	9
+碘乙酰胺	dian yi xian an	8
+超氧化锂	chao yang hua li	8
+五氯化铼	wu lv hua lai	8
+溴化钯	xiu hua ba	8
+四溴化锆	si xiu hua gao	8
+碘化钯	dian hua ba	8
+氯铂酸钠	lv bo suan na	8
+烟肼酰胺	yan jing xian an	8
+奥林匹克烷	ao lin pi ke wan	8
+氟苯咪唑	fu ben mi zuo	8
+亚磷酸根离子	ya lin suan gen li zi	8
+氨磷汀	an lin ting	8
+氮化锌	dan hua xin	8
+二甲硫基甲烷	er jia liu ji jia wan	8
+硫酸钒	liu suan fan	8
+二氟化二硫	er fu hua er liu	8
+三氟氧钒	san fu yang fan	8
+苯磺酰氯	ben huang xian lv	8
+四苯基环戊二烯酮	si ben ji huan wu er xi tong	8
+四甲基氯化铵	si jia ji lv hua an	8
+六氟磷酸铵	liu fu lin suan an	8
+巯基乙酸铵	qiu ji yi suan an	8
+瑞博西利	rui bo xi li	8
+水杨酸辛酯	shui yang suan xin zhi	8
+脱氧鸟苷二磷酸	tuo yang niao gan er lin suan	8
+菜油甾醇	cai you zai chun	8
+阿伏苯宗	a fu ben zong	8
+三乙基硼氢化锂	san yi ji peng qing hua li	8
+原甲酸	yuan jia suan	8
+六角酸	liu jiao suan	8
+乙酸庚酯	yi suan geng zhi	8
+酞菁蓝	tai jing lan	8
+叠氮化三甲基硅烷	die dan hua san jia ji gui wan	8
+苦藏花素	ku cang hua su	8
+硫化亚铊	liu hua ya ta	8
+铃兰毒苷	ling lan du gan	8
+三甲基氰硅烷	san jia ji qing gui wan	8
+八氢番茄红素	ba qing fan qie hong su	8
+二氧化五碳	er yang hua wu tan	8
+二苯乙烯酮	er ben yi xi tong	8
+尿刊酸	niao kan suan	8
+芍药花素	shao yao hua su	8
+甲磺酸甲酯	jia huang suan jia zhi	8
+丙酰胺	bing xian an	8
+戊二酰亚胺	wu er xian ya an	8
+匹氨西林	pi an xi lin	8
+香叶基香叶醇	xiang ye ji xiang ye chun	8
+酵母氨酸	jiao mu an suan	8
+氮化铀	dan hua you	8
+丁硼烷	ding peng wan	8
+环杷明	huan pa ming	8
+菲尼酮	fei ni tong	8
+苯硅烷	ben gui wan	8
+亚硝酸乙酯	ya xiao suan yi zhi	8
+吖啶酮	a ding tong	8
+猕猴桃碱	mi hou tao jian	8
+北美圣草素	bei mei sheng cao su	8
+莫能菌素	mo neng jun su	8
+芝麻素	zhi ma su	8
+氟甲醛	fu jia quan	8
+埃尔曼试剂	ai er man shi ji	8
+高氯酸钡	gao lv suan bei	8
+橙凤仙素	cheng feng xian su	8
+双氢链霉素	shuang qing lian mei su	8
+多非利特	duo fei li te	8
+七叶苷	qi ye gan	8
+二异丙基氟磷酸盐	er yi bing ji fu lin suan yan	8
+磺胺吡啶	huang an bi ding	8
+叠氮化氟	die dan hua fu	8
+三联吡啶	san lian bi ding	8
+环嗪酮	huan qin tong	8
+溴苯腈	xiu ben jing	8
+磺胺噻唑	huang an sai zuo	8
+棕榈酸鲸蜡酯	zong lv suan jing la zhi	8
+六氟化钌	liu fu hua liao	8
+阿莫曲坦	a mo qu tan	8
+硒化铅	xi hua qian	8
+三硝基甲烷	san xiao ji jia wan	8
+六硼化镧	liu peng hua lan	8
+氰化镉	qing hua ge	8
+奥昔嘌醇	ao xi piao chun	8
+丁炔二酸	ding que er suan	8
+吡唑烷	bi zuo wan	8
+橙皮素	cheng pi su	8
+二硫代磷酸钠	er liu dai lin suan na	8
+三硒化二砷	san xi hua er shen	8
+高氯酸铷	gao lv suan ru	8
+戊四氮	wu si dan	8
+贯叶连翘素	guan ye lian qiao su	8
+帕利珠单抗	pa li zhu dan kang	8
+那屈肝素	na qu gan su	8
+四碘化二磷	si dian hua er lin	8
+镰叶芹醇	lian ye qin chun	8
+敌稗	di bai	8
+环庚酮	huan geng tong	8
+硫酸铝钠	liu suan lv na	8
+基维	ji wei	8
+硫酸氧钒	liu suan yang fan	8
+氢化铟	qing hua yin	8
+甲基香荚兰醛	jia ji xiang jia lan quan	8
+十二烷基苯	shi er wan ji ben	8
+吡咯并喹啉醌	bi ge bing kui lin kun	8
+香柑内酯	xiang gan nei zhi	8
+邻苯二甲酸丁苄酯	lin ben er jia suan ding bian zhi	8
+二氧化镎	er yang hua na	8
+磺胺甲基嘧啶	huang an jia ji mi ding	8
+苯氧威	ben yang wei	8
+异鼠李素	yi shu li su	8
+西玛津	xi ma jin	8
+肉豆蔻酸异丙酯	rou dou kou suan yi bing zhi	8
+红铝	hong lv	8
+尼群地平	ni qun di ping	8
+乙醇酸内酯	yi chun suan nei zhi	8
+四氯化硫	si lv hua liu	8
+碗烯	wan xi	8
+桃叶珊瑚苷	tao ye shan hu gan	8
+甲基谷硫磷	jia ji gu liu lin	8
+丙酸酐	bing suan gan	8
+喹吖啶酮	kui a ding tong	8
+散沫草素	san mo cao su	8
+依法利珠单抗	yi fa li zhu dan kang	8
+重铬酸吡啶盐	zhong ge suan bi ding yan	8
+刀豆氨酸	dao dou an suan	8
+苯胂酸	ben shen suan	8
+三氟化镓	san fu hua jia	8
+磷酸乙醇胺	lin suan yi chun an	8
+阿普拉霉素	a pu la mei su	8
+劳森试剂	lao sen shi ji	8
+乙草胺	yi cao an	8
+溴化去氧尿苷	xiu hua qu yang niao gan	8
+钛酸铅	tai suan qian	8
+碘化亚金	dian hua ya jin	8
+甲氯芬酯	jia lv fen zhi	8
+硫化铟	liu hua yin	8
+紫丁香醇	zi ding xiang chun	8
+嗪草酮	qin cao tong	8
+安谱那韦	an pu na wei	8
+异硫氰酸苯酯	yi liu qing suan ben zhi	8
+氯司替勃	lv si ti bo	8
+二氟化铬	er fu hua ge	8
+溴化铬	xiu hua ge	8
+美西麦角	mei xi mai jiao	8
+氰双苯丙烯酸辛酯	qing shuang ben bing xi suan xin zhi	8
+亚碘酸	ya dian suan	8
+叠氮化亚硝酰	die dan hua ya xiao xian	8
+苄索氯铵	bian suo lv an	8
+氢化三丁基锡	qing hua san ding ji xi	8
+硝酸钍	xiao suan tu	8
+喷司他丁	pen si ta ding	8
+四甲基铅	si jia ji qian	8
+正己胺	zheng ji an	8
+硝酸铊	xiao suan ta	8
+烯丙基丙基二硫醚	xi bing ji bing ji er liu mi	8
+二十五酸	er shi wu suan	8
+三氟氧磷	san fu yang lin	8
+河马汗酸	he ma han suan	8
+硫杂环丁烯	liu za huan ding xi	8
+碲化亚锡	di hua ya xi	8
+五氟化钼	wu fu hua mu	8
+氯化亚钐	lv hua ya shan	8
+阿替普酶	a ti pu mei	8
+阿西替尼	a xi ti ni	8
+氨基乙腈	an ji yi jing	8
+苯甲脒	ben jia mi	8
+磺胺二甲氧嘧啶	huang an er jia yang mi ding	8
+米酵菌酸	mi jiao jun suan	8
+丁酰氯	ding xian lv	8
+卡莫司他	ka mo si ta	8
+柠康酸	ning kang suan	8
+乙镓烷	yi jia wan	8
+氯苯唑酸	lv ben zuo suan	8
+环丁炔	huan ding que	8
+德拉沙星	de la sha xing	8
+四氯化二硼	si lv hua er peng	8
+二硫	er liu	8
+二硫代草酰胺	er liu dai cao xian an	8
+正十二醛	zheng shi er quan	8
+曲伐沙星	qu fa sha xing	8
+非昔硝唑	fei xi xiao zuo	8
+糠胺	kang an	8
+苯丙烯	ben bing xi	8
+环己六酮	huan ji liu tong	8
+蚕豆嘧啶葡糖苷	can dou mi ding pu tang gan	8
+依伐卡托	yi fa ka tuo	8
+丙矽烷	bing xi wan	8
+乳糖酸	ru tang suan	8
+四丁基溴化铵	si ding ji xiu hua an	8
+碳酸氢镁	tan suan qing mei	8
+碲化锰	di hua meng	8
+亚磷酸氢钾	ya lin suan qing jia	8
+帕比司他	pa bi si ta	8
+藜芦碱	li lu jian	8
+普拉洛尔	pu la luo er	8
+野黑樱苷	ye hei ying gan	8
+二甲基过氧化酮	er jia ji guo yang hua tong	8
+坦罗莫司	tan luo mo si	8
+二氧化硫脲	er yang hua liu niao	8
+三丁基膦	san ding ji lin	8
+卡博替尼	ka bo ti ni	8
+三氮烯	san dan xi	8
+三硅酸镁	san gui suan mei	8
+氟氯溴碘化碳	fu lv xiu dian hua tan	8
+波舒替尼	bo shu ti ni	8
+乙酸镍	yi suan nie	8
+六氟化锇	liu fu hua e	8
+硝酸异丙酯	xiao suan yi bing zhi	8
+卡洛芬	ka luo fen	8
+高氯酸钙	gao lv suan gai	8
+三硫化二钐	san liu hua er shan	8
+中氮茚	zhong dan yin	8
+乙二酸酐	yi er suan gan	8
+巴尼地平	ba ni di ping	8
+氘代丙酮	dao dai bing tong	8
+日本莽草素	ri ben mang cao su	8
+猫尿氨酸	mao niao an suan	8
+邻硝基苯甲醛	lin xiao ji ben jia quan	8
+钼酸锌	mu suan xin	8
+七硝基立方烷	qi xiao ji li fang wan	8
+杧果苷	mang guo gan	8
+硫代吗啉	liu dai ma lin	8
+头孢他美	tou bao ta mei	8
+五氟化铱	wu fu hua yi	8
+次锰酸钾	ci meng suan jia	8
+氘代甲醇	dao dai jia chun	8
+氘代二氯甲烷	dao dai er lv jia wan	8
+三甲基硅烷	san jia ji gui wan	8
+三膦	san lin	8
+苯甲酸酐	ben jia suan gan	8
+三硫化氢	san liu hua qing	8
+亚磷酸二甲酯	ya lin suan er jia zhi	8
+一硒化锗	yi xi hua zhe	8
+丙酰氯	bing xian lv	8
+乙酸橙花酯	yi suan cheng hua zhi	8
+福沙那韦	fu sha na wei	8
+三氟化铀	san fu hua you	8
+三硝酸钴	san xiao suan gu	8
+对甲苯磺酰基叠氮化物	dui jia ben huang xian ji die dan hua wu	8
+二十二烷	er shi er wan	8
+康奈非尼	kang nai fei ni	8
+赛乐西帕	sai le xi pa	8
+甲基丙烯酰胺	jia ji bing xi xian an	8
+六氯化钼	liu lv hua mu	8
+氯甲醚	lv jia mi	8
+西诺沙星	xi nuo sha xing	8
+福替沙韦	fu ti sha wei	8
+次溴酸钠	ci xiu suan na	8
+砷化钇	shen hua yi	8
+二苯基二碲	er ben ji er di	8
+六氟磷酸银	liu fu lin suan yin	8
+苯甲酸镁	ben jia suan mei	8
+六氯环三氮磷烷	liu lv huan san dan lin wan	8
+四碘化钍	si dian hua tu	8
+溴氯海因	xiu lv hai yin	8
+三溴苯酚	san xiu ben fen	8
+氰基丙烯酸乙酯	qing ji bing xi suan yi zhi	8
+丙炔醛	bing que quan	8
+铬酸镍	ge suan nie	8
+溴化钪	xiu hua kang	8
+虫草素	chong cao su	8
+胡莫柳酯	hu mo liu zhi	8
+伞菌氨酸	san jun an suan	8
+硫化硼	liu hua peng	8
+甲基膦酞二氟	jia ji lin tai er fu	8
+五氟氯化硫	wu fu lv hua liu	8
+硫化钪	liu hua kang	8
+三氯化锆	san lv hua gao	8
+二氯二氧化钨	er lv er yang hua wu	8
+阿卡替尼	a ka ti ni	8
+醚菊酯	mi ju zhi	8
+三氯化铼	san lv hua lai	8
+十二羰基三锇	shi er tang ji san e	8
+二乙基汞	er yi ji gong	8
+叠氮甲烷	die dan jia wan	8
+一氮化磷	yi dan hua lin	8
+牡荆素	mu jing su	8
+碘化镓	dian hua jia	8
+五氟化钽	wu fu hua tan	8
+异康唑	yi kang zuo	8
+磷酸三甲酯	lin suan san jia zhi	8
+二甲苯蓝	er jia ben lan	8
+吉美前列素	ji mei qian lie su	8
+三醋酸铝	san cu suan lv	8
+降龙涎香醚	jiang long xian xiang mi	8
+金合欢素	jin he huan su	8
+戊烯二酸	wu xi er suan	8
+甲磺酸酐	jia huang suan gan	8
+鼠李素	shu li su	8
+溴化锕	xiu hua a	8
+二氧基盐	er yang ji yan	8
+庚七醇	geng qi chun	8
+洛克沙砷	luo ke sha shen	8
+甲状腺原氨酸	jia zhuang xian yuan an suan	8
+二茂钒	er mao fan	8
+七叶素	qi ye su	8
+次氯酸甲酯	ci lv suan jia zhi	8
+氟甲喹	fu jia kui	8
+磺酰氟氯	huang xian fu lv	8
+邻甲基苯胺	lin jia ji ben an	8
+矮牵牛素	ai qian niu su	8
+癸二酰氯	gui er xian lv	8
+石胆酸	shi dan suan	8
+谷胱甘肽二硫化物	gu guang gan tai er liu hua wu	8
+偏硼酸钠	pian peng suan na	8
+甲炔	jia que	8
+血根碱	xue gen jian	8
+二氯化二茂钒	er lv hua er mao fan	8
+中康酸	zhong kang suan	8
+苏木素	su mu su	8
+氯酸锌	lv suan xin	8
+苯甲硫醇	ben jia liu chun	8
+新洒尔佛散	xin sa er fo san	8
+堆心菊素	dui xin ju su	8
+帕克替尼	pa ke ti ni	8
+奥妥珠单抗	ao tuo zhu dan kang	8
+苯乙酸甲酯	ben yi suan jia zhi	8
+原阿片碱	yuan a pian jian	8
+钛酸锂	tai suan li	8
+菲啶	fei ding	8
+叠氮化亚铊	die dan hua ya ta	8
+焦亚硫酸盐	jiao ya liu suan yan	8
+邻苯二甲腈	lin ben er jia jing	8
+硝磺草酮	xiao huang cao tong	8
+溴化铟	xiu hua yin	8
+二溴化铬	er xiu hua ge	8
+氯酚红	lv fen hong	8
+溴苯马隆	xiu ben ma long	8
+硒化铋	xi hua bi	8
+特罗格碱	te luo ge jian	8
+环庚比妥	huan geng bi tuo	8
+特丁津	te ding jin	8
+锑化钇	ti hua yi	8
+一磷化钛	yi lin hua tai	8
+三丁酸甘油酯	san ding suan gan you zhi	8
+氯代二苯基膦	lv dai er ben ji lin	8
+水杨醇	shui yang chun	8
+丁香醛	ding xiang quan	8
+二碲化钨	er di hua wu	8
+二硫化钽	er liu hua tan	8
+乙酰丙酮铬	yi xian bing tong ge	8
+环丙氨嗪	huan bing an qin	8
+二苯氰胂	er ben qing shen	8
+弗氏盐	fu shi yan	8
+毛喉鞘蕊花素	mao hou qiao rui hua su	8
+二氯二茂钛	er lv er mao tai	8
+乙烯菌核利	yi xi jun he li	8
+异香草醛	yi xiang cao quan	8
+八氟环丁烷	ba fu huan ding wan	8
+苯邻二甲酰亚胺钾盐	ben lin er jia xian ya an jia yan	8
+高铁酸钡	gao tie suan bei	8
+冈田酸	gang tian suan	8
+促吞噬肽	cu tun shi tai	8
+六硝基二苯胺	liu xiao ji er ben an	8
+二氯苯基胂	er lv ben ji shen	8
+罗布麻素	luo bu ma su	8
+二丙醚	er bing mi	8
+磺胺胍	huang an gua	8
+酰胺哌啶酮	xian an pai ding tong	8
+硒化铟	xi hua yin	8
+灵菌红素	ling jun hong su	8
+氰基甲酸甲酯	qing ji jia suan jia zhi	8
+氯化氨基汞	lv hua an ji gong	8
+美哌隆	mei pai long	8
+对氧磷	dui yang lin	8
+九羰基二铁	jiu tang ji er tie	8
+三甲基硅醇	san jia ji gui chun	8
+噻虫啉	sai chong lin	8
+吡硫醇	bi liu chun	8
+碘乙酸	dian yi suan	8
+四叠氮甲烷	si die dan jia wan	8
+蜂毒神经肽	feng du shen jing tai	8
+榄香素	lan xiang su	8
+匹美西林	pi mei xi lin	8
+米氏酮	mi shi tong	8
+六硼化锶	liu peng hua si	8
+腔肠素	qiang chang su	8
+二苯茚酮	er ben yin tong	8
+氢化钛	qing hua tai	8
+抗蚜威	kang ya wei	8
+苯并环丁烯	ben bing huan ding xi	8
+副蔷薇苯胺	fu qiang wei ben an	8
+二苯铬	er ben ge	8
+全氟辛烷	quan fu xin wan	8
+碳化钽铪	tan hua tan ha	8
+甲基丙烯酸乙酯	jia ji bing xi suan yi zhi	8
+硝酸羟胺	xiao suan qiang an	8
+二甲基苄胺	er jia ji bian an	8
+二苯肼	er ben jing	8
+二硼化铼	er peng hua lai	8
+米格鲁他	mi ge lu ta	8
+锰酸钡	meng suan bei	8
+羟基氧化铝	qiang ji yang hua lv	8
+甲基叔戊基醚	jia ji shu wu ji mi	8
+一硫化锗	yi liu hua zhe	8
+三异丁基铝	san yi ding ji lv	8
+乙酸烯丙酯	yi suan xi bing zhi	8
+氟化铟	fu hua yin	8
+氟化铬酰	fu hua ge xian	8
+高古柯碱	gao gu ke jian	8
+偶氮紫	ou dan zi	8
+坎利酮	kan li tong	8
+二硫化三碳	er liu hua san tan	8
+高氯酸氯	gao lv suan lv	8
+去甲变肾上腺素	qu jia bian shen shang xian su	8
+氟化氰	fu hua qing	8
+磁麻苷	ci ma gan	8
+二溴基氰乙酰胺	er xiu ji qing yi xian an	8
+一溴化金	yi xiu hua jin	8
+二氯二苯甲烷	er lv er ben jia wan	8
+二苯甲基哌嗪	er ben jia ji pai qin	8
+依诺昔酮	yi nuo xi tong	8
+丙二酸酐	bing er suan gan	8
+草酸铁铵	cao suan tie an	8
+草酸铁	cao suan tie	8
+氟胺	fu an	8
+二氢氟阳离子	er qing fu yang li zi	8
+甲酸酐	jia suan gan	8
+硝酸钆	xiao suan ga	8
+愈创木酚磺酸	yu chuang mu fen huang suan	8
+伊德利塞	yi de li sai	8
+氨基甲酸甲酯	an ji jia suan jia zhi	8
+硫氰酸甲酯	liu qing suan jia zhi	8
+硫化亚铕	liu hua ya you	8
+希帕胺	xi pa an	8
+甲酸异丁酯	jia suan yi ding zhi	8
+萤火虫萤光素	ying huo chong ying guang su	8
+辛酸亚锡	xin suan ya xi	8
+勒皮啶	le pi ding	8
+硒化亚锡	xi hua ya xi	8
+右啡烷	you fei wan	8
+马来酰亚胺	ma lai xian ya an	8
+乙酰丙酮镍	yi xian bing tong nie	8
+硝基脲	xiao ji niao	8
+卤氧化物	lu yang hua wu	8
+赤松素	chi song su	8
+叠氮磷酸二苯酯	die dan lin suan er ben zhi	8
+炔丙基溴	que bing ji xiu	8
+雷莫芦单抗	lei mo lu dan kang	8
+二硫化钍	er liu hua tu	8
+罗莫索珠单抗	luo mo suo zhu dan kang	8
+五角酸	wu jiao suan	8
+对二氧杂环己烷四酮	dui er yang za huan ji wan si tong	8
+截短侧耳素	jie duan ce er su	8
+五氟碲酸	wu fu di suan	8
+氢化铊	qing hua ta	8
+二苯甲硫酮	er ben jia liu tong	8
+曲美替尼	qu mei ti ni	8
+苏消安	su xiao an	8
+碳酸铀酰	tan suan you xian	8
+乙基黄原酸钾	yi ji huang yuan suan jia	8
+四氯铝酸钠	si lv lv suan na	8
+二氯化氙	er lv hua xian	8
+氰化钡	qing hua bei	8
+环己基溴	huan ji ji xiu	8
+三溴氟甲烷	san xiu fu jia wan	8
+六羰基三环丁烷并苯	liu tang ji san huan ding wan bing ben	8
+磷酸铅	lin suan qian	8
+芥子碱	jie zi jian	8
+丁炔二酸二甲酯	ding que er suan er jia zhi	8
+己酸乙酯	ji suan yi zhi	8
+地匹福林	de pi fu lin	8
+氢氧化银	qing yang hua yin	8
+氯化烯丙基钯二聚物	lv hua xi bing ji ba er ju wu	8
+甲基丙烯酸丁酯	jia ji bing xi suan ding zhi	8
+氢化锌	qing hua xin	8
+十六烷基三甲基氯化铵	shi liu wan ji san jia ji lv hua an	8
+苯甲酸胆固醇脂	ben jia suan dan gu chun zhi	8
+指甲花醌	zhi jia hua kun	8
+碘化铬	dian hua ge	8
+五氟化铬	wu fu hua ge	8
+氘代二甲基亚砜	dao dai er jia ji ya feng	8
+氘代苯	dao dai ben	8
+四甲基吡嗪	si jia ji bi qin	8
+纳豆菌酶	na dou jun mei	8
+氰乙酸	qing yi suan	8
+亚硝酸异丁酯	ya xiao suan yi ding zhi	8
+三仲丁基硼氢化锂	san zhong ding ji peng qing hua li	8
+羟基茜草素	qiang ji qian cao su	8
+大麦芽碱	da mai ya jian	8
+二丁胺	er ding an	8
+甲醇锂	jia chun li	8
+丁噻隆	ding sai long	8
+亚硝酰溴	ya xiao xian xiu	8
+一氮化硫	yi dan hua liu	8
+三碘化钼	san dian hua mu	8
+灭草松	mie cao song	8
+一氧化二溴	yi yang hua er xiu	8
+硝酸镧	xiao suan lan	8
+环己基氯	huan ji ji lv	8
+二硒化钼	er xi hua mu	8
+没食子酸甲酯	mo shi zi suan jia zhi	8
+甲基烯丙基氯	jia ji xi bing ji lv	8
+砷酸铵	shen suan an	8
+环硅酸锆钠	huan gui suan gao na	8
+替那帕诺	ti na pa nuo	8
+咖啡豆醇	ka fei dou chun	8
+三氟柳	san fu liu	8
+氢氧化镧	qing yang hua lan	8
+异丁基氯	yi ding ji lv	8
+叠氮苯	die dan ben	8
+苹果酯	ping guo zhi	8
+异烟酰胺	yi yan xian an	8
+甲萘氢醌	jia nai qing kun	8
+齐墩果烷	qi dun guo wan	8
+霜霉威	shuang mei wei	8
+戊间甲酚	wu jian jia fen	8
+亚甲基环己烷	ya jia ji huan ji wan	8
+嘧菌酯	mi jun zhi	8
+锌酸钠	xin suan na	8
+三钛酸钠	san tai suan na	8
+钨酸锆	wu suan gao	8
+三碘化铊	san dian hua ta	8
+环己烯酮	huan ji xi tong	8
+二乙基乙醇胺	er yi ji yi chun an	8
+二氯乙炔	er lv yi que	8
+三氟羧草醚	san fu suo cao mi	8
+阿维单抗	a wei dan kang	8
+磷酸硼	lin suan peng	8
+瑞替加滨	rui ti jia bin	8
+十六酰胺乙醇	shi liu xian an yi chun	8
+异恶草酮	yi e cao tong	8
+氧乐果	yang le guo	8
+碱式乙酸铁	jian shi yi suan tie	8
+左卡巴斯	zuo ka ba si	8
+杀鼠酮	sha shu tong	8
+四乙基锗	si yi ji zhe	8
+降二氢辣椒素	jiang er qing la jiao su	8
+环戊烯酮	huan wu xi tong	8
+依非巴特	yi fei ba te	8
+氢氧化铊	qing yang hua ta	8
+五溴化钽	wu xiu hua tan	8
+四氯氧化钨	si lv yang hua wu	8
+四氟氧化钨	si fu yang hua wu	8
+二氢查耳酮	er qing cha er tong	8
+乙酰克里定	yi xian ke li ding	8
+马来酸二甲酯	ma lai suan er jia zhi	8
+海罂粟碱	hai ying su jian	8
+三溴化钛	san xiu hua tai	8
+三苯甲基自由基	san ben jia ji zi you ji	8
+一磷化钙	yi lin hua gai	8
+三乙二醇二甲醚	san yi er chun er jia mi	8
+钼酸银	mu suan yin	8
+维帕他韦	wei pa ta wei	8
+己脒定	ji mi ding	8
+诺考达唑	nuo kao da zuo	8
+香草醇	xiang cao chun	8
+茂基	mao ji	8
+白花丹素	bai hua dan su	8
+舒布硫胺	shu bu liu an	8
+甲基烯丙基硫醚	jia ji xi bing ji liu mi	8
+胱胺	guang an	8
+二丁基氧化锡	er ding ji yang hua xi	8
+六氟环氧丙烷	liu fu huan yang bing wan	8
+异甲基丁香酚	yi jia ji ding xiang fen	8
+二氯化碲	er lv hua di	8
+甲吲洛尔	jia yin luo er	8
+砜烯	feng xi	8
+叔丁哌苯	shu ding pai ben	8
+叠氮乙烷	die dan yi wan	8
+雄烯二醇	xiong xi er chun	8
+胺亚甲基谷氨酸	an ya jia ji gu an suan	8
+蒽嵌蒽	en qian en	8
+四氧化铱	si yang hua yi	8
+二叔丁醚	er shu ding mi	8
+朱栾萜烯	zhu luan tie xi	8
+氯氧化硒	lv yang hua xi	8
+二氢胸腺嘧啶	er qing xiong xian mi ding	8
+硫酸铀酰	liu suan you xian	8
+乙酰肉碱	yi xian rou jian	8
+高铁酸盐	gao tie suan yan	8
+八氯合二钼酸钾	ba lv he er mu suan jia	8
+碘化锕	dian hua a	8
+硼氢化铝	peng qing hua lv	8
+阿拉普利	a la pu li	8
+硼杂苯	peng za ben	8
+八氢吲嗪	ba qing yin qin	8
+二羟基亚甲基卡宾	er qiang ji ya jia ji ka bin	8
+麦酚生	mai fen sheng	8
+硝酸钇	xiao suan yi	8
+辛酸乙酯	xin suan yi zhi	8
+奥索马嗪	ao suo ma qin	8
+松脂酚	song zhi fen	8
+治疝草素	zhi shan cao su	8
+甜橙素	tian cheng su	8
+甲醛次硫酸氢钠	jia quan ci liu suan qing na	8
+三线态氧	san xian tai yang	8
+铝酸锶	lv suan si	8
+丁二腈	ding er jing	8
+三碲化二锑	san di hua er ti	8
+乙酸锑	yi suan ti	8
+焦磷酸锌	jiao lin suan xin	8
+松柏苷	song bai gan	8
+松香烷	song xiang wan	8
+贝那利珠单抗	bei na li zhu dan kang	8
+二氯化钼	er lv hua mu	8
+亚硒酸银	ya xi suan yin	8
+银氰化钾	yin qing hua jia	8
+厄多司坦	e duo si tan	8
+氟罗沙星	fu luo sha xing	8
+硅酸四甲酯	gui suan si jia zhi	8
+布罗曼丹	bu luo man dan	8
+尼鲁米特	ni lu mi te	8
+胺乙基哌嗪	an yi ji pai qin	8
+酞氨西林	tai an xi lin	8
+四苯基卟啉	si ben ji bu lin	8
+噻喃	sai nan	8
+油榄辛醛	you lan xin quan	8
+双肼酞嗪	shuang jing tai qin	8
+氟甲砜霉素	fu jia feng mei su	8
+甲基三氧化铼	jia ji san yang hua lai	8
+苯基硼酸	ben ji peng suan	8
+二氧化铑	er yang hua lao	8
+五溴化钨	wu xiu hua wu	8
+草酰二氨基丙酸	cao xian er an ji bing suan	8
+苄丙酮	bian bing tong	8
+溴化镧	xiu hua lan	8
+美普他酚	mei pu ta fen	8
+二丙胺	er bing an	8
+伯吉斯试剂	bo ji si shi ji	8
+绿麦隆	lv mai long	8
+己二酰胺	ji er xian an	8
+苯甲酸铜	ben jia suan tong	8
+草克乐	cao ke le	8
+姜烯	jiang xi	8
+溴酸锶	xiu suan si	8
+六硼化钙	liu peng hua gai	8
+硒化镓	xi hua jia	8
+次氧化硼	ci yang hua peng	8
+甲戊炔醇	jia wu que chun	8
+威百亩	wei bai mu	8
+八氟丙烷	ba fu bing wan	8
+二硫赤糖醇	er liu chi tang chun	8
+圆柚硫醇	yuan you liu chun	8
+锦葵酸	jin kui suan	8
+二乙基氯化铝	er yi ji lv hua lv	8
+氯鼠酮	lv shu tong	8
+妥拉唑啉	tuo la zuo lin	8
+二没食子酸	er mo shi zi suan	8
+地散磷	de san lin	8
+氟化铀酰	fu hua you xian	8
+氢氧化铀酰	qing yang hua you xian	8
+沙耀豆碱	sha yao dou jian	8
+杀虫脒	sha chong mi	8
+硫化钇	liu hua yi	8
+亚硫酸钡	ya liu suan bei	8
+培高利特	pei gao li te	8
+大马烯酮	da ma xi tong	8
+柯林斯试剂	ke lin si shi ji	8
+十二羰基四铱	shi er tang ji si yi	8
+恶虫威	e chong wei	8
+海松酸	hai song suan	8
+硫二甘醇	liu er gan chun	8
+十羰基二铼	shi tang ji er lai	8
+介壳质	jie ke zhi	8
+三碘化铑	san dian hua lao	8
+东罂粟碱	dong ying su jian	8
+罂粟酸	ying su suan	8
+氟草胺	fu cao an	8
+应乐果甜蛋白	ying le guo tian dan bai	8
+苯氟雷司	ben fu lei si	8
+五肽胃泌素	wu tai wei mi su	8
+二甲戊灵	er jia wu ling	8
+鼠得克	shu de ke	8
+棉隆	mian long	8
+磷胺	lin an	8
+氟硼酸硝酰	fu peng suan xiao xian	8
+间氨基三氟甲苯	jian an ji san fu jia ben	8
+硫酸铷	liu suan ru	8
+灭菌丹	mie jun dan	8
+氮化锗	dan hua zhe	8
+黄根葵碱	huang gen kui jian	8
+硫氰酸亚铜	liu qing suan ya tong	8
+硫化镓	liu hua jia	8
+维罗达明	wei luo da ming	8
+弗斯特罗定	fu si te luo ding	8
+丙烯酰氯	bing xi xian lv	8
+正钼酸铵	zheng mu suan an	8
+十二硼化铝	shi er peng hua lv	8
+一碘化铝	yi dian hua lv	8
+紫云英苷	zi yun ying gan	8
+醋羟胺酸	cu qiang an suan	8
+丁二醛	ding er quan	8
+丁酸酐	ding suan gan	8
+碳酰肼	tan xian jing	8
+卡芦莫南	ka lu mo nan	8
+菊酸	ju suan	8
+氯酸钴	lv suan gu	8
+达巴万星	da ba wan xing	8
+金丝桃苷	jin si tao gan	8
+二甘醇酸	er gan chun suan	8
+二异丙基锌	er yi bing ji xin	8
+十二烷二酸	shi er wan er suan	8
+癸酸乙酯	gui suan yi zhi	8
+福林试剂	fu lin shi ji	8
+对羟基苯甲醇	dui qiang ji ben jia chun	8
+香柠檬素	xiang ning meng su	8
+氧化偶氮苯	yang hua ou dan ben	8
+七氟丁酸	qi fu ding suan	8
+甘草次酸	gan cao ci suan	8
+艾沙康唑	ai sha kang zuo	8
+氨基甲醇	an ji jia chun	8
+阿立必利	a li bi li	8
+三氟甲磺酸钪	san fu jia huang suan kang	8
+白芥子苷	bai jie zi gan	8
+磷杂乙炔	lin za yi que	8
+左旋葡聚糖	zuo xuan pu ju tang	8
+桶烯	tong xi	8
+氟化氢根	fu hua qing gen	8
+亚硫酸锂	ya liu suan li	8
+甘氨酰甘氨酸	gan an xian gan an suan	8
+长叶烯	chang ye xi	8
+光甾醇	guang zai chun	8
+磷酸锰	lin suan meng	8
+全氯甲硫醇	quan lv jia liu chun	8
+原蒈	yuan kai	8
+十八醛	shi ba quan	8
+高三尖杉酯碱	gao san jian shan zhi jian	8
+五氮阳离子	wu dan yang li zi	8
+苯基膦	ben ji lin	8
+铝硅酸钠	lv gui suan na	8
+羟丙基纤维素	qiang bing ji xian wei su	8
+氟磺酸甲酯	fu huang suan jia zhi	8
+亚甲基环丙烯	ya jia ji huan bing xi	8
+甘珀酸	gan po suan	8
+毒黄素	du huang su	8
+罗沙星	luo sha xing	8
+硫代硫酸金钠	liu dai liu suan jin na	8
+一硫代磷酸钠	yi liu dai lin suan na	8
+缬草烯酸	xie cao xi suan	8
+特拉万星	te la wan xing	8
+替利珠单抗	ti li zhu dan kang	8
+四氟氧化硫	si fu yang hua liu	8
+硫代磷酰氟	liu dai lin xian fu	8
+红酵母烯	hong jiao mu xi	8
+三氟甲磺酰化叠氮	san fu jia huang xian hua die dan	8
+十一醛	shi yi quan	8
+四溴化铀	si xiu hua you	8
+溴酸钡	xiu suan bei	8
+新亚甲蓝	xin ya jia lan	8
+硫杂环丙烯	liu za huan bing xi	8
+二溴氟甲烷	er xiu fu jia wan	8
+苏丹红一号	su dan hong yi hao	8
+乙二酸二乙酯	yi er suan er yi zhi	8
+美替诺龙	mei ti nuo long	8
+三正丁胺	san zheng ding an	8
+硫化亚金	liu hua ya jin	8
+草酸氢钾	cao suan qing jia	8
+三氯乙酰氯	san lv yi xian lv	8
+香豆雌酚	xiang dou ci fen	8
+曲克芦丁	qu ke lu ding	8
+环丁醇	huan ding chun	8
+驱蚊醇	qu wen chun	8
+空褐麟碱	kong he lin jian	8
+尿囊酸	niao nang suan	8
+竹桃霉素	zhu tao mei su	8
+异丁酰胺	yi ding xian an	8
+氟硼酸亚硝酰	fu peng suan ya xiao xian	8
+四氟化铬	si fu hua ge	8
+氮化锶	dan hua si	8
+二羰基二茂钛	er tang ji er mao tai	8
+一氯化钙	yi lv hua gai	8
+氰乙酰胺	qing yi xian an	8
+三氯化锰	san lv hua meng	8
+烟曲霉素	yan qu mei su	8
+瑞他鲁肽	rui ta lu tai	8
+二氯乙酰氯	er lv yi xian lv	8
+过硝酸	guo xiao suan	8
+氯氧化锆	lv yang hua gao	8
+氟化钕	fu hua nv	8
+氟硼酸铜	fu peng suan tong	8
+臭椿酮	chou chun tong	8
+磷酸氢镁	lin suan qing mei	8
+靛榄素	dian lan su	8
+四氟化铅	si fu hua qian	8
+二十三烷	er shi san wan	8
+二十五烷	er shi wu wan	8
+三十五烷	san shi wu wan	8
+三氯福司	san lv fu si	8
+烯丙基碘	xi bing ji dian	8
+二氧化二硫	er yang hua er liu	8
+马钱子苷	ma qian zi gan	8
+三氟甲磺酸三甲基硅酯	san fu jia huang suan san jia ji gui zhi	8
+二硫化铪	er liu hua ha	8
+三缩脲	san suo niao	8
+甲基环戊二烯三羰基锰	jia ji huan wu er xi san tang ji meng	8
+二溴四氟乙烷	er xiu si fu yi wan	8
+米加司他	mi jia si ta	8
+欧前胡素	ou qian hu su	8
+逸香木素	yi xiang mu su	8
+苯咯戊烷	ben lo wu wan	8
+壁石黄衣素	bi shi huang yi su	8
+异巴豆酸	yi ba dou suan	8
+卡巴氧	ka ba yang	8
+四乙基锡	si yi ji xi	8
+钨酸镉	wu suan ge	8
+甲基胂酸	jia ji shen suan	8
+三甲基硅烷化重氮甲烷	san jia ji gui wan hua zhong dan jia wan	8
+虹臭蚁素	hong chou yi su	8
+庚搭烯	geng da xi	8
+番荔枝辛	fan li zhi xin	8
+三氯噻嗪	san lv sai qin	8
+红雀椿素	hong que chun su	8
+欧芹酸	ou qin suan	8
+伊沙佐米	yi sha zuo mi	8
+乙酰丙酮钯	yi xian bing tong ba	8
+糠酸氟替卡松	kang suan fu ti ka song	8
+五氟化钌	wu fu hua liao	8
+亚碘酰苯	ya dian xian ben	8
+三氟异乙腈	san fu yi yi jing	8
+氧环丁烯	yang huan ding xi	8
+丙二酸钠	bing er suan na	8
+赛拉菌素	sai la jun su	8
+佳乐麝香	jia le she xiang	8
+芥子醛	jie zi quan	8
+对氯汞苯甲酸	dui lv gong ben jia suan	8
+芬布芬	fen bu fen	8
+硫酸铟	liu suan yin	8
+阿西莫司	a xi mo si	8
+三乙基镓	san yi ji jia	8
+他非诺喹	ta fei nuo kui	8
+荧光胺	ying guang an	8
+二乙基亚砜	er yi ji ya feng	8
+杜醌	du kun	8
+亚硝基三氟甲烷	ya xiao ji san fu jia wan	8
+三氟化硫氮	san fu hua liu dan	8
+五羰基钌	wu tang ji liao	8
+反铂	fan bo	8
+青霉酸	qing mei suan	8
+砷酸氢二钠	shen suan qing er na	8
+木霉菌素	mu mei jun su	8
+核糖核酸酶抑制剂	he tang he suan mei yi zhi ji	8
+偏磷酸	pian lin suan	8
+哌氰嗪	pai qing qin	8
+奥拉氟	ao la fu	8
+吉哌隆	ji pai long	8
+二醋酸铝	er cu suan lv	8
+银胶菊内酯	yin jiao ju nei zhi	8
+西瓜子氨酸	xi gua zi an suan	8
+菜籽固醇	cai zi gu chun	8
+高氙酸	gao xian suan	8
+氯金酸钠	lv jin suan na	8
+二甲基镉	er jia ji ge	8
+阿伐可泮	a fa ke pan	8
+亚硝酸钙	ya xiao suan gai	8
+甲腺胺酸	jia xian an suan	8
+半胱亚磺酸	ban guang ya huang suan	8
+氨甲酰天冬氨酸	an jia xian tian dong an suan	8
+白芷素	bai zhi su	8
+冰烷	bing wan	8
+芹菜苷	qin cai gan	8
+间氯苯基哌嗪	jian lv ben ji pai qin	8
+杜鹃黄素	du juan huang su	8
+四叔丁基甲烷	si shu ding ji jia wan	8
+盘皮海绵内酯	pan pi hai mian nei zhi	8
+碳化铀	tan hua you	8
+头孢磺啶	tou bao huang ding	8
+枯草隆	ku cao long	8
+碱式碳酸铋	jian shi tan suan bi	8
+环戊五酮	huan wu wu tong	8
+二氟乙炔	er fu yi que	8
+荧光酮	ying guang tong	8
+槐糖	huai tang	8
+硝羟喹啉	xiao qiang kui lin	8
+水芹毒素	shui qin du su	8
+偏硼酸锂	pian peng suan li	8
+岩藻糖醇	yan zao tang chun	8
+月桂酰肌氨酸钠	yue gui xian ji an suan na	8
+邻香草醛	lin xiang cao quan	8
+山奈素	shan nai su	8
+苯线磷	ben xian lin	8
+苏糖酸	su tang suan	8
+新橙皮糖	xin cheng pi tang	8
+丁三醇三硝酸酯	ding san chun san xiao suan zhi	8
+戊酸戊酯	wu suan wu zhi	8
+四氢化钛	si qing hua tai	8
+澳洲茄边碱	ao zhou qie bian jian	8
+环丙贝特	huan bing bei te	8
+七溴化磷	qi xiu hua lin	8
+硫化锕	liu hua a	8
+戊搭烯	wu da xi	8
+联苯烯	lian ben xi	8
+阿米洛芬	a mi luo fen	8
+橙皮油素	cheng pi you su	8
+氟尼缩松	fu ni suo song	8
+十二羰基三铁	shi er tang ji san tie	8
+马罗匹坦	ma luo pi tan	8
+沙格司亭	sha ge si ting	8
+司妥昔单抗	si tuo xi dan kang	8
+豆甾烷醇	dou zai wan chun	8
+毒虫畏	du chong wei	8
+亚氨基二乙酸	ya an ji er yi suan	8
+氨基胍	an ji gua	8
+异丙甲草胺	yi bing jia cao an	8
+汉黄芩素	han huang qin su	8
+一溴化铟	yi xiu hua yin	8
+二溴化钼	er xiu hua mu	8
+三溴化铑	san xiu hua lao	8
+治螟磷	zhi ming lin	8
+毒芹羟碱	du qin qiang jian	8
+益母草碱	yi mu cao jian	8
+四乙基铵盐	si yi ji an yan	8
+阿法诺肽	a fa nuo tai	8
+乙基谷硫磷	yi ji gu liu lin	8
+三蝶烯	san die xi	8
+夹竹桃苷	jia zhu tao gan	8
+原儿茶醛	yuan er cha quan	8
+杀扑磷	sha pu lin	8
+甘露糖胺	gan lu tang an	8
+二硅化钛	er gui hua tai	8
+二硅化钨	er gui hua wu	8
+伍林试剂	wu lin shi ji	8
+氯化三苯基四氮唑	lv hua san ben ji si dan zuo	8
+过氧化铀	guo yang hua you	8
+酮色林	tong se lin	8
+二硼化铪	er peng hua ha	8
+二硅化钙	er gui hua gai	8
+十二羰基四铑	shi er tang ji si lao	8
+表睾酮	biao gao tong	8
+雷米克仑	lei mi ke lun	8
+甜舌草素	tian she cao su	8
+对甲苯磺酰甲基异腈	dui jia ben huang xian jia ji yi jing	8
+红花苷	hong hua gan	8
+类甲腺质	lei jia xian zhi	8
+噻洛芬酸	sai luo fen suan	8
+苯并吡喃	ben bing bi nan	8
+甲基巴拉松	jia ji ba la song	8
+氯乙酸乙酯	lv yi suan yi zhi	8
+噻蒽	sai en	8
+四叠氮化硅	si die dan hua gui	8
+叠氮氯霉素	die dan lv mei su	8
+四丁基锡	si ding ji xi	8
+罗汉松脂酚	luo han song zhi fen	8
+硝酸锆	xiao suan gao	8
+二氧化锝	er yang hua de	8
+苯吗喃	ben ma nan	8
+五羰基锇	wu tang ji e	8
+硫化铍	liu hua pi	8
+七硫化二铼	qi liu hua er lai	8
+连二磷酸	lian er lin suan	8
+四氟化铪	si fu hua ha	8
+二氟化钯	er fu hua ba	8
+氯化六氨合镍	lv hua liu an he nie	8
+第八凝血因子	di ba ning xue yin zi	8
+氟硅酸铵	fu gui suan an	8
+松果菊苷	song guo ju gan	8
+甲磺隆	jia huang long	8
+苯丙噻二嗪	ben bing sai er qin	8
+岩白菜素	yan bai cai su	8
+倍他唑	bei ta zuo	8
+双联频哪醇硼酸酯	shuang lian pin na chun peng suan zhi	8
+头孢乙腈	tou bao yi jing	8
+头孢匹胺	tou bao pi an	8
+布南色林	bu nan se lin	8
+二甲基镁	er jia ji mei	8
+草灭畏	cao mie wei	8
+六氟化铬	liu fu hua ge	8
+氯波必利	lv bo bi li	8
+松柏醛	song bai quan	8
+环戊二烯基亚铊	huan wu er xi ji ya ta	8
+环噻嗪	huan sai qin	8
+蝙蝠葛碱	bian fu ge jian	8
+氟氧化硒	fu yang hua xi	8
+地喹氯铵	de kui lv an	8
+环丙三酮	huan bing san tong	8
+阿法依泊汀	a fa yi po ting	8
+雌马酚	ci ma fen	8
+环戊丙酸雌二醇	huan wu bing suan ci er chun	8
+乙基溴化镁	yi ji xiu hua mei	8
+伏草隆	fu cao long	8
+磷苯妥英	lin ben tuo ying	8
+格列派特	ge lie pai te	8
+六氯丙烯	liu lv bing xi	8
+六氟丁炔	liu fu ding que	8
+对苯醌四甲酸二酐	dui ben kun si jia suan er gan	8
+坡垒烷	po lei wan	8
+二氯化碘苯	er lv hua dian ben	8
+氢氧化铟	qing yang hua yin	8
+氧基氯化铁	yang ji lv hua tie	8
+碳氯灵	tan lv ling	8
+异戊酰胺	yi wu xian an	8
+三氟甲磺酸酐	san fu jia huang suan gan	8
+四苯硼钾	si ben peng jia	8
+热凝胶多糖	re ning jiao duo tang	8
+四氟化铌	si fu hua ni	8
+铝酸钾	lv suan jia	8
+拉米地坦	la mi de tan	8
+甲硫醇钠	jia liu chun na	8
+磺胺林	huang an lin	8
+哌罗匹隆	pai luo pi long	8
+三乙基硅烷	san yi ji gui wan	8
+一碳化钍	yi tan hua tu	8
+魔斑核苷酸	mo ban he gan suan	8
+磷酸镁	lin suan mei	8
+乙酸薄荷酯	yi suan bo he zhi	8
+米那普林	mi na pu lin	8
+多拉韦林	duo la wei lin	8
+三碳酸苯六酯	san tan suan ben liu zhi	8
+草酰氟	cao xian fu	8
+五羰基氢铼	wu tang ji qing lai	8
+苄环烷	bian huan wan	8
+瑞西巴库	rui xi ba ku	8
+红景天苷	hong jing tian gan	8
+环十三烷	huan shi san wan	8
+环十四烷	huan shi si wan	8
+一硫化矽	yi liu hua xi	8
+泽布替尼	ze bu ti ni	8
+三偏磷酸钠	san pian lin suan na	8
+乙烯四甲酸二酐	yi xi si jia suan er gan	8
+五针松素	wu zhen song su	8
+四亚甲基二砜四胺	si ya jia ji er feng si an	8
+四苯基乙烯	si ben ji yi xi	8
+百里醌	bai li kun	8
+泰妙菌素	tai miao jun su	8
+三溴甲硅烷	san xiu jia gui wan	8
+次氟酸三氟甲酯	ci fu suan san fu jia zhi	8
+三硫	san liu	8
+五溴化铀	wu xiu hua you	8
+三乙二酸苯六酯	san yi er suan ben liu zhi	8
+甲基吡啶磷	jia ji bi ding lin	8
+氧化偶氮甲烷	yang hua ou dan jia wan	8
+六氟合铑酸氙	liu fu he lao suan xian	8
+布他沙明	bu ta sha ming	8
+谷氨酸一铵	gu an suan yi an	8
+隐翅虫素	yin chi chong su	8
+半日花烷	ban ri hua wan	8
+氯磺酰异氰酸酯	lv huang xian yi qing suan zhi	8
+三氟甲磺酸银	san fu jia huang suan yin	8
+对叔丁基邻苯二酚	dui shu ding ji lin ben er fen	8
+三碳	san tan	8
+羟基甲位山椒醇	qiang ji jia wei shan jiao chun	8
+硫氰酸胍	liu qing suan gua	8
+甲琥胺	jia hu an	8
+茴香硫醚	hui xiang liu mi	8
+四丁基氢氧化铵	si ding ji qing yang hua an	8
+环十五内酯	huan shi wu nei zhi	8
+甲基硅烷	jia ji gui wan	8
+苯琥胺	ben hu an	8
+六氟铝酸铵	liu fu lv suan an	8
+烷基氯硅烷	wan ji lv gui wan	8
+大马酮	da ma tong	8
+白屈菜碱	bai qu cai jian	8
+硬脂酸乙二醇双酯	ying zhi suan yi er chun shuang zhi	8
+色原烷	se yuan wan	8
+亚氨基锂	ya an ji li	8
+乌苯美司	wu ben mei si	8
+十六羰基六铑	shi liu tang ji liu lao	8
+环丁酮	huan ding tong	8
+环己酮肟	huan ji tong wo	8
+脱氢丙氨酸	tuo qing bing an suan	8
+过氧化二异丙苯	guo yang hua er yi bing ben	8
+二硝基甲烷	er xiao ji jia wan	8
+普罗帕脒	pu luo pa mi	8
+可巴君	ke ba jun	8
+二溴化钒	er xiu hua fan	8
+乙烯基乙醚	yi xi ji yi mi	8
+钆特酸	ga te suan	8
+氟化铕	fu hua you	8
+二十七烷	er shi qi wan	8
+乌拉莫司汀	wu la mo si ting	8
+全氟三丁胺	quan fu san ding an	8
+硫化金	liu hua jin	8
+四甲基铵盐	si jia ji an yan	8
+乙拉西坦	yi la xi tan	8
+甲醇钾	jia chun jia	8
+硒化锰	xi hua meng	8
+六氯乙硅烷	liu lv yi gui wan	8
+硒酸钾	xi suan jia	8
+溴化亚铕	xiu hua ya you	8
+硝酸铕	xiao suan you	8
+锗酸钠	zhe suan na	8
+甲基膦酸	jia ji lin suan	8
+邻甲酚酞	lin jia fen tai	8
+铬酸镁	ge suan mei	8
+碳酸氢锂	tan suan qing li	8
+六溴苯	liu xiu ben	8
+铌酸钾	ni suan jia	8
+鼠尾草酚	shu wei cao fen	8
+硒化钙	xi hua gai	8
+三溴化碘	san xiu hua dian	8
+二氯化钕	er lv hua nv	8
+福橘素	fu ju su	8
+氢氧化钕	qing yang hua nv	8
+苄基异喹啉	bian ji yi kui lin	8
+碘化铁	dian hua tie	8
+氯菌酸	lv jun suan	8
+新橙皮苷	xin cheng pi gan	8
+甲基内吸磷	jia ji nei xi lin	8
+二甘醇一甲醚	er gan chun yi jia mi	8
+马格努斯绿盐	ma ge nu si lv yan	8
+氰化镍	qing hua nie	8
+高锝酸铵	gao de suan an	8
+四苯硼酸根	si ben peng suan gen	8
+二氯化二茂铌	er lv hua er mao ni	8
+海藻酸钙	hai zao suan gai	8
+野黄芩素	ye huang qin su	8
+地虫硫磷	de chong liu lin	8
+甲基丙烯腈	jia ji bing xi jing	8
+脂肪酸甲脂磺酸钠	zhi fang suan jia zhi huang suan na	8
+三溴乙酸	san xiu yi suan	8
+乙酰水杨酸铜	yi xian shui yang suan tong	8
+硼酸钙	peng suan gai	8
+氯膦酸	lv lin suan	8
+四溴氧化钨	si xiu yang hua wu	8
+氯茚二酮	lv yin er tong	8
+硝酸亚铊	xiao suan ya ta	8
+苦味酰氯	ku wei xian lv	8
+乙基己基三嗪酮	yi ji ji ji san qin tong	8
+氟化硫杂氮	fu hua liu za dan	8
+羟基香茅醛	qiang ji xiang mao quan	8
+四氟铝酸钾	si fu lv suan jia	8
+二甲氨基甲酰氯	er jia an ji jia xian lv	8
+环己硫醇	huan ji liu chun	8
+二硫化锆	er liu hua gao	8
+石墨烷	shi mo wan	8
+雄二烯酮	xiong er xi tong	8
+氟化铒	fu hua er	8
+缬苯那嗪	xie ben na qin	8
+间苯胺黄	jian ben an huang	8
+烯丙基溴化镁	xi bing ji xiu hua mei	8
+甲醇钛	jia chun tai	8
+碘苄胍	dian bian gua	8
+布格替尼	bu ge ti ni	8
+螺戊二烯	luo wu er xi	8
+羟基丙酮酸	qiang ji bing tong suan	8
+硫酸甲酯	liu suan jia zhi	8
+细交链孢菌酮酸	xi jiao lian bao jun tong suan	8
+三碘化钛	san dian hua tai	8
+头孢曲嗪	tou bao qu qin	8
+达拉非尼	da la fei ni	8
+二氢硫辛酰胺	er qing liu xin xian an	8
+环己十二醇	huan ji shi er chun	8
+鸟氨酸加压素	niao an suan jia ya su	8
+三甲基乙炔基硅烷	san jia ji yi que ji gui wan	8
+芫花素	yuan hua su	8
+氯化二乙基二硫代磷酸	lv hua er yi ji er liu dai lin suan	8
+葡萄糖酸铜	pu tao tang suan tong	8
+焦硫酸根	jiao liu suan gen	8
+己酸丙酯	ji suan bing zhi	8
+曲二糖	qu er tang	8
+聚对亚苯	ju dui ya ben	8
+氰尿酸三聚氰胺	qing niao suan san ju qing an	8
+来匹卢定	lai pi lu ding	8
+原儿茶酸乙酯	yuan er cha suan yi zhi	8
+硝基乙酸	xiao ji yi suan	8
+苯戊酮	ben wu tong	8
+麻醉椒苦素	ma zui jiao ku su	8
+荆芥素	jing jie su	8
+二十八烷	er shi ba wan	8
+丙基麦司卡林	bing ji mai si ka lin	8
+苯草醚	ben cao mi	8
+异樱花素	yi ying hua su	8
+茄元碱	qie yuan jian	8
+连二亚硫酸钾	lian er ya liu suan jia	8
+硫霉素	liu mei su	8
+四羟基对苯醌	si qiang ji dui ben kun	8
+酵母甾醇	jiao mu zai chun	8
+阿法赛特	a fa sai te	8
+白僵菌素	bai jiang jun su	8
+苯乙胺去甲樟烷	ben yi an qu jia zhang wan	8
+弥罗松酚	mi luo song fen	8
+六氢番茄红素	liu qing fan qie hong su	8
+甲酸铝	jia suan lv	8
+伊布利特	yi bu li te	8
+磷酸氢钠铵	lin suan qing na an	8
+环苯达唑	huan ben da zuo	8
+玉米赤霉醇	yu mi chi mei chun	8
+甲氧沙林	jia yang sha lin	8
+左沙丁胺醇	zuo sha ding an chun	8
+伪石榴碱	wei shi liu jian	8
+丹磺酰氯	dan huang xian lv	8
+异戊醛	yi wu quan	8
+二溴化钛	er xiu hua tai	8
+杀线威	sha xian wei	8
+他布比妥	ta bu bi tuo	8
+全氟丁磺酸	quan fu ding huang suan	8
+六甲铵	liu jia an	8
+链格孢酚	lian ge bao fen	8
+二苯拉林	er ben la lin	8
+草莓醛	cao mei quan	8
+麦斯明	mai si ming	8
+硬脂酸镉	ying zhi suan ge	8
+阿尔维林	a er wei lin	8
+四氢异喹啉	si qing yi kui lin	8
+邻苯二甲酸二异庚酯	lin ben er jia suan er yi geng zhi	8
+烟醇	yan chun	8
+碲化镓	di hua jia	8
+单硬脂酸铝	dan ying zhi suan lv	8
+苯乙基芥子油苷	ben yi ji jie zi you gan	8
+加洛帕米	jia luo pa mi	8
+三氯杀螨砜	san lv sha man feng	8
+氢氧化钇	qing yang hua yi	8
+氢氧化亚铜	qing yang hua ya tong	8
+樟脑磺酸	zhang nao huang suan	8
+三硝基苯胺	san xiao ji ben an	8
+布舍瑞林	bu she rui lin	8
+格帕沙星	ge pa sha xing	8
+杀鼠迷	sha shu mi	8
+二苯哌己酮	er ben pai ji tong	8
+德克萨斯红	de ke sa si hong	8
+白果内酯	bai guo nei zhi	8
+氯氧磷	lv yang lin	8
+碘化丙啶	dian hua bing ding	8
+丁酰肼	ding xian jing	8
+五甲苯	wu jia ben	8
+碘化苄	dian hua bian	8
+辣椒红素	la jiao hong su	8
+曲古抑菌素	qu gu yi jun su	8
+巨大戟醇甲基丁烯酸酯	ju da ji chun jia ji ding xi suan zhi	8
+次硫酸	ci liu suan	8
+美睾酮	mei gao tong	8
+硝酸锕	xiao suan a	8
+臭氧化钾	chou yang hua jia	8
+三氯氧化铌	san lv yang hua ni	8
+禾草丹	he cao dan	8
+硫酸钯	liu suan ba	8
+三硫化钼	san liu hua mu	8
+曲金刚胺	qu jin gang an	8
+五氟化铂	wu fu hua bo	8
+三氟化铑	san fu hua lao	8
+硝酰氯	xiao xian lv	8
+氰化亚金	qing hua ya jin	8
+邻氯苯乙烯	lin lv ben yi xi	8
+甲酸乙酸酐	jia suan yi suan gan	8
+己二酰肼	ji er xian jing	8
+己二酸二辛酯	ji er suan er xin zhi	8
+鹅膏无毒环肽	e gao wu du huan tai	8
+三聚氰酸二酰胺	san ju qing suan er xian an	8
+三碘化铵	san dian hua an	8
+乙酰氟	yi xian fu	8
+叠氮西林	die dan xi lin	8
+乌诺前列酮	wu nuo qian lie tong	8
+原乙酸三乙酯	yuan yi suan san yi zhi	8
+贝洛托舒单抗	bei luo tuo shu dan kang	8
+芸苔素内酯	yun tai su nei zhi	8
+溴他西尼	xiu ta xi ni	8
+氟硅唑	fu gui zuo	8
+布他卡因	bu ta ka yin	8
+紫矿素	zi kuang su	8
+钛酸铯	tai suan se	8
+氨磺丁脲	an huang ding niao	8
+头孢西酮	tou bao xi tong	8
+白屈菜红碱	bai qu cai hong jian	8
+氯法拉滨	lv fa la bin	8
+可立糖	ke li tang	8
+甲酚紫	jia fen zi	8
+达玛烷	da ma wan	8
+甲酸叔丁酯	jia suan shu ding zhi	8
+十甲基二茂铁	shi jia ji er mao tie	8
+右旋甲状腺素	you xuan jia zhuang xian su	8
+二苯甲酰甲烷	er ben jia xian jia wan	8
+二甘醇二硝酸酯	er gan chun er xiao suan zhi	8
+乙锗烷	yi zhe wan	8
+二氢辣椒素	er qing la jiao su	8
+二甲基三硫	er jia ji san liu	8
+二甲基苯基膦	er jia ji ben ji lin	8
+六氟合铂酸氧	liu fu he bo suan yang	8
+二苯基砜	er ben ji feng	8
+马萘雌酮	ma nai ci tong	8
+依沙比妥	yi sha bi tuo	8
+硫氰酸乙酯	liu qing suan yi zhi	8
+丁香宁	ding xiang ning	8
+丁子香亭	ding zi xiang ting	8
+美地沙明	mei de sha ming	8
+天麻甙	tian ma dai	8
+三原子氢	san yuan zi qing	8
+苯硫醚	ben liu mi	8
+苯甲酰甲醛	ben jia xian jia quan	8
+全氟庚烷	quan fu geng wan	8
+丙美卡因	bing mei ka yin	8
+沃塞洛托	wo sai luo tuo	8
+白喉酰胺	bai hou xian an	8
+三甲基三氟甲基硅烷	san jia ji san fu jia ji gui wan	8
+灭草定	mie cao ding	8
+磺胺二甲异嘧啶	huang an er jia yi mi ding	8
+油酸乙酯	you suan yi zhi	8
+乙基黄原酸钠	yi ji huang yuan suan na	8
+美坦西林	mei tan xi lin	8
+掌叶猬伞藤碱	zhang ye wei san teng jian	8
+苯乙醛酸	ben yi quan suan	8
+维纳卡兰	wei na ka lan	8
+间香豆酸	jian xiang dou suan	8
+美登素	mei deng su	8
+二硒化锰	er xi hua meng	8
+美卡舍明	mei ka she ming	8
+薄荷呋喃	bo he fu nan	8
+甲基丙烯酰氯	jia ji bing xi xian lv	8
+甲氯噻嗪	jia lv sai qin	8
+甲基膦酰二氯	jia ji lin xian er lv	8
+甲氧明	jia yang ming	8
+绿谷隆	lv gu long	8
+正十四醛	zheng shi si quan	8
+尼莫拉唑	ni mo la zuo	8
+对硝基乙酰苯胺	dui xiao ji yi xian ben an	8
+邻香豆酸	lin xiang dou suan	8
+奥拉单抗	ao la dan kang	8
+盐酸丁二胍	yan suan ding er gua	8
+氟五氯乙烷	fu wu lv yi wan	8
+全氟戊烷	quan fu wu wan	8
+全氟壬酸	quan fu ren suan	8
+过氧亚硝酸	guo yang ya xiao suan	8
+苯基乙醇胺	ben ji yi chun an	8
+三溴氧磷	san xiu yang lin	8
+三氯乙腈	san lv yi jing	8
+氟钽酸钾	fu tan suan jia	8
+蒿乙醚	hao yi mi	8
+扑灭通	pu mie tong	8
+苯甲酸丙酯	ben jia suan bing zhi	8
+丙烯亚胺	bing xi ya an	8
+嘧霉胺	mi mei an	8
+惹烯	re xi	8
+利索卡因	li suo ka yin	8
+一硫化钪	yi liu hua kang	8
+硅宾	gui bin	8
+栗籽豆碱	li zi dou jian	8
+脱氢乙酸钠	tuo qing yi suan na	8
+三乙酸硼氢化钠	san yi suan peng qing hua na	8
+使君子氨酸	shi jun zi an suan	8
+北美黄连碱	bei mei huang lian jian	8
+三氧化硫吡啶	san yang hua liu bi ding	8
+阿布昔替尼	a bu xi ti ni	8
+二苯基锌	er ben ji xin	8
+亚碲酸盐	ya di suan yan	8
+特他洛尔	te ta luo er	8
+四乙基氯化铵	si yi ji lv hua an	8
+二异丙醇胺	er yi bing chun an	8
+硫代苹果酸	liu dai ping guo suan	8
+替吉莫南	ti ji mo nan	8
+优降宁	you jiang ning	8
+三甲基氯化锡	san jia ji lv hua xi	8
+氯化三苯基锡	lv hua san ben ji xi	8
+羟化三苯基锡	qiang hua san ben ji xi	8
+乙酰丙酮铁	yi xian bing tong tie	8
+色胺啉	se an lin	8
+伞形酸	san xing suan	8
+二硫化铀	er liu hua you	8
+五氯化铀	wu lv hua you	8
+篮烯	lan xi	8
+范得他尼	fan de ta ni	8
+苄二甲胍	bian er jia gua	8
+氢氧化铋	qing yang hua bi	8
+砷化锌	shen hua xin	8
+三氟甲磺酸锌	san fu jia huang suan xin	8
+佐利米定	zuo li mi ding	8
+碘酸钡	dian suan bei	8
+无色矢车菊素	wu se shi che ju su	8
+吡那地尔	bi na de er	8
+环戊胺	huan wu an	8
+苯三炔	ben san que	8
+钒酸铋	fan suan bi	8
+去氢胆酸	qu qing dan suan	8
+莫西菌素	mo xi jun su	8
+氯苯胺灵	lv ben an ling	8
+乙酰丁香酮	yi xian ding xiang tong	8
+丙羟比妥	bing qiang bi tuo	8
+艾拉普林	ai la pu lin	8
+蓖麻碱	bi ma jian	8
+乙甲丁酰胺	yi jia ding xian an	8
+白屈菜酸	bai qu cai suan	8
+肉桂酸苄酯	rou gui suan bian zhi	8
+香木兰素	xiang mu lan su	8
+超氧化铯	chao yang hua se	8
+氟三氯硅烷	fu san lv gui wan	8
+普罗布考	pu luo bu kao	8
+己丙氨酯	ji bing an zhi	8
+一氧化二碘	yi yang hua er dian	8
+钩吻碱	gou wen jian	8
+美沙雌酸	mei sha ci suan	8
+四苯基丁二烯	si ben ji ding er xi	8
+保幼酮	bao you tong	8
+四溴化硒	si xiu hua xi	8
+丙戊酰脲	bing wu xian niao	8
+美巴那肼	mei ba na jing	8
+苏铁苷	su tie gan	8
+克来夫定	ke lai fu ding	8
+二磷烯	er lin xi	8
+恩司特韦	en si te wei	8
+氯化锔	lv hua ju	8
+氰乙酸乙酯	qing yi suan yi zhi	8
+美芬妥英	mei fen tuo ying	8
+砹化钠	ai hua na	8
+二烯丙胺	er xi bing an	8
+诱虫烯	you chong xi	8
+南天竹啡碱	nan tian zhu fei jian	8
+氯铬酸钾	lv ge suan jia	8
+锦葵苷	jin kui gan	8
+樟脑酸	zhang nao suan	8
+三碘化钨	san dian hua wu	8
+异紫花前胡内酯	yi zi hua qian hu nei zhi	8
+氟乙酰氯	fu yi xian lv	8
+三碘阴离子	san dian yin li zi	8
+氟化亚铕	fu hua ya you	8
+乙酰丙酮镓	yi xian bing tong jia	8
+二十六烷	er shi liu wan	8
+乙酰丙酮铪	yi xian bing tong ha	8
+头孢喹肟	tou bao kui wo	8
+丁氧卡因	ding yang ka yin	8
+乙酰丙酮铝	yi xian bing tong lv	8
+五氟苯甲酸	wu fu ben jia suan	8
+五氮化三磷	wu dan hua san lin	8
+氢氧化铕	qing yang hua you	8
+二氯化镝	er lv hua di	8
+醋甘氨酸	cu gan an suan	8
+阿达普洛明	a da pu luo ming	8
+二硒化铀	er xi hua you	8
+乙酰乙酰苯胺	yi xian yi xian ben an	8
+正丁苯	zheng ding ben	8
+叠氮化钙	die dan hua gai	8
+丙酮肟	bing tong wo	8
+铝酸镧	lv suan lan	8
+螺戊烷	luo wu wan	8
+碘化钇	dian hua yi	8
+碘化镧	dian hua lan	8
+砷化钠	shen hua na	8
+硝酸钛	xiao suan tai	8
+砷酸二氢钠	shen suan er qing na	8
+硝酸钕	xiao suan nv	8
+磷酸镍	lin suan nie	8
+硝酸铑	xiao suan lao	8
+异丁基锗烷	yi ding ji zhe wan	8
+三氯乙酸钠	san lv yi suan na	8
+马赛替尼	ma sai ti ni	8
+山楂酸	shan zha suan	8
+泛酰巯基乙胺	fan xian qiu ji yi an	8
+环烷酸钴	huan wan suan gu	8
+甲基二溴戊二腈	jia ji er xiu wu er jing	8
+溴化钕	xiu hua nv	8
+三氟化镎	san fu hua na	8
+四氟化镎	si fu hua na	8
+丁二酸二乙酯	ding er suan er yi zhi	8
+苯硫磷	ben liu lin	8
+甲基丙烯酸缩水甘油酯	jia ji bing xi suan suo shui gan you zhi	8
+氯哌斯汀	lv pai si ting	8
+波尔定碱	bo er ding jian	8
+五碘化磷	wu dian hua lin	8
+亚硝酸锂	ya xiao suan li	8
+二氯荧光素	er lv ying guang su	8
+叔丁苯	shu ding ben	8
+三溴化钚	san xiu hua bu	8
+伏索利肽	fu suo li tai	8
+环戊二烯酮	huan wu er xi tong	8
+肾上腺酮	shen shang xian tong	8
+全氟溴烷	quan fu xiu wan	8
+环己基苯	huan ji ji ben	8
+己二酸二甲酯	ji er suan er jia zhi	8
+四氟硼酸二茂铁	si fu peng suan er mao tie	8
+三溴化钐	san xiu hua shan	8
+碘化钪	dian hua kang	8
+二丁基三氟甲磺酸硼	er ding ji san fu jia huang suan peng	8
+硝酸乙酰酯	xiao suan yi xian zhi	8
+二甲基硒醚	er jia ji xi mi	8
+二硫二泛酸	er liu er fan suan	8
+西诺沙酯	xi nuo sha zhi	8
+光甘草定	guang gan cao ding	8
+五乙醇钽	wu yi chun tan	8
+尼生酸	ni sheng suan	8
+四氢糠醇	si qing kang chun	8
+氢化电子偶素	qing hua dian zi ou su	8
+三氟化钌	san fu hua liao	8
+对甲基苯乙烯	dui jia ji ben yi xi	8
+三溴化铀	san xiu hua you	8
+甲基环戊二酮	jia ji huan wu er tong	8
+五羰基溴化铼	wu tang ji xiu hua lai	8
+二苯并环庚烯	er ben bing huan geng xi	8
+二硒化钨	er xi hua wu	8
+异丁司特	yi ding si te	8
+亚苄基丙酮三羰基铁	ya bian ji bing tong san tang ji tie	8
+一溴化二碲	yi xiu hua er di	8
+双电子偶素	shuang dian zi ou su	8
+砷酸二氢钾	shen suan er qing jia	8
+四甲基脲	si jia ji niao	8
+全氟己烷磺酸	quan fu ji wan huang suan	8
+乙酸环己酯	yi suan huan ji zhi	8
+吉瑞替尼	ji rui ti ni	8
+乙醛肟	yi quan wo	8
+一氧化磷	yi yang hua lin	8
+邻硝基苯甲醚	lin xiao ji ben jia mi	8
+苯代三聚氰胺	ben dai san ju qing an	8
+阿多甾醇	a duo zai chun	8
+环氧环己烷	huan yang huan ji wan	8
+甲亚胺	jia ya an	8
+异戊酸乙酯	yi wu suan yi zhi	8
+对叔丁基苯甲酸	dui shu ding ji ben jia suan	8
+结核硬脂酸	jie he ying zhi suan	8
+乙酸茴香酯	yi suan hui xiang zhi	8
+阿司巴汀	a si ba ting	8
+苄噻嗪	bian sai qin	8
+十六氢芘	shi liu qing pi	8
+卡波硫磷	ka bo liu lin	8
+蒟蒌酚	ju lou fen	8
+环丁四酮	huan ding si tong	8
+链甾醇	lian zai chun	8
+氢化钚	qing hua bu	8
+羟基妥帕可卡因	qiang ji tuo pa ke ka yin	8
+藿香黄酮醇	huo xiang huang tong chun	8
+棉黄素	mian huang su	8
+小麦黄素	xiao mai huang su	8
+岳桦素	yue hua su	8
+乙基麦司卡林	yi ji mai si ka lin	8
+芬替康唑	fen ti kang zuo	8
+氟乙烷	fu yi wan	8
+六氟化氪	liu fu hua ke	8
+甘草苷	gan cao gan	8
+阿亚黄素	a ya huang su	8
+克鼠灵	ke shu ling	8
+山榄烯	shan lan xi	8
+锑化锌	ti hua xin	8
+阿姆斯特朗酸	a mu si te lang suan	8
+甲基群勃龙	jia ji qun bo long	8
+亚硝酸正丁酯	ya xiao suan zheng ding zhi	8
+八氟化氙	ba fu hua xian	8
+高氯酸氟	gao lv suan fu	8
+氰基自由基	qing ji zi you ji	8
+野漆树苷	ye qi shu gan	8
+二氢血根碱	er qing xue gen jian	8
+丁香亭	ding xiang ting	8
+柚木柯因	you mu ke yin	8
+二溴化锗	er xiu hua zhe	8
+钒酰离子	fan xian li zi	8
+乙磺酸	yi huang suan	8
+希美加群	xi mei jia qun	8
+乙炔自由基	yi que zi you ji	8
+大黄酚	da huang fen	8
+五氧化二氯	wu yang hua er lv	8
+茴茚二酮	hui yin er tong	8
+苯三羰基铬	ben san tang ji ge	8
+异喹胍	yi kui gua	8
+曼巴蛇素	man ba she su	8
+苯乙酰脲	ben yi xian niao	8
+氟化钆	fu hua ga	8
+格列波脲	ge lie bo niao	8
+亚硒酸氢钠	ya xi suan qing na	8
+四硫化三铁	si liu hua san tie	8
+烯啶虫胺	xi ding chong an	8
+二甲卡因	er jia ka yin	8
+新戊苯基氯化物	xin wu ben ji lv hua wu	8
+奥莫拉唑	ao mo la zuo	8
+吡洛芬	bi luo fen	8
+索安非托	suo an fei tuo	8
+高铼酸银	gao lai suan yin	8
+重铬酸银	zhong ge suan yin	8
+普利沙星	pu li sha xing	8
+炔雌醚	que ci mi	8
+卢氟沙星	lu fu sha xing	8
+环黄芪醇	huan huang qi chun	8
+亚碲酸钾	ya di suan jia	8
+替马沙星	ti ma sha xing	8
+二硝托胺	er xiao tuo an	8
+砷酸银	shen suan yin	8
+亚乙基硫脲	ya yi ji liu niao	8
+氯吡脲	lv bi niao	8
+四溴化钼	si xiu hua mu	8
+三溴化钌	san xiu hua liao	8
+三溴化锆	san xiu hua gao	8
+咯利普兰	lo li pu lan	8
+野黄芩苷	ye huang qin gan	8
+乙醛缩二乙醇	yi quan suo er yi chun	8
+偶氮二甲酸二异丙酯	ou dan er jia suan er yi bing zhi	8
+六硝基乙烷	liu xiao ji yi wan	8
+洋地黄毒苷元	yang di huang du gan yuan	8
+左醋美沙朵	zuo cu mei sha duo	8
+二溴氧化硒	er xiu yang hua xi	8
+四氮烯	si dan xi	8
+聚四氢呋喃	ju si qing fu nan	8
+苯噻啶	ben sai ding	8
+钆喷酸二甲葡胺	ga pen suan er jia pu an	8
+次氯酸钡	ci lv suan bei	8
+磷酸氧钛钾	lin suan yang tai jia	8
+氟吡汀	fu bi ting	8
+氨基蝶呤	an ji die ling	8
+碲化物	di hua wu	8
+碘化铟	dian hua yin	8
+四碘化铂	si dian hua bo	8
+利谷隆	li gu long	8
+蛇葡萄素	she pu tao su	8
+矮壮素	ai zhuang su	8
+己唑醇	ji zuo chun	8
+二溴磷	er xiu lin	8
+葡萄酒内酯	pu tao jiu nei zhi	8
+二环己胺	er huan ji an	8
+藜芦酸	li lu suan	8
+黎豆氨酸	li dou an suan	8
+美雄醇	mei xiong chun	8
+痛敏肽	tong min tai	8
+草酸铜	cao suan tong	8
+氧化亚镓	yang hua ya jia	8
+磷酸锕	lin suan a	8
+过氧化铯	guo yang hua se	8
+苯丙酸	ben bing suan	8
+四甲基偶氮二甲酰胺	si jia ji ou dan er jia xian an	8
+对甲苯磺酸吡啶盐	dui jia ben huang suan bi ding yan	8
+开环异落叶松脂酚	kai huan yi luo ye song zhi fen	8
+硫酸钪	liu suan kang	8
+二硫化铌	er liu hua ni	8
+硫化铯	liu hua se	8
+四羰基合铁酸	si tang ji he tie suan	8
+三氮唑林	san dan zuo lin	8
+四氟化铂	si fu hua bo	8
+三氟化锆	san fu hua gao	8
+四氯化钨	si lv hua wu	8
+四氯化铼	si lv hua lai	8
+琥珀酸半醛	hu po suan ban quan	8
+巯基丙酮酸	qiu ji bing tong suan	8
+丙酮双腙	bing tong shuang zong	8
+烯丙基甘氨酸	xi bing ji gan an suan	8
+阿醋美沙朵	a cu mei sha duo	8
+一氧化二铝	yi yang hua er lv	8
+钼酸铝	mu suan lv	8
+穗花杉双黄酮	sui hua shan shuang huang tong	8
+氯氨吡啶酸	lv an bi ding suan	8
+穿心莲内酯	chuan xin lian nei zhi	8
+亚硫酸铍	ya liu suan pi	8
+丁酸异戊酯	ding suan yi wu zhi	8
+比托特罗	bi tuo te luo	8
+二苯基溴甲烷	er ben ji xiu jia wan	8
+布西丁	bu xi ding	8
+丁酰胆碱	ding xian dan jian	8
+碳酸氢铯	tan suan qing se	8
+小豆蔻素	xiao dou kou su	8
+头孢甘酸	tou bao gan suan	8
+头孢洛宁	tou bao luo ning	8
+头孢替唑	tou bao ti zuo	8
+头孢噻呋	tou bao sai fu	8
+蒟碱	ju jian	8
+诃子涩酸	he zi se suan	8
+氯苄达唑	lv bian da zuo	8
+萘氮芥	nai dan jie	8
+氯酰	lv xian	8
+一硒化铬	yi xi hua ge	8
+菊红苷	ju hong gan	8
+五氟合氙酸四甲基铵	wu fu he xian suan si jia ji an	8
+二咖啡酰酒石酸	er ka fei xian jiu shi suan	8
+西尼必利	xi ni bi li	8
+硒化钴	xi hua gu	8
+三聚氟氰	san ju fu qing	8
+长序鱼藤素	zhang xu yu teng su	8
+地普托品	de pu tuo pin	8
+硅甲黄素	gui jia huang su	8
+硝基乙烯	xiao ji yi xi	8
+己二烯雌酚	ji er xi ci fen	8
+二氢棉黄素	er qing mian huang su	8
+二甲胺基丙胺	er jia an ji bing an	8
+蚕豆嘧啶	can dou mi ding	8
+二十二烷二酸	er shi er wan er suan	8
+依布硒	yi bu xi	8
+硫酸雌酮	liu suan ci tong	8
+二十碳五烯酸乙酯	er shi tan wu xi suan yi zhi	8
+福沙匹坦	fu sha pi tan	8
+磷丙泊酚	lin bing bo fen	8
+蓬莱山碱	peng lai shan jian	8
+没食子苯乙酮	mei si zi ben yi tong	8
+白藜芦醇四聚体	bai li lu chun si ju ti	8
+硬脂酸乙二醇酯	ying zhi suan yi er chun zhi	8
+一氟化金	yi fu hua jin	8
+七氟化金	qi fu hua jin	8
+碘化金	dian hua jin	8
+胍基丙酸	gua ji bing suan	8
+哈格曼酯	ha ge man zhi	8
+海他西林	hai ta xi lin	8
+六氟乙酰丙酮	liu fu yi xian bing tong	8
+六羟基联苯二甲酸	liu qiang ji lian ben er jia suan	8
+蟾毒他灵	chan du ta ling	8
+高二氢辣椒素	gao er qing la jiao su	8
+高香草醇	gao xiang cao chun	8
+茶没食子素	cha mei si zi su	8
+黄氧素	huang yang su	8
+羟芪巴脒	qiang qi ba mi	8
+葛雌素	ge ci su	8
+淫羊藿甙	yin yang huo dai	8
+四甲基哌啶酮	si jia ji pai ding tong	8
+十二硼化钪	shi er peng hua kang	8
+乙酸铀酰锌	yi suan you xian xin	8
+亚磷酸二乙酯	ya lin suan er yi zhi	8
+四氧化二磷	si yang hua er lin	8
+磺胺苯吡唑	huang an ben bi zuo	8
+藤菊黄素	teng ju huang su	8
+水杨酸镁	shui yang suan mei	8
+木兰酚	mu lan fen	8
+钼酸锰	mu suan meng	8
+氧化震颤素	yang hua zhen chan su	8
+氢化亚汞	qing hua ya gong	8
+四氟化汞	si fu hua gong	8
+甲基丙烯酸酐	jia ji bing xi suan gan	8
+偏铝酸钙	pian lv suan gai	8
+硝虫噻嗪	xiao chong sai qin	8
+硝秦	xiao qin	8
+奥美昔芬	ao mei xi fen	8
+酚丁	fen ding	8
+四氟化钯	si fu hua ba	8
+广藿香醇	guang huo xiang chun	8
+培那西林	pei na xi lin	8
+五氟碘乙烷	wu fu dian yi wan	8
+全氟辛烷磺胺	quan fu xin wan huang an	8
+全氟并五苯	quan fu bing wu ben	8
+苯异丙肼	ben yi bing jing	8
+非沙比妥	fei sha bi tuo	8
+针枞酚	zhen cong fen	8
+新戊腈	xin wu jing	8
+比生群	bi sheng qun	8
+大黄酸	da huang suan	8
+泊利噻嗪	po li sai qin	8
+普仑司特	pu lun si te	8
+频那醇硼烷	pin na chun peng wan	8
+羟丙茶碱	qiang bing cha jian	8
+吡嗪甲酸	bi qin jia suan	8
+灭鼠优	mie shu you	8
+视黄醇乙酸酯	shi huang chun yi suan zhi	8
+微凹黄檀素	wei ao huang tan su	8
+反蓖麻酸	fan bi ma suan	8
+刺槐元醇	ci huai yuan chun	8
+澳洲茄胺	ao zhou qie an	8
+接骨木二糖	jie gu mu er tang	8
+羟甲烟胺	qiang jia yan an	8
+氟硅菊酯	fu gui ju zhi	8
+阿他卢仑	a ta lu lun	8
+三氟甲基亚磺酸钠	san fu jia ji ya huang suan na	8
+澳洲茄碱	ao zhou qie jian	8
+千日菊酰胺	qian ri ju xian an	8
+锡杂苯	xi za ben	8
+葡萄球菌黄素	pu tao qiu jun huang su	8
+庚酸十八酯	geng suan shi ba zhi	8
+原蕨苷	yuan jue gan	8
+特麦角脲	te mai jiao niao	8
+四溴乙烯	si xiu yi xi	8
+四丁基三溴化铵	si ding ji san xiu hua an	8
+四乙基碘化铵	si yi ji dian hua an	8
+粉防己碱	fen fang ji jian	8
+丙二酸亚铊	bing er suan ya ta	8
+硫替比妥	liu ti bi tuo	8
+替拉曲可	ti la qu ke	8
+三氮杂双环癸烯	san dan za shuang huan gui xi	8
+三苯基硫化膦	san ben ji liu hua lin	8
+泰巴氨酯	tai ba an zhi	8
+六氯化铀	liu lv hua you	8
+贝美格	bei mei ge	8
+铃兰氨酸	ling lan an suan	8
+黄青霉素	huang qing mei su	8
+氯化锫	lv hua pei	8
+氟化锫	fu hua pei	8
+四氟化锫	si fu hua pei	8
+二氧化锫	er yang hua pei	8
+三氧化二锫	san yang hua er pei	8
+三异丙基胺	san yi bing ji an	8
+苄达酸	bian da suan	8
+炔雌醇甲醚	que ci chun jia mi	8
+聚甲酚磺醛	ju jia fen huang quan	8
+丙帕他莫	bing pa ta mo	8
+依多曲肽	yi duo qu tai	8
+蜀黍苷	shu shu gan	8
+马尼地平	ma ni di ping	8
+短叶松素	duan ye song su	8
+甘脲	gan niao	8
+碳酸镉	tan suan ge	8
+伐虫脒	fa chong mi	8
+硒氰酸钾	xi qing suan jia	8
+氟锆酸钾	fu gao suan jia	8
+二氟磷酸	er fu lin suan	8
+栗涩素	li se su	8
+联环丙烯	lian huan bing xi	8
+沙波廷	sha bo ting	8
+三氟过氧乙酸	san fu guo yang yi suan	8
+五氧化碳	wu yang hua tan	8
+甲酸钴	jia suan gu	8
+己硼烷	ji peng wan	8
+氯酸镁	lv suan mei	8
+靛红酸酐	dian hong suan gan	8
+八氟立方烷	ba fu li fang wan	8
+三氟化锔	san fu hua ju	8
+二氧化锔	er yang hua ju	8
+环十二酮	huan shi er tong	8
+美布他明	mei bu ta ming	8
+硝酸镝	xiao suan di	8
+甲基硝基硝基胍	jia ji xiao ji xiao ji gua	8
+特乐酚	te le fen	8
+苦茶碱	ku cha jian	8
+恩替诺特	en ti nuo te	8
+硫酸氧钛	liu suan yang tai	8
+甲硒醇	jia xi chun	8
+脱落醛	tuo luo quan	8
+尼阿比妥	ni a bi tuo	8
+均苯四甲酸二酐	jun ben si jia suan er gan	8
+间氨基苯磺酸	jian an ji ben huang suan	8
+氟啶虫胺腈	fu ding chong an jing	8
+奎尼卡因	kui ni ka yin	8
+氟化镝	fu hua di	8
+九氧化四碘	jiu yang hua si dian	8
+三十烷	san shi wan	8
+去甲二氢骆驼蓬碱	qu jia er qing luo tuo peng jian	8
+硝酸溴	xiao suan xiu	8
+二氟化钒	er fu hua fan	8
+罗汉柏烯	luo han bai xi	8
+二硅烯	er gui xi	8
+双溴丙基哌嗪	shuang xiu bing ji pai qin	8
+米达西尼	mi da xi ni	8
+苯甲比妥	ben jia bi tuo	8
+赛洛丙胺	sai luo bing an	8
+樟脑磺内酰胺	zhang nao huang nei xian an	8
+氢化镓	qing hua jia	8
+无羁萜	wu ji tie	8
+梣皮素	qin pi su	8
+猪毛蒿酮	zhu mao hao tong	8
+桑叶黄酮	sang ye huang tong	8
+蔓长春碱	man chang chun jian	8
+钨酸亚铁	wu suan ya tie	8
+高氯酸铜	gao lv suan tong	8
+溴化铕	xiu hua you	8
+溴化钆	xiu hua ga	8
+五氟化钨	wu fu hua wu	8
+焦硫酰氯	jiao liu xian lv	8
+五氟化锇	wu fu hua e	8
+氟化亚钐	fu hua ya shan	8
+季酮酸	ji tong suan	8
+高铼酸钾	gao lai suan jia	8
+锇酸钾	e suan jia	8
+二苯基乙基哌啶	er ben ji yi ji pai ding	8
+阿尼鲁单抗	a ni lu dan kang	8
+草酸镁	cao suan mei	8
+矽炔	xi que	8
+六碘苯	liu dian ben	8
+二甲基硅烷	er jia ji gui wan	8
+三碘化铷	san dian hua ru	8
+靛玉红	dian yu hong	8
+癸酸诺龙	gui suan nuo long	8
+二氟硅烷	er fu gui wan	8
+锡酸钠	xi suan na	8
+碘番酸	dian fan suan	8
+异丁基苯	yi ding ji ben	8
+硫氰酸铜	liu qing suan tong	8
+乙炔一钠	yi que yi na	8
+苯丙醛	ben bing quan	8
+乙酸铷	yi suan ru	8
+五氧化二镎	wu yang hua er na	8
+磷化锂	lin hua li	8
+亚氯酸钾	ya lv suan jia	8
+氟丙酮	fu bing tong	8
+碘苯腈	dian ben jing	8
+硫甲醛	liu jia quan	8
+锑唑	ti zuo	8
+美托哌丙嗪	mei tuo pai bing qin	8
+一磷化碳	yi lin hua tan	8
+四溴化镎	si xiu hua na	8
+四氯化镎	si lv hua na	8
+五氟化镎	wu fu hua na	8
+齐泊腾坦	qi po teng tan	8
+氯草定	lv cao ding	8
+环辛酮	huan xin tong	8
+章鱼碱	zhang yu jian	8
+叔戊酰氯	shu wu xian lv	8
+硫化钯	liu hua ba	8
+草酸亚锡	cao suan ya xi	8
+五甲基砷	wu jia ji shen	8
+乙二醇乙醚乙酸酯	yi er chun yi mi yi suan zhi	8
+六氯化铼	liu lv hua lai	8
+十三烷二酸	shi san wan er suan	8
+三碘化钚	san dian hua bu	8
+毒草胺	du cao an	8
+楔形烷	xie xing wan	8
+六氟丁二烯	liu fu ding er xi	8
+四溴化锇	si xiu hua e	8
+吖辛因	a xin yin	8
+氯虫苯甲酰胺	lv chong ben jia xian an	8
+环丙基甲酸	huan bing ji jia suan	8
+硼杂环庚三烯	peng za huan geng san xi	8
+苯并环丁二烯	ben bing huan ding er xi	8
+三烯丙胺	san xi bing an	8
+苯并咪唑烷	ben bing mi zuo wan	8
+二碘化钛	er dian hua tai	8
+钨酸银	wu suan yin	8
+烯丙基缩水甘油醚	xi bing ji suo shui gan you mi	8
+硝酸锔	xiao suan ju	8
+海藻酸丙二醇酯	hai zao suan bing er chun zhi	8
+偏四甲苯	pian si jia ben	8
+三碘化铀	san dian hua you	8
+雄甾烯醇	xiong zai xi chun	8
+异植醇	yi zhi chun	8
+氟化钬	fu hua huo	8
+丙酸正丁酯	bing suan zheng ding zhi	8
+贝沙格列净	bei sha ge lie jing	8
+正戊腈	zheng wu jing	8
+次氯酸叔丁酯	ci lv suan shu ding zhi	8
+重铀酸镁	zhong you suan mei	8
+铋杂苯	bi za ben	8
+乙烯四甲酸	yi xi si jia suan	8
+醋氨苯砜	cu an ben feng	8
+氦化钠	hai hua na	8
+硼氢化铀	peng qing hua you	8
+溴螨酯	xiu man zhi	8
+卡普托胺	ka pu tuo an	8
+碳酸铀酰铵	tan suan you xian an	8
+叠氮化氰	die dan hua qing	8
+三氟化钯	san fu hua ba	8
+亚氯酸银	ya lv suan yin	8
+二乙酸碘苯	er yi suan dian ben	8
+二氟二氧化氙	er fu er yang hua xian	8
+地托咪定	de tuo mi ding	8
+铱酸锂	yi suan li	8
+木犀草定	mu xi cao ding	8
+碘丙酮	dian bing tong	8
+铁酸铋	tie suan bi	8
+小麦黄定	xiao mai huang ding	8
+草棉黄素	cao mian huang su	8
+美西达醇	mei xi da chun	8
+甲酸铀酰	jia suan you xian	8
+灭害威	mie hai wei	8
+六氟化氡	liu fu hua dong	8
+西伯利亚落叶松黄酮	xi bo li ya luo ye song huang tong	8
+一氧化三碳	yi yang hua san tan	8
+黑荆素	hei jing su	8
+夏橙素	xia cheng su	8
+奥昔托隆	ao xi tuo long	8
+扑疟喹啉	pu nve kui lin	8
+水蓼二醛	shui liao er quan	8
+红车轴草素	hong che zhou cao su	8
+氢化镉	qing hua ge	8
+三联噻吩	san lian sai fen	8
+怀特酮	huai te tong	8
+氨基丙腈	an ji bing jing	8
+荷包牡丹碱	he bao mu dan jian	8
+四氯化二磷	si lv hua er lin	8
+环辛炔	huan xin que	8
+环戊噻嗪	huan wu sai qin	8
+十烃季铵	shi ting ji an	8
+地来西坦	de lai xi tan	8
+二缩三乙二醇二硝酸酯	er suo san yi er chun er xiao suan zhi	8
+硒化亚铁	xi hua ya tie	8
+连二次硝酸根离子	lian er ci xiao suan gen li zi	8
+正戊硫醇	zheng wu liu chun	8
+西马司他	xi ma si ta	8
+吡咯他尼	bi ge ta ni	8
+羊毛甾烷	yang mao zai wan	8
+西他沙星	xi ta sha xing	8
+二乙基甲酰胺	er yi ji jia xian an	8
+阿伏西地	a fu xi de	8
+拉曲吡啶	la qu bi ding	8
+奥沙西罗	ao sha xi luo	8
+三环锡	san huan xi	8
+四溴化铪	si xiu hua ha	8
+四溴化锗	si xiu hua zhe	8
+头孢维星	tou bao wei xing	8
+呋咯地辛	fu lo de xin	8
+山莴苣苦素	shan wo ju ku su	8
+氯化铀酰	lv hua you xian	8
+碲化钽	di hua tan	8
+苦味酸铅	ku wei suan qian	8
+六氟锑酸钠	liu fu ti suan na	8
+氢化钡	qing hua bei	8
+氢氧化锕	qing yang hua a	8
+氢氧化钪	qing yang hua kang	8
+氢氧化钍	qing yang hua tu	8
+罗沙替丁	luo sha ti ding	8
+二硼化锆	er peng hua gao	8
+椒二醇	jiao er chun	8
+硫化钴	liu hua gu	8
+二碘化锗	er dian hua zhe	8
+四碘化锗	si dian hua zhe	8
+二碘化铂	er dian hua bo	8
+碘化亚铬	dian hua ya ge	8
+甲酸丙酯	jia suan bing zhi	8
+碳化镧	tan hua lan	8
+溴杀灵	xiu sha ling	8
+二丙诺啡	er bing nuo fei	8
+氰草津	qing cao jin	8
+顺式氰戊菊酯	shun shi qing wu ju zhi	8
+乙酰乙酸甲酯	yi xian yi suan jia zhi	8
+莫塞替诺特	mo sai ti nuo te	8
+乙酸异冰片酯	yi suan yi bing pian zhi	8
+二甲苯麝香	er jia ben she xiang	8
+井冈霉烯胺	jing gang mei xi an	8
+一硅化钙	yi gui hua gai	8
+氯氧化锑	lv yang hua ti	8
+高溴酸钾	gao xiu suan jia	8
+过氧化铷	guo yang hua ru	8
+香叶酸	xiang ye suan	8
+硒吩	xi fen	8
+硫酸铋	liu suan bi	8
+硫酸钇	liu suan yi	8
+硫酸镭	liu suan lei	8
+二硫化铂	er liu hua bo	8
+溴金酸	xiu jin suan	8
+四碘化二砷	si dian hua er shen	8
+氟硼酸铵	fu peng suan an	8
+硫代硫酸银	liu dai liu suan yin	8
+三苯基铋	san ben ji bi	8
+二氢香叶烯醇	er qing xiang ye xi chun	8
+磷化三铁	lin hua san tie	8
+四氟化钨	si fu hua wu	8
+四氟化镤	si fu hua pu	8
+五氟化镤	wu fu hua pu	8
+氟化铊	fu hua ta	8
+苯甲酰氟	ben jia xian fu	8
+二氯化钨	er lv hua wu	8
+四氯化铱	si lv hua yi	8
+二氯化锇	er lv hua e	8
+三氯化锇	san lv hua e	8
+氰化钯	qing hua ba	8
+朽松木烷	xiu song mu wan	8
+一百烷	yi bai wan	8
+肾上腺甾酮	shen shang xian zai tong	8
+阿拉丙酯	a la bing zhi	8
+烯丙基苯基醚	xi bing ji ben ji mi	8
+烯丙基环戊烷	xi bing ji huan wu wan	8
+甘羟铝	gan qiang lv	8
+环丙嘧啶酸	huan bing mi ding suan	8
+氨氧基乙酸	an yang ji yi suan	8
+三聚氰酸一酰胺	san ju qing suan yi xian an	8
+壬酸铵	ren suan an	8
+白皮杉醇葡萄糖苷	bai pi shan chun pu tao tang gan	8
+阿舒瑞韦	a shu rui wei	8
+芽孢杆菌硫醇	ya bao gan jun liu chun	8
+氟膦丙胺	fu lin bing an	8
+苯莫辛	ben mo xin	8
+苄基三甲基氢氧化铵	bian ji san jia ji qing yang hua an	8
+苄普地尔	bian pu de er	8
+叠氮化铍	die dan hua pi	8
+硫双二氯酚	liu shuang er lv fen	8
+一氧化二硼	yi yang hua er peng	8
+四硝酸根合硼酸盐	si xiao suan gen he peng suan yan	8
+布新洛尔	bu xin luo er	8
+戊菌隆	wu jun long	8
+布坦卡因	bu tan ka yin	8
+大萼黄芪素	da e huang qi su	8
+卡布特罗	ka bu te luo	8
+香芹酮酸	xiang qin tong suan	8
+头孢雷特	tou bao lei te	8
+头孢唑兰	tou bao zuo lan	8
+头孢沙定	tou bao sha ding	8
+头孢特仑	tou bao te lun	8
+矢车菊元素	shi che ju yuan su	8
+胆茶碱	dan cha jian	8
+草酸亚铬	cao suan ya ge	8
+氯喹酮	lv kui tong	8
+蓟苦素	ji ku su	8
+粪甾烷醇	fen zai wan chun	8
+黄连碱	huang lian jian	8
+木香烃内酯	mu xiang ting nei zhi	8
+丁烯比妥	ding xi bi tuo	8
+环己烷羧酸	huan ji wan suo suan	8
+环戊二烯基亚硝酰镍	huan wu er xi ji ya xiao xian nie	8
+丹蒽醌	dan en kun	8
+二苄基哌嗪	er bian ji pai qin	8
+二氯乙酰胺	er lv yi xian an	8
+二乙二醇二乙醚	er yi er chun er yi mi	8
+二氢猕猴桃内酯	er qing mi hou tao nei zhi	8
+二氢麻醉椒苦素	er qing ma zui jiao ku su	8
+四氯对苯二甲酸二甲酯	si lv dui ben er jia suan er jia zhi	8
+二苯基丙氨酸	er ben ji bing an suan	8
+八硼酸钠	ba peng suan na	8
+多培沙明	duo pei sha ming	8
+高能磷酸盐	gao neng lin suan yan	8
+表雄酮	biao xiong tong	8
+依匹西林	yi pi xi lin	8
+马烯雌酮	ma xi ci tong	8
+乙亚胺	yi ya an	8
+乙基己醇甘油醚	yi ji ji chun gan you mi	8
+法索西坦	fa suo xi tan	8
+非巴氨酯	fei ba an zhi	8
+丰索磷	feng suo lin	8
+漆黄定	qi huang ding	8
+氟替尔	fu ti er	8
+甲酰勃龙	jia xian bo long	8
+安果	an guo	8
+麦穗宁	mai sui ning	8
+金鹊根素	jin que gen su	8
+银杏毒素	yin xing du su	8
+五氯化钒	wu lv hua fan	8
+羟基丙二醛	qiang ji bing er quan	8
+愈创醇	yu chuang chun	8
+三氯化锝	san lv hua de	8
+氟化镭	fu hua lei	8
+硅酸铪	gui suan ha	8
+常春藤皂苷元	chang chun teng zao gan yuan	8
+化学治疗药	hua xue zhi liao yao	8
+环六硫	huan liu liu	8
+己三炔自由基	ji san que zi you ji	8
+正己基锂	zheng ji ji li	8
+苯乙烯基吡喃酮	ben yi xi ji bi nan tong	8
+槲皮万寿菊素	hu pi wan shou ju su	8
+星形孢菌素	xing xing bao jun su	8
+腋花菊素	ye hua ju su	8
+咪达那新	mi da na xin	8
+吲达品	yin da pin	8
+碘硅烷	dian gui wan	8
+碘他拉酸	dian ta la suan	8
+德鸢尾素	de yuan wei su	8
+异茚	yi yin	8
+玫红报春素	mei hong bao chun su	8
+雪腐镰刀菌烯醇	xue fu lian dao jun xi chun	8
+乳氟禾草灵	ru fu he cao ling	8
+左旋氨氯地平	zuo xuan an lv di ping	8
+左旋海松酸	zuo xuan hai song suan	8
+间酪胺	jian lao an	8
+磺胺恶唑	huang an e zuo	8
+司普替林	si pu ti lin	8
+苯并氮杂辛环	ben bing dan za xin huan	8
+人参三醇	ren shen san chun	8
+马休黄	ma xiu huang	8
+甲氯环素	jia lv huan su	8
+醋酸甲地孕酮	cu suan jia di yun tong	8
+甲麦角林	jia mai jiao lin	8
+甲基磺酰氟	jia ji huang xian fu	8
+美西妥拉	mei xi tuo la	8
+甲胺硝酸盐	jia an xiao suan yan	8
+乙酸苯乙酯	yi suan ben yi zhi	8
+尼伐地平	ni fa di ping	8
+乙醇铌	yi chun ni	8
+铌三锡	ni san xi	8
+硝甲喹酮	xiao jia kui tong	8
+高氯酸硝酰	gao lv suan xiao xian	8
+去甲岩白菜素	qu jia yan bai cai su	8
+眼晶体酸	yan jing ti suan	8
+氧化苦参碱	yang hua ku shen jian	8
+丹皮酚	dan pi fen	8
+碗豆蛋白	wan dou dan bai	8
+五羰基合锰酸	wu tang ji he meng suan	8
+胃酶抑素	wei mei yi su	8
+全氟三戊胺	quan fu san wu an	8
+菜豆酸	cai dou suan	8
+黄柏碱	huang bo jian	8
+苯氧丙肼	ben yang bing jing	8
+毒鼠磷	du shu lin	8
+云杉鞣酚	yun shan rou fen	8
+猛杀威	meng sha wei	8
+丙氧卡因	bing yang ka yin	8
+丙螺氯铵	bing luo lv an	8
+原人参三醇	yuan ren shen san chun	8
+原人参二醇	yuan ren shen er chun	8
+视黄醇棕榈酸酯	shi huang chun zong lv suan zhi	8
+氯化刺槐元素	lv hua ci huai yuan su	8
+阿扎培汀	a zha pei ting	8
+氮氧化硅	dan yang hua gui	8
+高良姜萜内酯	gao liang jiang tie nei zhi	8
+十钒酸钠	shi fan suan na	8
+丁二腈二硫醇钠	ding er jing er liu chun na	8
+二甲基亚砜钠	er jia ji ya feng na	8
+他汀	ta ting	8
+灰叶草素	hui ye cao su	8
+四辛基溴化铵	si xin ji xiu hua an	8
+巯异嘌呤	qiu yi piao ling	8
+三硝基三嗪	san xiao ji san qin	8
+三苯基二氯化膦	san ben ji er lv hua lin	8
+硫花	liu hua	8
+沃尼妙林	wo ni miao lin	8
+黄鼠李苷	huang shu li gan	8
+唑美巴占	zuo mei ba zhan	8
+溴化锫	xiu hua pei	8
+三碘化锫	san dian hua pei	8
+苯基三甲基氟化铵	ben ji san jia ji fu hua an	8
+山嵛酸银	shan yu suan yin	8
+比布列希猩红	bi bu lie xi xing hong	8
+丙酸酯	bing suan zhi	8
+环丙三烯	huan bing san xi	8
+癸基葡萄糖苷	gui ji pu tao tang gan	8
+孕二醇	yun er chun	8
+乙米韦林	yi mi wei lin	8
+雷公藤内酯	lei gong teng nei zhi	8
+尼莫司汀	ni mo si ting	8
+马波沙星	ma bo sha xing	8
+豹苏木涩苷	bao su mu se gan	8
+焦磷酸铁	jiao lin suan tie	8
+去甲猪毛菜酚	qu jia zhu mao cai fen	8
+黑果越橘苷	hei guo yue ju gan	8
+利美尼定	li mei ni ding	8
+五氧化二溴	wu yang hua er xiu	8
+氟磺酸酯	fu huang suan zhi	8
+磺胺喹恶啉	huang an kui e lin	8
+二苄基硫醚	er bian ji liu mi	8
+咖啡醛	ka fei quan	8
+长春花碱	chang chun hua jian	8
+喹红霉素	kui hong mei su	8
+卢夫特韦	lu fu te wei	8
+莫克雌醇	mo ke ci chun	8
+乙二磺酸	yi er huang suan	8
+十八烷基三甲氧基硅烷	shi ba wan ji san jia yang ji gui wan	8
+三铝化钽	san lv hua tan	8
+低氧化碲	di yang hua di	8
+猬伞藤碱	wei san teng jian	8
+华良姜素	hua liang jiang su	8
+氰帕明	qing pa ming	8
+四氯化氙	si lv hua xian	8
+异美汀	yi mei ting	8
+丁酸庚酯	ding suan geng zhi	8
+氰化镁	qing hua mei	8
+氯化钫	lv hua fang	8
+胡椒酸	hu jiao suan	8
+三硫丙酮	san liu bing tong	8
+溴化锔	xiu hua ju	8
+四氟化锔	si fu hua ju	8
+环扁桃酯	huan bian tao zhi	8
+三碘化铯	san dian hua se	8
+六氟化锔	liu fu hua ju	8
+二氟胺	er fu an	8
+五氟苯	wu fu ben	8
+碘氰吲哚洛尔	dian qing yin duo luo er	8
+肟吸威	wo xi wei	8
+碘化钐	dian hua shan	8
+氧化亚铕	yang hua ya you	8
+三亚胺醌	san ya an kun	8
+氯氟吡氧乙酸	lv fu bi yang yi suan	8
+依哌唑胺	yi pai zuo an	8
+依西太尔	yi xi tai er	8
+甲基甲喹酮	jia ji jia kui tong	8
+三氯化钨	san lv hua wu	8
+硫酸亚铕	liu suan ya you	8
+甲醛肟	jia quan wo	8
+碘化钕	dian hua nv	8
+梣皮苷	qin pi gan	8
+三十二烷	san shi er wan	8
+三十三烷	san shi san wan	8
+三十四烷	san shi si wan	8
+溴化镝	xiu hua di	8
+三十六烷	san shi liu wan	8
+四十烷	si shi wan	8
+特力利汀	te li li ting	8
+去甲槟榔次碱	qu jia bing lang ci jian	8
+茚洛秦	yin luo qin	8
+氧丙咪嗪	yang bing mi qin	8
+山麻杆碱	shan ma gan jian	8
+咖啡酸苯乙酯	ka fei suan ben yi zhi	8
+千金藤碱	qian jin teng jian	8
+埃那美宁	ai na mei ning	8
+乙酰丙酮镝	yi xian bing tong di	8
+高异柠檬酸	gao yi ning meng suan	8
+六氟合钛酸	liu fu he tai suan	8
+二碘化钒	er dian hua fan	8
+钛酸镍	tai suan nie	8
+木兰花碱	mu lan hua jian	8
+异野黄芩素	yi ye huang qin su	8
+二溴化硫	er xiu hua liu	8
+锍杂苯	liu za ben	8
+乙酰丙酮铟	yi xian bing tong yin	8
+磷酸镉	lin suan ge	8
+三氟化铱	san fu hua yi	8
+高氯酸亚铁	gao lv suan ya tie	8
+碘化铕	dian hua you	8
+硝酸钬	xiao suan huo	8
+碘化钬	dian hua huo	8
+碘化铒	dian hua er	8
+溴化铒	xiu hua er	8
+硫代氟化亚砜	liu dai fu hua ya feng	8
+三氟化铥	san fu hua diu	8
+奥贝胆酸	ao bei dan suan	8
+亚碘酸盐	ya dian suan yan	8
+氯化亚铥	lv hua ya diu	8
+甲碲醇	jia di chun	8
+羰基硒	tang ji xi	8
+三正丙胺	san zheng bing an	8
+次锰酸盐	ci meng suan yan	8
+二氯乙醛	er lv yi quan	8
+高氯酸钴	gao lv suan gu	8
+丁硅烷	ding gui wan	8
+三氟硅烷	san fu gui wan	8
+二溴化钐	er xiu hua shan	8
+溴化铥	xiu hua diu	8
+蒽酮紫	en tong zi	8
+原硅酸镁	yuan gui suan mei	8
+丙炔锂	bing que li	8
+五碘化镤	wu dian hua pu	8
+草酸氢钠	cao suan qing na	8
+环十六烷	huan shi liu wan	8
+环十五烷	huan shi wu wan	8
+甲酸镍	jia suan nie	8
+环草定	huan cao ding	8
+草酸锂	cao suan li	8
+乙酸钕	yi suan nv	8
+碳酸钕	tan suan nv	8
+钨酸镍	wu suan nie	8
+高氯酸镍	gao lv suan nie	8
+二硒化铌	er xi hua ni	8
+氢氧化钆	qing yang hua ga	8
+氢氧化铥	qing yang hua diu	8
+氢氧化铒	qing yang hua er	8
+氢氧化钐	qing yang hua shan	8
+高锝酸钾	gao de suan jia	8
+草酸钍	cao suan tu	8
+异硫氰酸苄酯	yi liu qing suan bian zhi	8
+乙酸十二酯	yi suan shi er zhi	8
+亚硫酸银	ya liu suan yin	8
+正十三醛	zheng shi san quan	8
+硫酸钕	liu suan nv	8
+二硒化铂	er xi hua bo	8
+苯胺黑	ben an hei	8
+三溴化镎	san xiu hua na	8
+三氯化镎	san lv hua na	8
+香豆酸	xiang dou suan	8
+丽春花碱	li chun hua jian	8
+对薄荷烷	dui bo he wan	8
+二羰基氯化铑二聚体	er tang ji lv hua lao er ju ti	8
+色瑞替尼	se rui ti ni	8
+乙基环己烷	yi ji huan ji wan	8
+铋唑	bi zuo	8
+三氧化二溴	san yang hua er xiu	8
+克立硼罗	ke li peng luo	8
+环己基环己烷	huan ji ji huan ji wan	8
+二氨基马来腈	er an ji ma lai jing	8
+邻氨基苯甲醛	lin an ji ben jia quan	8
+三乙基硼氢化钠	san yi ji peng qing hua na	8
+硫酸氢铷	liu suan qing ru	8
+超氧化铷	chao yang hua ru	8
+异丙隆	yi bing long	8
+氯乙腈	lv yi jing	8
+陆森黑盐	liu sen hei yan	8
+五氯化锇	wu lv hua e	8
+苄草丹	bian cao dan	8
+二苯乙酸	er ben yi suan	8
+山梨醇单油酸酯	shan li chun dan you suan zhi	8
+莱卡特染料	lai ka te ran liao	8
+曲尼司特	qu ni si te	8
+苹婆酸	ping po suan	8
+氮杂环壬四烯	dan za huan ren si xi	8
+碱式氧化镍	jian shi yang hua nie	8
+甲酰肼	jia xian jing	8
+磷酸钐	lin suan shan	8
+硒酸铅	xi suan qian	8
+过氧化十二酰	guo yang hua shi er xian	8
+图卡替尼	tu ka ti ni	8
+三苯乙烯	san ben yi xi	8
+二氟化氮	er fu hua dan	8
+三氟化银	san fu hua yin	8
+硫代磷酰溴	liu dai lin xian xiu	8
+钆布醇	ga bu chun	8
+瑞普替尼	rui pu ti ni	8
+胭脂碱	yan zhi jian	8
+山羊豆碱	shan yang dou jian	8
+一氧化氟	yi yang hua fu	8
+仲丁苯	zhong ding ben	8
+磷酸雌莫司汀	lin suan ci mo si ting	8
+胭脂酮酸	yan zhi tong suan	8
+吡啶盐酸盐	bi ding yan suan yan	8
+二溴化硒	er xiu hua xi	8
+二甲氨苯酸戊酯	er jia an ben suan wu zhi	8
+三氟乙酸乙酯	san fu yi suan yi zhi	8
+二乙烯基硫醚	er yi xi ji liu mi	8
+胺苯吖啶	an ben a ding	8
+吴茱萸碱	wu zhu yu jian	8
+三羰基环庚三烯钼	san tang ji huan geng san xi mu	8
+倍半氯化乙基铝	bei ban lv hua yi ji lv	8
+对甲基苯乙酮	dui jia ji ben yi tong	8
+二羟基丙二酸	er qiang ji bing er suan	8
+三甲基烯丙基硅烷	san jia ji xi bing ji gui wan	8
+吡螨胺	bi man an	8
+连二亚硫酸盐	lian er ya liu suan yan	8
+硝酸镭	xiao suan lei	8
+黄芩苷	huang qin gan	8
+拟柱孢藻毒素	ni zhu bao zao du su	8
+右芬氟拉明	you fen fu la ming	8
+乙二胺二氢碘酸盐	yi er an er qing dian suan yan	8
+氟锂铍	fu li pi	8
+转移加氢	zhuan yi jia qing	8
+番木瓜碱	fan mu gua jian	8
+高氙酸盐	gao xian suan yan	8
+二氯化三碲	er lv hua san di	8
+重氮萘醌	zhong dan nai kun	8
+汉黄芩苷	han huang qin gan	8
+二氟一氧化氙	er fu yi yang hua xian	8
+聚丁二酸丁二醇酯	ju ding er suan ding er chun zhi	8
+氯化聚氯乙烯	lv hua ju lv yi xi	8
+甲基异丁三醇三硝酸酯	jia ji yi ding san chun san xiao suan zhi	8
+肌酸乙酯	ji suan yi zhi	8
+柠檬烯	ning meng xi	8
+牛皮叶衣酸	niu pi ye yi suan	8
+卡屈嗪	ka qu qin	8
+洛非帕明	luo fei pa ming	8
+氟诺洛芬	fu nuo luo fen	8
+加雷沙星	jia lei sha xing	8
+铬酸亚铁	ge suan ya tie	8
+己酸羟孕酮	ji suan qiang yun tong	8
+碘氟潘	dian fu pan	8
+大豆苷	da dou gan	8
+美地霉素	mei de mei su	8
+帕珠沙星	pa zhu sha xing	8
+罗他霉素	luo ta mei su	8
+舒洛芬	shu luo fen	8
+花椒毒酚	hua jiao du fen	8
+氨基负离子	an ji fu li zi	8
+阿地芬宁	a de fen ning	8
+丁酸丙酯	ding suan bing zhi	8
+铝化钛	lv hua tai	8
+双乙酮	shuang yi tong	8
+六溴化钨	liu xiu hua wu	8
+三溴化铼	san xiu hua lai	8
+癸二酸二丁酯	gui er suan er ding zhi	8
+克利贝特	ke li bei te	8
+磷化镁	lin hua mei	8
+钨酸铯	wu suan se	8
+加波沙朵	jia bo sha duo	8
+氟硅酸钾	fu gui suan jia	8
+磷酸二氢镁	lin suan er qing mei	8
+碘酸铵	dian suan an	8
+二碘化钨	er dian hua wu	8
+三碘化铱	san dian hua yi	8
+三碘化钌	san dian hua liao	8
+碘普罗胺	dian pu luo an	8
+硅烷醇	gui wan chun	8
+苯磺菌胺	ben huang jun an	8
+吡氟酰草胺	bi fu xian cao an	8
+莫沙维林	mo sha wei lin	8
+氮化钪	dan hua kang	8
+劳氏紫	lao shi zi	8
+硒酸钡	xi suan bei	8
+硒化钡	xi hua bei	8
+硒化亚铜	xi hua ya tong	8
+硫酸铕	liu suan you	8
+二硫化铼	er liu hua lai	8
+三硫化二铑	san liu hua er lao	8
+三硫化二钛	san liu hua er tai	8
+碲化亚铜	di hua ya tong	8
+四氟铵	si fu an	8
+硫代硫酸钾	liu dai liu suan jia	8
+硫氰酸钡	liu qing suan bei	8
+苯基铜	ben ji tong	8
+苯基钠	ben ji na	8
+四氟化锇	si fu hua e	8
+苯酚品红溶液	ben fen pin hong rong ye	8
+一氯化铟	yi lv hua yin	8
+二氯化钌	er lv hua liao	8
+三叔丁基甲醇	san shu ding ji jia chun	8
+醋氨沙洛	cu an sha luo	8
+乙酰二茂铁	yi xian er mao tie	8
+阿西维辛	a xi wei xin	8
+阿巴康唑	a ba kang zuo	8
+卡米罗芬	ka mi luo fen	8
+己二酸铵	ji er suan an	8
+阿法美沙朵	a fa mei sha duo	8
+氨磺洛尔	an huang luo er	8
+氨丙啉	an bing lin	8
+氨柔比星	an rou bi xing	8
+阿尼普酶	a ni pu mei	8
+阿芬达占	a fen da zhan	8
+二氧化砷	er yang hua shen	8
+阿维扎封	a wei zha feng	8
+阿折地平	a zhe di ping	8
+巴美生	ba mei sheng	8
+氯化重氮苯	lv hua zhong dan ben	8
+苯佐他明	ben zuo ta ming	8
+硒氢化钠	xi qing hua na	8
+蓝花丹素	lan hua dan su	8
+二苯美伦	er ben mei lun	8
+银杏酚	yin xing fen	8
+联二脲	lian er niao	8
+氯莫环素	lv mo huan su	8
+勃雄二醇	bo xiong er chun	8
+勃拉睾酮	bo la gao tong	8
+一氟化硼	yi fu hua peng	8
+叠氮化溴	die dan hua xiu	8
+布西拉明	bu xi la ming	8
+丁基三氯化锡	ding ji san lv hua xi	8
+氟硼酸镉	fu peng suan ge	8
+咖啡酰酒石酸	ka fei xian jiu shi suan	8
+卡普韦林	ka pu wei lin	8
+卡波醌	ka bo kun	8
+卡布比妥	ka bu bi tuo	8
+头孢卡品	tou bao ka pin	8
+头孢达肟	tou bao da wo	8
+头孢咪唑	tou bao mi zuo	8
+头孢噻林	tou bao sai lin	8
+头九节碱	tou jiu jie jian	8
+诃子苷酸	he zi gan suan	8
+醋酸氯地孕酮	cu suan lv de yun tong	8
+氯甲酸氯甲酯	lv jia suan lv jia zhi	8
+氯丙胍	lv bing gua	8
+西拉多巴	xi la duo ba	8
+西米昔布	xi mi xi bu	8
+西拉唑啉	xi la zuo lin	8
+柠嗪酸	ning qin suan	8
+氯氨雷司	lv an lei si	8
+风车子抑素	feng che zi yi su	8
+科罗索酸	ke luo suo suan	8
+柯楠次碱	ke nan ci jian	8
+肌酸甲酯	ji suan jia zhi	8
+氰基吲哚洛尔	qing ji yin duo luo er	8
+环氯胍	huan lv gua	8
+环丙基腈	huan bing ji jing	8
+地马孕酮	de ma yun tong	8
+地诺帕明	de nuo pa ming	8
+脱氧肾上腺素	tuo yang shen shang xian su	8
+去氧糖胺	qu yang tang an	8
+右艾夫他滨	you ai fu ta bin	8
+二醛淀粉	er quan dian fen	8
+氯磷酸二乙酯	lv lin suan er yi zhi	8
+双氢麦角考宁	shuang qing mai jiao kao ning	8
+二甲硝咪唑	er jia xiao mi zuo	8
+甲藻黄素	jia zao huang su	8
+碘奥酮	dian ao tong	8
+二羰基丁二酸	er tang ji ding er suan	8
+二硫杂环丁烯	er liu za huan ding xi	8
+屈那班	qu na ban	8
+黄杞苷	huang qi gan	8
+恩丙茶碱	en bing cha jian	8
+恩前列素	en qian lie su	8
+过氧化麦角固醇	guo yang hua mai jiao gu chun	8
+依他硝唑	yi ta xiao zuo	8
+依托雷司	yi tuo lei si	8
+双醋炔诺酮	shuang cu que nuo tong	8
+发卡二醇	fa ka er chun	8
+酚二唑	fen er zuo	8
+醋酸氟孕酮	cu suan fu yun tong	8
+丁环硫磷	ding huan liu lin	8
+氧化呋咱	yang hua fu zan	8
+黄颜木素	huang yan mu su	8
+氧化三氟胺	yang hua san fu an	8
+甲基二氯膦	jia ji er lv lin	8
+吉法酯	ji fa zhi	8
+靛榄糖苷酸	dian lan tang gan suan	8
+巨人柱碱	ju ren zhu jian	8
+环戊炔	huan wu que	8
+肾上腺皮质激素	shen shang xian pi zhi ji su	8
+二苯基膦基锂	er ben ji lin ji li	8
+去甲乌药硷	qu jia wu yao jian	8
+粗毛报春素	cu mao bao chun su	8
+异丙基氯化镁	yi bing ji lv hua mei	8
+组氨瑞林	zu an rui lin	8
+羟基二异辛酸铝	qiang ji er yi xin suan lv	8
+猪去氧胆酸	zhu qu yang dan suan	8
+伊波加明	yi bo jia ming	8
+英拉西坦	ying la xi tan	8
+氢化亚铁	qing hua ya tie	8
+环亮氨酸	huan liang an suan	8
+吐昔酸	tu xi suan	8
+氨基戊酮酸甲酯	an ji wu tong suan jia zhi	8
+紫檀素	zi tan su	8
+高溴酸钠	gao xiu suan na	8
+水黄皮素	shui huang pi su	8
+丙萘洛尔	bing nai luo er	8
+落叶松脂醇	luo ye song zhi chun	8
+聚赖氨酸	ju lai an suan	8
+草酸铅	cao suan qian	8
+松红梅酮	song hong mei tong	8
+左洛啡烷	zuo luo fei wan	8
+利普司他汀	li pu si ta ting	8
+磺胺培林	huang an pei lin	8
+磺胺硫脲	huang an liu niao	8
+苯茚胺	ben yin an	8
+蟛蜞菊内酯	peng qi ju nei zhi	8
+雄烷二醇	xiong wan er chun	8
+亚铅酸盐	ya qian suan yan	8
+桑尼非拉姆	sang ni fei la mu	8
+碘酸锂	dian suan li	8
+钨酸锂	wu suan li	8
+大叶玫樟酮	da ye mei zhang tong	8
+铋溴酚	bi xiu fen	8
+美芬丁胺	mei fen ding an	8
+甲基羟基查耳酮	jia ji qiang ji cha er tong	8
+速灭威	su mie wei	8
+坠束藤苷	zhui shu teng gan	8
+二氯化二茂钼	er lv hua er mao mu	8
+巴戟醌	ba ji kun	8
+模绕酮酸	mo rao tong suan	8
+杨梅苷	yang mei gan	8
+纳呋拉啡	na fu la fei	8
+纳洛醇	na luo chun	8
+耐昔妥珠单抗	nai xi tuo zhu dan kang	8
+奈康唑	nai kang zuo	8
+硒化镍	xi hua nie	8
+无活菌素	wu huo jun su	8
+降樟脑	jiang zhang nao	8
+诺司替勃	nuo si ti bo	8
+去甲二氢愈创木酸	qu jia er qing yu chuang mu suan	8
+诺昔替林	nuo xi ti lin	8
+奥巴克拉	ao ba ke la	8
+奥昔哌汀	ao xi pai ting	8
+全氟乙胺	quan fu yi an	8
+苯吡啶羧酸	ben bi ding suo suan	8
+苯基苯并咪唑磺酸	ben ji ben bing mi zuo huang suan	8
+苯丙炔酸	ben bing que suan	8
+喹哌	kui pai	8
+聚甲基硅氧烷	ju jia ji gui yang wan	8
+硫酸孕烯醇酮	liu suan yun xi chun tong	8
+普尼拉明	pu ni la ming	8
+脯氨醇	pu an chun	8
+普美孕酮	pu mei yun tong	8
+伪赝靛素	wei yan dian su	8
+喹乙宗	kui yi zong	8
+雷莫司汀	lei mo si ting	8
+雷杜辛黄酮醇	lei du xin huang tong chun	8
+土大黄苷	tu da huang gan	8
+六硼化钐	liu peng hua shan	8
+桑廷	sang ting	8
+沙拉沙星	sha la sha xing	8
+伪枝藻素	wei zhi zao su	8
+罗米非定	luo mi fei ding	8
+地他唑	de ta zuo	8
+苯基丁酸钠	ben ji ding suan na	8
+锡唑	xi zuo	8
+乌羽玉碱	wu yu yu jian	8
+氯酸锶	lv suan si	8
+磺胺西汀	huang an xi ting	8
+磺胺马宗	huang an ma zong	8
+磺胺甲氧哒嗪	huang an jia yang da qin	8
+磺胺美曲	huang an mei qu	8
+舒洛地特	shu luo de te	8
+柚皮苷二氢查耳酮	you pi gan er qing cha er tong	8
+溴乙那班	xiu yi na ban	8
+夜灵木碱	ye ling mu jian	8
+他仑帕奈	ta lun pa nai	8
+泰伦那班	tai lun na ban	8
+落羽松酮	luo yu song tong	8
+虫酰肼	chong xian jing	8
+一碘化碲	yi dian hua di	8
+碲化亚铊	di hua ya ta	8
+硫代碳酰肼	liu dai tan xian jing	8
+五硫化二茂钛	wu liu hua er mao tai	8
+曲妥醌	qu tuo kun	8
+乙酸三乙铵	yi suan san yi an	8
+三甲基锍	san jia ji liu	8
+三辛基膦	san xin ji lin	8
+三苯基六氟磷酸碳	san ben ji liu fu lin suan tan	8
+三聚丙烯	san ju bing xi	8
+四碘化铀	si dian hua you	8
+新丙戊酯	xin bing wu zhi	8
+维达洛芬	wei da luo fen	8
+偶氮甲烷	ou dan jia wan	8
+蜚蠊对醌	fei lian dui kun	8
+木糖醇五硝酸酯	mu tang chun wu xiao suan zhi	8
+佐美他平	zuo mei ta ping	8
+苯丙哌林	ben bing pai lin	8
+乳清酸镁	ru qing suan mei	8
+镰孢菌酸	lian bao jun suan	8
+白毛莨分碱	bai mao lang fen jian	8
+煌绿	huang lv	8
+欧白花丹色素	ou bai hua dan se su	8
+咯菌腈	lo jun jing	8
+五氟化锝	wu fu hua de	8
+人参炔三醇	ren shen que san chun	8
+乙烯雌酚二磷酸酯	yi xi ci fen er lin suan zhi	8
+硝酸碘	xiao suan dian	8
+钨酸钙	wu suan gai	8
+甲基环丁烷	jia ji huan ding wan	8
+甲基膦	jia ji lin	8
+草酸铀酰	cao suan you xian	8
+四溴化锝	si xiu hua de	8
+老头掌元碱	lao tou zhang yuan jian	8
+氮化钾	dan hua jia	8
+谷硫酰基咖啡酒石酸	gu liu xian ji ka fei jiu shi suan	8
+四氟化铑	si fu hua lao	8
+三氟化镍	san fu hua nie	8
+绿盘菌绿色素	lv pan jun lv se su	8
+茄酮	qie tong	8
+三氧化氮	san yang hua dan	8
+乙铝烷	yi lv wan	8
+六氧化碳	liu yang hua tan	8
+玛格妥昔单抗	ma ge tuo xi dan kang	8
+四乙基三氯化铵	si yi ji san lv hua an	8
+氟硼酸钾	fu peng suan jia	8
+高钒酰	gao fan xian	8
+高锝酰氟	gao de xian fu	8
+泡蟾肽	pao chan tai	8
+苯甲酸雌二醇	ben jia suan ci er chun	8
+环丙胺	huan bing an	8
+二碘化二硫	er dian hua er liu	8
+黑种草碱	hei zhong cao jian	8
+谷蓝	gu lan	8
+四氟化氪	si fu hua ke	8
+吗啉米特	ma lin mi te	8
+甲基二氯硅烷	jia ji er lv gui wan	8
+吡考他胺	bi kao ta an	8
+萘四甲酸二酐	nai si jia suan er gan	8
+萘基异丙胺	nai ji yi bing an	8
+油醇阿达帕林酸酯	you chun a da pa lin suan zhi	8
+环氯啡	huan lv fei	8
+紫杉二烯	zi shan er xi	8
+新北美圣草苷	xin bei mei sheng cao gan	8
+椒茄碱	jiao qie jian	8
+过氧苯甲酸叔丁酯	guo yang ben jia suan shu ding zhi	8
+帕扎克兰	pa zha ke lan	8
+瑞达法辛	rui da fa xin	8
+阿枯米辛碱	a ku mi xin jian	8
+羊茅麦角碱	yang mao mai jiao jian	8
+碘化镝	dian hua di	8
+三十九烷	san shi jiu wan	8
+环壬烯	huan ren xi	8
+菠菜甾醇	bo cai zai chun	8
+三粒小麦黄酮	san li xiao mai huang tong	8
+法达瑞韦	fa da rui wei	8
+阿内汀	a nei ting	8
+乙酰丙酮钡	yi xian bing tong bei	8
+巴婆碱	ba po jian	8
+无盐掌胺	wu yan zhang an	8
+谷葡糖苷	gu pu tang gan	8
+石斛碱	shi hu jian	8
+岩藻甾醇	yan zao zai chun	8
+粪生甾醇	fen sheng zai chun	8
+厚果草素	hou guo cao su	8
+香附酮	xiang fu tong	8
+萍蓬草胺	ping peng cao an	8
+去甲汉黄芩素	qu jia han huang qin su	8
+大果咖啡碱	da guo ka fei jian	8
+尼泊金异丙酯	ni po jin yi bing zhi	8
+三甲基氧化锍碘化物	san jia ji yang hua liu dian hua wu	8
+硒酸镉	xi suan ge	8
+偏钒酸钾	pian fan suan jia	8
+亚碲酸镉	ya di suan ge	8
+磷化镉	lin hua ge	8
+氯金酸铵	lv jin suan an	8
+亚铁氰酸铵	ya tie qing suan an	8
+二硅化铁	er gui hua tie	8
+磷酸铕	lin suan you	8
+草酸铕	cao suan you	8
+碘化亚铕	dian hua ya you	8
+硒化亚铕	xi hua ya you	8
+氢氧化镝	qing yang hua di	8
+碘化亚镝	dian hua ya di	8
+氢氧化钬	qing yang hua huo	8
+溴化钬	xiu hua huo	8
+三碘化铪	san dian hua ha	8
+碘化钆	dian hua ga	8
+氟氧化锕	fu yang hua a	8
+原碳酸四乙酯	yuan tan suan si yi zhi	8
+原碳酸四甲酯	yuan tan suan si jia zhi	8
+草酸锔	cao suan ju	8
+叠氮化硝酰	die dan hua xiao xian	8
+丙烯酸二甲氨基乙酯	bing xi suan er jia an ji yi zhi	8
+乙酸钬	yi suan huo	8
+氟乙酸甲酯	fu yi suan jia zhi	8
+硝基苯乙烯	xiao ji ben yi xi	8
+杨桃毒素	yang tao du su	8
+萘肟洛尔	nai wo luo er	8
+氟索洛尔	fu suo luo er	8
+磷化钾	lin hua jia	8
+甲酸异戊酯	jia suan yi wu zhi	8
+间苯二甲胺	jian ben er jia an	8
+乙酰基吡嗪	yi xian ji bi qin	8
+环己基碘	huan ji ji dian	8
+三碲化二砷	san di hua er shen	8
+巯基苯并咪唑	qiu ji ben bing mi zuo	8
+丝氨醇	si an chun	8
+草酸铷	cao suan ru	8
+叠氮化碘	die dan hua dian	8
+二硼酸	er peng suan	8
+氨基硫脲	an ji liu niao	8
+对甲苯磺酸钠	dui jia ben huang suan na	8
+三氯化钴	san lv hua gu	8
+环己硅烷	huan ji gui wan	8
+二碘化钆	er dian hua ga	8
+二碘化钕	er dian hua nv	8
+碘化亚铥	dian hua ya diu	8
+蜂王酸	feng wang suan	8
+羊角拗元素	yang jiao ao yuan su	8
+月桂酸铜	yue gui suan tong	8
+氟虫双酰胺	fu chong shuang xian an	8
+四氢合镓酸锂	si qing he jia suan li	8
+碘酸镧	dian suan lan	8
+二砷化镎	er shen hua na	8
+乙酰丙酮铜	yi xian bing tong tong	8
+硝酸锡	xiao suan xi	8
+锑化锂	ti hua li	8
+砷化锂	shen hua li	8
+二砷化钼	er shen hua mu	8
+一砷化镎	yi shen hua na	8
+草酸镍	cao suan nie	8
+硒酸镍	xi suan nie	8
+四碘化铌	si dian hua ni	8
+硫化钕	liu hua nv	8
+碲化铜	di hua tong	8
+硫氰酸锂	liu qing suan li	8
+三甲基硅基甲基氯	san jia ji gui ji jia ji lv	8
+硝酸铒	xiao suan er	8
+硝酸铥	xiao suan diu	8
+环己基甲醇	huan ji ji jia chun	8
+亚锰酸镧	ya meng suan lan	8
+亚氨基七硫	ya an ji qi liu	8
+硝酸氙	xiao suan xian	8
+乙酰乙酰胺	yi xian yi xian an	8
+美雄诺龙	mei xiong nuo long	8
+酮麝香	tong she xiang	8
+贝拉布韦	bei la bu wei	8
+一砷化钚	yi shen hua bu	8
+二磷化锇	er lin hua e	8
+氟分子	fu fen zi	8
+二氯二茂铪	er lv er mao ha	8
+三碘化镎	san dian hua na	8
+硝酸肼镍	xiao suan jing nie	8
+三氰基甲烷	san qing ji jia wan	8
+仙客来醛	xian ke lai quan	8
+环辛二烯氯化铱二聚体	huan xin er xi lv hua yi er ju ti	8
+氦二聚体	hai er ju ti	8
+乙交酯	yi jiao zhi	8
+甲氧基乙酸	jia yang ji yi suan	8
+正辛胺	zheng xin an	8
+铬酸叔丁酯	ge suan shu ding zhi	8
+十二内酰胺	shi er nei xian an	8
+三碘化锆	san dian hua gao	8
+锗酸铋	zhe suan bi	8
+次氯酸银	ci lv suan yin	8
+五氰基环戊二烯	wu qing ji huan wu er xi	8
+非那米丁	fei na mi ding	8
+四氟化二磷	si fu hua er lin	8
+艾格司他	ai ge si ta	8
+舒步利安	shu bu li an	8
+四氢喹啉	si qing kui lin	8
+六苯乙烷	liu ben yi wan	8
+三苯基硒化膦	san ben ji xi hua lin	8
+甲基硒代半胱氨酸	jia ji xi dai ban guang an suan	8
+氰氧化汞	qing yang hua gong	8
+碘酸铷	dian suan ru	8
+高锰酸铷	gao meng suan ru	8
+硫酸钐	liu suan shan	8
+高锰酸铯	gao meng suan se	8
+乙霉威	yi mei wei	8
+新戊胺	xin wu an	8
+三氟乙酰氯	san fu yi xian lv	8
+三氟甲醇	san fu jia chun	8
+高氯酸铅	gao lv suan qian	8
+过二硫酰氟	guo er liu xian fu	8
+硝酸铪	xiao suan ha	8
+培西达替尼	pei xi da ti ni	8
+西普尼莫德	xi pu ni mo de	8
+十羰基二氢合三锇	shi tang ji er qing he san e	8
+丙酸乙烯酯	bing suan yi xi zhi	8
+恩曲替尼	en qu ti ni	8
+砷化钐	shen hua shan	8
+三氟乙酸钠	san fu yi suan na	8
+环辛醇	huan xin chun	8
+溶纤维蛋白酶	rong xian wei dan bai mei	8
+米格列奈	mi ge lie nai	8
+十甲基二茂钴	shi jia ji er mao gu	8
+乙酸铬	yi suan ge	8
+甲酰苯胺	jia xian ben an	8
+脑甾醇	nao zai chun	8
+爱抗宁甲醚	ai kang ning jia mi	7
+克劳斯苯	ke lao si ben	7
+三乙基膦	san yi ji lin	7
+二亚甲基三脲	er ya jia ji san niao	7
+氟新龙	fu xin long	7
+二氧化二氮	er yang hua er dan	7
+氟磷酸	fu lin suan	7
+乙酰丁香油酚	yi xian ding xiang you fen	7
+丙炔酸乙酯	bing que suan yi zhi	7
+四丁基氯化铵	si ding ji lv hua an	7
+十六烷二酸	shi liu wan er suan	7
+金松油酸	jin song you suan	7
+间二甲氧基苯	jian er jia yang ji ben	7
+乙酰丙酮锆	yi xian bing tong gao	7
+丙烯酸羟乙酯	bing xi suan qiang yi zhi	7
+阿巴甲吡	a ba jia bi	7
+氨基甲酸苄酯	an ji jia suan bian zhi	7
+氨三乙腈	an san yi jing	7
+十二酰氯	shi er xian lv	7
+五氟苯酚	wu fu ben fen	7
+己酰氯	ji xian lv	7
+西门木炔酸	xi men mu que suan	7
+四碘乙烯	si dian yi xi	7
+瑞司美替罗	rui si mei ti luo	7
+勃地酮十一烯酸酯	bo de tong shi yi xi suan zhi	7
+亚硝基甲烷	ya xiao ji jia wan	7
+氟虫脲	fu chong niao	7
+杀虫畏	sha chong wei	7
+溴乙酸甲酯	xiu yi suan jia zhi	7
+碳酸亚乙烯酯	tan suan ya yi xi zhi	7
+醋氨苯酸	cu an ben suan	7
+高氯酸铑	gao lv suan lao	7
+氧化镭	yang hua lei	7
+乙基叔戊基醚	yi ji shu wu ji mi	7
+他美曲林	ta mei qu lin	7
+金圣草黄素	jin sheng cao huang su	7
+西替利司他	xi ti li si ta	7
+二氟化四氧	er fu hua si yang	7
+十羟基环戊烷	shi qiang ji huan wu wan	7
+连二亚硝酸银	lian er ya xiao suan yin	7
+泽兰林素	ze lan lin su	7
+泽兰黄素	ze lan huang su	7
+甲酰氰	jia xian qing	7
+环辛四烯二钾	huan xin si xi er jia	7
+二苯基氧化膦	er ben ji yang hua lin	7
+三溴化锝	san xiu hua de	7
+己酸甲酯	ji suan jia zhi	7
+二硫戊环	er liu wu huan	7
+美索舍平	mei suo she ping	7
+阿福豆苷	a fu dou gan	7
+氢化钪	qing hua kang	7
+拉喹莫德	la kui mo de	7
+重组人血管内皮抑制素	chong zu ren xue guan nei pi yi zhi su	7
+橄榄酸	gan lan suan	7
+香柑酚	xiang gan fen	7
+克林沙星	ke lin sha xing	7
+色满卡林	se man ka lin	7
+六氟砷酸锂	liu fu shen suan li	7
+孕三烯酮	yun san xi tong	7
+茚诺洛尔	yin nuo luo er	7
+金鱼草苷	jin yu cao gan	7
+线粒体糖醇	xian li ti tang chun	7
+四氮杂卟啉	si dan za bu lin	7
+二砷化钨	er shen hua wu	7
+解聚素	jie ju su	7
+溴酸铵	xiu suan an	7
+三溴化铱	san xiu hua yi	7
+硫前列酮	liu qian lie tong	7
+阿巴诺喹	a ba nuo kui	7
+除栓素	chu shuan su	7
+氢化钴	qing hua gu	7
+四碘化钨	si dian hua wu	7
+四碘化铪	si dian hua ha	7
+二碘化钼	er dian hua mu	7
+三碘化铼	san dian hua lai	7
+四碘化铼	si dian hua lai	7
+二邻甲苯胍	er lin jia ben gua	7
+二羟香豆素乙酸乙酯	er qiang xiang dou su yi suan yi zhi	7
+硝酸铟	xiao suan yin	7
+氟啶虫酰胺	fu ding chong xian an	7
+草酸锕	cao suan a	7
+二氯氧钒	er lv yang fan	7
+阿莫雷生	a mo lei sheng	7
+氯汞丙脲	lv gong bing niao	7
+硒酸铵	xi suan an	7
+二硒化锗	er xi hua zhe	7
+硒化铜	xi hua tong	7
+硫酸镧	liu suan lan	7
+二硫化钯	er liu hua ba	7
+硫化亚铬	liu hua ya ge	7
+氯亚铂酸铵	lv ya bo suan an	7
+硫氰酸镍	liu qing suan nie	7
+磷化镧	lin hua lan	7
+氯酸铜	lv suan tong	7
+三氯化铌	san lv hua ni	7
+四氯化钌	si lv hua liao	7
+三氯化铊	san lv hua ta	7
+氰化亚铁	qing hua ya tie	7
+甲酸异丙酯	jia suan yi bing zhi	7
+阿巴芬净	a ba fen jing	7
+艾贝司他	ai bei si ta	7
+乙酰氧基丁酸	yi xian yang ji ding suan	7
+乙醛氨三聚体	yi quan an san ju ti	7
+田麦角碱	tian mai jiao jian	7
+苯甲孕酮	ben jia yun tong	7
+阿拉泊韦	a la po wei	7
+大蒜吡喃酮	da suan bi nan tong	7
+四烯雌酮	si xi ci tong	7
+磷化铝铟镓	lin hua lv yin jia	7
+氨甲西平	an jia xi ping	7
+阿米贝隆	a mi bei long	7
+蒽紫红素	en zi hong su	7
+芹菜定	qin cai ding	7
+阿拉韦罗	a la wei luo	7
+阿普氮平	a pu dan ping	7
+熊果胺	xiong guo an	7
+落新妇苷	luo xin fu gan	7
+阿替韦啶	a ti wei ding	7
+金鱼草素	jin yu cao su	7
+金精三羧酸	jin jing san suo suan	7
+氮卓吲哚	dan zhuo yin duo	7
+枯草糖胺	ku cao tang an	7
+新烟草碱	xin yan cao jian	7
+苄基硫氧嘧啶	bian ji liu yang mi ding	7
+二氢化铕	er qing hua you	7
+倍他米隆	bei ta mi long	7
+二茂铅	er mao qian	7
+戊酰氯	wu xian lv	7
+一硫化三碳	yi liu hua san tan	7
+丙酮亚胺	bing tong ya an	7
+铋化物	bi hua wu	7
+四氢噻吩溴化亚金	si qing sai fen xiu hua ya jin	7
+丁呋洛尔	ding fu luo er	7
+溴化镉铯	xiu hua ge se	7
+氯化镉铯	lv hua ge se	7
+十二氢合十二硼酸铯	shi er qing he shi er peng suan se	7
+六硼酸铯锂	liu peng suan se li	7
+卡巴佐辛	ka ba zuo xin	7
+卡前列素	ka qian lie su	7
+胡萝卜醇	hu luo bo chun	7
+头孢噻利	tou bao sai li	7
+西替地尔	xi ti de er	7
+氯丙醇	lv bing chun	7
+四氧化氯	si yang hua lv	7
+四氢噻吩氯化亚金	si qing sai fen lv hua ya jin	7
+氯脲霉素	lv niao mei su	7
+对氯苯丁胺	dui lv ben ding an	7
+二硅化铬	er gui hua ge	7
+金腰素	jin yao su	7
+氢苯嘧吲哚	qing ben mi yin duo	7
+环帕明	huan pa ming	7
+西兰司琼	xi lan si qiong	7
+风车子酚	feng che zi fen	7
+布洛芬铜	bu luo fen tong	7
+全氟丁磺酸根	quan fu ding huang suan gen	7
+氯康唑	lv kang zuo	7
+环拉氨酯	huan la an zhi	7
+三羰基环丁二烯合铁	san tang ji huan ding er xi he tie	7
+二羰基环戊二烯基钴	er tang ji huan wu er xi ji gu	7
+赛克立明	sai ke li ming	7
+细胞松弛素	xi bao song chi su	7
+对二甲氨基肉桂醛	dui er jia an ji rou gui quan	7
+虎刺醛	hu ci quan	7
+达氟沙星	da fu sha xing	7
+柔胺	rou an	7
+达唑氧苯	da zuo yang ben	7
+脱氢视黄醛	tuo qing shi huang quan	7
+地帕明	de pa ming	7
+去甲氧基姜黄素	qu jia yang ji jiang huang su	7
+二氟沙星	er fu sha xing	7
+噻帕米	sai pa mi	7
+二甲炔酮	er jia que tong	7
+二甲基硫代磷酰氯	er jia ji liu dai lin xian lv	7
+敌蝇威	di ying wei	7
+甲藻甾醇	jia zao zai chun	7
+地普喹酮	de pu kui tong	7
+甲酚曲唑三硅氧烷	jia fen qu zuo san gui yang wan	7
+乙溴替丁	yi xiu ti ding	7
+依氯那明	yi lv na ming	7
+依泊二醇	yi po er chun	7
+依他佐辛	yi ta zuo xin	7
+依沙双酮	yi sha shuang tong	7
+咖啡酸乙酯	ka fei suan yi zhi	7
+乙炔基	yi que ji	7
+常山碱	chang shan jian	7
+法利帕米	fa li pa mi	7
+费鲁约尔	fei lu yue er	7
+荧烷	ying wan	7
+氟红霉素	fu hong mei su	7
+呋喃霉素	fu nan mei su	7
+联二茂铁	lian er mao tie	7
+没食子涩酸	mei si zi se suan	7
+环戊硅烷	huan wu gui wan	7
+萘锂	nai li	7
+羟基硬脂酸甘油酯	qiang ji ying zhi suan gan you zhi	7
+岩藻球菌素	yan zao qiu jun su	7
+碘氧化铋	dian yang hua bi	7
+丙炔酸甲酯	bing que suan jia zhi	7
+七嗪	qi qin	7
+海曲司明	hai qu si ming	7
+柠檬酸苹果酸钙	ning meng suan ping guo suan gai	7
+喜巴辛	xi ba xin	7
+二丁基镁	er ding ji mei	7
+伊必那班	yi bi na ban	7
+冰素	bing su	7
+四氟化钌	si fu hua liao	7
+环丁酸醇	huan ding suan chun	7
+吲哚瑞酯	yin duo rui zhi	7
+十氢化镧	shi qing hua lan	7
+英曲替林	ying qu ti lin	7
+碘西尼	dian xi ni	7
+阿立他滨	a li ta bin	7
+高锝酸铯	gao de suan se	7
+高锝酸铷	gao de suan ru	7
+三甲基氟硅烷	san jia ji fu gui wan	7
+乳胞素	ru bao su	7
+氟化亚铥	fu hua ya diu	7
+来立司琼	lai li si qiong	7
+薄荷氧基丙二醇	bo he yang ji bing er chun	7
+甘草素	gan cao su	7
+亚硒酸铜	ya xi suan tong	7
+他拉斯汀	ta la si ting	7
+蒲卡特因	pu ka te yin	7
+米伐折醇	mi fa zhe chun	7
+二甲氨苯酸辛酯	er jia an ben suan xin zhi	7
+苍白粉藤酚	cang bai fen teng fen	7
+利托西汀	li tuo xi ting	7
+半月苔酸	ban yue tai suan	7
+羽扇豆异黄酮	yu shan dou yi huang tong	7
+麦角酸甲酯	mai jiao suan jia zhi	7
+甲溴喹酮	jia xiu kui tong	7
+美罗孕酮	mei luo yun tong	7
+醋酸美伦孕酮	cu suan mei lun yun tong	7
+美布卡因	mei bu ka yin	7
+甲基丙烯酸异氰基乙酯	jia ji bing xi suan yi qing ji yi zhi	7
+甲基戊基亚硝胺	jia ji wu ji ya xiao an	7
+咖啡酸甲酯	ka fei suan jia zhi	7
+美托咪酯	mei tuo mi zhi	7
+小诺霉素	xiao nuo mei su	7
+米瑞他匹	mi rui ta pi	7
+莫拉司亭	mo la si ting	7
+吗尼氟酯	ma ni fu zhi	7
+莫沙斯汀	mo sha si ting	7
+奈可吡旦	nai ke bi dan	7
+二十一烷二酸	er shi yi wan er suan	7
+硝基环己烷	xiao ji huan ji wan	7
+一氟化氮	yi fu hua dan	7
+五氟化氮	wu fu hua dan	7
+硝沙西平	xiao sha xi ping	7
+辛基葡萄糖苷	xin ji pu tao tang gan	7
+奥卡宁	ao ka ning	7
+油酰乙醇酰胺	you xian yi chun xian an	7
+商陆素	shang lu su	7
+芒柄花苷	mang bing hua gan	7
+硼化锇	peng hua e	7
+大寺催化剂	da si cui hua ji	7
+小奥德酮	xiao ao de tong	7
+氧杂降冰片二烯	yang za jiang bing pian er xi	7
+全氟丁磺酰氟	quan fu ding huang xian fu	7
+紫苏酮	zi su tong	7
+菜豆素	cai dou su	7
+苯丙氨酯	ben bing an zhi	7
+苯乙酰谷氨酰胺	ben yi xian gu an xian an	7
+硫环磷	liu huan lin	7
+二乙哌啶二酮	er yi pai ding er tong	7
+乙酸二铂	yi suan er bo	7
+替米考星	ti mi kao xing	7
+聚肌胞苷酸	ju ji bao gan suan	7
+溴环丙烷	xiu huan bing wan	7
+普罗硝唑	pu luo xiao zuo	7
+二茂锡	er mao xi	7
+三氟乙酰氟	san fu yi xian fu	7
+发果	fa guo	7
+巧花丹素	qiao hua dan su	7
+石榴苷	shi liu gan	7
+二氯喹啉酸	er lv kui lin suan	7
+喹哌嗪	kui pai qin	7
+奎扎替尼	kui zha ti ni	7
+雷唑巴占	lei zuo ba zhan	7
+丹叶大黄素	dan ye da huang su	7
+钩藤碱	gou teng jian	7
+利卡司琼	li ka si qiong	7
+一氯化氙	yi lv hua xian	7
+甲酸丁酯	jia suan ding zhi	7
+刺槐苷	ci huai gan	7
+蝾螈定	rong yuan ding	7
+塞马尼布	sai ma ni bu	7
+草酸锶	cao suan si	7
+马来酰乙酸	ma lai xian yi suan	7
+磺达嗪	huang da qin	7
+燕麦甾醇	yan mai zai chun	7
+舒立托唑	shu li tuo zuo	7
+福巴替尼	fu ba ti ni	7
+奥他西地尼	ao ta xi de ni	7
+他佐洛尔	ta zuo luo er	7
+四环丙基甲烷	si huan bing ji jia wan	7
+十四烷基硫代乙酸	shi si wan ji liu dai yi suan	7
+四氢皮质酮	si qing pi zhi tong	7
+臭梧桐碱	chou wu tong jian	7
+膦酰基乙酸三乙酯	lin xian ji yi suan san yi zhi	7
+三乙基胆碱	san yi ji dan jian	7
+三叶豆苷	san ye dou gan	7
+郁金香花苷	yu jin xiang hua gan	7
+六氧化铀	liu yang hua you	7
+希苯洛尔	xi ben luo er	7
+希丙洛尔	xi bing luo er	7
+泽布拉林	ze bu la lin	7
+唑喹达	zuo kui da	7
+珠卡赛辛	zhu ka sai xin	7
+磷酸钡	lin suan bei	7
+硒化锶	xi hua si	7
+一磷化铁	yi lin hua tie	7
+硫代磷酰碘	liu dai lin xian dian	7
+二溴乙炔	er xiu yi que	7
+乙硒醚	yi xi mi	7
+硬脂酸铅	ying zhi suan qian	7
+串珠镰刀菌素	chuan zhu lian dao jun su	7
+去氧甲基睾酮	qu yang jia ji gao tong	7
+间甲酚紫	jian jia fen zi	7
+倒捻子素	dao nian zi su	7
+二硝基四氯乙烷	er xiao ji si lv yi wan	7
+叠氮化亚铜	die dan hua ya tong	7
+地塞米诺	de sai mi nuo	7
+甲基溴化镁	jia ji xiu hua mei	7
+贝米肝素	bei mi gan su	7
+芬格鲁胺	fen ge lu an	7
+二碳化钍	er tan hua tu	7
+六氟磷酸二茂铁	liu fu lin suan er mao tie	7
+甲基二氯化铋	jia ji er lv hua bi	7
+甘露糖醛酸	gan lu tang quan suan	7
+亚碲酸锂	ya di suan li	7
+三碘化锝	san dian hua de	7
+碳酰叠氮	tan xian die dan	7
+丙硫菌唑	bing liu jun zuo	7
+根瘤菌素	gen liu jun su	7
+二溴化氙	er xiu hua xian	7
+八氯合二铼酸钾	ba lv he er lai suan jia	7
+二溴化锆	er xiu hua gao	7
+一砷化钙	yi shen hua gai	7
+六氟砷酸盐	liu fu shen suan yan	7
+四丁基三碘化铵	si ding ji san dian hua an	7
+高锰酰氟	gao meng xian fu	7
+铋化钕	bi hua nv	7
+巴豆酸乙酯	ba dou suan yi zhi	7
+三碘化锔	san dian hua ju	7
+三叠氮三嗪	san die dan san qin	7
+叠氮化钴	die dan hua gu	7
+二镓化五镁	er jia hua wu mei	7
+吐氏酸	tu shi suan	7
+过五氧化氢	guo wu yang hua qing	7
+二乙基丙二酸二乙酯	er yi ji bing er suan er yi zhi	7
+二硫化锝	er liu hua de	7
+氯甲醛	lv jia quan	7
+苄基叠氮	bian ji die dan	7
+四甲基锗	si jia ji zhe	7
+艾拉莫德	ai la mo de	7
+甲氰菊酯	jia qing ju zhi	7
+氟噻草胺	fu sai cao an	7
+磷酸脲	lin suan niao	7
+草酰二肼	cao xian er jing	7
+长春内日定	chang chun nei ri ding	7
+三十七烷	san shi qi wan	7
+三十八烷	san shi ba wan	7
+白苞菊醇	bai bao ju chun	7
+杀腺癌菌素	sha xian ai jun su	7
+洛美曲林	luo mei qu lin	7
+白坚木原碱	bai jian mu yuan jian	7
+菜油甾烷醇	cai you zai wan chun	7
+莪术酮	e zhu tong	7
+莪术二酮	e zhu er tong	7
+紫堇碱	zi jin jian	7
+五味子甲素	wu wei zi jia su	7
+香菇嘌呤	xiang gu piao ling	7
+鸡骨常山碱	ji gu chang shan jian	7
+乙酰丙酮钆	yi xian bing tong ga	7
+乙酰丙酮铕	yi xian bing tong you	7
+高乌头酸	gao wu tou suan	7
+哈尔酚	ha er fen	7
+甲酸锂	jia suan li	7
+络塞琳	luo sai lin	7
+樱桃苷	ying tao gan	7
+车轴草醇	che zhou cao chun	7
+柳穿鱼黄素	liu chuan yu huang su	7
+亚硝酸镍	ya xiao suan nie	7
+甲基大果咖啡碱	jia ji da guo ka fei jian	7
+马里苷	ma li gan	7
+狼毒乌头碱	lang du wu tou jian	7
+山梗烷酮	shan geng wan tong	7
+异嗪皮啶	yi qin pi ding	7
+一氢化铁	yi qing hua tie	7
+柽柳素	cheng liu su	7
+四氢哈尔酚	si qing ha er fen	7
+玉米赤霉酮	yu mi chi mei tong	7
+木番荔枝碱	mu fan li zhi jian	7
+塞他洛尔	sai ta luo er	7
+叠氮化镉	die dan hua ge	7
+高锰酸镉	gao meng suan ge	7
+磷化钇	lin hua yi	7
+草酸钇	cao suan yi	7
+碘酰氟	dian xian fu	7
+氢氧化亚铕	qing yang hua ya you	7
+碳酸铕	tan suan you	7
+碲化镝	di hua di	7
+磷酸镝	lin suan di	7
+乙酸镝	yi suan di	7
+硫化钬	liu hua huo	7
+偏锗酸铅	pian zhe suan qian	7
+乙酸镓	yi suan jia	7
+草酸钆	cao suan ga	7
+乙酸钆	yi suan ga	7
+硒酸钆	xi suan ga	7
+碘酸铋	dian suan bi	7
+硼氢化锆	peng qing hua gao	7
+托利洛尔	tuo li luo er	7
+妥拉洛尔	tuo la luo er	7
+替普洛尔	ti pu luo er	7
+替诺洛尔	ti nuo luo er	7
+硫氧洛尔	liu yang luo er	7
+螺仑洛尔	luo lun luo er	7
+索喹洛尔	suo kui luo er	7
+罗那洛尔	luo na luo er	7
+利达洛尔	li da luo er	7
+普西洛尔	pu xi luo er	7
+普米洛尔	pu mi luo er	7
+帕高洛尔	pa gao luo er	7
+帕非洛尔	pa fei luo er	7
+尼普地洛	ni pu de luo	7
+已丙洛尔	yi bing luo er	7
+布非洛尔	bu fei luo er	7
+布库洛尔	bu ku luo er	7
+波那洛尔	bo na luo er	7
+南天竹种碱	nan tian zhu zhong jian	7
+四硼化铒	si peng hua er	7
+氟铝酸钾	fu lv suan jia	7
+碘化汞银	dian hua gong yin	7
+三聚茚	san ju yin	7
+氯环丙烷	lv huan bing wan	7
+氮基锇酸钾	dan ji e suan jia	7
+一氟硅烷	yi fu gui wan	7
+丁草特	ding cao te	7
+乙酸锶	yi suan si	7
+二碘化镧	er dian hua lan	7
+二溴化钕	er xiu hua nv	7
+溴化亚铥	xiu hua ya diu	7
+碘化铥	dian hua diu	7
+阿米沙酯	a mi sha zhi	7
+羟基特他洛尔	qiang ji te ta luo er	7
+香兰素胺	xiang lan su an	7
+二碘化钍	er dian hua tu	7
+二茂铍	er mao pi	7
+豌豆素	wan dou su	7
+四溴化钍	si xiu hua tu	7
+油酸钠	you suan na	7
+草酸钕	cao suan nv	7
+茵陈二炔酮	yin chen er que tong	7
+四乙酸锡	si yi suan xi	7
+杏昔布	xing xi bu	7
+高锰酸镁	gao meng suan mei	7
+五羰基溴化锰	wu tang ji xiu hua meng	7
+草酸锰	cao suan meng	7
+钨酸铜	wu suan tong	7
+臭氧化钠	chou yang hua na	7
+钒酸钕	fan suan nv	7
+高氯酸钕	gao lv suan nv	7
+二硅化镎	er gui hua na	7
+磷酸钕	lin suan nv	7
+棕榈酸酸乙酯	zong lv suan suan yi zhi	7
+三硝酸氧钒	san xiao suan yang fan	7
+双环辛四烯合铁	shuang huan xin si xi he tie	7
+氟乙醛	fu yi quan	7
+四苯基锡	si ben ji xi	7
+苯碲酚	ben di fen	7
+二溴乙酸	er xiu yi suan	7
+二砷化钯	er shen hua ba	7
+叠氮化硫酰	die dan hua liu xian	7
+铬酸锂	ge suan li	7
+酒石酸铵	jiu shi suan an	7
+环戊二烯基三羰基锰	huan wu er xi ji san tang ji meng	7
+二茂镁	er mao mei	7
+四烯甲萘醌	si xi jia nai kun	7
+碳化钡	tan hua bei	7
+杜香醇	du xiang chun	7
+二磷化铂	er lin hua bo	7
+二硫化钠	er liu hua na	7
+双环铂	shuang huan bo	7
+氯化二乙烯合铑二聚体	lv hua er yi xi he lao er ju ti	7
+十二氢合十二硼烷根	shi er qing he shi er peng wan gen	7
+二甲基二氯化锡	er jia ji er lv hua xi	7
+苯基氧化胂	ben ji yang hua shen	7
+三氢化镤	san qing hua pu	7
+樟柳碱	zhang liu jian	7
+氟三碘甲烷	fu san dian jia wan	7
+苯丙烯酮	ben bing xi tong	7
+奥托萨昔单抗	ao tuo sa xi dan kang	7
+高氯酸汞	gao lv suan gong	7
+钨酸钡	wu suan bei	7
+三溴乙醛	san xiu yi quan	7
+氢化钇	qing hua yi	7
+替吡嘧啶	ti bi mi ding	7
+杯烯	bei xi	7
+乙硼烯	yi peng xi	7
+吡蚜酮	bi ya tong	7
+氯甲喹啉酸	lv jia kui lin suan	7
+钼酸钐	mu suan shan	7
+氯吡嘧磺隆	lv bi mi huang long	7
+氰乙酸甲酯	qing yi suan jia zhi	7
+三氟溴乙烯	san fu xiu yi xi	7
+西村催化剂	xi cun cui hua ji	7
+乙氧氟草醚	yi yang fu cao mi	7
+三氯溴甲烷	san lv xiu jia wan	7
+二异丁胺	er yi ding an	7
+托帕醌	tuo pa kun	7
+吐纳麝香	tu na she xiang	7
+奥昔卡因	ao xi ka yin	7
+叠氮化硼	die dan hua peng	7
+三硫化钛	san liu hua tai	7
+氟氯化铅	fu lv hua qian	7
+二氯化锆	er lv hua gao	7
+月桂酸银	yue gui suan yin	7
+硬脂酸银	ying zhi suan yin	7
+四金化硅	si jin hua gui	7
+二苯基重氮甲烷	er ben ji zhong dan jia wan	7
+锑化铋	ti hua bi	7
+环壬四烯	huan ren si xi	7
+四丁基铵盐	si ding ji an yan	7
+叔丁基碘	shu ding ji dian	7
+南部松小蠹诱剂	nan bu song xiao du you ji	7
+高溴酸铵	gao xiu suan an	7
+辛酸铵	xin suan an	7
+六氟锑酸铵	liu fu ti suan an	7
+六氟砷酸铵	liu fu shen suan an	7
+新戊二醇二缩水甘油醚	xin wu er chun er suo shui gan you mi	7
+铀酸钠	you suan na	7
+异丁酸酐	yi ding suan gan	7
+六甲基环三硅氧烷	liu jia ji huan san gui yang wan	7
+异辛基缩水甘油醚	yi xin ji suo shui gan you mi	7
+乙酰乙酸铝	yi xian yi suan lv	7
+罗沙司他	luo sha si ta	7
+异阿魏酸	yi a wei suan	7
+水苏碱	shui su jian	7
+蒿素	hao su	7
+蛇麻酮	she ma tong	7
+鲸油酸	jing you suan	7
+乙酰丙酮亚铬	yi xian bing tong ya ge	7
+环壬炔	huan ren que	7
+环癸炔	huan gui que	7
+对氨基三氟甲苯	dui an ji san fu jia ben	7
+甲氧基甲醇	jia yang ji jia chun	7
+锆茂	gao mao	7
+乙烯基锂	yi xi ji li	7
+二苯基丁二炔	er ben ji ding er que	7
+灵芝酮三醇	ling zhi tong san chun	7
+丁氧环酮	ding yang huan tong	7
+六氟砷酸钾	liu fu shen suan jia	7
+油酸丁酯	you suan ding zhi	7
+硫化四甲基秋兰姆	liu hua si jia ji qiu lan mu	7
+戊酸铵	wu suan an	7
+甲酸镁	jia suan mei	7
+亚硝酸叔丁酯	ya xiao suan shu ding zhi	7
+马来酸二丁酯	ma lai suan er ding zhi	7
+异丁酰氯	yi ding xian lv	7
+莫仑太尔	mo lun tai er	7
+乙酰丙酮锌	yi xian bing tong xin	7
+阿莫奈韦	a mo nai wei	7
+浴铜灵	yu tong ling	7
+乙酸铟	yi suan yin	7
+肉桂腈	rou gui jing	7
+苯甲酰丙酮	ben jia xian bing tong	7
+富马地罗昔美	fu ma de luo xi mei	7
+苯磺酸钠	ben huang suan na	7
+双羟甲脲	shuang qiang jia niao	7
+醋酸群勃龙	cu suan qun bo long	7
+原告依春	yuan gao yi chun	7
+五氟溴苯	wu fu xiu ben	7
+三氟乙烯	san fu yi xi	7
+炔丙胺	que bing an	7
+苯甲醛肟	ben jia quan wo	7
+碳酸镭	tan suan lei	7
+磷化铋	lin hua bi	7
+丙戊茶碱	bing wu cha jian	7
+乙嘧酚磺酸酯	yi mi fen huang suan zhi	7
+欧马桑素	ou ma sang su	7
+三角烯	san jiao xi	7
+二茂铁氯喹	er mao tie lv kui	7
+二碲化铼	er di hua lai	7
+琥珀酰单胆碱	hu po xian dan dan jian	7
+三氟乙腈	san fu yi jing	7
+二硅化钍	er gui hua tu	7
+钚的氮化物	bu de dan hua wu	7
+高氯酸锶	gao lv suan si	7
+魁北克酚	kui bei ke fen	7
+二氯二溴甲烷	er lv er xiu jia wan	7
+胍生	gua sheng	7
+依米氨酯	yi mi an zhi	7
+卡罗单抗喷地肽	ka luo dan kang pen de tai	7
+氯尼达明	lv ni da ming	7
+戈利昔单抗	ge li xi dan kang	7
+依普拉酮	yi pu la tong	7
+托西莫单抗	tuo xi mo dan kang	7
+伐普肽	fa pu tai	7
+氨基银	an ji yin	7
+一砷化锰	yi shen hua meng	7
+乙酸亚铜	yi suan ya tong	7
+甲基偶氮甲醇乙酸酯	jia ji ou dan jia chun yi suan zhi	7
+硼化钽	peng hua tan	7
+阿夫洛尔	a fu luo er	7
+六硼化钡	liu peng hua bei	7
+连二亚硝酸钠	lian er ya xiao suan na	7
+二硅化钴	er gui hua gu	7
+一碘化铟	yi dian hua yin	7
+三甲基碘化铂	san jia ji dian hua bo	7
+次磷酸钙	ci lin suan gai	7
+普罗加比	pu luo jia bi	7
+氮化镉	dan hua ge	7
+草酸铍	cao suan pi	7
+草酸镧	cao suan lan	7
+二氧硫化镧	er yang liu hua lan	7
+高碘酸铵	gao dian suan an	7
+二硫代苯甲酸	er liu dai ben jia suan	7
+一磷化二钴	yi lin hua er gu	7
+硫化镧	liu hua lan	7
+碲酸铵	di suan an	7
+碲化钡	di hua bei	7
+四苯基铅	si ben ji qian	7
+高铼酰氟	gao lai xian fu	7
+土克甾酮	tu ke zai tong	7
+次磷酸铵	ci lin suan an	7
+盐酸肼	yan suan jing	7
+氨丙基三乙氧基硅烷	an bing ji san yi yang ji gui wan	7
+草酸乙酸酐	cao suan yi suan gan	7
+柠檬酸乙酰基三丁酯	ning meng suan yi xian ji san ding zhi	7
+阿克他利	a ke ta li	7
+猕猴桃内酯	mi hou tao nei zhi	7
+酰基富烯	xian ji fu xi	7
+阿地洛尔	a de luo er	7
+筒群海绵素	tong qun hai mian su	7
+丙氨肽素	bing an tai su	7
+阿法多龙	a fa duo long	7
+阿尼地坦	a ni de tan	7
+阿伐美林	a fa mei lin	7
+安卡洛尔	an ka luo er	7
+原胆酸	yuan dan suan	7
+阿齐帕明	a qi pa ming	7
+巴托拉嗪	ba tuo la qin	7
+贝美司琼	bei mei si qiong	7
+高氯酸钪	gao lv suan kang	7
+倍醋美沙朵	bei cu mei sha duo	7
+碲半胱氨酸	di ban guang an suan	7
+硅酸铋	gui suan bi	7
+双酚沙丁	shuang fen sha ding	7
+勃来诺	bo lai nuo	7
+布瑞那韦	bu rui na wei	7
+溴朵林	xiu duo lin	7
+丁吡考胺	ding bi kao an	7
+布他拉莫	bu ta la mo	7
+丁菲洛尔	ding fei luo er	7
+紫珠醛	zi zhu quan	7
+副刀豆氨酸	fu dao dou an suan	7
+卡莫氟	ka mo fu	7
+培丹	pei dan	7
+卡他唑酯	ka ta zuo zhi	7
+卡索匹坦	ka suo pi tan	7
+头孢替林	tou bao ti lin	7
+灭胞素	mie bao su	7
+海杧果苷	hai mang guo gan	7
+环己西林	huan ji xi lin	7
+环丙法朵	huan bing fa duo	7
+冠毒素	guan du su	7
+考曲替林	kao qu ti lin	7
+白叶藤碱	bai ye teng jian	7
+环佐辛	huan zuo xin	7
+环己基丙酮	huan ji ji bing tong	7
+环辛四烯阴离子	huan xin si xi yin li zi	7
+烯丙基环戊二烯基钯	xi bing ji huan wu er xi ji ba	7
+环戊二烯二羰基碘化铁	huan wu er xi er tang ji dian hua tie	7
+戴路胺	dai lu an	7
+二鹅掌菜酚	er e zhang cai fen	7
+双己维林	shuang ji wei lin	7
+二氢白藜芦醇	er qing bai li lu chun	7
+二甲弗林	er jia fu lin	7
+二甲啡烷	er jia fei wan	7
+驱蚊灵	qu wen ling	7
+二苯基脯氨醇	er ben ji pu an chun	7
+艾地骨化醇	ai di gu hua chun	7
+麦角晶碱	mai jiao jing jian	7
+庚酸雌二醇	geng suan ci er chun	7
+雌甾四烯	ci zai si xi	7
+依他唑酯	yi ta zuo zhi	7
+梨酯	li zhi	7
+本胆烷醇酮	ben dan wan chun tong	7
+欧花丹素	ou hua dan su	7
+法屈唑	fa qu zuo	7
+芬咖明	fen ka ming	7
+芬克洛酸	fen ke luo suan	7
+芬哌丙烷	fen pai bing wan	7
+森沙夫定	sen sha fu ding	7
+藻螨威	zao man wei	7
+三羰基丁二烯合铁	san tang ji ding er xi he tie	7
+呋拉茶碱	fu la cha jian	7
+二氯化苯钌二聚体	er lv hua ben liao er ju ti	7
+羰基甲硼烷	tang ji jia peng wan	7
+环己炔	huan ji que	7
+环庚炔	huan geng que	7
+一氧化钍	yi yang hua tu	7
+二甲氨基甲酰氟	er jia an ji jia xian fu	7
+木糙苏酸	mu cao su suan	7
+庚齐啶	geng qi ding	7
+二钛酸镝	er tai suan di	7
+和厚朴酚	he hou po fen	7
+锑杂苯	ti za ben	7
+异波帕明	yi bo pa ming	7
+苯五酚	ben wu fen	7
+碘苯扎酸	dian ben zha suan	7
+异丙硝唑	yi bing xiao zuo	7
+四氰基甲烷	si qing ji jia wan	7
+乙酸钐	yi suan shan	7
+异丹叶大黄素	yi dan ye da huang su	7
+三氟乙酸钾	san fu yi suan jia	7
+甲硫肟	jia liu wo	7
+环戊二烯基三氯化钛	huan wu er xi ji san lv hua tai	7
+氟钛酸钾	fu tai suan jia	7
+三甲基溴硅烷	san jia ji xiu gui wan	7
+皂草苷	zao cao gan	7
+氟磺酸碘	fu huang suan dian	7
+灭草隆	mie cao long	7
+乙酸铥	yi suan diu	7
+乙酸铒	yi suan er	7
+甲胺氢溴酸盐	jia an qing xiu suan yan	7
+环戊二烯基溴化镁	huan wu er xi ji xiu hua mei	7
+丙酸异丙酯	bing suan yi bing zhi	7
+甲酸苯酯	jia suan ben zhi	7
+甲酸乙烯酯	jia suan yi xi zhi	7
+五氟化铑	wu fu hua lao	7
+利瑞鲁单抗	li rui lu dan kang	7
+橡碗酸二内酯	xiang wan suan er nei zhi	7
+砹苯	ai ben	7
+铍化锂	pi hua li	7
+五氟丙酸	wu fu bing suan	7
+鲁玛卡托	lu ma ka tuo	7
+金边酮	jin bian tong	7
+甲羟松	jia qiang song	7
+甲基亚硒酸	jia ji ya xi suan	7
+米拉美林	mi la mei lin	7
+吗吩烷	ma fen wan	7
+诺乙雄龙	nuo yi xiong long	7
+邻甲苯基硫脲	lin jia ben ji liu niao	7
+磷酸八钙	lin suan ba gai	7
+奥克替林	ao ke ti lin	7
+芒柄花醇	mang bing hua chun	7
+奥莫佐坦	ao mo zuo tan	7
+氧宝龙环戊丙酸酯	yang bao long huan wu bing suan zhi	7
+羟胆甾醇	qiang dan zai chun	7
+氧化白藜芦醇	yang hua bai li lu chun	7
+对香豆酸葡萄糖苷	dui xiang dou suan pu tao tang gan	7
+帕拉米松	pa la mi song	7
+喷托雷司	pen tuo lei si	7
+全氟癸基三氯硅烷	quan fu gui ji san lv gui wan	7
+黄夹次苷	huang jia ci gan	7
+云杉苷	yun shan gan	7
+吡拉酰胺	bi la xian an	7
+匹伐加宾	pi fa jia bin	7
+环辛二烯甲醇铱二聚体	huan xin er xi jia chun yi er ju ti	7
+对苯二甲腈	dui ben er jia jing	7
+焦磷酰氯	jiao lin xian lv	7
+丙环氨酯	bing huan an zhi	7
+柠檬酸铅	ning meng suan qian	7
+普罗雄醇	pu luo xiong chun	7
+乙烯基三丁基锡	yi xi ji san ding ji xi	7
+原薯蓣皂苷	yuan shu yu zao gan	7
+普罗啡烷	pu luo fei wan	7
+奎可拉明	kui ke la ming	7
+三氟氧化氯	san fu yang hua lv	7
+一氧化环八硫	yi yang hua huan ba liu	7
+利替培南	li ti pei nan	7
+罗迪樟碱	luo di zhang jian	7
+红苋甾酮	hong xian zai tong	7
+沙芬戈	sha fen ge	7
+地榆酸	di yu suan	7
+沙立吡旦	sha li bi dan	7
+沙马西尼	sha ma xi ni	7
+莨菪品碱	lang dang pin jian	7
+四硫化钠	si liu hua na	7
+扎考必利	zha kao bi li	7
+钌酸二锶	liao suan er si	7
+甲磺草胺	jia huang cao an	7
+三氟化硫	san fu hua liu	7
+苏马尼罗	su ma ni luo	7
+卡立氨酯	ka li an zhi	7
+丁香脂素	ding xiang zhi su	7
+替达西汀	ti da xi ting	7
+替尼达普	ti ni da pu	7
+双苯丁胺	shuang ben ding an	7
+茶黄素双没食子酸酯	cha huang su shuang mo shi zi suan zhi	7
+替利洛尔	ti li luo er	7
+曲卡唑酯	qu ka zuo zhi	7
+曲匹布通	qu pi bu tong	7
+三异丙基膦	san yi bing ji lin	7
+三亚甲基甲烷	san ya jia ji jia wan	7
+羟基马桑毒素	qiang ji ma sang du su	7
+乌米莫司	wu mi mo si	7
+一磷化铀	yi lin hua you	7
+哇洛凡	wa luo fan	7
+维司力农	wei si li nong	7
+齿签芹素	chi qian qin su	7
+钒酸钇	fan suan yi	7
+扎托司琼	zha tuo si qiong	7
+佐柔比星	zuo rou bi xing	7
+二氯尼特	er lv ni te	7
+苯甲二醇	ben jia er chun	7
+戊二烯二酸	wu er xi er suan	7
+磷酸铯	lin suan se	7
+氟环丙烷	fu huan bing wan	7
+氟二氯氧磷	fu er lv yang lin	7
+磷酸钪	lin suan kang	7
+三氰化磷	san qing hua lin	7
+亚甲基甲胺	ya jia ji jia an	7
+四乙烯基甲烷	si yi xi ji jia wan	7
+氰化亚硝酰	qing hua ya xiao xian	7
+三碘乙酸	san dian yi suan	7
+氯地孕酮	lv de yun tong	7
+冈伯格二聚体	gang bo ge er ju ti	7
+全染料	quan ran liao	7
+一氟化碳	yi fu hua tan	7
+一氧化三氢	yi yang hua san qing	7
+异香草醇	yi xiang cao chun	7
+氟代硝酸氙	fu dai xiao suan xian	7
+二磷化锌	er lin hua xin	7
+异甲氧甲酚	yi jia yang jia fen	7
+椭圆玫瑰树碱	tuo yuan mei gui shu jian	7
+埃迪鲁单抗	ai di lu dan kang	7
+亚硒酸铁	ya xi suan tie	7
+油桐素	you tong su	7
+昂特纳贝	ang te na bei	7
+高氯酸铬	gao lv suan ge	7
+二碲化铀	er di hua you	7
+一氧化钇	yi yang hua yi	7
+丙酸香叶酯	bing suan xiang ye zhi	7
+铬酸铬	ge suan ge	7
+二乙酰一肟	er yi xian yi wo	7
+四甲基臭氧化铵	si jia ji chou yang hua an	7
+磷化钪	lin hua kang	7
+磷化铒	lin hua er	7
+异戊酸异戊酯	yi wu suan yi wu zhi	7
+戊二酸二甲酯	wu er suan er jia zhi	7
+甲基三乙基三氯化铵	jia ji san yi ji san lv hua an	7
+九溴合二铋酸铯	jiu xiu he er bi suan se	7
+原尼秦	yuan ni qin	7
+乙酰丙酮钕	yi xian bing tong nv	7
+八甲基胺焦磷酸酯	ba jia ji an jiao lin suan zhi	7
+三碲化锂	san di hua li	7
+乙酰丙酮钬	yi xian bing tong huo	7
+硝酸铌酰	xiao suan ni xian	7
+臭氧化亚磷酸三苯酯	chou yang hua ya lin suan san ben zhi	7
+叠氮化镍	die dan hua nie	7
+砷化钽	shen hua tan	7
+六溴合铋酸银铯	liu xiu he bi suan yin se	7
+磷酸金	lin suan jin	7
+二氟化五氧	er fu hua wu yang	7
+二氟化六氧	er fu hua liu yang	7
+二乙二醇丁醚醋酸酯	er yi er chun ding mi cu suan zhi	7
+四十一烷	si shi yi wan	7
+高氯酸钐	gao lv suan shan	7
+邻苯二甲酸二环己酯	lin ben er jia suan er huan ji zhi	7
+二氢茉莉酮	er qing mo li tong	7
+四叠氮化碲	si die dan hua di	7
+二氟化钕	er fu hua nv	7
+碲化钬	di hua huo	7
+碲化铒	di hua er	7
+一碳化四锂	yi tan hua si li	7
+碘酸锡	dian suan xi	7
+去氧氟尿苷	qu yang fu niao gan	7
+砷化镝	shen hua di	7
+氟磺酰基叠氮化物	fu huang xian ji die dan hua wu	7
+硫酸镝	liu suan di	7
+海胆烯酮	hai dan xi tong	7
+碘环丙烷	dian huan bing wan	7
+五硫化铵	wu liu hua an	7
+英克勒库单抗	ying ke le ku dan kang	7
+齿小蠹二烯醇	chi xiao du er xi chun	7
+联苯肼酯	lian ben jing zhi	7
+环丙基甲醛	huan bing ji jia quan	7
+环丙基乙炔	huan bing ji yi que	7
+三硫酰氯	san liu xian lv	7
+八氯环丁烷	ba lv huan ding wan	7
+氟吡菌胺	fu bi jun an	7
+乙螨唑	yi man zuo	7
+三氯碘甲烷	san lv dian jia wan	7
+羽扇豆烷	yu shan dou wan	7
+氟啶酮	fu ding tong	7
+粪甾烷	fen zai wan	7
+贞牡荆素	zhen mu jing su	7
+四硼化铁	si peng hua tie	7
+氨基苯甲酸胺	an ji ben jia suan an	7
+左丙己君	zuo bing ji jun	7
+维司那定	wei si na ding	7
+蛇菰宁	she gu ning	7
+阿扑长春胺	a pu chang chun an	7
+阿朴东莨菪碱	a piao dong lang dang jian	7
+伯克利二酮	bo ke li er tong	7
+裸麦角碱	luo mai jiao jian	7
+啤酒甾醇	pi jiu zai chun	7
+轮环藤酚碱	lun huan teng fen jian	7
+吉马酮	ji ma tong	7
+缝籽嗪甲醚	feng zi qin jia mi	7
+防己诺林碱	fang ji nuo lin jian	7
+八仙花酸	ba xian hua suan	7
+杖群海绵素	zhang qun hai mian su	7
+吴茱萸次碱	wu zhu yu ci jian	7
+雨石蒜木脂素	yu shi suan mu zhi su	7
+垒果榄碱	lei guo lan jian	7
+荜茇酰胺	bi ba xian an	7
+金群海绵素	jin qun hai mian su	7
+榄绿盾籽木碱	lan lv dun zi mu jian	7
+去甲斑蝥素	qu jia ban mao su	7
+赤芝二醇	chi zhi er chun	7
+地衣甾醇	di yi zai chun	7
+蕊木宁	rui mu ning	7
+蕊木酮	rui mu tong	7
+异柏油酸	yi bai you suan	7
+替喹胺	ti kui an	7
+元胡宁	yuan hu ning	7
+藜芦胺	li lu an	7
+毡毛美洲茶素	zhan mao mei zhou cha su	7
+鸭嘴花碱酮	ya zui hua jian tong	7
+高氯酸锰	gao lv suan meng	7
+五氟氧化碘	wu fu yang hua dian	7
+三氟氧化碘	san fu yang hua dian	7
+亚铁氰酸镍	ya tie qing suan nie	7
+一硅化二铁	yi gui hua er tie	7
+二硫代铁酸钾	er liu dai tie suan jia	7
+草酸镝	cao suan di	7
+碳酸镝	tan suan di	7
+硫酸钬	liu suan huo	7
+二溴甲锗烷	er xiu jia zhe wan	6
+硫酸钆	liu suan ga	6
+氯酸锰	lv suan meng	6
+克瘟散	ke wen san	6
+氟磺酸氯	fu huang suan lv	6
+苯并三氧化呋咱	ben bing san yang hua fu zan	6
+环丙氟灵	huan bing fu ling	6
+四碘化钽	si dian hua tan	6
+唑啉草酯	zuo lin cao zhi	6
+氰霜唑	qing shuang zuo	6
+狼尾草麦角碱	lang wei cao mai jiao jian	6
+四氟化钼	si fu hua mu	6
+硝苯洛尔	xiao ben luo er	6
+莫普洛尔	mo pu luo er	6
+艾生利特	ai sheng li te	6
+地丙苯酮	de bing ben tong	6
+布尼洛尔	bu ni luo er	6
+布福洛尔	bu fu luo er	6
+喹唑嗪	kui zuo qin	6
+呋烟腙	fu yan zong	6
+中国蓟醇	zhong guo ji chun	6
+硫代亚硫酸	liu dai ya liu suan	6
+甲硫醇三羰基铁二聚体	jia liu chun san tang ji tie er ju ti	6
+丙利酮	bing li tong	6
+芝麻林素	zhi ma lin su	6
+甲酸香叶酯	jia suan xiang ye zhi	6
+衣康酸酐	yi kang suan gan	6
+丙烯酸丙酯	bing xi suan bing zhi	6
+苯甲酸汞	ben jia suan gong	6
+乙酸镧	yi suan lan	6
+双酪氨酸	shuang lao an suan	6
+嘉保信	jia bao xin	6
+十二硫醇	shi er liu chun	6
+三氟甲基五氟化硫	san fu jia ji wu fu hua liu	6
+马来酸二乙酯	ma lai suan er yi zhi	6
+钨酸钴	wu suan gu	6
+油酸钴	you suan gu	6
+碲化钙	di hua gai	6
+硫代硫酸钙	liu dai liu suan gai	6
+三氟氯硅烷	san fu lv gui wan	6
+氟唑菌苯胺	fu zuo jun ben an	6
+氯甲酸异丙酯	lv jia suan yi bing zhi	6
+偏磷酸钡	pian lin suan bei	6
+氢氧化亚锗	qing yang hua ya zhe	6
+全氟甲基环己烷	quan fu jia ji huan ji wan	6
+羟基卡替洛尔	qiang ji ka ti luo er	6
+氢萘洛尔	qing nai luo er	6
+吲帕洛尔	yin pa luo er	6
+异丙洛尔	yi bing luo er	6
+六硼化铒	liu peng hua er	6
+四均三甲苯二铁	si jun san jia ben er tie	6
+氟氯溴碘化硅	fu lv xiu dian hua gui	6
+甘氨酸铜	gan an suan tong	6
+硝酸钕铵	xiao suan nv an	6
+五氯苯硫酚	wu lv ben liu fen	6
+三氢化钕	san qing hua nv	6
+二氢化钕	er qing hua nv	6
+环十七烷	huan shi qi wan	6
+丙呋甲酮	bing fu jia tong	6
+硫酸铥	liu suan diu	6
+乳酸锂	ru suan li	6
+锗化镁	zhe hua mei	6
+亚铁氰酸铜	ya tie qing suan tong	6
+硫酸铒	liu suan er	6
+氮化钕	dan hua nv	6
+草酸铌	cao suan ni	6
+乙酸亚锡	yi suan ya xi	6
+硬脂酸铜	ying zhi suan tong	6
+碲酸钠	di suan na	6
+亚硝基三羰合钴	ya xiao ji san tang he gu	6
+孕烷醇酮	yun wan chun tong	6
+橙花酸	cheng hua suan	6
+四十三烷	si shi san wan	6
+地达西尼	de da xi ni	6
+奈妥匹坦	nai tuo pi tan	6
+吡唑醚菌酯	bi zuo mi jun zhi	6
+三甲基氯锗烷	san jia ji lv zhe wan	6
+卷缘桩菇素	juan yuan zhuang gu su	6
+喷地肽	pen de tai	6
+磷杂环丁烷	lin za huan ding wan	6
+烟碱烯	yan jian xi	6
+新烟裂碱	xin yan lie jian	6
+蒽嵌蒽醌	en qian en kun	6
+反式降胭脂树素	fan shi jiang yan zhi shu su	6
+五溴甲苯	wu xiu jia ben	6
+环庚醇	huan geng chun	6
+丙烯基苯	bing xi ji ben	6
+联苯吡菌胺	lian ben bi jun an	6
+丙帕酯	bing pa zhi	6
+双炔酰菌胺	shuang que xian jun an	6
+重钼酸铵	zhong mu suan an	6
+五芬	wu fen	6
+精氨嘧啶	jing an mi ding	6
+阿孙病毒素	a sun bing du su	6
+间三联苯	jian san lian ben	6
+三氢化钚	san qing hua bu	6
+五碘化钽	wu dian hua tan	6
+月桂胺	yue gui an	6
+利太林酸异丙酯	li tai lin suan yi bing zhi	6
+十二腈	shi er jing	6
+单氟磷酸盐	dan fu lin suan yan	6
+全氟甲苯	quan fu jia ben	6
+双罗布麻素	shuang luo bu ma su	6
+草乃敌	cao nai di	6
+正硅酸盐	zheng gui suan yan	6
+多孔菌酸	duo kong jun suan	6
+硝酸四氨合铜	xiao suan si an he tong	6
+八氯萘	ba lv nai	6
+一磷化二钌	yi lin hua er liao	6
+水杨酰胺乙酸	shui yang xian an yi suan	6
+联大茴香胺	lian da hui xiang an	6
+氟磺胺草醚	fu huang an cao mi	6
+希蒙得木素	xi meng de mu su	6
+烟花苷	yan hua gan	6
+二乙环利定	er yi huan li ding	6
+红豆碱	hong dou jian	6
+高胱氨酸	gao guang an suan	6
+钛铁试剂	tai tie shi ji	6
+碘酸铅	dian suan qian	6
+硒化铒	xi hua er	6
+二硒化钽	er xi hua tan	6
+二硒化钍	er xi hua tu	6
+一硒化铥	yi xi hua diu	6
+硒化铥	xi hua diu	6
+焦硫酰氟氯	jiao liu xian fu lv	6
+焦硫酰氟	jiao liu xian fu	6
+环十五酮	huan shi wu tong	6
+硝酸三氧铼	xiao suan san yang lai	6
+四甲基金化铵	si jia ji jin hua an	6
+决昔那韦	jue xi na wei	6
+二氢茚酮	er qing yin tong	6
+卡莫特罗	ka mo te luo	6
+二硅化二钌铀	er gui hua er liao you	6
+叔丁胺甲硼烷	shu ding an jia peng wan	6
+链霉糖	lian mei tang	6
+琥珀酰丙酮	hu po xian bing tong	6
+二苯胍	er ben gua	6
+丙烯酸叔丁酯	bing xi suan shu ding zhi	6
+丁酸铵	ding suan an	6
+油酸铵	you suan an	6
+四氧化二氢	si yang hua er qing	6
+环十二醇	huan shi er chun	6
+依索唑胺	yi suo zuo an	6
+硝碘酚腈	xiao dian fen jing	6
+二丁氧基甲烷	er ding yang ji jia wan	6
+溴分子	xiu fen zi	6
+氟苯虫酰胺	fu ben chong xian an	6
+酸藤子素	suan teng zi su	6
+达索曲林	da suo qu lin	6
+癸酸睾酮	gui suan gao tong	6
+酮泛解酸	tong fan jie suan	6
+本胆烷二酮	ben dan wan er tong	6
+密挤青霉酸	mi ji qing mei suan	6
+甲酰乙酸	jia xian yi suan	6
+龙胆碱	long dan jian	6
+沙蚕毒素	sha can du su	6
+肉桂酸丙酯	rou gui suan bing zhi	6
+次亚膦酸	ci ya lin suan	6
+一氢化硅	yi qing hua gui	6
+左旋葡萄糖酮	zuo xuan pu tao tang tong	6
+芘蒽	pi en	6
+全氟癸酸	quan fu gui suan	6
+二氧化磷	er yang hua lin	6
+二苯甲酰肼	er ben jia xian jing	6
+脱氢甘氨酸	tuo qing gan an suan	6
+杜松酸	du song suan	6
+磺胺氯哒嗪	huang an lv da qin	6
+香叶基丙酮	xiang ye ji bing tong	6
+涕灭威砜	ti mie wei feng	6
+对氨基苯乙醚	dui an ji ben yi mi	6
+苯甲酸苯酯	ben jia suan ben zhi	6
+丙酸异丁酯	bing suan yi ding zhi	6
+对苯二甲酸单乙二醇酯	dui ben er jia suan dan yi er chun zhi	6
+芥酸酰胺	jie suan xian an	6
+氯三溴甲烷	lv san xiu jia wan	6
+四氯环氧乙烷	si lv huan yang yi wan	6
+三溴乙烯	san xiu yi xi	6
+六氟合镓酸铵	liu fu he jia suan an	6
+甲烷二磺酸	jia wan er huang suan	6
+双季戊四醇	shuang ji wu si chun	6
+高氯酸锌	gao lv suan xin	6
+氢氧化胆碱	qing yang hua dan jian	6
+替扎卡托	ti zha ka tuo	6
+二丙酸雄烯二醇	er bing suan xiong xi er chun	6
+磺酸基乙酸月桂酯钠	huang suan ji yi suan yue gui zhi na	6
+甲基丙烯酸叔丁酯	jia ji bing xi suan shu ding zhi	6
+硫代甲酰胺	liu dai jia xian an	6
+汉奇酯	han qi zhi	6
+酮基丙二酸二乙酯	tong ji bing er suan er yi zhi	6
+三氯丙氰醇	san lv bing qing chun	6
+葡萄糖香草醛苷	pu tao tang xiang cao quan gan	6
+乙酸四氢糠酯	yi suan si qing kang zhi	6
+对苯二甲醛	dui ben er jia quan	6
+二氟氧化硒	er fu yang hua xi	6
+烯丙基三氯硅烷	xi bing ji san lv gui wan	6
+五氯苯胺	wu lv ben an	6
+嘧啶肟草醚	mi ding wo cao mi	6
+四氢邻苯二甲酸酐	si qing lin ben er jia suan gan	6
+五硼酸钠	wu peng suan na	6
+二磷化三钴	er lin hua san gu	6
+富马原岛衣酸	fu ma yuan dao yi suan	6
+氟硅酸锂	fu gui suan li	6
+硫代乙酸钾	liu dai yi suan jia	6
+七磷化铅	qi lin hua qian	6
+钴酸镧	gu suan lan	6
+安克洛酶	an ke luo mei	6
+四氢黄连碱	si qing huang lian jian	6
+二甲基丙二腈	er jia ji bing er jing	6
+二草酸根合硼酸锂	er cao suan gen he peng suan li	6
+硒酸亚铁	xi suan ya tie	6
+嘧菌环胺	mi jun huan an	6
+双丙古罗糖酸	shuang bing gu luo tang suan	6
+钌酸锂	liao suan li	6
+铂酸锂	bo suan li	6
+五甲基锑	wu jia ji ti	6
+五甲基铋	wu jia ji bi	6
+甲酸己酯	jia suan ji zhi	6
+甲酸正戊酯	jia suan zheng wu zhi	6
+环丁胺	huan ding an	6
+黑盘灰衣素	hei pan hui yi su	6
+高氙酸钠	gao xian suan na	6
+聚芴	ju wu	6
+均苯四甲酸	jun ben si jia suan	6
+替拉扎明	ti la zha ming	6
+乙苯托品	yi ben tuo pin	6
+多聚磷酸	duo ju lin suan	6
+非草隆	fei cao long	6
+更汀芦单抗	geng ting lu dan kang	6
+英西单抗	ying xi dan kang	6
+乐德木单抗	le de mu dan kang	6
+帕肝素	pa gan su	6
+钛酸钬	tai suan huo	6
+巯基乙酸钠	qiu ji yi suan na	6
+三氟甲磺酸锂	san fu jia huang suan li	6
+氮化汞	dan hua gong	6
+脲基甲酸	niao ji jia suan	6
+乙酰丙酮钇	yi xian bing tong yi	6
+乙酰丙酮镧	yi xian bing tong lan	6
+甲酸苄酯	jia suan bian zhi	6
+硫氢化钙	liu qing hua gai	6
+一氧化锂阴离子	yi yang hua li yin li zi	6
+二氯二氧化钼	er lv er yang hua mu	6
+十二羰基四钴	shi er tang ji si gu	6
+钼酸钾	mu suan jia	6
+苯丙酸诺龙	ben bing suan nuo long	6
+氟氧化钇	fu yang hua yi	6
+氟氧化镧	fu yang hua lan	6
+磷酸锶	lin suan si	6
+高锰酸锂	gao meng suan li	6
+高氯酸亚硝酰	gao lv suan ya xiao xian	6
+聚凝胺	ju ning an	6
+一叶萩碱	yi ye qiu jian	6
+硒酸金	xi suan jin	6
+一硅化二钴	yi gui hua er gu	6
+一硅化钴	yi gui hua gu	6
+硫酸镓	liu suan jia	6
+硫酸铪	liu suan ha	6
+二硫化锰	er liu hua meng	6
+四氟合铍酸铵	si fu he pi suan an	6
+硫代硫酸钡	liu dai liu suan bei	6
+三苄胺	san bian an	6
+磷化锶	lin hua si	6
+阿贝卡尔	a bei ka er	6
+阿卡地新	a ka de xin	6
+醋地砜	cu de feng	6
+醋氟拉诺	cu fu la nuo	6
+醋哌隆	cu pai long	6
+阿达色林	a da se lin	6
+对甲苯海拉明	dui jia ben hai la ming	6
+阿普诺辛	a pu nuo xin	6
+阿沙克肽	a sha ke tai	6
+阿托喹啉	a tuo kui lin	6
+安非氯醛	an fei lv quan	6
+阿帕齐醌	a pa qi kun	6
+阿他美坦	a ta mei tan	6
+三硫化二铱	san liu hua er yi	6
+超立方烷	chao li fang wan	6
+二氟氯氧化磷	er fu lv yang hua lin	6
+丙二酰氯	bing er xian lv	6
+二氢化二茂钼	er qing hua er mao mu	6
+苯奈达林	ben nai da lin	6
+甲硫醚硼烷	jia liu mi peng wan	6
+布索芬新	bu suo fen xin	6
+溴匹立明	xiu pi li ming	6
+布拉地新	bu la de xin	6
+蟾蜍特尼定	chan chu te ni ding	6
+布替那明	bu ti na ming	6
+木麻黄素	mu ma huang su	6
+西曲铵	xi qu an	6
+诃子酸	he zi suan	6
+鲁比替康	lu bi ti kang	6
+三苯基膦氯化亚金	san ben ji lin lv hua ya jin	6
+烟酸铬	yan suan ge	6
+西美莫辛	xi mei mo xin	6
+氯福雷司	lv fu lei si	6
+可加佐辛	ke jia zuo xin	6
+铃兰苷	ling lan gan	6
+亚硝酸环己酯	ya xiao suan huan ji zhi	6
+赛克罗酚	sai ke luo fen	6
+瑞香苷	rui xiang gan	6
+德伦环烷	de lun huan wan	6
+去甲氯氮平	qu jia lv dan ping	6
+去甲舍曲林	qu jia she qu lin	6
+二丁基己二胺	er ding ji ji er an	6
+十氟化二碲	shi fu hua er di	6
+双缩硫脲	shuang suo liu niao	6
+羟哌丙酮	qiang pai bing tong	6
+伊顿试剂	yi dun shi ji	6
+伊诺他滨	yi nuo ta bin	5
+依诺替库单抗	yi nuo ti ku dan kang	5
+恩丙西平	en bing xi ping	5
+麦角隐碱	mai jiao yin jian	5
+二丙酸雌二醇	er bing suan ci er chun	5
+十一酸雌二醇	shi yi suan ci er chun	5
+依他苯酮	yi ta ben tong	5
+非莫西汀	fei mo xi ting	5
+非拉妥珠单抗	fei la tuo zhu dan kang	5
+氟氨雷司	fu an lei si	5
+塔斯品碱	ta si pin jian	5
+雷帕替奈	lei pa ti nai	5
+麦芽酚镓	mai ya fen jia	5
+老鹳草素	lao guan cao su	5
+四甲基高氯酸铵	si jia ji gao lv suan an	5
+砷酸钐	shen suan shan	5
+泽奎替奈	ze kui ti nai	5
+胍那佐啶	gua na zuo ding	5
+磷杂乙炔盐	lin za yi que yan	5
+钴酸钠	gu suan na	5
+异硫氰酸三甲基硅酯	yi liu qing suan san jia ji gui zhi	5
+米拉醋胺	mi la cu an	5
+丙基溴化镁	bing ji xiu hua mei	5
+甲基碘化镁	jia ji dian hua mei	5
+咪洛克生	mi luo ke sheng	5
+茚达雷司	yin da lei si	5
+奈非西坦	nai fei xi tan	5
+碘克酸	dian ke suan	5
+异隐囊蕨酸	yi yin nang jue suan	5
+氟锑酸硝酰	fu ti suan xiao xian	5
+环己六硫酮	huan ji liu liu tong	5
+氟锆酸	fu gao suan	5
+戊二酰氯	wu er xian lv	5
+硒酸铯	xi suan se	5
+氟磺酸氟	fu huang suan fu	5
+氟磺酸三碘	fu huang suan san dian	5
+氪氢离子	ke qing li zi	5
+草酸铯	cao suan se	5
+乙酸铕	yi suan you	5
+金雉菊素	jin zhi ju su	5
+来索吡琼	lai suo bi qiong	5
+灵芝二醇	ling zhi er chun	5
+眼镜蛇毒素	yan jing she du su	5
+异二氢茚酮	yi er qing yin tong	5
+鲁巴唑酮	lu ba zuo tong	5
+半月苔素	ban yue tai su	5
+间异丙威	jian yi bing wei	5
+二硫烯醇	er liu xi chun	5
+美他特罗	mei ta te luo	5
+甲基烯丙基麦司卡林	jia ji xi bing ji mai si ka lin	5
+甲氧基胺酮	jia yang ji an tong	5
+伦扎必利	lun zha bi li	5
+苦瓜烯醇	ku gua xi chun	5
+莫诺芦丁	mo nuo lu ding	5
+氧化硫丙环	yang hua liu bing huan	5
+慕尼黑酮	mu ni hei tong	5
+那法道曲	na fa dao qu	5
+萘咪酮	nai mi tong	5
+己二醛	ji er quan	5
+奈伐库单抗	nai fa ku dan kang	5
+铝化镍	lv hua nie	5
+尼索氨酯	ni suo an zhi	5
+硝替卡朋	xiao ti ka peng	5
+砷胆碱	shen dan jian	5
+诺孕烯酮	nuo yun xi tong	5
+隐囊蕨酸	yin nang jue suan	5
+奥替那班	ao ti na ban	5
+奥扎格雷	ao zha ge lei	5
+氰基磷杂乙炔	qing ji lin za yi que	5
+帕秦克隆	pa qin ke long	5
+全氟甲基二乙胺	quan fu jia ji er yi an	5
+苯丁酰脲	ben ding xian niao	5
+苯丙氨基戊烷	ben bing an ji wu wan	5
+匹立尼酸	pi li ni suan	5
+四甲苯喃酯	si jia ben nan zhi	5
+聚氨丙基双胍	ju an bing ji shuang gua	5
+聚醚酮酮	ju mi tong tong	5
+三吡唑基硼氢化钾	san bi zuo ji peng qing hua jia	5
+普拉康唑	pu la kang zuo	5
+丙胺酚醇	bing an fen chun	5
+普利多匹定	pu li duo pi ding	5
+二氯化二乙腈合钯	er lv hua er yi jing he ba	5
+二氟二碘甲烷	er fu er dian jia wan	5
+蝙蝠葛氰苷	bian fu ge qing gan	5
+四苄基锆	si bian ji gao	5
+乙酰丙酮钐	yi xian bing tong shan	5
+普罗沙唑	pu luo sha zuo	5
+蝴蝶霉素	hu die mei su	5
+立马醋胺	li ma cu an	5
+依决洛单抗	yi jue luo dan kang	5
+风龙碱	feng long jian	5
+方酰胺	fang xian an	5
+舒奈吡琼	shu nai bi qiong	5
+他尼普隆	ta ni pu long	5
+亚甲膦酸	ya jia lin suan	5
+黄柄曲菌素	huang bing qu jun su	5
+虫线磷	chong xian lin	5
+胸腺喷丁	xiong xian pen ding	5
+托利咪酮	tuo li mi tong	5
+托普帕敏	tuo pu pa min	5
+三联间苯三酚	san lian jian ben san fen	5
+托烷色林	tuo wan se lin	5
+乌美螺酮	wu mei luo tong	5
+二硅化铀	er gui hua you	5
+偏磷酸铀酰	pian lin suan you xian	4
+绒白乳菇醛	rong bai ru gu quan	4
+伏拉佐辛	fu la zuo xin	4
+氙氢离子	xian qing li zi	4
+月橘烯碱	yue ju xi jian	4
+磷酸氢锆	lin suan qing gao	4
+丙酸锆	bing suan gao	4
+苯甲酸丁酯	ben jia suan ding zhi	4
+氯溴碘甲烷	lv xiu dian jia wan	4
+六氟环丁烯	liu fu huan ding xi	4
+五氟甲苯	wu fu jia ben	4
+氟氧化钍	fu yang hua tu	4
+碳酸二烯丙酯	tan suan er xi bing zhi	4
+苯甲酰基二茂铁	ben jia xian ji er mao tie	4
+硫代甲酸	liu dai jia suan	4
+五苯基磷	wu ben ji lin	4
+五苯基锑	wu ben ji ti	4
+四乙基四氯镍酸铵	si yi ji si lv nie suan an	4
+三叠氮化砷	san die dan hua shen	4
+环丙炔	huan bing que	4
+叠氮化铁	die dan hua tie	4
+乙酰丙酮铥	yi xian bing tong diu	4
+叠氮化锶	die dan hua si	4
+二锑化钬	er ti hua huo	4
+硒化镝	xi hua di	4
+乙酸钛	yi suan tai	4
+甲胺氢碘酸盐	jia an qing dian suan yan	4
+草酸钬	cao suan huo	4
+草酸铥	cao suan diu	4
+钌酸钡	liao suan bei	4
+四乙基氰化铵	si yi ji qing hua an	4
+碳酸四氯乙烯酯	tan suan si lv yi xi zhi	4
+过氧甲醇	guo yang jia chun	4
+亚硝基三氯甲烷	ya xiao ji san lv jia wan	3
+四乙酰基乙烷	si yi xian ji yi wan	3
+三碘乙醛	san dian yi quan	3
+六溴乙烷	liu xiu yi wan	3
+八氯丙烷	ba lv bing wan	3
+二碘乙炔	er dian yi que	3
+氯酸镭	lv suan lei	3
+钨酸铅	wu suan qian	3
+邻苯二甲酸二正辛酯	lin ben er jia suan er zheng xin zhi	3
+四氮化四硒	si dan hua si xi	3
+溴对苯二酚	xiu dui ben er fen	3
+硒酸钬	xi suan huo	2
+硒酸铥	xi suan diu	2
+氰化硝酰	qing hua xiao xian	2
+六叔丁氧基二钨	liu shu ding yang ji er wu	2

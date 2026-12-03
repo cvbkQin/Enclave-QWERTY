@@ -918,9 +918,9 @@ struct ExtDictDetailView: View {
 enum ExtDictAttribution {
     /// T108 政府公开目录（05 意见第 1 节）：许可页写总的一条；详情页只写这个词库自己的来源和目录版本。
     static var gov: String {
-        L("工业品、药品与器械、化学品词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》、《危险化学品目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
-          "Industrial products, drugs & devices, and chemicals dictionaries: entry names compiled from publicly released Chinese government catalogs, including the National Bureau of Statistics' Statistical Classification of Products, the National Reimbursement Drug List, the NMPA Medical Device Classification Catalogue and the Catalogue of Hazardous Chemicals. Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
-          "工業製品・医薬品と医療機器・化学品辞書：項目名は、中国国家統計局『統計用製品分類目録』、『国家医療保険医薬品目録』、国家薬品監督管理局『医療機器分類目録』、『危険化学品目録』など、公開された中国政府の文書から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
+        L("工业品、药品与器械词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
+          "Industrial products and drugs & devices dictionaries: entry names compiled from publicly released Chinese government catalogs, including the National Bureau of Statistics' Statistical Classification of Products, the National Reimbursement Drug List and the NMPA Medical Device Classification Catalogue. Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
+          "工業製品・医薬品と医療機器辞書：項目名は、中国国家統計局『統計用製品分類目録』、『国家医療保険医薬品目録』、国家薬品監督管理局『医療機器分類目録』など、公開された中国政府の文書から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
     }
 
     static func gov(id: String) -> String {
@@ -929,8 +929,6 @@ enum ExtDictAttribution {
             source = L("名称整理自国家统计局《统计用产品分类目录》（2010）。", "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). ", "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。")
         } else if id == "yaoxie" {
             source = L("名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）。", "Names compiled from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017). ", "名称は『国家医療保険医薬品目録』（2025）、『医療機器分類目録』（2017）から整理しました。")
-        } else if id == "huaxue" {
-            source = L("名称整理自《危险化学品目录》（2015 版）和 Wikidata 的化合物中文名（CC0 1.0）。", "Names compiled from the Catalogue of Hazardous Chemicals (2015) and Chinese compound names on Wikidata (CC0 1.0). ", "名称は『危険化学品目録』（2015年版）と Wikidata の化合物の中国語名（CC0 1.0）から整理しました。")
         } else {
             return gov
         }
@@ -948,9 +946,9 @@ enum ExtDictAttribution {
 
     /// T106，05 定的写法（compliance/词库-Wikidata/许可和审核要求.md）。
     static var wikidata: String {
-        L("景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
-          "Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
-          "観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
+        L("景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
+          "Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
+          "観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
     }
 
     static var thuocl: String {
