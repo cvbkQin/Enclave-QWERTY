@@ -1,0 +1,141 @@
+# 游戏英文名 · 来源：飞地输入法整理（游戏的官方英文名和少数最有名的角色、地名），2026-12-03；05 审过才生效（T111）
+# 一行一个名字，进英文补全（scripts/build-english-names.py）。
+Genshin Impact
+Honkai Star Rail
+Zenless Zone Zero
+Honkai Impact 3rd
+Wuthering Waves
+League of Legends
+Dota 2
+Valorant
+Arknights
+Arknights Endfield
+Elden Ring
+Stardew Valley
+Baldur's Gate 3
+The Witcher 3
+Black Myth Wukong
+Naraka Bladepoint
+Teamfight Tactics
+Peacekeeper Elite
+Honor of Kings
+Pokemon
+Pikachu
+Hyrule
+Azeroth
+Arthas
+Illidan
+Sylvanas
+Thrall
+Kerrigan
+Tetris
+Minecraft
+Terraria
+Hollow Knight
+Silksong
+Balatro
+Palworld
+Valheim
+Sekiro
+Warframe
+Splatoon
+Xenoblade
+Tekken
+Overwatch
+Hearthstone
+StarCraft
+Warcraft
+Diablo
+PUBG
+Fortnite
+Roblox
+Dota
+Honkai Impact
+Wild Rift
+Naruto
+Onmyoji
+Sanguosha
+Identity V
+Eggy Party
+Sky Children of the Light
+Harry Potter Magic Awakened
+Call of Duty
+CrossFire
+Arena Breakout
+Rise of Kingdoms
+Whiteout Survival
+Clash Royale
+Brawl Stars
+One Piece
+Pokemon Unite
+Love and Deepspace
+Light and Night
+Infinity Nikki
+Heartopia
+Mini World
+Sausage Man
+Punishing Gray Raven
+Snowbreak
+Azur Lane
+Blue Archive
+Girls Frontline
+Dungeon Fighter
+Delta Force
+Heroes of the Storm
+Where Winds Meet
+Once Human
+Marvel Rivals
+Final Fantasy
+Lost Ark
+Path of Exile
+Torchlight Infinite
+Legend of Mir
+MapleStory
+KartRider
+World of Tanks
+World of Warships
+FIFA
+NBA
+Guild Wars
+Counter Strike
+Apex Legends
+Rainbow Six Siege
+Monster Hunter
+It Takes Two
+Fall Guys
+Dark Souls
+Baldur's Gate
+Cyberpunk
+Grand Theft Auto
+Red Dead Redemption
+The Witcher
+Total War
+Mount and Blade
+Hearts of Iron
+Don't Starve
+Slay the Spire
+Dyson Sphere Program
+Taiwu
+Lethal Company
+Enshrouded
+Ark Survival Evolved
+7 Days to Die
+Left 4 Dead
+Vampire Survivors
+Dead Cells
+Zelda
+Mario
+Animal Crossing
+Super Smash Bros
+Fire Emblem
+Kirby
+God of War
+Ghost of Tsushima
+Dragon Quest
+Resident Evil
+Street Fighter
+King of Fighters
+Red Alert
+Age of Empires
+Heroes of Might and Magic
+Angry Birds

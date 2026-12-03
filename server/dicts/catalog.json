@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T15:34:52+08:00",
+ "updated": "2026-12-03T20:29:41+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -452,6 +452,286 @@
    "version": "2026-12-03",
    "sha256": "b6fce3e2c62e2e104a9fbd260ed6977094cbf3e148e423fd731bba90daa11105",
    "url": "ext_stardew.dict.yaml?v=b6fce3e2"
+  },
+  {
+   "id": "pokemon",
+   "name": {
+    "zh": "宝可梦",
+    "en": "Pokémon",
+    "ja": "ポケモン"
+   },
+   "license": "own",
+   "entries": 68,
+   "size": 1935,
+   "version": "2026-12-03",
+   "sha256": "2a41e689a292363389b54b9b3fed0f04c27355ae892c40ef4f3546be4dac460a",
+   "url": "ext_pokemon.dict.yaml?v=2a41e689"
+  },
+  {
+   "id": "pvz",
+   "name": {
+    "zh": "植物大战僵尸",
+    "en": "Plants vs. Zombies",
+    "ja": "プラント VS ゾンビ"
+   },
+   "license": "own",
+   "entries": 47,
+   "size": 1743,
+   "version": "2026-12-03",
+   "sha256": "b5f6e5745affb0012ca68bc7f6f323da4e43a370de8b0c5b00dd4b10bc514152",
+   "url": "ext_pvz.dict.yaml?v=b5f6e574"
+  },
+  {
+   "id": "overwatch",
+   "name": {
+    "zh": "守望先锋",
+    "en": "Overwatch",
+    "ja": "オーバーウォッチ"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 743,
+   "version": "2026-12-03",
+   "sha256": "a599ed29432488c208a2cc1ff0d3690aa4e162c4f89c9dd1a01c955b95a54b59",
+   "url": "ext_overwatch.dict.yaml?v=a599ed29"
+  },
+  {
+   "id": "identityv",
+   "name": {
+    "zh": "第五人格",
+    "en": "Identity V",
+    "ja": "Identity V 第五人格"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 652,
+   "version": "2026-12-03",
+   "sha256": "df7ea2aa12b864aaad5a62eebf0b1f44f84dcd8da097b7ac65d32b86980bb8db",
+   "url": "ext_identityv.dict.yaml?v=df7ea2aa"
+  },
+  {
+   "id": "monsterhunter",
+   "name": {
+    "zh": "怪物猎人",
+    "en": "Monster Hunter",
+    "ja": "モンスターハンター"
+   },
+   "license": "own",
+   "entries": 37,
+   "size": 1108,
+   "version": "2026-12-03",
+   "sha256": "939936448c0e79b06469381a3ca87b19ab125d683498e94fcb2a115c35facd75",
+   "url": "ext_monsterhunter.dict.yaml?v=93993644"
+  },
+  {
+   "id": "wukong",
+   "name": {
+    "zh": "黑神话：悟空",
+    "en": "Black Myth: Wukong",
+    "ja": "黒神話：悟空"
+   },
+   "license": "own",
+   "entries": 9,
+   "size": 442,
+   "version": "2026-12-03",
+   "sha256": "c66491600fbf63f4afc24669ec267206c9bc7a18a1eb9e75722cec5767d4415d",
+   "url": "ext_wukong.dict.yaml?v=c6649160"
+  },
+  {
+   "id": "redalert",
+   "name": {
+    "zh": "红色警戒 2",
+    "en": "Red Alert 2",
+    "ja": "レッドアラート2"
+   },
+   "license": "own",
+   "entries": 32,
+   "size": 1345,
+   "version": "2026-12-03",
+   "sha256": "c21b52192e09bf4ef8cc25db182efaac51594180d637d77687884346773537d4",
+   "url": "ext_redalert.dict.yaml?v=c21b5219"
+  },
+  {
+   "id": "wc3sc",
+   "name": {
+    "zh": "魔兽争霸与星际争霸",
+    "en": "Warcraft III & StarCraft",
+    "ja": "ウォークラフト III とスタークラフト"
+   },
+   "license": "own",
+   "entries": 20,
+   "size": 833,
+   "version": "2026-12-03",
+   "sha256": "3aeebd6b7c73d67a5507a1ee197c345d8b537df00954044b8adbccbfb87b7448",
+   "url": "ext_wc3sc.dict.yaml?v=3aeebd6b"
+  },
+  {
+   "id": "witcher",
+   "name": {
+    "zh": "巫师 3",
+    "en": "The Witcher 3",
+    "ja": "ウィッチャー3"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 512,
+   "version": "2026-12-03",
+   "sha256": "0ebcf2d639310c67efe6f6ff53119adc15b4b82bb5cc23055157e125452bc856",
+   "url": "ext_witcher.dict.yaml?v=0ebcf2d6"
+  },
+  {
+   "id": "cyberpunk",
+   "name": {
+    "zh": "赛博朋克 2077",
+    "en": "Cyberpunk 2077",
+    "ja": "サイバーパンク2077"
+   },
+   "license": "own",
+   "entries": 9,
+   "size": 442,
+   "version": "2026-12-03",
+   "sha256": "e32ea785624cb4d2c49be1a61b713b4b0591cb39271c701dd35088317d7b02ba",
+   "url": "ext_cyberpunk.dict.yaml?v=e32ea785"
+  },
+  {
+   "id": "sekiro",
+   "name": {
+    "zh": "只狼",
+    "en": "Sekiro",
+    "ja": "SEKIRO"
+   },
+   "license": "own",
+   "entries": 8,
+   "size": 412,
+   "version": "2026-12-03",
+   "sha256": "e0ada9d56203a9b27c0eadf5e546c6fb4e787ed3bd492ede458f460c438bc347",
+   "url": "ext_sekiro.dict.yaml?v=e0ada9d5"
+  },
+  {
+   "id": "darksouls",
+   "name": {
+    "zh": "黑暗之魂",
+    "en": "Dark Souls",
+    "ja": "ダークソウル"
+   },
+   "license": "own",
+   "entries": 12,
+   "size": 547,
+   "version": "2026-12-03",
+   "sha256": "9361eb420afad7063dc56bd9c2a50da1a7deaebee79a799dcbe2ad2bfa2b4dcd",
+   "url": "ext_darksouls.dict.yaml?v=9361eb42"
+  },
+  {
+   "id": "dontstarve",
+   "name": {
+    "zh": "饥荒",
+    "en": "Don't Starve",
+    "ja": "Don't Starve"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 554,
+   "version": "2026-12-03",
+   "sha256": "81fbf626c95636056266104f144623461dbc7b13736c2584cc37315eb9eb4fb9",
+   "url": "ext_dontstarve.dict.yaml?v=81fbf626"
+  },
+  {
+   "id": "hollowknight",
+   "name": {
+    "zh": "空洞骑士",
+    "en": "Hollow Knight",
+    "ja": "ホロウナイト"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 717,
+   "version": "2026-12-03",
+   "sha256": "aabac52ab572f71be5e11af63d43e409525fa588cafdca9c7395289c9a0a1c78",
+   "url": "ext_hollowknight.dict.yaml?v=aabac52a"
+  },
+  {
+   "id": "zelda",
+   "name": {
+    "zh": "塞尔达传说",
+    "en": "The Legend of Zelda",
+    "ja": "ゼルダの伝説"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 769,
+   "version": "2026-12-03",
+   "sha256": "e640f136878890a543d8bfc26c5efe78829560d674046d70360911561c711cb3",
+   "url": "ext_zelda.dict.yaml?v=e640f136"
+  },
+  {
+   "id": "mario",
+   "name": {
+    "zh": "超级马力欧",
+    "en": "Super Mario",
+    "ja": "スーパーマリオ"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 651,
+   "version": "2026-12-03",
+   "sha256": "c0cda382c4ad4872bbb4195d5b26549ebb36e5ea05528cde96a575a3c086ef40",
+   "url": "ext_mario.dict.yaml?v=c0cda382"
+  },
+  {
+   "id": "xianjian",
+   "name": {
+    "zh": "仙剑奇侠传",
+    "en": "Chinese Paladin",
+    "ja": "仙剣奇侠伝"
+   },
+   "license": "own",
+   "entries": 5,
+   "size": 341,
+   "version": "2026-12-03",
+   "sha256": "650741ad4e0d895c292350d26e062ef7e72e3cca0e731ecade5516b72dbcc444",
+   "url": "ext_xianjian.dict.yaml?v=650741ad"
+  },
+  {
+   "id": "residentevil",
+   "name": {
+    "zh": "生化危机",
+    "en": "Resident Evil",
+    "ja": "バイオハザード"
+   },
+   "license": "own",
+   "entries": 7,
+   "size": 385,
+   "version": "2026-12-03",
+   "sha256": "b511a7baa5e2b7bfb6590c33ff38908fb289b8eae67915bf22a990fdfaaf3bb1",
+   "url": "ext_residentevil.dict.yaml?v=b511a7ba"
+  },
+  {
+   "id": "sanguo",
+   "name": {
+    "zh": "三国人物",
+    "en": "Three Kingdoms figures",
+    "ja": "三国志の人物"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 865,
+   "version": "2026-12-03",
+   "sha256": "b216f09802be0cd7052ddeac5f59e9de3defa3e8f5a505f55341dca80fd0fb7d",
+   "url": "ext_sanguo.dict.yaml?v=b216f098"
+  },
+  {
+   "id": "qipai",
+   "name": {
+    "zh": "棋牌",
+    "en": "Board & card games",
+    "ja": "ボード・カードゲーム"
+   },
+   "license": "own",
+   "entries": 53,
+   "size": 1612,
+   "version": "2026-12-03",
+   "sha256": "3505003d1d014ff28579e3166a6d5eafa087648727cfebc87a2ffc2f48ccdec5",
+   "url": "ext_qipai.dict.yaml?v=3505003d"
   }
  ],
  "builtinUpdates": [
@@ -489,11 +769,11 @@
   },
   {
    "id": "hpjy",
-   "entries": 29,
-   "size": 1000,
-   "version": "2026-10-31",
-   "sha256": "3110c5a084c9e9641d43e1b3224b469f91080684a01ed33d453470776e9183ae",
-   "url": "builtin/ext_hpjy.dict.yaml?v=3110c5a0"
+   "entries": 123,
+   "size": 3351,
+   "version": "2026-12-03",
+   "sha256": "f716fa0202ee175d3ef7a575b25bf5d96bb6ee9a997ed915035f0677f12cc6ea",
+   "url": "builtin/ext_hpjy.dict.yaml?v=f716fa02"
   },
   {
    "id": "meme",

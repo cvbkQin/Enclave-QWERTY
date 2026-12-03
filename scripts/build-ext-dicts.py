@@ -89,6 +89,27 @@ ONLINE = [
     ("azurlane", "self", "azurlane.txt"),
     ("bluearchive", "self", "bluearchive.txt"),
     ("stardew", "self", "stardew.txt"),
+    # 第二批（12-03 晚）：游戏短表 18 款，加通用的三国人物、棋牌。
+    ("pokemon", "self", "pokemon.txt"),
+    ("pvz", "self", "pvz.txt"),
+    ("overwatch", "self", "overwatch.txt"),
+    ("identityv", "self", "identityv.txt"),
+    ("monsterhunter", "self", "monsterhunter.txt"),
+    ("wukong", "self", "wukong.txt"),
+    ("redalert", "self", "redalert.txt"),
+    ("wc3sc", "self", "wc3sc.txt"),
+    ("witcher", "self", "witcher.txt"),
+    ("cyberpunk", "self", "cyberpunk.txt"),
+    ("sekiro", "self", "sekiro.txt"),
+    ("darksouls", "self", "darksouls.txt"),
+    ("dontstarve", "self", "dontstarve.txt"),
+    ("hollowknight", "self", "hollowknight.txt"),
+    ("zelda", "self", "zelda.txt"),
+    ("mario", "self", "mario.txt"),
+    ("xianjian", "self", "xianjian.txt"),
+    ("residentevil", "self", "residentevil.txt"),
+    ("sanguo", "self", "sanguo.txt"),
+    ("qipai", "self", "qipai.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -123,6 +144,26 @@ ONLINE_NAMES = {
     "azurlane": {"zh": "碧蓝航线", "en": "Azur Lane", "ja": "アズールレーン"},
     "bluearchive": {"zh": "蔚蓝档案", "en": "Blue Archive", "ja": "ブルーアーカイブ"},
     "stardew": {"zh": "星露谷物语", "en": "Stardew Valley", "ja": "スターデューバレー"},
+    "pokemon": {"zh": "宝可梦", "en": "Pokémon", "ja": "ポケモン"},
+    "pvz": {"zh": "植物大战僵尸", "en": "Plants vs. Zombies", "ja": "プラント VS ゾンビ"},
+    "overwatch": {"zh": "守望先锋", "en": "Overwatch", "ja": "オーバーウォッチ"},
+    "identityv": {"zh": "第五人格", "en": "Identity V", "ja": "Identity V 第五人格"},
+    "monsterhunter": {"zh": "怪物猎人", "en": "Monster Hunter", "ja": "モンスターハンター"},
+    "wukong": {"zh": "黑神话：悟空", "en": "Black Myth: Wukong", "ja": "黒神話：悟空"},
+    "redalert": {"zh": "红色警戒 2", "en": "Red Alert 2", "ja": "レッドアラート2"},
+    "wc3sc": {"zh": "魔兽争霸与星际争霸", "en": "Warcraft III & StarCraft", "ja": "ウォークラフト III とスタークラフト"},
+    "witcher": {"zh": "巫师 3", "en": "The Witcher 3", "ja": "ウィッチャー3"},
+    "cyberpunk": {"zh": "赛博朋克 2077", "en": "Cyberpunk 2077", "ja": "サイバーパンク2077"},
+    "sekiro": {"zh": "只狼", "en": "Sekiro", "ja": "SEKIRO"},
+    "darksouls": {"zh": "黑暗之魂", "en": "Dark Souls", "ja": "ダークソウル"},
+    "dontstarve": {"zh": "饥荒", "en": "Don't Starve", "ja": "Don't Starve"},
+    "hollowknight": {"zh": "空洞骑士", "en": "Hollow Knight", "ja": "ホロウナイト"},
+    "zelda": {"zh": "塞尔达传说", "en": "The Legend of Zelda", "ja": "ゼルダの伝説"},
+    "mario": {"zh": "超级马力欧", "en": "Super Mario", "ja": "スーパーマリオ"},
+    "xianjian": {"zh": "仙剑奇侠传", "en": "Chinese Paladin", "ja": "仙剣奇侠伝"},
+    "residentevil": {"zh": "生化危机", "en": "Resident Evil", "ja": "バイオハザード"},
+    "sanguo": {"zh": "三国人物", "en": "Three Kingdoms figures", "ja": "三国志の人物"},
+    "qipai": {"zh": "棋牌", "en": "Board & card games", "ja": "ボード・カードゲーム"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -149,7 +190,7 @@ MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
 FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
 # 游戏短表（T111）也去掉万象已有的词。
-GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew"}
+GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai"}
 FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
@@ -219,6 +260,9 @@ def load_readings(wanxiang):
 READING_FIXES = {
     "荷莱露": "he lai lu", "早露": "zao lu", "维什戴尔": "wei shi dai er", "刻俄柏": "ke e bo", "伺夜": "si ye",
     "溺尸": "ni shi", "发光蘑菇地": "fa guang mo gu di",
+    "玛力露": "ma li lu", "露奈雅拉": "lu nai ya la", "烈咬陆鲨": "lie yao lu sha", "路卡利欧": "lu ka li ou",
+    "关都": "guan du", "城都": "cheng du", "艾什": "ai shi", "仙剑奇侠传": "xian jian qi xia chuan", "文长": "wen chang",
+    "地主牌": "di zhu pai", "地胡": "di hu", "长将": "chang jiang", "长连禁手": "chang lian jin shou",
 }
 
 
