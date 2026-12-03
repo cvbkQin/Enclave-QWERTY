@@ -450,7 +450,7 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Wikidata").font(.headline)
                     Text(ExtDictAttribution.wikidata).font(.subheadline)
-                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人词库。", "The built-in places dictionary, place names in English suggestions, and the online people dictionary.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名辞書。"))
+                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人和化学品词库。", "The built-in places dictionary, place names in English suggestions, and the online people and chemicals dictionaries.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名辞書と化学品辞書。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Link("creativecommons.org/publicdomain/zero/1.0", destination: URL(string: "https://creativecommons.org/publicdomain/zero/1.0/")!).font(.footnote)
                 }
@@ -458,6 +458,14 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     // 05：只写这一句，不提任何榜单或点评网站。
                     Text(L("网红打卡：飞地输入法整理", "Trending spots: compiled by Enclave", "話題のスポット：Enclave が編集")).font(.subheadline)
+                }
+                .padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: 8) {
+                    // T108，05 意见第 1 节定的写法；只列实际用到的目录。
+                    Text(L("政府公开目录", "Public government catalogs", "政府の公開目録")).font(.headline)
+                    Text(ExtDictAttribution.gov).font(.subheadline)
+                    Text(L("在线的工业品、药品与器械词库。", "The online industrial products and drugs & devices dictionaries.", "オンラインの工業製品・医薬品と医療機器の辞書。"))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 8) {

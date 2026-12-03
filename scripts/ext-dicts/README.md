@@ -51,3 +51,18 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 `daka.txt`（中文名）和 `daka-en.txt`（英文名）是自己整理的网红餐厅、打卡地短表，凭常识和多方公开报道列，不照搬任何榜单，只收名称；05 审过（项目文件 `compliance/词库-网红打卡/05审核意见.md`）。
 中文名生成在线词库 `daka`（「网红打卡」，许可页写「网红打卡：飞地输入法整理」）；英文名由 `build-english-names.py` 放进 `Keyboard/English/en_names.tsv`。
 以后一次新增超过 50 条再交 05 审；台湾条目不收带「国立」「中华民国」「总统府」的名称；品牌名不加 ®。
+
+## 工业品、药品与器械、化学品（政府公开目录，T108）
+
+需求见项目文件 `research/词库扩展/给01的需求.md`，合规条件见 `compliance/词库-专业领域/05意见-第六节四个问题.md`：只取名称（不取编码、规格、说明），原目录文件和中间文件不进仓库也不上服务器，词库名和介绍不说「官方」「权威」「国家标准」，详情写明目录版本。
+
+1. 在 Mac 上下载（云端连不上这些网站）：`python3 scripts/fetch-gov-catalogs.py all`，写到 `~/Enclave-QWERTY/wikidata/gov/`。放慢速度，User-Agent 写项目地址；断了再跑会接着下。
+2. 整理成名称表：`python3 scripts/build-gov-dicts.py ~/Enclave-QWERTY/wikidata/gov --chem-exclude <化学品排除表>`，写到 `gov/lists/`。
+   - 工业品：统计局《统计用产品分类目录》（2010）01–46 大类（产品部分，不含 27 医药），按大类拆成 7 个「工业品·××」词库（`GONGYE_PACKS`）。
+     去掉规格参数（「，」「（」以后）、「其他」开头的、「未列明」的、并列的类名、零件类和超过 10 个字的。
+   - 药品与器械：医保药品目录（2025）的西药、中成药、谈判药品、中药饮片名（西药去掉剂型），加医疗器械分类目录（2017）的「品名举例」；生成时再去掉 THUOCL 医学词库已有的词。
+   - 化学品：只用 Wikidata 化合物的简体中文标签（sitelinks ≥ 5；不收别名，别名里俗称、玩笑名和毒品别名混在一起）。只标 `zh` 的标签要能用 GB2312 编码，含「醯」「烴」等港台用字的不收。
+     不用危险化学品目录（用户 12-03 定），许可按 Wikidata（CC0）写，App 许可页算在 Wikidata 一条里。
+     按项目文件 `compliance/blocklist/化学品排除表.txt`（第一类易制毒化学品、麻醉药品和精神药品、非药用类管制品种、俗称黑话、化学武器；不进仓库）排除，删掉的写 `gov/huaxue-excluded.txt` 交 05。
+3. 生成词库：`python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only gongye_dianqi,…,yaoxie,huaxue --gov ~/Enclave-QWERTY/wikidata/gov/lists --online server/dicts --blocklist <敏感词表>`。
+   拼音按万象标，去掉万象已有的词、单字和有生僻字的词；清单里每个词库带一句写明目录版本的 `summary`，许可写 `gov`（App 许可页「政府公开目录」一条；化学品写 `wikidata`，见 `LICENSE_OF`）。
