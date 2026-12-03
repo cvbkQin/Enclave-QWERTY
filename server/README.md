@@ -37,7 +37,7 @@ bash server/publish-dicts.sh ubuntu@enclavekb.cn \
 # 先看一遍不上传：加 --dry-run
 ```
 
-1. `scripts/build-ext-dicts.py` 重新生成。内容没变的词库**版本号和文件都不变**（不会误报「有更新」）；变了的写当天日期，同一天第二次写「2026-11-26.2」。清单里的地址带 `?v=sha256 前 8 位`。内置词库（游戏、流行语、成语等）的服务器版放在 `dicts/builtin/`，清单里在 `builtinUpdates`（不放 `dicts`，老版本 App 会当成可下载的词库）。
+1. `scripts/build-ext-dicts.py` 重新生成。内容没变的词库**版本号和文件都不变**（不会误报「有更新」）；变了的写当天日期，同一天第二次写「2026-11-26.2」。清单里的地址带 `?v=sha256 前 8 位`。内置词库（游戏、流行语、成语等）的服务器版放在 `dicts/builtin/`，清单里在 `builtinUpdates`（不放 `dicts`，老版本 App 会当成可下载的词库）。热门词库页的分组（T109）也在清单里：每项的 `group`（common / pop / game / industry）、`family`（收进二级页的 game、gongye）、游戏的 `platform` 和 `aliases`，顶层 `families`（二级页名字和页底那句）、`gameTitles`（只收了游戏名的游戏，来自 `scripts/ext-dicts/game-titles.tsv`）；老版本 App 不认识这些字段，照旧显示。
 2. `scripts/check-dicts.py` 过敏感词表（整词匹配；百科词库另按包含匹配），核对清单里每个文件的大小、sha256。**不通过就停，不上传。**
 3. 先传词库文件，最后传 `catalog.json`（先写临时文件再改名），App 任何时候拉到的清单指向的文件都已经在了。
 4. 拉线上的 `catalog.json`，核对 `updated` 是刚才生成的时间。

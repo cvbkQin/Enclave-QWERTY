@@ -278,6 +278,9 @@ final class AppRouter: ObservableObject {
     /// 词库页下面的两行：热门词库、导入的词库（三级页）。
     typealias ExtDictGroupPage = ExtDict.Group
 
+    /// 热门词库里收进二级页的一行（T109）：游戏词库（game）、工业品（gongye）。
+    struct ExtDictFamilyPage: Hashable { let family: String }
+
     /// 热门词库、导入的词库页里点一个扩展词库进详情。
     struct ExtDictPage: Hashable { let id: String }
 
