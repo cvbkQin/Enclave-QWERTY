@@ -66,3 +66,10 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
      按项目文件 `compliance/blocklist/化学品排除表.txt`（第一类易制毒化学品、麻醉药品和精神药品、非药用类管制品种、俗称黑话、化学武器；不进仓库）排除，删掉的写 `gov/huaxue-excluded.txt` 交 05。
 3. 生成词库：`python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only gongye_dianqi,…,yaoxie,huaxue --gov ~/Enclave-QWERTY/wikidata/gov/lists --online server/dicts --blocklist <敏感词表>`。
    拼音按万象标，去掉万象已有的词、单字和有生僻字的词；清单里每个词库带一句写明目录版本的 `summary`，许可写 `gov`（App 许可页「政府公开目录」一条；化学品写 `wikidata`，见 `LICENSE_OF`）。
+
+## 游戏短表（T111）
+
+`wow.txt`、`minecraft.txt`、`arknights.txt`、`terraria.txt`、`eldenring.txt`、`azurlane.txt`、`bluearchive.txt`、`stardew.txt`：
+这几款游戏的玩家维基是 CC BY-NC-SA 或禁止抓取，按 05 意见（项目文件 `compliance/词库-游戏维基/05意见-玩家维基许可.md` 第 2 节）不导出维基，
+由 01 按游戏官方简体中文版的名称自己整理最有名的 100–300 个名字，05 全量审过（12-03）。做成在线词库，许可写「飞地输入法整理」（`own`），
+生成时去掉万象已有的词（`GAME_SHORT_PACKS`）。多音字标错的在 `build-ext-dicts.py` 的 `READING_FIXES` 里改。

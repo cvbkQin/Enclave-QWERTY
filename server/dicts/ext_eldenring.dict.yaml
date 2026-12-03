@@ -1,0 +1,49 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_eldenring
+version: "2026-12-03"
+sort: by_weight
+...
+艾尔登法环	ai er deng fa huan	9
+宁姆格福	ning mu ge fu	9
+史东薇尔城	shi dong wei er cheng	9
+王城罗德尔	wang cheng luo de er	9
+亚坛高原	ya tan gao yuan	9
+巨人山顶	ju ren shan ding	9
+化圣雪原	hua sheng xue yuan	9
+诺克隆恩	nuo ke long en	9
+诺克斯泰拉	nuo ke si tai la	9
+雷亚卢卡利亚学院	lei ya lu ka li ya xue yuan	8
+火山官邸	huo shan guan di	8
+米凯拉的圣树	mi kai la de sheng shu	8
+圣杯瓶	sheng bei ping	8
+战灰	zhan hui	8
+灵马	ling ma	8
+托雷特	tuo lei te	8
+白面具梵雷	bai mian ju fan lei	8
+罗杰尔	luo jie er	8
+布莱泽	bu lai ze	8
+帕奇	pa qi	8
+瑟濂	se lian	8
+菈妮	la ni	7
+女王玛丽卡	nv wang ma li ka	7
+葛瑞克	ge rui ke	7
+恶兆妖鬼	e zhao yao gui	7
+拉塔恩	la ta en	7
+满月女王蕾娜菈	man yue nv wang lei na la	7
+蕾娜菈	lei na la	7
+亵渎君王拉卡德	xie du jun wang la ka de	7
+蒙格	meng ge	7
+玛莲妮亚	ma lian ni ya	6
+初始之王葛孚雷	chu shi zhi wang ge fu lei	6
+葛孚雷	ge fu lei	6
+荷莱露	he lai lu	6
+艾尔登之兽	ai er deng zhi shou	5
+猎犬骑士达瑞威尔	lie quan qi shi da rui wei er	5
+黑刀刺客	hei dao ci ke	5
+月隐	yue yin	5
+河之血	he zhi xue	4
+黄金树幽影	huang jin shu you ying	4
+幽影之地	you ying zhi di	3
+梅瑟莫	mei se mo	2
