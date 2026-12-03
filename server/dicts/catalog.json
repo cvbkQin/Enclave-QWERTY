@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T20:54:16+08:00",
+ "updated": "2026-12-03T20:57:28+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -1063,11 +1063,11 @@
     "ja": "格闘ゲーム"
    },
    "license": "own",
-   "entries": 26,
-   "size": 817,
+   "entries": 34,
+   "size": 1027,
    "version": "2026-12-03",
-   "sha256": "28c5194f1608c2e8580a7bc5cc41df76b7e6cb187909af683b19c95b2a0ad764",
-   "url": "ext_fighting.dict.yaml?v=28c5194f"
+   "sha256": "654a6a3a60f16e4855a9773828c79e7ef071f95c127b307bb40a1d8d5cb5f9d3",
+   "url": "ext_fighting.dict.yaml?v=654a6a3a"
   },
   {
    "id": "moregames",
@@ -1077,11 +1077,11 @@
     "ja": "シングルプレイヤーゲーム"
    },
    "license": "own",
-   "entries": 24,
-   "size": 1008,
+   "entries": 38,
+   "size": 1396,
    "version": "2026-12-03",
-   "sha256": "750f780245012a92aca89b78870d4f1e19d51123cc9ae2ace4698070f0d6a0dc",
-   "url": "ext_moregames.dict.yaml?v=750f7802"
+   "sha256": "e6440aa3e9408092efb16dc888aec3f70a318f3cae078c74fa0f7c3de2e8316e",
+   "url": "ext_moregames.dict.yaml?v=e6440aa3"
   },
   {
    "id": "gamenames",
@@ -1236,6 +1236,76 @@
    "version": "2026-12-03",
    "sha256": "459dd64dc960b4ac56da7112359b8102ea910860913d863a468947655c3efb5f",
    "url": "ext_childhood.dict.yaml?v=459dd64d"
+  },
+  {
+   "id": "shooter",
+   "name": {
+    "zh": "射击游戏",
+    "en": "Shooter games",
+    "ja": "シューティングゲーム"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 805,
+   "version": "2026-12-03",
+   "sha256": "fc532b55e84ad5cb16904e99532489a88fb6e3db4849f119d183937392020859",
+   "url": "ext_shooter.dict.yaml?v=fc532b55"
+  },
+  {
+   "id": "poe",
+   "name": {
+    "zh": "流放之路",
+    "en": "Path of Exile",
+    "ja": "パス・オブ・エグザイル"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 771,
+   "version": "2026-12-03",
+   "sha256": "0bad3b49cf3f222f0ced070befae2553b8fb0ca2ca27601538edeaa79a06f8e7",
+   "url": "ext_poe.dict.yaml?v=0bad3b49"
+  },
+  {
+   "id": "maplestory",
+   "name": {
+    "zh": "冒险岛",
+    "en": "MapleStory",
+    "ja": "メイプルストーリー"
+   },
+   "license": "own",
+   "entries": 10,
+   "size": 476,
+   "version": "2026-12-03",
+   "sha256": "063fca6ef2101515a249682d7a7df28f220600f35aa9d83199691bf71db42237",
+   "url": "ext_maplestory.dict.yaml?v=063fca6e"
+  },
+  {
+   "id": "persona_fe",
+   "name": {
+    "zh": "女神异闻录与火焰纹章",
+    "en": "Persona & Fire Emblem",
+    "ja": "ペルソナ、ファイアーエムブレム"
+   },
+   "license": "own",
+   "entries": 25,
+   "size": 955,
+   "version": "2026-12-03",
+   "sha256": "daee6c684816509f106932378e199f5883b5f70e6d1b5528b650c64cbe0653ed",
+   "url": "ext_persona_fe.dict.yaml?v=daee6c68"
+  },
+  {
+   "id": "xuanyuan",
+   "name": {
+    "zh": "轩辕剑",
+    "en": "Xuan-Yuan Sword",
+    "ja": "軒轅剣"
+   },
+   "license": "own",
+   "entries": 6,
+   "size": 361,
+   "version": "2026-12-03",
+   "sha256": "5df05d013bd7694e899554c5f53791f3a9b5701af628e7c217342531fff479ca",
+   "url": "ext_xuanyuan.dict.yaml?v=5df05d01"
   }
  ],
  "builtinUpdates": [
