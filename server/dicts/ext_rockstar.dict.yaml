@@ -1,0 +1,26 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_rockstar
+version: "2026-12-03"
+sort: by_weight
+...
+侠盗飞车	xia dao fei che	9
+侠盗猎车手五	xia dao lie che shou wu	9
+荒野大镖客	huang ye da biao ke	9
+荒野大镖客救赎	huang ye da biao ke jiu shu	9
+圣安地列斯	sheng an di lie si	9
+罪恶都市	zui e du shi	8
+布雷恩郡	bu lei en jun	8
+崔佛	cui fo	8
+莱斯特	lai si te	8
+拉玛	la ma	8
+亚瑟摩根	ya se mo gen	8
+约翰马斯顿	yue han ma si dun	7
+何西阿	he xi a	7
+迈卡	mai ka	7
+范德林德帮	fan de lin de bang	6
+瓦伦丁	wa lun ding	5
+草莓镇	cao mei zhen	4
+罗兹镇	luo zi zhen	4
+安妮斯堡	an ni si bao	3

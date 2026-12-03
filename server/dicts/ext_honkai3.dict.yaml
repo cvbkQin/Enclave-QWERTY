@@ -1,0 +1,38 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_honkai3
+version: "2026-12-03"
+sort: by_weight
+...
+布洛妮娅	bu luo ni ya	9
+德丽莎	de li sha	9
+符华	fu hua	9
+阿波尼亚	a bo ni ya	9
+伊甸	yi dian	8
+维尔薇	wei er wei	8
+格蕾修	ge lei xiu	8
+科斯魔	ke si mo	8
+千劫	qian jie	8
+帕朵菲莉丝	pa duo fei li si	8
+识之律者	shi zhi lv zhe	8
+薪炎之律者	xin yan zhi lv zhe	8
+理之律者	li zhi lv zhe	8
+终焉之律者	zhong yan zhi lv zhe	8
+空之律者	kong zhi lv zhe	7
+雷之律者	lei zhi lv zhe	7
+律者	lv zhe	7
+崩坏能	beng huai neng	7
+往世乐土	wang shi le tu	7
+逐火之蛾	zhu huo zhi e	6
+英桀	ying jie	6
+圣芙蕾雅学园	sheng fu lei ya xue yuan	6
+长空市	chang kong shi	6
+天穹市	tian qiong shi	6
+极东支部	ji dong zhi bu	5
+量子之海	liang zi zhi hai	5
+虚数之树	xu shu zhi shu	5
+神之键	shen zhi jian	5
+记忆战场	ji yi zhan chang	4
+超弦空间	chao xian kong jian	4
+后崩坏书	hou beng huai shu	2

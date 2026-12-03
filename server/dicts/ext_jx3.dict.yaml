@@ -1,0 +1,36 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_jx3
+version: "2026-12-03"
+sort: by_weight
+...
+剑侠情缘网络版叁	jian xia qing yuan wang luo ban san	9
+七秀	qi xiu	9
+凌雪阁	ling xue ge	8
+衍天宗	yan tian zong	8
+北天药宗	bei tian yao zong	8
+刀宗	dao zong	8
+万灵山庄	wan ling shan zhuang	8
+云裳心经	yun shang xin jing	8
+花间游	hua jian you	8
+紫霞功	zi xia gong	8
+太虚剑意	tai xu jian yi	8
+傲血战意	ao xue zhan yi	8
+铁牢律	tie lao lv	8
+问水诀	wen shui jue	8
+毒经	du jing	8
+补天诀	bu tian jue	8
+惊羽诀	jing yu jue	8
+焚影圣诀	fen ying sheng jue	7
+明尊琉璃体	ming zun liu li ti	7
+笑尘诀	xiao chen jue	7
+分山劲	fen shan jin	7
+铁骨衣	tie gu yi	7
+北傲诀	bei ao jue	7
+凌海诀	ling hai jue	7
+隐龙诀	yin long jue	7
+灵素	ling su	6
+孤锋诀	gu feng jue	6
+藏剑山庄	cang jian shan zhuang	5
+名剑大会	ming jian da hui	4
