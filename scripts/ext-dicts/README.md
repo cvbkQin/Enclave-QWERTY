@@ -85,6 +85,10 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
   `fighting`（拳皇、街头霸王）、`moregames`（杀戮尖塔、戴森球计划、求生之路、英雄无敌、文明）。
 - 不收真人名：游戏角色借了真人名字的（例如崩坏3 的爱因斯坦、特斯拉）也不收。
 - 日本题材的游戏，不收和侵华战争、军国主义有关的词（靖国神社、旭日旗、神风特攻队之类，05 意见）。
+- 第四批（12-03 晚，05 全量审过，删了 1 条）：`gamenames`（游戏名总表，以后用 Wikidata 的「游戏名」词库补全）、`gameterms`（游戏术语）、
+  `xiuxian`（修仙）、`tft`、`valorant`、`hearthstone`、`rockstar`、`nintendo`、`jrpg`、`wangyou`（国产网游）、`childhood`（童年游戏）。
+- 游戏术语不收「上分」「赌狗」这类说法；修仙不收「双修」「采补」「炉鼎」（05 意见）。
+- `games-en.txt` 又补了 122 个角色和地名。不收拼音形式的名字（Zhongli、Xiao），免得打拼音时被补全成大写。
 - `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
 - `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
   只收专有名词。`en_words.tsv` 里已有的词会被跳过，所以普通英文单词（Persona、Destiny 这类）收了也没用，还容易误会，不要加。
