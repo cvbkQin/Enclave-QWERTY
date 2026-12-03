@@ -110,6 +110,31 @@ ONLINE = [
     ("residentevil", "self", "residentevil.txt"),
     ("sanguo", "self", "sanguo.txt"),
     ("qipai", "self", "qipai.txt"),
+    ("starrail", "self", "starrail.txt"),
+    ("honkai3", "self", "honkai3.txt"),
+    ("zzz", "self", "zzz.txt"),
+    ("wuwa", "self", "wuwa.txt"),
+    ("onmyoji", "self", "onmyoji.txt"),
+    ("sanguosha", "self", "sanguosha.txt"),
+    ("naruto", "self", "naruto.txt"),
+    ("onepiece", "self", "onepiece.txt"),
+    ("douluo", "self", "douluo.txt"),
+    ("otome", "self", "otome.txt"),
+    ("sky", "self", "sky.txt"),
+    ("supercell", "self", "supercell.txt"),
+    ("dnf", "self", "dnf.txt"),
+    ("menghuan", "self", "menghuan.txt"),
+    ("jx3", "self", "jx3.txt"),
+    ("nishuihan", "self", "nishuihan.txt"),
+    ("naraka", "self", "naraka.txt"),
+    ("pubg", "self", "pubg.txt"),
+    ("apex", "self", "apex.txt"),
+    ("gujian", "self", "gujian.txt"),
+    ("chuanqi", "self", "chuanqi.txt"),
+    ("diablo", "self", "diablo.txt"),
+    ("godofwar", "self", "godofwar.txt"),
+    ("fighting", "self", "fighting.txt"),
+    ("moregames", "self", "moregames.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -164,6 +189,31 @@ ONLINE_NAMES = {
     "residentevil": {"zh": "生化危机", "en": "Resident Evil", "ja": "バイオハザード"},
     "sanguo": {"zh": "三国人物", "en": "Three Kingdoms figures", "ja": "三国志の人物"},
     "qipai": {"zh": "棋牌", "en": "Board & card games", "ja": "ボード・カードゲーム"},
+    "starrail": {"zh": "崩坏：星穹铁道", "en": "Honkai: Star Rail", "ja": "崩壊：スターレイル"},
+    "honkai3": {"zh": "崩坏3", "en": "Honkai Impact 3rd", "ja": "崩壊3rd"},
+    "zzz": {"zh": "绝区零", "en": "Zenless Zone Zero", "ja": "ゼンレスゾーンゼロ"},
+    "wuwa": {"zh": "鸣潮", "en": "Wuthering Waves", "ja": "鳴潮"},
+    "onmyoji": {"zh": "阴阳师", "en": "Onmyoji", "ja": "陰陽師"},
+    "sanguosha": {"zh": "三国杀", "en": "Sanguosha", "ja": "三国殺"},
+    "naruto": {"zh": "火影忍者", "en": "Naruto", "ja": "NARUTO"},
+    "onepiece": {"zh": "航海王", "en": "One Piece", "ja": "ONE PIECE"},
+    "douluo": {"zh": "斗罗大陆", "en": "Soul Land", "ja": "斗羅大陸"},
+    "otome": {"zh": "乙女游戏", "en": "Otome games", "ja": "乙女ゲーム"},
+    "sky": {"zh": "光·遇", "en": "Sky: Children of the Light", "ja": "Sky 星を紡ぐ子どもたち"},
+    "supercell": {"zh": "部落冲突与皇室战争", "en": "Clash of Clans & Clash Royale", "ja": "クラッシュ・オブ・クラン、クラッシュ・ロワイヤル"},
+    "dnf": {"zh": "地下城与勇士", "en": "Dungeon & Fighter", "ja": "アラド戦記"},
+    "menghuan": {"zh": "梦幻西游", "en": "Fantasy Westward Journey", "ja": "夢幻西遊"},
+    "jx3": {"zh": "剑网3", "en": "JX3 Online", "ja": "剣網3"},
+    "nishuihan": {"zh": "逆水寒", "en": "Justice Online", "ja": "逆水寒"},
+    "naraka": {"zh": "永劫无间", "en": "Naraka: Bladepoint", "ja": "NARAKA: BLADEPOINT"},
+    "pubg": {"zh": "绝地求生", "en": "PUBG: Battlegrounds", "ja": "PUBG: BATTLEGROUNDS"},
+    "apex": {"zh": "Apex 英雄", "en": "Apex Legends", "ja": "エーペックスレジェンズ"},
+    "gujian": {"zh": "古剑奇谭", "en": "Gujian", "ja": "古剣奇譚"},
+    "chuanqi": {"zh": "热血传奇", "en": "Legend of Mir", "ja": "ミル2"},
+    "diablo": {"zh": "暗黑破坏神", "en": "Diablo", "ja": "ディアブロ"},
+    "godofwar": {"zh": "战神", "en": "God of War", "ja": "ゴッド・オブ・ウォー"},
+    "fighting": {"zh": "格斗游戏", "en": "Fighting games", "ja": "格闘ゲーム"},
+    "moregames": {"zh": "单机游戏", "en": "Single-player classics", "ja": "シングルプレイヤーゲーム"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -190,7 +240,8 @@ MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
 FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
 # 游戏短表（T111）也去掉万象已有的词。
-GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai"}
+GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai",
+                    "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames"}
 FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
@@ -263,6 +314,9 @@ READING_FIXES = {
     "玛力露": "ma li lu", "露奈雅拉": "lu nai ya la", "烈咬陆鲨": "lie yao lu sha", "路卡利欧": "lu ka li ou",
     "关都": "guan du", "城都": "cheng du", "艾什": "ai shi", "仙剑奇侠传": "xian jian qi xia chuan", "文长": "wen chang",
     "地主牌": "di zhu pai", "地胡": "di hu", "长将": "chang jiang", "长连禁手": "chang lian jin shou",
+    "太卜司": "tai bu si", "地衡司": "di heng si", "希露瓦": "xi lu wa", "素裳": "su shang", "新艾利都": "xin ai li du",
+    "新艾利都治安局": "xin ai li du zhi an ju", "长离": "chang li", "暗拂": "an fu", "角都": "jiao du", "团藏": "tuan zang",
+    "荣都": "rong du", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
 }
 
 

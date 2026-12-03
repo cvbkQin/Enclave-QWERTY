@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T20:29:41+08:00",
+ "updated": "2026-12-03T20:47:57+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -732,6 +732,356 @@
    "version": "2026-12-03",
    "sha256": "3505003d1d014ff28579e3166a6d5eafa087648727cfebc87a2ffc2f48ccdec5",
    "url": "ext_qipai.dict.yaml?v=3505003d"
+  },
+  {
+   "id": "starrail",
+   "name": {
+    "zh": "崩坏：星穹铁道",
+    "en": "Honkai: Star Rail",
+    "ja": "崩壊：スターレイル"
+   },
+   "license": "own",
+   "entries": 89,
+   "size": 2421,
+   "version": "2026-12-03",
+   "sha256": "67cefc7f2107199dbb4c0fccfa6d92d10474589fb0f13faaed36d31132fd8181",
+   "url": "ext_starrail.dict.yaml?v=67cefc7f"
+  },
+  {
+   "id": "honkai3",
+   "name": {
+    "zh": "崩坏3",
+    "en": "Honkai Impact 3rd",
+    "ja": "崩壊3rd"
+   },
+   "license": "own",
+   "entries": 31,
+   "size": 1070,
+   "version": "2026-12-03",
+   "sha256": "c9558b72bdbd1355f6312ed5b7a74a558e85c200eabe1f08cdf23518f55b9011",
+   "url": "ext_honkai3.dict.yaml?v=c9558b72"
+  },
+  {
+   "id": "zzz",
+   "name": {
+    "zh": "绝区零",
+    "en": "Zenless Zone Zero",
+    "ja": "ゼンレスゾーンゼロ"
+   },
+   "license": "own",
+   "entries": 36,
+   "size": 1150,
+   "version": "2026-12-03",
+   "sha256": "5caee9452505124c28030533edb3e21e7ff304e1bba1a4cdf7b263e45c90f1ce",
+   "url": "ext_zzz.dict.yaml?v=5caee945"
+  },
+  {
+   "id": "wuwa",
+   "name": {
+    "zh": "鸣潮",
+    "en": "Wuthering Waves",
+    "ja": "鳴潮"
+   },
+   "license": "own",
+   "entries": 35,
+   "size": 955,
+   "version": "2026-12-03",
+   "sha256": "77fd7bd53e50bae51191210e4ec42eab40482f3d5867babfb7501476e069ae10",
+   "url": "ext_wuwa.dict.yaml?v=77fd7bd5"
+  },
+  {
+   "id": "onmyoji",
+   "name": {
+    "zh": "阴阳师",
+    "en": "Onmyoji",
+    "ja": "陰陽師"
+   },
+   "license": "own",
+   "entries": 25,
+   "size": 815,
+   "version": "2026-12-03",
+   "sha256": "84d67e347ce5fab0a6c911721ab791843ef4676c36e3218c0b70d5acd97664c6",
+   "url": "ext_onmyoji.dict.yaml?v=84d67e34"
+  },
+  {
+   "id": "sanguosha",
+   "name": {
+    "zh": "三国杀",
+    "en": "Sanguosha",
+    "ja": "三国殺"
+   },
+   "license": "own",
+   "entries": 15,
+   "size": 646,
+   "version": "2026-12-03",
+   "sha256": "07bc1a57424226c4b1ee80b3c4001397e88cb8a47f350f06fe34256e82ced1b8",
+   "url": "ext_sanguosha.dict.yaml?v=07bc1a57"
+  },
+  {
+   "id": "naruto",
+   "name": {
+    "zh": "火影忍者",
+    "en": "Naruto",
+    "ja": "NARUTO"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 867,
+   "version": "2026-12-03",
+   "sha256": "e590dcb82bd3778870942da78e2d7f1e0898492c005f9113840ca239238d3c57",
+   "url": "ext_naruto.dict.yaml?v=e590dcb8"
+  },
+  {
+   "id": "onepiece",
+   "name": {
+    "zh": "航海王",
+    "en": "One Piece",
+    "ja": "ONE PIECE"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 902,
+   "version": "2026-12-03",
+   "sha256": "40aae106b41cd3e95e9fcb4a090455c7260293f8978dc4c790d7f1df07ad8f96",
+   "url": "ext_onepiece.dict.yaml?v=40aae106"
+  },
+  {
+   "id": "douluo",
+   "name": {
+    "zh": "斗罗大陆",
+    "en": "Soul Land",
+    "ja": "斗羅大陸"
+   },
+   "license": "own",
+   "entries": 46,
+   "size": 1424,
+   "version": "2026-12-03",
+   "sha256": "4ab533314eca2c5297138dc402da45226b64e9880f6492c7d82ac4a8e9b81e2f",
+   "url": "ext_douluo.dict.yaml?v=4ab53331"
+  },
+  {
+   "id": "otome",
+   "name": {
+    "zh": "乙女游戏",
+    "en": "Otome games",
+    "ja": "乙女ゲーム"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 628,
+   "version": "2026-12-03",
+   "sha256": "0321e5ea672bc156d9ddb9e7c0fde2d21bfe5080de92b3ea925f656a833018e0",
+   "url": "ext_otome.dict.yaml?v=0321e5ea"
+  },
+  {
+   "id": "sky",
+   "name": {
+    "zh": "光·遇",
+    "en": "Sky: Children of the Light",
+    "ja": "Sky 星を紡ぐ子どもたち"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 525,
+   "version": "2026-12-03",
+   "sha256": "df48403bf9ad7279cc797fa9098d044f130aca3ff6900d2a393e93c14c34fdab",
+   "url": "ext_sky.dict.yaml?v=df48403b"
+  },
+  {
+   "id": "supercell",
+   "name": {
+    "zh": "部落冲突与皇室战争",
+    "en": "Clash of Clans & Clash Royale",
+    "ja": "クラッシュ・オブ・クラン、クラッシュ・ロワイヤル"
+   },
+   "license": "own",
+   "entries": 26,
+   "size": 1026,
+   "version": "2026-12-03",
+   "sha256": "10dd4de06af57cc6110b71942e670356268d51b0c5be9cb5117f2e4f6082542b",
+   "url": "ext_supercell.dict.yaml?v=10dd4de0"
+  },
+  {
+   "id": "dnf",
+   "name": {
+    "zh": "地下城与勇士",
+    "en": "Dungeon & Fighter",
+    "ja": "アラド戦記"
+   },
+   "license": "own",
+   "entries": 41,
+   "size": 1353,
+   "version": "2026-12-03",
+   "sha256": "696b19a19d13e982a3ee69146b0fa30c4f81755415de2e411d42e9b6261dfdc5",
+   "url": "ext_dnf.dict.yaml?v=696b19a1"
+  },
+  {
+   "id": "menghuan",
+   "name": {
+    "zh": "梦幻西游",
+    "en": "Fantasy Westward Journey",
+    "ja": "夢幻西遊"
+   },
+   "license": "own",
+   "entries": 22,
+   "size": 794,
+   "version": "2026-12-03",
+   "sha256": "6c38a5f4db73e2787de7f38ded99aa05df3a7f92aee2bb00a002d0ec1c99de92",
+   "url": "ext_menghuan.dict.yaml?v=6c38a5f4"
+  },
+  {
+   "id": "jx3",
+   "name": {
+    "zh": "剑网3",
+    "en": "JX3 Online",
+    "ja": "剣網3"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 1002,
+   "version": "2026-12-03",
+   "sha256": "0f7695b2b45af045b5681b2f7b1c241187fea779e35a623852d0cfff9bfaa01b",
+   "url": "ext_jx3.dict.yaml?v=0f7695b2"
+  },
+  {
+   "id": "nishuihan",
+   "name": {
+    "zh": "逆水寒",
+    "en": "Justice Online",
+    "ja": "逆水寒"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 545,
+   "version": "2026-12-03",
+   "sha256": "09ce22d4adcb82629fb6c58ffc5370381d4334de0c9c9cf691822aca855edf8e",
+   "url": "ext_nishuihan.dict.yaml?v=09ce22d4"
+  },
+  {
+   "id": "naraka",
+   "name": {
+    "zh": "永劫无间",
+    "en": "Naraka: Bladepoint",
+    "ja": "NARAKA: BLADEPOINT"
+   },
+   "license": "own",
+   "entries": 15,
+   "size": 548,
+   "version": "2026-12-03",
+   "sha256": "a0516e8076224563ab559839f8abc9e3034ccd6b469c422b848920d42c8e4b84",
+   "url": "ext_naraka.dict.yaml?v=a0516e80"
+  },
+  {
+   "id": "pubg",
+   "name": {
+    "zh": "绝地求生",
+    "en": "PUBG: Battlegrounds",
+    "ja": "PUBG: BATTLEGROUNDS"
+   },
+   "license": "own",
+   "entries": 10,
+   "size": 412,
+   "version": "2026-12-03",
+   "sha256": "7745d6be9e8e00c271e14ba910f0b577439cb3eb58d9ffc9d4fab6442fa6f0c5",
+   "url": "ext_pubg.dict.yaml?v=7745d6be"
+  },
+  {
+   "id": "apex",
+   "name": {
+    "zh": "Apex 英雄",
+    "en": "Apex Legends",
+    "ja": "エーペックスレジェンズ"
+   },
+   "license": "own",
+   "entries": 11,
+   "size": 474,
+   "version": "2026-12-03",
+   "sha256": "fdf0521bf87d55f9a077bc2fe12c90fb8722f4b14c45a98d4b94012ad8bc45e3",
+   "url": "ext_apex.dict.yaml?v=fdf0521b"
+  },
+  {
+   "id": "gujian",
+   "name": {
+    "zh": "古剑奇谭",
+    "en": "Gujian",
+    "ja": "古剣奇譚"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 499,
+   "version": "2026-12-03",
+   "sha256": "c709048d58d396e8b401e69d5e7fc7d00c0513aa61b9f1471f2b854b42c0da4f",
+   "url": "ext_gujian.dict.yaml?v=c709048d"
+  },
+  {
+   "id": "chuanqi",
+   "name": {
+    "zh": "热血传奇",
+    "en": "Legend of Mir",
+    "ja": "ミル2"
+   },
+   "license": "own",
+   "entries": 20,
+   "size": 824,
+   "version": "2026-12-03",
+   "sha256": "6f5b5957096fa4eb6453c9fba03e321d1475d82891a0e14f769c29a0019341a9",
+   "url": "ext_chuanqi.dict.yaml?v=6f5b5957"
+  },
+  {
+   "id": "diablo",
+   "name": {
+    "zh": "暗黑破坏神",
+    "en": "Diablo",
+    "ja": "ディアブロ"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 616,
+   "version": "2026-12-03",
+   "sha256": "d09a8eec8468ac44bcd146d5ce28cee66cbeb0a8726e70fc5935164f8c6ed30a",
+   "url": "ext_diablo.dict.yaml?v=d09a8eec"
+  },
+  {
+   "id": "godofwar",
+   "name": {
+    "zh": "战神",
+    "en": "God of War",
+    "ja": "ゴッド・オブ・ウォー"
+   },
+   "license": "own",
+   "entries": 18,
+   "size": 756,
+   "version": "2026-12-03",
+   "sha256": "abf89fcf35d0547abb2ad970f656177c39a379dd33682de3fcd869c06f58817d",
+   "url": "ext_godofwar.dict.yaml?v=abf89fcf"
+  },
+  {
+   "id": "fighting",
+   "name": {
+    "zh": "格斗游戏",
+    "en": "Fighting games",
+    "ja": "格闘ゲーム"
+   },
+   "license": "own",
+   "entries": 26,
+   "size": 817,
+   "version": "2026-12-03",
+   "sha256": "28c5194f1608c2e8580a7bc5cc41df76b7e6cb187909af683b19c95b2a0ad764",
+   "url": "ext_fighting.dict.yaml?v=28c5194f"
+  },
+  {
+   "id": "moregames",
+   "name": {
+    "zh": "单机游戏",
+    "en": "Single-player classics",
+    "ja": "シングルプレイヤーゲーム"
+   },
+   "license": "own",
+   "entries": 24,
+   "size": 1008,
+   "version": "2026-12-03",
+   "sha256": "750f780245012a92aca89b78870d4f1e19d51123cc9ae2ace4698070f0d6a0dc",
+   "url": "ext_moregames.dict.yaml?v=750f7802"
   }
  ],
  "builtinUpdates": [

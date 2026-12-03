@@ -1,0 +1,31 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_moregames
+version: "2026-12-03"
+sort: by_weight
+...
+杀戮尖塔	sha lu jian ta	9
+铁甲战士	tie jia zhan shi	9
+静默猎手	jing mo lie shou	9
+故障机器人	gu zhang ji qi ren	9
+能力牌	neng li pai	9
+戴森球计划	dai sen qiu ji hua	9
+戴森云	dai sen yun	9
+物流运输站	wu liu yun shu zhan	9
+星际物流运输站	xing ji wu liu yun shu zhan	9
+分拣器	fen jian qi	9
+人造恒星	ren zao heng xing	9
+求生之路	qiu sheng zhi lu	9
+埃利斯	ai li si	8
+罗雪尔	luo xue er	8
+喷吐者	pen tu zhe	8
+英雄无敌	ying xiong wu di	8
+魔法门之英雄无敌	mo fa men zhi ying xiong wu di	8
+吸血鬼伯爵	xi xue gui bo jue	7
+席德梅尔的文明	xi de mei er de wen ming	7
+科技胜利	ke ji sheng li	6
+文化胜利	wen hua sheng li	6
+统治胜利	tong zhi sheng li	5
+宗教胜利	zong jiao sheng li	5
+外交胜利	wai jiao sheng li	5

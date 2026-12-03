@@ -1,0 +1,20 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_sky
+version: "2026-12-03"
+sort: by_weight
+...
+晨岛	chen dao	9
+云野	yun ye	9
+暮土	mu tu	9
+禁阁	jin ge	9
+伊甸之眼	yi dian zhi yan	8
+遇境	yu jing	8
+季节蜡烛	ji jie la zhu	8
+升华蜡烛	sheng hua la zhu	8
+冥龙	ming long	8
+冥龙之眼	ming long zhi yan	7
+霞光城	xia guang cheng	7
+星光沙漠	xing guang sha mo	6
+雨林大树屋	yu lin da shu wu	4
