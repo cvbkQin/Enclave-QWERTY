@@ -1,0 +1,24 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_shooter
+version: "2026-12-03"
+sort: by_weight
+...
+穿越火线	chuan yue huo xian	9
+穿越火线枪战王者	chuan yue huo xian qiang zhan wang zhe	9
+反恐精英	fan kong jing ying	9
+爆破模式	bao po mo shi	9
+团队竞技	tuan dui jing ji	9
+幽灵模式	you ling mo shi	9
+生化模式	sheng hua mo shi	9
+挑战模式	tiao zhan mo shi	8
+生化幽灵	sheng hua you ling	8
+黑色城镇	hei se cheng zhen	8
+卫星基地	wei xing ji di	8
+新年广场	xin nian guang chang	8
+炙热沙城	zhi re sha cheng	7
+炼狱小镇	lian yu xiao zhen	7
+殒命大厦	yun ming da sha	6
+死亡游乐园	si wang you le yuan	6
+列车停放站	lie che ting fang zhan	6

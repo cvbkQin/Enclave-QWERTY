@@ -847,6 +847,12 @@ struct KeyboardTab: View {
                     }
                     .padReadable(router.wideLayout)
                 }
+                .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
+                    Group {
+                        if page.family == "game" { GameDictsView() } else { FamilyDictsView(family: page.family) }
+                    }
+                    .padReadable(router.wideLayout)
+                }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
                     ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
                 }

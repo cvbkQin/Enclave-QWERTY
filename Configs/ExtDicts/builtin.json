@@ -31,17 +31,17 @@
   },
   {
    "id": "hpjy",
-   "entries": 29,
-   "version": "2026-10-31",
-   "size": 1000,
-   "sha256": "3110c5a084c9e9641d43e1b3224b469f91080684a01ed33d453470776e9183ae"
+   "entries": 123,
+   "version": "2026-12-03",
+   "size": 3351,
+   "sha256": "f716fa0202ee175d3ef7a575b25bf5d96bb6ee9a997ed915035f0677f12cc6ea"
   },
   {
    "id": "meme",
-   "entries": 140,
-   "version": "2026-10-31",
-   "size": 3677,
-   "sha256": "24708877296a2ba122ebd65ae46398b9be7292e212ed99ac34449a9cf6ea67f8"
+   "entries": 306,
+   "version": "2026-12-02",
+   "size": 9853,
+   "sha256": "e142cb5d1e2d38a2fdfa045026700592f07e85ced0570262a7c0ede303979b79"
   },
   {
    "id": "chengyu",

@@ -1,0 +1,182 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gamenames
+version: "2026-12-03"
+sort: by_weight
+...
+王者荣耀	wang zhe rong yao	9
+和平精英	he ping jing ying	9
+英雄联盟	ying xiong lian meng	9
+崩坏星穹铁道	beng huai xing qiong tie dao	9
+英雄联盟手游	ying xiong lian meng shou you	9
+金铲铲之战	jin chan chan zhi zhan	9
+云顶之弈	yun ding zhi yi	9
+火影忍者手游	huo ying ren zhe shou you	9
+第五人格	di wu ren ge	9
+蛋仔派对	dan zai pai dui	9
+元梦之星	yuan meng zhi xing	9
+哈利波特魔法觉醒	ha li bo te mo fa jue xing	9
+使命召唤手游	shi ming zhao huan shou you	9
+穿越火线枪战王者	chuan yue huo xian qiang zhan wang zhe	9
+暗区突围	an qu tu wei	9
+飞车手游	fei che shou you	9
+王者万象棋	wang zhe wan xiang qi	9
+三国志战略版	san guo zhi zhan lve ban	9
+率土之滨	shuai tu zhi bin	9
+万国觉醒	wan guo jue xing	9
+无尽冬日	wu jin dong ri	9
+部落冲突	bu luo chong tu	9
+皇室战争	huang shi zhan zheng	9
+荒野乱斗	huang ye luan dou	9
+斗罗大陆魂师对决	dou luo da lu hun shi dui jue	9
+航海王热血航线	hang hai wang re xue hang xian	9
+宝可梦大集结	bao ke meng da ji jie	9
+恋与深空	lian yu shen kong	9
+时空中的绘旅人	shi kong zhong de hui lv ren	9
+无限暖暖	wu xian nuan nuan	9
+闪耀暖暖	shan yao nuan nuan	9
+奇迹暖暖	qi ji nuan nuan	9
+心动小镇	xin dong xiao zhen	9
+迷你世界	mi ni shi jie	9
+香肠派对	xiang chang pai dui	9
+重返未来	chong fan wei lai	9
+尘白禁区	chen bai jin qu	9
+物华弥新	wu hua mi xin	9
+洛克王国世界	luo ke wang guo shi jie	9
+明日方舟终末地	ming ri fang zhou zhong mo di	9
+少女前线	shao nv qian xian	9
+碧蓝航线	bi lan hang xian	9
+蔚蓝档案	wei lan dang an	9
+明日方舟	ming ri fang zhou	9
+梦幻西游手游	meng huan xi you shou you	9
+逆水寒手游	ni shui han shou you	9
+一梦江湖	yi meng jiang hu	9
+天涯明月刀手游	tian ya ming yue dao shou you	9
+开心消消乐	kai xin xiao xiao le	9
+天天爱消除	tian tian ai xiao chu	9
+天天酷跑	tian tian ku pao	9
+地铁跑酷	di tie pao ku	9
+神庙逃亡	shen miao tao wang	9
+水果忍者	shui guo ren zhe	9
+愤怒的小鸟	fen nu de xiao niao	9
+保卫萝卜	bao wei luo bo	9
+羊了个羊	yang le ge yang	9
+合成大西瓜	he cheng da xi gua	9
+消灭星星	xiao mie xing xing	9
+球球大作战	qiu qiu da zuo zhan	8
+贪吃蛇大作战	tan chi she da zuo zhan	8
+弓箭传说	gong jian chuan shuo	8
+无畏契约	wu wei qi yue	8
+三角洲行动	san jiao zhou xing dong	8
+炉石传说	lu shi chuan shuo	8
+暗黑破坏神	an hei po huai shen	8
+风暴英雄	feng bao ying xiong	8
+穿越火线	chuan yue huo xian	8
+梦幻西游	meng huan xi you	8
+大话西游	da hua xi you	8
+天涯明月刀	tian ya ming yue dao	8
+倩女幽魂	qian nv you hun	8
+诛仙世界	zhu xian shi jie	8
+永劫无间	yong jie wu jian	8
+七日世界	qi ri shi jie	8
+漫威争锋	man wei zheng feng	8
+最终幻想十四	zui zhong huan xiang shi si	8
+命运方舟	ming yun fang zhou	8
+流放之路	liu fang zhi lu	8
+火炬之光无限	huo ju zhi guang wu xian	8
+热血传奇	re xue chuan qi	8
+传奇世界	chuan qi shi jie	8
+坦克世界	tan ke shi jie	8
+战舰世界	zhan jian shi jie	8
+魔兽世界	mo shou shi jie	8
+守望先锋	shou wang xian feng	8
+星际争霸	xing ji zheng ba	8
+魔兽争霸	mo shou zheng ba	8
+反恐精英	fan kong jing ying	8
+绝地求生	jue di qiu sheng	8
+彩虹六号围攻	cai hong liu hao wei gong	8
+使命召唤	shi ming zhao huan	8
+星际战甲	xing ji zhan jia	8
+幻兽帕鲁	huan shou pa lu	8
+古剑奇谭	gu jian qi tan	8
+博德之门	bo de zhi men	8
+荒野大镖客救赎	huang ye da biao ke jiu shu	8
+全面战争	quan mian zhan zheng	8
+钢铁雄心	gang tie xiong xin	8
+欧陆风云	ou lu feng yun	8
+杀戮尖塔	sha lu jian ta	8
+戴森球计划	dai sen qiu ji hua	8
+太吾绘卷	tai wu hui juan	8
+鬼谷八荒	gui gu ba huang	8
+了不起的修仙模拟器	liao bu qi de xiu xian mo ni qi	8
+致命公司	zhi ming gong si	8
+英灵神殿	ying ling shen dian	8
+雾锁王国	wu suo wang guo	8
+方舟生存进化	fang zhou sheng cun jin hua	8
+求生之路	qiu sheng zhi lu	8
+吸血鬼幸存者	xi xue gui xing cun zhe	8
+死亡细胞	si wang xi bao	8
+艾尔登法环	ai er deng fa huan	8
+黑暗之魂	hei an zhi hun	8
+血源诅咒	xue yuan zu zhou	8
+黑神话悟空	hei shen hua wu kong	8
+怪物猎人	guai wu lie ren	8
+空洞骑士	kong dong qi shi	8
+泰拉瑞亚	tai la rui ya	8
+我的世界	wo de shi jie	8
+双人成行	shuang ren cheng hang	8
+双影奇境	shuang ying qi jing	8
+胡闹厨房	hu nao chu fang	7
+动物派对	dong wu pai dui	7
+猛兽派对	meng shou pai dui	7
+森林之子	sen lin zhi zi	7
+盗贼之海	dao zei zhi hai	7
+最后生还者	zui hou sheng huan zhe	7
+神秘海域	shen mi hai yu	7
+漫威蜘蛛侠	man wei zhi zhu xia	7
+死亡搁浅	si wang ge qian	7
+生化危机	sheng hua wei ji	7
+街头霸王	jie tou ba wang	7
+真人快打	zhen ren kuai da	7
+集合啦动物森友会	ji he la dong wu sen you hui	7
+斯普拉遁	si pu la dun	7
+任天堂明星大乱斗	ren tian tang ming xing da luan dou	7
+火焰纹章	huo yan wen zhang	7
+星之卡比	xing zhi ka bi	7
+异度神剑	yi du shen jian	7
+塞尔达传说	sai er da chuan shuo	7
+超级马力欧	chao ji ma li ou	7
+马力欧赛车	ma li ou sai che	7
+最终幻想	zui zhong huan xiang	7
+女神异闻录	nv shen yi wen lu	7
+王国之心	wang guo zhi xin	7
+合金装备	he jin zhuang bei	7
+质量效应	zhi liang xiao ying	7
+上古卷轴	shang gu juan zhou	7
+刺客信条	ci ke xin tiao	7
+孤岛惊魂	gu dao jing hun	7
+极品飞车	ji pin fei che	7
+实况足球	shi kuang zu qiu	7
+帝国时代	di guo shi dai	6
+英雄无敌	ying xiong wu di	6
+红色警戒	hong se jing jie	6
+仙剑奇侠传	xian jian qi xia chuan	6
+三国群英传	san guo qun ying zhuan	6
+大航海时代	da hang hai shi dai	6
+信长之野望	xin chang zhi ye wang	6
+河洛群侠传	he luo qun xia zhuan	6
+摩尔庄园	mo er zhuang yuan	6
+魔力宝贝	mo li bao bei	6
+石器时代	shi qi shi dai	6
+完美世界	wan mei shi jie	5
+仙境传说	xian jing chuan shuo	5
+热血江湖	re xue jiang hu	5
+剑侠情缘	jian xia qing yuan	5
+超级玛丽	chao ji ma li	4
+坦克大战	tan ke da zhan	4
+俄罗斯方块	e luo si fang kuai	4
+空当接龙	kong dang jie long	4
+黄金矿工	huang jin kuang gong	3
+森林冰火人	sen lin bing huo ren	3
+合金弹头	he jin dan tou	2

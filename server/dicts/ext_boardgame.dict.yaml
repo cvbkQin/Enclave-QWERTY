@@ -1,0 +1,52 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_boardgame
+version: "2026-12-03"
+sort: by_weight
+...
+机械狼	ji xie lang	9
+狼美人	lang mei ren	9
+竞选警长	jing xuan jing zhang	9
+警徽流	jing hui liu	9
+银水	yin shui	9
+悍跳	han tiao	9
+冲锋狼	chong feng lang	9
+狼坑	lang keng	9
+好人阵营	hao ren zhen ying	9
+狼人阵营	lang ren zhen ying	9
+民坑	min keng	9
+首夜	shou ye	9
+派西维尔	pai xi wei er	8
+奥伯伦	ao bo lun	8
+亚瑟的忠臣	ya se de zhong chen	8
+莫德雷德的爪牙	mo de lei de de zhao ya	8
+刺杀梅林	ci sha mei lin	8
+血染钟楼	xue ran zhong lou	8
+图书管理员	tu shu guan li yuan	8
+守鸦人	shou ya ren	8
+红唇女郎	hong chun nv lang	8
+推凶	tui xiong	7
+线索卡	xian suo ka	7
+情感本	qing gan ben	7
+欢乐本	huan le ben	7
+机制本	ji zhi ben	7
+恐怖本	kong bu ben	7
+还原本	huan yuan ben	7
+阵营本	zhen ying ben	7
+城限本	cheng xian ben	7
+独家本	du jia ben	7
+盒装本	he zhuang ben	7
+谁是卧底	shui shi wo di	7
+卧底词	wo di ci	6
+平民词	ping min ci	6
+密室逃脱	mi shi tao tuo	6
+四国军棋	si guo jun qi	6
+卡坦岛	ka tan dao	6
+璀璨宝石	cui can bao shi	5
+矮人掘金	ai ren jue jin	5
+卡卡颂	ka ka song	5
+殖民火星	zhi min huo xing	5
+达芬奇密码	da fen qi mi ma	4
+德国心脏病	de guo xin zang bing	4
+截码战	jie ma zhan	3

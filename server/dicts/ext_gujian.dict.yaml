@@ -1,0 +1,21 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gujian
+version: "2026-12-03"
+sort: by_weight
+...
+古剑奇谭	gu jian qi tan	9
+百里屠苏	bai li tu su	9
+尹千觞	yin qian shang	9
+陵越	ling yue	8
+夏夷则	xia yi ze	8
+闻人羽	wen ren yu	8
+乐无异	le wu yi	8
+阿阮	a ruan	8
+谢衣	xie yi	8
+沈夜	shen ye	7
+偃甲	yan jia	7
+岑缨	cen ying	6
+司危	si wei	6
+焚寂剑	fen ji jian	3

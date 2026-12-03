@@ -1,0 +1,16 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_cyberpunk
+version: "2026-12-03"
+sort: by_weight
+...
+荒坂三郎	huang ban san lang	9
+朱迪	zhu di	8
+帕南	pa nan	8
+武村	wu cun	8
+军用科技	jun yong ke ji	7
+罗格	luo ge	7
+往日之影	wang ri zhi ying	7
+网络监察	wang luo jian cha	4
+赛博精神病	sai bo jing shen bing	3

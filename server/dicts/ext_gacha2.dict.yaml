@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gacha2
+version: "2026-12-03"
+sort: by_weight
+...
+空中花园	kong zhong hua yuan	9
+帕弥什病毒	pa mi shi bing du	9
+升格者	sheng ge zhe	9
+灰鸦小队	hui ya xiao dui	9
+卡列尼娜	ka lie ni na	9
+七实	qi shi	8
+诺克提	nuo ke ti	8
+卡穆	ka mu	8
+重返未来	chong fan wei lai	8
+维尔汀	wei er ting	8
+圣洛夫基金会	sheng luo fu ji jin hui	7
+重塑之手	chong su zhi shou	7
+苏芙比	su fu bi	7
+星锑	xing ti	7
+红弩箭	hong nu jian	6
+新巴别塔	xin ba bie ta	6
+明日方舟终末地	ming ri fang zhou zhong mo di	6
+塔卫二	ta wei er	5
+四号谷地	si hao gu di	5
+佩丽卡	pei li ka	4
+陈千语	chen qian yu	3

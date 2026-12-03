@@ -66,7 +66,7 @@ struct ExtDictOverviewSection: View {
 // MARK: - 热门词库（EX10、EX11）
 
 /// 最上面「自动更新了…」提示（有时）、「自动更新」一组（DU2，第 99 条）；
-/// 「已装」：内置 + 已下载；下面「可以下载」：删掉的内置（恢复）+ 在线词库。一页滚动。
+/// 下面按分类分四组（T109）：常用、明星和热梗、游戏、行业词库。游戏、工业品各合成一行，点进二级页（ExtDictGroupViews.swift）。
 struct HotDictsView: View {
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
@@ -85,8 +85,7 @@ struct HotDictsView: View {
                     .listRowBackground(Color.clear)
             }
             autoUpdateSection
-            installedSection
-            downloadSection
+            ForEach(DictSection.allCases, id: \.self) { section in groupSection(section) }
         }
         .navigationTitle(L("热门词库", "Popular dictionaries", "人気の辞書"))
         .navigationBarTitleDisplayMode(.inline)
@@ -130,80 +129,121 @@ struct HotDictsView: View {
         }
     }
 
-    private var installedSection: some View {
-        let rows = store.rows(.hot)
-        let enabled = rows.filter(\.enabled).reduce(0) { $0 + $1.entries }
-        return Section {
-            if deploying { ExtDictDeployBanner() }
-            ForEach(rows) { row in
-                ExtDictRow(row: row, disabled: deploying, justUpdated: auto.recentIDs.contains(row.id)) {
-                    router.keyboardPath.append(AppRouter.ExtDictPage(id: row.id))
-                } toggle: { store.setEnabled(row.id, $0) }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(L("删除", "Delete", "削除"), role: .destructive) { store.remove(row.id) }
-                        .disabled(deploying)
-                }
-            }
-        } header: {
-            Text(L("已装 · \(rows.count) 个，约 ", "Installed · \(rows.count), about ", "インストール済み · \(rows.count) 個、約 ")
-                 + ExtDictStore.wordsText(enabled))
-        } footer: {
-            Text(deploying
-                 ? L("部署中开关先变灰，部署完才能再改。", "Switches are grayed out while installing and come back when it's done.", "インストール中はスイッチを変更できません。終わると戻ります。")
-                 : L("「内置」随 App 带着，也会跟着服务器更新；「已下载」是从下面下的。都能开关和删除；关掉的不出候选。",
-                     "Built-in ones come with the app and also update from the server; Downloaded ones are from the list below. You can turn any of them off or delete them; words from ones that are off don't appear.",
-                     "「内蔵」はアプリに付属し、サーバーからも更新されます。「ダウンロード済み」は下の一覧からです。どれもオン・オフや削除ができ、オフの辞書の語は候補に出ません。"))
-        }
-    }
+    // MARK: 四组（T109，design/dict-groups DG1 ①）
 
-    private var downloadSection: some View {
-        Section {
-            ForEach(store.removedBuiltinPacks) { pack in
-                OnlineRow(title: pack.name,
-                          detail: [pack.category, ExtDictStore.entryText(store.builtinCopies[pack.id]?.entries ?? 0)].filter { !$0.isEmpty }.joined(separator: " · "),
-                          license: L("内置词库 · 删掉后可以恢复", "Built in · can be restored", "内蔵辞書 · 削除後も戻せます")) {
-                    CapsuleButton(title: L("恢复", "Restore", "戻す"), active: !deploying) { store.restore(pack.id) }
-                }
-            }
-            let fresh = DictUpdatePolicy.newIDs(catalog: store.catalog.dicts.map(\.id), seen: auto.seenIDs)
-            ForEach(store.catalog.dicts) { item in
-                OnlineRow(title: item.displayName, isNew: fresh.contains(item.id) && !store.isDownloaded(item.id),
-                          detail: onlineDetail(item), license: onlineLicense(item)) {
-                    if let progress = store.downloads[item.id] {
-                        DownloadRing(fraction: Double(progress.received) / Double(max(progress.expected, 1))) { store.cancelDownload(item.id) }
-                    } else if store.isDownloaded(item.id) {
-                        CapsuleButton(title: L("已下载", "Downloaded", "ダウンロード済み"), active: false) {}
-                    } else if ExtDictCatalog.downloadURL(item) == nil {
-                        // 不写「准备中 / Coming soon」：审核指南 2.3.1 不让写还没有的功能（05 上架风险报告低 4）。
-                        // 服务器清单里都有地址，只有拉不到清单、用 App 自带的那份时才会走到这里。
-                        CapsuleButton(title: L("暂时无法下载", "Unavailable", "現在ダウンロード不可"), active: false) {}
-                    } else {
-                        CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) { store.download(item) }
+    /// 一组：先装着的，再删掉的内置（恢复），再没下的；收进二级页的（游戏、工业品）合成一行放最后。
+    @ViewBuilder
+    private func groupSection(_ section: DictSection) -> some View {
+        let all = store.rows(.hot).filter { store.section(of: $0.id) == section }
+        let rows = all.filter { store.family(of: $0.id) == nil }
+        let removed = store.removedBuiltinPacks.filter { $0.section == section && store.family(of: $0.id) == nil }
+        let available = store.catalog.dicts.filter { $0.section == section && $0.familyID == nil && !store.isDownloaded($0.id) }
+        let families = familyIDs(in: section)
+        let first = section == DictSection.allCases.first, last = section == DictSection.allCases.last
+        if first || last || !(rows.isEmpty && removed.isEmpty && available.isEmpty && families.isEmpty) {
+            Section {
+                if first && deploying { ExtDictDeployBanner() }
+                ForEach(rows) { row in installedRow(row) }
+                ForEach(removed) { pack in restoreRow(pack) }
+                ForEach(available) { item in
+                    OnlineRow(title: item.displayName, isNew: fresh.contains(item.id),
+                              detail: onlineDetail(item), license: onlineLicense(item)) {
+                        OnlineButton(item: item)
                     }
                 }
-            }
-        } header: {
-            Text(L("可以下载", "Available to download", "ダウンロードできる辞書"))
-        } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if let progress = store.downloads.values.first {
-                    Text(L("正在下载 \(megabytes(progress.received)) / \(megabytes(progress.expected)) MB。可以离开这页，点圆圈里的方块取消。",
-                           "Downloading \(megabytes(progress.received)) / \(megabytes(progress.expected)) MB. You can leave this page; tap the square in the circle to cancel.",
-                           "ダウンロード中 \(megabytes(progress.received)) / \(megabytes(progress.expected)) MB。このページを離れても大丈夫です。円の中の四角でキャンセルします。"))
-                } else {
-                    Text(L("新词库只在你点「下载」时下载；装着的词库按上面的设置自动更新。不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。",
-                           "New dictionaries download only when you tap Download; the ones you have update automatically per the setting above. Nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.",
-                           "新しい辞書は「ダウンロード」をタップしたときだけダウンロードします。入っている辞書は上の設定に従って自動更新します。何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。"))
-                }
-                if let error = store.downloadError {
-                    Text(error).foregroundStyle(.red)
-                }
+                ForEach(families, id: \.self) { family in familyRow(family) }
+            } header: {
+                ExtDictGroupHeader(title: section.title,
+                                   summary: DictGroupText.sectionSummary(installed: all.count, enabled: all.filter(\.enabled).count,
+                                                                         enabledEntries: all.filter(\.enabled).reduce(0) { $0 + $1.entries }))
+            } footer: {
+                if last { footer }
             }
         }
     }
 
-    private func megabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f", Double(bytes) / 1_000_000)
+    /// 这一组里有哪些二级页：游戏（内置游戏也算）、工业品。
+    private func familyIDs(in section: DictSection) -> [String] {
+        var ids: [String] = []
+        if section == .game, ExtDict.availableBuiltins.contains(where: { $0.section == .game }) { ids.append("game") }
+        for item in store.catalog.dicts where item.section == section {
+            if let family = item.familyID, !ids.contains(family) { ids.append(family) }
+        }
+        return ids
+    }
+
+    private var fresh: Set<String> {
+        DictUpdatePolicy.newIDs(catalog: store.catalog.dicts.map(\.id), seen: auto.seenIDs).filter { !store.isDownloaded($0) }
+    }
+
+    private func installedRow(_ row: ExtDictStore.Row) -> some View {
+        ExtDictRow(row: row, disabled: deploying, justUpdated: auto.recentIDs.contains(row.id)) {
+            router.keyboardPath.append(AppRouter.ExtDictPage(id: row.id))
+        } toggle: { store.setEnabled(row.id, $0) }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(L("删除", "Delete", "削除"), role: .destructive) { store.remove(row.id) }
+                .disabled(deploying)
+        }
+    }
+
+    private func restoreRow(_ pack: ExtDict.Builtin) -> some View {
+        OnlineRow(title: pack.name,
+                  detail: [pack.category, ExtDictStore.entryText(store.builtinCopies[pack.id]?.entries ?? 0)].filter { !$0.isEmpty }.joined(separator: " · "),
+                  license: L("内置词库 · 删掉后可以恢复", "Built in · can be restored", "内蔵辞書 · 削除後も戻せます")) {
+            CapsuleButton(title: L("恢复", "Restore", "戻す"), active: !deploying) { store.restore(pack.id) }
+        }
+    }
+
+    /// 收进二级页的一行：标题 +「新」；「N 个词库 · 已装 M 个」；前几个名字或来源；›。
+    private func familyRow(_ family: String) -> some View {
+        let info = store.familyInfo(family)
+        let members = store.catalog.dicts.filter { $0.familyID == family }
+        let installedRows = store.rows(.hot).filter { store.family(of: $0.id) == family }
+        let second: String, third: String
+        if family == "game" {
+            let entries = store.gameEntries
+            second = L("\(entries.count) 个词库 · 已装 \(installedRows.count) 个", "\(entries.count) dictionaries · \(installedRows.count) installed",
+                       "\(entries.count) 個の辞書 · \(installedRows.count) 個インストール済み")
+            third = DictGroupText.sampleNames(entries.sorted { $0.heat < $1.heat }.map(\.name))
+        } else {
+            let words = installedRows.filter(\.enabled).reduce(0) { $0 + $1.entries }
+            second = L("\(members.count) 个分类 · 已装 \(installedRows.count) 个", "\(members.count) categories · \(installedRows.count) installed",
+                       "\(members.count) 分類 · \(installedRows.count) 個インストール済み")
+                + (installedRows.isEmpty ? "" : " · " + ExtDictStore.entryText(words))
+            third = L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
+        }
+        return Button {
+            router.keyboardPath.append(AppRouter.ExtDictFamilyPage(family: family))
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(info.name.value).font(.system(size: 17)).foregroundStyle(.primary)
+                        if members.contains(where: { fresh.contains($0.id) }) { NewBadge() }
+                    }
+                    Text(second).font(.system(size: 13)).foregroundStyle(.secondary)
+                    Text(third).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L("专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。",
+                   "Specialist terms. Skip the ones you don't need; installing them can add a few technical words while you type.",
+                   "専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し増えることがあります。"))
+            ExtDictDownloadStatus(idle: deploying
+                ? L("部署中开关先变灰，部署完才能再改。", "Switches are grayed out while installing and come back when it's done.", "インストール中はスイッチを変更できません。終わると戻ります。")
+                : L("「内置」随 App 带着，也会跟着服务器更新；「已下载」是你下的。都能开关，左滑删除；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。",
+                    "Built-in ones come with the app and also update from the server; Downloaded ones are ones you downloaded. You can turn any of them off or swipe left to delete; words from ones that are off don't appear, and deleted built-in ones can be brought back with Restore in their group. New dictionaries download only when you tap Download. Nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.",
+                    "「内蔵」はアプリに付属し、サーバーからも更新されます。「ダウンロード済み」はあなたがダウンロードしたものです。どれもオン・オフでき、左にスワイプで削除できます。オフの辞書の語は候補に出ません。削除した内蔵辞書は元のグループで「戻す」をタップします。新しい辞書は「ダウンロード」をタップしたときだけダウンロードし、何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。"))
+        }
     }
 
     private func onlineDetail(_ item: ExtDictCatalog.Item) -> String {
@@ -224,6 +264,7 @@ struct HotDictsView: View {
                 : "Wikipedia contributors · fcitx5-pinyin-zhwiki · CC BY-SA 4.0"
         case .wikidata: return L("名称来自 Wikidata · CC0 1.0", "Names from Wikidata · CC0 1.0", "名称は Wikidata から · CC0 1.0")
         case .osm: return "© OpenStreetMap contributors · ODbL 1.0"
+        case .gov: return L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
         case .own: return L("飞地输入法整理", "Compiled by Enclave", "Enclave 編集")
         }
     }
@@ -450,7 +491,7 @@ struct ImportedDictsView: View {
 }
 
 /// 部署进度：放在「已装」或「已导入」组顶上。编译没有真实进度，按上次实际用的时间估（没部署过按一分钟）。
-private struct ExtDictDeployBanner: View {
+struct ExtDictDeployBanner: View {
     @ObservedObject private var deployer = RimeDeployer.shared
 
     var body: some View {
@@ -525,7 +566,7 @@ extension View {
 // MARK: - 行和小部件
 
 /// 热门词库、导入的词库里的一行：名称 + 小标签（+ 有更新），第二行灰字，右边开关和 ›。点文字进详情。
-private struct ExtDictRow: View {
+struct ExtDictRow: View {
     let row: ExtDictStore.Row
     let disabled: Bool
     /// 自动更新刚换过（绿色「刚更新」，离开热门词库页后去掉）。
@@ -601,12 +642,13 @@ struct ExtDictBadge: View {
 }
 
 /// 「在线词库」一行：名称；词条数 · 大小 · 内容；许可。右边按钮。
-private struct OnlineRow<Trailing: View>: View {
+struct OnlineRow<Trailing: View>: View {
     let title: String
     /// 服务器上新加的、这页还没看过（DU2 ④）。
     var isNew = false
     let detail: String
-    let license: String
+    /// 第三行：许可（热门词库页）或收什么（游戏词库页）；工业品页不写。
+    var license: String?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -617,7 +659,9 @@ private struct OnlineRow<Trailing: View>: View {
                     if isNew { NewBadge() }
                 }
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
-                Text(license).font(.system(size: 12)).foregroundStyle(.secondary)
+                if let license {
+                    Text(license).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
@@ -627,7 +671,7 @@ private struct OnlineRow<Trailing: View>: View {
 }
 
 /// 「下载」浅紫胶囊；不可点时（已下载、准备中）灰胶囊。
-private struct CapsuleButton: View {
+struct CapsuleButton: View {
     let title: String
     let active: Bool
     let action: () -> Void
@@ -648,7 +692,7 @@ private struct CapsuleButton: View {
 }
 
 /// 下载中：进度圈，中间方块点了取消（和整句模型下载同一种写法）。
-private struct DownloadRing: View {
+struct DownloadRing: View {
     let fraction: Double
     let cancel: () -> Void
 
@@ -883,6 +927,7 @@ struct ExtDictDetailView: View {
         case .wiki: return ExtDictAttribution.wiki
         case .wikidata: return ExtDictAttribution.wikidata
         case .osm: return ExtDictAttribution.osm
+        case .gov: return ExtDictAttribution.gov(id: id)
         default:
             return L("飞地输入法整理，只收录名称文字，不含游戏 logo 或图片。", "Compiled by Enclave. Names only; no game logos or images.", "Enclave が編集。名前の文字だけで、ゲームのロゴや画像は含みません。")
         }
@@ -914,6 +959,27 @@ struct ExtDictDetailView: View {
 
 /// 署名文字：详情页和「关于 › 开源许可」共用（05 许可结论）。
 enum ExtDictAttribution {
+    /// T108 政府公开目录（05 意见第 1 节）：许可页写总的一条；详情页只写这个词库自己的来源和目录版本。
+    static var gov: String {
+        L("工业品、药品与器械词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
+          "Industrial products and drugs & devices dictionaries: entry names compiled from publicly released Chinese government catalogs, including the National Bureau of Statistics' Statistical Classification of Products, the National Reimbursement Drug List and the NMPA Medical Device Classification Catalogue. Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
+          "工業製品・医薬品と医療機器辞書：項目名は、中国国家統計局『統計用製品分類目録』、『国家医療保険医薬品目録』、国家薬品監督管理局『医療機器分類目録』など、公開された中国政府の文書から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
+    }
+
+    static func gov(id: String) -> String {
+        let source: String
+        if id.hasPrefix("gongye") {
+            source = L("名称整理自国家统计局《统计用产品分类目录》（2010）。", "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). ", "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。")
+        } else if id == "yaoxie" {
+            source = L("名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）。", "Names compiled from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017). ", "名称は『国家医療保険医薬品目録』（2025）、『医療機器分類目録』（2017）から整理しました。")
+        } else {
+            return gov
+        }
+        return source + L("只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
+                          "Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
+                          "名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
+    }
+
     /// T106 海外餐厅：OSM 要求署名「© OpenStreetMap contributors」，词库按 ODbL 发布（05 第四节）。
     static var osm: String {
         L("海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用，本词库也按 ODbL 1.0 发布。只取了名称，拼音标注、筛选和整理由飞地输入法完成。",
@@ -923,9 +989,9 @@ enum ExtDictAttribution {
 
     /// T106，05 定的写法（compliance/词库-Wikidata/许可和审核要求.md）。
     static var wikidata: String {
-        L("景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
-          "Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
-          "観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
+        L("景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
+          "Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
+          "観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
     }
 
     static var thuocl: String {

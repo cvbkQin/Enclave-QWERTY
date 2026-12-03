@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-02T13:38:29+08:00",
+ "updated": "2026-12-03T22:58:02+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -28,7 +28,8 @@
    "size": 5467811,
    "version": "2026-10-31",
    "sha256": "6833bbea59cc9e0c97744eea8fe6117da3ec197183bab4674e9826b73d699bb0",
-   "url": "ext_baike.dict.yaml?v=6833bbea"
+   "url": "ext_baike.dict.yaml?v=6833bbea",
+   "group": "common"
   },
   {
    "id": "medical",
@@ -42,7 +43,8 @@
    "size": 621167,
    "version": "2026-10-31",
    "sha256": "153c8ba4c5838c437b6709ecda8bab73f06b840c389e254896e3c33f3cde1308",
-   "url": "ext_medical.dict.yaml?v=153c8ba4"
+   "url": "ext_medical.dict.yaml?v=153c8ba4",
+   "group": "industry"
   },
   {
    "id": "law",
@@ -56,7 +58,8 @@
    "size": 586974,
    "version": "2026-10-31",
    "sha256": "d2fab8b28a34ad14973878cac4c41a4652c1faf051b9a0698135387af7dcac10",
-   "url": "ext_law.dict.yaml?v=d2fab8b2"
+   "url": "ext_law.dict.yaml?v=d2fab8b2",
+   "group": "industry"
   },
   {
    "id": "poem",
@@ -70,7 +73,8 @@
    "size": 633781,
    "version": "2026-10-31",
    "sha256": "ec2a77293f093a8e4e9bdc2fec22343bfd7d4ed8373dc94d4b8d32f75a4c9d6e",
-   "url": "ext_poem.dict.yaml?v=ec2a7729"
+   "url": "ext_poem.dict.yaml?v=ec2a7729",
+   "group": "common"
   },
   {
    "id": "lishimingren",
@@ -84,7 +88,53 @@
    "size": 305860,
    "version": "2026-10-31",
    "sha256": "2febbd243969069e02c40bf51b43d98567d8580479ed8810f0ec0e1c89a55d67",
-   "url": "ext_lishimingren.dict.yaml?v=2febbd24"
+   "url": "ext_lishimingren.dict.yaml?v=2febbd24",
+   "group": "common"
+  },
+  {
+   "id": "food",
+   "name": {
+    "zh": "饮食",
+    "en": "Food",
+    "ja": "飲食"
+   },
+   "license": "thuocl",
+   "entries": 5296,
+   "size": 182419,
+   "version": "2026-12-02",
+   "sha256": "accb5ee1840c3a2f0ba7ff4a6b49a62a51e2566e6e7238c03e15c70d200c0776",
+   "url": "ext_food.dict.yaml?v=accb5ee1",
+   "group": "common"
+  },
+  {
+   "id": "car",
+   "name": {
+    "zh": "汽车",
+    "en": "Cars",
+    "ja": "自動車"
+   },
+   "license": "thuocl",
+   "entries": 1121,
+   "size": 45369,
+   "version": "2026-12-02",
+   "sha256": "7f1087adf9551d63e2dd8087304cb8d9857fdbcfc1eb954373e09d3489c0216c",
+   "url": "ext_car.dict.yaml?v=7f1087ad",
+   "group": "common"
+  },
+  {
+   "id": "animal",
+   "name": {
+    "zh": "动物",
+    "en": "Animals",
+    "ja": "動物"
+   },
+   "license": "thuocl",
+   "entries": 15032,
+   "size": 599771,
+   "version": "2026-12-02",
+   "sha256": "f4a0562e99aa2f209a174d7c7d105c447fa1205b840d35c12337d461408c4df6",
+   "url": "ext_animal.dict.yaml?v=f4a0562e",
+   "group": "common"
   },
   {
    "id": "renwu",
@@ -98,7 +148,8 @@
    "size": 1458904,
    "version": "2026-12-02",
    "sha256": "b97917c54699a980d311e204d6fda2f0c7c75b1e9222277259fa5aa8cdcb77f4",
-   "url": "ext_renwu.dict.yaml?v=b97917c5"
+   "url": "ext_renwu.dict.yaml?v=b97917c5",
+   "group": "pop"
   },
   {
    "id": "osm",
@@ -112,7 +163,8 @@
    "size": 106685,
    "version": "2026-12-02",
    "sha256": "80cf8f72cf9bbceb7e508d0a0456e30a79544390fc81acf361724deb3480df84",
-   "url": "ext_osm.dict.yaml?v=80cf8f72"
+   "url": "ext_osm.dict.yaml?v=80cf8f72",
+   "group": "common"
   },
   {
    "id": "daka",
@@ -126,7 +178,2108 @@
    "size": 5407,
    "version": "2026-12-02",
    "sha256": "8e251d20f6e431645d26504d54cd477ddf8c56171aa3179e224b06e15c3ccb00",
-   "url": "ext_daka.dict.yaml?v=8e251d20"
+   "url": "ext_daka.dict.yaml?v=8e251d20",
+   "group": "pop"
+  },
+  {
+   "id": "gongye_dianqi",
+   "name": {
+    "zh": "工业品·电力电气",
+    "en": "Industrial · Electrical",
+    "ja": "工業製品・電気"
+   },
+   "license": "gov",
+   "entries": 543,
+   "size": 26820,
+   "version": "2026-12-03",
+   "sha256": "a2388b10ca02b33043690ada6a1657da62a0a1d47b8366235135048c469235d2",
+   "url": "ext_gongye_dianqi.dict.yaml?v=a2388b10",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_jixie",
+   "name": {
+    "zh": "工业品·机械设备",
+    "en": "Industrial · Machinery",
+    "ja": "工業製品・機械"
+   },
+   "license": "gov",
+   "entries": 4937,
+   "size": 224239,
+   "version": "2026-12-03",
+   "sha256": "5321842d47a42dc122c2b69f68ba587574b38d12d95e0c9c938af3426ad8b141",
+   "url": "ext_gongye_jixie.dict.yaml?v=5321842d",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_dianzi",
+   "name": {
+    "zh": "工业品·电子通信",
+    "en": "Industrial · Electronics",
+    "ja": "工業製品・電子と通信"
+   },
+   "license": "gov",
+   "entries": 1385,
+   "size": 66031,
+   "version": "2026-12-03",
+   "sha256": "2ec599c8e204c1a43041665a2c017fababef110b97ea00dc8acf6958001acee7",
+   "url": "ext_gongye_dianzi.dict.yaml?v=2ec599c8",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_huagong",
+   "name": {
+    "zh": "工业品·化工材料",
+    "en": "Industrial · Chemical materials",
+    "ja": "工業製品・化学材料"
+   },
+   "license": "gov",
+   "entries": 2179,
+   "size": 87746,
+   "version": "2026-12-03",
+   "sha256": "a7054570fbf650627444d30f0378ad8c1bc55cb05495f2f2ebd99a20deb1e1a8",
+   "url": "ext_gongye_huagong.dict.yaml?v=a7054570",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_yejin",
+   "name": {
+    "zh": "工业品·建材冶金",
+    "en": "Industrial · Building materials & metals",
+    "ja": "工業製品・建材と金属"
+   },
+   "license": "gov",
+   "entries": 2185,
+   "size": 100176,
+   "version": "2026-12-03",
+   "sha256": "6c09f04100ff130cec6667e016adf732f5983ebc2fbfbcfe8736e5db2e86b888",
+   "url": "ext_gongye_yejin.dict.yaml?v=6c09f041",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_qinggong",
+   "name": {
+    "zh": "工业品·轻工纺织",
+    "en": "Industrial · Light industry & textiles",
+    "ja": "工業製品・軽工業と繊維"
+   },
+   "license": "gov",
+   "entries": 2661,
+   "size": 111413,
+   "version": "2026-12-03",
+   "sha256": "bf13bd5f4df3b71fa791e3ba55f98265453f32cca4683da122a70448a7d39f5b",
+   "url": "ext_gongye_qinggong.dict.yaml?v=bf13bd5f",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "gongye_nonglin",
+   "name": {
+    "zh": "工业品·农林牧渔",
+    "en": "Industrial · Farm, forest & fishery",
+    "ja": "工業製品・農林水産"
+   },
+   "license": "gov",
+   "entries": 572,
+   "size": 22007,
+   "version": "2026-12-03",
+   "sha256": "db59d23d5031ccd10c443966e809fe6e364842e4772307b221273ae382bce79b",
+   "url": "ext_gongye_nonglin.dict.yaml?v=db59d23d",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   },
+   "group": "industry",
+   "family": "gongye"
+  },
+  {
+   "id": "yaoxie",
+   "name": {
+    "zh": "药品与器械",
+    "en": "Drugs & devices",
+    "ja": "医薬品と医療機器"
+   },
+   "license": "gov",
+   "entries": 6361,
+   "size": 283859,
+   "version": "2026-12-03",
+   "sha256": "ce0d0e4df5f9b32b23ed1ae548bc764c2db43892c84197c810561f5f4c8a961e",
+   "url": "ext_yaoxie.dict.yaml?v=ce0d0e4d",
+   "summary": {
+    "zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
+    "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
+    "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"
+   },
+   "group": "industry"
+  },
+  {
+   "id": "huaxue",
+   "name": {
+    "zh": "化学品",
+    "en": "Chemicals",
+    "ja": "化学品"
+   },
+   "license": "wikidata",
+   "entries": 6440,
+   "size": 207100,
+   "version": "2026-12-03",
+   "sha256": "15b80c7ccd4bacffad2c62b6db375183054f11831004d4da5529fd663a1de7ae",
+   "url": "ext_huaxue.dict.yaml?v=15b80c7c",
+   "summary": {
+    "zh": "名称来自 Wikidata 的化合物中文名",
+    "en": "Chinese compound names from Wikidata",
+    "ja": "名称は Wikidata の化合物の中国語名から"
+   },
+   "group": "industry"
+  },
+  {
+   "id": "starrail",
+   "name": {
+    "zh": "崩坏：星穹铁道",
+    "en": "Honkai: Star Rail",
+    "ja": "崩壊：スターレイル"
+   },
+   "license": "own",
+   "entries": 89,
+   "size": 2421,
+   "version": "2026-12-03",
+   "sha256": "67cefc7f2107199dbb4c0fccfa6d92d10474589fb0f13faaed36d31132fd8181",
+   "url": "ext_starrail.dict.yaml?v=67cefc7f",
+   "group": "game",
+   "family": "game",
+   "platform": "hot",
+   "platforms": [
+    "mobile",
+    "pc"
+   ],
+   "aliases": [
+    "星铁",
+    "崩铁",
+    "星穹铁道"
+   ],
+   "summary": {
+    "zh": "角色、光锥、遗器、敌人、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "gamenames",
+   "name": {
+    "zh": "游戏名",
+    "en": "Game titles",
+    "ja": "ゲームタイトル"
+   },
+   "license": "own",
+   "entries": 175,
+   "size": 6462,
+   "version": "2026-12-03",
+   "sha256": "5a90d2044da6c0881f2aa70413c45c2fd4b65677ab11bef8e5aa74b964d8da18",
+   "url": "ext_gamenames.dict.yaml?v=5a90d204",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "游戏",
+    "游戏名字"
+   ],
+   "summary": {
+    "zh": "几百款游戏的中文名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "sanguo",
+   "name": {
+    "zh": "三国人物",
+    "en": "Three Kingdoms figures",
+    "ja": "三国志の人物"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 865,
+   "version": "2026-12-03",
+   "sha256": "b216f09802be0cd7052ddeac5f59e9de3defa3e8f5a505f55341dca80fd0fb7d",
+   "url": "ext_sanguo.dict.yaml?v=b216f098",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "三国",
+    "三国志",
+    "三国演义"
+   ],
+   "summary": {
+    "zh": "三国人物",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "qipai",
+   "name": {
+    "zh": "棋牌",
+    "en": "Board & card games",
+    "ja": "ボード・カードゲーム"
+   },
+   "license": "own",
+   "entries": 53,
+   "size": 1612,
+   "version": "2026-12-03",
+   "sha256": "3505003d1d014ff28579e3166a6d5eafa087648727cfebc87a2ffc2f48ccdec5",
+   "url": "ext_qipai.dict.yaml?v=3505003d",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "斗地主",
+    "麻将",
+    "象棋",
+    "围棋"
+   ],
+   "summary": {
+    "zh": "棋类、牌类的说法",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "gameterms",
+   "name": {
+    "zh": "游戏术语",
+    "en": "Gaming terms",
+    "ja": "ゲーム用語"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 1017,
+   "version": "2026-12-03",
+   "sha256": "fb05935af878c5147bf8484ce6e60e92dd9ce503d5bac65cfc8d8cfc4b49b5c4",
+   "url": "ext_gameterms.dict.yaml?v=fb05935a",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "术语",
+    "黑话"
+   ],
+   "summary": {
+    "zh": "排位、副本、抽卡这些玩家常用说法",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "xiuxian",
+   "name": {
+    "zh": "修仙",
+    "en": "Xianxia cultivation",
+    "ja": "修仙"
+   },
+   "license": "own",
+   "entries": 12,
+   "size": 491,
+   "version": "2026-12-03",
+   "sha256": "f9511d0ce6d8c60c97dd4d709dcbd39d19f43f66403dec2771eadf9d57fc3abf",
+   "url": "ext_xiuxian.dict.yaml?v=f9511d0c",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "修真",
+    "鬼谷八荒",
+    "了不起的修仙模拟器",
+    "太吾绘卷",
+    "问道"
+   ],
+   "summary": {
+    "zh": "境界、门派、法宝",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "boardgame",
+   "name": {
+    "zh": "桌游",
+    "en": "Board & party games",
+    "ja": "ボードゲーム"
+   },
+   "license": "own",
+   "entries": 45,
+   "size": 1436,
+   "version": "2026-12-03",
+   "sha256": "4c653d0fe149f62ff610606b5dbcef8e7c402d302e76c74f938ef20e7d20aa53",
+   "url": "ext_boardgame.dict.yaml?v=4c653d0f",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "狼人杀",
+    "剧本杀",
+    "阿瓦隆",
+    "血染钟楼",
+    "谁是卧底",
+    "卡坦岛"
+   ],
+   "summary": {
+    "zh": "狼人杀、剧本杀的角色和说法，桌游名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "rhythm",
+   "name": {
+    "zh": "音乐游戏",
+    "en": "Rhythm games",
+    "ja": "音楽ゲーム"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 637,
+   "version": "2026-12-03",
+   "sha256": "885a3dd5c1a3e4e1b19c206e90c131679c6b762265a921944965550abd7c06b0",
+   "url": "ext_rhythm.dict.yaml?v=885a3dd5",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "音游",
+    "节奏大师",
+    "太鼓达人",
+    "喵斯快跑",
+    "韵律源点"
+   ],
+   "summary": {
+    "zh": "音游名和音游术语",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "esports",
+   "name": {
+    "zh": "电竞",
+    "en": "Esports",
+    "ja": "eスポーツ"
+   },
+   "license": "own",
+   "entries": 7,
+   "size": 480,
+   "version": "2026-12-03",
+   "sha256": "ea98709f28b92e97bb58ce4fe8799e3389d1a291931e71472d17029009939c3f",
+   "url": "ext_esports.dict.yaml?v=ea98709f",
+   "group": "game",
+   "family": "game",
+   "platform": "general",
+   "aliases": [
+    "电子竞技",
+    "比赛",
+    "赛事"
+   ],
+   "summary": {
+    "zh": "赛事名和比赛说法",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "zzz",
+   "name": {
+    "zh": "绝区零",
+    "en": "Zenless Zone Zero",
+    "ja": "ゼンレスゾーンゼロ"
+   },
+   "license": "own",
+   "entries": 36,
+   "size": 1150,
+   "version": "2026-12-03",
+   "sha256": "5caee9452505124c28030533edb3e21e7ff304e1bba1a4cdf7b263e45c90f1ce",
+   "url": "ext_zzz.dict.yaml?v=5caee945",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "ZZZ"
+   ],
+   "summary": {
+    "zh": "代理人、阵营、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "honkai3",
+   "name": {
+    "zh": "崩坏3",
+    "en": "Honkai Impact 3rd",
+    "ja": "崩壊3rd"
+   },
+   "license": "own",
+   "entries": 31,
+   "size": 1070,
+   "version": "2026-12-03",
+   "sha256": "c9558b72bdbd1355f6312ed5b7a74a558e85c200eabe1f08cdf23518f55b9011",
+   "url": "ext_honkai3.dict.yaml?v=c9558b72",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "崩三",
+    "崩坏三",
+    "崩坏"
+   ],
+   "summary": {
+    "zh": "女武神、律者、组织、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "wuwa",
+   "name": {
+    "zh": "鸣潮",
+    "en": "Wuthering Waves",
+    "ja": "鳴潮"
+   },
+   "license": "own",
+   "entries": 35,
+   "size": 955,
+   "version": "2026-12-03",
+   "sha256": "77fd7bd53e50bae51191210e4ec42eab40482f3d5867babfb7501476e069ae10",
+   "url": "ext_wuwa.dict.yaml?v=77fd7bd5",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "summary": {
+    "zh": "共鸣者、地区、设定",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "tft",
+   "name": {
+    "zh": "金铲铲之战",
+    "en": "Teamfight Tactics",
+    "ja": "チームファイト・タクティクス"
+   },
+   "license": "own",
+   "entries": 24,
+   "size": 988,
+   "version": "2026-12-03",
+   "sha256": "df81ba472ad807af9023a82b6ced35dbad0903b5436d69210263fd7aa1b014f4",
+   "url": "ext_tft.dict.yaml?v=df81ba47",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "云顶之弈",
+    "云顶",
+    "金铲铲",
+    "TFT"
+   ],
+   "summary": {
+    "zh": "装备、玩法",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "naruto",
+   "name": {
+    "zh": "火影忍者",
+    "en": "Naruto",
+    "ja": "NARUTO"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 867,
+   "version": "2026-12-03",
+   "sha256": "e590dcb82bd3778870942da78e2d7f1e0898492c005f9113840ca239238d3c57",
+   "url": "ext_naruto.dict.yaml?v=e590dcb8",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "火影忍者手游",
+    "火影"
+   ],
+   "summary": {
+    "zh": "忍者、忍村、忍术",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "onmyoji",
+   "name": {
+    "zh": "阴阳师",
+    "en": "Onmyoji",
+    "ja": "陰陽師"
+   },
+   "license": "own",
+   "entries": 25,
+   "size": 815,
+   "version": "2026-12-03",
+   "sha256": "84d67e347ce5fab0a6c911721ab791843ef4676c36e3218c0b70d5acd97664c6",
+   "url": "ext_onmyoji.dict.yaml?v=84d67e34",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "summary": {
+    "zh": "式神、玩法",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "sanguosha",
+   "name": {
+    "zh": "三国杀",
+    "en": "Sanguosha",
+    "ja": "三国殺"
+   },
+   "license": "own",
+   "entries": 15,
+   "size": 646,
+   "version": "2026-12-03",
+   "sha256": "07bc1a57424226c4b1ee80b3c4001397e88cb8a47f350f06fe34256e82ced1b8",
+   "url": "ext_sanguosha.dict.yaml?v=07bc1a57",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "summary": {
+    "zh": "身份、卡牌、武将技能",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "identityv",
+   "name": {
+    "zh": "第五人格",
+    "en": "Identity V",
+    "ja": "Identity V 第五人格"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 652,
+   "version": "2026-12-03",
+   "sha256": "df7ea2aa12b864aaad5a62eebf0b1f44f84dcd8da097b7ac65d32b86980bb8db",
+   "url": "ext_identityv.dict.yaml?v=df7ea2aa",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "第五"
+   ],
+   "summary": {
+    "zh": "求生者、监管者、地图",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "zh": "光·遇",
+    "en": "Sky: Children of the Light",
+    "ja": "Sky 星を紡ぐ子どもたち"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 525,
+   "version": "2026-12-03",
+   "sha256": "df48403bf9ad7279cc797fa9098d044f130aca3ff6900d2a393e93c14c34fdab",
+   "url": "ext_sky.dict.yaml?v=df48403b",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "光遇",
+    "光·遇"
+   ],
+   "summary": {
+    "zh": "地图、道具",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "supercell",
+   "name": {
+    "zh": "部落冲突与皇室战争",
+    "en": "Clash of Clans & Clash Royale",
+    "ja": "クラッシュ・オブ・クラン、クラッシュ・ロワイヤル"
+   },
+   "license": "own",
+   "entries": 26,
+   "size": 1026,
+   "version": "2026-12-03",
+   "sha256": "10dd4de06af57cc6110b71942e670356268d51b0c5be9cb5117f2e4f6082542b",
+   "url": "ext_supercell.dict.yaml?v=10dd4de0",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "部落冲突",
+    "皇室战争",
+    "COC"
+   ],
+   "summary": {
+    "zh": "部队、英雄、卡牌、建筑",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "douluo",
+   "name": {
+    "zh": "斗罗大陆",
+    "en": "Soul Land",
+    "ja": "斗羅大陸"
+   },
+   "license": "own",
+   "entries": 46,
+   "size": 1424,
+   "version": "2026-12-03",
+   "sha256": "4ab533314eca2c5297138dc402da45226b64e9880f6492c7d82ac4a8e9b81e2f",
+   "url": "ext_douluo.dict.yaml?v=4ab53331",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "斗罗",
+    "斗罗大陆：魂师对决",
+    "魂师对决"
+   ],
+   "summary": {
+    "zh": "人物、宗门、武魂",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "onepiece",
+   "name": {
+    "zh": "航海王",
+    "en": "One Piece",
+    "ja": "ONE PIECE"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 902,
+   "version": "2026-12-03",
+   "sha256": "40aae106b41cd3e95e9fcb4a090455c7260293f8978dc4c790d7f1df07ad8f96",
+   "url": "ext_onepiece.dict.yaml?v=40aae106",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "海贼王",
+    "航海王：热血航线",
+    "热血航线"
+   ],
+   "summary": {
+    "zh": "人物、势力、地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "otome",
+   "name": {
+    "zh": "乙女游戏",
+    "en": "Otome games",
+    "ja": "乙女ゲーム"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 628,
+   "version": "2026-12-03",
+   "sha256": "0321e5ea672bc156d9ddb9e7c0fde2d21bfe5080de92b3ea925f656a833018e0",
+   "url": "ext_otome.dict.yaml?v=0321e5ea",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "恋与深空",
+    "恋与制作人",
+    "光与夜之恋",
+    "未定事件簿"
+   ],
+   "summary": {
+    "zh": "男主角名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "gacha2",
+   "name": {
+    "zh": "二次元手游",
+    "en": "Anime-style mobile games",
+    "ja": "アニメ風モバイルゲーム"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 792,
+   "version": "2026-12-03",
+   "sha256": "a3c47413902514254bed2dccd1472a7b6f14cf4969ed65878e00a7b03dfd16a9",
+   "url": "ext_gacha2.dict.yaml?v=a3c47413",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "战双帕弥什",
+    "战双",
+    "重返未来：1999",
+    "重返未来",
+    "明日方舟：终末地",
+    "终末地"
+   ],
+   "summary": {
+    "zh": "战双、重返未来、终末地的人物和地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "arknights",
+   "name": {
+    "zh": "明日方舟",
+    "en": "Arknights",
+    "ja": "アークナイツ"
+   },
+   "license": "own",
+   "entries": 81,
+   "size": 2136,
+   "version": "2026-12-03",
+   "sha256": "311c73106b25b54c1e66becdcdf91e47c1843c2a44a9146a28f693a77103d64d",
+   "url": "ext_arknights.dict.yaml?v=311c7310",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "方舟"
+   ],
+   "summary": {
+    "zh": "干员、敌人、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "azurlane",
+   "name": {
+    "zh": "碧蓝航线",
+    "en": "Azur Lane",
+    "ja": "アズールレーン"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 693,
+   "version": "2026-12-03",
+   "sha256": "0fc9c1143083e2633e71eaa3af2940b14da842ac920e669e7866f968bfed17de",
+   "url": "ext_azurlane.dict.yaml?v=0fc9c114",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "碧蓝"
+   ],
+   "summary": {
+    "zh": "舰船、阵营",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "bluearchive",
+   "name": {
+    "zh": "蔚蓝档案",
+    "en": "Blue Archive",
+    "ja": "ブルーアーカイブ"
+   },
+   "license": "own",
+   "entries": 33,
+   "size": 1219,
+   "version": "2026-12-03",
+   "sha256": "42743f70ff2a5564f47ae1c40f1b95e6c30dfa832b5b49707fc1b65de6b129ca",
+   "url": "ext_bluearchive.dict.yaml?v=42743f70",
+   "group": "game",
+   "family": "game",
+   "platform": "mobile",
+   "aliases": [
+    "碧蓝档案",
+    "BA"
+   ],
+   "summary": {
+    "zh": "学生、学园",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "valorant",
+   "name": {
+    "zh": "无畏契约",
+    "en": "Valorant",
+    "ja": "ヴァロラント"
+   },
+   "license": "own",
+   "entries": 26,
+   "size": 853,
+   "version": "2026-12-03",
+   "sha256": "6a4f8e172f36ff4440524827bd111d7f2d0473ffca29255d20dcafe8bb338a21",
+   "url": "ext_valorant.dict.yaml?v=6a4f8e17",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "瓦罗兰特",
+    "瓦"
+   ],
+   "summary": {
+    "zh": "特工、地图、术语",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "hearthstone",
+   "name": {
+    "zh": "炉石传说",
+    "en": "Hearthstone",
+    "ja": "ハースストーン"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 668,
+   "version": "2026-12-03",
+   "sha256": "a21a9b25c701155512dfeb6e2bc4d7c78320f618815eeb13906a7554a1ac3759",
+   "url": "ext_hearthstone.dict.yaml?v=a21a9b25",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "炉石"
+   ],
+   "summary": {
+    "zh": "模式、卡牌关键词、职业英雄",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "overwatch",
+   "name": {
+    "zh": "守望先锋",
+    "en": "Overwatch",
+    "ja": "オーバーウォッチ"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 743,
+   "version": "2026-12-03",
+   "sha256": "a599ed29432488c208a2cc1ff0d3690aa4e162c4f89c9dd1a01c955b95a54b59",
+   "url": "ext_overwatch.dict.yaml?v=a599ed29",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "守望",
+    "OW"
+   ],
+   "summary": {
+    "zh": "英雄、地图",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "wc3sc",
+   "name": {
+    "zh": "魔兽争霸与星际争霸",
+    "en": "Warcraft III & StarCraft",
+    "ja": "ウォークラフト III とスタークラフト"
+   },
+   "license": "own",
+   "entries": 20,
+   "size": 833,
+   "version": "2026-12-03",
+   "sha256": "3aeebd6b7c73d67a5507a1ee197c345d8b537df00954044b8adbccbfb87b7448",
+   "url": "ext_wc3sc.dict.yaml?v=3aeebd6b",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "魔兽争霸",
+    "魔兽争霸3",
+    "星际争霸",
+    "星际争霸2",
+    "War3"
+   ],
+   "summary": {
+    "zh": "种族、英雄、单位",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "diablo",
+   "name": {
+    "zh": "暗黑破坏神",
+    "en": "Diablo",
+    "ja": "ディアブロ"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 616,
+   "version": "2026-12-03",
+   "sha256": "d09a8eec8468ac44bcd146d5ce28cee66cbeb0a8726e70fc5935164f8c6ed30a",
+   "url": "ext_diablo.dict.yaml?v=d09a8eec",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "暗黑",
+    "暗黑破坏神4",
+    "暗黑破坏神2"
+   ],
+   "summary": {
+    "zh": "地名、人物、职业",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "wow",
+   "name": {
+    "zh": "魔兽世界",
+    "en": "World of Warcraft",
+    "ja": "ワールド オブ ウォークラフト"
+   },
+   "license": "own",
+   "entries": 101,
+   "size": 3342,
+   "version": "2026-12-03",
+   "sha256": "f7668843f43007427526516431f09478db413d37a24c3829593aca3a6400762d",
+   "url": "ext_wow.dict.yaml?v=f7668843",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "魔兽",
+    "WOW"
+   ],
+   "summary": {
+    "zh": "种族、职业、主城、副本",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "dnf",
+   "name": {
+    "zh": "地下城与勇士",
+    "en": "Dungeon & Fighter",
+    "ja": "アラド戦記"
+   },
+   "license": "own",
+   "entries": 41,
+   "size": 1353,
+   "version": "2026-12-03",
+   "sha256": "696b19a19d13e982a3ee69146b0fa30c4f81755415de2e411d42e9b6261dfdc5",
+   "url": "ext_dnf.dict.yaml?v=696b19a1",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "DNF",
+    "地下城",
+    "地下城与勇士：起源"
+   ],
+   "summary": {
+    "zh": "职业、转职、地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "menghuan",
+   "name": {
+    "zh": "梦幻西游",
+    "en": "Fantasy Westward Journey",
+    "ja": "夢幻西遊"
+   },
+   "license": "own",
+   "entries": 22,
+   "size": 794,
+   "version": "2026-12-03",
+   "sha256": "6c38a5f4db73e2787de7f38ded99aa05df3a7f92aee2bb00a002d0ec1c99de92",
+   "url": "ext_menghuan.dict.yaml?v=6c38a5f4",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "梦幻",
+    "梦幻西游手游"
+   ],
+   "summary": {
+    "zh": "门派、角色、地点（含手游）",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "jx3",
+   "name": {
+    "zh": "剑网3",
+    "en": "JX3 Online",
+    "ja": "剣網3"
+   },
+   "license": "own",
+   "entries": 29,
+   "size": 1002,
+   "version": "2026-12-03",
+   "sha256": "0f7695b2b45af045b5681b2f7b1c241187fea779e35a623852d0cfff9bfaa01b",
+   "url": "ext_jx3.dict.yaml?v=0f7695b2",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "剑网三",
+    "剑三"
+   ],
+   "summary": {
+    "zh": "门派、心法、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "nishuihan",
+   "name": {
+    "zh": "逆水寒",
+    "en": "Justice Online",
+    "ja": "逆水寒"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 545,
+   "version": "2026-12-03",
+   "sha256": "09ce22d4adcb82629fb6c58ffc5370381d4334de0c9c9cf691822aca855edf8e",
+   "url": "ext_nishuihan.dict.yaml?v=09ce22d4",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "逆水寒手游"
+   ],
+   "summary": {
+    "zh": "门派、人物、地点（含手游）",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "shooter",
+   "name": {
+    "zh": "射击游戏",
+    "en": "Shooter games",
+    "ja": "シューティングゲーム"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 805,
+   "version": "2026-12-03",
+   "sha256": "fc532b55e84ad5cb16904e99532489a88fb6e3db4849f119d183937392020859",
+   "url": "ext_shooter.dict.yaml?v=fc532b55",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "穿越火线",
+    "CF",
+    "穿越火线：枪战王者",
+    "逆战",
+    "反恐精英",
+    "CS",
+    "CS2"
+   ],
+   "summary": {
+    "zh": "穿越火线、逆战、反恐精英的武器、地图、模式",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "wangyou",
+   "name": {
+    "zh": "国产网游",
+    "en": "Chinese MMOs",
+    "ja": "中国のMMO"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 577,
+   "version": "2026-12-03",
+   "sha256": "63b3641de9a215cd0231cdd04e3bc976ed11e7e66ac62a5d29561e7801f7cbcf",
+   "url": "ext_wangyou.dict.yaml?v=63b3641d",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "诛仙",
+    "诛仙世界",
+    "天涯明月刀",
+    "倩女幽魂",
+    "天龙八部",
+    "大话西游",
+    "武林外传"
+   ],
+   "summary": {
+    "zh": "门派、人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "naraka",
+   "name": {
+    "zh": "永劫无间",
+    "en": "Naraka: Bladepoint",
+    "ja": "NARAKA: BLADEPOINT"
+   },
+   "license": "own",
+   "entries": 15,
+   "size": 548,
+   "version": "2026-12-03",
+   "sha256": "a0516e8076224563ab559839f8abc9e3034ccd6b469c422b848920d42c8e4b84",
+   "url": "ext_naraka.dict.yaml?v=a0516e80",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "永劫"
+   ],
+   "summary": {
+    "zh": "英雄、武器、地图",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "poe",
+   "name": {
+    "zh": "流放之路",
+    "en": "Path of Exile",
+    "ja": "パス・オブ・エグザイル"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 771,
+   "version": "2026-12-03",
+   "sha256": "0bad3b49cf3f222f0ced070befae2553b8fb0ca2ca27601538edeaa79a06f8e7",
+   "url": "ext_poe.dict.yaml?v=0bad3b49",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "流放之路2",
+    "POE"
+   ],
+   "summary": {
+    "zh": "职业、地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "chuanqi",
+   "name": {
+    "zh": "热血传奇",
+    "en": "Legend of Mir",
+    "ja": "ミル2"
+   },
+   "license": "own",
+   "entries": 20,
+   "size": 824,
+   "version": "2026-12-03",
+   "sha256": "6f5b5957096fa4eb6453c9fba03e321d1475d82891a0e14f769c29a0019341a9",
+   "url": "ext_chuanqi.dict.yaml?v=6f5b5957",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "传奇"
+   ],
+   "summary": {
+    "zh": "地图、装备、Boss、技能",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "maplestory",
+   "name": {
+    "zh": "冒险岛",
+    "en": "MapleStory",
+    "ja": "メイプルストーリー"
+   },
+   "license": "own",
+   "entries": 10,
+   "size": 476,
+   "version": "2026-12-03",
+   "sha256": "063fca6ef2101515a249682d7a7df28f220600f35aa9d83199691bf71db42237",
+   "url": "ext_maplestory.dict.yaml?v=063fca6e",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "summary": {
+    "zh": "职业、地图",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "minecraft",
+   "name": {
+    "zh": "我的世界",
+    "en": "Minecraft",
+    "ja": "マインクラフト"
+   },
+   "license": "own",
+   "entries": 104,
+   "size": 3276,
+   "version": "2026-12-03",
+   "sha256": "28aba45bb738d154f70839ba762d9dd8e1d8aeae1eb726aa728d4e8a1e54f6fb",
+   "url": "ext_minecraft.dict.yaml?v=28aba45b",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "MC"
+   ],
+   "summary": {
+    "zh": "方块、生物、维度",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "pubg",
+   "name": {
+    "zh": "绝地求生",
+    "en": "PUBG: Battlegrounds",
+    "ja": "PUBG: BATTLEGROUNDS"
+   },
+   "license": "own",
+   "entries": 10,
+   "size": 412,
+   "version": "2026-12-03",
+   "sha256": "7745d6be9e8e00c271e14ba910f0b577439cb3eb58d9ffc9d4fab6442fa6f0c5",
+   "url": "ext_pubg.dict.yaml?v=7745d6be",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "吃鸡",
+    "PUBG"
+   ],
+   "summary": {
+    "zh": "地图、物资",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "apex",
+   "name": {
+    "zh": "Apex 英雄",
+    "en": "Apex Legends",
+    "ja": "エーペックスレジェンズ"
+   },
+   "license": "own",
+   "entries": 11,
+   "size": 474,
+   "version": "2026-12-03",
+   "sha256": "fdf0521bf87d55f9a077bc2fe12c90fb8722f4b14c45a98d4b94012ad8bc45e3",
+   "url": "ext_apex.dict.yaml?v=fdf0521b",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "Apex"
+   ],
+   "summary": {
+    "zh": "传奇、地图",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "wukong",
+   "name": {
+    "zh": "黑神话：悟空",
+    "en": "Black Myth: Wukong",
+    "ja": "黒神話：悟空"
+   },
+   "license": "own",
+   "entries": 9,
+   "size": 442,
+   "version": "2026-12-03",
+   "sha256": "c66491600fbf63f4afc24669ec267206c9bc7a18a1eb9e75722cec5767d4415d",
+   "url": "ext_wukong.dict.yaml?v=c6649160",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "黑神话",
+    "悟空"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "monsterhunter",
+   "name": {
+    "zh": "怪物猎人",
+    "en": "Monster Hunter",
+    "ja": "モンスターハンター"
+   },
+   "license": "own",
+   "entries": 37,
+   "size": 1108,
+   "version": "2026-12-03",
+   "sha256": "939936448c0e79b06469381a3ca87b19ab125d683498e94fcb2a115c35facd75",
+   "url": "ext_monsterhunter.dict.yaml?v=93993644",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "怪猎",
+    "怪物猎人荒野",
+    "怪物猎人世界",
+    "怪物猎人崛起"
+   ],
+   "summary": {
+    "zh": "怪物、武器、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "xianjian",
+   "name": {
+    "zh": "仙剑奇侠传",
+    "en": "Chinese Paladin",
+    "ja": "仙剣奇侠伝"
+   },
+   "license": "own",
+   "entries": 5,
+   "size": 341,
+   "version": "2026-12-03",
+   "sha256": "650741ad4e0d895c292350d26e062ef7e72e3cca0e731ecade5516b72dbcc444",
+   "url": "ext_xianjian.dict.yaml?v=650741ad",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "仙剑"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "gujian",
+   "name": {
+    "zh": "古剑奇谭",
+    "en": "Gujian",
+    "ja": "古剣奇譚"
+   },
+   "license": "own",
+   "entries": 14,
+   "size": 499,
+   "version": "2026-12-03",
+   "sha256": "c709048d58d396e8b401e69d5e7fc7d00c0513aa61b9f1471f2b854b42c0da4f",
+   "url": "ext_gujian.dict.yaml?v=c709048d",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "古剑"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "xuanyuan",
+   "name": {
+    "zh": "轩辕剑",
+    "en": "Xuan-Yuan Sword",
+    "ja": "軒轅剣"
+   },
+   "license": "own",
+   "entries": 6,
+   "size": 361,
+   "version": "2026-12-03",
+   "sha256": "5df05d013bd7694e899554c5f53791f3a9b5701af628e7c217342531fff479ca",
+   "url": "ext_xuanyuan.dict.yaml?v=5df05d01",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "eldenring",
+   "name": {
+    "zh": "艾尔登法环",
+    "en": "Elden Ring",
+    "ja": "エルデンリング"
+   },
+   "license": "own",
+   "entries": 42,
+   "size": 1490,
+   "version": "2026-12-03",
+   "sha256": "3617634ae088cd5adb3ff3bc5089c4a415da7ae7f302c96d41a68112359eedb2",
+   "url": "ext_eldenring.dict.yaml?v=3617634a",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "老头环"
+   ],
+   "summary": {
+    "zh": "人物、地点、Boss",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "sekiro",
+   "name": {
+    "zh": "只狼",
+    "en": "Sekiro",
+    "ja": "SEKIRO"
+   },
+   "license": "own",
+   "entries": 8,
+   "size": 412,
+   "version": "2026-12-03",
+   "sha256": "e0ada9d56203a9b27c0eadf5e546c6fb4e787ed3bd492ede458f460c438bc347",
+   "url": "ext_sekiro.dict.yaml?v=e0ada9d5",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "darksouls",
+   "name": {
+    "zh": "黑暗之魂",
+    "en": "Dark Souls",
+    "ja": "ダークソウル"
+   },
+   "license": "own",
+   "entries": 12,
+   "size": 547,
+   "version": "2026-12-03",
+   "sha256": "9361eb420afad7063dc56bd9c2a50da1a7deaebee79a799dcbe2ad2bfa2b4dcd",
+   "url": "ext_darksouls.dict.yaml?v=9361eb42",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "黑魂"
+   ],
+   "summary": {
+    "zh": "人物、地点、Boss",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "cyberpunk",
+   "name": {
+    "zh": "赛博朋克 2077",
+    "en": "Cyberpunk 2077",
+    "ja": "サイバーパンク2077"
+   },
+   "license": "own",
+   "entries": 9,
+   "size": 442,
+   "version": "2026-12-03",
+   "sha256": "e32ea785624cb4d2c49be1a61b713b4b0591cb39271c701dd35088317d7b02ba",
+   "url": "ext_cyberpunk.dict.yaml?v=e32ea785",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "2077"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "rockstar",
+   "name": {
+    "zh": "侠盗猎车手与荒野大镖客",
+    "en": "GTA & Red Dead",
+    "ja": "GTA、レッド・デッド"
+   },
+   "license": "own",
+   "entries": 19,
+   "size": 759,
+   "version": "2026-12-03",
+   "sha256": "a7b44e6fb9a8b27f0183e9941473376afa16352bf04f3d18ebdff4ed6a7ce9bd",
+   "url": "ext_rockstar.dict.yaml?v=a7b44e6f",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "GTA",
+    "GTA5",
+    "侠盗猎车手",
+    "侠盗猎车手5",
+    "荒野大镖客",
+    "荒野大镖客：救赎2",
+    "大表哥"
+   ],
+   "summary": {
+    "zh": "人物、地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "witcher",
+   "name": {
+    "zh": "巫师 3",
+    "en": "The Witcher 3",
+    "ja": "ウィッチャー3"
+   },
+   "license": "own",
+   "entries": 13,
+   "size": 512,
+   "version": "2026-12-03",
+   "sha256": "0ebcf2d639310c67efe6f6ff53119adc15b4b82bb5cc23055157e125452bc856",
+   "url": "ext_witcher.dict.yaml?v=0ebcf2d6",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "巫师"
+   ],
+   "summary": {
+    "zh": "人物、地点、怪物",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "terraria",
+   "name": {
+    "zh": "泰拉瑞亚",
+    "en": "Terraria",
+    "ja": "テラリア"
+   },
+   "license": "own",
+   "entries": 60,
+   "size": 2047,
+   "version": "2026-12-03",
+   "sha256": "01b58cb17cab780de543f7bb840e90e87ae03ae024f07fa04dce9d198eac61fa",
+   "url": "ext_terraria.dict.yaml?v=01b58cb1",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "summary": {
+    "zh": "Boss、物品、生物群系",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "dontstarve",
+   "name": {
+    "zh": "饥荒",
+    "en": "Don't Starve",
+    "ja": "Don't Starve"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 554,
+   "version": "2026-12-03",
+   "sha256": "81fbf626c95636056266104f144623461dbc7b13736c2584cc37315eb9eb4fb9",
+   "url": "ext_dontstarve.dict.yaml?v=81fbf626",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "summary": {
+    "zh": "角色、生物",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "stardew",
+   "name": {
+    "zh": "星露谷物语",
+    "en": "Stardew Valley",
+    "ja": "スターデューバレー"
+   },
+   "license": "own",
+   "entries": 33,
+   "size": 1045,
+   "version": "2026-12-03",
+   "sha256": "b6fce3e2c62e2e104a9fbd260ed6977094cbf3e148e423fd731bba90daa11105",
+   "url": "ext_stardew.dict.yaml?v=b6fce3e2",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "星露谷"
+   ],
+   "summary": {
+    "zh": "村民、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "hollowknight",
+   "name": {
+    "zh": "空洞骑士",
+    "en": "Hollow Knight",
+    "ja": "ホロウナイト"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 717,
+   "version": "2026-12-03",
+   "sha256": "aabac52ab572f71be5e11af63d43e409525fa588cafdca9c7395289c9a0a1c78",
+   "url": "ext_hollowknight.dict.yaml?v=aabac52a",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "丝之歌"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "moregames",
+   "name": {
+    "zh": "单机游戏",
+    "en": "Single-player classics",
+    "ja": "シングルプレイヤーゲーム"
+   },
+   "license": "own",
+   "entries": 38,
+   "size": 1396,
+   "version": "2026-12-03",
+   "sha256": "e6440aa3e9408092efb16dc888aec3f70a318f3cae078c74fa0f7c3de2e8316e",
+   "url": "ext_moregames.dict.yaml?v=e6440aa3",
+   "group": "game",
+   "family": "game",
+   "platform": "steam",
+   "aliases": [
+    "杀戮尖塔",
+    "戴森球计划",
+    "求生之路",
+    "英雄无敌",
+    "文明"
+   ],
+   "summary": {
+    "zh": "杀戮尖塔、戴森球计划、求生之路、英雄无敌、文明",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "pokemon",
+   "name": {
+    "zh": "宝可梦",
+    "en": "Pokémon",
+    "ja": "ポケモン"
+   },
+   "license": "own",
+   "entries": 68,
+   "size": 1935,
+   "version": "2026-12-03",
+   "sha256": "2a41e689a292363389b54b9b3fed0f04c27355ae892c40ef4f3546be4dac460a",
+   "url": "ext_pokemon.dict.yaml?v=2a41e689",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "口袋妖怪",
+    "神奇宝贝"
+   ],
+   "summary": {
+    "zh": "宝可梦、地区、道具",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "zelda",
+   "name": {
+    "zh": "塞尔达传说",
+    "en": "The Legend of Zelda",
+    "ja": "ゼルダの伝説"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 769,
+   "version": "2026-12-03",
+   "sha256": "e640f136878890a543d8bfc26c5efe78829560d674046d70360911561c711cb3",
+   "url": "ext_zelda.dict.yaml?v=e640f136",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "塞尔达"
+   ],
+   "summary": {
+    "zh": "人物、地点",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "mario",
+   "name": {
+    "zh": "超级马力欧",
+    "en": "Super Mario",
+    "ja": "スーパーマリオ"
+   },
+   "license": "own",
+   "entries": 16,
+   "size": 651,
+   "version": "2026-12-03",
+   "sha256": "c0cda382c4ad4872bbb4195d5b26549ebb36e5ea05528cde96a575a3c086ef40",
+   "url": "ext_mario.dict.yaml?v=c0cda382",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "马力欧",
+    "马里奥",
+    "马力欧赛车"
+   ],
+   "summary": {
+    "zh": "人物、道具",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "nintendo",
+   "name": {
+    "zh": "任天堂",
+    "en": "Nintendo games",
+    "ja": "任天堂"
+   },
+   "license": "own",
+   "entries": 23,
+   "size": 845,
+   "version": "2026-12-03",
+   "sha256": "a2552d5c0dc13ea8b55c4e56f52a8ca74556534e7c69e27e0d35bce942847a09",
+   "url": "ext_nintendo.dict.yaml?v=a2552d5c",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "动物森友会",
+    "动森",
+    "星之卡比",
+    "卡比",
+    "斯普拉遁",
+    "大乱斗",
+    "任天堂明星大乱斗"
+   ],
+   "summary": {
+    "zh": "动森、卡比、斯普拉遁、大乱斗",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "persona_fe",
+   "name": {
+    "zh": "女神异闻录与火焰纹章",
+    "en": "Persona & Fire Emblem",
+    "ja": "ペルソナ、ファイアーエムブレム"
+   },
+   "license": "own",
+   "entries": 25,
+   "size": 955,
+   "version": "2026-12-03",
+   "sha256": "daee6c684816509f106932378e199f5883b5f70e6d1b5528b650c64cbe0653ed",
+   "url": "ext_persona_fe.dict.yaml?v=daee6c68",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "女神异闻录",
+    "火焰纹章",
+    "P5"
+   ],
+   "summary": {
+    "zh": "人物、设定",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "godofwar",
+   "name": {
+    "zh": "战神",
+    "en": "God of War",
+    "ja": "ゴッド・オブ・ウォー"
+   },
+   "license": "own",
+   "entries": 18,
+   "size": 756,
+   "version": "2026-12-03",
+   "sha256": "abf89fcf35d0547abb2ad970f656177c39a379dd33682de3fcd869c06f58817d",
+   "url": "ext_godofwar.dict.yaml?v=abf89fcf",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "summary": {
+    "zh": "人物、九界、武器",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "jrpg",
+   "name": {
+    "zh": "最终幻想与勇者斗恶龙",
+    "en": "Final Fantasy & Dragon Quest",
+    "ja": "ファイナルファンタジー、ドラゴンクエスト"
+   },
+   "license": "own",
+   "entries": 18,
+   "size": 712,
+   "version": "2026-12-03",
+   "sha256": "5ce57e5a6f67faf47b17f167939a55e0bd32285df68b3ce7664c0b727623765d",
+   "url": "ext_jrpg.dict.yaml?v=5ce57e5a",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "最终幻想",
+    "勇者斗恶龙",
+    "FF",
+    "FF14"
+   ],
+   "summary": {
+    "zh": "人物、召唤兽、地名",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "residentevil",
+   "name": {
+    "zh": "生化危机",
+    "en": "Resident Evil",
+    "ja": "バイオハザード"
+   },
+   "license": "own",
+   "entries": 7,
+   "size": 385,
+   "version": "2026-12-03",
+   "sha256": "b511a7baa5e2b7bfb6590c33ff38908fb289b8eae67915bf22a990fdfaaf3bb1",
+   "url": "ext_residentevil.dict.yaml?v=b511a7ba",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "生化"
+   ],
+   "summary": {
+    "zh": "人物、地点、怪物",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "fighting",
+   "name": {
+    "zh": "格斗游戏",
+    "en": "Fighting games",
+    "ja": "格闘ゲーム"
+   },
+   "license": "own",
+   "entries": 34,
+   "size": 1027,
+   "version": "2026-12-03",
+   "sha256": "654a6a3a60f16e4855a9773828c79e7ef071f95c127b307bb40a1d8d5cb5f9d3",
+   "url": "ext_fighting.dict.yaml?v=654a6a3a",
+   "group": "game",
+   "family": "game",
+   "platform": "console",
+   "aliases": [
+    "拳皇",
+    "街头霸王",
+    "街霸",
+    "铁拳"
+   ],
+   "summary": {
+    "zh": "拳皇、街霸的角色和招式",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "pvz",
+   "name": {
+    "zh": "植物大战僵尸",
+    "en": "Plants vs. Zombies",
+    "ja": "プラント VS ゾンビ"
+   },
+   "license": "own",
+   "entries": 47,
+   "size": 1743,
+   "version": "2026-12-03",
+   "sha256": "b5f6e5745affb0012ca68bc7f6f323da4e43a370de8b0c5b00dd4b10bc514152",
+   "url": "ext_pvz.dict.yaml?v=b5f6e574",
+   "group": "game",
+   "family": "game",
+   "platform": "retro",
+   "aliases": [
+    "植物大战僵尸2",
+    "PVZ"
+   ],
+   "summary": {
+    "zh": "植物、僵尸",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "redalert",
+   "name": {
+    "zh": "红色警戒 2",
+    "en": "Red Alert 2",
+    "ja": "レッドアラート2"
+   },
+   "license": "own",
+   "entries": 32,
+   "size": 1345,
+   "version": "2026-12-03",
+   "sha256": "c21b52192e09bf4ef8cc25db182efaac51594180d637d77687884346773537d4",
+   "url": "ext_redalert.dict.yaml?v=c21b5219",
+   "group": "game",
+   "family": "game",
+   "platform": "retro",
+   "aliases": [
+    "红警",
+    "红色警戒2",
+    "红色警戒"
+   ],
+   "summary": {
+    "zh": "阵营、单位",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "childhood",
+   "name": {
+    "zh": "童年游戏",
+    "en": "Childhood web games",
+    "ja": "子供の頃のウェブゲーム"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 772,
+   "version": "2026-12-03",
+   "sha256": "459dd64dc960b4ac56da7112359b8102ea910860913d863a468947655c3efb5f",
+   "url": "ext_childhood.dict.yaml?v=459dd64d",
+   "group": "game",
+   "family": "game",
+   "platform": "retro",
+   "aliases": [
+    "赛尔号",
+    "洛克王国",
+    "摩尔庄园",
+    "奥比岛",
+    "4399"
+   ],
+   "summary": {
+    "zh": "赛尔号、洛克王国、摩尔庄园、4399 小游戏",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
   }
  ],
  "builtinUpdates": [
@@ -164,19 +2317,19 @@
   },
   {
    "id": "hpjy",
-   "entries": 29,
-   "size": 1000,
-   "version": "2026-10-31",
-   "sha256": "3110c5a084c9e9641d43e1b3224b469f91080684a01ed33d453470776e9183ae",
-   "url": "builtin/ext_hpjy.dict.yaml?v=3110c5a0"
+   "entries": 123,
+   "size": 3351,
+   "version": "2026-12-03",
+   "sha256": "f716fa0202ee175d3ef7a575b25bf5d96bb6ee9a997ed915035f0677f12cc6ea",
+   "url": "builtin/ext_hpjy.dict.yaml?v=f716fa02"
   },
   {
    "id": "meme",
-   "entries": 140,
-   "size": 3677,
-   "version": "2026-10-31",
-   "sha256": "24708877296a2ba122ebd65ae46398b9be7292e212ed99ac34449a9cf6ea67f8",
-   "url": "builtin/ext_meme.dict.yaml?v=24708877"
+   "entries": 306,
+   "size": 9853,
+   "version": "2026-12-02",
+   "sha256": "e142cb5d1e2d38a2fdfa045026700592f07e85ced0570262a7c0ede303979b79",
+   "url": "builtin/ext_meme.dict.yaml?v=e142cb5d"
   },
   {
    "id": "chengyu",
@@ -217,6 +2370,354 @@
    "version": "2026-12-02",
    "sha256": "bc043e9fb0567cb94eb4cebb01df2a0435916d59c5b65ca6a38df35b53696b81",
    "url": "builtin/ext_lvyou.dict.yaml?v=bc043e9f"
+  }
+ ],
+ "families": {
+  "game": {
+   "name": {
+    "zh": "游戏词库",
+    "en": "Game Dictionaries",
+    "ja": "ゲーム辞書"
+   },
+   "note": {
+    "zh": "只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。",
+    "en": "Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.",
+    "ja": "キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲームタイトル」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。"
+   }
+  },
+  "gongye": {
+   "name": {
+    "zh": "工业品",
+    "en": "Industrial",
+    "ja": "工業製品"
+   },
+   "note": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与国家统计局无关，词条不代表其官方解释。",
+    "en": "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by the National Bureau of Statistics.",
+    "ja": "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。国家統計局とは関係がなく、公式の解釈を示すものではありません。"
+   }
+  }
+ },
+ "gameTitles": [
+  {
+   "name": "阴阳师：百闻牌",
+   "platform": "mobile"
+  },
+  {
+   "name": "蛋仔派对",
+   "platform": "mobile"
+  },
+  {
+   "name": "元梦之星",
+   "platform": "mobile"
+  },
+  {
+   "name": "哈利波特：魔法觉醒",
+   "platform": "mobile"
+  },
+  {
+   "name": "使命召唤手游",
+   "platform": "mobile"
+  },
+  {
+   "name": "暗区突围",
+   "platform": "mobile"
+  },
+  {
+   "name": "王者万象棋",
+   "platform": "mobile"
+  },
+  {
+   "name": "三国志·战略版",
+   "platform": "mobile"
+  },
+  {
+   "name": "率土之滨",
+   "platform": "mobile"
+  },
+  {
+   "name": "万国觉醒",
+   "platform": "mobile"
+  },
+  {
+   "name": "无尽冬日",
+   "platform": "mobile"
+  },
+  {
+   "name": "荒野乱斗",
+   "platform": "mobile"
+  },
+  {
+   "name": "宝可梦大集结",
+   "platform": "mobile"
+  },
+  {
+   "name": "晶核",
+   "platform": "mobile"
+  },
+  {
+   "name": "时空中的绘旅人",
+   "platform": "mobile"
+  },
+  {
+   "name": "无限暖暖",
+   "platform": "mobile"
+  },
+  {
+   "name": "心动小镇",
+   "platform": "mobile"
+  },
+  {
+   "name": "迷你世界",
+   "platform": "mobile"
+  },
+  {
+   "name": "香肠派对",
+   "platform": "mobile"
+  },
+  {
+   "name": "球球大作战",
+   "platform": "mobile"
+  },
+  {
+   "name": "尘白禁区",
+   "platform": "mobile"
+  },
+  {
+   "name": "物华弥新",
+   "platform": "mobile"
+  },
+  {
+   "name": "洛克王国：世界",
+   "platform": "mobile"
+  },
+  {
+   "name": "天涯明月刀手游",
+   "platform": "mobile"
+  },
+  {
+   "name": "一梦江湖",
+   "platform": "mobile"
+  },
+  {
+   "name": "大话西游手游",
+   "platform": "mobile"
+  },
+  {
+   "name": "倩女幽魂手游",
+   "platform": "mobile"
+  },
+  {
+   "name": "三角洲行动",
+   "platform": "pc"
+  },
+  {
+   "name": "风暴英雄",
+   "platform": "pc"
+  },
+  {
+   "name": "燕云十六声",
+   "platform": "pc"
+  },
+  {
+   "name": "七日世界",
+   "platform": "pc"
+  },
+  {
+   "name": "漫威争锋",
+   "platform": "pc"
+  },
+  {
+   "name": "命运方舟",
+   "platform": "pc"
+  },
+  {
+   "name": "火炬之光：无限",
+   "platform": "pc"
+  },
+  {
+   "name": "跑跑卡丁车",
+   "platform": "pc"
+  },
+  {
+   "name": "坦克世界",
+   "platform": "pc"
+  },
+  {
+   "name": "战舰世界",
+   "platform": "pc"
+  },
+  {
+   "name": "激战2",
+   "platform": "pc"
+  },
+  {
+   "name": "彩虹六号：围攻",
+   "platform": "steam"
+  },
+  {
+   "name": "使命召唤",
+   "platform": "steam"
+  },
+  {
+   "name": "战地",
+   "platform": "steam"
+  },
+  {
+   "name": "命运2",
+   "platform": "steam"
+  },
+  {
+   "name": "星际战甲",
+   "platform": "steam"
+  },
+  {
+   "name": "幻兽帕鲁",
+   "platform": "steam"
+  },
+  {
+   "name": "双人成行",
+   "platform": "steam"
+  },
+  {
+   "name": "双影奇境",
+   "platform": "steam"
+  },
+  {
+   "name": "猛兽派对",
+   "platform": "steam"
+  },
+  {
+   "name": "糖豆人",
+   "platform": "steam"
+  },
+  {
+   "name": "博德之门3",
+   "platform": "steam"
+  },
+  {
+   "name": "骑马与砍杀2",
+   "platform": "steam"
+  },
+  {
+   "name": "钢铁雄心4",
+   "platform": "steam"
+  },
+  {
+   "name": "欧陆风云4",
+   "platform": "steam"
+  },
+  {
+   "name": "群星",
+   "platform": "steam"
+  },
+  {
+   "name": "哈迪斯2",
+   "platform": "steam"
+  },
+  {
+   "name": "小丑牌",
+   "platform": "steam"
+  },
+  {
+   "name": "致命公司",
+   "platform": "steam"
+  },
+  {
+   "name": "英灵神殿",
+   "platform": "steam"
+  },
+  {
+   "name": "雾锁王国",
+   "platform": "steam"
+  },
+  {
+   "name": "方舟：生存进化",
+   "platform": "steam"
+  },
+  {
+   "name": "七日杀",
+   "platform": "steam"
+  },
+  {
+   "name": "吸血鬼幸存者",
+   "platform": "steam"
+  },
+  {
+   "name": "死亡细胞",
+   "platform": "steam"
+  },
+  {
+   "name": "异度神剑",
+   "platform": "console"
+  },
+  {
+   "name": "对马岛之魂",
+   "platform": "console"
+  },
+  {
+   "name": "保卫萝卜",
+   "platform": "retro"
+  },
+  {
+   "name": "帝国时代2",
+   "platform": "retro"
+  },
+  {
+   "name": "金庸群侠传",
+   "platform": "retro"
+  },
+  {
+   "name": "三国群英传",
+   "platform": "retro"
+  },
+  {
+   "name": "泡泡堂",
+   "platform": "retro"
+  },
+  {
+   "name": "羊了个羊",
+   "platform": "retro"
+  },
+  {
+   "name": "合成大西瓜",
+   "platform": "retro"
+  },
+  {
+   "name": "跳一跳",
+   "platform": "retro"
+  },
+  {
+   "name": "俄罗斯方块",
+   "platform": "retro"
+  },
+  {
+   "name": "扫雷",
+   "platform": "retro"
+  },
+  {
+   "name": "愤怒的小鸟",
+   "platform": "retro"
+  },
+  {
+   "name": "水果忍者",
+   "platform": "retro"
+  },
+  {
+   "name": "神庙逃亡",
+   "platform": "retro"
+  },
+  {
+   "name": "地铁跑酷",
+   "platform": "retro"
+  },
+  {
+   "name": "开心消消乐",
+   "platform": "retro"
+  },
+  {
+   "name": "天天爱消除",
+   "platform": "retro"
   }
  ]
 }

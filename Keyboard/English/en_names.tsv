@@ -1,4 +1,4 @@
-# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
+# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡和游戏的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt、games-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
 aachen	Aachen	512
 aalborg	AALBORG	240
 aapravasi	Aapravasi	288
@@ -22,6 +22,7 @@ acacus	Acacus	440
 acatenango	Acatenango	248
 accademia	Accademia	336
 achensee	Achensee	264
+acheron	Acheron	800
 aconcagua	Aconcagua	904
 acotango	Acotango	304
 acrocorinth	Acrocorinth	296
@@ -33,6 +34,7 @@ adnan	Adnan	288
 adolfo	Adolfo	592
 adriana	Adriana	416
 aelia	Aelia	272
+aerith	Aerith	800
 aeroparque	Aeroparque	256
 aeroporto	aeroporto	384
 aeroportul	Aeroportul	320
@@ -47,6 +49,7 @@ agra	Agra	624
 agras	Agra's	624
 agri	Agri	896
 agung	Agung	464
+ahri	Ahri	800
 ahsa	Ahsa	336
 aibi	Aibi	256
 aiguille	Aiguille	336
@@ -57,6 +60,7 @@ ajanta	Ajanta	664
 ajinomoto	Ajinomoto	240
 ajloun	Ajloun	336
 akakus	Akakus	440
+akali	Akali	800
 akershus	Akershus	296
 akhmim	Akhmim	344
 akrotiri	Akrotiri	256
@@ -113,15 +117,18 @@ amet	Amet	280
 amiata	Amiata	312
 amiens	Amiens	456
 amilcar	Amilcar	248
+amiya	Amiya	800
 ammersee	Ammersee	328
 amra	Amra	376
 anamudi	Anamudi	248
 anastasis	Anastasis	608
+anduin	Anduin	800
 aneto	Aneto	416
 anfu	Anfu	800
 angkor	Angkor	1112
 ani	Ani	472
 anjar	Anjar	432
+anor	Anor	800
 anshan	Anshan	320
 antalya	Antalya	360
 antica	Antica	392
@@ -161,11 +168,13 @@ ardebil	Ardebil	336
 arenal	Arenal	336
 argentino	Argentino	352
 arkaim	Arkaim	248
+arknights	Arknights	800
 arlanda	Arlanda	432
 arsizio	Arsizio	464
 arslantepe	Arslantepe	256
 arthurs	Arthur's	240
 artis	Artis	240
+artorias	Artorias	800
 arundel	Arundel	264
 arusha	Arusha	264
 arwad	Arwad	368
@@ -216,6 +225,7 @@ avebury	Avebury	352
 avicenna	Avicenna	368
 awolowo	Awolowo	344
 axa	AXA	248
+ayaka	Ayaka	800
 aydar	Aydar	296
 ayding	Ayding	248
 aysen	Aysen	544
@@ -223,11 +233,12 @@ ayutthaya	Ayutthaya	360
 azadi	Azadi	376
 azam	Azam	328
 azerbaijani	Azerbaijani	248
+azeroth	Azeroth	800
 azikiwe	Azikiwe	248
 azof	Azof	1072
 azoff	Azoff	1072
 azov	Azov	1072
-azur	AZUR	384
+azur	Azur	800
 baalbek	Baalbek	696
 babia	Babia	248
 babur	Babur	256
@@ -256,6 +267,8 @@ bak	Bak	800
 bakhchysarai	Bakhchysarai	328
 balasagun	Balasagun	272
 balaton	Balaton	776
+balatro	Balatro	800
+baldurs	Baldur's	800
 balkash	Balkash	712
 balkhash	Balkhash	712
 balmoral	Balmoral	496
@@ -311,6 +324,7 @@ beira	Beira	384
 beit	Beit	240
 belem	Belem	456
 bellagio	Bellagio	248
+belobog	Belobog	800
 beloye	Beloye	304
 belp	BELP	328
 belukha	Belukha	424
@@ -351,6 +365,7 @@ biscay	Biscay	848
 bislett	Bislett	248
 bissalanca	Bissalanca	248
 bitexco	Bitexco	256
+bladepoint	Bladepoint	800
 blagnac	Blagnac	320
 blanc	Blanc	1016
 bmo	BMO	368
@@ -384,6 +399,7 @@ boumediene	Boumediene	304
 bourges	Bourges	408
 bourget	Bourget	312
 bourguiba	Bourguiba	240
+bowser	Bowser	800
 boyana	Boyana	400
 boyoma	Boyoma	360
 brabant	Brabant	288
@@ -399,12 +415,14 @@ brocken	Brocken	336
 bromma	Bromma	264
 bromo	Bromo	376
 bron	bron	240
+bronya	Bronya	800
 bryggen	Bryggen	376
 bubastis	Bubastis	352
 buda	Buda	384
 buddhas	Buddhas	688
 buganda	Buganda	456
 bukchon	Bukchon	800
+bulbasaur	Bulbasaur	800
 bulguksa	Bulguksa	320
 bulusan	Bulusan	272
 bund	Bund	800
@@ -528,8 +546,10 @@ chapala	Chapala	280
 chappal	Chappal	240
 charan	Charan	240
 charing	Charing	360
+charizard	Charizard	800
 charleroi	Charleroi	328
 charlottenburg	Charlottenburg	392
+charmander	Charmander	800
 charminar	Charminar	408
 chasta	Chasta	344
 chasty	Chasty	344
@@ -564,6 +584,7 @@ chitose	Chitose	256
 chitwan	Chitwan	480
 cho	Cho	672
 chobe	Chobe	320
+chocobo	Chocobo	800
 chogha	Chogha	544
 chogolisa	Chogolisa	240
 chokusu	Chokusu	448
@@ -586,6 +607,7 @@ cidade	Cidade	432
 cilento	Cilento	248
 ciqikou	Ciqikou	800
 ciragan	Ciragan	264
+ciri	Ciri	800
 cistercian	Cistercian	264
 citadelle	Citadelle	256
 citic	CITIC	336
@@ -642,6 +664,7 @@ cristobal	Cristobal	328
 cristoforo	Cristoforo	256
 croce	Croce	376
 croke	Croke	304
+crossfire	CrossFire	800
 cruijff	Cruijff	432
 cruyff	Cruyff	432
 ctesiphon	Ctesiphon	600
@@ -682,6 +705,7 @@ dao	Dao	328
 daocheng	Daocheng	800
 darguin	d'Arguin	400
 darien	Darien	328
+darnassus	Darnassus	800
 daro	Daro	792
 das	das	416
 dashen	Dashen	376
@@ -692,6 +716,7 @@ dastgheib	Dastgheib	272
 daxing	Daxing	408
 dazu	Dazu	360
 debod	Debod	240
+deepspace	Deepspace	800
 degli	degli	592
 dei	dei	400
 deified	Deified	248
@@ -734,6 +759,7 @@ diano	Diano	248
 didyma	Didyma	240
 dilijan	Dilijan	240
 dilmun	Dilmun	240
+diluc	Diluc	800
 dinamo	Dinamo	280
 diori	Diori	272
 diseo	d'Iseo	408
@@ -773,11 +799,13 @@ doro	d'Oro	280
 dorsay	D'Orsay	976
 dorta	d'Orta	320
 dorval	Dorval	360
+dota	Dota	800
 dotonbori	Dotonbori	800
 douala	Douala	264
 dougga	Dougga	368
 douro	Douro	248
 downings	Downings	384
+draenor	Draenor	800
 drottningholm	Drottningholm	472
 dubovka	Dubovka	304
 dubrovnik	Dubrovnik	304
@@ -803,8 +831,10 @@ edessa	Edessa	344
 edfu	Edfu	368
 edificio	Edificio	400
 eelde	Eelde	248
+eevee	Eevee	800
 efteling	Efteling	320
 egeskov	Egeskov	264
+eggy	Eggy	800
 eiger	Eiger	464
 eilat	Eilat	248
 eindhoven	EINDHOVEN	344
@@ -813,6 +843,7 @@ elbert	Elbert	304
 elbrus	Elbrus	904
 elbruz	Elbruz	904
 elche	ELCHE	328
+elden	Elden	800
 eleftherios	Eleftherios	480
 elephanta	Elephanta	456
 elgon	Elgon	352
@@ -827,15 +858,19 @@ elmenteita	Elmenteita	272
 elmina	Elmina	280
 eltz	Eltz	320
 elx	Elx	328
+elysia	Elysia	800
 emanuele	Emanuele	336
 emas	Emas	328
 embakasi	Embakasi	416
 emei	Emei	440
 emeishan	Emeishan	440
+enderman	Enderman	800
+endfield	Endfield	800
 engelsberg	Engelsberg	344
 englischer	Englischer	352
 ennedi	Ennedi	280
 ennio	Ennio	272
+enshrouded	Enshrouded	800
 entebbe	Entebbe	344
 entzheim	ENTZHEIM	264
 eoligarry	Eoligarry	256
@@ -867,6 +902,7 @@ externsteine	Externsteine	248
 exupery	EXUPERY	376
 eyre	Eyre	568
 ezeiza	Ezeiza	416
+ezreal	Ezreal	800
 fagnano	Fagnano	272
 fagus	Fagus	288
 fahd	Fahd	312
@@ -899,6 +935,7 @@ fgl	FGL	248
 fil	fil	312
 findel	Findel	352
 finsteraarhorn	Finsteraarhorn	336
+fiora	Fiora	800
 fiordland	Fiordland	320
 fiori	Fiori	288
 firenze	Firenze	240
@@ -921,6 +958,7 @@ fontenay	Fontenay	320
 fonteneau	Fonteneau	312
 footbol	Footbol	392
 fora	fora	296
+fortnite	Fortnite	800
 fortuna	Fortuna	264
 frederiksborg	Frederiksborg	280
 freiburg	Freiburg	408
@@ -934,6 +972,7 @@ funchal	Funchal	320
 fundacio	Fundacio	240
 fundy	Fundy	568
 fung	Fung	800
+furina	Furina	800
 fushimi	Fushimi	800
 fustat	Fustat	336
 futtehpore	Futtehpore	688
@@ -953,13 +992,16 @@ gamzigrad	Gamzigrad	320
 gando	Gando	312
 gangkhar	Gangkhar	512
 ganja	Ganja	248
+ganondorf	Ganondorf	800
 gaochang	Gaochang	240
 gaoqi	Gaoqi	264
 garajonay	Garajonay	432
 garamba	Garamba	480
+garchomp	Garchomp	800
 gard	Gard	472
 garda	Garda	704
 gardermoen	Gardermoen	448
+garen	Garen	800
 gari	Gari	496
 garni	Garni	344
 garrincha	Garrincha	424
@@ -976,6 +1018,7 @@ gdansk	Gdansk	288
 gediminas	Gediminas	256
 geelvink	Geelvink	264
 geha	GEHA	368
+gekko	Gekko	800
 gelati	Gelati	424
 gelredome	GelreDome	256
 gemaeldegalerie	Gemaeldegalerie	304
@@ -983,7 +1026,11 @@ gemaldegalerie	Gemaldegalerie	304
 gendarmenmarkt	Gendarmenmarkt	248
 generalife	Generalife	376
 geneve	Geneve	416
+gengar	Gengar	800
+genji	Genji	800
+genshin	Genshin	800
 genting	Genting	264
+geralt	Geralt	800
 gerasimov	Gerasimov	304
 geres	Geres	264
 gergeti	Gergeti	248
@@ -1008,6 +1055,7 @@ gjeravica	Gjeravica	312
 glaciares	Glaciares	488
 glymur	Glymur	248
 glyptothek	Glyptothek	320
+godrick	Godrick	800
 godyns	Godyns	272
 goguryeo	Goguryeo	304
 gokcen	Gokcen	448
@@ -1035,6 +1083,7 @@ grantley	Grantley	264
 grauspitz	Grauspitz	288
 graz	Graz	304
 grazie	Grazie	440
+greninja	Greninja	800
 grimeton	Grimeton	296
 gripsholm	Gripsholm	304
 groningen	Groningen	248
@@ -1066,6 +1115,7 @@ gyeongbokgung	Gyeongbokgung	800
 gyong	Gyong	464
 gyumri	Gyumri	256
 haapsalu	Haapsalu	248
+hadouken	Hadouken	800
 hadrianic	Hadrianic	288
 hadrians	Hadrian's	656
 hagar	Hagar	240
@@ -1076,6 +1126,7 @@ haikou	Haikou	256
 hakuro	Hakuro	608
 haleakala	Haleakala	280
 halicarnassus	Halicarnassus	720
+hallownest	Hallownest	800
 hamad	Hamad	408
 hamani	Hamani	272
 hamid	Hamid	416
@@ -1091,6 +1142,7 @@ hangchow	Hangchow	248
 hangzhou	Hangzhou	560
 hani	Hani	320
 hanok	Hanok	800
+hanzo	Hanzo	800
 happel	Happel	416
 har	Har	336
 haram	Haram	872
@@ -1117,8 +1169,10 @@ hayek	Hayek	288
 hazor	Hazor	336
 hazrat	Hazrat	336
 hbf	Hbf	384
+heartopia	Heartopia	800
 hedeby	Hedeby	344
 hegra	Hegra	472
+heihachi	Heihachi	800
 heizel	Heizel	328
 helens	Helens	656
 heligoland	Heligoland	248
@@ -1135,9 +1189,11 @@ herculaneum	Herculaneum	576
 hermitage	Hermitage	688
 hermon	Hermon	528
 hermopolis	Hermopolis	328
+herobrine	Herobrine	800
 herodes	Herodes	272
 herodium	Herodium	248
 herrenchiemsee	Herrenchiemsee	280
+herta	Herta	800
 herzl	Herzl	392
 heung	Heung	800
 hever	Hever	240
@@ -1151,6 +1207,7 @@ hillier	Hillier	320
 hillsborough	Hillsborough	336
 himalchuli	Himalchuli	264
 himeji	Himeji	608
+himeko	Himeko	800
 hing	Hing	328
 hirah	Hirah	280
 hitan	Hitan	384
@@ -1173,6 +1230,7 @@ honghe	Honghe	320
 hongqiao	Hongqiao	376
 hongyadong	Hongyadong	800
 hongze	Hongze	248
+honkai	Honkai	800
 hoo	Hoo	312
 hopolapa	hopolapa	336
 hora	hora	248
@@ -1185,6 +1243,7 @@ hostomel	Hostomel	320
 houari	Houari	304
 houphouet	Houphouet	296
 hoverla	Hoverla	472
+hoyoverse	Hoyoverse	800
 hoyran	Hoyran	288
 hsi	Hsi	472
 hua	Hua	264
@@ -1214,6 +1273,7 @@ husayn	Husayn	288
 hwaseong	Hwaseong	328
 hymettus	Hymettus	248
 hypogeum	Hypogeum	376
+hyrule	Hyrule	800
 ibirapuera	Ibirapuera	288
 ibrahim	Ibrahim	304
 ibrox	Ibrox	328
@@ -1231,12 +1291,15 @@ ikia	IKIA	384
 ilal	Ilal	488
 iliamna	Iliamna	264
 illampu	Illampu	272
+illidan	Illidan	800
 illimani	Illimani	328
 illinizas	Illinizas	240
 ilmen	Ilmen	416
 ilulissat	Ilulissat	304
 imandra	Imandra	296
 inari	Inari	800
+inarius	Inarius	800
+inazuma	Inazuma	800
 incahuasi	Incahuasi	272
 inchanted	Inchanted	1072
 incheon	Incheon	512
@@ -1259,6 +1322,7 @@ iremel	Iremel	264
 irhoud	Irhoud	264
 irkutsk	Irkutsk	240
 ironbridge	Ironbridge	264
+ironforge	Ironforge	800
 ironworks	Ironworks	344
 ischigualasto	Ischigualasto	320
 iseo	Iseo	408
@@ -1294,6 +1358,7 @@ jabal	Jabal	296
 jaen	JAEN	248
 jahan	Jahan	536
 jain	Jain	248
+jaina	Jaina	800
 jaipur	Jaipur	1168
 jalan	Jalan	800
 jame	Jame	424
@@ -1305,6 +1370,7 @@ janqu	Janq'u	288
 jantar	Jantar	384
 jaran	Jaran	304
 jardin	Jardin	280
+jarilo	Jarilo	800
 jarmo	Jarmo	304
 jasionka	Jasionka	256
 jasna	Jasna	288
@@ -1318,11 +1384,14 @@ jemaa	Jemaa	304
 jengish	Jengish	448
 jeronimos	Jeronimos	424
 jerrys	Jerry's	312
+jett	Jett	800
 jezera	Jezera	568
 jfk	JFK	648
+jhin	Jhin	800
 jiangbei	Jiangbei	312
 jichang	Jichang	264
 jiefangbei	Jiefangbei	800
+jigglypuff	Jigglypuff	800
 jigme	Jigme	256
 jin	Jin	416
 jinli	Jinli	800
@@ -1357,6 +1426,7 @@ kairouan	Kairouan	648
 kakadu	Kakadu	528
 kala	Kala	400
 kalandula	Kalandula	240
+kalimdor	Kalimdor	800
 kaliningrad	Kaliningrad	536
 kalmar	Kalmar	264
 kalyan	Kalyan	256
@@ -1384,11 +1454,13 @@ karisimbi	Karisimbi	336
 kariye	Kariye	360
 karlstejn	Karlstejn	408
 karnak	Karnak	528
+kartrider	KartRider	800
 karzai	Karzai	416
 kasra	Kasra	256
 kasubi	Kasubi	456
 kasumigaura	Kasumigaura	248
 kata	Kata	376
+katarina	Katarina	800
 kathmandu	Kathmandu	544
 kati	Kati	568
 katios	Katios	336
@@ -1403,6 +1475,8 @@ kazantzakis	Kazantzakis	296
 kazbek	Kazbek	504
 kazimierz	Kazimierz	424
 kaziranga	Kaziranga	616
+kazuha	Kazuha	800
+kazuya	Kazuya	800
 kdcsk	kdcsk	440
 kebnekaise	Kebnekaise	448
 kee	Kee	800
@@ -1422,6 +1496,7 @@ kenyatta	Kenyatta	416
 keoladeo	Keoladeo	456
 ker	Ker	256
 kerkouane	Kerkouane	360
+kerrigan	Kerrigan	800
 kevladev	Kevladev	456
 kew	Kew	416
 kfc	KFC	784
@@ -1455,6 +1530,7 @@ khrabrovo	Khrabrovo	272
 khufu	Khufu	1008
 khuong	Khuong	440
 khwaja	Khwaja	416
+kiana	Kiana	800
 kiem	Kiem	800
 kilda	Kilda	424
 killarney	Killarney	264
@@ -1474,6 +1550,7 @@ kizhi	Kizhi	280
 klagenfurt	Klagenfurt	272
 klazomenai	Klazomenai	248
 klcc	KLCC	720
+klee	Klee	800
 klint	Klint	264
 kloten	Kloten	520
 kluane	Kluane	352
@@ -1522,6 +1599,7 @@ krafla	Krafla	272
 kranebitten	Kranebitten	320
 krasnodar	Krasnodar	272
 krasnoyarsk	Krasnoyarsk	248
+kratos	Kratos	800
 kreme	Kreme	240
 krimml	Krimml	296
 krispy	Krispy	240
@@ -1643,6 +1721,7 @@ llullaillaco	Llullaillaco	448
 lochini	Lochini	360
 logoon	Logoon	272
 lomond	Lomond	432
+londo	Londo	800
 londons	London's	784
 longjia	Longjia	248
 longmen	Longmen	416
@@ -1651,6 +1730,7 @@ longyear	Longyear	304
 longyearbyen	Longyearbyen	304
 lonja	Lonja	336
 lorca	Lorca	248
+lordran	Lordran	800
 loreley	Loreley	384
 lorentz	Lorentz	504
 lorsch	Lorsch	352
@@ -1661,11 +1741,13 @@ luanda	Luanda	280
 luang	Luang	704
 lubarts	Lubart's	304
 lubyanka	Lubyanka	320
+lucario	Lucario	800
+lucio	Lucio	800
 luckin	Luckin	800
 lucknow	Lucknow	240
 lufthavn	Lufthavn	240
 lugano	Lugano	512
-luigi	Luigi	352
+luigi	Luigi	800
 luka	Luka	248
 lukla	Lukla	328
 lukou	Lukou	304
@@ -1721,7 +1803,9 @@ maksimir	Maksimir	368
 malan	Malan	344
 malbork	Malbork	464
 malebo	Malebo	352
+malenia	Malenia	800
 malpensa	Malpensa	464
+malphite	Malphite	800
 maly	Maly	248
 mamayev	Mamayev	432
 mames	Mames	288
@@ -1744,6 +1828,7 @@ mantar	Mantar	384
 mantineia	Mantineia	248
 manu	Manu	376
 manyara	Manyara	264
+maplestory	MapleStory	800
 maputo	Maputo	264
 maqbara	Maqbara	560
 maracaibo	Maracaibo	576
@@ -1760,6 +1845,7 @@ marienplatz	Marienplatz	320
 marignane	Marignane	360
 mariinsky	Mariinsky	408
 mariinskyi	Mariinskyi	408
+marika	Marika	800
 mariyinsky	Mariyinsky	408
 marmore	Marmore	264
 marmottan	Marmottan	312
@@ -1804,6 +1890,7 @@ mehrgarh	Mehrgarh	440
 meidum	Meidum	272
 meilan	Meilan	256
 melilla	MELILLA	504
+melina	Melina	800
 melk	Melk	336
 memnon	Memnon	352
 mena	Mena	504
@@ -1811,6 +1898,7 @@ menara	Menara	720
 menderes	Menderes	288
 menkaure	Menkaure	368
 menkaures	Menkaure's	368
+mephisto	Mephisto	800
 merbabu	Merbabu	240
 mercado	Mercado	360
 mercantour	Mercantour	248
@@ -1825,9 +1913,11 @@ merv	Merv	568
 mesdag	Mesdag	488
 messel	Messel	296
 messeturm	Messeturm	320
+messmer	Messmer	800
 mestalla	Mestalla	392
 metalist	Metalist	344
 metlife	MetLife	416
+mewtwo	Mewtwo	800
 mhd	MHD	280
 mhparena	MHPArena	432
 miguasha	Miguasha	280
@@ -1840,6 +1930,7 @@ minar	Minar	584
 mineta	Mineta	256
 minh	Minh	280
 ministro	Ministro	416
+miquella	Miquella	800
 mirabel	Mirabel	248
 miracoli	Miracoli	400
 miramare	Miramare	304
@@ -1868,6 +1959,7 @@ mokaba	Mokaba	400
 molard	Molard	296
 moldoveanu	Moldoveanu	384
 moncloa	Moncloa	248
+mondstadt	Mondstadt	800
 monkh	Monkh	248
 monreale	Monreale	272
 montanha	Montanha	336
@@ -1875,6 +1967,7 @@ monti	Monti	304
 montparnasse	Montparnasse	384
 montsoreau	Montsoreau	800
 monza	Monza	368
+moogle	Moogle	800
 morat	Morat	328
 mordovia	Mordovia	440
 moretus	Moretus	312
@@ -1932,6 +2025,7 @@ nagarhole	Nagarhole	240
 naghsh	Naghsh	536
 naha	Naha	240
 nahanni	Nahanni	376
+nahida	Nahida	800
 nahuel	Nahuel	272
 naivasha	Naivasha	328
 najjer	n'Ajjer	560
@@ -1952,14 +2046,17 @@ napata	Napata	368
 naqada	Naqada	240
 naqsh	Naqsh	536
 naracoorte	Naracoorte	288
+naraka	Naraka	800
 narendra	Narendra	272
 narita	Narita	536
 narodnaya	Narodnaya	344
+naruto	Naruto	800
 narva	Narva	320
 nasca	Nasca	544
 nasir	Nasir	304
 nationalgalerie	Nationalgalerie	304
 nationalmuseum	Nationalmuseum	312
+natlan	Natlan	800
 natura	Natura	240
 naucratis	Naucratis	280
 naukluft	Naukluft	288
@@ -2005,6 +2102,7 @@ niah	Niah	248
 nicanoris	Nicanoris	336
 nicomedia	Nicomedia	368
 nicopolis	Nicopolis	264
+nidalee	Nidalee	800
 nidaros	Nidaros	328
 niederrhein	Niederrhein	240
 niedersachsenstadion	Niedersachsenstadion	352
@@ -2022,16 +2120,19 @@ nippur	Nippur	552
 nisa	Nisa	400
 nizhny	Nizhny	392
 nnamdi	Nnamdi	248
+noctis	Noctis	800
 noi	Noi	336
 nokor	Nokor	1112
 nokoue	Nokoue	240
 norbulingka	Norbulingka	280
 normandie	Normandie	288
 norte	NORTE	296
+northrend	Northrend	800
 noshaq	Noshaq	456
 nour	Nour	296
 novarupta	Novarupta	320
 novgorod	Novgorod	392
+novigrad	Novigrad	800
 novoalekseevka	Novoalekseevka	360
 novodevichy	Novodevichy	376
 novoslobodskaya	Novoslobodskaya	264
@@ -2078,10 +2179,12 @@ omei	Omei	440
 omo	Omo	488
 onega	Onega	672
 onego	Onego	672
+onmyoji	Onmyoji	800
 onze	Onze	312
 optimus	Optimus	256
 orangerie	Orangerie	280
 ordesa	Ordesa	304
+orgrimmar	Orgrimmar	800
 orkhon	Orkhon	296
 orly	Orly	512
 orohena	Orohena	248
@@ -2114,6 +2217,7 @@ padova	Padova	320
 paektu	Paektu	616
 paestum	Paestum	456
 pafos	Pafos	312
+paimon	Paimon	800
 paklenica	Paklenica	264
 palacio	Palacio	360
 palais	Palais	872
@@ -2124,10 +2228,12 @@ palenque	Palenque	536
 palese	Palese	280
 palmas	Palmas	312
 palmeral	Palmeral	280
+palworld	Palworld	800
 pamir	Pamir	312
 pammakaristos	Pammakaristos	248
 pamplona	Pamplona	248
 panathenaic	Panathenaic	376
+pandaria	Pandaria	800
 pangong	Pangong	376
 pannonhalma	Pannonhalma	320
 pantaloneta	Pantaloneta	360
@@ -2152,12 +2258,14 @@ patos	Patos	296
 pattadakal	Pattadakal	392
 patthar	Patthar	264
 pavagadh	Pavagadh	336
+peacekeeper	Peacekeeper	800
 pedrosa	Pedrosa	336
 peipsi	Peipsi	536
 peipus	Peipus	536
 pelee	Pelee	496
 pelion	Pelion	280
 pena	Pena	328
+penacony	Penacony	800
 pendjari	Pendjari	312
 peneda	Peneda	264
 penteliko	Penteliko	248
@@ -2259,8 +2367,11 @@ prestwick	Prestwick	264
 priene	Priene	288
 pristina	Pristina	376
 prora	Prora	264
+protoss	Protoss	800
 pskov	Pskov	536
+pubg	PUBG	800
 pudahuel	Pudahuel	320
+pudge	Pudge	800
 pudong	Pudong	528
 puensum	Puensum	512
 puerta	Puerta	272
@@ -2305,6 +2416,7 @@ qutab	Qutab	584
 qutb	Qutb	584
 quttinirpaaq	Quttinirpaaq	248
 qutub	Qutub	584
+radahn	Radahn	800
 ragusa	Ragusa	304
 rai	Rai	360
 rainforests	Rainforests	344
@@ -2319,6 +2431,7 @@ ramesseum	Ramesseum	312
 ramstein	Ramstein	296
 ranh	Ranh	816
 rani	Rani	360
+ranni	Ranni	800
 ranthambhore	Ranthambhore	312
 ranthambore	Ranthambore	312
 rapa	Rapa	312
@@ -2329,6 +2442,7 @@ rauma	Rauma	296
 raung	Raung	256
 rawash	Rawash	416
 rayhaan	Rayhaan	296
+raynor	Raynor	800
 rayyan	Rayyan	384
 razi	Razi	336
 reale	reale	240
@@ -2361,8 +2475,10 @@ rinas	Rinas	416
 ringway	Ringway	440
 rinjani	Rinjani	376
 ritsa	Ritsa	376
+riven	Riven	800
 riyue	Riyue	288
 robben	Robben	576
+roblox	Roblox	800
 robson	Robson	264
 roca	Roca	288
 rocas	Rocas	416
@@ -2386,6 +2502,7 @@ rostra	rostra	248
 rotana	Rotana	296
 rovaniemi	ROVANIEMI	256
 rua	Rua	800
+rubick	Rubick	800
 rucu	Rucu	280
 rudresvara	Rudresvara	280
 rugege	Rugege	288
@@ -2434,6 +2551,7 @@ sandro	Sandro	320
 sangay	Sangay	368
 sangha	Sangha	288
 sangiran	Sangiran	336
+sanguosha	Sanguosha	800
 sankar	Sankar	256
 sanlitun	Sanlitun	800
 sanqing	Sanqing	376
@@ -2492,6 +2610,8 @@ seafirst	Seafirst	240
 seawell	Seawell	264
 seda	Seda	336
 seeb	Seeb	344
+seele	Seele	800
+sekiro	Sekiro	800
 seko	Seko	712
 seleucia	Seleucia	352
 seliger	Seliger	280
@@ -2504,6 +2624,7 @@ sempach	Sempach	240
 senou	Senou	256
 senso	Senso	800
 sentosa	Sentosa	800
+sephiroth	Sephiroth	800
 sepphoris	Sepphoris	240
 septimius	Septimius	304
 septimus	Septimus	304
@@ -2571,6 +2692,7 @@ shishapangma	Shishapangma	624
 shivaji	Shivaji	448
 shiveluch	Shiveluch	336
 shkhara	Shkhara	432
+shoryuken	Shoryuken	800
 shougang	Shougang	800
 shravasti	Shravasti	288
 shuangguisi	Shuangguisi	328
@@ -2590,7 +2712,10 @@ sigiriya	Sigiriya	512
 signoria	Signoria	280
 sikri	Sikri	688
 siljan	Siljan	272
+silksong	Silksong	800
 sils	Sils	240
+silverhand	Silverhand	800
+silvermoon	Silvermoon	800
 silvio	Silvio	256
 simbel	Simbel	752
 simferopol	Simferopol	280
@@ -2614,6 +2739,9 @@ slamet	Slamet	256
 sleng	Sleng	344
 smolikas	Smolikas	280
 sneferu	Sneferu	344
+snezhnaya	Snezhnaya	800
+snorlax	Snorlax	800
+snowbreak	Snowbreak	800
 snowdon	Snowdon	400
 snt	Snt	416
 sochi	Sochi	336
@@ -2621,6 +2749,7 @@ soekarno	Soekarno	480
 sofi	SoFi	416
 sofiyivsky	Sofiyivsky	304
 sola	Sola	240
+solaire	Solaire	800
 soleiman	Soleiman	408
 soleyman	Soleyman	408
 solfatara	Solfatara	248
@@ -2637,12 +2766,15 @@ soufriere	Soufriere	296
 soumela	Soumela	280
 sounion	Sounion	264
 southend	Southend	304
+sova	Sova	800
 spagna	Spagna	320
 spas	spas	336
 spasskaya	Spasskaya	248
 speicherstadt	Speicherstadt	328
 speyer	Speyer	456
+splatoon	Splatoon	800
 spodek	Spodek	240
+squirtle	Squirtle	800
 srebarna	Srebarna	376
 srei	Srei	256
 stabiae	Stabiae	272
@@ -2654,6 +2786,8 @@ staedel	Staedel	256
 stageira	Stageira	296
 stanislas	Stanislas	264
 stansted	Stansted	480
+starcraft	StarCraft	800
+stardew	Stardew	800
 stari	Stari	488
 starnberg	Starnberg	392
 stavanger	Stavanger	240
@@ -2664,6 +2798,7 @@ stichting	Stichting	488
 stoclet	Stoclet	360
 storico	Storico	304
 storkyrkan	Storkyrkan	280
+stormwind	Stormwind	800
 stows	Stow's	800
 strijdom	Strijdom	272
 struve	Struve	520
@@ -2679,6 +2814,7 @@ sukur	Sukur	280
 sulaiman	Sulaiman	368
 sulamain	Sulamain	368
 suleiman	Suleiman	408
+sumeru	Sumeru	800
 sunan	Sunan	344
 sund	Sund	280
 sundarban	Sundarban	464
@@ -2707,6 +2843,8 @@ svobody	Svobody	240
 svp	SVP	368
 swaminarayan	Swaminarayan	288
 sybaris	Sybaris	280
+sylvanas	Sylvanas	800
+symmetra	Symmetra	800
 synevyr	Synevyr	248
 syntagma	Syntagma	272
 syvash	Syvash	424
@@ -2730,6 +2868,7 @@ taihu	Taihu	416
 taikoo	Taikoo	800
 taiping	Taiping	248
 taisha	Taisha	800
+taiwu	Taiwu	800
 takalik	Takalik	264
 takht	Takht	408
 taksim	Taksim	400
@@ -2756,6 +2895,7 @@ tarraco	Tarraco	256
 tartu	Tartu	256
 tashkent	Tashkent	376
 tasman	Tasman	280
+tassadar	Tassadar	800
 tassili	Tassili	560
 tatamailau	Tatamailau	272
 tatra	Tatra	352
@@ -2769,10 +2909,13 @@ tbilisi	Tbilisi	360
 tbz	TBZ	280
 tchad	Tchad	840
 tchogha	Tchogha	544
+teamfight	Teamfight	800
 teatro	Teatro	240
+teemo	Teemo	800
 tegel	Tegel	440
 teh	Teh	800
 teide	Teide	840
+tekken	Tekken	800
 telekom	Telekom	264
 teletskoye	Teletskoye	368
 telia	Telia	424
@@ -2794,6 +2937,7 @@ tertre	Tertre	240
 tessera	Tessera	408
 teton	Teton	424
 texcocan	Texcocan	328
+teyvat	Teyvat	800
 thabana	Thabana	240
 thalerhof	Thalerhof	304
 thanda	Thanda	568
@@ -2823,6 +2967,7 @@ tibidabo	Tibidabo	248
 tiergarten	Tiergarten	288
 tierra	Tierra	256
 tierradentro	Tierradentro	248
+tifa	Tifa	800
 tigranocerta	Tigranocerta	296
 tikahtnu	Tikahtnu	256
 tikal	Tikal	600
@@ -2852,6 +2997,7 @@ toompea	Toompea	344
 tope	Tope	440
 topkapi	Topkapi	632
 topozero	Topozero	248
+torbjorn	Torbjorn	800
 torikizoku	Torikizoku	800
 torre	Torre	320
 tottenham	Tottenham	376
@@ -2875,6 +3021,8 @@ trieste	Trieste	304
 triglav	Triglav	520
 trinational	Trinational	288
 triomphe	Triomphe	336
+triss	Triss	800
+tristram	Tristram	800
 triumphalis	Triumphalis	256
 trois	Trois	288
 troitsky	Troitsky	272
@@ -2892,6 +3040,7 @@ tsitsernakaberd	Tsitsernakaberd	304
 tso	Tso	376
 tsodilo	Tsodilo	424
 tsukiji	Tsukiji	800
+tsushima	Tsushima	800
 tubbataha	Tubbataha	344
 tugela	Tugela	336
 tugendhat	Tugendhat	376
@@ -2914,6 +3063,7 @@ tusi	Tusi	240
 tuzla	Tuzla	240
 twickenham	Twickenham	320
 twyfelfontein	Twyfelfontein	304
+tyrael	Tyrael	800
 tyrifjorden	Tyrifjorden	248
 tze	tze	248
 tzu	tzu	472
@@ -2950,9 +3100,11 @@ val	Val	376
 valcamonica	Valcamonica	344
 valdes	Valdes	464
 valerio	Valerio	288
+valheim	Valheim	800
 valle	Valle	304
 vallee	Vallee	320
 vallo	Vallo	248
+valorant	Valorant	800
 valtice	Valtice	256
 vank	Vank	256
 vanoise	Vanoise	264
@@ -2964,6 +3116,7 @@ vashem	Vashem	504
 vasily	Vasily	632
 vauban	Vauban	280
 vav	Vav	360
+vayne	Vayne	800
 veadeiros	Veadeiros	344
 vecchio	Vecchio	384
 veii	Veii	320
@@ -2977,6 +3130,7 @@ venere	Venere	600
 veneta	Veneta	424
 venezia	Venezia	304
 venizelos	Venizelos	480
+venti	Venti	800
 ventoux	Ventoux	400
 verbano	Verbano	648
 verla	Verla	304
@@ -3037,6 +3191,7 @@ walensee	Walensee	280
 walesa	Walesa	288
 walhalla	Walhalla	312
 wankdorf	Wankdorf	368
+warframe	Warframe	800
 warisan	Warisan	320
 warrs	Warr's	272
 warszawa	Warszawa	272
@@ -3053,6 +3208,7 @@ wenceslas	Wenceslas	328
 wendys	Wendy's	384
 westland	Westland	248
 whataburger	Whataburger	360
+whiteout	Whiteout	800
 wien	Wien	552
 wienerschnitzel	Wienerschnitzel	312
 wieskirche	Wieskirche	360
@@ -3062,6 +3218,7 @@ willandra	Willandra	336
 windermere	Windermere	296
 windhoek	Windhoek	272
 winnipegosis	Winnipegosis	288
+witcher	Witcher	800
 wolar	Wolar	248
 wolfgangsee	Wolfgangsee	248
 wrangell	Wrangell	344
@@ -3069,15 +3226,18 @@ wtc	WTC	592
 wugong	Wugong	800
 wukang	Wukang	800
 wukesong	Wukesong	248
+wukong	Wukong	800
 wular	Wular	248
 wulingyuan	Wulingyuan	440
 wullar	Wullar	248
 wuppertal	Wuppertal	296
 wutai	Wutai	392
+wuthering	Wuthering	800
 wuyi	Wuyi	440
 wuyuan	Wuyuan	800
 xanadu	Xanadu	384
 xanthos	Xanthos	344
+xenoblade	Xenoblade	800
 xiabu	Xiabu	800
 xiamen	Xiamen	264
 xian	Xi'an	320
@@ -3108,13 +3268,18 @@ yasawi	Yasawi	392
 yasnaya	Yasnaya	368
 yasser	Yasser	256
 yasuni	Yasuni	264
+yasuo	Yasuo	800
 yekaterinburg	Yekaterinburg	432
+yennefer	Yennefer	800
 yick	Yick	800
 yingtian	Yingtian	800
 yinxu	Yinxu	384
 yoho	Yoho	320
+yone	Yone	800
 yongqingfang	Yongqingfang	800
 yongxingfang	Yongxingfang	800
+yoru	Yoru	800
+yoshi	Yoshi	800
 ytn	YTN	256
 yuanyang	Yuanyang	320
 yuen	Yuen	800
@@ -3134,6 +3299,7 @@ zajsan	Zajsan	376
 zakros	Zakros	248
 zan	zan	312
 zanbil	Zanbil	544
+zarya	Zarya	800
 zaventem	Zaventem	544
 zayed	Zayed	480
 zaysan	Zaysan	376
@@ -3141,6 +3307,10 @@ zeche	Zeche	280
 zedong	Zedong	288
 zell	Zell	296
 zengcuoan	Zengcuoan	800
+zenless	Zenless	800
+zenyatta	Zenyatta	800
+zeratul	Zeratul	800
+zerg	Zerg	800
 zhaisang	Zhaisang	376
 zhangjiajie	Zhangjiajie	312
 zhengzhou	Zhengzhou	336
@@ -3152,6 +3322,7 @@ zollverein	Zollverein	280
 zorkul	Zorkul	320
 zorrilla	Zorrilla	272
 zoser	Zoser	448
+zote	Zote	800
 zsl	ZSL	352
 zubarah	Zubarah	336
 zug	Zug	320
