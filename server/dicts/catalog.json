@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T13:43:09+08:00",
+ "updated": "2026-12-03T13:46:58+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -330,11 +330,11 @@
     "ja": "化学品"
    },
    "license": "wikidata",
-   "entries": 6448,
-   "size": 207419,
+   "entries": 6440,
+   "size": 207100,
    "version": "2026-12-03",
-   "sha256": "dad64373fd2e9723e133faf579f14aaa6077891f918258e0ebfbba2edd9aa4a6",
-   "url": "ext_huaxue.dict.yaml?v=dad64373",
+   "sha256": "15b80c7ccd4bacffad2c62b6db375183054f11831004d4da5529fd663a1de7ae",
+   "url": "ext_huaxue.dict.yaml?v=15b80c7c",
    "summary": {
     "zh": "名称来自 Wikidata 的化合物中文名",
     "en": "Chinese compound names from Wikidata",

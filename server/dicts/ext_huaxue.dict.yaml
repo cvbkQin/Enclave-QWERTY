@@ -447,7 +447,6 @@ sort: by_weight
 四氯化锆	si lv hua gao	9
 苯佐那酯	ben zuo na zhi	9
 乙酸异戊酯	yi suan yi wu zhi	9
-亚当氏毒气	ya dang shi du qi	9
 对氨基苯磺酸	dui an ji ben huang suan	9
 硫氰酸	liu qing suan	9
 巴夫龙	ba fu long	9
@@ -456,7 +455,6 @@ sort: by_weight
 角黄素	jiao huang su	9
 隐黄质	yin huang zhi	9
 次氯酸根离子	ci lv suan gen li zi	9
-六亚甲基三过氧化二胺	liu ya jia ji san guo yang hua er an	9
 六氯苯	liu lv ben	9
 斑螯素	ban ao su	9
 硫酸银	liu suan yin	9
@@ -1722,7 +1720,6 @@ sort: by_weight
 三氧化二钐	san yang hua er shan	9
 三氟化钛	san fu hua tai	9
 氟化亚铁	fu hua ya tie	9
-二苯氯胂	er ben lv shen	9
 叠氮化铜	die dan hua tong	9
 氯碘甲烷	lv dian jia wan	9
 氯溴甲烷	lv xiu jia wan	9
@@ -1840,7 +1837,6 @@ sort: by_weight
 噻康唑	sai kang zuo	9
 硝酰氟	xiao xian fu	9
 一硫化镓	yi liu hua jia	9
-二氯乙基胂	er lv yi ji shen	9
 脱氧胞苷单磷酸	tuo yang bao gan dan lin suan	9
 三苯氯甲烷	san ben lv jia wan	9
 妥尔油	tuo er you	9
@@ -2020,7 +2016,6 @@ sort: by_weight
 二硫化铅	er liu hua qian	9
 伊米苷酶	yi mi gan mei	9
 尼麦角林	ni mai jiao lin	9
-二氯甲基胂	er lv jia ji shen	9
 棕榈酸酸异丙酯	zong lv suan suan yi bing zhi	9
 硒化铝	xi hua lv	9
 曲贝替定	qu bei ti ding	9
@@ -2244,8 +2239,8 @@ sort: by_weight
 乙基汞	yi ji gong	9
 胸苷二磷酸	xiong gan er lin suan	9
 二氯吡啶酸	er lv bi ding suan	9
-碘乙酰胺	dian yi xian an	8
-超氧化锂	chao yang hua li	8
+碘乙酰胺	dian yi xian an	9
+超氧化锂	chao yang hua li	9
 五氯化铼	wu lv hua lai	8
 溴化钯	xiu hua ba	8
 四溴化锆	si xiu hua gao	8
@@ -2584,7 +2579,6 @@ sort: by_weight
 二硫化钽	er liu hua tan	8
 乙酰丙酮铬	yi xian bing tong ge	8
 环丙氨嗪	huan bing an qin	8
-二苯氰胂	er ben qing shen	8
 弗氏盐	fu shi yan	8
 毛喉鞘蕊花素	mao hou qiao rui hua su	8
 二氯二茂钛	er lv er mao tai	8
@@ -2596,7 +2590,6 @@ sort: by_weight
 冈田酸	gang tian suan	8
 促吞噬肽	cu tun shi tai	8
 六硝基二苯胺	liu xiao ji er ben an	8
-二氯苯基胂	er lv ben ji shen	8
 罗布麻素	luo bu ma su	8
 二丙醚	er bing mi	8
 磺胺胍	huang an gua	8
@@ -3093,7 +3086,6 @@ sort: by_weight
 白芷素	bai zhi su	8
 冰烷	bing wan	8
 芹菜苷	qin cai gan	8
-间氯苯基哌嗪	jian lv ben ji pai qin	8
 杜鹃黄素	du juan huang su	8
 四叔丁基甲烷	si shu ding ji jia wan	8
 盘皮海绵内酯	pan pi hai mian nei zhi	8
@@ -5993,7 +5985,7 @@ sort: by_weight
 草酸镝	cao suan di	7
 碳酸镝	tan suan di	7
 硫酸钬	liu suan huo	7
-二溴甲锗烷	er xiu jia zhe wan	6
+二溴甲锗烷	er xiu jia zhe wan	7
 硫酸钆	liu suan ga	6
 氯酸锰	lv suan meng	6
 克瘟散	ke wen san	6
