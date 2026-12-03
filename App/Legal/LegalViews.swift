@@ -432,7 +432,7 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("THUOCL 清华大学开放中文词库", "THUOCL (Tsinghua Open Chinese Lexicon)", "THUOCL 清華大学オープン中国語辞書")).font(.headline)
                     Text(ExtDictAttribution.thuocl).font(.subheadline)
-                    Text(L("内置的成语、地名、IT、财经，和在线的医学、法律、诗词、历史名人词库。", "Built-in idioms, place names, IT and finance, and the online medicine, law, poetry and historical figures dictionaries.", "内蔵の成語・地名・IT・財経と、オンラインの医学・法律・詩詞・歴史上の人物の辞書。"))
+                    Text(L("内置的成语、地名、IT、财经，和在线的医学、法律、诗词、历史名人、饮食、汽车、动物词库。", "Built-in idioms, place names, IT and finance, and the online medicine, law, poetry, historical figures, food, cars and animals dictionaries.", "内蔵の成語・地名・IT・財経と、オンラインの医学・法律・詩詞・歴史上の人物・飲食・自動車・動物の辞書。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Link("github.com/thunlp/THUOCL", destination: URL(string: "https://github.com/thunlp/THUOCL/blob/master/LICENSE")!).font(.footnote)
                 }

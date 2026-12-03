@@ -62,6 +62,10 @@ ONLINE = [
     ("law", "thuocl", "THUOCL_law.txt"),
     ("poem", "thuocl", "THUOCL_poem.txt"),
     ("lishimingren", "thuocl", "THUOCL_lishimingren.txt"),
+    # 专业领域词库（T108，research/词库扩展/给01的需求.md）。
+    ("food", "thuocl", "THUOCL_food.txt"),
+    ("car", "thuocl", "THUOCL_car.txt"),
+    ("animal", "thuocl", "THUOCL_animal.txt"),
     ("renwu", "wikidata", "renwu.tsv"),
     ("osm", "osm", "osm.tsv"),
     # 网红餐厅和打卡地：自己整理的短表（scripts/ext-dicts/daka.txt），05 审过；变得快，放在线词库随时补。
@@ -79,7 +83,15 @@ ONLINE_NAMES = {
     "renwu": {"zh": "名人", "en": "Famous people", "ja": "著名人"},
     "osm": {"zh": "海外餐厅", "en": "Restaurants abroad", "ja": "海外のレストラン"},
     "daka": {"zh": "网红打卡", "en": "Trending spots", "ja": "話題のスポット"},
+    "food": {"zh": "饮食", "en": "Food", "ja": "飲食"},
+    "car": {"zh": "汽车", "en": "Cars", "ja": "自動車"},
+    "animal": {"zh": "动物", "en": "Animals", "ja": "動物"},
 }
+# T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
+# （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
+FRESH_PACKS = {"food", "car", "animal", "meme"}
+# 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
+CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
 # 05（compliance/词库-Wikidata/许可和审核要求.md）定的来源写法：词库文件头、许可页、服务器 README 一致。
 OSM_SOURCE = "OpenStreetMap（openstreetmap.org），© OpenStreetMap contributors，按 ODbL 1.0 使用（本文件也按 ODbL 1.0 发布）；只取名称；拼音标注、筛选和整理由飞地输入法完成"
 WIKIDATA_SOURCE = "Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成"
@@ -196,19 +208,28 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
-def build(pack, kind, path, words, chars, blocklist, out):
+def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None):
     rows = read_words(kind, path)
     given = read_readings(path) if kind in TSV_KINDS else {}
+    fresh = pack in FRESH_PACKS and words
+    common = {c for w in words for c in w} if fresh else None
+    if fresh:
+        rows = [(w, f) for w, f in rows if w not in words and len(w) > 1]  # 单字在万象单字表里都有
     top = max((f for _, f in rows), default=1)
     seen, kept, skipped, blocked = set(), [], 0, []
     # OSM 的店名是长名字（香港可能有带政治口号的店名），整词匹配拦不住，改用包含匹配（05 核对 PR #127 第 2 条）。
     contains = sorted(blocklist, key=len) if kind in CONTAINS_KINDS else None
+    if pack in CONTAINS_SECTIONS:
+        contains = sorted(section(sections or {}, CONTAINS_SECTIONS[pack]), key=len)
     for word, freq in rows:
         if word in seen:
             continue
         seen.add(word)
         if word in blocklist or (contains and any(bad in word for bad in contains)):
             blocked.append(word)
+            continue
+        if common is not None and any(c not in common for c in word):
+            skipped += 1
             continue
         code = given.get(word) or (pinyin(word, words, chars) if words else None)
         if not code or not re.fullmatch(r"[a-z]+( [a-z]+)*", code):
@@ -222,10 +243,13 @@ def build(pack, kind, path, words, chars, blocklist, out):
     version = write_dict(target, header, f"ext_{pack}", "".join(f"{word}\t{code}\t{w}\n" for word, code, w in kept))
     # Wikidata 的过滤结果可能很长、有敏感人名，只写文件不打印。
     shown = '：' + '、'.join(blocked) if blocked and kind not in TSV_KINDS else ''
-    print(f"  {pack}: {len(kept)} 条，版本 {version}（查不到读音 {skipped}，过滤 {len(blocked)}{shown}）")
+    print(f"  {pack}: {len(kept)} 条，版本 {version}（{'生僻字或' if fresh else ''}查不到读音 {skipped}，过滤 {len(blocked)}{shown}）")
     if kind in TSV_KINDS:
         # 过表删掉的词交 05 看（05 第三节），和待审文件放一起，不进仓库。
         (path.parent / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
+    elif blocked_dir:
+        # 别的词库删掉的词写在敏感词表旁边（T108：每个词库删掉的词都交 05），不进仓库。
+        (blocked_dir / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
     return manifest_entry(pack, target)
 
 
@@ -352,6 +376,28 @@ def read_blocklist(path):
     """一行一个词，# 开头是注释，空行跳过。"""
     return {l.strip() for l in Path(path).read_text(encoding="utf-8").splitlines()
             if l.strip() and not l.strip().startswith("#")}
+
+
+def read_sections(path):
+    """按「# 分类名」分节：{分类注释行（去掉 #）: [词…]}，用于按节做包含匹配（CONTAINS_SECTIONS）。"""
+    sections, current = {}, None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            title = line.lstrip("#").strip()
+            # 一节开头可以有好几行注释，只认第一行当节名。
+            if current is None or sections.get(current):
+                current = title
+                sections.setdefault(current, [])
+            continue
+        if line and current is not None:
+            sections[current].append(line)
+    return {title: words for title, words in sections.items()}
+
+
+def section(sections, name):
+    """节名里含 name 的那一节。"""
+    return next((words for title, words in sections.items() if name in title), [])
 
 
 def build_baike(path, words, chars, char_freq, blocklist, extra_block, out):
@@ -522,6 +568,8 @@ def main():
     # 整词精确匹配：词和表里一模一样才删，不做包含匹配（见 05 的敏感词表说明）。
     blocklist = read_blocklist(block_path) if block_path else set()
     baike_block = read_blocklist(baike_block_path) if baike_block_path else set()
+    sections = read_sections(block_path) if block_path else {}
+    blocked_dir = Path(block_path).parent if block_path else None
     if not block_path:
         print("提醒：没给 --blocklist，没过敏感词过滤，只能用于开发测试。")
     words, chars, char_freq = load_readings(wanxiang) if wanxiang else ({}, {}, {})
@@ -541,7 +589,7 @@ def main():
     manifest = []
     for pack, kind, name in BUILTIN:
         if rebuild(pack, kind, name):
-            manifest.append(build(pack, kind, source(kind, name), words, chars, blocklist, OUT))
+            manifest.append(build(pack, kind, source(kind, name), words, chars, blocklist, OUT, sections, blocked_dir))
         elif (OUT / f"ext_{pack}.dict.yaml").exists():
             manifest.append(manifest_entry(pack, OUT / f"ext_{pack}.dict.yaml"))
             print(f"  {pack}: 沿用现有文件")
@@ -560,7 +608,7 @@ def main():
         catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if rebuild_baike else previous_baike(out)]
         for pack, kind, name in ONLINE:
             if rebuild(pack, kind, name):
-                build(pack, kind, source(kind, name), words, chars, blocklist, out)
+                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir)
             elif (out / f"ext_{pack}.dict.yaml").exists():
                 print(f"  {pack}: 沿用现有文件")
             else:
