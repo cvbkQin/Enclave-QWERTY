@@ -1,0 +1,2668 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_qinggong
+version: "2026-12-03"
+sort: by_weight
+...
+谷物细粉	gu wu xi fen	9
+熟肉制品	shou rou zhi pin	9
+水产加工品	shui chan jia gong pin	9
+蔬菜加工品	shu cai jia gong pin	9
+发酵类制品	fa jiao lei zhi pin	9
+加工盐	jia gong yan	9
+食品用类似原料	shi pin yong lei si yuan liao	9
+复烤烟叶	fu kao yan ye	9
+麻纺织品	ma fang zhi pin	9
+床上用织物制品	chuang shang yong zhi wu zhi pin	9
+日用织物制品	ri yong zhi wu zhi pin	9
+皮革服装	pi ge fu zhuang	9
+半成品革	ban cheng pin ge	9
+加工羽毛	jia gong yu mao	9
+二次加工材	er ci jia gong cai	9
+木容器	mu rong qi	9
+木制餐具	mu zhi can ju	9
+家具配件	jia ju pei jian	9
+加工纸	jia gong zhi	9
+磁介质复制品	ci jie zhi fu zhi pin	9
+非磁介质复制品	fei ci jie zhi fu zhi pin	9
+游乐场设备	you le chang she bei	9
+雕塑工艺品	diao su gong yi pin	9
+金属工艺品	jin shu gong yi pin	9
+漆器工艺品	qi qi gong yi pin	9
+花画工艺品	hua hua gong yi pin	9
+抽纱刺绣工艺品	chou sha ci xiu gong yi pin	9
+剧装道具	ju zhuang dao ju	9
+保健休闲用品	bao jian xiu xian yong pin	9
+日用杂品	ri yong za pin	9
+小麦专用粉	xiao mai zhuan yong fen	9
+大米细粉	da mi xi fen	9
+粗磨谷物	cu mo gu wu	9
+谷物加工制品	gu wu jia gong zhi pin	9
+干豆粉	gan dou fen	9
+动物源性饲料	dong wu yuan xing si liao	9
+饲料用水产品渣粉	si liao yong shui chan pin zha fen	9
+非食用植物油	fei shi yong zhi wu you	9
+植物油分离制品	zhi wu you fen li zhi pin	9
+植物油脂加工产品	zhi wu you zhi jia gong chan pin	9
+成品糖	cheng pin tang	9
+制糖副产品	zhi tang fu chan pin	9
+动物肠衣	dong wu chang yi	9
+可食用动物杂碎	ke shi yong dong wu za sui	9
+蒸煮香肠制品	zheng zhu xiang chang zhi pin	9
+熏肉制品	xun rou zhi pin	9
+酱卤烧烤肉制品	jiang lu shao kao rou zhi pin	9
+腌腊肉制品	yan la rou zhi pin	9
+干炸肉制品	gan zha rou zhi pin	9
+冷冻水产品	leng dong shui chan pin	9
+干制水产品	gan zhi shui chan pin	9
+腌渍水产品	yan zi shui chan pin	9
+熏制水产品	xun zhi shui chan pin	9
+甲壳水产品加工品	jia qiao shui chan pin jia gong pin	9
+水产品油脂制品	shui chan pin you zhi zhi pin	9
+冷冻蔬菜	leng dong shu cai	9
+暂时保藏蔬菜	zan shi bao cang shu cai	9
+干制蔬菜	gan zhi shu cai	9
+腌渍菜	yan zi cai	9
+水果酱	shui guo jiang	9
+坚果酱	jian guo jiang	9
+淀粉制品	dian fen zhi pin	9
+干蛋品	gan dan pin	9
+冰蛋品	bing dan pin	9
+再制蛋	zai zhi dan	9
+焙烤松脆食品	bei kao song cui shi pin	9
+巧克力制品	qiao ke li zhi pin	9
+代可可脂巧克力	dai ke ke zhi qiao ke li	9
+代可可脂巧克力制品	dai ke ke zhi qiao ke li zhi pin	9
+即食方便食品	ji shi fang bian shi pin	9
+畜肉类罐头	chu rou lei guan tou	9
+禽肉类罐头	qin rou lei guan tou	9
+水产动物类罐头	shui chan dong wu lei guan tou	9
+蔬菜类罐头	shu cai lei guan tou	9
+水果类罐头	shui guo lei guan tou	9
+果酱类罐头	guo jiang lei guan tou	9
+谷物制品类罐头	gu wu zhi pin lei guan tou	9
+豆类制品罐头	dou lei zhi pin guan tou	9
+汤类罐头	tang lei guan tou	9
+调味类罐头	tiao wei lei guan tou	9
+混合类罐头	hun he lei guan tou	9
+婴幼儿辅助食品类罐头	ying you er fu zhu shi pin lei guan tou	9
+食品用氨基酸	shi pin yong an ji suan	9
+食品用发酵有机酸	shi pin yong fa jiao you ji suan	9
+食品用酶制剂	shi pin yong mei zhi ji	9
+婴幼儿用均化食品	ying you er yong jun hua shi pin	9
+营养配餐食品	ying yang pei can shi pin	9
+蜂蜜营养制品	feng mi ying yang zhi pin	9
+非食用盐	fei shi yong yan	9
+食品增稠剂	shi pin zeng chou ji	9
+蛋白质添加剂	dan bai zhi tian jia ji	9
+食品甜味添加剂	shi pin tian wei tian jia ji	9
+食品保鲜剂	shi pin bao xian ji	9
+食品酸度调节剂	shi pin suan du tiao jie ji	9
+食品用漂白剂	shi pin yong piao bai ji	9
+食品用被膜剂	shi pin yong bei mo ji	9
+食品用水分保持剂	shi pin yong shui fen bao chi ji	9
+食品用原料粉	shi pin yong yuan liao fen	9
+饮料用原料	yin liao yong yuan liao	9
+改性乙醇	gai xing yi chun	9
+固态法白酒	gu tai fa bai jiu	9
+半固态法白酒	ban gu tai fa bai jiu	9
+液态法白酒	ye tai fa bai jiu	9
+固液法白酒	gu ye fa bai jiu	9
+熟啤酒	shu pi jiu	9
+特种啤酒	te zhong pi jiu	9
+稻米黄酒	dao mi huang jiu	9
+非稻米黄酒	fei dao mi huang jiu	9
+瓶装葡萄酒	ping zhuang pu tao jiu	9
+碳酸型饮料	tan suan xing yin liao	9
+蛋白饮料	dan bai yin liao	9
+包装饮用水	bao zhuang yin yong shui	9
+植物饮料	zhi wu yin liao	9
+风味饮料	feng wei yin liao	9
+特殊用途饮料	te shu yong tu yin liao	9
+茶制品	cha zhi pin	9
+毛纱	mao sha	9
+毛机织物	mao ji zhi wu	9
+麻纤维原料	ma xian wei yuan liao	9
+麻纱线	ma sha xian	9
+亚麻印染布	ya ma yin ran bu	9
+苎麻印染布	zhu ma yin ran bu	9
+化纤长丝机织物	hua xian chang si ji zhi wu	9
+特种丝织物	te zhong si zhi wu	9
+床褥单	chuang ru dan	9
+垫子套	dian zi tao	9
+安全用织物制品	an quan yong zhi wu zhi pin	9
+毡呢	zhan ne	9
+包装用织物制品	bao zhuang yong zhi wu zhi pin	9
+油苫布	you shan bu	9
+篷房	peng fang	9
+充气褥垫	chong qi ru dian	9
+野营用织物制品	ye ying yong zhi wu zhi pin	9
+网类制品	wang lei zhi pin	9
+吊装绳索具	diao zhuang sheng suo ju	9
+绳梯类制品	sheng ti lei zhi pin	9
+纺织材料制传输带	fang zhi cai liao zhi chuan shu dai	9
+用塑料处理纺织物	yong su liao chu li fang zhi wu	9
+硬挺纺织物	ying ting fang zhi wu	9
+狭幅机织物	xia fu ji zhi wu	9
+无纺织物制品	wu fang zhi wu zhi pin	9
+针织钩编织物	zhen zhi gou bian zhi wu	9
+纬编制物	wei bian zhi wu	9
+针织袜	zhen zhi wa	9
+网眼薄纱	wang yan bao sha	9
+图案花边	tu an hua bian	9
+供技术用途纺织品	gong ji shu yong tu fang zhi pin	9
+针织内裤	zhen zhi nei ku	9
+针织睡衣裤	zhen zhi shui yi ku	9
+针织休闲衫	zhen zhi xiu xian shan	9
+针织便服套装	zhen zhi bian fu tao zhuang	9
+针织运动类服装	zhen zhi yun dong lei fu zhuang	9
+针织婴儿服装	zhen zhi ying er fu zhuang	9
+毛制大衣	mao zhi da yi	9
+羽绒服装	yu rong fu zhuang	9
+便服套装	bian fu tao zhuang	9
+女式保健内衣	nv shi bao jian nei yi	9
+运动服类服装	yun dong fu lei fu zhuang	9
+舞蹈用特种服装	wu dao yong te zhong fu zhuang	9
+天然皮革服装	tian ran pi ge fu zhuang	9
+非天然皮革服装	fei tian ran pi ge fu zhuang	9
+毛皮服装	mao pi fu zhuang	9
+皮革鞋靴	pi ge xie xue	9
+纺织面鞋	fang zhi mian xie	9
+木制鞋	mu zhi xie	9
+帽子附件	mao zi fu jian	9
+成品革	cheng pin ge	9
+皮革手套	pi ge shou tao	9
+毛皮手套	mao pi shou tao	9
+皮革制座套	pi ge zhi zuo tao	9
+鞣制毛皮	rou zhi mao pi	9
+特种锯材	te zhong ju cai	9
+人造板表面装饰板	ren zao ban biao mian zhuang shi ban	9
+包装用木容器	bao zhuang yong mu rong qi	9
+天然软木	tian ran ruan mu	9
+软木制品	ruan mu zhi pin	9
+竹制包装用品	zhu zhi bao zhuang yong pin	9
+竹制炊事用具	zhu zhi chui shi yong ju	9
+竹编结制品	zhu bian jie zhi pin	9
+棕制品	zong zhi pin	9
+苇制品	wei zhi pin	9
+金属家具	jin shu jia ju	9
+塑料家具	su liao jia ju	9
+非木材纤维纸浆	fei mu cai xian wei zhi jiang	9
+废纸纸浆	fei zhi zhi jiang	9
+未涂布印刷书写用纸	wei tu bu yin shua shu xie yong zhi	9
+涂布类印刷用纸	tu bu lei yin shua yong zhi	9
+卫生用纸原纸	wei sheng yong zhi yuan zhi	9
+涂布浸渍覆盖纸	tu bu jin zi fu gai zhi	9
+纸浆模制品	zhi jiang mo zhi pin	9
+卫生用纸制品	wei sheng yong zhi zhi pin	9
+单色印刷品	dan se yin shua pin	9
+多色印刷品	duo se yin shua pin	9
+塑料印刷品	su liao yin shua pin	9
+金属印刷品	jin shu yin shua pin	9
+用于书写本册	yong yu shu xie ben ce	9
+录音带复制品	lu yin dai fu zhi pin	9
+录像带复制品	lu xiang dai fu zhi pin	9
+软磁盘复制品	ruan ci pan fu zhi pin	9
+唱片复制品	chang pian fu zhi pin	9
+光盘复制品	guang pan fu zhi pin	9
+非音像复制品	fei yin xiang fu zhi pin	9
+文件夹类文具	wen jian jia lei wen ju	9
+装订类文具	zhuang ding lei wen ju	9
+夹具类文具	jia ju lei wen ju	9
+修改类文具	xiu gai lei wen ju	9
+粘合类文具	nian he lei wen ju	9
+文印类用品	wen yin lei yong pin	9
+文化办公用架类用具	wen hua ban gong yong jia lei yong ju	9
+教学用模型	jiao xue yong mo xing	9
+教学用标本	jiao xue yong biao ben	9
+普通墨水	pu tong mo shui	9
+专用墨水	zhuan yong mo shui	9
+墨汁类似品	mo zhi lei si pin	9
+运动用球	yun dong yong qiu	9
+室内训练健身器材	shi nei xun lian jian shen qi cai	9
+运动防护用具	yun dong fang hu yong ju	9
+中乐器	zhong yue qi	9
+西乐器	xi yue qi	9
+媒诱音响器	mei you yin xiang qi	9
+供儿童乘骑带轮玩具	gong er tong cheng qi dai lun wan ju	9
+塑胶玩具	su jiao wan ju	9
+电动游乐设备	dian dong you le she bei	9
+非电动游乐设备	fei dian dong you le she bei	9
+游乐器具	you le qi ju	9
+电子游戏机	dian zi you xi ji	9
+投币式游戏机	tou bi shi you xi ji	9
+棋类娱乐用品	qi lei yu le yong pin	9
+牌类娱乐用品	pai lei yu le yong pin	9
+专供游戏用家具式桌子	zhuan gong you xi yong jia ju shi zhuo zi	9
+雕刻工艺品	diao ke gong yi pin	9
+塑造工艺品	su zao gong yi pin	9
+景泰蓝工艺品	jing tai lan gong yi pin	9
+贵金属摆件	gui jin shu bai jian	9
+铜制工艺品	tong zhi gong yi pin	9
+铁制工艺品	tie zhi gong yi pin	9
+蒙镶工艺品	meng xiang gong yi pin	9
+金属制工艺框架类制品	jin shu zhi gong yi kuang jia lei zhi pin	9
+镶嵌漆器工艺品	xiang qian qi qi gong yi pin	9
+雕漆漆器工艺品	diao qi qi qi gong yi pin	9
+脱胎漆器工艺品	tuo tai qi qi gong yi pin	9
+彩绘雕填漆器工艺品	cai hui diao tian qi qi gong yi pin	9
+漆线雕工艺品	qi xian diao gong yi pin	9
+人造花类工艺品	ren zao hua lei gong yi pin	9
+画类工艺品	hua lei gong yi pin	9
+刺绣工艺品	ci xiu gong yi pin	9
+手工编结工艺品	shou gong bian jie gong yi pin	9
+工艺织锦	gong yi zhi jin	9
+珠宝首饰类似品	zhu bao shou shi lei si pin	9
+民间工艺品	min jian gong yi pin	9
+工艺扇	gong yi shan	9
+工艺伞	gong yi san	9
+高温竹炭制品	gao wen zhu tan zhi pin	9
+刷子类制品	shua zi lei zhi pin	9
+已加工刷类制品材料	yi jia gong shua lei zhi pin cai liao	9
+头发装饰用物品	tou fa zhuang shi yong wu pin	9
+礼仪电子用品	li yi dian zi yong pin	9
+煤制品	mei zhi pin	9
+宠物消毒用品	chong wu xiao du yong pin	9
+宠物专用品	chong wu zhuan yong pin	9
+小麦粗磨	xiao mai cu mo	9
+大米粗磨	da mi cu mo	9
+玉米粗磨	yu mi cu mo	9
+谷物片	gu wu pian	9
+配合饲料	pei he si liao	9
+浓缩饲料	nong suo si liao	9
+宠物猫狗食品	chong wu mao gou shi pin	9
+毛油	mao you	9
+精制食用植物油	jing zhi shi yong zhi wu you	9
+初榨非食用植物油	chu zha fei shi yong zhi wu you	9
+精制非食用植物油	jing zhi fei shi yong zhi wu you	9
+油鞣回收脂	you rou hui shou zhi	9
+油渣饼	you zha bing	9
+冻羊肉	dong yang rou	9
+冻鸡肉	dong ji rou	9
+冻鸭肉	dong ya rou	9
+冻火鸡肉	dong huo ji rou	9
+冻鹅肉	dong e rou	9
+冻珍珠鸡肉	dong zhen zhu ji rou	9
+猪杂碎	zhu za sui	9
+鸡杂碎	ji za sui	9
+鸭杂碎	ya za sui	9
+鹅杂碎	e za sui	9
+火鸡杂碎	huo ji za sui	9
+猪脂肪	zhu zhi fang	9
+牛脂肪	niu zhi fang	9
+羊脂肪	yang zhi fang	9
+家禽脂肪	jia qin zhi fang	9
+高温蒸煮香肠制品	gao wen zheng zhu xiang chang zhi pin	9
+低温蒸煮香肠制品	di wen zheng zhu xiang chang zhi pin	9
+冻鱼片	dong yu pian	9
+冷冻蟹	leng dong xie	9
+冷冻软体动物	leng dong ruan ti dong wu	9
+干制鱼	gan zhi yu	9
+干制鱼片	gan zhi yu pian	9
+干制软体动物	gan zhi ruan ti dong wu	9
+干制水生植物	gan zhi shui sheng zhi wu	9
+腌渍鱼	yan zi yu	9
+腌渍软体动物	yan zi ruan ti dong wu	9
+糖醋渍菜	tang cu zi cai	9
+盐渍腌制番茄	yan zi yan zhi fan qie	9
+去壳禽蛋	qu ke qin dan	9
+糖渍类蜜饯	tang zi lei mi jian	9
+糖霜类蜜饯	tang shuang lei mi jian	9
+果脯类蜜饯	guo fu lei mi jian	9
+凉果类蜜饯	liang guo lei mi jian	9
+话化	hua hua	9
+果糕类蜜饯	guo gao lei mi jian	9
+面制半成品	mian zhi ban cheng pin	9
+米制半成品	mi zhi ban cheng pin	9
+速冻米面食品	su dong mi mian shi pin	9
+冷冻蔬菜半成品	leng dong shu cai ban cheng pin	9
+米面熟制品	mi mian shu zhi pin	9
+干制方便食品	gan zhi fang bian shi pin	9
+干酪素	gan lao su	9
+鱼类罐头	yu lei guan tou	9
+甲壳动物类罐头	jia qiao dong wu lei guan tou	9
+水生无脊椎动物类罐头	shui sheng wu ji zhui dong wu lei guan tou	9
+食用菌罐头	shi yong jun guan tou	9
+糖水类水果罐头	tang shui lei shui guo guan tou	9
+米粥罐头	mi zhou guan tou	9
+米饭罐头	mi fan guan tou	9
+特制酱油	te zhi jiang you	9
+活性酵母	huo xing jiao mu	9
+食品用蛋白酶	shi pin yong dan bai mei	9
+食品用糖醇	shi pin yong tang chun	9
+食用甜味剂	shi yong tian wei ji	9
+食品着色剂	shi pin zhuo se ji	9
+瓶装熟啤酒	ping zhuang shu pi jiu	9
+瓶装生啤酒	ping zhuang sheng pi jiu	9
+桶装生啤酒	tong zhuang sheng pi jiu	9
+瓶装特种啤酒	ping zhuang te zhong pi jiu	9
+干葡萄酒	gan pu tao jiu	9
+半干葡萄酒	ban gan pu tao jiu	9
+半甜葡萄酒	ban tian pu tao jiu	9
+特种葡萄酒	te zhong pu tao jiu	9
+浓缩果汁	nong suo guo zhi	9
+复合果蔬汁	fu he guo shu zhi	9
+植物蛋白饮料	zhi wu dan bai yin liao	9
+调味茶饮料	tiao wei cha yin liao	9
+棉混纺纱	mian hun fang sha	9
+化学纤维纱	hua xue xian wei sha	9
+化学纤维线	hua xue xian wei xian	9
+色纺线	se fang xian	9
+短纤维缝纫线	duan xian wei feng ren xian	9
+长丝缝纫线	chang si feng ren xian	9
+棉混纺布	mian hun fang bu	9
+化学纤维短纤布	hua xue xian wei duan xian bu	9
+动物毛条	dong wu mao tiao	9
+合成纤维毛条	he cheng xian wei mao tiao	9
+羊毛纱	yang mao sha	9
+混纺羊毛纱	hun fang yang mao sha	9
+纯毛绒线	chun mao rong xian	9
+混纺绒线	hun fang rong xian	9
+化学纤维绒线	hua xue xian wei rong xian	9
+纯毛机织物	chun mao ji zhi wu	9
+毛混纺机织物	mao hun fang ji zhi wu	9
+化学纤维毛机织物	hua xue xian wei mao ji zhi wu	9
+亚麻纱	ya ma sha	9
+苎麻纱	zhu ma sha	9
+黄红麻纱	huang hong ma sha	9
+大麻纱线	da ma sha xian	9
+绢纺丝	juan fang si	9
+蚕丝交织机织物	can si jiao zhi ji zhi wu	9
+合成纤维长丝机织物	he cheng xian wei chang si ji zhi wu	9
+人造纤维长丝机织物	ren zao xian wei chang si ji zhi wu	9
+棉制床褥单	mian zhi chuang ru dan	9
+化学纤维制床褥单	hua xue xian wei zhi chuang ru dan	9
+麻制床单	ma zhi chuang dan	9
+丝绸被面	si chou bei mian	9
+棉制枕套	mian zhi zhen tao	9
+化学纤维制枕套	hua xue xian wei zhi zhen tao	9
+丝绸枕套	si chou zhen tao	9
+棉制被罩	mian zhi bei zhao	9
+化学纤维制被罩	hua xue xian wei zhi bei zhao	9
+麻制被罩	ma zhi bei zhao	9
+棉制床罩	mian zhi chuang zhao	9
+化学纤维制床罩	hua xue xian wei zhi chuang zhao	9
+麻制床罩	ma zhi chuang zhao	9
+毛制毯	mao zhi tan	9
+棉制毛巾被	mian zhi mao jin bei	9
+化纤制毛巾被	hua xian zhi mao jin bei	9
+麻制毛巾被	ma zhi mao jin bei	9
+棉制台布	mian zhi tai bu	9
+化学纤维制台布	hua xue xian wei zhi tai bu	9
+丝制台布	si zhi tai bu	9
+麻制台布	ma zhi tai bu	9
+棉制垫子套	mian zhi dian zi tao	9
+丝制垫子套	si zhi dian zi tao	9
+合成纤维制垫子套	he cheng xian wei zhi dian zi tao	9
+棉制遮阳篷	mian zhi zhe yang peng	9
+合成纤维制遮阳篷	he cheng xian wei zhi zhe yang peng	9
+棉制帐篷	mian zhi zhang peng	9
+合成纤维制帐篷	he cheng xian wei zhi zhang peng	9
+棉制野营用织物制品	mian zhi ye ying yong zhi wu zhi pin	9
+化纤制野营用织物制品	hua xian zhi ye ying yong zhi wu zhi pin	9
+体育项目用网	ti yu xiang mu yong wang	9
+网料	wang liao	9
+尼龙绳梯	ni long sheng ti	9
+聚氯乙烯处理纺织物	ju lv yi xi chu li fang zhi wu	9
+描图布	miao tu bu	9
+短纤维制非织造布	duan xian wei zhi fei zhi zao bu	9
+针织毛圈绒头织物	zhen zhi mao quan rong tou zhi wu	9
+针织起绒织物	zhen zhi qi rong zhi wu	9
+棉针织钩编物	mian zhen zhi gou bian wu	9
+合成纤维针织钩编物	he cheng xian wei zhen zhi gou bian wu	9
+人造纤维针织钩编物	ren zao xian wei zhen zhi gou bian wu	9
+毛针织钩编织物	mao zhen zhi gou bian zhi wu	9
+丝针织钩编物	si zhen zhi gou bian wu	9
+棉制经编织物	mian zhi jing bian zhi wu	9
+合成纤维制经编织物	he cheng xian wei zhi jing bian zhi wu	9
+人造纤维制经编织物	ren zao xian wei zhi jing bian zhi wu	9
+棉制纬编织物	mian zhi wei bian zhi wu	9
+合成纤维制纬编织物	he cheng xian wei zhi wei bian zhi wu	9
+人造纤维制纬编织物	ren zao xian wei zhi wei bian zhi wu	9
+针织床罩	zhen zhi chuang zhao	9
+钩编床罩	gou bian chuang zhao	9
+棉针织床上用织物制品	mian zhen zhi chuang shang yong zhi wu zhi pin	9
+麻针织床上用织物制品	ma zhen zhi chuang shang yong zhi wu zhi pin	9
+针织台布	zhen zhi tai bu	9
+钩编台布	gou bian tai bu	9
+针织相关餐桌用制品	zhen zhi xiang guan can zhuo yong zhi pin	9
+钩编相关餐桌用制品	gou bian xiang guan can zhuo yong zhi pin	9
+短针织袜	duan zhen zhi wa	9
+棉制针织手套	mian zhi zhen zhi shou tao	9
+合成纤维制针织手套	he cheng xian wei zhi zhen zhi shou tao	9
+毛针织手套	mao zhen zhi shou tao	9
+钩编围巾	gou bian wei jin	9
+针织领带	zhen zhi ling dai	9
+非针织领带	fei zhen zhi ling dai	9
+丝制手帕	si zhi shou pa	9
+棉制手帕	mian zhi shou pa	9
+化纤制手帕	hua xian zhi shou pa	9
+机制花边	ji zhi hua bian	9
+棉针织内衣	mian zhen zhi nei yi	9
+化学纤维针织内衣	hua xue xian wei zhen zhi nei yi	9
+棉针织背心	mian zhen zhi bei xin	9
+化学纤维针织背心	hua xue xian wei zhen zhi bei xin	9
+丝针织背心	si zhen zhi bei xin	9
+棉针织内裤	mian zhen zhi nei ku	9
+化学纤维针织内裤	hua xue xian wei zhen zhi nei ku	9
+丝针织内裤	si zhen zhi nei ku	9
+棉针织睡衣裤	mian zhen zhi shui yi ku	9
+化学纤维针织睡衣裤	hua xue xian wei zhen zhi shui yi ku	9
+丝针织睡衣裤	si zhen zhi shui yi ku	9
+棉针织休闲衫	mian zhen zhi xiu xian shan	9
+化学纤维针织休闲衫	hua xue xian wei zhen zhi xiu xian shan	9
+毛针织休闲衫	mao zhen zhi xiu xian shan	9
+丝针织休闲衫	si zhen zhi xiu xian shan	9
+麻针织休闲衫	ma zhen zhi xiu xian shan	9
+针织男衬衫	zhen zhi nan chen shan	9
+针织女衬衫	zhen zhi nv chen shan	9
+男式针织便服套装	nan shi zhen zhi bian fu tao zhuang	9
+女式针织便服套装	nv shi zhen zhi bian fu tao zhuang	9
+男式针织上衣	nan shi zhen zhi shang yi	9
+女式针织上衣	nv shi zhen zhi shang yi	9
+男式针织裤	nan shi zhen zhi ku	9
+女式针织裤	nv shi zhen zhi ku	9
+针织连衣裙	zhen zhi lian yi qun	9
+针织运动服	zhen zhi yun dong fu	9
+针织滑雪服	zhen zhi hua xue fu	9
+针织游泳服	zhen zhi you yong fu	9
+棉针织婴儿服装	mian zhen zhi ying er fu zhuang	9
+合成纤维针织婴儿服装	he cheng xian wei zhen zhi ying er fu zhuang	9
+毛制长大衣	mao zhi zhang da yi	9
+毛制短大衣	mao zhi duan da yi	9
+羽绒短上衣	yu rong duan shang yi	9
+防寒长大衣	fang han zhang da yi	9
+防寒短上衣	fang han duan shang yi	9
+男式防风衣	nan shi fang feng yi	9
+女式防风衣	nv shi fang feng yi	9
+男式西服套装	nan shi xi fu tao zhuang	9
+女式西服套装	nv shi xi fu tao zhuang	9
+男式便服套装	nan shi bian fu tao zhuang	9
+女式便服套装	nv shi bian fu tao zhuang	9
+男式睡衣裤	nan shi shui yi ku	9
+女式睡衣裤	nv shi shui yi ku	9
+婴儿服装	ying er fu zhuang	9
+游泳服	you yong fu	9
+男式舞蹈用特种服装	nan shi wu dao yong te zhong fu zhuang	9
+女式舞蹈用特种服装	nv shi wu dao yong te zhong fu zhuang	9
+天然皮革大衣	tian ran pi ge da yi	9
+天然皮革上衣	tian ran pi ge shang yi	9
+天然皮革裤	tian ran pi ge ku	9
+天然皮革背心	tian ran pi ge bei xin	9
+非天然皮革大衣	fei tian ran pi ge da yi	9
+非天然皮革上衣	fei tian ran pi ge shang yi	9
+非天然皮革裤	fei tian ran pi ge ku	9
+非天然皮革背心	fei tian ran pi ge bei xin	9
+天然毛皮服装	tian ran mao pi fu zhuang	9
+人造毛皮服装	ren zao mao pi fu zhuang	9
+天然皮革面鞋靴	tian ran pi ge mian xie xue	9
+非天然皮革面鞋靴	fei tian ran pi ge mian xie xue	9
+纺织面单鞋	fang zhi mian dan xie	9
+纺织面棉鞋	fang zhi mian mian xie	9
+纺织面凉鞋	fang zhi mian liang xie	9
+纺织面拖鞋	fang zhi mian tuo xie	9
+纺织面运动鞋	fang zhi mian yun dong xie	9
+胶面胶鞋	jiao mian jiao xie	9
+橡塑防护鞋	xiang su fang hu xie	9
+靴鞋零件	xue xie ling jian	9
+缝制帽	feng zhi mao	9
+毡呢帽	zhan ne mao	9
+编结帽	bian jie mao	9
+钩编帽	gou bian mao	9
+毛皮帽	mao pi mao	9
+重革	zhong ge	9
+轻革	qing ge	9
+皮革制手提包	pi ge zhi shou ti bao	9
+皮革腰带	pi ge yao dai	9
+天然皮革制座套	tian ran pi ge zhi zuo tao	9
+未缝制整张毛皮	wei feng zhi zheng zhang mao pi	9
+未浸渍枕木	wei jin zi zhen mu	9
+已浸渍枕木	yi jin zi zhen mu	9
+木粒	mu li	9
+木胶合板	mu jiao he ban	9
+木质纤维板	mu zhi xian wei ban	9
+非木质纤维板	fei mu zhi xian wei ban	9
+木质刨花板	mu zhi bao hua ban	9
+非木质刨花板	fei mu zhi bao hua ban	9
+刨切单板	pao qie dan ban	9
+旋切单板	xuan qie dan ban	9
+微薄木	wei bo mu	9
+木质普通家具	mu zhi pu tong jia ju	9
+卧室用木质家具	wo shi yong mu zhi jia ju	9
+木质坐具	mu zhi zuo ju	9
+办公室用木质家具	ban gong shi yong mu zhi jia ju	9
+厨房用木质家具	chu fang yong mu zhi jia ju	9
+木质工艺家具	mu zhi gong yi jia ju	9
+卧室用竹家具	wo shi yong zhu jia ju	9
+竹制坐具	zhu zhi zuo ju	9
+竹制桌	zhu zhi zhuo	9
+卧室用藤家具	wo shi yong teng jia ju	9
+藤制桌	teng zhi zhuo	9
+藤制坐具	teng zhi zuo ju	9
+金属制坐具	jin shu zhi zuo ju	9
+金属制床	jin shu zhi chuang	9
+办公室用金属家具	ban gong shi yong jin shu jia ju	9
+厨房用金属家具	chu fang yong jin shu jia ju	9
+金属架家具	jin shu jia jia ju	9
+塑料坐具	su liao zuo ju	9
+软体坐具	ruan ti zuo ju	9
+玻璃家具	bo li jia ju	9
+玻璃纤维增强塑料坐具	bo li xian wei zeng qiang su liao zuo ju	9
+石制家具	shi zhi jia ju	9
+陶瓷制家具	tao ci zhi jia ju	9
+机械木浆	ji xie mu jiang	9
+化学法非木材纤维纸浆	hua xue fa fei mu cai xian wei zhi jiang	9
+书写印刷纸	shu xie yin shua zhi	9
+工业技术配套用纸	gong ye ji shu pei tao yong zhi	9
+纸制餐具	zhi zhi can ju	9
+图书类单色印刷品	tu shu lei dan se yin shua pin	9
+报纸类单色印刷品	bao zhi lei dan se yin shua pin	9
+期刊类单色印刷品	qi kan lei dan se yin shua pin	9
+图书类多色印刷品	tu shu lei duo se yin shua pin	9
+报纸类多色印刷品	bao zhi lei duo se yin shua pin	9
+期刊类多色印刷品	qi kan lei duo se yin shua pin	9
+广告宣传印刷品	guang gao xuan chuan yin shua pin	9
+收据本	shou ju ben	9
+已录制录音带	yi lu zhi lu yin dai	9
+已录制录像带	yi lu zhi lu xiang dai	9
+音频光盘复制品	yin pin guang pan fu zhi pin	9
+视频光盘复制品	shi pin guang pan fu zhi pin	9
+管理夹	guan li jia	9
+整理夹	zheng li jia	9
+台式文件柜	tai shi wen jian gui	9
+专业用笔	zhuan ye yong bi	9
+书写用墨水	shu xie yong mo shui	9
+圆珠笔用墨水	yuan zhu bi yong mo shui	9
+胶制可充气运动用球	jiao zhi ke chong qi yun dong yong qiu	9
+不可充气运动用球	bu ke chong qi yun dong yong qiu	9
+田径器械	tian jing qi xie	9
+运动用船	yun dong yong chuan	9
+射箭器材	she jian qi cai	9
+登山器材	deng shan qi cai	9
+力量型训练器材	li liang xing xun lian qi cai	9
+运动专用手套	yun dong zhuan yong shou tao	9
+运动专用帽	yun dong zhuan yong mao	9
+运动专用鞋靴	yun dong zhuan yong xie xue	9
+运动专用护具	yun dong zhuan yong hu ju	9
+狩猎休闲用品	shou lie xiu xian yong pin	9
+马术休闲用品	ma shu xiu xian yong pin	9
+中乐弦乐器	zhong le xian yue qi	9
+中乐弹拨乐器	zhong le tan bo yue qi	9
+中乐吹管乐器	zhong le chui guan yue qi	9
+中乐打击乐器	zhong le da ji yue qi	9
+西弦乐器	xi xian yue qi	9
+西管乐器	xi guan yue qi	9
+西乐打击乐器	xi yue da ji yue qi	9
+西乐键盘乐器	xi yue jian pan yue qi	9
+木雕工艺品	mu diao gong yi pin	9
+石膏塑造工艺品	shi gao su zao gong yi pin	9
+泥塑工艺品	ni su gong yi pin	9
+仿古铜制工艺品	fang gu tong zhi gong yi pin	9
+工艺装饰画	gong yi zhuang shi hua	9
+手工簇绒	shou gong cu rong	9
+人造草坪毯	ren zao cao ping tan	9
+贵金属首饰	gui jin shu shou shi	9
+贱金属首饰	jian jin shu shou shi	9
+剧装	ju zhuang	9
+人体毛发装饰用品	ren ti mao fa zhuang shi yong pin	9
+成品镜子	cheng pin jing zi	9
+清洁清扫类工具	qing jie qing sao lei gong ju	9
+伞类制品	san lei zhi pin	9
+扣类制品	kou lei zhi pin	9
+钮扣类制品	niu kou lei zhi pin	9
+水族宠物专用品	shui zu chong wu zhuan yong pin	9
+宠物观赏鸟专用品	chong wu guan shang niao zhuan yong pin	9
+面包用小麦粉	mian bao yong xiao mai fen	9
+面条用小麦粉	mian tiao yong xiao mai fen	9
+糕点用小麦粉	gao dian yong xiao mai fen	9
+饼干用小麦粉	bing gan yong xiao mai fen	9
+饺子用小麦粉	jiao zi yong xiao mai fen	9
+馒头用小麦粉	man tou yong xiao mai fen	9
+小麦自发粉	xiao mai zi fa fen	9
+籼米细粉	xian mi xi fen	9
+粳米细粉	jing mi xi fen	9
+玉米细粉	yu mi xi fen	9
+糯米细粉	nuo mi xi fen	9
+黑麦细粉	hei mai xi fen	9
+荞麦细粉	qiao mai xi fen	9
+莜麦细粉	you mai xi fen	9
+高粱细粉	gao liang xi fen	9
+大麦细粉	da mai xi fen	9
+籼米精米	xian mi jing mi	9
+粳米精米	jing mi jing mi	9
+籼米碎米	xian mi sui mi	9
+粳米碎米	jing mi sui mi	9
+脱壳燕麦	tuo ke yan mai	9
+脱壳青稞	tuo ke qing ke	9
+珠粒大麦	zhu li da mai	9
+小麦粗粒	xiao mai cu li	9
+小麦粗粉	xiao mai cu fen	9
+小麦团粒	xiao mai tuan li	9
+玉米粗粉	yu mi cu fen	9
+燕麦粗磨	yan mai cu mo	9
+大麦片	da mai pian	9
+谷物胚芽	gu wu pei ya	9
+栗子粉	li zi fen	9
+猪配合饲料	zhu pei he si liao	9
+蛋禽配合饲料	dan qin pei he si liao	9
+肉禽配合饲料	rou qin pei he si liao	9
+水产配合饲料	shui chan pei he si liao	9
+反刍动物配合饲料	fan chu dong wu pei he si liao	9
+猪浓缩饲料	zhu nong suo si liao	9
+蛋禽浓缩饲料	dan qin nong suo si liao	9
+肉禽浓缩饲料	rou qin nong suo si liao	9
+水产浓缩饲料	shui chan nong suo si liao	9
+反刍动物浓缩饲料	fan chu dong wu nong suo si liao	9
+猪预混合饲料	zhu yu hun he si liao	9
+蛋禽预混合饲料	dan qin yu hun he si liao	9
+肉禽预混合饲料	rou qin yu hun he si liao	9
+水产预混合饲料	shui chan yu hun he si liao	9
+反刍动物预混合饲料	fan chu dong wu yu hun he si liao	9
+混合饲料	hun he si liao	9
+宠物猫狗罐头食品	chong wu mao gou guan tou shi pin	9
+宠物猫狗包装食品	chong wu mao gou bao zhuang shi pin	9
+宠物猫狗散装食品	chong wu mao gou san zhuang shi pin	9
+水族宠物食品	shui zu chong wu shi pin	9
+饲料保存添加剂	si liao bao cun tian jia ji	9
+血浆蛋白粉	xue jiang dan bai fen	9
+肠衣蛋白粉	chang yi dan bai fen	9
+动物下脚料粉	dong wu xia jiao liao fen	9
+饲料用植物根粉	si liao yong zhi wu gen fen	9
+饲料用鱼粉	si liao yong yu fen	9
+饲料用鱼头粉	si liao yong yu tou fen	9
+虾头粉饲料	xia tou fen si liao	9
+贝壳粉饲料	bei ke fen si liao	9
+大豆毛油	da dou mao you	9
+花生毛油	hua sheng mao you	9
+棉籽毛油	mian zi mao you	9
+菜籽毛油	cai zi mao you	9
+玉米胚毛油	yu mi pei mao you	9
+芝麻毛油	zhi ma mao you	9
+葵花籽毛油	kui hua zi mao you	9
+红花籽毛油	hong hua zi mao you	9
+橄榄毛油	gan lan mao you	9
+芥子毛油	jie zi mao you	9
+油茶籽毛油	you cha zi mao you	9
+米糠毛油	mi kang mao you	9
+大豆精制油	da dou jing zhi you	9
+花生精制油	hua sheng jing zhi you	9
+棉籽精制油	mian zi jing zhi you	9
+菜籽精制油	cai zi jing zhi you	9
+精制玉米胚油	jing zhi yu mi pei you	9
+芝麻精制油	zhi ma jing zhi you	9
+精制葵花籽油	jing zhi kui hua zi you	9
+精制红花籽油	jing zhi hong hua zi you	9
+精制橄榄油	jing zhi gan lan you	9
+精制茶籽油	jing zhi cha zi you	9
+精制米糠油	jing zhi mi kang you	9
+精制棕榈油	jing zhi zong lv you	9
+精制椰子油	jing zhi ye zi you	9
+亚麻子油	ya ma zi you	9
+液态人造奶油	ye tai ren zao nai you	9
+粉末油脂	fen mo you zhi	9
+棕榈初榨油	zong lv chu zha you	9
+椰子初榨油	ye zi chu zha you	9
+亚麻子初榨油	ya ma zi chu zha you	9
+小桐子初榨油	xiao tong zi chu zha you	9
+黄连木果初榨油	huang lian mu guo chu zha you	9
+文冠果初榨油	wen guan guo chu zha you	9
+梓油	zi you	9
+豆油分离品	dou you fen li pin	9
+花生油分离品	hua sheng you fen li pin	9
+葵花油分离品	kui hua you fen li pin	9
+红花油分离品	hong hua you fen li pin	9
+棉籽油分离品	mian zi you fen li pin	9
+低芥子酸菜籽油分离品	di jie zi suan cai zi you fen li pin	9
+橄榄油分离品	gan lan you fen li pin	9
+芝麻油分离品	zhi ma you fen li pin	9
+玉米油分离品	yu mi you fen li pin	9
+蓖麻油分离品	bi ma you fen li pin	9
+桐油分离品	tong you fen li pin	9
+亚麻子油分离品	ya ma zi you fen li pin	9
+椰子油分离品	ye zi you fen li pin	9
+棕榈油分离品	zong lv you fen li pin	9
+油菜籽油分离制品	you cai zi you fen li zhi pin	9
+核桃油分离制品	he tao you fen li zhi pin	9
+沙棘籽油分离制品	sha ji zi you fen li zhi pin	9
+甘蔗蜡	gan zhe la	9
+棉蜡	mian la	9
+亚麻蜡	ya ma la	9
+天然油鞣回收脂	tian ran you rou hui shou zhi	9
+人造油鞣回收脂	ren zao you rou hui shou zhi	9
+油脚	you jiao	9
+皂料	zao liao	9
+硬脂沥青	ying zhi li qing	9
+花生油渣饼	hua sheng you zha bing	9
+棉籽油渣饼	mian zi you zha bing	9
+亚麻籽油渣饼	ya ma zi you zha bing	9
+葵花籽油渣饼	kui hua zi you zha bing	9
+油菜籽油渣饼	you cai zi you zha bing	9
+玉米胚芽油渣饼	yu mi pei ya you zha bing	9
+甘蔗制原糖	gan zhe zhi yuan tang	9
+甜菜制原糖	tian cai zhi yuan tang	9
+黄砂糖	huang sha tang	9
+精制糖浆	jing zhi tang jiang	9
+冻整头乳猪肉	dong zheng tou ru zhu rou	9
+冻整头猪肉	dong zheng tou zhu rou	9
+冻带骨肉块	dong dai gu rou kuai	9
+冻整头牛肉	dong zheng tou niu rou	9
+冻带骨牛肉	dong dai gu niu rou	9
+冻去骨牛肉	dong qu gu niu rou	9
+冻整头羔羊肉	dong zheng tou gao yang rou	9
+冻绵羊肉	dong mian yang rou	9
+冻山羊肉	dong shan yang rou	9
+冻杂畜肉	dong za chu rou	9
+冻整鸡	dong zheng ji	9
+冻带骨鸡块	dong dai gu ji kuai	9
+冻鸡腿	dong ji tui	9
+冻整鸭	dong zheng ya	9
+冻分割鸭肉	dong fen ge ya rou	9
+冷冻整只火鸡	leng dong zheng zhi huo ji	9
+冻火鸡块	dong huo ji kuai	9
+冻整只鹅	dong zheng zhi e	9
+冻鹅块	dong e kuai	9
+冻整只珍珠鸡	dong zheng zhi zhen zhu ji	9
+冻珍珠鸡块	dong zhen zhu ji kuai	9
+冻兔肉	dong tu rou	9
+冻乳鸽肉	dong ru ge rou	9
+牛肠衣	niu chang yi	9
+羊肠衣	yang chang yi	9
+鲜猪杂碎	xian zhu za sui	9
+冻猪杂碎	dong zhu za sui	9
+鲜牛杂碎	xian niu za sui	9
+冻牛杂碎	dong niu za sui	9
+鲜羊杂碎	xian yang za sui	9
+冻羊杂碎	dong yang za sui	9
+鲜鸡杂碎	xian ji za sui	9
+冻鸡杂碎	dong ji za sui	9
+鲜鸭杂碎	xian ya za sui	9
+冻鸭杂碎	dong ya za sui	9
+鲜鹅杂碎	xian e za sui	9
+冻鹅杂碎	dong e za sui	9
+鲜火鸡杂碎	xian huo ji za sui	9
+冻火鸡杂碎	dong huo ji za sui	9
+珍珠鸡杂碎	zhen zhu ji za sui	9
+乳鸽食用杂碎	ru ge shi yong za sui	9
+未经炼制猪脂肪	wei jing lian zhi zhu zhi fang	9
+已炼制猪油	yi lian zhi zhu you	9
+未炼制牛脂肪	wei lian zhi niu zhi fang	9
+已炼制牛脂肪	yi lian zhi niu zhi fang	9
+未炼制羊脂肪	wei lian zhi yang zhi fang	9
+已炼制羊脂肪	yi lian zhi yang zhi fang	9
+未炼制家禽脂肪	wei lian zhi jia qin zhi fang	9
+已炼制家禽脂肪	yi lian zhi jia qin zhi fang	9
+压榨油脂	ya zha you zhi	9
+食用动物脂油	shi yong dong wu zhi you	9
+油硬脂	you ying zhi	9
+骨油	gu you	9
+骨髓油	gu sui you	9
+蛋黄油	dan huang you	9
+肉精	rou jing	9
+猪肉高温蒸煮香肠制品	zhu rou gao wen zheng zhu xiang chang zhi pin	9
+牛肉高温蒸煮香肠制品	niu rou gao wen zheng zhu xiang chang zhi pin	9
+羊肉高温蒸煮香肠制品	yang rou gao wen zheng zhu xiang chang zhi pin	9
+鸡肉高温蒸煮香肠制品	ji rou gao wen zheng zhu xiang chang zhi pin	9
+鸭肉高温蒸煮香肠制品	ya rou gao wen zheng zhu xiang chang zhi pin	9
+猪肉低温蒸煮香肠制品	zhu rou di wen zheng zhu xiang chang zhi pin	9
+牛肉低温蒸煮香肠制品	niu rou di wen zheng zhu xiang chang zhi pin	9
+羊肉低温蒸煮香肠制品	yang rou di wen zheng zhu xiang chang zhi pin	9
+鸡肉低温蒸煮香肠制品	ji rou di wen zheng zhu xiang chang zhi pin	9
+鸭肉低温蒸煮香肠制品	ya rou di wen zheng zhu xiang chang zhi pin	9
+熏猪肉制品	xun zhu rou zhi pin	9
+熏牛肉制品	xun niu rou zhi pin	9
+熏羊肉制品	xun yang rou zhi pin	9
+熏鸡肉制品	xun ji rou zhi pin	9
+熏鸭肉制品	xun ya rou zhi pin	9
+熏鹅肉制品	xun e rou zhi pin	9
+酱卤烧烤猪肉制品	jiang lu shao kao zhu rou zhi pin	9
+酱卤烧烤牛肉制品	jiang lu shao kao niu rou zhi pin	9
+酱卤烧烤羊肉制品	jiang lu shao kao yang rou zhi pin	9
+酱卤烧烤鸡肉制品	jiang lu shao kao ji rou zhi pin	9
+酱卤烧烤鸭肉制品	jiang lu shao kao ya rou zhi pin	9
+酱卤烧烤鹅肉制品	jiang lu shao kao e rou zhi pin	9
+腌腊猪肉制品	yan la zhu rou zhi pin	9
+腌腊牛肉制品	yan la niu rou zhi pin	9
+腌腊羊肉制品	yan la yang rou zhi pin	9
+腌腊鸡肉制品	yan la ji rou zhi pin	9
+腌腊鸭肉制品	yan la ya rou zhi pin	9
+腌腊鹅肉制品	yan la e rou zhi pin	9
+干炸猪肉制品	gan zha zhu rou zhi pin	9
+干炸牛肉制品	gan zha niu rou zhi pin	9
+干炸羊肉制品	gan zha yang rou zhi pin	9
+干炸鸡肉制品	gan zha ji rou zhi pin	9
+干炸鸭肉制品	gan zha ya rou zhi pin	9
+干炸鹅肉制品	gan zha e rou zhi pin	9
+冷冻大马哈鱼	leng dong da ma ha yu	9
+冷冻鳟鱼	leng dong zun yu	9
+冷冻鲑鱼	leng dong gui yu	9
+冷冻鲽鱼	leng dong die yu	9
+冷冻鳎鱼	leng dong ta yu	9
+冷冻金枪鱼	leng dong jin qiang yu	9
+冷冻鲱鱼	leng dong fei yu	9
+冷冻鳕鱼	leng dong xue yu	9
+冷冻鳗鲡	leng dong man li	9
+冷冻带鱼	leng dong dai yu	9
+冷冻黄鱼	leng dong huang yu	9
+冷冻鲳鱼	leng dong chang yu	9
+冷冻罗非鱼	leng dong luo fei yu	9
+冷冻牙鲆	leng dong ya ping	9
+冻罗非鱼片	dong luo fei yu pian	9
+冻鳕鱼片	dong xue yu pian	9
+冻鱼肉	dong yu rou	9
+冷冻龙虾	leng dong long xia	9
+冷冻海捕对虾	leng dong hai bu dui xia	9
+冷冻养殖对虾	leng dong yang zhi dui xia	9
+冷冻淡水小龙虾	leng dong dan shui xiao long xia	9
+冷冻虾仁	leng dong xia ren	9
+冷冻梭子蟹	leng dong suo zi xie	9
+冷冻中华绒鳌蟹	leng dong zhong hua rong ao xie	9
+冻扇贝	dong shan bei	9
+冻贻贝	dong yi bei	9
+冻章鱼	dong zhang yu	9
+冻鲍鱼	dong bao yu	9
+冻海参	dong hai shen	9
+冻海蜇	dong hai zhe	9
+干制大马哈鱼	gan zhi da ma ha yu	9
+干制鲑鱼	gan zhi gui yu	9
+干制鲱鱼	gan zhi fei yu	9
+干制鳕鱼	gan zhi xue yu	9
+干制带鱼	gan zhi dai yu	9
+干制黄鱼	gan zhi huang yu	9
+干制鲳鱼	gan zhi chang yu	9
+干制罗非鱼	gan zhi luo fei yu	9
+干制鳕鱼片	gan zhi xue yu pian	9
+干制扇贝	gan zhi shan bei	9
+干制贻贝	gan zhi yi bei	9
+干制章鱼	gan zhi zhang yu	9
+干制鲍鱼	gan zhi bao yu	9
+干制海参	gan zhi hai shen	9
+干海白菜	gan hai bai cai	9
+干裙带菜	gan qun dai cai	9
+腌渍大马哈鱼	yan zi da ma ha yu	9
+腌渍鲑鱼	yan zi gui yu	9
+腌渍鲱鱼	yan zi fei yu	9
+腌渍鳕鱼	yan zi xue yu	9
+腌渍带鱼	yan zi dai yu	9
+腌渍黄鱼	yan zi huang yu	9
+腌渍鲳鱼	yan zi chang yu	9
+腌渍罗非鱼	yan zi luo fei yu	9
+腌渍鱼片	yan zi yu pian	9
+盐腌渍扇贝	yan yan zi shan bei	9
+盐腌渍贻贝	yan yan zi yi bei	9
+盐腌渍鲍鱼	yan yan zi bao yu	9
+盐腌渍海参	yan yan zi hai shen	9
+熏制鳗鲡	xun zhi man li	9
+熏制鲟鱼	xun zhi xun yu	9
+熏鱼片	xun yu pian	9
+鱼香肠	yu xiang chang	9
+鱼肉酱	yu rou jiang	9
+含鱼配制食品	han yu pei zhi shi pin	9
+加工蟹	jia gong xie	9
+深加工海捕虾	shen jia gong hai bu xia	9
+深加工养殖虾	shen jia gong yang zhi xia	9
+面包虾	mian bao xia	9
+调味虾	tiao wei xia	9
+加工龙虾	jia gong long xia	9
+鱼油制品	yu you zhi pin	9
+鱼肝油分离品	yu gan you fen li pin	9
+冷冻马铃薯	leng dong ma ling shu	9
+冷冻豆类蔬菜	leng dong dou lei shu cai	9
+冷冻菠菜	leng dong bo cai	9
+冷冻甜玉米	leng dong tian yu mi	9
+冷冻松茸	leng dong song rong	9
+冷冻蒜头	leng dong suan tou	9
+暂时保藏油橄榄	zan shi bao cang you gan lan	9
+暂时保藏刺山柑	zan shi bao cang ci shan gan	9
+盐水伞菌属蘑菇	yan shui san jun shu mo gu	9
+盐水竹笋	yan shui zhu sun	9
+盐水大蒜	yan shui da suan	9
+干伞菌属蘑菇	gan san jun shu mo gu	9
+干银耳	gan yin er	9
+干金针菇	gan jin zhen gu	9
+干草菇	gan cao gu	9
+干口蘑	gan kou mo	9
+干牛肝菌	gan niu gan jun	9
+干洋葱	gan yang cong	9
+笋干丝	sun gan si	9
+紫萁	zi qi	9
+蕨菜干	jue cai gan	9
+干大蒜	gan da suan	9
+干甜椒	gan tian jiao	9
+干什锦蔬菜	gan shi jin shu cai	9
+醋酸黄瓜	cu suan huang gua	9
+咸榨菜	xian zha cai	9
+咸蕨菜	xian jue cai	9
+酱腌什锦蔬菜	jiang a shi jin shu cai	9
+朝鲜泡菜	chao xian pao cai	9
+川味泡菜	chuan wei pao cai	9
+盐渍番茄	yan zi fan qie	9
+番茄浆汁	fan qie jiang zhi	9
+盐渍伞菌属蘑菇	yan zi san jun shu mo gu	9
+盐渍块菌	yan zi kuai jun	9
+腌渍豌豆	yan zi wan dou	9
+盐渍芦笋	yan zi lu sun	9
+清水渍甜玉米	qing shui zi tian yu mi	9
+赤豆馅	chi dou xian	9
+虾油渍菜	xia you zi cai	9
+糟糠渍菜	zao kang zi cai	9
+冷冻草莓	leng dong cao mei	9
+冷冻樱桃	leng dong ying tao	9
+冷冻栗子	leng dong li zi	9
+柑橘类酱	gan ju lei jiang	9
+红果酱	hong guo jiang	9
+桃酱	tao jiang	9
+栗子酱	li zi jiang	9
+柑橘类果泥	gan ju lei guo ni	9
+红果泥	hong guo ni	9
+草莓泥	cao mei ni	9
+柑橘类果膏	gan ju lei guo gao	9
+焙炒栗子	bei chao li zi	9
+焙炒杏仁	bei chao xing ren	9
+焙炒松子	bei chao song zi	9
+小麦淀粉	xiao mai dian fen	9
+马铃薯淀粉	ma ling shu dian fen	9
+绿豆淀粉	lv dou dian fen	9
+湿面筋	shi mian jin	9
+干面筋	gan mian jin	9
+可溶性淀粉	ke rong xing dian fen	9
+羧甲基纤维素钠	suo jia ji xian wei su na	9
+盒包装水豆腐	he bao zhuang shui dou fu	9
+散装水豆腐	san zhuang shui dou fu	9
+干豆腐制品	gan dou fu zhi pin	9
+鲜豆浆	xian dou jiang	9
+干蛋黄	gan dan huang	9
+干去壳禽蛋	gan qu ke qin dan	9
+全蛋粉	quan dan fen	9
+冰全蛋	bing quan dan	9
+冰蛋白	bing dan bai	9
+冰蛋黄	bing dan huang	9
+干卵清蛋白	gan luan qing dan bai	9
+西式蛋糕	xi shi dan gao	9
+西式素点心	xi shi su dian xin	9
+西式包馅点心	xi shi bao xian dian xin	9
+烘烤糕点	hong kao gao dian	9
+油炸糕点	you zha gao dian	9
+水蒸糕点	shui zheng gao dian	9
+熟粉糕点	shu fen gao dian	9
+软式面包	ruan shi mian bao	9
+硬式面包	ying shi mian bao	9
+调理面包	tiao li mian bao	9
+发酵饼干	fa jiao bing gan	9
+谷物类膨化食品	gu wu lei peng hua shi pin	9
+薯类膨化食品	shu lei peng hua shi pin	9
+豆类膨化食品	dou lei peng hua shi pin	9
+麦圈	mai quan	9
+油炒面茶	you chao mian cha	9
+硬质糖果	ying zhi tang guo	9
+酥质糖果	su zhi tang guo	9
+充气糖果	chong qi tang guo	9
+奶糖糖果	nai tang tang guo	9
+凝胶糖果	ning jiao tang guo	9
+胶基糖果	jiao ji tang guo	9
+焦香糖果	jiao xiang tang guo	9
+牛奶巧克力	niu nai qiao ke li	9
+混合型巧克力制品	hun he xing qiao ke li zhi pin	9
+涂层型巧克力制品	tu ceng xing qiao ke li zhi pin	9
+糖衣型巧克力制品	tang yi xing qiao ke li zhi pin	9
+代可可脂黑巧克力	dai ke ke zhi hei qiao ke li	9
+代可可脂白巧克力	dai ke ke zhi bai qiao ke li	9
+代可可脂牛奶巧克力	dai ke ke zhi niu nai qiao ke li	9
+糖青梅	tang qing mei	9
+蜜樱桃	mi ying tao	9
+蜜金橘	mi jin ju	9
+红绿瓜	hong lv gua	9
+糖玫瑰	tang mei gui	9
+糖冬瓜条	tang dong gua tiao	8
+糖橘饼	tang ju bing	8
+金橘饼	jin ju bing	8
+桃脯	tao pu	8
+苹果脯	ping guo fu	8
+梨脯	li pu	8
+枣脯	zao pu	8
+海棠脯	hai tang pu	8
+地瓜脯	di gua pu	8
+胡萝卜脯	hu luo bo pu	8
+番茄脯	fan qie pu	8
+雪花梅	xue hua mei	8
+陈皮梅	chen pi mei	8
+八珍梅	ba zhen mei	8
+丁香榄	ding xiang lan	8
+丁香李	ding xiang li	8
+话李	hua li	8
+话杏	hua xing	8
+甘草榄	gan cao lan	8
+甘草金橘	gan cao jin ju	8
+相思梅	xiang si mei	8
+杨梅干	yang mei gan	8
+陈皮丹	chen pi dan	8
+陈皮糕	chen pi gao	8
+果味型果冻	guo wei xing guo dong	8
+果汁型果冻	guo zhi xing guo dong	8
+果肉型果冻	guo rou xing guo dong	8
+含乳型果冻	han ru xing guo dong	8
+果冻罐头	guo dong guan tou	8
+小麦挂面	xiao mai gua mian	8
+米粉丝	mi fen si	8
+速冻包馅米面食品	su dong bao xian mi mian shi pin	8
+速冻无馅米面食品	su dong wu xian mi mian shi pin	8
+冷冻马铃薯片	leng dong ma ling shu pian	8
+冷冻马铃薯条	leng dong ma ling shu tiao	8
+冷冻甜玉米粒	leng dong tian yu mi li	8
+冷冻胡萝卜	leng dong hu luo bo	8
+冷冻豌豆	leng dong wan dou	8
+方便粥	fang bian zhou	8
+方便米饭	fang bian mi fan	8
+方便米粉	fang bian mi fen	8
+灭菌全脂纯牛	mie jun quan zhi chun niu	8
+灭菌低脂纯牛	mie jun di zhi chun niu	8
+灭菌脱脂纯牛	mie jun tuo zhi chun niu	8
+灭菌全脂调味乳	mie jun quan zhi tiao wei ru	8
+灭菌低脂调味乳	mie jun di zhi tiao wei ru	8
+灭菌脱脂调味乳	mie jun tuo zhi tiao wei ru	8
+全脂巴氏杀菌乳	quan zhi ba shi sha jun ru	8
+低脂巴氏杀菌乳	di zhi ba shi sha jun ru	8
+脱脂巴氏杀菌乳	tuo zhi ba shi sha jun ru	8
+全脂纯酸牛乳	quan zhi chun suan niu ru	8
+低脂纯酸牛乳	di zhi chun suan niu ru	8
+脱脂纯酸牛乳	tuo zhi chun suan niu ru	8
+调味果料酸牛乳	tiao wei guo liao suan niu ru	8
+全脂加糖乳粉	quan zhi jia tang ru fen	8
+脱脂乳粉	tuo zhi ru fen	8
+全脂调味乳粉	quan zhi tiao wei ru fen	8
+脱脂调味乳粉	tuo zhi tiao wei ru fen	8
+婴幼儿配方乳粉	ying you er pei fang ru fen	8
+全脂无糖炼乳	quan zhi wu tang lian ru	8
+全脂加糖炼乳	quan zhi jia tang lian ru	8
+鲜干酪	xian gan lao	8
+加工重制发酵干酪	jia gong chong zhi fa jiao gan lao	8
+蓝纹干酪	lan wen gan lao	8
+食用干酪素	shi yong gan lao su	8
+不脱盐乳清粉	bu tuo yan ru qing fen	8
+脱盐乳清粉	tuo yan ru qing fen	8
+鸡肉罐头	ji rou guan tou	8
+鸭肉罐头	ya rou guan tou	8
+鹅肉罐头	e rou guan tou	8
+鲮鱼类罐头	ling yu lei guan tou	8
+沙丁鱼类罐头	sha ding yu lei guan tou	8
+鲭鱼类罐头	qing yu lei guan tou	8
+金枪鱼类罐头	jin qiang yu lei guan tou	8
+鱼翅罐头	yu chi guan tou	8
+鱼糜肉罐头	yu mi rou guan tou	8
+蟹罐头	xie guan tou	8
+虾罐头	xia guan tou	8
+鲜贝罐头	xian bei guan tou	8
+番茄罐头	fan qie guan tou	8
+番茄酱罐头	fan qie jiang guan tou	8
+竹笋罐头	zhu sun guan tou	8
+芦笋罐头	lu sun guan tou	8
+清水马蹄罐头	qing shui ma ti guan tou	8
+蚕豆罐头	can dou guan tou	8
+榨菜罐头	zha cai guan tou	8
+糖水菠萝罐头	tang shui bo luo guan tou	8
+糖水柑橘属水果罐头	tang shui gan ju shu shui guo guan tou	8
+糖水洋梨罐头	tang shui yang li guan tou	8
+糖水梨罐头	tang shui li guan tou	8
+糖水桃罐头	tang shui tao guan tou	8
+糖水荔枝罐头	tang shui li zhi guan tou	8
+糖水龙眼罐头	tang shui long yan guan tou	8
+糖水草莓罐头	tang shui cao mei guan tou	8
+糖水枇杷罐头	tang shui pi pa guan tou	8
+糖水樱桃罐头	tang shui ying tao guan tou	8
+糖水山楂罐头	tang shui shan zha guan tou	8
+糖水类什锦水果罐头	tang shui lei shi jin shui guo guan tou	8
+糖浆类水果罐头	tang jiang lei shui guo guan tou	8
+柑橘酱罐头	gan ju jiang guan tou	8
+苹果酱罐头	ping guo jiang guan tou	8
+红果酱罐头	hong guo jiang guan tou	8
+草莓酱罐头	cao mei jiang guan tou	8
+杏酱罐头	xing jiang guan tou	8
+花生米罐头	hua sheng mi guan tou	8
+核桃仁罐头	he tao ren guan tou	8
+栗子仁罐头	li zi ren guan tou	8
+榛子仁罐头	zhen zi ren guan tou	8
+莲籽罐头	lian zi guan tou	8
+甜玉米罐头	tian yu mi guan tou	8
+八宝粥罐头	ba bao zhou guan tou	8
+蔬菜粥罐头	shu cai zhou guan tou	8
+八宝饭罐头	ba bao fan guan tou	8
+茄汁黄豆罐头	qie zhi huang dou guan tou	8
+水鱼汤罐头	shui yu tang guan tou	8
+猪肚汤罐头	zhu du tang guan tou	8
+牛尾汤罐头	niu wei tang guan tou	8
+香菇肉酱罐头	xiang gu rou jiang guan tou	8
+番茄沙司罐头	fan qie sha si guan tou	8
+榨菜肉丝罐头	zha cai rou si guan tou	8
+豆干猪肉罐头	dou gan zhu rou guan tou	8
+肉类均化食品罐头	rou lei jun hua shi pin guan tou	8
+婴幼儿食品类罐头	ying you er shi pin lei guan tou	8
+均化蔬菜类食品罐头	jun hua shu cai lei shi pin guan tou	8
+果类均化食品罐头	guo lei jun hua shi pin guan tou	8
+均化混合食品罐头	jun hua hun he shi pin guan tou	8
+勾兑酱油	gou dui jiang you	8
+蘑菇酱油	mo gu jiang you	8
+水果酱油	shui guo jiang you	8
+酒醋	jiu cu	8
+啤酒醋	pi jiu cu	8
+麦芽醋	mai ya cu	8
+酒精醋	jiu jing cu	8
+番茄调味汁	fan qie tiao wei zhi	8
+香辛调味料	xiang xin tiao wei liao	8
+风味调味料	feng wei tiao wei liao	8
+调制芥末	tiao zhi jie mo	8
+方便汤料	fang bian tang liao	8
+调味紫菜	tiao wei zi cai	8
+酿酒酵母	niang jiu jiao mu	8
+发面酵母	fa mian jiao mu	8
+培养酵母	pei yang jiao mu	8
+非活性酵母	fei huo xing jiao mu	8
+食品用赖氨酸	shi pin yong lai an suan	8
+食品用谷氨酸	shi pin yong gu an suan	8
+食品用呈味核苷酸	shi pin yong cheng wei he gan suan	8
+食品用脯氨酸	shi pin yong pu an suan	8
+食品用缬氨酸	shi pin yong xie an suan	8
+食品用天门冬氨酸	shi pin yong tian men dong an suan	8
+食品用苯丙氨酸	shi pin yong ben bing an suan	8
+柠檬酸酯	ning meng suan zhi	8
+食品用曲酸	shi pin yong qu suan	8
+食品用衣康酸	shi pin yong yi kang suan	8
+食品用乙酸	shi pin yong yi suan	8
+食品用糖化酶	shi pin yong tang hua mei	8
+食品用淀粉酶	shi pin yong dian fen mei	8
+食品用异构酶	shi pin yong yi gou mei	8
+食品用脂肪酶	shi pin yong zhi fang mei	8
+食品用果胶酶	shi pin yong guo jiao mei	8
+肉类均化食品	rou lei jun hua shi pin	8
+均化蔬菜	jun hua shu cai	8
+水果均化食品	shui guo jun hua shi pin	8
+均化混合食品	jun hua hun he shi pin	8
+供婴幼儿食用谷物食品	gong ying you er shi yong gu wu shi pin	8
+燕麦营养配餐食品	yan mai ying yang pei can shi pin	8
+补钙配餐食品	bu gai pei can shi pin	8
+麦精乳	mai jing ru	8
+食品补充剂制品	shi pin bu chong ji zhi pin	8
+加蜂王浆天然蜂蜜	jia feng wang jiang tian ran feng mi	8
+蜂王浆制剂	feng wang jiang zhi ji	8
+鲜蜂王浆粉	xian feng wang jiang fen	8
+全乳脂冰淇淋	quan ru zhi bing qi lin	8
+半乳脂冰淇淋	ban ru zhi bing qi lin	8
+植脂冰淇淋	zhi zhi bing qi lin	8
+低脂冰淇淋	di zhi bing qi lin	8
+清型雪糕	qing xing xue gao	8
+组合型雪糕	zu he xing xue gao	8
+甜味冰	tian wei bing	8
+溶雪盐	rong xue yan	8
+饲料盐	si liao yan	8
+渔用盐	yu yong yan	8
+果胶酸盐	guo jiao suan yan	8
+果胶酸酯	guo jiao suan zhi	8
+食品用琼脂	shi pin yong qiong zhi	8
+食品用植物胶液	shi pin yong zhi wu jiao ye	8
+食品用明胶	shi pin yong ming jiao	8
+食品用卡拉胶	shi pin yong ka la jiao	8
+食品用阿拉伯胶	shi pin yong a la bo jiao	8
+食品用黄原胶	shi pin yong huang yuan jiao	8
+浓缩蛋白质	nong suo dan bai zhi	8
+人造蛋白物质	ren zao dan bai wu zhi	8
+食品用山梨醇	shi pin yong shan li chun	8
+食品用甘露糖醇	shi pin yong gan lu tang chun	8
+食品用丙三醇	shi pin yong bing san chun	8
+食品用木糖醇	shi pin yong mu tang chun	8
+食品用麦芽糖醇	shi pin yong mai ya tang chun	8
+合成甜味剂	he cheng tian wei ji	8
+食品用糖精钠	shi pin yong tang jing na	8
+食品用甜菊糖甙	shi pin yong tian ju tang dai	8
+食品用乙酰磺胺酸钾	shi pin yong yi xian huang an suan jia	8
+食品用三氯蔗糖	shi pin yong san lv zhe tang	8
+食用香片	shi yong xiang pian	8
+食品用香料	shi pin yong xiang liao	8
+食品用香味着色糖浆	shi pin yong xiang wei zhuo se tang jiang	8
+食品用焦糖色	shi pin yong jiao tang se	8
+食品用天然色素	shi pin yong tian ran se su	8
+食品用合成色素	shi pin yong he cheng se su	8
+食品护色剂	shi pin hu se ji	8
+食品用乳酸链球菌素	shi pin yong ru suan lian qiu jun su	8
+食品用纳他霉素	shi pin yong na ta mei su	8
+食品杀菌剂	shi pin sha jun ji	8
+食品用丁基羟基茴香醚	shi pin yong ding ji qiang ji hui xiang mi	8
+食品用二丁基羟基甲苯	shi pin yong er ding ji qiang ji jia ben	8
+食品用特丁基对苯二酚	shi pin yong te ding ji dui ben er fen	8
+食品用甘草抗氧化物	shi pin yong gan cao kang yang hua wu	8
+食品用磷脂	shi pin yong lin zhi	8
+食品用抗坏血酸	shi pin yong kang huai xue suan	8
+食品用电解质平衡剂	shi pin yong dian jie zhi ping heng ji	8
+食品用氢氧化钠	shi pin yong qing yang hua na	8
+食品用碳酸钠	shi pin yong tan suan na	8
+食品抗结剂	shi pin kang jie ji	8
+食品消泡剂	shi pin xiao pao ji	8
+食品用硫磺	shi pin yong liu huang	8
+食品用膨松剂	shi pin yong peng song ji	8
+食品用胶母糖基础剂	shi pin yong jiao mu tang ji chu ji	8
+食品用吗啉脂肪酸盐	shi pin yong ma lin zhi fang suan yan	8
+食品用脱乙酰甲壳素	shi pin yong tuo yi xian jia qiao su	8
+食品用面粉处理剂	shi pin yong mian fen chu li ji	8
+食品用司盘	shi pin yong si pan	8
+食品用吐温	shi pin yong tu wen	8
+食品用单甘酯	shi pin yong dan gan zhi	8
+食品用营养强化剂	shi pin yong ying yang qiang hua ji	8
+食品工业用加工助剂	shi pin gong ye yong jia gong zhu ji	8
+餐用奶油粉	can yong nai you fen	8
+果冻食品用粉	guo dong shi pin yong fen	8
+食品用香料粉	shi pin yong xiang liao fen	8
+复合酒精制品	fu he jiu jing zhi pin	8
+碳酸饮料浓缩物	tan suan yin liao nong suo wu	8
+芦荟浸膏	lu hui jin gao	8
+印楝素	yin lian su	8
+小麦发酵酒精	xiao mai fa jiao jiu jing	8
+薯类发酵酒精	shu lei fa jiao jiu jing	8
+高粱发酵酒精	gao liang fa jiao jiu jing	8
+糖蜜发酵酒精	tang mi fa jiao jiu jing	8
+玉米发酵酒精	yu mi fa jiao jiu jing	8
+合成酒精	he cheng jiu jing	8
+木质水解酒精	mu zhi shui jie jiu jing	8
+变性燃料乙醇	bian xing ran liao yi chun	8
+易拉罐装熟啤酒	yi la guan zhuang shu pi jiu	8
+易拉罐装生啤酒	yi la guan zhuang sheng pi jiu	8
+易拉罐装特种啤酒	yi la guan zhuang te zhong pi jiu	8
+干黄酒	gan huang jiu	8
+半干黄酒	ban gan huang jiu	8
+半甜黄酒	ban tian huang jiu	8
+浓甜黄酒	nong tian huang jiu	8
+非稻米干黄酒	fei dao mi gan huang jiu	8
+非稻米半干黄酒	fei dao mi ban gan huang jiu	8
+非稻米半甜黄酒	fei dao mi ban tian huang jiu	8
+非稻米浓甜黄酒	fei dao mi nong tian huang jiu	8
+干红葡萄酒	gan hong pu tao jiu	8
+干桃红葡萄酒	gan tao hong pu tao jiu	8
+干白葡萄酒	gan bai pu tao jiu	8
+半干红葡萄酒	ban gan hong pu tao jiu	8
+半干桃红葡萄酒	ban gan tao hong pu tao jiu	8
+半甜红葡萄酒	ban tian hong pu tao jiu	8
+半甜桃红葡萄酒	ban tian tao hong pu tao jiu	8
+半甜白葡萄酒	ban tian bai pu tao jiu	8
+甜桃红葡萄酒	tian tao hong pu tao jiu	8
+甜白葡萄酒	tian bai pu tao jiu	8
+加香葡萄酒	jia xiang pu tao jiu	8
+葡萄汽酒	pu tao qi jiu	8
+发酵型果酒	fa jiao xing guo jiu	8
+浸泡型果酒	jin pao xing guo jiu	8
+植物类露酒	zhi wu lei lu jiu	8
+动物类露酒	dong wu lei lu jiu	8
+动植物类露酒	dong zhi wu lei lu jiu	8
+葡萄白兰地	pu tao bai lan di	8
+水果白兰地	shui guo bai lan di	8
+调配白兰地	diao pei bai lan di	8
+果汁型碳酸饮料	guo zhi xing tan suan yin liao	8
+果味型碳酸饮料	guo wei xing tan suan yin liao	8
+可乐型碳酸饮料	ke le xing tan suan yin liao	8
+浓缩蔬菜汁	nong suo shu cai zhi	8
+蔬菜汁饮料	shu cai zhi yin liao	8
+复合果蔬汁饮料	fu he guo shu zhi yin liao	8
+果肉饮料	guo rou yin liao	8
+发酵型果蔬汁饮料	fa jiao xing guo shu zhi yin liao	8
+配制型含乳饮料	pei zhi xing han ru yin liao	8
+发酵型含乳饮料	fa jiao xing han ru yin liao	8
+乳酸菌饮料	ru suan jun yin liao	8
+豆浆饮料	dou jiang yin liao	8
+复合蛋白饮料	fu he dan bai yin liao	8
+饮用天然矿泉水	yin yong tian ran kuang quan shui	8
+饮用天然泉水	yin yong tian ran quan shui	8
+饮用矿物质水	yin yong kuang wu zhi shui	8
+茶浓缩液	cha nong suo ye	8
+碳酸茶饮料	tan suan cha yin liao	8
+浓咖啡饮料	nong ka fei yin liao	8
+低咖啡因咖啡饮料	di ka fei yin ka fei yin liao	8
+食用菌饮料	shi yong jun yin liao	8
+藻类饮料	zao lei yin liao	8
+可可饮料	ke ke yin liao	8
+谷物饮料	gu wu yin liao	8
+果味饮料	guo wei yin liao	8
+乳味饮料	ru wei yin liao	8
+茶味饮料	cha wei yin liao	8
+咖啡味饮料	ka fei wei yin liao	8
+营养素饮料	ying yang su yin liao	8
+果汁粉	guo zhi fen	8
+果味型固体饮料	guo wei xing gu ti yin liao	8
+固态汽水	gu tai qi shui	8
+姜汁粉	jiang zhi fen	8
+精制红茶	jing zhi hong cha	8
+精制绿茶	jing zhi lv cha	8
+精制花茶	jing zhi hua cha	8
+精制普洱茶	jing zhi pu er cha	8
+精制乌龙茶	jing zhi wu long cha	8
+浓缩茶精汁	nong suo cha jing zhi	8
+茶浓缩精汁制品	cha nong suo jing zhi zhi pin	8
+酿酒葡萄汁	niang jiu pu tao zhi	8
+饮料专用原辅料	yin liao zhuan yong yuan fu liao	8
+片烟	pian yan	8
+一类烟	yi lei yan	8
+二类烟	er lei yan	8
+三类烟	san lei yan	8
+四类烟	si lei yan	8
+五类烟	wu lei yan	8
+大号雪茄烟	da hao xue jia yan	8
+中号雪茄烟	zhong hao xue jia yan	8
+小号雪茄烟	xiao hao xue jia yan	8
+微型雪茄烟	wei xing xue jia yan	8
+叶丝	ye si	8
+梗丝	geng si	8
+膨胀烟丝	peng zhang yan si	8
+膨胀梗丝	peng zhang geng si	8
+再造烟叶丝	zai zao yan ye si	8
+已梳皮棉	yi shu pi mian	8
+普梳纱	pu shu sha	8
+合成纤维纱	he cheng xian wei sha	8
+人造纤维纱	ren zao xian wei sha	8
+色纺棉纱	se fang mian sha	8
+色纺棉混纺纱	se fang mian hun fang sha	8
+色纺化学纤维纱	se fang hua xue xian wei sha	8
+棉混纺线	mian hun fang xian	8
+合成纤维长丝纱线	he cheng xian wei chang si sha xian	8
+人造纤维长丝纱线	ren zao xian wei chang si sha xian	8
+色纺棉线	se fang mian xian	8
+色纺棉混纺线	se fang mian hun fang xian	8
+色纺化学纤维线	se fang hua xue xian wei xian	8
+棉缝纫线	mian feng ren xian	8
+棉混纺缝纫线	mian hun fang feng ren xian	8
+化学纤维缝纫线	hua xue xian wei feng ren xian	8
+天然丝缝纫线	tian ran si feng ren xian	8
+化学纤维长丝缝纫线	hua xue xian wei chang si feng ren xian	8
+棉平布	mian ping bu	8
+棉绒布	mian rong bu	8
+棉混纺平布	mian hun fang ping bu	8
+棉混纺绒布	mian hun fang rong bu	8
+化学纤维短纤平布	hua xue xian wei duan xian ping bu	8
+化学纤维短纤绒布	hua xue xian wei duan xian rong bu	8
+化学纤维短纤混纺平布	hua xue xian wei duan xian hun fang ping bu	8
+化学纤维短纤混纺绒布	hua xue xian wei duan xian hun fang rong bu	8
+棉色织布	mian se zhi bu	8
+棉混纺色织布	mian hun fang se zhi bu	8
+棉牛仔布	mian niu zai bu	8
+棉混纺牛仔布	mian hun fang niu zai bu	8
+漂白棉布	piao bai mian bu	8
+漂白棉混纺布	piao bai mian hun fang bu	8
+漂白化学纤维布	piao bai hua xue xian wei bu	8
+染色棉布	ran se mian bu	8
+染色棉混纺布	ran se mian hun fang bu	8
+染色化学纤维布	ran se hua xue xian wei bu	8
+印花棉布	yin hua mian bu	8
+印花棉混纺布	yin hua mian hun fang bu	8
+印花化学纤维布	yin hua hua xue xian wei bu	8
+精梳动物毛条	jing shu dong wu mao tiao	8
+涤纶毛条	di lun mao tiao	8
+腈纶毛条	jing lun mao tiao	8
+粗梳羊毛纱	cu shu yang mao sha	8
+精梳羊毛纱	jing shu yang mao sha	8
+粗梳混纺羊毛纱	cu shu hun fang yang mao sha	8
+精梳混纺羊毛纱	jing shu hun fang yang mao sha	8
+精梳羊绒纱线	jing shu yang rong sha xian	8
+粗梳羊绒纱线	cu shu yang rong sha xian	8
+半精纺羊绒纱	ban jing fang yang rong sha	8
+动物毛粗梳细毛纱	dong wu mao cu shu xi mao sha	8
+动物毛精梳细毛纱	dong wu mao jing shu xi mao sha	8
+半精纺混纺毛纱	ban jing fang hun fang mao sha	8
+针织纯毛绒线	zhen zhi chun mao rong xian	8
+编织纯毛绒线	bian zhi chun mao rong xian	8
+针织混纺绒线	zhen zhi hun fang rong xian	8
+编织混纺绒线	bian zhi hun fang rong xian	8
+针织化学纤维绒线	zhen zhi hua xue xian wei rong xian	8
+编织化学纤维绒线	bian zhi hua xue xian wei rong xian	8
+手编羊绒毛线	shou bian yang rong mao xian	8
+粗梳毛机织物	cu shu mao ji zhi wu	8
+精梳毛机织物	jing shu mao ji zhi wu	8
+粗梳毛混纺机织物	cu shu mao hun fang ji zhi wu	8
+精梳毛混纺机织物	jing shu mao hun fang ji zhi wu	8
+精纺化学纤维毛机织物	jing fang hua xue xian wei mao ji zhi wu	8
+粗纺化学纤维毛机织物	cu fang hua xue xian wei mao ji zhi wu	8
+粗梳羊绒机织物	cu shu yang rong ji zhi wu	8
+毛制起绒织物	mao zhi qi rong zhi wu	8
+毛制绳绒织物	mao zhi sheng rong zhi wu	8
+毛制毛巾织物	mao zhi mao jin zhi wu	8
+毛制簇绒织物	mao zhi cu rong zhi wu	8
+毛染整精加工产品	mao ran zheng jing jia gong chan pin	8
+苎麻原麻	zhu ma yuan ma	8
+苎麻精干麻	zhu ma jing gan ma	8
+亚麻打成麻	ya ma da cheng ma	8
+亚麻短纤	ya ma duan xian	8
+大麻原麻	da ma yuan ma	8
+黄红麻单纱	huang hong ma dan sha	8
+黄红麻多股纱线	huang hong ma duo gu sha xian	8
+大麻单纱	da ma dan sha	8
+大麻多股纱线	da ma duo gu sha xian	8
+亚麻漂白布	ya ma piao bai bu	8
+亚麻染色布	ya ma ran se bu	8
+亚麻印花布	ya ma yin hua bu	8
+苎麻漂白布	zhu ma piao bai bu	8
+苎麻染色布	zhu ma ran se bu	8
+苎麻印花布	zhu ma yin hua bu	8
+黄红麻织物	huang hong ma zhi wu	8
+大麻织物	da ma zhi wu	8
+桑蚕生丝	sang can sheng si	8
+桑蚕土丝	sang can tu si	8
+桑蚕双宫丝	sang can shuang gong si	8
+蚕丝短纤维	can si duan xian wei	8
+丝纱线	si sha xian	8
+桑蚕混纺交织机织物	sang can hun fang jiao zhi ji zhi wu	8
+柞蚕混纺交织机织物	zuo can hun fang jiao zhi ji zhi wu	8
+绢丝混纺交织机织物	juan si hun fang jiao zhi ji zhi wu	8
+锦纶长丝机织物	jin lun chang si ji zhi wu	8
+涤纶长丝机织物	di lun chang si ji zhi wu	8
+涤纶加工丝机织物	di lun jia gong si ji zhi wu	8
+合纤混纺交织机织物	he xian hun fang jiao zhi ji zhi wu	8
+粘胶长丝机织物	nian jiao chang si ji zhi wu	8
+醋酸长丝机织物	cu suan chang si ji zhi wu	8
+人造丝混纺交织机织物	ren zao si hun fang jiao zhi ji zhi wu	8
+化学纤维长丝绒布	hua xue xian wei chang si rong bu	8
+丝制纱罗	si zhi sha luo	8
+丝制簇绒织物	si zhi cu rong zhi wu	8
+棉制印花床褥单	mian zhi yin hua chuang ru dan	8
+棉制刺绣床褥单	mian zhi ci xiu chuang ru dan	8
+化纤制印花床褥单	hua xian zhi yin hua chuang ru dan	8
+化纤制刺绣床褥单	hua xian zhi ci xiu chuang ru dan	8
+麻制印花床单	ma zhi yin hua chuang dan	8
+麻制刺绣床单	ma zhi ci xiu chuang dan	8
+丝制印花被面	si zhi yin hua bei mian	8
+丝制绣花被面	si zhi xiu hua bei mian	8
+棉制印花枕套	mian zhi yin hua zhen tao	8
+棉制刺绣枕套	mian zhi ci xiu zhen tao	8
+化纤制印花枕套	hua xian zhi yin hua zhen tao	8
+化纤制刺绣枕套	hua xian zhi ci xiu zhen tao	8
+丝制印花枕套	si zhi yin hua zhen tao	8
+丝制绣花枕套	si zhi xiu hua zhen tao	8
+棉制印花被罩	mian zhi yin hua bei zhao	8
+棉制刺绣被罩	mian zhi ci xiu bei zhao	8
+化纤制印花被罩	hua xian zhi yin hua bei zhao	8
+化纤制刺绣被罩	hua xian zhi ci xiu bei zhao	8
+麻制印花被罩	ma zhi yin hua bei zhao	8
+麻制刺绣被罩	ma zhi ci xiu bei zhao	8
+棉制刺绣床罩	mian zhi ci xiu chuang zhao	8
+化纤制刺绣床罩	hua xian zhi ci xiu chuang zhao	8
+麻制刺绣床罩	ma zhi ci xiu chuang zhao	8
+丝制床罩	si zhi chuang zhao	8
+棉制毯	mian zhi tan	8
+纯毛毛毯	chun mao mao tan	8
+毛混纺毛毯	mao hun fang mao tan	8
+化纤毛毯	hua xian mao tan	8
+麻制毯	ma zhi tan	8
+羽绒枕头	yu rong zhen tou	8
+化纤棉制睡袋	hua xian mian zhi shui dai	8
+化纤棉枕头	hua xian mian zhen tou	8
+丝制睡袋	si zhi shui dai	8
+丝制枕头	si zhi zhen tou	8
+棉制单人毛巾被	mian zhi dan ren mao jin bei	8
+棉制双人毛巾被	mian zhi shuang ren mao jin bei	8
+棉制儿童毛巾被	mian zhi er tong mao jin bei	8
+化纤制单人毛巾被	hua xian zhi dan ren mao jin bei	8
+化纤制双人毛巾被	hua xian zhi shuang ren mao jin bei	8
+化纤制儿童毛巾被	hua xian zhi er tong mao jin bei	8
+麻制单人毛巾被	ma zhi dan ren mao jin bei	8
+麻制双人毛巾被	ma zhi shuang ren mao jin bei	8
+麻制儿童毛巾被	ma zhi er tong mao jin bei	8
+棉制枕巾	mian zhi zhen jin	8
+化纤制枕巾	hua xian zhi zhen jin	8
+麻制枕巾	ma zhi zhen jin	8
+丝制枕巾	si zhi zhen jin	8
+棉制刺绣台布	mian zhi ci xiu tai bu	8
+化学纤维制刺绣台布	hua xue xian wei zhi ci xiu tai bu	8
+毛制台布	mao zhi tai bu	8
+丝制餐桌用织物制品	si zhi can zhuo yong zhi wu zhi pin	8
+棉制面巾	mian zhi mian jin	8
+化纤制面巾	hua xian zhi mian jin	8
+丝制面巾	si zhi mian jin	8
+棉制方巾	mian zhi fang jin	8
+化纤制方巾	hua xian zhi fang jin	8
+丝制方巾	si zhi fang jin	8
+棉制浴巾	mian zhi yu jin	8
+化纤制浴巾	hua xian zhi yu jin	8
+丝制浴巾	si zhi yu jin	8
+棉制窗帘	mian zhi chuang lian	8
+棉制帐幔	mian zhi zhang man	8
+棉制帘帷	mian zhi lian wei	8
+棉制床帷	mian zhi chuang wei	8
+合成纤维制窗帘	he cheng xian wei zhi chuang lian	8
+合成纤维制帐幔	he cheng xian wei zhi zhang man	8
+合成纤维制帘帷	he cheng xian wei zhi lian wei	8
+丝制非针织非钩编窗帘	si zhi fei zhen zhi fei gou bian chuang lian	8
+棉制刺绣垫子套	mian zhi ci xiu dian zi tao	8
+丝制刺绣垫子套	si zhi ci xiu dian zi tao	8
+合成纤维制刺绣垫子套	he cheng xian wei zhi ci xiu dian zi tao	8
+擦地布	ca di bu	8
+毛制毡呢	mao zhi zhan ne	8
+棉制包装袋	mian zhi bao zhuang dai	8
+化学纤维制包装袋	hua xue xian wei zhi bao zhuang dai	8
+黄洋青麻袋	huang yang qing ma dai	8
+麻聚烯烃交织袋	ma ju xi ting jiao zhi dai	8
+棉制油苫布	mian zhi you shan bu	8
+合成纤维制油苫布	he cheng xian wei zhi you shan bu	8
+棉制天篷	mian zhi tian peng	8
+合成纤维制天篷	he cheng xian wei zhi tian peng	8
+棉制曲臂遮阳篷	mian zhi qu bi zhe yang peng	8
+棉制直臂遮阳篷	mian zhi zhi bi zhe yang peng	8
+棉制伸缩遮阳篷	mian zhi shen suo zhe yang peng	8
+棉制折叠遮阳篷	mian zhi zhe die zhe yang peng	8
+合成纤维制曲臂遮阳篷	he cheng xian wei zhi qu bi zhe yang peng	8
+合成纤维制直臂遮阳篷	he cheng xian wei zhi zhi bi zhe yang peng	8
+合成纤维制伸缩遮阳篷	he cheng xian wei zhi shen suo zhe yang peng	8
+合成纤维制折叠遮阳篷	he cheng xian wei zhi zhe die zhe yang peng	8
+棉制庭院帐篷	mian zhi ting yuan zhang peng	8
+棉制野营帐篷	mian zhi ye ying zhang peng	8
+棉制车顶折叠帐篷	mian zhi che ding zhe die zhang peng	8
+合成纤维制庭院帐篷	he cheng xian wei zhi ting yuan zhang peng	8
+合成纤维制野营帐篷	he cheng xian wei zhi ye ying zhang peng	8
+棉制篷房	mian zhi peng fang	8
+合成纤维制篷房	he cheng xian wei zhi peng fang	8
+棉制风帆	mian zhi feng fan	8
+合成纤维制风帆	he cheng xian wei zhi feng fan	8
+棉制充气褥垫	mian zhi chong qi ru dian	8
+化纤制充气褥垫	hua xian zhi chong qi ru dian	8
+棉制野营用吊床	mian zhi ye ying yong diao chuang	8
+化纤制野营用吊床	hua xian zhi ye ying yong diao chuang	8
+蕉麻等硬质	jiao ma deng ying zhi	8
+化纤制渔网	hua xian zhi yu wang	8
+锦纶制安全网	jin lun zhi an quan wang	8
+维纶制安全网	wei lun zhi an quan wang	8
+涤纶制安全网	di lun zhi an quan wang	8
+丙纶制安全网	bing lun zhi an quan wang	8
+聚乙烯制安全网	ju yi xi zhi an quan wang	8
+蚕丝制安全网	can si zhi an quan wang	8
+化纤材料制网料	hua xian cai liao zhi wang liao	8
+化纤材料网类制品	hua xian cai liao wang lei zhi pin	8
+安全保险绳	an quan bao xian sheng	8
+汽车牵引带	qi che qian yin dai	8
+石油管道专用带	shi you guan dao zhuan yong dai	8
+滑动尼龙软梯	hua dong ni long ruan ti	8
+带环尼龙绳梯	dai huan ni long sheng ti	8
+聚酯高强力纱制帘子布	ju zhi gao qiang li sha zhi lian zi bu	8
+棉制传输带	mian zhi chuan shu dai	8
+化学纤维制传输带	hua xue xian wei zhi chuan shu dai	8
+毛制传输带	mao zhi chuan shu dai	8
+聚氯乙烯处理绝缘布	ju lv yi xi chu li jue yuan bu	8
+聚氯乙烯处理绝缘带	ju lv yi xi chu li jue yuan dai	8
+聚氯乙烯处理人造革	ju lv yi xi chu li ren zao ge	8
+棉制描图布	mian zhi miao tu bu	8
+麻制描图布	ma zhi miao tu bu	8
+化纤制描图布	hua xian zhi miao tu bu	8
+纺粘法非织造布	fang nian fa fei zhi zao bu	8
+熔喷法非织造布	rong pen fa fei zhi zao bu	8
+针刺法非织造布	zhen ci fa fei zhi zao bu	8
+水刺法非织造布	shui ci fa fei zhi zao bu	8
+热粘合法非织造布	re nian he fa fei zhi zao bu	8
+化学粘合法非织造布	hua xue nian he fa fei zhi zao bu	8
+盖面纤维网	gai mian xian wei wang	8
+婴儿尿布表层垫片	ying er niao bu biao ceng dian pian	8
+卫生巾表层垫片	wei sheng jin biao ceng dian pian	8
+衬里织物	chen li zhi wu	8
+填塞片	tian se pian	8
+隔音片	ge yin pian	8
+棉针织毛圈绒头织物	mian zhen zhi mao quan rong tou zhi wu	8
+化纤针织毛圈绒头织物	hua xian zhen zhi mao quan rong tou zhi wu	8
+丝针织毛圈绒头织物	si zhen zhi mao quan rong tou zhi wu	8
+棉针织起绒织物	mian zhen zhi qi rong zhi wu	8
+化纤针织起绒织物	hua xian zhen zhi qi rong zhi wu	8
+丝针织起绒织物	si zhen zhi qi rong zhi wu	8
+棉制未漂白经编织物	mian zhi wei piao bai jing bian zhi wu	8
+棉制漂白经编织物	mian zhi piao bai jing bian zhi wu	8
+棉制染色经编织物	mian zhi ran se jing bian zhi wu	8
+棉制色织经编织物	mian zhi se zhi jing bian zhi wu	8
+棉制印花经编织物	mian zhi yin hua jing bian zhi wu	8
+毛制经编织物	mao zhi jing bian zhi wu	8
+棉制未漂白纬编织物	mian zhi wei piao bai wei bian zhi wu	8
+棉制漂白纬编织物	mian zhi piao bai wei bian zhi wu	8
+棉制染色纬编织物	mian zhi ran se wei bian zhi wu	8
+棉制色织纬编织物	mian zhi se zhi wei bian zhi wu	8
+棉制印花纬编织物	mian zhi yin hua wei bian zhi wu	8
+毛制纬编织物	mao zhi wei bian zhi wu	8
+手工针织床罩	shou gong zhen zhi chuang zhao	8
+非手工针织床罩	fei shou gong zhen zhi chuang zhao	8
+手工钩编床罩	shou gong gou bian chuang zhao	8
+非手工钩编床罩	fei shou gong gou bian chuang zhao	8
+棉针织枕套	mian zhen zhi zhen tao	8
+化纤针织枕套	hua xian zhen zhi zhen tao	8
+麻针织凉席	ma zhen zhi liang xi	8
+手工针织台布	shou gong zhen zhi tai bu	8
+非手工针织台布	fei shou gong zhen zhi tai bu	8
+手工钩编台布	shou gong gou bian tai bu	8
+非手工钩编台布	fei shou gong gou bian tai bu	8
+棉制短袜	mian zhi duan wa	8
+合成纤维制短袜	he cheng xian wei zhi duan wa	8
+毛针织短袜	mao zhen zhi duan wa	8
+麻针织短袜	ma zhen zhi duan wa	8
+丝针织短袜	si zhen zhi duan wa	8
+丝制针织手套	si zhi zhen zhi shou tao	8
+羊绒针织围巾	yang rong zhen zhi wei jin	8
+羊毛针织围巾	yang mao zhen zhi wei jin	8
+丝针织围巾	si zhen zhi wei jin	8
+合成纤维长丝针织围巾	he cheng xian wei chang si zhen zhi wei jin	8
+毛钩编围巾	mao gou bian wei jin	8
+丝钩编围巾	si gou bian wei jin	8
+合成纤维长丝钩编围巾	he cheng xian wei chang si gou bian wei jin	8
+羊绒机织围巾	yang rong ji zhi wei jin	8
+羊毛机织围巾	yang mao ji zhi wei jin	8
+丝针织领带	si zhen zhi ling dai	8
+毛针织领带	mao zhen zhi ling dai	8
+丝制领带	si zhi ling dai	8
+化纤制领带	hua xian zhi ling dai	8
+丝制刺绣手帕	si zhi ci xiu shou pa	8
+棉制刺绣手帕	mian zhi ci xiu shou pa	8
+化纤制刺绣手帕	hua xian zhi ci xiu shou pa	8
+絮胎制卫生巾	xu tai zhi wei sheng jin	8
+絮胎制止血塞	xu tai zhi zhi xue sai	8
+絮胎制尿布	xu tai zhi niao bu	8
+成匹编带	cheng pi bian dai	8
+棉制网眼薄纱	mian zhi wang yan bao sha	8
+化纤制网眼薄纱	hua xian zhi wang yan bao sha	8
+化纤制机制花边	hua xian zhi ji zhi hua bian	8
+棉制机制花边	mian zhi ji zhi hua bian	8
+手工制花边	shou gong zhi hua bian	8
+纺织材料包覆橡胶线	fang zhi cai liao bao fu xiang jiao xian	8
+含金属纱线	han jin shu sha xian	8
+纺织材料制软管	fang zhi cai liao zhi ruan guan	8
+机械用联接物织物	ji xie yong lian jie wu zhi wu	8
+纸纱线机织物	zhi sha xian ji zhi wu	8
+双面类棉针织内衣	shuang mian lei mian zhen zhi nei yi	8
+绒布类棉针织内衣	rong bu lei mian zhen zhi nei yi	8
+单面布类棉针织内衣	dan mian bu lei mian zhen zhi nei yi	8
+双面类棉针织背心	shuang mian lei mian zhen zhi bei xin	8
+绒布类棉针织背心	rong bu lei mian zhen zhi bei xin	8
+单面布类棉针织背心	dan mian bu lei mian zhen zhi bei xin	8
+桑蚕丝针织背心	sang can si zhen zhi bei xin	8
+柞蚕丝针织背心	zuo can si zhen zhi bei xin	8
+男式棉针织内裤	nan shi mian zhen zhi nei ku	8
+女式棉针织内裤	nv shi mian zhen zhi nei ku	8
+男式化学纤维针织内裤	nan shi hua xue xian wei zhen zhi nei ku	8
+女式化学纤维针织内裤	nv shi hua xue xian wei zhen zhi nei ku	8
+男式丝针织内裤	nan shi si zhen zhi nei ku	8
+女式丝针织内裤	nv shi si zhen zhi nei ku	8
+男式棉针织睡衣裤	nan shi mian zhen zhi shui yi ku	8
+女式棉针织睡衣裤	nv shi mian zhen zhi shui yi ku	8
+男式丝针织睡衣裤	nan shi si zhen zhi shui yi ku	8
+女式丝针织睡衣裤	nv shi si zhen zhi shui yi ku	8
+男式其他针织睡衣裤	nan shi qi ta zhen zhi shui yi ku	8
+女式其他针织睡衣裤	nv shi qi ta zhen zhi shui yi ku	8
+棉布类棉针织休闲衫	mian bu lei mian zhen zhi xiu xian shan	8
+绒布类棉针织休闲衫	rong bu lei mian zhen zhi xiu xian shan	8
+单面布类棉针织休闲衫	dan mian bu lei mian zhen zhi xiu xian shan	8
+山羊绒针织休闲衫	shan yang rong zhen zhi xiu xian shan	8
+羊毛针织休闲衫	yang mao zhen zhi xiu xian shan	8
+纯化纤毛针织休闲衫	chun hua xian mao zhen zhi xiu xian shan	8
+兔毛针织休闲衫	tu mao zhen zhi xiu xian shan	8
+牛绒针织休闲衫	niu rong zhen zhi xiu xian shan	8
+桑蚕丝针织休闲衫	sang can si zhen zhi xiu xian shan	8
+柞蚕丝针织休闲衫	zuo can si zhen zhi xiu xian shan	8
+亚麻针织休闲衫	ya ma zhen zhi xiu xian shan	8
+苎麻针织休闲衫	zhu ma zhen zhi xiu xian shan	8
+棉制针织男衬衫	mian zhi zhen zhi nan chen shan	8
+化纤制针织男衬衫	hua xian zhi zhen zhi nan chen shan	8
+丝制针织男衬衫	si zhi zhen zhi nan chen shan	8
+棉制针织女衬衫	mian zhi zhen zhi nv chen shan	8
+化纤制针织女衬衫	hua xian zhi zhen zhi nv chen shan	8
+丝制针织女衬衫	si zhi zhen zhi nv chen shan	8
+棉针织男式便服套装	mian zhen zhi nan shi bian fu tao zhuang	8
+棉针织女式便服套装	mian zhen zhi nv shi bian fu tao zhuang	8
+棉针织男式上衣	mian zhen zhi nan shi shang yi	8
+合成纤维针织男式上衣	he cheng xian wei zhen zhi nan shi shang yi	8
+丝纤维针织男式上衣	si xian wei zhen zhi nan shi shang yi	8
+麻针织男式上衣	ma zhen zhi nan shi shang yi	8
+棉针织女式上衣	mian zhen zhi nv shi shang yi	8
+合成纤维针织女式上衣	he cheng xian wei zhen zhi nv shi shang yi	8
+棉针织男裤	mian zhen zhi nan ku	8
+合成纤维针织男裤	he cheng xian wei zhen zhi nan ku	8
+丝针织男裤	si zhen zhi nan ku	8
+麻针织男裤	ma zhen zhi nan ku	8
+棉针织女裤	mian zhen zhi nv ku	8
+合成纤维针织女裤	he cheng xian wei zhen zhi nv ku	8
+丝针织女裤	si zhen zhi nv ku	8
+麻针织女裤	ma zhen zhi nv ku	8
+棉针织女式连衣裙	mian zhen zhi nv shi lian yi qun	8
+丝针织女式连衣裙	si zhen zhi nv shi lian yi qun	8
+棉针织运动服	mian zhen zhi yun dong fu	8
+合成纤维针织运动服	he cheng xian wei zhen zhi yun dong fu	8
+棉针织滑雪服	mian zhen zhi hua xue fu	8
+化学纤维针织滑雪服	hua xue xian wei zhen zhi hua xue fu	8
+男式针织游泳服	nan shi zhen zhi you yong fu	8
+女式针织游泳服	nv shi zhen zhi you yong fu	8
+棉针织女衬裙	mian zhen zhi nv chen qun	8
+化纤针织女衬裙	hua xian zhen zhi nv chen qun	8
+棉毛类棉针织婴儿服装	mian mao lei mian zhen zhi ying er fu zhuang	8
+绒布类棉针织婴儿服装	rong bu lei mian zhen zhi ying er fu zhuang	8
+毛针织婴儿服装	mao zhen zhi ying er fu zhuang	8
+丝针织婴儿服装	si zhen zhi ying er fu zhuang	8
+男式毛制长大衣	nan shi mao zhi zhang da yi	8
+女式毛制长大衣	nv shi mao zhi zhang da yi	8
+男式毛制短大衣	nan shi mao zhi duan da yi	8
+女式毛制短大衣	nv shi mao zhi duan da yi	8
+男式羽绒大衣	nan shi yu rong da yi	8
+女式羽绒大衣	nv shi yu rong da yi	8
+男式羽绒短上衣	nan shi yu rong duan shang yi	8
+女式羽绒短上衣	nv shi yu rong duan shang yi	8
+男式防寒长大衣	nan shi fang han zhang da yi	8
+女式防寒长大衣	nv shi fang han zhang da yi	8
+男式防寒短上衣	nan shi fang han duan shang yi	8
+女式防寒短上衣	nv shi fang han duan shang yi	8
+毛制男式防风衣	mao zhi nan shi fang feng yi	8
+棉制男式防风衣	mian zhi nan shi fang feng yi	8
+化纤男式防风衣	hua xian nan shi fang feng yi	8
+毛制女式防风衣	mao zhi nv shi fang feng yi	8
+棉制女式防风衣	mian zhi nv shi fang feng yi	8
+化纤女式防风衣	hua xian nv shi fang feng yi	8
+毛制男式西服套装	mao zhi nan shi xi fu tao zhuang	8
+丝制男式西服套装	si zhi nan shi xi fu tao zhuang	8
+毛制女式西服套装	mao zhi nv shi xi fu tao zhuang	8
+棉制女式西服套装	mian zhi nv shi xi fu tao zhuang	8
+丝制女式西服套装	si zhi nv shi xi fu tao zhuang	8
+毛制男式便服套装	mao zhi nan shi bian fu tao zhuang	8
+棉制男式便服套装	mian zhi nan shi bian fu tao zhuang	8
+丝制男式便服套装	si zhi nan shi bian fu tao zhuang	8
+毛制女式便服套装	mao zhi nv shi bian fu tao zhuang	8
+棉制女式便服套装	mian zhi nv shi bian fu tao zhuang	8
+丝制女式便服套装	si zhi nv shi bian fu tao zhuang	8
+毛制男式上衣	mao zhi nan shi shang yi	8
+棉制男式上衣	mian zhi nan shi shang yi	8
+合成纤维制男式上衣	he cheng xian wei zhi nan shi shang yi	8
+丝制男式上衣	si zhi nan shi shang yi	8
+毛制女式上衣	mao zhi nv shi shang yi	8
+棉制女式上衣	mian zhi nv shi shang yi	8
+合成纤维制女式上衣	he cheng xian wei zhi nv shi shang yi	8
+丝制女式上衣	si zhi nv shi shang yi	8
+毛制男衬衫	mao zhi nan chen shan	8
+棉制男衬衫	mian zhi nan chen shan	8
+化纤制男衬衫	hua xian zhi nan chen shan	8
+丝制男衬衫	si zhi nan chen shan	8
+毛制女衬衫	mao zhi nv chen shan	8
+棉制女衬衫	mian zhi nv chen shan	8
+化纤制女衬衫	hua xian zhi nv chen shan	8
+丝制女衬衫	si zhi nv chen shan	8
+毛制男裤	mao zhi nan ku	8
+棉制男裤	mian zhi nan ku	8
+合成纤维制男裤	he cheng xian wei zhi nan ku	8
+丝制男裤	si zhi nan ku	8
+毛制女裤	mao zhi nv ku	8
+棉制女裤	mian zhi nv ku	8
+合成纤维制女裤	he cheng xian wei zhi nv ku	8
+丝制女裤	si zhi nv ku	8
+毛制连衣裙	mao zhi lian yi qun	8
+棉制连衣裙	mian zhi lian yi qun	8
+合成纤维制连衣裙	he cheng xian wei zhi lian yi qun	8
+人造纤维制连衣裙	ren zao xian wei zhi lian yi qun	8
+丝制连衣裙	si zhi lian yi qun	8
+毛制长裙	mao zhi chang qun	8
+棉制长裙	mian zhi chang qun	8
+合成纤维制长裙	he cheng xian wei zhi chang qun	8
+丝制长裙	si zhi chang qun	8
+毛制短裙	mao zhi duan qun	8
+棉制短裙	mian zhi duan qun	8
+合成纤维制短裙	he cheng xian wei zhi duan qun	8
+丝制短裙	si zhi duan qun	8
+毛制裙裤	mao zhi qun ku	8
+棉制裙裤	mian zhi qun ku	8
+合成纤维制裙裤	he cheng xian wei zhi qun ku	8
+丝制裙裤	si zhi qun ku	8
+化纤制衬裙	hua xian zhi chen qun	8
+棉制衬裙	mian zhi chen qun	8
+化纤制胸罩	hua xian zhi xiong zhao	8
+棉制胸罩	mian zhi xiong zhao	8
+丝制胸罩	si zhi xiong zhao	8
+化纤制紧身胸衣	hua xian zhi jin shen xiong yi	8
+化纤制吊裤带	hua xian zhi diao ku dai	8
+棉制男式睡衣裤	mian zhi nan shi shui yi ku	8
+化纤制男式睡衣裤	hua xian zhi nan shi shui yi ku	8
+丝制男式睡衣裤	si zhi nan shi shui yi ku	8
+棉制女式睡衣裤	mian zhi nv shi shui yi ku	8
+化纤制女式睡衣裤	hua xian zhi nv shi shui yi ku	8
+丝制女式睡衣裤	si zhi nv shi shui yi ku	8
+棉制婴儿服装	mian zhi ying er fu zhuang	8
+合成纤维制婴儿服装	he cheng xian wei zhi ying er fu zhuang	8
+毛制婴儿服装	mao zhi ying er fu zhuang	8
+男式运动服	nan shi yun dong fu	8
+女式运动服	nv shi yun dong fu	8
+棉制滑雪服	mian zhi hua xue fu	8
+化纤制滑雪服	hua xian zhi hua xue fu	8
+男式游泳服	nan shi you yong fu	8
+女式游泳服	nv shi you yong fu	8
+油布雨衣	you bu yu yi	8
+羊皮革大衣	yang pi ge da yi	8
+猪皮革大衣	zhu pi ge da yi	8
+牛皮革大衣	niu pi ge da yi	8
+羊皮革上衣	yang pi ge shang yi	8
+猪皮革上衣	zhu pi ge shang yi	8
+牛皮革上衣	niu pi ge shang yi	8
+羊皮革裤	yang pi ge ku	8
+猪皮革裤	zhu pi ge ku	8
+牛皮革裤	niu pi ge ku	8
+羊皮革背心	yang pi ge bei xin	8
+猪皮革背心	zhu pi ge bei xin	8
+牛皮革背心	niu pi ge bei xin	8
+合成革大衣	he cheng ge da yi	8
+人造革大衣	ren zao ge da yi	8
+再生皮革大衣	zai sheng pi ge da yi	8
+合成革上衣	he cheng ge shang yi	8
+人造革上衣	ren zao ge shang yi	8
+再生皮革上衣	zai sheng pi ge shang yi	8
+合成革皮裤	he cheng ge pi ku	8
+人造革皮裤	ren zao ge pi ku	8
+再生皮革皮裤	zai sheng pi ge pi ku	8
+合成革皮背心	he cheng ge pi bei xin	8
+人造革皮背心	ren zao ge pi bei xin	8
+再生皮革皮背心	zai sheng pi ge pi bei xin	8
+貂皮服装	diao pi fu zhuang	8
+狐皮服装	hu pi fu zhuang	8
+兔皮服装	tu pi fu zhuang	8
+毛革两用皮外衣	mao ge liang yong pi wai yi	8
+毛皮背心	mao pi bei xin	8
+人造毛皮大衣	ren zao mao pi da yi	8
+天然毛皮披肩	tian ran mao pi pi jian	8
+天然毛皮衣领	tian ran mao pi yi ling	8
+人造毛皮披肩	ren zao mao pi pi jian	8
+人造毛皮衣领	ren zao mao pi yi ling	8
+天然皮革面普通鞋靴	tian ran pi ge mian pu tong xie xue	8
+天然皮革面旅游	tian ran pi ge mian lv you	8
+非天然皮革面普通鞋靴	fei tian ran pi ge mian pu tong xie xue	8
+非天然皮革面旅游	fei tian ran pi ge mian lv you	8
+橡塑底布单鞋	xiang su di bu dan xie	8
+皮底布单鞋	pi di bu dan xie	8
+布底布单鞋	bu di bu dan xie	8
+橡塑底布棉鞋	xiang su di bu mian xie	8
+皮底布棉鞋	pi di bu mian xie	8
+布底布棉鞋	bu di bu mian xie	8
+橡塑底布凉鞋	xiang su di bu liang xie	8
+皮底布凉鞋	pi di bu liang xie	8
+橡塑底布拖鞋	xiang su di bu tuo xie	8
+皮底布拖鞋	pi di bu tuo xie	8
+纺织面普通运动鞋	fang zhi mian pu tong yun dong xie	8
+高统防水橡胶靴	gao tong fang shui xiang jiao xue	8
+短统橡塑靴	duan tong xiang su xue	8
+橡胶凉鞋	xiang jiao liang xie	8
+橡胶拖鞋	xiang jiao tuo xie	8
+金属防护鞋头橡塑鞋	jin shu fang hu xie tou xiang su xie	8
+金属防护鞋头橡塑鞋靴	jin shu fang hu xie tou xiang su xie xue	8
+全塑凉鞋	quan su liang xie	8
+全塑拖鞋	quan su tuo xie	8
+鞋面零件	xie mian ling jian	8
+橡胶鞋套	xiang jiao xie tao	8
+男缝制帽	nan feng zhi mao	8
+女缝制帽	nv feng zhi mao	8
+男毡呢帽	nan zhan ne mao	8
+女毡呢帽	nv zhan ne mao	8
+化纤编结帽	hua xian bian jie mao	8
+草编结帽	cao bian jie mao	8
+化纤针织帽	hua xian zhen zhi mao	8
+毛针织帽	mao zhen zhi mao	8
+丝针织帽	si zhen zhi mao	8
+化纤钩编帽	hua xian gou bian mao	8
+毛钩编帽	mao gou bian mao	8
+丝钩编帽	si gou bian mao	8
+水獭皮帽	shui ta pi mao	8
+鼠皮帽	shu pi mao	8
+羊毛皮帽	yang mao pi mao	8
+皮革帽	pi ge mao	8
+牛半成品革	niu ban cheng pin ge	8
+马半成品革	ma ban cheng pin ge	8
+绵羊半成品革	mian yang ban cheng pin ge	8
+山羊半成品革	shan yang ban cheng pin ge	8
+猪半成品革	zhu ban cheng pin ge	8
+爬行动物半成品革	pa xing dong wu ban cheng pin ge	8
+猪重革	zhu zhong ge	8
+牛重革	niu zhong ge	8
+马重革	ma zhong ge	8
+牛轻革	niu qing ge	8
+马轻革	ma qing ge	8
+绵羊轻革	mian yang qing ge	8
+山羊轻革	shan yang qing ge	8
+猪轻革	zhu qing ge	8
+爬行动物轻革	pa xing dong wu qing ge	8
+油鞣革	you rou ge	8
+再生皮革	zai sheng pi ge	8
+皮革制行李箱	pi ge zhi xing li xiang	8
+皮革制公文箱	pi ge zhi gong wen xiang	8
+塑料作面行李箱	su liao zuo mian xing li xiang	8
+塑料作面提箱	su liao zuo mian ti xiang	8
+塑料作面公文箱	su liao zuo mian gong wen xiang	8
+纺织材料作面行李箱	fang zhi cai liao zuo mian xing li xiang	8
+纺织材料作面提箱	fang zhi cai liao zuo mian ti xiang	8
+天然皮革制手提包	tian ran pi ge zhi shou ti bao	8
+皮革面望远镜盒	pi ge mian wang yuan jing he	8
+皮革面相机套	pi ge mian xiang ji tao	8
+皮革面乐器盒	pi ge mian yue qi he	8
+塑料面运动包	su liao mian yun dong bao	8
+塑料面工具包	su liao mian gong ju bao	8
+纺织材料面运动包	fang zhi cai liao mian yun dong bao	8
+纺织材料面工具包	fang zhi cai liao mian gong ju bao	8
+日常用皮革制手套	ri chang yong pi ge zhi shou tao	8
+劳保用皮革制手套	lao bao yong pi ge zhi shou tao	8
+动物毛皮手套	dong wu mao pi shou tao	8
+人造毛皮手套	ren zao mao pi shou tao	8
+天然皮革制腰带	tian ran pi ge zhi yao dai	8
+非天然皮革制腰带	fei tian ran pi ge zhi yao dai	8
+皮领带	pi ling dai	8
+皮革制子弹带	pi ge zhi zi dan dai	8
+天然皮革制沙发座套	tian ran pi ge zhi sha fa zuo tao	8
+天然皮革制汽车座套	tian ran pi ge zhi qi che zuo tao	8
+非天然皮革制座套	fei tian ran pi ge zhi zuo tao	8
+专门技术用途皮革制品	zhuan men ji shu yong tu pi ge zhi pin	8
+未缝制整张水貂皮	wei feng zhi zheng zhang shui diao pi	8
+未缝制整张狐狸皮	wei feng zhi zheng zhang hu li pi	8
+未缝制羔羊整张毛皮	wei feng zhi gao yang zheng zhang mao pi	8
+未缝制整张兔皮	wei feng zhi zheng zhang tu pi	8
+已缝制整张水貂皮	yi feng zhi zheng zhang shui diao pi	8
+已缝制整张羔羊毛皮	yi feng zhi zheng zhang gao yang mao pi	8
+已缝制整张兔皮	yi feng zhi zheng zhang tu pi	8
+天然毛皮制品	tian ran mao pi zhi pin	8
+人造毛皮	ren zao mao pi	8
+人造毛皮制品	ren zao mao pi zhi pin	8
+加工填充用羽毛	jia gong tian chong yong yu mao	8
+加工填充用羽绒	jia gong tian chong yong yu rong	8
+普通锯材	pu tong ju cai	8
+铁路货车锯材	tie lu huo che ju cai	8
+载重汽车锯材	zai zhong qi che ju cai	8
+船用锯材	chuan yong ju cai	8
+罐道木	guan dao mu	8
+包装箱锯材	bao zhuang xiang ju cai	8
+机台木	ji tai mu	8
+未浸渍普通枕木	wei jin zi pu tong zhen mu	8
+未浸渍道岔枕木	wei jin zi dao cha zhen mu	8
+未浸渍桥梁枕木	wei jin zi qiao liang zhen mu	8
+已浸渍普通枕木	yi jin zi pu tong zhen mu	8
+已浸渍道岔枕木	yi jin zi dao cha zhen mu	8
+已浸渍桥梁枕木	yi jin zi qiao liang zhen mu	8
+针叶木木片	zhen ye mu mu pian	8
+非针叶木木片	fei zhen ye mu mu pian	8
+针叶木木粒	zhen ye mu mu li	8
+非针叶木木粒	fei zhen ye mu mu li	8
+木丝	mu si	8
+薄板制胶合板	bao ban zhi jiao he ban	8
+多层板制胶合板	duo ceng ban zhi jiao he ban	8
+竹材胶合板	zhu cai jiao he ban	8
+竹编胶合板	zhu bian jiao he ban	8
+竹材层压板	zhu cai ceng ya ban	8
+硬质纤维板	ying zhi xian wei ban	8
+中密度纤维板	zhong mi du xian wei ban	8
+软质纤维板	ruan zhi xian wei ban	8
+稻草板	dao cao ban	8
+麦秸板	mai jie ban	8
+蔗渣板	zhe zha ban	8
+棉秆板	mian gan ban	8
+稻壳板	dao ke ban	8
+麻秆板	ma gan ban	8
+普通刨花板	pu tong bao hua ban	8
+定向刨花板	ding xiang bao hua ban	8
+装饰刨花板	zhuang shi bao hua ban	8
+水泥刨花板	shui ni bao hua ban	8
+石膏刨花板	shi gao bao hua ban	8
+水泥木屑板	shui ni mu xie ban	8
+竹材刨花板	zhu cai bao hua ban	8
+针叶木刨切单板	zhen ye mu pao qie dan ban	8
+红柳安木刨切单板	hong liu an mu pao qie dan ban	8
+热带木刨切单板	re dai mu pao qie dan ban	8
+竹刨切单板	zhu pao qie dan ban	8
+非针叶木刨切单板	fei zhen ye mu pao qie dan ban	8
+针叶木旋切单板	zhen ye mu xuan qie dan ban	8
+红柳安木旋切单板	hong liu an mu xuan qie dan ban	8
+热带木旋切单板	re dai mu xuan qie dan ban	8
+竹旋切单板	zhu xuan qie dan ban	8
+非针叶木旋切单板	fei zhen ye mu xuan qie dan ban	8
+针叶木微薄木	zhen ye mu wei bo mu	8
+红柳安木微薄木	hong liu an mu wei bo mu	8
+热带木微薄木	re dai mu wei bo mu	8
+非针叶木微薄木	fei zhen ye mu wei bo mu	8
+强化木	qiang hua mu	8
+指接材	zhi jie cai	8
+合成树脂浸渍贴面板	he cheng shu zhi jin zi tie mian ban	8
+印刷木纹纸贴面板	yin shua mu wen zhi tie mian ban	8
+直接印刷板	zhi jie yin shua ban	8
+人造染色板	ren zao ran se ban	8
+热固性树脂装饰层压板	re gu xing shu zhi zhuang shi ceng ya ban	8
+实木制门	shi mu zhi men	8
+非实木制门	fei shi mu zhi men	8
+木制窗	mu zhi chuang	8
+木制窗框架	mu zhi chuang kuang jia	8
+实木木地板	shi mu mu di ban	8
+复合木地板	fu he mu di ban	8
+木制盖屋板	mu zhi gai wu ban	8
+木制栏杆	mu zhi lan gan	8
+桶板木	tong ban mu	8
+包装用木箱	bao zhuang yong mu xiang	8
+包装用木盒	bao zhuang yong mu he	8
+电缆卷筒	dian lan juan tong	8
+木质保温容器	mu zhi bao wen rong qi	8
+木托板	mu tuo ban	8
+箱形木托盘	xiang xing mu tuo pan	8
+装载用木板	zhuang zai yong mu ban	8
+软木片	ruan mu pian	8
+软木塞子	ruan mu sai zi	8
+天然软木垫	tian ran ruan mu dian	8
+一次性木筷子	yi ci xing mu kuai zi	8
+木案板	mu an ban	8
+木制镜框	mu zhi jing kuang	8
+木制晾衣架	mu zhi liang yi jia	8
+木制工具	mu zhi gong ju	8
+竹梯子	zhu ti zi	8
+竹踏板	zhu ta ban	8
+竹架子	zhu jia zi	8
+竹篓子	zhu lou zi	8
+竹苫席	zhu shan xi	8
+竹酒囤	zhu jiu tun	8
+竹制一次性筷子	zhu zhi yi ci xing kuai zi	8
+竹盖	zhu gai	8
+竹饭桶	zhu fan tong	8
+竹砧板	zhu zhen ban	8
+竹睡席	zhu shui xi	8
+竹扇子	zhu shan zi	8
+竹床笆	zhu chuang ba	8
+竹童车	zhu tong che	8
+棕席	zong xi	8
+棕蓑衣	zong suo yi	8
+棕坐垫	zong zuo dian	8
+棕蒲团	zong pu tuan	8
+棕扫帚	zong sao zhou	8
+棕笤帚	zong tiao zhou	8
+藤制席	teng zhi xi	8
+藤枕头	teng zhen tou	8
+藤垫子	teng dian zi	8
+藤包	teng bao	8
+藤篮	teng lan	8
+藤帽	teng mao	8
+柳条篓	liu tiao lou	8
+柳条包	liu tiao bao	8
+柳条箱	liu tiao xiang	8
+柳条篮	liu tiao lan	8
+柳条帽	liu tiao mao	8
+苇帘	wei lian	8
+苇席	wei xi	8
+苇箔	wei bo	8
+草制篮筐	cao zhi lan kuang	8
+草蓑衣	cao suo yi	8
+草扫帚	cao sao zhou	8
+玉米皮制篮筐	yu mi pi zhi lan kuang	8
+木质床头柜	mu zhi chuang tou gui	8
+木质卧室柜	mu zhi wo shi gui	8
+木质五斗橱	mu zhi wu dou chu	8
+木质梳妆台	mu zhi shu zhuang tai	8
+木质沙发	mu zhi sha fa	8
+木质沙发床	mu zhi sha fa chuang	8
+木质桌	mu zhi zhuo	8
+木质柜	mu zhi gui	8
+木质厨房整体橱柜	mu zhi chu fang zheng ti chu gui	8
+木质碗柜	mu zhi wan gui	8
+红木雕刻工艺家具	hong mu diao ke gong yi jia ju	8
+竹制卧室柜	zhu zhi wo shi gui	8
+竹制五斗橱	zhu zhi wu dou chu	8
+竹制梳妆台	zhu zhi shu zhuang tai	8
+竹制沙发	zhu zhi sha fa	8
+竹桌	zhu zhuo	8
+竹茶几	zhu cha ji	8
+竹制柜	zhu zhi gui	8
+竹制箱	zhu zhi xiang	8
+藤床	teng chuang	8
+藤制卧室柜	teng zhi wo shi gui	8
+藤制五斗橱	teng zhi wu dou chu	8
+藤制梳妆台	teng zhi shu zhuang tai	8
+藤桌	teng zhuo	8
+藤茶几	teng cha ji	8
+藤凳	teng deng	8
+藤躺椅	teng tang yi	8
+藤制沙发	teng zhi sha fa	8
+藤制柜	teng zhi gui	8
+藤制箱	teng zhi xiang	8
+飞机用坐具	fei ji yong zuo ju	8
+机动车辆用坐具	ji dong che liang yong zuo ju	8
+金属底座转动坐具	jin shu di zuo zhuan dong zuo ju	8
+金属框架沙发	jin shu kuang jia sha fa	8
+金属框架沙发床	jin shu kuang jia sha fa chuang	8
+金属框架躺椅	jin shu kuang jia tang yi	8
+金属椅	jin shu yi	8
+金属框架凳	jin shu kuang jia deng	8
+钢木床	gang mu chuang	8
+铜床	tong chuang	8
+金属衣帽柜	jin shu yi mao gui	8
+金属框架电脑桌	jin shu kuang jia dian nao zhuo	8
+钢木桌	gang mu zhuo	8
+不锈钢厨房整体橱柜	bu xiu gang chu fang zheng ti chu gui	8
+金属书架	jin shu shu jia	8
+金属花架	jin shu hua jia	8
+金属框架屏风	jin shu kuang jia ping feng	8
+塑料制电脑椅	su liao zhi dian nao yi	8
+塑料桌	su liao zhuo	8
+塑料柜	su liao gui	8
+塑料架家具	su liao jia jia ju	8
+软体沙发	ruan ti sha fa	8
+弹簧床垫	tan huang chuang dian	8
+棕制床垫	zong zhi chuang dian	8
+海绵橡胶制褥垫	hai mian xiang jiao zhi ru dian	8
+泡沫塑料制褥垫	pao mo su liao zhi ru dian	8
+玻璃茶几	bo li cha ji	8
+玻璃钢餐椅	bo li gang can yi	8
+玻璃钢课椅	bo li gang ke yi	8
+玻璃钢等候椅	bo li gang deng hou yi	8
+玻璃钢运动场座椅	bo li gang yun dong chang zuo yi	8
+玻璃钢公园休闲椅	bo li gang gong yuan xiu xian yi	8
+玻璃钢餐桌	bo li gang can zhuo	8
+玻璃钢课桌	bo li gang ke zhuo	8
+玻璃钢制茶几	bo li gang zhi cha ji	8
+石制坐具	shi zhi zuo ju	8
+陶瓷桌	tao ci zhuo	8
+木质床板	mu zhi chuang ban	8
+木质床架	mu zhi chuang jia	8
+竹床板	zhu chuang ban	8
+竹床架	zhu chuang jia	8
+藤床架	teng chuang jia	8
+钢床架	gang chuang jia	8
+钢床绷	gang chuang beng	8
+铜床架	tong chuang jia	8
+机动车辆用座椅调角器	ji dong che liang yong zuo yi diao jiao qi	8
+磨石磨木浆	mo shi mo mu jiang	8
+木片磨木浆	mu pian mo mu jiang	8
+漂白化学木浆	piao bai hua xue mu jiang	8
+未漂白化学木浆	wei piao bai hua xue mu jiang	8
+化学机械木浆	hua xue ji xie mu jiang	8
+蔗渣浆	zhe zha jiang	8
+麦草浆	mai cao jiang	8
+麻浆	ma jiang	8
+棉短绒纸浆	mian duan rong zhi jiang	8
+稻草浆	dao cao jiang	8
+脱墨废纸浆	tuo mo fei zhi jiang	8
+未脱墨废纸浆	wei tuo mo fei zhi jiang	8
+化学溶解浆	hua xue rong jie jiang	8
+超级压光纸	chao ji ya guang zhi	8
+复印原纸	fu yin yuan zhi	8
+轻量涂布纸	qing liang tu bu zhi	8
+卫生纸原纸	wei sheng zhi yuan zhi	8
+面巾纸原纸	mian jin zhi yuan zhi	8
+餐巾纸原纸	can jin zhi yuan zhi	8
+袋用牛皮纸	dai yong niu pi zhi	8
+薄页类包装纸	bao ye lei bao zhuang zhi	8
+牛皮挂面箱纸板	niu pi gua mian xiang zhi ban	8
+挂面箱纸板	gua mian xiang zhi ban	7
+涂布箱纸板	tu bu xiang zhi ban	7
+白底白纸板	bai di bai zhi ban	7
+灰底白纸板	hui di bai zhi ban	7
+半化学瓦楞原纸	ban hua xue wa leng yuan zhi	7
+草浆瓦楞原纸	cao jiang wa leng yuan zhi	7
+建筑用纸	jian zhu yong zhi	7
+纸管原纸	zhi guan yuan zhi	7
+电器绝缘用纸	dian qi jue yuan yong zhi	7
+照相原纸	zhao xiang yuan zhi	7
+美纹纸板	mei wen zhi ban	7
+穿孔纸	chuan kong zhi	7
+穿孔纸纸板	chuan kong zhi zhi ban	7
+静电复印纸	jing dian fu yin zhi	7
+涂碳复写纸	tu tan fu xie zhi	7
+工业转移印刷纸	gong ye zhuan yi yin shua zhi	7
+油印蜡纸	you yin la zhi	7
+胶印版纸	jiao yin ban zhi	7
+自粘胶粘纸	zi nian jiao zhan zhi	7
+彩色相纸用双面涂塑纸	cai se xiang zhi yong shuang mian tu su zhi	7
+国画纸	guo hua zhi	7
+手工纸板	shou gong zhi ban	7
+可折叠纸箱	ke zhe die zhi xiang	7
+锥形纸袋	zhui xing zhi dai	7
+纸餐盒	zhi can he	7
+纸制卷宗盒	zhi zhi juan zong he	7
+纸制信件盘	zhi zhi xin jian pan	7
+纸制存储盒	zhi zhi cun chu he	7
+纸制唱片套	zhi zhi chang pian tao	7
+纸制文件袋	zhi zhi wen jian dai	7
+明信片类制品	ming xin pian lei zhi pin	7
+一次性纸浆模餐具	yi ci xing zhi jiang mo can ju	7
+方便面碗	fang bian mian wan	7
+纸浆模制超市托盒	zhi jiang mo zhi chao shi tuo he	7
+纸餐巾	zhi can jin	7
+纸台布	zhi tai bu	7
+纸卫生巾	zhi wei sheng jin	7
+纸止血塞	zhi zhi xue sai	7
+尿布衬里	niao bu chen li	7
+纺织材料糊墙纸	fang zhi cai liao hu qiang zhi	7
+窗用透明纸	chuang yong tou ming zhi	7
+纸制铺地制品	zhi zhi pu di zhi pin	7
+纸浆制滤块	zhi jiang zhi lv kuai	7
+印有文字图画纸制标签	yin you wen zi tu hua zhi zhi biao qian	7
+未印文字图画纸制标签	wei yin wen zi tu hua zhi zhi biao qian	7
+纸制纺织纱线用筒管	zhi zhi fang zhi sha xian yong tong guan	7
+纸制纺织纱线用卷轴	zhi zhi fang zhi sha xian yong juan zhou	7
+书籍类单色印刷品	shu ji lei dan se yin shua pin	7
+单色印刷词典类丛书	dan se yin shua ci dian lei cong shu	7
+单色印刷少年儿童读物	dan se yin shua shao nian er tong du wu	7
+单页书籍类单色印刷品	dan ye shu ji lei dan se yin shua pin	7
+日报类单色印刷品	ri bao lei dan se yin shua pin	7
+日刊类单色印刷品	ri kan lei dan se yin shua pin	7
+书籍类多色印刷品	shu ji lei duo se yin shua pin	7
+多色印刷词典类丛书	duo se yin shua ci dian lei cong shu	7
+多色印刷少年儿童读物	duo se yin shua shao nian er tong du wu	7
+单页书籍类多色印刷品	dan ye shu ji lei duo se yin shua pin	7
+日报类多色印刷品	ri bao lei duo se yin shua pin	7
+日刊类多色印刷品	ri kan lei duo se yin shua pin	7
+广告类年刊	guang gao lei nian kan	7
+商品海报	shang pin hai bao	7
+商品目录册	shang pin mu lu ce	7
+艺术作品目录	yi shu zuo pin mu lu	7
+单页地图	dan ye di tu	7
+地图仪	di tu yi	7
+地图类似印刷品	di tu lei si yin shua pin	7
+示意地图	shi yi di tu	7
+集邮大型张	ji you da xing zhang	7
+印有图画首日封	yin you tu hua shou ri feng	7
+有价证券凭证	you jia zheng quan ping zheng	7
+有图画明信片	you tu hua ming xin pian	7
+印制问候卡片	yin zhi wen hou ka pian	7
+印刷各种日历	yin shua ge zhong ri li	7
+包装装潢塑料印刷品	bao zhuang zhuang huang su liao yin shua pin	7
+包装装潢金属印刷品	bao zhuang zhuang huang jin shu yin shua pin	7
+盲文印本	mang wen yin ben	7
+学生簿	xue sheng bu	7
+效率手册	xiao lv shou ce	7
+螺旋本	luo xuan ben	7
+自动复写收据本	zi dong fu xie shou ju ben	7
+索引本	suo yin ben	7
+拍字本	pai zi ben	7
+活页账册	huo ye zhang ce	7
+信笺本	xin jian ben	7
+多联商业表格本	duo lian shang ye biao ge ben	7
+儿童智益册	er tong zhi yi ce	7
+插袋式相册	cha dai shi xiang ce	7
+胶粘相册	jiao nian xiang ce	7
+粘贴簿	zhan tie bu	7
+装订图书	zhuang ding tu shu	7
+装订期刊	zhuang ding qi kan	7
+排版用活字	pai ban yong huo zi	7
+已录制教学用录音带	yi lu zhi jiao xue yong lu yin dai	7
+已录制非教学用录音带	yi lu zhi fei jiao xue yong lu yin dai	7
+已录制教学用录像带	yi lu zhi jiao xue yong lu xiang dai	7
+已录制非教学用录像带	yi lu zhi fei jiao xue yong lu xiang dai	7
+教学用磁盘	jiao xue yong ci pan	7
+非教学用磁盘	fei jiao xue yong ci pan	7
+教学用唱片	jiao xue yong chang pian	7
+教学用音频光盘复制品	jiao xue yong yin pin guang pan fu zhi pin	7
+教学用视频光盘复制品	jiao xue yong shi pin guang pan fu zhi pin	7
+教学用非音像复制品	jiao xue yong fei yin xiang fu zhi pin	7
+计算机用非音像复制品	ji suan ji yong fei yin xiang fu zhi pin	7
+电影胶片拷贝	dian ying jiao pian kao bei	7
+塑料文具盒	su liao wen ju he	7
+金属文具盒	jin shu wen ju he	7
+固定资料册	gu ding zi liao ce	7
+活页资料册	huo ye zi liao ce	7
+替芯袋	ti xin dai	7
+快劳夹	kuai lao jia	7
+压力夹	ya li jia	7
+吊挂夹	diao gua jia	7
+板夹	ban jia	7
+拉链文件袋	la lian wen jian dai	7
+文件套	wen jian tao	7
+空格包	kong ge bao	7
+金属文件架	jin shu wen jian jia	7
+塑料文件架	su liao wen jian jia	7
+金属制台式文件柜	jin shu zhi tai shi wen jian gui	7
+塑料制台式文件柜	su liao zhi tai shi wen jian gui	7
+条形钉书钉	tiao xing ding shu ding	7
+塑料票夹	su liao piao jia	7
+金属票夹	jin shu piao jia	7
+书板夹	shu ban jia	7
+普通修正液	pu tong xiu zheng ye	7
+蜡纸改正液	la zhi gai zheng ye	7
+修正笔	xiu zheng bi	7
+普通橡皮	pu tong xiang pi	7
+绘图橡皮	hui tu xiang pi	7
+浆糊	jiang hu	7
+手印器	shou yin qi	7
+打字色带	da zi se dai	7
+挂纸板	gua zhi ban	7
+学生阅读书架	xue sheng yue du shu jia	7
+铱金笔	yi jin bi	7
+中性圆珠笔	zhong xing yuan zhu bi	7
+水性圆珠笔	shui xing yuan zhu bi	7
+油性圆珠笔	you xing yuan zhu bi	7
+中油圆珠笔	zhong you yuan zhu bi	7
+可擦圆珠笔	ke ca yuan zhu bi	7
+木杆铅笔	mu gan qian bi	7
+活动铅笔	huo dong qian bi	7
+纸杆铅笔	zhi gan qian bi	7
+塑料铅笔	su liao qian bi	7
+木炭笔	mu tan bi	7
+彩色水笔	cai se shui bi	7
+微孔墨水笔	wei kong mo shui bi	7
+蜡纸铁笔	la zhi tie bi	7
+自来水笔笔尖	zi lai shui bi bi jian	7
+圆珠笔笔头	yuan zhu bi bi tou	7
+纤维笔笔头	xian wei bi bi tou	7
+数学用模型	shu xue yong mo xing	7
+液压机模型	ye ya ji mo xing	7
+化学化工用模型	hua xue hua gong yong mo xing	7
+植物模型	zhi wu mo xing	7
+微生物模型	wei sheng wu mo xing	7
+医学模型	yi xue mo xing	7
+语文教学用模型	yu wen jiao xue yong mo xing	7
+历史教学用模型	li shi jiao xue yong mo xing	7
+地理模型	di li mo xing	7
+天文模型	tian wen mo xing	7
+气象模型	qi xiang mo xing	7
+美术模型	mei shu mo xing	7
+交通模型	jiao tong mo xing	7
+机械模型	ji xie mo xing	7
+电器模型	dian qi mo xing	7
+输变电模型	shu bian dian mo xing	7
+人体解剖浸制标本	ren ti jie pou jin zhi biao ben	7
+全身骨骼标本	quan shen gu ge biao ben	7
+人体封埋标本	ren ti feng mai biao ben	7
+人体组织显微标本	ren ti zu zhi xian wei biao ben	7
+动物整体浸制标本	dong wu zheng ti jin zhi biao ben	7
+动物解剖浸制标本	dong wu jie pou jin zhi biao ben	7
+动物干制标本	dong wu gan zhi biao ben	7
+动物骨骼标本	dong wu gu ge biao ben	7
+动物封埋标本	dong wu feng mai biao ben	7
+动物表皮细胞装片	dong wu biao pi xi bao zhuang pian	7
+植物浸制标本	zhi wu jin zhi biao ben	7
+植物干制标本	zhi wu gan zhi biao ben	7
+植物封埋覆膜标本	zhi wu feng mai fu mo biao ben	7
+植物根尖纵切	zhi wu gen jian zong qie	7
+黑根霉装片	hei gen mei zhuang pian	7
+岩石标本	yan shi biao ben	7
+结晶矿物标本	jie jing kuang wu biao ben	7
+土壤实物标本	tu rang shi wu biao ben	7
+玻璃标本	bo li biao ben	7
+原材料标本	yuan cai liao biao ben	7
+机械产品标本	ji xie chan pin biao ben	7
+可书写石板	ke shu xie shi ban	7
+学生用三角尺	xue sheng yong san jiao chi	7
+学生用量角器	xue sheng yong liang jiao qi	7
+学生用刻度尺	xue sheng yong ke du chi	7
+蓝黑墨水	lan hei mo shui	7
+碳素墨水	tan su mo shui	7
+记号笔墨水	ji hao bi mo shui	7
+微孔笔墨水	wei kong bi mo shui	7
+白板笔墨水	bai ban bi mo shui	7
+荧光笔墨水	ying guang bi mo shui	7
+彩色水笔专用绘图墨水	cai se shui bi zhuan yong hui tu mo shui	7
+纤维笔专用墨水	xian wei bi zhuan yong mo shui	7
+仪表仪器记录用墨水	yi biao yi qi ji lu yong mo shui	7
+中性圆珠笔用墨水	zhong xing yuan zhu bi yong mo shui	7
+油性圆珠用油性墨水	you xing yuan zhu yong you xing mo shui	7
+中油圆珠笔用油性墨水	zhong you yuan zhu bi yong you xing mo shui	7
+可擦圆珠笔用墨水	ke ca yuan zhu bi yong mo shui	7
+瓶装墨汁	ping zhuang mo zhi	7
+方便墨	fang bian mo	7
+胶制足球	jiao zhi zu qiu	7
+胶制篮球	jiao zhi lan qiu	7
+胶制排球	jiao zhi pai qiu	7
+胶制水球	jiao zhi shui qiu	7
+胶制橄榄球	jiao zhi gan lan qiu	7
+胶制荷球	jiao zhi he qiu	7
+胶制手球	jiao zhi shou qiu	7
+冰球用球	bing qiu yong qiu	7
+大金属掷球	da jin shu zhi qiu	7
+小金属掷球	xiao jin shu zhi qiu	7
+塑质掷球	su zhi zhi qiu	7
+指弹球	zhi dan qiu	7
+地掷球	de zhi qiu	7
+壁球拍	bi qiu pai	7
+柔力球拍	rou li qiu pai	7
+高尔夫球杆	gao er fu qiu gan	7
+乒乓球球台	ping pang qiu qiu tai	7
+发球器	fa qiu qi	7
+跳跃平台	tiao yue ping tai	7
+助跳板	zhu tiao ban	7
+艺术体操器材	yi shu ti cao qi cai	7
+跳高垫	tiao gao dian	7
+跨栏架	kua lan jia	7
+助起跑器	zhu qi pao qi	7
+举重杠铃	ju zhong gang ling	7
+举重台	ju zhong tai	7
+柔道场地	rou dao chang di	7
+跆拳道场地	tai quan dao chang di	7
+空手道场地	kong shou dao chang di	7
+滑雪屐	hua xue ji	7
+滑雪屐扣件	hua xue ji kou jian	7
+溜冰刀	liu bing dao	7
+运动用快艇	yun dong yong kuai ting	7
+运动用帆船	yun dong yong fan chuan	7
+短桨划船	duan jiang hua chuan	7
+潜水呼吸面具	qian shui hu xi mian ju	7
+射击靶	she ji ba	7
+飞碟发射器	fei die fa she qi	7
+击剑用具	ji jian yong ju	7
+击剑用钝头剑	ji jian yong dun tou jian	7
+重复灯	chong fu deng	7
+武术用剑	wu shu yong jian	7
+武术用刀	wu shu yong dao	7
+新型武术套路场地	xin xing wu shu tao lu chang di	7
+散打擂台	san da lei tai	7
+散打沙包	san da sha bao	7
+散打垫	san da dian	7
+散打盖单	san da gai dan	7
+爬山镐	pa shan hao	7
+攀岩模拟器	pan yan mo ni qi	7
+拔河腰带	ba he yao dai	7
+风筝轴	feng zheng zhou	7
+风筝测角器	feng zheng ce jiao qi	7
+专业训练健身器材	zhuan ye xun lian jian shen qi cai	7
+单站位配重训练器	dan zhan wei pei zhong xun lian qi	7
+多站位配重训练器	duo zhan wei pei zhong xun lian qi	7
+小杠铃	xiao gang ling	7
+力量型举重训练床	li liang xing ju zhong xun lian chuang	7
+划船训练器	hua chuan xun lian qi	7
+椭圆训练器材	tuo yuan xun lian qi cai	7
+阶梯机	jie ti ji	7
+攀登机	pan deng ji	7
+一般体疗康复健身器材	yi ban ti liao kang fu jian shen qi cai	7
+室外健身器材	shi wai jian shen qi cai	7
+棒球手套	bang qiu shou tao	7
+垒球手套	lei qiu shou tao	7
+散打拳套	san da quan tao	7
+冰球手套	bing qiu shou tao	7
+垒球帽	lei qiu mao	7
+冰球帽	bing qiu mao	7
+赛车帽	sai che mao	7
+击剑护罩	ji jian hu zhao	7
+垒球护具	lei qiu hu ju	7
+冰球护具	bing qiu hu ju	7
+轮滑护具	lun hua hu ju	7
+跆拳道护具	tai quan dao hu ju	7
+钓鱼饵	diao yu er	7
+狩猎培训设备	shou lie pei xun she bei	7
+马附具	ma fu ju	7
+马术骑手用品	ma shu qi shou yong pin	7
+响铜乐器	xiang tong yue qi	7
+沙槌	sha chui	7
+数码钢琴	shu ma gang qin	7
+百音盒	bai yin he	7
+定音管	ding yin guan	7
+百音盒机械装置	bai yin he ji xie zhuang zhi	7
+乐器用弦	le qi yong xian	6
+婴儿学步车	ying er xue bu che	6
+儿童自行车	er tong zi xing che	6
+儿童三轮车	er tong san lun che	6
+儿童推车	er tong tui che	6
+填充类玩具	tian chong lei wan ju	6
+塑料玩偶	su liao wan ou	6
+陶瓷玩偶	tao ci wan ou	6
+塑胶玩偶	su jiao wan ou	6
+木制拼插类玩具	mu zhi pin cha lei wan ju	6
+木制积木类玩具	mu zhi ji mu lei wan ju	6
+木制拖拉类玩具	mu zhi tuo la lei wan ju	6
+木制幼教类玩具	mu zhi you jiao lei wan ju	6
+静态塑胶玩具	jing tai su jiao wan ju	6
+机动塑胶玩具	ji dong su jiao wan ju	6
+电动塑胶玩具	dian dong su jiao wan ju	6
+玩具乐器	wan ju yue qi	6
+观缆车	guan lan che	6
+电动小飞船	dian dong xiao fei chuan	6
+电动转车	dian dong zhuan che	6
+转伞	zhuan san	6
+旋转木马	xuan zhuan mu ma	6
+幸运转轮机	xing yun zhuan lun ji	6
+杂耍道具	za shua dao ju	6
+投币式电子游戏机	tou bi shi dian zi you xi ji	6
+弹球机	dan qiu ji	6
+台球用球	tai qiu yong qiu	6
+台球配套用品	tai qiu pei tao yong pin	6
+保龄球自动分瓶机	bao ling qiu zi dong fen ping ji	6
+保龄球瓶	bao ling qiu ping	6
+沙狐球桌	sha hu qiu zhuo	6
+沙狐球配套器材	sha hu qiu pei tao qi cai	6
+镖盘	biao pan	6
+桌面带有棋盘桌子	zhuo mian dai you qi pan zhuo zi	6
+玉石雕刻工艺品	yu shi diao ke gong yi pin	6
+宝石雕刻工艺品	bao shi diao ke gong yi pin	6
+水晶雕刻工艺品	shui jing diao ke gong yi pin	6
+彩石雕刻工艺品	cai shi diao ke gong yi pin	6
+建筑石材雕刻工艺品	jian zhu shi cai diao ke gong yi pin	6
+牙雕工艺品	ya diao gong yi pin	6
+骨雕工艺品	gu diao gong yi pin	6
+角雕工艺品	jiao diao gong yi pin	6
+贝壳雕工艺品	bei ke diao gong yi pin	6
+根雕工艺品	gen diao gong yi pin	6
+竹雕工艺品	zhu diao gong yi pin	6
+椰壳雕刻工艺品	ye ke diao ke gong yi pin	6
+果核雕刻工艺品	guo he diao ke gong yi pin	6
+面塑工艺品	mian su gong yi pin	6
+泥塑庭园喷泉装饰品	ni su ting yuan pen quan zhuang shi pin	6
+蜡塑工艺品	la su gong yi pin	6
+掐丝景泰蓝	qia si jing tai lan	6
+机制景泰蓝	ji zhi jing tai lan	6
+珐琅珀晶工艺品	fa lang po jing gong yi pin	6
+银蓝工艺品	yin lan gong yi pin	6
+金摆件	jin bai jian	6
+银摆件	yin bai jian	6
+铂摆件	bo bai jian	6
+仿古铜兵器	fang gu tong bing qi	6
+仿古铜炉鼎	fang gu tong lu ding	6
+斑铜工艺品	ban tong gong yi pin	6
+铸铜工艺品	zhu tong gong yi pin	6
+镀铜工艺品	du tong gong yi pin	6
+煅铜工艺品	duan tong gong yi pin	6
+锡制工艺品	xi zhi gong yi pin	6
+金属制民间刀剑工艺品	jin shu zhi min jian dao jian gong yi pin	6
+金属丝编织工艺品	jin shu si bian zhi gong yi pin	6
+艺术装潢标牌	yi shu zhuang huang biao pai	6
+仿古金属挂牌	fang gu jin shu gua pai	6
+蒙镶动物	meng xiang dong wu	6
+牙玉镶嵌漆器工艺品	ya yu xiang qian qi qi gong yi pin	6
+骨石镶嵌漆器	gu shi xiang qian qi qi	6
+螺钿镶嵌漆器工艺品	luo dian xiang qian qi qi gong yi pin	6
+点螺镶嵌漆器工艺品	dian luo xiang qian qi qi gong yi pin	6
+云雕漆器工艺品	yun diao qi qi gong yi pin	6
+木雕漆器工艺品	mu diao qi qi gong yi pin	6
+夹苎胎漆器工艺品	jia zhu tai qi qi gong yi pin	6
+纸胎漆器工艺品	zhi tai qi qi gong yi pin	6
+彩绘漆器工艺品	cai hui qi qi gong yi pin	6
+雕填漆器工艺品	diao tian qi qi gong yi pin	6
+堆漆漆器工艺品	dui qi qi qi gong yi pin	6
+刻灰漆器工艺品	ke hui qi qi gong yi pin	6
+漆画工艺品	qi hua gong yi pin	6
+漆器工艺框架类制品	qi qi gong yi kuang jia lei zhi pin	6
+塑料制人造花类工艺品	su liao zhi ren zao hua lei gong yi pin	6
+羽毛制人造花类工艺品	yu mao zhi ren zao hua lei gong yi pin	6
+化纤制人造花类工艺品	hua xian zhi ren zao hua lei gong yi pin	6
+国画复制件	guo hua fu zhi jian	6
+油画复制件	you hua fu zhi jian	6
+粉画复制件	fen hua fu zhi jian	6
+彩绘复制件	cai hui fu zhi jian	6
+水彩画复制件	shui cai hua fu zhi jian	6
+雕版画	diao ban hua	6
+石印画	shi yin hua	6
+白云石画	bai yun shi hua	6
+动物材料制工艺装饰画	dong wu cai liao zhi gong yi zhuang shi hua	6
+植物材料制工艺装饰画	zhi wu cai liao zhi gong yi zhuang shi hua	6
+竹编工艺品	zhu bian gong yi pin	6
+藤编工艺品	teng bian gong yi pin	6
+草编工艺品	cao bian gong yi pin	6
+棕编工艺品	zong bian gong yi pin	6
+玉米皮编织工艺品	yu mi pi bian zhi gong yi pin	6
+柳编工艺品	liu bian gong yi pin	6
+葵编工艺品	kui bian gong yi pin	6
+麻制工艺品	ma zhi gong yi pin	6
+人造纤维编织工艺品	ren zao xian wei bian zhi gong yi pin	6
+手工刺绣工艺品	shou gong ci xiu gong yi pin	6
+机绣工艺品	ji xiu gong yi pin	6
+抽纱工艺品	chou sha gong yi pin	6
+针结工艺品	zhen jie gong yi pin	6
+线结工艺品	xian jie gong yi pin	6
+勾针工艺品	gou zhen gong yi pin	6
+印花品	yin hua pin	6
+拔染	ba ran	6
+烧花制品	shao hua zhi pin	6
+宋锦	song jin	6
+傣锦	dai jin	6
+手工簇绒浴室垫	shou gong cu rong yu shi dian	6
+手工编织羊毛地毯	shou gong bian zhi yang mao di tan	6
+运动草坪毯	yun dong cao ping tan	6
+休闲草坪毯	xiu xian cao ping tan	6
+铂首饰	bo shou shi	6
+贵金属覆盖层首饰	gui jin shu fu gai ceng shou shi	6
+珍珠类似品	zhen zhu lei si pin	6
+已加工钻石	yi jia gong zuan shi	6
+未加工钻石	wei jia gong zuan shi	6
+已加工翡翠	yi jia gong fei cui	6
+已加工相关玉石	yi jia gong xiang guan yu shi	6
+未加工玉石	wei jia gong yu shi	6
+戏剧演员用剧装	xi ju yan yuan yong ju zhuang	5
+舞台道具	wu tai dao ju	5
+合成纺织材料制假发	he cheng fang zhi cai liao zhi jia fa	5
+人发制假发	ren fa zhi jia fa	5
+象牙扇	xiang ya shan	5
+绢折扇	juan zhe shan	5
+绢伞	juan san	5
+绸伞	chou san	5
+木雕工艺灯	mu diao gong yi deng	5
+纱灯	sha deng	5
+美术人形	mei shu ren xing	5
+圣诞彩灯	sheng dan cai deng	5
+圣诞头饰	sheng dan tou shi	5
+圣诞背饰	sheng dan bei shi	5
+节庆用灯笼	jie qing yong deng long	5
+节庆庆典用气球	jie qing qing dian yong qi qiu	5
+排汗活动机	pai han huo dong ji	5
+熏蒸足道机	xun zheng zu dao ji	5
+养生桑拿蒸汽机	yang sheng sang na zheng qi ji	5
+养生美体美容仪	yang sheng mei ti mei rong yi	5
+养生理疗枕	yang sheng li liao zhen	5
+养生塑身机	yang sheng su shen ji	5
+养生制氧机	yang sheng zhi yang ji	5
+养生水氧吧	yang sheng shui yang ba	5
+可食用竹炭制品	ke shi yong zhu tan zhi pin	5
+净化用竹炭制品	jing hua yong zhu tan zhi pin	5
+家居养生竹炭制品	jia ju yang sheng zhu tan zhi pin	5
+杀菌美容竹炭制品	sha jun mei rong zhu tan zhi pin	5
+民用成品镜	min yong cheng pin jing	5
+专用成品镜	zhuan yong cheng pin jing	5
+剔须刷	ti xu shua	5
+指甲刷	zhi jia shua	5
+眉笔刷	mei bi shua	5
+施敷化妆品用刷	shi fu hua zhuang pin yong shua	5
+衣刷	yi shua	5
+洗涤用刷	xi di yong shua	5
+制刷用成品鬃毛	zhi shua yong cheng pin zong mao	5
+制刷用成束材料	zhi shua yong cheng shu cai liao	5
+羽毛掸	yu mao dan	5
+制帚用成束材料	zhi zhou yong cheng shu cai liao	5
+普通晴雨伞	pu tong qing yu san	5
+手开式太阳伞	shou kai shi tai yang san	5
+手杖伞	shou zhang san	5
+金属齿拉链	jin shu chi la lian	5
+尼龙齿拉链	ni long chi la lian	5
+树脂齿拉链	shu zhi chi la lian	4
+拉链零件	la lian ling jian	4
+金属制钮扣	jin shu zhi niu kou	4
+塑料制钮扣	su liao zhi niu kou	4
+树脂制钮扣	shu zhi zhi niu kou	4
+天然材料制钮扣	tian ran cai liao zhi niu kou	4
+一次性气体打火机	yi ci xing qi ti da huo ji	4
+可充气袖珍打火机	ke chong qi xiu zhen da huo ji	4
+装饰性打火机	zhuang shi xing da huo ji	4
+丝棉棉胎	si mian mian tai	4
+毛制棉胎	mao zhi mian tai	4
+棉制棉胎	mian zhi mian tai	4
+化纤棉制棉胎	hua xian mian zhi mian tai	4
+煤砖	mei zhuan	4
+宠物玩具	chong wu wan ju	4
+宠物服装	chong wu fu zhuang	4
+宠物猫狗消毒用品	chong wu mao gou xiao du yong pin	4
+水族缸清洁消毒用品	shui zu gang qing jie xiao du yong pin	4
+宠物鸟清洁消毒用品	chong wu niao qing jie xiao du yong pin	3
+宠物猫狗专用品	chong wu mao gou zhuan yong pin	3
+水族缸过滤器	shui zu gang guo lv qi	3
+水族缸潜水泵	shui zu gang qian shui beng	3
+水族景观水处理装置	shui zu jing guan shui chu li zhuang zhi	3
+水族缸底沙	shui zu gang di sha	3
+水族装饰品	shui zu zhuang shi pin	3
+鸟喂食器	niao wei shi qi	3
+鸟饮水器	niao yin shui qi	2
+鸟沙杠	niao sha gang	2
+核技术加工产品	he ji shu jia gong chan pin	2

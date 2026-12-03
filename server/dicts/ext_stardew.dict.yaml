@@ -1,0 +1,40 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_stardew
+version: "2026-12-03"
+sort: by_weight
+...
+鹈鹕镇	ti hu zhen	9
+煤矿森林	mei kuang sen lin	9
+卡利科沙漠	ka li ke sha mo	9
+姜岛	jiang dao	9
+秘密森林	mi mi sen lin	9
+骷髅洞穴	ku lou dong xue	9
+火山地牢	huo shan di lao	9
+社区中心	she qu zhong xin	9
+乔家超市	qiao jia chao shi	9
+星之果实餐吧	xing zhi guo shi can ba	9
+埃利奥特	ai li ao te	9
+艾米丽	ai mi li	8
+玛鲁	ma lu	8
+塞巴斯蒂安	sai ba si di an	8
+刘易斯	liu yi si	8
+卡洛琳	ka luo lin	8
+德米特里厄斯	de mi te li e si	8
+威利	wei li	7
+格斯	ge si	7
+潘姆	pan mu	7
+乔迪	qiao di	7
+肯特	ken te	7
+贾斯	jia si	7
+玛妮	ma ni	7
+艾芙琳	ai fu lin	7
+科罗布斯	ke luo bu si	6
+冈瑟	gang se	5
+祝尼魔	zhu ni mo	5
+星之果实	xing zhi guo shi	5
+远古水果	yuan gu shui guo	4
+五彩碎片	wu cai sui pian	4
+金色核桃	jin se he tao	3
+收集包	shou ji bao	2

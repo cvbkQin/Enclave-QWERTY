@@ -1,4 +1,4 @@
-# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
+# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡和游戏的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt、games-en.txt）；由 scripts/build-english-names.py 生成，不要手改。
 aachen	Cathedral Airport
 aalborg	airport Airport Lufthavn See
 aapravasi	Ghat
@@ -97,6 +97,7 @@ ardabil	Shrine
 ardebil	Shrine
 arenal	Volcano
 argentino	Lake
+arknights	Endfield
 arlanda	Airport
 arsizio	Airport
 arthurs	Seat
@@ -138,7 +139,7 @@ azam	International
 azerbaijani	National
 azikiwe	International
 azov	Sea
-azur	airport
+azur	Lane airport
 babia	Gora hora
 baburs	Garden
 badain	Jaran
@@ -156,6 +157,7 @@ baiyun	Airport International
 bajpe	Airport
 bak	Kut
 bakhchysarai	Palace
+baldurs	Gate
 balkash	Lake
 balkhash	Lake
 balmoral	Castle
@@ -538,9 +540,11 @@ edfu	Temple
 edificio	Altino Copan
 eelde	Airport
 egeskov	Castle
+eggy	Party
 eilat	Ramon Airport
 eindhoven	airport Airport
 elche	Airport Palm
+elden	Ring
 eleftherios	Venizelos
 elephanta	Caves
 elias	National
@@ -659,6 +663,7 @@ gelati	Monastery
 gemaeldegalerie	Alte
 gemaldegalerie	Alte
 geneve	Cointrin
+genshin	Impact
 genting	Highlands
 gerasimov	Institute
 geres	National
@@ -789,6 +794,7 @@ holyrood	Palace
 honghe	Hani
 hongqiao	Airport International
 hongze	Lake
+honkai	Impact Star
 horezu	monastery
 hortobagy	National
 hostomel	Airport
@@ -1335,6 +1341,7 @@ nantes	ATLANTIQUE Atlantique
 nanyuan	Airport Air
 naqsh	e i
 naracoorte	Caves
+naraka	Bladepoint
 narendra	Modi
 narita	Airport International
 narva	castle
@@ -1464,6 +1471,7 @@ parque	Nacional Ibirapuera
 pashupatinath	Temple
 pattadakal	Group
 pavagadh	Archaeological
+peacekeeper	Elite
 peipsi	Pihkva
 peipus	Pskov
 pena	National Palace
@@ -1781,6 +1789,7 @@ stadiwm	Liberty
 staedel	Museum
 stanislas	Square
 stansted	Airport
+stardew	Valley
 stari	Most Ras Grad
 stavanger	Airport Sola
 sterkfontein	Caves
@@ -1854,6 +1863,7 @@ tbilisi	Airport International
 tbz	Airport
 tchad	Lake
 tchogha	Zanbil
+teamfight	Tactics
 teatro	Real
 tegel	Airport
 teide	National
@@ -2040,6 +2050,7 @@ weisshorn	VS
 wembley	Stadium
 wenceslas	Square
 westland	National Tai
+whiteout	Survival
 wien	Schwechat
 wikipedia	Monument
 willandra	Lakes
@@ -2054,6 +2065,7 @@ wulingyuan	National Scenic
 wullar	Lake
 wuppertal	Schwebebahn Suspension
 wutai	Mountain Shan
+wuthering	Waves
 wuyi	Mountains Shan
 xiabu	Xiabu
 xiamen	Gaoqi
@@ -2095,6 +2107,7 @@ zaventem	Airport
 zayed	International
 zaysan	Lake
 zeche	Zollverein
+zenless	Zone
 zhaisang	Lake
 zhangjiajie	National
 zhengzhou	Xinzheng

@@ -1,0 +1,40 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_bluearchive
+version: "2026-12-03"
+sort: by_weight
+...
+蔚蓝档案	wei lan dang an	9
+基沃托斯	ji wo tuo si	9
+联邦学生会	lian bang xue sheng hui	9
+夏莱	xia lai	9
+阿罗娜	a luo na	9
+普拉娜	pu la na	9
+格黑娜	ge hei na	9
+千年科学学园	qian nian ke xue xue yuan	8
+百鬼夜行	bai gui ye xing	8
+红冬	hong dong	8
+对策委员会	dui ce wei yuan hui	8
+游戏开发部	you xi kai fa bu	8
+补习部	bu xi bu	8
+砂狼白子	sha lang bai zi	8
+十六夜野宫	shi liu ye ye gong	7
+黑见芹香	hei jian qin xiang	7
+奥空绫音	ao kong ling yin	7
+空崎日奈	kong qi ri nai	7
+天雨亚子	tian yu ya zi	7
+银镜伊织	yin jing yi zhi	7
+早濑优香	zao lai you xiang	7
+生盐诺亚	sheng yan nuo ya	6
+天童爱丽丝	tian tong ai li si	6
+才羽桃井	cai yu tao jing	6
+才羽绿	cai yu lv	6
+花冈柚子	hua gang you zi	6
+圣园未花	sheng yuan wei hua	5
+桐藤渚	tong teng zhu	5
+百合园圣娅	bai he yuan sheng ya	5
+白洲梓	bai zhou zi	4
+阿慈谷日富美	a ci gu ri fu mei	4
+下江小春	xia jiang xiao chun	3
+浦和花子	pu he hua zi	2
