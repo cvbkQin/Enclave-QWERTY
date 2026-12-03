@@ -23,7 +23,9 @@
   docs/<名字>/…            各目录的附件原文件，docs/<名字>/page.html 是附件所在的公告页
   wikidata-chem.tsv        QID\\tsitelinks\\t中文标签\\t中文别名（用 | 分隔）
 """
+import gzip
 import http.client
+import zlib
 import json
 import re
 import sys
@@ -47,7 +49,10 @@ DOCS = {
     "devices-2017": ["https://www.nmpa.gov.cn/directory/web/nmpa/xxgk/ggtg/ylqxggtg/ylqxqtggtg/20170904150301406.html",
                      "https://www.nmpa.gov.cn/directory/web/nmpa/images/MjAxN8TqtdoxMDS6xbmruOa4vbz+LmRvY3g=.docx"],
     # 《危险化学品目录（2015 版）》和 2026 年增列的 5 种
-    "chem-2015": ["https://www.mem.gov.cn/gk/gwgg/xgxywj/wxhxp_228/201503/t20150309_232632.shtml"],
+    # 应急管理部的页面下不到时，用转载了同一份附件的政府和高校网站。
+    "chem-2015": ["https://www.mem.gov.cn/gk/gwgg/xgxywj/wxhxp_228/201503/t20150309_232632.shtml",
+                  "https://yjglj.beijing.gov.cn/attach/0/" + urllib.parse.quote("危险化学品目录（2015版）.doc"),
+                  "https://hse.hkust-gz.edu.cn/wp-content/uploads/2023/05/" + urllib.parse.quote("危险化学品目录（2015版）.pdf")],
     "chem-2026": ["https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202604/t20260429_602103.shtml"],
     # 排除表用（05 第 2 节）：麻醉药品和精神药品品种目录（2013 年版）、非药用类管制品种增补目录、易制毒化学品品种目录
     "narcotics-2013": ["https://www.nmpa.gov.cn/directory/web/nmpa/images/yrPSqbzg0qm7r7zgobIyMDEzobMyMzC6xSC4vbz+LmRvYw==.doc"],
@@ -65,11 +70,18 @@ BATCH = 500
 
 
 def get(url, retries=5):
-    request = urllib.request.Request(url, headers={"User-Agent": UA})
+    request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip, deflate"})
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return response.read(), response.headers
+                data = response.read()
+                # 有的网站不管请求头都回 gzip（应急管理部），按内容头解开。
+                encoding = (response.headers.get("Content-Encoding") or "").lower()
+                if encoding == "gzip" or data[:2] == b"\x1f\x8b":
+                    data = gzip.decompress(data)
+                elif encoding == "deflate":
+                    data = zlib.decompress(data, -zlib.MAX_WBITS)
+                return data, response.headers
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 return None, None
