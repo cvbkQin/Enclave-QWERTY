@@ -164,6 +164,64 @@ enum ExtDictFormat {
         return text[end.upperBound...].split(separator: "\n").filter { !$0.hasPrefix("#") }.count
     }
 
+    /// 部署时给打开着的几个扩展词库去重：同一个词、同一串拼音只留一条，留在排在前面的词库里，
+    /// 权重取几处里最大的（和去重前一样：候选去重 uniquifier 留的就是排在前面、权重大的那条），所以候选和排序不变，
+    /// 只是编译出来的词库小一点。只装了一个词库的人什么都不会少；关掉或删掉一个词库会重新部署、重新去重。
+    /// 「...」之前的头部、注释原样保留；权重不是数字的行不参与去重。返回去重后的文本和每个词库去掉的条数。
+    static func deduplicate(_ texts: [String]) -> (texts: [String], removed: [Int]) {
+        // 每个词库拆成头部和词条行；没有「...」的不是 Rime 词库，原样留着。
+        let split: [(head: Substring, lines: [Substring])?] = texts.map { text in
+            guard let end = text.range(of: "\n...\n") else { return nil }
+            return (text[..<end.upperBound], text[end.upperBound...].split(separator: "\n", omittingEmptySubsequences: false))
+        }
+        // 词条行：词\t拼音[\t权重]。key 是「词\t拼音」，权重没写算 0。
+        func parse(_ line: Substring) -> (key: Substring, weight: Substring?, value: Double)? {
+            guard !line.isEmpty, !line.hasPrefix("#") else { return nil }
+            let fields = line.split(separator: "\t", maxSplits: 2, omittingEmptySubsequences: false)
+            guard fields.count >= 2 else { return nil }
+            let key = line[..<fields[1].endIndex]
+            guard fields.count == 3 else { return (key, nil, 0) }
+            guard let value = Double(fields[2]) else { return nil }
+            return (key, fields[2], value)
+        }
+        var best: [Substring: (value: Double, weight: Substring?)] = [:]
+        for case let (_, lines)? in split {
+            for line in lines {
+                guard let entry = parse(line) else { continue }
+                if let old = best[entry.key], old.value >= entry.value { continue }
+                best[entry.key] = (entry.value, entry.weight)
+            }
+        }
+        var seen = Set<Substring>()
+        var removed = Array(repeating: 0, count: texts.count)
+        var result = texts
+        for (index, item) in split.enumerated() {
+            guard let (head, lines) = item else { continue }
+            var kept: [Substring] = []
+            kept.reserveCapacity(lines.count)
+            for line in lines {
+                guard let entry = parse(line), let top = best[entry.key] else {
+                    kept.append(line)
+                    continue
+                }
+                guard seen.insert(entry.key).inserted else {
+                    removed[index] += 1
+                    continue
+                }
+                // 别的词库里同一条的权重更大：用那个权重。
+                if top.weight == entry.weight {
+                    kept.append(line)
+                } else if let weight = top.weight {
+                    kept.append(entry.key + "\t" + weight)
+                } else {
+                    kept.append(entry.key)
+                }
+            }
+            result[index] = String(head) + kept.joined(separator: "\n")
+        }
+        return (result, removed)
+    }
+
     /// 在 import_tables 列表最后加上扩展词库（tables 是相对共享目录的路径，不带 .dict.yaml）。找不到列表就原样返回。
     static func patchImportTables(_ text: String, tables: [String]) -> String {
         guard !tables.isEmpty, let header = text.range(of: "\nimport_tables:\n") else { return text }
