@@ -1,0 +1,27 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_chuanqi
+version: "2026-12-03"
+sort: by_weight
+...
+热血传奇	re xue chuan qi	9
+盟重省	meng zhong sheng	9
+祖玛寺庙	zu ma si miao	9
+沃玛寺庙	wo ma si miao	9
+赤月峡谷	chi yue xia gu	9
+牛魔寺庙	niu mo si miao	8
+裁决之杖	cai jue zhi zhang	8
+骨玉权杖	gu yu quan zhang	8
+嗜魂法杖	shi hun fa zhang	8
+命运之刃	ming yun zhi ren	8
+赤月恶魔	chi yue e mo	8
+沃玛教主	wo ma jiao zhu	8
+祖玛教主	zu ma jiao zhu	7
+魔龙教主	mo long jiao zhu	7
+触龙神	chu long shen	7
+野蛮冲撞	ye man chong zhuang	7
+地狱雷光	di yu lei guang	6
+召唤神兽	zhao huan shen shou	6
+召唤骷髅	zhao huan ku lou	6
+灵魂火符	ling hun huo fu	5

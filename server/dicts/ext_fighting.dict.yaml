@@ -1,0 +1,33 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_fighting
+version: "2026-12-03"
+sort: by_weight
+...
+街头霸王	jie tou ba wang	9
+二阶堂红丸	er jie tang hong wan	9
+大门五郎	da men wu lang	9
+特瑞	te rui	9
+东丈	dong zhang	9
+坂崎由莉	ban qi you li	9
+麻宫雅典娜	ma gong ya dian na	8
+椎拳崇	zhui quan chong	8
+镇元斋	zhen yuan zhai	8
+金家藩	jin jia fan	8
+陈可汗	chen ke han	8
+蔡宝奇	cai bao qi	8
+夏尔米	xia er mi	8
+克劳萨	ke lao sa	8
+古烈	gu lie	7
+达尔锡	da er xi	7
+布兰卡	bu lan ka	7
+维加	wei jia	7
+沙加特	sha jia te	7
+拜森	bai sen	7
+嘉米	jia mi	6
+百裂脚	bai lie jiao	6
+气功拳	qi gong quan	6
+鬼烧	gui shao	5
+大蛇薙	da she ti	5
+暗拂	an fu	5

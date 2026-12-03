@@ -80,6 +80,11 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 
 - 棋牌以后补词，**不收**：下注、押注、抽水、上分、下分、赌资、筹码兑换、放水这类赌博说法；百家乐、炸金花、牛牛、推筒子、骰宝、老虎机这类以赌博为主的玩法；德州扑克（05 意见）。
 - 只收官方叫法，不收玩家外号。
+- 第三批（12-03 晚，05 全量审过，删了 2 条）：`starrail`、`honkai3`、`zzz`、`wuwa`、`onmyoji`、`sanguosha`、`naruto`、`onepiece`、`douluo`、
+  `otome`、`sky`、`supercell`、`dnf`、`menghuan`、`jx3`、`nishuihan`、`naraka`、`pubg`、`apex`、`gujian`、`chuanqi`、`diablo`、`godofwar`、
+  `fighting`（拳皇、街头霸王）、`moregames`（杀戮尖塔、戴森球计划、求生之路、英雄无敌、文明）。
+- 不收真人名：游戏角色借了真人名字的（例如崩坏3 的爱因斯坦、特斯拉）也不收。
+- 日本题材的游戏，不收和侵华战争、军国主义有关的词（靖国神社、旭日旗、神风特攻队之类，05 意见）。
 - `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
 - `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
   只收专有名词。`en_words.tsv` 里已有的词会被跳过，所以普通英文单词（Persona、Destiny 这类）收了也没用，还容易误会，不要加。
