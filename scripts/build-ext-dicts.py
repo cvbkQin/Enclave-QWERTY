@@ -62,10 +62,95 @@ ONLINE = [
     ("law", "thuocl", "THUOCL_law.txt"),
     ("poem", "thuocl", "THUOCL_poem.txt"),
     ("lishimingren", "thuocl", "THUOCL_lishimingren.txt"),
+    # 专业领域词库（T108，research/词库扩展/给01的需求.md）。
+    ("food", "thuocl", "THUOCL_food.txt"),
+    ("car", "thuocl", "THUOCL_car.txt"),
+    ("animal", "thuocl", "THUOCL_animal.txt"),
     ("renwu", "wikidata", "renwu.tsv"),
     ("osm", "osm", "osm.tsv"),
     # 网红餐厅和打卡地：自己整理的短表（scripts/ext-dicts/daka.txt），05 审过；变得快，放在线词库随时补。
     ("daka", "self", "daka.txt"),
+    # 政府公开目录（T108，05 意见第 1 节）：scripts/build-gov-dicts.py 整理的名称表，--gov 指到那个目录（不进仓库）。
+    ("gongye_dianqi", "gov", "gongye_dianqi.txt"),
+    ("gongye_jixie", "gov", "gongye_jixie.txt"),
+    ("gongye_dianzi", "gov", "gongye_dianzi.txt"),
+    ("gongye_huagong", "gov", "gongye_huagong.txt"),
+    ("gongye_yejin", "gov", "gongye_yejin.txt"),
+    ("gongye_qinggong", "gov", "gongye_qinggong.txt"),
+    ("gongye_nonglin", "gov", "gongye_nonglin.txt"),
+    ("yaoxie", "gov", "yaoxie.txt"),
+    ("huaxue", "gov", "huaxue.txt"),
+    # 游戏短表（T111，05 意见「玩家维基许可」第 2 节）：01 按官方中文版名称自己整理，05 全量审过；不导出任何玩家维基。
+    ("wow", "self", "wow.txt"),
+    ("minecraft", "self", "minecraft.txt"),
+    ("arknights", "self", "arknights.txt"),
+    ("terraria", "self", "terraria.txt"),
+    ("eldenring", "self", "eldenring.txt"),
+    ("azurlane", "self", "azurlane.txt"),
+    ("bluearchive", "self", "bluearchive.txt"),
+    ("stardew", "self", "stardew.txt"),
+    # 第二批（12-03 晚）：游戏短表 18 款，加通用的三国人物、棋牌。
+    ("pokemon", "self", "pokemon.txt"),
+    ("pvz", "self", "pvz.txt"),
+    ("overwatch", "self", "overwatch.txt"),
+    ("identityv", "self", "identityv.txt"),
+    ("monsterhunter", "self", "monsterhunter.txt"),
+    ("wukong", "self", "wukong.txt"),
+    ("redalert", "self", "redalert.txt"),
+    ("wc3sc", "self", "wc3sc.txt"),
+    ("witcher", "self", "witcher.txt"),
+    ("cyberpunk", "self", "cyberpunk.txt"),
+    ("sekiro", "self", "sekiro.txt"),
+    ("darksouls", "self", "darksouls.txt"),
+    ("dontstarve", "self", "dontstarve.txt"),
+    ("hollowknight", "self", "hollowknight.txt"),
+    ("zelda", "self", "zelda.txt"),
+    ("mario", "self", "mario.txt"),
+    ("xianjian", "self", "xianjian.txt"),
+    ("residentevil", "self", "residentevil.txt"),
+    ("sanguo", "self", "sanguo.txt"),
+    ("qipai", "self", "qipai.txt"),
+    ("starrail", "self", "starrail.txt"),
+    ("honkai3", "self", "honkai3.txt"),
+    ("zzz", "self", "zzz.txt"),
+    ("wuwa", "self", "wuwa.txt"),
+    ("onmyoji", "self", "onmyoji.txt"),
+    ("sanguosha", "self", "sanguosha.txt"),
+    ("naruto", "self", "naruto.txt"),
+    ("onepiece", "self", "onepiece.txt"),
+    ("douluo", "self", "douluo.txt"),
+    ("otome", "self", "otome.txt"),
+    ("sky", "self", "sky.txt"),
+    ("supercell", "self", "supercell.txt"),
+    ("dnf", "self", "dnf.txt"),
+    ("menghuan", "self", "menghuan.txt"),
+    ("jx3", "self", "jx3.txt"),
+    ("nishuihan", "self", "nishuihan.txt"),
+    ("naraka", "self", "naraka.txt"),
+    ("pubg", "self", "pubg.txt"),
+    ("apex", "self", "apex.txt"),
+    ("gujian", "self", "gujian.txt"),
+    ("chuanqi", "self", "chuanqi.txt"),
+    ("diablo", "self", "diablo.txt"),
+    ("godofwar", "self", "godofwar.txt"),
+    ("fighting", "self", "fighting.txt"),
+    ("moregames", "self", "moregames.txt"),
+    ("gamenames", "self", "gamenames.txt"),
+    ("gameterms", "self", "gameterms.txt"),
+    ("xiuxian", "self", "xiuxian.txt"),
+    ("tft", "self", "tft.txt"),
+    ("valorant", "self", "valorant.txt"),
+    ("hearthstone", "self", "hearthstone.txt"),
+    ("rockstar", "self", "rockstar.txt"),
+    ("nintendo", "self", "nintendo.txt"),
+    ("jrpg", "self", "jrpg.txt"),
+    ("wangyou", "self", "wangyou.txt"),
+    ("childhood", "self", "childhood.txt"),
+    ("shooter", "self", "shooter.txt"),
+    ("poe", "self", "poe.txt"),
+    ("maplestory", "self", "maplestory.txt"),
+    ("persona_fe", "self", "persona_fe.txt"),
+    ("xuanyuan", "self", "xuanyuan.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -79,7 +164,121 @@ ONLINE_NAMES = {
     "renwu": {"zh": "名人", "en": "Famous people", "ja": "著名人"},
     "osm": {"zh": "海外餐厅", "en": "Restaurants abroad", "ja": "海外のレストラン"},
     "daka": {"zh": "网红打卡", "en": "Trending spots", "ja": "話題のスポット"},
+    "food": {"zh": "饮食", "en": "Food", "ja": "飲食"},
+    "car": {"zh": "汽车", "en": "Cars", "ja": "自動車"},
+    "animal": {"zh": "动物", "en": "Animals", "ja": "動物"},
+    # 05：词库名按行业起，不说「官方」「权威」「国家标准」。
+    "gongye_dianqi": {"zh": "工业品·电力电气", "en": "Industrial · Electrical", "ja": "工業製品・電気"},
+    "gongye_jixie": {"zh": "工业品·机械设备", "en": "Industrial · Machinery", "ja": "工業製品・機械"},
+    "gongye_dianzi": {"zh": "工业品·电子通信", "en": "Industrial · Electronics", "ja": "工業製品・電子と通信"},
+    "gongye_huagong": {"zh": "工业品·化工材料", "en": "Industrial · Chemical materials", "ja": "工業製品・化学材料"},
+    "gongye_yejin": {"zh": "工业品·建材冶金", "en": "Industrial · Building materials & metals", "ja": "工業製品・建材と金属"},
+    "gongye_qinggong": {"zh": "工业品·轻工纺织", "en": "Industrial · Light industry & textiles", "ja": "工業製品・軽工業と繊維"},
+    "gongye_nonglin": {"zh": "工业品·农林牧渔", "en": "Industrial · Farm, forest & fishery", "ja": "工業製品・農林水産"},
+    "yaoxie": {"zh": "药品与器械", "en": "Drugs & devices", "ja": "医薬品と医療機器"},
+    "huaxue": {"zh": "化学品", "en": "Chemicals", "ja": "化学品"},
+    "wow": {"zh": "魔兽世界", "en": "World of Warcraft", "ja": "ワールド オブ ウォークラフト"},
+    "minecraft": {"zh": "我的世界", "en": "Minecraft", "ja": "マインクラフト"},
+    "arknights": {"zh": "明日方舟", "en": "Arknights", "ja": "アークナイツ"},
+    "terraria": {"zh": "泰拉瑞亚", "en": "Terraria", "ja": "テラリア"},
+    "eldenring": {"zh": "艾尔登法环", "en": "Elden Ring", "ja": "エルデンリング"},
+    "azurlane": {"zh": "碧蓝航线", "en": "Azur Lane", "ja": "アズールレーン"},
+    "bluearchive": {"zh": "蔚蓝档案", "en": "Blue Archive", "ja": "ブルーアーカイブ"},
+    "stardew": {"zh": "星露谷物语", "en": "Stardew Valley", "ja": "スターデューバレー"},
+    "pokemon": {"zh": "宝可梦", "en": "Pokémon", "ja": "ポケモン"},
+    "pvz": {"zh": "植物大战僵尸", "en": "Plants vs. Zombies", "ja": "プラント VS ゾンビ"},
+    "overwatch": {"zh": "守望先锋", "en": "Overwatch", "ja": "オーバーウォッチ"},
+    "identityv": {"zh": "第五人格", "en": "Identity V", "ja": "Identity V 第五人格"},
+    "monsterhunter": {"zh": "怪物猎人", "en": "Monster Hunter", "ja": "モンスターハンター"},
+    "wukong": {"zh": "黑神话：悟空", "en": "Black Myth: Wukong", "ja": "黒神話：悟空"},
+    "redalert": {"zh": "红色警戒 2", "en": "Red Alert 2", "ja": "レッドアラート2"},
+    "wc3sc": {"zh": "魔兽争霸与星际争霸", "en": "Warcraft III & StarCraft", "ja": "ウォークラフト III とスタークラフト"},
+    "witcher": {"zh": "巫师 3", "en": "The Witcher 3", "ja": "ウィッチャー3"},
+    "cyberpunk": {"zh": "赛博朋克 2077", "en": "Cyberpunk 2077", "ja": "サイバーパンク2077"},
+    "sekiro": {"zh": "只狼", "en": "Sekiro", "ja": "SEKIRO"},
+    "darksouls": {"zh": "黑暗之魂", "en": "Dark Souls", "ja": "ダークソウル"},
+    "dontstarve": {"zh": "饥荒", "en": "Don't Starve", "ja": "Don't Starve"},
+    "hollowknight": {"zh": "空洞骑士", "en": "Hollow Knight", "ja": "ホロウナイト"},
+    "zelda": {"zh": "塞尔达传说", "en": "The Legend of Zelda", "ja": "ゼルダの伝説"},
+    "mario": {"zh": "超级马力欧", "en": "Super Mario", "ja": "スーパーマリオ"},
+    "xianjian": {"zh": "仙剑奇侠传", "en": "Chinese Paladin", "ja": "仙剣奇侠伝"},
+    "residentevil": {"zh": "生化危机", "en": "Resident Evil", "ja": "バイオハザード"},
+    "sanguo": {"zh": "三国人物", "en": "Three Kingdoms figures", "ja": "三国志の人物"},
+    "qipai": {"zh": "棋牌", "en": "Board & card games", "ja": "ボード・カードゲーム"},
+    "starrail": {"zh": "崩坏：星穹铁道", "en": "Honkai: Star Rail", "ja": "崩壊：スターレイル"},
+    "honkai3": {"zh": "崩坏3", "en": "Honkai Impact 3rd", "ja": "崩壊3rd"},
+    "zzz": {"zh": "绝区零", "en": "Zenless Zone Zero", "ja": "ゼンレスゾーンゼロ"},
+    "wuwa": {"zh": "鸣潮", "en": "Wuthering Waves", "ja": "鳴潮"},
+    "onmyoji": {"zh": "阴阳师", "en": "Onmyoji", "ja": "陰陽師"},
+    "sanguosha": {"zh": "三国杀", "en": "Sanguosha", "ja": "三国殺"},
+    "naruto": {"zh": "火影忍者", "en": "Naruto", "ja": "NARUTO"},
+    "onepiece": {"zh": "航海王", "en": "One Piece", "ja": "ONE PIECE"},
+    "douluo": {"zh": "斗罗大陆", "en": "Soul Land", "ja": "斗羅大陸"},
+    "otome": {"zh": "乙女游戏", "en": "Otome games", "ja": "乙女ゲーム"},
+    "sky": {"zh": "光·遇", "en": "Sky: Children of the Light", "ja": "Sky 星を紡ぐ子どもたち"},
+    "supercell": {"zh": "部落冲突与皇室战争", "en": "Clash of Clans & Clash Royale", "ja": "クラッシュ・オブ・クラン、クラッシュ・ロワイヤル"},
+    "dnf": {"zh": "地下城与勇士", "en": "Dungeon & Fighter", "ja": "アラド戦記"},
+    "menghuan": {"zh": "梦幻西游", "en": "Fantasy Westward Journey", "ja": "夢幻西遊"},
+    "jx3": {"zh": "剑网3", "en": "JX3 Online", "ja": "剣網3"},
+    "nishuihan": {"zh": "逆水寒", "en": "Justice Online", "ja": "逆水寒"},
+    "naraka": {"zh": "永劫无间", "en": "Naraka: Bladepoint", "ja": "NARAKA: BLADEPOINT"},
+    "pubg": {"zh": "绝地求生", "en": "PUBG: Battlegrounds", "ja": "PUBG: BATTLEGROUNDS"},
+    "apex": {"zh": "Apex 英雄", "en": "Apex Legends", "ja": "エーペックスレジェンズ"},
+    "gujian": {"zh": "古剑奇谭", "en": "Gujian", "ja": "古剣奇譚"},
+    "chuanqi": {"zh": "热血传奇", "en": "Legend of Mir", "ja": "ミル2"},
+    "diablo": {"zh": "暗黑破坏神", "en": "Diablo", "ja": "ディアブロ"},
+    "godofwar": {"zh": "战神", "en": "God of War", "ja": "ゴッド・オブ・ウォー"},
+    "fighting": {"zh": "格斗游戏", "en": "Fighting games", "ja": "格闘ゲーム"},
+    "moregames": {"zh": "单机游戏", "en": "Single-player classics", "ja": "シングルプレイヤーゲーム"},
+    "gamenames": {"zh": "游戏名", "en": "Game titles", "ja": "ゲームタイトル"},
+    "gameterms": {"zh": "游戏术语", "en": "Gaming terms", "ja": "ゲーム用語"},
+    "xiuxian": {"zh": "修仙", "en": "Xianxia cultivation", "ja": "修仙"},
+    "tft": {"zh": "金铲铲之战", "en": "Teamfight Tactics", "ja": "チームファイト・タクティクス"},
+    "valorant": {"zh": "无畏契约", "en": "Valorant", "ja": "ヴァロラント"},
+    "hearthstone": {"zh": "炉石传说", "en": "Hearthstone", "ja": "ハースストーン"},
+    "rockstar": {"zh": "侠盗猎车手与荒野大镖客", "en": "GTA & Red Dead", "ja": "GTA、レッド・デッド"},
+    "nintendo": {"zh": "任天堂", "en": "Nintendo games", "ja": "任天堂"},
+    "jrpg": {"zh": "最终幻想与勇者斗恶龙", "en": "Final Fantasy & Dragon Quest", "ja": "ファイナルファンタジー、ドラゴンクエスト"},
+    "wangyou": {"zh": "国产网游", "en": "Chinese MMOs", "ja": "中国のMMO"},
+    "childhood": {"zh": "童年游戏", "en": "Childhood web games", "ja": "子供の頃のウェブゲーム"},
+    "shooter": {"zh": "射击游戏", "en": "Shooter games", "ja": "シューティングゲーム"},
+    "poe": {"zh": "流放之路", "en": "Path of Exile", "ja": "パス・オブ・エグザイル"},
+    "maplestory": {"zh": "冒险岛", "en": "MapleStory", "ja": "メイプルストーリー"},
+    "persona_fe": {"zh": "女神异闻录与火焰纹章", "en": "Persona & Fire Emblem", "ja": "ペルソナ、ファイアーエムブレム"},
+    "xuanyuan": {"zh": "轩辕剑", "en": "Xuan-Yuan Sword", "ja": "軒轅剣"},
 }
+# 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
+GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+                  "en": "Names from the NBS Statistical Classification of Products (2010)",
+                  "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"}
+ONLINE_SUMMARIES = {
+    **{pack: GONGYE_SUMMARY for pack in ONLINE_NAMES if pack.startswith("gongye_")},
+    "yaoxie": {"zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
+               "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
+               "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"},
+    "huaxue": {"zh": "名称来自 Wikidata 的化合物中文名",
+               "en": "Chinese compound names from Wikidata",
+               "ja": "名称は Wikidata の化合物の中国語名から"},
+}
+GOV_SOURCE = {
+    "gongye": "国家统计局《统计用产品分类目录》（2010）",
+    "yaoxie": "《国家基本医疗保险、生育保险和工伤保险药品目录》（2025 年）、国家药品监督管理局《医疗器械分类目录》（2017 年）",
+}
+# 化学品（用户 12-03 定：不用危化品目录）只用 Wikidata 化合物中文名，许可按 Wikidata（CC0）写；名称表照样由 build-gov-dicts.py 整理（排除表在那里过）。
+LICENSE_OF = {"huaxue": "wikidata"}
+# 药品与器械去掉 THUOCL 医学词库已有的词（需求第 4 节）。
+MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
+# T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
+# （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
+FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
+# 游戏短表（T111）也去掉万象已有的词。
+GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai",
+                    "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames",
+                    "gamenames", "gameterms", "xiuxian", "tft", "valorant", "hearthstone", "rockstar", "nintendo", "jrpg", "wangyou", "childhood",
+                    "shooter", "poe", "maplestory", "persona_fe", "xuanyuan"}
+FRESH_PACKS |= GAME_SHORT_PACKS
+# 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
+CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
 # 05（compliance/词库-Wikidata/许可和审核要求.md）定的来源写法：词库文件头、许可页、服务器 README 一致。
 OSM_SOURCE = "OpenStreetMap（openstreetmap.org），© OpenStreetMap contributors，按 ODbL 1.0 使用（本文件也按 ODbL 1.0 发布）；只取名称；拼音标注、筛选和整理由飞地输入法完成"
 WIKIDATA_SOURCE = "Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成"
@@ -142,9 +341,24 @@ def load_readings(wanxiang):
     return {k: v[0] for k, v in words.items()}, {k: v[0] for k, v in chars.items()}, {k: v[1] for k, v in chars.items()}
 
 
+# 自动标错的读音（多音字按常用读音标错的），手工改。
+READING_FIXES = {
+    "荷莱露": "he lai lu", "早露": "zao lu", "维什戴尔": "wei shi dai er", "刻俄柏": "ke e bo", "伺夜": "si ye",
+    "溺尸": "ni shi", "发光蘑菇地": "fa guang mo gu di",
+    "玛力露": "ma li lu", "露奈雅拉": "lu nai ya la", "烈咬陆鲨": "lie yao lu sha", "路卡利欧": "lu ka li ou",
+    "关都": "guan du", "城都": "cheng du", "艾什": "ai shi", "仙剑奇侠传": "xian jian qi xia chuan", "文长": "wen chang",
+    "地主牌": "di zhu pai", "地胡": "di hu", "长将": "chang jiang", "长连禁手": "chang lian jin shou",
+    "太卜司": "tai bu si", "地衡司": "di heng si", "希露瓦": "xi lu wa", "素裳": "su shang", "新艾利都": "xin ai li du",
+    "新艾利都治安局": "xin ai li du zhi an ju", "长离": "chang li", "暗拂": "an fu", "角都": "jiao du", "团藏": "tuan zang",
+    "荣都": "rong du", "剥离石": "bo li shi", "信长之野望": "xin chang zhi ye wang", "幽邃地窟": "you sui di ku", "率土之滨": "shuai tu zhi bin", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
+}
+
+
 def pinyin(word, words, chars):
     """整词有就用整词的；没有就切成万象里有的词，切的段数最少、单字最少（「长沙火车站」= 长沙 + 火车站，长读 chang），
     切不出的字用单字最常用的读音。"""
+    if word in READING_FIXES:
+        return READING_FIXES[word]
     if word in words:
         return words[word]
     n = len(word)
@@ -178,7 +392,7 @@ def read_words(kind, path):
         parts = line.split()
         freq = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
         rows.append((parts[0], freq))
-    if kind == "self":
+    if kind in ("self", "gov"):
         rows = [(w, len(rows) - i) for i, (w, _) in enumerate(rows)]
     return rows
 
@@ -196,19 +410,30 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
-def build(pack, kind, path, words, chars, blocklist, out):
+def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset()):
     rows = read_words(kind, path)
+    if minus:
+        rows = [(w, f) for w, f in rows if w not in minus]
     given = read_readings(path) if kind in TSV_KINDS else {}
+    fresh = pack in FRESH_PACKS and words
+    common = {c for w in words for c in w} if fresh else None
+    if fresh:
+        rows = [(w, f) for w, f in rows if w not in words and len(w) > 1]  # 单字在万象单字表里都有
     top = max((f for _, f in rows), default=1)
     seen, kept, skipped, blocked = set(), [], 0, []
     # OSM 的店名是长名字（香港可能有带政治口号的店名），整词匹配拦不住，改用包含匹配（05 核对 PR #127 第 2 条）。
     contains = sorted(blocklist, key=len) if kind in CONTAINS_KINDS else None
+    if pack in CONTAINS_SECTIONS:
+        contains = sorted(section(sections or {}, CONTAINS_SECTIONS[pack]), key=len)
     for word, freq in rows:
         if word in seen:
             continue
         seen.add(word)
         if word in blocklist or (contains and any(bad in word for bad in contains)):
             blocked.append(word)
+            continue
+        if common is not None and any(c not in common for c in word):
+            skipped += 1
             continue
         code = given.get(word) or (pinyin(word, words, chars) if words else None)
         if not code or not re.fullmatch(r"[a-z]+( [a-z]+)*", code):
@@ -217,15 +442,22 @@ def build(pack, kind, path, words, chars, blocklist, out):
         kept.append((word, code, weight(freq, top)))
     source = {"thuocl": "THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP",
               "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
+    if pack in LICENSE_OF:
+        source = WIKIDATA_SOURCE
+    elif kind == "gov":
+        source = f"名称整理自{GOV_SOURCE[pack.split('_')[0]]}等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关"
     target = out / f"ext_{pack}.dict.yaml"
     header = f"# 飞地输入法扩展词库 · 来源：{source}\n# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。\n"
     version = write_dict(target, header, f"ext_{pack}", "".join(f"{word}\t{code}\t{w}\n" for word, code, w in kept))
     # Wikidata 的过滤结果可能很长、有敏感人名，只写文件不打印。
     shown = '：' + '、'.join(blocked) if blocked and kind not in TSV_KINDS else ''
-    print(f"  {pack}: {len(kept)} 条，版本 {version}（查不到读音 {skipped}，过滤 {len(blocked)}{shown}）")
+    print(f"  {pack}: {len(kept)} 条，版本 {version}（{'生僻字或' if fresh else ''}查不到读音 {skipped}，过滤 {len(blocked)}{shown}）")
     if kind in TSV_KINDS:
         # 过表删掉的词交 05 看（05 第三节），和待审文件放一起，不进仓库。
         (path.parent / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
+    elif blocked_dir:
+        # 别的词库删掉的词写在敏感词表旁边（T108：每个词库删掉的词都交 05），不进仓库。
+        (blocked_dir / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
     return manifest_entry(pack, target)
 
 
@@ -267,11 +499,11 @@ def starts_with_word(rest, words):
     return any(rest[:k] in words for k in (2, 3, 4) if len(rest) >= k)
 
 
-WIKIDATA_LICENSE = """景点、机场、地标、餐厅和名人词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml）来源说明
+WIKIDATA_LICENSE = """景点、机场、地标、餐厅、名人和化学品词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml、ext_huaxue.dict.yaml）来源说明
 
-景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
-Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
-観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
+景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
+Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
+観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
 
 CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/
 只用了 Wikidata 的中文标签和别名，没有用维基百科的条目正文、摘要或描述。
@@ -352,6 +584,28 @@ def read_blocklist(path):
     """一行一个词，# 开头是注释，空行跳过。"""
     return {l.strip() for l in Path(path).read_text(encoding="utf-8").splitlines()
             if l.strip() and not l.strip().startswith("#")}
+
+
+def read_sections(path):
+    """按「# 分类名」分节：{分类注释行（去掉 #）: [词…]}，用于按节做包含匹配（CONTAINS_SECTIONS）。"""
+    sections, current = {}, None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            title = line.lstrip("#").strip()
+            # 一节开头可以有好几行注释，只认第一行当节名。
+            if current is None or sections.get(current):
+                current = title
+                sections.setdefault(current, [])
+            continue
+        if line and current is not None:
+            sections[current].append(line)
+    return {title: words for title, words in sections.items()}
+
+
+def section(sections, name):
+    """节名里含 name 的那一节。"""
+    return next((words for title, words in sections.items() if name in title), [])
 
 
 def build_baike(path, words, chars, char_freq, blocklist, extra_block, out):
@@ -436,9 +690,12 @@ def online_entry(out, pack, kind):
     path = out / f"ext_{pack}.dict.yaml"
     sha = sha256_file(path)
     # App 里许可的写法（ExtDict.License）：自己整理的叫 own，别的和 kind 同名。
-    license = "own" if kind == "self" else kind
-    return {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
-            "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
+    license = LICENSE_OF.get(pack) or ("own" if kind == "self" else kind)
+    entry = {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
+             "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
+    if pack in ONLINE_SUMMARIES:
+        entry["summary"] = ONLINE_SUMMARIES[pack]
+    return entry
 
 
 def grammar_entry(out, gram_path):
@@ -509,6 +766,7 @@ def main():
         return
     only = set(filter(None, (option("--only") or "").split(",")))
     wikidata_dir = option("--wikidata")
+    gov_dir = option("--gov")
     wikidata = Path(wikidata_dir) if wikidata_dir else None
     known = {pack for pack, _, _ in BUILTIN + ONLINE}
     if only - known:
@@ -522,6 +780,8 @@ def main():
     # 整词精确匹配：词和表里一模一样才删，不做包含匹配（见 05 的敏感词表说明）。
     blocklist = read_blocklist(block_path) if block_path else set()
     baike_block = read_blocklist(baike_block_path) if baike_block_path else set()
+    sections = read_sections(block_path) if block_path else {}
+    blocked_dir = Path(block_path).parent if block_path else None
     if not block_path:
         print("提醒：没给 --blocklist，没过敏感词过滤，只能用于开发测试。")
     words, chars, char_freq = load_readings(wanxiang) if wanxiang else ({}, {}, {})
@@ -530,6 +790,10 @@ def main():
         """这个词库的源文件；None = 这次不重新生成（沿用现有文件）。"""
         if kind in TSV_KINDS:
             path = wikidata / name if wikidata else None
+            return path if path and path.exists() else None
+        if kind == "gov":
+            # 政府目录词库：scripts/build-gov-dicts.py 整理的名称表；没给 --gov 就沿用现有的词库文件。
+            path = Path(gov_dir) / name if gov_dir else None
             return path if path and path.exists() else None
         return (SRC if kind == "self" else thuocl) / name
 
@@ -541,7 +805,7 @@ def main():
     manifest = []
     for pack, kind, name in BUILTIN:
         if rebuild(pack, kind, name):
-            manifest.append(build(pack, kind, source(kind, name), words, chars, blocklist, OUT))
+            manifest.append(build(pack, kind, source(kind, name), words, chars, blocklist, OUT, sections, blocked_dir))
         elif (OUT / f"ext_{pack}.dict.yaml").exists():
             manifest.append(manifest_entry(pack, OUT / f"ext_{pack}.dict.yaml"))
             print(f"  {pack}: 沿用现有文件")
@@ -560,7 +824,8 @@ def main():
         catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if rebuild_baike else previous_baike(out)]
         for pack, kind, name in ONLINE:
             if rebuild(pack, kind, name):
-                build(pack, kind, source(kind, name), words, chars, blocklist, out)
+                minus = {w for w, _ in read_words("thuocl", thuocl / MINUS_THUOCL[pack])} if pack in MINUS_THUOCL else frozenset()
+                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus)
             elif (out / f"ext_{pack}.dict.yaml").exists():
                 print(f"  {pack}: 沿用现有文件")
             else:

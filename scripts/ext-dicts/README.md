@@ -3,7 +3,7 @@
 `scripts/build-ext-dicts.py` 把这里的词表和 THUOCL 词表转成 Rime 词库（带拼音），输出到 `Configs/ExtDicts/`（随 App 带的内置词库）和服务器用的在线词库目录。
 
 - `*.txt`：飞地自整理的词包，一行一个词，`#` 开头是注释。只从官方公开资料（官网的英雄、角色列表、公告）自己整理，不照搬别人整理好的词表，不抓 fan wiki。
-- 游戏词包用 `scripts/fetch-game-words.py` 从官网、官方维基的公开数据整理（先 `fetch` 下载原始数据，再 `parse` 写词表）；网络流行语还是占位，正式发布前要换成整理好的词表。
+- 游戏词包用 `scripts/fetch-game-words.py` 从官网、官方维基的公开数据整理（先 `fetch` 下载原始数据，再 `parse` 写词表）；网络流行语 `meme.txt` 是 T108 整理的第一批（1,823 条，05 12-02 全量审过；去掉万象已有的词后约 300 条进词库）。以后每批新增先交 05 全量审，再改这个文件。流行语包除了整词匹配，还对敏感词表「低俗网络用语」一节做包含匹配（`CONTAINS_SECTIONS`）。
 - 发布前所有词包都要过敏感词过滤：`--blocklist <词表文件>`，词表文件不进仓库。
 
 生成：
@@ -16,6 +16,8 @@ python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> --
 `server/dicts/` 里是在线词库和清单 `catalog.json`，拷到服务器 `/var/www/enclavekb/dicts/`。百科词库加 `--baike <zhwiki-*.dict.yaml>`（github.com/felixonmars/fcitx5-pinyin-zhwiki 的 release）：跳过万象里已有的词和有生僻字的，按派生条目数和字频打分取前 20 万条，同时写出 `LICENSE-baike.txt`；`--baike-blocklist <表>` 是 05 审核加的百科补充屏蔽表（整词匹配，表不进仓库）。不给 `--baike` 就沿用上次生成的。
 
 许可：THUOCL 是 MIT（Copyright (c) 2018 THUNLP），分发时附上 `Configs/ExtDicts/LICENSE-THUOCL.txt`。
+
+专业领域词库（T108，项目文件 `research/词库扩展/给01的需求.md`）：在线的饮食 `food`、汽车 `car`、动物 `animal` 来自 THUOCL。T108 起新加或重整的词库（`FRESH_PACKS`，含流行语 `meme`）去掉万象里已有的词、单字和有生僻字的词；别的老词库不动。每个词库过敏感词表删掉的词写在敏感词表旁边的 `<词库>-blocked.txt`，交 05。只生成这几个：`--only food,car,animal`。
 
 ## 景点、机场、地标、餐厅和名人（Wikidata，T106）
 
@@ -49,3 +51,46 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 `daka.txt`（中文名）和 `daka-en.txt`（英文名）是自己整理的网红餐厅、打卡地短表，凭常识和多方公开报道列，不照搬任何榜单，只收名称；05 审过（项目文件 `compliance/词库-网红打卡/05审核意见.md`）。
 中文名生成在线词库 `daka`（「网红打卡」，许可页写「网红打卡：飞地输入法整理」）；英文名由 `build-english-names.py` 放进 `Keyboard/English/en_names.tsv`。
 以后一次新增超过 50 条再交 05 审；台湾条目不收带「国立」「中华民国」「总统府」的名称；品牌名不加 ®。
+
+## 工业品、药品与器械、化学品（政府公开目录，T108）
+
+需求见项目文件 `research/词库扩展/给01的需求.md`，合规条件见 `compliance/词库-专业领域/05意见-第六节四个问题.md`：只取名称（不取编码、规格、说明），原目录文件和中间文件不进仓库也不上服务器，词库名和介绍不说「官方」「权威」「国家标准」，详情写明目录版本。
+
+1. 在 Mac 上下载（云端连不上这些网站）：`python3 scripts/fetch-gov-catalogs.py all`，写到 `~/Enclave-QWERTY/wikidata/gov/`。放慢速度，User-Agent 写项目地址；断了再跑会接着下。
+2. 整理成名称表：`python3 scripts/build-gov-dicts.py ~/Enclave-QWERTY/wikidata/gov --chem-exclude <化学品排除表>`，写到 `gov/lists/`。
+   - 工业品：统计局《统计用产品分类目录》（2010）01–46 大类（产品部分，不含 27 医药），按大类拆成 7 个「工业品·××」词库（`GONGYE_PACKS`）。
+     去掉规格参数（「，」「（」以后）、「其他」开头的、「未列明」的、并列的类名、零件类和超过 10 个字的。
+   - 药品与器械：医保药品目录（2025）的西药、中成药、谈判药品、中药饮片名（西药去掉剂型），加医疗器械分类目录（2017）的「品名举例」；生成时再去掉 THUOCL 医学词库已有的词。
+   - 化学品：只用 Wikidata 化合物的简体中文标签（sitelinks ≥ 5；不收别名，别名里俗称、玩笑名和毒品别名混在一起）。只标 `zh` 的标签要能用 GB2312 编码，含「醯」「烴」等港台用字的不收。
+     不用危险化学品目录（用户 12-03 定），许可按 Wikidata（CC0）写，App 许可页算在 Wikidata 一条里。
+     按项目文件 `compliance/blocklist/化学品排除表.txt`（第一类易制毒化学品、麻醉药品和精神药品、非药用类管制品种、俗称黑话、化学武器；不进仓库）排除，删掉的写 `gov/huaxue-excluded.txt` 交 05。
+3. 生成词库：`python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only gongye_dianqi,…,yaoxie,huaxue --gov ~/Enclave-QWERTY/wikidata/gov/lists --online server/dicts --blocklist <敏感词表>`。
+   拼音按万象标，去掉万象已有的词、单字和有生僻字的词；清单里每个词库带一句写明目录版本的 `summary`，许可写 `gov`（App 许可页「政府公开目录」一条；化学品写 `wikidata`，见 `LICENSE_OF`）。
+
+## 游戏短表（T111）
+
+`wow.txt`、`minecraft.txt`、`arknights.txt`、`terraria.txt`、`eldenring.txt`、`azurlane.txt`、`bluearchive.txt`、`stardew.txt`：
+这几款游戏的玩家维基是 CC BY-NC-SA 或禁止抓取，按 05 意见（项目文件 `compliance/词库-游戏维基/05意见-玩家维基许可.md` 第 2 节）不导出维基，
+由 01 按游戏官方简体中文版的名称自己整理最有名的 100–300 个名字，05 全量审过（12-03）。做成在线词库，许可写「飞地输入法整理」（`own`），
+生成时去掉万象已有的词（`GAME_SHORT_PACKS`）。多音字标错的在 `build-ext-dicts.py` 的 `READING_FIXES` 里改。
+
+第二批（12-03 晚，05 全量审过，删了 2 条）：`pokemon`、`pvz`、`overwatch`、`identityv`、`monsterhunter`、`wukong`、`redalert`、`wc3sc`、
+`witcher`、`cyberpunk`、`sekiro`、`darksouls`、`dontstarve`、`hollowknight`、`zelda`、`mario`、`xianjian`、`residentevil`，
+加上两份通用的 `sanguo`（三国人物）和 `qipai`（棋牌）。做法同上。
+
+- 棋牌以后补词，**不收**：下注、押注、抽水、上分、下分、赌资、筹码兑换、放水这类赌博说法；百家乐、炸金花、牛牛、推筒子、骰宝、老虎机这类以赌博为主的玩法；德州扑克（05 意见）。
+- 只收官方叫法，不收玩家外号。
+- 第三批（12-03 晚，05 全量审过，删了 2 条）：`starrail`、`honkai3`、`zzz`、`wuwa`、`onmyoji`、`sanguosha`、`naruto`、`onepiece`、`douluo`、
+  `otome`、`sky`、`supercell`、`dnf`、`menghuan`、`jx3`、`nishuihan`、`naraka`、`pubg`、`apex`、`gujian`、`chuanqi`、`diablo`、`godofwar`、
+  `fighting`（拳皇、街头霸王）、`moregames`（杀戮尖塔、戴森球计划、求生之路、英雄无敌、文明）。
+- 不收真人名：游戏角色借了真人名字的（例如崩坏3 的爱因斯坦、特斯拉）也不收。
+- 日本题材的游戏，不收和侵华战争、军国主义有关的词（靖国神社、旭日旗、神风特攻队之类，05 意见）。
+- 第四批（12-03 晚，05 全量审过，删了 1 条）：`gamenames`（游戏名总表，以后用 Wikidata 的「游戏名」词库补全）、`gameterms`（游戏术语）、
+  `xiuxian`（修仙）、`tft`、`valorant`、`hearthstone`、`rockstar`、`nintendo`、`jrpg`、`wangyou`（国产网游）、`childhood`（童年游戏）。
+- 游戏术语不收「上分」「赌狗」这类说法；修仙不收「双修」「采补」「炉鼎」（05 意见）。
+- 第五批（12-03 晚，05 全量审过）：`shooter`（穿越火线、反恐精英 2、逆战）、`poe`（流放之路）、`maplestory`（冒险岛）、`persona_fe`（女神异闻录与火焰纹章）、
+  `xuanyuan`（轩辕剑）；`fighting` 补了铁拳，`moregames` 补了骑马与砍杀和哈迪斯。
+- `games-en.txt` 又补了 122 个角色和地名。不收拼音形式的名字（Zhongli、Xiao），免得打拼音时被补全成大写。
+- `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
+- `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
+  只收专有名词。`en_words.tsv` 里已有的词会被跳过，所以普通英文单词（Persona、Destiny 这类）收了也没用，还容易误会，不要加。

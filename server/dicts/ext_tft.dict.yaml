@@ -1,0 +1,31 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_tft
+version: "2026-12-03"
+sort: by_weight
+...
+金铲铲之战	jin chan chan zhi zhan	9
+云顶之弈	yun ding zhi yi	9
+弈子	yi zi	9
+海克斯强化	hai ke si qiang hua	9
+野怪回合	ye guai hui he	9
+搜牌	sou pai	8
+慢升	man sheng	8
+锁店	suo dian	8
+金锅锅	jin guo guo	8
+小小英雄	xiao xiao ying xiong	8
+装备合成	zhuang bei he cheng	8
+无用大棒	wu yong da bang	7
+负极斗篷	fu ji dou peng	7
+巨人腰带	ju ren yao dai	7
+鬼索的狂暴之刃	gui suo de kuang bao zhi ren	7
+无尽之刃	wu jin zhi ren	7
+灭世者的死亡之帽	mie shi zhe de si wang zhi mao	6
+狂徒铠甲	kuang tu kai jia	6
+石像鬼石板甲	shi xiang gui shi ban jia	6
+振奋盔甲	zhen fen kui jia	6
+巨龙之爪	ju long zhi zhao	5
+日炎斗篷	ri yan dou peng	5
+莫雷洛秘典	mo lei luo mi dian	4
+泰坦的坚决	tai tan de jian jue	2

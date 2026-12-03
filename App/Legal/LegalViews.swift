@@ -432,7 +432,7 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L("THUOCL 清华大学开放中文词库", "THUOCL (Tsinghua Open Chinese Lexicon)", "THUOCL 清華大学オープン中国語辞書")).font(.headline)
                     Text(ExtDictAttribution.thuocl).font(.subheadline)
-                    Text(L("内置的成语、地名、IT、财经，和在线的医学、法律、诗词、历史名人词库。", "Built-in idioms, place names, IT and finance, and the online medicine, law, poetry and historical figures dictionaries.", "内蔵の成語・地名・IT・財経と、オンラインの医学・法律・詩詞・歴史上の人物の辞書。"))
+                    Text(L("内置的成语、地名、IT、财经，和在线的医学、法律、诗词、历史名人、饮食、汽车、动物词库。", "Built-in idioms, place names, IT and finance, and the online medicine, law, poetry, historical figures, food, cars and animals dictionaries.", "内蔵の成語・地名・IT・財経と、オンラインの医学・法律・詩詞・歴史上の人物・飲食・自動車・動物の辞書。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Link("github.com/thunlp/THUOCL", destination: URL(string: "https://github.com/thunlp/THUOCL/blob/master/LICENSE")!).font(.footnote)
                 }
@@ -450,7 +450,7 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Wikidata").font(.headline)
                     Text(ExtDictAttribution.wikidata).font(.subheadline)
-                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人词库。", "The built-in places dictionary, place names in English suggestions, and the online people dictionary.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名辞書。"))
+                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人和化学品词库。", "The built-in places dictionary, place names in English suggestions, and the online people and chemicals dictionaries.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名辞書と化学品辞書。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Link("creativecommons.org/publicdomain/zero/1.0", destination: URL(string: "https://creativecommons.org/publicdomain/zero/1.0/")!).font(.footnote)
                 }
@@ -458,6 +458,14 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     // 05：只写这一句，不提任何榜单或点评网站。
                     Text(L("网红打卡：飞地输入法整理", "Trending spots: compiled by Enclave", "話題のスポット：Enclave が編集")).font(.subheadline)
+                }
+                .padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: 8) {
+                    // T108，05 意见第 1 节定的写法；只列实际用到的目录。
+                    Text(L("政府公开目录", "Public government catalogs", "政府の公開目録")).font(.headline)
+                    Text(ExtDictAttribution.gov).font(.subheadline)
+                    Text(L("在线的工业品、药品与器械词库。", "The online industrial products and drugs & devices dictionaries.", "オンラインの工業製品・医薬品と医療機器の辞書。"))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 8) {

@@ -1,0 +1,20 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_diablo
+version: "2026-12-03"
+sort: by_weight
+...
+暗黑破坏神	an hei po huai shen	9
+暗黑破坏神二	an hei po huai shen er	9
+暗黑破坏神四	an hei po huai shen si	9
+崔斯特姆	cui si te mu	9
+迪亚波罗	di ya bo luo	9
+伊纳瑞斯	yi na rui si	8
+燃烧地狱	ran shao di yu	8
+死灵法师	si ling fa shi	8
+灵巫	ling wu	6
+世界石	shi jie shi	6
+赫拉迪姆	he la di mu	6
+符文之语	fu wen zhi yu	5
+赫拉迪克方块	he la di ke fang kuai	3
