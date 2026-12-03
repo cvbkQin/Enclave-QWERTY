@@ -88,6 +88,8 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 - 第四批（12-03 晚，05 全量审过，删了 1 条）：`gamenames`（游戏名总表，以后用 Wikidata 的「游戏名」词库补全）、`gameterms`（游戏术语）、
   `xiuxian`（修仙）、`tft`、`valorant`、`hearthstone`、`rockstar`、`nintendo`、`jrpg`、`wangyou`（国产网游）、`childhood`（童年游戏）。
 - 游戏术语不收「上分」「赌狗」这类说法；修仙不收「双修」「采补」「炉鼎」（05 意见）。
+- 第五批（12-03 晚，05 全量审过）：`shooter`（穿越火线、反恐精英 2、逆战）、`poe`（流放之路）、`maplestory`（冒险岛）、`persona_fe`（女神异闻录与火焰纹章）、
+  `xuanyuan`（轩辕剑）；`fighting` 补了铁拳，`moregames` 补了骑马与砍杀和哈迪斯。
 - `games-en.txt` 又补了 122 个角色和地名。不收拼音形式的名字（Zhongli、Xiao），免得打拼音时被补全成大写。
 - `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
 - `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
