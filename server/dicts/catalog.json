@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T00:05:27+08:00",
+ "updated": "2026-12-03T13:00:01+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -169,6 +169,158 @@
    "version": "2026-12-02",
    "sha256": "8e251d20f6e431645d26504d54cd477ddf8c56171aa3179e224b06e15c3ccb00",
    "url": "ext_daka.dict.yaml?v=8e251d20"
+  },
+  {
+   "id": "gongye_dianqi",
+   "name": {
+    "zh": "工业品·电力电气",
+    "en": "Industrial · Electrical",
+    "ja": "工業製品・電気"
+   },
+   "license": "gov",
+   "entries": 543,
+   "size": 26820,
+   "version": "2026-12-03",
+   "sha256": "a2388b10ca02b33043690ada6a1657da62a0a1d47b8366235135048c469235d2",
+   "url": "ext_gongye_dianqi.dict.yaml?v=a2388b10",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_jixie",
+   "name": {
+    "zh": "工业品·机械设备",
+    "en": "Industrial · Machinery",
+    "ja": "工業製品・機械"
+   },
+   "license": "gov",
+   "entries": 4937,
+   "size": 224239,
+   "version": "2026-12-03",
+   "sha256": "5321842d47a42dc122c2b69f68ba587574b38d12d95e0c9c938af3426ad8b141",
+   "url": "ext_gongye_jixie.dict.yaml?v=5321842d",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_dianzi",
+   "name": {
+    "zh": "工业品·电子通信",
+    "en": "Industrial · Electronics",
+    "ja": "工業製品・電子と通信"
+   },
+   "license": "gov",
+   "entries": 1385,
+   "size": 66031,
+   "version": "2026-12-03",
+   "sha256": "2ec599c8e204c1a43041665a2c017fababef110b97ea00dc8acf6958001acee7",
+   "url": "ext_gongye_dianzi.dict.yaml?v=2ec599c8",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_huagong",
+   "name": {
+    "zh": "工业品·化工材料",
+    "en": "Industrial · Chemical materials",
+    "ja": "工業製品・化学材料"
+   },
+   "license": "gov",
+   "entries": 2179,
+   "size": 87746,
+   "version": "2026-12-03",
+   "sha256": "a7054570fbf650627444d30f0378ad8c1bc55cb05495f2f2ebd99a20deb1e1a8",
+   "url": "ext_gongye_huagong.dict.yaml?v=a7054570",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_yejin",
+   "name": {
+    "zh": "工业品·建材冶金",
+    "en": "Industrial · Building materials & metals",
+    "ja": "工業製品・建材と金属"
+   },
+   "license": "gov",
+   "entries": 2185,
+   "size": 100176,
+   "version": "2026-12-03",
+   "sha256": "6c09f04100ff130cec6667e016adf732f5983ebc2fbfbcfe8736e5db2e86b888",
+   "url": "ext_gongye_yejin.dict.yaml?v=6c09f041",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_qinggong",
+   "name": {
+    "zh": "工业品·轻工纺织",
+    "en": "Industrial · Light industry & textiles",
+    "ja": "工業製品・軽工業と繊維"
+   },
+   "license": "gov",
+   "entries": 2661,
+   "size": 111413,
+   "version": "2026-12-03",
+   "sha256": "bf13bd5f4df3b71fa791e3ba55f98265453f32cca4683da122a70448a7d39f5b",
+   "url": "ext_gongye_qinggong.dict.yaml?v=bf13bd5f",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "gongye_nonglin",
+   "name": {
+    "zh": "工业品·农林牧渔",
+    "en": "Industrial · Farm, forest & fishery",
+    "ja": "工業製品・農林水産"
+   },
+   "license": "gov",
+   "entries": 572,
+   "size": 22007,
+   "version": "2026-12-03",
+   "sha256": "db59d23d5031ccd10c443966e809fe6e364842e4772307b221273ae382bce79b",
+   "url": "ext_gongye_nonglin.dict.yaml?v=db59d23d",
+   "summary": {
+    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+    "en": "Names from the NBS Statistical Classification of Products (2010)",
+    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+   }
+  },
+  {
+   "id": "yaoxie",
+   "name": {
+    "zh": "药品与器械",
+    "en": "Drugs & devices",
+    "ja": "医薬品と医療機器"
+   },
+   "license": "gov",
+   "entries": 6361,
+   "size": 283859,
+   "version": "2026-12-03",
+   "sha256": "ce0d0e4df5f9b32b23ed1ae548bc764c2db43892c84197c810561f5f4c8a961e",
+   "url": "ext_yaoxie.dict.yaml?v=ce0d0e4d",
+   "summary": {
+    "zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
+    "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
+    "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"
+   }
   }
  ],
  "builtinUpdates": [

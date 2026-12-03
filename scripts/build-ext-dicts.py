@@ -70,6 +70,16 @@ ONLINE = [
     ("osm", "osm", "osm.tsv"),
     # 网红餐厅和打卡地：自己整理的短表（scripts/ext-dicts/daka.txt），05 审过；变得快，放在线词库随时补。
     ("daka", "self", "daka.txt"),
+    # 政府公开目录（T108，05 意见第 1 节）：scripts/build-gov-dicts.py 整理的名称表，--gov 指到那个目录（不进仓库）。
+    ("gongye_dianqi", "gov", "gongye_dianqi.txt"),
+    ("gongye_jixie", "gov", "gongye_jixie.txt"),
+    ("gongye_dianzi", "gov", "gongye_dianzi.txt"),
+    ("gongye_huagong", "gov", "gongye_huagong.txt"),
+    ("gongye_yejin", "gov", "gongye_yejin.txt"),
+    ("gongye_qinggong", "gov", "gongye_qinggong.txt"),
+    ("gongye_nonglin", "gov", "gongye_nonglin.txt"),
+    ("yaoxie", "gov", "yaoxie.txt"),
+    ("huaxue", "gov", "huaxue.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -86,10 +96,40 @@ ONLINE_NAMES = {
     "food": {"zh": "饮食", "en": "Food", "ja": "飲食"},
     "car": {"zh": "汽车", "en": "Cars", "ja": "自動車"},
     "animal": {"zh": "动物", "en": "Animals", "ja": "動物"},
+    # 05：词库名按行业起，不说「官方」「权威」「国家标准」。
+    "gongye_dianqi": {"zh": "工业品·电力电气", "en": "Industrial · Electrical", "ja": "工業製品・電気"},
+    "gongye_jixie": {"zh": "工业品·机械设备", "en": "Industrial · Machinery", "ja": "工業製品・機械"},
+    "gongye_dianzi": {"zh": "工业品·电子通信", "en": "Industrial · Electronics", "ja": "工業製品・電子と通信"},
+    "gongye_huagong": {"zh": "工业品·化工材料", "en": "Industrial · Chemical materials", "ja": "工業製品・化学材料"},
+    "gongye_yejin": {"zh": "工业品·建材冶金", "en": "Industrial · Building materials & metals", "ja": "工業製品・建材と金属"},
+    "gongye_qinggong": {"zh": "工业品·轻工纺织", "en": "Industrial · Light industry & textiles", "ja": "工業製品・軽工業と繊維"},
+    "gongye_nonglin": {"zh": "工业品·农林牧渔", "en": "Industrial · Farm, forest & fishery", "ja": "工業製品・農林水産"},
+    "yaoxie": {"zh": "药品与器械", "en": "Drugs & devices", "ja": "医薬品と医療機器"},
+    "huaxue": {"zh": "化学品", "en": "Chemicals", "ja": "化学品"},
 }
+# 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
+GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
+                  "en": "Names from the NBS Statistical Classification of Products (2010)",
+                  "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"}
+ONLINE_SUMMARIES = {
+    **{pack: GONGYE_SUMMARY for pack in ONLINE_NAMES if pack.startswith("gongye_")},
+    "yaoxie": {"zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
+               "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
+               "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"},
+    "huaxue": {"zh": "名称整理自《危险化学品目录》（2015 版）和 Wikidata",
+               "en": "Names from the Catalogue of Hazardous Chemicals (2015) and Wikidata",
+               "ja": "名称は『危険化学品目録』（2015年版）と Wikidata から整理"},
+}
+GOV_SOURCE = {
+    "gongye": "国家统计局《统计用产品分类目录》（2010）",
+    "yaoxie": "《国家基本医疗保险、生育保险和工伤保险药品目录》（2025 年）、国家药品监督管理局《医疗器械分类目录》（2017 年）",
+    "huaxue": "《危险化学品目录》（2015 版）；Wikidata 化合物中文标签（CC0 1.0）",
+}
+# 药品与器械去掉 THUOCL 医学词库已有的词（需求第 4 节）。
+MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
 # （字不在万象词库的多字词里出现过，多半是繁体、异体或很少用的字），单字不收。老词库不动，免得已装的用户无故更新。
-FRESH_PACKS = {"food", "car", "animal", "meme"}
+FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES if pack.startswith("gongye_")} | {"yaoxie", "huaxue"}
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
 # 05（compliance/词库-Wikidata/许可和审核要求.md）定的来源写法：词库文件头、许可页、服务器 README 一致。
@@ -190,7 +230,7 @@ def read_words(kind, path):
         parts = line.split()
         freq = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
         rows.append((parts[0], freq))
-    if kind == "self":
+    if kind in ("self", "gov"):
         rows = [(w, len(rows) - i) for i, (w, _) in enumerate(rows)]
     return rows
 
@@ -208,8 +248,10 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
-def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None):
+def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset()):
     rows = read_words(kind, path)
+    if minus:
+        rows = [(w, f) for w, f in rows if w not in minus]
     given = read_readings(path) if kind in TSV_KINDS else {}
     fresh = pack in FRESH_PACKS and words
     common = {c for w in words for c in w} if fresh else None
@@ -238,6 +280,8 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
         kept.append((word, code, weight(freq, top)))
     source = {"thuocl": "THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP",
               "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
+    if kind == "gov":
+        source = f"名称整理自{GOV_SOURCE[pack.split('_')[0]]}等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关"
     target = out / f"ext_{pack}.dict.yaml"
     header = f"# 飞地输入法扩展词库 · 来源：{source}\n# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。\n"
     version = write_dict(target, header, f"ext_{pack}", "".join(f"{word}\t{code}\t{w}\n" for word, code, w in kept))
@@ -483,8 +527,11 @@ def online_entry(out, pack, kind):
     sha = sha256_file(path)
     # App 里许可的写法（ExtDict.License）：自己整理的叫 own，别的和 kind 同名。
     license = "own" if kind == "self" else kind
-    return {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
-            "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
+    entry = {"id": pack, "name": ONLINE_NAMES[pack], "license": license, "entries": count_entries(path),
+             "size": path.stat().st_size, "version": dict_version(path), "sha256": sha, "url": versioned_url(path.name, sha)}
+    if pack in ONLINE_SUMMARIES:
+        entry["summary"] = ONLINE_SUMMARIES[pack]
+    return entry
 
 
 def grammar_entry(out, gram_path):
@@ -555,6 +602,7 @@ def main():
         return
     only = set(filter(None, (option("--only") or "").split(",")))
     wikidata_dir = option("--wikidata")
+    gov_dir = option("--gov")
     wikidata = Path(wikidata_dir) if wikidata_dir else None
     known = {pack for pack, _, _ in BUILTIN + ONLINE}
     if only - known:
@@ -578,6 +626,10 @@ def main():
         """这个词库的源文件；None = 这次不重新生成（沿用现有文件）。"""
         if kind in TSV_KINDS:
             path = wikidata / name if wikidata else None
+            return path if path and path.exists() else None
+        if kind == "gov":
+            # 政府目录词库：scripts/build-gov-dicts.py 整理的名称表；没给 --gov 就沿用现有的词库文件。
+            path = Path(gov_dir) / name if gov_dir else None
             return path if path and path.exists() else None
         return (SRC if kind == "self" else thuocl) / name
 
@@ -608,7 +660,8 @@ def main():
         catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if rebuild_baike else previous_baike(out)]
         for pack, kind, name in ONLINE:
             if rebuild(pack, kind, name):
-                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir)
+                minus = {w for w, _ in read_words("thuocl", thuocl / MINUS_THUOCL[pack])} if pack in MINUS_THUOCL else frozenset()
+                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus)
             elif (out / f"ext_{pack}.dict.yaml").exists():
                 print(f"  {pack}: 沿用现有文件")
             else:
