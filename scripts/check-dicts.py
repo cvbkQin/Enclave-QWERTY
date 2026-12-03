@@ -100,6 +100,8 @@ def main():
             problems.append(f"{entry['id']}：family {entry['family']} 在清单顶层 families 里没有")
         if entry.get("family") == "game" and entry.get("platform") not in platforms:
             problems.append(f"{entry['id']}：游戏词库没写平台（platform）")
+        if set(entry.get("platforms", [])) - platforms:
+            problems.append(f"{entry['id']}：platforms 里有不认识的平台")
     for title in catalog.get("gameTitles", []):
         if title.get("platform") not in platforms:
             problems.append(f"只收游戏名的「{title.get('name')}」平台写的 {title.get('platform')} 不认识")

@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T22:35:16+08:00",
+ "updated": "2026-12-03T22:58:02+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -384,6 +384,10 @@
    "group": "game",
    "family": "game",
    "platform": "hot",
+   "platforms": [
+    "mobile",
+    "pc"
+   ],
    "aliases": [
     "星铁",
     "崩铁",

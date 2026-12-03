@@ -360,6 +360,8 @@ GAME_INFO = [
     ("childhood", "retro", "赛尔号 洛克王国 摩尔庄园 奥比岛 4399", "赛尔号、洛克王国、摩尔庄园、4399 小游戏"),
 ]
 GAME_PLATFORMS = ("hot", "general", "mobile", "pc", "steam", "console", "retro")
+# 热门里的游戏第二行先写在哪些平台上玩（「手机、电脑 · 约 3,000 词」）：清单里写 platforms。
+HOT_PLATFORMS = {"starrail": ["mobile", "pc"]}
 GAME_SUMMARY_FALLBACK = {"en": "Names from the game", "ja": "ゲーム内の名前"}
 # 只收了游戏名的游戏（scripts/ext-dicts/game-titles.tsv）：游戏词库页搜索第二组。
 GAME_TITLES = SRC / "game-titles.tsv"
@@ -810,6 +812,8 @@ def group_fields(pack):
     if pack in GAME_BY_ID:
         platform, aliases, what = GAME_BY_ID[pack]
         fields = {"group": "game", "family": "game", "platform": platform}
+        if pack in HOT_PLATFORMS:
+            fields["platforms"] = HOT_PLATFORMS[pack]
         if aliases:
             fields["aliases"] = aliases
         if pack not in ONLINE_SUMMARIES:

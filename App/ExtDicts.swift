@@ -63,8 +63,8 @@ enum ExtDict {
         let license: License
         /// 热门词库页里放哪一组（T109）。游戏的收进「游戏词库」二级页的「热门」。
         var section: DictSection = .common
-        /// 游戏词库页「热门」里第二行先写的平台（「手机 · 约 1,060 词」）。
-        var platform: GamePlatform?
+        /// 游戏词库页「热门」里第二行先写的平台（「手机、电脑 · 约 5,100 词」）。
+        var platforms: [GamePlatform] = []
         /// 搜索用的简称。
         var aliases: [String] = []
     }
@@ -73,11 +73,11 @@ enum ExtDict {
         let game = L("游戏", "Game", "ゲーム")
         let gameBlurb = L("英雄、角色、装备、技能名。随 App 带着，也会跟着服务器更新，不用单独下载。", "Heroes, characters, items and skills. Comes with the app and also updates from the server; no separate download.", "ヒーロー、キャラクター、装備、スキル名。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。")
         return [
-            Builtin(id: "lol", name: L("英雄联盟", "League of Legends", "リーグ・オブ・レジェンド"), category: game, blurb: gameBlurb, license: .own, section: .game, platform: .pc, aliases: ["LOL", "英雄联盟手游"]),
-            Builtin(id: "wzry", name: L("王者荣耀", "Honor of Kings", "王者栄耀"), category: game, blurb: gameBlurb, license: .own, section: .game, platform: .mobile, aliases: ["王者"]),
-            Builtin(id: "genshin", name: L("原神", "Genshin Impact", "原神"), category: game, blurb: gameBlurb, license: .own, section: .game, platform: .mobile, aliases: ["Genshin"]),
-            Builtin(id: "dota2", name: "Dota 2", category: game, blurb: gameBlurb, license: .own, section: .game, platform: .steam, aliases: ["Dota", "刀塔", "DOTA2"]),
-            Builtin(id: "hpjy", name: L("和平精英", "Peacekeeper Elite", "和平精英"), category: game, blurb: gameBlurb, license: .own, section: .game, platform: .mobile, aliases: ["吃鸡", "和平"]),
+            Builtin(id: "lol", name: L("英雄联盟", "League of Legends", "リーグ・オブ・レジェンド"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.pc], aliases: ["LOL", "英雄联盟手游"]),
+            Builtin(id: "wzry", name: L("王者荣耀", "Honor of Kings", "王者栄耀"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile], aliases: ["王者"]),
+            Builtin(id: "genshin", name: L("原神", "Genshin Impact", "原神"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile, .pc], aliases: ["Genshin"]),
+            Builtin(id: "dota2", name: "Dota 2", category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.steam], aliases: ["Dota", "刀塔", "DOTA2"]),
+            Builtin(id: "hpjy", name: L("和平精英", "Peacekeeper Elite", "和平精英"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile], aliases: ["吃鸡", "和平"]),
             Builtin(id: "meme", name: L("网络流行语", "Internet slang", "ネット流行語"), category: "",
                     blurb: L("近年的网络流行语。随 App 带着，也会跟着服务器更新，不用单独下载。", "Recent internet slang. Comes with the app and also updates from the server; no separate download.", "最近のネット流行語。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .own, section: .pop),
             Builtin(id: "chengyu", name: L("成语", "Idioms", "成語"), category: "THUOCL",
@@ -253,6 +253,8 @@ struct ExtDictCatalog: Codable, Equatable {
         var platform: String? = nil
         /// 搜索用的简称和合进来的游戏名（LOL、梦幻西游手游）。
         var aliases: [String]? = nil
+        /// 热门里的游戏在哪些平台上玩（第二行先写「手机、电脑」）。
+        var platforms: [String]? = nil
 
         var section: DictSection { DictSection(catalogValue: group) }
 

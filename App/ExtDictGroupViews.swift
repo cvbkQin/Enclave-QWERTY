@@ -218,7 +218,7 @@ struct GameDictsView: View {
                     }
                     .font(.system(size: 15))
                     .foregroundStyle(AppColor.purple)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -239,9 +239,11 @@ struct GameDictsView: View {
         return DictGroupText.sectionSummary(installed: rows.count, enabled: on.count, enabledEntries: on.entries)
     }
 
-    /// 热门里第二行先写的平台：内置的照 ExtDict.builtins，下载的不写。
+    /// 热门里第二行先写的平台（「手机、电脑」）：内置的照 ExtDict.builtins，下载的照清单里的 platforms。
     private func hotLabel(_ entry: GameDictEntry) -> String? {
-        ExtDict.builtins.first { $0.id == entry.id }?.platform?.title
+        let platforms = ExtDict.builtins.first { $0.id == entry.id }?.platforms
+            ?? (store.catalogItem(entry.id)?.platforms ?? []).compactMap(GamePlatform.init(rawValue:))
+        return platforms.isEmpty ? nil : platforms.map(\.title).joined(separator: L("、", ", ", "、"))
     }
 
     /// 搜索结果第二行先写的分类。
@@ -308,7 +310,7 @@ struct GameDictsView: View {
                 Section {
                     ForEach(hits) { entry in row(entry, label: searchLabel(entry)) }
                 } header: {
-                    ExtDictGroupHeader(title: L("有词库 · \(hits.count) 个", "With a dictionary · \(hits.count)", "辞書あり · \(hits.count) 個"))
+                    ExtDictGroupHeader(title: L("有词库", "With a dictionary", "辞書あり"), summary: countText(hits.count))
                 } footer: {
                     if titles.isEmpty { footer }
                 }
@@ -318,12 +320,16 @@ struct GameDictsView: View {
                     if let names, !hits.contains(where: { $0.id == names.id }) { row(names, label: nil) }
                     ForEach(titles, id: \.name) { title in titleRow(title, dictName: names?.name) }
                 } header: {
-                    ExtDictGroupHeader(title: L("只收了游戏名 · \(titles.count) 个", "Name only · \(titles.count)", "名前のみ · \(titles.count) 個"))
+                    ExtDictGroupHeader(title: L("只收了游戏名", "Name only", "名前のみ"), summary: countText(titles.count))
                 } footer: {
                     footer
                 }
             }
         }
+    }
+
+    private func countText(_ count: Int) -> String {
+        L("\(count) 个", "\(count)", "\(count) 個")
     }
 
     private func titleRow(_ title: ExtDictCatalog.GameTitle, dictName: String?) -> some View {
@@ -395,7 +401,7 @@ struct FamilyDictsView: View {
                                "残りの \(rest.count) 個をダウンロード（約 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）"))
                             .font(.system(size: 17))
                             .foregroundStyle(AppColor.purple)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
