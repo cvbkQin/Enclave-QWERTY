@@ -151,6 +151,10 @@ ONLINE = [
     ("maplestory", "self", "maplestory.txt"),
     ("persona_fe", "self", "persona_fe.txt"),
     ("xuanyuan", "self", "xuanyuan.txt"),
+    ("boardgame", "self", "boardgame.txt"),
+    ("rhythm", "self", "rhythm.txt"),
+    ("esports", "self", "esports.txt"),
+    ("gacha2", "self", "gacha2.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -246,6 +250,10 @@ ONLINE_NAMES = {
     "maplestory": {"zh": "冒险岛", "en": "MapleStory", "ja": "メイプルストーリー"},
     "persona_fe": {"zh": "女神异闻录与火焰纹章", "en": "Persona & Fire Emblem", "ja": "ペルソナ、ファイアーエムブレム"},
     "xuanyuan": {"zh": "轩辕剑", "en": "Xuan-Yuan Sword", "ja": "軒轅剣"},
+    "boardgame": {"zh": "桌游", "en": "Board & party games", "ja": "ボードゲーム"},
+    "rhythm": {"zh": "音乐游戏", "en": "Rhythm games", "ja": "音楽ゲーム"},
+    "esports": {"zh": "电竞", "en": "Esports", "ja": "eスポーツ"},
+    "gacha2": {"zh": "二次元手游", "en": "Anime-style mobile games", "ja": "アニメ風モバイルゲーム"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -275,7 +283,8 @@ FRESH_PACKS = {"food", "car", "animal", "meme"} | {pack for pack in ONLINE_NAMES
 GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "azurlane", "bluearchive", "stardew", "pokemon", "pvz", "overwatch", "identityv", "monsterhunter", "wukong", "redalert", "wc3sc", "witcher", "cyberpunk", "sekiro", "darksouls", "dontstarve", "hollowknight", "zelda", "mario", "xianjian", "residentevil", "sanguo", "qipai",
                     "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames",
                     "gamenames", "gameterms", "xiuxian", "tft", "valorant", "hearthstone", "rockstar", "nintendo", "jrpg", "wangyou", "childhood",
-                    "shooter", "poe", "maplestory", "persona_fe", "xuanyuan"}
+                    "shooter", "poe", "maplestory", "persona_fe", "xuanyuan",
+                    "boardgame", "rhythm", "esports", "gacha2"}
 FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
@@ -350,7 +359,7 @@ READING_FIXES = {
     "地主牌": "di zhu pai", "地胡": "di hu", "长将": "chang jiang", "长连禁手": "chang lian jin shou",
     "太卜司": "tai bu si", "地衡司": "di heng si", "希露瓦": "xi lu wa", "素裳": "su shang", "新艾利都": "xin ai li du",
     "新艾利都治安局": "xin ai li du zhi an ju", "长离": "chang li", "暗拂": "an fu", "角都": "jiao du", "团藏": "tuan zang",
-    "荣都": "rong du", "剥离石": "bo li shi", "信长之野望": "xin chang zhi ye wang", "幽邃地窟": "you sui di ku", "率土之滨": "shuai tu zhi bin", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
+    "荣都": "rong du", "剥离石": "bo li shi", "帕弥什病毒": "pa mi shi bing du", "还原本": "huan yuan ben", "信长之野望": "xin chang zhi ye wang", "幽邃地窟": "you sui di ku", "率土之滨": "shuai tu zhi bin", "云裳心经": "yun shang xin jing", "蚌精": "bang jing", "查理苏": "cha li su",
 }
 
 

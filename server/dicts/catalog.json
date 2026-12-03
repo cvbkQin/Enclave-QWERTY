@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T20:57:28+08:00",
+ "updated": "2026-12-03T22:05:42+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -1306,6 +1306,62 @@
    "version": "2026-12-03",
    "sha256": "5df05d013bd7694e899554c5f53791f3a9b5701af628e7c217342531fff479ca",
    "url": "ext_xuanyuan.dict.yaml?v=5df05d01"
+  },
+  {
+   "id": "boardgame",
+   "name": {
+    "zh": "桌游",
+    "en": "Board & party games",
+    "ja": "ボードゲーム"
+   },
+   "license": "own",
+   "entries": 45,
+   "size": 1436,
+   "version": "2026-12-03",
+   "sha256": "4c653d0fe149f62ff610606b5dbcef8e7c402d302e76c74f938ef20e7d20aa53",
+   "url": "ext_boardgame.dict.yaml?v=4c653d0f"
+  },
+  {
+   "id": "rhythm",
+   "name": {
+    "zh": "音乐游戏",
+    "en": "Rhythm games",
+    "ja": "音楽ゲーム"
+   },
+   "license": "own",
+   "entries": 17,
+   "size": 637,
+   "version": "2026-12-03",
+   "sha256": "885a3dd5c1a3e4e1b19c206e90c131679c6b762265a921944965550abd7c06b0",
+   "url": "ext_rhythm.dict.yaml?v=885a3dd5"
+  },
+  {
+   "id": "esports",
+   "name": {
+    "zh": "电竞",
+    "en": "Esports",
+    "ja": "eスポーツ"
+   },
+   "license": "own",
+   "entries": 7,
+   "size": 480,
+   "version": "2026-12-03",
+   "sha256": "ea98709f28b92e97bb58ce4fe8799e3389d1a291931e71472d17029009939c3f",
+   "url": "ext_esports.dict.yaml?v=ea98709f"
+  },
+  {
+   "id": "gacha2",
+   "name": {
+    "zh": "二次元手游",
+    "en": "Anime-style mobile games",
+    "ja": "アニメ風モバイルゲーム"
+   },
+   "license": "own",
+   "entries": 21,
+   "size": 792,
+   "version": "2026-12-03",
+   "sha256": "a3c47413902514254bed2dccd1472a7b6f14cf4969ed65878e00a7b03dfd16a9",
+   "url": "ext_gacha2.dict.yaml?v=a3c47413"
   }
  ],
  "builtinUpdates": [
