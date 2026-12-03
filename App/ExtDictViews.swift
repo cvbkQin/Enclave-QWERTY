@@ -224,6 +224,7 @@ struct HotDictsView: View {
                 : "Wikipedia contributors · fcitx5-pinyin-zhwiki · CC BY-SA 4.0"
         case .wikidata: return L("名称来自 Wikidata · CC0 1.0", "Names from Wikidata · CC0 1.0", "名称は Wikidata から · CC0 1.0")
         case .osm: return "© OpenStreetMap contributors · ODbL 1.0"
+        case .gov: return L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
         case .own: return L("飞地输入法整理", "Compiled by Enclave", "Enclave 編集")
         }
     }
@@ -883,6 +884,7 @@ struct ExtDictDetailView: View {
         case .wiki: return ExtDictAttribution.wiki
         case .wikidata: return ExtDictAttribution.wikidata
         case .osm: return ExtDictAttribution.osm
+        case .gov: return ExtDictAttribution.gov(id: id)
         default:
             return L("飞地输入法整理，只收录名称文字，不含游戏 logo 或图片。", "Compiled by Enclave. Names only; no game logos or images.", "Enclave が編集。名前の文字だけで、ゲームのロゴや画像は含みません。")
         }
@@ -914,6 +916,27 @@ struct ExtDictDetailView: View {
 
 /// 署名文字：详情页和「关于 › 开源许可」共用（05 许可结论）。
 enum ExtDictAttribution {
+    /// T108 政府公开目录（05 意见第 1 节）：许可页写总的一条；详情页只写这个词库自己的来源和目录版本。
+    static var gov: String {
+        L("工业品、药品与器械词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
+          "Industrial products and drugs & devices dictionaries: entry names compiled from publicly released Chinese government catalogs, including the National Bureau of Statistics' Statistical Classification of Products, the National Reimbursement Drug List and the NMPA Medical Device Classification Catalogue. Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
+          "工業製品・医薬品と医療機器辞書：項目名は、中国国家統計局『統計用製品分類目録』、『国家医療保険医薬品目録』、国家薬品監督管理局『医療機器分類目録』など、公開された中国政府の文書から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
+    }
+
+    static func gov(id: String) -> String {
+        let source: String
+        if id.hasPrefix("gongye") {
+            source = L("名称整理自国家统计局《统计用产品分类目录》（2010）。", "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). ", "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。")
+        } else if id == "yaoxie" {
+            source = L("名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）。", "Names compiled from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017). ", "名称は『国家医療保険医薬品目録』（2025）、『医療機器分類目録』（2017）から整理しました。")
+        } else {
+            return gov
+        }
+        return source + L("只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。",
+                          "Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.",
+                          "名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
+    }
+
     /// T106 海外餐厅：OSM 要求署名「© OpenStreetMap contributors」，词库按 ODbL 发布（05 第四节）。
     static var osm: String {
         L("海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用，本词库也按 ODbL 1.0 发布。只取了名称，拼音标注、筛选和整理由飞地输入法完成。",
@@ -923,9 +946,9 @@ enum ExtDictAttribution {
 
     /// T106，05 定的写法（compliance/词库-Wikidata/许可和审核要求.md）。
     static var wikidata: String {
-        L("景点、机场、地标、餐厅和名人词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
-          "Places, airports, landmarks, restaurants and people dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
-          "観光地・空港・ランドマーク・レストラン・人名辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
+        L("景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。",
+          "Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.",
+          "観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。")
     }
 
     static var thuocl: String {
