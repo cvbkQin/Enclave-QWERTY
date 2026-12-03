@@ -256,7 +256,23 @@ struct ExtDictCatalog: Codable, Equatable {
         /// 热门里的游戏在哪些平台上玩（第二行先写「手机、电脑」）。
         var platforms: [String]? = nil
 
-        var section: DictSection { DictSection(catalogValue: group) }
+        /// 服务器上还是 T109 以前的清单（没有 group、family）时按 id 和许可猜，不至于全挤在「常用」里：
+        /// 工业品收进工业品页；医学、法律、药品与器械、化学品放行业；名人、网红打卡放明星和热梗；其余自己整理的是游戏（放「通用」）。
+        private var isLegacy: Bool { group == nil && family == nil }
+
+        var section: DictSection {
+            guard isLegacy else { return DictSection(catalogValue: group) }
+            if familyID == "gongye" || ["medical", "law", "yaoxie", "huaxue"].contains(id) { return .industry }
+            if ["renwu", "daka"].contains(id) { return .pop }
+            return familyID == "game" ? .game : .common
+        }
+
+        /// 收进哪个二级页（game、gongye），没有是 nil。
+        var familyID: String? {
+            guard isLegacy else { return family }
+            if id.hasPrefix("gongye_") { return "gongye" }
+            return license == .own && id != "daka" ? "game" : nil
+        }
 
         /// 大陆界面「百科词库」，其他地区「维基百科词库」（05 许可结论）。
         var displayName: String {
@@ -497,7 +513,7 @@ final class ExtDictStore: NSObject, ObservableObject {
     /// 收进哪个二级页（game、gongye），没有是 nil。内置游戏也收进游戏词库。
     func family(of id: String) -> String? {
         if let builtin = ExtDict.builtins.first(where: { $0.id == id }) { return builtin.section == .game ? "game" : nil }
-        if let item = catalogItem(id) { return item.family }
+        if let item = catalogItem(id) { return item.familyID }
         return id.hasPrefix("gongye_") ? "gongye" : nil
     }
 
@@ -528,7 +544,7 @@ final class ExtDictStore: NSObject, ObservableObject {
                           state: removedBuiltins.contains(pack.id) ? .removed : .installed,
                           heat: Self.hotGameOrder.firstIndex(of: pack.id) ?? Self.hotGameOrder.count)
         }
-        let online = catalog.dicts.enumerated().filter { $0.element.family == "game" }.map { index, item in
+        let online = catalog.dicts.enumerated().filter { $0.element.familyID == "game" }.map { index, item in
             GameDictEntry(id: item.id, name: item.displayName, platform: item.platform.flatMap(GamePlatform.init(rawValue:)) ?? .general,
                           aliases: item.aliases ?? [], state: isDownloaded(item.id) ? .installed : .available, heat: 100 + index)
         }

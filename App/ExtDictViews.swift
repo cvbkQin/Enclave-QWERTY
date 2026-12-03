@@ -137,7 +137,7 @@ struct HotDictsView: View {
         let all = store.rows(.hot).filter { store.section(of: $0.id) == section }
         let rows = all.filter { store.family(of: $0.id) == nil }
         let removed = store.removedBuiltinPacks.filter { $0.section == section && store.family(of: $0.id) == nil }
-        let available = store.catalog.dicts.filter { $0.section == section && $0.family == nil && !store.isDownloaded($0.id) }
+        let available = store.catalog.dicts.filter { $0.section == section && $0.familyID == nil && !store.isDownloaded($0.id) }
         let families = familyIDs(in: section)
         let first = section == DictSection.allCases.first, last = section == DictSection.allCases.last
         if first || last || !(rows.isEmpty && removed.isEmpty && available.isEmpty && families.isEmpty) {
@@ -167,7 +167,7 @@ struct HotDictsView: View {
         var ids: [String] = []
         if section == .game, ExtDict.availableBuiltins.contains(where: { $0.section == .game }) { ids.append("game") }
         for item in store.catalog.dicts where item.section == section {
-            if let family = item.family, !ids.contains(family) { ids.append(family) }
+            if let family = item.familyID, !ids.contains(family) { ids.append(family) }
         }
         return ids
     }
@@ -197,7 +197,7 @@ struct HotDictsView: View {
     /// 收进二级页的一行：标题 +「新」；「N 个词库 · 已装 M 个」；前几个名字或来源；›。
     private func familyRow(_ family: String) -> some View {
         let info = store.familyInfo(family)
-        let members = store.catalog.dicts.filter { $0.family == family }
+        let members = store.catalog.dicts.filter { $0.familyID == family }
         let installedRows = store.rows(.hot).filter { store.family(of: $0.id) == family }
         let second: String, third: String
         if family == "game" {

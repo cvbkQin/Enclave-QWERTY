@@ -363,7 +363,7 @@ struct FamilyDictsView: View {
     var body: some View {
         let info = store.familyInfo(family)
         let rows = store.rows(.hot).filter { store.family(of: $0.id) == family }
-        let available = store.catalog.dicts.filter { $0.family == family && !store.isDownloaded($0.id) }
+        let available = store.catalog.dicts.filter { $0.familyID == family && !store.isDownloaded($0.id) }
         let rest = available.filter { store.downloads[$0.id] == nil && !store.isQueued($0.id) && ExtDictCatalog.downloadURL($0) != nil }
         List {
             if !rows.isEmpty {
