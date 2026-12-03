@@ -270,6 +270,25 @@ struct ExtDictCatalog: Codable, Equatable {
     var grammar: Grammar? = nil
     var builtinUpdates: [BuiltinUpdate]? = nil
 
+    /// 逐项解码：老版本 App 不认识的项（新的许可类型、缺字段）跳过，其余照常显示；
+    /// 不然一项解不开，整份清单都读不出来，只能退回 App 自带的那几个词库。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        dicts = try container.decode(LossyArray<Item>.self, forKey: .dicts).elements
+        schema = try? container.decodeIfPresent(Int.self, forKey: .schema)
+        updated = try? container.decodeIfPresent(String.self, forKey: .updated)
+        grammar = try? container.decodeIfPresent(Grammar.self, forKey: .grammar)
+        builtinUpdates = try? container.decodeIfPresent(LossyArray<BuiltinUpdate>.self, forKey: .builtinUpdates)?.elements
+    }
+
+    init(dicts: [Item], schema: Int? = nil, updated: String? = nil, grammar: Grammar? = nil, builtinUpdates: [BuiltinUpdate]? = nil) {
+        self.dicts = dicts
+        self.schema = schema
+        self.updated = updated
+        self.grammar = grammar
+        self.builtinUpdates = builtinUpdates
+    }
+
     static var baseURL: URL {
         #if DEBUG
         // 模拟器里用本机的服务器测下载：-extDictBase http://localhost:8765/
