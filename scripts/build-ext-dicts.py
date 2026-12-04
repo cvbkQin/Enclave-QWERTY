@@ -155,6 +155,8 @@ ONLINE = [
     ("rhythm", "self", "rhythm.txt"),
     ("esports", "self", "esports.txt"),
     ("gacha2", "self", "gacha2.txt"),
+    # 第七批（12-04）：三角洲行动，05 全量审过。
+    ("delta", "self", "delta.txt"),
 ]
 # 这两类的源文件是 tsv（词、拼音、热度），拼音已经标好；在 --wikidata 指的目录里（不进仓库）。
 TSV_KINDS = ("wikidata", "osm")
@@ -254,6 +256,7 @@ ONLINE_NAMES = {
     "rhythm": {"zh": "音乐游戏", "en": "Rhythm games", "ja": "音楽ゲーム"},
     "esports": {"zh": "电竞", "en": "Esports", "ja": "eスポーツ"},
     "gacha2": {"zh": "二次元手游", "en": "Anime-style mobile games", "ja": "アニメ風モバイルゲーム"},
+    "delta": {"zh": "三角洲行动", "en": "Delta Force", "ja": "Delta Force"},
 }
 # 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
 GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
@@ -312,6 +315,7 @@ GAME_INFO = [
     ("azurlane", "mobile", "碧蓝", "舰船、阵营"),
     ("bluearchive", "mobile", "碧蓝档案 BA", "学生、学园"),
     ("valorant", "pc", "瓦罗兰特 瓦", "特工、地图、术语"),
+    ("delta", "pc", "三角洲 Delta", "模式、地图、干员、兵种"),
     ("hearthstone", "pc", "炉石", "模式、卡牌关键词、职业英雄"),
     ("overwatch", "pc", "守望 OW", "英雄、地图"),
     ("wc3sc", "pc", "魔兽争霸 魔兽争霸3 星际争霸 星际争霸2 War3", "种族、英雄、单位"),
@@ -381,7 +385,7 @@ GAME_SHORT_PACKS = {"wow", "minecraft", "arknights", "terraria", "eldenring", "a
                     "starrail", "honkai3", "zzz", "wuwa", "onmyoji", "sanguosha", "naruto", "onepiece", "douluo", "otome", "sky", "supercell", "dnf", "menghuan", "jx3", "nishuihan", "naraka", "pubg", "apex", "gujian", "chuanqi", "diablo", "godofwar", "fighting", "moregames",
                     "gamenames", "gameterms", "xiuxian", "tft", "valorant", "hearthstone", "rockstar", "nintendo", "jrpg", "wangyou", "childhood",
                     "shooter", "poe", "maplestory", "persona_fe", "xuanyuan",
-                    "boardgame", "rhythm", "esports", "gacha2"}
+                    "boardgame", "rhythm", "esports", "gacha2", "delta"}
 FRESH_PACKS |= GAME_SHORT_PACKS
 # 流行语包（05 意见第 3 节）：整词匹配以外，敏感词表里这一节的词（脏话词根）再做包含匹配。
 CONTAINS_SECTIONS = {"meme": "低俗网络用语"}
@@ -449,7 +453,7 @@ def load_readings(wanxiang):
 
 # 自动标错的读音（多音字按常用读音标错的），手工改。
 READING_FIXES = {
-    "荷莱露": "he lai lu", "早露": "zao lu", "维什戴尔": "wei shi dai er", "刻俄柏": "ke e bo", "伺夜": "si ye",
+    "巴克什": "ba ke shi", "荷莱露": "he lai lu", "早露": "zao lu", "维什戴尔": "wei shi dai er", "刻俄柏": "ke e bo", "伺夜": "si ye",
     "溺尸": "ni shi", "发光蘑菇地": "fa guang mo gu di",
     "玛力露": "ma li lu", "露奈雅拉": "lu nai ya la", "烈咬陆鲨": "lie yao lu sha", "路卡利欧": "lu ka li ou",
     "关都": "guan du", "城都": "cheng du", "艾什": "ai shi", "仙剑奇侠传": "xian jian qi xia chuan", "文长": "wen chang",
