@@ -1,0 +1,19 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_xiuxian
+version: "2026-12-03"
+sort: by_weight
+...
+炼虚期	lian xu qi	9
+炼虚	lian xu	9
+杂灵根	za ling gen	9
+单灵根	dan ling gen	9
+灵田	ling tian	8
+雷劫	lei jie	8
+心魔劫	xin mo jie	7
+内门弟子	nei men di zi	7
+外门弟子	wai men di zi	7
+真传弟子	zhen chuan di zi	7
+宗门大比	zong men da bi	6
+魔修	mo xiu	6

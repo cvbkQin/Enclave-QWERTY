@@ -32,8 +32,11 @@ MIN_POPULARITY = 30
 OSM_MIN_STORES = 2
 DAKA = Path(__file__).resolve().parent / "ext-dicts" / "daka-en.txt"
 DAKA_POPULARITY = 100
+# 游戏英文名短表（T111，自己整理、05 审过），和网红打卡一样处理。
+GAMES = Path(__file__).resolve().parent / "ext-dicts" / "games-en.txt"
+GAMES_POPULARITY = 100
 OSM_HEADER = "# 来源：OpenStreetMap，© OpenStreetMap contributors，ODbL 1.0（本文件也按 ODbL 1.0 发布）；由 scripts/build-english-names.py 生成，不要手改。\n"
-HEADER = "# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt）；由 scripts/build-english-names.py 生成，不要手改。\n"
+HEADER = "# 来源：Wikidata（wikidata.org）英文标签和别名，CC0 1.0；网红打卡和游戏的英文名由飞地输入法整理（scripts/ext-dicts/daka-en.txt、games-en.txt）；由 scripts/build-english-names.py 生成，不要手改。\n"
 
 
 def read(path):
@@ -107,7 +110,8 @@ def main():
     known = {line.split("\t", 1)[0] for line in (OUT / "en_words.tsv").read_text(encoding="utf-8").splitlines()}
     # 网红打卡短表的英文名（自己整理、05 审过）也放进 en_names，热度按 DAKA_POPULARITY 算。
     daka = [(line, DAKA_POPULARITY) for line in DAKA.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
-    names = daka
+    games = [(line, GAMES_POPULARITY) for line in GAMES.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+    names = daka + games
     if (source / "en-lvyou.tsv").exists():
         names += read(source / "en-lvyou.tsv") + (read(source / "en-renwu.tsv") if people else [])
     known |= write(names, known, "en_names", HEADER, blocklist, source / "en-names-blocked.txt")

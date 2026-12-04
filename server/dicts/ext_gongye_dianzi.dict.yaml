@@ -1,0 +1,1392 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_dianzi
+version: "2026-12-03"
+sort: by_weight
+...
+通信传输设备	tong xin chuan shu she bei	9
+通信交换设备	tong xin jiao huan she bei	9
+通信终端设备	tong xin zhong duan she bei	9
+移动通信设备	yi dong tong xin she bei	9
+通信接入设备	tong xin jie ru she bei	9
+广播电视设备	guang bo dian shi she bei	9
+计算机网络设备	ji suan ji wang luo she bei	9
+信息系统安全产品	xin xi xi tong an quan chan pin	9
+半导体分立器件	ban dao ti fen li qi jian	9
+微电子组件	wei dian zi zu jian	9
+家用音视频设备	jia yong yin shi pin she bei	9
+工业仪表	gong ye yi biao	9
+环境监测专用仪器仪表	huan jing jian ce zhuan yong yi qi yi biao	9
+汽车仪表	qi che yi biao	9
+农林牧渔专用仪器仪表	nong lin mu yu zhuan yong yi qi yi biao	9
+教学专用仪器	jiao xue zhuan yong yi qi	9
+电影机械	dian ying ji xie	9
+影像投影仪	ying xiang tou ying yi	9
+光通信设备	guang tong xin she bei	9
+卫星通信设备	wei xing tong xin she bei	9
+微波通信设备	wei bo tong xin she bei	9
+散射通信设备	san she tong xin she bei	9
+载波通信设备	zai bo tong xin she bei	9
+通信导航定向设备	tong xin dao hang ding xiang she bei	9
+收发合一中小型电台	shou fa he yi zhong xiao xing dian tai	9
+电话单机	dian hua dan ji	9
+数据终端设备	shu ju zhong duan she bei	9
+集群通信系统设备	ji qun tong xin xi tong she bei	9
+移动通信手持机	yi dong tong xin shou chi ji	9
+光纤接入设备	guang xian jie ru she bei	9
+铜缆接入设备	tong lan jie ru she bei	9
+电力线宽带接入设备	dian li xian kuan dai jie ru she bei	9
+固定无线接入设备	gu ding wu xian jie ru she bei	9
+雷达设备	lei da she bei	9
+无线电导航设备	wu xian dian dao hang she bei	9
+无线电遥控设备	wu xian dian yao kong she bei	9
+应用广播电视设备	ying yong guang bo dian shi she bei	9
+电子计算机整机	dian zi ji suan ji zheng ji	9
+计算机数字式处理部件	ji suan ji shu zi shi chu li bu jian	9
+网络控制设备	wang luo kong zhi she bei	9
+网络连接设备	wang luo lian jie she bei	9
+网络优化设备	wang luo you hua she bei	9
+网络检测设备	wang luo jian ce she bei	9
+终端显示设备	zhong duan xian shi she bei	9
+微机板卡	wei ji ban ka	9
+计算机电源	ji suan ji dian yuan	9
+真空开关管	zhen kong kai guan guan	9
+小信号晶体管	xiao xin hao jing ti guan	9
+半导体敏感器件	ban dao ti min gan qi jian	9
+电子束光电器件	dian zi shu guang dian qi jian	9
+电真空光电子器件	dian zhen kong guang dian zi qi jian	9
+半导体光电器件	ban dao ti guang dian qi jian	9
+集成电路圆片	ji cheng dian lu yuan pian	9
+集成电路封装系列	ji cheng dian lu feng zhuang xi lie	9
+集成电路成品	ji cheng dian lu cheng pin	9
+频率控制元器件	pin lv kong zhi yuan qi jian	9
+磁性材料元件	ci xing cai liao yuan jian	9
+刚性印制电路板	gang xing yin zhi dian lu ban	9
+挠性印制电路板	nao xing yin zhi dian lu ban	9
+刚挠印制电路板	gang nao yin zhi dian lu ban	9
+金属芯印制电路板	jin shu xin yin zhi dian lu ban	9
+齐平印制电路板	qi ping yin zhi dian lu ban	9
+碳膜印制电路板	tan mo yin zhi dian lu ban	9
+家用音响设备	jia yong yin xiang she bei	9
+汽车用音响设备	qi che yong yin xiang she bei	9
+工业自动调节仪表	gong ye zi dong tiao jie yi biao	9
+工业自动控制系统	gong ye zi dong kong zhi xi tong	9
+温度测量仪表	wen du ce liang yi biao	9
+压力测量仪表	ya li ce liang yi biao	9
+流量测量仪表	liu liang ce liang yi biao	9
+自动抄表系统	zi dong chao biao xi tong	9
+电磁参数测量仪器仪表	dian ci can shu ce liang yi qi yi biao	9
+划线用具	hua xian yong ju	9
+数学计算器具	shu xue ji suan qi ju	9
+手动测量长度器具	shou dong ce liang chang du qi ju	9
+量仪	liang yi	9
+机械量仪表	ji xie liang yi biao	9
+数显装置	shu xian zhuang zhi	9
+电化学式分析仪器	dian hua xue shi fen xi yi qi	9
+光学分析仪器	guang xue fen xi yi qi	9
+热学分析仪器	re xue fen xi yi qi	9
+波谱仪器	bo pu yi qi	9
+物性分析仪器	wu xing fen xi yi qi	9
+气体分析测定装置	qi ti fen xi ce ding zhuang zhi	9
+动力测试仪器	dong li ce shi yi qi	9
+环境试验设备	huan jing shi yan she bei	9
+水污染监测仪器	shui wu ran jian ce yi qi	9
+噪声监测仪器	zao sheng jian ce yi qi	9
+汽车仪器仪表	qi che yi qi yi biao	9
+汽车速测仪	qi che su ce yi	9
+船舶导航系统	chuan bo dao hang xi tong	9
+电子速测仪	dian zi su ce yi	9
+建筑施工激光仪器	jian zhu shi gong ji guang yi qi	9
+空间扫描测量仪	kong jian sao miao ce liang yi	9
+摄影测量系统	she ying ce liang xi tong	9
+气象观测仪器	qi xiang guan ce yi qi	9
+牧业专用仪器	mu ye zhuan yong yi qi	9
+渔业专用仪器	yu ye zhuan yong yi qi	9
+地震专用仪器	di zhen zhuan yong yi qi	9
+测震仪器	ce zhen yi qi	9
+地震前兆仪器	di zhen qian zhao yi qi	9
+电气化教学设备	dian qi hua jiao xue she bei	9
+离子射线应用设备	li zi she xian ying yong she bei	9
+核辐射监测报警仪器	he fu she jian ce bao jing yi qi	9
+通信测量仪器	tong xin ce liang yi qi	9
+通用电子测量仪器	tong yong dian zi ce liang yi qi	9
+广播电视测量仪器	guang bo dian shi ce liang yi qi	9
+新型显示器件测量仪器	xin xing xian shi qi jian ce liang yi qi	9
+新型材料测试仪器	xin xing cai liao ce shi yi qi	9
+集成电路测试仪器	ji cheng dian lu ce shi yi qi	9
+微波测量仪器	wei bo ce liang yi qi	9
+声学测量仪器	sheng xue ce liang yi qi	9
+纺织专用测试仪器	fang zhi zhuan yong ce shi yi qi	9
+表机心	biao ji xin	9
+钟机心	zhong ji xin	9
+未组装钟表机心	wei zu zhuang zhong biao ji xin	9
+光学望远镜	guang xue wang yuan jing	9
+已装配光学元件	yi zhuang pei guang xue yuan jian	9
+眼镜成镜	yan jing cheng jing	9
+电路投影装置	dian lu tou ying zhuang zhi	9
+照相机器材	zhao xiang ji qi cai	9
+缩微设备	suo wei she bei	9
+自动洗印设备	zi dong xi yin she bei	9
+静电复印设备	jing dian fu yin she bei	9
+胶印设备	jiao yin she bei	9
+办公印刷设备	ban gong yin shua she bei	9
+银行专用机器	yin hang zhuan yong ji qi	9
+削笔类用具	xue bi lei yong ju	9
+文件装订用机械	wen jian zhuang ding yong ji xie	9
+微波收发通信机	wei bo shou fa tong xin ji	9
+微波终端机	wei bo zhong duan ji	9
+固网软交换相关设备	gu wang ruan jiao huan xiang guan she bei	9
+七号信令转接设备	qi hao xin ling zhuan jie she bei	9
+移动通信基站设备	yi dong tong xin ji zhan she bei	9
+移动通信基站天线	yi dong tong xin ji zhan tian xian	9
+移动软交换设备	yi dong ruan jiao huan she bei	9
+有源光网络	you yuan guang wang luo	9
+非对称数字用户线	fei dui chen shu zi yong hu xian	9
+甚高速率数字用户线	shen gao su lv shu zi yong hu xian	9
+广播电视发射设备	guang bo dian shi fa she she bei	9
+广播发射设备	guang bo fa she she bei	9
+电视发射设备	dian shi fa she she bei	9
+卫星电视设备	wei xing dian shi she bei	9
+广播电视微波传输设备	guang bo dian shi wei bo chuan shu she bei	9
+有线电视网络设备	you xian dian shi wang luo she bei	9
+特殊环境应用电视设备	te shu huan jing ying yong dian shi she bei	9
+计算机工作站	ji suan ji gong zuo zhan	9
+微型计算机设备	wei xing ji suan ji she bei	9
+硬盘存储器	ying pan cun chu qi	9
+光盘存储器	guang pan cun chu qi	9
+收讯放大管	shou xun fang da guan	9
+稳定管	wen ding guan	9
+离子管	li zi guan	9
+发光二极管	fa guang er ji guan	9
+专用电路	zhuan yong dian lu	9
+混合集成电路	hun he ji cheng dian lu	9
+塑料介质电容器	su liao jie zhi dian rong qi	9
+真空电容器	zhen kong dian rong qi	9
+可变电容器	ke bian dian rong qi	9
+压电石英晶体元器件	ya dian shi ying jing ti yuan qi jian	9
+金属软磁元件	jin shu ruan ci yuan jian	9
+铁氧体软磁元件	tie yang ti ruan ci yuan jian	9
+铁氧体永磁元件	tie yang ti yong ci yuan jian	9
+稀土永磁元件	xi tu yong ci yuan jian	9
+电子变压器	dian zi bian ya qi	9
+通信传声器件	tong xin chuan sheng qi jian	9
+彩色电视机	cai se dian shi ji	9
+家用摄录像机	jia yong she lu xiang ji	9
+半导体收音机	ban dao ti shou yin ji	9
+便携式收录	bian xie shi shou lu	9
+家用录放音机	jia yong lu fang yin ji	9
+走带机芯	zou dai ji xin	9
+激光视盘机机芯	ji guang shi pan ji ji xin	9
+光学头	guang xue tou	9
+电视接收机顶盒	dian shi jie shou ji ding he	9
+电动调节仪表	dian dong tiao jie yi biao	9
+普通压力仪表	pu tong ya li yi biao	9
+压力校验装置	ya li jiao yan zhuang zhi	9
+流量仪表	liu liang yi biao	9
+物位测量仪表	wu wei ce liang yi biao	9
+液位测量仪表	ye wei ce liang yi biao	9
+电动执行机构	dian dong zhi xing ji gou	9
+仪表盘柜	yi biao pan gui	9
+单相感应式电能表	dan xiang gan ying shi dian neng biao	9
+三相感应式电能表	san xiang gan ying shi dian neng biao	9
+单相电子式电能表	dan xiang dian zi shi dian neng biao	9
+三相电子式电能表	san xiang dian zi shi dian neng biao	9
+安装式仪表	an zhuang shi yi biao	9
+便携式模拟仪表	bian xie shi mo ni yi biao	9
+数字仪表	shu zi yi biao	9
+频谱分析仪	pin pu fen xi yi	9
+测量电源	ce liang dian yuan	9
+直线位移传感器	zhi xian wei yi chuan gan qi	9
+角位移传感器	jiao wei yi chuan gan qi	9
+分光光度计	fen guang guang du ji	9
+自由电泳仪	zi you dian yong yi	9
+支持物电泳仪	zhi chi wu dian yong yi	9
+金属材料试验机	jin shu cai liao shi yan ji	9
+非金属材料试验机	fei jin shu cai liao shi yan ji	9
+平衡试验机	ping heng shi yan ji	9
+探伤仪器	tan shang yi qi	9
+机械天平	ji xie tian ping	9
+力学环境试验设备	li xue huan jing shi yan she bei	9
+气候环境试验设备	qi hou huan jing shi yan she bei	9
+可靠性试验设备	ke kao xing shi yan she bei	9
+定向罗盘	ding xiang luo pan	9
+船舶定位仪器	chuan bo ding wei yi qi	9
+船用天文导航设备	chuan yong tian wen dao hang she bei	9
+地下流体观测仪器	di xia liu ti guan ce yi qi	9
+形变仪器	xing bian yi qi	9
+电磁仪器	dian ci yi qi	9
+强震仪器	qiang zhen yi qi	9
+频率测量仪器	pin lv ce liang yi qi	9
+电压测量仪器	dian ya ce liang yi qi	9
+信号发生器	xin hao fa sheng qi	9
+频谱波形分析仪	pin pu bo xing fen xi yi	9
+网络分析仪	wang luo fen xi yi	9
+超低频测量仪	chao di pin ce liang yi	9
+总线测量仪器	zong xian ce liang yi qi	9
+纺织品测试仪器	fang zhi pin ce shi yi qi	9
+检验纺织材料设备	jian yan fang zhi cai liao she bei	9
+石英电子钟	shi ying dian zi zhong	9
+石英电子表心	shi ying dian zi biao xin	9
+机械表心	ji xie biao xin	9
+未组装表机心	wei zu zhuang biao ji xin	9
+未组装钟机心	wei zu zhuang zhong ji xin	9
+电子式定时器	dian zi shi ding shi qi	9
+机械式定时器	ji xie shi ding shi qi	9
+金属表带	jin shu biao dai	9
+非金属表带	fei jin shu biao dai	9
+天文望远镜	tian wen wang yuan jing	9
+光学显微镜	guang xue xian wei jing	9
+电子显微镜	dian zi xian wei jing	9
+照相机用物镜	zhao xiang ji yong wu jing	9
+矫正视力用眼镜	jiao zheng shi li yong yan jing	9
+光学玻璃制眼镜片	guang xue bo li zhi yan jing pian	9
+树脂材料制眼镜片	shu zhi cai liao zhi yan jing pian	9
+特种电影摄影机	te zhong dian ying she ying ji	9
+通用照相机	tong yong zhao xiang ji	9
+数码照相机	shu ma zhao xiang ji	9
+制版照相机	zhi ban zhao xiang ji	9
+专用特种照相机	zhuan yong te zhong zhao xiang ji	9
+闪光灯装置	shan guang deng zhuang zhi	9
+模拟式复印设备	mo ni shi fu yin she bei	9
+数字式复印设备	shu zi shi fu yin she bei	9
+喷墨复印机	pen mo fu yin ji	9
+重氮复印机	zhong dan fu yin ji	9
+热敏复印设备	re min fu yin she bei	9
+银盐复印设备	yin yan fu yin she bei	9
+电子计算器	dian zi ji suan qi	9
+现金出纳机	xian jin chu na ji	9
+光缆中继设备	guang lan zhong ji she bei	9
+波分复用器	bo fen fu yong qi	9
+光交叉联接设备	guang jiao cha lian jie she bei	9
+光分插复用设备	guang fen cha fu yong she bei	9
+多业务传送设备	duo ye wu chuan song she bei	9
+电光转换器	dian guang zhuan huan qi	9
+无源光分路器	wu yuan guang fen lu qi	9
+自动交换光网络设备	zi dong jiao huan guang wang luo she bei	9
+光传送网络设备	guang chuan song wang luo she bei	9
+分组传送网络设备	fen zu chuan song wang luo she bei	9
+卫星地面接收机	wei xing di mian jie shou ji	9
+卫星接收天线	wei xing jie shou tian xian	9
+卫星导航定位接收机	wei xing dao hang ding wei jie shou ji	9
+卫星导航定位天线	wei xing dao hang ding wei tian xian	9
+卫星通信地面站终端机	wei xing tong xin di mian zhan zhong duan ji	9
+甚小型天线地球站	shen xiao xing tian xian di qiu zhan	9
+散射通信终端机	san she tong xin zhong duan ji	9
+散射信道机	san she xin dao ji	9
+散射通信天线	san she tong xin tian xian	9
+载波终端机	zai bo zhong duan ji	9
+载波增音机	zai bo zeng yin ji	9
+电力线载波机	dian li xian zai bo ji	9
+飞机通信导航定向设备	fei ji tong xin dao hang ding xiang she bei	9
+航用通信导航定向设备	hang yong tong xin dao hang ding xiang she bei	9
+地面通信导航定向设备	di mian tong xin dao hang ding xiang she bei	9
+天线支架	tian xian zhi jia	9
+用户交换机	yong hu jiao huan ji	9
+端局交换机	duan ju jiao huan ji	9
+汇接局交换机	hui jie ju jiao huan ji	9
+长途局交换机	chang tu ju jiao huan ji	9
+国际局交换机	guo ji ju jiao huan ji	9
+软交换控制设备	ruan jiao huan kong zhi she bei	9
+综合接入设备	zong he jie ru she bei	9
+接入媒体网关	jie ru mei ti wang guan	9
+中继媒体网关	zhong ji mei ti wang guan	9
+七号信令转接点	qi hao xin ling zhuan jie dian	9
+光交换机	guang jiao huan ji	9
+短波电台	duan bo dian tai	9
+超短波电台	chao duan bo dian tai	9
+短波跳频电台	duan bo tiao pin dian tai	9
+超短波跳频电台	chao duan bo tiao pin dian tai	9
+网络电话机	wang luo dian hua ji	9
+特种电话机	te zhong dian hua ji	9
+数传机	shu chuan ji	9
+传真机热敏记录头	chuan zhen ji re min ji lu tou	9
+非智能天线	fei zhi neng tian xian	9
+干线放大器	gan xian fang da qi	9
+移动交换机	yi dong jiao huan ji	9
+移动交换机媒体网关	yi dong jiao huan ji mei ti wang guan	9
+分组控制功能节点	fen zu kong zhi gong neng jie dian	9
+集群基站设备	ji qun ji zhan she bei	9
+集群基站天线	ji qun ji zhan tian xian	9
+集群交换设备	ji qun jiao huan she bei	9
+集群通信终端	ji qun tong xin zhong duan	9
+光线路终端	guang xian lu zhong duan	9
+光网络单元	guang wang luo dan yuan	9
+局端设备	ju duan she bei	9
+远端设备	yuan duan she bei	9
+语音分离器	yu yin fen li qi	9
+电力网桥	dian li wang qiao	9
+电力线调制解调器	dian li xian tiao zhi jie tiao qi	9
+导航用雷达设备	dao hang yong lei da she bei	9
+雷达测高设备	lei da ce gao she bei	9
+空袭警报雷达装置	kong xi jing bao lei da zhuang zhi	9
+盲目投弹设备	mang mu tou dan she bei	9
+无线电罗盘	wu xian dian luo pan	9
+无线电浮标	wu xian dian fu biao	9
+船舶无线电遥控设备	chuan bo wu xian dian yao kong she bei	9
+机器遥控用无线电装置	ji qi yao kong yong wu xian dian zhuang zhi	9
+监听机	jian ting ji	9
+视频切换台	shi pin qie huan tai	9
+视频矩阵	shi pin ju zhen	9
+非线性编辑设备	fei xian xing bian ji she bei	9
+虚拟演播室设备	xu ni yan bo shi she bei	9
+信号源设备	xin hao yuan she bei	9
+视频信号处理设备	shi pin xin hao chu li she bei	9
+电视信号同步设备	dian shi xin hao tong bu she bei	9
+短波广播发射机	duan bo guang bo fa she ji	9
+中波广播发射机	zhong bo guang bo fa she ji	9
+调频广播发射机	tiao pin guang bo fa she ji	9
+数字声音广播发射机	shu zi sheng yin guang bo fa she ji	9
+调频同步广播设备	tiao pin tong bu guang bo she bei	9
+调幅同步广播设备	tiao fu tong bu guang bo she bei	9
+模拟电视发射机	mo ni dian shi fa she ji	9
+数字电视发射机	shu zi dian shi fa she ji	9
+电视差转机	dian shi cha zhuan ji	9
+电视转播发射机	dian shi zhuan bo fa she ji	9
+卫星电视上行发射设备	wei xing dian shi shang xing fa she she bei	9
+卫星电视接收转发设备	wei xing dian shi jie shou zhuan fa she bei	9
+卫星电视配套设备	wei xing dian shi pei tao she bei	9
+多频道多点分配系统	duo pin dao duo dian fen pei xi tong	9
+有线电视网络前端设备	you xian dian shi wang luo qian duan she bei	9
+信号控制设备	xin hao kong zhi she bei	9
+视频信号传输设备	shi pin xin hao chuan shu she bei	9
+高温电视设备	gao wen dian shi she bei	9
+防爆电视设备	fang bao dian shi she bei	9
+防辐射电视设备	fang fu she dian shi she bei	9
+水下电视设备	shui xia dian shi she bei	9
+井下电视设备	jing xia dian shi she bei	9
+微光电视设备	wei guang dian shi she bei	9
+红外电视设备	hong wai dian shi she bei	9
+紫外电视设备	zi wai dian shi she bei	9
+显微电视设备	xian wei dian shi she bei	9
+内窥镜电视设备	nei kui jing dian shi she bei	9
+测量电视设备	ce liang dian shi she bei	9
+跟踪电视设备	gen zong dian shi she bei	9
+立体电视设备	li ti dian shi she bei	9
+可视门铃对讲设备	ke shi men ling dui jiang she bei	9
+大屏幕电子显示系统	da ping mu dian zi xian shi xi tong	9
+语言实验室设备	yu yan shi yan shi she bei	9
+中频调制器	zhong pin tiao zhi qi	9
+输出滤波器	shu chu lv bo qi	9
+天线开关	tian xian kai guan	9
+摄像机光学镜头	she xiang ji guang xue jing tou	9
+摄像机云台	she xiang ji yun tai	9
+摄像机防护罩	she xiang ji fang hu zhao	9
+高性能计算机	gao xing neng ji suan ji	9
+台式微型计算机	tai shi wei xing ji suan ji	9
+笔记本计算机	bi ji ben ji suan ji	9
+掌上型计算机	zhang shang xing ji suan ji	9
+手持式信息终端机	shou chi shi xin xi zhong duan ji	9
+系统形式高性能计算机	xi tong xing shi gao xing neng ji suan ji	9
+系统形式微型机	xi tong xing shi wei xing ji	9
+通信控制处理机	tong xin kong zhi chu li ji	9
+网络终端控制器	wang luo zhong duan kong zhi qi	9
+网络收发器	wang luo shou fa qi	9
+网络转发器	wang luo zhuan fa qi	9
+网络分配器	wang luo fen pei qi	9
+通信网络时钟同步设备	tong xin wang luo shi zhong tong bu she bei	9
+核心路由器	he xin lu you qi	9
+接入路由器	jie ru lu you qi	9
+数字数据网络节点设备	shu zi shu ju wang luo jie dian she bei	9
+数字交叉连接设备	shu zi jiao cha lian jie she bei	9
+二层交换机	er ceng jiao huan ji	9
+三层交换机	san ceng jiao huan ji	9
+无线局域网接入点	wu xian ju yu wang jie ru dian	9
+负载均衡器	fu zai jun heng qi	9
+流量控制器	liu liang kong zhi qi	9
+协议分析器	xie yi fen xi qi	9
+协议测试设备	xie yi ce shi she bei	9
+差错检测设备	cha cuo jian ce she bei	9
+字符汉字终端	zi fu han zi zhong duan	9
+图形图像终端	tu xing tu xiang zhong duan	9
+单色显示器	dan se xian shi qi	9
+彩色显示器	cai se xian shi qi	9
+平板显示器	ping ban xian shi qi	9
+人机交互式设备	ren ji jiao hu shi she bei	9
+磁卡读写器	ci ka du xie qi	9
+图形板	tu xing ban	9
+触感屏	chu gan ping	9
+字符阅读机	zi fu yue du ji	9
+射频卡读写机具	she pin ka du xie ji ju	9
+生物特征识别设备	sheng wu te zheng shi bie she bei	9
+激光打印机	ji guang da yin ji	9
+喷墨打印机	pen mo da yin ji	9
+多功能打印机	duo gong neng da yin ji	9
+热敏打印机	re min da yin ji	9
+语音输出设备	yu yin shu chu she bei	9
+图形图像输出设备	tu xing tu xiang shu chu she bei	9
+软盘存储器	ruan pan cun chu qi	9
+硬盘驱动器	ying pan qu dong qi	9
+微硬盘驱动器	wei ying pan qu dong qi	9
+只读光盘驱动器	zhi du guang pan qu dong qi	9
+半导体存储盘	ban dao ti cun chu pan	9
+半导体存储卡	ban dao ti cun chu ka	9
+网络存储设备	wang luo cun chu she bei	9
+磁性存储设备	ci xing cun chu she bei	9
+磁性阅读机	ci xing yue du ji	9
+光学阅读机	guang xue yue du ji	9
+数据转录媒体机械	shu ju zhuan lu mei ti ji xie	9
+数据处理机械	shu ju chu li ji xie	9
+微机主机板	wei ji zhu ji ban	9
+有线局域网网卡	you xian ju yu wang wang ka	9
+无线局域网网卡	wu xian ju yu wang wang ka	9
+移动通信上网卡	yi dong tong xin shang wang ka	9
+单点登录系统	dan dian deng lu xi tong	9
+权限管理基础设施	quan xian guan li ji chu she shi	9
+虚拟专用网设备	xu ni zhuan yong wang she bei	9
+网络隔离设备	wang luo ge li she bei	9
+防病毒系统	fang bing du xi tong	9
+恶意代码检测系统	e yi dai ma jian ce xi tong	9
+数据防拷贝设备	shu ju fang kao bei she bei	9
+入侵检测系统	ru qin jian ce xi tong	9
+入侵防御系统	ru qin fang yu xi tong	9
+安全扫描器	an quan sao miao qi	9
+安全审计系统	an quan shen ji xi tong	9
+直热式小型管	zhi re shi xiao xing guan	9
+旁热式小型管	pang re shi xiao xing guan	9
+框架栅小型管	kuang jia zha xiao xing guan	9
+超小型管	chao xiao xing guan	9
+八脚管	ba jiao guan	9
+拇指管	mu zhi guan	9
+微波气体放电管	wei bo qi ti fang dian guan	9
+返波管	fan bo guan	9
+噪声管	zao sheng guan	9
+灯塔管	deng ta guan	9
+天线开关管	tian xian kai guan guan	9
+中小功率发射管	zhong xiao gong lv fa she guan	9
+大功率发射管	da gong lv fa she guan	9
+调制管	diao zhi guan	9
+稳流管	wen liu guan	9
+十位计数管	shi wei ji shu guan	9
+冷阴极触发管	leng yin ji chu fa guan	9
+紫外光敏管	zi wai guang min guan	9
+彩色显像管	cai se xian xiang guan	9
+黑白显像管	hei bai xian xiang guan	9
+雷达显示管	lei da xian shi guan	9
+监视管	jian shi guan	9
+储存管	chu cun guan	9
+脉冲形成管	mai chong xing cheng guan	9
+飞点扫描管	fei dian sao miao guan	9
+射线计数管	she xian ji shu guan	9
+低压真空开关管	di ya zhen kong kai guan guan	9
+彩色显像管玻壳	cai se xian xiang guan bo ke	9
+彩色显像管用荫罩	cai se xian xiang guan yong yin zhao	9
+真空荧光显示器件	zhen kong ying guang xian shi qi jian	9
+真空规管	zhen kong gui guan	9
+频标管	pin biao guan	9
+小信号二极管	xiao xin hao er ji guan	9
+过电过压保护二极管	guo dian guo ya bao hu er ji guan	9
+半导体三极管	ban dao ti san ji guan	9
+双极功率晶体管	shuang ji gong lv jing ti guan	9
+双极功率晶体管模块	shuang ji gong lv jing ti guan mo kuai	9
+场效应功率晶体管	chang xiao ying gong lv jing ti guan	9
+场效应功率晶体管模块	chang xiao ying gong lv jing ti guan mo kuai	9
+微波功率晶体管	wei bo gong lv jing ti guan	9
+微波功率晶体管模块	wei bo gong lv jing ti guan mo kuai	9
+绝缘栅双极晶体管	jue yuan zha shuang ji jing ti guan	9
+绝缘栅双极晶体管模块	jue yuan zha shuang ji jing ti guan mo kuai	9
+压力敏感器件	ya li min gan qi jian	9
+磁敏器件	ci min qi jian	9
+气敏器件	qi min qi jian	9
+湿敏器件	shi min qi jian	9
+离子敏感器件	li zi min gan qi jian	9
+声敏感器件	sheng min gan qi jian	8
+射线敏感器件	she xian min gan qi jian	8
+生物敏感器件	sheng wu min gan qi jian	8
+静电敏感器件	jing dian min gan qi jian	8
+光敏感器件	guang min gan qi jian	8
+热敏感器件	re min gan qi jian	8
+光电图像器件	guang dian tu xiang qi jian	8
+液晶显示模组	ye jing xian shi mo zu	8
+等离子显示模组	deng li zi xian shi mo zu	8
+有机发光二极管	you ji fa guang er ji guan	8
+光敏器件	guang min qi jian	8
+光电耦合器件	guang dian ou he qi jian	8
+红外器件	hong wai qi jian	8
+光电探测器件	guang dian tan ce qi jian	8
+照明用发光二极管	zhao ming yong fa guang er ji guan	8
+半导体激光器件	ban dao ti ji guang qi jian	8
+固体激光器件	gu ti ji guang qi jian	8
+气体激光器件	qi ti ji guang qi jian	8
+通用数字双极电路	tong yong shu zi shuang ji dian lu	8
+门阵列	men zhen lie	8
+现场可编程逻辑门阵列	xian chang ke bian cheng luo ji men zhen lie	8
+放大器电路	fang da qi dian lu	8
+接口电路	jie kou dian lu	8
+电压校准电路	dian ya jiao zhun dian lu	8
+比较器电路	bi jiao qi dian lu	8
+消费电子类专用电路	xiao fei dian zi lei zhuan yong dian lu	8
+通信专用电路	tong xin zhuan yong dian lu	8
+汽车电子专用电路	qi che dian zi zhuan yong dian lu	8
+电源管理专用电路	dian yuan guan li zhuan yong dian lu	8
+接触式智能卡芯片	jie chu shi zhi neng ka xin pian	8
+非接触式智能卡芯片	fei jie chu shi zhi neng ka xin pian	8
+读写器电路	du xie qi dian lu	8
+传感器电路	chuan gan qi dian lu	8
+微波单片集成电路	wei bo dan pian ji cheng dian lu	8
+薄膜混合集成电路	bao mo hun he ji cheng dian lu	8
+厚膜混合集成电路	hou mo hun he ji cheng dian lu	8
+微波混合集成电路	wei bo hun he ji cheng dian lu	8
+集成电路模块	ji cheng dian lu mo kuai	8
+多芯片封装组件	duo xin pian feng zhuang zu jian	8
+铝电解电容器	lv dian jie dian rong qi	8
+法拉电解电容器	fa la dian jie dian rong qi	8
+铌电解电容器	ni dian jie dian rong qi	8
+片式电解电容器	pian shi dian jie dian rong qi	8
+圆片瓷介电容器	yuan pian ci jie dian rong qi	8
+多层瓷介电容器	duo ceng ci jie dian rong qi	8
+纸介质电容器	zhi jie zhi dian rong qi	8
+聚酯膜电容器	ju zhi mo dian rong qi	8
+聚丙烯膜电容器	ju bing xi mo dian rong qi	8
+聚苯乙烯电容器	ju ben yi xi dian rong qi	8
+聚碳酸酯电容器	ju tan suan zhi dian rong qi	8
+片式有机介质电容器	pian shi you ji jie zhi dian rong qi	8
+玻璃釉电容器	bo li you dian rong qi	8
+固定真空电容器	gu ding zhen kong dian rong qi	8
+可变真空电容器	ke bian zhen kong dian rong qi	8
+薄膜可变电容器	bao mo ke bian dian rong qi	8
+电容网络	dian rong wang luo	8
+金属膜电阻器	jin shu mo dian zu qi	8
+氧化膜电阻器	yang hua mo dian zu qi	8
+合成膜电阻器	he cheng mo dian zu qi	8
+玻璃釉电阻器	bo li you dian zu qi	8
+实芯电阻器	shi xin dian zu qi	8
+熔断电阻器	rong duan dian zu qi	8
+线绕电阻器	xian rao dian zu qi	8
+片式电阻器	pian shi dian zu qi	8
+电阻网络	dian zu wang luo	8
+线绕电位器	xian rao dian wei qi	8
+碳膜电位器	tan mo dian wei qi	8
+实芯电位器	shi xin dian wei qi	8
+玻璃釉电位器	bo li you dian wei qi	8
+导电塑料电位器	dao dian su liao dian wei qi	8
+片式电位器	pian shi dian wei qi	8
+压电陶瓷滤波器	ya dian tao ci lv bo qi	8
+压电陶磁谐振器	ya dian tao ci xie zhen qi	8
+压电陶磁振荡器	ya dian tao ci zhen dang qi	8
+压电陶瓷检频器	ya dian tao ci jian pin qi	8
+压电陶瓷换能器	ya dian tao ci huan neng qi	8
+片式压电陶瓷器件	pian shi ya dian tao ci qi jian	8
+声表面波滤波器	sheng biao mian bo lv bo qi	8
+声表面波振荡器	sheng biao mian bo zhen dang qi	8
+片式声表面波器件	pian shi sheng biao mian bo qi jian	8
+压电石英晶体谐振器	ya dian shi ying jing ti xie zhen qi	8
+压电石英晶体滤波器	ya dian shi ying jing ti lv bo qi	8
+压电石英晶体振荡器	ya dian shi ying jing ti zhen dang qi	8
+片式压电晶体器件	pian shi ya dian jing ti qi jian	8
+金属磁粉芯	jin shu ci fen xin	8
+铁镍合金软磁元件	tie nie he jin ruan ci yuan jian	8
+锰锌铁氧体软磁元件	meng xin tie yang ti ruan ci yuan jian	8
+镍锌铁氧体软磁元件	nie xin tie yang ti ruan ci yuan jian	8
+镁锌铁氧体软磁元件	mei xin tie yang ti ruan ci yuan jian	8
+钡铁氧体永磁元件	bei tie yang ti yong ci yuan jian	8
+锶铁氧体永磁元件	si tie yang ti yong ci yuan jian	8
+铁氧体粘结元件	tie yang ti nian jie yuan jian	8
+钕铁硼永磁元件	nv tie peng yong ci yuan jian	8
+钐钴磁性元件	shan gu ci xing yuan jian	8
+稀土钴磁性元件	xi tu gu ci xing yuan jian	8
+稀土铁氮磁性元件	xi tu tie dan ci xing yuan jian	8
+稀土超磁致伸缩元件	xi tu chao ci zhi shen suo yuan jian	8
+钐钴磁钢	shan gu ci gang	8
+粘接稀土永磁元件	zhan jie xi tu yong ci yuan jian	8
+铝镍钴磁钢	lv nie gu ci gang	8
+铝镍磁钢	lv nie ci gang	8
+微波铁氧体器件	wei bo tie yang ti qi jian	8
+电源变压器	dian yuan bian ya qi	8
+中频变压器	zhong pin bian ya qi	8
+音频变压器	yin pin bian ya qi	8
+脉冲变压器	mai chong bian ya qi	8
+开关电源变压器	kai guan dian yuan bian ya qi	8
+特种变压器	te zhong bian ya qi	8
+电容式传声器	dian rong shi chuan sheng qi	8
+动圈式传声器	dong quan shi chuan sheng qi	8
+驻极体传声器	zhu ji ti chuan sheng qi	8
+硅传声器	gui chuan sheng qi	8
+无线传声器	wu xian chuan sheng qi	8
+号筒扬声器	hao tong yang sheng qi	8
+直接辐射式扬声器	zhi jie fu she shi yang sheng qi	8
+球顶形扬声器	qiu ding xing yang sheng qi	8
+汽车扬声器	qi che yang sheng qi	8
+专业用音箱	zhuan ye yong yin xiang	8
+家庭用音箱	jia ting yong yin xiang	8
+监听用音箱	jian ting yong yin xiang	8
+蜂鸣片	feng ming pian	8
+射频元器件	she pin yuan qi jian	8
+力敏元件	li min yuan jian	8
+压敏电阻器	ya min dian zu qi	8
+光敏电阻器	guang min dian zu qi	8
+热敏电阻器	re min dian zu qi	8
+磁敏感元件	ci min gan yuan jian	8
+湿敏元器件	shi min yuan qi jian	8
+气敏元器件	qi min yuan qi jian	8
+单面刚性印制电路板	dan mian gang xing yin zhi dian lu ban	8
+双面刚性印制电路板	shuang mian gang xing yin zhi dian lu ban	8
+多层刚性印制电路板	duo ceng gang xing yin zhi dian lu ban	8
+单面挠性印制电路板	dan mian nao xing yin zhi dian lu ban	8
+双面挠性印制电路板	shuang mian nao xing yin zhi dian lu ban	8
+多层挠性印制电路板	duo ceng nao xing yin zhi dian lu ban	8
+刚挠双面印制电路板	gang nao shuang mian yin zhi dian lu ban	8
+单面齐平印制电路板	dan mian qi ping yin zhi dian lu ban	8
+双面齐平印制电路板	shuang mian qi ping yin zhi dian lu ban	8
+多层齐平印制电路板	duo ceng qi ping yin zhi dian lu ban	8
+单面碳膜印制电路板	dan mian tan mo yin zhi dian lu ban	8
+碳浆贯孔印制电路板	tan jiang guan kong yin zhi dian lu ban	8
+显像管彩色电视机	xian xiang guan cai se dian shi ji	8
+投影电视机	tou ying dian shi ji	8
+黑白电视机	hei bai dian shi ji	8
+移动电视机	yi dong dian shi ji	8
+家用摄录一体机	jia yong she lu yi ti ji	8
+数码摄像机	shu ma she xiang ji	8
+硬盘录放机	ying pan lu fang ji	8
+收录放音组合机	shou lu fang yin zu he ji	8
+带时钟收音机	dai shi zhong shou yin ji	8
+袖珍盒式磁带收放机	xiu zhen he shi ci dai shou fang ji	8
+半导体存储器播放器	ban dao ti cun chu qi bo fang qi	8
+投币式唱机	tou bi shi chang ji	8
+袖珍盒式磁带放声机	xiu zhen he shi ci dai fang sheng ji	8
+口授记录机	kou shou ji lu ji	8
+电话录音机	dian hua lu yin ji	8
+数字录音机	shu zi lu yin ji	8
+数字化多媒体组合机	shu zi hua duo mei ti zu he ji	8
+汽车用收录	qi che yong shou lu	8
+录音机芯	lu yin ji xin	8
+录像机芯	lu xiang ji xin	8
+录音磁头	lu yin ci tou	8
+录像磁头	lu xiang ci tou	8
+硬盘驱动器磁头	ying pan qu dong qi ci tou	8
+软盘驱动器磁头	ruan pan qu dong qi ci tou	8
+磁带机磁头	ci dai ji ci tou	8
+放音光头	fang yin guang tou	8
+放像光头	fang xiang guang tou	8
+刻录光头	ke lu guang tou	8
+家用天线	jia yong tian xian	8
+有线电视机顶盒	you xian dian shi ji ding he	8
+地面广播机顶盒	di mian guang bo ji ding he	8
+卫星广播机顶盒	wei xing guang bo ji ding he	8
+录音录像磁鼓	lu yin lu xiang ci gu	8
+光机引擎	guang ji yin qing	8
+通用串行总线接口	tong yong chuan xing zong xian jie kou	8
+数字视频接口	shu zi shi pin jie kou	8
+电子直线加速器	dian zi zhi xian jia su qi	8
+电子束加速器	dian zi shu jia su qi	8
+高压加速器	gao ya jia su qi	8
+离子束加速器	li zi shu jia su qi	8
+单回路调节仪表	dan hui lu tiao jie yi biao	8
+多回路调节仪表	duo hui lu tiao jie yi biao	8
+温度控制器	wen du kong zhi qi	8
+气动调节仪表	qi dong tiao jie yi biao	8
+分散型控制系统	fen san xing kong zhi xi tong	8
+可编程控制系统	ke bian cheng kong zhi xi tong	8
+楼宇控制系统	lou yu kong zhi xi tong	8
+热电偶温度计	re dian ou wen du ji	8
+双金属温度计	shuang jin shu wen du ji	8
+液体温度计	ye ti wen du ji	8
+光学高温计	guang xue gao wen ji	8
+辐射高温计	fu she gao wen ji	8
+隐丝式光测高温计	yin si shi guang ce gao wen ji	8
+半导体温度计	ban dao ti wen du ji	8
+光纤温度计	guang xian wen du ji	8
+红外测温仪	hong wai ce wen yi	8
+温度变送器	wen du bian song qi	8
+温度记录仪	wen du ji lu yi	8
+温度仪表校验装置	wen du yi biao jiao yan zhuang zhi	8
+弹簧管压力表	tan huang guan ya li biao	8
+波纹管压力表	bo wen guan ya li biao	8
+膜盒压力表	mo he ya li biao	8
+膜片压力表	mo pian ya li biao	8
+半导体压力表	ban dao ti ya li biao	8
+标准压力表	biao zhun ya li biao	8
+活塞式压力计	huo sai shi ya li ji	8
+浮球式压力计	fu qiu shi ya li ji	8
+涡轮流量计	wo lun liu liang ji	8
+椭圆齿轮流量计	tuo yuan chi lun liu liang ji	8
+活塞式流量计	huo sai shi liu liang ji	8
+刮板流量计	gua ban liu liang ji	8
+圆盘流量计	yuan pan liu liang ji	8
+质量流量计	zhi liang liu liang ji	8
+文丘里管流量计	wen qiu li guan liu liang ji	8
+体积管式流量计	ti ji guan shi liu liang ji	8
+内锥流量计	nei zhui liu liang ji	8
+流量标定装置	liu liang biao ding zhuang zhi	8
+浮子式物位仪表	fu zi shi wu wei yi biao	8
+电容物位仪表	dian rong wu wei yi biao	8
+压力式物位仪表	ya li shi wu wei yi biao	8
+雷达物位仪表	lei da wu wei yi biao	8
+核辐射物位仪表	he fu she wu wei yi biao	8
+超声物位仪表	chao sheng wu wei yi biao	8
+微波物位仪表	wei bo wu wei yi biao	8
+直视式液位计	zhi shi shi ye wei ji	8
+浮子式液位计	fu zi shi ye wei ji	8
+浮力式液位计	fu li shi ye wei ji	8
+磁致伸缩液位计	ci zhi shen suo ye wei ji	8
+气压式液位指示器	qi ya shi ye wei zhi shi qi	8
+液压式液位指示器	ye ya shi ye wei zhi shi qi	8
+双色光式液位指示器	shuang se guang shi ye wei zhi shi qi	8
+数字显示仪	shu zi xian shi yi	8
+电子记录仪	dian zi ji lu yi	8
+无纸记录仪	wu zhi ji lu yi	8
+角行程电动执行机构	jiao xing cheng dian dong zhi xing ji gou	8
+直行程电动执行机构	zhi xing cheng dian dong zhi xing ji gou	8
+气动执行机构	qi dong zhi xing ji gou	8
+电液执行机构	dian ye zhi xing ji gou	8
+阀门定位器	fa men ding wei qi	8
+套筒阀	tao tong fa	8
+角形阀	jiao xing fa	8
+偏心旋转阀	pian xin xuan zhuan fa	8
+自力式调节阀	zi li shi tiao jie fa	8
+防爆栅	fang bao zha	8
+普通单相电能表	pu tong dan xiang dian neng biao	8
+单相长寿命电能表	dan xiang chang shou ming dian neng biao	8
+单相脉冲电能表	dan xiang mai chong dian neng biao	8
+三相感应式有功电能表	san xiang gan ying shi you gong dian neng biao	8
+三相感应式无功电能表	san xiang gan ying shi wu gong dian neng biao	8
+三相脉冲电能表	san xiang mai chong dian neng biao	8
+普通单相电子式电能表	pu tong dan xiang dian zi shi dian neng biao	8
+单相多费率电能表	dan xiang duo fei lv dian neng biao	8
+单相多功能电能表	dan xiang duo gong neng dian neng biao	8
+单相载波电能表	dan xiang zai bo dian neng biao	8
+三相电子式有功电能表	san xiang dian zi shi you gong dian neng biao	8
+三相电子式无功电能表	san xiang dian zi shi wu gong dian neng biao	8
+三相预付费电能表	san xiang yu fu fei dian neng biao	8
+三相多费率电能表	san xiang duo fei lv dian neng biao	8
+三相多功能电能表	san xiang duo gong neng dian neng biao	8
+三相视在电能表	san xiang shi zai dian neng biao	8
+三相载波电能表	san xiang zai bo dian neng biao	8
+多用户电能表	duo yong hu dian neng biao	8
+低压载波自动抄表系统	di ya zai bo zi dong chao biao xi tong	8
+无线自动抄表系统	wu xian zi dong chao biao xi tong	8
+专用线自动抄表系统	zhuan yong xian zi dong chao biao xi tong	8
+电力负荷控制系统	dian li fu he kong zhi xi tong	8
+安装式模拟仪表	an zhuang shi mo ni yi biao	8
+安装式数字仪表	an zhuang shi shu zi yi biao	8
+数字多用表	shu zi duo yong biao	8
+数字钳形表	shu zi qian xing biao	8
+数字频率表	shu zi pin lv biao	8
+数字相位表	shu zi xiang wei biao	8
+测磁仪器	ce ci yi qi	8
+模拟示波器	mo ni shi bo qi	8
+数字示波器	shu zi shi bo qi	8
+手持示波器	shou chi shi bo qi	8
+混合示波器	hun he shi bo qi	8
+虚拟示波器	xu ni shi bo qi	8
+示波器校准仪	shi bo qi jiao zhun yi	8
+微波频谱分析仪	wei bo pin pu fen xi yi	8
+逻辑分析仪	luo ji fen xi yi	8
+记录仪器	ji lu yi qi	8
+电力参数综合测量装置	dian li can shu zong he ce liang zhuang zhi	8
+标准信号发生器	biao zhun xin hao fa sheng qi	8
+标准电源	biao zhun dian yuan	8
+普通电源装置	pu tong dian yuan zhuang zhi	8
+标准仪表	biao zhun yi biao	8
+交直流仪器	jiao zhi liu yi qi	8
+电能表校验装置	dian neng biao jiao yan zhuang zhi	8
+扩大量限装置	kuo da liang xian zhuang zhi	8
+输变电自动化系统	shu bian dian zi dong hua xi tong	8
+配用电自动化系统	pei yong dian zi dong hua xi tong	8
+计量芯片	ji liang xin pian	8
+计量模块	ji liang mo kuai	8
+计度器	ji du qi	8
+仪用互感器	yi yong hu gan qi	8
+仪用电源	yi yong dian yuan	8
+绘图台	hui tu tai	8
+导轨式绘图机	dao gui shi hui tu ji	8
+轻便绘图机	qing bian hui tu ji	8
+缩放绘图仪	suo fang hui tu yi	8
+航线标绘器具	hang xian biao hui qi ju	8
+分度规	fen du gui	8
+划线器	hua xian qi	8
+中心冲	zhong xin chong	8
+盘式计算器	pan shi ji suan qi	8
+圆柱计算器	yuan zhu ji suan qi	8
+测微螺杆类量具	ce wei luo gan lei liang ju	8
+电子数显量具	dian zi shu xian liang ju	8
+辅助测量器具	fu zhu ce liang qi ju	8
+量图器	liang tu qi	8
+通用长度量仪	tong yong zhang du liang yi	8
+通用角度量仪	tong yong jiao du liang yi	8
+表面质量量仪	biao mian zhi liang liang yi	8
+三坐标测量仪	san zuo biao ce liang yi	8
+齿轮量仪	chi lun liang yi	8
+螺纹量仪	luo wen liang yi	8
+尺度计	chi du ji	8
+转距测量仪	zhuan ju ce liang yi	8
+磁栅尺	ci zha chi	8
+球栅尺	qiu zha chi	8
+感应同步器尺	gan ying tong bu qi chi	8
+容栅尺	rong zha chi	8
+圆光栅编码器	yuan guang shan bian ma qi	8
+圆磁栅编码器	yuan ci zha bian ma qi	8
+圆感应同步器编码器	yuan gan ying tong bu qi bian ma qi	8
+圆容栅编码器	yuan rong zha bian ma qi	8
+千分表式比较仪	qian fen biao shi bi jiao yi	8
+柱式测量仪表	zhu shi ce liang yi biao	8
+球径仪	qiu jing yi	8
+极谱分析仪	ji pu fen xi yi	8
+电位式分析仪器	dian wei shi fen xi yi qi	8
+电解式分析仪器	dian jie shi fen xi yi qi	8
+电导式分析仪器	dian dao shi fen xi yi qi	8
+电量式分析仪器	dian liang shi fen xi yi qi	8
+湿化学分析仪	shi hua xue fen xi yi	8
+溶解氧测定仪	rong jie yang ce ding yi	8
+可见分光光度计	ke jian fen guang guang du ji	8
+紫外可见分光光度计	zi wai ke jian fen guang guang du ji	8
+红外分光光度计	hong wai fen guang guang du ji	8
+原子吸收分光光度计	yuan zi xi shou fen guang guang du ji	8
+光电直读光谱仪	guang dian zhi du guang pu yi	8
+光电比色分析仪器	guang dian bi se fen xi yi qi	8
+光度式分析仪器	guang du shi fen xi yi qi	8
+红外线分析仪器	hong wai xian fen xi yi qi	8
+激光气体分析仪器	ji guang qi ti fen xi yi qi	8
+热重分析仪	re chong fen xi yi	8
+差热分析仪	cha re fen xi yi	8
+差热天平	cha re tian ping	8
+热物快速测定仪	re wu kuai su ce ding yi	8
+平板导热仪	ping ban dao re yi	8
+热膨胀仪	re peng zhang yi	8
+热机械分析仪	re ji xie fen xi yi	8
+冰点测定器	bing dian ce ding qi	8
+沸点测定器	fei dian ce ding qi	8
+检镜切片机	jian jing qie pian ji	8
+有机质谱仪	you ji zhi pu yi	8
+同位素质谱仪	tong wei su zhi pu yi	8
+无机质谱仪	wu ji zhi pu yi	8
+气体分析质谱计	qi ti fen xi zhi pu ji	8
+表面分析质谱计	biao mian fen xi zhi pu ji	8
+核磁共振波谱仪	he ci gong zhen bo pu yi	8
+顺磁共振波谱仪	shun ci gong zhen bo pu yi	8
+核电四极矩共振波谱仪	he dian si ji ju gong zhen bo pu yi	8
+光磁共振波谱仪	guang ci gong zhen bo pu yi	8
+色谱联用仪	se pu lian yong yi	8
+自动进样器	zi dong jin yang qi	8
+移界电泳仪	yi jie dian yong yi	8
+密度电泳仪	mi du dian yong yi	8
+等速电泳仪	deng su dian yong yi	8
+纸电泳仪	zhi dian yong yi	8
+醋酸纤维膜电泳仪	cu suan xian wei mo dian yong yi	8
+淀粉胶电泳仪	dian fen jiao dian yong yi	8
+琼脂糖电泳仪	qiong zhi tang dian yong yi	8
+聚丙烯酰胺凝胶电泳仪	ju bing xi xian an ning jiao dian yong yi	8
+电子能谱仪	dian zi neng pu yi	8
+离子散射谱仪	li zi san she pu yi	8
+二次离子谱仪	er ci li zi pu yi	8
+荧光折射仪	ying guang zhe she yi	8
+粘度计	nian du ji	8
+偏振光镜	pian zhen guang jing	8
+孔率计	kong lv ji	8
+渗透仪	shen tou yi	8
+表面张力仪	biao mian zhang li yi	8
+氮气计	dan qi ji	8
+微量气体分析器	wei liang qi ti fen xi qi	8
+氧浓度测定仪	yang nong du ce ding yi	8
+弥散功能测试仪	mi san gong neng ce shi yi	8
+压力型容积描绘仪	ya li xing rong ji miao hui yi	8
+拉力试验机	la li shi yan ji	8
+金属硬度试验机	jin shu ying du shi yan ji	8
+弯曲试验机	wan qu shi yan ji	8
+旋转弯折试验机	xuan zhuan wan zhe shi yan ji	8
+反转扭力试验机	fan zhuan niu li shi yan ji	8
+复合应力试验机	fu he ying li shi yan ji	8
+冲击试验机	chong ji shi yan ji	8
+松弛试验机	song chi shi yan ji	8
+蠕变试验机	ru bian shi yan ji	8
+持久强度试验机	chi jiu qiang du shi yan ji	8
+疲劳试验机	pi lao shi yan ji	8
+延性试验机	yan xing shi yan ji	8
+折叠试验机	zhe die shi yan ji	8
+压缩试验机	ya suo shi yan ji	8
+剪切试验机	jian qie shi yan ji	8
+电磁疲劳试验机	dian ci pi lao shi yan ji	8
+破裂强度试验仪	po lie qiang du shi yan yi	8
+折叠试验仪	zhe die shi yan yi	8
+弹力计	tan li ji	8
+回弹计	hui tan ji	8
+拉伸试验仪	la shen shi yan yi	8
+耐磨试验机	nai mo shi yan ji	8
+塑度计	su du ji	8
+静平衡机	jing ping heng ji	8
+带电子平衡装置平衡机	dai dian zi ping heng zhuang zhi ping heng ji	8
+超声波探伤机	chao sheng bo tan shang ji	8
+磁粉探伤机	ci fen tan shang ji	8
+电磁辐射探伤机	dian ci fu she tan shang ji	8
+表面光洁度检验仪器	biao mian guang jie du jian yan yi qi	8
+测量表面状况机械	ce liang biao mian zhuang kuang ji xie	8
+电信号传递器	dian xin hao chuan di qi	8
+测功仪	ce gong yi	8
+测功器	ce gong qi	8
+压力测量仪器	ya li ce liang yi qi	8
+油耗测量仪器	you hao ce liang yi qi	8
+燃烧分析仪器	ran shao fen xi yi qi	8
+漏气量测量仪器	lou qi liang ce liang yi qi	8
+多参数测试装置	duo can shu ce shi zhuang zhi	8
+动力测试专用校准仪器	dong li ce shi zhuan yong jiao zhun yi qi	8
+普通机械天平	pu tong ji xie tian ping	8
+精密机械天平	jing mi ji xie tian ping	8
+普通电子天平	pu tong dian zi tian ping	8
+精密电子天平	jing mi dian zi tian ping	8
+冲击试验台	chong ji shi yan tai	8
+碰撞试验台	peng zhuang shi yan tai	8
+弹跳试验台	tan tiao shi yan tai	8
+摇摆试验台	yao bai shi yan tai	8
+跌落试验台	die luo shi yan tai	8
+运输试验台	yun shu shi yan tai	8
+稳态加速度试验机	wen tai jia su du shi yan ji	8
+声振试验设备	sheng zhen shi yan she bei	8
+温度试验设备	wen du shi yan she bei	8
+生物培养设备	sheng wu pei yang she bei	8
+湿热试验设备	shi re shi yan she bei	8
+温度湿度试验设备	wen du shi du shi yan she bei	8
+腐蚀试验设备	fu shi shi yan she bei	8
+低气压试验设备	di qi ya shi yan she bei	8
+高气压试验设备	gao qi ya shi yan she bei	8
+真空试验设备	zhen kong shi yan she bei	8
+防护试验设备	fang hu shi yan she bei	8
+引出端可焊性试验设备	yin chu duan ke han xing shi yan she bei	8
+阻容元件寿命试验设备	zu rong yuan jian shou ming shi yan she bei	8
+开关寿命试验设备	kai guan shou ming shi yan she bei	8
+接插件寿命试验设备	jie cha jian shou ming shi yan she bei	8
+集成电路寿命试验设备	ji cheng dian lu shou ming shi yan she bei	8
+游丝检验仪器	you si jian yan yi qi	8
+振幅计	zhen fu ji	8
+电子校表仪	dian zi xiao biao yi	8
+手表整机检验仪器	shou biao zheng ji jian yan yi qi	8
+超声波厚度测量仪器	chao sheng bo hou du ce liang yi qi	8
+光学加工用中心仪	guang xue jia gong yong zhong xin yi	8
+车辆发动机测试设备	che liang fa dong ji ce shi she bei	8
+制帽用头形量器	zhi mao yong tou xing liang qi	8
+正弦规	zheng xian gui	8
+校验标准器	jiao yan biao zhun qi	8
+多维测量设备	duo wei ce liang she bei	8
+测微式标准测量机	ce wei shi biao zhun ce liang ji	8
+测定粘土等收缩率仪器	ce ding nian tu deng shou suo lv yi qi	8
+电子记时计	dian zi ji shi ji	8
+电子计时仪	dian zi ji shi yi	8
+轮廓投影仪	lun kuo tou ying yi	8
+沉淀物采样器	chen dian wu cai yang qi	8
+水质测试仪器	shui zhi ce shi yi qi	8
+水质污染监测系统	shui zhi wu ran jian ce xi tong	8
+水质污染遥测系统	shui zhi wu ran yao ce xi tong	8
+电子烟度检测器	dian zi yan du jian ce qi	8
+沼气检定器	zhao qi jian ding qi	8
+二氧化碳浓度检定器	er yang hua tan nong du jian ding qi	8
+尘埃仪	chen ai yi	8
+污染源采样器	wu ran yuan cai yang qi	8
+空气环境质量测定仪	kong qi huan jing zhi liang ce ding yi	8
+污染源污染物测定仪	wu ran yuan wu ran wu ce ding yi	8
+振动监测仪器等	zhen dong jian ce yi qi deng	8
+放射性监测仪器	fang she xing jian ce yi qi	8
+电磁波监测仪器	dian ci bo jian ce yi qi	8
+车辆用速度表	che liang yong su du biao	8
+车费计价计	che fei ji jia ji	8
+汽车油表	qi che you biao	8
+产量计数器	chan liang ji shu qi	8
+步数计	bu shu ji	8
+入场计数器	ru chang ji shu qi	8
+电子脉冲计数器	dian zi mai chong ji shu qi	8
+机器工作时间计数器	ji qi gong zuo shi jian ji shu qi	8
+台球计分器	tai qiu ji fen qi	8
+速度测量仪表	su du ce liang yi biao	8
+精密计时系统	jing mi ji shi xi tong	8
+振荡式转速系统	zhen dang shi zhuan su xi tong	8
+离心式系统	li xin shi xi tong	8
+电气式系统	dian qi shi xi tong	8
+汽车电子速测仪	qi che dian zi su ce yi	8
+双像速测仪	shuang xiang su ce yi	8
+自动归算速测仪	zi dong gui suan su ce yi	8
+频闪观测仪	pin shan guan ce yi	8
+陀螺磁罗盘	tuo luo ci luo pan	8
+航海罗经	hang hai luo jing	8
+卫星定位系统	wei xing ding wei xi tong	8
+激光导向仪	ji guang dao xiang yi	8
+空速指示器	kong su zhi shi qi	8
+转弯倾斜仪	zhuan wan qing xie yi	8
+马赫计	ma he ji	8
+自动驾驶仪	zi dong jia shi yi	8
+罗经	luo jing	8
+八分仪	ba fen yi	8
+方位角仪	fang wei jiao yi	8
+计程仪	ji cheng yi	8
+航线记录装置	hang xian ji lu zhuang zhi	8
+回声测深仪器	hui sheng ce shen yi qi	8
+防潜仪	fang qian yi	8
+光学测距仪	guang xue ce ju yi	8
+光电测距仪	guang dian ce ju yi	8
+手持测距仪	shou chi ce ju yi	8
+光学经纬仪	guang xue jing wei yi	8
+电子经纬仪	dian zi jing wei yi	8
+激光经纬仪	ji guang jing wei yi	8
+组合式电子速测仪	zu he shi dian zi su ce yi	8
+全站型电子速测仪	quan zhan xing dian zi su ce yi	8
+陀螺电子速测仪	tuo luo dian zi su ce yi	8
+水准器水准仪	shui zhun qi shui zhun yi	8
+自动安平水准仪	zi dong an ping shui zhun yi	8
+数字水准仪	shu zi shui zhun yi	8
+激光水准仪	ji guang shui zhun yi	8
+一般平板仪	yi ban ping ban yi	8
+电子平板仪	dian zi ping ban yi	8
+光学垂准仪	guang xue chui zhun yi	8
+自动安平垂准仪	zi dong an ping chui zhun yi	8
+激光垂准仪	ji guang chui zhun yi	7
+激光扫平仪	ji guang sao ping yi	7
+激光投线仪	ji guang tou xian yi	7
+激光指向仪	ji guang zhi xiang yi	7
+激光跟踪测量仪	ji guang gen zong ce liang yi	7
+三维激光扫描测量仪	san wei ji guang sao miao ce liang yi	7
+断面扫描测量仪	duan mian sao miao ce liang yi	7
+近景摄影测量系统	jin jing she ying ce liang xi tong	7
+航空摄影测量系统	hang kong she ying ce liang xi tong	7
+温湿记录仪	wen shi ji lu yi	7
+气压温湿记录仪	qi ya wen shi ji lu yi	7
+日光辐射计	ri guang fu she ji	7
+测霜仪	ce shuang yi	7
+测气压仪器	ce qi ya yi qi	7
+测风仪器	ce feng yi qi	7
+降水蒸发仪器	jiang shui zheng fa yi qi	7
+能见度仪	neng jian du yi	7
+高空探测设备	gao kong tan ce she bei	7
+气象仪器检定设备	qi xiang yi qi jian ding she bei	7
+自动记录水位计	zi dong ji lu shui wei ji	7
+三用电导仪	san yong dian dao yi	7
+旋杯式流速仪	xuan bei shi liu su yi	7
+旋桨式流速仪	xuan jiang shi liu su yi	7
+水动态测量仪	shui dong tai ce liang yi	7
+温度测量仪器	wen du ce liang yi qi	7
+深度测量仪器	shen du ce liang yi qi	7
+海冰测量仪器	hai bing ce liang yi qi	7
+多参数综合测量仪器	duo can shu zong he ce liang yi qi	7
+土壤测试仪器	tu rang ce shi yi qi	7
+种子测试处理仪器	zhong zi ce shi chu li yi qi	7
+数粒仪	shu li yi	7
+植物生长仪	zhi wu sheng zhang yi	7
+叶绿素测定仪	ye lv su ce ding yi	7
+活体叶绿素仪	huo ti ye lv su yi	7
+光电叶面积仪	guang dian ye mian ji yi	7
+粮油检样器	liang you jian yang qi	7
+木材水分测试仪	mu cai shui fen ce shi yi	7
+牧草生长仪	mu cao sheng zhang yi	7
+乳脂测定仪	ru zhi ce ding yi	7
+测膘仪	ce biao yi	7
+牛胃金属异物探测仪	niu wei jin shu yi wu tan ce yi	7
+探鱼仪	tan yu yi	7
+虾苗放流计数仪	xia miao fang liu ji shu yi	7
+甚宽频带测震仪器	shen kuan pin dai ce zhen yi qi	7
+宽频带测震仪器	kuan pin dai ce zhen yi qi	7
+短周期地震仪器	duan zhou qi di zhen yi qi	7
+水位观测仪器	shui wei guan ce yi qi	7
+地温观测仪器	di wen guan ce yi qi	7
+气体观测仪器	qi ti guan ce yi qi	7
+水准仪器	shui zhun yi qi	7
+地倾斜观测仪器	di qing xie guan ce yi qi	7
+钻孔应力应变观测仪器	zuan kong ying li ying bian guan ce yi qi	7
+硐体应变观测仪器	dong ti ying bian guan ce yi qi	7
+跨断层观测仪器	kua duan ceng guan ce yi qi	7
+重力观测仪器	zhong li guan ce yi qi	7
+地电阻率观测仪器	di dian zu lv guan ce yi qi	7
+大地电场观测仪器	da di dian chang guan ce yi qi	7
+电磁波观测仪器	dian ci bo guan ce yi qi	7
+地磁经纬仪	di ci jing wei yi	7
+磁秤	ci cheng	7
+结构观测台阵强震仪器	jie gou guan ce tai zhen qiang zhen yi qi	7
+金属探测器	jin shu tan ce qi	7
+井中物探仪器	jing zhong wu tan yi qi	7
+核物探仪器	he wu tan yi qi	7
+化探仪器	hua tan yi qi	7
+钻探测井仪器	zuan tan ce jing yi qi	7
+泥浆分析仪器	ni jiang fen xi yi qi	7
+岩矿物理性质测量仪	yan kuang wu li xing zhi ce liang yi	7
+教学演示瓦特表	jiao xue yan shi wa te biao	7
+教学演示用直流电流表	jiao xue yan shi yong zhi liu dian liu biao	7
+教学演示交流电表	jiao xue yan shi jiao liu dian biao	7
+维姆休斯特起电机	wei mu xiu si te qi dian ji	7
+阿特伍德机械	a te wu de ji xie	7
+马德堡半球	ma de bao ban qiu	7
+格氏环	ge shi huan	7
+牛顿盘	niu dun pan	7
+带有电离室检测仪器	dai you dian li shi jian ce yi qi	7
+测量宇宙射线设备	ce liang yu zhou she xian she bei	7
+热电堆中子探测仪器	re dian dui zhong zi tan ce yi qi	7
+热电堆中子测量仪器	re dian dui zhong zi ce liang yi qi	7
+离子射线检验设备	li zi she xian jian yan she bei	7
+离子射线测量仪器设备	li zi she xian ce liang yi qi she bei	7
+电离风速计	dian li feng su ji	7
+核反应堆用报警仪器	he fan ying dui yong bao jing yi qi	7
+辐照加工用仪器设备	fu zhao jia gong yong yi qi she bei	7
+氦质谱检漏台	hai zhi pu jian lou tai	7
+光学表面检查仪	guang xue biao mian jian cha yi	7
+比长仪工作台	bi chang yi gong zuo tai	7
+校直望远镜	xiao zhi wang yuan jing	7
+光学尺	guang xue chi	7
+测微读数装置	ce wei du shu zhuang zhi	7
+有线通信测量仪器	you xian tong xin ce liang yi qi	7
+无线通信测量仪器	wu xian tong xin ce liang yi qi	7
+移动通信测量仪器	yi dong tong xin ce liang yi qi	7
+光通信测量仪器	guang tong xin ce liang yi qi	7
+光纤特性测量仪器	guang xian te xing ce liang yi qi	7
+网络通信测量仪器	wang luo tong xin ce liang yi qi	7
+基站测量仪器	ji zhan ce liang yi qi	7
+手机测量仪器	shou ji ce liang yi qi	7
+数字脉冲频率测量仪器	shu zi mai chong pin lv ce liang yi qi	7
+模拟式频率测量仪器	mo ni shi pin lv ce liang yi qi	7
+电子计数器扩频装置	dian zi ji shu qi kuo pin zhuang zhi	7
+特种计数器	te zhong ji shu qi	7
+频率标准	pin lv biao zhun	7
+校频比相仪	xiao pin bi xiang yi	7
+电子计数器	dian zi ji shu qi	7
+时间测量仪器	shi jian ce liang yi qi	7
+直流数字电压表	zhi liu shu zi dian ya biao	7
+高频数字电压表	gao pin shu zi dian ya biao	7
+电压标准装置	dian ya biao zhun zhuang zhi	7
+模拟式电压表	mo ni shi dian ya biao	7
+数字面板表	shu zi mian ban biao	7
+半导体器件图示仪	ban dao ti qi jian tu shi yi	7
+电力电子器件测试仪	dian li dian zi qi jian ce shi yi	7
+光电器件测试仪	guang dian qi jian ce shi yi	7
+低频信号发生器	di pin xin hao fa sheng qi	7
+超高频信号发生器	chao gao pin xin hao fa sheng qi	7
+微波信号发生器	wei bo xin hao fa sheng qi	7
+功率信号发生器	gong lv xin hao fa sheng qi	7
+扫描信号发生器	sao miao xin hao fa sheng qi	7
+频率合成信号发生器	pin lv he cheng xin hao fa sheng qi	7
+数字合成信号发生器	shu zi he cheng xin hao fa sheng qi	7
+数字信号发生器	shu zi xin hao fa sheng qi	7
+函数信号发生器	han shu xin hao fa sheng qi	7
+脉冲测量仪器	mai chong ce liang yi qi	7
+失真度测量仪	shi zhen du ce liang yi	7
+频偏调制度测量仪	pin pian tiao zhi du ce liang yi	7
+相位移相器	xiang wei yi xiang qi	7
+标量网络分析仪	biao liang wang luo fen xi yi	7
+矢量网络分析仪	shi liang wang luo fen xi yi	7
+一体化矢量网络分析仪	yi ti hua shi liang wang luo fen xi yi	7
+微波功率计	wei bo gong lv ji	7
+脉冲功率计	mai chong gong lv ji	7
+激光功率计	ji guang gong lv ji	7
+功率探头	gong lv tan tou	7
+噪声系数测试仪	zao sheng xi shu ce shi yi	7
+超低频信号分析仪	chao di pin xin hao fen xi yi	7
+超低频频响分析仪	chao di pin pin xiang fen xi yi	7
+超低频信号源	chao di pin xin hao yuan	7
+超低频电压表	chao di pin dian ya biao	7
+超低频相位移	chao di pin xiang wei yi	7
+音视频测量仪器	yin shi pin ce liang yi qi	7
+数字电视测量仪器	shu zi dian shi ce liang yi qi	7
+半导体材料测试仪器	ban dao ti cai liao ce shi yi qi	7
+光电子材料测试仪器	guang dian zi cai liao ce shi yi qi	7
+磁性材料测试仪器	ci xing cai liao ce shi yi qi	7
+电子功能材料测试仪器	dian zi gong neng cai liao ce shi yi qi	7
+边界扫描测试仪	bian jie sao miao ce shi yi	7
+雷达综合测试仪	lei da zong he ce shi yi	7
+微波功率放大器	wei bo gong lv fang da qi	7
+微波漏能测试仪	wei bo lou neng ce shi yi	7
+微波同轴器件	wei bo tong zhou qi jian	7
+微波波导器件	wei bo bo dao qi jian	7
+微波集成器件	wei bo ji cheng qi jian	7
+印制电路板测量仪器	yin zhi dian lu ban ce liang yi qi	7
+声震信号发生器	sheng zhen xin hao fa sheng qi	7
+实时信号分析仪	shi shi xin hao fen xi yi	7
+电声测量仪	dian sheng ce liang yi	7
+震动测量仪	zhen dong ce liang yi	7
+噪声显示屏	zao sheng xian shi ping	7
+干扰场强测量仪器	gan rao chang qiang ce liang yi qi	7
+纺织品测力计	fang zhi pin ce li ji	7
+耐磨试验仪	nai mo shi yan yi	7
+织物平磨仪	zhi wu ping mo yi	7
+纱线分级卷取机	sha xian fen ji juan qu ji	7
+扭力记录器	niu li ji lu qi	7
+拉力计	la li ji	7
+纱线直径测量仪器	sha xian zhi jing ce liang yi qi	7
+均匀度检测仪器	jun yun du jian ce yi qi	7
+表心石英钟	biao xin shi ying zhong	7
+石英闹钟	shi ying nao zhong	7
+石英挂钟	shi ying gua zhong	7
+石英天文钟	shi ying tian wen zhong	7
+石英落地钟	shi ying luo di zhong	7
+表心机械钟	biao xin ji xie zhong	7
+机械闹钟	ji xie nao zhong	7
+机械挂钟	ji xie gua zhong	7
+机械落地钟	ji xie luo di zhong	7
+仪表板钟	yi biao ban zhong	7
+车辆用钟	che liang yong zhong	7
+航空器用钟	hang kong qi yong zhong	7
+航天器用钟	hang tian qi yong zhong	7
+船舶用钟	chuan bo yong zhong	7
+石英电子手表	shi ying dian zi shou biao	7
+石英电子怀表	shi ying dian zi huai biao	7
+石英电子秒表	shi ying dian zi miao biao	7
+石英电子盲人表	shi ying dian zi mang ren biao	7
+机械怀表	ji xie huai biao	7
+机械秒表	ji xie miao biao	7
+机械盲人表	ji xie mang ren biao	7
+指针式电子表心	zhi zhen shi dian zi biao xin	7
+数字显示电子表心	shu zi xian shi dian zi biao xin	7
+自动上弦完整表心	zi dong shang xian wan zheng biao xin	7
+石英电子钟机心	shi ying dian zi zhong ji xin	7
+机械钟机心	ji xie zhong ji xin	7
+未组装完整表机心	wei zu zhuang wan zheng biao ji xin	7
+已组装不完整表机心	yi zu zhuang bu wan zheng biao ji xin	7
+未组装完整钟机心	wei zu zhuang wan zheng zhong ji xin	7
+不完整钟机心	bu wan zheng zhong ji xin	7
+电风扇用电子式定时器	dian feng shan yong dian zi shi ding shi qi	7
+洗衣机用电子式定时器	xi yi ji yong dian zi shi ding shi qi	7
+电烤箱用电子式定时器	dian kao xiang yong dian zi shi ding shi qi	7
+电风扇用机械式定时器	dian feng shan yong ji xie shi ding shi qi	7
+洗衣机用机械式定时器	xi yi ji yong ji xie shi ding shi qi	7
+电烤箱用机械式定时器	dian kao xiang yong ji xie shi ding shi qi	7
+机械式响铃定时器	ji xie shi xiang ling ding shi qi	7
+时刻记录器	shi ke ji lu qi	7
+停车计时表	ting che ji shi biao	7
+时段测量仪	shi duan ce liang yi	7
+钟表发条	zhong biao fa tiao	7
+钟表宝石轴承	zhong biao bao shi zhou cheng	7
+钟表夹板	zhong biao jia ban	7
+表壳零件	biao ke ling jian	7
+钟壳	zhong ke	7
+钟壳零件	zhong ke ling jian	7
+贵金属表带	gui jin shu biao dai	7
+皮革制表带	pi ge zhi biao dai	7
+化纤制表带	hua xian zhi biao dai	7
+塑料制表带	su liao zhi biao dai	7
+眼镜式望远镜	yan jing shi wang yuan jing	7
+目镜变倍型双筒望远镜	mu jing bian bei xing shuang tong wang yuan jing	7
+狩猎用双筒望远镜	shou lie yong shuang tong wang yuan jing	7
+电子天文望远镜	dian zi tian wen wang yuan jing	7
+地平经纬仪	di ping jing wei yi	7
+地平经度度盘	di ping jing du du pan	7
+日光摄谱仪	ri guang she pu yi	7
+日光观测镜	ri guang guan ce jing	7
+定天镜	ding tian jing	7
+量日仪	liang ri yi	7
+生物显微镜	sheng wu xian wei jing	7
+金相显微镜	jin xiang xian wei jing	7
+偏光显微镜	pian guang xian wei jing	7
+检测显微镜	jian ce xian wei jing	7
+医用非光学显微镜设备	yi yong fei guang xue xian wei jing she bei	6
+扫描电子显微镜	sao miao dian zi xian wei jing	6
+质子显微镜	zhi zi xian wei jing	6
+武器望远瞄准具	wu qi wang yuan miao zhun ju	6
+潜望望远镜	qian wang wang yuan jing	6
+手术放大镜	shou shu fang da jing	6
+双目放大镜	shuang mu fang da jing	6
+织物分析镜	zhi wu fen xi jing	6
+光学门眼	guang xue men yan	6
+光学光束信号设备	guang xue guang shu xin hao she bei	6
+特种照相机用物镜	te zhong zhao xiang ji yong wu jing	6
+摄影机用物镜	she ying ji yong wu jing	6
+放映机用物镜	fang ying ji yong wu jing	6
+缩微阅读机用物镜	suo wei yue du ji yong wu jing	6
+放大机用物镜	fang da ji yong wu jing	6
+缩片机用物镜	suo pian ji yong wu jing	6
+投影仪用物镜	tou ying yi yong wu jing	6
+照相机用滤色镜	zhao xiang ji yong lv se jing	6
+照相机用附加镜	zhao xiang ji yong fu jia jing	6
+照相机用取景器	zhao xiang ji yong qu jing qi	6
+偏振滤光镜	pian zhen lv guang jing	6
+已装配半色调网屏	yi zhuang pei ban se diao wang ping	6
+老花成镜	lao hua cheng jing	6
+低视力助视镜	di shi li zhu shi jing	6
+活络眼镜	huo luo yan jing	6
+水下作业用护目镜	shui xia zuo ye yong hu mu jing	6
+偏光立体电影专用眼镜	pian guang li ti dian ying zhuan yong yan jing	6
+角膜接触镜	jiao mo jie chu jing	6
+光学玻璃制太阳眼镜片	guang xue bo li zhi tai yang yan jing pian	6
+光学玻璃制变色眼镜片	guang xue bo li zhi bian se yan jing pian	6
+树脂材料制太阳眼镜片	shu zhi cai liao zhi tai yang yan jing pian	6
+树脂材料制变色眼镜片	shu zhi cai liao zhi bian se yan jing pian	6
+塑料制眼镜框架	su liao zhi yan jing kuang jia	6
+金属制眼镜框架	jin shu zhi yan jing kuang jia	6
+混合材料制眼镜框架	hun he cai liao zhi yan jing kuang jia	6
+皮革面眼镜盒	pi ge mian yan jing he	6
+塑料面眼镜盒	su liao mian yan jing he	6
+纺织材料面眼镜盒	fang zhi cai liao mian yan jing he	6
+各种材料制眼镜袋	ge zhong cai liao zhi yan jing dai	6
+普通电影摄影机	pu tong dian ying she ying ji	6
+立体电影摄影机	li ti dian ying she ying ji	6
+字幕动画电影摄影机	zi mu dong hua dian ying she ying ji	6
+特技合成摄影机	te ji he cheng she ying ji	6
+空中摄影机	kong zhong she ying ji	6
+水下摄影设备	shui xia she ying she bei	6
+同期录音电影摄影机	tong qi lu yin dian ying she ying ji	6
+固定式电影放映机	gu ding shi dian ying fang ying ji	6
+便携式电影放映机	bian xie shi dian ying fang ying ji	6
+数字电影放映机	shu zi dian ying fang ying ji	6
+直接记录到晶片上装置	zhi jie ji lu dao jing pian shang zhuang zhi	6
+分步重复校准器	fen bu chong fu jiao zhun qi	6
+电影银幕	dian ying yin mu	6
+投影屏幕	tou ying ping mu	6
+单镜头反光照相机	dan jing tou fan guang zhao xiang ji	6
+透视取景照相机	tou shi qu jing zhao xiang ji	6
+数码单镜头反光照相机	shu ma dan jing tou fan guang zhao xiang ji	6
+普通数码照相机	pu tong shu ma zhao xiang ji	6
+缩微照相机	suo wei zhao xiang ji	6
+水下照相机	shui xia zhao xiang ji	6
+航空照相机	hang kong zhao xiang ji	6
+一次成相照相机	yi ci cheng xiang zhao xiang ji	6
+医用照相机	yi yong zhao xiang ji	6
+大地摄影测量用照相机	da di she ying ce liang yong zhao xiang ji	6
+放电式	fang dian shi	6
+内藏式闪光灯装置	nei cang shi shan guang deng zhuang zhi	6
+通用外接闪光灯装置	tong yong wai jie shan guang deng zhuang zhi	6
+专用外接闪光灯装置	zhuan yong wai jie shan guang deng zhuang zhi	6
+缩微胶卷阅读机	suo wei jiao juan yue du ji	6
+缩微胶片阅读机	suo wei jiao pian yue du ji	6
+缩微胶片装片机	suo wei jiao pian zhuang pian ji	6
+缩微品检索设备	suo wei pin jian suo she bei	6
+缩微品阅读复印机	suo wei pin yue du fu yin ji	6
+缩微品放大复印机	suo wei pin fang da fu yin ji	6
+照相机自动调焦组件	zhao xiang ji zi dong tiao jiao zu jian	6
+照相机用快门组件	zhao xiang ji yong kuai men zu jian	6
+电影胶卷自动洗印设备	dian ying jiao juan zi dong xi yin she bei	6
+彩色胶卷洗印设备	cai se jiao juan xi yin she bei	6
+数码冲印设备	shu ma chong yin she bei	6
+公安数码制证设备	gong an shu ma zhi zheng she bei	6
+负片显示器	fu pian xian shi qi	6
+胶片分裁机	jiao pian fen cai ji	6
+胶片拷贝机	jiao pian kao bei ji	6
+印片机	yin pian ji	6
+电影片缩印机	dian ying pian suo yin ji	6
+放大印片机	fang da yin pian ji	6
+光学技巧机	guang xue ji qiao ji	6
+同步配音控制设备	tong bu pei yin kong zhi she bei	6
+影片剪辑设备	ying pian jian ji she bei	6
+加工处理影片剪辑台	jia gong chu li ying pian jian ji tai	6
+影片字幕放映设备	ying pian zi mu fang ying she bei	6
+自动程序控制幻灯机	zi dong cheng xu kong zhi huan deng ji	5
+氙灯光源幻灯机	xian deng guang yuan huan deng ji	5
+正射投影仪	zheng she tou ying yi	5
+光谱投影仪	guang pu tou ying yi	5
+透射式投影仪	tou she shi tou ying yi	5
+反射式投影仪	fan she shi tou ying yi	5
+彩色模拟式静电复印机	cai se mo ni shi jing dian fu yin ji	5
+黑白模拟式静电复印机	hei bai mo ni shi jing dian fu yin ji	5
+彩色数字式静电复印机	cai se shu zi shi jing dian fu yin ji	5
+黑白数字式静电复印机	hei bai shu zi shi jing dian fu yin ji	5
+多功能一体机	duo gong neng yi ti ji	5
+彩色喷墨复印机	cai se pen mo fu yin ji	5
+黑白喷墨复印机	hei bai pen mo fu yin ji	5
+氨熏式晒图机	an xun shi shai tu ji	5
+无氨式晒图机	wu an shi shai tu ji	5
+多色热敏复印设备	duo se re min fu yin she bei	5
+多色银盐复印设备	duo se yin yan fu yin she bei	5
+单色小胶印机	dan se xiao jiao yin ji	5
+胶版复印机	jiao ban fu yin ji	5
+文件自动送入器	wen jian zi dong song ru qi	5
+送纸器	song zhi qi	5
+盖章装置	gai zhang zhuang zhi	5
+有机光导体感光鼓	you ji guang dao ti gan guang gu	5
+成像卡盒组件	cheng xiang ka he zu jian	5
+非电源电子计算器	fei dian yuan dian zi ji suan qi	5
+可打印电子计算器	ke da yin dian zi ji suan qi	5
+会计计算机	kuai ji ji suan ji	5
+销售点终端出纳机	xiao shou dian zhong duan chu na ji	5
+电子收款机	dian zi shou kuan ji	5
+条码打印机	tiao ma da yin ji	5
+自动柜员机	zi dong gui yuan ji	5
+硬币分类机	ying bi fen lei ji	5
+硬币计数机	ying bi ji shu ji	4
+复点机	fu dian ji	4
+自动登折机	zi dong deng zhe ji	4
+自动打字机	zi dong da zi ji	4
+非电动打字机	fei dian dong da zi ji	4
+文字处理机	wen zi chu li ji	4
+手动削笔机	shou dong xiao bi ji	4
+电动削笔机	dian dong xiao bi ji	4
+订折机	ding zhe ji	3
+指纹识别设备	zhi wen shi bie she bei	3
