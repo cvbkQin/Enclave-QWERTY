@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-03T22:58:02+08:00",
+ "updated": "2026-12-04T09:04:40+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -1081,6 +1081,32 @@
    ],
    "summary": {
     "zh": "特工、地图、术语",
+    "en": "Names from the game",
+    "ja": "ゲーム内の名前"
+   }
+  },
+  {
+   "id": "delta",
+   "name": {
+    "zh": "三角洲行动",
+    "en": "Delta Force",
+    "ja": "Delta Force"
+   },
+   "license": "own",
+   "entries": 18,
+   "size": 714,
+   "version": "2026-12-04",
+   "sha256": "5ef5e8cb9ce42c357e004171f877f3a2fa3aafe44690d80990991c8e70a204a8",
+   "url": "ext_delta.dict.yaml?v=5ef5e8cb",
+   "group": "game",
+   "family": "game",
+   "platform": "pc",
+   "aliases": [
+    "三角洲",
+    "Delta"
+   ],
+   "summary": {
+    "zh": "模式、地图、干员、兵种",
     "en": "Names from the game",
     "ja": "ゲーム内の名前"
    }
@@ -2506,10 +2532,6 @@
   {
    "name": "倩女幽魂手游",
    "platform": "mobile"
-  },
-  {
-   "name": "三角洲行动",
-   "platform": "pc"
   },
   {
    "name": "风暴英雄",
