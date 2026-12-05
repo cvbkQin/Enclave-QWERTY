@@ -84,6 +84,15 @@ final class CardEditTextView: UIView, UITextViewDelegate {
         textView.font = Self.font
         textView.isAccessibilityElement = true
         textView.delegate = self
+        // iOS 26 默认给滚动视图边缘加一层渐隐模糊：文字往下滚以后，卡片顶上一两行（连光标）糊掉（12-05 cvbk 截图）。
+        // 和候选栏、表情、分词面板、SwiftUI 那边的 hidingScrollEdgeEffect 一样关掉。
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            for effect in [textView.topEdgeEffect, textView.bottomEdgeEffect, textView.leftEdgeEffect, textView.rightEdgeEffect] {
+                effect.isHidden = true
+            }
+        }
+        #endif
         addSubview(textView)
 
         caret.isUserInteractionEnabled = false
