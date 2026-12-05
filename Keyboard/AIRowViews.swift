@@ -527,6 +527,7 @@ struct StyleDropdown: View {
                         addRow
                     }
                 }
+                .hidingScrollEdgeEffect()
                 .scrollDisabled(natural <= maxHeight)
                 .onAppear { if let selectedID, natural > maxHeight { reader.scrollTo(selectedID, anchor: .center) } }
             }
