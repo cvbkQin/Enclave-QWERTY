@@ -1716,6 +1716,7 @@ struct ResultCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
+                .hidingScrollEdgeEffect()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Brand.aiTagFill))

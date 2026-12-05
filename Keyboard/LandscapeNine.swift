@@ -59,6 +59,7 @@ struct LandscapeNineMiddle: View {
                 GateCard(model: model, gate: gate)
                     .frame(height: KeyboardMetrics.gateHeight(gate))
             }
+            .hidingScrollEdgeEffect()
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else if model.aiExpanded {
             // ④ 回答卡：左边替换键 52 宽；卡片 108 高、不带下半格的识意框，放不下在卡里滑；自由编辑时卡片占满。
