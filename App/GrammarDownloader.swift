@@ -55,6 +55,10 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private var task: URLSessionDownloadTask?
     /// 这一轮自动重试了几次；人点下载、继续、重试或成功后清零。
     private var retries = 0
+    /// 每次开始、暂停加一：从头下之前要先拉清单，拉回来时对不上就是中途被暂停或换了线路，不再开任务。
+    private var startToken = 0
+    /// 这一轮 404 以后已经重拉清单、从头试过一次：再 404 就报失败，不来回试。人点下载、成功后清掉。
+    private var retriedAfter404 = false
     /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
     private var savedReceived: Int64 = 0
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
@@ -139,6 +143,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         resumeData = nil
         setProgress(nil)
         retries = 0
+        retriedAfter404 = false
         start()
     }
 
@@ -204,27 +209,39 @@ final class GrammarDownloader: NSObject, ObservableObject {
         }
         installError = nil
         retries = 0
+        retriedAfter404 = false
         start()
     }
 
-    /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。
+    /// 有续传数据就接着下，没有（或续传数据坏了）就先拉一次清单再从头下。
     private func start() {
         state = .downloading
+        startToken += 1
         let line = progress?.line ?? self.line
-        let task: URLSessionDownloadTask
         if let data = resumeData, let current = progress {
-            task = session.downloadTask(withResumeData: data)
+            let task = session.downloadTask(withResumeData: data)
             // 0.97 存的进度没记 sha256、版本：从这次续传起记现在清单里的（PR #153 复核小问题 4）。
             let grammar = ExtDictStore.shared.catalog.grammar
             let recorded = current.recordingIfMissing(sha256: grammar?.sha256, version: grammar?.version)
             if recorded != current { setProgress(recorded) }
-        } else {
-            resumeData = nil
-            task = session.downloadTask(with: url(for: line))
+            launch(task, line: line)
+            return
+        }
+        resumeData = nil
+        // 从头下之前先拉一次清单（没变时服务器回 304，很快）：整句模型页面平时不刷新清单，清单旧了两版以上时，
+        // 记着的大陆地址对应的文件已经从服务器上清掉，会 404（PR #152 复审 6）。拉不到就用手上的。
+        let token = startToken
+        Task { [weak self] in
+            _ = await ExtDictStore.shared.refreshCatalog()
+            guard let self, self.startToken == token, self.task == nil, case .downloading = self.state else { return }
             // 下载地址、sha256、版本都取这一刻的清单，下完拿记下的校验（PR #152 复核第 12 条）。
             let grammar = ExtDictStore.shared.catalog.grammar
-            setProgress(Progress(received: 0, expected: expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
+            self.setProgress(Progress(received: 0, expected: self.expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
+            self.launch(self.session.downloadTask(with: self.url(for: line)), line: line)
         }
+    }
+
+    private func launch(_ task: URLSessionDownloadTask, line: GrammarLine) {
         task.taskDescription = line.rawValue
         self.task = task
         task.resume()
@@ -234,6 +251,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
     func pause() {
         let current = task
         task = nil
+        startToken += 1
         state = .idle
         if let progress { setProgress(progress) }
         guard let current else { return }
@@ -319,6 +337,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         resumeData = nil
         setProgress(nil)
         retries = 0
+        retriedAfter404 = false
         state = .idle
         // 开关关着：放好就算装完，不用部署。
         guard GrammarModel.isEnabled else { return }
@@ -396,6 +415,13 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             if let response = downloadTask.response as? HTTPURLResponse, ![200, 206].contains(response.statusCode) {
                 resumeData = nil
                 setProgress(nil)
+                // 404：多半是手上的清单旧了，文件已经从服务器上清掉。重新开始（会先拉清单，按新地址从头下）试一次；
+                // 还是 404 才报失败（PR #152 复审 6）。
+                if response.statusCode == 404, !retriedAfter404 {
+                    retriedAfter404 = true
+                    start()
+                    return
+                }
                 fail(L("下载失败（HTTP \(response.statusCode)）。可以重试，或者换一条线路。",
                        "Download failed (HTTP \(response.statusCode)). Retry or switch to the other source.",
                        "ダウンロードに失敗しました（HTTP \(response.statusCode)）。再試行するか、別のダウンロード元に切り替えてください。"))
