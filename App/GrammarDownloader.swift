@@ -66,11 +66,13 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private var cancelPending = false
     /// 回调还没回来时又点了继续：等它回来再走续传，不从头下（PR #154 复核 7）。
     private var resumeAfterCancel = false
-    /// 这个下载任务是 App 在后台时建的：系统会按 discretionary 处理，可能等连上 Wi-Fi、插电才开始。回到前台时还一个字节都没收到，
-    /// 就在前台重建（0.98 复审 #154 小问题 2）。
+    /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始），
+    /// 或者是 App 重开时接管的。收到第一块数据就清掉。回到前台几秒还没收到数据，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3）。
     private var launchedInBackground = false
-    /// 我们自己取消掉的任务（换线路、暂停）：它们晚到的完成回调不当成现在这个任务的（0.98 复审 #154 小问题 3）。
-    private var cancelledTasks: Set<Int> = []
+    /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
+    private enum CancelReason { case pause, discard }
+    /// 我们自己取消掉的任务和原因：它们晚到的回调不当成现在这个任务的（等清单的时候 task 是 nil）。
+    private var cancelledTasks: [Int: CancelReason] = [:]
     /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
     private var savedReceived: Int64 = 0
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
@@ -109,6 +111,10 @@ final class GrammarDownloader: NSObject, ObservableObject {
                 guard self.task == nil, let running = tasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) else { return }
                 self.task = running
                 self.state = .downloading
+                // 接管的任务可能还被系统推迟着（被收回前在后台建的）：先当作在后台建的，收到数据就清掉；
+                // App 不在后台就马上看一次（冷启动后第一次 didBecomeActive 时这里可能还没接管完，#159 复审 3）。
+                self.launchedInBackground = true
+                if UIApplication.shared.applicationState != .background { self.resumeInForegroundIfStalled() }
             }
         }
         // 下完还没部署进词库（在后台下完、App 被收回后重开）：接着显示「安装中」，回到前台 deployIfNeeded 会部署。
@@ -151,7 +157,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         guard busy else { return }
         let old = task
         task = nil
-        if let old { cancelledTasks.insert(old.taskIdentifier) }
+        if let old { cancelledTasks[old.taskIdentifier] = .discard }
         old?.cancel()
         pauseID += 1
         cancelPending = false
@@ -206,11 +212,18 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 回到前台（EnclaveApp 在 didBecomeActive 时调）：在后台建的下载任务还一个字节都没收到，就暂停再继续，在前台重建
     /// （有续传数据走续传，没有就从头下，大陆线路会先拉清单）。点了下载马上切走时，清单在后台才回来，任务是在后台建的，
     /// 系统可能等连上 Wi-Fi 才开始下（0.98 复审 #154 小问题 2）。
+    /// 不只看那一刻的字节数（App 挂起期间计数不一定跟上，夜里已经下完的任务可能读到 0）：等几秒，让积压的回调送到；
+    /// 这期间一块数据都没收到、任务还在跑、服务器也没回应，才算卡住（#159 复审 2）。
     func resumeInForegroundIfStalled() {
-        guard launchedInBackground, let task, case .downloading = state, task.countOfBytesReceived == 0 else { return }
-        launchedInBackground = false
-        pause()
-        download()
+        guard launchedInBackground, let task, case .downloading = state else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, self.launchedInBackground, self.task === task, case .downloading = self.state,
+                  task.state == .running, task.response == nil,
+                  UIApplication.shared.applicationState != .background else { return }
+            self.launchedInBackground = false
+            self.pause()
+            self.download()
+        }
     }
 
     /// 开关整句模型：文件不动，重新部署一次词库。
@@ -320,7 +333,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         state = .idle
         if let progress { setProgress(progress) }
         guard let current else { return }
-        cancelledTasks.insert(current.taskIdentifier)
+        cancelledTasks[current.taskIdentifier] = .pause
         pauseID += 1
         let id = pauseID
         cancelPending = true
@@ -361,6 +374,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
             if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
             try fm.moveItem(at: location, to: staging)
         } catch {
+            // 下完了，续传数据对应的临时文件已经没了，留着只会白耗一次重试（#159 复审 4）。
+            resumeData = nil
             fail(error.localizedDescription)
             return
         }
@@ -398,6 +413,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
             try fm.moveItem(at: staging, to: target)
         } catch {
+            resumeData = nil
             fail(error.localizedDescription)
             return
         }
@@ -469,6 +485,7 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
                                 didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         MainActor.assumeIsolated {
             guard downloadTask === task else { return }
+            launchedInBackground = false
             let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
             let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
             if case .downloading = state {} else { state = .downloading }
@@ -485,14 +502,30 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
 
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         MainActor.assumeIsolated {
+            let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
+            // 我们自己取消掉的任务晚到的回调（等清单的时候 task 是 nil）：换线路、被顶替的不算；暂停的那一刻刚好下完的（200/206）
+            // 照样收下，重新开始的那个任务不要了（#159 复审 1）。
+            if let reason = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
+                let ok = (downloadTask.response as? HTTPURLResponse).map { [200, 206].contains($0.statusCode) } ?? false
+                guard reason == .pause, ok else { return }
+                if let other = task, other !== downloadTask {
+                    cancelledTasks[other.taskIdentifier] = .discard
+                    other.cancel()
+                }
+                task = nil
+                startToken += 1
+                pauseID += 1
+                cancelPending = false
+                resumeAfterCancel = false
+                resumeData = nil
+                finish(with: location, line: line)
+                return
+            }
             // App 被系统收回后在后台下完：task 是 nil，也收下。
             guard downloadTask === task || task == nil else { return }
-            // 换线路、暂停时取消掉的旧任务晚到的回调：不当成现在这个任务的（等清单的时候 task 是 nil）。
-            if cancelledTasks.remove(downloadTask.taskIdentifier) != nil { return }
             // 用户已经暂停（或者是被收回后在后台下完的那次）：404 不自动重下（PR #154 复审 3）。
             let current = downloadTask === task && state == .downloading
             task = nil
-            let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
             if let response = downloadTask.response as? HTTPURLResponse, ![200, 206].contains(response.statusCode) {
                 resumeData = nil
                 setProgress(nil)
@@ -517,9 +550,10 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
 
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         MainActor.assumeIsolated {
-            // 任务结束了，取消记录用不着了（完成回调在这之前）。
-            cancelledTasks.remove(task.taskIdentifier)
-            guard let error else { return }
+            // 任务结束了，取消记录用不着了（完成回调在这之前）。换线路、被顶替的任务交回的续传数据不收：
+            // 可能是另一条线路的，拿它续传、卡片上却标着这一条（#159 复审 5）。
+            let reason = cancelledTasks.removeValue(forKey: task.taskIdentifier)
+            guard let error, reason != .discard else { return }
             let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
             // 不是正在跟的任务：App 被划掉后系统取消的那次（重开时报上来），留下续传数据，显示「已暂停」。
             guard task === self.task else {
@@ -528,7 +562,12 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             }
             self.task = nil
             if let progress { setProgress(progress) }
-            if (error as? URLError)?.code == .cancelled { return }
+            // 正在跟的任务被系统取消了：显示「已暂停」，留下错误里带的续传数据（没有就清掉旧的，免得拿过期的续传，#159 复审 4、6）。
+            if (error as? URLError)?.code == .cancelled {
+                resumeData = data
+                state = .idle
+                return
+            }
             // 断网、超时：系统给了续传数据就记下，等一会儿自动接着下。
             resumeData = data
             let line = progress?.line ?? self.line
