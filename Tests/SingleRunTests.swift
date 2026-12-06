@@ -1,9 +1,13 @@
 import XCTest
 
-/// bug #50（0.98 审查 R2）：热门词库自动检查正在跑时点「检查更新」「重试」，要等自动那次跑完再按手动跑一次，
-/// 不能直接拿自动那次的结果（低数据模式下自动的只查不下）。其余情况照旧：在跑的时候再来一次，用那次的结果。
+/// bug #50（0.98 审查 R2）：热门词库自动检查正在跑时点「检查更新」「重试」，自动那次因为低数据模式没下（这里的结果 false），
+/// 要等它跑完再按手动跑一次，不能直接拿它的结果。自动那次下完了（true），手动的就用它的结果（PR #151 复核第 5 条）。
+/// 其余情况照旧：在跑的时候再来一次，用那次的结果。
 @MainActor
 final class SingleRunTests: XCTestCase {
+    /// 结果是 false（自动的没下）才按手动重跑。
+    nonisolated private static func rerun(_ result: Bool) -> Bool { !result }
+
     /// 能卡住的活：open 之前一直等着。
     @MainActor
     private final class Gate {
@@ -34,12 +38,12 @@ final class SingleRunTests: XCTestCase {
     }
 
     func testManualWhileAutoRunningRunsAgainAfterIt() async {
-        let runs = SingleRun()
+        let runs = SingleRun<Bool>()
         let gate = Gate()
         let log = Log()
-        let auto = Task { await runs.run(manual: false) { log.calls.append("auto"); await gate.wait(); return false } }
+        let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return false } }
         await settle()
-        let manual = Task { await runs.run(manual: true) { log.calls.append("manual"); return true } }
+        let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
         await settle()
         // 自动的还没跑完：手动的在等，还没开跑。
         XCTAssertEqual(log.calls, ["auto"])
@@ -54,13 +58,13 @@ final class SingleRunTests: XCTestCase {
     }
 
     func testSeveralManualsWhileAutoRunningRunOnce() async {
-        let runs = SingleRun()
+        let runs = SingleRun<Bool>()
         let gate = Gate()
         let log = Log()
-        let auto = Task { await runs.run(manual: false) { log.calls.append("auto"); await gate.wait(); return false } }
+        let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return false } }
         await settle()
-        let first = Task { await runs.run(manual: true) { log.calls.append("manual"); return true } }
-        let second = Task { await runs.run(manual: true) { log.calls.append("manual"); return true } }
+        let first = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
+        let second = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
         await settle()
         gate.open()
         _ = await auto.value
@@ -72,15 +76,55 @@ final class SingleRunTests: XCTestCase {
         XCTAssertFalse(runs.isRunning)
     }
 
+    func testManualWhileAutoSucceedsUsesItsResult() async {
+        // 自动那次下完了（true）：手动的不再多拉一次清单，用它的结果。
+        let runs = SingleRun<Bool>()
+        let gate = Gate()
+        let log = Log()
+        let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return true } }
+        await settle()
+        let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return false } }
+        await settle()
+        gate.open()
+        _ = await auto.value
+        let manualResult = await manual.value
+        XCTAssertTrue(manualResult)
+        XCTAssertEqual(log.calls, ["auto"])
+        XCTAssertFalse(runs.isRunning)
+    }
+
+    func testCancelAlsoStopsTheWaitingManualRerun() async {
+        // 后台刷新时间到了（cancel）：等着的手动请求拿被停下那次的结果，不再接着跑（PR #151 复核第 4 条）。
+        let runs = SingleRun<Bool>()
+        let gate = Gate()
+        let log = Log()
+        let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return !Task.isCancelled } }
+        await settle()
+        let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
+        await settle()
+        runs.cancel()
+        gate.open()
+        let autoResult = await auto.value
+        let manualResult = await manual.value
+        XCTAssertFalse(autoResult)
+        XCTAssertFalse(manualResult)
+        XCTAssertEqual(log.calls, ["auto"])
+        XCTAssertFalse(runs.isRunning)
+        // 停下以后再点：照常跑。
+        let again = await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("again"); return true }
+        XCTAssertTrue(again)
+        XCTAssertEqual(log.calls, ["auto", "again"])
+    }
+
     func testOtherOverlapsShareTheRunningResult() async {
         // 自动碰上自动、手动碰上手动、自动碰上手动：都只跑一次，第二个拿第一个的结果。
         for (firstManual, secondManual) in [(false, false), (true, true), (true, false)] {
-            let runs = SingleRun()
+            let runs = SingleRun<Bool>()
             let gate = Gate()
             let log = Log()
-            let first = Task { await runs.run(manual: firstManual) { log.calls.append("first"); await gate.wait(); return true } }
+            let first = Task { await runs.run(manual: firstManual, rerunForManual: Self.rerun) { log.calls.append("first"); await gate.wait(); return true } }
             await settle()
-            let second = Task { await runs.run(manual: secondManual) { log.calls.append("second"); return false } }
+            let second = Task { await runs.run(manual: secondManual, rerunForManual: Self.rerun) { log.calls.append("second"); return false } }
             await settle()
             gate.open()
             let firstResult = await first.value
@@ -94,10 +138,10 @@ final class SingleRunTests: XCTestCase {
 
     func testRunsAgainAfterFinishing() async {
         // 跑完以后再来：照常再跑。
-        let runs = SingleRun()
+        let runs = SingleRun<Bool>()
         let log = Log()
-        let first = await runs.run(manual: false) { log.calls.append("one"); return false }
-        let second = await runs.run(manual: false) { log.calls.append("two"); return true }
+        let first = await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("one"); return false }
+        let second = await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("two"); return true }
         XCTAssertFalse(first)
         XCTAssertTrue(second)
         XCTAssertEqual(log.calls, ["one", "two"])
@@ -105,9 +149,9 @@ final class SingleRunTests: XCTestCase {
 
     func testCancelReachesTheRunningBody() async {
         // 后台刷新时间到了（DictAutoUpdate.cancel）：正在跑的那次看得到取消。
-        let runs = SingleRun()
+        let runs = SingleRun<Bool>()
         let gate = Gate()
-        let run = Task { await runs.run(manual: false) { await gate.wait(); return !Task.isCancelled } }
+        let run = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { await gate.wait(); return !Task.isCancelled } }
         await settle()
         runs.cancel()
         gate.open()

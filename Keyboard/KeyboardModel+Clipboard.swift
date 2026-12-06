@@ -10,14 +10,16 @@ import UIKit
 extension KeyboardModel {
     private static let splitKey = "quick.split"
 
-    /// 键盘出现、回到前台时查一次。没开完全访问时读不了剪贴板。
-    func checkClipboard() {
+    /// 键盘出现、回到前台时查一次。没开完全访问时读不了剪贴板。返回这次看的 changeCount（没看时为 nil），
+    /// 剪贴板轮询从它算起（PR #151 复核第 6 条）。
+    @discardableResult
+    func checkClipboard() -> Int? {
         #if DEBUG
-        if debugHelpClipboard { return }
+        if debugHelpClipboard { return nil }
         #endif
         guard hasFullAccess else {
             if clipboardHasNew { clipboardHasNew = false }
-            return
+            return nil
         }
         let board = UIPasteboard.general
         let count = board.changeCount
@@ -26,6 +28,7 @@ extension KeyboardModel {
         // 换了一次复制：上次「像密码」的判断不算数了。
         if clipboardSensitive && (!new || clipboardSensitiveCount != count) { clipboardSensitive = false }
         refreshHelpCopy()
+        return count
     }
 
     /// 剪贴板一栏露出来了（ClipboardList 出现）：记录开着、有新复制的文字就读出来存成第一条，不粘贴（方案 A）。
@@ -85,7 +88,7 @@ extension KeyboardModel {
     }
 
     /// 读出新复制的文字，存成第一条（和已有的一条相同时挪到最前），记下 changeCount。不上屏。图片之类不存。
-    /// 读到空（「询问」时点了「不允许」）不记 changeCount，见 noteClipboardRefused（bug #51）。
+    /// 被拒（「询问」时点了「不允许」，读出 nil）不记 changeCount，见 noteClipboardRefused（bug #51）。空字符串照旧算看过。
     @discardableResult
     private func captureClipboard(count: Int) -> Bool {
         let board = UIPasteboard.general
@@ -102,7 +105,7 @@ extension KeyboardModel {
         return true
     }
 
-    /// 系统说剪贴板里有文字，读出来却是空（bug #51，0.98 审查）：「从其他 App 粘贴」设成「询问」时点了「不允许」。
+    /// 系统说剪贴板里有文字，读出来却是 nil（bug #51，0.98 审查）：「从其他 App 粘贴」设成「询问」时点了「不允许」。
     /// 原来读之前就把 changeCount 记成看过，之后打开剪贴板一栏也不再读，这一次复制就漏存了。现在不记：
     /// 有新复制的标记、提示行照旧，打开剪贴板一栏、点提示行还会读；只记下这一次，自动保存不再自己去读它（不然每次弹出键盘都问一遍）。
     func noteClipboardRefused(_ count: Int) {
@@ -160,7 +163,7 @@ extension KeyboardModel {
             return noteClipboardRefused(count)
         }
         guard let text = read.text else {
-            // 图片之类：不存，也算看过了。
+            // 图片之类、空字符串：不存，也算看过了。
             ClipboardHistory.lastChangeCount = count
             clipboardHasNew = false
             showKeysToast(L("只能粘贴文字", "Only text can be pasted", "貼り付けられるのはテキストだけです"))

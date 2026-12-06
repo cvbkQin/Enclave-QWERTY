@@ -623,10 +623,10 @@ final class KeyboardViewController: UIInputViewController {
         clearStaleMarkedText()
         let clipboardStart = CACurrentMediaTime()
         // 剪贴板换没换过（只看 changeCount、hasStrings，不读内容）：「常用」键上的紫点。
-        model.checkClipboard()
+        let lookedCount = model.checkClipboard()
         // 「自动保存复制的内容」开着：键盘出现时就把新复制的文字存下来（T97 方案 B）。
         model.autoSaveClipboard()
-        startClipboardPoll()
+        startClipboardPoll(from: lookedCount)
         let wordsStart = CACurrentMediaTime()
         // 常用词要读系统文本替换和通讯录、可能重写词库里的短语表，不影响键盘长什么样，放到弹出以后再做，
         // 不占弹出前的那一段主线程。
@@ -663,6 +663,10 @@ final class KeyboardViewController: UIInputViewController {
         PopupLog.lastCleanupDone = nil
         PopupLog.lastTeardownDone = nil
         clearMarkedTextOnHide()
+        // 剪贴板轮询现在就停（PR #151 复核第 3 条）：原来等 viewDidDisappear 或 0.4 秒后的补做才停，
+        // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
+        // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。
+        stopClipboardPoll()
         let count = Self.appearCount
         let done = DispatchSemaphore(value: 0)
         ProcessInfo.processInfo.performExpiringActivity(withReason: "Finish hiding keyboard") { expired in
@@ -698,8 +702,7 @@ final class KeyboardViewController: UIInputViewController {
             PopupLog.lastCleanupDone = end
         }
         PopupLog.noteHide(cleanup: how)
-        clipboardPoll?.invalidate()
-        clipboardPoll = nil
+        stopClipboardPoll()
         // 收起键盘时「常用 / 剪贴板」还开着：算离开面板，下次打开「新」从这里算（T97）。
         if model.clipboardPanelShowing { model.noteClipboardPanelLeft() }
         // 帮回还在等（HW1）：收起键盘就取消，不回。
@@ -724,14 +727,16 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     /// 弹出以后才开始，第一次在 1 秒后；没开完全访问时读不了剪贴板，不轮询。收起时停掉，自动保存也就不读了。
-    private func startClipboardPoll() {
-        clipboardPoll?.invalidate()
-        clipboardPoll = nil
+    /// lookedCount：弹出时 checkClipboard 刚看过的 changeCount。
+    private func startClipboardPoll(from lookedCount: Int?) {
+        stopClipboardPoll()
         guard hasFullAccess else { return }
-        // 从弹出时 checkClipboard、autoSaveClipboard 刚看过的这一次算起。原来设成 nil、第一跳只记数不处理，
+        // 从弹出时 checkClipboard 刚看过的这一次算起。原来设成 nil、第一跳只记数不处理，
         // 弹出后约 1 秒内复制的内容，键盘开着时既不自动保存、帮回键也不弹出（bug #49，0.98 审查 R1）。
-        // 这时已经弹出，checkClipboard 也刚读过 changeCount，剪贴板服务连上了，再读一次不压弹出。
-        polledChangeCount = UIPasteboard.general.changeCount
+        // 用它看过的那个数，不再读一次：两次读之间正好复制的，第一跳就能看到（PR #151 复核第 6 条）。
+        // 已经被 autoSaveClipboard 存过的，第一跳再处理一次也不会重复存（lastChangeCount 已经是它）。
+        // 没看（DEBUG 演示剪贴板）时才自己读，这时已经弹出、剪贴板服务连上了，不压弹出。
+        polledChangeCount = lookedCount ?? UIPasteboard.general.changeCount
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             // 帮回：记下键盘还看着剪贴板的时间，收起以后剪贴板换了，复制时间最早算到这里。
@@ -745,6 +750,11 @@ final class KeyboardViewController: UIInputViewController {
         timer.tolerance = 0.3
         RunLoop.main.add(timer, forMode: .common)
         clipboardPoll = timer
+    }
+
+    private func stopClipboardPoll() {
+        clipboardPoll?.invalidate()
+        clipboardPoll = nil
     }
 
     override func didReceiveMemoryWarning() {
