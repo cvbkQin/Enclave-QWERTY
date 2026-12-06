@@ -18,7 +18,7 @@
 #   3. 先传整句模型，再传词库文件，最后传 catalog.json：清单先放临时文件再改名覆盖，App 任何时候拉到的清单指向的文件都已经在了。
 #      （整句模型 391 MB 要传几分钟；要是先换清单，这几分钟里下载的手机拿到旧模型配新 sha256，校验不过、进度清零。T115）
 #      整句模型按 sha256 前 8 位存成 wanxiang-lts-zh-hans.<sha8>.gram，清单的大陆地址指向它：换清单前后拿着旧清单的手机
-#      下的还是旧文件（R3）。旧文件被清单指过以后留 14 天（服务器上 /var/lib/enclavekb/grammar-referenced 记着），再删。
+#      下的还是旧文件（R3）。旧文件被清单指过以后留 14 天（服务器上 /var/lib/enclavekb/grammar-referenced 记着，换清单之前写好），再删。
 #   4. 拉一次线上的 catalog.json，核对 updated 是不是刚才生成的。
 #
 # 整句模型一项以线上清单为准（复审）：开头先拉线上的 catalog.json；不带 --grammar 时原样照抄线上的，本地 catalog.json 里的
@@ -128,6 +128,11 @@ name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
+    # global 线路也指到本服务器时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+    cn_dir = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[0]
+    glob_url = g["urls"].get("global", "").split("?")[0]
+    if glob_url.rsplit("/", 1)[0] == cn_dir and glob_url.rsplit("/", 1)[1] != name:
+        sys.exit("global 线路指到本服务器的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob_url, name))
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
@@ -138,7 +143,7 @@ if [ "$dry_run" = 1 ]; then
   exit 0
 fi
 
-echo "== 3. 上传：先整句模型，再词库文件，最后清单"
+echo "== 3. 上传：先整句模型"
 if [ -n "$grammar" ] && [ "$online_gram" = "wanxiang-lts-zh-hans.gram" ]; then
   # 过渡这次：不带 sha 的文件以后永远不变，拿着过渡前清单的手机校验的是线上清单的 sha256，先核对它就是那个文件（三审 3）。
   if [ "$(ssh "$host" "sha256sum $REMOTE_ROOT/grammar/wanxiang-lts-zh-hans.gram 2>/dev/null | cut -d' ' -f1")" != "$online_sha" ]; then
@@ -154,20 +159,49 @@ if [ -n "$grammar" ]; then
     echo "服务器上已经有这个模型，不再上传。"
   else
     # 不放进 ~/$STAGING：那里每次 rsync --delete 会被清掉。传上去以后 mv 过去（不再复制一份）；改名前在服务器上核对 sha256。
+    # 中途出错（sha 不对、断线）时 trap 删掉网站目录里的临时文件，不留 391 MB 的公开文件（四审 5）。
     scp "$grammar" "$host:enclave-grammar.gram.new"
     if ! ssh "$host" "set -e
       sudo mkdir -p $REMOTE_ROOT/grammar
       cd $REMOTE_ROOT/grammar
+      trap 'sudo rm -f .$gram_name.tmp' EXIT
       sudo mv -f ~/enclave-grammar.gram.new .$gram_name.tmp
       sudo chown root:root .$gram_name.tmp
       sudo chmod 644 .$gram_name.tmp
-      if [ \"\$(sha256sum .$gram_name.tmp | cut -d' ' -f1)\" != $gram_sha ]; then sudo rm -f .$gram_name.tmp; exit 3; fi
+      [ \"\$(sha256sum .$gram_name.tmp | cut -d' ' -f1)\" = $gram_sha ] || exit 3
       sudo mv -f .$gram_name.tmp $gram_name"; then
       echo "整句模型传上去以后 sha256 对不上（或者服务器上出错），删掉了；词库和清单都没动。再传一次。" >&2
       exit 1
     fi
   fi
 fi
+# 动词库文件之前就核对清单里真正写的大陆地址（可能是 CDN）打得开、大小对（三审 2、四审 2）：只依赖模型，模型传完就能查。
+if ! check_cn "$gram_cn" "$gram_size"; then
+  echo "新清单里整句模型的大陆地址打不开、或者大小不是 $gram_size：$gram_cn。词库和线上清单都没有动。" >&2
+  exit 1
+fi
+
+# 换清单之前先记引用（四审 1）：服务器上的 $REFERENCED（网站目录外）记着每个按 sha 命名的文件最后一次被线上清单指着的时间。
+# 这次的和换清单前线上那个记成现在（先写临时文件再 mv）。这一步没成功就不换清单；换清单以后那一步只删文件、不再改这两条记录，
+# 所以换完清单断线、重跑同一条命令时，被换下的那个也已经记成现在了。
+# 第一次还没有记录时：已有的按 sha 命名的文件都记成现在（不知道哪份清单还在用它们，14 天后再按规则删）。
+# 记录用 sudo 读写；读不了就停，不当成「没有记录」（四审 3、4）。
+echo "== 记下线上清单指着的模型"
+ssh "$host" "set -e
+  now=\$(date +%s)
+  sudo mkdir -p \$(dirname $REFERENCED)
+  if sudo test -e $REFERENCED; then
+    old=\$(sudo cat $REFERENCED)
+  else
+    old=\$(cd $REMOTE_ROOT/grammar 2>/dev/null && for f in wanxiang-lts-zh-hans.*.gram; do [ -e \"\$f\" ] && echo \"\$f \$now\"; done; true)
+  fi
+  { printf '%s\n' \"\$old\" | awk -v a='$gram_name' -v b='$online_gram' 'NF == 2 && \$1 != a && \$1 != b'
+    echo '$gram_name' \$now
+    [ '$online_gram' = '$gram_name' ] || echo '$online_gram' \$now
+  } | sudo tee $REFERENCED.tmp > /dev/null
+  sudo mv -f $REFERENCED.tmp $REFERENCED"
+
+echo "== 词库文件"
 ssh "$host" "mkdir -p ~/$STAGING"
 rsync -av --delete --exclude catalog.json "$DIR/" "$host:$STAGING/"
 ssh "$host" "set -e
@@ -175,42 +209,27 @@ ssh "$host" "set -e
   cd ~/$STAGING
   for f in \$(find . -type f); do sudo install -m 644 \"\$f\" \"$REMOTE_ROOT/dicts/\$f\"; done"
 echo "== 清单"
-# 换清单前就核对清单里真正写的大陆地址（可能是 CDN）打得开、大小对（三审 2）。不对就停，线上清单不动。
-if ! check_cn "$gram_cn" "$gram_size"; then
-  echo "新清单里整句模型的大陆地址打不开、或者大小不是 $gram_size：$gram_cn。线上清单没有动。" >&2
-  exit 1
-fi
 scp "$DIR/catalog.json" "$host:enclave-catalog.json.new"
 ssh "$host" "set -e
   sudo install -m 644 ~/enclave-catalog.json.new $REMOTE_ROOT/dicts/.catalog.json.tmp
   sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
   rm -f ~/enclave-catalog.json.new"
-# 清单换好以后删旧模型（三审 1）：服务器上的 $REFERENCED 记着每个按 sha 命名的文件最后一次被线上清单指着的时间。
-# 这次的和换清单前线上那个记成现在；14 天内被指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
-# 从没被清单指过的（比如上次传完、换清单前失败了）也删；第一次还没有记录时都留着。同一个模型再发一次、连着换两次模型，上一个都还留着。
-# 不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。不带 --grammar 时也更新记录（清单一直指着它）。
+# 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
+# 从没被指过的（比如上次传完、换清单前失败了）也删。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
+# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（一小时以前的）也删（四审 5）。
 ssh "$host" "set -e
   cd $REMOTE_ROOT/grammar
-  now=\$(date +%s)
-  keep=\$((now - $KEEP_DAYS * 86400))
-  sudo mkdir -p \$(dirname $REFERENCED)
-  # 第一次还没有记录：已有的文件都当作刚被指过，这次不删（不知道哪份清单还在用它们）。
-  first=0
-  [ -f $REFERENCED ] || first=1
-  sudo touch $REFERENCED
-  { grep -v -e '^$gram_name ' -e '^$online_gram ' $REFERENCED || true
-    echo '$gram_name' \$now
-    [ '$online_gram' = '$gram_name' ] || echo '$online_gram' \$now
-  } > ~/enclave-referenced.new
+  keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
+  rec=\$(sudo cat $REFERENCED)
   for f in wanxiang-lts-zh-hans.*.gram; do
     [ -e \"\$f\" ] || continue
-    at=\$(awk -v f=\"\$f\" '\$1 == f { print \$2 }' ~/enclave-referenced.new | tail -n 1)
-    if [ -z \"\$at\" ] && [ \$first = 1 ]; then echo \"\$f\" \$now >> ~/enclave-referenced.new; continue; fi
+    case \"\$f\" in '$gram_name'|'$online_gram') continue ;; esac
+    at=\$(printf '%s\n' \"\$rec\" | awk -v f=\"\$f\" '\$1 == f { t = \$2 } END { print t }')
     if [ -z \"\$at\" ] || [ \"\$at\" -lt \$keep ]; then sudo rm -f -- \"\$f\"; echo \"删掉旧模型：\$f\"; fi
   done
-  awk '{ if (system(\"test -e \" \$1) == 0) print }' ~/enclave-referenced.new | sudo tee $REFERENCED.tmp > /dev/null
-  sudo mv -f $REFERENCED.tmp $REFERENCED
-  rm -f ~/enclave-referenced.new"
+  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' -mmin +60 -print -delete
+  printf '%s\n' \"\$rec\" | awk 'NF == 2 { if (system(\"test -e \" \$1) == 0) print }' | sudo tee $REFERENCED.tmp > /dev/null
+  sudo mv -f $REFERENCED.tmp $REFERENCED"
 
 echo "== 4. 核对线上清单"
 online=$(curl -fsS -H 'Cache-Control: no-cache' https://enclavekb.cn/dicts/catalog.json \
