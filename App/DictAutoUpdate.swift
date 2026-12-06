@@ -73,7 +73,20 @@ final class DictAutoUpdate: ObservableObject {
     nonisolated private static let seenKey = "dicts.seenCatalog"
 
     private let monitor = NWPathMonitor()
-    private var running: Task<Bool, Never>?
+    /// 一次检查的结果。
+    enum Outcome: Sendable {
+        /// 拉到了清单，要下的都下好了（或者没有要下的）。
+        case done
+        /// 拉到了清单，有更新，但低数据模式下自动的不下：手动的要自己再跑一次（bug #50）。
+        case deferred
+        /// 前面有一项没下成、后面又碰上低数据模式：记了失败，排着的手动请求也照样重跑；run 返回 false（PR #153 复审小问题 5）。
+        case deferredAfterFailure
+        /// 没拉到清单、有的没下成，或者被取消了。
+        case failed
+    }
+
+    /// 同一时间只跑一次；手动点的碰上在跑的自动检查，只有自动那次因为低数据模式没下（deferred），才等它跑完再按手动跑一次（bug #50）。
+    private let runs = SingleRun<Outcome>()
     private var resetStatus: Task<Void, Never>?
 
     init() {
@@ -97,24 +110,24 @@ final class DictAutoUpdate: ObservableObject {
         Task { await run(manual: true) }
     }
 
-    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了。同时只跑一次。
+    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了（低数据模式下自动的不下也算，但这次有一项没下成就不算）。同时只跑一次（SingleRun）：
+    /// 手动的碰上在跑的自动检查，自动那次因为低数据模式没下，就等它跑完再按手动跑一次。原来直接拿自动那次的结果，
+    /// 这时点「检查更新」「重试」什么都不下（bug #50，0.98 审查 R2）。自动那次下完了或者失败了，就用它的结果（PR #151 复核第 5 条）。
     @discardableResult
-    func run(manual: Bool, background: Bool = false) async -> Bool {
-        if let running { return await running.value }
-        let task = Task { await perform(manual: manual, background: background) }
-        running = task
-        let result = await task.value
-        running = nil
-        return result
+    func run(manual: Bool) async -> Bool {
+        let outcome = await runs.run(manual: manual, rerunForManual: { $0 == .deferred || $0 == .deferredAfterFailure }) { [weak self] in
+            await self?.perform(manual: manual) ?? .failed
+        }
+        return outcome == .done || outcome == .deferred
     }
 
-    private func perform(manual: Bool, background: Bool) async -> Bool {
+    private func perform(manual: Bool) async -> Outcome {
         resetStatus?.cancel()
         status = .checking
         let store = ExtDictStore.shared
         guard let fresh = await ExtDictCatalog.fetch() else {
             fail()
-            return false
+            return .failed
         }
         store.setCatalog(fresh)
         let pending = store.pendingUpdates
@@ -123,20 +136,26 @@ final class DictAutoUpdate: ObservableObject {
             lastCheck = Date()
             lastFailure = nil
             showUpToDate()
-            return true
+            return .done
         }
         // 低数据模式：自动的不下，那几行标「有更新」，等用户手动点。
         if !manual && isConstrained {
             lastCheck = Date()
             status = .idle
-            return true
+            return .deferred
         }
         status = .downloading(count: count, done: 0)
         var items: [Recent.Item] = []
         var failed = false
+        // 自动的下到一半碰上低数据模式（刚打开、NWPathMonitor 还没回调，上面 isConstrained 还是 false）：
+        // 按低数据模式下自动的不下处理，排着的手动请求照样重跑（PR #151 复审第 3 条）。
+        var deferred = false
         for item in pending.dicts {
             guard !Task.isCancelled else { failed = true; break }
-            guard let url = ExtDictCatalog.downloadURL(item), let data = await Self.fetch(url, constrained: manual) else { failed = true; continue }
+            guard let url = ExtDictCatalog.downloadURL(item) else { failed = true; continue }
+            let fetched = await Self.fetch(url, constrained: manual)
+            if fetched == .constrained { deferred = true; break }
+            guard case .data(let data) = fetched else { failed = true; continue }
             do {
                 let result = try store.install(item, data: data, keepOff: true)
                 let name = store.installed.first { $0.id == item.id }.map(store.displayName) ?? item.displayName
@@ -146,9 +165,12 @@ final class DictAutoUpdate: ObservableObject {
             }
             status = .downloading(count: count, done: items.count)
         }
-        for update in pending.builtins {
+        for update in pending.builtins where !deferred {
             guard !Task.isCancelled else { failed = true; break }
-            guard let url = ExtDictCatalog.resolve(update.url), let data = await Self.fetch(url, constrained: manual) else { failed = true; continue }
+            guard let url = ExtDictCatalog.resolve(update.url) else { failed = true; continue }
+            let fetched = await Self.fetch(url, constrained: manual)
+            if fetched == .constrained { deferred = true; break }
+            guard case .data(let data) = fetched else { failed = true; continue }
             do {
                 let result = try store.installBuiltin(update, data: data)
                 let name = ExtDict.builtins.first { $0.id == update.id }?.name ?? update.id
@@ -170,19 +192,29 @@ final class DictAutoUpdate: ObservableObject {
                 }
             }
             recent = Recent(date: Date(), items: merged)
-            // 前台：合并成一次部署。后台：只换文件，回到前台时 deployIfNeeded 部署（后台刷新只给 30 秒左右）。
-            if !background && UIApplication.shared.applicationState == .active {
+            // App 在前台：合并成一次部署。不在前台：只换文件，回到前台时 deployIfNeeded 部署（后台刷新只给 30 秒左右）。
+            // 看下完时 App 在不在前台，不看是不是后台刷新发起的：后台刷新下到一半用户打开了 App，回到前台时的 deployIfNeeded
+            // 已经跑过了，这里不部署的话要等下次回到前台才用上（PR #151 复核第 2 条）。
+            // 只认 .active：.inactive 可能正在上滑回桌面，部署会在后台开始、做到一半被挂起（PR #151 复审第 2 条）。
+            if UIApplication.shared.applicationState == .active {
                 store.deploySoon()
             }
         }
         if failed {
             fail()
-            return false
+            // 前面有一项没下成、后面又碰上低数据模式：失败照记（有「重试」，1 天后再自动试，不藏起来等 7 天），
+            // 排着的手动请求照样重跑（PR #153 复核小问题 3）；后台任务报告没成功（复审小问题 5）。
+            return deferred ? .deferredAfterFailure : .failed
+        }
+        if deferred {
+            lastCheck = Date()
+            status = .idle
+            return .deferred
         }
         lastCheck = Date()
         lastFailure = nil
         status = .idle
-        return true
+        return .done
     }
 
     private func fail() {
@@ -199,20 +231,33 @@ final class DictAutoUpdate: ObservableObject {
         }
     }
 
+    private enum Fetched: Equatable {
+        case data(Data)
+        /// 低数据模式下不让下（只有自动的会碰上）。
+        case constrained
+        case failed
+    }
+
     /// 下一个词库文件。constrained：低数据模式下能不能下（手动的能）。
-    private static func fetch(_ url: URL, constrained: Bool) async -> Data? {
+    private static func fetch(_ url: URL, constrained: Bool) async -> Fetched {
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.allowsConstrainedNetworkAccess = constrained
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return data
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return .failed }
+            return .data(data)
+        } catch let error as URLError where error.networkUnavailableReason == .constrained {
+            return .constrained
+        } catch {
+            return .failed
+        }
     }
 
     /// 后台刷新时间到了：停下（下了一半的不换，下次再来）。
     func cancel() {
-        running?.cancel()
+        runs.cancel()
     }
 
     // MARK: 热门词库页
@@ -277,7 +322,7 @@ enum DictUpdateScheduler {
         let work = Task { @MainActor in
             let auto = DictAutoUpdate.shared
             let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled)
-                ? await auto.run(manual: false, background: true) : true
+                ? await auto.run(manual: false) : true
             schedule()
             finish(ok)
         }

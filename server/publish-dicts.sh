@@ -13,7 +13,8 @@
 #   1. 生成词库和 catalog.json（scripts/build-ext-dicts.py；内容没变的词库版本号不变）。
 #   2. 过敏感词表、核对清单（scripts/check-dicts.py）。不通过就停，不上传（05 合规条件 5：开了自动更新，
 #      服务器上的词库 7 天内会自动推到所有用户手机上）。
-#   3. 先传词库文件，最后传 catalog.json：清单先放临时文件再改名覆盖，App 任何时候拉到的清单指向的文件都已经在了。
+#   3. 先传词库文件和整句模型，最后传 catalog.json：清单先放临时文件再改名覆盖，App 任何时候拉到的清单指向的文件都已经在了。
+#      （整句模型 391 MB 要传几分钟；要是先换清单，这几分钟里下载的手机拿到旧模型配新 sha256，校验不过、进度清零。T115）
 #   4. 拉一次线上的 catalog.json，核对 updated 是不是刚才生成的。
 #
 # 服务器上要能 sudo（文件放在 /var/www/enclavekb/ 下，属主 root）。请求里不带任何设备、用户编号（App 那边）。
@@ -74,24 +75,29 @@ if [ "$dry_run" = 1 ]; then
   exit 0
 fi
 
-echo "== 3. 上传：先词库文件，最后清单"
+echo "== 3. 上传：先词库文件和整句模型，最后清单"
 ssh "$host" "mkdir -p ~/$STAGING"
 rsync -av --delete --exclude catalog.json "$DIR/" "$host:$STAGING/"
-scp "$DIR/catalog.json" "$host:$STAGING/catalog.json.new"
 ssh "$host" "set -e
   sudo mkdir -p $REMOTE_ROOT/dicts/builtin
   cd ~/$STAGING
-  for f in \$(find . -type f ! -name 'catalog.json.new'); do sudo install -m 644 \"\$f\" \"$REMOTE_ROOT/dicts/\$f\"; done
-  sudo install -m 644 catalog.json.new $REMOTE_ROOT/dicts/.catalog.json.tmp
-  sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json"
+  for f in \$(find . -type f); do sudo install -m 644 \"\$f\" \"$REMOTE_ROOT/dicts/\$f\"; done"
 if [ -n "$grammar" ]; then
-  echo "== 整句模型"
-  scp "$grammar" "$host:$STAGING/model.gram.new"
+  echo "== 整句模型（传完、换好文件才换清单）"
+  # 不放进 ~/$STAGING：那里每次 rsync --delete 会被清掉。
+  scp "$grammar" "$host:enclave-grammar.gram.new"
   ssh "$host" "set -e
-    sudo install -m 644 ~/$STAGING/model.gram.new $REMOTE_ROOT/grammar/.wanxiang-lts-zh-hans.gram.tmp
+    sudo mkdir -p $REMOTE_ROOT/grammar
+    sudo install -m 644 ~/enclave-grammar.gram.new $REMOTE_ROOT/grammar/.wanxiang-lts-zh-hans.gram.tmp
     sudo mv -f $REMOTE_ROOT/grammar/.wanxiang-lts-zh-hans.gram.tmp $REMOTE_ROOT/grammar/wanxiang-lts-zh-hans.gram
-    rm -f ~/$STAGING/model.gram.new"
+    rm -f ~/enclave-grammar.gram.new"
 fi
+echo "== 清单"
+scp "$DIR/catalog.json" "$host:enclave-catalog.json.new"
+ssh "$host" "set -e
+  sudo install -m 644 ~/enclave-catalog.json.new $REMOTE_ROOT/dicts/.catalog.json.tmp
+  sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
+  rm -f ~/enclave-catalog.json.new"
 
 echo "== 4. 核对线上清单"
 online=$(curl -fsS -H 'Cache-Control: no-cache' https://enclavekb.cn/dicts/catalog.json \
