@@ -22,7 +22,7 @@ struct ExtDictGroupHeader: View {
     }
 }
 
-/// 没装的那行右边：下载中圆圈 / 排队中 / 已下载 / 暂时无法下载 / 下载。
+/// 没装的那行右边：下载中圆圈 / 部署中 / 排队中 / 已下载 / 暂时无法下载 / 下载。
 struct OnlineButton: View {
     let item: ExtDictCatalog.Item
     @ObservedObject var store = ExtDictStore.shared
@@ -30,6 +30,9 @@ struct OnlineButton: View {
     var body: some View {
         if let progress = store.downloads[item.id] {
             DownloadRing(fraction: Double(progress.received) / Double(max(progress.expected, 1))) { store.cancelDownload(item.id) }
+        } else if store.settling.contains(item.id) {
+            // 进度圈走完原地换成「部署中」，部署完这一行才挪到「已装」（用户 12-06）。
+            DeployingCapsule()
         } else if store.isQueued(item.id) {
             CapsuleButton(title: L("排队中", "Queued", "待機中"), active: false) {}
         } else if store.isDownloaded(item.id) {
@@ -40,6 +43,24 @@ struct OnlineButton: View {
         } else {
             CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) { store.download(item) }
         }
+    }
+}
+
+/// 下载完、等部署时按钮的位置：小转圈 +「部署中」，灰色不能点。
+struct DeployingCapsule: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView().controlSize(.mini)
+            Text(L("部署中", "Installing", "インストール中"))
+                .font(.system(size: 15, weight: .semibold))
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Capsule().fill(Color(.systemGray5)))
+        .fixedSize()
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -129,6 +150,7 @@ struct GameDictsView: View {
                 }
             }
         }
+        .animation(.easeInOut(duration: 0.3), value: deploying)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
@@ -362,13 +384,18 @@ struct FamilyDictsView: View {
 
     var body: some View {
         let info = store.familyInfo(family)
-        let rows = store.rows(.hot).filter { store.family(of: $0.id) == family }
-        let available = store.catalog.dicts.filter { $0.familyID == family && !store.isDownloaded($0.id) }
-        let rest = available.filter { store.downloads[$0.id] == nil && !store.isQueued($0.id) && ExtDictCatalog.downloadURL($0) != nil }
+        let rows = store.rows(.hot).filter { store.family(of: $0.id) == family && !store.settling.contains($0.id) }
+        // 刚下完、等部署的还留在「可以下载」里，按钮写「部署中」；部署完再挪到「已装」。
+        let available = store.catalog.dicts.filter { $0.familyID == family && !store.showsInstalled($0.id) }
+        let rest = available.filter { store.downloads[$0.id] == nil && !store.isQueued($0.id) && !store.isDownloaded($0.id)
+            && ExtDictCatalog.downloadURL($0) != nil }
         List {
+            // 部署提示统一放在最上面（用户 12-06）。
+            if deploying {
+                Section { ExtDictDeployBanner() }
+            }
             if !rows.isEmpty {
                 Section {
-                    if deploying { ExtDictDeployBanner() }
                     ForEach(rows) { row in InstalledDictRow(row: row, name: DictGroupText.stripFamilyPrefix(name(row))) }
                 } header: {
                     let on = enabledSummary(rows)
@@ -380,7 +407,6 @@ struct FamilyDictsView: View {
             }
             if !available.isEmpty {
                 Section {
-                    if rows.isEmpty && deploying { ExtDictDeployBanner() }
                     ForEach(available) { item in
                         OnlineRow(title: DictGroupText.stripFamilyPrefix(item.displayName),
                                   detail: ExtDictStore.entryText(item.entries) + " · " + ExtDictStore.sizeText(item.size), license: nil) {
@@ -410,6 +436,7 @@ struct FamilyDictsView: View {
                 }
             }
         }
+        .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(info.name.value)
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.refreshCatalog() }
