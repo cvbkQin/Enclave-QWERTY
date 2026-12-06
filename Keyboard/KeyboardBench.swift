@@ -14,7 +14,7 @@ import QuartzCore
 /// 全键盘那组：没部署双拼时打全拼；部署了双拼时按部署的方案打双拼编码，记在 doublePinyin 开头的字段里（全拼那组没法测）。
 /// 输入框里和真打字一样只有带下划线的拼音；每句打完清掉，不选词、不上屏、不学词，几次跑的条件一样。
 /// 结果写共享容器的 Library/Diagnostics/bench.json，系统日志打一行短的「ENCLAVE_BENCH_DONE <字节数>」
-/// （整份 json 一千多字节，log stream 在约 1 KB 处截断）；写不了文件时才把整份打进「ENCLAVE_BENCH_RESULT {json}」。
+/// （整份 json 一千多字节，log stream 在约 1 KB 处截断）；写不了文件（没开完全访问）时只打「ENCLAVE_BENCH_NOFILE」。
 /// 出错（一组都没测完）打「ENCLAVE_BENCH_RESULT {"error":…}」。某一组出错时，测完的组照样报出来，出错的写进 groupErrors。
 /// 日志里另有：键盘一出来「ENCLAVE_BENCH_HELLO <键盘的 bundle id>」（脚本据此几秒内就知道弹出来的是不是这次装的键盘），
 /// 每组开始打时「ENCLAVE_BENCH_GROUP <组名>」（脚本显示进度）。
@@ -33,6 +33,8 @@ extension KeyboardModel {
     /// 每组测完的字段，最后合成一份结果。
     private static var benchReport: [String: Any] = [:]
     private static var benchNotes: [String] = []
+    /// 开没开完全访问：开了才读 App 部署的词库（和双拼），数字和没开时不能比。
+    private static var benchFullAccess = false
     /// 开始前的布局：跑完（或出错）切回这个。也存在共享设置里（KeyboardDebug.benchLayoutKey），
     /// 中途被打断时 App 下次不带 bench 启动按它改回去。
     private static var benchRestoreLayout: KeyboardLayout?
@@ -73,9 +75,11 @@ extension KeyboardModel {
         Self.benchGeneration += 1
         // 上次基准被打断时共享设置里还留着那次开始前的布局：那才是原来的布局（现在的多半是没切回的九宫格）。
         // 同一进程里换了控制器重新进来时也是这样拿到最初的布局。
-        let original = KeyboardDebug.savedBenchLayout ?? settings.keyboardLayout
+        // 只有当前布局还是上次基准切过去的那个时才信那条记录；用户后来自己换过，现在的布局就是原来的布局。
+        let original = KeyboardDebug.benchOriginalLayout(current: settings.keyboardLayout) ?? settings.keyboardLayout
         Self.benchRestoreLayout = original
-        KeyboardDebug.saveBenchLayout(original)
+        KeyboardDebug.saveBenchLayouts(.init(original: original, current: settings.keyboardLayout))
+        Self.benchFullAccess = hasFullAccess
         Self.benchGroups = [.fullPinyin, .nineKey]
         Self.benchGroupIndex = 0
         Self.benchReport = [:]
@@ -91,6 +95,7 @@ extension KeyboardModel {
         // 还得等那次换布局的准备做完，不能拿启动时那次准备当准备好了）。
         if waited == 0, settings.keyboardLayout != layout {
             Self.benchSwitchedAt = CACurrentMediaTime()
+            if let original = Self.benchRestoreLayout { KeyboardDebug.saveBenchLayouts(.init(original: original, current: layout)) }
             setLayout(layout)
         }
         // 换了布局：engineReadyAt 只记第一次好的时刻，看不出换完没有；看换布局以后交给队列的那次准备做完没有。
@@ -109,9 +114,10 @@ extension KeyboardModel {
         if case .fullPinyin = Self.benchGroups[Self.benchGroupIndex] {
             if let scheme = doublePinyin {
                 Self.benchGroups[Self.benchGroupIndex] = .doublePinyin(scheme)
-                Self.benchNotes.append("double pinyin deployed (\(scheme.rawValue)): qwerty full pinyin skipped")
+                Self.benchNotes.append("部署了双拼（\(scheme.title)）：全键盘这组按双拼打，全拼没测")
             } else {
-                Self.benchNotes.append("double pinyin not deployed: double pinyin skipped")
+                // 开着完全访问时读得到 App 部署的双拼，没有就是真没部署；关着时读不到，说不准（复审实跑 10）。
+                Self.benchNotes.append(Self.benchFullAccess ? "双拼没测（没部署双拼）" : "双拼没测（没开完全访问，读不到 App 部署的双拼）")
             }
         }
         let group = Self.benchGroups[Self.benchGroupIndex]
@@ -148,7 +154,6 @@ extension KeyboardModel {
         let group = benchGroups.indices.contains(benchGroupIndex) ? benchGroups[benchGroupIndex].prefix : "?"
         if benchGroupIndex > 0 {
             benchReport["groupErrors"] = [group: reason]
-            benchNotes.append("\(group) failed: \(reason)")
             benchGroups = Array(benchGroups.prefix(benchGroupIndex))
             emitBenchReport()
         } else {
@@ -285,6 +290,7 @@ extension KeyboardModel {
         report["device"] = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
         report["layouts"] = benchGroups.map(\.prefix)
         report["model"] = TypingStats.modelInUse
+        report["fullAccess"] = benchFullAccess
         if !benchNotes.isEmpty { report["notes"] = benchNotes }
         guard let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) else { return }
         if let group = SharedStorage.appGroupID.flatMap({ FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }) {
@@ -295,9 +301,8 @@ extension KeyboardModel {
                 return
             }
         }
-        // 写不了共享容器：只能整份打进日志（可能被截断，脚本会说）。
-        let line = String(decoding: data, as: UTF8.self)
-        benchLog.notice("ENCLAVE_BENCH_RESULT \(line, privacy: .public)")
+        // 写不了共享容器（多半没开完全访问）：整份打进日志会被截断，只说一声，脚本提示去开完全访问。
+        benchLog.notice("ENCLAVE_BENCH_NOFILE")
     }
 
     private static func percentile(_ sorted: [Double], _ p: Double) -> Double {

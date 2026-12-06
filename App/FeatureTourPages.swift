@@ -224,6 +224,7 @@ private struct TourWelcomePage: View {
                             LayoutCard(layout: layout, selected: store.settings.keyboardLayout == layout,
                                        detail: layout == .qwerty ? Text(store.settings.doublePinyin?.shortTitle ?? L("全拼", "Full pinyin", "全拼")) : nil,
                                        illustrationHeight: compact ? 50 : 64) {
+                                KeyboardDebug.layoutChangedByUser()
                                 store.settings.keyboardLayout = layout
                             }
                         }
