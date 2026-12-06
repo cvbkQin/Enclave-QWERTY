@@ -128,11 +128,16 @@ name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
-    # global 线路也指到本服务器时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
-    cn_dir = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[0]
-    glob_url = g["urls"].get("global", "").split("?")[0]
-    if glob_url.rsplit("/", 1)[0] == cn_dir and glob_url.rsplit("/", 1)[1] != name:
-        sys.exit("global 线路指到本服务器的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob_url, name))
+    # global 线路也指到本服务器 /grammar/ 时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+    # 主机按名字比（不管 http/https、www、端口），本服务器算 enclavekb.cn 和大陆地址的主机（cn 挪到 CDN 时 global 还可能指源站）。
+    from urllib.parse import urlsplit
+    def host(url):
+        h = (urlsplit(url).hostname or "").lower()
+        return h[4:] if h.startswith("www.") else h
+    ours = {"enclavekb.cn", host(g["urls"]["cn"])}
+    glob = urlsplit(g["urls"].get("global", ""))
+    if host(g["urls"].get("global", "")) in ours and glob.path.startswith("/grammar/") and glob.path.rsplit("/", 1)[1] != name:
+        sys.exit("global 线路指到本服务器的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (g["urls"]["global"], name))
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
@@ -215,8 +220,8 @@ ssh "$host" "set -e
   sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
   rm -f ~/enclave-catalog.json.new"
 # 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
-# 从没被指过的（比如上次传完、换清单前失败了）也删。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
-# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（一小时以前的）也删（四审 5）。
+# 从没被指过的（比如上次传完、写引用记录之前就失败了）也删；写完引用记录、换清单之前失败的，记录里有它，留 14 天。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
+# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（不是这次的）不论新旧都删（四审 5、复审小问题 3）。
 ssh "$host" "set -e
   cd $REMOTE_ROOT/grammar
   keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
@@ -227,7 +232,7 @@ ssh "$host" "set -e
     at=\$(printf '%s\n' \"\$rec\" | awk -v f=\"\$f\" '\$1 == f { t = \$2 } END { print t }')
     if [ -z \"\$at\" ] || [ \"\$at\" -lt \$keep ]; then sudo rm -f -- \"\$f\"; echo \"删掉旧模型：\$f\"; fi
   done
-  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' -mmin +60 -print -delete
+  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' ! -name '.$gram_name.tmp' -print -delete
   printf '%s\n' \"\$rec\" | awk 'NF == 2 { if (system(\"test -e \" \$1) == 0) print }' | sudo tee $REFERENCED.tmp > /dev/null
   sudo mv -f $REFERENCED.tmp $REFERENCED"
 
