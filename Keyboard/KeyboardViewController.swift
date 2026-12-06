@@ -55,8 +55,11 @@ final class KeyboardViewController: UIInputViewController {
                 self?.hostInactive = false
                 // 真机上回前台不一定再走 viewDidAppear，这里也清一次。
                 DispatchQueue.main.async {
-                    self?.clearStaleMarkedText()
-                    self?.model.checkClipboard()
+                    guard let self else { return }
+                    self.clearStaleMarkedText()
+                    let lookedCount = self.model.checkClipboard()
+                    // 收起时（viewWillDisappear）停了剪贴板轮询，同一个控制器又显示出来、没走 viewDidAppear 的话，这里补上（PR #151 复审第 5 条）。
+                    if self.clipboardPoll == nil, self.view.window != nil { self.startClipboardPoll(from: lookedCount) }
                 }
             }
             .store(in: &cancellables)

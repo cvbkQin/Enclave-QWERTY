@@ -1946,8 +1946,9 @@ final class KeyboardModel: ObservableObject {
             errorMessage = L("剪贴板里没有飞地输入法配置。先在 App 里点「复制配置」。", "No Enclave settings on the clipboard. Tap Copy settings in the app first.", "クリップボードに Enclave の設定がありません。先にアプリで「設定をコピー」をタップしてください。")
             return
         }
-        // 配置里有 API key，导入后马上清掉剪贴板。
+        // 配置里有 API key，导入后马上清掉剪贴板。是自己写的：不算新复制的内容，帮回键也不弹（PR #151 复审第 1 条）。
         UIPasteboard.general.string = ""
+        noteOwnCopy()
         reload()
         errorMessage = nil
         notice = L("配置已导入。", "Settings imported.", "設定を読み込みました。")

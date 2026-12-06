@@ -122,7 +122,8 @@ enum ClipboardHistory {
     }
 
     /// 点开剪贴板时读不读：记录开着、剪贴板一栏露出来（没收起成竖条）、有新复制的文字，三条都满足才读。
-    /// 自动保存另外传 refused（refusedChangeCount）：这一次复制读过一次读到空，就不再自己读（bug #51）。
+    /// 自动保存另外传 refused（refusedChangeCount）：这一次复制读过一次、读出 nil（被拒），就不再自己读（bug #51）。
+    /// 读出空字符串不算被拒，算看过（PR #151 复核第 1 条）。
     static func shouldCapture(enabled: Bool, columnVisible: Bool, changeCount: Int, hasStrings: Bool, last: Int?,
                               refused: Int? = nil) -> Bool {
         enabled && columnVisible && hasStrings && changeCount != last && changeCount != refused
@@ -132,9 +133,11 @@ enum ClipboardHistory {
     enum ReadResult: Equatable {
         /// 读到文字。
         case text(String)
-        /// 系统说有文字（hasStrings），读出来却是 nil：「从其他 App 粘贴」设成「询问」时点了「不允许」。这一次不算看过。
+        /// 系统说有文字（hasStrings），读出来却是 nil：「从其他 App 粘贴」设成「拒绝」，或者「询问」时点了「不允许」。这一次不算看过。
         case refused
-        /// 没有文字（图片之类），或者是空字符串：算看过。
+        /// 空字符串（键盘导入设置后写的 ""、别的 App 清空剪贴板）：算看过，没什么可粘贴的。
+        case empty
+        /// 没有文字（图片之类）：不读，算看过。
         case noText
 
         var text: String? {
@@ -149,7 +152,14 @@ enum ClipboardHistory {
     static func readResult(hasStrings: Bool, string: @autoclosure () -> String?) -> ReadResult {
         guard hasStrings else { return .noText }
         guard let value = string() else { return .refused }
-        return value.isEmpty ? .noText : .text(value)
+        return value.isEmpty ? .empty : .text(value)
+    }
+
+    /// 重启后 changeCount 从头算（PR #151 复审第 6 条）：看到比被拒那个号还小的 changeCount，说明重启过，那个号作废。
+    /// 重启后正好复制到同一个号、中间键盘一次都没弹出过的话还会认错（和 lastChangeCount 的老限制一样），
+    /// 也只是自动保存跳过这一次，打开剪贴板一栏照读。不用开机时间：那要在隐私清单里另外申报。
+    static func dropStaleRefused(changeCount: Int) {
+        if let refused = refusedChangeCount, changeCount < refused { refusedChangeCount = nil }
     }
 
     /// 密码管理器复制的密码等：条目类型带这些标记时不读不存（只看类型，不读内容，系统不弹提示）。

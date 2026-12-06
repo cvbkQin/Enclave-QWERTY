@@ -74,7 +74,7 @@ final class ClipboardHistoryTests: XCTestCase {
     /// 空字符串是真的空（键盘导入设置后写 ""、别的 App 清空剪贴板）：算看过，不然每次都重读（PR #151 复核第 1 条）。
     func testNilReadWithStringsIsRefusedButEmptyStringIsSeen() {
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: nil), .refused)
-        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: ""), .noText)
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: ""), .empty)
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址"), .text("公司地址"))
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址").text, "公司地址")
         XCTAssertNil(ClipboardHistory.readResult(hasStrings: true, string: nil).text)
@@ -101,6 +101,19 @@ final class ClipboardHistoryTests: XCTestCase {
         ClipboardHistory.lastChangeCount = 6
         XCTAssertNil(ClipboardHistory.refusedChangeCount)
         XCTAssertEqual(ClipboardHistory.lastChangeCount, 6)
+    }
+
+    /// 重启过（看到比被拒那个号还小的 changeCount）：被拒的号作废；号更大（只是又复制了）时留着（PR #151 复审第 6 条）。
+    func testRebootDropsTheRefusedRecord() {
+        let wasRefused = ClipboardHistory.refusedChangeCount
+        defer { ClipboardHistory.refusedChangeCount = wasRefused }
+        ClipboardHistory.refusedChangeCount = 50
+        ClipboardHistory.dropStaleRefused(changeCount: 50)
+        XCTAssertEqual(ClipboardHistory.refusedChangeCount, 50)
+        ClipboardHistory.dropStaleRefused(changeCount: 51)
+        XCTAssertEqual(ClipboardHistory.refusedChangeCount, 50)
+        ClipboardHistory.dropStaleRefused(changeCount: 3)
+        XCTAssertNil(ClipboardHistory.refusedChangeCount)
     }
 
     func testConfigExportWithApiKeyIsNotKept() {
