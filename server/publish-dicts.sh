@@ -11,17 +11,21 @@
 #   --dry-run   只生成和检查，不上传
 #
 # 步骤：
+#   0. 拉线上的 catalog.json：整句模型一项以它为准（见下）。拉不到就停。
 #   1. 生成词库和 catalog.json（scripts/build-ext-dicts.py；内容没变的词库版本号不变）。
 #   2. 过敏感词表、核对清单（scripts/check-dicts.py）。不通过就停，不上传（05 合规条件 5：开了自动更新，
 #      服务器上的词库 7 天内会自动推到所有用户手机上）。
-#   3. 先传词库文件和整句模型，最后传 catalog.json：清单先放临时文件再改名覆盖，App 任何时候拉到的清单指向的文件都已经在了。
+#   3. 先传整句模型，再传词库文件，最后传 catalog.json：清单先放临时文件再改名覆盖，App 任何时候拉到的清单指向的文件都已经在了。
 #      （整句模型 391 MB 要传几分钟；要是先换清单，这几分钟里下载的手机拿到旧模型配新 sha256，校验不过、进度清零。T115）
 #      整句模型按 sha256 前 8 位存成 wanxiang-lts-zh-hans.<sha8>.gram，清单的大陆地址指向它：换清单前后拿着旧清单的手机
 #      下的还是旧文件（R3）。旧文件留到下一次发布再删（只留这次的和换清单前线上那个）。
-#      不带 sha 的 wanxiang-lts-zh-hans.gram 换清单以后再指向新模型（硬链接）：给拉不到清单的 App 用（那时不校验 sha256）。
-#      换清单前核对清单指向的模型文件在服务器上（带不带 --grammar 都查），第 4 步再 curl 一次。
-#      线上清单还指着不带 sha 的文件名时，第一次换模型要先用同一个模型发一次（脚本会停下说明）。
 #   4. 拉一次线上的 catalog.json，核对 updated 是不是刚才生成的。
+#
+# 整句模型一项以线上清单为准（复审）：开头先拉线上的 catalog.json；不带 --grammar 时原样照抄线上的，本地 catalog.json 里的
+# 不参与发布；带 --grammar 时版本、global 地址也以线上的为准。所有检查（线上地址打得开、过渡、global 线路、服务器上的文件
+# sha256 对得上）都在动线上任何文件之前做，--dry-run 也做（服务器上的那条除外），而且 --dry-run 不改本地清单的整句模型一项。
+# 不带 sha 的 wanxiang-lts-zh-hans.gram 过渡以后不再动：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着
+# 过渡前清单的手机（那份清单的 sha256 就是这个文件的）。线上清单还指着它时，第一次只能用同一个模型发（脚本会停下说明）。
 #
 # 服务器上要能 sudo（文件放在 /var/www/enclavekb/ 下，属主 root）。请求里不带任何设备、用户编号（App 那边）。
 set -euo pipefail
@@ -56,40 +60,27 @@ if [ -z "$host" ] && [ "$dry_run" = 0 ]; then
   exit 2
 fi
 
-# 线上清单现在指向的模型（换清单前取）：清理旧模型时要留着它，拿着它的手机还在下。在生成之前查，停下时本地清单也不动。
-online_gram="" online_sha=""
-if [ "$dry_run" = 0 ]; then
-  read -r online_gram online_sha <<< "$(curl -fsS -H 'Cache-Control: no-cache' https://enclavekb.cn/dicts/catalog.json 2>/dev/null | python3 -c '
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+echo "== 0. 拉线上清单（整句模型一项以它为准）"
+if ! curl -fsS -H 'Cache-Control: no-cache' -o "$tmp/online.json" https://enclavekb.cn/dicts/catalog.json \
+  || ! read -r online_gram online_cn < <(python3 -c '
 import json, sys
-try:
-    g = json.load(sys.stdin)["grammar"]
-    print(g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1], g["sha256"])
-except Exception:
-    pass' || true)"
+g = json.load(open(sys.argv[1]))["grammar"]
+print(g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1], g["urls"]["cn"])' "$tmp/online.json" 2>/dev/null); then
+  echo "拉不到线上清单（或者里面没有整句模型一项），什么都没改。看一下 https://enclavekb.cn/dicts/catalog.json。" >&2
+  exit 1
 fi
-if [ -n "$grammar" ] && [ "$dry_run" = 0 ]; then
-  if [ -z "$online_gram" ]; then
-    echo "拉不到线上清单里的整句模型，不知道哪个旧文件还在用，没有上传。看一下 https://enclavekb.cn/dicts/catalog.json。" >&2
-    exit 1
-  fi
-  new_sha=$(python3 -c '
-import hashlib, sys
-d = hashlib.sha256()
-with open(sys.argv[1], "rb") as f:
-    for chunk in iter(lambda: f.read(1 << 20), b""):
-        d.update(chunk)
-print(d.hexdigest())' "$grammar")
-  # 过渡（R3）：线上清单还指着不带 sha 的 wanxiang-lts-zh-hans.gram 时直接换模型，拿着旧清单的手机会下到新文件、对旧 sha256。
-  # 先用线上现在这个模型（同样的 sha256）发一次，让清单指向带 sha 的文件名；过几天（App 都拉过新清单）再换模型。
-  if [ "$online_gram" = "wanxiang-lts-zh-hans.gram" ] && [ "$online_sha" != "$new_sha" ]; then
-    echo "线上清单的整句模型还指着不带 sha 的 wanxiang-lts-zh-hans.gram（sha256 ${online_sha:0:8}…），这次要换成 ${new_sha:0:8}…。" >&2
-    echo "先用线上现在那个模型（sha256 ${online_sha:0:8}…）跑一次 --grammar，让清单指向带 sha 的文件名；过几天再换模型。什么都没改。" >&2
-    exit 1
-  fi
+if [ -z "$grammar" ] && ! curl -fsSI "$online_cn" >/dev/null; then
+  echo "线上清单里整句模型的大陆地址现在就打不开：$online_cn。先查这个（大陆手机下载会失败），什么都没改。" >&2
+  exit 1
 fi
 
 echo "== 1. 生成词库和清单"
-build_args=(--online "$DIR" --blocklist "$blocklist")
+# --dry-run 不改本地清单的整句模型一项（复审 4）：先存一份，检查完放回去。
+[ -f "$DIR/catalog.json" ] && cp "$DIR/catalog.json" "$tmp/local.json"
+build_args=(--online "$DIR" --online-catalog "$tmp/online.json" --blocklist "$blocklist")
 [ -n "$baike" ] && build_args+=(--baike "$baike")
 [ -n "$baike_blocklist" ] && build_args+=(--baike-blocklist "$baike_blocklist")
 [ -n "$grammar" ] && build_args+=(--grammar "$grammar")
@@ -108,22 +99,54 @@ if ! python3 scripts/check-dicts.py "${check_args[@]}"; then
   echo "检查没通过，没有上传。" >&2
   exit 1
 fi
+# 清单里的整句模型：带 --grammar 时文件名必须是按 sha 起的；不带时必须和线上的一模一样（复审 2）。
+read -r gram_name gram_sha < <(python3 -c '
+import json, sys
+g = json.load(open(sys.argv[1]))["grammar"]
+online = json.load(open(sys.argv[2]))["grammar"]
+name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
+if sys.argv[3]:
+    if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
+        sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
+elif g != online:
+    sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
+print(name, g["sha256"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
 updated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["updated"])' "$DIR/catalog.json")
 if [ "$dry_run" = 1 ]; then
-  echo "--dry-run：检查通过，没有上传（清单 $updated）。"
+  if [ -f "$tmp/local.json" ]; then
+    python3 -c '
+import json, sys
+new, old = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+if "grammar" in old:
+    new["grammar"] = old["grammar"]
+open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(new, ensure_ascii=False, indent=1) + "\n")' "$DIR/catalog.json" "$tmp/local.json"
+  fi
+  echo "--dry-run：检查通过，没有上传（清单 $updated，整句模型 $gram_name；本地清单的整句模型一项没改）。"
   exit 0
 fi
 
-echo "== 3. 上传：先词库文件和整句模型，最后清单"
-# 本地清单里整句模型的大陆地址指向的文件名。注意本地 catalog.json 会被 --dry-run --grammar、
-# 本地跑 build-ext-dicts.py --grammar 改掉：所以不管这次带不带 --grammar，换清单前都要核对这个文件在服务器上（下面）。
-read -r gram_name _ <<< "$(python3 -c '
-import json, sys
-g = json.load(open(sys.argv[1]))["grammar"]
-print(g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1], g["sha256"])' "$DIR/catalog.json")"
+echo "== 3. 上传：先整句模型，再词库文件，最后清单"
 if [ -n "$grammar" ]; then
-  case "$gram_name" in wanxiang-lts-zh-hans.*.gram) ;; *) echo "清单里整句模型的文件名不对：$gram_name" >&2; exit 1 ;; esac
+  echo "== 整句模型：$gram_name"
+  # 服务器上已经有这个文件、sha256 也对（比如同一个模型再发一次）就不再传 391 MB。
+  if [ "$(ssh "$host" "sha256sum $REMOTE_ROOT/grammar/$gram_name 2>/dev/null | cut -d' ' -f1")" = "$gram_sha" ]; then
+    echo "服务器上已经有这个模型，不再上传。"
+  else
+    # 不放进 ~/$STAGING：那里每次 rsync --delete 会被清掉。传上去以后 mv 过去（不再复制一份）；改名前在服务器上核对 sha256。
+    scp "$grammar" "$host:enclave-grammar.gram.new"
+    if ! ssh "$host" "set -e
+      sudo mkdir -p $REMOTE_ROOT/grammar
+      cd $REMOTE_ROOT/grammar
+      sudo mv -f ~/enclave-grammar.gram.new .$gram_name.tmp
+      sudo chown root:root .$gram_name.tmp
+      sudo chmod 644 .$gram_name.tmp
+      if [ \"\$(sha256sum .$gram_name.tmp | cut -d' ' -f1)\" != $gram_sha ]; then sudo rm -f .$gram_name.tmp; exit 3; fi
+      sudo mv -f .$gram_name.tmp $gram_name"; then
+      echo "整句模型传上去以后 sha256 对不上（或者服务器上出错），删掉了；词库和清单都没动。再传一次。" >&2
+      exit 1
+    fi
+  fi
 fi
 ssh "$host" "mkdir -p ~/$STAGING"
 rsync -av --delete --exclude catalog.json "$DIR/" "$host:$STAGING/"
@@ -131,37 +154,17 @@ ssh "$host" "set -e
   sudo mkdir -p $REMOTE_ROOT/dicts/builtin
   cd ~/$STAGING
   for f in \$(find . -type f); do sudo install -m 644 \"\$f\" \"$REMOTE_ROOT/dicts/\$f\"; done"
-if [ -n "$grammar" ]; then
-  echo "== 整句模型（传完、换好文件才换清单）：$gram_name"
-  # 不放进 ~/$STAGING：那里每次 rsync --delete 会被清掉。传上去以后 mv 过去（同一块盘不再复制一份，391 MB）。
-  scp "$grammar" "$host:enclave-grammar.gram.new"
-  ssh "$host" "set -e
-    sudo mkdir -p $REMOTE_ROOT/grammar
-    cd $REMOTE_ROOT/grammar
-    sudo mv -f ~/enclave-grammar.gram.new .$gram_name.tmp
-    sudo chown root:root .$gram_name.tmp
-    sudo chmod 644 .$gram_name.tmp
-    sudo mv -f .$gram_name.tmp $gram_name"
-fi
 echo "== 清单"
-# 换清单前核对：清单的大陆地址指向的模型文件在服务器上（R3 复核 2）。不在就停，线上清单不动。
-if ! ssh "$host" "test -f $REMOTE_ROOT/grammar/$gram_name"; then
-  echo "清单的整句模型指向 $gram_name，但服务器上没有这个文件（本地 catalog.json 被 --dry-run --grammar 或 build-ext-dicts.py --grammar 改过？）。" >&2
-  echo "要么带上同一个 --grammar 再发一次，要么 git checkout server/dicts/catalog.json 后重来。线上清单没有动。" >&2
-  exit 1
-fi
 scp "$DIR/catalog.json" "$host:enclave-catalog.json.new"
 ssh "$host" "set -e
   sudo install -m 644 ~/enclave-catalog.json.new $REMOTE_ROOT/dicts/.catalog.json.tmp
   sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
   rm -f ~/enclave-catalog.json.new"
 if [ -n "$grammar" ]; then
-  # 清单换好以后：不带 sha 的 wanxiang-lts-zh-hans.gram（给拉不到清单的 App，不校验 sha256）指向新模型，用硬链接不另占 391 MB；
-  # 再删旧模型：只留这次的和换清单前线上那个（拿着上一份清单的手机还在下），别的按 sha 命名的都删（不按修改时间排）。
+  # 清单换好以后删旧模型：只留这次的和换清单前线上那个（拿着上一份清单的手机还在下），别的按 sha 命名的都删（不按修改时间排）。
+  # 不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。
   ssh "$host" "set -e
     cd $REMOTE_ROOT/grammar
-    sudo ln -f $gram_name .wanxiang-lts-zh-hans.gram.tmp
-    sudo mv -f .wanxiang-lts-zh-hans.gram.tmp wanxiang-lts-zh-hans.gram
     for f in wanxiang-lts-zh-hans.*.gram; do
       [ -e \"\$f\" ] || continue
       case \"\$f\" in $gram_name|$online_gram) ;; *) sudo rm -f -- \"\$f\" ;; esac

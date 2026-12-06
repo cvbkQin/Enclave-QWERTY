@@ -116,7 +116,8 @@ extension KeyboardModel {
                 Self.benchGroups[Self.benchGroupIndex] = .doublePinyin(scheme)
                 Self.benchNotes.append("部署了双拼（\(scheme.title)）：全键盘这组按双拼打，全拼没测")
             } else {
-                Self.benchNotes.append("双拼没测（没部署双拼，或者没开完全访问）")
+                // 开着完全访问时读得到 App 部署的双拼，没有就是真没部署；关着时读不到，说不准（复审实跑 10）。
+                Self.benchNotes.append(Self.benchFullAccess ? "双拼没测（没部署双拼）" : "双拼没测（没开完全访问，读不到 App 部署的双拼）")
             }
         }
         let group = Self.benchGroups[Self.benchGroupIndex]

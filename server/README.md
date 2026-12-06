@@ -37,12 +37,19 @@ bash server/publish-dicts.sh ubuntu@enclavekb.cn \
 # 先看一遍不上传：加 --dry-run
 ```
 
+0. 先拉线上的 `catalog.json`：**整句模型一项以线上清单为准**，本地 `server/dicts/catalog.json` 里的那项不参与发布（它会被 `--dry-run`、本地试跑改掉）。拉不到就停，什么都不动。
 1. `scripts/build-ext-dicts.py` 重新生成。内容没变的词库**版本号和文件都不变**（不会误报「有更新」）；变了的写当天日期，同一天第二次写「2026-11-26.2」。清单里的地址带 `?v=sha256 前 8 位`。内置词库（游戏、流行语、成语等）的服务器版放在 `dicts/builtin/`，清单里在 `builtinUpdates`（不放 `dicts`，老版本 App 会当成可下载的词库）。热门词库页的分组（T109）也在清单里：每项的 `group`（common / pop / game / industry）、`family`（收进二级页的 game、gongye）、游戏的 `platform` 和 `aliases`，顶层 `families`（二级页名字和页底那句）、`gameTitles`（只收了游戏名的游戏，来自 `scripts/ext-dicts/game-titles.tsv`）；老版本 App 不认识这些字段，照旧显示。
 2. `scripts/check-dicts.py` 过敏感词表（整词匹配；百科词库另按包含匹配），核对清单里每个文件的大小、sha256。**不通过就停，不上传。**
-3. 先传词库文件和整句模型（给了 `--grammar` 时），最后传 `catalog.json`（先写临时文件再改名），App 任何时候拉到的清单指向的文件都已经在了。整句模型按 sha256 前 8 位存成 `wanxiang-lts-zh-hans.<sha8>.gram`，清单的大陆地址指向它：换清单前后拿着旧清单的手机下的还是旧文件，`/grammar/` 缓存一天也不会拿旧模型配新清单（T115、R3）。清单换好以后：不带 sha 的 `wanxiang-lts-zh-hans.gram` 再指向新模型（硬链接，不另占 391 MB；上传的文件直接 mv 过去，不再复制一份）；按 sha 命名的只留这次的和换清单前线上清单指着的那个（拿着上一份清单的手机还在下），别的删掉，不按修改时间排。
-   换清单前（带不带 `--grammar` 都查）在服务器上核对清单的大陆地址指着的文件在不在，不在就停、线上清单不动：本地 `catalog.json` 会被 `--dry-run --grammar` 或本地跑 `build-ext-dicts.py --grammar` 改掉，之后只发词库也会带上这个文件名。第 4 步再 `curl -I` 一次这个地址。
-   **过渡（这个改动以后第一次换模型）**：线上清单还指着不带 sha 的 `wanxiang-lts-zh-hans.gram`，这时直接换模型，拿着旧清单的手机会下到新文件、对旧的 sha256。脚本会停下：先用线上现在那个模型（同样的 sha256）跑一次 `--grammar`，让清单指向带 sha 的文件名；过几天（App 都拉过新清单）再换模型。拉不到线上清单时带 `--grammar` 的发布也会停（不知道哪个旧文件还在用）。
-   global 线路是万象上游的 GitHub 地址：`--grammar` 给的模型和上游 LTS 那份（`build-ext-dicts.py` 里 `GRAMMAR` 的 sha256）、或上次发布的不一样时，脚本在重建词库之前就停下（R4），本地文件不动；模型就是上游那份时 global 改回 `GRAMMAR` 里的上游地址（以前用 `--grammar-global-url` 发过自己的模型也一样）。上游 LTS 换了新版：加 `--grammar-global-url <上游地址>`，并把 `GRAMMAR` 的 sha256、size、version 改成新的；我们自己的模型：`--grammar-global-url` 写放这个文件的地址。
+3. 先传整句模型（给了 `--grammar` 时），再传词库文件，最后传 `catalog.json`（先写临时文件再改名），App 任何时候拉到的清单指向的文件都已经在了。
+
+整句模型这一项怎么定（T115、R3、R4、复审）：
+- **不带 `--grammar`**：照抄线上清单的整句模型一项（地址、sha256、版本、global 都不变）。开始前 `curl -I` 线上的大陆地址，打不开就停（线上已经坏了，先查这个）。
+- **带 `--grammar`**：按文件算 sha256，存成 `wanxiang-lts-zh-hans.<sha8>.gram`，清单的大陆地址指向它（保留线上地址的主机和路径，以后换成 CDN 也不会被改回源站），换清单前后拿着旧清单的手机下的还是旧文件。模型和线上的一样时版本不变（不会提示「更新」一模一样的文件）；不一样写当天，同一天第二次写「.2」。传上去以后先在服务器上核对 sha256 再改名；服务器上已经有这个文件、sha256 也对就不再传。清单换好以后，按 sha 命名的只留这次的和换清单前线上清单指着的那个（拿着上一份清单的手机还在下），别的删掉。
+- global 线路是万象上游的 GitHub 地址：模型就是上游 LTS 那份（`build-ext-dicts.py` 里 `GRAMMAR` 的 sha256）时用上游地址；和线上那份一样时沿用线上的；别的情况要给 `--grammar-global-url`，不给就在重建词库之前停下。上游 LTS 换了新版：加 `--grammar-global-url <上游地址>`，并把 `GRAMMAR` 的 sha256、size、version 改成新的；我们自己的模型：写放这个文件的地址。
+- **不带 sha 的 `wanxiang-lts-zh-hans.gram` 不再动**：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着过渡前清单的手机（那份清单的 sha256 就是这个文件的）。
+- **过渡（这个改动以后第一次带 `--grammar` 发布）**：线上清单还指着不带 sha 的文件名时，只能用同一个模型（同样的 sha256）发，让清单指向带 sha 的文件名；换别的模型脚本会停下。过渡以后再换模型不用等，因为不带 sha 的文件一直是过渡时那个模型。
+- 所有检查都在动线上任何文件之前做；`--dry-run` 也做（服务器上核对 sha256 那条除外），检查完把本地清单的整句模型一项放回原样。
+
 4. 拉线上的 `catalog.json`，核对 `updated` 是刚才生成的时间；再 `curl -I` 清单里整句模型的大陆地址，打不开就报错。
 
 只改了清单（比如整句模型换版本）不重新生成词库：不给 `--wanxiang` / `--thuocl`，脚本只重写清单。

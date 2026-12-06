@@ -16,8 +16,10 @@
 # 用里面的前缀（装到模拟器上的就是平时那个开发版），没有时是 com.example。脚本自己不读 Local.xcconfig。
 # 键盘布局由基准自己切（全键盘 → 九宫格）、跑完切回；中途被打断时收尾启动 App 改回去。跑完（包括中途出错）都会把调试选项清掉。
 # 退出码：0 没变慢；1 变慢或变大、有一组出错、有几次键盘报错，第一次就卡住或报 key timeout / engine not ready（或编译失败、找不到模拟器）；
-# 2 没有基线或有的组没法比；3 模拟器环境不对（硬件键盘、键盘没添加、没开完全访问、弹出来的不是这次装的键盘、键盘中途被收起）；64 参数错。
-# 第 2 次起某次键盘报错没出数：不跳过，记进 runErrors，最后以 1 退出、不存基线；只有键盘没报到才跳过。
+# 2 没有基线或有的组没法比；3 模拟器环境不对（硬件键盘、键盘没添加、写不了 bench.json、弹出来的不是这次装的键盘、键盘中途被收起、
+# 不在中文字母页）；64 参数错。没开完全访问不算环境不对：模拟器上照样出数，结果里 fullAccess: false，只是不存基线。
+# 第 2 次起某次没出数：不跳过，记进 runErrors（环境问题记进 envRunErrors），最后以 1（只有环境问题时以 3）退出、不存基线；
+# 只有键盘没报到才跳过。
 # 测的是 Debug 编译（bench 选项只在 Debug 里有，-Onone），绝对数比手机上的正式包大，只拿来和基线前后比。
 set -euo pipefail
 
@@ -142,7 +144,8 @@ group_name() {
 }
 
 # 这次没拿到能用的结果。第一次：按原因退出（3 模拟器环境不对、1 更像真卡住或变慢），不再空跑剩下几次。
-# 第 2 次起：写一个只有出错原因的记录交给 merge（compare 以 1 退出、--save-baseline 不存），接着跑下一次。
+# 第 2 次起：写一个只有出错原因的记录交给 merge，接着跑下一次。环境问题（code 3）在记录里标 envError：
+# 只有环境问题时 compare 以 3 退出，有别的出错以 1 退出（复审 5）；两种 --save-baseline 都不存。
 run_failed() {
   local reason="$1" code="$2" hint="$3"
   echo "第 $i 次没拿到结果：$reason" >&2
@@ -152,8 +155,8 @@ run_failed() {
     exit "$code"
   fi
   local stub="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.failed.json"
-  python3 -c 'import json, sys; json.dump({"runIndex": int(sys.argv[2]), "runError": sys.argv[3]}, open(sys.argv[1], "w"), ensure_ascii=False)' \
-    "$stub" "$i" "$reason"
+  python3 -c 'import json, sys; json.dump({"runIndex": int(sys.argv[2]), "runError": sys.argv[3], "envError": sys.argv[4] == "3"}, open(sys.argv[1], "w"), ensure_ascii=False)' \
+    "$stub" "$i" "$reason" "$code"
   RUN_FILES+=("$stub")
 }
 
@@ -315,7 +318,7 @@ python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
   # 有一组出过错（比如九宫格每次都超时）、或有几次键盘报错没出数就不存：存出来的基线会少一组或不准。
-  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") or r.get("fullAccessMixed") else 1)' "$RESULT"; then
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") or r.get("envRunErrors") or r.get("fullAccessMixed") else 1)' "$RESULT"; then
     echo "这次有一组出过错、有几次键盘报错没出数、或者完全访问有开有关，没有存成基线。先把出错的原因查清楚再存。" >&2
     exit 1
   fi

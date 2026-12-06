@@ -3,7 +3,8 @@
 
   compare.py --merge run1.json run2.json ...   几次结果每项取中位数，输出一份（JSON 到标准输出）
   compare.py baseline.json result.json         和基线比：没超门槛 0；按键变慢、内存变大超过门槛，或有一组出过错、有几次键盘报错 1；
-                                               没有基线（且没出错）、两边有一边少一组、双拼方案或完全访问不同、或缺字段 2
+                                               没有基线（且没出错）、两边有一边少一组、双拼方案或完全访问不同、或缺字段 2；
+                                               没别的出错、只有几次是模拟器环境问题没出数（envRunErrors）3
 
 分组：全键盘全拼（老字段名 keyMedianMs …）、九宫格（nineKey…）、全键盘双拼（doublePinyin…，部署了双拼时代替全拼）。
 每组同样的门槛（模拟器上同一台机器前后比；模拟器的绝对数和手机不一样，只看变化）：
@@ -66,7 +67,9 @@ NAMES = {"qwerty": "全键盘全拼", "doublePinyin": "全键盘双拼", "nineKe
 def merge(paths):
     loaded = [load(p) for p in paths]
     # 键盘报错没出数的那几次（run-bench.sh 写的只有 runError 的记录）不参与取中位数，记进 runErrors。
-    run_errors = [f"第 {r.get('runIndex', '?')} 次：{r['runError']}" for r in loaded if "runError" in r]
+    # 环境问题（键盘被收起、不在中文字母页、写不了 bench.json；run-bench.sh 标了 envError）单独记进 envRunErrors：只有这种时以 3 退出。
+    run_errors = [f"第 {r.get('runIndex', '?')} 次：{r['runError']}" for r in loaded if "runError" in r and not r.get("envError")]
+    env_errors = [f"第 {r.get('runIndex', '?')} 次：{r['runError']}" for r in loaded if "runError" in r and r.get("envError")]
     runs = [r for r in loaded if "runError" not in r]
     # 有的次某一组出错（groupErrors）只带测完的组：字段取所有次的并集，每项用有这项的那几次取中位数。
     merged = {}
@@ -86,6 +89,8 @@ def merge(paths):
         merged["failedGroups"] = failed_groups
     if run_errors:
         merged["runErrors"] = run_errors
+    if env_errors:
+        merged["envRunErrors"] = env_errors
     # 完全访问有开有关：读的词库不一样，中位数混在一起没有意义，当失败（复核 7）；fullAccess 不写，免得看着像全开或全关。
     access = {r.get("fullAccess") for r in runs if "fullAccess" in r}
     if len(access) > 1:
@@ -105,7 +110,7 @@ def merge(paths):
 
 
 def problems(result):
-    """这次自己出的错（不用和基线比就算失败）：先打出来，返回失败项。"""
+    """这次自己出的错（不用和基线比就算失败）：先打出来，返回 (失败项, 环境问题)。"""
     for note in result.get("notes", []):
         print(f"  注意：{note}")
     failed = []
@@ -121,7 +126,10 @@ def problems(result):
         print("  ✗ 几次里完全访问有开有关（" + "、".join({True: "开", False: "关"}.get(a, "?") for a in result["fullAccessMixed"]) +
               "），数字混在一起了。开着完全访问重跑。")
         failed.append("完全访问有开有关")
-    return failed
+    env = result.get("envRunErrors", [])
+    for error in env:
+        print(f"  ⚠ {error}（模拟器环境问题，这次没出数）")
+    return failed, env
 
 
 def access_summary(result):
@@ -145,17 +153,20 @@ def compare_with(baseline_path, result):
         for group, fields in GROUPS:
             if number(result.get(fields["median"])):
                 print(f"  {group}：" + "，".join(f"{name} {result.get(fields[key])} {unit}" for key, name, unit, *_ in THRESHOLDS))
-        failed = problems(result)
+        failed, env = problems(result)
         if failed:
             print("出错：" + "、".join(failed) + "。先把出错的原因查清楚（以 1 退出）。")
             return 1
+        if env:
+            print(f"有 {len(env)} 次是模拟器环境问题、没出数（以 3 退出）：跑的时候别动模拟器，按上面的提示改好再跑。")
+            return 3
         print("没有基线，什么都没比（以 2 退出）。确认没问题后用 run-bench.sh --save-baseline 存一份。")
         return 2
     print(f"基线 {base.get('version')}（{base.get('build')}，{base.get('date', '')[:10]}，{base.get('device')}）"
           f" → 这次 {result.get('version')}（{result.get('build')}，{result.get('device')}）")
     if base.get("device") != result.get("device"):
         print("  注意：模拟器和基线不是同一台，数字只能大概参考。")
-    failed, missing, compared = problems(result), [], 0
+    (failed, env), missing, compared = problems(result), [], 0
     # 完全访问开没开，读的词库不一样（开了读 App 部署的），数字不能比。老结果没有这个字段时不管。
     access_differs = "fullAccess" in base and "fullAccess" in result and base["fullAccess"] != result["fullAccess"]
     if access_differs:
@@ -209,6 +220,9 @@ def compare_with(baseline_path, result):
     if failed:
         print("变慢、变大或出错：" + "、".join(failed) + "。先再跑一次排除偶然；还在就报给用户（交 01 查）。")
         return 1
+    if env:
+        print(f"有 {len(env)} 次是模拟器环境问题、没出数（以 3 退出）：跑的时候别动模拟器，按上面的提示改好再跑。")
+        return 3
     if missing or compared == 0:
         print("有的组没法和基线比（以 2 退出）：" + ("、".join(missing) if missing else "一组都没比上") + "。")
         return 2
