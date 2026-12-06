@@ -82,10 +82,21 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
 LOCK=/var/lib/enclavekb/publish.lock
 lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
 locked=0
+# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、连不上（255）分开说；连不上时最多等 10 秒，不卡住退出（#160 再看 a、b、d）。
 release_lock() {
   [ "$locked" = 1 ] || return 0
-  ssh "$host" "if ! sudo test -d $LOCK; then exit 0; elif [ \"\$(sudo cat $LOCK/owner 2>/dev/null)\" = '$lock_owner' ]; then sudo rm -rf $LOCK; else exit 10; fi" \
-    || echo "没放掉服务器上的发布锁 $LOCK（连不上，或者锁已经不是这次拿的了）。确认没有别的发布在跑以后手动删：ssh $host sudo rm -rf $LOCK" >&2
+  local rc=0
+  ssh -o ConnectTimeout=10 -o BatchMode=yes "$host" "sudo true || exit 11
+    sudo test -d $LOCK || exit 0
+    owner=\$(sudo cat $LOCK/owner 2>/dev/null)
+    [ \"\$owner\" = '$lock_owner' ] || { printf '%s' \"\$owner\"; exit 10; }
+    sudo rm -rf $LOCK" > "$tmp/lock-owner" 2>/dev/null || rc=$?
+  case $rc in
+    0) ;;
+    10) echo "服务器上的发布锁 $LOCK 现在是「$(cat "$tmp/lock-owner")」的，不是这次拿的，没动它。" >&2 ;;
+    *) echo "没放掉服务器上这次拿的发布锁 $LOCK（连不上或者 sudo 出错，退出码 $rc），下次发布会被它挡住；" >&2
+       echo "连得上以后手动删：ssh $host sudo rm -rf $LOCK" >&2 ;;
+  esac
 }
 trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
 
@@ -95,15 +106,24 @@ if [ "$dry_run" = 0 ]; then
   locked=1
   rc=0
   ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
-    sudo mkdir $LOCK 2>/dev/null || exit 10
+    sudo mkdir $LOCK 2>/dev/null || { sudo test -d $LOCK && exit 10; exit 11; }
     echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
   if [ "$rc" = 10 ]; then
     locked=0
-    echo "服务器上有别的发布在跑（锁 $LOCK：$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)）。等它跑完再发；" >&2
-    echo "确定没有别的发布、是上次被强行打断留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
+    owner=$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)
+    # 锁是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）：可以放心删（#160 再看 a）。
+    me="$(id -un)@$(hostname) pid "
+    pid=${owner#"$me"}; pid=${pid%% *}
+    if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      echo "服务器上的发布锁 $LOCK 是这台电脑上一次发布留下的（$owner，那个进程已经不在了），可以放心删：" >&2
+      echo "ssh $host sudo rm -rf $LOCK" >&2
+      exit 1
+    fi
+    echo "服务器上有别的发布在跑（锁 $LOCK：$owner）。等它跑完再发；" >&2
+    echo "确定没有别的发布、是上次被强行打断或者断网留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
     exit 1
   elif [ "$rc" != 0 ]; then
-    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会放掉。" >&2
+    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码、磁盘满等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会放掉。" >&2
     exit 1
   fi
 fi
@@ -159,27 +179,27 @@ name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
-    # global 线路也指到我们放模型的地方时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
-    # 「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
-    # 大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。主机不管 http/https、www、端口、结尾的点；
-    # 路径先规范化（//、/./、/../），再比（#158 复审 a、b）。
-    import posixpath
-    from urllib.parse import urlsplit, unquote
-    def host(url):
-        h = (urlsplit(url).hostname or "").lower().rstrip(".")
-        return h[4:] if h.startswith("www.") else h
-    def path(url):
-        p = posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
-        return "/" if p == "//" else p
-    cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
-    if glob:
-        glob_dir, glob_name = posixpath.split(path(glob))
-        same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
-        our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and (glob_dir + "/").startswith("/grammar/")
-        if (same_dir or our_grammar) and glob_name != name:
-            sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob, name))
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
+# global 线路也指到我们放模型的地方时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+# 「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
+# 大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。主机不管 http/https、www、端口、结尾的点；
+# 路径先规范化（//、/./、/../），再比（#158 复审 a、b）。带不带 --grammar 都查：不带时照抄线上的 global，
+# 每次发布也都清理旧模型（#160 再看 e）。
+import posixpath
+from urllib.parse import urlsplit, unquote
+def host(url):
+    h = (urlsplit(url).hostname or "").lower().rstrip(".")
+    return h[4:] if h.startswith("www.") else h
+def path(url):
+    return posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
+cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
+if glob:
+    glob_dir, glob_name = posixpath.split(path(glob))
+    same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
+    our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and (glob_dir + "/").startswith("/grammar/")
+    if (same_dir or our_grammar) and glob_name != name:
+        sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob, name))
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
 updated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["updated"])' "$DIR/catalog.json")
@@ -261,7 +281,7 @@ ssh "$host" "set -e
   rm -f ~/enclave-catalog.json.new"
 # 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
 # 从没被指过的（比如上次传完、写引用记录之前就失败了）也删；写完引用记录、换清单之前失败的，记录里有它，留 14 天。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
-# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（不是这次的）不论新旧都删（四审 5、复审小问题 3）；有发布锁挡着，不会是另一个正在跑的发布的（#158 复审 c）。
+# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件，10 分钟没动过的都删（四审 5、复审小问题 3）；有发布锁挡着，不会是另一个正在跑的发布的（#158 复审 c）；10 分钟是给 Ctrl-C 以后服务器上还在跑的那条命令留的（#160 再看 h）。
 ssh "$host" "set -e
   cd $REMOTE_ROOT/grammar
   keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
@@ -272,7 +292,7 @@ ssh "$host" "set -e
     at=\$(printf '%s\n' \"\$rec\" | awk -v f=\"\$f\" '\$1 == f { t = \$2 } END { print t }')
     if [ -z \"\$at\" ] || [ \"\$at\" -lt \$keep ]; then sudo rm -f -- \"\$f\"; echo \"删掉旧模型：\$f\"; fi
   done
-  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' ! -name '.$gram_name.tmp' -print -delete
+  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' -mmin +10 -print -delete
   printf '%s\n' \"\$rec\" | awk 'NF == 2 { if (system(\"test -e \" \$1) == 0) print }' | sudo tee $REFERENCED.tmp > /dev/null
   sudo mv -f $REFERENCED.tmp $REFERENCED"
 
