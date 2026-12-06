@@ -1558,6 +1558,8 @@ extension KeyboardModel {
             // 截图用：替换后「只替换了读到的一段」、去 App 设置的提示，停住不消失。
             case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNotes(partial: true)
             case "openAppFailed": debugShowNotes(partial: false)
+            // 截图用：读剪贴板被拒的提示条停住不消失，看最长的日文在 375 宽上会不会被截断（PR #153）。
+            case "toast:pasteDenied": showKeysToast(ClipboardHistory.pasteDeniedText, duration: 600)
             case "quotaUsed": debugShowGate(.quotaUsed)
             // iPad 横排提示卡（PK12）截图用：没开完全访问、第一次发送确认（换了地址）。
             case "gate:fullAccess": debugShowGate(.fullAccess)
