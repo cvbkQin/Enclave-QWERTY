@@ -71,8 +71,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private var launchedInBackground = false
     /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
     private enum CancelReason { case pause, discard }
-    /// 我们自己取消掉的任务和原因：它们晚到的回调不当成现在这个任务的（等清单的时候 task 是 nil）。
-    private var cancelledTasks: [Int: CancelReason] = [:]
+    /// 我们自己取消掉的任务、原因和取消那一刻的进度（暂停那一刻刚好下完时拿它校验：这期间可能已经按新清单从头开始，
+    /// 现在的进度记的是新清单的 sha256，#159 复审 E）。它们晚到的回调不当成现在这个任务的（等清单的时候 task 是 nil）。
+    private var cancelledTasks: [Int: (reason: CancelReason, progress: Progress?)] = [:]
+    /// 在后台建的那个任务的 id（存进 UserDefaults）：App 重开接管任务时，只有它才当作可能被推迟（#159 复审 D）。
+    nonisolated private static let backgroundTaskKey = "grammar.backgroundTaskID"
     /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
     private var savedReceived: Int64 = 0
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
@@ -111,9 +114,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
                 guard self.task == nil, let running = tasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) else { return }
                 self.task = running
                 self.state = .downloading
-                // 接管的任务可能还被系统推迟着（被收回前在后台建的）：先当作在后台建的，收到数据就清掉；
-                // App 不在后台就马上看一次（冷启动后第一次 didBecomeActive 时这里可能还没接管完，#159 复审 3）。
-                self.launchedInBackground = true
+                // 接管的任务是被收回前在后台建的：可能还被系统推迟着，收到数据就清掉；
+                // App 不在后台就马上看一次（冷启动后第一次 didBecomeActive 时这里可能还没接管完，#159 复审 3、D）。
+                self.launchedInBackground = UserDefaults.standard.object(forKey: Self.backgroundTaskKey) as? Int == running.taskIdentifier
                 if UIApplication.shared.applicationState != .background { self.resumeInForegroundIfStalled() }
             }
         }
@@ -157,7 +160,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
         guard busy else { return }
         let old = task
         task = nil
-        if let old { cancelledTasks[old.taskIdentifier] = .discard }
+        if let old { cancelledTasks[old.taskIdentifier] = (.discard, nil) }
+        // 刚暂停就换线路：那个暂停的任务也不要了（它下完的文件、交回的续传数据都是旧线路的，#159 复审 B）。
+        for (id, entry) in cancelledTasks where entry.reason == .pause { cancelledTasks[id] = (.discard, nil) }
         old?.cancel()
         pauseID += 1
         cancelPending = false
@@ -221,8 +226,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
                   task.state == .running, task.response == nil,
                   UIApplication.shared.applicationState != .background else { return }
             self.launchedInBackground = false
+            // 不走人点的 download()：自动重试次数、404 重试标记、错误提示都照旧（#159 复审 C）。
             self.pause()
-            self.download()
+            self.start()
         }
     }
 
@@ -321,6 +327,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
         task.taskDescription = line.rawValue
         self.task = task
         launchedInBackground = UIApplication.shared.applicationState == .background
+        if launchedInBackground {
+            UserDefaults.standard.set(task.taskIdentifier, forKey: Self.backgroundTaskKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
+        }
         task.resume()
     }
 
@@ -333,7 +344,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         state = .idle
         if let progress { setProgress(progress) }
         guard let current else { return }
-        cancelledTasks[current.taskIdentifier] = .pause
+        cancelledTasks[current.taskIdentifier] = (.pause, progress)
         pauseID += 1
         let id = pauseID
         cancelPending = true
@@ -341,7 +352,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
             Task { @MainActor in
                 guard let self, self.pauseID == id else { return }
                 self.cancelPending = false
-                if let data { self.resumeData = data }
+                // 没交回数据也要清掉旧的：旧的续传数据对应的临时文件已经被这个任务用掉了（#159 复审 A）。
+                self.resumeData = data
                 // 等回调的时候点了继续：现在接着开始（有续传数据就续传）。
                 if self.resumeAfterCancel {
                     self.resumeAfterCancel = false
@@ -505,13 +517,14 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
             // 我们自己取消掉的任务晚到的回调（等清单的时候 task 是 nil）：换线路、被顶替的不算；暂停的那一刻刚好下完的（200/206）
             // 照样收下，重新开始的那个任务不要了（#159 复审 1）。
-            if let reason = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
+            if let cancelled = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
                 let ok = (downloadTask.response as? HTTPURLResponse).map { [200, 206].contains($0.statusCode) } ?? false
-                guard reason == .pause, ok else { return }
+                guard cancelled.reason == .pause, ok else { return }
                 if let other = task, other !== downloadTask {
-                    cancelledTasks[other.taskIdentifier] = .discard
+                    cancelledTasks[other.taskIdentifier] = (.discard, nil)
                     other.cancel()
                 }
+                if let saved = cancelled.progress { setProgress(saved) }
                 task = nil
                 startToken += 1
                 pauseID += 1
@@ -552,12 +565,20 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
         MainActor.assumeIsolated {
             // 任务结束了，取消记录用不着了（完成回调在这之前）。换线路、被顶替的任务交回的续传数据不收：
             // 可能是另一条线路的，拿它续传、卡片上却标着这一条（#159 复审 5）。
-            let reason = cancelledTasks.removeValue(forKey: task.taskIdentifier)
+            let reason = cancelledTasks.removeValue(forKey: task.taskIdentifier)?.reason
             guard let error, reason != .discard else { return }
             let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
             // 不是正在跟的任务：App 被划掉后系统取消的那次（重开时报上来），留下续传数据，显示「已暂停」。
             guard task === self.task else {
-                if self.task == nil, state == .idle, progress != nil, let data { resumeData = data }
+                // 我们自己暂停的：暂停回调已经存过同一份，有数据才写，别把它清掉。不是我们暂停的（被划掉后重开报上来的）：
+                // 照它写，没数据就清掉旧的（旧的对应的临时文件已经被这个任务用掉了，#159 复审 A）。
+                if self.task == nil, state == .idle, progress != nil {
+                    if reason == .pause {
+                        if let data { resumeData = data }
+                    } else {
+                        resumeData = data
+                    }
+                }
                 return
             }
             self.task = nil
