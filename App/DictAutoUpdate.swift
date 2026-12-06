@@ -73,7 +73,18 @@ final class DictAutoUpdate: ObservableObject {
     nonisolated private static let seenKey = "dicts.seenCatalog"
 
     private let monitor = NWPathMonitor()
-    private var running: Task<Bool, Never>?
+    /// 一次检查的结果。
+    enum Outcome: Sendable {
+        /// 拉到了清单，要下的都下好了（或者没有要下的）。
+        case done
+        /// 拉到了清单，有更新，但低数据模式下自动的不下：手动的要自己再跑一次（bug #50）。
+        case deferred
+        /// 没拉到清单、有的没下成，或者被取消了。
+        case failed
+    }
+
+    /// 同一时间只跑一次；手动点的碰上在跑的自动检查，只有自动那次因为低数据模式没下（deferred），才等它跑完再按手动跑一次（bug #50）。
+    private let runs = SingleRun<Outcome>()
     private var resetStatus: Task<Void, Never>?
 
     init() {
@@ -97,24 +108,24 @@ final class DictAutoUpdate: ObservableObject {
         Task { await run(manual: true) }
     }
 
-    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了。同时只跑一次。
+    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了（低数据模式下自动的不下也算）。同时只跑一次（SingleRun）：
+    /// 手动的碰上在跑的自动检查，自动那次因为低数据模式没下，就等它跑完再按手动跑一次。原来直接拿自动那次的结果，
+    /// 这时点「检查更新」「重试」什么都不下（bug #50，0.98 审查 R2）。自动那次下完了或者失败了，就用它的结果（PR #151 复核第 5 条）。
     @discardableResult
-    func run(manual: Bool, background: Bool = false) async -> Bool {
-        if let running { return await running.value }
-        let task = Task { await perform(manual: manual, background: background) }
-        running = task
-        let result = await task.value
-        running = nil
-        return result
+    func run(manual: Bool) async -> Bool {
+        let outcome = await runs.run(manual: manual, rerunForManual: { $0 == .deferred }) { [weak self] in
+            await self?.perform(manual: manual) ?? .failed
+        }
+        return outcome != .failed
     }
 
-    private func perform(manual: Bool, background: Bool) async -> Bool {
+    private func perform(manual: Bool) async -> Outcome {
         resetStatus?.cancel()
         status = .checking
         let store = ExtDictStore.shared
         guard let fresh = await ExtDictCatalog.fetch() else {
             fail()
-            return false
+            return .failed
         }
         store.setCatalog(fresh)
         let pending = store.pendingUpdates
@@ -123,13 +134,13 @@ final class DictAutoUpdate: ObservableObject {
             lastCheck = Date()
             lastFailure = nil
             showUpToDate()
-            return true
+            return .done
         }
         // 低数据模式：自动的不下，那几行标「有更新」，等用户手动点。
         if !manual && isConstrained {
             lastCheck = Date()
             status = .idle
-            return true
+            return .deferred
         }
         status = .downloading(count: count, done: 0)
         var items: [Recent.Item] = []
@@ -170,19 +181,21 @@ final class DictAutoUpdate: ObservableObject {
                 }
             }
             recent = Recent(date: Date(), items: merged)
-            // 前台：合并成一次部署。后台：只换文件，回到前台时 deployIfNeeded 部署（后台刷新只给 30 秒左右）。
-            if !background && UIApplication.shared.applicationState == .active {
+            // App 在前台：合并成一次部署。在后台：只换文件，回到前台时 deployIfNeeded 部署（后台刷新只给 30 秒左右）。
+            // 看下完时 App 在不在后台，不看是不是后台刷新发起的：后台刷新下到一半用户打开了 App，回到前台时的 deployIfNeeded
+            // 已经跑过了，这里不部署的话要等下次回到前台才用上（PR #151 复核第 2 条）。
+            if UIApplication.shared.applicationState != .background {
                 store.deploySoon()
             }
         }
         if failed {
             fail()
-            return false
+            return .failed
         }
         lastCheck = Date()
         lastFailure = nil
         status = .idle
-        return true
+        return .done
     }
 
     private func fail() {
@@ -212,7 +225,7 @@ final class DictAutoUpdate: ObservableObject {
 
     /// 后台刷新时间到了：停下（下了一半的不换，下次再来）。
     func cancel() {
-        running?.cancel()
+        runs.cancel()
     }
 
     // MARK: 热门词库页
@@ -277,7 +290,7 @@ enum DictUpdateScheduler {
         let work = Task { @MainActor in
             let auto = DictAutoUpdate.shared
             let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled)
-                ? await auto.run(manual: false, background: true) : true
+                ? await auto.run(manual: false) : true
             schedule()
             finish(ok)
         }

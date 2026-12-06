@@ -230,6 +230,7 @@ targets:
       - path: Keyboard/FieldSpan.swift
       - path: App/Provider.swift
       - path: App/StorefrontRegion.swift
+      - path: App/SingleRun.swift
       - path: App/Backup/BackupArchive.swift
       - path: App/Backup/BackupCrypto.swift
       - path: App/Backup/BackupMerge.swift

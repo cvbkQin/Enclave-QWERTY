@@ -236,7 +236,10 @@ extension KeyboardModel {
             // 这时才读剪贴板（系统「粘贴自…」横幅照常闪），存进剪贴板记录。剪贴板空就只提示。
             let board = UIPasteboard.general
             let count = board.changeCount
-            let text = board.hasStrings ? (board.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+            // 「询问」时点了「不允许」（bug #51）：不提示「先复制对方的一句话」（复制过了），也不算看过。
+            if read == .refused { return noteClipboardRefused(count) }
+            let text = (read.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
                 showKeysToast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
                 return
