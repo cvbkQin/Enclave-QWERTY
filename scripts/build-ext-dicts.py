@@ -914,7 +914,8 @@ def grammar_entry(previous, gram_path, global_url=None):
     if url_file_name(old_cn) == UNVERSIONED_GRAMMAR and not same:
         sys.exit(f"上一份清单的整句模型还指着不带 sha 的 {UNVERSIONED_GRAMMAR}（sha256 {previous.get('sha256', '')[:8]}…），"
                  f"这次要换成 {sha[:8]}…：拿着那份清单的手机会下到新文件、对旧 sha256。\n"
-                 f"先用那份清单里的模型（同样的 sha256）发一次，让清单指向带 sha 的文件名；过几天（App 都拉过新清单）再换模型。")
+                 f"先用那份清单里的模型（同样的 sha256）发一次，让清单指向带 sha 的文件名；发完就可以换模型（不带 sha 的文件以后不再变，"
+                 f"按 sha 命名的旧文件被清单指过以后留 14 天）。")
     urls["cn"] = old_cn.split("?")[0].rsplit("/", 1)[0] + "/" + grammar_file_name(sha)
     if global_url:
         urls["global"] = global_url

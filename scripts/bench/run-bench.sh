@@ -318,9 +318,14 @@ python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
   # 有一组出过错（比如九宫格每次都超时）、或有几次键盘报错没出数就不存：存出来的基线会少一组或不准。
-  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") or r.get("envRunErrors") or r.get("fullAccessMixed") else 1)' "$RESULT"; then
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") or r.get("fullAccessMixed") else 1)' "$RESULT"; then
     echo "这次有一组出过错、有几次键盘报错没出数、或者完全访问有开有关，没有存成基线。先把出错的原因查清楚再存。" >&2
     exit 1
+  fi
+  # 只有模拟器环境问题（envRunErrors）：和 compare 一样以 3 退出（三审 6）。
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("envRunErrors") else 1)' "$RESULT"; then
+    echo "这次有几次是模拟器环境问题、没出数，没有存成基线。跑的时候别动模拟器，按上面的提示改好再跑。" >&2
+    exit 3
   fi
   # 基线要在开着完全访问时存（以后的版本都开着跑，关着时内存、读写路径不一样）。有开有关的 compare 已经当失败、上面拦下了。
   if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("fullAccess") is False else 1)' "$RESULT"; then
