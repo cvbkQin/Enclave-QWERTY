@@ -75,15 +75,38 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
     new["grammar"] = old["grammar"]
     open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(new, ensure_ascii=False, indent=1) + "\n")' "$DIR/catalog.json" "$tmp/local.json" || true
 }
-# 服务器上的发布锁（#158 复审 c）：两个人同时发布时，一边的清理可能删掉另一边正在上传的临时文件。动服务器之前拿锁
-# （mkdir 是原子的），退出时放掉；拿不到就停。锁里记着谁、什么时候拿的，上次发布被强行打断留下的锁要手动删。
+# 服务器上的发布锁（#158 复审 c）：两个人同时发布时，一边的清理可能删掉另一边正在上传的临时文件；后开始的那个照抄的还是
+# 换模型之前的线上清单，会把前一个刚换上的模型撤回去。所以在第 0 步拉线上清单之前就拿锁（mkdir 是原子的），退出时放掉；
+# 拿不到就停（#160 复审 1）。锁里记着本机的 用户@主机、进程号和时间，放锁时只删自己写的那把（#160 复审 3）。
+# 上次发布被强行打断留下的锁要手动删。--dry-run 不碰服务器，不拿锁。
 LOCK=/var/lib/enclavekb/publish.lock
+lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
 locked=0
 release_lock() {
   [ "$locked" = 1 ] || return 0
-  ssh "$host" "sudo rm -rf $LOCK" || echo "放不掉服务器上的发布锁 $LOCK，下次发布前手动删：ssh $host sudo rm -rf $LOCK" >&2
+  ssh "$host" "if ! sudo test -d $LOCK; then exit 0; elif [ \"\$(sudo cat $LOCK/owner 2>/dev/null)\" = '$lock_owner' ]; then sudo rm -rf $LOCK; else exit 10; fi" \
+    || echo "没放掉服务器上的发布锁 $LOCK（连不上，或者锁已经不是这次拿的了）。确认没有别的发布在跑以后手动删：ssh $host sudo rm -rf $LOCK" >&2
 }
 trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
+
+if [ "$dry_run" = 0 ]; then
+  echo "== 拿服务器上的发布锁"
+  # 先当作拿到了：远端 mkdir 成功以后连接才断的话，退出时也会去放（只删自己写的那把，不是自己的不动，#160 复审 2）。
+  locked=1
+  rc=0
+  ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
+    sudo mkdir $LOCK 2>/dev/null || exit 10
+    echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
+  if [ "$rc" = 10 ]; then
+    locked=0
+    echo "服务器上有别的发布在跑（锁 $LOCK：$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)）。等它跑完再发；" >&2
+    echo "确定没有别的发布、是上次被强行打断留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
+    exit 1
+  elif [ "$rc" != 0 ]; then
+    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会放掉。" >&2
+    exit 1
+  fi
+fi
 
 # 大陆地址打得开、大小和清单写的一样（HEAD；地址可能是 CDN，所以查的是清单里真正写的地址，三审 2）。
 check_cn() {
@@ -166,12 +189,6 @@ if [ "$dry_run" = 1 ]; then
 fi
 
 echo "== 3. 上传：先整句模型"
-if ! ssh "$host" "sudo mkdir -p \$(dirname $LOCK) && sudo mkdir $LOCK 2>/dev/null && echo \"\$(whoami) \$(date '+%F %T')\" | sudo tee $LOCK/owner > /dev/null"; then
-  echo "服务器上有别的发布在跑（锁 $LOCK：$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)）。等它跑完再发；" >&2
-  echo "确定没有别的发布、是上次被强行打断留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
-  exit 1
-fi
-locked=1
 if [ -n "$grammar" ] && [ "$online_gram" = "wanxiang-lts-zh-hans.gram" ]; then
   # 过渡这次：不带 sha 的文件以后永远不变，拿着过渡前清单的手机校验的是线上清单的 sha256，先核对它就是那个文件（三审 3）。
   if [ "$(ssh "$host" "sha256sum $REMOTE_ROOT/grammar/wanxiang-lts-zh-hans.gram 2>/dev/null | cut -d' ' -f1")" != "$online_sha" ]; then
