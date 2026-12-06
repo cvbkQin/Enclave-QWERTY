@@ -3,7 +3,7 @@
 腾讯云上海轻量服务器（Ubuntu）上跑这些，都在 nginx 后面：
 
 - `/`：首页（`www/index.html`），网站名「飞地输入法」和底部 ICP 备案号。拿到公安备案号后也加在页脚。
-- `/grammar/`：整句模型 `wanxiang-lts-zh-hans.gram` 的静态下载，支持 HTTPS 和 Range（断点续传）。中国大陆店面的默认下载地址。
+- `/grammar/`：整句模型的静态下载，支持 HTTPS 和 Range（断点续传），中国大陆店面的默认线路。清单里的地址指向按 sha256 前 8 位命名的 `wanxiang-lts-zh-hans.<sha8>.gram`（R3）；不带 sha 的 `wanxiang-lts-zh-hans.gram` 也在，给拉不到清单的 App 用。
 - `/dicts/`：在线扩展词库（B6）的清单 `catalog.json`（也是自动更新的版本清单，含整句模型的版本和两条线路的地址）、词库文件和内置词库的服务器版（`builtin/`），原样是仓库里的 `server/dicts/`（由 `scripts/build-ext-dicts.py --online server/dicts` 生成，`server/publish-dicts.sh` 发布），连同 THUOCL 的许可原文 `LICENSE-THUOCL.txt` 和百科词库的许可说明 `LICENSE-baike.txt`（CC BY-SA 4.0）。
 - `/api/feedback`：App 内反馈的接收接口（`feedback.py`，只用 Python 标准库），可带最多 3 张截图。收到后转成邮件发出，不写盘；同一 IP 每分钟 1 条、每天 20 条，全站每天 300 条。
 
@@ -33,14 +33,24 @@ bash server/publish-dicts.sh ubuntu@enclavekb.cn \
   --blocklist <项目文件 compliance/blocklist/敏感词表.txt> \
   --wanxiang <万象 dicts 目录> --thuocl <THUOCL data 目录> \
   [--baike <zhwiki-*.dict.yaml> --baike-blocklist <百科补充屏蔽表>] \
-  [--grammar <wanxiang-lts-zh-hans.gram>]       # 同时更新整句模型（只提示，App 不自动下）
+  [--grammar <wanxiang-lts-zh-hans.gram> [--grammar-global-url <地址>]]   # 同时更新整句模型（只提示，App 不自动下）
 # 先看一遍不上传：加 --dry-run
 ```
 
+0. 先拉线上的 `catalog.json`：**整句模型一项以线上清单为准**，本地 `server/dicts/catalog.json` 里的那项不参与发布（它会被 `--dry-run`、本地试跑改掉）。拉不到就停，什么都不动。
 1. `scripts/build-ext-dicts.py` 重新生成。内容没变的词库**版本号和文件都不变**（不会误报「有更新」）；变了的写当天日期，同一天第二次写「2026-11-26.2」。清单里的地址带 `?v=sha256 前 8 位`。内置词库（游戏、流行语、成语等）的服务器版放在 `dicts/builtin/`，清单里在 `builtinUpdates`（不放 `dicts`，老版本 App 会当成可下载的词库）。热门词库页的分组（T109）也在清单里：每项的 `group`（common / pop / game / industry）、`family`（收进二级页的 game、gongye）、游戏的 `platform` 和 `aliases`，顶层 `families`（二级页名字和页底那句）、`gameTitles`（只收了游戏名的游戏，来自 `scripts/ext-dicts/game-titles.tsv`）；老版本 App 不认识这些字段，照旧显示。
 2. `scripts/check-dicts.py` 过敏感词表（整词匹配；百科词库另按包含匹配），核对清单里每个文件的大小、sha256。**不通过就停，不上传。**
-3. 先传词库文件和整句模型（给了 `--grammar` 时），最后传 `catalog.json`（先写临时文件再改名），App 任何时候拉到的清单指向的文件都已经在了。整句模型的大陆地址也带 `?v=sha256 前 8 位`，`/grammar/` 缓存一天也不会拿旧模型配新清单（T115）。
-4. 拉线上的 `catalog.json`，核对 `updated` 是刚才生成的时间。
+3. 先传整句模型（给了 `--grammar` 时），再传词库文件，最后传 `catalog.json`（先写临时文件再改名），App 任何时候拉到的清单指向的文件都已经在了。
+
+整句模型这一项怎么定（T115、R3、R4、复审）：
+- **不带 `--grammar`**：照抄线上清单的整句模型一项（地址、sha256、版本、global 都不变）。开始前 `curl -I` 线上的大陆地址，打不开就停（线上已经坏了，先查这个）。
+- **带 `--grammar`**：按文件算 sha256，存成 `wanxiang-lts-zh-hans.<sha8>.gram`，清单的大陆地址指向它（保留线上地址的主机和路径，以后换成 CDN 也不会被改回源站），换清单前后拿着旧清单的手机下的还是旧文件。模型和线上的一样时版本不变（不会提示「更新」一模一样的文件）；不一样写当天，同一天第二次写「.2」。传上去以后先在服务器上核对 sha256 再改名；服务器上已经有这个文件、sha256 也对就不再传。模型传完、动词库文件之前先 HEAD 清单里真正写的大陆地址（可能是 CDN），打不开或大小（Content-Length）不对就停。清单换好以后清理旧模型：服务器上的 `/var/lib/enclavekb/grammar-referenced`（网站目录外面）记着每个按 sha 命名的文件最后一次被线上清单指着的时间，每次发布（带不带 `--grammar` 都算）在**换清单之前**把这次的和换清单前线上那个记成现在（先写临时文件再改名，用 sudo 读写，读不了就停）；换清单以后只删文件：14 天内被指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，从没被清单指过的（比如上次传完、换清单前失败了）也删。同一个模型再发一次、连着换两次模型、换完清单断线后重跑，上一个都还留着。第一次还没有记录时，已有的文件都记成现在（14 天后再按规则删）。上传中断留在 `/grammar/` 里的临时文件（一小时以前的）也会删。`--grammar-global-url` 指到本服务器 `/grammar/` 下时，必须和大陆线路是同一个文件，不然脚本停下（清理只按大陆地址记引用）。
+- global 线路是万象上游的 GitHub 地址：模型就是上游 LTS 那份（`build-ext-dicts.py` 里 `GRAMMAR` 的 sha256）时用上游地址；和线上那份一样时沿用线上的；别的情况要给 `--grammar-global-url`，不给就在重建词库之前停下。上游 LTS 换了新版：加 `--grammar-global-url <上游地址>`，并把 `GRAMMAR` 的 sha256、size、version 改成新的；我们自己的模型：写放这个文件的地址。
+- **不带 sha 的 `wanxiang-lts-zh-hans.gram` 不再动**：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着过渡前清单的手机（那份清单的 sha256 就是这个文件的）。
+- **过渡（这个改动以后第一次带 `--grammar` 发布）**：线上清单还指着不带 sha 的文件名时，只能用同一个模型（同样的 sha256）发，让清单指向带 sha 的文件名；换别的模型脚本会停下。这次还会在服务器上核对不带 sha 的文件的 sha256 等于线上清单的（它以后不再变，当时不对就修不回来），不对就停。过渡以后再换模型不用等：不带 sha 的文件一直是过渡时那个模型，按 sha 命名的旧文件留 14 天。
+- 所有检查都在动线上任何文件之前做；`--dry-run` 也做（服务器上核对 sha256 那两条除外），不管检查过没过，退出时都把本地清单的整句模型一项放回原样。
+
+4. 拉线上的 `catalog.json`，核对 `updated` 是刚才生成的时间；再 `curl -I` 清单里整句模型的大陆地址，打不开就报错。
 
 只改了清单（比如整句模型换版本）不重新生成词库：不给 `--wanxiang` / `--thuocl`，脚本只重写清单。
 

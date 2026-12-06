@@ -1090,6 +1090,7 @@ extension KeyboardModel {
             case .layout(let layout)?:
                 if layout != settings.keyboardLayout {
                     if !chineseMode { toggleChinese() }
+                    KeyboardDebug.layoutChangedByUser()
                     setLayout(layout)
                 }
             case .display(let display)?:
