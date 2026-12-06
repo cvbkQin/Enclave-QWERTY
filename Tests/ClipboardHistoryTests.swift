@@ -70,6 +70,27 @@ final class ClipboardHistoryTests: XCTestCase {
         XCTAssertFalse(ClipboardHistory.shouldCapture(enabled: true, columnVisible: true, changeCount: 5, hasStrings: false, last: 4))
     }
 
+    /// bug #51：「从其他 App 粘贴」设成「询问」时点了「不允许」，系统说有文字、读出来是空：算「没读到」，不当成看过。
+    func testEmptyReadWithStringsIsRefusedNotSeen() {
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: nil), .refused)
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: ""), .refused)
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址"), .text("公司地址"))
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址").text, "公司地址")
+        XCTAssertNil(ClipboardHistory.readResult(hasStrings: true, string: nil).text)
+        // 不是文字（图片之类）：不去读，系统不弹提示。
+        var didRead = false
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: false, string: { () -> String? in didRead = true; return "x" }()), .noText)
+        XCTAssertFalse(didRead)
+    }
+
+    /// bug #51：自动保存读这一次读到空，之后弹出键盘不再自己读它（不然每次都问一遍）；新复制的照读。打开剪贴板一栏（不传 refused）照读。
+    func testAutoSaveDoesNotAskAgainForARefusedCopy() {
+        XCTAssertFalse(ClipboardHistory.shouldCapture(enabled: true, columnVisible: true, changeCount: 5, hasStrings: true, last: 4, refused: 5))
+        XCTAssertTrue(ClipboardHistory.shouldCapture(enabled: true, columnVisible: true, changeCount: 6, hasStrings: true, last: 4, refused: 5))
+        XCTAssertTrue(ClipboardHistory.shouldCapture(enabled: true, columnVisible: true, changeCount: 5, hasStrings: true, last: 4, refused: nil))
+        XCTAssertTrue(ClipboardHistory.shouldCapture(enabled: true, columnVisible: true, changeCount: 5, hasStrings: true, last: 4))
+    }
+
     func testConfigExportWithApiKeyIsNotKept() {
         XCTAssertTrue(SettingsStore.isExportString("  enclave-config:eyJ9"))
         XCTAssertFalse(SettingsStore.isExportString("普通的一段话 enclave-config:"))

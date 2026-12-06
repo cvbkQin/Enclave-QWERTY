@@ -21,6 +21,7 @@ enum ClipboardHistory {
     private static let leftPanelKey = "clipboard.panelLeftAt"
     private static let autoSaveKey = "clipboard.autoSave"
     private static let consentKey = "clipboard.autoSave.consentAt"
+    private static let refusedKey = "clipboard.refusedChangeCount"
     /// App 和键盘都会写这个文件，按顺序来。
     private static let queue = DispatchQueue(label: "enclave.clipboard")
 
@@ -102,14 +103,46 @@ enum ClipboardHistory {
         set { SharedStorage.defaults.set(newValue, forKey: changeCountKey) }
     }
 
+    /// 上次读剪贴板读到空时的 changeCount（bug #51）：系统说里面有文字，读出来却是空，多半是「从其他 App 粘贴」设成「询问」时
+    /// 点了「不允许」。这一次复制不算看过（不记 lastChangeCount），打开剪贴板一栏、点提示行照样读；
+    /// 自动保存不再自己去读它，不然每次弹出键盘都问一遍。
+    static var refusedChangeCount: Int? {
+        get { SharedStorage.defaults.object(forKey: refusedKey) as? Int }
+        set { SharedStorage.defaults.set(newValue, forKey: refusedKey) }
+    }
+
     /// 有没有新复制的内容：changeCount 变了，而且里面有文字。不读内容，系统不弹提示。
     static func hasNew(changeCount: Int, hasStrings: Bool) -> Bool {
         hasStrings && changeCount != lastChangeCount
     }
 
     /// 点开剪贴板时读不读：记录开着、剪贴板一栏露出来（没收起成竖条）、有新复制的文字，三条都满足才读。
-    static func shouldCapture(enabled: Bool, columnVisible: Bool, changeCount: Int, hasStrings: Bool, last: Int?) -> Bool {
-        enabled && columnVisible && hasStrings && changeCount != last
+    /// 自动保存另外传 refused（refusedChangeCount）：这一次复制读过一次读到空，就不再自己读（bug #51）。
+    static func shouldCapture(enabled: Bool, columnVisible: Bool, changeCount: Int, hasStrings: Bool, last: Int?,
+                              refused: Int? = nil) -> Bool {
+        enabled && columnVisible && hasStrings && changeCount != last && changeCount != refused
+    }
+
+    /// 读剪贴板读到了什么（bug #51）。
+    enum ReadResult: Equatable {
+        /// 读到文字。
+        case text(String)
+        /// 系统说有文字（hasStrings），读出来却是空：多半是「从其他 App 粘贴」设成「询问」时点了「不允许」。这一次不算看过。
+        case refused
+        /// 没有文字（图片之类）：不读，算看过。
+        case noText
+
+        var text: String? {
+            if case .text(let value) = self { return value }
+            return nil
+        }
+    }
+
+    /// 先看 hasStrings（不读内容，系统不弹提示），有文字才读 string（「询问」时系统这时弹「允许粘贴」）。
+    static func readResult(hasStrings: Bool, string: @autoclosure () -> String?) -> ReadResult {
+        guard hasStrings else { return .noText }
+        guard let value = string(), !value.isEmpty else { return .refused }
+        return .text(value)
     }
 
     /// 密码管理器复制的密码等：条目类型带这些标记时不读不存（只看类型，不读内容，系统不弹提示）。

@@ -51,7 +51,8 @@ extension KeyboardModel {
         let board = UIPasteboard.general
         let count = board.changeCount
         guard ClipboardHistory.shouldCapture(enabled: ClipboardHistory.isEnabled, columnVisible: true, changeCount: count,
-                                             hasStrings: board.hasStrings, last: ClipboardHistory.lastChangeCount) else { return }
+                                             hasStrings: board.hasStrings, last: ClipboardHistory.lastChangeCount,
+                                             refused: auto ? ClipboardHistory.refusedChangeCount : nil) else { return }
         if ClipboardHistory.isConcealed(types: board.types) { return markClipboardSensitive(count) }
         // 同一次复制已经在查了（轮询和打开面板撞在一起）：不重复查。
         guard clipboardChecking != count else { return }
@@ -84,15 +85,28 @@ extension KeyboardModel {
     }
 
     /// 读出新复制的文字，存成第一条（和已有的一条相同时挪到最前），记下 changeCount。不上屏。图片之类不存。
+    /// 读到空（「询问」时点了「不允许」）不记 changeCount，见 noteClipboardRefused（bug #51）。
     @discardableResult
     private func captureClipboard(count: Int) -> Bool {
         let board = UIPasteboard.general
+        let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        if read == .refused {
+            noteClipboardRefused(count)
+            return false
+        }
         ClipboardHistory.lastChangeCount = count
         clipboardHasNew = false
         clipboardSensitive = false
-        guard let text = board.string, !text.isEmpty else { return false }
+        guard let text = read.text else { return false }
         withAnimation(.easeOut(duration: 0.25)) { clipItems = ClipboardHistory.add(text) }
         return true
+    }
+
+    /// 系统说剪贴板里有文字，读出来却是空（bug #51，0.98 审查）：「从其他 App 粘贴」设成「询问」时点了「不允许」。
+    /// 原来读之前就把 changeCount 记成看过，之后打开剪贴板一栏也不再读，这一次复制就漏存了。现在不记：
+    /// 有新复制的标记、提示行照旧，打开剪贴板一栏、点提示行还会读；只记下这一次，自动保存不再自己去读它（不然每次弹出键盘都问一遍）。
+    func noteClipboardRefused(_ count: Int) {
+        ClipboardHistory.refusedChangeCount = count
     }
 
     /// 离开面板（返回、点常用语上屏、收起键盘）：记下时间，之后再存的下次标「新」。
@@ -140,7 +154,12 @@ extension KeyboardModel {
     func pasteNewClipboard(save: Bool = true) {
         let board = UIPasteboard.general
         let count = board.changeCount
-        guard let text = board.string, !text.isEmpty else {
+        let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        if read == .refused {
+            // 「询问」时点了「不允许」（bug #51）：不粘贴，这一行留着、不算看过，也不提示「只能粘贴文字」（那是图片之类才说的）。
+            return noteClipboardRefused(count)
+        }
+        guard let text = read.text else {
             // 图片之类：不存，也算看过了。
             ClipboardHistory.lastChangeCount = count
             clipboardHasNew = false
