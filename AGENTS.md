@@ -90,4 +90,5 @@ python3 scripts/branch-board.py --fetch --prs prs.json > board.md
 
 - 平时不按 PR 做代码审查，装机前也不跑性能基准（11-19 用户定）。
 - 每个大版本合进 main 之前，由「代码审查」线程统一审一次，同时跑性能基准（`scripts/bench/run-bench.sh`，和上一个大版本比：按键耗时中位数慢 20% 以上或内存多 10 MB 以上要报给用户）；用户指定的时候也做。
+- 代码审查一律用 xhigh（extra）推理强度（12-06 用户定）。
 - 04 把 PR 合进开发分支前，只看 CI 是绿的（构建、单元测试、`gen-privacy.py --check`）。
