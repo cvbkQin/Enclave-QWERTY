@@ -87,7 +87,8 @@ extension KeyboardModel {
         let stored = SharedStorage.defaults.double(forKey: lookKey)
         let saved = stored > 0 ? Date(timeIntervalSince1970: stored) : nil
         switch (lastLook, saved) {
-        case let (a?, b?): return max(a, b)
+        // 不用 max(a, b)：它里面走 Date 的 >=，iPadOS 27.2 测试版上会跳 0 地址闪退（bug #37、#48，见 Shared/DateOrder.swift）。
+        case let (a?, b?): return Date.later(a, b)
         case let (a, b): return a ?? b
         }
     }
