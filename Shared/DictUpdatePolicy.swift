@@ -78,3 +78,37 @@ enum GrammarLine: String, CaseIterable, Codable, Identifiable {
     /// sha256 只在大陆线路上校验：GitHub 那份会被万象随时更新（方案二之 4）。
     var verifiesSHA: Bool { self == .cn }
 }
+
+/// 整句模型下载的进度：已下 / 总共和用的哪条线路，跨 App 重启保留（GrammarDownloader 存在 UserDefaults）。
+/// sha256、version 是开始下载时清单里的，下完拿它们校验、记版本。下载要好几分钟，原来拿下完那一刻的清单校验，
+/// 中途清单刷新成新版本的话，下对了的旧文件也被判成「不完整」（PR #152 复核第 12 条）。
+/// 老版本 App 存的进度没有这两项，读出来是 nil，下完时退回用那时的清单（和以前一样）。
+struct GrammarProgress: Codable, Equatable {
+    var received: Int64
+    var expected: Int64
+    var line: GrammarLine
+    var sha256: String?
+    var version: String?
+
+    var fraction: Double { Double(received) / Double(max(expected, 1)) }
+    var percent: Int { min(100, Int(fraction * 100)) }
+
+    /// 下载回调里更新已下 / 总共、线路：开始时记下的 sha256、版本照旧带着。
+    func updated(received: Int64, expected: Int64, line: GrammarLine) -> GrammarProgress {
+        var next = self
+        next.received = received
+        next.expected = expected
+        next.line = line
+        return next
+    }
+
+    /// 下完校验用的 sha256（只有大陆线路校验）：开始时记下的，没记（老版本存的、开始时还没拉到清单）才用 current（现在的清单）。
+    func expectedSHA(current: String?) -> String? {
+        line.verifiesSHA ? (sha256 ?? current) : nil
+    }
+
+    /// 下完记下的版本：开始时记下的，没记才用 current。
+    func installedVersion(current: String?) -> String? {
+        version ?? current
+    }
+}

@@ -61,4 +61,35 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertEqual(GrammarLine.cn.defaultURL.host, "enclavekb.cn")
         XCTAssertEqual(GrammarLine.global.defaultURL.host, "github.com")
     }
+
+    /// PR #152 复核第 12 条：整句模型下完校验用开始下载时清单里的 sha256 和版本，下到一半清单换了新版也不误判。
+    func testGrammarChecksAgainstTheCatalogFromWhenItStarted() {
+        let started = GrammarProgress(received: 0, expected: 400, line: .cn, sha256: "aaa", version: "2026-11-01")
+        // 下载回调更新进度：开始时记下的照旧带着。
+        let later = started.updated(received: 200, expected: 400, line: .cn)
+        XCTAssertEqual(later.received, 200)
+        XCTAssertEqual(later.sha256, "aaa")
+        XCTAssertEqual(later.version, "2026-11-01")
+        // 下完时清单已经换成新版：还是拿开始时的校验、记开始时的版本。
+        XCTAssertEqual(later.expectedSHA(current: "bbb"), "aaa")
+        XCTAssertEqual(later.installedVersion(current: "2026-12-01"), "2026-11-01")
+        // 非中国大陆线路不校验 sha256。
+        XCTAssertNil(GrammarProgress(received: 0, expected: 400, line: .global, sha256: "aaa", version: nil).expectedSHA(current: "bbb"))
+    }
+
+    /// 老版本 App 存的进度没有 sha256、版本：照样读得出来，下完退回用那时的清单（和以前一样）。
+    func testOldSavedGrammarProgressStillLoads() throws {
+        let old = Data(#"{"received":1000,"expected":4000,"line":"cn"}"#.utf8)
+        let progress = try JSONDecoder().decode(GrammarProgress.self, from: old)
+        XCTAssertEqual(progress.received, 1000)
+        XCTAssertEqual(progress.line, .cn)
+        XCTAssertNil(progress.sha256)
+        XCTAssertNil(progress.version)
+        XCTAssertEqual(progress.percent, 25)
+        XCTAssertEqual(progress.expectedSHA(current: "bbb"), "bbb")
+        XCTAssertEqual(progress.installedVersion(current: "2026-12-01"), "2026-12-01")
+        // 存了再读回来，记下的两项不丢。
+        let saved = GrammarProgress(received: 5, expected: 10, line: .cn, sha256: "aaa", version: "v1")
+        XCTAssertEqual(try JSONDecoder().decode(GrammarProgress.self, from: JSONEncoder().encode(saved)), saved)
+    }
 }

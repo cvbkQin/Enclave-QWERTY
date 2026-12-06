@@ -35,15 +35,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
         case notDownloaded, downloading, paused, retrying(attempt: Int, at: Date), failed(String), installing, installed
     }
 
-    /// 已下 / 总共和用的哪条线路：跨 App 重启保留。
-    struct Progress: Codable, Equatable {
-        var received: Int64
-        var expected: Int64
-        var line: GrammarLine
-
-        var fraction: Double { Double(received) / Double(max(expected, 1)) }
-        var percent: Int { min(100, Int(fraction * 100)) }
-    }
+    /// 已下 / 总共、用的哪条线路，和开始下载时清单里的 sha256、版本：跨 App 重启保留（Shared/DictUpdatePolicy.swift）。
+    typealias Progress = GrammarProgress
 
     @Published private(set) var state: State = .idle
     /// 界面每个包都更新；UserDefaults 只在开始、换线路、清掉和每多 2 MB 时写（见 setProgress）。
@@ -224,7 +217,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
         } else {
             resumeData = nil
             task = session.downloadTask(with: url(for: line))
-            setProgress(Progress(received: 0, expected: expectedSize, line: line))
+            // 下载地址、sha256、版本都取这一刻的清单，下完拿记下的校验（PR #152 复核第 12 条）。
+            let grammar = ExtDictStore.shared.catalog.grammar
+            setProgress(Progress(received: 0, expected: expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
         }
         task.taskDescription = line.rawValue
         self.task = task
@@ -270,13 +265,18 @@ final class GrammarDownloader: NSObject, ObservableObject {
             fail(error.localizedDescription)
             return
         }
+        // 用开始下载时记下的 sha256 和版本，不用现在的清单：下载要好几分钟，中途清单换成新版本的话，
+        // 下对了的旧文件会被判成「不完整」（PR #152 复核第 12 条）。没记的（老版本 App 开始下的）才用现在的清单。
         let grammar = ExtDictStore.shared.catalog.grammar
-        let expectedSHA = line.verifiesSHA ? grammar?.sha256 : nil
+        var started = progress ?? Progress(received: 0, expected: 0, line: line)
+        started.line = line
+        let expectedSHA = started.expectedSHA(current: grammar?.sha256)
+        let version = started.installedVersion(current: grammar?.version)
         state = .installing
         Task.detached(priority: .userInitiated) {
             let valid = GrammarModel.isValid(staging)
             let shaOK = expectedSHA.map { Self.sha256(of: staging) == $0.lowercased() } ?? true
-            await MainActor.run { self.install(staging: staging, target: target, valid: valid, shaOK: shaOK, line: line, version: grammar?.version) }
+            await MainActor.run { self.install(staging: staging, target: target, valid: valid, shaOK: shaOK, line: line, version: version) }
         }
     }
 
@@ -368,8 +368,9 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
             let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
             if case .downloading = state {} else { state = .downloading }
-            // 每多 2 MB 才写一次 UserDefaults；界面上的进度每次都更新。
-            let next = Progress(received: totalBytesWritten, expected: expected, line: line)
+            // 每多 2 MB 才写一次 UserDefaults；界面上的进度每次都更新。开始时记下的 sha256、版本照旧带着。
+            let next = progress?.updated(received: totalBytesWritten, expected: expected, line: line)
+                ?? Progress(received: totalBytesWritten, expected: expected, line: line)
             if totalBytesWritten - savedReceived >= 2_000_000 || progress?.line != line {
                 setProgress(next)
             } else {
