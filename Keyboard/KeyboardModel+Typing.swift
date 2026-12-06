@@ -1560,7 +1560,9 @@ extension KeyboardModel {
             case "openAppFailed": debugShowNotes(partial: false)
             // 截图用：读剪贴板被拒的提示条停住不消失，看最长的日文在 375 宽上会不会被截断（PR #153）。
             // 放在 lang:ja 之类后面，先换界面语言再出提示。
-            case "toast:pasteDenied": showKeysToast(ClipboardHistory.pasteDeniedText, duration: 600)
+            case "toast:pasteDenied":
+                let denied = ClipboardHistory.pasteDenied
+                showKeysToast(denied.reason, detail: denied.path, duration: 600)
             // 截图用：界面语言（和 App 设置里选的是同一个值，会存下来；lang:system 改回跟随 iPhone）。
             case "lang:system", "lang:zh", "lang:en", "lang:ja":
                 if let language = AppLanguage(rawValue: String(option.dropFirst(5))) { Loc.setting = language }

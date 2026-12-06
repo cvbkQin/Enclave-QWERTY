@@ -199,15 +199,28 @@ enum ClipboardHistory {
         if let told = refusalToldChangeCount, changeCount < told { refusalToldChangeCount = nil }
     }
 
-    /// 读剪贴板被拒时的提示（02 定稿 12-06）：系统设置里改的那一项。App 名写设置里显示的名字（Loc.nameInSettings，跟 iPhone 的语言），
-    /// 不写死（bug #36 那类错误，PR #153 复核 C）。设置项和选项照 iOS 27.2 系统原文（Preferences.framework PSSystemPolicy.strings
-    /// PASTE_BETWEEN_APPS、_ALLOW）：Paste from Other Apps / Allow，ほかのアプリからペースト / 許可，从其他App粘贴 / 允许
-    /// （中文照项目惯例在 App 两边加空格，系统显示时也自动加间距）。路径分隔照 App 里已有的路径写「›」（U+203A，02 定稿 12-06）。
-    /// 日文最长，iPhone SE 宽的键盘上要缩到约 0.81 倍（KeysToast 下限 0.8），改字前在 375 宽的模拟器上看一眼（调试项 toast:pasteDenied）。
-    static var pasteDeniedText: String {
-        L("没有粘贴权限：设置 › \(Loc.nameInSettings) › 从其他 App 粘贴 › 允许",
-          "Allow pasting in Settings › \(Loc.nameInSettings) › Paste from Other Apps",
-          "ペースト不可：設定 › \(Loc.nameInSettings) › ほかのアプリからペースト › 許可")
+    /// 读剪贴板被拒时的提示：上行原因，下行系统设置里改的那一项（02 定稿 12-06，design/paste-toast/说明.md）。
+    /// 原来一行，iPhone 是中文、App 选英文或日文时 App 名是较宽的「飞地输入法」，375 宽上缩到 0.8 还放不下，
+    /// 正好截掉要改的那一项（PR #153 复审第 1 条），所以分两行，不缩短文字。
+    /// App 名写设置里显示的名字（Loc.nameInSettings，跟 iPhone 的语言），不写死（bug #36 那类错误，PR #153 复核 C）。
+    /// 设置项和选项照 iOS 27.2 系统原文（Preferences.framework PSSystemPolicy.strings PASTE_BETWEEN_APPS、_ALLOW）：
+    /// Paste from Other Apps / Allow，ほかのアプリからペースト / 許可，从其他App粘贴 / 允许（中文照项目惯例在 App 两边加空格）。
+    /// 路径分隔照 App 里已有的路径写「›」（U+203A）。日文上行用「貼り付け」，和键盘里别的提示一致；下行「ペースト」是系统原文。
+    struct PasteDenied: Equatable {
+        let reason: String
+        let path: String
+        /// 一行的写法：导入配置被拒时出错卡里用（那里放得下多行，不用分开）。
+        var oneLine: String { reason + L("：", ". ", "：") + path }
+    }
+
+    static var pasteDenied: PasteDenied { pasteDenied(appName: Loc.nameInSettings) }
+
+    /// appName 单独传进来，单元测试换成桩，查各语言版本里没有写死的 App 名（PR #153 复审小问题 4）。
+    static func pasteDenied(appName: String) -> PasteDenied {
+        PasteDenied(reason: L("没有粘贴权限", "Paste not allowed", "貼り付けできません"),
+                    path: L("设置 › \(appName) › 从其他 App 粘贴 › 允许",
+                            "Settings › \(appName) › Paste from Other Apps › Allow",
+                            "設定 › \(appName) › ほかのアプリからペースト › 許可"))
     }
 
     /// 密码管理器复制的密码等：条目类型带这些标记时不读不存（只看类型，不读内容，系统不弹提示）。

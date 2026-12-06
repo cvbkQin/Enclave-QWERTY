@@ -79,6 +79,8 @@ final class DictAutoUpdate: ObservableObject {
         case done
         /// 拉到了清单，有更新，但低数据模式下自动的不下：手动的要自己再跑一次（bug #50）。
         case deferred
+        /// 前面有一项没下成、后面又碰上低数据模式：记了失败，排着的手动请求也照样重跑；run 返回 false（PR #153 复审小问题 5）。
+        case deferredAfterFailure
         /// 没拉到清单、有的没下成，或者被取消了。
         case failed
     }
@@ -108,15 +110,15 @@ final class DictAutoUpdate: ObservableObject {
         Task { await run(manual: true) }
     }
 
-    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了（低数据模式下自动的不下也算）。同时只跑一次（SingleRun）：
+    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了（低数据模式下自动的不下也算，但这次有一项没下成就不算）。同时只跑一次（SingleRun）：
     /// 手动的碰上在跑的自动检查，自动那次因为低数据模式没下，就等它跑完再按手动跑一次。原来直接拿自动那次的结果，
     /// 这时点「检查更新」「重试」什么都不下（bug #50，0.98 审查 R2）。自动那次下完了或者失败了，就用它的结果（PR #151 复核第 5 条）。
     @discardableResult
     func run(manual: Bool) async -> Bool {
-        let outcome = await runs.run(manual: manual, rerunForManual: { $0 == .deferred }) { [weak self] in
+        let outcome = await runs.run(manual: manual, rerunForManual: { $0 == .deferred || $0 == .deferredAfterFailure }) { [weak self] in
             await self?.perform(manual: manual) ?? .failed
         }
-        return outcome != .failed
+        return outcome == .done || outcome == .deferred
     }
 
     private func perform(manual: Bool) async -> Outcome {
@@ -201,8 +203,8 @@ final class DictAutoUpdate: ObservableObject {
         if failed {
             fail()
             // 前面有一项没下成、后面又碰上低数据模式：失败照记（有「重试」，1 天后再自动试，不藏起来等 7 天），
-            // 排着的手动请求照样重跑（PR #153 复核小问题 3）。
-            return deferred ? .deferred : .failed
+            // 排着的手动请求照样重跑（PR #153 复核小问题 3）；后台任务报告没成功（复审小问题 5）。
+            return deferred ? .deferredAfterFailure : .failed
         }
         if deferred {
             lastCheck = Date()

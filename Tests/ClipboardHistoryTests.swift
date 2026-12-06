@@ -128,9 +128,23 @@ final class ClipboardHistoryTests: XCTestCase {
         XCTAssertNil(ClipboardHistory.refusalToldChangeCount)
     }
 
-    /// 被拒的提示写设置里显示的 App 名，不写死（PR #153 复核 C）。
+    /// 被拒的提示写设置里显示的 App 名，不写死（PR #153 复核 C）：名字换成桩，三种语言里都只出现桩，不出现写死的名字
+    /// （PR #153 复审小问题 4）。
     func testPasteDeniedTextUsesTheNameInSettings() {
-        XCTAssertTrue(ClipboardHistory.pasteDeniedText.contains(Loc.nameInSettings))
+        let was = Loc.setting, wasSystemOnly = Loc.followSystemOnly
+        defer { Loc.setting = was; Loc.followSystemOnly = wasSystemOnly }
+        Loc.followSystemOnly = false
+        for language in [AppLanguage.zh, .en, .ja] {
+            Loc.setting = language
+            let denied = ClipboardHistory.pasteDenied(appName: "〈桩〉")
+            XCTAssertTrue(denied.path.contains("〈桩〉"), "\(language)")
+            XCTAssertFalse(denied.reason.isEmpty, "\(language)")
+            XCTAssertEqual(denied.oneLine.components(separatedBy: "〈桩〉").count, 2, "\(language)")
+            let text = denied.reason + denied.path
+            XCTAssertFalse(text.contains("飞地输入法"), "\(language)")
+            XCTAssertFalse(text.contains("Enclave"), "\(language)")
+        }
+        XCTAssertEqual(ClipboardHistory.pasteDenied, ClipboardHistory.pasteDenied(appName: Loc.nameInSettings))
     }
 
     /// 被拒时提示几次（PR #153 复核 D，02 定稿 12-06）：点的每次都提示；打开剪贴板一栏、自动保存同一次复制只提示一次；
