@@ -110,7 +110,7 @@ struct KeysToastMessage: Equatable {
 
 /// 按键区顶上的深色小胶囊，样子和自由编辑的提示一样。
 /// 有第二行时（粘贴权限提示，02 定稿 12-06，design/paste-toast/说明.md）：两行居中、行距 2，上行 13.5 半粗，
-/// 下行 12.5 常规、同色 75%、最小缩到 0.85；上下内边距 7、左右 14（高约 48），底换成圆角 16 的 continuous 圆角矩形。
+/// 下行 12.5 常规、同色 75%、最小缩到 0.8（原定 0.85，320 宽开粗体文本时英文结尾可能差约 1pt，PR #153 三审小问题 2，02 12-06 改）；上下内边距 7、左右 14（高约 48），底换成圆角 16 的 continuous 圆角矩形。
 struct KeysToast: View {
     let text: String
     var detail: String? = nil
@@ -133,7 +133,7 @@ struct KeysToast: View {
                     .font(.system(size: 12.5))
                     .opacity(0.75)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.8)
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)

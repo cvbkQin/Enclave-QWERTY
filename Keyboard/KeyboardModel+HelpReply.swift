@@ -224,12 +224,14 @@ extension KeyboardModel {
         }
         guard passGate(then: { [weak self] in self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style) }) else { return }
         reload()
-        if target == .card { finishCardEdit() }
-        finishComposition()
+        // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
+        // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
+        let cardEditAppends = cardEditWillAppend
         var message = given?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var changeCount: Int?
         var again = false
-        if given == nil, let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
+        if given == nil, !cardEditAppends,
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
             message = source.message
             again = true
         } else if given == nil {
@@ -254,6 +256,8 @@ extension KeyboardModel {
             changeCount = count
         }
         guard !message.isEmpty else { return }
+        if target == .card { finishCardEdit() }
+        finishComposition()
         #if DEBUG
         if debugFakeRun { fakeCoachRun(); return }
         #endif
