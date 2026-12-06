@@ -59,7 +59,11 @@ final class KeyboardViewController: UIInputViewController {
                     self.clearStaleMarkedText()
                     let lookedCount = self.model.checkClipboard()
                     // 收起时（viewWillDisappear）停了剪贴板轮询，同一个控制器又显示出来、没走 viewDidAppear 的话，这里补上（PR #151 复审第 5 条）。
-                    if self.clipboardPoll == nil, self.view.window != nil { self.startClipboardPoll(from: lookedCount) }
+                    // 只在还显示着时补（走过 viewWillAppear、没走 viewWillDisappear），收起了的控制器不读剪贴板。
+                    // 照 viewDidAppear 的顺序先自动保存，不然刚在别的 App 复制的那条漏存（PR #153 复核 E）。
+                    guard !self.keyboardHidden, self.clipboardPoll == nil, self.view.window != nil else { return }
+                    self.model.autoSaveClipboard()
+                    self.startClipboardPoll(from: lookedCount)
                 }
             }
             .store(in: &cancellables)
@@ -463,6 +467,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         Self.appearCount += 1
         hiddenCleanupDone = false
+        keyboardHidden = false
         let willStart = CACurrentMediaTime()
         // 收起时拆掉了宿主，同一个控制器再弹出时重新装上。
         installHost(placeholder: snapshotOn)
@@ -651,6 +656,8 @@ final class KeyboardViewController: UIInputViewController {
     /// 每有一个键盘页面要弹出就 +1（整个进程共用）。收起后补做清理前看它变没变：变了说明又弹出来了，会话归新页面用。
     private static var appearCount = 0
     private var hiddenCleanupDone = false
+    /// 收起了（viewWillDisappear 以后、下一次 viewWillAppear 之前）：回前台时不补启动剪贴板轮询（PR #153 复核 E）。
+    private var keyboardHidden = false
 
     /// 下滑收起、桌面搜索收起时系统只调这里，不调 viewDidDisappear（模拟器实测，见 f9142d5），约 1 秒后控制器直接释放。
     /// 于是 viewDidDisappear 里那些收尾一直没做：Rime 会话开着、App Group 里用户词库的 LOCK 一直锁着，
@@ -669,6 +676,7 @@ final class KeyboardViewController: UIInputViewController {
         // 剪贴板轮询现在就停（PR #151 复核第 3 条）：原来等 viewDidDisappear 或 0.4 秒后的补做才停，
         // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
         // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。
+        keyboardHidden = true
         stopClipboardPoll()
         let count = Self.appearCount
         let done = DispatchSemaphore(value: 0)

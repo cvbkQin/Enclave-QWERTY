@@ -212,8 +212,12 @@ final class GrammarDownloader: NSObject, ObservableObject {
         state = .downloading
         let line = progress?.line ?? self.line
         let task: URLSessionDownloadTask
-        if let data = resumeData, progress != nil {
+        if let data = resumeData, let current = progress {
             task = session.downloadTask(withResumeData: data)
+            // 0.97 存的进度没记 sha256、版本：从这次续传起记现在清单里的（PR #153 复核小问题 4）。
+            let grammar = ExtDictStore.shared.catalog.grammar
+            let recorded = current.recordingIfMissing(sha256: grammar?.sha256, version: grammar?.version)
+            if recorded != current { setProgress(recorded) }
         } else {
             resumeData = nil
             task = session.downloadTask(with: url(for: line))
@@ -265,18 +269,22 @@ final class GrammarDownloader: NSObject, ObservableObject {
             fail(error.localizedDescription)
             return
         }
-        // 用开始下载时记下的 sha256 和版本，不用现在的清单：下载要好几分钟，中途清单换成新版本的话，
-        // 下对了的旧文件会被判成「不完整」（PR #152 复核第 12 条）。没记的（老版本 App 开始下的）才用现在的清单。
+        // 开始下载时记下的 sha256 和版本、现在清单里的，对上哪个都收下（GrammarProgress.verdict，
+        // PR #152 复核第 12 条、PR #153 复核 A）。
         let grammar = ExtDictStore.shared.catalog.grammar
+        let currentSHA = grammar?.sha256, currentVersion = grammar?.version
         var started = progress ?? Progress(received: 0, expected: 0, line: line)
         started.line = line
-        let expectedSHA = started.expectedSHA(current: grammar?.sha256)
-        let version = started.installedVersion(current: grammar?.version)
+        let check = started
+        let needsSHA = check.needsFileSHA(currentSHA: currentSHA)
         state = .installing
         Task.detached(priority: .userInitiated) {
             let valid = GrammarModel.isValid(staging)
-            let shaOK = expectedSHA.map { Self.sha256(of: staging) == $0.lowercased() } ?? true
-            await MainActor.run { self.install(staging: staging, target: target, valid: valid, shaOK: shaOK, line: line, version: version) }
+            let fileSHA = needsSHA ? Self.sha256(of: staging) : nil
+            let verdict = check.verdict(fileSHA: fileSHA, currentSHA: currentSHA, currentVersion: currentVersion)
+            await MainActor.run {
+                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok, line: line, version: verdict.version)
+            }
         }
     }
 

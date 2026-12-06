@@ -1942,7 +1942,14 @@ final class KeyboardModel: ObservableObject {
     // MARK: - 配置导入
 
     func importConfigFromPasteboard() {
-        guard let string = UIPasteboard.general.string, SettingsStore.importString(string) else {
+        let board = UIPasteboard.general
+        let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        // 读剪贴板被拒：说没有粘贴权限、去哪里改，不说「剪贴板里没有配置」（PR #153 复核小问题 1）。
+        if read == .refused {
+            errorMessage = ClipboardHistory.pasteDeniedText
+            return
+        }
+        guard let string = read.text, SettingsStore.importString(string) else {
             errorMessage = L("剪贴板里没有飞地输入法配置。先在 App 里点「复制配置」。", "No Enclave settings on the clipboard. Tap Copy settings in the app first.", "クリップボードに Enclave の設定がありません。先にアプリで「設定をコピー」をタップしてください。")
             return
         }

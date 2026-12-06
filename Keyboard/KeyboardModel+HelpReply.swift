@@ -239,10 +239,11 @@ extension KeyboardModel {
             let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
             let text = (read.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
-                // 读不到、是空的：这份复制算用过，帮回键收起，不挂满 60 秒（PR #151 复审第 1 条）。
-                markHelpCopyUsed(count: count)
                 // 被拒（bug #51）：提示没有权限、去哪里改，不提示「先复制对方的一句话」（复制过了），也不算看过（PR #151 复审第 4 条）。
-                if read == .refused { return noteClipboardRefused(count, tell: true) }
+                // 帮回键留着：「询问」时点了一次「不允许」还能再点一次重试（PR #153 复核 B）。
+                if read == .refused { return noteClipboardRefused(count, from: .tap) }
+                // 没文字、是空的、全是空白：这份复制算用过，帮回键收起，不挂满 60 秒（PR #151 复审第 1 条）。
+                markHelpCopyUsed(count: count)
                 showKeysToast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
                 return
             }

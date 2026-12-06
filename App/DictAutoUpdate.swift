@@ -198,14 +198,16 @@ final class DictAutoUpdate: ObservableObject {
                 store.deploySoon()
             }
         }
+        if failed {
+            fail()
+            // 前面有一项没下成、后面又碰上低数据模式：失败照记（有「重试」，1 天后再自动试，不藏起来等 7 天），
+            // 排着的手动请求照样重跑（PR #153 复核小问题 3）。
+            return deferred ? .deferred : .failed
+        }
         if deferred {
             lastCheck = Date()
             status = .idle
             return .deferred
-        }
-        if failed {
-            fail()
-            return .failed
         }
         lastCheck = Date()
         lastFailure = nil

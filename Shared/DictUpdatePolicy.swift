@@ -82,7 +82,7 @@ enum GrammarLine: String, CaseIterable, Codable, Identifiable {
 /// 整句模型下载的进度：已下 / 总共和用的哪条线路，跨 App 重启保留（GrammarDownloader 存在 UserDefaults）。
 /// sha256、version 是开始下载时清单里的，下完拿它们校验、记版本。下载要好几分钟，原来拿下完那一刻的清单校验，
 /// 中途清单刷新成新版本的话，下对了的旧文件也被判成「不完整」（PR #152 复核第 12 条）。
-/// 老版本 App 存的进度没有这两项，读出来是 nil，下完时退回用那时的清单（和以前一样）。
+/// 两项成对记、成对用（PR #153 复核小问题 4）。0.97 存的进度没有这两项，续传时补记那时的清单。
 struct GrammarProgress: Codable, Equatable {
     var received: Int64
     var expected: Int64
@@ -102,13 +102,42 @@ struct GrammarProgress: Codable, Equatable {
         return next
     }
 
-    /// 下完校验用的 sha256（只有大陆线路校验）：开始时记下的，没记（老版本存的、开始时还没拉到清单）才用 current（现在的清单）。
-    func expectedSHA(current: String?) -> String? {
-        line.verifiesSHA ? (sha256 ?? current) : nil
+    /// 开始时记下了没有（两项成对记）。
+    var recorded: Bool { sha256 != nil || version != nil }
+
+    /// 没记过就记下这一份清单的：0.97 存的进度续传时，从这次续传起算（PR #153 复核小问题 4）。
+    func recordingIfMissing(sha256: String?, version: String?) -> GrammarProgress {
+        guard !recorded else { return self }
+        var next = self
+        next.sha256 = sha256
+        next.version = version
+        return next
     }
 
-    /// 下完记下的版本：开始时记下的，没记才用 current。
-    func installedVersion(current: String?) -> String? {
-        version ?? current
+    /// 下完认不认、记哪个版本。
+    struct Verdict: Equatable {
+        var ok: Bool
+        var version: String?
     }
+
+    /// 要不要算下下来的文件的 sha256（只有大陆线路校验，而且手里有能比的）。
+    func needsFileSHA(currentSHA: String?) -> Bool {
+        line.verifiesSHA && (startSHA != nil || currentSHA != nil)
+    }
+
+    /// 下完校验（只有大陆线路校验 sha256），currentSHA、currentVersion 是现在清单里的：
+    /// - 和开始时记下的对上：收下，记开始时的版本（中途清单换了也不误判，PR #152 复核第 12 条）。
+    /// - 对不上、但和现在清单的对上：也收下，记现在清单的版本。大陆线路文件名不变，暂停期间服务器换了模型，
+    ///   点「继续」时服务器给的是整个新文件（PR #153 复核 A）。
+    /// - 两份都没有：不校验（和以前一样）。没记过的只有现在清单那一份。
+    func verdict(fileSHA: String?, currentSHA: String?, currentVersion: String?) -> Verdict {
+        let startVersion = recorded ? version : currentVersion
+        guard needsFileSHA(currentSHA: currentSHA) else { return Verdict(ok: true, version: startVersion) }
+        let file = fileSHA?.lowercased()
+        if let startSHA, file == startSHA.lowercased() { return Verdict(ok: true, version: startVersion) }
+        if let currentSHA, file == currentSHA.lowercased() { return Verdict(ok: true, version: currentVersion) }
+        return Verdict(ok: false, version: nil)
+    }
+
+    private var startSHA: String? { recorded ? sha256 : nil }
 }

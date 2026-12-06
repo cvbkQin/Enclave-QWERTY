@@ -22,6 +22,8 @@ enum ClipboardHistory {
     private static let autoSaveKey = "clipboard.autoSave"
     private static let consentKey = "clipboard.autoSave.consentAt"
     private static let refusedKey = "clipboard.refusedChangeCount"
+    private static let refusalToldKey = "clipboard.refusalToldChangeCount"
+    private static let autoRefusalToldKey = "clipboard.autoRefusalToldAt"
     /// App 和键盘都会写这个文件，按顺序来。
     private static let queue = DispatchQueue(label: "enclave.clipboard")
 
@@ -116,6 +118,39 @@ enum ClipboardHistory {
         set { SharedStorage.defaults.set(newValue, forKey: refusedKey) }
     }
 
+    /// 读剪贴板被拒、已经提示过「没有粘贴权限」的 changeCount：打开剪贴板一栏、自动保存读的，同一次复制只提示一次。
+    /// 和 refusedChangeCount 分开记：原来拿它判断，自动保存先读过、记成被拒，打开剪贴板一栏就再也不提示了（PR #153 复核 D）。
+    static var refusalToldChangeCount: Int? {
+        get { SharedStorage.defaults.object(forKey: refusalToldKey) as? Int }
+        set { SharedStorage.defaults.set(newValue, forKey: refusalToldKey) }
+    }
+
+    /// 自动保存读剪贴板被拒、上次提示的时间：一天最多提示一次（02 定稿 12-06）。
+    static var autoRefusalToldAt: Date? {
+        get { (SharedStorage.defaults.object(forKey: autoRefusalToldKey) as? Double).map { Date(timeIntervalSince1970: $0) } }
+        set { SharedStorage.defaults.set(newValue?.timeIntervalSince1970, forKey: autoRefusalToldKey) }
+    }
+
+    /// 谁读的剪贴板。
+    enum ReadSource {
+        /// 点提示行、点帮回键：人点的。
+        case tap
+        /// 剪贴板一栏露出来时自己读的。
+        case panel
+        /// 「自动保存复制的内容」读的。
+        case autoSave
+    }
+
+    /// 读剪贴板被拒时要不要提示「没有粘贴权限」（PR #153 复核 D，02 定稿 12-06）：点提示行、帮回键每次都提示；
+    /// 打开剪贴板一栏、自动保存读的，同一次复制只提示一次；自动保存的另外一天最多一次。
+    static func shouldTellRefusal(changeCount: Int, source: ReadSource, told: Int?, autoToldAt: Date?, now: Date,
+                                  calendar: Calendar = .current) -> Bool {
+        if source == .tap { return true }
+        guard changeCount != told else { return false }
+        guard source == .autoSave, let autoToldAt else { return true }
+        return !calendar.isDate(autoToldAt, inSameDayAs: now)
+    }
+
     /// 有没有新复制的内容：changeCount 变了，而且里面有文字。不读内容，系统不弹提示。
     static func hasNew(changeCount: Int, hasStrings: Bool) -> Bool {
         hasStrings && changeCount != lastChangeCount
@@ -155,11 +190,21 @@ enum ClipboardHistory {
         return value.isEmpty ? .empty : .text(value)
     }
 
-    /// 重启后 changeCount 从头算（PR #151 复审第 6 条）：看到比被拒那个号还小的 changeCount，说明重启过，那个号作废。
-    /// 重启后正好复制到同一个号、中间键盘一次都没弹出过的话还会认错（和 lastChangeCount 的老限制一样），
-    /// 也只是自动保存跳过这一次，打开剪贴板一栏照读。不用开机时间：那要在隐私清单里另外申报。
-    static func dropStaleRefused(changeCount: Int) {
+    /// 重启后 changeCount 从头算（PR #151 复审第 6 条）：看到比记下的号还小的 changeCount，说明重启过，记下的号作废。
+    /// 看过的号（lastChangeCount）也一样（PR #153 复核小问题 2）：不清的话，重启后正好复制到同一个号的那次会被当成看过、不存。
+    /// 重启后正好复制到同一个号、中间键盘一次都没弹出过的话还会认错。不用开机时间：那要在隐私清单里另外申报。
+    static func dropStaleCounts(changeCount: Int) {
+        if let last = lastChangeCount, changeCount < last { lastChangeCount = nil }
         if let refused = refusedChangeCount, changeCount < refused { refusedChangeCount = nil }
+        if let told = refusalToldChangeCount, changeCount < told { refusalToldChangeCount = nil }
+    }
+
+    /// 读剪贴板被拒时的提示（02 定稿 12-06）：系统设置里改的那一项。App 名写设置里显示的名字（Loc.nameInSettings，跟 iPhone 的语言），
+    /// 不写死（bug #36 那类错误，PR #153 复核 C）。「从其他 App 粘贴」「允许」等是系统设置里的原名；路径分隔照 App 里别处写「›」。
+    static var pasteDeniedText: String {
+        L("没有粘贴权限：设置 › \(Loc.nameInSettings) › 从其他 App 粘贴 › 允许",
+          "Allow pasting in Settings › \(Loc.nameInSettings) › Paste from Other Apps",
+          "ペースト不可：設定 › \(Loc.nameInSettings) › ほかのAppからペースト › 許可")
     }
 
     /// 密码管理器复制的密码等：条目类型带这些标记时不读不存（只看类型，不读内容，系统不弹提示）。

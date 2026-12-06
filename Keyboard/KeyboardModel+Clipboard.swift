@@ -23,7 +23,7 @@ extension KeyboardModel {
         }
         let board = UIPasteboard.general
         let count = board.changeCount
-        ClipboardHistory.dropStaleRefused(changeCount: count)
+        ClipboardHistory.dropStaleCounts(changeCount: count)
         let new = ClipboardHistory.hasNew(changeCount: count, hasStrings: board.hasStrings)
         if clipboardHasNew != new { clipboardHasNew = new }
         // 换了一次复制：上次「像密码」的判断不算数了。
@@ -90,13 +90,12 @@ extension KeyboardModel {
 
     /// 读出新复制的文字，存成第一条（和已有的一条相同时挪到最前），记下 changeCount。不上屏。图片之类不存。
     /// 被拒（读出 nil）不记 changeCount，见 noteClipboardRefused（bug #51）。空字符串照旧算看过。
-    /// 被拒时的提示：自动保存不出（键盘上不出自己的提示）；打开剪贴板一栏读的，同一次复制只提示一次。
     @discardableResult
     private func captureClipboard(count: Int, auto: Bool) -> Bool {
         let board = UIPasteboard.general
         let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
         if read == .refused {
-            noteClipboardRefused(count, tell: !auto && ClipboardHistory.refusedChangeCount != count)
+            noteClipboardRefused(count, from: auto ? .autoSave : .panel)
             return false
         }
         ClipboardHistory.lastChangeCount = count
@@ -110,14 +109,16 @@ extension KeyboardModel {
     /// 系统说剪贴板里有文字，读出来却是 nil（bug #51，0.98 审查）：「从其他 App 粘贴」设成「拒绝」，或者「询问」时点了「不允许」。
     /// 原来读之前就把 changeCount 记成看过，之后打开剪贴板一栏也不再读，这一次复制就漏存了。现在不记：
     /// 有新复制的标记、提示行照旧，打开剪贴板一栏、点提示行还会读；只记下这一次，自动保存不再自己去读它（不然每次弹出键盘都问一遍）。
-    /// tell：告诉用户没有权限、去哪里改。设成「拒绝」时系统不问、直接读不到，原来点了提示行、帮回键都没反应（PR #151 复审第 4 条）。
-    func noteClipboardRefused(_ count: Int, tell: Bool) {
+    /// 再告诉用户没有权限、去哪里改：设成「拒绝」时系统不问、直接读不到，原来点了提示行、帮回键都没反应（PR #151 复审第 4 条）。
+    /// 提示几次见 ClipboardHistory.shouldTellRefusal（02 定稿 12-06）。字多，停 3.5 秒。
+    func noteClipboardRefused(_ count: Int, from source: ClipboardHistory.ReadSource) {
         ClipboardHistory.refusedChangeCount = count
-        guard tell else { return }
-        // 系统设置里的原名：「从其他 App 粘贴」/ Paste from Other Apps / ほかのAppからペースト。字多，多停一会儿。
-        showKeysToast(L("没有粘贴权限：设置 › 飞地输入法 › 从其他 App 粘贴",
-                        "Paste not allowed. Change it in Settings › Enclave",
-                        "ペースト不可：設定 › Enclave › ほかのAppからペースト"), duration: 3.5)
+        let now = Date()
+        guard ClipboardHistory.shouldTellRefusal(changeCount: count, source: source, told: ClipboardHistory.refusalToldChangeCount,
+                                                 autoToldAt: ClipboardHistory.autoRefusalToldAt, now: now) else { return }
+        ClipboardHistory.refusalToldChangeCount = count
+        if source == .autoSave { ClipboardHistory.autoRefusalToldAt = now }
+        showKeysToast(ClipboardHistory.pasteDeniedText, duration: 3.5)
     }
 
     /// 离开面板（返回、点常用语上屏、收起键盘）：记下时间，之后再存的下次标「新」。
@@ -168,7 +169,7 @@ extension KeyboardModel {
         let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
         if read == .refused {
             // 被拒（bug #51）：不粘贴，这一行留着、不算看过；提示没有权限、去哪里改，不提示「只能粘贴文字」（那是图片之类才说的）。
-            return noteClipboardRefused(count, tell: true)
+            return noteClipboardRefused(count, from: .tap)
         }
         guard let text = read.text else {
             // 图片之类、空字符串：不存，也算看过了。只有图片之类才提示「只能粘贴文字」，空的不提示，免得以为复制的是图片（PR #151 复审第 7 条）。

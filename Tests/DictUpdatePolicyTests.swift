@@ -63,6 +63,7 @@ final class DictUpdatePolicyTests: XCTestCase {
     }
 
     /// PR #152 复核第 12 条：整句模型下完校验用开始下载时清单里的 sha256 和版本，下到一半清单换了新版也不误判。
+    /// PR #153 复核 A：和现在清单的对上也收下（暂停期间服务器换了模型、续传时给了整个新文件），记现在的版本。
     func testGrammarChecksAgainstTheCatalogFromWhenItStarted() {
         let started = GrammarProgress(received: 0, expected: 400, line: .cn, sha256: "aaa", version: "2026-11-01")
         // 下载回调更新进度：开始时记下的照旧带着。
@@ -70,24 +71,41 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertEqual(later.received, 200)
         XCTAssertEqual(later.sha256, "aaa")
         XCTAssertEqual(later.version, "2026-11-01")
-        // 下完时清单已经换成新版：还是拿开始时的校验、记开始时的版本。
-        XCTAssertEqual(later.expectedSHA(current: "bbb"), "aaa")
-        XCTAssertEqual(later.installedVersion(current: "2026-12-01"), "2026-11-01")
-        // 非中国大陆线路不校验 sha256。
-        XCTAssertNil(GrammarProgress(received: 0, expected: 400, line: .global, sha256: "aaa", version: nil).expectedSHA(current: "bbb"))
+        XCTAssertTrue(later.needsFileSHA(currentSHA: "bbb"))
+        // 下完时清单已经换成新版，文件是开始时那份：收下，记开始时的版本。
+        XCTAssertEqual(later.verdict(fileSHA: "AAA", currentSHA: "bbb", currentVersion: "2026-12-01"),
+                       GrammarProgress.Verdict(ok: true, version: "2026-11-01"))
+        // 文件是现在清单那份：也收下，记现在的版本。
+        XCTAssertEqual(later.verdict(fileSHA: "bbb", currentSHA: "bbb", currentVersion: "2026-12-01"),
+                       GrammarProgress.Verdict(ok: true, version: "2026-12-01"))
+        // 两份都对不上、算不出来：不收。
+        XCTAssertFalse(later.verdict(fileSHA: "ccc", currentSHA: "bbb", currentVersion: "2026-12-01").ok)
+        XCTAssertFalse(later.verdict(fileSHA: nil, currentSHA: "bbb", currentVersion: "2026-12-01").ok)
+        // 非中国大陆线路不校验 sha256，记开始时的版本。
+        let global = GrammarProgress(received: 0, expected: 400, line: .global, sha256: "aaa", version: "v1")
+        XCTAssertFalse(global.needsFileSHA(currentSHA: "bbb"))
+        XCTAssertEqual(global.verdict(fileSHA: nil, currentSHA: "bbb", currentVersion: "v2"), GrammarProgress.Verdict(ok: true, version: "v1"))
     }
 
-    /// 老版本 App 存的进度没有 sha256、版本：照样读得出来，下完退回用那时的清单（和以前一样）。
+    /// 0.97 存的进度没有 sha256、版本：照样读得出来；续传时补记那时的清单（成对记，PR #153 复核小问题 4）；
+    /// 一直没记上的，下完退回用那时的清单（和以前一样）。
     func testOldSavedGrammarProgressStillLoads() throws {
         let old = Data(#"{"received":1000,"expected":4000,"line":"cn"}"#.utf8)
         let progress = try JSONDecoder().decode(GrammarProgress.self, from: old)
         XCTAssertEqual(progress.received, 1000)
         XCTAssertEqual(progress.line, .cn)
-        XCTAssertNil(progress.sha256)
-        XCTAssertNil(progress.version)
+        XCTAssertFalse(progress.recorded)
         XCTAssertEqual(progress.percent, 25)
-        XCTAssertEqual(progress.expectedSHA(current: "bbb"), "bbb")
-        XCTAssertEqual(progress.installedVersion(current: "2026-12-01"), "2026-12-01")
+        XCTAssertEqual(progress.verdict(fileSHA: "bbb", currentSHA: "bbb", currentVersion: "v2"), GrammarProgress.Verdict(ok: true, version: "v2"))
+        XCTAssertFalse(progress.verdict(fileSHA: "aaa", currentSHA: "bbb", currentVersion: "v2").ok)
+        // 清单里什么都没有：不校验（和以前一样）。
+        XCTAssertFalse(progress.needsFileSHA(currentSHA: nil))
+        XCTAssertTrue(progress.verdict(fileSHA: nil, currentSHA: nil, currentVersion: nil).ok)
+        // 续传时补记；已经记过的不改。
+        let resumed = progress.recordingIfMissing(sha256: "bbb", version: "v2")
+        XCTAssertEqual(resumed.sha256, "bbb")
+        XCTAssertEqual(resumed.version, "v2")
+        XCTAssertEqual(resumed.recordingIfMissing(sha256: "ccc", version: "v3"), resumed)
         // 存了再读回来，记下的两项不丢。
         let saved = GrammarProgress(received: 5, expected: 10, line: .cn, sha256: "aaa", version: "v1")
         XCTAssertEqual(try JSONDecoder().decode(GrammarProgress.self, from: JSONEncoder().encode(saved)), saved)
