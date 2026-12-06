@@ -66,8 +66,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private var cancelPending = false
     /// 回调还没回来时又点了继续：等它回来再走续传，不从头下（PR #154 复核 7）。
     private var resumeAfterCancel = false
-    /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始），
-    /// 或者是 App 重开时接管的。收到第一块数据就清掉。回到前台几秒还没收到数据，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3）。
+    /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始）；
+    /// App 重开时接管的任务，只有 id 对上 UserDefaults 里记着的 grammar.backgroundTaskID（被收回前在后台建的）才算。收到第一块数据就清掉。回到前台几秒还没收到数据，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3）。
     private var launchedInBackground = false
     /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
     private enum CancelReason { case pause, discard }
@@ -84,12 +84,25 @@ final class GrammarDownloader: NSObject, ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
     }
 
-    /// 任务结束时交回的续传数据：有就存；没有时，只有任务收到过服务器回应，才说明旧的续传数据（对应的临时文件）已经被它用掉，
-    /// 才清掉。还没收到回应就被取消、断网的任务（比如前台重建暂停的那个、离线时的自动重试），旧的续传数据还能用，
-    /// 清掉的话进度会从 45% 变成 0、从头下（#159 再看 1）。
-    private func keepResumeData(_ data: Data?, taskStarted: Bool) {
-        if let data { resumeData = data } else if taskStarted { resumeData = nil }
+    /// 任务结束时怎么处理续传数据（#159 三看定的规则，不管 iOS 实际怎么表现都安全）：
+    /// - 交回了数据：存它。
+    /// - 没交回、任务收到过服务器回应：旧的续传数据 D1 已经被它用掉，清掉。
+    /// - 没交回、还没收到回应：取消的（我们自己暂停、前台重建、被系统取消）和断网类错误留着 D1，接着能从 45% 续；
+    ///   别的错误（包括不是 URLError 的）清掉 D1，下一次从头下。D1 坏了（临时文件被系统清掉、数据解不开）时，
+    ///   拿它建的任务一开始就出这种错，最多白试一次就自己恢复，不会一直拿同一份坏数据失败。
+    private func settleResumeData(_ data: Data?, started: Bool, keepUnstarted: Bool) {
+        if let data { resumeData = data } else if started || !keepUnstarted { resumeData = nil }
     }
+
+    /// 断网类错误：换个时间、换个网络就可能好，不说明续传数据坏了。
+    private static func isNetworkError(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+                .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed, .callIsActive].contains(code)
+    }
+
+    /// 从续传数据建的那个任务的 id：它没收到回应就出了别的错，续传数据清掉以后自动从头再试一次（#159 三看 1）。
+    private var resumedTaskID: Int?
     /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
     private var savedReceived: Int64 = 0
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
@@ -284,6 +297,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         }
         if forcedLine == nil, let data = resumeData, let current = progress {
             let task = session.downloadTask(withResumeData: data)
+            resumedTaskID = task.taskIdentifier
             // 0.97 存的进度没记 sha256、版本：从这次续传起记现在清单里的（PR #153 复核小问题 4）。
             let grammar = ExtDictStore.shared.catalog.grammar
             let recorded = current.recordingIfMissing(sha256: grammar?.sha256, version: grammar?.version)
@@ -370,7 +384,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
                 self.cancelPending = false
                 // 没交回数据、任务又收到过回应时清掉旧的：旧的续传数据对应的临时文件已经被这个任务用掉了（#159 复审 A）；
                 // 还没收到回应的（前台重建暂停的那个）旧的还能用，留着（#159 再看 1）。
-                self.keepResumeData(data, taskStarted: started)
+                self.settleResumeData(data, started: started, keepUnstarted: true)
                 // 等回调的时候点了继续：现在接着开始（有续传数据就续传）。
                 if self.resumeAfterCancel {
                     self.resumeAfterCancel = false
@@ -588,15 +602,18 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
             // 不是正在跟的任务：App 被划掉后系统取消的那次（重开时报上来），留下续传数据，显示「已暂停」。
             guard task === self.task else {
-                // 我们自己暂停的：暂停回调已经存过同一份，有数据才写，别把它清掉。不是我们暂停的：只认被划掉、系统取消的
-                // （错误里带着 NSURLErrorBackgroundTaskCancelledReasonKey，重开时报上来）。换了线路 App 马上被收回时，
-                // 旧线路的任务重开后也会走到这里，取消记录只在内存里、已经没了，它交回的是旧线路的数据，不收（#159 再看 3）。
-                // 照它写，没数据、任务又收到过回应时清掉旧的（#159 复审 A、再看 1）。
+                // 我们自己暂停的：暂停回调已经存过同一份，有数据才写，别把它清掉。没有记录、是取消、又不带「被划掉」标记
+                // （NSURLErrorBackgroundTaskCancelledReasonKey）的：换了线路 App 马上被收回，旧线路的任务重开后才报上来，
+                // 取消记录只在内存里、已经没了，它交回的是旧线路的数据，不收（#159 再看 3）。别的（被划掉、系统取消，
+                // 被收回期间超时、断线）重开时报上来，按 settleResumeData 的规则收（#159 三看 2）。
                 if self.task == nil, state == .idle, progress != nil {
+                    let nsError = error as NSError
+                    let cancelled = (error as? URLError)?.code == .cancelled
                     if reason == .pause {
                         if let data { resumeData = data }
-                    } else if (error as NSError).userInfo[NSURLErrorBackgroundTaskCancelledReasonKey] != nil {
-                        keepResumeData(data, taskStarted: task.response != nil)
+                    } else if !cancelled || nsError.userInfo[NSURLErrorBackgroundTaskCancelledReasonKey] != nil {
+                        settleResumeData(data, started: task.response != nil,
+                                         keepUnstarted: cancelled || Self.isNetworkError(error))
                     }
                 }
                 return
@@ -605,17 +622,19 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             clearBackgroundMark()
             if let progress { setProgress(progress) }
             let started = task.response != nil
-            // 正在跟的任务被系统取消了：显示「已暂停」，留下错误里带的续传数据（没有、任务又收到过回应时清掉旧的，
-            // 免得拿过期的续传，#159 复审 4、6；还没收到回应的旧的还能用，再看 1）。
+            let fromResume = task.taskIdentifier == resumedTaskID
+            // 正在跟的任务被系统取消了：显示「已暂停」，续传数据按 settleResumeData 的规则（#159 复审 4、6，三看）。
             if (error as? URLError)?.code == .cancelled {
-                keepResumeData(data, taskStarted: started)
+                settleResumeData(data, started: started, keepUnstarted: true)
                 state = .idle
                 return
             }
-            // 断网、超时：系统给了续传数据就记下，等一会儿自动接着下（离线时拿旧续传数据的重试还没连上，旧的留着，再看 1）。
-            keepResumeData(data, taskStarted: started)
+            // 出错了：续传数据按 settleResumeData 的规则，等一会儿自动再试（断网的接着续；拿续传数据建的任务还没回应就出了
+            // 别的错，续传数据已经清掉，这次从头下，也算一次自动重试，#159 三看 1）。
+            let network = Self.isNetworkError(error)
+            settleResumeData(data, started: started, keepUnstarted: network)
             let line = progress?.line ?? self.line
-            if retries < Self.maxRetries, error is URLError {
+            if retries < Self.maxRetries, error is URLError || (fromResume && !started) {
                 retries += 1
                 let delay = pow(2, Double(retries))
                 let attempt = retries
@@ -630,6 +649,14 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             }
             let name = line == .global ? L("非中国大陆线路（GitHub）", "the outside-Mainland source (GitHub)", "中国本土以外のダウンロード元（GitHub）")
                                        : L("中国大陆线路（飞地服务器）", "the Mainland China source (Enclave server)", "中国本土のダウンロード元（Enclave サーバー）")
+            // 不是断网类的错：照错误本身说，不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。
+            guard network else {
+                let detail = error.localizedDescription
+                fail(L("下载出错了（\(detail)）。可以重试，或者换一条线路。",
+                       "Download failed (\(detail)). Retry or switch to the other source.",
+                       "ダウンロードに失敗しました（\(detail)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                return
+            }
             fail(L("试了 \(Self.maxRetries) 次还是连不上\(name)。检查网络后重试，或者换一条线路。",
                    "Couldn't reach \(name) after \(Self.maxRetries) tries. Check your connection and retry, or switch sources.",
                    "\(Self.maxRetries) 回試しましたが\(name)に接続できませんでした。ネットワークを確認して再試行するか、別のダウンロード元に切り替えてください。"))
