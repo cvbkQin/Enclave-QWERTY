@@ -917,6 +917,7 @@ struct KeyboardSettingsView: View {
                             ForEach([KeyboardLayout.nineKey, .qwerty]) { layout in
                                 LayoutCard(layout: layout, selected: store.settings.keyboardLayout == layout,
                                            detail: layoutDetail(layout)) {
+                                    KeyboardDebug.layoutChangedByUser()
                                     store.settings.keyboardLayout = layout
                                 }
                             }

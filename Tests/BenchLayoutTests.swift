@@ -23,6 +23,13 @@ final class BenchLayoutTests: XCTestCase {
         XCTAssertNil(KeyboardDebug.savedBenchLayouts)
     }
 
+    func testUserLayoutChangeClearsRecord() {
+        // 用户自己换布局（九宫格 → 全键盘 → 九宫格）：记录删掉，换回九宫格以后不会再被当成基准留下的（复核 8）。
+        KeyboardDebug.saveBenchLayouts(.init(original: .qwerty, current: .nineKey))
+        KeyboardDebug.layoutChangedByUser()
+        XCTAssertNil(KeyboardDebug.benchOriginalLayout(current: .nineKey))
+    }
+
     func testOldFormatIsDropped() {
         // 上一版存的是「布局|写入时间」：读不懂，当作没有，并删掉。
         SharedStorage.defaults.set("nineKey|1765000000.0", forKey: KeyboardDebug.benchLayoutKey)

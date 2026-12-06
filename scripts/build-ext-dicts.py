@@ -28,6 +28,7 @@ builtinUpdates（内置词库的服务器版，放在 builtin/ 下；不能放�
 词频压得很低（1–9），排在基础词库后面，不抢常用词的首选。
 """
 import bisect
+import functools
 import hashlib
 import json
 import math
@@ -865,31 +866,55 @@ def game_titles():
     return titles
 
 
+@functools.lru_cache(maxsize=None)
+def grammar_sha(gram_path):
+    """整句模型 391 MB：分块算 sha256，同一次运行只算一次（开头核对、最后写清单都要用）。"""
+    digest = hashlib.sha256()
+    with open(gram_path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def previous_grammar(out):
+    try:
+        return json.loads((out / "catalog.json").read_text(encoding="utf-8")).get("grammar") or GRAMMAR
+    except (OSError, ValueError):
+        return GRAMMAR
+
+
+def grammar_global(out, gram_path, global_url=None):
+    """global 线路是别人的地址，内容我们管不了（R4）：给了 --grammar-global-url 用它；模型就是上游那份时用 GRAMMAR 里的上游地址
+    （以前用 --grammar-global-url 发过自己的模型、现在换回上游时不能沿用那个地址）；和上次发布、已经核对过的那份一样时沿用；
+    别的情况停下来，要写明地址。main() 开头、重建词库之前先调一次，停下来时本地什么都没改。"""
+    previous = previous_grammar(out)
+    sha = grammar_sha(str(gram_path))
+    if global_url:
+        return global_url
+    if sha == UPSTREAM_GRAMMAR_SHA:
+        return GRAMMAR["urls"]["global"]
+    if sha == previous.get("sha256"):
+        return (previous.get("urls") or GRAMMAR["urls"])["global"]
+    sys.exit(f"--grammar 给的模型（sha256 {sha[:8]}…）和万象上游 LTS 那份（{UPSTREAM_GRAMMAR_SHA[:8]}…）不一样：\n"
+             f"走 global 线路的手机会下到上游那份，和清单的大小、sha256 对不上。\n"
+             f"要是上游 LTS 换了新版、这个文件就是新的那份：加 --grammar-global-url {GRAMMAR['urls']['global']}，"
+             f"并把 build-ext-dicts.py 里 GRAMMAR 的 sha256、size、version 改成新的。\n"
+             f"要是这是我们自己的模型：加 --grammar-global-url <放这个文件的地址>。")
+
+
 def grammar_entry(out, gram_path, global_url=None):
     """整句模型：给了 --grammar 就按文件重算大小和 sha256（内容变了版本写当天）；没给沿用上次清单里的，再没有用 GRAMMAR。"""
-    previous = GRAMMAR
-    try:
-        previous = json.loads((out / "catalog.json").read_text(encoding="utf-8")).get("grammar") or GRAMMAR
-    except (OSError, ValueError):
-        pass
+    previous = previous_grammar(out)
     if not gram_path:
         return previous
     path = Path(gram_path)
-    sha = sha256_file(path)
+    sha = grammar_sha(str(gram_path))
     version = previous["version"] if sha == previous.get("sha256") else date.today().isoformat()
     # 大陆线路指向按 sha 命名的文件（publish-dicts.sh 照这个名字上传）：换了模型地址就变，/grammar/ 缓存一天也不会拿旧文件
     # 配新清单的 sha256；换模型那几秒里拿着旧清单的手机下的还是旧文件（R3）。
     urls = dict(previous.get("urls") or GRAMMAR["urls"])
     urls["cn"] = CN_GRAMMAR_BASE + grammar_file_name(sha)
-    # global 线路是别人的地址，内容我们管不了：模型和上游那份（或上次发布、已经核对过的那份）一样才沿用，不一样要写明地址（R4）。
-    if global_url:
-        urls["global"] = global_url
-    elif sha not in (UPSTREAM_GRAMMAR_SHA, previous.get("sha256")):
-        sys.exit(f"--grammar 给的模型（sha256 {sha[:8]}…）和万象上游 LTS 那份（{UPSTREAM_GRAMMAR_SHA[:8]}…）不一样：\n"
-                 f"走 global 线路的手机会下到上游那份，和清单的大小、sha256 对不上。\n"
-                 f"要是上游 LTS 换了新版、这个文件就是新的那份：加 --grammar-global-url {GRAMMAR['urls']['global']}，"
-                 f"并把 build-ext-dicts.py 里 GRAMMAR 的 sha256、size、version 改成新的。\n"
-                 f"要是这是我们自己的模型：加 --grammar-global-url <放这个文件的地址>。")
+    urls["global"] = grammar_global(out, gram_path, global_url)
     return {**previous, "version": version, "size": path.stat().st_size, "sha256": sha, "urls": urls}
 
 
@@ -947,6 +972,9 @@ def main():
     global_url = option("--grammar-global-url")
     if global_url and not gram_path:
         sys.exit("--grammar-global-url 要和 --grammar 一起用")
+    if gram_path and online_dir:
+        # 先核对整句模型的 global 线路（R4），不过就在重建词库之前停下，本地文件都不动。
+        grammar_global(Path(online_dir), gram_path, global_url)
     if "--catalog-only" in args:
         if not online_dir:
             sys.exit("--catalog-only 要和 --online 一起用")

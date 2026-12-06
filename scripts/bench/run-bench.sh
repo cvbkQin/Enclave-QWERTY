@@ -126,6 +126,7 @@ stop_stream() {
 cleanup() {
   echo "收尾：清掉调试选项、改回键盘布局……"
   [[ -n "${STREAM:-}" ]] && kill "$STREAM" 2>/dev/null || true
+  [[ -n "${MARK:-}" ]] && rm -f "$MARK"
   if [[ -n "${RESTORE_KEYBOARD:-}" ]]; then
     xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences KeyboardLastUsed -string "$RESTORE_KEYBOARD" 2>/dev/null || true
     echo "当前键盘已切回 $RESTORE_KEYBOARD。"
@@ -179,6 +180,9 @@ for i in $(seq 1 "$RUNS"); do
     sleep 0.2
   done
   sleep 0.5
+  # 启动前打个时间标记：取不到共享容器路径、上一次的 bench.json 没删掉时，靠它认出旧文件（复核 1）。
+  MARK="$OUT/.mark-$STAMP-$i"
+  touch "$MARK"
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -keyboardDebug bench -playground >/dev/null
   # 先等键盘报到（几秒内），报到的得是这次装的键盘；再等结果（全键盘 + 九宫格两组，最多 6 分钟）。
   HELLO=""
@@ -190,12 +194,14 @@ for i in $(seq 1 "$RUNS"); do
   HELLO="${HELLO#ENCLAVE_BENCH_HELLO }"
   if [[ -z "$HELLO" || "$HELLO" != "$KEYBOARD" ]]; then
     stop_stream
+    rm -f "$MARK"
     if [[ -z "$HELLO" ]]; then
       why="45 秒内键盘没报到：弹出来的不是这次装的飞地键盘（$KEYBOARD），或者键盘没弹出来。"
       [[ -n "$RESTORE_KEYBOARD" ]] && why+="（脚本开跑前已把当前键盘从 $RESTORE_KEYBOARD 改成它，可能没生效。）"
       why+="
   开跑前模拟器当前键盘记的是：${CURRENT:-读不到}
-  在模拟器里打开任意输入框，按地球键切到这次装的「飞地输入法」，再跑。"
+  在模拟器里打开任意输入框，按地球键切到这次装的「飞地输入法」，再跑。
+  也可能是没开完全访问：真机上没开时键盘读不到 App 的设置，基准不会启动（模拟器上一般不受影响）。"
     else
       why="弹出来的是 $HELLO，不是这次装的 $KEYBOARD（模拟器上有好几个飞地键盘）。在模拟器里按地球键切到这次装的那个，再跑。"
     fi
@@ -227,15 +233,22 @@ for i in $(seq 1 "$RUNS"); do
   fi
   BENCH_JSON="${GROUP_DIR:+$GROUP_DIR/Library/Diagnostics/bench.json}"
   FILE="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.json"
+  # 共享容器里的 bench.json 只在这次确实写过时才信：看到了 DONE（键盘写完文件才打），或者文件比启动前的标记新。
+  # 不然可能是上一次留下的（装完取不到路径时没删掉），拿它当这次的结果就把失败的一次当成了成功（复核 1）。
+  FRESH=""
+  if [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]] && [[ -n "$DONE" || "$BENCH_JSON" -nt "$MARK" ]]; then
+    FRESH=1
+  fi
+  rm -f "$MARK"
   if [[ -n "$NOFILE" ]]; then
     run_failed "键盘写不了共享容器里的 bench.json（多半没开完全访问）" 3 \
       "在模拟器的 设置 › 通用 › 键盘 › 键盘 › 飞地输入法 里打开「允许完全访问」，再跑。"
     continue
-  elif [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]]; then
-    # 文件优先：日志里的结果行可能被截断。
-    cp "$BENCH_JSON" "$FILE"
   elif [[ -n "$LINE" ]]; then
+    # 键盘报了错（一组都没测完）：用这行，不看文件（文件要么没有，要么是旧的）。
     printf '%s\n' "${LINE#ENCLAVE_BENCH_RESULT }" > "$FILE"
+  elif [[ -n "$FRESH" ]]; then
+    cp "$BENCH_JSON" "$FILE"
   elif [[ -n "$DONE" ]]; then
     run_failed "键盘说做完了，但共享容器里没有 bench.json（${BENCH_JSON:-取不到 App Group $GROUP 的路径}）" 3 \
       "看一下模拟器里这个 App 的 App Group 容器在不在（xcrun simctl get_app_container $UDID $BUNDLE $GROUP）。"
@@ -255,7 +268,13 @@ except ValueError:
 if "error" in r:
     print(r["error"])
     sys.exit(11)
-for group, reason in r.get("groupErrors", {}).items():
+errors = r.get("groupErrors", {})
+# 键盘被收起、不在中文字母页是环境问题：哪一组碰上都算这一次失败（以 3 退出），不当成有效结果往下跑（复核 6）。
+env = ["%s那组：%s" % (names.get(g, g), why) for g, why in errors.items() if "keyboard released" in why or "not chinese" in why]
+if env:
+    print("；".join(env))
+    sys.exit(11)
+for group, reason in errors.items():
     print("  %s那组出错（%s），测完的组照样记下" % (names.get(group, group), reason))
 for name, prefix in (("全键盘全拼", "key"), ("全键盘双拼", "doublePinyin"), ("九宫格", "nineKey")):
     median, p95 = r.get(prefix + "MedianMs"), r.get(prefix + "P95Ms")
@@ -296,8 +315,13 @@ python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
   # 有一组出过错（比如九宫格每次都超时）、或有几次键盘报错没出数就不存：存出来的基线会少一组或不准。
-  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") else 1)' "$RESULT"; then
-    echo "这次有一组出过错、或有几次键盘报错没出数，没有存成基线。先把出错的原因查清楚再存。" >&2
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") or r.get("fullAccessMixed") else 1)' "$RESULT"; then
+    echo "这次有一组出过错、有几次键盘报错没出数、或者完全访问有开有关，没有存成基线。先把出错的原因查清楚再存。" >&2
+    exit 1
+  fi
+  # 基线要在开着完全访问时存（以后的版本都开着跑，关着时内存、读写路径不一样）。有开有关的 compare 已经当失败、上面拦下了。
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("fullAccess") is False else 1)' "$RESULT"; then
+    echo "这次没开完全访问，没有存成基线。在模拟器的 设置 › 通用 › 键盘 › 键盘 › 飞地输入法 里打开「允许完全访问」再跑。" >&2
     exit 1
   fi
   cp "$RESULT" "$BASELINE"

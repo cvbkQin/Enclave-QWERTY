@@ -40,13 +40,21 @@ enum SharedStorage {
 enum KeyboardDebug {
     static let key = "debug.keyboardState"
 
-    /// 性能基准的布局记录（KeyboardBench 写，正常跑完自己删）：「开始前的布局|基准现在切到的布局」。
-    /// 基准中途被打断（Ctrl-C、超时、引擎卡住）时键盘来不及切回，run-bench.sh 收尾时不带 bench 启动一次 App，App 按它改回去。
-    /// 只有当前布局还是基准切过去的那个时才改回（或下次跑时当作「原来的布局」）：用户后来自己换过就不动，
-    /// 记录放多久都不会把九宫格错当成原来的布局。
-    static let benchLayoutKey = "debug.benchRestoreLayout"
+    /// 用户自己换了布局（键盘里的布局菜单、App 设置、功能介绍页）：Debug 下删掉性能基准留下的布局记录，
+    /// 免得用户九宫格 → 全键盘 → 九宫格换回来以后，记录又对上、被改回全键盘（复核 8）。Release 里什么都不做。
+    static func layoutChangedByUser() {
+        #if DEBUG
+        clearBenchLayout()
+        #endif
+    }
 
     #if DEBUG
+    /// 性能基准的布局记录（KeyboardBench 写，正常跑完自己删）：「开始前的布局|基准现在切到的布局」。
+    /// 基准中途被打断（Ctrl-C、超时、引擎卡住）时键盘来不及切回，run-bench.sh 收尾时不带 bench 启动一次 App，App 按它改回去。
+    /// 只有当前布局还是基准切过去的那个时才改回（或下次跑时当作「原来的布局」）：用户后来自己换过就不动
+    /// （自己换布局时也会删掉这条记录），记录放多久都不会把九宫格错当成原来的布局。
+    static let benchLayoutKey = "debug.benchRestoreLayout"
+
     struct BenchLayouts: Equatable {
         /// 基准开始前的布局。
         let original: KeyboardLayout

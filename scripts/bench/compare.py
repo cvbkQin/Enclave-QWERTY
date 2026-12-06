@@ -12,7 +12,8 @@
   内存峰值        比基线多 10 MB 以上
 基线里没有的组（比如 0.98 以前的基线没有九宫格）列出这次的数，但这组没比过，以 2 退出（有变慢时仍是 1）。
 某一次有一组出错（groupErrors，比如九宫格超时）：merge 记进 failedGroups；某一次键盘报错没出数（run-bench.sh 交来只有 runError 的记录）：
-记进 runErrors。两种都让 compare 以 1 退出（没有基线时也是），run-bench.sh 也不存成基线。
+记进 runErrors。几次里完全访问有开有关：merge 记进 fullAccessMixed。这几种都让 compare 以 1 退出（没有基线时也是），
+run-bench.sh 也不存成基线；没开完全访问（fullAccess: false）时 run-bench.sh 也不存，compare 最后会提示。
 首选变了（firstCandidates）只提示、不算失败：改词库、改排序时本来就会变。
 """
 import json
@@ -85,9 +86,11 @@ def merge(paths):
         merged["failedGroups"] = failed_groups
     if run_errors:
         merged["runErrors"] = run_errors
+    # 完全访问有开有关：读的词库不一样，中位数混在一起没有意义，当失败（复核 7）；fullAccess 不写，免得看着像全开或全关。
     access = {r.get("fullAccess") for r in runs if "fullAccess" in r}
     if len(access) > 1:
-        errors.append("几次里完全访问有开有关，数字混在一起了")
+        merged.pop("fullAccess", None)
+        merged["fullAccessMixed"] = [r.get("fullAccess") for r in runs]
     merged["layouts"] = list(dict.fromkeys(layout for r in runs for layout in r.get("layouts", [])))
     merged["notes"] = list(dict.fromkeys(n for r in runs for n in r.get("notes", []))) + errors
     if not merged["notes"]:
@@ -114,11 +117,27 @@ def problems(result):
         print(f"  ✗ {error}（这次没出数）")
     if result.get("runErrors"):
         failed.append(f"{len(result['runErrors'])} 次键盘报错")
+    if result.get("fullAccessMixed"):
+        print("  ✗ 几次里完全访问有开有关（" + "、".join({True: "开", False: "关"}.get(a, "?") for a in result["fullAccessMixed"]) +
+              "），数字混在一起了。开着完全访问重跑。")
+        failed.append("完全访问有开有关")
     return failed
+
+
+def access_summary(result):
+    """最后的总结里也写上没开完全访问（复核实跑）：关着时读的词库、内存都和平常不一样。"""
+    if result.get("fullAccess") is False:
+        print("注意：这次没开完全访问（模拟器 设置 › 通用 › 键盘 › 键盘 › 飞地输入法 › 允许完全访问）。基线要开着跑。")
 
 
 def compare(baseline_path, result_path):
     result = load(result_path)
+    code = compare_with(baseline_path, result)
+    access_summary(result)
+    return code
+
+
+def compare_with(baseline_path, result):
     try:
         base = load(baseline_path)
     except FileNotFoundError:
