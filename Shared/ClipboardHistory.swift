@@ -200,11 +200,13 @@ enum ClipboardHistory {
     }
 
     /// 读剪贴板被拒时的提示（02 定稿 12-06）：系统设置里改的那一项。App 名写设置里显示的名字（Loc.nameInSettings，跟 iPhone 的语言），
-    /// 不写死（bug #36 那类错误，PR #153 复核 C）。「从其他 App 粘贴」「允许」等是系统设置里的原名；路径分隔照 App 里别处写「›」。
+    /// 不写死（bug #36 那类错误，PR #153 复核 C）。设置项和选项照 iOS 27.2 系统原文（Preferences.framework PSSystemPolicy.strings
+    /// PASTE_BETWEEN_APPS、_ALLOW）：Paste from Other Apps / Allow，ほかのアプリからペースト / 許可，从其他App粘贴 / 允许
+    /// （中文照项目惯例在 App 两边加空格，系统显示时也自动加间距）。路径分隔照 App 里别处写「›」。
     static var pasteDeniedText: String {
         L("没有粘贴权限：设置 › \(Loc.nameInSettings) › 从其他 App 粘贴 › 允许",
           "Allow pasting in Settings › \(Loc.nameInSettings) › Paste from Other Apps",
-          "ペースト不可：設定 › \(Loc.nameInSettings) › ほかのAppからペースト › 許可")
+          "ペースト不可：設定 › \(Loc.nameInSettings) › ほかのアプリからペースト › 許可")
     }
 
     /// 密码管理器复制的密码等：条目类型带这些标记时不读不存（只看类型，不读内容，系统不弹提示）。
