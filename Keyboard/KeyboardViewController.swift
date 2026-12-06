@@ -55,8 +55,11 @@ final class KeyboardViewController: UIInputViewController {
                 self?.hostInactive = false
                 // 真机上回前台不一定再走 viewDidAppear，这里也清一次。
                 DispatchQueue.main.async {
-                    self?.clearStaleMarkedText()
-                    self?.model.checkClipboard()
+                    guard let self else { return }
+                    self.clearStaleMarkedText()
+                    // 收起时（viewWillDisappear）停了剪贴板轮询，同一个控制器又显示出来、没走 viewDidAppear 的话，这里补上（PR #151 复审第 5 条）。
+                    // 不用补时照旧看一眼剪贴板（帮回键）。
+                    if !self.resumeClipboardPollIfNeeded() { self.model.checkClipboard() }
                 }
             }
             .store(in: &cancellables)
@@ -69,6 +72,18 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var hostInactive = false
+
+    /// 键盘还显示着（走过 viewWillAppear、没走 viewWillDisappear，在窗口里，对方 App 在前台）、剪贴板轮询却停着时补启动：
+    /// 照 viewDidAppear 的顺序先看一眼剪贴板、自动保存，不然刚在别的 App 复制的那条漏存（PR #153 复核 E），再从看过的那个数开始轮询。
+    /// 收起了的控制器不读剪贴板。回前台时（HostDidBecomeActive）和弹出 1 秒后（viewWillAppear）各调一次。返回补了没有。
+    @discardableResult
+    private func resumeClipboardPollIfNeeded() -> Bool {
+        guard !keyboardHidden, !hostInactive, clipboardPoll == nil, view.window != nil else { return false }
+        let lookedCount = model.checkClipboard()
+        model.autoSaveClipboard()
+        startClipboardPoll(from: lookedCount)
+        return true
+    }
 
     // MARK: 弹出记录（开发版，PopupLog）
     /// 这个进程里弹出过几次。
@@ -460,6 +475,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         Self.appearCount += 1
         hiddenCleanupDone = false
+        keyboardHidden = false
         let willStart = CACurrentMediaTime()
         // 收起时拆掉了宿主，同一个控制器再弹出时重新装上。
         installHost(placeholder: snapshotOn)
@@ -500,6 +516,10 @@ final class KeyboardViewController: UIInputViewController {
         heightLog("willAppear")
         #endif
         startPopupRecord(willStart: willStart, hostDone: hostDone, reload: reloadDone - reloadStart, layoutStart: layoutStart)
+        // 补启动剪贴板轮询的后手（PR #153 复审小问题 6）：真机上万一回前台的通知先于这里到（那时 keyboardHidden 还是 true，不补），
+        // 之后又不走 viewDidAppear，就两头都补不上。1 秒后还显示着、轮询却没开，就在这里补；平时 viewDidAppear 早开了，这里什么也不做。
+        // 等到 1 秒后、进了窗口才读，不在键盘滑出来之前碰剪贴板。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.resumeClipboardPollIfNeeded() }
     }
 
     override func viewIsAppearing(_ animated: Bool) {
@@ -648,6 +668,8 @@ final class KeyboardViewController: UIInputViewController {
     /// 每有一个键盘页面要弹出就 +1（整个进程共用）。收起后补做清理前看它变没变：变了说明又弹出来了，会话归新页面用。
     private static var appearCount = 0
     private var hiddenCleanupDone = false
+    /// 收起了（viewWillDisappear 以后、下一次 viewWillAppear 之前）：回前台时不补启动剪贴板轮询（PR #153 复核 E）。
+    private var keyboardHidden = false
 
     /// 下滑收起、桌面搜索收起时系统只调这里，不调 viewDidDisappear（模拟器实测，见 f9142d5），约 1 秒后控制器直接释放。
     /// 于是 viewDidDisappear 里那些收尾一直没做：Rime 会话开着、App Group 里用户词库的 LOCK 一直锁着，
@@ -666,6 +688,7 @@ final class KeyboardViewController: UIInputViewController {
         // 剪贴板轮询现在就停（PR #151 复核第 3 条）：原来等 viewDidDisappear 或 0.4 秒后的补做才停，
         // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
         // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。
+        keyboardHidden = true
         stopClipboardPoll()
         let count = Self.appearCount
         let done = DispatchSemaphore(value: 0)

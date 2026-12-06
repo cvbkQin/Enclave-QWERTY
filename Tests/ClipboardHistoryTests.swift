@@ -74,7 +74,7 @@ final class ClipboardHistoryTests: XCTestCase {
     /// 空字符串是真的空（键盘导入设置后写 ""、别的 App 清空剪贴板）：算看过，不然每次都重读（PR #151 复核第 1 条）。
     func testNilReadWithStringsIsRefusedButEmptyStringIsSeen() {
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: nil), .refused)
-        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: ""), .noText)
+        XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: ""), .empty)
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址"), .text("公司地址"))
         XCTAssertEqual(ClipboardHistory.readResult(hasStrings: true, string: "公司地址").text, "公司地址")
         XCTAssertNil(ClipboardHistory.readResult(hasStrings: true, string: nil).text)
@@ -101,6 +101,74 @@ final class ClipboardHistoryTests: XCTestCase {
         ClipboardHistory.lastChangeCount = 6
         XCTAssertNil(ClipboardHistory.refusedChangeCount)
         XCTAssertEqual(ClipboardHistory.lastChangeCount, 6)
+    }
+
+    /// 重启过（看到比记下的号还小的 changeCount）：看过的、被拒的、提示过的号都作废；号更大（只是又复制了）时留着
+    /// （PR #151 复审第 6 条、PR #153 复核小问题 2）。
+    func testRebootDropsStaleCounts() {
+        let wasLast = ClipboardHistory.lastChangeCount, wasRefused = ClipboardHistory.refusedChangeCount
+        let wasTold = ClipboardHistory.refusalToldChangeCount
+        defer {
+            ClipboardHistory.lastChangeCount = wasLast
+            ClipboardHistory.refusedChangeCount = wasRefused
+            ClipboardHistory.refusalToldChangeCount = wasTold
+        }
+        ClipboardHistory.lastChangeCount = 40
+        ClipboardHistory.refusedChangeCount = 50
+        ClipboardHistory.refusalToldChangeCount = 50
+        ClipboardHistory.dropStaleCounts(changeCount: 50)
+        XCTAssertEqual(ClipboardHistory.lastChangeCount, 40)
+        XCTAssertEqual(ClipboardHistory.refusedChangeCount, 50)
+        XCTAssertEqual(ClipboardHistory.refusalToldChangeCount, 50)
+        ClipboardHistory.dropStaleCounts(changeCount: 51)
+        XCTAssertEqual(ClipboardHistory.refusedChangeCount, 50)
+        ClipboardHistory.dropStaleCounts(changeCount: 3)
+        XCTAssertNil(ClipboardHistory.lastChangeCount)
+        XCTAssertNil(ClipboardHistory.refusedChangeCount)
+        XCTAssertNil(ClipboardHistory.refusalToldChangeCount)
+    }
+
+    /// 被拒的提示写设置里显示的 App 名，不写死（PR #153 复核 C）：名字换成桩，三种语言里都只出现桩，不出现写死的名字
+    /// （PR #153 复审小问题 4）。
+    func testPasteDeniedTextUsesTheNameInSettings() {
+        let was = Loc.setting, wasSystemOnly = Loc.followSystemOnly
+        defer { Loc.setting = was; Loc.followSystemOnly = wasSystemOnly }
+        Loc.followSystemOnly = false
+        for language in [AppLanguage.zh, .en, .ja] {
+            Loc.setting = language
+            let denied = ClipboardHistory.pasteDenied(appName: "〈桩〉")
+            XCTAssertTrue(denied.path.contains("〈桩〉"), "\(language)")
+            XCTAssertFalse(denied.reason.isEmpty, "\(language)")
+            XCTAssertEqual(denied.oneLine.components(separatedBy: "〈桩〉").count, 2, "\(language)")
+            let text = denied.reason + denied.path
+            XCTAssertFalse(text.contains("飞地输入法"), "\(language)")
+            XCTAssertFalse(text.contains("Enclave"), "\(language)")
+        }
+        XCTAssertEqual(ClipboardHistory.pasteDenied, ClipboardHistory.pasteDenied(appName: Loc.nameInSettings))
+    }
+
+    /// 被拒时提示几次（PR #153 复核 D，02 定稿 12-06）：点的每次都提示；打开剪贴板一栏、自动保存同一次复制只提示一次；
+    /// 自动保存另外一天最多一次。自动保存先提示过的，打开剪贴板一栏不再提示同一次复制。
+    func testRefusalToastIsShownAtTheRightTimes() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let morning = Date(timeIntervalSince1970: 1_796_000_000)  // 某天上午
+        let evening = morning.addingTimeInterval(8 * 3600)
+        let nextDay = morning.addingTimeInterval(24 * 3600)
+        func tell(_ count: Int, _ source: ClipboardHistory.ReadSource, told: Int?, autoAt: Date?, now: Date) -> Bool {
+            ClipboardHistory.shouldTellRefusal(changeCount: count, source: source, told: told, autoToldAt: autoAt, now: now, calendar: calendar)
+        }
+        // 点的：每次都提示，提示过也提示。
+        XCTAssertTrue(tell(5, .tap, told: 5, autoAt: morning, now: morning))
+        // 打开剪贴板一栏：同一次复制只提示一次。
+        XCTAssertTrue(tell(5, .panel, told: nil, autoAt: nil, now: morning))
+        XCTAssertFalse(tell(5, .panel, told: 5, autoAt: nil, now: morning))
+        XCTAssertTrue(tell(6, .panel, told: 5, autoAt: morning, now: morning))
+        // 自动保存：同一次复制只提示一次，一天最多一次。
+        XCTAssertTrue(tell(5, .autoSave, told: nil, autoAt: nil, now: morning))
+        XCTAssertFalse(tell(5, .autoSave, told: 5, autoAt: morning, now: nextDay))
+        XCTAssertFalse(tell(6, .autoSave, told: 5, autoAt: morning, now: evening))
+        XCTAssertTrue(tell(6, .autoSave, told: 5, autoAt: morning, now: nextDay))
     }
 
     func testConfigExportWithApiKeyIsNotKept() {
