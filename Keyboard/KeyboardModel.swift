@@ -295,7 +295,7 @@ final class KeyboardModel: ObservableObject {
     /// 「清空」点了一次，再点一次才清（3 秒内）。
     @Published var clipClearArmed = false
     /// 按键区顶上的深色小提示（「★ 已加到常用语…」「只能粘贴文字」），1.8 秒后淡掉。
-    @Published var keysToast: String?
+    @Published var keysToast: KeysToastMessage?
     var keysToastTimer: DispatchWorkItem?
     /// 刚进自由编辑时的小胶囊。
     @Published var freeEditToast = false
@@ -1036,9 +1036,15 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 粘贴系统剪贴板里的字：有选中就换掉，没有就插在光标处，光标停在粘进来的字后面。剪贴板里没有字就不动。
+    /// 读剪贴板被拒：和点提示行、帮回键一样提示没有粘贴权限、去哪里改（PR #153 复审小问题 2）。
     func pasteInCard() {
         showCardMenu(nil)
-        guard target == .card, let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        guard target == .card else { return }
+        let board = UIPasteboard.general
+        let count = board.changeCount
+        let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        if read == .refused { return noteClipboardRefused(count, from: .tap) }
+        guard let text = read.text else { return }
         finishComposition()
         keyFeedback(for: .space)
         insertInCard(text)
@@ -1946,7 +1952,7 @@ final class KeyboardModel: ObservableObject {
         let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
         // 读剪贴板被拒：说没有粘贴权限、去哪里改，不说「剪贴板里没有配置」（PR #153 复核小问题 1）。
         if read == .refused {
-            errorMessage = ClipboardHistory.pasteDeniedText
+            errorMessage = ClipboardHistory.pasteDenied.oneLine
             return
         }
         guard let string = read.text, SettingsStore.importString(string) else {

@@ -4,8 +4,10 @@ import UIKit
 // 剪贴板（B1，CB1–CB4；T97 点开就存，design/clipboard-autosave CA1）：判断有没有新复制的内容只看 changeCount 和 hasStrings，
 // 不读内容（系统不弹提示）。剪贴板一栏露出来时（打开面板、点竖条恢复、iPad 切到剪贴板标签）才读 UIPasteboard.general.string，
 // 存成第一条、不粘贴，系统这时在顶部弹「粘贴自…」横幅。像密码或验证码的不读不存，留一行「点一下粘贴」。
-// 「自动保存复制的内容」开着时（方案 B，CA2）：键盘出现、每秒轮询发现换过就读出来存。键盘上不出自己的提示，也不亮小紫点，
+// 「自动保存复制的内容」开着时（方案 B，CA2）：键盘出现、每秒轮询发现换过就读出来存。存下来时键盘上不出自己的提示，也不亮小紫点，
 // 只有系统读剪贴板时自己弹的「粘贴自…」（cvbk 11-25 16:38、11-26 04:29，对齐清单第 95 条）。
+// 例外：读剪贴板被拒（「从其他 App 粘贴」设成「拒绝」等）时提示没有粘贴权限，同一次复制一次、一天最多一次
+// （02 12-06，ClipboardHistory.shouldTellRefusal，PR #153 复核 D）。
 // 只有 changeCount 和存在 App Group 里的上次值不同才读：没新复制时呼出键盘不读，系统也不弹横幅。
 extension KeyboardModel {
     private static let splitKey = "quick.split"
@@ -39,7 +41,8 @@ extension KeyboardModel {
     }
 
     /// 「自动保存复制的内容」开着（方案 B，CA2）：键盘出现时、每秒轮询发现 changeCount 变了时调用，
-    /// 有新复制的文字就读出来存，不出提示。键盘收起时不轮询，不读。
+    /// 有新复制的文字就读出来存，存下来时不出提示；被拒时提示没有粘贴权限，一天最多一次（见 noteClipboardRefused）。
+    /// 键盘收起时不轮询，不读。
     func autoSaveClipboard() {
         guard ClipboardHistory.autoSaveActive else { return }
         captureNewClipboard(auto: true)
@@ -110,7 +113,7 @@ extension KeyboardModel {
     /// 原来读之前就把 changeCount 记成看过，之后打开剪贴板一栏也不再读，这一次复制就漏存了。现在不记：
     /// 有新复制的标记、提示行照旧，打开剪贴板一栏、点提示行还会读；只记下这一次，自动保存不再自己去读它（不然每次弹出键盘都问一遍）。
     /// 再告诉用户没有权限、去哪里改：设成「拒绝」时系统不问、直接读不到，原来点了提示行、帮回键都没反应（PR #151 复审第 4 条）。
-    /// 提示几次见 ClipboardHistory.shouldTellRefusal（02 定稿 12-06）。字多，停 3.5 秒。
+    /// 提示几次见 ClipboardHistory.shouldTellRefusal（02 定稿 12-06）。两行（上行原因、下行路径），停 4.5 秒。
     func noteClipboardRefused(_ count: Int, from source: ClipboardHistory.ReadSource) {
         ClipboardHistory.refusedChangeCount = count
         let now = Date()
@@ -118,7 +121,9 @@ extension KeyboardModel {
                                                  autoToldAt: ClipboardHistory.autoRefusalToldAt, now: now) else { return }
         ClipboardHistory.refusalToldChangeCount = count
         if source == .autoSave { ClipboardHistory.autoRefusalToldAt = now }
-        showKeysToast(ClipboardHistory.pasteDeniedText, duration: 3.5)
+        let denied = ClipboardHistory.pasteDenied
+        // 两行：上行原因、下行路径，要看清路径，显示 4.5 秒（02 定稿 12-06，design/paste-toast/说明.md）。
+        showKeysToast(denied.reason, detail: denied.path, duration: 4.5)
     }
 
     /// 离开面板（返回、点常用语上屏、收起键盘）：记下时间，之后再存的下次标「新」。
@@ -238,8 +243,9 @@ extension KeyboardModel {
         }
     }
 
-    func showKeysToast(_ text: String, duration: TimeInterval = 1.8) {
-        withAnimation(.easeOut(duration: 0.15)) { keysToast = text }
+    /// detail：第二行（只有粘贴权限提示用，KeysToast 有第二行时换成两行的圆角矩形）。
+    func showKeysToast(_ text: String, detail: String? = nil, duration: TimeInterval = 1.8) {
+        withAnimation(.easeOut(duration: 0.15)) { keysToast = KeysToastMessage(text: text, detail: detail) }
         keysToastTimer?.cancel()
         let timer = DispatchWorkItem { [weak self] in
             withAnimation(.easeIn(duration: 0.25)) { self?.keysToast = nil }
