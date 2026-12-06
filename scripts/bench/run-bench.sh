@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 打字性能基准（04 每次装机前在 Mac 上跑）：在模拟器上编开发版、装上，打开打字板弹出键盘，
-# 键盘自己把 10 句拼音一个字母一个字母地打 3 遍（第 1 遍热身），记按键耗时中位数、P95 和内存峰值，
+# 打字性能基准（大版本合进 main 前由代码审查线程在 Mac 上跑）：在模拟器上编开发版、装上，打开打字板弹出键盘，
+# 键盘自己把 10 句拼音先在全键盘、再在九宫格上一个键一个键地打，每组 3 遍（第 1 遍热身），记按键耗时中位数、P95 和内存峰值，
 # 跑几次取中位数，存到 bench/results/，再和 bench/baseline.json 比，变慢或变大就以 1 退出。
 #
 # 用法：
@@ -9,11 +9,14 @@
 #   scripts/bench/run-bench.sh --no-build              # 不重新编，用上次编好的
 #   scripts/bench/run-bench.sh --save-baseline         # 把这次结果存成新基线（定版后由 04 决定要不要提交）
 #
-# 前提：模拟器里已经添加飞地键盘（设置 › 通用 › 键盘），并关掉「连接硬件键盘」（I/O › Keyboard），
-# 否则软键盘不弹，等 3 分钟后报「没拿到结果」。
+# 前提：模拟器里已经添加这次装的飞地键盘（设置 › 通用 › 键盘），并关掉「连接硬件键盘」（I/O › Keyboard）。
+# 开跑前脚本会查：硬件键盘连着、键盘没添加时直接以 3 退出；当前键盘不是这次装的就切过去，跑完切回。
+# 键盘弹出后几秒内要报到（ENCLAVE_BENCH_HELLO），第一次就没报到或报到的不是这次装的键盘，以 3 退出；第一次就没出结果以 1 退出，不再空跑剩下几次。
 # 只编开发版（INTERNAL_BUILD、PUBLIC_BUILD 都是 NO，Key 不会编进去）。Bundle ID 跟着 Base.xcconfig：有 Configs/Local.xcconfig 时
 # 用里面的前缀（装到模拟器上的就是平时那个开发版），没有时是 com.example。脚本自己不读 Local.xcconfig。
-# 键盘不是全键盘时基准自己切过去、跑完切回；跑完（包括中途出错）都会把调试选项清掉。
+# 键盘布局由基准自己切（全键盘 → 九宫格）、跑完切回；中途被打断时收尾启动 App 改回去。跑完（包括中途出错）都会把调试选项清掉。
+# 退出码：0 没变慢；1 变慢或变大、第一次就卡住或键盘报错（或编译失败、找不到模拟器）；2 没有基线或没法比；
+# 3 模拟器环境不对（硬件键盘、键盘没添加、弹出来的不是这次装的键盘）；64 参数错。
 # 测的是 Debug 编译（bench 选项只在 Debug 里有，-Onone），绝对数比手机上的正式包大，只拿来和基线前后比。
 set -euo pipefail
 
@@ -63,11 +66,69 @@ BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plis
 GROUP="$(/usr/libexec/PlistBuddy -c 'Print :EnclaveAppGroup' "$APP/Info.plist" 2>/dev/null || true)"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
 BUILDNO="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+# 这次装的键盘扩展的 bundle id（PlugIns 里 NSExtensionPointIdentifier 是 keyboard-service 的那个）。
+KEYBOARD=""
+for appex in "$APP"/PlugIns/*.appex; do
+  [[ -f "$appex/Info.plist" ]] || continue
+  point="$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$appex/Info.plist" 2>/dev/null || true)"
+  if [[ "$point" == "com.apple.keyboard-service" ]]; then
+    KEYBOARD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$appex/Info.plist")"
+  fi
+done
+[[ -n "$KEYBOARD" ]] || { echo "App 里没找到键盘扩展：$APP/PlugIns" >&2; exit 1; }
 
-# 不管中途怎么结束（报错、Ctrl-C），都不带 -keyboardDebug 再启动一次 App（启动时会删掉上次写进去的调试选项），再关掉，
-# 模拟器上留下的是一个普通开发版。
+# 开跑前查环境，不对就直接说，不空等。
+envfail() { echo "$1" >&2; exit 3; }
+
+# 1. 硬件键盘：Simulator 的设置，每台模拟器的（DevicePreferences）优先，没有再看全局的。连着时软键盘不弹。
+#    两处都没设过时 Simulator 默认是连着的，当作连着。
+HW="$(defaults export com.apple.iphonesimulator - 2>/dev/null | python3 -c '
+import plistlib, sys
+try:
+    prefs = plistlib.loads(sys.stdin.buffer.read())
+except Exception:
+    sys.exit()
+device = prefs.get("DevicePreferences", {}).get(sys.argv[1], {})
+value = device.get("ConnectHardwareKeyboard", prefs.get("ConnectHardwareKeyboard"))
+print(1 if value is None else int(bool(value)))
+' "$UDID" || true)"
+if [[ "$HW" == "1" ]]; then
+  envfail "模拟器连着硬件键盘（或者从没设过，默认就是连着），软键盘不会弹出来。在 Simulator 菜单 I/O › Keyboard 里关掉「Connect Hardware Keyboard」（⇧⌘K）再跑。"
+fi
+
+# 2. 已添加的键盘（全局的 AppleKeyboards）和当前键盘（com.apple.keyboard.preferences 的 KeyboardLastUsed，
+#    12-06 在 iPhone SE 0911b 上实测；com.apple.Preferences 里没有这个键）。
+sim_defaults() { xcrun simctl spawn "$UDID" defaults "$@" 2>/dev/null; }
+ADDED="$(sim_defaults read -g AppleKeyboards || true)"
+# defaults 打出来的数组里 bundle id 可能带引号也可能不带：拆成一个个词整词比，不拿 bundle id 当正则。
+if [[ -n "$ADDED" ]] && ! python3 -c 'import re, sys; sys.exit(sys.argv[2] not in re.findall(r"[^\s\",()]+", sys.argv[1]))' "$ADDED" "$KEYBOARD"; then
+  envfail "模拟器「$SIM」还没添加这次装的键盘 $KEYBOARD。在模拟器的 设置 › 通用 › 键盘 › 键盘 › 添加新键盘 里加上「飞地输入法」（有好几个同名的，选这个 Bundle ID 前缀的），再跑。"
+fi
+CURRENT="$(sim_defaults read com.apple.keyboard.preferences KeyboardLastUsed || true)"
+RESTORE_KEYBOARD=""
+if [[ -n "$CURRENT" && "$CURRENT" != "$KEYBOARD" ]]; then
+  sim_defaults write com.apple.keyboard.preferences KeyboardLastUsed -string "$KEYBOARD" \
+    || envfail "改不了模拟器的当前键盘（defaults write com.apple.keyboard.preferences KeyboardLastUsed 失败）。在模拟器里按地球键切到 $KEYBOARD 再跑。"
+  RESTORE_KEYBOARD="$CURRENT"
+  echo "已把当前键盘从 $CURRENT 切到 $KEYBOARD（跑完切回）。"
+fi
+
+stop_stream() {
+  [[ -n "${STREAM:-}" ]] && { kill "$STREAM" 2>/dev/null || true; wait "$STREAM" 2>/dev/null || true; }
+  STREAM=""
+  [[ -n "${LOG:-}" ]] && rm -f "$LOG"
+  return 0
+}
+
+# 不管中途怎么结束（报错、Ctrl-C），都不带 -keyboardDebug 再启动一次 App，再关掉：App 启动时会删掉上次写进去的调试选项，
+# 键盘来不及切回布局时（停在九宫格）按基准开始前存的布局改回去。模拟器上留下的是一个普通开发版。
 cleanup() {
+  echo "收尾：清掉调试选项、改回键盘布局……"
   [[ -n "${STREAM:-}" ]] && kill "$STREAM" 2>/dev/null || true
+  if [[ -n "${RESTORE_KEYBOARD:-}" ]]; then
+    xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences KeyboardLastUsed -string "$RESTORE_KEYBOARD" 2>/dev/null || true
+    echo "当前键盘已切回 $RESTORE_KEYBOARD。"
+  fi
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   sleep 2
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
@@ -91,31 +152,96 @@ for i in $(seq 1 "$RUNS"); do
   xcrun simctl spawn "$UDID" log stream --style compact \
     --predicate 'subsystem == "app.enclave.keyboard" AND category == "Bench"' > "$LOG" 2>&1 &
   STREAM=$!
-  sleep 2
+  # 等 log stream 打出表头（「Filtering the log data…」）再启动 App，不然键盘报到得早时会漏收。
+  for _ in $(seq 1 50); do
+    [[ -s "$LOG" ]] && break
+    sleep 0.2
+  done
+  sleep 0.5
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -keyboardDebug bench -playground >/dev/null
-  LINE=""
-  for _ in $(seq 1 180); do
-    LINE="$(grep -o 'ENCLAVE_BENCH_RESULT .*' "$LOG" | head -n 1 || true)"
-    [[ -n "$LINE" ]] && break
+  # 先等键盘报到（几秒内），报到的得是这次装的键盘；再等结果（全键盘 + 九宫格两组，最多 6 分钟）。
+  HELLO=""
+  for _ in $(seq 1 45); do
+    HELLO="$(grep -o 'ENCLAVE_BENCH_HELLO [^ ]*' "$LOG" | head -n 1 || true)"
+    [[ -n "$HELLO" ]] && break
     sleep 1
   done
-  kill "$STREAM" 2>/dev/null || true
-  wait "$STREAM" 2>/dev/null || true
-  STREAM=""
-  rm -f "$LOG"
+  HELLO="${HELLO#ENCLAVE_BENCH_HELLO }"
+  if [[ -z "$HELLO" || "$HELLO" != "$KEYBOARD" ]]; then
+    stop_stream
+    if [[ -z "$HELLO" ]]; then
+      why="45 秒内键盘没报到：弹出来的不是这次装的飞地键盘（$KEYBOARD），或者键盘没弹出来。"
+      [[ -n "$RESTORE_KEYBOARD" ]] && why+="（脚本开跑前已把当前键盘从 $RESTORE_KEYBOARD 改成它，可能没生效。）"
+      why+="
+  开跑前模拟器当前键盘记的是：${CURRENT:-读不到}
+  在模拟器里打开任意输入框，按地球键切到这次装的「飞地输入法」，再跑。"
+    else
+      why="弹出来的是 $HELLO，不是这次装的 $KEYBOARD（模拟器上有好几个飞地键盘）。在模拟器里按地球键切到这次装的那个，再跑。"
+    fi
+    # 第一次就这样：环境不对，停。后面几次偶尔没报到：前面的结果留着，跳过这次。
+    [[ $i -eq 1 ]] && envfail "$why"
+    echo "第 $i 次跳过：$why" >&2
+    continue
+  fi
+  # 等做完：键盘把整份结果写进共享容器的 bench.json，日志只打一行短的 ENCLAVE_BENCH_DONE（整份一千多字节，日志会截断）；
+  # 出错或写不了文件时打 ENCLAVE_BENCH_RESULT。每组开始时打 ENCLAVE_BENCH_GROUP，这里显示进度。
+  DONE="" LINE="" SHOWN=""
+  for _ in $(seq 1 360); do
+    for group in $(grep -o 'ENCLAVE_BENCH_GROUP [A-Za-z]*' "$LOG" | cut -d' ' -f2 || true); do
+      [[ " $SHOWN " == *" $group "* ]] && continue
+      SHOWN+=" $group"
+      case "$group" in qwerty) name="全键盘全拼" ;; doublePinyin) name="全键盘双拼" ;; nineKey) name="九宫格" ;; *) name="$group" ;; esac
+      echo "  正在测：$name"
+    done
+    DONE="$(grep -o 'ENCLAVE_BENCH_DONE' "$LOG" | head -n 1 || true)"
+    LINE="$(grep -o 'ENCLAVE_BENCH_RESULT .*' "$LOG" | head -n 1 || true)"
+    [[ -n "$DONE" || -n "$LINE" ]] && break
+    sleep 1
+  done
+  stop_stream
   FILE="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.json"
-  if [[ -n "$LINE" ]]; then
+  BENCH_JSON="${GROUP_DIR:+$GROUP_DIR/Library/Diagnostics/bench.json}"
+  if [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]]; then
+    # 文件优先：日志里的结果行可能被截断。
+    cp "$BENCH_JSON" "$FILE"
+  elif [[ -n "$LINE" ]]; then
     printf '%s\n' "${LINE#ENCLAVE_BENCH_RESULT }" > "$FILE"
-  elif [[ -n "${GROUP_DIR:-}" && -f "$GROUP_DIR/Library/Diagnostics/bench.json" ]]; then
-    cp "$GROUP_DIR/Library/Diagnostics/bench.json" "$FILE"
+  elif [[ -n "$DONE" ]]; then
+    echo "第 $i 次键盘说做完了，但共享容器里没有 bench.json（$BENCH_JSON）。" >&2
+    [[ $i -eq 1 ]] && { echo "第一次就拿不到结果，不再空跑剩下几次。" >&2; exit 1; }
+    continue
   else
-    echo "第 $i 次没拿到结果：键盘没弹出来？看看模拟器里是否添加了飞地键盘、是否关了硬件键盘。" >&2
+    echo "第 $i 次键盘报到了，但 6 分钟没出结果（引擎卡住？）。" >&2
+    # 不是环境问题，更像真卡住了：以 1 退出。
+    [[ $i -eq 1 ]] && { echo "第一次就没出结果，不再空跑剩下几次。" >&2; exit 1; }
     continue
   fi
-  if ! python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); sys.exit("  键盘报错：" + r["error"]) if "error" in r else print("  按键中位数 %.2f ms，P95 %.2f ms，内存峰值 %.1f MB" % (r["keyMedianMs"], r["keyP95Ms"], r["memPeakMB"]))' "$FILE"; then
+  if ! python3 -c '
+import json, sys
+try:
+    r = json.load(open(sys.argv[1]))
+except ValueError:
+    sys.exit("  结果不是完整的 json（日志里的结果行被截断？共享容器里也没有 bench.json）")
+if "error" in r:
+    sys.exit("  键盘报错：" + r["error"])
+for group, reason in r.get("groupErrors", {}).items():
+    print("  %s 那组出错（%s），测完的组照样记下" % (group, reason))
+for name, prefix in (("全键盘全拼", "key"), ("全键盘双拼", "doublePinyin"), ("九宫格", "nineKey")):
+    median, p95 = r.get(prefix + "MedianMs"), r.get(prefix + "P95Ms")
+    mem = r.get("memPeakMB" if prefix == "key" else prefix + "MemPeakMB")
+    if median is not None:
+        print("  %s：按键中位数 %.2f ms，P95 %.2f ms，内存峰值 %.1f MB" % (name, median, p95, mem))
+for note in r.get("notes", []):
+    if "failed:" not in note:
+        print("  注意：" + note)
+' "$FILE"; then
     mv "$FILE" "$FILE.error"
+    # 键盘报错（key timeout、引擎没准备好）更像真变慢或卡住，不是环境问题：以 1 退出。
+    [[ $i -eq 1 ]] && { echo "第一次就报错，不再空跑剩下几次。" >&2; exit 1; }
     continue
   fi
+  # 记下这是第几次（合并时出错提示按它编号，跳过的次数不会让编号对不上）。
+  python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); r["runIndex"] = int(sys.argv[2]); json.dump(r, open(sys.argv[1], "w"), ensure_ascii=False)' "$FILE" "$i"
   RUN_FILES+=("$FILE")
 done
 
@@ -124,6 +250,11 @@ RESULT="$OUT/$VERSION-$BUILDNO-$STAMP.json"
 python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
+  # 有一组出过错（比如九宫格每次都超时）就不存：存出来的基线会少一组，以后这组一直比不了。
+  if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("failedGroups") else 1)' "$RESULT"; then
+    echo "这次有一组出过错，没有存成基线。先把出错的原因查清楚再存。" >&2
+    exit 1
+  fi
   cp "$RESULT" "$BASELINE"
   echo "已存为基线：$BASELINE"
   exit 0
