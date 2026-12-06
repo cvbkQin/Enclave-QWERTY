@@ -57,8 +57,17 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private var retries = 0
     /// 每次开始、暂停加一：从头下之前要先拉清单，拉回来时对不上就是中途被暂停或换了线路，不再开任务。
     private var startToken = 0
-    /// 这一轮 404 以后已经重拉清单、从头试过一次：再 404 就报失败，不来回试。人点下载、成功后清掉。
+    /// 这一轮 404 以后已经重拉清单、从头试过一次：再 404 就报失败，不来回试。人点下载、换线路、成功后清掉。
+    /// 只在 App 在前台时自动重试（后台拉不了清单，重试也是同一个地址），所以不用跨进程存。
     private var retriedAfter404 = false
+    /// 暂停时等系统交回续传数据：每次暂停、换线路加一，晚到的回调对不上就丢掉。
+    private var pauseID = 0
+    /// 暂停取续传数据的回调还没回来。
+    private var cancelPending = false
+    /// 回调还没回来时又点了继续：等它回来再走续传，不从头下（PR #154 复核 7）。
+    private var resumeAfterCancel = false
+    /// 从头下之前拉清单时申请的后台时间：点了下载马上切走，也能等清单回来、把下载任务建好（PR #154 复核 1）。
+    private var catalogBackgroundTask = UIBackgroundTaskIdentifier.invalid
     /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
     private var savedReceived: Int64 = 0
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
@@ -140,6 +149,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
         let old = task
         task = nil
         old?.cancel()
+        pauseID += 1
+        cancelPending = false
+        resumeAfterCancel = false
         resumeData = nil
         setProgress(nil)
         retries = 0
@@ -213,12 +225,12 @@ final class GrammarDownloader: NSObject, ObservableObject {
         start()
     }
 
-    /// 有续传数据就接着下，没有（或续传数据坏了）就先拉一次清单再从头下。
-    private func start() {
+    /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。line：404 重试时沿用失败那个任务的线路（PR #154 复核 4）。
+    private func start(line forcedLine: GrammarLine? = nil) {
         state = .downloading
         startToken += 1
-        let line = progress?.line ?? self.line
-        if let data = resumeData, let current = progress {
+        let line = forcedLine ?? progress?.line ?? self.line
+        if forcedLine == nil, let data = resumeData, let current = progress {
             let task = session.downloadTask(withResumeData: data)
             // 0.97 存的进度没记 sha256、版本：从这次续传起记现在清单里的（PR #153 复核小问题 4）。
             let grammar = ExtDictStore.shared.catalog.grammar
@@ -227,18 +239,46 @@ final class GrammarDownloader: NSObject, ObservableObject {
             launch(task, line: line)
             return
         }
+        // 暂停后马上点了继续，续传数据还没交回来：等它回来再走续传（PR #154 复核 7）。
+        if forcedLine == nil, cancelPending, progress != nil {
+            resumeAfterCancel = true
+            return
+        }
         resumeData = nil
-        // 从头下之前先拉一次清单（没变时服务器回 304，很快）：整句模型页面平时不刷新清单，清单旧了两版以上时，
-        // 记着的大陆地址对应的文件已经从服务器上清掉，会 404（PR #152 复审 6）。拉不到就用手上的。
+        // 这次从头下：进度先清成 0，拉清单那几秒里不显示旧的百分比，这时暂停也不会显示一个续不上的百分比（PR #154 复核 5）。
+        setProgress(Progress(received: 0, expected: expectedSize, line: line))
+        // 大陆线路从头下之前先拉一次清单（没变时服务器回 304，很快）：整句模型页面平时不刷新清单，清单旧了两版以上时，
+        // 记着的地址对应的文件已经从服务器上清掉，会 404（PR #152 复审 6）。GitHub 线路不拉：那条线路不连我们的服务器
+        // （隐私政策，PR #154 复核 2）。App 不在前台时（后台自动重试）也不拉，用手上的清单，404 了再报。
+        guard line.verifiesSHA, UIApplication.shared.applicationState == .active else {
+            launchFresh(line: line)
+            return
+        }
         let token = startToken
+        endCatalogBackgroundTask()
+        catalogBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "grammar.catalog") { [weak self] in
+            MainActor.assumeIsolated { self?.endCatalogBackgroundTask() }
+        }
         Task { [weak self] in
             _ = await ExtDictStore.shared.refreshCatalog()
-            guard let self, self.startToken == token, self.task == nil, case .downloading = self.state else { return }
-            // 下载地址、sha256、版本都取这一刻的清单，下完拿记下的校验（PR #152 复核第 12 条）。
-            let grammar = ExtDictStore.shared.catalog.grammar
-            self.setProgress(Progress(received: 0, expected: self.expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
-            self.launch(self.session.downloadTask(with: self.url(for: line)), line: line)
+            guard let self else { return }
+            defer { self.endCatalogBackgroundTask() }
+            guard self.startToken == token, self.task == nil, case .downloading = self.state else { return }
+            self.launchFresh(line: line)
         }
+    }
+
+    /// 从头下：下载地址、sha256、版本都取这一刻的清单，下完拿记下的校验（PR #152 复核第 12 条）。
+    private func launchFresh(line: GrammarLine) {
+        let grammar = ExtDictStore.shared.catalog.grammar
+        setProgress(Progress(received: 0, expected: expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
+        launch(session.downloadTask(with: url(for: line)), line: line)
+    }
+
+    private func endCatalogBackgroundTask() {
+        guard catalogBackgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(catalogBackgroundTask)
+        catalogBackgroundTask = .invalid
     }
 
     private func launch(_ task: URLSessionDownloadTask, line: GrammarLine) {
@@ -252,12 +292,24 @@ final class GrammarDownloader: NSObject, ObservableObject {
         let current = task
         task = nil
         startToken += 1
+        resumeAfterCancel = false
         state = .idle
         if let progress { setProgress(progress) }
         guard let current else { return }
+        pauseID += 1
+        let id = pauseID
+        cancelPending = true
         current.cancel { [weak self] data in
-            guard let data else { return }
-            Task { @MainActor in self?.resumeData = data }
+            Task { @MainActor in
+                guard let self, self.pauseID == id else { return }
+                self.cancelPending = false
+                if let data { self.resumeData = data }
+                // 等回调的时候点了继续：现在接着开始（有续传数据就续传）。
+                if self.resumeAfterCancel {
+                    self.resumeAfterCancel = false
+                    if self.task == nil, case .downloading = self.state { self.start() }
+                }
+            }
         }
     }
 
@@ -415,11 +467,14 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             if let response = downloadTask.response as? HTTPURLResponse, ![200, 206].contains(response.statusCode) {
                 resumeData = nil
                 setProgress(nil)
-                // 404：多半是手上的清单旧了，文件已经从服务器上清掉。重新开始（会先拉清单，按新地址从头下）试一次；
-                // 还是 404 才报失败（PR #152 复审 6）。
-                if response.statusCode == 404, !retriedAfter404 {
+                // 大陆线路 404：多半是手上的清单旧了，文件已经从服务器上清掉。App 在前台时重新开始一次（先拉清单，
+                // 按新地址、用失败那个任务的线路从头下，自动重试次数清零）；还是 404、或者在后台，才报失败
+                // （PR #152 复审 6，PR #154 复核 1–4、6）。
+                if response.statusCode == 404, line.verifiesSHA, !retriedAfter404,
+                   UIApplication.shared.applicationState == .active {
                     retriedAfter404 = true
-                    start()
+                    retries = 0
+                    start(line: line)
                     return
                 }
                 fail(L("下载失败（HTTP \(response.statusCode)）。可以重试，或者换一条线路。",
