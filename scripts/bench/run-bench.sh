@@ -15,8 +15,9 @@
 # 只编开发版（INTERNAL_BUILD、PUBLIC_BUILD 都是 NO，Key 不会编进去）。Bundle ID 跟着 Base.xcconfig：有 Configs/Local.xcconfig 时
 # 用里面的前缀（装到模拟器上的就是平时那个开发版），没有时是 com.example。脚本自己不读 Local.xcconfig。
 # 键盘布局由基准自己切（全键盘 → 九宫格）、跑完切回；中途被打断时收尾启动 App 改回去。跑完（包括中途出错）都会把调试选项清掉。
-# 退出码：0 没变慢；1 变慢或变大、第一次就卡住或键盘报错（或编译失败、找不到模拟器）；2 没有基线或没法比；
-# 3 模拟器环境不对（硬件键盘、键盘没添加、弹出来的不是这次装的键盘）；64 参数错。
+# 退出码：0 没变慢；1 变慢或变大、有一组出错、有几次键盘报错，第一次就卡住或报 key timeout / engine not ready（或编译失败、找不到模拟器）；
+# 2 没有基线或有的组没法比；3 模拟器环境不对（硬件键盘、键盘没添加、没开完全访问、弹出来的不是这次装的键盘、键盘中途被收起）；64 参数错。
+# 第 2 次起某次键盘报错没出数：不跳过，记进 runErrors，最后以 1 退出、不存基线；只有键盘没报到才跳过。
 # 测的是 Debug 编译（bench 选项只在 Debug 里有，-Onone），绝对数比手机上的正式包大，只拿来和基线前后比。
 set -euo pipefail
 
@@ -135,6 +136,26 @@ cleanup() {
 }
 trap cleanup EXIT
 
+group_name() {
+  case "$1" in qwerty) echo "全键盘全拼" ;; doublePinyin) echo "全键盘双拼" ;; nineKey) echo "九宫格" ;; *) echo "$1" ;; esac
+}
+
+# 这次没拿到能用的结果。第一次：按原因退出（3 模拟器环境不对、1 更像真卡住或变慢），不再空跑剩下几次。
+# 第 2 次起：写一个只有出错原因的记录交给 merge（compare 以 1 退出、--save-baseline 不存），接着跑下一次。
+run_failed() {
+  local reason="$1" code="$2" hint="$3"
+  echo "第 $i 次没拿到结果：$reason" >&2
+  if [[ $i -eq 1 ]]; then
+    [[ -n "$hint" ]] && echo "  $hint" >&2
+    echo "第一次就这样，不再空跑剩下几次。" >&2
+    exit "$code"
+  fi
+  local stub="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.failed.json"
+  python3 -c 'import json, sys; json.dump({"runIndex": int(sys.argv[2]), "runError": sys.argv[3]}, open(sys.argv[1], "w"), ensure_ascii=False)' \
+    "$stub" "$i" "$reason"
+  RUN_FILES+=("$stub")
+}
+
 OUT="$ROOT/bench/results"
 mkdir -p "$OUT"
 STAMP="$(date +%Y%m%d-%H%M%S)"
@@ -184,62 +205,86 @@ for i in $(seq 1 "$RUNS"); do
     continue
   fi
   # 等做完：键盘把整份结果写进共享容器的 bench.json，日志只打一行短的 ENCLAVE_BENCH_DONE（整份一千多字节，日志会截断）；
-  # 出错或写不了文件时打 ENCLAVE_BENCH_RESULT。每组开始时打 ENCLAVE_BENCH_GROUP，这里显示进度。
-  DONE="" LINE="" SHOWN=""
+  # 写不了文件（没开完全访问）打 ENCLAVE_BENCH_NOFILE；一组都没测完就出错打 ENCLAVE_BENCH_RESULT {"error":…}。
+  # 每组开始时打 ENCLAVE_BENCH_GROUP，这里显示进度。
+  DONE="" NOFILE="" LINE="" SHOWN=""
   for _ in $(seq 1 360); do
     for group in $(grep -o 'ENCLAVE_BENCH_GROUP [A-Za-z]*' "$LOG" | cut -d' ' -f2 || true); do
       [[ " $SHOWN " == *" $group "* ]] && continue
       SHOWN+=" $group"
-      case "$group" in qwerty) name="全键盘全拼" ;; doublePinyin) name="全键盘双拼" ;; nineKey) name="九宫格" ;; *) name="$group" ;; esac
-      echo "  正在测：$name"
+      echo "  正在测：$(group_name "$group")"
     done
     DONE="$(grep -o 'ENCLAVE_BENCH_DONE' "$LOG" | head -n 1 || true)"
+    NOFILE="$(grep -o 'ENCLAVE_BENCH_NOFILE' "$LOG" | head -n 1 || true)"
     LINE="$(grep -o 'ENCLAVE_BENCH_RESULT .*' "$LOG" | head -n 1 || true)"
-    [[ -n "$DONE" || -n "$LINE" ]] && break
+    [[ -n "$DONE" || -n "$NOFILE" || -n "$LINE" ]] && break
     sleep 1
   done
   stop_stream
-  FILE="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.json"
+  # 共享容器的路径装完马上取有时取不到：做完了还没有就再取一次。
+  if [[ -n "$GROUP" && -z "${GROUP_DIR:-}" ]]; then
+    GROUP_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" "$GROUP" 2>/dev/null || true)"
+  fi
   BENCH_JSON="${GROUP_DIR:+$GROUP_DIR/Library/Diagnostics/bench.json}"
-  if [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]]; then
+  FILE="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.json"
+  if [[ -n "$NOFILE" ]]; then
+    run_failed "键盘写不了共享容器里的 bench.json（多半没开完全访问）" 3 \
+      "在模拟器的 设置 › 通用 › 键盘 › 键盘 › 飞地输入法 里打开「允许完全访问」，再跑。"
+    continue
+  elif [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]]; then
     # 文件优先：日志里的结果行可能被截断。
     cp "$BENCH_JSON" "$FILE"
   elif [[ -n "$LINE" ]]; then
     printf '%s\n' "${LINE#ENCLAVE_BENCH_RESULT }" > "$FILE"
   elif [[ -n "$DONE" ]]; then
-    echo "第 $i 次键盘说做完了，但共享容器里没有 bench.json（$BENCH_JSON）。" >&2
-    [[ $i -eq 1 ]] && { echo "第一次就拿不到结果，不再空跑剩下几次。" >&2; exit 1; }
+    run_failed "键盘说做完了，但共享容器里没有 bench.json（${BENCH_JSON:-取不到 App Group $GROUP 的路径}）" 3 \
+      "看一下模拟器里这个 App 的 App Group 容器在不在（xcrun simctl get_app_container $UDID $BUNDLE $GROUP）。"
     continue
   else
-    echo "第 $i 次键盘报到了，但 6 分钟没出结果（引擎卡住？）。" >&2
-    # 不是环境问题，更像真卡住了：以 1 退出。
-    [[ $i -eq 1 ]] && { echo "第一次就没出结果，不再空跑剩下几次。" >&2; exit 1; }
+    run_failed "键盘报到了，但 6 分钟没出结果（引擎卡住？）" 1 "更像真卡住或变慢了，报给用户（交 01 查）。"
     continue
   fi
-  if ! python3 -c '
+  set +e
+  SUMMARY="$(python3 -c '
 import json, sys
+names = {"qwerty": "全键盘全拼", "doublePinyin": "全键盘双拼", "nineKey": "九宫格"}
 try:
     r = json.load(open(sys.argv[1]))
 except ValueError:
-    sys.exit("  结果不是完整的 json（日志里的结果行被截断？共享容器里也没有 bench.json）")
+    sys.exit(10)
 if "error" in r:
-    sys.exit("  键盘报错：" + r["error"])
+    print(r["error"])
+    sys.exit(11)
 for group, reason in r.get("groupErrors", {}).items():
-    print("  %s 那组出错（%s），测完的组照样记下" % (group, reason))
+    print("  %s那组出错（%s），测完的组照样记下" % (names.get(group, group), reason))
 for name, prefix in (("全键盘全拼", "key"), ("全键盘双拼", "doublePinyin"), ("九宫格", "nineKey")):
     median, p95 = r.get(prefix + "MedianMs"), r.get(prefix + "P95Ms")
     mem = r.get("memPeakMB" if prefix == "key" else prefix + "MemPeakMB")
     if median is not None:
         print("  %s：按键中位数 %.2f ms，P95 %.2f ms，内存峰值 %.1f MB" % (name, median, p95, mem))
+if r.get("fullAccess") is False:
+    print("  注意：没开完全访问")
 for note in r.get("notes", []):
-    if "failed:" not in note:
-        print("  注意：" + note)
-' "$FILE"; then
+    print("  注意：" + note)
+' "$FILE")"
+  STATUS=$?
+  set -e
+  if [[ $STATUS -eq 10 ]]; then
     mv "$FILE" "$FILE.error"
-    # 键盘报错（key timeout、引擎没准备好）更像真变慢或卡住，不是环境问题：以 1 退出。
-    [[ $i -eq 1 ]] && { echo "第一次就报错，不再空跑剩下几次。" >&2; exit 1; }
+    run_failed "结果不是完整的 json（日志里的结果行被截断？共享容器里也没有 bench.json）" 3 \
+      "看看是不是没开完全访问（设置 › 通用 › 键盘 › 键盘 › 飞地输入法 › 允许完全访问）。"
+    continue
+  elif [[ $STATUS -ne 0 ]]; then
+    mv "$FILE" "$FILE.error"
+    # key timeout、engine not ready 更像真变慢或卡住（1）；键盘被收起、不在中文字母页是环境问题（3）。
+    case "$SUMMARY" in
+      *"keyboard released"*) run_failed "键盘报错：$SUMMARY" 3 "键盘跑到一半被收起或换掉了：跑的时候别动模拟器，再跑。" ;;
+      *"not chinese"*) run_failed "键盘报错：$SUMMARY" 3 "键盘不在中文字母页（被切到英文或数字页？），在模拟器里切回中文再跑。" ;;
+      *) run_failed "键盘报错：$SUMMARY" 1 "更像真卡住或变慢了，报给用户（交 01 查）。" ;;
+    esac
     continue
   fi
+  printf '%s\n' "$SUMMARY"
   # 记下这是第几次（合并时出错提示按它编号，跳过的次数不会让编号对不上）。
   python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); r["runIndex"] = int(sys.argv[2]); json.dump(r, open(sys.argv[1], "w"), ensure_ascii=False)' "$FILE" "$i"
   RUN_FILES+=("$FILE")
@@ -250,9 +295,9 @@ RESULT="$OUT/$VERSION-$BUILDNO-$STAMP.json"
 python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
-  # 有一组出过错（比如九宫格每次都超时）就不存：存出来的基线会少一组，以后这组一直比不了。
-  if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("failedGroups") else 1)' "$RESULT"; then
-    echo "这次有一组出过错，没有存成基线。先把出错的原因查清楚再存。" >&2
+  # 有一组出过错（比如九宫格每次都超时）、或有几次键盘报错没出数就不存：存出来的基线会少一组或不准。
+  if python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); sys.exit(0 if r.get("failedGroups") or r.get("runErrors") else 1)' "$RESULT"; then
+    echo "这次有一组出过错、或有几次键盘报错没出数，没有存成基线。先把出错的原因查清楚再存。" >&2
     exit 1
   fi
   cp "$RESULT" "$BASELINE"

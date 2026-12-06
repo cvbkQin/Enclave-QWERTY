@@ -4,8 +4,8 @@
 用法：
   python3 scripts/build-ext-dicts.py <万象 dicts 目录> <THUOCL data 目录> [--online server/dicts] [--blocklist <敏感词表>]
                                     [--baike <zhwiki-*.dict.yaml> [--baike-blocklist <百科补充屏蔽表>]]
-                                    [--grammar <wanxiang-lts-zh-hans.gram>]
-  python3 scripts/build-ext-dicts.py --catalog-only --online server/dicts [--grammar <…gram>]
+                                    [--grammar <wanxiang-lts-zh-hans.gram> [--grammar-global-url <地址>]]
+  python3 scripts/build-ext-dicts.py --catalog-only --online server/dicts [--grammar <…gram> [--grammar-global-url <地址>]]
       只按目录里现有的词库文件重写 catalog.json（不重新生成词库）。
   python3 scripts/build-ext-dicts.py --only lvyou,renwu,osm --wikidata <目录> --online server/dicts --blocklist <敏感词表>
       只重新生成列出的词库，别的词库文件不动（builtin.json、catalog.json 里它们的条目按现有文件重算）。
@@ -411,6 +411,17 @@ GRAMMAR = {
         "global": "https://github.com/amzxyz/rime-wanxiang-data/releases/download/LTS/wanxiang-lts-zh-hans.gram",
     },
 }
+
+# 万象上游 LTS 发布的那份模型（GRAMMAR 里的 sha256）。--grammar 给的文件和它不一样时，global 线路（万象的 GitHub 地址）
+# 下到的是上游那份，和清单的大小、sha256 对不上：要用 --grammar-global-url 写明 global 线路下哪个文件（R4）。
+UPSTREAM_GRAMMAR_SHA = GRAMMAR["sha256"]
+CN_GRAMMAR_BASE = "https://enclavekb.cn/grammar/"
+
+
+def grammar_file_name(sha):
+    """大陆线路的模型按 sha256 前 8 位存成不同文件名（R3）：换模型时旧清单指着的旧文件还在，拿旧清单下载的手机不会拿到新文件。"""
+    return f"wanxiang-lts-zh-hans.{sha[:8]}.gram"
+
 
 TONES = str.maketrans({"ü": "v", "ǖ": "v", "ǘ": "v", "ǚ": "v", "ǜ": "v"})
 
@@ -854,7 +865,7 @@ def game_titles():
     return titles
 
 
-def grammar_entry(out, gram_path):
+def grammar_entry(out, gram_path, global_url=None):
     """整句模型：给了 --grammar 就按文件重算大小和 sha256（内容变了版本写当天）；没给沿用上次清单里的，再没有用 GRAMMAR。"""
     previous = GRAMMAR
     try:
@@ -866,11 +877,19 @@ def grammar_entry(out, gram_path):
     path = Path(gram_path)
     sha = sha256_file(path)
     version = previous["version"] if sha == previous.get("sha256") else date.today().isoformat()
-    # 大陆线路的地址带「?v=sha256 前 8 位」，和词库一样：/grammar/ 缓存一天，换了模型地址就变，
-    # 缓存不会拿旧文件配新清单的 sha256（T115）。GitHub 那条是万象的地址，不动。
+    # 大陆线路指向按 sha 命名的文件（publish-dicts.sh 照这个名字上传）：换了模型地址就变，/grammar/ 缓存一天也不会拿旧文件
+    # 配新清单的 sha256；换模型那几秒里拿着旧清单的手机下的还是旧文件（R3）。
     urls = dict(previous.get("urls") or GRAMMAR["urls"])
-    if urls.get("cn"):
-        urls["cn"] = versioned_url(urls["cn"].split("?")[0], sha)
+    urls["cn"] = CN_GRAMMAR_BASE + grammar_file_name(sha)
+    # global 线路是别人的地址，内容我们管不了：模型和上游那份（或上次发布、已经核对过的那份）一样才沿用，不一样要写明地址（R4）。
+    if global_url:
+        urls["global"] = global_url
+    elif sha not in (UPSTREAM_GRAMMAR_SHA, previous.get("sha256")):
+        sys.exit(f"--grammar 给的模型（sha256 {sha[:8]}…）和万象上游 LTS 那份（{UPSTREAM_GRAMMAR_SHA[:8]}…）不一样：\n"
+                 f"走 global 线路的手机会下到上游那份，和清单的大小、sha256 对不上。\n"
+                 f"要是上游 LTS 换了新版、这个文件就是新的那份：加 --grammar-global-url {GRAMMAR['urls']['global']}，"
+                 f"并把 build-ext-dicts.py 里 GRAMMAR 的 sha256、size、version 改成新的。\n"
+                 f"要是这是我们自己的模型：加 --grammar-global-url <放这个文件的地址>。")
     return {**previous, "version": version, "size": path.stat().st_size, "sha256": sha, "urls": urls}
 
 
@@ -898,11 +917,11 @@ def order_dicts(dicts):
     return sorted(dicts, key=lambda d: heat.get(d["id"], -1))
 
 
-def write_catalog(out, dicts, gram_path):
+def write_catalog(out, dicts, gram_path, global_url=None):
     catalog = {
         "schema": 2,
         "updated": datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds"),
-        "grammar": grammar_entry(out, gram_path),
+        "grammar": grammar_entry(out, gram_path, global_url),
         "dicts": order_dicts([{**d, **group_fields(d["id"])} for d in dicts]),
         "builtinUpdates": builtin_updates(out),
         "families": FAMILIES,
@@ -925,13 +944,16 @@ def main():
     block_path = option("--blocklist")
     baike_path = option("--baike")
     gram_path = option("--grammar")
+    global_url = option("--grammar-global-url")
+    if global_url and not gram_path:
+        sys.exit("--grammar-global-url 要和 --grammar 一起用")
     if "--catalog-only" in args:
         if not online_dir:
             sys.exit("--catalog-only 要和 --online 一起用")
         out = Path(online_dir)
         dicts = [previous_baike(out)] + [online_entry(out, pack, kind) for pack, kind, _ in ONLINE
                                          if (out / f"ext_{pack}.dict.yaml").exists()]
-        write_catalog(out, dicts, gram_path)
+        write_catalog(out, dicts, gram_path, global_url)
         return
     only = set(filter(None, (option("--only") or "").split(",")))
     wikidata_dir = option("--wikidata")
@@ -1004,7 +1026,7 @@ def main():
         shutil.copyfile(OUT / "LICENSE-THUOCL.txt", out / "LICENSE-THUOCL.txt")
         (out / "LICENSE-wikidata.txt").write_text(WIKIDATA_LICENSE, encoding="utf-8")
         (out / "LICENSE-osm.txt").write_text(OSM_LICENSE, encoding="utf-8")
-        write_catalog(out, catalog, gram_path)
+        write_catalog(out, catalog, gram_path, global_url)
 
 
 if __name__ == "__main__":

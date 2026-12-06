@@ -2,8 +2,8 @@
 """打字性能基准的结果：合并几次、和基线比。
 
   compare.py --merge run1.json run2.json ...   几次结果每项取中位数，输出一份（JSON 到标准输出）
-  compare.py baseline.json result.json         和基线比：没超门槛 0；按键变慢、内存变大超过门槛，或有一组出过错 1；
-                                               没有基线、两边有一边少一组、双拼方案不同、或缺字段 2
+  compare.py baseline.json result.json         和基线比：没超门槛 0；按键变慢、内存变大超过门槛，或有一组出过错、有几次键盘报错 1；
+                                               没有基线（且没出错）、两边有一边少一组、双拼方案或完全访问不同、或缺字段 2
 
 分组：全键盘全拼（老字段名 keyMedianMs …）、九宫格（nineKey…）、全键盘双拼（doublePinyin…，部署了双拼时代替全拼）。
 每组同样的门槛（模拟器上同一台机器前后比；模拟器的绝对数和手机不一样，只看变化）：
@@ -11,7 +11,8 @@
   按键耗时 P95    比基线多 30% 且多 2 ms 以上
   内存峰值        比基线多 10 MB 以上
 基线里没有的组（比如 0.98 以前的基线没有九宫格）列出这次的数，但这组没比过，以 2 退出（有变慢时仍是 1）。
-某一次有一组出错（groupErrors，比如九宫格超时）：merge 记进 failedGroups，compare 以 1 退出，run-bench.sh 也不存成基线。
+某一次有一组出错（groupErrors，比如九宫格超时）：merge 记进 failedGroups；某一次键盘报错没出数（run-bench.sh 交来只有 runError 的记录）：
+记进 runErrors。两种都让 compare 以 1 退出（没有基线时也是），run-bench.sh 也不存成基线。
 首选变了（firstCandidates）只提示、不算失败：改词库、改排序时本来就会变。
 """
 import json
@@ -57,8 +58,15 @@ def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+# 组名（结果里的前缀 → 中文）。
+NAMES = {"qwerty": "全键盘全拼", "doublePinyin": "全键盘双拼", "nineKey": "九宫格"}
+
+
 def merge(paths):
-    runs = [load(p) for p in paths]
+    loaded = [load(p) for p in paths]
+    # 键盘报错没出数的那几次（run-bench.sh 写的只有 runError 的记录）不参与取中位数，记进 runErrors。
+    run_errors = [f"第 {r.get('runIndex', '?')} 次：{r['runError']}" for r in loaded if "runError" in r]
+    runs = [r for r in loaded if "runError" not in r]
     # 有的次某一组出错（groupErrors）只带测完的组：字段取所有次的并集，每项用有这项的那几次取中位数。
     merged = {}
     for run in runs:
@@ -69,14 +77,19 @@ def merge(paths):
         if values and number(merged[key]):
             merged[key] = round(statistics.median(values), 2)
     merged.pop("groupErrors", None)
-    errors = [f"第 {r.get('runIndex', i)} 次 {group}：{reason}"
+    merged.pop("runIndex", None)
+    errors = [f"第 {r.get('runIndex', i)} 次{NAMES.get(group, group)}那组出错：{reason}"
               for i, r in enumerate(runs, 1) for group, reason in r.get("groupErrors", {}).items()]
     failed_groups = sorted({group for r in runs for group in r.get("groupErrors", {})})
     if failed_groups:
         merged["failedGroups"] = failed_groups
-    merged.pop("runIndex", None)
+    if run_errors:
+        merged["runErrors"] = run_errors
+    access = {r.get("fullAccess") for r in runs if "fullAccess" in r}
+    if len(access) > 1:
+        errors.append("几次里完全访问有开有关，数字混在一起了")
     merged["layouts"] = list(dict.fromkeys(layout for r in runs for layout in r.get("layouts", [])))
-    merged["notes"] = list(dict.fromkeys(n for r in runs for n in r.get("notes", []) if "failed:" not in n)) + errors
+    merged["notes"] = list(dict.fromkeys(n for r in runs for n in r.get("notes", []))) + errors
     if not merged["notes"]:
         merged.pop("notes")
     merged["runs"] = len(runs)
@@ -88,6 +101,22 @@ def merge(paths):
     print()
 
 
+def problems(result):
+    """这次自己出的错（不用和基线比就算失败）：先打出来，返回失败项。"""
+    for note in result.get("notes", []):
+        print(f"  注意：{note}")
+    failed = []
+    for group in result.get("failedGroups", []):
+        name = NAMES.get(group, group)
+        print(f"  ✗ {name}那组有几次出错（见上面的注意），这组的数不全，不能当没变慢。")
+        failed.append(f"{name}出错")
+    for error in result.get("runErrors", []):
+        print(f"  ✗ {error}（这次没出数）")
+    if result.get("runErrors"):
+        failed.append(f"{len(result['runErrors'])} 次键盘报错")
+    return failed
+
+
 def compare(baseline_path, result_path):
     result = load(result_path)
     try:
@@ -97,24 +126,32 @@ def compare(baseline_path, result_path):
         for group, fields in GROUPS:
             if number(result.get(fields["median"])):
                 print(f"  {group}：" + "，".join(f"{name} {result.get(fields[key])} {unit}" for key, name, unit, *_ in THRESHOLDS))
+        failed = problems(result)
+        if failed:
+            print("出错：" + "、".join(failed) + "。先把出错的原因查清楚（以 1 退出）。")
+            return 1
         print("没有基线，什么都没比（以 2 退出）。确认没问题后用 run-bench.sh --save-baseline 存一份。")
         return 2
     print(f"基线 {base.get('version')}（{base.get('build')}，{base.get('date', '')[:10]}，{base.get('device')}）"
           f" → 这次 {result.get('version')}（{result.get('build')}，{result.get('device')}）")
     if base.get("device") != result.get("device"):
         print("  注意：模拟器和基线不是同一台，数字只能大概参考。")
-    for note in result.get("notes", []):
-        print(f"  注意：{note}")
-    failed, missing, compared = [], [], 0
-    for group in result.get("failedGroups", []):
-        print(f"  ✗ {group} 那组有几次出错（见上面的注意），这组的数不全，不能当没变慢。")
-        failed.append(f"{group} 出错")
+    failed, missing, compared = problems(result), [], 0
+    # 完全访问开没开，读的词库不一样（开了读 App 部署的），数字不能比。老结果没有这个字段时不管。
+    access_differs = "fullAccess" in base and "fullAccess" in result and base["fullAccess"] != result["fullAccess"]
+    if access_differs:
+        print(f"  ⚠ 完全访问和基线不同（基线{'开' if base['fullAccess'] else '没开'}，这次{'开' if result['fullAccess'] else '没开'}），"
+              "读的词库不一样，各组都不比（以 2 退出）。")
     for group, fields in GROUPS:
         in_base = any(number(base.get(fields[key])) for key, *_ in THRESHOLDS)
         in_result = any(number(result.get(fields[key])) for key, *_ in THRESHOLDS)
         if not in_base and not in_result:
             continue
         print(f"{group}：")
+        if access_differs:
+            print("  完全访问和基线不同，不比。")
+            missing.append(group)
+            continue
         if not in_result:
             print("  这次没测这组，没法比。")
             missing.append(group)
