@@ -228,13 +228,14 @@ struct HotDictsView: View {
         let second: String, third: String
         if family == "game" {
             let entries = store.gameEntries
-            second = L("\(entries.count) 个词库 · 已装 \(installedRows.count) 个", "\(entries.count) dictionaries · \(installedRows.count) installed",
-                       "\(entries.count) 個の辞書 · \(installedRows.count) 個インストール済み")
+            second = L("\(entries.count) 个词库", "\(entries.count) dictionaries", "\(entries.count) 個の辞書")
+                + " · " + DictGroupText.installedCount(installedRows.count)
             third = DictGroupText.sampleNames(entries.sorted { $0.heat < $1.heat }.map(\.name))
         } else {
             let words = installedRows.filter(\.enabled).reduce(0) { $0 + $1.entries }
-            second = L("\(members.count) 个分类 · 已装 \(installedRows.count) 个", "\(members.count) categories · \(installedRows.count) installed",
-                       "\(members.count) 分類 · \(installedRows.count) 個インストール済み")
+            // 一个没装写「7 个分类 · 还没装」，装了才写「已装 N 个 · 约 x 词」（02 对图 12-06）。
+            second = L("\(members.count) 个分类", "\(members.count) categories", "\(members.count) 分類")
+                + " · " + DictGroupText.installedCount(installedRows.count)
                 + (installedRows.isEmpty ? "" : " · " + ExtDictStore.entryText(words))
             third = L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
         }

@@ -126,6 +126,11 @@ enum DictGroupText {
         return L("已装 \(enabled) 个，约 ", "\(enabled) installed, about ", "\(enabled) 個インストール済み、約 ") + wordsText(enabledEntries)
     }
 
+    /// 首页二级页那一行的「已装 3 个」；一个没装写「还没装」（和组头一样）。
+    static func installedCount(_ count: Int) -> String {
+        count == 0 ? L("还没装", "None installed", "未インストール") : L("已装 \(count) 个", "\(count) installed", "\(count) 個インストール済み")
+    }
+
     /// 游戏词库页平台组的组头：「12 个 · 已装 2 个」；主机前面加「任天堂、PlayStation · 」；通用写「不分平台」。
     static func platformSummary(_ platform: GamePlatform, total: Int, installed: Int) -> String {
         if platform == .general { return L("不分平台", "Any platform", "プラットフォーム共通") }

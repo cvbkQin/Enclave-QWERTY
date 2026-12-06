@@ -13,7 +13,8 @@ struct ExtDictGroupHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
+            // 用 Color.primary：在 section header 里 .primary 会跟着组头的灰色走（02 对图 12-06）。
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary)
             if !summary.isEmpty {
                 Text(summary).font(.system(size: 13)).foregroundStyle(.secondary)
             }
@@ -338,9 +339,16 @@ struct GameDictsView: View {
                 }
             }
             if !titles.isEmpty {
+                // 「游戏名」那行和下面的游戏放进同一个 ForEach：分开写时两段之间多一条贯穿整张卡的细缝（02 对图 12-06）。
+                let first = names.flatMap { names in hits.contains { $0.id == names.id } ? nil : names }
+                let items = (first.map { [NameOnlyItem.dict($0)] } ?? []) + titles.map(NameOnlyItem.title)
                 Section {
-                    if let names, !hits.contains(where: { $0.id == names.id }) { row(names, label: nil) }
-                    ForEach(titles, id: \.name) { title in titleRow(title, dictName: names?.name) }
+                    ForEach(items) { item in
+                        switch item {
+                        case .dict(let entry): row(entry, label: nil)
+                        case .title(let title): titleRow(title, dictName: names?.name)
+                        }
+                    }
                 } header: {
                     ExtDictGroupHeader(title: L("只收了游戏名", "Name only", "名前のみ"), summary: countText(titles.count))
                 } footer: {
@@ -352,6 +360,19 @@ struct GameDictsView: View {
 
     private func countText(_ count: Int) -> String {
         L("\(count) 个", "\(count)", "\(count) 個")
+    }
+
+    /// 「只收了游戏名」那组的一行：「游戏名」词库，或者一个只收了名字的游戏。
+    private enum NameOnlyItem: Identifiable {
+        case dict(GameDictEntry)
+        case title(ExtDictCatalog.GameTitle)
+
+        var id: String {
+            switch self {
+            case .dict(let entry): return "dict:" + entry.id
+            case .title(let title): return "title:" + title.name
+            }
+        }
     }
 
     private func titleRow(_ title: ExtDictCatalog.GameTitle, dictName: String?) -> some View {

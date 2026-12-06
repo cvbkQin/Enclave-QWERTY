@@ -872,8 +872,9 @@ final class ExtDictStore: NSObject, ObservableObject {
     /// 「8,500」「4.5 万」/「8,500」「45k」。
     static func countText(_ count: Int) -> String { DictGroupText.countText(count) }
 
+    /// 不到 1 KB 的也写「1 KB」，不写「769 字节」（02 对图 12-06：和别的行单位一致）。
     static func sizeText(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        ByteCountFormatter.string(fromByteCount: max(bytes, 1000), countStyle: .file)
     }
 
     /// 「10月30日版」。
