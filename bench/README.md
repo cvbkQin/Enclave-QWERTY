@@ -7,7 +7,7 @@ scripts/bench/run-bench.sh            # 编开发版、装到「iPhone SE 0911b�
 scripts/bench/run-bench.sh --no-build # 刚编过就不再编
 ```
 
-退出码 0：没有变慢；1：有一项超过门槛（先再跑一次排除偶然，还在就报给 01），编译失败、找不到模拟器也是 1；2：没有基线、基线里有的组这次没测、或缺字段，没法比；3：模拟器环境不对（硬件键盘连着、键盘没添加、弹出来的不是这次装的键盘、第一次就没出结果），输出里写了怎么改；64：参数写错。
+退出码 0：没有变慢；1：有一项超过门槛（先再跑一次排除偶然，还在就报给用户，交 01 查），第一次就卡住没出结果或键盘报错（key timeout 等，更像真变慢了）、编译失败、找不到模拟器也是 1；2：没有基线、基线里有的组这次没测、双拼方案和基线不同、或缺字段，没法比；3：模拟器环境不对（硬件键盘连着、键盘没添加、第一次跑时键盘没报到或弹出来的不是这次装的键盘），输出里写了怎么改；64：参数写错。
 
 ## 跑的是什么
 
@@ -18,7 +18,9 @@ App 带 `-keyboardDebug bench -playground` 启动，打开打字板弹出键盘�
    部署了双拼时打不了全拼，改按部署的方案（小鹤或自然码）打双拼编码，结果记在 `doublePinyin…` 字段里，`notes` 里写一句；全拼那组这次没测。
 2. **九宫格**：切到九宫格，等引擎换好，把同样的句子换成数字键（abc → 2 … wxyz → 9）一个键一个键地打。
 
-跑完、出错都切回原来的布局。每个键走和手指按键同一条路：
+跑完、出错都切回原来的布局（出错时先改设置、再清引擎，引擎卡住也已经改回去了）。开始前的布局另存在共享设置里：中途 Ctrl-C、超时、键盘被收起，键盘来不及切回时，脚本收尾不带 bench 启动一次 App，App 按它改回去；下次跑也按它当「原来的布局」。
+某一组出错（比如九宫格那组 key timeout）时，测完的组照样出数，出错的组写进 `groupErrors`、`notes`。
+每个键走和手指按键同一条路：
 `perform(.letter)` → `feedEngine` → 后台引擎 `inputLater` → `applyEngineResults`（上屏、纠错、候选菜单、刷新候选）
 → 下一轮主循环界面画完时 `TypingStats.record`，耗时取的就是 record 收到的那个数（App「拼音词库」页统计的也是它）。
 一个键的候选画完，才按下一个键。
@@ -28,12 +30,12 @@ App 带 `-keyboardDebug bench -playground` 启动，打开打字板弹出键盘�
 | `keyMedianMs`、`keyP95Ms`、`keyMaxMs` | 每个键：从交给引擎到界面按新候选画完 |
 | `engineMedianMs`、`engineP95Ms` | 其中引擎自己算的时间 |
 | `coldSentenceMs` | 键盘刚启动时打的第一句（热身那遍，不算进中位数） |
-| `memStartMB`、`memPeakMB`、`memEndMB` | 键盘进程内存（phys_footprint，和系统杀键盘看的是同一个数） |
+| `memStartMB`、`memPeakMB`、`memEndMB` | 键盘进程内存（phys_footprint，和系统杀键盘看的是同一个数）：这组引擎准备好、开始打时，打的过程中最高，这组打完时（和以前的口径一样） |
 | `firstCandidates` | 每句打完的首选，变了只提示 |
 
 上面是全键盘全拼那组（沿用老字段名，和以前的基线能比）。九宫格那组是同样的字段加前缀：`nineKeyMedianMs`、`nineKeyP95Ms`、`nineKeyMaxMs`、
 `nineKeyEngineMedianMs`、`nineKeyEngineP95Ms`、`nineKeyColdSentenceMs`（切到九宫格后的第一句）、`nineKeyMemPeakMB`、`nineKeyFirstCandidates`；
-双拼那组前缀是 `doublePinyin`，另有 `doublePinyinScheme`。`memStartMB`、`memEndMB` 是整次的。`layouts` 列出这次测了哪几组。
+`nineKeyMemStartMB`、`nineKeyMemEndMB`；双拼那组前缀是 `doublePinyin`，另有 `doublePinyinScheme`（方案和基线不同时这组不比）。`layouts` 列出这次测完了哪几组。
 
 每组第 1 遍是热身，只用后 2 遍算中位数和 P95。
 
@@ -74,13 +76,13 @@ scripts/bench/run-bench.sh --save-baseline
 - 模拟器里已经添加**这次装的这个 Bundle ID 的**飞地键盘（设置 › 通用 › 键盘 › 键盘 › 添加新键盘）。脚本开跑前会查：
   - 没添加（模拟器的 `AppleKeyboards` 里没有）：以 3 退出，提示去添加。
   - 已添加但当前键盘（`com.apple.Preferences` 的 `KeyboardLastUsed`）是别的：自动切过去，输出「已把当前键盘从 X 切到 Y」，跑完切回。
-  - 键盘弹出后 45 秒内没报到、或报到的是别的飞地键盘（模拟器上可能有好几个都叫「飞地输入法」的，前缀不同）：以 3 退出，提示在模拟器里按地球键切过去。
-  - 第一次就没出结果：以 3 退出，不再空跑剩下几次。
+  - 第一次跑时键盘弹出后 45 秒内没报到、或报到的是别的飞地键盘（模拟器上可能有好几个都叫「飞地输入法」的，前缀不同）：以 3 退出，提示在模拟器里按地球键切过去（提示里写开跑前的当前键盘）。第 2 次起偶尔没报到：前面的结果留着，跳过这次。
+  - 第一次就没出结果或键盘报错：以 1 退出，不再空跑剩下几次。脚本等 log stream 打出表头才启动 App，不会漏收报到。
   最省事：在平时编开发版的那个目录里跑（有同一份 Local.xcconfig，装上去覆盖平时那个开发版，键盘早就加好了）；
   在没有 Local.xcconfig 的临时 worktree 里跑会装成 `com.example.enclave`，要先给它加键盘并切过去。
 - 编译要有完整的 `Vendor/`（`scripts/fetch-rime.sh` 下载的 Frameworks、RimeData、KeyLM 等），只拷 KeyLM、RimeData 不够。
-- 模拟器菜单 I/O › Keyboard 里关掉「Connect Hardware Keyboard」，否则软键盘不弹。脚本开跑前读 Simulator 的设置（这台模拟器的 `DevicePreferences`，没有再看全局的），连着就以 3 退出。
+- 模拟器菜单 I/O › Keyboard 里关掉「Connect Hardware Keyboard」，否则软键盘不弹。脚本开跑前读 Simulator 的设置（这台模拟器的 `DevicePreferences`，没有再看全局的），连着、或两处都没设过（Simulator 默认连着）就以 3 退出。
 - 部署了双拼时全键盘那组改测双拼（见上），要和全拼的基线比先在 App 里关掉双拼。
 - 只编开发版（`INTERNAL_BUILD=NO PUBLIC_BUILD=NO`，Key 不会编进去），产物在 `build/bench/`。
   Bundle ID 跟着 Base.xcconfig：有 `Configs/Local.xcconfig` 时用里面的前缀，没有时是 `com.example`；脚本自己不读它。
-- 跑完（包括中途出错、Ctrl-C）都会不带调试选项再启动一次 App，把 `bench` 选项清掉；键盘布局由基准自己切回原来的。
+- 跑完（包括中途出错、Ctrl-C）都会不带调试选项再启动一次 App，把 `bench` 选项清掉；键盘没来得及切回的布局也由这次启动改回去。

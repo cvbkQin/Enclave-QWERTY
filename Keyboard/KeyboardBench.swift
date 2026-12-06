@@ -14,10 +14,14 @@ import QuartzCore
 /// 全键盘那组：没部署双拼时打全拼；部署了双拼时按部署的方案打双拼编码，记在 doublePinyin 开头的字段里（全拼那组没法测）。
 /// 输入框里和真打字一样只有带下划线的拼音；每句打完清掉，不选词、不上屏、不学词，几次跑的条件一样。
 /// 结果：系统日志一行「ENCLAVE_BENCH_RESULT {json}」（脚本从 log stream 里取，不要求完全访问），
-/// 有共享容器时另写 Library/Diagnostics/bench.json。
-/// 一启动就先打一行「ENCLAVE_BENCH_HELLO <键盘的 bundle id>」：脚本据此几秒内就知道弹出来的是不是这次装的键盘。
+/// 有共享容器时另写 Library/Diagnostics/bench.json。某一组出错时，测完的组照样报出来，出错的写进 groupErrors。
+/// 键盘一出来先打一行「ENCLAVE_BENCH_HELLO <键盘的 bundle id>」：脚本据此几秒内就知道弹出来的是不是这次装的键盘。
 extension KeyboardModel {
+    private static var benchHelloSent = false
+    /// 真正开始打第一个键时才置位：在那之前键盘控制器被系统换掉，新的控制器还能重新开始。
     private static var benchStarted = false
+    /// 每次 startBenchmark 加一：旧控制器留下的等待链看到不是自己这一代就停。
+    private static var benchGeneration = 0
     private static var bench: BenchRun?
     private static var benchWatchdog: DispatchWorkItem?
     /// 要测的几组，按顺序跑；跑到第几组。
@@ -26,8 +30,11 @@ extension KeyboardModel {
     /// 每组测完的字段，最后合成一份结果。
     private static var benchReport: [String: Any] = [:]
     private static var benchNotes: [String] = []
-    /// 开始前的布局：跑完（或出错）切回这个。
+    /// 开始前的布局：跑完（或出错）切回这个。也存在共享设置里（KeyboardDebug.benchLayoutKey），
+    /// 中途被打断时 App 下次不带 bench 启动按它改回去。
     private static var benchRestoreLayout: KeyboardLayout?
+    /// 这一组换了布局：等这次换布局之后交给队列的那次准备做完（启动时那次准备做完不算）。
+    private static var benchSwitchedAt: CFTimeInterval?
     private static let benchLog = Logger(subsystem: "app.enclave.keyboard", category: "Bench")
 
     /// 音节之间用空格隔开：全拼去掉空格，双拼逐个音节换成两键编码，九宫格逐个字母换成数字键。
@@ -53,31 +60,45 @@ extension KeyboardModel {
     /// 每个进程只跑一次。先全键盘、再九宫格，跑完（或出错）切回原来的布局。
     func startBenchmark() {
         guard !Self.benchStarted else { return }
-        Self.benchStarted = true
-        let bundle = Bundle.main.bundleIdentifier ?? "?"
-        Self.benchLog.notice("ENCLAVE_BENCH_HELLO \(bundle, privacy: .public)")
-        Self.benchRestoreLayout = settings.keyboardLayout
+        if !Self.benchHelloSent {
+            Self.benchHelloSent = true
+            let bundle = Bundle.main.bundleIdentifier ?? "?"
+            Self.benchLog.notice("ENCLAVE_BENCH_HELLO \(bundle, privacy: .public)")
+        }
+        Self.benchGeneration += 1
+        // 上次基准被打断时共享设置里还留着那次开始前的布局：那才是原来的布局（现在的多半是没切回的九宫格）。
+        let saved = SharedStorage.defaults.string(forKey: KeyboardDebug.benchLayoutKey).flatMap(KeyboardLayout.init(rawValue:))
+        let original = saved ?? settings.keyboardLayout
+        Self.benchRestoreLayout = original
+        SharedStorage.defaults.set(original.rawValue, forKey: KeyboardDebug.benchLayoutKey)
         Self.benchGroups = [.fullPinyin, .nineKey]
         Self.benchGroupIndex = 0
         Self.benchReport = [:]
         Self.benchNotes = []
-        Self.benchReport["memStartMB"] = Self.round2(TypingStats.footprintMB() ?? -1)
-        startBenchGroup()
+        startBenchGroup(generation: Self.benchGeneration)
     }
 
-    /// 切到这一组的布局，等 Rime 真正启动完（engineReadyAt，不只是词库文件在）再开始，冷启动的加载时间不算进第一句；最多等 60 秒。
-    private func startBenchGroup(waited: Int = 0) {
+    /// 切到这一组的布局，等 Rime 真正启动完再开始，冷启动的加载时间不算进第一句；最多等 60 秒。
+    private func startBenchGroup(generation: Int, waited: Int = 0) {
+        guard generation == Self.benchGeneration else { return }
         let layout = Self.benchGroups[Self.benchGroupIndex].layout
-        if waited == 0, settings.keyboardLayout != layout {
-            // 换布局会重新准备引擎：等这一次准备完。
-            engineReadyAt = nil
-            setLayout(layout)
+        if waited == 0 {
+            Self.benchSwitchedAt = nil
+            if settings.keyboardLayout != layout {
+                Self.benchSwitchedAt = CACurrentMediaTime()
+                setLayout(layout)
+            }
         }
-        let ready = pinyinReady && engineReadyAt != nil && engine === QueuedEngine.shared
+        // 换了布局：engineReadyAt 只记第一次好的时刻，看不出换完没有；看换布局以后交给队列的那次准备做完没有。
+        let switched = Self.benchSwitchedAt.map { at in QueuedEngine.shared.recentPrepares.contains { $0.queued >= at } } ?? true
+        let ready = pinyinReady && engineReadyAt != nil && switched && engine === QueuedEngine.shared
         let onLayout = layout == .nineKey ? showsNineKey : !showsNineKey
         guard ready, chineseMode, onLayout, layer == .letters else {
             if waited >= 120 { return benchFailed(ready ? "not chinese \(layout.rawValue) letters" : "engine not ready (\(layout.rawValue))") }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.startBenchGroup(waited: waited + 1) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self else { return Self.benchReleased(generation) }
+                self.startBenchGroup(generation: generation, waited: waited + 1)
+            }
             return
         }
         // 全键盘：装了双拼方案时全拼打不出这些字，改按部署的方案打双拼编码，单独记一组。
@@ -87,10 +108,20 @@ extension KeyboardModel {
         }
         let group = Self.benchGroups[Self.benchGroupIndex]
         guard let keys = group.keys(Self.benchSyllables) else { return benchFailed("no key sequence for \(group.prefix)") }
+        Self.benchStarted = true
         Self.bench = BenchRun(keys: keys, startMB: TypingStats.footprintMB() ?? -1)
         TypingStats.benchObserver = { [weak self] total, engine in self?.benchKeyShown(totalMs: total, engineMs: engine) }
         // 先等界面稳定一下再开始。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.benchNextKey() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return Self.benchReleased(generation) }
+            self.benchNextKey()
+        }
+    }
+
+    /// 等待中键盘控制器没了（系统换掉或收起）：还没被新的控制器接手就报错，不让脚本干等。
+    private static func benchReleased(_ generation: Int) {
+        guard generation == benchGeneration else { return }
+        benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"keyboard released\"}")
     }
 
     /// 按下一个键。
@@ -103,8 +134,9 @@ extension KeyboardModel {
         if shift != .off { shift = .off }
         // 等不到这个键的结果：多半引擎卡住或键盘被收起了，报错收尾，不让脚本干等。
         // 每组第一个键多给一些时间（引擎刚启动，预热可能还没做完）。
+        let generation = Self.benchGeneration
         let watchdog = DispatchWorkItem { [weak self] in
-            if let self { self.benchFailed("key timeout") } else { Self.benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"keyboard released\"}") }
+            if let self { self.benchFailed("key timeout") } else { Self.benchReleased(generation) }
         }
         Self.benchWatchdog = watchdog
         let first = run.round == 0 && run.sentence == 0 && run.key == 0
@@ -140,20 +172,37 @@ extension KeyboardModel {
         DispatchQueue.main.async { [weak self] in self?.benchNextKey() }
     }
 
-    /// 出错收尾：先写日志（引擎卡住时下面的 reset 会一直等，日志得先出去），再清拼音、切回原来的布局。
+    /// 出错收尾：先写日志（引擎卡住时下面的 reset 会一直等，日志得先出去），再把布局设置改回去，最后清拼音。
+    /// 已经测完的组照样报出来，出错的这组写进 groupErrors；一组都没测完才只报 error。
     private func benchFailed(_ reason: String) {
-        Self.benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"\(reason, privacy: .public)\"}")
+        Self.benchWatchdog?.cancel()
         Self.bench = nil
         TypingStats.benchObserver = nil
+        Self.benchGeneration += 1
+        let group = Self.benchGroups.indices.contains(Self.benchGroupIndex) ? Self.benchGroups[Self.benchGroupIndex].prefix : "?"
+        if Self.benchGroupIndex > 0 {
+            Self.benchReport["groupErrors"] = [group: reason]
+            Self.benchNotes.append("\(group) failed: \(reason)")
+            Self.benchGroups = Array(Self.benchGroups.prefix(Self.benchGroupIndex))
+            emitBenchReport()
+        } else {
+            Self.benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"\(group, privacy: .public): \(reason, privacy: .public)\"}")
+        }
+        // 先存设置（不碰引擎），引擎卡住时下面的 reset 走不完也已经改回去了。
+        let changed = restoreBenchLayout(reselect: false)
         QueuedEngine.shared.reset()
-        syncEngine()
-        restoreBenchLayout()
+        if changed { selectEngine() } else { syncEngine() }
     }
 
-    private func restoreBenchLayout() {
-        guard let layout = Self.benchRestoreLayout else { return }
+    /// 切回原来的布局，删掉共享设置里存的那份。reselect 为 false 时只改设置，不重新准备引擎。返回布局变了没有。
+    @discardableResult
+    private func restoreBenchLayout(reselect: Bool = true) -> Bool {
+        SharedStorage.defaults.removeObject(forKey: KeyboardDebug.benchLayoutKey)
+        guard let layout = Self.benchRestoreLayout else { return false }
         Self.benchRestoreLayout = nil
-        if settings.keyboardLayout != layout { setLayout(layout) }
+        guard settings.keyboardLayout != layout else { return false }
+        if reselect { setLayout(layout) } else { updateSettings { $0.keyboardLayout = layout } }
+        return true
     }
 
     /// 一组打完：记下这组的字段，接着下一组；都打完了出结果。
@@ -163,6 +212,7 @@ extension KeyboardModel {
         let group = Self.benchGroups[Self.benchGroupIndex]
         let keys = run.keyMs.sorted(), engines = run.engineMs.sorted()
         // 全拼那组沿用老字段名（keyMedianMs …），和以前的基线能比；别的组加前缀（nineKeyMedianMs …）。
+        // memStartMB、memEndMB 和以前一样是这组开始打、打完时的内存（不是键盘刚出来、两组都打完时）。
         let fields: [(String, Any)] = [
             (group.field("keys", "Keys"), keys.count),
             (group.field("keyMedianMs", "MedianMs"), Self.round2(Self.percentile(keys, 0.5))),
@@ -171,7 +221,9 @@ extension KeyboardModel {
             (group.field("engineMedianMs", "EngineMedianMs"), Self.round2(Self.percentile(engines, 0.5))),
             (group.field("engineP95Ms", "EngineP95Ms"), Self.round2(Self.percentile(engines, 0.95))),
             (group.field("coldSentenceMs", "ColdSentenceMs"), Self.round2(run.coldSentenceMs)),
+            (group.field("memStartMB", "MemStartMB"), Self.round2(run.startMB)),
             (group.field("memPeakMB", "MemPeakMB"), Self.round2(run.peakMB)),
+            (group.field("memEndMB", "MemEndMB"), Self.round2(TypingStats.footprintMB() ?? -1)),
             (group.field("firstCandidates", "FirstCandidates"), run.firstCandidates),
         ]
         for (key, value) in fields { Self.benchReport[key] = value }
@@ -181,14 +233,19 @@ extension KeyboardModel {
             // 清掉上一组留下的拼音，再切下一组。
             QueuedEngine.shared.reset()
             syncEngine()
-            DispatchQueue.main.async { [weak self] in self?.startBenchGroup() }
+            let generation = Self.benchGeneration
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return Self.benchReleased(generation) }
+                self.startBenchGroup(generation: generation)
+            }
             return
         }
-        finishBenchmark()
+        emitBenchReport()
+        restoreBenchLayout()
     }
 
-    private func finishBenchmark() {
-        defer { restoreBenchLayout() }
+    /// 把测完的组合成一份结果写出去。
+    private func emitBenchReport() {
         let info = Bundle.main.infoDictionary ?? [:]
         var report = Self.benchReport
         report["date"] = ISO8601DateFormatter().string(from: Date())
@@ -198,7 +255,6 @@ extension KeyboardModel {
         report["device"] = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
         report["layouts"] = Self.benchGroups.map(\.prefix)
         report["model"] = TypingStats.modelInUse
-        report["memEndMB"] = Self.round2(TypingStats.footprintMB() ?? -1)
         if !Self.benchNotes.isEmpty { report["notes"] = Self.benchNotes }
         guard let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]),
               let line = String(data: data, encoding: .utf8) else { return }
@@ -280,11 +336,13 @@ struct BenchRun {
     var keyMs: [Double] = []
     var engineMs: [Double] = []
     var coldSentenceMs: Double = 0
+    let startMB: Double
     var peakMB: Double
     var firstCandidates: [String] = []
 
     init(keys: [[KeyKind]], startMB: Double) {
         self.keys = keys
+        self.startMB = startMB
         peakMB = startMB
     }
 }

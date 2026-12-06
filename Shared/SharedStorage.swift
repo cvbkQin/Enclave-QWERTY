@@ -40,6 +40,23 @@ enum SharedStorage {
 enum KeyboardDebug {
     static let key = "debug.keyboardState"
 
+    /// 性能基准开跑前的键盘布局（KeyboardBench 写，正常跑完自己删）。基准中途被打断（Ctrl-C、超时、引擎卡住）时
+    /// 键盘来不及切回，run-bench.sh 收尾时不带 bench 启动一次 App，App 按它把布局改回去。
+    static let benchLayoutKey = "debug.benchRestoreLayout"
+
+    #if DEBUG
+    /// App 启动时（不带 bench）调：上次基准被打断留下的布局改回去。
+    static func restoreLayoutAfterBench() {
+        guard let raw = SharedStorage.defaults.string(forKey: benchLayoutKey) else { return }
+        SharedStorage.defaults.removeObject(forKey: benchLayoutKey)
+        guard let layout = KeyboardLayout(rawValue: raw) else { return }
+        var settings = SettingsStore.load()
+        guard settings.keyboardLayout != layout else { return }
+        settings.keyboardLayout = layout
+        SettingsStore.save(settings)
+    }
+    #endif
+
     /// 例如 ["expanded", "nine", "compose:nihao"]。
     static var options: [String] {
         #if DEBUG

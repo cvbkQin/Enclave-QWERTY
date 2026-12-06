@@ -22,18 +22,21 @@ GROUPS = [
     ("全键盘全拼", {
         "median": "keyMedianMs", "p95": "keyP95Ms", "mem": "memPeakMB", "first": "firstCandidates",
         "info": [("engineMedianMs", "引擎耗时中位数", "ms"), ("engineP95Ms", "引擎耗时 P95", "ms"),
-                 ("keyMaxMs", "最慢一个键", "ms"), ("coldSentenceMs", "冷启动第一句", "ms")],
+                 ("keyMaxMs", "最慢一个键", "ms"), ("coldSentenceMs", "冷启动第一句", "ms"),
+                 ("memStartMB", "开始打时内存", "MB"), ("memEndMB", "打完内存", "MB")],
     }),
     ("九宫格", {
         "median": "nineKeyMedianMs", "p95": "nineKeyP95Ms", "mem": "nineKeyMemPeakMB", "first": "nineKeyFirstCandidates",
         "info": [("nineKeyEngineMedianMs", "引擎耗时中位数", "ms"), ("nineKeyEngineP95Ms", "引擎耗时 P95", "ms"),
-                 ("nineKeyMaxMs", "最慢一个键", "ms"), ("nineKeyColdSentenceMs", "切过来第一句", "ms")],
+                 ("nineKeyMaxMs", "最慢一个键", "ms"), ("nineKeyColdSentenceMs", "切过来第一句", "ms"),
+                 ("nineKeyMemStartMB", "开始打时内存", "MB"), ("nineKeyMemEndMB", "打完内存", "MB")],
     }),
     ("全键盘双拼", {
         "median": "doublePinyinMedianMs", "p95": "doublePinyinP95Ms", "mem": "doublePinyinMemPeakMB",
-        "first": "doublePinyinFirstCandidates",
+        "first": "doublePinyinFirstCandidates", "scheme": "doublePinyinScheme",
         "info": [("doublePinyinEngineMedianMs", "引擎耗时中位数", "ms"), ("doublePinyinEngineP95Ms", "引擎耗时 P95", "ms"),
-                 ("doublePinyinMaxMs", "最慢一个键", "ms"), ("doublePinyinColdSentenceMs", "冷启动第一句", "ms")],
+                 ("doublePinyinMaxMs", "最慢一个键", "ms"), ("doublePinyinColdSentenceMs", "冷启动第一句", "ms"),
+                 ("doublePinyinMemStartMB", "开始打时内存", "MB"), ("doublePinyinMemEndMB", "打完内存", "MB")],
     }),
 ]
 # (字段的键, 名字, 单位, 比例门槛, 绝对门槛)
@@ -41,10 +44,6 @@ THRESHOLDS = [
     ("median", "按键耗时中位数", "ms", 0.20, 0.5),
     ("p95", "按键耗时 P95", "ms", 0.30, 2.0),
     ("mem", "内存峰值", "MB", None, 10.0),
-]
-INFO = [
-    ("memStartMB", "开始时内存", "MB"),
-    ("memEndMB", "打完内存", "MB"),
 ]
 
 
@@ -59,15 +58,24 @@ def number(value):
 
 def merge(paths):
     runs = [load(p) for p in paths]
-    merged = dict(runs[0])
-    for key, value in runs[0].items():
-        if number(value):
-            values = [r[key] for r in runs if number(r.get(key))]
+    # 有的次某一组出错（groupErrors）只带测完的组：字段取所有次的并集，每项用有这项的那几次取中位数。
+    merged = {}
+    for run in runs:
+        for key, value in run.items():
+            merged.setdefault(key, value)
+    for key in list(merged):
+        values = [r[key] for r in runs if number(r.get(key))]
+        if values and number(merged[key]):
             merged[key] = round(statistics.median(values), 2)
+    merged.pop("groupErrors", None)
+    errors = [f"第 {i} 次 {group}：{reason}" for i, r in enumerate(runs, 1) for group, reason in r.get("groupErrors", {}).items()]
+    merged["notes"] = [n for n in merged.get("notes", []) if "failed:" not in n] + errors
+    if not merged["notes"]:
+        merged.pop("notes")
     merged["runs"] = len(runs)
     for _, fields in GROUPS:
         for key in (fields["median"], fields["mem"]):
-            if key in runs[0]:
+            if any(key in r for r in runs):
                 merged[key + "Runs"] = [r.get(key) for r in runs]
     json.dump(merged, sys.stdout, ensure_ascii=False, indent=2, sort_keys=True)
     print()
@@ -111,6 +119,11 @@ def compare(baseline_path, result_path):
             print("  基线或这次结果缺这几项，没法比：" + "、".join(lacking))
             missing.append(group)
             continue
+        scheme = fields.get("scheme")
+        if scheme and base.get(scheme) != result.get(scheme):
+            print(f"  双拼方案不同（基线 {base.get(scheme)}，这次 {result.get(scheme)}），这组不比。")
+            missing.append(group)
+            continue
         compared += 1
         for key, name, unit, ratio, absolute in THRESHOLDS:
             old, new = base[fields[key]], result[fields[key]]
@@ -126,11 +139,8 @@ def compare(baseline_path, result_path):
         changed = [(a, b) for a, b in zip(base.get(fields["first"], []), result.get(fields["first"], [])) if a != b]
         if changed:
             print(f"  提示：{len(changed)} 句的首选变了（改词库、排序时正常）：" + "；".join(f"{a} → {b}" for a, b in changed[:5]))
-    for key, name, unit in INFO:
-        if key in base and key in result:
-            print(f"  {name}：{base[key]} → {result[key]} {unit}")
     if failed:
-        print("变慢或变大：" + "、".join(failed) + "。先再跑一次排除偶然；还在就别装机，报给 01 查。")
+        print("变慢或变大：" + "、".join(failed) + "。先再跑一次排除偶然；还在就报给用户（交 01 查）。")
         return 1
     if missing or compared == 0:
         print("有的组没法和基线比（以 2 退出）：" + ("、".join(missing) if missing else "一组都没比上") + "。")
