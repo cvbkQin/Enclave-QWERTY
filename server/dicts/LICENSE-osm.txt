@@ -1,0 +1,6 @@
+海外餐厅词库（ext_osm.dict.yaml）许可说明
+
+海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用。
+本词库也按 ODbL 1.0 发布：https://opendatacommons.org/licenses/odbl/1-0/
+只取了餐厅、咖啡馆的名称（name:zh-Hans、name:zh），没有坐标、地址和其他信息。拼音标注、筛选和整理由飞地输入法完成。
+OpenStreetMap 版权和许可：https://www.openstreetmap.org/copyright

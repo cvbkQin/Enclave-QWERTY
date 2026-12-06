@@ -12,6 +12,20 @@ final class KeyboardPhrasesModel: ObservableObject {
         didSet { if display != oldValue { CommonWordStore.phraseDisplay = display } }
     }
 
+    private var syncObserver: NSObjectProtocol?
+
+    init() {
+        // iCloud 同步写进了别的设备改的内容：重新读，不然这里手里的旧列表下次保存时会把它们冲掉，
+        // 冲掉的部分下次同步时会被当成本机删了，删到所有设备上。
+        syncObserver = NotificationCenter.default.addObserver(forName: .enclaveSyncDidApply, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.reload() }
+        }
+    }
+
+    deinit {
+        if let syncObserver { NotificationCenter.default.removeObserver(syncObserver) }
+    }
+
     func reload() {
         phrases = CommonWordStore.keyboardPhrases
         display = CommonWordStore.phraseDisplay
@@ -242,9 +256,11 @@ private struct PhraseEditor: View {
                     field(L("标题", "Title", "タイトル"),
                           note: L("可不填。键盘里显示在内容上面，一眼找到是哪条；最多 10 个字", "Optional. Shown above the text on the keyboard so you can find it fast. Up to 10 characters",
                                   "任意。キーボードで内容の上に表示され、すぐ見つけられます。10 文字まで")) {
-                        TextField(L("比如：公司地址", "e.g. Office address", "例：会社の住所"), text: $title)
-                            // 打字时不截：框里的字加上正在拼的拼音（marked text，空格也算）超过 10 个就截的话，
-                            // 拼音会被当成已输入的字母留在框里（录屏 11-02 14:11）。10 个字的上限在保存时截（draft）。
+                        // 打字时不截：框里的字加上正在拼的拼音（marked text，空格也算）超过 10 个就截的话，
+                        // 拼音会被当成已输入的字母留在框里（录屏 11-02 14:11）。10 个字的上限在保存时截（draft）。
+                        // 不用 SwiftUI 的 TextField：第一个拼音字母会被落成正文，打成「y易盛龙」（bug #47）。
+                        PinyinSafeTextField(L("比如：公司地址", "e.g. Office address", "例：会社の住所"), text: $title)
+                            .pinyinSafeFieldBaseline()
                     }
                     field(L("内容", "Text", "内容"),
                           note: L("点一下输入的就是这段；中文、英文、数字都可以", "This is what gets entered when you tap it. Any text works", "タップで入力されるのはこの文です。どんな文字でも可")) {

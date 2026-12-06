@@ -29,6 +29,12 @@ enum ExtDict {
         case thuocl
         /// 维基百科词条整理（fcitx5-pinyin-zhwiki），CC BY-SA 4.0。
         case wiki
+        /// Wikidata 的中文标签和别名，CC0 1.0（T106：景点机场地标、名人）。
+        case wikidata
+        /// OpenStreetMap 的名称，ODbL 1.0（T106：海外餐厅；按 05 单独一个词库、单列署名）。
+        case osm
+        /// 政府公开目录里的名称（T108：工业品、药品与器械、化学品；05 意见第 1 节）。不写「官方」「权威」「国家标准」。
+        case gov
     }
 
     /// 下载和导入的词库记在这里；内置的只记关掉和删掉了哪些（升级 App 后保持原状，新加的内置默认打开）。
@@ -44,6 +50,8 @@ enum ExtDict {
         /// 导入时的原文件名。
         var fileName: String?
         var addedAt: Date
+        /// 下载时清单里的 sha256（第 99 条起记，判断有没有更新看它变没变；更早下的没有，按 version 比）。
+        var sha256: String?
     }
 
     /// 随 App 带的词库。词条数和版本读 builtin.json（scripts/build-ext-dicts.py 生成）。
@@ -53,27 +61,36 @@ enum ExtDict {
         let category: String
         let blurb: String
         let license: License
+        /// 热门词库页里放哪一组（T109）。游戏的收进「游戏词库」二级页的「热门」。
+        var section: DictSection = .common
+        /// 游戏词库页「热门」里第二行先写的平台（「手机、电脑 · 约 5,100 词」）。
+        var platforms: [GamePlatform] = []
+        /// 搜索用的简称。
+        var aliases: [String] = []
     }
 
     static var builtins: [Builtin] {
         let game = L("游戏", "Game", "ゲーム")
-        let gameBlurb = L("英雄、角色、装备、技能名。随 App 更新，不用单独下载。", "Heroes, characters, items and skills. Updated with the app; no separate download.", "ヒーロー、キャラクター、装備、スキル名。アプリと一緒に更新され、別途ダウンロードは不要です。")
+        let gameBlurb = L("英雄、角色、装备、技能名。随 App 带着，也会跟着服务器更新，不用单独下载。", "Heroes, characters, items and skills. Comes with the app and also updates from the server; no separate download.", "ヒーロー、キャラクター、装備、スキル名。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。")
         return [
-            Builtin(id: "lol", name: L("英雄联盟", "League of Legends", "リーグ・オブ・レジェンド"), category: game, blurb: gameBlurb, license: .own),
-            Builtin(id: "wzry", name: L("王者荣耀", "Honor of Kings", "王者栄耀"), category: game, blurb: gameBlurb, license: .own),
-            Builtin(id: "genshin", name: L("原神", "Genshin Impact", "原神"), category: game, blurb: gameBlurb, license: .own),
-            Builtin(id: "dota2", name: "Dota 2", category: game, blurb: gameBlurb, license: .own),
-            Builtin(id: "hpjy", name: L("和平精英", "Peacekeeper Elite", "和平精英"), category: game, blurb: gameBlurb, license: .own),
+            Builtin(id: "lol", name: L("英雄联盟", "League of Legends", "リーグ・オブ・レジェンド"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.pc], aliases: ["LOL", "英雄联盟手游"]),
+            Builtin(id: "wzry", name: L("王者荣耀", "Honor of Kings", "王者栄耀"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile], aliases: ["王者"]),
+            Builtin(id: "genshin", name: L("原神", "Genshin Impact", "原神"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile, .pc], aliases: ["Genshin"]),
+            Builtin(id: "dota2", name: "Dota 2", category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.steam], aliases: ["Dota", "刀塔", "DOTA2"]),
+            Builtin(id: "hpjy", name: L("和平精英", "Peacekeeper Elite", "和平精英"), category: game, blurb: gameBlurb, license: .own, section: .game, platforms: [.mobile], aliases: ["吃鸡", "和平"]),
             Builtin(id: "meme", name: L("网络流行语", "Internet slang", "ネット流行語"), category: "",
-                    blurb: L("近年的网络流行语。随 App 更新，不用单独下载。", "Recent internet slang. Updated with the app; no separate download.", "最近のネット流行語。アプリと一緒に更新され、別途ダウンロードは不要です。"), license: .own),
+                    blurb: L("近年的网络流行语。随 App 带着，也会跟着服务器更新，不用单独下载。", "Recent internet slang. Comes with the app and also updates from the server; no separate download.", "最近のネット流行語。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .own, section: .pop),
             Builtin(id: "chengyu", name: L("成语", "Idioms", "成語"), category: "THUOCL",
-                    blurb: L("常用成语。随 App 更新，不用单独下载。", "Common four-character idioms. Updated with the app; no separate download.", "よく使う成語。アプリと一緒に更新され、別途ダウンロードは不要です。"), license: .thuocl),
+                    blurb: L("常用成语。随 App 带着，也会跟着服务器更新，不用单独下载。", "Common four-character idioms. Comes with the app and also updates from the server; no separate download.", "よく使う成語。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .thuocl),
             Builtin(id: "diming", name: L("地名", "Place names", "地名"), category: "THUOCL",
-                    blurb: L("省市区县、乡镇、景点。随 App 更新，不用单独下载。", "Provinces, cities, counties, towns and sights. Updated with the app; no separate download.", "省・市・県、町村、観光地。アプリと一緒に更新され、別途ダウンロードは不要です。"), license: .thuocl),
+                    blurb: L("省市区县、乡镇、景点。随 App 带着，也会跟着服务器更新，不用单独下载。", "Provinces, cities, counties, towns and sights. Comes with the app and also updates from the server; no separate download.", "省・市・県、町村、観光地。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .thuocl),
             Builtin(id: "it", name: "IT", category: "THUOCL",
-                    blurb: L("互联网、软件、硬件术语。随 App 更新，不用单独下载。", "Internet, software and hardware terms. Updated with the app; no separate download.", "インターネット、ソフトウェア、ハードウェアの用語。アプリと一緒に更新され、別途ダウンロードは不要です。"), license: .thuocl),
+                    blurb: L("互联网、软件、硬件术语。随 App 带着，也会跟着服务器更新，不用单独下载。", "Internet, software and hardware terms. Comes with the app and also updates from the server; no separate download.", "インターネット、ソフトウェア、ハードウェアの用語。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .thuocl, section: .industry),
             Builtin(id: "caijing", name: L("财经", "Finance", "財経"), category: "THUOCL",
-                    blurb: L("金融、经济、公司术语。随 App 更新，不用单独下载。", "Finance, economics and business terms. Updated with the app; no separate download.", "金融、経済、企業の用語。アプリと一緒に更新され、別途ダウンロードは不要です。"), license: .thuocl),
+                    blurb: L("金融、经济、公司术语。随 App 带着，也会跟着服务器更新，不用单独下载。", "Finance, economics and business terms. Comes with the app and also updates from the server; no separate download.", "金融、経済、企業の用語。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .thuocl, section: .industry),
+            // T106：生成词库文件（scripts/fetch-wikidata-names.py → build-ext-dicts.py）之前 builtin.json 里没有它，不显示。
+            Builtin(id: "lvyou", name: L("景点、机场、地标", "Places & airports", "観光地・空港・ランドマーク"), category: "Wikidata",
+                    blurb: L("世界各地的热门景点、机场、地标、购物中心和有名的餐厅，比如樟宜机场、圣家堂。随 App 带着，也会跟着服务器更新，不用单独下载。", "Popular sights, airports, landmarks, malls and well-known restaurants around the world, such as Changi Airport. Comes with the app and also updates from the server; no separate download.", "世界の人気観光地、空港、ランドマーク、ショッピングモール、有名レストラン（チャンギ空港など）。アプリに付属し、サーバーからも更新されます。別途ダウンロードは不要です。"), license: .wikidata),
         ]
     }
 
@@ -83,6 +100,8 @@ enum ExtDict {
             let entries: Int
             let version: String
             let size: Int64
+            /// 第 99 条起 build-ext-dicts.py 写进来；和服务器 builtinUpdates 里的比，看服务器那份是不是新的。
+            let sha256: String?
         }
         let dicts: [Item]
     }
@@ -96,6 +115,26 @@ enum ExtDict {
         return Dictionary(manifest.dicts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     }()
 
+    /// 内置词库现在用的那一份：服务器下的（builtinUpdates）比 App 自带的新就用服务器的，不然用自带的（用户 11-26 定内置也跟着服务器更新）。
+    struct BuiltinCopy {
+        var entries: Int
+        var version: String
+        var sha256: String?
+        var url: URL
+        var fromServer: Bool
+    }
+
+    static func builtinCopy(_ id: String) -> BuiltinCopy? {
+        let bundled = builtinManifest[id]
+        if let server = builtinServer[id], let url = builtinServerURL(id: id),
+           DictUpdatePolicy.usesServerCopy(serverVersion: server.version, bundledVersion: bundled?.version),
+           FileManager.default.fileExists(atPath: url.path) {
+            return BuiltinCopy(entries: server.entries, version: server.version, sha256: server.sha256, url: url, fromServer: true)
+        }
+        guard let bundled, let url = fileURL(id: id, kind: .builtin) else { return nil }
+        return BuiltinCopy(entries: bundled.entries, version: bundled.version, sha256: bundled.sha256, url: url, fromServer: false)
+    }
+
     /// 有文件的内置词库（builtin.json 里有的才算）。
     static var availableBuiltins: [Builtin] {
         builtins.filter { builtinManifest[$0.id] != nil }
@@ -106,6 +145,7 @@ enum ExtDict {
     private static let installedKey = "extDicts.installed"
     private static let offKey = "extDicts.off"
     private static let removedKey = "extDicts.removedBuiltins"
+    private static let builtinServerKey = "extDicts.builtinServer"
 
     static var installed: [Installed] {
         get {
@@ -123,6 +163,19 @@ enum ExtDict {
     static var removedBuiltins: Set<String> {
         get { Set(SharedStorage.defaults.stringArray(forKey: removedKey) ?? []) }
         set { SharedStorage.defaults.set(newValue.sorted(), forKey: removedKey) }
+    }
+
+    /// 从服务器下的内置词库新版（id → 记录，kind 是 builtin）。文件在 ext_dicts/builtin/。
+    static var builtinServer: [String: Installed] {
+        get {
+            guard let data = SharedStorage.defaults.data(forKey: builtinServerKey) else { return [:] }
+            return (try? JSONDecoder().decode([String: Installed].self, from: data)) ?? [:]
+        }
+        set { SharedStorage.defaults.set(try? JSONEncoder().encode(newValue), forKey: builtinServerKey) }
+    }
+
+    static func builtinServerURL(id: String) -> URL? {
+        folder?.appendingPathComponent("builtin", isDirectory: true).appendingPathComponent("ext_\(id).dict.yaml")
     }
 
     /// 下载、导入的词库文件夹：Rime/ext_dicts/（共享副本每次部署整份替换，所以不放 shared 里）。
@@ -146,8 +199,8 @@ enum ExtDict {
             }
         }
         for builtin in availableBuiltins where !off.contains(builtin.id) && !removed.contains(builtin.id) {
-            if let url = fileURL(id: builtin.id, kind: .builtin), let manifest = builtinManifest[builtin.id] {
-                list.append((builtin.id, manifest.version, url))
+            if let copy = builtinCopy(builtin.id) {
+                list.append((builtin.id, copy.version, copy.url))
             }
         }
         return list
@@ -170,7 +223,9 @@ enum ExtDict {
 // MARK: - 在线词库清单
 
 /// enclavekb.cn/dicts/catalog.json：名称、内容、词条数、大小、许可、版本、sha256、下载地址。
-/// 只在打开词库页时拉一次，不后台联网；拉不到用上次的，第一次用 App 里带的这份。
+/// 打开热门词库页时拉一次；「自动更新词库」开着时约 7 天自动拉一次（DictAutoUpdate）。拉不到用上次的，第一次用 App 里带的这份。
+/// schema 2（第 99 条）加了 updated、grammar（整句模型的版本和两条线路的地址）、builtinUpdates（内置词库的新版）；
+/// builtinUpdates 不能放进 dicts，不然老版本 App 会把内置词库当成「可以下载」的显示。
 struct ExtDictCatalog: Codable, Equatable {
     struct Text: Codable, Equatable {
         var zh: String
@@ -188,8 +243,36 @@ struct ExtDictCatalog: Codable, Equatable {
         var size: Int64
         var version: String
         var sha256: String?
-        /// 空着表示还没上线：显示「准备中」，不能下载。
+        /// 空着表示拿不到下载地址：显示「暂时无法下载」，不能下载。
         var url: String?
+        /// 热门词库页的分组（T109）：common、pop、game、industry，没写算常用。
+        var group: String? = nil
+        /// 收进二级页的（game、gongye）：同一个 family 在首页合成一行。
+        var family: String? = nil
+        /// 游戏词库页的分类：hot、general、mobile、pc、steam、console、retro。
+        var platform: String? = nil
+        /// 搜索用的简称和合进来的游戏名（LOL、梦幻西游手游）。
+        var aliases: [String]? = nil
+        /// 热门里的游戏在哪些平台上玩（第二行先写「手机、电脑」）。
+        var platforms: [String]? = nil
+
+        /// 服务器上还是 T109 以前的清单（没有 group、family）时按 id 和许可猜，不至于全挤在「常用」里：
+        /// 工业品收进工业品页；医学、法律、药品与器械、化学品放行业；名人、网红打卡放明星和热梗；其余自己整理的是游戏（放「通用」）。
+        private var isLegacy: Bool { group == nil && family == nil }
+
+        var section: DictSection {
+            guard isLegacy else { return DictSection(catalogValue: group) }
+            if familyID == "gongye" || ["medical", "law", "yaoxie", "huaxue"].contains(id) { return .industry }
+            if ["renwu", "daka"].contains(id) { return .pop }
+            return familyID == "game" ? .game : .common
+        }
+
+        /// 收进哪个二级页（game、gongye），没有是 nil。
+        var familyID: String? {
+            guard isLegacy else { return family }
+            if id.hasPrefix("gongye_") { return "gongye" }
+            return license == .own && id != "daka" ? "game" : nil
+        }
 
         /// 大陆界面「百科词库」，其他地区「维基百科词库」（05 许可结论）。
         var displayName: String {
@@ -198,7 +281,44 @@ struct ExtDictCatalog: Codable, Equatable {
         }
     }
 
+    /// 内置词库的服务器新版：只有文件信息，名字、许可用 App 里的。
+    struct BuiltinUpdate: Codable, Equatable, Identifiable {
+        var id: String
+        var entries: Int
+        var size: Int64
+        var version: String
+        var sha256: String?
+        var url: String?
+    }
+
+    /// 二级页（游戏词库、工业品）的名字和页底那句灰字（T109）。
+    struct Family: Codable, Equatable {
+        var name: Text
+        var note: Text?
+    }
+
+    /// 只收了游戏名、没有单独词库的游戏：游戏词库页搜索第二组。
+    struct GameTitle: Codable, Equatable {
+        var name: String
+        var platform: String
+    }
+
+    /// 整句模型：版本、大小、sha256，两条线路的地址（键是 GrammarLine.catalogKey）。
+    struct Grammar: Codable, Equatable {
+        var version: String
+        var size: Int64?
+        var sha256: String?
+        var urls: [String: String]?
+    }
+
     var dicts: [Item]
+    var schema: Int? = nil
+    /// 生成清单的时间（ISO 8601），publish-dicts.sh 发完拿它核对。
+    var updated: String? = nil
+    var grammar: Grammar? = nil
+    var builtinUpdates: [BuiltinUpdate]? = nil
+    var families: [String: Family]? = nil
+    var gameTitles: [GameTitle]? = nil
 
     static var baseURL: URL {
         #if DEBUG
@@ -214,9 +334,9 @@ struct ExtDictCatalog: Codable, Equatable {
              summary: Text(zh: "人名、地名、作品、游戏角色", en: "People, places, works and game characters", ja: "人名、地名、作品、ゲームキャラクター"),
              license: .wiki, entries: 200_000, size: 5_467_811, version: "", sha256: nil, url: nil),
         Item(id: "medical", name: Text(zh: "医学", en: "Medicine", ja: "医学"), summary: nil, license: .thuocl,
-             entries: 18_749, size: 621_167, version: "2026-10-31", sha256: nil, url: "ext_medical.dict.yaml"),
+             entries: 18_749, size: 621_167, version: "2026-10-31", sha256: nil, url: "ext_medical.dict.yaml", group: "industry"),
         Item(id: "law", name: Text(zh: "法律", en: "Law", ja: "法律"), summary: nil, license: .thuocl,
-             entries: 9_896, size: 586_974, version: "2026-10-31", sha256: nil, url: "ext_law.dict.yaml"),
+             entries: 9_896, size: 586_974, version: "2026-10-31", sha256: nil, url: "ext_law.dict.yaml", group: "industry"),
         Item(id: "poem", name: Text(zh: "诗词", en: "Poetry", ja: "詩詞"), summary: nil, license: .thuocl,
              entries: 13_703, size: 633_781, version: "2026-10-31", sha256: nil, url: "ext_poem.dict.yaml"),
         Item(id: "lishimingren", name: Text(zh: "历史名人", en: "Historical figures", ja: "歴史上の人物"), summary: nil, license: .thuocl,
@@ -224,6 +344,7 @@ struct ExtDictCatalog: Codable, Equatable {
     ])
 
     private static let cacheKey = "extDicts.catalog"
+    private static let etagKey = "extDicts.catalogETag"
 
     static var cached: ExtDictCatalog {
         guard let data = UserDefaults.standard.data(forKey: cacheKey),
@@ -231,21 +352,53 @@ struct ExtDictCatalog: Codable, Equatable {
         return catalog
     }
 
+    /// 拉清单。带上次的 ETag（If-None-Match），没变时服务器只回 304，用缓存的那份。拉不到返回 nil。
+    /// 请求里只有地址和 URLSession 默认的头，不带设备、用户编号（05 合规条件 4）。
     static func fetch() async -> ExtDictCatalog? {
         var request = URLRequest(url: baseURL.appendingPathComponent("catalog.json"))
         request.timeoutInterval = 10
         request.cachePolicy = .reloadIgnoringLocalCacheData
+        let defaults = UserDefaults.standard
+        if let etag = defaults.string(forKey: etagKey), defaults.data(forKey: cacheKey) != nil {
+            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
+        }
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let catalog = try? JSONDecoder().decode(ExtDictCatalog.self, from: data) else { return nil }
-        UserDefaults.standard.set(data, forKey: cacheKey)
+              let http = response as? HTTPURLResponse else { return nil }
+        if http.statusCode == 304 { return cached }
+        guard http.statusCode == 200, let catalog = try? JSONDecoder().decode(ExtDictCatalog.self, from: data) else { return nil }
+        defaults.set(data, forKey: cacheKey)
+        defaults.set(http.value(forHTTPHeaderField: "ETag"), forKey: etagKey)
         return catalog
     }
 
     /// 相对地址按清单所在目录解析。
     static func downloadURL(_ item: Item) -> URL? {
-        guard let url = item.url, !url.isEmpty else { return nil }
+        resolve(item.url)
+    }
+
+    static func resolve(_ url: String?) -> URL? {
+        guard let url, !url.isEmpty else { return nil }
         return URL(string: url, relativeTo: baseURL)?.absoluteURL
+    }
+}
+
+extension ExtDictCatalog {
+    /// 清单里有这版 App 不认识的条目（比如以后加的新许可）时只跳过那一条，别的词库照常显示（T106 起）。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        dicts = try container.decode([Lossy<Item>].self, forKey: .dicts).compactMap(\.value)
+        schema = try container.decodeIfPresent(Int.self, forKey: .schema)
+        updated = try container.decodeIfPresent(String.self, forKey: .updated)
+        grammar = try? container.decodeIfPresent(Grammar.self, forKey: .grammar)
+        builtinUpdates = try container.decodeIfPresent([Lossy<BuiltinUpdate>].self, forKey: .builtinUpdates)?.compactMap(\.value)
+        // T109 起的分组信息：坏了也不影响词库列表，只是不分组。
+        families = try? container.decodeIfPresent([String: Family].self, forKey: .families)
+        gameTitles = (try? container.decodeIfPresent([Lossy<GameTitle>].self, forKey: .gameTitles))?.compactMap(\.value)
+    }
+
+    private struct Lossy<Value: Decodable>: Decodable {
+        let value: Value?
+        init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
     }
 }
 
@@ -269,6 +422,8 @@ final class ExtDictStore: NSObject, ObservableObject {
     @Published private(set) var installed = ExtDict.installed
     @Published private(set) var off = ExtDict.off
     @Published private(set) var removedBuiltins = ExtDict.removedBuiltins
+    /// 内置词库现在用的那一份（服务器下的或 App 自带的），换了服务器版本后刷新。
+    @Published private(set) var builtinCopies = ExtDictStore.loadBuiltinCopies()
     @Published private(set) var catalog = ExtDictCatalog.cached
     /// 正在下载的：id → (已下, 总共) 字节。
     @Published private(set) var downloads: [String: (received: Int64, expected: Int64)] = [:]
@@ -293,6 +448,10 @@ final class ExtDictStore: NSObject, ObservableObject {
                 guard let self, state != .deploying, self.deployTask == nil else { return }
                 if state == .done, RimeDeployer.shared.needsDeploy { return }
                 self.deployGroups = []
+                // 下载完原地等部署的那几行：部署完再挪到「已装」的位置，带移动动画（用户 12-06）。
+                if !self.settling.isEmpty {
+                    withAnimation(.easeInOut(duration: 0.45)) { self.settling = [] }
+                }
             }
         }
     }
@@ -312,12 +471,13 @@ final class ExtDictStore: NSObject, ObservableObject {
             return Row(id: item.id, kind: item.kind, name: displayName(item), subtitle: detail, entries: item.entries,
                        enabled: !off.contains(item.id), hasUpdate: update(for: item) != nil)
         }
+        // 内置的副本跟着服务器更新（第 99 条）：副标题写现在用的那份的版本日期，不再写「随 App 更新」。
         let builtin = ExtDict.availableBuiltins.filter { !removedBuiltins.contains($0.id) }.map { pack -> Row in
-            let entries = ExtDict.builtinManifest[pack.id]?.entries ?? 0
-            var parts = [pack.category, Self.entryText(entries)].filter { !$0.isEmpty }
-            if pack.id == "meme" { parts.append(L("随 App 更新", "Updated with the app", "アプリと一緒に更新")) }
+            let copy = builtinCopies[pack.id]
+            let entries = copy?.entries ?? 0
+            let parts = [pack.category, Self.entryText(entries), copy.map { Self.versionText($0.version) } ?? ""].filter { !$0.isEmpty }
             return Row(id: pack.id, kind: .builtin, name: pack.name, subtitle: parts.joined(separator: " · "), entries: entries,
-                       enabled: !off.contains(pack.id), hasUpdate: false)
+                       enabled: !off.contains(pack.id), hasUpdate: builtinUpdate(for: pack.id) != nil)
         }
         return added + builtin
     }
@@ -343,11 +503,129 @@ final class ExtDictStore: NSObject, ObservableObject {
 
     func isDownloaded(_ id: String) -> Bool { installed.contains { $0.id == id } }
 
-    /// 服务器上有新版：返回清单里的那一项。
+    /// 刚下完、还在等部署的：列表里留在原来那行，按钮换成「部署中」；部署完一起挪到「已装」的位置（用户 12-06）。
+    @Published private(set) var settling: Set<String> = []
+
+    /// 列表里按「装着」排的：下好了、而且不在等部署。
+    func showsInstalled(_ id: String) -> Bool { isDownloaded(id) && !settling.contains(id) }
+
+    // MARK: 分组（T109）
+
+    func catalogItem(_ id: String) -> ExtDictCatalog.Item? { catalog.dicts.first { $0.id == id } }
+
+    /// 放在热门词库页哪一组。内置的看 ExtDict.builtins；下载的照清单，清单里没有了按 id 猜（gongye_ 是行业），别的算常用。
+    func section(of id: String) -> DictSection {
+        if let builtin = ExtDict.builtins.first(where: { $0.id == id }) { return builtin.section }
+        if let item = catalogItem(id) { return item.section }
+        return id.hasPrefix("gongye_") ? .industry : .common
+    }
+
+    /// 收进哪个二级页（game、gongye），没有是 nil。内置游戏也收进游戏词库。
+    func family(of id: String) -> String? {
+        if let builtin = ExtDict.builtins.first(where: { $0.id == id }) { return builtin.section == .game ? "game" : nil }
+        if let item = catalogItem(id) { return item.familyID }
+        return id.hasPrefix("gongye_") ? "gongye" : nil
+    }
+
+    /// 二级页的名字和页底那句：清单里有用清单的，没有用 App 里这份（和 05 定稿一致）。
+    func familyInfo(_ family: String) -> ExtDictCatalog.Family {
+        if let info = catalog.families?[family] { return info }
+        switch family {
+        case "game":
+            return .init(name: .init(zh: "游戏词库", en: "Game Dictionaries", ja: "ゲーム辞書"),
+                         note: .init(zh: "只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。",
+                                     en: "Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.",
+                                     ja: "キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲームタイトル」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。"))
+        default:
+            return .init(name: .init(zh: "工业品", en: "Industrial", ja: "工業製品"),
+                         note: .init(zh: "名称整理自国家统计局《统计用产品分类目录》（2010）。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与国家统计局无关，词条不代表其官方解释。",
+                                     en: "Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by the National Bureau of Statistics.",
+                                     ja: "名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。国家統計局とは関係がなく、公式の解釈を示すものではありません。"))
+        }
+    }
+
+    /// 热门里内置游戏的顺序（照 01 游戏清单）。
+    static let hotGameOrder = ["wzry", "hpjy", "genshin", "lol", "dota2"]
+
+    /// 游戏词库页的所有项：内置游戏（装着或删掉的）+ 清单里 family 是 game 的（照清单顺序，也就是热度）。
+    var gameEntries: [GameDictEntry] {
+        let builtins = ExtDict.availableBuiltins.filter { $0.section == .game }.map { pack in
+            GameDictEntry(id: pack.id, name: pack.name, platform: .hot, aliases: pack.aliases,
+                          state: removedBuiltins.contains(pack.id) ? .removed : .installed,
+                          heat: Self.hotGameOrder.firstIndex(of: pack.id) ?? Self.hotGameOrder.count)
+        }
+        let online = catalog.dicts.enumerated().filter { $0.element.familyID == "game" }.map { index, item in
+            GameDictEntry(id: item.id, name: item.displayName, platform: item.platform.flatMap(GamePlatform.init(rawValue:)) ?? .general,
+                          aliases: item.aliases ?? [], state: showsInstalled(item.id) ? .installed : .available, heat: 100 + index)
+        }
+        return builtins + online
+    }
+
+    // MARK: 排队下载（工业品「下载其余 N 个」）
+
+    /// 排着队还没开始下的。
+    @Published private(set) var queue: [String] = []
+    /// 队里正在下的那个。
+    private var queueActive: String?
+
+    /// 一个一个下：前一个下完才开始下一个；中途失败或取消，后面的不下了。
+    func downloadAll(_ items: [ExtDictCatalog.Item]) {
+        queue += items.map(\.id).filter { !isDownloaded($0) && tasks[$0] == nil && !queue.contains($0) }
+        startQueued()
+    }
+
+    func isQueued(_ id: String) -> Bool { queue.contains(id) }
+
+    private func startQueued() {
+        while queueActive == nil, !queue.isEmpty {
+            let id = queue.removeFirst()
+            guard let item = catalogItem(id), !isDownloaded(id) else { continue }
+            download(item)
+            if tasks[id] != nil { queueActive = id }
+        }
+    }
+
+    /// 队里那个下完了：成功接着下一个，失败或取消清掉队。
+    private func queueEnded(_ id: String, ok: Bool) {
+        guard id == queueActive else { return }
+        queueActive = nil
+        if ok { startQueued() } else { queue.removeAll() }
+    }
+
+    /// 服务器上有新版：返回清单里的那一项。看 sha256 变没变（老记录没有 sha256 的按版本比），
+    /// 修掉以前每次生成都写当天日期、内容没变也报「有更新」的问题（第 99 条）。
     func update(for item: ExtDict.Installed) -> ExtDictCatalog.Item? {
         guard item.kind == .downloaded, let entry = catalog.dicts.first(where: { $0.id == item.id }),
-              ExtDictCatalog.downloadURL(entry) != nil, entry.version > item.version else { return nil }
+              ExtDictCatalog.downloadURL(entry) != nil,
+              DictUpdatePolicy.isNewer(remoteSHA: entry.sha256, remoteVersion: entry.version,
+                                       localSHA: item.sha256, localVersion: item.version) else { return nil }
         return entry
+    }
+
+    /// 内置词库在服务器上有比现在用的那份新的：只有比 App 自带的也新时才算（App 升级后自带的更新了就不用下）。删掉的内置不管。
+    func builtinUpdate(for id: String) -> ExtDictCatalog.BuiltinUpdate? {
+        guard !removedBuiltins.contains(id), let entry = catalog.builtinUpdates?.first(where: { $0.id == id }),
+              ExtDictCatalog.resolve(entry.url) != nil,
+              DictUpdatePolicy.usesServerCopy(serverVersion: entry.version, bundledVersion: ExtDict.builtinManifest[id]?.version),
+              let current = builtinCopies[id],
+              DictUpdatePolicy.isNewer(remoteSHA: entry.sha256, remoteVersion: entry.version,
+                                       localSHA: current.sha256, localVersion: current.version) else { return nil }
+        return entry
+    }
+
+    /// 要自动更新的：下载过的（关着的也更新文件，保持关着）和内置的。导入的没有服务器版本。
+    var pendingUpdates: (dicts: [ExtDictCatalog.Item], builtins: [ExtDictCatalog.BuiltinUpdate]) {
+        (installed.compactMap(update(for:)), ExtDict.availableBuiltins.compactMap { builtinUpdate(for: $0.id) })
+    }
+
+    var updateCount: Int {
+        let pending = pendingUpdates
+        return pending.dicts.count + pending.builtins.count
+    }
+
+    nonisolated private static func loadBuiltinCopies() -> [String: ExtDict.BuiltinCopy] {
+        Dictionary(ExtDict.availableBuiltins.compactMap { pack in ExtDict.builtinCopy(pack.id).map { (pack.id, $0) } },
+                   uniquingKeysWith: { a, _ in a })
     }
 
     // MARK: 改动（每次改完都排一次部署）
@@ -382,6 +660,7 @@ final class ExtDictStore: NSObject, ObservableObject {
         }
         off.remove(id)
         ExtDict.off = off
+        settling.remove(id)
         scheduleDeploy(group)
     }
 
@@ -402,11 +681,25 @@ final class ExtDictStore: NSObject, ObservableObject {
             guard !Task.isCancelled else { return }
             self?.deployTask = nil
             RimeDeployer.shared.deploy()
+            // 部署没开始（比如出错了）也别让下完的那几行一直停在「部署中」：
+            // 部署中的话等 deployWatch 收到部署完再挪。
+            if RimeDeployer.shared.state != .deploying, let self, !self.settling.isEmpty {
+                withAnimation(.easeInOut(duration: 0.45)) { self.settling = [] }
+            }
         }
     }
 
-    func refreshCatalog() async {
-        if let fresh = await ExtDictCatalog.fetch() { catalog = fresh }
+    /// 拉一次清单。拉到了返回 true（304 也算）。
+    @discardableResult
+    func refreshCatalog() async -> Bool {
+        guard let fresh = await ExtDictCatalog.fetch() else { return false }
+        if fresh != catalog { catalog = fresh }
+        return true
+    }
+
+    /// 清单换成新的（自动检查拉到的）。
+    func setCatalog(_ fresh: ExtDictCatalog) {
+        if fresh != catalog { catalog = fresh }
     }
 
     // MARK: 导入
@@ -480,37 +773,80 @@ final class ExtDictStore: NSObject, ObservableObject {
     func cancelDownload(_ id: String) {
         tasks.removeValue(forKey: id)?.cancel()
         downloads[id] = nil
+        queueEnded(id, ok: false)
     }
 
     private func finishDownload(id: String, location: URL) {
-        guard let item = catalog.dicts.first(where: { $0.id == id }), let folder = ExtDict.folder else { return }
+        guard let item = catalog.dicts.first(where: { $0.id == id }) else { return }
         do {
             let data = try Data(contentsOf: location)
-            if let expected = item.sha256, !expected.isEmpty {
-                let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard actual == expected.lowercased() else { throw DownloadError.corrupt }
-            }
-            guard let text = String(data: data, encoding: .utf8), text.contains("name: ext_\(id)") else { throw DownloadError.corrupt }
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let target = folder.appendingPathComponent("ext_\(id).dict.yaml")
-            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-            try data.write(to: target, options: .atomic)
-            Self.excludeFromBackup(target)
-            let entry = ExtDict.Installed(id: id, kind: .downloaded, name: item.name.zh, entries: ExtDictFormat.entryCount(text),
-                                          size: Int64(data.count), version: item.version, license: item.license, fileName: nil,
-                                          addedAt: installed.first(where: { $0.id == id })?.addedAt ?? Date())
-            installed.removeAll { $0.id == id }
-            installed.append(entry)
-            ExtDict.installed = installed
-            off.remove(id)
-            ExtDict.off = off
+            // 先占住原来的位置：下载完不马上跳到「已装」，原地写「部署中」，部署完再挪过去。
+            settling.insert(id)
+            try install(item, data: data, keepOff: false)
             scheduleDeploy(.hot)
         } catch {
+            settling.remove(id)
             downloadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
-    private enum DownloadError: LocalizedError {
+    /// 校验 sha256 和词库名，写进 ext_dicts/，更新本地记录。返回装之前和之后的词条数（自动更新的提示写「+N 词」）。
+    /// keepOff：自动更新时用户关着的词库保持关着；手动下载的打开。
+    @discardableResult
+    func install(_ item: ExtDictCatalog.Item, data: Data, keepOff: Bool) throws -> (old: Int?, new: Int) {
+        guard let folder = ExtDict.folder else { throw ImportError.noAppGroup }
+        let text = try Self.verified(data, id: item.id, sha256: item.sha256)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent("ext_\(item.id).dict.yaml")
+        try data.write(to: target, options: .atomic)
+        Self.excludeFromBackup(target)
+        let old = installed.first(where: { $0.id == item.id })
+        let entry = ExtDict.Installed(id: item.id, kind: .downloaded, name: item.name.zh, entries: ExtDictFormat.entryCount(text),
+                                      size: Int64(data.count), version: item.version, license: item.license, fileName: nil,
+                                      addedAt: old?.addedAt ?? Date(), sha256: item.sha256?.lowercased())
+        installed.removeAll { $0.id == item.id }
+        installed.append(entry)
+        ExtDict.installed = installed
+        if !keepOff {
+            off.remove(item.id)
+            ExtDict.off = off
+        }
+        return (old?.entries, entry.entries)
+    }
+
+    /// 内置词库的服务器新版：放进 ext_dicts/builtin/，以后部署用这份（比 App 自带的新时）。返回装之前和之后的词条数。
+    @discardableResult
+    func installBuiltin(_ update: ExtDictCatalog.BuiltinUpdate, data: Data) throws -> (old: Int?, new: Int) {
+        guard let target = ExtDict.builtinServerURL(id: update.id) else { throw ImportError.noAppGroup }
+        let text = try Self.verified(data, id: update.id, sha256: update.sha256)
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: target, options: .atomic)
+        Self.excludeFromBackup(target)
+        let old = builtinCopies[update.id]?.entries
+        let name = ExtDict.builtins.first { $0.id == update.id }?.name ?? update.id
+        var server = ExtDict.builtinServer
+        server[update.id] = ExtDict.Installed(id: update.id, kind: .builtin, name: name, entries: ExtDictFormat.entryCount(text),
+                                              size: Int64(data.count), version: update.version, license: nil, fileName: nil,
+                                              addedAt: Date(), sha256: update.sha256?.lowercased())
+        ExtDict.builtinServer = server
+        builtinCopies = Self.loadBuiltinCopies()
+        return (old, server[update.id]?.entries ?? 0)
+    }
+
+    /// 清单里有 sha256 就校验；文件里的词库名要对得上。
+    nonisolated static func verified(_ data: Data, id: String, sha256 expected: String?) throws -> String {
+        if let expected, !expected.isEmpty {
+            let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard actual == expected.lowercased() else { throw DownloadError.corrupt }
+        }
+        guard let text = String(data: data, encoding: .utf8), text.contains("name: ext_\(id)") else { throw DownloadError.corrupt }
+        return text
+    }
+
+    /// 合并成一次部署（自动更新在前台下完时调）。
+    func deploySoon() { scheduleDeploy(.hot) }
+
+    enum DownloadError: LocalizedError {
         case corrupt
         var errorDescription: String? {
             L("下载的文件不完整，请再试一次。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")
@@ -530,27 +866,15 @@ final class ExtDictStore: NSObject, ObservableObject {
         L("约 ", "About ", "約 ") + wordsText(count)
     }
 
-    /// 「8,500 词」「4.5 万词」（万后面不再空格）/「45k words」。
-    static func wordsText(_ count: Int) -> String {
-        let number = countText(count)
-        return number + (number.hasSuffix("万") ? L("词", " words", "語") : L(" 词", " words", " 語"))
-    }
+    /// 「8,500 词」「4.5 万词」/「45k words」（写法在 Shared/DictGroups.swift，测试能测）。
+    static func wordsText(_ count: Int) -> String { DictGroupText.wordsText(count) }
 
     /// 「8,500」「4.5 万」/「8,500」「45k」。
-    static func countText(_ count: Int) -> String {
-        let rounded = count >= 1000 ? (count + 50) / 100 * 100 : count
-        if count >= 10_000 {
-            let tenThousands = Double(rounded) / 10_000
-            let zh = (tenThousands >= 10 ? String(Int(tenThousands.rounded())) : String(format: "%.1f", tenThousands)).replacingOccurrences(of: ".0", with: "") + " 万"
-            let thousands = Double(rounded) / 1000
-            let en = (thousands >= 100 ? String(Int(thousands.rounded())) : String(format: "%.1f", thousands)).replacingOccurrences(of: ".0", with: "") + "k"
-            return L(zh, en, zh)
-        }
-        return rounded.formatted()
-    }
+    static func countText(_ count: Int) -> String { DictGroupText.countText(count) }
 
+    /// 不到 1 KB 的也写「1 KB」，不写「769 字节」（02 对图 12-06：和别的行单位一致）。
     static func sizeText(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        ByteCountFormatter.string(fromByteCount: max(bytes, 1000), countStyle: .file)
     }
 
     /// 「10月30日版」。
@@ -584,9 +908,11 @@ extension ExtDictStore: URLSessionDownloadDelegate {
             downloads[id] = nil
             if let response = downloadTask.response as? HTTPURLResponse, response.statusCode != 200 {
                 downloadError = L("下载失败（HTTP \(response.statusCode)）。", "Download failed (HTTP \(response.statusCode)).", "ダウンロードに失敗しました（HTTP \(response.statusCode)）。")
+                queueEnded(id, ok: false)
                 return
             }
             finishDownload(id: id, location: location)
+            queueEnded(id, ok: isDownloaded(id))
         }
     }
 
@@ -595,6 +921,7 @@ extension ExtDictStore: URLSessionDownloadDelegate {
             guard let error, let id = task.taskDescription, tasks[id] === task else { return }
             tasks[id] = nil
             downloads[id] = nil
+            queueEnded(id, ok: false)
             if (error as? URLError)?.code == .cancelled { return }
             downloadError = L("下载中断了：\(error.localizedDescription)。请再试一次。", "Download interrupted: \(error.localizedDescription). Please try again.", "ダウンロードが中断しました：\(error.localizedDescription)。もう一度お試しください。")
         }

@@ -1,0 +1,32 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_onmyoji
+version: "2026-12-03"
+sort: by_weight
+...
+八百比丘尼	ba bai bi qiu ni	9
+黑晴明	hei qing ming	9
+结界突破	jie jie tu po	9
+百鬼夜行	bai gui ye xing	9
+魂土	hun tu	9
+业原火	ye yuan huo	9
+契灵	qi ling	9
+茨木童子	ci mu tong zi	9
+酒吞童子	jiu tun tong zi	9
+荒川之主	huang chuan zhi zhu	9
+椒图	jiao tu	8
+八岐大蛇	ba qi da she	8
+鬼切	gui qie	8
+千姬	qian ji	7
+泷夜叉姬	long ye cha ji	7
+云外镜	yun wai jing	7
+鬼王酒吞童子	gui wang jiu tun tong zi	7
+骨女	gu nv	7
+赤舌	chi she	6
+针女	zhen nv	5
+镜姬	jing ji	5
+网切	wang qie	5
+蚌精	bang jing	4
+魍魉之匣	wang liang zhi xia	4
+胧车	long che	4
