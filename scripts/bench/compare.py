@@ -2,15 +2,16 @@
 """打字性能基准的结果：合并几次、和基线比。
 
   compare.py --merge run1.json run2.json ...   几次结果每项取中位数，输出一份（JSON 到标准输出）
-  compare.py baseline.json result.json         和基线比：没超门槛 0；按键变慢、内存变大超过门槛 1；
-                                               没有基线、基线有的组这次没测、或缺字段 2
+  compare.py baseline.json result.json         和基线比：没超门槛 0；按键变慢、内存变大超过门槛，或有一组出过错 1；
+                                               没有基线、两边有一边少一组、双拼方案不同、或缺字段 2
 
 分组：全键盘全拼（老字段名 keyMedianMs …）、九宫格（nineKey…）、全键盘双拼（doublePinyin…，部署了双拼时代替全拼）。
 每组同样的门槛（模拟器上同一台机器前后比；模拟器的绝对数和手机不一样，只看变化）：
   按键耗时中位数  比基线多 20% 且多 0.5 ms 以上
   按键耗时 P95    比基线多 30% 且多 2 ms 以上
   内存峰值        比基线多 10 MB 以上
-基线里没有的组（比如 0.98 以前的基线没有九宫格）只列这次的数，不算失败。
+基线里没有的组（比如 0.98 以前的基线没有九宫格）列出这次的数，但这组没比过，以 2 退出（有变慢时仍是 1）。
+某一次有一组出错（groupErrors，比如九宫格超时）：merge 记进 failedGroups，compare 以 1 退出，run-bench.sh 也不存成基线。
 首选变了（firstCandidates）只提示、不算失败：改词库、改排序时本来就会变。
 """
 import json
@@ -68,8 +69,14 @@ def merge(paths):
         if values and number(merged[key]):
             merged[key] = round(statistics.median(values), 2)
     merged.pop("groupErrors", None)
-    errors = [f"第 {i} 次 {group}：{reason}" for i, r in enumerate(runs, 1) for group, reason in r.get("groupErrors", {}).items()]
-    merged["notes"] = [n for n in merged.get("notes", []) if "failed:" not in n] + errors
+    errors = [f"第 {r.get('runIndex', i)} 次 {group}：{reason}"
+              for i, r in enumerate(runs, 1) for group, reason in r.get("groupErrors", {}).items()]
+    failed_groups = sorted({group for r in runs for group in r.get("groupErrors", {})})
+    if failed_groups:
+        merged["failedGroups"] = failed_groups
+    merged.pop("runIndex", None)
+    merged["layouts"] = list(dict.fromkeys(layout for r in runs for layout in r.get("layouts", [])))
+    merged["notes"] = list(dict.fromkeys(n for r in runs for n in r.get("notes", []) if "failed:" not in n)) + errors
     if not merged["notes"]:
         merged.pop("notes")
     merged["runs"] = len(runs)
@@ -99,6 +106,9 @@ def compare(baseline_path, result_path):
     for note in result.get("notes", []):
         print(f"  注意：{note}")
     failed, missing, compared = [], [], 0
+    for group in result.get("failedGroups", []):
+        print(f"  ✗ {group} 那组有几次出错（见上面的注意），这组的数不全，不能当没变慢。")
+        failed.append(f"{group} 出错")
     for group, fields in GROUPS:
         in_base = any(number(base.get(fields[key])) for key, *_ in THRESHOLDS)
         in_result = any(number(result.get(fields[key])) for key, *_ in THRESHOLDS)
@@ -110,8 +120,9 @@ def compare(baseline_path, result_path):
             missing.append(group)
             continue
         if not in_base:
-            print("  基线里没有这组，只列这次的数（不算失败）：" +
+            print("  ⚠ 基线里没有这组，这组没比过（以 2 退出）。这次的数：" +
                   "，".join(f"{name} {result.get(fields[key])} {unit}" for key, name, unit, *_ in THRESHOLDS))
+            missing.append(group)
             continue
         lacking = [name for key, name, *_ in THRESHOLDS
                    if not number(base.get(fields[key])) or not number(result.get(fields[key]))]
@@ -140,7 +151,7 @@ def compare(baseline_path, result_path):
         if changed:
             print(f"  提示：{len(changed)} 句的首选变了（改词库、排序时正常）：" + "；".join(f"{a} → {b}" for a, b in changed[:5]))
     if failed:
-        print("变慢或变大：" + "、".join(failed) + "。先再跑一次排除偶然；还在就报给用户（交 01 查）。")
+        print("变慢、变大或出错：" + "、".join(failed) + "。先再跑一次排除偶然；还在就报给用户（交 01 查）。")
         return 1
     if missing or compared == 0:
         print("有的组没法和基线比（以 2 退出）：" + ("、".join(missing) if missing else "一组都没比上") + "。")

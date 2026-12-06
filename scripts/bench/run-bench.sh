@@ -96,16 +96,19 @@ if [[ "$HW" == "1" ]]; then
   envfail "模拟器连着硬件键盘（或者从没设过，默认就是连着），软键盘不会弹出来。在 Simulator 菜单 I/O › Keyboard 里关掉「Connect Hardware Keyboard」（⇧⌘K）再跑。"
 fi
 
-# 2. 已添加的键盘（全局的 AppleKeyboards）和当前键盘（com.apple.Preferences 的 KeyboardLastUsed）。
+# 2. 已添加的键盘（全局的 AppleKeyboards）和当前键盘（com.apple.keyboard.preferences 的 KeyboardLastUsed，
+#    12-06 在 iPhone SE 0911b 上实测；com.apple.Preferences 里没有这个键）。
 sim_defaults() { xcrun simctl spawn "$UDID" defaults "$@" 2>/dev/null; }
 ADDED="$(sim_defaults read -g AppleKeyboards || true)"
-if [[ -n "$ADDED" ]] && ! grep -qF "\"$KEYBOARD\"" <<< "$ADDED" && ! grep -qE "(^|[[:space:]])$KEYBOARD,?$" <<< "$ADDED"; then
+# defaults 打出来的数组里 bundle id 可能带引号也可能不带：拆成一个个词整词比，不拿 bundle id 当正则。
+if [[ -n "$ADDED" ]] && ! python3 -c 'import re, sys; sys.exit(sys.argv[2] not in re.findall(r"[^\s\",()]+", sys.argv[1]))' "$ADDED" "$KEYBOARD"; then
   envfail "模拟器「$SIM」还没添加这次装的键盘 $KEYBOARD。在模拟器的 设置 › 通用 › 键盘 › 键盘 › 添加新键盘 里加上「飞地输入法」（有好几个同名的，选这个 Bundle ID 前缀的），再跑。"
 fi
-CURRENT="$(sim_defaults read com.apple.Preferences KeyboardLastUsed || true)"
+CURRENT="$(sim_defaults read com.apple.keyboard.preferences KeyboardLastUsed || true)"
 RESTORE_KEYBOARD=""
 if [[ -n "$CURRENT" && "$CURRENT" != "$KEYBOARD" ]]; then
-  sim_defaults write com.apple.Preferences KeyboardLastUsed -string "$KEYBOARD"
+  sim_defaults write com.apple.keyboard.preferences KeyboardLastUsed -string "$KEYBOARD" \
+    || envfail "改不了模拟器的当前键盘（defaults write com.apple.keyboard.preferences KeyboardLastUsed 失败）。在模拟器里按地球键切到 $KEYBOARD 再跑。"
   RESTORE_KEYBOARD="$CURRENT"
   echo "已把当前键盘从 $CURRENT 切到 $KEYBOARD（跑完切回）。"
 fi
@@ -120,9 +123,10 @@ stop_stream() {
 # 不管中途怎么结束（报错、Ctrl-C），都不带 -keyboardDebug 再启动一次 App，再关掉：App 启动时会删掉上次写进去的调试选项，
 # 键盘来不及切回布局时（停在九宫格）按基准开始前存的布局改回去。模拟器上留下的是一个普通开发版。
 cleanup() {
+  echo "收尾：清掉调试选项、改回键盘布局……"
   [[ -n "${STREAM:-}" ]] && kill "$STREAM" 2>/dev/null || true
   if [[ -n "${RESTORE_KEYBOARD:-}" ]]; then
-    xcrun simctl spawn "$UDID" defaults write com.apple.Preferences KeyboardLastUsed -string "$RESTORE_KEYBOARD" 2>/dev/null || true
+    xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences KeyboardLastUsed -string "$RESTORE_KEYBOARD" 2>/dev/null || true
     echo "当前键盘已切回 $RESTORE_KEYBOARD。"
   fi
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
@@ -179,18 +183,33 @@ for i in $(seq 1 "$RUNS"); do
     echo "第 $i 次跳过：$why" >&2
     continue
   fi
-  LINE=""
+  # 等做完：键盘把整份结果写进共享容器的 bench.json，日志只打一行短的 ENCLAVE_BENCH_DONE（整份一千多字节，日志会截断）；
+  # 出错或写不了文件时打 ENCLAVE_BENCH_RESULT。每组开始时打 ENCLAVE_BENCH_GROUP，这里显示进度。
+  DONE="" LINE="" SHOWN=""
   for _ in $(seq 1 360); do
+    for group in $(grep -o 'ENCLAVE_BENCH_GROUP [A-Za-z]*' "$LOG" | cut -d' ' -f2 || true); do
+      [[ " $SHOWN " == *" $group "* ]] && continue
+      SHOWN+=" $group"
+      case "$group" in qwerty) name="全键盘全拼" ;; doublePinyin) name="全键盘双拼" ;; nineKey) name="九宫格" ;; *) name="$group" ;; esac
+      echo "  正在测：$name"
+    done
+    DONE="$(grep -o 'ENCLAVE_BENCH_DONE' "$LOG" | head -n 1 || true)"
     LINE="$(grep -o 'ENCLAVE_BENCH_RESULT .*' "$LOG" | head -n 1 || true)"
-    [[ -n "$LINE" ]] && break
+    [[ -n "$DONE" || -n "$LINE" ]] && break
     sleep 1
   done
   stop_stream
   FILE="$OUT/$VERSION-$BUILDNO-$STAMP-run$i.json"
-  if [[ -n "$LINE" ]]; then
+  BENCH_JSON="${GROUP_DIR:+$GROUP_DIR/Library/Diagnostics/bench.json}"
+  if [[ -n "$BENCH_JSON" && -f "$BENCH_JSON" ]]; then
+    # 文件优先：日志里的结果行可能被截断。
+    cp "$BENCH_JSON" "$FILE"
+  elif [[ -n "$LINE" ]]; then
     printf '%s\n' "${LINE#ENCLAVE_BENCH_RESULT }" > "$FILE"
-  elif [[ -n "${GROUP_DIR:-}" && -f "$GROUP_DIR/Library/Diagnostics/bench.json" ]]; then
-    cp "$GROUP_DIR/Library/Diagnostics/bench.json" "$FILE"
+  elif [[ -n "$DONE" ]]; then
+    echo "第 $i 次键盘说做完了，但共享容器里没有 bench.json（$BENCH_JSON）。" >&2
+    [[ $i -eq 1 ]] && { echo "第一次就拿不到结果，不再空跑剩下几次。" >&2; exit 1; }
+    continue
   else
     echo "第 $i 次键盘报到了，但 6 分钟没出结果（引擎卡住？）。" >&2
     # 不是环境问题，更像真卡住了：以 1 退出。
@@ -199,7 +218,10 @@ for i in $(seq 1 "$RUNS"); do
   fi
   if ! python3 -c '
 import json, sys
-r = json.load(open(sys.argv[1]))
+try:
+    r = json.load(open(sys.argv[1]))
+except ValueError:
+    sys.exit("  结果不是完整的 json（日志里的结果行被截断？共享容器里也没有 bench.json）")
 if "error" in r:
     sys.exit("  键盘报错：" + r["error"])
 for group, reason in r.get("groupErrors", {}).items():
@@ -218,6 +240,8 @@ for note in r.get("notes", []):
     [[ $i -eq 1 ]] && { echo "第一次就报错，不再空跑剩下几次。" >&2; exit 1; }
     continue
   fi
+  # 记下这是第几次（合并时出错提示按它编号，跳过的次数不会让编号对不上）。
+  python3 -c 'import json, sys; r = json.load(open(sys.argv[1])); r["runIndex"] = int(sys.argv[2]); json.dump(r, open(sys.argv[1], "w"), ensure_ascii=False)' "$FILE" "$i"
   RUN_FILES+=("$FILE")
 done
 
@@ -226,6 +250,11 @@ RESULT="$OUT/$VERSION-$BUILDNO-$STAMP.json"
 python3 "$ROOT/scripts/bench/compare.py" --merge "${RUN_FILES[@]}" > "$RESULT"
 echo "结果：$RESULT"
 if [[ $SAVE_BASELINE -eq 1 ]]; then
+  # 有一组出过错（比如九宫格每次都超时）就不存：存出来的基线会少一组，以后这组一直比不了。
+  if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("failedGroups") else 1)' "$RESULT"; then
+    echo "这次有一组出过错，没有存成基线。先把出错的原因查清楚再存。" >&2
+    exit 1
+  fi
   cp "$RESULT" "$BASELINE"
   echo "已存为基线：$BASELINE"
   exit 0

@@ -13,12 +13,15 @@ import QuartzCore
 /// 每组 3 遍，第一遍是热身（第一句单独记冷启动耗时），后两遍算中位数、P95。内存每个键看一次，记峰值。
 /// 全键盘那组：没部署双拼时打全拼；部署了双拼时按部署的方案打双拼编码，记在 doublePinyin 开头的字段里（全拼那组没法测）。
 /// 输入框里和真打字一样只有带下划线的拼音；每句打完清掉，不选词、不上屏、不学词，几次跑的条件一样。
-/// 结果：系统日志一行「ENCLAVE_BENCH_RESULT {json}」（脚本从 log stream 里取，不要求完全访问），
-/// 有共享容器时另写 Library/Diagnostics/bench.json。某一组出错时，测完的组照样报出来，出错的写进 groupErrors。
-/// 键盘一出来先打一行「ENCLAVE_BENCH_HELLO <键盘的 bundle id>」：脚本据此几秒内就知道弹出来的是不是这次装的键盘。
+/// 结果写共享容器的 Library/Diagnostics/bench.json，系统日志打一行短的「ENCLAVE_BENCH_DONE <字节数>」
+/// （整份 json 一千多字节，log stream 在约 1 KB 处截断）；写不了文件时才把整份打进「ENCLAVE_BENCH_RESULT {json}」。
+/// 出错（一组都没测完）打「ENCLAVE_BENCH_RESULT {"error":…}」。某一组出错时，测完的组照样报出来，出错的写进 groupErrors。
+/// 日志里另有：键盘一出来「ENCLAVE_BENCH_HELLO <键盘的 bundle id>」（脚本据此几秒内就知道弹出来的是不是这次装的键盘），
+/// 每组开始打时「ENCLAVE_BENCH_GROUP <组名>」（脚本显示进度）。
 extension KeyboardModel {
     private static var benchHelloSent = false
-    /// 真正开始打第一个键时才置位：在那之前键盘控制器被系统换掉，新的控制器还能重新开始。
+    /// 真正开始打第一个键时（等界面稳定的那 1 秒之后）才置位：在那之前键盘控制器被系统换掉，新的控制器还能重新开始。
+    /// 出错、控制器没了报完结果也置位：同一个进程里不再重跑。
     private static var benchStarted = false
     /// 每次 startBenchmark 加一：旧控制器留下的等待链看到不是自己这一代就停。
     private static var benchGeneration = 0
@@ -36,6 +39,8 @@ extension KeyboardModel {
     /// 这一组换了布局：等这次换布局之后交给队列的那次准备做完（启动时那次准备做完不算）。
     private static var benchSwitchedAt: CFTimeInterval?
     private static let benchLog = Logger(subsystem: "app.enclave.keyboard", category: "Bench")
+    /// 控制器没了以后等几秒：键盘收起又弹出时，新控制器要到自己的 viewWillAppear 才接手（generation 加一）。
+    private static let benchReleaseGrace: TimeInterval = 5
 
     /// 音节之间用空格隔开：全拼去掉空格，双拼逐个音节换成两键编码，九宫格逐个字母换成数字键。
     static let benchSyllables = [
@@ -67,10 +72,10 @@ extension KeyboardModel {
         }
         Self.benchGeneration += 1
         // 上次基准被打断时共享设置里还留着那次开始前的布局：那才是原来的布局（现在的多半是没切回的九宫格）。
-        let saved = SharedStorage.defaults.string(forKey: KeyboardDebug.benchLayoutKey).flatMap(KeyboardLayout.init(rawValue:))
-        let original = saved ?? settings.keyboardLayout
+        // 同一进程里换了控制器重新进来时也是这样拿到最初的布局。
+        let original = KeyboardDebug.savedBenchLayout ?? settings.keyboardLayout
         Self.benchRestoreLayout = original
-        SharedStorage.defaults.set(original.rawValue, forKey: KeyboardDebug.benchLayoutKey)
+        KeyboardDebug.saveBenchLayout(original)
         Self.benchGroups = [.fullPinyin, .nineKey]
         Self.benchGroupIndex = 0
         Self.benchReport = [:]
@@ -82,12 +87,11 @@ extension KeyboardModel {
     private func startBenchGroup(generation: Int, waited: Int = 0) {
         guard generation == Self.benchGeneration else { return }
         let layout = Self.benchGroups[Self.benchGroupIndex].layout
-        if waited == 0 {
-            Self.benchSwitchedAt = nil
-            if settings.keyboardLayout != layout {
-                Self.benchSwitchedAt = CACurrentMediaTime()
-                setLayout(layout)
-            }
+        // 换布局时记下时刻。不用换时留着上次记的（同一组换了控制器重新进来：布局已经是上一个控制器换好的，
+        // 还得等那次换布局的准备做完，不能拿启动时那次准备当准备好了）。
+        if waited == 0, settings.keyboardLayout != layout {
+            Self.benchSwitchedAt = CACurrentMediaTime()
+            setLayout(layout)
         }
         // 换了布局：engineReadyAt 只记第一次好的时刻，看不出换完没有；看换布局以后交给队列的那次准备做完没有。
         let switched = Self.benchSwitchedAt.map { at in QueuedEngine.shared.recentPrepares.contains { $0.queued >= at } } ?? true
@@ -101,27 +105,55 @@ extension KeyboardModel {
             }
             return
         }
-        // 全键盘：装了双拼方案时全拼打不出这些字，改按部署的方案打双拼编码，单独记一组。
-        if case .fullPinyin = Self.benchGroups[Self.benchGroupIndex], let scheme = doublePinyin {
-            Self.benchGroups[Self.benchGroupIndex] = .doublePinyin(scheme)
-            Self.benchNotes.append("double pinyin deployed (\(scheme.rawValue)): qwerty full pinyin skipped")
+        // 全键盘：装了双拼方案时全拼打不出这些字，改按部署的方案打双拼编码，单独记一组；没部署时提示双拼没测。
+        if case .fullPinyin = Self.benchGroups[Self.benchGroupIndex] {
+            if let scheme = doublePinyin {
+                Self.benchGroups[Self.benchGroupIndex] = .doublePinyin(scheme)
+                Self.benchNotes.append("double pinyin deployed (\(scheme.rawValue)): qwerty full pinyin skipped")
+            } else {
+                Self.benchNotes.append("double pinyin not deployed: double pinyin skipped")
+            }
         }
         let group = Self.benchGroups[Self.benchGroupIndex]
         guard let keys = group.keys(Self.benchSyllables) else { return benchFailed("no key sequence for \(group.prefix)") }
-        Self.benchStarted = true
-        Self.bench = BenchRun(keys: keys, startMB: TypingStats.footprintMB() ?? -1)
-        TypingStats.benchObserver = { [weak self] total, engine in self?.benchKeyShown(totalMs: total, engineMs: engine) }
-        // 先等界面稳定一下再开始。
+        // 先等界面稳定一下再开始；真正开始打时才算开始（benchStarted）、才开始记内存和耗时。
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return Self.benchReleased(generation) }
+            guard generation == Self.benchGeneration else { return }
+            Self.benchStarted = true
+            Self.benchLog.notice("ENCLAVE_BENCH_GROUP \(group.prefix, privacy: .public)")
+            Self.bench = BenchRun(keys: keys, startMB: TypingStats.footprintMB() ?? -1)
+            TypingStats.benchObserver = { [weak self] total, engine in self?.benchKeyShown(totalMs: total, engineMs: engine) }
             self.benchNextKey()
         }
     }
 
-    /// 等待中键盘控制器没了（系统换掉或收起）：还没被新的控制器接手就报错，不让脚本干等。
+    /// 键盘控制器没了（系统换掉或收起）：等一会儿，还没被新的控制器接手（generation 没变）就收尾报结果，
+    /// 测完的组照样报出来，不让脚本干等。
     private static func benchReleased(_ generation: Int) {
-        guard generation == benchGeneration else { return }
-        benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"keyboard released\"}")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.benchReleaseGrace) {
+            guard generation == Self.benchGeneration else { return }
+            Self.benchGeneration += 1
+            Self.benchStarted = true
+            Self.benchWatchdog?.cancel()
+            Self.benchWatchdog = nil
+            Self.bench = nil
+            TypingStats.benchObserver = nil
+            Self.reportBenchFailure("keyboard released")
+        }
+    }
+
+    /// 出错时报结果：测完了至少一组就照样报出来，出错的组写进 groupErrors；一组都没测完才只报 error。
+    private static func reportBenchFailure(_ reason: String) {
+        let group = benchGroups.indices.contains(benchGroupIndex) ? benchGroups[benchGroupIndex].prefix : "?"
+        if benchGroupIndex > 0 {
+            benchReport["groupErrors"] = [group: reason]
+            benchNotes.append("\(group) failed: \(reason)")
+            benchGroups = Array(benchGroups.prefix(benchGroupIndex))
+            emitBenchReport()
+        } else {
+            benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"\(group, privacy: .public): \(reason, privacy: .public)\"}")
+        }
     }
 
     /// 按下一个键。
@@ -179,15 +211,8 @@ extension KeyboardModel {
         Self.bench = nil
         TypingStats.benchObserver = nil
         Self.benchGeneration += 1
-        let group = Self.benchGroups.indices.contains(Self.benchGroupIndex) ? Self.benchGroups[Self.benchGroupIndex].prefix : "?"
-        if Self.benchGroupIndex > 0 {
-            Self.benchReport["groupErrors"] = [group: reason]
-            Self.benchNotes.append("\(group) failed: \(reason)")
-            Self.benchGroups = Array(Self.benchGroups.prefix(Self.benchGroupIndex))
-            emitBenchReport()
-        } else {
-            Self.benchLog.notice("ENCLAVE_BENCH_RESULT {\"error\":\"\(group, privacy: .public): \(reason, privacy: .public)\"}")
-        }
+        Self.benchStarted = true
+        Self.reportBenchFailure(reason)
         // 先存设置（不碰引擎），引擎卡住时下面的 reset 走不完也已经改回去了。
         let changed = restoreBenchLayout(reselect: false)
         QueuedEngine.shared.reset()
@@ -197,11 +222,16 @@ extension KeyboardModel {
     /// 切回原来的布局，删掉共享设置里存的那份。reselect 为 false 时只改设置，不重新准备引擎。返回布局变了没有。
     @discardableResult
     private func restoreBenchLayout(reselect: Bool = true) -> Bool {
-        SharedStorage.defaults.removeObject(forKey: KeyboardDebug.benchLayoutKey)
+        KeyboardDebug.clearBenchLayout()
         guard let layout = Self.benchRestoreLayout else { return false }
         Self.benchRestoreLayout = nil
         guard settings.keyboardLayout != layout else { return false }
-        if reselect { setLayout(layout) } else { updateSettings { $0.keyboardLayout = layout } }
+        if reselect {
+            setLayout(layout)
+        } else {
+            updateSettings { $0.keyboardLayout = layout }
+            if padMiddle != nil { padMiddle = nil }
+        }
         return true
     }
 
@@ -240,30 +270,34 @@ extension KeyboardModel {
             }
             return
         }
-        emitBenchReport()
+        Self.emitBenchReport()
         restoreBenchLayout()
     }
 
-    /// 把测完的组合成一份结果写出去。
-    private func emitBenchReport() {
+    /// 把测完的组合成一份结果写出去：整份写 bench.json，日志只打一行短的「做完了」（整份太长会被截断）。
+    private static func emitBenchReport() {
         let info = Bundle.main.infoDictionary ?? [:]
-        var report = Self.benchReport
+        var report = benchReport
         report["date"] = ISO8601DateFormatter().string(from: Date())
         report["version"] = info["CFBundleShortVersionString"] as? String ?? ""
         report["build"] = info["CFBundleVersion"] as? String ?? ""
         report["bundle"] = Bundle.main.bundleIdentifier ?? ""
         report["device"] = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "device"
-        report["layouts"] = Self.benchGroups.map(\.prefix)
+        report["layouts"] = benchGroups.map(\.prefix)
         report["model"] = TypingStats.modelInUse
-        if !Self.benchNotes.isEmpty { report["notes"] = Self.benchNotes }
-        guard let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]),
-              let line = String(data: data, encoding: .utf8) else { return }
-        Self.benchLog.notice("ENCLAVE_BENCH_RESULT \(line, privacy: .public)")
+        if !benchNotes.isEmpty { report["notes"] = benchNotes }
+        guard let data = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) else { return }
         if let group = SharedStorage.appGroupID.flatMap({ FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }) {
             let out = group.appendingPathComponent("Library/Diagnostics", isDirectory: true)
             try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-            try? data.write(to: out.appendingPathComponent("bench.json"))
+            if (try? data.write(to: out.appendingPathComponent("bench.json"), options: .atomic)) != nil {
+                benchLog.notice("ENCLAVE_BENCH_DONE \(data.count, privacy: .public)")
+                return
+            }
         }
+        // 写不了共享容器：只能整份打进日志（可能被截断，脚本会说）。
+        let line = String(decoding: data, as: UTF8.self)
+        benchLog.notice("ENCLAVE_BENCH_RESULT \(line, privacy: .public)")
     }
 
     private static func percentile(_ sorted: [Double], _ p: Double) -> Double {

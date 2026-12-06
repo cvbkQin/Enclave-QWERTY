@@ -42,14 +42,36 @@ enum KeyboardDebug {
 
     /// 性能基准开跑前的键盘布局（KeyboardBench 写，正常跑完自己删）。基准中途被打断（Ctrl-C、超时、引擎卡住）时
     /// 键盘来不及切回，run-bench.sh 收尾时不带 bench 启动一次 App，App 按它把布局改回去。
+    /// 存成「布局|写入时间」：超过一小时的当作上次收尾没成功留下的，只删掉、不改回（不然会把用户后来自己换的布局改掉）。
     static let benchLayoutKey = "debug.benchRestoreLayout"
 
     #if DEBUG
+    private static let benchLayoutMaxAge: TimeInterval = 3600
+
+    static func saveBenchLayout(_ layout: KeyboardLayout) {
+        SharedStorage.defaults.set("\(layout.rawValue)|\(Date().timeIntervalSince1970)", forKey: benchLayoutKey)
+    }
+
+    /// 一小时内存的才算；旧的顺手删掉。
+    static var savedBenchLayout: KeyboardLayout? {
+        guard let text = SharedStorage.defaults.string(forKey: benchLayoutKey) else { return nil }
+        let parts = text.split(separator: "|").map(String.init)
+        guard parts.count == 2, let at = TimeInterval(parts[1]), Date().timeIntervalSince1970 - at < benchLayoutMaxAge,
+              let layout = KeyboardLayout(rawValue: parts[0]) else {
+            clearBenchLayout()
+            return nil
+        }
+        return layout
+    }
+
+    static func clearBenchLayout() {
+        SharedStorage.defaults.removeObject(forKey: benchLayoutKey)
+    }
+
     /// App 启动时（不带 bench）调：上次基准被打断留下的布局改回去。
     static func restoreLayoutAfterBench() {
-        guard let raw = SharedStorage.defaults.string(forKey: benchLayoutKey) else { return }
-        SharedStorage.defaults.removeObject(forKey: benchLayoutKey)
-        guard let layout = KeyboardLayout(rawValue: raw) else { return }
+        guard let layout = savedBenchLayout else { return }
+        clearBenchLayout()
         var settings = SettingsStore.load()
         guard settings.keyboardLayout != layout else { return }
         settings.keyboardLayout = layout
