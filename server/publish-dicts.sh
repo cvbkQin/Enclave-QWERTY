@@ -75,7 +75,38 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
     new["grammar"] = old["grammar"]
     open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(new, ensure_ascii=False, indent=1) + "\n")' "$DIR/catalog.json" "$tmp/local.json" || true
 }
-trap 'restore_local_grammar; rm -rf "$tmp"' EXIT
+# 服务器上的发布锁（#158 复审 c）：两个人同时发布时，一边的清理可能删掉另一边正在上传的临时文件；后开始的那个照抄的还是
+# 换模型之前的线上清单，会把前一个刚换上的模型撤回去。所以在第 0 步拉线上清单之前就拿锁（mkdir 是原子的），退出时放掉；
+# 拿不到就停（#160 复审 1）。锁里记着本机的 用户@主机、进程号和时间，放锁时只删自己写的那把（#160 复审 3）。
+# 上次发布被强行打断留下的锁要手动删。--dry-run 不碰服务器，不拿锁。
+LOCK=/var/lib/enclavekb/publish.lock
+lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
+locked=0
+release_lock() {
+  [ "$locked" = 1 ] || return 0
+  ssh "$host" "if ! sudo test -d $LOCK; then exit 0; elif [ \"\$(sudo cat $LOCK/owner 2>/dev/null)\" = '$lock_owner' ]; then sudo rm -rf $LOCK; else exit 10; fi" \
+    || echo "没放掉服务器上的发布锁 $LOCK（连不上，或者锁已经不是这次拿的了）。确认没有别的发布在跑以后手动删：ssh $host sudo rm -rf $LOCK" >&2
+}
+trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
+
+if [ "$dry_run" = 0 ]; then
+  echo "== 拿服务器上的发布锁"
+  # 先当作拿到了：远端 mkdir 成功以后连接才断的话，退出时也会去放（只删自己写的那把，不是自己的不动，#160 复审 2）。
+  locked=1
+  rc=0
+  ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
+    sudo mkdir $LOCK 2>/dev/null || exit 10
+    echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
+  if [ "$rc" = 10 ]; then
+    locked=0
+    echo "服务器上有别的发布在跑（锁 $LOCK：$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)）。等它跑完再发；" >&2
+    echo "确定没有别的发布、是上次被强行打断留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
+    exit 1
+  elif [ "$rc" != 0 ]; then
+    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会放掉。" >&2
+    exit 1
+  fi
+fi
 
 # 大陆地址打得开、大小和清单写的一样（HEAD；地址可能是 CDN，所以查的是清单里真正写的地址，三审 2）。
 check_cn() {
@@ -128,16 +159,25 @@ name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
-    # global 线路也指到本服务器 /grammar/ 时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
-    # 主机按名字比（不管 http/https、www、端口），本服务器算 enclavekb.cn 和大陆地址的主机（cn 挪到 CDN 时 global 还可能指源站）。
-    from urllib.parse import urlsplit
+    # global 线路也指到我们放模型的地方时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+    # 「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
+    # 大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。主机不管 http/https、www、端口、结尾的点；
+    # 路径先规范化（//、/./、/../），再比（#158 复审 a、b）。
+    import posixpath
+    from urllib.parse import urlsplit, unquote
     def host(url):
-        h = (urlsplit(url).hostname or "").lower()
+        h = (urlsplit(url).hostname or "").lower().rstrip(".")
         return h[4:] if h.startswith("www.") else h
-    ours = {"enclavekb.cn", host(g["urls"]["cn"])}
-    glob = urlsplit(g["urls"].get("global", ""))
-    if host(g["urls"].get("global", "")) in ours and glob.path.startswith("/grammar/") and glob.path.rsplit("/", 1)[1] != name:
-        sys.exit("global 线路指到本服务器的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (g["urls"]["global"], name))
+    def path(url):
+        p = posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
+        return "/" if p == "//" else p
+    cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
+    if glob:
+        glob_dir, glob_name = posixpath.split(path(glob))
+        same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
+        our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and (glob_dir + "/").startswith("/grammar/")
+        if (same_dir or our_grammar) and glob_name != name:
+            sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob, name))
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
@@ -221,7 +261,7 @@ ssh "$host" "set -e
   rm -f ~/enclave-catalog.json.new"
 # 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
 # 从没被指过的（比如上次传完、写引用记录之前就失败了）也删；写完引用记录、换清单之前失败的，记录里有它，留 14 天。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
-# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（不是这次的）不论新旧都删（四审 5、复审小问题 3）。
+# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（不是这次的）不论新旧都删（四审 5、复审小问题 3）；有发布锁挡着，不会是另一个正在跑的发布的（#158 复审 c）。
 ssh "$host" "set -e
   cd $REMOTE_ROOT/grammar
   keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
