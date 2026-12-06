@@ -1558,7 +1558,8 @@ extension KeyboardModel {
             // 截图用：替换后「只替换了读到的一段」、去 App 设置的提示，停住不消失。
             case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNotes(partial: true)
             case "openAppFailed": debugShowNotes(partial: false)
-            // 截图用：读剪贴板被拒的提示条停住不消失，看最长的日文在 375 宽上会不会被截断（PR #153）。
+            // 截图用：读剪贴板被拒的提示条停住不消失，看在窄键盘上会不会被截断（PR #153）。最长的是 iPhone 中文、App 英文
+            // （App 名是「飞地输入法」，配英文路径），配 lang:en；iPhone 是英文时 App 名是较短的 Enclave。
             // 放在 lang:ja 之类后面，先换界面语言再出提示。
             case "toast:pasteDenied":
                 let denied = ClipboardHistory.pasteDenied

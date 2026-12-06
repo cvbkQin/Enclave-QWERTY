@@ -76,9 +76,10 @@ final class KeyboardViewController: UIInputViewController {
     /// 键盘还显示着（走过 viewWillAppear、没走 viewWillDisappear，在窗口里，对方 App 在前台）、剪贴板轮询却停着时补启动：
     /// 照 viewDidAppear 的顺序先看一眼剪贴板、自动保存，不然刚在别的 App 复制的那条漏存（PR #153 复核 E），再从看过的那个数开始轮询。
     /// 收起了的控制器不读剪贴板。回前台时（HostDidBecomeActive）和弹出 1 秒后（viewWillAppear）各调一次。返回补了没有。
+    /// 没开完全访问时不轮询（startClipboardPoll），也就没有要补的，返回 false（PR #153 三审小问题 3）。
     @discardableResult
     private func resumeClipboardPollIfNeeded() -> Bool {
-        guard !keyboardHidden, !hostInactive, clipboardPoll == nil, view.window != nil else { return false }
+        guard hasFullAccess, !keyboardHidden, !hostInactive, clipboardPoll == nil, view.window != nil else { return false }
         let lookedCount = model.checkClipboard()
         model.autoSaveClipboard()
         startClipboardPoll(from: lookedCount)

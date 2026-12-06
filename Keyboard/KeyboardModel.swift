@@ -294,7 +294,7 @@ final class KeyboardModel: ObservableObject {
     @Published var clipMenu: UUID?
     /// 「清空」点了一次，再点一次才清（3 秒内）。
     @Published var clipClearArmed = false
-    /// 按键区顶上的深色小提示（「★ 已加到常用语…」「只能粘贴文字」），1.8 秒后淡掉。
+    /// 按键区顶上的深色小提示（「★ 已加到常用语…」「只能粘贴文字」），默认 1.8 秒后淡掉；粘贴权限提示是两行、停 4.5 秒（showKeysToast）。
     @Published var keysToast: KeysToastMessage?
     var keysToastTimer: DispatchWorkItem?
     /// 刚进自由编辑时的小胶囊。
@@ -866,6 +866,14 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 完成修改：改过就存成新的一版（标「已改」），没改就只退出。
+    /// 现在结束改卡的话，会不会记成新的一版：改过了，或者还有没上屏的拼音（上屏就算改过）。
+    /// 记成新的一版以后，那一版不是帮回写的，再点帮回要读剪贴板（startHelpReply）。
+    var cardEditWillAppend: Bool {
+        guard target == .card, let session else { return false }
+        if isComposing { return true }
+        return !cardDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && cardDraft != session.current
+    }
+
     func finishCardEdit() {
         guard target == .card else { return }
         finishComposition()
