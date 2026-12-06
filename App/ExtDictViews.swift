@@ -79,6 +79,10 @@ struct HotDictsView: View {
 
     var body: some View {
         List {
+            // 部署提示统一放在最上面（用户 12-06）。
+            if deploying {
+                Section { ExtDictDeployBanner() }
+            }
             if let recent = auto.recent {
                 Section { RecentUpdateBanner(recent: recent) }
                     .listRowInsets(EdgeInsets())
@@ -87,6 +91,7 @@ struct HotDictsView: View {
             autoUpdateSection
             ForEach(DictSection.allCases, id: \.self) { section in groupSection(section) }
         }
+        .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(L("热门词库", "Popular dictionaries", "人気の辞書"))
         .navigationBarTitleDisplayMode(.inline)
         // 打开这页照旧拉一次清单（开关关着也拉，用户自己打开的页面），显示「有更新」「新」。
@@ -131,27 +136,48 @@ struct HotDictsView: View {
 
     // MARK: 四组（T109，design/dict-groups DG1 ①）
 
+    /// 一组里的一行。放进同一个 ForEach、按 id 认行：下好的那行部署完挪到上面时，列表画成移动动画，不是闪一下跳过去。
+    private enum GroupItem: Identifiable {
+        case installed(ExtDictStore.Row)
+        case removed(ExtDict.Builtin)
+        case available(ExtDictCatalog.Item)
+        case family(String)
+
+        var id: String {
+            switch self {
+            case .installed(let row): return row.id
+            case .removed(let pack): return pack.id
+            case .available(let item): return item.id
+            case .family(let family): return "family:" + family
+            }
+        }
+    }
+
     /// 一组：先装着的，再删掉的内置（恢复），再没下的；收进二级页的（游戏、工业品）合成一行放最后。
+    /// 刚下完、等部署的还留在没下的那里（按钮写「部署中」），部署完才挪到装着的里面。
     @ViewBuilder
     private func groupSection(_ section: DictSection) -> some View {
         let all = store.rows(.hot).filter { store.section(of: $0.id) == section }
-        let rows = all.filter { store.family(of: $0.id) == nil }
+        let rows = all.filter { store.family(of: $0.id) == nil && !store.settling.contains($0.id) }
         let removed = store.removedBuiltinPacks.filter { $0.section == section && store.family(of: $0.id) == nil }
-        let available = store.catalog.dicts.filter { $0.section == section && $0.familyID == nil && !store.isDownloaded($0.id) }
+        let available = store.catalog.dicts.filter { $0.section == section && $0.familyID == nil && !store.showsInstalled($0.id) }
         let families = familyIDs(in: section)
-        let first = section == DictSection.allCases.first, last = section == DictSection.allCases.last
-        if first || last || !(rows.isEmpty && removed.isEmpty && available.isEmpty && families.isEmpty) {
+        let items = rows.map(GroupItem.installed) + removed.map(GroupItem.removed) + available.map(GroupItem.available) + families.map(GroupItem.family)
+        let last = section == DictSection.allCases.last
+        if section == DictSection.allCases.first || last || !items.isEmpty {
             Section {
-                if first && deploying { ExtDictDeployBanner() }
-                ForEach(rows) { row in installedRow(row) }
-                ForEach(removed) { pack in restoreRow(pack) }
-                ForEach(available) { item in
-                    OnlineRow(title: item.displayName, isNew: fresh.contains(item.id),
-                              detail: onlineDetail(item), license: onlineLicense(item)) {
-                        OnlineButton(item: item)
+                ForEach(items) { item in
+                    switch item {
+                    case .installed(let row): installedRow(row)
+                    case .removed(let pack): restoreRow(pack)
+                    case .available(let entry):
+                        OnlineRow(title: entry.displayName, isNew: fresh.contains(entry.id),
+                                  detail: onlineDetail(entry), license: onlineLicense(entry)) {
+                            OnlineButton(item: entry)
+                        }
+                    case .family(let family): familyRow(family)
                     }
                 }
-                ForEach(families, id: \.self) { family in familyRow(family) }
             } header: {
                 ExtDictGroupHeader(title: section.title,
                                    summary: DictGroupText.sectionSummary(installed: all.count, enabled: all.filter(\.enabled).count,
@@ -414,11 +440,14 @@ struct ImportedDictsView: View {
     var body: some View {
         let rows = store.rows(.imported)
         List {
+            // 部署提示统一放在最上面（用户 12-06）。
+            if deploying {
+                Section { ExtDictDeployBanner() }
+            }
             if rows.isEmpty {
                 Section {} header: { emptyNote }
             } else {
                 Section {
-                    if deploying { ExtDictDeployBanner() }
                     ForEach(rows) { row in
                         ExtDictRow(row: row, disabled: deploying) {
                             router.keyboardPath.append(AppRouter.ExtDictPage(id: row.id))

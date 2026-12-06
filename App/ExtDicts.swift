@@ -448,6 +448,10 @@ final class ExtDictStore: NSObject, ObservableObject {
                 guard let self, state != .deploying, self.deployTask == nil else { return }
                 if state == .done, RimeDeployer.shared.needsDeploy { return }
                 self.deployGroups = []
+                // 下载完原地等部署的那几行：部署完再挪到「已装」的位置，带移动动画（用户 12-06）。
+                if !self.settling.isEmpty {
+                    withAnimation(.easeInOut(duration: 0.45)) { self.settling = [] }
+                }
             }
         }
     }
@@ -499,6 +503,12 @@ final class ExtDictStore: NSObject, ObservableObject {
 
     func isDownloaded(_ id: String) -> Bool { installed.contains { $0.id == id } }
 
+    /// 刚下完、还在等部署的：列表里留在原来那行，按钮换成「部署中」；部署完一起挪到「已装」的位置（用户 12-06）。
+    @Published private(set) var settling: Set<String> = []
+
+    /// 列表里按「装着」排的：下好了、而且不在等部署。
+    func showsInstalled(_ id: String) -> Bool { isDownloaded(id) && !settling.contains(id) }
+
     // MARK: 分组（T109）
 
     func catalogItem(_ id: String) -> ExtDictCatalog.Item? { catalog.dicts.first { $0.id == id } }
@@ -546,7 +556,7 @@ final class ExtDictStore: NSObject, ObservableObject {
         }
         let online = catalog.dicts.enumerated().filter { $0.element.familyID == "game" }.map { index, item in
             GameDictEntry(id: item.id, name: item.displayName, platform: item.platform.flatMap(GamePlatform.init(rawValue:)) ?? .general,
-                          aliases: item.aliases ?? [], state: isDownloaded(item.id) ? .installed : .available, heat: 100 + index)
+                          aliases: item.aliases ?? [], state: showsInstalled(item.id) ? .installed : .available, heat: 100 + index)
         }
         return builtins + online
     }
@@ -650,6 +660,7 @@ final class ExtDictStore: NSObject, ObservableObject {
         }
         off.remove(id)
         ExtDict.off = off
+        settling.remove(id)
         scheduleDeploy(group)
     }
 
@@ -670,6 +681,11 @@ final class ExtDictStore: NSObject, ObservableObject {
             guard !Task.isCancelled else { return }
             self?.deployTask = nil
             RimeDeployer.shared.deploy()
+            // 部署没开始（比如出错了）也别让下完的那几行一直停在「部署中」：
+            // 部署中的话等 deployWatch 收到部署完再挪。
+            if RimeDeployer.shared.state != .deploying, let self, !self.settling.isEmpty {
+                withAnimation(.easeInOut(duration: 0.45)) { self.settling = [] }
+            }
         }
     }
 
@@ -764,9 +780,12 @@ final class ExtDictStore: NSObject, ObservableObject {
         guard let item = catalog.dicts.first(where: { $0.id == id }) else { return }
         do {
             let data = try Data(contentsOf: location)
+            // 先占住原来的位置：下载完不马上跳到「已装」，原地写「部署中」，部署完再挪过去。
+            settling.insert(id)
             try install(item, data: data, keepOff: false)
             scheduleDeploy(.hot)
         } catch {
+            settling.remove(id)
             downloadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
