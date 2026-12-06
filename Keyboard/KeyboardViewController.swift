@@ -99,7 +99,7 @@ final class KeyboardViewController: UIInputViewController {
     }
     /// 键盘开着时每秒看一眼 changeCount（不读内容、不弹横幅）：在对方 App 里不收键盘直接复制一句，帮回键红点、紫点也跟着出来。
     /// 不能在这里直接读 UIPasteboard.general：属性初始值在控制器创建时就算，键盘还没弹出，
-    /// 第一次碰剪贴板要连系统的剪贴板服务，会压在弹出前的主线程上。第一次轮询时才记。
+    /// 第一次碰剪贴板要连系统的剪贴板服务，会压在弹出前的主线程上。开始轮询时（弹出以后）才记。
     private var clipboardPoll: Timer?
     private var polledChangeCount: Int?
 
@@ -728,17 +728,16 @@ final class KeyboardViewController: UIInputViewController {
         clipboardPoll?.invalidate()
         clipboardPoll = nil
         guard hasFullAccess else { return }
-        polledChangeCount = nil
+        // 从弹出时 checkClipboard、autoSaveClipboard 刚看过的这一次算起。原来设成 nil、第一跳只记数不处理，
+        // 弹出后约 1 秒内复制的内容，键盘开着时既不自动保存、帮回键也不弹出（bug #49，0.98 审查 R1）。
+        // 这时已经弹出，checkClipboard 也刚读过 changeCount，剪贴板服务连上了，再读一次不压弹出。
+        polledChangeCount = UIPasteboard.general.changeCount
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             // 帮回：记下键盘还看着剪贴板的时间，收起以后剪贴板换了，复制时间最早算到这里。
             self.model.noteClipboardLook()
             let count = UIPasteboard.general.changeCount
-            guard let last = self.polledChangeCount else {
-                self.polledChangeCount = count
-                return
-            }
-            guard count != last else { return }
+            guard count != self.polledChangeCount else { return }
             self.polledChangeCount = count
             self.model.checkClipboard()
             self.model.autoSaveClipboard()
