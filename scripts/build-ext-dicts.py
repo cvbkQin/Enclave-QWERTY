@@ -866,7 +866,12 @@ def grammar_entry(out, gram_path):
     path = Path(gram_path)
     sha = sha256_file(path)
     version = previous["version"] if sha == previous.get("sha256") else date.today().isoformat()
-    return {**previous, "version": version, "size": path.stat().st_size, "sha256": sha}
+    # 大陆线路的地址带「?v=sha256 前 8 位」，和词库一样：/grammar/ 缓存一天，换了模型地址就变，
+    # 缓存不会拿旧文件配新清单的 sha256（T115）。GitHub 那条是万象的地址，不动。
+    urls = dict(previous.get("urls") or GRAMMAR["urls"])
+    if urls.get("cn"):
+        urls["cn"] = versioned_url(urls["cn"].split("?")[0], sha)
+    return {**previous, "version": version, "size": path.stat().st_size, "sha256": sha, "urls": urls}
 
 
 def builtin_updates(out):
