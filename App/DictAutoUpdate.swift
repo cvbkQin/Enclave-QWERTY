@@ -73,7 +73,8 @@ final class DictAutoUpdate: ObservableObject {
     nonisolated private static let seenKey = "dicts.seenCatalog"
 
     private let monitor = NWPathMonitor()
-    private var running: Task<Bool, Never>?
+    /// 同一时间只跑一次；手动点的碰上在跑的自动检查，等它跑完再按手动跑一次（bug #50）。
+    private let runs = SingleRun()
     private var resetStatus: Task<Void, Never>?
 
     init() {
@@ -97,15 +98,14 @@ final class DictAutoUpdate: ObservableObject {
         Task { await run(manual: true) }
     }
 
-    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了。同时只跑一次。
+    /// 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了。同时只跑一次（SingleRun）：
+    /// 手动的碰上在跑的自动检查，等它跑完再按手动跑一次。原来直接拿自动那次的结果，低数据模式下自动的不下载，
+    /// 这时点「检查更新」「重试」什么都不下（bug #50，0.98 审查 R2）。
     @discardableResult
     func run(manual: Bool, background: Bool = false) async -> Bool {
-        if let running { return await running.value }
-        let task = Task { await perform(manual: manual, background: background) }
-        running = task
-        let result = await task.value
-        running = nil
-        return result
+        await runs.run(manual: manual) { [weak self] in
+            await self?.perform(manual: manual, background: background) ?? false
+        }
     }
 
     private func perform(manual: Bool, background: Bool) async -> Bool {
@@ -212,7 +212,7 @@ final class DictAutoUpdate: ObservableObject {
 
     /// 后台刷新时间到了：停下（下了一半的不换，下次再来）。
     func cancel() {
-        running?.cancel()
+        runs.cancel()
     }
 
     // MARK: 热门词库页
