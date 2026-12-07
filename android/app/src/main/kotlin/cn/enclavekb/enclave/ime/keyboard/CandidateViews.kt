@@ -119,7 +119,7 @@ private fun PressableText(text: String, onTap: () -> Unit) {
  * 平时是工具栏：左边按住说话（07-3 的语音），右边收起键盘。AI 栏（07-8）以后放在这一行。
  */
 @Composable
-fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modifier) {
+fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modifier, voiceStatusOpensApp: Boolean = false) {
     val colors = LocalKeyboardColors.current
     Box(modifier.fillMaxWidth()) {
         when {
@@ -131,7 +131,7 @@ fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modi
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() -> PredictionBar(model)
-            else -> Toolbar(model, voiceStatus)
+            else -> Toolbar(model, voiceStatus, voiceStatusOpensApp)
         }
     }
 }
@@ -167,15 +167,16 @@ private fun PredictionBar(model: KeyboardModel) {
 }
 
 @Composable
-private fun Toolbar(model: KeyboardModel, voiceStatus: String?) {
+private fun Toolbar(model: KeyboardModel, voiceStatus: String?, voiceStatusOpensApp: Boolean = false) {
     val colors = LocalKeyboardColors.current
     Row(Modifier.fillMaxSize().padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         MicChip(model)
         Text(
             voiceStatus ?: "",
-            Modifier.weight(1f).padding(horizontal = 10.dp),
+            // 要去 App 里处理的提示（没权限、没模型）点一下打开 App（07-7）。
+            Modifier.weight(1f).clickable(enabled = voiceStatusOpensApp) { model.openApp() }.padding(horizontal = 10.dp),
             fontSize = dpSp(15f),
-            color = colors.text,
+            color = if (voiceStatusOpensApp) Color(0xFFFF9F0A) else colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -192,7 +193,10 @@ private fun Toolbar(model: KeyboardModel, voiceStatus: String?) {
     }
 }
 
-/** 按住说话：按下开始录音，松开（或手指滑走、被取消）识别。 */
+/**
+ * 按住说话：按下开始录音，松开识别；手势被系统取消也当松手。
+ * 07-7：按着往下滑到按键区上的语音面板（出了按钮下沿 [MIC_CANCEL_DP] dp）算取消，滑回来恢复。
+ */
 @Composable
 private fun MicChip(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
@@ -204,11 +208,27 @@ private fun MicChip(model: KeyboardModel) {
             .semantics { contentDescription = "按住说话" }
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown().consume()
+                    val down = awaitFirstDown()
+                    down.consume()
                     pressed = true
                     model.mic(true)
+                    val threshold = MIC_CANCEL_DP.dp.toPx()
+                    var armed = false
                     try {
-                        waitForUpOrCancellation()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            val nowArmed = change.position.y > size.height + threshold
+                            if (nowArmed != armed) {
+                                armed = nowArmed
+                                model.micSlide(armed)
+                            }
+                            change.consume()
+                        }
                     } finally {
                         pressed = false
                         model.mic(false)
@@ -484,3 +504,6 @@ fun LandscapeMiddle(model: KeyboardModel, frame: KRect) {
         }
     }
 }
+
+/** 手指滑出「按住说话」下沿多少 dp 算进了取消区（07-7）。 */
+private const val MIC_CANCEL_DP = 24
