@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ime.keyboard
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,6 +50,63 @@ class KeyboardModelTest {
         assertEquals(PinyinDisplay.SIDE, model.pinyinDisplay)
         assertEquals(QuickPunctSide.LEFT, model.quickPunctSide)
         assertTrue(model.showsNineKey)
+    }
+
+    @Test
+    fun inputLanguageAppliedOnStart() {
+        // iOS applyInputLanguage：英文为主每次弹出从英文开始，中/英键照常能切。
+        platform.prefs[KeyboardModel.PREF_INPUT_LANGUAGE] = "englishFirst"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse(model.chinese)
+        model.perform(KeyKind.ToggleChinese)
+        assertTrue(model.chinese)
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse(model.chinese)
+        // 改回中文：切回中文一次。
+        platform.prefs[KeyboardModel.PREF_INPUT_LANGUAGE] = "chinese"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertTrue(model.chinese)
+        model.perform(KeyKind.ToggleChinese)
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse("中文为主时保持上次的中英", model.chinese)
+    }
+
+    @Test
+    fun englishOnlyHasNoChinese() {
+        platform.prefs[KeyboardModel.PREF_INPUT_LANGUAGE] = "englishOnly"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse(model.chinese)
+        model.perform(KeyKind.ToggleChinese)
+        assertFalse(model.chinese)
+        val ids = model.layout.keys.map { it.id }
+        assertTrue("中/英键换成逗号：$ids", "comma" in ids && "chinese" !in ids)
+        assertFalse("没有「，。」键：$ids", "quickPunct" in ids)
+        // 邮箱框出来以后也不切回中文。
+        model.startInput(HostField.EMAIL, HostReturn.DEFAULT)
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse(model.chinese)
+    }
+
+    @Test
+    fun touchContextFollowsIos() {
+        // iOS pinyinContextForTouch / touchDoublePinyin：中文字母页、没按 Shift 才看拼音；双拼按方案算，九宫格不按双拼。
+        assertTrue(model.touchUsesPinyin)
+        assertEquals(null, model.touchDoublePinyin)
+        model.doublePinyin = DoublePinyin.FLYPY
+        assertEquals(DoublePinyin.FLYPY, model.touchDoublePinyin)
+        assertTrue(model.touchUsesPinyin)
+        model.doublePinyinMixFull = true
+        assertFalse("双拼也认全拼时只按手指习惯", model.touchUsesPinyin)
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertEquals(null, model.touchDoublePinyin)
+        assertTrue(model.touchUsesPinyin)
+        model.setLayout(KeyboardLayoutSetting.QWERTY)
+        model.doublePinyinMixFull = false
+        model.shift = ShiftState.ONCE
+        assertFalse(model.touchUsesPinyin)
+        model.shift = ShiftState.OFF
+        model.switchLayer(KeyLayer.NUMBERS)
+        assertFalse(model.touchUsesPinyin)
     }
 
     @Test

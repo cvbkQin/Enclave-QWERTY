@@ -10,7 +10,12 @@ import cn.enclavekb.enclave.logic.touch.KeyRect
  * 键盘界面（07-4）的触摸接到输入逻辑（07-5）：动态热区判键（[InputLogic.resolveTouch]），
  * 每次真正打出的键报给纠错和手指校准（[InputLogic.keyTouched]）。坐标都是键盘区里的 dp。主线程调用。
  */
-class LogicTouchListener(private val logic: InputLogic, private val model: KeyboardModel) : KeyTouchListener {
+class LogicTouchListener(
+    private val logic: InputLogic,
+    private val model: KeyboardModel,
+    /** 算进还在排队、引擎没处理完的键之后的拼音（iOS QueuedEngine.expectedRawInput）：手快时不按旧的拼音判键。 */
+    private val expectedRawInput: () -> String = { model.rawInput },
+) : KeyTouchListener {
     private var cachedKeys: List<KeySpec>? = null
     private var cachedRects: List<KeyRect> = emptyList()
 
@@ -26,8 +31,10 @@ class LogicTouchListener(private val logic: InputLogic, private val model: Keybo
         val rects = rects(keys)
         val index = keys.indexOf(hit)
         if (index < 0) return hit
-        val raw = if (model.chinese && model.isComposing) model.rawInput else null
-        val chosen = logic.resolveTouch(x, y, rects[index], rects, raw)
+        // 同 iOS KeyTouchView.key(at:)：拼音上下文用算进排队键的拼音（没在打时是空串，开头的字母也按拼音规律偏），
+        // 双拼时按键对算。
+        val raw = if (model.touchUsesPinyin) expectedRawInput() else null
+        val chosen = logic.resolveTouch(x, y, rects[index], rects, raw, model.touchDoublePinyin)
         if (chosen === rects[index]) return hit
         return keys.getOrNull(rects.indexOf(chosen)) ?: hit
     }
