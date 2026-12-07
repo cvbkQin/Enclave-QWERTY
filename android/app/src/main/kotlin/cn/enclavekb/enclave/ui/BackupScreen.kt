@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 /**
  * 备份与恢复（iOS App/Backup/BackupViews.swift，BV0–BV4）：导出成 .enclave 文件、从文件恢复，和 iOS 互通。
- * 文件存到哪由系统的「存储到」选（可以存到网盘、发给自己）。安卓这一版不带学到的词、AI 历史和接口 Key（见 BackupFormat）。
+ * 文件存到哪由系统的「存储到」选（可以存到网盘、发给自己）。学到的词交给拼音引擎导出、合并（LearnedWords）；安卓这一版不带 AI 历史和接口 Key（见 BackupFormat）。
  */
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
@@ -58,22 +58,23 @@ fun BackupScreen(onBack: () -> Unit) {
     val exportFailed = stringResource(R.string.backup_export_failed)
     val fileName = BackupService.defaultFileName(stringResource(R.string.backup_file_prefix))
     var done by remember { mutableStateOf<String?>(null) }
+    val errorTexts = mapOf(
+        BackupError.NOT_BACKUP to stringResource(R.string.backup_err_not_backup),
+        BackupError.TOO_NEW to stringResource(R.string.backup_err_too_new),
+        BackupError.DAMAGED to stringResource(R.string.backup_err_damaged),
+        BackupError.WRONG_PASSWORD to stringResource(R.string.backup_err_password),
+        BackupError.LEARNED_WORDS to stringResource(R.string.backup_err_learned),
+    )
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         busy = packing
         scope.launch {
             runCatching { BackupService.export(context, uri, items, null) }
                 .onSuccess { done = exported }
-                .onFailure { error = exportFailed }
+                .onFailure { error = (it as? BackupException)?.let { e -> errorTexts[e.error] } ?: exportFailed }
             busy = null
         }
     }
-    val errorTexts = mapOf(
-        BackupError.NOT_BACKUP to stringResource(R.string.backup_err_not_backup),
-        BackupError.TOO_NEW to stringResource(R.string.backup_err_too_new),
-        BackupError.DAMAGED to stringResource(R.string.backup_err_damaged),
-        BackupError.WRONG_PASSWORD to stringResource(R.string.backup_err_password),
-    )
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
@@ -223,6 +224,7 @@ private fun itemTitle(item: BackupItem): String = stringResource(
 @Composable
 private fun itemDetail(item: BackupItem): String? = when (item) {
     BackupItem.SETTINGS -> stringResource(R.string.backup_item_settings_detail)
+    BackupItem.LEARNED_WORDS -> stringResource(R.string.backup_item_learned_detail)
     else -> null
 }
 
@@ -237,7 +239,7 @@ private fun reportText(row: ReportRow): Pair<String, String> = when (row.kind) {
     ReportRow.Kind.KEYS_RESTORED -> stringResource(R.string.backup_keys) to stringResource(R.string.backup_keys_restored, row.added.toString())
     ReportRow.Kind.KEYS_NOT_RESTORED -> stringResource(R.string.backup_keys) to stringResource(R.string.backup_not_restored)
     ReportRow.Kind.KEYS_UNSUPPORTED -> stringResource(R.string.backup_keys) to stringResource(R.string.backup_not_on_android)
-    ReportRow.Kind.LEARNED_SKIPPED -> stringResource(R.string.backup_item_learned) to stringResource(R.string.backup_not_on_android)
+    ReportRow.Kind.LEARNED_WORDS -> stringResource(R.string.backup_item_learned) to stringResource(R.string.backup_plus_words, row.added.toString())
     ReportRow.Kind.HISTORY_SKIPPED -> stringResource(R.string.backup_item_history) to stringResource(R.string.backup_not_on_android)
 }
 

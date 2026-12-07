@@ -153,12 +153,19 @@ private fun RemovedRow(name: String, onRestore: () -> Unit) {
 
 /** 在线清单里的一项：下载中（进度）、下好的（开关）、拿不到地址、没下（下载）。 */
 @Composable
-private fun CatalogRow(item: ExtDictCatalog.Item, ext: ExtDictStore.State, lang: String, name: String = catalogName(item, lang), onMenu: () -> Unit) {
+private fun CatalogRow(
+    item: ExtDictCatalog.Item,
+    ext: ExtDictStore.State,
+    lang: String,
+    prefix: String? = null,
+    name: String = catalogName(item, lang),
+    onMenu: () -> Unit,
+) {
     val progress = ext.downloads[item.id]
     val installed = ext.installed.firstOrNull { it.id == item.id }
     when {
         progress != null -> Column {
-            SettingRow(name, subtitle = availableSubtitle(item, lang), chevron = false, onClick = { ExtDictStore.cancelDownload(item.id) }) {
+            SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.cancelDownload(item.id) }) {
                 Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
@@ -166,20 +173,21 @@ private fun CatalogRow(item: ExtDictCatalog.Item, ext: ExtDictStore.State, lang:
         installed != null -> SettingRow(
             name,
             subtitle = if (ext.update(item)) stringResource(R.string.dicts_has_update)
-            else stringResource(R.string.dict_about, wordsText(installed.entries, lang)) + " · " + editionText(installed.version),
+            else listOfNotNull(prefix, stringResource(R.string.dict_about, wordsText(installed.entries, lang)), editionText(installed.version)).joinToString(" · "),
             chevron = false, onClick = onMenu,
         ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang), chevron = false) {
+        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false) {
             Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        else -> SettingRow(name, subtitle = availableSubtitle(item, lang), chevron = false, onClick = { ExtDictStore.download(item) }) {
+        else -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.download(item) }) {
             Text(stringResource(R.string.dicts_download), color = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 @Composable
-private fun availableSubtitle(item: ExtDictCatalog.Item, lang: String) = listOfNotNull(
+private fun availableSubtitle(item: ExtDictCatalog.Item, lang: String, prefix: String? = null) = listOfNotNull(
+    prefix,
     stringResource(R.string.dict_about, wordsText(item.entries, lang)),
     sizeText(item.size),
     item.summary?.value(lang),
@@ -198,12 +206,14 @@ private fun gameEntries(ext: ExtDictStore.State, lang: String): List<GameDictEnt
         GameDictEntry(
             b.id, builtinName(b.id), GamePlatform.HOT, DictSection.BUILTIN_ALIASES[b.id].orEmpty(),
             if (ext.builtinVisible(b.id)) GameDictEntry.State.INSTALLED else GameDictEntry.State.REMOVED, i,
+            DictSection.BUILTIN_PLATFORMS[b.id].orEmpty(),
         )
     }
     val online = ext.catalog.dicts.filter { it.familyId == "game" }.mapIndexed { i, item ->
         GameDictEntry(
             item.id, catalogName(item, lang), GamePlatform.of(item.platform), item.aliases,
             if (ext.isDownloaded(item.id)) GameDictEntry.State.INSTALLED else GameDictEntry.State.AVAILABLE, 100 + i,
+            item.platforms.mapNotNull { raw -> GamePlatform.entries.firstOrNull { it.raw == raw } },
         )
     }
     return builtins + online
@@ -272,7 +282,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
                 Group(header = platformTitle(group.platform), headerDetail = platformSummary(group, lang, ext)) {
                     group.rows.forEachIndexed { i, e ->
                         if (i > 0) RowDivider()
-                        GameRow(e, ext, lang, showPlatform = false) { menuFor = it }
+                        GameRow(e, ext, lang, label = if (group.platform == GamePlatform.HOT) hotLabel(e, lang) else null) { menuFor = it }
                     }
                     if (group.folded) {
                         RowDivider()
@@ -286,7 +296,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
             else Group(header = stringResource(R.string.dict_game_with_dict), headerDetail = stringResource(R.string.dict_n, found.size.toString())) {
                 found.forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
-                    GameRow(e, ext, lang, showPlatform = true) { menuFor = it }
+                    GameRow(e, ext, lang, label = hotLabel(e, lang) ?: platformTitle(e.platform)) { menuFor = it }
                 }
             }
         }
@@ -296,16 +306,20 @@ fun GameDictsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun GameRow(e: GameDictEntry, ext: ExtDictStore.State, lang: String, showPlatform: Boolean, onMenu: (String) -> Unit) {
-    val prefix = if (showPlatform) platformTitle(e.platform) else null
+private fun GameRow(e: GameDictEntry, ext: ExtDictStore.State, lang: String, label: String?, onMenu: (String) -> Unit) {
     val builtin = ext.builtins.firstOrNull { it.id == e.id }
     val item = ext.catalog.dicts.firstOrNull { it.id == e.id }
     when {
         e.state == GameDictEntry.State.REMOVED -> RemovedRow(e.name) { ExtDictStore.restoreBuiltin(e.id) }
-        builtin != null -> BuiltinRow(builtin, ext, lang, prefix) { onMenu(e.id) }
-        item != null -> CatalogRow(item, ext, lang, name = listOfNotNull(prefix, e.name).joinToString(" · ")) { onMenu(e.id) }
+        builtin != null -> BuiltinRow(builtin, ext, lang, label) { onMenu(e.id) }
+        item != null -> CatalogRow(item, ext, lang, label) { onMenu(e.id) }
     }
 }
+
+/** 热门里第二行先写的平台（「手机、电脑」，照 iOS hotLabel）；没写平台的为 null。 */
+@Composable
+private fun hotLabel(e: GameDictEntry, lang: String): String? =
+    if (e.platforms.isEmpty()) null else e.platforms.map { platformTitle(it) }.joinToString(if (lang == "en") ", " else "、")
 
 @Composable
 private fun platformTitle(p: GamePlatform) = stringResource(

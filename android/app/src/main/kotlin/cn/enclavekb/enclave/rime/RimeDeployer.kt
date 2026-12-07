@@ -69,6 +69,9 @@ class RimeDeployer(context: Context) {
     /** 上次部署（拷贝 + 编译）用了多久。 */
     val lastDeployMillis: Long? get() = timing.takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
 
+    /** 和部署互斥地做一件事：导出、恢复学到的词（07-6）要用部署好的共享目录，别赶上部署正在重写它。 */
+    suspend fun <T> exclusive(block: suspend () -> T): T = lock.withLock { block() }
+
     suspend fun deployIfNeeded(): Boolean = if (isDeployed) true else deploy()
 
     suspend fun deploy(): Boolean = lock.withLock {

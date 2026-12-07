@@ -49,6 +49,8 @@ data class ExtDictCatalog(
         val platform: String? = null,
         /** 搜索用的简称和合进来的游戏名。 */
         val aliases: List<String> = emptyList(),
+        /** 热门里的游戏在哪些平台上玩（第二行先写「手机、电脑」）。 */
+        val platforms: List<String> = emptyList(),
     ) {
         /** 服务器上还是 T109 以前的清单（没有 group、family）时按 id 和许可猜（照 iOS）。 */
         private val isLegacy get() = group == null && family == null
@@ -119,6 +121,7 @@ data class ExtDictCatalog(
                 family = o.str("family"),
                 platform = o.str("platform"),
                 aliases = (o["aliases"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                platforms = (o["platforms"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
             )
         }
 

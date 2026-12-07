@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.BuildConfig
+import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.settings.EnclaveSettings
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -84,8 +85,13 @@ object BackupService {
     fun defaultFileName(prefix: String, date: Date = Date()): String =
         "$prefix ${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)}.${BackupFormat.FILE_EXTENSION}"
 
+    /** 导出现在学到的词；拼音词库打不开时抛 [BackupError.LEARNED_WORDS]。 */
+    private suspend fun learnedSnapshot(): String =
+        LearnedWords.snapshot(Deploy.deployer) ?: throw BackupException(BackupError.LEARNED_WORDS)
+
     suspend fun export(context: Context, uri: Uri, items: Set<BackupItem>, password: String?) = withContext(Dispatchers.IO) {
-        val bytes = BackupFormat.makeArchive(currentData(), items, password, appVersion(), deviceName(), System.currentTimeMillis() / 1000.0)
+        val learned = if (BackupItem.LEARNED_WORDS in items) learnedSnapshot() else null
+        val bytes = BackupFormat.makeArchive(currentData().copy(learnedWords = learned), items, password, appVersion(), deviceName(), System.currentTimeMillis() / 1000.0)
         context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
         Prefs.edit {
             it[PrefKeys.backupLastExport] = System.currentTimeMillis()
@@ -101,19 +107,33 @@ object BackupService {
         BackupFormat.open(bytes, name)
     }
 
-    /** 恢复（BV4）：先在 filesDir/backup/ 留一份现在的数据（不含 Key，只留最近 3 份），再写回。 */
+    /**
+     * 恢复（BV4，iOS BackupService.restore）：先把备份全部读出来、校验过；选了学到的词就先导出现在的一份。
+     * 再在 filesDir/backup/ 留一份现在的数据（不含 Key，只留最近 3 份）。学到的词先合并（交给拼音引擎，
+     * 失败了别的都还没动），再写回其他各项。
+     */
     suspend fun restore(context: Context, file: BackupFile, items: Set<BackupItem>, password: String?, mode: MergeMode): BackupFormat.RestoreResult =
         withContext(Dispatchers.IO) {
-            val current = currentData()
-            val result = BackupFormat.restore(file, items, password, mode, current, keyStore?.accounts.orEmpty())
+            val parsed = BackupFormat.restore(file, items, password, mode, currentData(), keyStore?.accounts.orEmpty())
+            val learnedBefore = parsed.learnedWords?.let { learnedSnapshot() }
+            val current = currentData().copy(learnedWords = learnedBefore)
             val folder = File(context.filesDir, "backup").apply { mkdirs() }
             runCatching {
                 val archive = BackupFormat.makeArchive(current.copy(keys = emptyMap()), BackupItem.entries.toSet(), null, appVersion(), deviceName(), System.currentTimeMillis() / 1000.0)
                 File(folder, "before-restore-${System.currentTimeMillis() / 1000}.${BackupFormat.FILE_EXTENSION}").writeBytes(archive)
                 folder.listFiles { f -> f.name.startsWith("before-restore-") }.orEmpty().sortedByDescending { it.name }.drop(3).forEach { it.delete() }
             }
-            save(result.data)
-            result
+            var report = parsed.report
+            parsed.learnedWords?.let { text ->
+                val before = BackupFormat.learnedCount(learnedBefore!!)
+                val replace = mode == MergeMode.REPLACE
+                val merged = LearnedWords.import(Deploy.deployer, text, replace, if (replace) 0 else before)
+                    ?: throw BackupException(BackupError.LEARNED_WORDS)
+                val added = BackupFormat.learnedCount(merged) - (if (replace) 0 else before)
+                report = listOf(ReportRow(ReportRow.Kind.LEARNED_WORDS, added = maxOf(0, added))) + report
+            }
+            save(parsed.data)
+            BackupFormat.RestoreResult(parsed.data, report, parsed.keysRestored, parsed.learnedWords)
         }
 
     val lastExport: Long? get() = Prefs.snapshot[PrefKeys.backupLastExport]

@@ -131,7 +131,7 @@ fun LanguageScreen(onBack: () -> Unit) {
 
 /**
  * 语音输入（02 意见改成分组列表）：麦克风、识别模型两行，下面下载 / 导入；导入步骤写在按钮下面灰字。
- * 下载、导入、校验用 07-3 的 ModelInstaller。模型署名照 05 要求放在这一页（短写在组下面，全文在「关于」）。
+ * 下载、导入、校验用 07-3 的 ModelInstaller。模型署名照 05 要求放在这一页（一行，全文在「关于」）。
  */
 @Composable
 fun VoiceScreen(onBack: () -> Unit) {
@@ -230,7 +230,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.voice_import))
                 }
             }
-            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME))
+            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME), small = true)
         } else {
             Group {
                 ActionRow(stringResource(R.string.voice_delete), destructive = true) {
@@ -240,6 +240,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Note(stringResource(R.string.attribution_sensevoice))
+        // 05 定的一行（12-07）：下载页留模型名和作者，完整署名和许可全文在「关于」。
+        Note(stringResource(R.string.voice_attribution_short), small = true)
     }
 }
