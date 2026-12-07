@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.R
@@ -191,7 +192,8 @@ fun SettingRow(
             // 值和标题平分剩下的宽度，值太长就省略，不把标题挤成一字一行。
             Text(
                 value,
-                Modifier.padding(start = 8.dp).weight(1f, fill = false),
+                Modifier.padding(start = 8.dp).weight(1f),
+                textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
