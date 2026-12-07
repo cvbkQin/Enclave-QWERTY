@@ -171,4 +171,13 @@ final class ProviderTests: XCTestCase {
         XCTAssertTrue(answerCleared.separateAnswer)
         XCTAssertEqual(answerCleared.forAnswers.model, "deepseek-flash")
     }
+
+    /// 新存的配置什么时候直接用上（bug #54 后续）：这一页没有接口时；列表原来是空的时候（删掉唯一一条后设置里还挂着它）。
+    /// 这一页已经用着列表里的一条时不换。
+    func testNewConfigIsUsedWhenTheListWasEmpty() {
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: true, pageConfigured: false))
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: true, pageConfigured: true))
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: false, pageConfigured: false))
+        XCTAssertFalse(SavedAPIStore.usesNewConfig(listWasEmpty: false, pageConfigured: true))
+    }
 }

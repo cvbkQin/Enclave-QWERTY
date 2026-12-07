@@ -682,15 +682,16 @@ final class AppStore: ObservableObject {
         savedAPIs = SavedAPIStore.all
     }
 
-    /// 新建配置；这一页还没有正在用的配置时直接用上它。
+    /// 新建配置；这一页还没有接口、或者列表原来是空的，直接用上它（SavedAPIStore.usesNewConfig）。
     @discardableResult
     func addConfig(_ item: SavedAPI, apiKey key: String, answer: Bool) -> SavedAPI {
-        let hadCurrent = currentSavedAPI(answer: answer) != nil
+        let listWasEmpty = savedAPIs.isEmpty
+        let configured = currentSavedAPI(answer: answer) != nil
             || (answer ? settings.usesAnswerEndpoint : settings.isConfigured)
         let saved = SavedAPIStore.add(item, apiKey: key)
         savedAPIs = SavedAPIStore.all
         scheduleSync()
-        if !hadCurrent { applySavedAPI(saved, answer: answer) }
+        if SavedAPIStore.usesNewConfig(listWasEmpty: listWasEmpty, pageConfigured: configured) { applySavedAPI(saved, answer: answer) }
         return saved
     }
 
