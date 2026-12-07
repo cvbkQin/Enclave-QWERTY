@@ -36,12 +36,16 @@ class VoicePanelScreenshotTest {
                     scenario.onActivity { it.dark = dark; it.panel = state; it.notice = null }
                     shot("${if (dark) "dark" else "light"}-$name")
                 }
+                // 02 定：异常提示用按键区顶上的两行提示条。
                 scenario.onActivity {
                     it.dark = dark
                     it.panel = null
-                    it.notice = VoiceNotice("还没下载语音模型：点这里打开飞地输入法 App 下载", opensApp = true)
+                    it.notice = null
+                    it.model.showToast("还没下载语音模型", "到 飞地输入法 App › 语音输入 下载")
                 }
                 shot("${if (dark) "dark" else "light"}-notice")
+                scenario.onActivity { it.model.showToast("说话时间太短") }
+                shot("${if (dark) "dark" else "light"}-short")
             }
         }
     }
