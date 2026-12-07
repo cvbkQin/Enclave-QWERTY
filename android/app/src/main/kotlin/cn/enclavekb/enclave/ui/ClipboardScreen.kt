@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.clipboard.ClipboardHistory
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
@@ -160,7 +164,7 @@ private fun toggleAutoSave(wasOn: Boolean, turningOn: Boolean, ask: () -> Unit) 
 
 /**
  * 打开「自动保存复制的内容」的同意卡（iOS AutoSaveConsentCard，design/clipboard-autosave CA4）：屏幕中间的纯色卡片，底下压黑。
- * 宽 338，圆角 32，白底（深色 #2C2C2E）。从上到下靠左：图标、标题、副标题、四行说明，底部「取消」「开启」两个胶囊按钮。
+ * 宽 min(338, 屏宽 − 48)、居中（窄屏两边各留 24），圆角 32，白底（深色 #2C2C2E）。从上到下靠左：图标、标题、副标题、四行说明，底部「取消」「开启」两个胶囊按钮。
  * 点卡片外面不关（一定要选一个）；按系统返回键算「取消」（安卓习惯）。
  */
 @Composable
@@ -168,9 +172,14 @@ fun AutoSaveConsentCard(finish: (Boolean) -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val purple = Color(0xFF5B4BE8)
     Dialog(onDismissRequest = { finish(false) }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
+        // 底下压黑和 iOS 一样：浅色 0.22、深色 0.45（系统默认 0.6 太黑）。
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(if (dark) 0.45f else 0.22f) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier
-                .width(338.dp)
+                .widthIn(max = 338.dp)
+                .fillMaxWidth()
                 .shadow(if (dark) 0.dp else 18.dp, RoundedCornerShape(32.dp))
                 .clip(RoundedCornerShape(32.dp))
                 .background(if (dark) Color(0xFF2C2C2E) else Color.White),
@@ -223,6 +232,7 @@ fun AutoSaveConsentCard(finish: (Boolean) -> Unit) {
                     elevation = null,
                 ) { Text(stringResource(R.string.clip_consent_on), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
             }
+        }
         }
     }
 }

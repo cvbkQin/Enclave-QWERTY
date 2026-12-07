@@ -56,7 +56,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -285,7 +287,8 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                 Text("还没有键盘常用语", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    "在飞地输入法 App 的 键盘 › 键盘常用语 里添加", fontSize = dpSp(12f), color = colors.secondary,
+                    // 在「的」后面断行，免得最后一行只剩一个「加」。
+                    "在飞地输入法 App 的\n键盘 › 键盘常用语 里添加", fontSize = dpSp(12f), color = colors.secondary,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -400,11 +403,14 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
                 if (quick.showsPrompt) PromptRow(model)
                 Spacer(Modifier.weight(1f))
                 Text("还没有剪贴板记录", fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "在别的 App 复制文字，再点开这里就会存下来", fontSize = dpSp(12.5f), color = colors.secondary,
-                    textAlign = TextAlign.Center,
-                )
+                // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
+                if (!quick.privateField) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "在别的 App 复制文字，再点开这里就会存下来", fontSize = dpSp(12.5f), color = colors.secondary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
             }
         } else {
@@ -466,7 +472,7 @@ private fun PromptRow(model: KeyboardModel) {
         if (reason != null) {
             Column {
                 Text("点一下粘贴", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
-                Text(reason, fontSize = dpSp(11.5f), color = colors.deepPurple.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ShrinkText(reason, maxSize = 11.5f, minSize = 8f, color = colors.deepPurple.copy(alpha = 0.8f))
             }
         } else {
             Text(
@@ -632,5 +638,25 @@ private fun BarKey(
                 .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) { content() }
+    }
+}
+
+/** 一行字：放不下先缩字号（maxSize 到 minSize，每次 0.5），到 minSize 还放不下再省略（同 iOS minimumScaleFactor）。 */
+@Composable
+private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Color) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val width = constraints.maxWidth
+        val size = remember(text, width, density) {
+            var s = maxSize
+            while (s > minSize) {
+                val style = TextStyle(fontSize = with(density) { s.dp.toSp() })
+                if (measurer.measure(text, style, maxLines = 1, softWrap = false).size.width <= width) break
+                s -= 0.5f
+            }
+            maxOf(s, minSize)
+        }
+        Text(text, fontSize = dpSp(size), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
