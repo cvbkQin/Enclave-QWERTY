@@ -1,0 +1,5 @@
+data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"联"}}]}
+
+data: {"choices":[{"index":0,"delta":{"content":"网"}}]}
+
+data: [DONE]
