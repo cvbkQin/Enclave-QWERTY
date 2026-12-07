@@ -29,9 +29,15 @@ sealed interface KeyAction {
     /** 候选长按「删除」（07-5）：删掉用户词库里学到的这个词。 */
     data class DeleteCandidate(val index: Int) : KeyAction
     /** 九宫格在拼音栏里选了拼音（07-5）：整段换掉原始输入，分段选过的词保留。 */
-    data class ReplaceInput(val raw: String) : KeyAction
+    data class ReplaceInput(val raw: String, val keep: Int = -1) : KeyAction
     /** 收起联想（07-5）。 */
     data object DismissPredictions : KeyAction
+    /** 九宫格：数字、分词符、选定的拼音字母原样交给引擎（07-4）。 */
+    data class Raw(val char: Char) : KeyAction
+    /** 换方案：九宫格（enclave_t9）或全键盘（enclave），正在拼的丢掉（07-4）。 */
+    data class Schema(val nineKey: Boolean) : KeyAction
+    /** 「重输」：清掉正在拼的，不上屏（07-4）。 */
+    data object ClearComposition : KeyAction
 }
 
 /** 编辑框要做、但引擎不管的事。 */
@@ -50,6 +56,10 @@ data class InputOutput(
     val deleteBefore: Int = 0,
     val isPrediction: Boolean = false,
     val correction: PendingCorrection? = null,
+    /** 原始按键串（九宫格是数字和选过的拼音字母，07-4 的拼音栏用）。 */
+    val raw: String = "",
+    /** 九宫格分段选过的词：「结束位置<Tab>文字」，一行一个（07-4）。 */
+    val selected: String = "",
 ) {
     val isComposing: Boolean get() = preedit.isNotEmpty() || (candidates.isNotEmpty() && !isPrediction)
 }
@@ -73,8 +83,19 @@ class LogicHooks(
 class InputController(
     probe: () -> RimeSession? = { null },
     private val hooks: LogicHooks = LogicHooks(),
-    session: () -> RimeSession?,
+    private val session: () -> RimeSession?,
 ) {
+    companion object {
+        const val NINE_KEY_SCHEMA = "enclave_t9"
+        const val QWERTY_SCHEMA = "enclave"
+    }
+
+    /** 现在是九宫格方案（07-4）。纠错试打的会话也按这个选方案。 */
+    @Volatile var nineKey = false
+        private set
+    /** 方案切到了哪个会话上：引擎重启、会话重建后要再切一次。 */
+    private var schemaSession: RimeSession? = null
+
     /** 每次按键只取候选栏第一屏，和 iOS 一样，取得越多引擎查得越深（ComposingEngine 里也按这个数取）。 */
     var candidateLimit = ComposingEngine.FIRST_PAGE
 
@@ -94,10 +115,28 @@ class InputController(
 
     /** 键盘弹出时（引擎线程上）按设置刷新纠错、emoji 这些。 */
     fun reloadConfig() {
-        engine.config = hooks.config()
+        engine.config = hooks.config().copy(nineKey = nineKey)
+    }
+
+    /** 新会话默认是全键盘方案；要九宫格、或从九宫格切回来时换方案（07-4）。 */
+    private fun syncSchema(wantNine: Boolean) {
+        val s = session() ?: run { nineKey = wantNine; return }
+        if (schemaSession === s && wantNine == nineKey) return
+        if (wantNine || (schemaSession === s && nineKey)) {
+            engine.reset()
+            s.selectSchema(if (wantNine) NINE_KEY_SCHEMA else QWERTY_SCHEMA)
+            s.setOption("ascii_mode", false)
+        }
+        schemaSession = s
+        if (wantNine != nineKey) {
+            nineKey = wantNine
+            engine.config = engine.config.copy(nineKey = wantNine)
+        }
     }
 
     fun handle(action: KeyAction): InputOutput {
+        syncSchema(if (action is KeyAction.Schema) action.nineKey else nineKey)
+        if (action is KeyAction.Schema) return output()
         val undo = recentCorrection
         recentCorrection = null
         when (action) {
@@ -146,10 +185,17 @@ class InputController(
                 }
             is KeyAction.Candidate -> if (engine.isComposing) choose(action.index) else InputOutput()
             is KeyAction.DeleteCandidate -> { engine.deleteCandidate(action.index); output() }
-            is KeyAction.ReplaceInput -> { engine.replaceInput(action.raw, engine.selections); output() }
+            is KeyAction.ReplaceInput -> {
+                // keep：保留前几个分段选过的词（07-4 全键盘换切法是 0，退回一个词是少一个）；-1 是都留着。
+                val kept = if (action.keep < 0) engine.selections else engine.selections.take(action.keep)
+                engine.replaceInput(action.raw, kept)
+                output()
+            }
             KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
             KeyAction.Reset -> { engine.reset(); InputOutput() }
-            KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions -> output()
+            KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, is KeyAction.Schema -> output()
+            is KeyAction.Raw -> output(engine.input(action.char.toString()))
+            KeyAction.ClearComposition -> { engine.reset(); output() }
         }
     }
 
@@ -195,6 +241,8 @@ class InputController(
                 preedit = engine.composition,
                 candidates = engine.candidates.map(::c),
                 correction = engine.pendingCorrection,
+                raw = engine.rawInput,
+                selected = engine.selections.joinToString("\n") { "${it.end}\t${it.text}" },
             )
         }
         return InputOutput(commit = commit?.let(::c), candidates = predictions.map(::c), isPrediction = predictions.isNotEmpty())

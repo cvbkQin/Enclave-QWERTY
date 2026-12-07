@@ -104,6 +104,32 @@ kotlin {
     }
 }
 
+// 键盘的表情表和 iOS 共用仓库里同一份（Keyboard/Emoji/emoji_panel.tsv），编译时拷进 assets/keyboard/（07-4）。
+abstract class CopyKeyboardAssets : DefaultTask() {
+    @get:InputFile
+    abstract val emoji: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = output.get().asFile.resolve("keyboard")
+        dir.mkdirs()
+        emoji.get().asFile.copyTo(dir.resolve("emoji_panel.tsv"), overwrite = true)
+    }
+}
+
+val copyKeyboardAssets = tasks.register<CopyKeyboardAssets>("copyKeyboardAssets") {
+    emoji.set(rootProject.file("../Keyboard/Emoji/emoji_panel.tsv"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyKeyboardAssets, CopyKeyboardAssets::output)
+    }
+}
+
 dependencies {
     implementation(project(":engine"))
     implementation(project(":voice"))
