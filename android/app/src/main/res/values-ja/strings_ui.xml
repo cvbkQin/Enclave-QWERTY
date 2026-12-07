@@ -345,7 +345,7 @@
     <string name="voice_model_installed">インストール済み · %1$s</string>
     <string name="voice_download">モデルをダウンロード</string>
     <string name="voice_import">スマホから読み込む</string>
-    <string name="voice_import_steps">スマホから読み込む：Hugging Face で「%1$s」の model.int8.onnx と tokens.txt をダウンロードし、2 つ一緒に選びます。</string>
+    <string name="voice_import_steps">スマホから読み込む：ブラウザやパソコンで hf-mirror.com/csukuangfj/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、model.int8.onnx と tokens.txt をダウンロードしてスマートフォンに入れ、「スマホから読み込む」で 2 つ一緒に選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。</string>
     <string name="voice_delete">モデルを削除</string>
     <string name="voice_importing">読み込んで検証しています…</string>
     <string name="voice_import_done">読み込み完了</string>
@@ -353,5 +353,8 @@
     <string name="voice_import_partial">まだ足りません：%1$s</string>
     <string name="voice_downloading">ダウンロード中…</string>
     <string name="voice_download_done">ダウンロード完了</string>
-    <string name="voice_download_failed">ダウンロードが完了しませんでした：%1$s（もう一度押すと続きから）</string>
+    <string name="voice_download_failed">ダウンロードが完了しませんでした：%1$s\nダウンロード済みの部分は残ります。「モデルをダウンロード」でもう一度押すと続きから。うまくいかない場合は別のネットワーク（Wi-Fi など）を試すか、パソコンでダウンロードして「スマホから読み込む」を使ってください（手順は下）。</string>
+    <string name="voice_downloading_mb">ダウンロード中：%1$s / %2$s MB</string>
+    <string name="voice_download_paused">ダウンロードを一時停止しました。「モデルをダウンロード」で続きから再開します</string>
+    <string name="voice_no_space">%1$s。空き容量を増やしてから「モデルをダウンロード」を押してください</string>
 </resources>

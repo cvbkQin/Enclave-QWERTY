@@ -153,6 +153,9 @@ fun VoiceScreen(onBack: () -> Unit) {
     val downloading = stringResource(R.string.voice_downloading)
     val downloadDone = stringResource(R.string.voice_download_done)
     val downloadFailed = stringResource(R.string.voice_download_failed)
+    val downloadingMb = stringResource(R.string.voice_downloading_mb)
+    val downloadPaused = stringResource(R.string.voice_download_paused)
+    val noSpace = stringResource(R.string.voice_no_space)
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
@@ -201,11 +204,25 @@ fun VoiceScreen(onBack: () -> Unit) {
                             progress = 0f
                             status = downloading
                             val result = withContext(Dispatchers.IO) {
-                                runCatching { installer.download { _, done, total -> if (total > 0) progress = done.toFloat() / total } }
+                                runCatching {
+                                    installer.download { _, done, total ->
+                                        if (total > 0) {
+                                            progress = done.toFloat() / total
+                                            status = downloadingMb.format((done / 1_000_000).toString(), (total / 1_000_000).toString())
+                                        }
+                                    }
+                                }
                             }
                             progress = null
                             installed = SenseVoiceModel.isInstalled(filesDir)
-                            status = result.fold({ downloadDone }, { downloadFailed.format(it.message.orEmpty()) })
+                            // 暂停、空间不够、别的错各给一句（照 07-7 的 VoiceSetupSection）。
+                            status = result.fold({ downloadDone }, { e ->
+                                when (e) {
+                                    is ModelInstaller.CancelledException -> downloadPaused
+                                    is ModelInstaller.NoSpaceException -> noSpace.format(e.message.orEmpty())
+                                    else -> downloadFailed.format(e.message.orEmpty())
+                                }
+                            })
                         }
                     },
                 ) { Text(stringResource(R.string.voice_download)) }

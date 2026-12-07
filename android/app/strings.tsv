@@ -358,7 +358,7 @@ voice_model_none	未安装	Not installed	未インストール
 voice_model_installed	已安装 · %1$s	Installed · %1$s	インストール済み · %1$s
 voice_download	下载模型	Download model	モデルをダウンロード
 voice_import	从手机导入	Import from phone	スマホから読み込む
-voice_import_steps	从手机导入：在 Hugging Face（国内可以用 hf-mirror.com）下载「%1$s」里的 model.int8.onnx 和 tokens.txt，两个一起选。	Import from phone: download model.int8.onnx and tokens.txt from “%1$s” on Hugging Face, then select both files together.	スマホから読み込む：Hugging Face で「%1$s」の model.int8.onnx と tokens.txt をダウンロードし、2 つ一緒に選びます。
+voice_import_steps	从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。	Import from phone: open hf-mirror.com/csukuangfj/%1$s/tree/main in a browser (outside mainland China use huggingface.co, same path), download model.int8.onnx and tokens.txt, put them on the phone, then tap Import from phone and select both. No need to rename them; the app recognizes them by checksum.	スマホから読み込む：ブラウザやパソコンで hf-mirror.com/csukuangfj/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、model.int8.onnx と tokens.txt をダウンロードしてスマートフォンに入れ、「スマホから読み込む」で 2 つ一緒に選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。
 voice_delete	删除模型	-	-
 voice_importing	正在导入并校验…	Importing and verifying…	読み込んで検証しています…
 voice_import_done	导入完成	Import complete	読み込み完了
@@ -366,4 +366,7 @@ voice_import_wrong	选的文件不是这个模型（校验对不上）。	These 
 voice_import_partial	还缺：%1$s	Still missing: %1$s	まだ足りません：%1$s
 voice_downloading	正在下载…	Downloading…	ダウンロード中…
 voice_download_done	下载完成	Download complete	ダウンロード完了
-voice_download_failed	下载没完成：%1$s（再点一次会接着下）	Download didn't finish: %1$s (tap again to resume)	ダウンロードが完了しませんでした：%1$s（もう一度押すと続きから）
+voice_download_failed	下载没完成：%1$s\n已下的部分会保留，再点「下载模型」接着下。一直下不了的话，可以换个网络（比如 Wi-Fi），或者用电脑下载后点「从手机导入」（做法见下面）。	Download didn't finish: %1$s\nWhat's downloaded is kept; tap Download model to resume. If it keeps failing, try another network (such as Wi-Fi), or download on a computer and use Import from phone (steps below).	ダウンロードが完了しませんでした：%1$s\nダウンロード済みの部分は残ります。「モデルをダウンロード」でもう一度押すと続きから。うまくいかない場合は別のネットワーク（Wi-Fi など）を試すか、パソコンでダウンロードして「スマホから読み込む」を使ってください（手順は下）。
+voice_downloading_mb	正在下载：%1$s / %2$s MB	Downloading: %1$s / %2$s MB	ダウンロード中：%1$s / %2$s MB
+voice_download_paused	下载已暂停，再点「下载模型」会接着下	Download paused. Tap Download model to resume.	ダウンロードを一時停止しました。「モデルをダウンロード」で続きから再開します
+voice_no_space	%1$s。清理一些空间后再点「下载模型」	%1$s. Free up some space, then tap Download model.	%1$s。空き容量を増やしてから「モデルをダウンロード」を押してください

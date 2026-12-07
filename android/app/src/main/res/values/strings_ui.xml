@@ -345,7 +345,7 @@
     <string name="voice_model_installed">已安装 · %1$s</string>
     <string name="voice_download">下载模型</string>
     <string name="voice_import">从手机导入</string>
-    <string name="voice_import_steps">从手机导入：在 Hugging Face（国内可以用 hf-mirror.com）下载「%1$s」里的 model.int8.onnx 和 tokens.txt，两个一起选。</string>
+    <string name="voice_import_steps">从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。</string>
     <string name="voice_delete">删除模型</string>
     <string name="voice_importing">正在导入并校验…</string>
     <string name="voice_import_done">导入完成</string>
@@ -353,5 +353,8 @@
     <string name="voice_import_partial">还缺：%1$s</string>
     <string name="voice_downloading">正在下载…</string>
     <string name="voice_download_done">下载完成</string>
-    <string name="voice_download_failed">下载没完成：%1$s（再点一次会接着下）</string>
+    <string name="voice_download_failed">下载没完成：%1$s\n已下的部分会保留，再点「下载模型」接着下。一直下不了的话，可以换个网络（比如 Wi-Fi），或者用电脑下载后点「从手机导入」（做法见下面）。</string>
+    <string name="voice_downloading_mb">正在下载：%1$s / %2$s MB</string>
+    <string name="voice_download_paused">下载已暂停，再点「下载模型」会接着下</string>
+    <string name="voice_no_space">%1$s。清理一些空间后再点「下载模型」</string>
 </resources>
