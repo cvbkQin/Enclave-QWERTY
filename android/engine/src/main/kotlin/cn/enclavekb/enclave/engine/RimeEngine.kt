@@ -10,7 +10,11 @@ interface RimeEngine {
     /** 初始化 librime。sharedDir 放方案和编译好的词库，userDir 放用户词库，logDir 可为空。 */
     fun start(sharedDir: String, userDir: String, logDir: String?): Boolean
 
-    fun finalize()
+    /**
+     * 关掉 librime（对应 enclave_rime_finalize）。不叫 finalize：Kotlin 里公开的 finalize() 会变成 JVM 的终结器，
+     * 引擎对象被回收时会自己调一次。
+     */
+    fun shutdown()
 
     /** 部署（编译词库），阻塞到完成；只在主 App 里调用，键盘不调。 */
     fun deploy(sharedDir: String, userDir: String, logDir: String?): Boolean

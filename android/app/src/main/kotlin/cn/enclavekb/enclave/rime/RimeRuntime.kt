@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.rime
 
+import cn.enclavekb.enclave.BuildConfig
+import cn.enclavekb.enclave.engine.LibrimeEngine
 import cn.enclavekb.enclave.engine.RimeEngine
 import java.io.File
 import java.util.concurrent.Executors
@@ -14,8 +16,8 @@ object RimeRuntime {
 
     val dispatcher = Executors.newSingleThreadExecutor { r -> Thread(r, "rime-engine") }.asCoroutineDispatcher()
 
-    /** 07-1 的 librime 实现合进集成分支后，把这里换成真的引擎。 */
-    var engineFactory: () -> RimeEngine = { FakeRimeEngine() }
+    /** librime（:engine 的 LibrimeEngine）；单元测试里可以换成 FakeRimeEngine。 */
+    var engineFactory: () -> RimeEngine = { LibrimeEngine(BuildConfig.VERSION_NAME) }
 
     val engine: RimeEngine by lazy { engineFactory() }
 
@@ -35,7 +37,7 @@ object RimeRuntime {
     /** 停掉引擎（部署前）。已有的会话随之失效，键盘下次按键时重建。只在引擎线程上调用。 */
     fun stop() {
         if (loadedVersion == null) return
-        engine.finalize()
+        engine.shutdown()
         loadedVersion = null
     }
 }

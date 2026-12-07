@@ -16,7 +16,7 @@ class FakeRimeEngine : RimeEngine {
         return true
     }
 
-    override fun finalize() {
+    override fun shutdown() {
         started = false
     }
 
