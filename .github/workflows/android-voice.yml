@@ -105,13 +105,15 @@ jobs:
           tar xjf libs.tar.bz2
           echo "### 官方预编译 sherpa-onnx v2.0.3" >> "$GITHUB_STEP_SUMMARY"
           for so in $(find jniLibs -name '*.so' | sort); do
-            line="$so espeak=$(strings "$so" | grep -ci espeak || true) piper=$(strings "$so" | grep -ci piper || true) GPL=$(strings "$so" | grep -c 'GNU General Public' || true)"
+            # 前面不能紧跟字母，免得把 OfflineSpeakerDiarization 里的 "eSpeak" 算进去
+            line="$so espeak=$(strings "$so" | grep -Eci '(^|[^a-z])espeak' || true) piper=$(strings "$so" | grep -Eci '(^|[^a-z])piper' || true) 宽松计数=$(strings "$so" | grep -ci espeak || true)"
             echo "$line"; echo "- $line" >> "$GITHUB_STEP_SUMMARY"
           done
-          strings jniLibs/arm64-v8a/libsherpa-onnx-jni.so | grep -i espeak | sort -u | head -20
+          echo "--- jni arm64 里的 espeak / piper 字样"
+          strings jniLibs/arm64-v8a/libsherpa-onnx-jni.so | grep -Ei '(^|[^a-z])(espeak|piper)' | sort -u | head -40
       - name: Hugging Face model license
         run: |
           M=csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
           curl -fsSL "https://huggingface.co/api/models/$M" | python3 -c "import json,sys; d=json.load(sys.stdin); print('tags:', d.get('tags')); print('cardData:', d.get('cardData')); print('files:', [s['rfilename'] for s in d.get('siblings', [])])"
           echo "--- README.md"; curl -fsSL "https://huggingface.co/$M/resolve/main/README.md" | head -60 || echo "（没有 README.md）"
-          for f in LICENSE LICENSE.txt license.txt MODEL_LICENSE; do curl -fsSL "https://huggingface.co/$M/resolve/main/$f" -o /dev/null 2>/dev/null && echo "有 $f"; done; true
+          echo "--- LICENSE"; curl -fsSL "https://huggingface.co/$M/resolve/main/LICENSE" | head -40

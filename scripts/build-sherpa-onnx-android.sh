@@ -30,8 +30,9 @@ ORT_SHA256="f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"
 KEY="$(sha256sum "$0" | cut -c1-16)"
 CACHE="${SHERPA_ONNX_CACHE:-$HOME/.cache/enclave-sherpa-onnx}/$KEY"
 
-# .so 里出现这些字样就说明编进了 TTS 相关的 GPL 代码。
-FORBIDDEN='espeak|piper'
+# .so 里出现这些字样就说明编进了 TTS 相关的 GPL 代码。前面不能紧跟字母：
+# OfflineSpeakerDiarization 这类名字里也含 "eSpeak"，不算。
+FORBIDDEN='(^|[^a-z])(espeak|piper)'
 check_clean() {
   local bad=0 so n
   for so in "$@"; do

@@ -8,7 +8,8 @@
 | 文件 | 作用 |
 | --- | --- |
 | `com/k2fsa/sherpa/onnx/*.kt` | sherpa-onnx v2.0.3 的 Kotlin API 原文（包名不能改，JNI 靠它） |
-| `jniLibs/`（不进仓库） | `libsherpa-onnx-jni.so`、`libonnxruntime.so`，arm64-v8a 和 x86_64，由 `scripts/fetch-sherpa-onnx-android.sh` 从 sherpa-onnx 的 GitHub Release 下载并校验 sha256 |
+| `jniLibs/`（不进仓库） | `libsherpa-onnx-jni.so`、`libonnxruntime.so`，arm64-v8a 和 x86_64。`scripts/build-sherpa-onnx-android.sh` 从源码编 sherpa-onnx（**关掉 TTS**，不带 GPL-3.0 的 espeak-ng，`.so` 里出现 espeak / piper 就失败），ONNX Runtime 用微软 Maven Central 上的官方包；都校验 sha256 |
+| `licenses/` | 要随 App 附的许可全文（见下面「许可和署名」） |
 | `SenseVoiceModel` | 模型文件清单、sha256、下载地址、私有目录位置 |
 | `ModelInstaller` | 下载（断点续传、边下边算 sha256）、从手机导入（按 sha256 认文件）、删除 |
 | `SenseVoiceRecognizer` | 实现 `SpeechRecognizer`：加载模型、识别一段 16 kHz PCM |
@@ -23,17 +24,30 @@
 本地跑（要装 Android SDK、开着模拟器或连着手机）：
 
 ```bash
-bash scripts/fetch-sherpa-onnx-android.sh
+ANDROID_NDK=/path/to/ndk bash scripts/build-sherpa-onnx-android.sh   # 冷编十几分钟，之后用缓存
 # 把模型目录（含 model.int8.onnx、tokens.txt、test_wavs/）放到 ~/sensevoice
 bash scripts/test-voice-android.sh
 ```
 
-## 许可和署名（交 05）
+## 许可和署名（05 审核意见定稿，见项目文件 compliance/安卓语音/05审核意见.md）
 
-| 组件 | 许可 | 要求 |
+关于页的「开源许可」列表要放 `licenses/` 下的全部文件。
+
+| 组件 | 许可 | 许可文件 |
 | --- | --- | --- |
-| sherpa-onnx（k2-fsa，https://github.com/k2-fsa/sherpa-onnx ） | Apache-2.0 | 随 App 附许可全文和版权声明（关于页的开源许可列表）；改过的文件要注明改动（我们只删了 `OfflineRecognizer.kt` 末尾的示例函数，文件头已注明） |
-| ONNX Runtime（Microsoft，随 sherpa-onnx 的 `libonnxruntime.so`） | MIT | 附许可和版权声明 |
-| SenseVoice Small 模型权重（阿里巴巴 FunAudioLLM / FunASR，sherpa-onnx 转换的 int8 版） | FunASR 模型开源协议 1.1（https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE ） | 可以使用、复制、修改、分享；**必须注明出处和作者信息，并保留模型名称**（App 里写「语音识别模型：SenseVoice Small，阿里巴巴通义实验室 FunAudioLLM，FunASR 模型开源协议」）；协议可能修订，继续使用即视为接受；违反即终止许可 |
+| sherpa-onnx 2.0.3（k2-fsa，https://github.com/k2-fsa/sherpa-onnx ），从源码编，关掉 TTS | Apache-2.0（没有 NOTICE 文件） | `licenses/sherpa-onnx-LICENSE.txt`；`OfflineRecognizer.kt` 改过，文件头已注明 |
+| sherpa-onnx 静态链接进 `libsherpa-onnx-jni.so` 的第三方库 | 见下表 | `licenses/` 下各自的文件 |
+| ONNX Runtime 1.28.0（Microsoft，`libonnxruntime.so`，Maven Central 官方包） | MIT | `licenses/onnxruntime-LICENSE.txt` + `licenses/onnxruntime-ThirdPartyNotices.txt`（取自同版本官方发布包） |
+| SenseVoice Small 模型（sherpa-onnx 转换的 ONNX int8 版） | FunASR 模型开源协议 1.1 | `licenses/FunASR-MODEL_LICENSE-v1.1.txt`（12-07 存档原文） |
 
-模型不随 APK 分发，是用户自己从 Hugging Face 下载，但下载页和关于页仍按上面写署名。
+DEPS_TABLE
+
+**模型署名**（下载页和关于页都放，界面里一律叫 SenseVoice，不改名）：
+
+- 中文：语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。
+- English: Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.
+- 日本語：音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。
+
+协议要点：可以使用、复制、修改、分享（2.1）；必须注明出处和作者、保留模型名（2.2）；不得无端贬低 FunASR（4.2，宣传文案注意）；协议可能修订，每次发版前看一眼有没有改（6）。
+
+模型不随 APK 分发，是用户自己从 Hugging Face 或 hf-mirror.com 下载，但下载页和关于页仍按上面写署名。
