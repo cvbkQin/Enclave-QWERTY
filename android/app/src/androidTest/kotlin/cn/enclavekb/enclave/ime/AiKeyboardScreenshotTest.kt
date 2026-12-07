@@ -132,7 +132,11 @@ class AiKeyboardScreenshotTest {
      */
     private fun motionShots(service: EnclaveImeService) {
         shell("settings put global animator_duration_scale 1")
+        // 360 宽、收起帮回键：润色键整颗露出来（320 宽加上帮回键时 AI 栏滑到了右边）。
+        shell("wm size 360x720")
         SystemClock.sleep(1500)
+        main { service.ai.debugScene("clearHelp") }
+        SystemClock.sleep(500)
         main { service.ai.debugScene("running") }
         shot("ai-21-motion-running-a")
         SystemClock.sleep(500)
@@ -143,7 +147,8 @@ class AiKeyboardScreenshotTest {
         shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
         main { service.ai.debugScene("bar") }
         shell("settings put global animator_duration_scale 0")
-        SystemClock.sleep(1000)
+        shell("wm size reset")
+        SystemClock.sleep(1500)
     }
 
     @Test

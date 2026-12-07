@@ -1612,6 +1612,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 debugScene("polish")
                 beginCardEdit()
             }
+            // 收起弹出的帮回键（截图用：帮回键弹出时 AI 栏滑到右边，润色键看不到）。
+            "clearHelp" -> {
+                updateExpanded(false)
+                helpCopy = null
+            }
             // 润色刚成功：润色键上绿勾、扫光（执行时的动画，07-8）。
             "success" -> {
                 debugScene("polish")
