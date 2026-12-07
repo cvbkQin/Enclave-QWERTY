@@ -170,6 +170,7 @@ struct HistorySplitView: View {
                     }
                 }
                 .padReadable()
+                .padDetailRootTop()
                 .navigationDestination(for: AppRouter.HistoryPage.self) { page in
                     Group {
                         switch page {
@@ -213,6 +214,7 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
                         destination(BuiltinAPI.isInternalBuild ? .setup : .unlock)
                     }
                 }
+                .padDetailRootTop()
                 .navigationDestination(for: AppRouter.SettingsPage.self) { destination($0) }
             }
         }
@@ -278,4 +280,44 @@ private struct PadSidebarTopReader: UIViewControllerRepresentable {
 
 extension View {
     fileprivate func padSidebarTop() -> some View { modifier(PadSidebarTop()) }
+}
+
+// MARK: - 右栏根页面顶边
+
+/// 右栏推一页再返回，系统给右栏的导航控制器加的约 54pt 顶上安全区不收回（推之前是 0），
+/// 根页面的导航栏和内容整体比推之前低约 44pt（设置「隐私」的标题、历史的占位图都往下掉）。
+/// 做法：右栏回到根页面时，用 additionalSafeAreaInsets 把导航控制器多出来的那段抵掉，回到推之前的样子；
+/// 一推子页面就放开（子页面保持系统原样）。例外同左栏：两栏顶边在标签栏下沿上面时（推着页面转屏回来）不抵。
+private struct PadDetailRootTopFixer: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ vc: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); fix() }
+        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); fix() }
+        override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); set(0) }
+
+        private func fix() {
+            guard let nav = navigationController, nav.viewControllers.count == 1,
+                  let container = nav.view.superview else { return }
+            // 不算自己加的那段，免得一改就又算一遍、来回跳。
+            let base = nav.view.safeAreaInsets.top - nav.additionalSafeAreaInsets.top
+            var extra = max(0, base - container.safeAreaInsets.top)
+            if let split = nav.splitViewController, let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
+                let splitTop = split.view.convert(split.view.bounds, to: nil).minY
+                let tabBottom = tabBar.convert(tabBar.bounds, to: nil).maxY
+                if splitTop < tabBottom { extra = 0 }
+            }
+            set(-extra)
+        }
+
+        private func set(_ top: CGFloat) {
+            guard let nav = navigationController, nav.additionalSafeAreaInsets.top != top else { return }
+            nav.additionalSafeAreaInsets.top = top
+        }
+    }
+}
+
+extension View {
+    fileprivate func padDetailRootTop() -> some View { background(PadDetailRootTopFixer()) }
 }
