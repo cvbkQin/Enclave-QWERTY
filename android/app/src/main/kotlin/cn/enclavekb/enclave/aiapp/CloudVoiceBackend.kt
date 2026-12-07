@@ -17,7 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * 云端语音（07-8）：用用户自己的 Key，录音发到用户选的服务商（百炼整段、百炼实时、OpenAI 兼容转写），飞地不经手。
+ * 云端语音（07-8）：用用户自己的 Key，录音发到用户选的服务商（百炼整段、百炼实时，或用户自己填的地址；不列海外服务商），飞地不经手。
  * 和本地引擎一样实现 [VoiceBackend]，[cn.enclavekb.enclave.ime.VoiceInput] 照常录音、出面板。
  * 实时识别边说边回调 onPartial；整段识别松手后一次发出去。出错时 [failureText] 说清是哪一类错。
  */

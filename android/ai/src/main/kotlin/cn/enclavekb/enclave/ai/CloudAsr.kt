@@ -20,8 +20,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -35,32 +33,28 @@ import okio.ByteString.Companion.toByteString
  * 云端语音识别（安卓专有，07-8）：用用户自己的 Key，手机直接连服务商，我们不经手。
  * - 百炼整段识别：qwen-audio-3.1-asr-flash-message，走 OpenAI 兼容的 /chat/completions（input_audio 带 base64 的 WAV）。
  * - 百炼实时识别：fun-asr-realtime，WebSocket（/api-ws/v1/inference，run-task → 二进制音频 → finish-task），边说边出字。
- * - OpenAI 兼容的整段转写：POST {地址}/audio/transcriptions（multipart，file + model）。
+ * 只列国内服务商（用户 11-26 定不放海外服务商，所以没有 OpenAI 转写）。
  */
 enum class CloudVoiceProvider(val raw: String) {
     BAILIAN_FLASH("bailianFlash"),
-    BAILIAN_REALTIME("bailianRealtime"),
-    OPENAI("openai");
+    BAILIAN_REALTIME("bailianRealtime");
 
     val title: String
         get() = when (this) {
             BAILIAN_FLASH -> L("阿里云百炼 · 整段识别", "Alibaba Model Studio · whole clip", "Alibaba Model Studio・一括認識")
             BAILIAN_REALTIME -> L("阿里云百炼 · 实时识别", "Alibaba Model Studio · real-time", "Alibaba Model Studio・リアルタイム")
-            OPENAI -> L("OpenAI 兼容 · 整段转写", "OpenAI-compatible · transcription", "OpenAI 互換・文字起こし")
         }
 
     val defaultBaseURL: String
         get() = when (this) {
             BAILIAN_FLASH -> "https://dashscope.aliyuncs.com/compatible-mode/v1"
             BAILIAN_REALTIME -> "wss://dashscope.aliyuncs.com/api-ws/v1/inference"
-            OPENAI -> "https://api.openai.com/v1"
         }
 
     val defaultModel: String
         get() = when (this) {
             BAILIAN_FLASH -> "qwen-audio-3.1-asr-flash-message"
             BAILIAN_REALTIME -> "fun-asr-realtime"
-            OPENAI -> "gpt-4o-mini-transcribe"
         }
 
     /** 边说边出字。 */
@@ -106,7 +100,7 @@ object Wav {
 }
 
 object CloudAsr {
-    /** 整段识别：百炼 flash 或 OpenAI 兼容转写。在协程里调，网络在 IO 线程。 */
+    /** 整段识别：百炼 flash。在协程里调，网络在 IO 线程。 */
     suspend fun transcribe(
         config: CloudVoiceConfig,
         apiKey: String,
@@ -115,10 +109,7 @@ object CloudAsr {
         http: OkHttpClient = Http.client,
     ): String {
         val wav = Wav.encode(samples, sampleRate)
-        val request = when (config.provider) {
-            CloudVoiceProvider.OPENAI -> openAiRequest(config, apiKey, wav)
-            else -> bailianFlashRequest(config, apiKey, wav)
-        }
+        val request = bailianFlashRequest(config, apiKey, wav)
         val client = http.newBuilder().callTimeout(60, TimeUnit.SECONDS).build()
         return withContext(Dispatchers.IO) {
             val call = client.newCall(request)
@@ -126,7 +117,7 @@ object CloudAsr {
             call.execute().use { response ->
                 val body = response.body.string()
                 if (!response.isSuccessful) throw CloudAsrError(response.code, body.take(300))
-                if (config.provider == CloudVoiceProvider.OPENAI) parseOpenAi(body) else SseParser.fullContent(body).trim()
+                SseParser.fullContent(body).trim()
             }
         }
     }
@@ -163,25 +154,6 @@ object CloudAsr {
             .header("Authorization", "Bearer $apiKey")
             .post(bailianFlashBody(config.effectiveModel, wav).toString().toRequestBody(Http.JSON))
             .build()
-
-    private fun openAiRequest(config: CloudVoiceConfig, apiKey: String, wav: ByteArray): Request {
-        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("model", config.effectiveModel)
-            .addFormDataPart("response_format", "json")
-            .addFormDataPart("file", "speech.wav", wav.toRequestBody("audio/wav".toMediaType()))
-            .build()
-        return Request.Builder()
-            .url(endpoint(config.effectiveBaseURL, "audio/transcriptions"))
-            .header("Authorization", "Bearer $apiKey")
-            .post(body)
-            .build()
-    }
-
-    /** {"text": "..."}；有的服务商直接回纯文本。 */
-    fun parseOpenAi(body: String): String {
-        val root = runCatching { AiJson.parseToJsonElement(body).jsonObject }.getOrNull() ?: return body.trim()
-        return (root["text"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-    }
 }
 
 /**

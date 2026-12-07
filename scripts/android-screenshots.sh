@@ -49,6 +49,14 @@ for mode in light dark; do
   shot "$mode-32-ai-api" --es enclave.route AiApi
   shot "$mode-33-ai-answer-api" --es enclave.route AiAnswerApi
   shot "$mode-34-ai-recent" --es enclave.route AiRecent
+  # 07-8 第二轮：新建配置、常用 API 地址、历史记录设置；再放一个示例配置和几条历史（debug 包才认 enclave.demoAi），
+  # 截「接口页配好一个配置」「历史页有记录」。
+  shot "$mode-35-ai-editor-new" --es enclave.route AiEditorNew
+  shot "$mode-36-ai-common-urls" --es enclave.route AiCommonUrls
+  shot "$mode-37-ai-history-settings" --es enclave.route AiHistorySettings
+  shot "$mode-38-ai-api-configured" --es enclave.route AiApi --ez enclave.demoAi true
+  shot "$mode-39-history-records" --es enclave.tab HISTORY --ez enclave.demoAi true
+  shot "$mode-40-ai-configured" --es enclave.tab AI --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

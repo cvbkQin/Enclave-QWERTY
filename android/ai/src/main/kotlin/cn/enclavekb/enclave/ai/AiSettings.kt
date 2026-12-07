@@ -190,6 +190,12 @@ data class AiConfig(
 
         /** DeepSeek 停用的旧模型名，读设置时换成 deepseek-flash（iOS migrateRetiredModels）。 */
         val retiredDeepSeekModels = setOf("deepseek-chat", "deepseek-reasoner", "deepseek-v4-flash")
+
+        /** 实际会用的模型名：DeepSeek 的旧名换成 deepseek-flash。配置列表认「正在用」时两边都过一遍，存着旧名的配置也认得出。 */
+        fun liveModel(baseURL: String, model: String): String {
+            val m = model.trim()
+            return if (baseURL.contains("api.deepseek.com") && m.lowercase() in retiredDeepSeekModels) "deepseek-flash" else m
+        }
     }
 }
 
