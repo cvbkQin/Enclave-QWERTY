@@ -94,7 +94,7 @@ jobs:
             echo "| --- | --- | --- |"
             unzip -v "$apk" 'lib/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
             unzip -v "$apk" 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { u += $1; c += $3 } END { printf "| assets/rime/（词库） | %d KB | %d KB |\n", u/1024, c/1024 }'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
           name: enclave-android-debug-${{ github.sha }}
@@ -129,7 +129,7 @@ jobs:
             echo '```'
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       # 失败时把测试结果和相关日志直接打进日志里（构建产物要登录才能下，看日志最快）。
       - name: Test failures
         if: failure()

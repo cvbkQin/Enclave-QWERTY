@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RimeEngineTest {
     @Test
-    fun deployAndTypeNihao() = runBlocking {
+    fun deployAndTypeNihao(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val deployer = RimeDeployer(context)
         assertTrue("APK 里应带词库", deployer.bundledVersion != "none")
