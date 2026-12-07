@@ -1,0 +1,124 @@
+package cn.enclavekb.enclave.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import cn.enclavekb.enclave.R
+
+/** 页面。底部三个标签（首页、键盘、设置，照 iOS；AI 相关的标签 07-8 加），其他页从标签页推进去。 */
+sealed interface Route {
+    data object Setup : Route
+    data object Dicts : Route
+    data object Words : Route
+    data object Phrases : Route
+    data object Fuzzy : Route
+    data object Voice : Route
+    data object Backup : Route
+    data object Language : Route
+    data object Diagnostics : Route
+    data class DiagnosticDetail(val id: String) : Route
+    data object Feedback : Route
+    data object About : Route
+    data object Licenses : Route
+    data class LicenseText(val title: String, val asset: String?, val text: String?) : Route
+    data object TestTools : Route
+}
+
+/** 按名字找不带参数的页面（MainActivity 的 enclave.route，CI 截图直接打开某一页）。 */
+fun routeNamed(name: String): Route? = when (name) {
+    "Setup" -> Route.Setup
+    "Dicts" -> Route.Dicts
+    "Words" -> Route.Words
+    "Phrases" -> Route.Phrases
+    "Fuzzy" -> Route.Fuzzy
+    "Voice" -> Route.Voice
+    "Backup" -> Route.Backup
+    "Language" -> Route.Language
+    "Diagnostics" -> Route.Diagnostics
+    "Feedback" -> Route.Feedback
+    "About" -> Route.About
+    "Licenses" -> Route.Licenses
+    "TestTools" -> Route.TestTools
+    else -> null
+}
+
+enum class Tab(@StringRes val title: Int, @DrawableRes val icon: Int) {
+    HOME(R.string.tab_home, R.drawable.ic_home),
+    KEYBOARD(R.string.tab_keyboard, R.drawable.ic_keyboard),
+    SETTINGS(R.string.tab_settings, R.drawable.ic_tune),
+}
+
+/** 主 App 回到前台时加一：页面读它来刷新输入法是否启用、是不是默认这类系统状态。 */
+object ResumeTick {
+    var value by mutableIntStateOf(0)
+}
+
+class Navigator(initial: Route?) {
+    val stack = mutableStateListOf<Route>().apply { initial?.let(::add) }
+    var tab by mutableStateOf(Tab.HOME)
+
+    fun push(route: Route) { stack.add(route) }
+    fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+}
+
+/** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。 */
+@Composable
+fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
+    val nav = remember { Navigator(startRoute) }
+    var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == initialTab }?.name ?: Tab.HOME.name) }
+    nav.tab = Tab.valueOf(tabName)
+    BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
+    val top = nav.stack.lastOrNull()
+    if (top != null) {
+        val back = nav::pop
+        when (top) {
+            Route.Setup -> SetupScreen(back)
+            Route.Dicts -> DictsScreen(back)
+            Route.Words -> WordsScreen(back)
+            Route.Phrases -> PhrasesScreen(back)
+            Route.Fuzzy -> FuzzyScreen(back)
+            Route.Voice -> VoiceScreen(back)
+            Route.Backup -> BackupScreen(back)
+            Route.Language -> LanguageScreen(back)
+            Route.Diagnostics -> DiagnosticsScreen(back, nav::push)
+            is Route.DiagnosticDetail -> DiagnosticDetailScreen(top.id, back, nav::push)
+            Route.Feedback -> FeedbackScreen(back)
+            Route.About -> AboutScreen(back, nav::push)
+            Route.Licenses -> LicensesScreen(back, nav::push)
+            is Route.LicenseText -> LicenseTextScreen(top, back)
+            Route.TestTools -> testTools(back)
+        }
+        return
+    }
+    val bar = @Composable {
+        NavigationBar {
+            Tab.entries.forEach { tab ->
+                NavigationBarItem(
+                    selected = nav.tab == tab,
+                    onClick = { tabName = tab.name },
+                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    label = { Text(stringResource(tab.title)) },
+                )
+            }
+        }
+    }
+    when (nav.tab) {
+        Tab.HOME -> HomeScreen(nav::push, { tabName = it.name }, bar)
+        Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
+        Tab.SETTINGS -> SettingsScreen(nav::push, bar)
+    }
+}

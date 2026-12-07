@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# 安卓主 App 每一页的截图（07-6，PR 附图用）：浅色、深色各一张。在 CI 的模拟器上跑（android.yml），也可以连着手机或模拟器在本地跑。
+# 用法（在 android/ 下）：bash ../scripts/android-screenshots.sh [输出目录]
+# 靠 MainActivity 的 enclave.route / enclave.tab 直接打开某一页；深浅色用系统的夜间模式切（App 默认跟随系统）。
+set -uo pipefail
+
+OUT="${1:-../android-screenshots}"
+PKG=cn.enclavekb.enclave.dev
+ACT="$PKG/cn.enclavekb.enclave.MainActivity"
+mkdir -p "$OUT"
+
+apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+adb install -r -g "$apk" >/dev/null
+# 模拟器默认英文；截中文界面（API 33 起可以单独给 App 设语言）。
+adb shell cmd locale set-app-locales "$PKG" --locales zh-CN >/dev/null 2>&1 || true
+
+shot() { # 名字 am start 的附加参数…
+  local name=$1; shift
+  adb shell am start -W -S -n "$ACT" "$@" >/dev/null
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$name.png"
+}
+
+for mode in light dark; do
+  if [ "$mode" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
+  sleep 2
+  # 先截启用引导（第一次打开、输入法没启用时进的就是这一页）。
+  shot "$mode-01-setup" --es enclave.route Setup
+  shot "$mode-02-home" --es enclave.tab HOME
+  shot "$mode-03-keyboard" --es enclave.tab KEYBOARD
+  shot "$mode-04-settings" --es enclave.tab SETTINGS
+  n=5
+  for route in Dicts Words Phrases Fuzzy Voice Backup Language Diagnostics Feedback About Licenses TestTools; do
+    shot "$mode-$(printf %02d $n)-$(echo "$route" | tr 'A-Z' 'a-z')" --es enclave.route "$route"
+    n=$((n + 1))
+  done
+done
+adb shell cmd uimode night no
+ls -1 "$OUT" | wc -l | xargs echo "截图："

@@ -89,7 +89,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val password = info?.inputType?.let { isPassword(it) } ?: false
         ui = ui.copy(
             enterLabel = enterLabel(info),
-            needsDeploy = !deployer.isDeployed,
+            needsDeploy = !deployer.isUsable,
             chinese = if (password) false else ui.chinese,
             shift = ShiftState.OFF,
         )
