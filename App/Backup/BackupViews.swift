@@ -261,7 +261,9 @@ struct BackupView: View {
                 try? await Task.sleep(nanoseconds: 350_000_000)
                 opened = OpenedBackup(file: file)
             case .failure(let error):
-                openError = error.localizedDescription
+                openError = errorText(error) {
+                    L("没能打开这个文件（错误 \($0)）。", "Couldn't open this file (error \($0)).", "このファイルを開けませんでした（エラー \($0)）。")
+                }
             }
         }
     }
@@ -454,8 +456,9 @@ struct BackupExportSheet: View {
                     dismiss()
                 }
             case .failure(let error):
-                failure = (error as? BackupError)?.localizedDescription
-                    ?? L("没能导出：\(error.localizedDescription)", "Couldn't export: \(error.localizedDescription)", "書き出せませんでした：\(error.localizedDescription)")
+                failure = errorText(error) {
+                    L("没能导出（错误 \($0)）。", "Couldn't export (error \($0)).", "書き出せませんでした（エラー \($0)）。")
+                }
             }
         }
     }
@@ -742,8 +745,9 @@ struct BackupRestoreSheet: View {
             case .failure(BackupError.wrongPassword):
                 wrongPassword = true
             case .failure(let error):
-                failure = (error as? BackupError)?.localizedDescription
-                    ?? L("没能恢复：\(error.localizedDescription)", "Couldn't restore: \(error.localizedDescription)", "復元できませんでした：\(error.localizedDescription)")
+                failure = errorText(error) {
+                    L("没能恢复（错误 \($0)）。", "Couldn't restore (error \($0)).", "復元できませんでした（エラー \($0)）。")
+                }
             }
         }
     }

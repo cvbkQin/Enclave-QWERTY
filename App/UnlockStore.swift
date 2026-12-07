@@ -115,7 +115,7 @@ final class UnlockStore: ObservableObject {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(error.localizedDescription)
+                message = .failed(Self.unverifiedText(error))
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -124,7 +124,7 @@ final class UnlockStore: ObservableObject {
                 break
             }
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            message = Self.isOffline(error) ? .offline : .failed(Self.purchaseFailedText(error))
         }
     }
 
@@ -144,7 +144,7 @@ final class UnlockStore: ObservableObject {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(error.localizedDescription)
+                message = .failed(Self.unverifiedText(error))
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -153,7 +153,7 @@ final class UnlockStore: ObservableObject {
                 break
             }
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            message = Self.isOffline(error) ? .offline : .failed(Self.purchaseFailedText(error))
         }
     }
 
@@ -168,8 +168,24 @@ final class UnlockStore: ObservableObject {
         } catch StoreKitError.userCancelled {
             // 系统登录弹窗里取消：什么都不提示。
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            message = Self.isOffline(error) ? .offline : .failed(L("没能恢复购买（错误 \(errorCode(error))）。稍后再试。",
+                                                                 "Couldn't restore purchases (error \(errorCode(error))). Try again later.",
+                                                                 "購入を復元できませんでした（エラー \(errorCode(error))）。後でもう一度お試しください。"))
         }
+    }
+
+    /// 失败说明按 App 语言写，带错误码；不用系统给的说明（跟系统语言，会和 App 语言混在一起）。
+    private static func purchaseFailedText(_ error: Error) -> String {
+        let code = errorCode(error)
+        return L("稍后再试一次（错误 \(code)）。", "Try again later (error \(code)).",
+                 "後でもう一度お試しください（エラー \(code)）。")
+    }
+
+    private static func unverifiedText(_ error: Error) -> String {
+        let code = errorCode(error)
+        return L("App Store 没能验证这次购买（错误 \(code)）。稍后点「恢复购买」再试。",
+                 "The App Store couldn't verify this purchase (error \(code)). Tap Restore later.",
+                 "App Store でこの購入を確認できませんでした（エラー \(code)）。後で「購入を復元」をお試しください。")
     }
 
     private static func isOffline(_ error: Error) -> Bool {

@@ -747,7 +747,7 @@ final class ExtDictStore: NSObject, ObservableObject {
         scheduleDeploy(.imported)
     }
 
-    enum ImportError: LocalizedError {
+    enum ImportError: AppError {
         case noAppGroup
         var errorDescription: String? {
             L("App Group 没有生效，放不了词库。", "The App Group isn't working, so the dictionary can't be saved.", "App Group が有効でないため、辞書を保存できません。")
@@ -787,11 +787,11 @@ final class ExtDictStore: NSObject, ObservableObject {
         } catch {
             settling.remove(id)
             // 我们自己的错误按 App 语言写好了；系统的错误只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
-            let code = errorCode(error)
-            downloadError = (error as? ImportError)?.errorDescription
-                ?? L("没能装上词库（错误 \(code)）。检查一下手机剩余空间，再试一次。",
-                     "Couldn't install the dictionary (error \(code)). Check your free storage and try again.",
-                     "辞書をインストールできませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。")
+            downloadError = errorText(error) {
+                L("没能装上词库（错误 \($0)）。检查一下手机剩余空间，再试一次。",
+                  "Couldn't install the dictionary (error \($0)). Check your free storage and try again.",
+                  "辞書をインストールできませんでした（エラー \($0)）。空き容量を確認して、もう一度お試しください。")
+            }
         }
     }
 
@@ -851,7 +851,7 @@ final class ExtDictStore: NSObject, ObservableObject {
     /// 合并成一次部署（自动更新在前台下完时调）。
     func deploySoon() { scheduleDeploy(.hot) }
 
-    enum DownloadError: LocalizedError {
+    enum DownloadError: AppError {
         case corrupt
         var errorDescription: String? {
             L("下载的文件不完整，请再试一次。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")

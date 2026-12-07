@@ -139,7 +139,7 @@ struct BackupReport {
     var keysRestored: Bool?
 }
 
-enum BackupError: LocalizedError {
+enum BackupError: AppError {
     case notBackup, tooNew, damaged, wrongPassword, learnedWords, learnedWordsBusy, noAppGroup
 
     var errorDescription: String? {
