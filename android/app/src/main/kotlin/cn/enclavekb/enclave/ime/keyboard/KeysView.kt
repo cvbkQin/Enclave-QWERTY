@@ -239,7 +239,7 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
                 KeyIcon(KeyIcons.returnKey, m.iconSize + 5, color)
             }
         }
-        KeyKind.ToggleChinese -> ToggleLabel(model.showsNineKey || model.chinese, if (model.nineGrid) m.nineToggleFont else m.toggleFont)
+        KeyKind.ToggleChinese -> ToggleLabel(model.showsNineKey || model.chinese, if (model.nineGrid) m.nineToggleFont else m.toggleFont, onGray = !model.nineGrid)
         KeyKind.Globe -> KeyIcon(KeyIcons.globe, m.iconSize + 4, color)
         KeyKind.Emoticon -> if (model.isComposing) {
             Text("重输", fontSize = dpSp(m.functionFont), color = color)
@@ -282,12 +282,15 @@ fun KeyIcon(icon: ImageVector, size: Float, color: Color) {
 
 /** 「中/英」：当前语言那个字深色，另一个浅灰，斜杠更浅。 */
 @Composable
-private fun ToggleLabel(chinese: Boolean, size: Float) {
+private fun ToggleLabel(chinese: Boolean, size: Float, onGray: Boolean = false) {
     val colors = LocalKeyboardColors.current
+    // 浅色灰底功能键上，原来的浅灰字看不见：换深一档。
+    val inactive = if (onGray && !colors.dark) Color(0xFF6C6C70) else colors.toggleInactive
+    val slash = if (onGray && !colors.dark) Color(0xFF8E8E93) else colors.toggleSlash
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("中", fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleActive else colors.toggleInactive)
-        Text("/", Modifier.offset(x = (-1).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = colors.toggleSlash)
-        Text("英", Modifier.offset(x = (-0.5).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleInactive else colors.toggleActive)
+        Text("中", fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleActive else inactive)
+        Text("/", Modifier.offset(x = (-1).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = slash)
+        Text("英", Modifier.offset(x = (-0.5).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) inactive else colors.toggleActive)
     }
 }
 
