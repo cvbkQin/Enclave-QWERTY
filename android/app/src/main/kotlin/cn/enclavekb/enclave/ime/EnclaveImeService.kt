@@ -1,5 +1,11 @@
 package cn.enclavekb.enclave.ime
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import cn.enclavekb.enclave.ui.AppLanguage
+import android.content.res.Resources
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.Configuration
@@ -57,6 +63,26 @@ import kotlinx.coroutines.withContext
  * 结果回到主线程上屏、更新候选栏，界面不等引擎。
  */
 class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
+    // 07-4 三语：键盘上的字跟 App 里「语言」设置走（跟随系统 / 中文 / English / 日本語，同 iOS）。
+    // 服务的 resources 换成选的语言；配置变了（转屏、深色）或换了语言才重建，不是每次按键都查。
+    private var localizedResources: Resources? = null
+    private var localizedFor: Pair<Configuration, AppLanguage>? = null
+    /** 现在键盘用的语言（界面按它重组）。 */
+    private var uiLocale by mutableStateOf("")
+
+    override fun getResources(): Resources {
+        val base = super.getResources()
+        val language = AppLanguage.setting
+        val cached = localizedFor
+        if (cached != null && cached.second == language && cached.first == base.configuration) {
+            return localizedResources ?: base
+        }
+        val wrapped = AppLanguage.wrap(baseContext)
+        localizedResources = if (wrapped === baseContext) base else wrapped.resources
+        localizedFor = Configuration(base.configuration) to language
+        return localizedResources ?: base
+    }
+
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
 
@@ -132,6 +158,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
             platform.view = this
             setContent {
+                // 换了语言：整块重组，字都重新取。
+                key(uiLocale) {
                 EnclaveKeyboard(
                     model,
                     voice.notice?.text,
@@ -140,6 +168,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     voiceStatusOpensApp = voice.notice?.opensApp == true,
                     ai = ai,
                 )
+                }
             }
         }
     }
@@ -159,6 +188,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         super.onStartInputView(info, restarting)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         editorInfo = info
+        uiLocale = resources.configuration.locales[0].toLanguageTag()
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         model.needsDeploy = !deployer.isUsable
         model.startInput(hostField(info), hostReturn(info), restarting)

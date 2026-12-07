@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -70,7 +72,7 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             else -> model.pinyinSegmentations
         }
         LazyRow(
-            Modifier.fillMaxSize().semantics { contentDescription = "拼音行" },
+            Modifier.fillMaxSize().desc(stringResource(R.string.ime_pinyin_row)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item {
@@ -136,7 +138,7 @@ fun TopRow(
                 Modifier.fillMaxSize().clickable { model.openApp() }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text("词库还没部署，点这里打开飞地输入法 App 部署", fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
+                Text(stringResource(R.string.ime_needs_deploy), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
@@ -161,7 +163,7 @@ private fun SegmentChip(model: KeyboardModel) {
             .keyShadow(colors.keyShadow, 14.dp)
             .background(colors.key, RoundedCornerShape(14.dp))
             .clickable(enabled = canChoose) { model.toggleSegmentMenu() }
-            .semantics { contentDescription = "切法" }
+            .desc(stringResource(R.string.ime_segmentation))
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -185,7 +187,7 @@ fun SegmentMenu(model: KeyboardModel) {
             .widthIn(min = 120.dp)
             .shadow(6.dp, RoundedCornerShape(10.dp))
             .background(colors.menuFill, RoundedCornerShape(10.dp))
-            .semantics { contentDescription = "切法列表" },
+            .desc(stringResource(R.string.ime_segmentation_list)),
     ) {
         options.forEachIndexed { i, option ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
@@ -212,7 +214,7 @@ private fun PredictionBar(model: KeyboardModel) {
     LaunchedEffect(words) { list.scrollToItem(0) }
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
-            Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "联想" },
+            Modifier.weight(1f).fillMaxHeight().desc(stringResource(R.string.ime_predictions)),
             state = list,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -225,7 +227,7 @@ private fun PredictionBar(model: KeyboardModel) {
                 .width(54.dp)
                 .fillMaxHeight()
                 .clickable { model.dismissPredictions() }
-                .semantics { contentDescription = "收起联想" },
+                .desc(stringResource(R.string.ime_predictions_close)),
             contentAlignment = Alignment.Center,
         ) {
             KeyIcon(KeyIcons.close, 18f, colors.secondary)
@@ -252,7 +254,7 @@ private fun Toolbar(model: KeyboardModel, voiceStatus: String?, voiceStatusOpens
                 .size(44.dp, 34.dp)
                 .clip(RoundedCornerShape(9.dp))
                 .clickable { model.hideKeyboard() }
-                .semantics { contentDescription = "收起键盘" },
+                .desc(stringResource(R.string.ime_hide_keyboard)),
             contentAlignment = Alignment.Center,
         ) {
             KeyIcon(KeyIcons.hideKeyboard, 22f, colors.secondary)
@@ -274,7 +276,7 @@ private fun MicChip(model: KeyboardModel) {
             .onGloballyPositioned { coords = it }
             .height(34.dp)
             .background(if (pressed) colors.pressedKey else colors.key, RoundedCornerShape(17.dp))
-            .semantics { contentDescription = "按住说话" }
+            .desc(stringResource(R.string.ime_hold_to_talk))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -312,7 +314,7 @@ private fun MicChip(model: KeyboardModel) {
     ) {
         KeyIcon(KeyIcons.mic, 18f, colors.text)
         Spacer(Modifier.width(4.dp))
-        Text("按住说话", fontSize = dpSp(14f), color = colors.text)
+        Text(stringResource(R.string.ime_hold_to_talk), fontSize = dpSp(14f), color = colors.text)
     }
 }
 
@@ -332,7 +334,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
     }
     Row(modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
-            Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "候选栏" },
+            Modifier.weight(1f).fillMaxHeight().desc(stringResource(R.string.ime_candidates)),
             state = list,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -348,7 +350,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
                     .width(54.dp)
                     .fillMaxHeight()
                     .clickable { model.toggleCandidates() }
-                    .semantics { contentDescription = "展开候选" },
+                    .desc(stringResource(R.string.ime_candidates_expand)),
                 contentAlignment = Alignment.Center,
             ) {
                 KeyIcon(if (model.candidatesExpanded) KeyIcons.chevronUp else KeyIcons.chevronDown, 20f, colors.text)
@@ -410,7 +412,7 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
             val rows = remember(model.candidates, maxWidth) {
                 CandidateRows.rows(model.candidates, maxWidth.value) { platformWidth(it) + CandidateRows.PADDING * 2 }
             }
-            LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = "整页候选" }) {
+            LazyColumn(Modifier.fillMaxSize().desc(stringResource(R.string.ime_candidates_page))) {
                 items(rows, key = { it.id }) { row ->
                     Row(Modifier.fillMaxWidth().height(46.dp)) {
                         for (cell in row.cells) {
@@ -430,8 +432,8 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
             }
         }
         Column(Modifier.width(64.dp).fillMaxHeight()) {
-            GridSideKey(Modifier.weight(1f), "退格", repeat = true, onPress = model::deleteKey) { KeyIcon(KeyIcons.delete, 24f, colors.text) }
-            GridSideKey(Modifier.weight(1f), "重输", onPress = model::clearComposition) {
+            GridSideKey(Modifier.weight(1f), stringResource(R.string.ime_key_delete), repeat = true, onPress = model::deleteKey) { KeyIcon(KeyIcons.delete, 24f, colors.text) }
+            GridSideKey(Modifier.weight(1f), stringResource(R.string.ime_clear_composition), onPress = model::clearComposition) {
                 Text("重输", fontSize = dpSp(17f), color = colors.text)
             }
         }
@@ -489,7 +491,7 @@ fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
             .padding(horizontal = m.nineKeyInsetX.dp, vertical = m.nineKeyInsetY.dp)
             .clip(RoundedCornerShape(KeyCorner))
             .background(colors.key)
-            .semantics { contentDescription = "拼音列" },
+            .desc(stringResource(R.string.ime_pinyin_column)),
     ) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (words.isNotEmpty()) {
@@ -604,7 +606,7 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = if (candidates) "候选" else "联想" }, state = list) {
+        LazyColumn(Modifier.fillMaxSize().desc(stringResource(if (candidates) R.string.ime_candidates else R.string.ime_predictions)), state = list) {
             itemsIndexed(rows, key = { _, row -> row.id }) { i, row ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {

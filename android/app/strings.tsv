@@ -407,3 +407,114 @@ clip_consent_row_skip	密码管理器复制的密码、纯数字（如验证码�
 clip_consent_row_local	只存在这台手机上，24 小时后删除，不上传	Kept only on this phone, deleted after 24 hours, never uploaded	このスマートフォンにだけ保存し、24 時間後に削除します。アップロードはしません
 clip_consent_row_off	随时可以在这里关掉	-	-
 clip_consent_on	开启	-	-
+# 键盘（07-4 三语）：键面上的字照 iOS 不翻（空格、发送、重输、分词、返回这些），只翻无障碍说明、面板、提示
+ime_keys_area	按键区	Keys	キー
+ime_key_shift	大小写	Shift	シフト
+ime_key_delete	退格	Delete	削除
+ime_key_space	空格	Space	スペース
+ime_key_return	回车	Return	改行
+ime_key_toggle	中英切换	Chinese/English	中国語/英語
+ime_key_globe	切换输入法	Next keyboard	次のキーボード
+ime_key_emoticon	颜文字	-	-
+ime_key_emoji	表情	-	-
+ime_key_quick_words	常用语	-	-
+ime_key_more	更多	More	その他
+ime_key_back	返回	-	-
+ime_key_enter_ai	识意	-	-
+ime_menu_chinese_layout	中文布局	-	-
+ime_menu_nine_key	九宫格	-	-
+ime_menu_qwerty	全键盘	-	-
+ime_menu_pinyin_display	拼音显示	-	-
+ime_menu_pinyin_row	上方一行	-	-
+ime_menu_pinyin_side	侧边	-	-
+ime_pinyin_row	拼音行	Pinyin row	ピンインの行
+ime_pinyin_column	拼音列	Pinyin column	ピンインの列
+ime_segmentation	切法	-	-
+ime_segmentation_list	切法列表	Ways to split	区切り方の一覧
+ime_candidates	候选栏	Candidates	候補
+ime_candidates_expand	展开候选	Show all candidates	候補をすべて表示
+ime_candidates_page	整页候选	All candidates	すべての候補
+ime_clear_composition	重输	-	-
+ime_predictions	联想	-	-
+ime_predictions_close	收起联想	Hide suggestions	予測を閉じる
+ime_hide_keyboard	收起键盘	-	-
+ime_hold_to_talk	按住说话	Hold to talk	押して話す
+ime_needs_deploy	词库还没部署，点这里打开飞地输入法 App 部署	Dictionary not installed yet. Tap to open Enclave and install it	辞書がまだインストールされていません。タップして Enclave を開き、インストールしてください
+ime_emoji_recent	最近	-	-
+ime_emoji_smileys	笑脸	-	-
+ime_emoji_gestures	手势	-	-
+ime_emoji_animals	动物	-	-
+ime_emoji_food	食物	-	-
+ime_emoji_activities	活动	-	-
+ime_emoji_travel	出行	-	-
+ime_emoji_objects	物品	-	-
+ime_emoji_symbols	符号	-	-
+ime_emoji_flags	旗帜	-	-
+ime_kaomoji_happy	开心	-	-
+ime_kaomoji_sad	难过	-	-
+ime_kaomoji_angry	生气	-	-
+ime_kaomoji_shy	害羞	-	-
+ime_kaomoji_speechless	无语	-	-
+# 键盘：常用语和剪贴板面板
+ime_phrases	常用语	-	-
+ime_clipboard	剪贴板	-	-
+ime_split_bubble	常用 %1$s · 剪贴板 %2$s	-	-
+ime_strip_restore	%1$s，点一下恢复两栏各一半	%1$s, tap to split evenly again	%1$s、タップで半分ずつに戻す
+ime_divider	分割线	-	-
+ime_display_both	标题和内容	-	-
+ime_display_title	标题	-	-
+ime_display_content	内容	-	-
+ime_display_mode	显示方式：%1$s	-	-
+ime_no_phrases	还没有键盘常用语	-	-
+ime_no_phrases_hint	在飞地输入法 App 的\n键盘 › 键盘常用语 里添加	Add them in the Enclave app\nunder Keyboard › Keyboard Phrases	Enclave アプリの\nキーボード › キーボードの定型文 で追加
+ime_no_phrases_hint_narrow	在飞地输入法 App 的\n键盘 › 键盘常用语\n里添加	Add them in the Enclave app\nunder Keyboard ›\nKeyboard Phrases	Enclave アプリの\nキーボード ›\nキーボードの定型文 で追加
+ime_clear	清空	-	-
+ime_clear_confirm	确认清空	-	-
+ime_no_clips	还没有剪贴板记录	-	-
+ime_no_clips_hint	在别的 App 复制文字，再点开这里就会存下来	-	-
+ime_clips_off	剪贴板记录已关闭：粘贴后不保存（App › 键盘 里可以打开）	-	-
+ime_clip_sensitive	密码或验证码，不存记录	-	-
+ime_clip_private	无痕输入框，不存记录	Incognito field, not saved	シークレット入力欄のため保存しません
+ime_clip_new	有新复制的内容，点一下粘贴	-	-
+ime_tap_to_paste	点一下粘贴	-	-
+ime_new_badge	新	-	-
+ime_clip_paste	粘贴	-	-
+ime_clip_add_phrase	加到常用语	-	-
+ime_clip_copy	复制	-	-
+ime_clip_delete	删除	-	-
+ime_added_to_phrases	★ 已加到常用语，可在 App 里改拼音和简码	-	-
+ime_copied	已复制	-	-
+# 键盘：语音输入
+ime_voice_panel	语音输入面板	Voice input	音声入力
+ime_voice_cancel_armed	松开手指，取消输入	Release to cancel	指を離すとキャンセル
+ime_voice_recognizing	识别中…	Recognizing…	認識中…
+ime_voice_loading	正在准备语音模型，可以先说	Preparing the voice model. You can start talking	音声モデルを準備中です。話し始めてかまいません
+ime_voice_listening	正在听…	Listening…	聞いています…
+ime_voice_seconds_left	还能说 %1$s 秒	%1$s s left	残り %1$s 秒
+ime_voice_hint	松开识别 · 滑到 ✕ 再松开就取消	Release to recognize · slide to ✕ and release to cancel	離すと認識 · ✕ までスライドして離すとキャンセル
+ime_voice_speak	请说话	Start talking	話してください
+ime_voice_cancel_desc	取消语音输入	Cancel voice input	音声入力をキャンセル
+ime_voice_cancel	✕  取消	✕  Cancel	✕  キャンセル
+ime_voice_timeout	识别超时了，再说一次	Recognition timed out. Try again	認識がタイムアウトしました。もう一度話してください
+ime_voice_busy	上一句还在识别，请稍等	Still recognizing the last one. Please wait	前の音声を認識中です。少しお待ちください
+ime_voice_no_permission	没有麦克风权限	No microphone permission	マイクの許可がありません
+ime_voice_no_permission_detail	到 飞地输入法 App › 语音输入 打开	Turn it on in Enclave › Voice Input	Enclave アプリ › 音声入力 でオンにしてください
+ime_voice_no_model	还没下载语音模型	Voice model not downloaded	音声モデルがダウンロードされていません
+ime_voice_no_model_detail	到 飞地输入法 App › 语音输入 下载	Download it in Enclave › Voice Input	Enclave アプリ › 音声入力 でダウンロードしてください
+ime_voice_in_call	正在通话，暂时用不了语音输入	Voice input isn't available during a call	通話中は音声入力を使えません
+ime_voice_mic_busy	别的应用正在用麦克风	Another app is using the microphone	別のアプリがマイクを使用中です
+ime_voice_try_later	稍后再试	Try again later	しばらくしてからお試しください
+ime_voice_mic_failed	麦克风打不开	Can't open the microphone	マイクを開けません
+ime_voice_mic_failed_detail	可能被别的应用占用，稍后再试	Another app may be using it. Try again later	別のアプリが使用中かもしれません。しばらくしてからお試しください
+ime_voice_cancelled	已取消	Cancelled	キャンセルしました
+ime_voice_too_short	说话时间太短	Too short	短すぎます
+ime_voice_limit	已经说了 %1$s 秒	Reached %1$s seconds	%1$s 秒に達しました
+ime_voice_interrupted	录音被打断了	Recording was interrupted	録音が中断されました
+ime_voice_silent	没录到声音	No sound recorded	音声が録音されませんでした
+ime_voice_silent_detail	麦克风被别的应用占用了	Another app is using the microphone	別のアプリがマイクを使用中です
+ime_voice_unclear	没听清，再说一次	Didn't catch that. Try again	聞き取れませんでした。もう一度話してください
+ime_voice_model_failed	语音模型加载失败	Couldn't load the voice model	音声モデルを読み込めませんでした
+ime_voice_model_failed_detail	到 飞地输入法 App › 语音输入 重新下载	Download it again in Enclave › Voice Input	Enclave アプリ › 音声入力 でダウンロードし直してください
+ime_voice_cloud_failed	云端识别失败	Cloud recognition failed	クラウド認識に失敗しました
+ime_voice_service_died	语音识别被系统中断了	Voice recognition was stopped by the system	音声認識がシステムに中断されました
+ime_voice_service_died_detail	再按一次试试	Try again	もう一度お試しください

@@ -16,6 +16,8 @@ import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.ime.keyboard.PinyinDisplay
 import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,6 +53,8 @@ class KeyboardScreenshotTest {
     @Before
     fun setUp() {
         assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
+        // 默认截中文界面（模拟器系统是英文）；三语那组自己切。
+        setLanguage("zh")
         shell("settings put secure show_ime_with_hard_keyboard 1")
         shell("ime enable $imeId")
         shell("ime set $imeId")
@@ -59,6 +63,7 @@ class KeyboardScreenshotTest {
 
     @After
     fun tearDown() {
+        runBlocking { Prefs.edit { it.remove(PrefKeys.appLanguage) } }
         shell("cmd uimode night no")
         shell("ime reset")
     }
@@ -214,6 +219,62 @@ class KeyboardScreenshotTest {
         "64426".forEach { press(service, KeyAction.Raw(it)) }
         shot("21-landscape-nine-composing$suffix")
         reset(service)
+    }
+
+    private fun setLanguage(tag: String) {
+        runBlocking { Prefs.edit { it[PrefKeys.appLanguage] = tag } }
+        waitFor("App 语言切到 $tag") { (Prefs.snapshot[PrefKeys.appLanguage] == tag).takeIf { it } }
+    }
+
+    /** 换了 App 语言：重启输入，键盘重新取资源，等它真的换成这个语言。 */
+    private fun switchLanguage(scenario: ActivityScenario<ImeTestActivity>, tag: String): EnclaveImeService {
+        setLanguage(tag)
+        scenario.onActivity { it.getSystemService(InputMethodManager::class.java).restartInput(it.editText) }
+        val service = service(scenario)
+        waitFor("键盘界面换成 $tag") { (service.resources.configuration.locales[0].language == tag).takeIf { it } }
+        SystemClock.sleep(500)
+        return service
+    }
+
+    /** 07-4 三语：英文、日文各一组（浅色、深色），看键盘上的提示、面板、菜单。 */
+    private fun languageShots(service: EnclaveImeService, prefix: String) {
+        val m = service.model
+        reset(service)
+        shot("$prefix-01-qwerty")
+        "nihao".forEach { press(service, KeyAction.Letter(it)) }
+        shot("$prefix-02-composing")
+        reset(service)
+        main { m.showLayoutMenu(m.layout.keys.first { it.id == "chinese" }) }
+        shot("$prefix-03-layout-menu")
+        reset(service)
+        main { m.openPanel(KeysPanel.EMOJI) }
+        SystemClock.sleep(1500)
+        shot("$prefix-04-emoji")
+        main { m.openPanel(KeysPanel.KAOMOJI) }
+        shot("$prefix-05-kaomoji")
+        reset(service)
+        main { m.openPanel(KeysPanel.QUICK) }
+        SystemClock.sleep(800)
+        shot("$prefix-06-quick")
+        reset(service, KeyboardLayoutSetting.NINE_KEY)
+        "64426".forEach { press(service, KeyAction.Raw(it)) }
+        shot("$prefix-07-nine-composing")
+        reset(service)
+    }
+
+    @Test
+    fun languageScreenshots() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            service(scenario)
+            for (tag in listOf("en", "ja")) {
+                languageShots(switchLanguage(scenario, tag), "30-$tag")
+                shell("cmd uimode night yes")
+                SystemClock.sleep(1500)
+                languageShots(switchLanguage(scenario, tag), "30-$tag-dark")
+                shell("cmd uimode night no")
+                SystemClock.sleep(1500)
+            }
+        }
     }
 
     /** 九宫格方案：64426 → 你好；选拼音 ni 后，拼音换成字母；回车上屏拼音字母。 */
