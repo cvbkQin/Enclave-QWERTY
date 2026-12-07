@@ -184,13 +184,14 @@
     <string name="backup_row_sub">Export a .enclave file; works with the iPhone app</string>
     <string name="backup_intro">Save your settings and words to a .enclave file for a new phone, or to move between iPhone and Android. The file stays where you put it and is never uploaded.</string>
     <string name="backup_items_header">What to back up</string>
-    <string name="backup_items_footer">The Android app doesn\'t support learned words, AI history or API keys yet; they\'re skipped.</string>
+    <string name="backup_items_footer">The Android app doesn\'t support AI history or API keys yet; they\'re skipped.</string>
     <string name="backup_not_on_android">Not on Android yet</string>
     <string name="backup_item_settings">Settings</string>
     <string name="backup_item_settings_detail">Keyboard, fuzzy pinyin, double pinyin, appearance and more</string>
     <string name="backup_item_styles">Styles</string>
     <string name="backup_item_words">My words</string>
     <string name="backup_item_learned">Learned words</string>
+    <string name="backup_item_learned_detail">Words and order remembered as you type</string>
     <string name="backup_item_history">AI history</string>
     <string name="backup_file_header">Backup file</string>
     <string name="backup_last_export">Last export: %1$s</string>
@@ -205,6 +206,7 @@
     <string name="backup_err_too_new">This backup is from a newer version of Enclave. Update the app first.</string>
     <string name="backup_err_damaged">The backup file is damaged and can\'t be read.</string>
     <string name="backup_err_password">Wrong password.</string>
+    <string name="backup_err_learned">Couldn\'t open the pinyin dictionary, so learned words couldn\'t be read or written. Try again later.</string>
     <string name="backup_restored">Restored</string>
     <string name="backup_takes_effect">Takes effect when you switch back to the keyboard. A copy of your data from before the restore is kept in the app (up to three).</string>
     <string name="backup_in_file">In this backup</string>

@@ -184,13 +184,14 @@
     <string name="backup_row_sub">导出 .enclave 文件，和 iPhone 版互通</string>
     <string name="backup_intro">把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。</string>
     <string name="backup_items_header">备份内容</string>
-    <string name="backup_items_footer">安卓版暂不支持学到的词、AI 历史和 API Key，导出时跳过。</string>
+    <string name="backup_items_footer">安卓版暂不支持 AI 历史和 API Key，导出时跳过。</string>
     <string name="backup_not_on_android">安卓版暂不支持</string>
     <string name="backup_item_settings">设置</string>
     <string name="backup_item_settings_detail">键盘、模糊拼音、双拼、外观等</string>
     <string name="backup_item_styles">风格</string>
     <string name="backup_item_words">常用词</string>
     <string name="backup_item_learned">学到的词</string>
+    <string name="backup_item_learned_detail">打字时记住的词和顺序</string>
     <string name="backup_item_history">AI 历史</string>
     <string name="backup_file_header">备份文件</string>
     <string name="backup_last_export">上次导出：%1$s</string>
@@ -205,6 +206,7 @@
     <string name="backup_err_too_new">这个备份来自更新版本的飞地输入法，请先更新 App。</string>
     <string name="backup_err_damaged">备份文件损坏了，读不出来。</string>
     <string name="backup_err_password">密码不对。</string>
+    <string name="backup_err_learned">拼音词库这会儿打不开，学到的词没能读写。稍后再试一次。</string>
     <string name="backup_restored">已恢复</string>
     <string name="backup_takes_effect">切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。</string>
     <string name="backup_in_file">备份里有</string>

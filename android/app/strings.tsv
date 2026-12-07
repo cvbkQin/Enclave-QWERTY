@@ -192,13 +192,14 @@ backup_title	备份与恢复	Backup & Restore	バックアップと復元
 backup_row_sub	导出 .enclave 文件，和 iPhone 版互通	Export a .enclave file; works with the iPhone app	.enclave ファイルに書き出し、iPhone 版と共通
 backup_intro	把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。	Save your settings and words to a .enclave file for a new phone, or to move between iPhone and Android. The file stays where you put it and is never uploaded.	設定と単語を .enclave ファイルに保存します。機種変更や iPhone と Android の間の移行に使えます。ファイルは保存した場所にだけ残り、アップロードしません。
 backup_items_header	备份内容	What to back up	バックアップする内容
-backup_items_footer	安卓版暂不支持学到的词、AI 历史和 API Key，导出时跳过。	The Android app doesn't support learned words, AI history or API keys yet; they're skipped.	Android 版は学習した語、AI 履歴、API キーにまだ対応していないため、書き出しでは省きます。
+backup_items_footer	安卓版暂不支持 AI 历史和 API Key，导出时跳过。	The Android app doesn't support AI history or API keys yet; they're skipped.	Android 版は AI 履歴と API キーにまだ対応していないため、書き出しでは省きます。
 backup_not_on_android	安卓版暂不支持	Not on Android yet	Android 版は未対応
 backup_item_settings	设置	-	-
 backup_item_settings_detail	键盘、模糊拼音、双拼、外观等	Keyboard, fuzzy pinyin, double pinyin, appearance and more	キーボード、あいまいピンイン、双拼、外観など
 backup_item_styles	风格	Styles	スタイル
 backup_item_words	常用词	-	-
 backup_item_learned	学到的词	Learned words	学習した語
+backup_item_learned_detail	打字时记住的词和顺序	-	-
 backup_item_history	AI 历史	AI history	AI 履歴
 backup_file_header	备份文件	Backup file	バックアップファイル
 backup_last_export	上次导出：%1$s	Last export: %1$s	前回の書き出し：%1$s
@@ -213,6 +214,7 @@ backup_err_not_backup	这不是飞地输入法的备份文件。	This isn't an E
 backup_err_too_new	这个备份来自更新版本的飞地输入法，请先更新 App。	This backup is from a newer version of Enclave. Update the app first.	新しい版の Enclave で作ったバックアップです。先にアプリを更新してください。
 backup_err_damaged	备份文件损坏了，读不出来。	The backup file is damaged and can't be read.	バックアップファイルが壊れていて読み込めません。
 backup_err_password	密码不对。	Wrong password.	パスワードが違います。
+backup_err_learned	拼音词库这会儿打不开，学到的词没能读写。稍后再试一次。	-	-
 backup_restored	已恢复	Restored	復元しました
 backup_takes_effect	切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。	Takes effect when you switch back to the keyboard. A copy of your data from before the restore is kept in the app (up to three).	キーボードに戻ると反映されます。復元前のデータは最大 3 件までアプリ内に保存されます。
 backup_in_file	备份里有	In this backup	このバックアップの内容

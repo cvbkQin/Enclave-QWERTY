@@ -104,9 +104,9 @@ class BackupTest {
         assertEquals("fdsrf", result.data.commonWords[0].shortcut)
         // 常用语：内容相同合并，现有的标题留着；新的加在后面。
         assertEquals(listOf(KeyboardPhrase("收到", "好", ""), KeyboardPhrase("我在开会，稍后回复", "开会", "kh")), result.data.phrases)
-        // 学到的词、Key 安卓这一版不恢复，结果里写明。
+        // 学到的词原样交给拼音引擎合并（BackupService 做）；Key 安卓这一版不恢复，结果里写明。
+        assertTrue(result.learnedWords!!.contains("ni hao \t你好\tc=3"))
         val kinds = result.report.map { it.kind }
-        assertTrue(ReportRow.Kind.LEARNED_SKIPPED in kinds)
         assertTrue(ReportRow.Kind.KEYS_UNSUPPORTED in kinds)
         val words = result.report.first { it.kind == ReportRow.Kind.COMMON_WORDS }
         assertEquals(0, words.added)
@@ -138,14 +138,17 @@ class BackupTest {
     @Test fun androidRoundTrip() {
         val ios = BackupFormat.open(repoFile("android/app/src/test/resources/backup/ios-sample.enclave").readBytes(), "x.enclave")
         val restored = BackupFormat.restore(ios, ios.items.toSet(), null, MergeMode.REPLACE, BackupData()).data
-        val withKeys = restored.copy(keys = mapOf("apiKey" to "sk-安卓"))
+        val learned = ios.files["learned-words.txt"]!!.decodeToString()
+        val withKeys = restored.copy(keys = mapOf("apiKey" to "sk-安卓"), learnedWords = learned)
         val bytes = BackupFormat.makeArchive(withKeys, BackupItem.defaultOn, password, "android 0.1", "Pixel 9", 1796600000.5, iterations = 1000)
         // 交给 CI 里的 scripts/android-backup-fixture.py check 按 iOS 的规则检查。
         File("build/backup-roundtrip").apply { mkdirs() }.resolve("android-export.enclave").writeBytes(bytes)
 
         val file = BackupFormat.open(bytes, "android-export.enclave")
-        // 学到的词安卓不导出，manifest 里也不写。
-        assertEquals(listOf(BackupItem.SETTINGS, BackupItem.STYLES, BackupItem.COMMON_WORDS), file.items)
+        // 学到的词：引擎导出的快照原样放进去，数出来 1 个词。
+        assertEquals(listOf(BackupItem.SETTINGS, BackupItem.STYLES, BackupItem.COMMON_WORDS, BackupItem.LEARNED_WORDS), file.items)
+        assertEquals(learned, file.files["learned-words.txt"]!!.decodeToString())
+        assertEquals(1, file.count(BackupItem.LEARNED_WORDS))
         assertEquals(1, file.keyCount)
         assertEquals(mapOf("apiKey" to "sk-安卓"), BackupFormat.decryptKeys(file, password))
         val again = BackupFormat.restore(file, file.items.toSet(), null, MergeMode.REPLACE, BackupData()).data
@@ -154,9 +157,33 @@ class BackupTest {
         assertEquals(restored.commonWords, again.commonWords)
         assertEquals(restored.phrases, again.phrases)
         assertEquals(restored.savedApis, again.savedApis)
+        assertEquals(learned, BackupFormat.restore(file, file.items.toSet(), null, MergeMode.REPLACE, BackupData()).learnedWords)
         // 设置项里不带风格（风格单独一项）。
         val settingsJson = kotlinx.serialization.json.Json.parseToJsonElement(file.files["settings.json"]!!.decodeToString()) as JsonObject
         assertFalse("styles" in (settingsJson["settings"] as JsonObject))
+    }
+
+    @Test fun learnedCountLikeIos() {
+        val snapshot = "# Rime user dictionary\n#@/db_name\tenclave.userdb\n#@/tick\t12\n" +
+            "ni hao \t你好\tc=3 d=1 t=1\n" +
+            "fei di \t飞地\tc=-1 d=0.5 t=2\n" +
+            "\n" +
+            "shu ru \t输入\tc=1 d=1 t=3\n" +
+            "坏行\n"
+        assertEquals(2, BackupFormat.learnedCount(snapshot))
+        assertEquals(0, BackupFormat.learnedCount(""))
+    }
+
+    @Test fun learnedWordsOnlyWhenExported() {
+        // 没选学到的词（learnedWords 为 null）就不写这一项；没打过字（空字符串）照样写，0 个。
+        val none = BackupFormat.open(BackupFormat.makeArchive(BackupData(), setOf(BackupItem.LEARNED_WORDS), null, "a", "d", 1.0), "x.enclave")
+        assertEquals(emptyList<BackupItem>(), none.items)
+        val empty = BackupFormat.open(BackupFormat.makeArchive(BackupData(learnedWords = ""), setOf(BackupItem.LEARNED_WORDS), null, "a", "d", 1.0), "x.enclave")
+        assertEquals(listOf(BackupItem.LEARNED_WORDS), empty.items)
+        assertEquals(0, empty.count(BackupItem.LEARNED_WORDS))
+        // 恢复时没选这一项就不交给引擎。
+        val ios = BackupFormat.open(repoFile("android/app/src/test/resources/backup/ios-sample.enclave").readBytes(), "x.enclave")
+        assertNull(BackupFormat.restore(ios, setOf(BackupItem.SETTINGS), null, MergeMode.MERGE, BackupData()).learnedWords)
     }
 
     @Test fun freshAndroidExportHasNoStylesOrSavedApis() {
