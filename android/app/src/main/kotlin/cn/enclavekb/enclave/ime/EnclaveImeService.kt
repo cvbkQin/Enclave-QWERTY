@@ -429,6 +429,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             KeyAction.Space -> ai.insert(" ")
             KeyAction.Enter -> ai.enter()
             is KeyAction.Punct -> ai.insert(key.english)
+            // 07-9：英文状态下打字落在识意框、回答卡时，点常用语、剪贴板也粘到那里（之前漏了，点了没反应）。
+            is KeyAction.Paste -> ai.insert(key.text)
             is KeyAction.Raw -> ai.insert(key.char.toString())
             is KeyAction.Number -> ai.insert(key.key)
             KeyAction.DismissPredictions -> englishSuggestions.clear()
