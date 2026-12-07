@@ -506,8 +506,8 @@ struct ImportedDictsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("从文件导入", "Import from file", "ファイルから読み込む")).font(.system(size: 17)).foregroundStyle(AppColor.purple)
                     Text(L("支持细胞词库（.scel）和 Rime 词库（.dict.yaml），在本机转换，不上传",
-                           "Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on this iPhone; nothing is uploaded.",
-                           "セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。この iPhone 上で変換し、アップロードしません。"))
+                           "Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on this \(DeviceName.current); nothing is uploaded.",
+                           "セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。この \(DeviceName.current) 上で変換し、アップロードしません。"))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
@@ -783,8 +783,8 @@ private struct ImportConfirmSheet: View {
             }
             if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             Text(L("在本机转换，文件不上传。导入后加进「导入的词库」，重新部署\(RimeDeployer.durationText)。",
-                   "Converted on this iPhone; the file isn't uploaded. It's added to Imported dictionaries and installs in \(RimeDeployer.durationText).",
-                   "この iPhone 上で変換し、ファイルはアップロードしません。読み込むと「読み込んだ辞書」に追加され、\(RimeDeployer.durationText)でインストールします。"))
+                   "Converted on this \(DeviceName.current); the file isn't uploaded. It's added to Imported dictionaries and installs in \(RimeDeployer.durationText).",
+                   "この \(DeviceName.current) 上で変換し、ファイルはアップロードしません。読み込むと「読み込んだ辞書」に追加され、\(RimeDeployer.durationText)でインストールします。"))
                 .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer(minLength: 0)
         }
@@ -950,7 +950,7 @@ struct ExtDictDetailView: View {
 
     private var attribution: String {
         if let installed, installed.kind == .imported {
-            return L("你导入的文件 · \(installed.fileName ?? "")。只在本机使用，不上传。", "Your imported file · \(installed.fileName ?? ""). Used only on this iPhone; never uploaded.", "読み込んだファイル · \(installed.fileName ?? "")。この iPhone 内だけで使い、アップロードしません。")
+            return L("你导入的文件 · \(installed.fileName ?? "")。只在本机使用，不上传。", "Your imported file · \(installed.fileName ?? ""). Used only on this \(DeviceName.current); never uploaded.", "読み込んだファイル · \(installed.fileName ?? "")。この \(DeviceName.current) 内だけで使い、アップロードしません。")
         }
         switch license {
         case .thuocl: return ExtDictAttribution.thuocl

@@ -178,7 +178,7 @@ struct SetupGuideView: View {
                              detail: L("拼音、英文、常用词，现在就能用。", "Pinyin, English and My Words work right away.", "ピンイン、英語、ユーザ辞書はすぐに使えます。"))
                     GuideDivider()
                     GuideRow(icon: "link", color: GuideColor.purple,
-                             title: L("Key 只存在这台手机上", "Your key stays on this iPhone", "キーはこの iPhone にだけ保存"),
+                             title: L("Key 只存在这台 \(DeviceName.current) 上", "Your key stays on this \(DeviceName.current)", "キーはこの \(DeviceName.current) にだけ保存"),
                              detail: L("文字直接发到你选的服务商，不经过我们。", "Text goes straight to the provider you pick, never through us.", "文章は選んだサービスに直接送られ、私たちを経由しません。"))
                     GuideDivider()
                     GuideRow(icon: "checkmark", color: Color(hex: 0x30A46C),

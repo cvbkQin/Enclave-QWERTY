@@ -966,9 +966,9 @@ struct HistorySettingsView: View {
                         .frame(maxWidth: .infinity)
                 }
             } footer: {
-                Text(L("历史只存在这台 iPhone 上，不上传，也不会发给 AI 服务商。删除 App 会一起删掉。",
-                       "History stays on this iPhone. It's never uploaded or sent to AI providers. Deleting the app deletes it too.",
-                       "履歴はこの iPhone にだけ保存され、アップロードも AI サービスへの送信もされません。アプリを削除すると一緒に削除されます。"))
+                Text(L("历史只存在这台 \(DeviceName.current) 上，不上传，也不会发给 AI 服务商。删除 App 会一起删掉。",
+                       "History stays on this \(DeviceName.current). It's never uploaded or sent to AI providers. Deleting the app deletes it too.",
+                       "履歴はこの \(DeviceName.current) にだけ保存され、アップロードも AI サービスへの送信もされません。アプリを削除すると一緒に削除されます。"))
             }
         }
         .navigationTitle(L("历史记录设置", "History Settings", "履歴の設定"))

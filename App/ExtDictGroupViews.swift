@@ -126,6 +126,7 @@ private func enabledSummary(_ rows: [ExtDictStore.Row]) -> (count: Int, entries:
 /// 顶上搜索框和一排分类停住不动；下面「全部」按七组排，平台组露 3 个 +「全部 N 个 ›」；点一类只看那一类、全列出。
 /// 搜索在所有分类里找，分「有词库」「只收了游戏名」两组。
 struct GameDictsView: View {
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @ObservedObject private var auto = DictAutoUpdate.shared
@@ -152,6 +153,9 @@ struct GameDictsView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: deploying)
+        // iPad 宽屏：列表和搜索框最宽 640 居中（和别的设置页一样）；分类一排可以比列表宽，
+        // 整页放得下就一行排开、不用滑（iPad 交接说明第 103 条），放不下才和 iPhone 一样滑动。
+        .padReadable(router.wideLayout)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
@@ -180,6 +184,7 @@ struct GameDictsView: View {
             .padding(.horizontal, 10)
             .frame(height: 36)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
+            .frame(maxWidth: router.wideLayout ? Self.padRowWidth : .infinity)
             if !searching { chips(entries) }
         }
         .padding(.horizontal, 16)
@@ -188,22 +193,42 @@ struct GameDictsView: View {
         .background(Color(.systemGroupedBackground))
     }
 
+    /// iPad 宽屏时搜索框、滑动的分类一排和下面的列表一样宽：内容最宽 640 减去左右各 16。
+    private static let padRowWidth = PadWidth.content - 32
+
+    @ViewBuilder
     private func chips(_ entries: [GameDictEntry]) -> some View {
-        let counts = GameDictLayout.counts(entries)
-        let platforms = GamePlatform.allCases.filter { (counts[$0] ?? 0) > 0 }
-        return ScrollViewReader { proxy in
+        if router.wideLayout {
+            // 整页宽度放得下就一行排开、居中，不用滑；放不下（窗口窄）时和列表一样宽、照样滑。
+            ViewThatFits(in: .horizontal) {
+                chipRow(entries)
+                scrollingChips(entries).frame(maxWidth: Self.padRowWidth)
+            }
+        } else {
+            scrollingChips(entries)
+        }
+    }
+
+    private func scrollingChips(_ entries: [GameDictEntry]) -> some View {
+        ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip(L("全部", "All", "すべて"), count: entries.count, on: selected == nil) { selected = nil }
-                        .id("all")
-                    ForEach(platforms, id: \.self) { platform in
-                        chip(platform.title, count: counts[platform] ?? 0, on: selected == platform) { selected = platform }
-                            .id(platform.rawValue)
-                    }
-                }
+                chipRow(entries)
             }
             .onChange(of: selected) { value in
                 withAnimation { proxy.scrollTo(value?.rawValue ?? "all", anchor: .center) }
+            }
+        }
+    }
+
+    private func chipRow(_ entries: [GameDictEntry]) -> some View {
+        let counts = GameDictLayout.counts(entries)
+        let platforms = GamePlatform.allCases.filter { (counts[$0] ?? 0) > 0 }
+        return HStack(spacing: 8) {
+            chip(L("全部", "All", "すべて"), count: entries.count, on: selected == nil) { selected = nil }
+                .id("all")
+            ForEach(platforms, id: \.self) { platform in
+                chip(platform.title, count: counts[platform] ?? 0, on: selected == platform) { selected = platform }
+                    .id(platform.rawValue)
             }
         }
     }

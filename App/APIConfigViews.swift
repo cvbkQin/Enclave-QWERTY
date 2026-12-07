@@ -778,7 +778,7 @@ struct ConfigEditor: View {
     private var keyStorageNote: String {
         Keychain.syncsToICloud
             ? L("API Key 存在 iCloud 钥匙串里，端到端加密。", " The API key is stored in iCloud Keychain, end-to-end encrypted.", "API キーは iCloud キーチェーンに保存され、エンドツーエンドで暗号化されます。")
-            : L("API Key 只存在本机钥匙串里。", " The API key stays in this iPhone's keychain.", "API キーはこの iPhone のキーチェーンにだけ保存されます。")
+            : L("API Key 只存在本机钥匙串里。", " The API key stays in this \(DeviceName.current)'s keychain.", "API キーはこの \(DeviceName.current) のキーチェーンにだけ保存されます。")
     }
 
     /// 地址或模型改了：连接结果作废，联网结果换成这一组记下的（没测过就是未测试）。

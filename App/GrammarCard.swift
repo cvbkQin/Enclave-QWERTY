@@ -46,7 +46,7 @@ struct GrammarCard: View {
         case .notDownloaded:
             header(value: megabytes(grammar.expectedSize), unit: "MB", badge: .notDownloaded)
             Text(L("按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。",
-                   "Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on this iPhone, offline.",
+                   "Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on this \(DeviceName.current), offline.",
                    "語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。"))
                 .font(.system(size: 13)).foregroundStyle(.secondary)
             linePicker(showsNote: false)
