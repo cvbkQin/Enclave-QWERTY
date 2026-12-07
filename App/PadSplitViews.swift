@@ -158,6 +158,7 @@ struct HistorySplitView: View {
         NavigationSplitView(columnVisibility: $columns) {
             HistoryListView()
                 .environment(\.padSplit, true)
+                .padSidebarTop()
                 .navigationSplitViewColumnWidth(PadWidth.sidebar(windowWidth))
         } detail: {
             NavigationStack(path: $router.historyPath) {
@@ -200,6 +201,7 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar
                 .environment(\.padSplit, true)
+                .padSidebarTop()
                 .navigationSplitViewColumnWidth(PadWidth.sidebar(windowWidth))
         } detail: {
             NavigationStack(path: detailPath) {
@@ -225,4 +227,55 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
             router.settingsPath = [root] + pages
         })
     }
+}
+
+// MARK: - 左栏顶边
+
+/// 右栏一推子页面（出现返回按钮），系统给左栏的导航控制器多加约 64pt 顶上安全区（左栏导航栏一直藏着，
+/// 安全区也不是两栏容器给的），返回后也不收回，整个左栏被往下顶（历史、设置都有；12-07 cvbk：明显的问题小版本就修）。
+/// 做法：从 UIKit 读左栏导航控制器的顶上安全区和它容器的顶上安全区，左栏改用容器的那个，多出来的那段不要。
+/// 例外：竖屏推着页面转横屏再转回来，系统把两栏整体放到了标签栏下沿以上（两栏顶边在标签栏下沿上面），
+/// 这时那 64 正好把左栏垫回标签栏下面，保留不减。读的是系统给的安全区，换 iPadOS 大版本时要再看一次。
+private struct PadSidebarTop: ViewModifier {
+    @State private var top: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top ?? 0) }
+            .ignoresSafeArea(.container, edges: top == nil ? [] : .top)
+            .background(PadSidebarTopReader { if top != $0 { top = $0 } })
+    }
+}
+
+/// 读左栏该留的顶上安全区。读的是 UIKit 那层的值，不受上面 SwiftUI 改动影响，不会来回跳。
+private struct PadSidebarTopReader: UIViewControllerRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ vc: Controller, context: Context) { vc.onChange = onChange }
+
+    final class Controller: UIViewController {
+        var onChange: ((CGFloat) -> Void)?
+
+        override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); report() }
+        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); report() }
+        override func viewSafeAreaInsetsDidChange() { super.viewSafeAreaInsetsDidChange(); report() }
+
+        private func report() {
+            guard let nav = navigationController, let split = nav.splitViewController,
+                  let container = nav.view.superview else { return }
+            let navTop = nav.view.safeAreaInsets.top
+            var top = container.safeAreaInsets.top
+            if let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
+                let splitTop = split.view.convert(split.view.bounds, to: nil).minY
+                let tabBottom = tabBar.convert(tabBar.bounds, to: nil).maxY
+                if splitTop < tabBottom { top = navTop }
+            }
+            DispatchQueue.main.async { [onChange] in onChange?(top) }
+        }
+    }
+}
+
+extension View {
+    fileprivate func padSidebarTop() -> some View { modifier(PadSidebarTop()) }
 }
