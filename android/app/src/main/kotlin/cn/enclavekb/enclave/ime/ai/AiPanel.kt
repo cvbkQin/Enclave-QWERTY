@@ -539,7 +539,7 @@ private fun CardEditor(ai: AiController) {
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { pos -> layout?.let { l -> ai.setCardCaret(adjust(l.getOffsetForPosition(pos), caret)) } },
+                    onTap = { pos -> layout?.let { l -> ai.updateCardCaret(adjust(l.getOffsetForPosition(pos), caret)) } },
                     onDoubleTap = { pos -> layout?.let { l -> ai.selectWordInCard(adjust(l.getOffsetForPosition(pos), caret)) } },
                 )
             },

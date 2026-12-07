@@ -362,7 +362,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 if (helpWait?.interrupted == false) interruptHelpWait()
                 if (askSelected) {
                     askSelected = false
-                    setInstruction(text)
+                    updateInstruction(text)
                 } else {
                     val caret = instructionCaret.coerceIn(0, instruction.length)
                     instruction = instruction.substring(0, caret) + text + instruction.substring(caret)
@@ -386,7 +386,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             Target.INSTRUCTION -> {
                 if (askSelected) {
                     askSelected = false
-                    setInstruction("")
+                    updateInstruction("")
                     return true
                 }
                 val (text, caret) = deleteBefore(instruction, instructionCaret, count)
@@ -449,12 +449,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         Target.CARD -> cardDraft.substring(0, cardCaret.coerceIn(0, cardDraft.length)).takeLast(n)
     }
 
-    fun setInstruction(text: String) {
+    fun updateInstruction(text: String) {
         instruction = text
         instructionCaret = text.length
     }
 
-    fun setInstructionCaret(index: Int) {
+    fun updateInstructionCaret(index: Int) {
         askSelected = false
         instructionCaret = index.coerceIn(0, instruction.length)
     }
@@ -468,7 +468,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             host.finishComposition()
             target = Target.INSTRUCTION
         }
-        if (caret != null) setInstructionCaret(caret) else askSelected = false
+        if (caret != null) updateInstructionCaret(caret) else askSelected = false
     }
 
     /** 对方输入框的光标被点了：展开着、正打进识意框时，打字换回对方输入框。 */
@@ -494,7 +494,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     // MARK: 展开、收起
 
-    fun setExpanded(value: Boolean) {
+    fun updateExpanded(value: Boolean) {
         if (value == expanded) return
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
@@ -514,7 +514,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
-    fun togglePanel() = setExpanded(!expanded)
+    fun togglePanel() = updateExpanded(!expanded)
 
     fun toggleRow(row: AIRow) {
         if (target == Target.CARD) finishCardEdit()
@@ -753,7 +753,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (!isRunning) {
             quickSource = null
             clearQuickStatus()
-            setExpanded(true)
+            updateExpanded(true)
         }
     }
 
@@ -819,13 +819,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             if (target == Target.CARD) finishCardEdit()
             host.finishComposition()
             val text = CommandParser.parse(readField().first).content
-            setExpanded(true)
+            updateExpanded(true)
             if (text.isEmpty()) {
                 focusAsk()
                 host.toast(L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
                 return
             }
-            setInstruction(text)
+            updateInstruction(text)
             askSelected = false
             askAutoFill = text.trim()
             askTapped(AskMode.ANSWER, contextOverride = "")
@@ -875,7 +875,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (!isRunning) {
             quickSource = null
             clearQuickStatus()
-            setExpanded(true)
+            updateExpanded(true)
         }
     }
 
@@ -887,7 +887,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             quickSource = null
             clearQuickStatus()
         }
-        if (!expanded) setExpanded(true)
+        if (!expanded) updateExpanded(true)
     }
 
     /** 回车键里的识意：点 = 让 AI 判断；执行中点了是停止。 */
@@ -1033,8 +1033,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     private fun beginHelpWait(message: String) {
-        if (!expanded) setExpanded(true)
-        if (instruction.isNotEmpty()) setInstruction("")
+        if (!expanded) updateExpanded(true)
+        if (instruction.isNotEmpty()) updateInstruction("")
         askSelected = false
         askAutoFill = null
         errorMessage = null
@@ -1086,7 +1086,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val reply = ReplyRequest(EditSession.ReplySource(message, request.ifEmpty { null }, meaning.ifEmpty { null }))
         val pending = session ?: EditSession(EditSession.Mode.POLISH, parsed.content)
         askSelected = false
-        if (!expanded) setExpanded(true)
+        if (!expanded) updateExpanded(true)
         val previous = runStyleOverride
         runStyleOverride = override
         start(RunOrigin.POLISH) { run(messages, pending, reply = reply) }
@@ -1187,7 +1187,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     if (updated.mode == EditSession.Mode.WRITE && ask == null && reply == null && !polish) {
                         updated = updated.copy(conversation = updated.conversation + ChatMessage.assistant(result.text))
                     }
-                    setSession(updated)
+                    applySession(updated)
                     resultUse = null
                     resultStale = false
                     if (reply != null) markHelpCopyUsed()
@@ -1256,7 +1256,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         return updated
     }
 
-    private fun setSession(updated: EditSession?) {
+    private fun applySession(updated: EditSession?) {
         session = updated
         AiServices.saveSession(updated)
     }
@@ -1335,7 +1335,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             }
             QuickOutcome.CHANGED -> {
                 quickStatus = null
-                setExpanded(true)
+                updateExpanded(true)
             }
         }
     }
@@ -1455,7 +1455,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private fun markSessionUsed(use: ResultUse?) {
         val s = session ?: return
         if (s.current == null) return
-        setSession(s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" }))
+        applySession(s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" }))
     }
 
     private fun updateUndoState() {
@@ -1464,7 +1464,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     private fun showReplaceNote(note: ReplaceNote) {
-        if (!expanded) setExpanded(true)
+        if (!expanded) updateExpanded(true)
         replaceNote = note
         scope.launch {
             delay(4000)
@@ -1478,7 +1478,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val index = s.currentIndex + offset
         if (index !in s.versions.indices || isRunning) return
         stoppedAnswer = null
-        setSession(s.select(index))
+        applySession(s.select(index))
         resultUse = null
     }
 
@@ -1495,7 +1495,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         target = Target.CARD
     }
 
-    fun setCardCaret(index: Int) {
+    fun updateCardCaret(index: Int) {
         cardCaret = index.coerceIn(0, cardDraft.length)
     }
 
@@ -1517,7 +1517,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val base = session ?: EditSession(EditSession.Mode.POLISH, original.orEmpty())
         stoppedAnswer = null
         val updated = base.append(draft, edited = true).noteEdit(cardEditFrom)
-        setSession(updated)
+        applySession(updated)
         resultUse = null
     }
 
@@ -1537,58 +1537,58 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         clearFailure()
         aiRow = null
         when (scene) {
-            "bar" -> setExpanded(false)
+            "bar" -> updateExpanded(false)
             "dropdown" -> {
-                setExpanded(false)
+                updateExpanded(false)
                 aiRow = AIRow.PROMPTS
             }
             "ask" -> {
-                setExpanded(true)
-                setInstruction("“看看”和“看一下”有区别吗")
+                updateExpanded(true)
+                updateInstruction("“看看”和“看一下”有区别吗")
                 askSelected = false
-                setSession(null)
+                applySession(null)
             }
             "answer" -> {
-                setExpanded(true)
-                setInstruction("“看看”和“看一下”有区别吗")
+                updateExpanded(true)
+                updateInstruction("“看看”和“看一下”有区别吗")
                 askSelected = false
-                setSession(
+                applySession(
                     EditSession(EditSession.Mode.POLISH, "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看")
                         .appendAsk("意思差不多。「看看」更随意；「看一下」稍客气，像请对方花点时间。回领导用「看一下」更稳妥。", true, false)
                         .noteCurrent(settings.selectedAnswerStyle?.displayName, "DeepSeek", EditSession.Source.ASK),
                 )
             }
             "polish" -> {
-                setExpanded(true)
-                setInstruction("")
-                setSession(
+                updateExpanded(true)
+                updateInstruction("")
+                applySession(
                     EditSession(EditSession.Mode.POLISH, "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看")
                         .append("文件我看过了，整体没问题，就是第三页有个数字好像不太对，麻烦你再核对一下。")
                         .noteCurrent(settings.selectedStyle?.displayName, "DeepSeek", EditSession.Source.POLISH),
                 )
             }
             "running" -> {
-                setExpanded(true)
+                updateExpanded(true)
                 isRunning = true
                 runOrigin = RunOrigin.POLISH
                 streamingText = "文件我看过了，整体没问题，"
             }
             "error" -> {
-                setExpanded(true)
+                updateExpanded(true)
                 failure = LLMFailure.Unauthorized
                 failureProvider = "DeepSeek"
                 errorMessage = LLMFailure.Unauthorized.title("DeepSeek")
             }
             "consent" -> {
-                setExpanded(false)
+                updateExpanded(false)
                 gate = Gate.Consent("api.deepseek.com", null, Purpose.POLISH)
             }
             "noKey" -> {
-                setExpanded(false)
+                updateExpanded(false)
                 gate = Gate.NoKey(Purpose.POLISH)
             }
             "help" -> {
-                setExpanded(false)
+                updateExpanded(false)
                 noteCopy("周末有空一起吃饭吗？")
             }
             "card" -> {
