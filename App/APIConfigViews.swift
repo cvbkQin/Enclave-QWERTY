@@ -668,6 +668,11 @@ struct ConfigEditor: View {
                     } label: {
                         Text(L("删除这个配置", "Delete this setup", "この設定を削除")).frame(maxWidth: .infinity)
                     }
+                    // 挂在按钮上：iPad 上确认框是指着按钮的小气泡，挂在整页上会弹到屏幕顶上指着顶上的卡片。
+                    .confirmationDialog(L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
+                        Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
+                    }
                 }
             }
         }
@@ -708,10 +713,6 @@ struct ConfigEditor: View {
             }
         } message: {
             Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。"))
-        }
-        .confirmationDialog(L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
-            Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
         }
         // 开着 Key 同步：其他设备上的方案和 Key 也会删（B11，02 复审第二轮）。
         .alert(SyncedDeleteText.title(name), isPresented: $confirmSyncedDelete) {
