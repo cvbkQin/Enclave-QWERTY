@@ -126,7 +126,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         send(KeyAction.Reset)
         logic.flush()
         writeMetrics()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        // onDestroy 里系统还会再调一次 onFinishInputView，那时已经 DESTROYED，不能再往回走。
+        if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        }
         super.onFinishInputView(finishingInput)
     }
 
