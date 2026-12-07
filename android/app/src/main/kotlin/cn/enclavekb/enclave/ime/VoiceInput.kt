@@ -43,7 +43,7 @@ data class VoicePanelState(
 }
 
 /** 候选栏上的语音提示（07-7）：opensApp 为 true 时点一下打开主 App（去授权或下载模型）。 */
-data class VoiceNotice(val text: String, val opensApp: Boolean = false)
+data class VoiceNotice(val text: String, val opensApp: Boolean = false, val detail: String? = null)
 
 /**
  * 键盘上的按住说话（07-3 起，07-7 重做）：
@@ -53,7 +53,14 @@ data class VoiceNotice(val text: String, val opensApp: Boolean = false)
  * - 说话时 VAD 一句句切开识别，面板上边说边出字；松手只等最后一句。
  * - 手指上滑到面板上松手 = 取消；来电等打断录音时，已说的部分照样识别。
  */
-class VoiceInput(private val context: Context, private val onResult: (String) -> Unit) {
+class VoiceInput(
+    private val context: Context,
+    /**
+     * 提示交给键盘显示（07-7 02 定：按键区顶上的两行提示条）。不给的话放在 [notice] 里，由调用方自己显示。
+     */
+    private val onNotice: ((VoiceNotice) -> Unit)? = null,
+    private val onResult: (String) -> Unit,
+) {
     var panel by mutableStateOf<VoicePanelState?>(null)
         private set
     var notice by mutableStateOf<VoiceNotice?>(null)
@@ -89,7 +96,7 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             Log.w(TAG, "识别超时")
             backend.cancel(session)
             end()
-            flash("识别超时了，再说一次试试")
+            flash("识别超时了，再说一次")
         }
     }
 
@@ -97,7 +104,7 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
         if (phase == Phase.RECOGNIZING) return flash("上一句还在识别，请稍等")
         if (phase == Phase.LISTENING) return
         if (!VoiceRecorder.hasPermission(context)) {
-            return flash("语音输入要用麦克风：点这里打开飞地输入法 App 允许", opensApp = true)
+            return flash("没有麦克风权限", opensApp = true, detail = "到 飞地输入法 App › 语音输入 打开")
         }
         // 07-8：设置里选了云端、填了 Key，就用云端识别（用户自己的服务商）；否则照旧用本地模型。
         val cloud = cn.enclavekb.enclave.aiapp.AiServices.cloudVoice()
@@ -110,15 +117,15 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             backendInstance = null
         }
         if (cloud == null && !SenseVoiceModel.isInstalled(context.filesDir)) {
-            return flash("还没下载语音模型：点这里打开飞地输入法 App 下载", opensApp = true)
+            return flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
         }
         if (inCall()) return flash("正在通话，暂时用不了语音输入")
-        if (!requestFocus()) return flash("别的应用正在占用麦克风或音频，稍后再试")
+        if (!requestFocus()) return flash("别的应用正在用麦克风", detail = "稍后再试")
         session++
         val id = session
         if (!recorder.start(context, recorderListener(id))) {
             abandonFocus()
-            return flash("麦克风被占用或打不开")
+            return flash("麦克风打不开", detail = "可能被别的应用占用，稍后再试")
         }
         phase = Phase.LISTENING
         afterNote = null
@@ -172,7 +179,7 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
         if (seconds < MIN_SECONDS) {
             backend.cancel(session)
             end()
-            return flash(note ?: "说话时间太短：按住麦克风键说，说完再松开")
+            return flash(note ?: "说话时间太短")
         }
         afterNote = note
         phase = Phase.RECOGNIZING
@@ -206,8 +213,8 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             main.post {
                 if (id != session || phase != Phase.LISTENING) return@post
                 when (reason) {
-                    VoiceRecorder.StopReason.LIMIT -> finishRecording("已经说了 $PANEL_MAX_SECONDS 秒，先识别这些")
-                    VoiceRecorder.StopReason.ERROR -> finishRecording("麦克风断开了，先识别已经录到的部分")
+                    VoiceRecorder.StopReason.LIMIT -> finishRecording("已经说了 $PANEL_MAX_SECONDS 秒")
+                    VoiceRecorder.StopReason.ERROR -> finishRecording("录音被打断了")
                 }
             }
         }
@@ -232,7 +239,7 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
                     onResult(text)
                     afterNote?.let { flash(it) }
                 }
-                silenced -> flash("麦克风被别的应用占用了（比如正在通话），没录到声音")
+                silenced -> flash("没录到声音", detail = "麦克风被别的应用占用了")
                 else -> flash("没听清，再说一次")
             }
         }
@@ -242,11 +249,11 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             if (phase == Phase.LISTENING) stopRecording()
             end()
             when (error) {
-                VoiceError.NO_MODEL -> flash("还没下载语音模型：点这里打开飞地输入法 App 下载", opensApp = true)
-                VoiceError.MODEL_LOAD -> flash("语音模型加载失败（文件损坏或手机内存不够）：点这里到 App 里重新下载", opensApp = true)
+                VoiceError.NO_MODEL -> flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
+                VoiceError.MODEL_LOAD -> flash("语音模型加载失败", opensApp = true, detail = "到 飞地输入法 App › 语音输入 重新下载")
                 VoiceError.RECOGNIZE -> (backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend)?.failureText
-                    ?.let { flash(it, opensApp = true) } ?: flash("识别出错了，再说一次试试")
-                VoiceError.SERVICE_DIED -> flash("语音识别被系统中断了（可能是内存不够），再按一次试试")
+                    ?.let { flash("云端识别失败", opensApp = true, detail = it) } ?: flash("没听清，再说一次")
+                VoiceError.SERVICE_DIED -> flash("语音识别被系统中断了", detail = "再按一次试试")
             }
         }
     }
@@ -275,7 +282,7 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             )
             .setOnAudioFocusChangeListener({ change ->
                 if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                    if (phase == Phase.LISTENING) finishRecording("录音被打断了（比如来电），先识别已经说的部分")
+                    if (phase == Phase.LISTENING) finishRecording("录音被打断了")
                 }
             }, main)
             .build()
@@ -290,8 +297,10 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
         focusRequest = null
     }
 
-    private fun flash(text: String, opensApp: Boolean = false) {
-        notice = VoiceNotice(text, opensApp)
+    private fun flash(text: String, opensApp: Boolean = false, detail: String? = null) {
+        val n = VoiceNotice(text, opensApp, detail)
+        onNotice?.let { return it(n) }
+        notice = n
         hideNotice?.let(main::removeCallbacks)
         hideNotice = Runnable { notice = null }.also { main.postDelayed(it, if (opensApp) 5000 else 2500) }
     }

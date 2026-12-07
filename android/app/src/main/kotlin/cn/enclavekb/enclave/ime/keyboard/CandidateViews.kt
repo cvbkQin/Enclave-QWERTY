@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -260,14 +262,16 @@ private fun Toolbar(model: KeyboardModel, voiceStatus: String?, voiceStatusOpens
 
 /**
  * 按住说话：按下开始录音，松开识别；手势被系统取消也当松手。
- * 07-7：按着往下滑到按键区上的语音面板（出了按钮下沿 [MIC_CANCEL_DP] dp）算取消，滑回来恢复。
+ * 07-7：按着滑到语音面板上的「✕ 取消」胶囊（四周放宽 [MIC_CANCEL_DP] dp）算取消，滑开恢复（02 定）。
  */
 @Composable
 private fun MicChip(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
     var pressed by remember { mutableStateOf(false) }
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Row(
         Modifier
+            .onGloballyPositioned { coords = it }
             .height(34.dp)
             .background(if (pressed) colors.pressedKey else colors.key, RoundedCornerShape(17.dp))
             .semantics { contentDescription = "按住说话" }
@@ -277,7 +281,7 @@ private fun MicChip(model: KeyboardModel) {
                     down.consume()
                     pressed = true
                     model.mic(true)
-                    val threshold = MIC_CANCEL_DP.dp.toPx()
+                    val slop = MIC_CANCEL_DP.dp.toPx()
                     var armed = false
                     try {
                         while (true) {
@@ -287,7 +291,10 @@ private fun MicChip(model: KeyboardModel) {
                                 change.consume()
                                 break
                             }
-                            val nowArmed = change.position.y > size.height + threshold
+                            val target = model.voiceCancelBounds
+                            val root = coords?.takeIf { it.isAttached }?.localToRoot(change.position)
+                            val nowArmed = target != null && root != null &&
+                                target.inflate(slop).contains(root)
                             if (nowArmed != armed) {
                                 armed = nowArmed
                                 model.micSlide(armed)
@@ -621,5 +628,5 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
     }
 }
 
-/** 手指滑出「按住说话」下沿多少 dp 算进了取消区（07-7）。 */
-private const val MIC_CANCEL_DP = 24
+/** 「✕ 取消」胶囊四周放宽多少 dp 也算滑到了上面（07-7），手指粗、胶囊小。 */
+private const val MIC_CANCEL_DP = 12

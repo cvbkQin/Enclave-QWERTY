@@ -12,7 +12,7 @@ import cn.enclavekb.enclave.ime.ShiftState
 enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
 
 /** 盖在按键区上的面板。 */
-enum class KeysPanel { EMOJI, KAOMOJI }
+enum class KeysPanel { EMOJI, KAOMOJI, QUICK }
 
 /** 长按 / 划出来的弹出层。 */
 sealed interface KeyPopup {
@@ -40,6 +40,8 @@ interface KeyboardPlatform {
     fun textWidth(text: String, fontSize: Float): Float
     /** 表情面板的全部表情（读 assets、去掉这台手机画不出来的）。在后台线程调用。 */
     fun emojiCatalog(): List<EmojiData.Section>
+    /** 「常用 / 剪贴板」面板的数据和系统剪贴板（07-9）。 */
+    val quick: QuickSource get() = QuickSource.None
 }
 
 /** 键盘发出去的事：都交给输入法服务。 */
@@ -48,6 +50,8 @@ interface KeyboardOutput {
     fun send(action: KeyAction)
     /** 不进引擎、直接上屏（表情、颜文字、运算符号；正在拼的先按首选上屏）。 */
     fun commitText(text: String)
+    /** 粘贴剪贴板、点常用语（07-9）：原样上屏，不转繁体（正在拼的先按首选上屏）。 */
+    fun paste(text: String) = commitText(text)
     fun moveCursor(steps: Int)
     fun switchInputMethod()
     fun hideKeyboard()
@@ -100,6 +104,11 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     /** 按键区顶上的小提示。 */
     var toast by mutableStateOf<String?>(null)
         private set
+    /** 提示条的第二行（07-7，02 定：两行提示条，下行写去哪里处理）；null 是一行的提示。 */
+    var toastDetail by mutableStateOf<String?>(null)
+        private set
+    /** 语音面板上「✕ 取消」胶囊在根布局里的位置（07-7）：按住说话的手指滑到这里松开就取消。 */
+    var voiceCancelBounds by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
 
     // MARK: 输入框
 
@@ -200,6 +209,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     /** 07-8：键盘里的 AI（回车键里的识意要看它）。没接上时（测试）回车照旧。 */
     var ai: cn.enclavekb.enclave.ime.ai.AiController? = null
+    /** 「常用 / 剪贴板」面板（07-9）。 */
+    val quick = QuickPanelState(platform.quick, platform.scheduler) { System.currentTimeMillis() }
 
     // MARK: 引擎结果
 
@@ -225,7 +236,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         val changed = field != hostField
         hostField = field
         shift = ShiftState.OFF
+        if (panel == KeysPanel.QUICK) quick.left()
         panel = null
+        quick.showing = false
         popup = null
         candidatesExpanded = false
         digitsMore = false
@@ -306,7 +319,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             KeyKind.Globe -> output.switchInputMethod()
             KeyKind.Emoticon -> if (isComposing) output.send(KeyAction.ClearComposition) else openPanel(KeysPanel.KAOMOJI)
             KeyKind.Emoji -> openPanel(KeysPanel.EMOJI)
-            KeyKind.QuickWords -> showToast("常用语和剪贴板下一版接上")
+            KeyKind.QuickWords -> openQuickPanel()
             is KeyKind.Layer -> switchLayer(kind.target)
             KeyKind.DigitPunct -> typeSymbol(".")
             KeyKind.DigitsMore -> digitsMore = !digitsMore
@@ -474,11 +487,47 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun openPanel(value: KeysPanel) {
         popup = null
+        if (panel == KeysPanel.QUICK && value != KeysPanel.QUICK) quick.left()
         panel = value
+        quick.showing = value == KeysPanel.QUICK
     }
 
     fun closePanel() {
+        if (panel == KeysPanel.QUICK) quick.left()
         panel = null
+        quick.showing = false
+    }
+
+    // MARK: 常用语和剪贴板（07-9，iOS KeyboardModel+Clipboard.swift）
+
+    /** 打开「常用 / 剪贴板」：左常用语、右剪贴板，比例照上次。 */
+    fun openQuickPanel() {
+        quick.load()
+        openPanel(KeysPanel.QUICK)
+    }
+
+    /** 点一条常用语：上屏并回到键盘。 */
+    fun pickPhrase(text: String) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.paste(text)
+        closePanel()
+    }
+
+    /** 点剪贴板的一条：插入到光标处，面板不关（方便连续粘贴）。 */
+    fun pasteClip(item: cn.enclavekb.enclave.clipboard.ClipItem) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        quick.menu = null
+        output.paste(item.text)
+    }
+
+    fun clipAction(action: QuickPanelState.ClipAction, item: cn.enclavekb.enclave.clipboard.ClipItem) {
+        quick.perform(action, item, output::paste)?.let(::showToast)
+    }
+
+    /** 点「点一下粘贴」那一行。 */
+    fun pasteNewClipboard() {
+        platform.feedback(FeedbackKind.CHARACTER)
+        quick.pasteNew(output::paste)
     }
 
     /** 表情、颜文字面板里点了一个：上屏，记进最近用过的。面板不关（和 iOS 一样）。 */
@@ -630,10 +679,17 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     private var toastTask: Cancellable? = null
 
-    fun showToast(text: String) {
+    fun showToast(text: String) = showToast(text, null)
+
+    /** 有第二行时显示 4.5 秒（要看清去哪里处理），一行的 2 秒。 */
+    fun showToast(text: String, detail: String?) {
         toast = text
+        toastDetail = detail
         toastTask?.cancel()
-        toastTask = platform.scheduler.schedule(2000) { toast = null }
+        toastTask = platform.scheduler.schedule(if (detail != null) 4500 else 2000) {
+            toast = null
+            toastDetail = null
+        }
     }
 
     var clock: () -> Long = { System.nanoTime() / 1_000_000 }

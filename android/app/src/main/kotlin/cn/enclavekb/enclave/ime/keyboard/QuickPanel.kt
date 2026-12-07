@@ -1,0 +1,295 @@
+package cn.enclavekb.enclave.ime.keyboard
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.clipboard.ClipItem
+import cn.enclavekb.enclave.clipboard.ClipboardHistory
+import cn.enclavekb.enclave.logic.common.PhraseDisplay
+import cn.enclavekb.enclave.words.KeyboardPhrase
+
+/** 系统剪贴板现在这一次复制，只看描述（不读内容）：时间戳当作 iOS 的 changeCount；sensitive 是带了「敏感」标记（密码管理器复制的）。 */
+data class ClipPeek(val stamp: Long, val sensitive: Boolean)
+
+/**
+ * 「常用 / 剪贴板」面板要的数据和系统剪贴板（07-9）。安卓上由输入法服务提供（[AndroidQuickSource]），测试里换成假的。
+ */
+interface QuickSource {
+    /** 「剪贴板记录」开关。 */
+    val historyEnabled: Boolean
+    /** 「自动保存复制的内容」开着（记录也开着）。 */
+    val autoSaveActive: Boolean
+    val maxItems: Int
+    fun clips(): List<ClipItem>
+    /** 存一条（关着记录时不存），返回存完的列表。 */
+    fun addClip(text: String): List<ClipItem>
+    fun removeClip(id: String)
+    fun clearClips()
+    fun phrases(): List<KeyboardPhrase>
+    /** 加到常用词和键盘常用语（拼音自动生成），返回新的常用语列表。 */
+    fun addToPhrases(text: String): List<KeyboardPhrase>
+    var phraseDisplay: PhraseDisplay
+    var quickSplit: Float
+    /** 上次离开面板的时间（毫秒），没有记录时为 0。 */
+    var panelLeftAt: Long
+    /** 上次看过（存过、粘贴过、自己写进去）的那次复制，没有时为 null。 */
+    var lastSeen: Long?
+    /** 系统剪贴板里有文字时给出这次复制的描述；没有文字（空、图片）时为 null。 */
+    fun peek(): ClipPeek?
+    /** 读出剪贴板里的文字（这时才读内容）。 */
+    fun readText(): String?
+    /** 写进系统剪贴板，返回写完后的那次复制。 */
+    fun copy(text: String): ClipPeek?
+
+    /** 没有剪贴板、也没有常用语（单元测试默认用它）。 */
+    object None : QuickSource {
+        override val historyEnabled = false
+        override val autoSaveActive = false
+        override val maxItems = ClipboardHistory.DEFAULT_LIMIT
+        override fun clips() = emptyList<ClipItem>()
+        override fun addClip(text: String) = emptyList<ClipItem>()
+        override fun removeClip(id: String) {}
+        override fun clearClips() {}
+        override fun phrases() = emptyList<KeyboardPhrase>()
+        override fun addToPhrases(text: String) = emptyList<KeyboardPhrase>()
+        override var phraseDisplay = PhraseDisplay.BOTH
+        override var quickSplit = QuickSplit.STANDARD
+        override var panelLeftAt = 0L
+        override var lastSeen: Long? = null
+        override fun peek(): ClipPeek? = null
+        override fun readText(): String? = null
+        override fun copy(text: String): ClipPeek? = null
+    }
+}
+
+/**
+ * 「常用 / 剪贴板」面板的状态和逻辑（iOS KeyboardModel+Clipboard.swift）。
+ *
+ * - 剪贴板一栏露出来时（打开面板、点竖条恢复）才读剪贴板：有新复制的文字就存成第一条，不粘贴。
+ * - 「自动保存复制的内容」开着时：键盘显示中、一发现新复制的文字就读出来存（服务在剪贴板变了、键盘弹出时调 [autoSave]）。
+ * - 带「敏感」标记的（密码管理器复制的）、纯数字（验证码、手机号）不存，最上面留一行「点一下粘贴」。
+ * - 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING）和密码框里不存（[privateField]），一样留一行「点一下粘贴」。
+ */
+class QuickPanelState(private val source: QuickSource, private val scheduler: Scheduler, private val clock: () -> Long) {
+    var clips by mutableStateOf<List<ClipItem>>(emptyList())
+        private set
+    var phrases by mutableStateOf<List<KeyboardPhrase>>(emptyList())
+        private set
+    var display by mutableStateOf(PhraseDisplay.BOTH)
+        private set
+    var split by mutableFloatStateOf(QuickSplit.STANDARD)
+        private set
+    /** 这个时间以后存进来的标「新」。 */
+    var newAfter by mutableLongStateOf(0L)
+        private set
+    /** 长按弹出菜单的那一条。 */
+    var menu by mutableStateOf<String?>(null)
+    /** 「清空」点了一次，3 秒内再点才清。 */
+    var clearArmed by mutableStateOf(false)
+        private set
+    /** 剪贴板里有还没看过的复制。 */
+    var hasNew by mutableStateOf(false)
+        private set
+    /** 新复制的这次像密码或验证码：不存，留一行「点一下粘贴」。 */
+    var sensitive by mutableStateOf(false)
+        private set
+    private var sensitiveStamp: Long? = null
+    /** 现在的输入框是无痕输入框或密码框：不存记录。 */
+    var privateField by mutableStateOf(false)
+    /** 面板开着（剪贴板一栏读剪贴板要看它）。 */
+    var showing = false
+    var historyEnabled by mutableStateOf(true)
+        private set
+
+    /** 最上面那一行「点一下粘贴」：像密码或验证码、记录关着、无痕输入框。 */
+    val showsPrompt: Boolean get() = hasNew && (sensitive || !historyEnabled || privateField)
+
+    /** 打开面板时读一次：常用语、剪贴板记录、显示方式、两栏比例。 */
+    fun load() {
+        historyEnabled = source.historyEnabled
+        checkClipboard()
+        clips = source.clips()
+        phrases = source.phrases()
+        display = source.phraseDisplay
+        split = source.quickSplit
+        // 上次离开面板以后存进来的标「新」；第一次打开没有记录，从现在算。
+        newAfter = source.panelLeftAt.takeIf { it > 0 } ?: clock()
+        menu = null
+        clearArmed = false
+    }
+
+    /** 只看描述，不读内容：有没有新复制的、是不是带敏感标记。 */
+    fun checkClipboard() {
+        val peek = source.peek()
+        val new = peek != null && peek.stamp != source.lastSeen
+        hasNew = new
+        if (peek != null && peek.sensitive) markSensitive(peek.stamp)
+        else if (sensitive && (!new || sensitiveStamp != peek?.stamp)) sensitive = false
+    }
+
+    /** 剪贴板一栏露出来了：记录开着、有新复制的文字就读出来存成第一条，不粘贴。 */
+    fun columnShown() = capture()
+
+    /** 自动保存（服务在键盘弹出、剪贴板变了时调）。返回存了没有。 */
+    fun autoSave(): Boolean = source.autoSaveActive && capture()
+
+    private fun capture(): Boolean {
+        historyEnabled = source.historyEnabled
+        val peek = source.peek()
+        if (peek == null) {
+            hasNew = false
+            return false
+        }
+        if (peek.stamp == source.lastSeen) return false
+        hasNew = true
+        if (!historyEnabled || privateField) return false
+        if (peek.sensitive) { markSensitive(peek.stamp); return false }
+        // 同一次复制已经认出是验证码：不再读。
+        if (sensitiveStamp == peek.stamp) return false
+        val text = source.readText()
+        if (text != null && ClipboardHistory.looksLikeDigits(text)) { markSensitive(peek.stamp); return false }
+        source.lastSeen = peek.stamp
+        hasNew = false
+        sensitive = false
+        if (text.isNullOrEmpty()) return false
+        clips = source.addClip(text)
+        return true
+    }
+
+    private fun markSensitive(stamp: Long) {
+        sensitiveStamp = stamp
+        sensitive = true
+    }
+
+    /** 点「点一下粘贴」那一行：这时才读剪贴板，上屏；像密码、记录关着、无痕输入框时不存。 */
+    fun pasteNew(commit: (String) -> Unit) {
+        val peek = source.peek()
+        val text = source.readText()
+        peek?.let { source.lastSeen = it.stamp }
+        hasNew = false
+        val save = !sensitive && historyEnabled && !privateField
+        sensitive = false
+        if (text.isNullOrEmpty()) return
+        commit(text)
+        if (save && !ClipboardHistory.looksLikeDigits(text)) clips = source.addClip(text)
+    }
+
+    enum class ClipAction { PASTE, ADD_TO_PHRASES, COPY, DELETE }
+
+    /** 长按菜单里的一项。返回要显示的提示（没有就是 null）。 */
+    fun perform(action: ClipAction, item: ClipItem, commit: (String) -> Unit): String? {
+        menu = null
+        return when (action) {
+            ClipAction.PASTE -> { commit(item.text); null }
+            ClipAction.ADD_TO_PHRASES -> {
+                phrases = source.addToPhrases(item.text)
+                "★ 已加到常用语，可在 App 里改拼音和简码"
+            }
+            ClipAction.COPY -> {
+                // 自己写进去的不算「新复制的内容」。
+                source.copy(item.text)?.let { source.lastSeen = it.stamp }
+                hasNew = false
+                "已复制"
+            }
+            ClipAction.DELETE -> {
+                source.removeClip(item.id)
+                clips = source.clips()
+                null
+            }
+        }
+    }
+
+    private var clearTask: Cancellable? = null
+
+    fun tapClear() {
+        clearTask?.cancel()
+        if (clearArmed) {
+            clearArmed = false
+            source.clearClips()
+            clips = emptyList()
+        } else {
+            clearArmed = true
+            clearTask = scheduler.schedule(3000) { clearArmed = false }
+        }
+    }
+
+    fun cycleDisplay() {
+        display = display.next
+        source.phraseDisplay = display
+    }
+
+    fun changeSplit(value: Float) {
+        split = value
+        source.quickSplit = value
+    }
+
+    /** 离开面板（返回、点常用语上屏、收起键盘）：记下时间，之后再存的下次标「新」。 */
+    fun left() {
+        menu = null
+        source.panelLeftAt = clock()
+    }
+
+    fun age(item: ClipItem): String = ClipboardHistory.age(item.time, clock())
+
+    fun isFresh(item: ClipItem): Boolean = ClipboardHistory.isNew(item, newAfter)
+
+    val maxItems: Int get() = source.maxItems
+}
+
+/**
+ * 两栏的比例（iOS QuickSplit）。split 是左栏（常用语）占的比例：默认各 1/2；松手在 1/3、1/2、2/3 附近（±4%）吸附；
+ * 任一栏小于 1/6 收成 34 dp 的竖条（split 记成 0 或 1），点竖条恢复 1/2。
+ */
+object QuickSplit {
+    const val STANDARD = 0.5f
+    val snaps = listOf(1f / 3, 0.5f, 2f / 3)
+    const val SNAP_RANGE = 0.04f
+    const val COLLAPSE_BELOW = 1f / 6
+    const val STRIP_WIDTH = 34f
+
+    fun stored(value: Double?): Float {
+        if (value == null || !value.isFinite() || value < 0 || value > 1) return STANDARD
+        return value.toFloat()
+    }
+
+    /** 松手后定下来的比例和有没有吸附。 */
+    fun settle(raw: Float): Pair<Float, Boolean> {
+        val value = raw.coerceIn(0f, 1f)
+        if (value < COLLAPSE_BELOW) return 0f to true
+        if (value > 1 - COLLAPSE_BELOW) return 1f to true
+        snaps.firstOrNull { kotlin.math.abs(it - value) <= SNAP_RANGE }?.let { return it to true }
+        return value to false
+    }
+
+    enum class Side { PHRASES, CLIPBOARD }
+
+    fun collapsedSide(split: Float): Side? = when {
+        split <= 0f -> Side.PHRASES
+        split >= 1f -> Side.CLIPBOARD
+        else -> null
+    }
+
+    /** 两栏的宽：available 是去掉中间分割线后剩下的宽。 */
+    fun widths(split: Float, available: Float): Pair<Float, Float> {
+        val width = maxOf(available, STRIP_WIDTH * 2)
+        return when (collapsedSide(split)) {
+            Side.PHRASES -> STRIP_WIDTH to width - STRIP_WIDTH
+            Side.CLIPBOARD -> width - STRIP_WIDTH to STRIP_WIDTH
+            null -> {
+                val left = (width * split).coerceIn(STRIP_WIDTH, width - STRIP_WIDTH)
+                left to width - left
+            }
+        }
+    }
+
+    /** 拖动时气泡里的比例：吸附点附近写分数，否则写百分比。 */
+    fun fraction(value: Float): String {
+        val names = listOf(1f / 3 to "1/3", 0.5f to "1/2", 2f / 3 to "2/3")
+        names.firstOrNull { kotlin.math.abs(it.first - value) <= SNAP_RANGE }?.let { return it.second }
+        return "${(value * 100).roundToIntSafe()}%"
+    }
+
+    private fun Float.roundToIntSafe(): Int = kotlin.math.round(this).toInt()
+}

@@ -105,7 +105,7 @@ class CloudVoiceBackend(val config: CloudVoiceConfig, val apiKey: String) : Voic
     private fun describe(e: Exception): String {
         val provider = config.provider.title
         val failure = (e as? CloudAsrError)?.failure ?: LLMFailure.of(e)
-        return "云端识别失败（${failure.title(provider)}）：${failure.note(provider)}"
+        return "${failure.title(provider)}：${failure.note(provider)}"
     }
 
     companion object {

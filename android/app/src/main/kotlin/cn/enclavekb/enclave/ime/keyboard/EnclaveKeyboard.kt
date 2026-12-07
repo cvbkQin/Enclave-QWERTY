@@ -60,7 +60,7 @@ fun EnclaveKeyboard(
             }
             Box {
                 KeysArea(model, Modifier.padding(horizontal = m.sidePadding.dp))
-                voicePanel?.let { VoicePanel(it, Modifier.matchParentSize()) }
+                voicePanel?.let { VoicePanel(it, Modifier.matchParentSize(), onCancelBounds = { r -> model.voiceCancelBounds = r }) }
             }
         }
             if (ai != null) AiOverlays(ai, rootHeight)

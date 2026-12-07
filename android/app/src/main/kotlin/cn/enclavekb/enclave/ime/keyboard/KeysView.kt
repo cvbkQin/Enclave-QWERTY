@@ -4,6 +4,7 @@ import cn.enclavekb.enclave.ime.ShiftState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
         val state = model.layoutState
         val layout = remember(state, width) { KeyLayout.build(state, width) }
         when {
+            model.panel == KeysPanel.QUICK -> QuickWordsPanel(model)
             model.panel != null -> SymbolPanel(model)
             model.candidatesExpanded && !model.landscapeSplit -> {
                 val column = if (model.pinyinSide && model.showsNineKey) layout.pinyinColumn else null
@@ -110,7 +112,10 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
                 if (model.segmentMenu) SegmentMenu(model)
             }
         }
-        model.toast?.let { text ->
+        val detail = model.toastDetail
+        if (model.toast != null && detail != null) {
+            TwoLineToast(model.toast!!, detail)
+        } else model.toast?.let { text ->
             Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.TopCenter) {
                 Text(
                     text,
@@ -122,6 +127,29 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.SemiBold,
                 )
             }
+        }
+    }
+}
+
+/**
+ * 两行提示条（07-7，02 定，样式同 iOS 粘贴权限提示条 design/paste-toast/说明.md）：上行原因 13.5 半粗，
+ * 下行去哪里处理 12.5、同色 75%；圆角 16，内边距上下 7 左右 14，左右外边距 12；浅色 #2C2C2E 底白字，深色 #F2F2F7 底 #1C1C1E 字。
+ */
+@Composable
+private fun TwoLineToast(title: String, detail: String) {
+    val dark = LocalKeyboardColors.current.dark
+    val fill = if (dark) Color(0xFFF2F2F7) else Color(0xFF2C2C2E)
+    val ink = if (dark) Color(0xFF1C1C1E) else Color.White
+    Box(Modifier.fillMaxWidth().padding(top = 4.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .background(fill, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(title, color = ink, fontSize = dpSp(13.5f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(detail, color = ink.copy(alpha = 0.75f), fontSize = dpSp(12.5f), maxLines = 1)
         }
     }
 }
