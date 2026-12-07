@@ -265,7 +265,7 @@ struct SettingsView: View {
             } header: {
                 Text(L("反馈", "Feedback", "フィードバック"))
             } footer: {
-                Text(L("内测版专有。闪退和异常退出的记录只存在手机上。", "Beta only. Crash and exit records stay on this iPhone.", "ベータ版のみ。クラッシュと異常終了の記録はこの iPhone にだけ保存されます。"))
+                Text(L("内测版专有。闪退和异常退出的记录只存在这台 \(DeviceName.current) 上。", "Beta only. Crash and exit records stay on this \(DeviceName.current).", "ベータ版のみ。クラッシュと異常終了の記録はこの \(DeviceName.current) にだけ保存されます。"))
             }
         } else {
             Section {
@@ -394,13 +394,16 @@ struct ModelSettingsView: View {
     @State private var needsPrivacy = false
     @State private var importResult: Bool?
     @State private var sheet: ConfigSheet?
+    /// iPad 推入的那一页：退回去的动画里 sheet 已经是 nil，靠它把页面留到动画放完，不闪成空白。
+    @State private var pushedEditor: ConfigSheet?
     /// 开着 Key 同步时左滑删方案：先确认（B11），其他设备上的方案和 Key 也会删。
     @State private var deleting: SavedAPI?
     /// 配置页里点了教程：弹层收起后再打开教程（哪一家、哪一边）。
     @State private var pendingTutorial: Provider?
     @State private var pendingSide: APISide?
 
-    /// 弹层：新建（直接是新建配置页，T102 NC1；引导里选了 Ollama 时预先填好）或编辑某一条。
+    /// 新建（直接是新建配置页，T102 NC1；引导里选了 Ollama 时预先填好）或编辑某一条。
+    /// iPhone 从下面弹出；iPad 宽屏在右边推入（iPad 交接说明第 100 条），「常用 API 地址」再从上面弹出来时不会叠两层窗口。
     enum ConfigSheet: Identifiable {
         case add(ConfigTemplate?)
         case edit(SavedAPI)
@@ -441,7 +444,7 @@ struct ModelSettingsView: View {
                         } header: {
                             EmptyConfigCard(locked: locked) { sheet = .add(nil) }.dashFormCard()
                         } footer: {
-                            Text(L("配置只存在这台 iPhone 上，API Key 放在钥匙串里。", "Setups stay on this iPhone; API keys are kept in the keychain.", "設定はこの iPhone にだけ保存され、API キーはキーチェーンに入ります。"))
+                            Text(L("配置只存在这台 \(DeviceName.current) 上，API Key 放在钥匙串里。", "Setups stay on this \(DeviceName.current); API keys are kept in the keychain.", "設定はこの \(DeviceName.current) にだけ保存され、API キーはキーチェーンに入ります。"))
                         }
                     } else {
                         configsSection
@@ -474,33 +477,48 @@ struct ModelSettingsView: View {
         } message: { _ in
             Text(SyncedDeleteText.message)
         }
-        .sheet(item: $sheet, onDismiss: {
-            if let provider = pendingTutorial {
-                pendingTutorial = nil
-                router.openTutorial(provider, answer: answer, side: pendingSide)
+        .sheet(item: router.wideLayout ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
+            NavigationStack { configEditor(which) }
+                .environmentObject(store)
+                .environmentObject(router)
+        }
+        .navigationDestination(isPresented: Binding(get: { router.wideLayout && sheet != nil },
+                                                    set: { if !$0 { sheet = nil } })) {
+            if let which = sheet ?? pushedEditor {
+                configEditor(which).padReadable()
             }
-        }) { which in
-            NavigationStack {
-                switch which {
-                case .add(let template):
-                    ConfigEditor(existing: nil, template: template, answer: answer,
-                                 onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
-                case .edit(let item):
-                    ConfigEditor(existing: item, answer: answer,
-                                 onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
-                }
-            }
-            .environmentObject(store)
-            .environmentObject(router)
+        }
+        .onChange(of: sheet?.id) { _ in
+            if let sheet { pushedEditor = sheet }
+            // 推入的那一页退回来以后再开教程（弹出时在 onDismiss 里开）。
+            if sheet == nil && router.wideLayout { openPendingTutorial() }
         }
         .onAppear(perform: takeNewConfigRequest)
         .onChange(of: router.newConfig) { _ in takeNewConfigRequest() }
+    }
+
+    @ViewBuilder
+    private func configEditor(_ which: ConfigSheet) -> some View {
+        switch which {
+        case .add(let template):
+            ConfigEditor(existing: nil, template: template, answer: answer,
+                         onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
+        case .edit(let item):
+            ConfigEditor(existing: item, answer: answer,
+                         onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
+        }
     }
 
     private func openTutorial(_ provider: Provider, side: APISide?) {
         pendingTutorial = provider
         pendingSide = side
         sheet = nil
+    }
+
+    private func openPendingTutorial() {
+        guard let provider = pendingTutorial else { return }
+        pendingTutorial = nil
+        router.openTutorial(provider, answer: answer, side: pendingSide)
     }
 
     /// 引导「自己填写」/ 推荐里的 Ollama：回到润色接口页后直接弹出新建配置页（NC3 ⑤）。等引导收起再弹。
@@ -856,10 +874,12 @@ struct KeyboardTab: View {
                     .padReadable(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
-                    Group {
-                        if page.family == "game" { GameDictsView() } else { FamilyDictsView(family: page.family) }
+                    if page.family == "game" {
+                        // 游戏词库自己限宽：分类一排在 iPad 上可以比列表宽（iPad 交接说明第 103 条）。
+                        GameDictsView()
+                    } else {
+                        FamilyDictsView(family: page.family).padReadable(router.wideLayout)
                     }
-                    .padReadable(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
                     ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
@@ -1958,7 +1978,7 @@ struct PinyinView: View {
             DashCardHeader(icon: "character.book.closed", title: L("万象拼音", "Wanxiang Pinyin", "万象ピンイン"), color: DashColor.input)
             VStack(alignment: .leading, spacing: 8) {
                 Text("● " + status.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(status.color)
-                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this iPhone. The keyboard needs Allow Full Access to read it.", "この iPhone 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
+                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this \(DeviceName.current). The keyboard needs Allow Full Access to read it.", "この \(DeviceName.current) 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
                 if case .failed(let message) = deployer.state {
