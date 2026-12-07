@@ -1,0 +1,88 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose)
+}
+
+android {
+    namespace = "cn.enclavekb.enclave"
+    compileSdk = 37
+    compileSdkMinor = 2
+
+    defaultConfig {
+        // 包名暂定，上架前由 05 确认；Google Play 上架后不能改。
+        applicationId = "cn.enclavekb.enclave"
+        minSdk = 26
+        targetSdk = 36
+        // 版本号由 04 定，P0 技术验证阶段先固定。
+        versionCode = 1
+        versionName = "0.1-android-p0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // 给用户手机装的开发版要用同一把签名，新版才能直接覆盖安装（不用卸载、不丢词库）。
+    // CI 从仓库 Secret ANDROID_DEV_KEYSTORE 解出签名文件，路径和密码经环境变量传进来；没配时用每台机器自己的 debug 签名。
+    val devKeystore = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE").orNull
+    signingConfigs {
+        if (devKeystore != null) {
+            create("dev") {
+                storeFile = file(devKeystore)
+                storePassword = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE_PASSWORD").get()
+                keyAlias = "enclave-dev"
+                keyPassword = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".dev"
+            if (devKeystore != null) signingConfig = signingConfigs.getByName("dev")
+        }
+        // P0 给用户手机试用的包（CI 产物 enclave-android-phone）：不可调试，打字流畅度和内存比 debug 包接近正式版；
+        // 只带真机的 arm64-v8a。先不混淆（JNI 和 sherpa-onnx 的 keep 规则还没核对完）。正式版打包规范由 04 定。
+        release {
+            applicationIdSuffix = ".dev"
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (devKeystore != null) "dev" else "debug")
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    implementation(project(":engine"))
+    implementation(project(":voice"))
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+}
