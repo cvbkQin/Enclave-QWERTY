@@ -123,6 +123,27 @@ class AiKeyboardScreenshotTest {
         }
         shell("wm size reset")
         SystemClock.sleep(1500)
+        if (suffix.isEmpty()) motionShots(service)
+    }
+
+    /**
+     * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
+     * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
+     */
+    private fun motionShots(service: EnclaveImeService) {
+        shell("settings put global animator_duration_scale 1")
+        SystemClock.sleep(1500)
+        main { service.ai.debugScene("running") }
+        shot("ai-21-motion-running-a")
+        SystemClock.sleep(500)
+        shell("screencap -p $DIR/ai-22-motion-running-b.png")
+        main { service.ai.debugScene("success") }
+        shot("ai-23-motion-success-check")
+        SystemClock.sleep(1700)
+        shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
+        main { service.ai.debugScene("bar") }
+        shell("settings put global animator_duration_scale 0")
+        SystemClock.sleep(1000)
     }
 
     @Test

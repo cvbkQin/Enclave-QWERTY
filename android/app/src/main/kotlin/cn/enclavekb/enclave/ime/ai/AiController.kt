@@ -88,7 +88,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     data class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
 
     /** 回答卡展开、焦点在识意框时回车的样子（iOS EnterAI）。 */
-    data class EnterAI(val polish: Boolean, val ask: Boolean, val empty: Boolean, val running: Boolean)
+    /** moving：执行中回车键上停止图标的高光绕圈（关了「执行时的动画」或系统关了动画时停在上边）。 */
+    data class EnterAI(val polish: Boolean, val ask: Boolean, val empty: Boolean, val running: Boolean, val moving: Boolean = false)
 
     /** 键上的成功动效：哪颗键（polish / ask / 风格 id / help），什么时候。 */
     data class KeySuccess(val key: String, val at: Long)
@@ -121,6 +122,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     val store get() = AiServices.store
+
+    /**
+     * 执行中、成功时放完整动效（iOS `settings.polishAnimation && !reduceMotion`）：App 里「执行时的动画」开着，系统也没关动画
+     * （开发者选项「动画时长缩放」关掉、或无障碍「移除动画」时 [android.animation.ValueAnimator.areAnimatorsEnabled] 是 false）。
+     * 关着时：键上星星只轻微闪、停止图标高光不绕圈、成功只淡入淡出绿勾，回答卡不转流光边框、不扫光。
+     */
+    val fullMotion: Boolean get() = settings.polishAnimation && systemAnimationsOn()
 
     val showsPolishKey: Boolean get() = settings.showsPolishKey(store)
     val showsAnswerKey: Boolean get() = settings.showsAnswerKey(store)
@@ -299,7 +307,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             val polish = showsPolishKey
             val ask = showsAnswerKey
             if (!polish && !ask) return null
-            return EnterAI(polish, ask, empty = !canAsk && !isRunning && helpWait == null, running = isRunning)
+            return EnterAI(polish, ask, empty = !canAsk && !isRunning && helpWait == null, running = isRunning, moving = fullMotion)
         }
 
     // MARK: 键盘弹出、收起
@@ -1359,8 +1367,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private fun celebrate(replaced: Boolean) {
         val at = System.currentTimeMillis()
         keySuccess = KeySuccess(tappedKey(), at)
+        // 完整版 18.2 秒（扫光 5 次、logo 一直动），关了动画 1.6 秒（iOS KeySuccessFrame）。
+        val duration = cn.enclavekb.enclave.ai.AiMotion.SuccessFrame.duration(reduced = !fullMotion)
         scope.launch {
-            delay(1400)
+            delay(duration + 50)
             if (keySuccess?.at == at) keySuccess = null
         }
         if (replaced) host.feedback()
@@ -1542,6 +1552,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         errorMessage = null
         clearFailure()
         aiRow = null
+        keySuccess = null
         when (scene) {
             "bar" -> updateExpanded(false)
             "dropdown" -> {
@@ -1601,6 +1612,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 debugScene("polish")
                 beginCardEdit()
             }
+            // 润色刚成功：润色键上绿勾、扫光（执行时的动画，07-8）。
+            "success" -> {
+                debugScene("polish")
+                keySuccess = KeySuccess(KEY_POLISH, System.currentTimeMillis())
+            }
         }
     }
 
@@ -1613,3 +1629,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         private const val FIELD_READ = 2000
     }
 }
+
+/** 系统动画开着（开发者选项三项动画缩放不是 0、没开「移除动画」）。JVM 单测里没有 Android 实现，算开着。 */
+internal fun systemAnimationsOn(): Boolean = runCatching { android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)

@@ -215,11 +215,16 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
         ai.errorMessage != null && ai.failure == null -> Color(0xFFE5484D).copy(alpha = 0.5f)
         else -> tintColor(c, tint).copy(alpha = if (ai.hasResult) 0.55f else 0.25f)
     }
+    // 生成中（iOS 方案 A）：边框上品牌渐变转圈、外圈淡光明暗、卡里斜向扫光，周期 1.6 秒。关了「执行时的动画」照旧一圈实线。
+    val flowing = ai.isRunning && ai.searchPrompt == null && ai.fullMotion
+    val time = rememberFrameTime(flowing)
+    val ring = FlowRing.of(tint)
     Column(
         modifier
+            .then(if (flowing) Modifier.flowHalo(time, ring, 12.dp) else Modifier)
             .clip(shape)
             .background(c.panelFill)
-            .border(if (editing || ai.isRunning) 1.5.dp else 1.dp, border, shape),
+            .then(if (flowing) Modifier.flowingCard(time, ring, 12.dp) else Modifier.border(if (editing || ai.isRunning) 1.5.dp else 1.dp, border, shape)),
     ) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -314,10 +319,15 @@ private fun ResultBody(ai: AiController) {
                 }
                 else -> ""
             }
+            // 生成中这行小字带流光（iOS RunningLabel）：一道亮光从左扫到右，只亮在图标和字上。
+            val shimmer = ai.isRunning && ai.searchPrompt == null && ai.fullMotion
+            val shimmerTime = rememberFrameTime(shimmer)
             Row(Modifier.height(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (ai.cardTint == AiController.CardTint.ANSWER) AiIcons.ask else if (ai.cardTint == AiController.CardTint.HELP) AiIcons.help else AiIcons.sparkle, null, Modifier.size(12.dp), tint = tint)
-                Spacer(Modifier.width(4.dp))
-                Text(header, fontSize = dpSp(12f), fontWeight = FontWeight.Bold, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Row(Modifier.weight(1f, fill = false).runningShimmer(shimmerTime, shimmer), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (ai.cardTint == AiController.CardTint.ANSWER) AiIcons.ask else if (ai.cardTint == AiController.CardTint.HELP) AiIcons.help else AiIcons.sparkle, null, Modifier.size(12.dp), tint = tint)
+                    Spacer(Modifier.width(4.dp))
+                    Text(header, fontSize = dpSp(12f), fontWeight = FontWeight.Bold, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (session?.currentSearchedBy != null && !ai.isRunning) {
                     Spacer(Modifier.width(6.dp))
                     Text(L("已联网 · ${session.currentSearchedBy}", "Web · ${session.currentSearchedBy}", "ウェブ・${session.currentSearchedBy}"), fontSize = dpSp(11f), color = c.answerText, maxLines = 1)
@@ -781,7 +791,8 @@ fun EnterAiFace(ai: AiController.EnterAI, nineKey: Boolean, modifier: Modifier =
     ) {
         val fg = if (ai.empty) colors.secondary else Color.White
         if (ai.running) {
-            Icon(AiIcons.stop, null, Modifier.size(16.dp), tint = fg)
+            // 和 AI 栏的键同一个停止图标（iOS AIStopIcon）：高光沿边绕圈，关了「执行时的动画」停在上边。
+            StopIndicator(running = true, moving = ai.moving, tint = fg)
         } else if (nineKey) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (ai.polish) Text("↑ " + L("润色", "Polish", "整える"), fontSize = dpSp(11f), color = fg.copy(alpha = 0.85f))
