@@ -335,6 +335,9 @@ dict_all	全部	-	-
 dict_all_n	全部 %1$s 个	All %1$s	すべて %1$s 個
 dict_n	%1$s 个	%1$s	%1$s 個
 dict_game_with_dict	有词库	-	-
+dict_game_name_only	只收了游戏名	-	-
+dict_game_title_hint	装上「%1$s」就能打出这个名字	Install “%1$s” to type this name	「%1$s」を入れるとこの名前を入力できます
+dict_gamenames	游戏名	Game titles	ゲームタイトル
 dict_game_not_found	没有这个游戏。可以回到「导入的词库」从文件导入。	No such game. You can import a file under Imported dictionaries.	このゲームはありません。「読み込んだ辞書」でファイルから読み込めます。
 dict_game_footer	只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。	Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game Titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.	キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲーム名」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。
 game_hot	热门	-	-

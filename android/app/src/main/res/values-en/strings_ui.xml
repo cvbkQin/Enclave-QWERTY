@@ -323,6 +323,9 @@
     <string name="dict_all_n">All %1$s</string>
     <string name="dict_n">%1$s</string>
     <string name="dict_game_with_dict">With a dictionary</string>
+    <string name="dict_game_name_only">Name only</string>
+    <string name="dict_game_title_hint">Install “%1$s” to type this name</string>
+    <string name="dict_gamenames">Game titles</string>
     <string name="dict_game_not_found">No such game. You can import a file under Imported dictionaries.</string>
     <string name="dict_game_footer">Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game\'s official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game Titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.</string>
     <string name="game_hot">Popular</string>

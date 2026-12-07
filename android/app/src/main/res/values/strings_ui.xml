@@ -323,6 +323,9 @@
     <string name="dict_all_n">全部 %1$s 个</string>
     <string name="dict_n">%1$s 个</string>
     <string name="dict_game_with_dict">有词库</string>
+    <string name="dict_game_name_only">只收了游戏名</string>
+    <string name="dict_game_title_hint">装上「%1$s」就能打出这个名字</string>
+    <string name="dict_gamenames">游戏名</string>
     <string name="dict_game_not_found">没有这个游戏。可以回到「导入的词库」从文件导入。</string>
     <string name="dict_game_footer">只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。</string>
     <string name="game_hot">热门</string>
