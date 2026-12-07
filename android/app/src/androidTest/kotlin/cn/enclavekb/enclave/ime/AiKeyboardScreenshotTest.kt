@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.ime
 
 import android.content.ComponentName
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -48,6 +49,7 @@ class AiKeyboardScreenshotTest {
 
     @Before
     fun setUp() {
+        step("setUp: deploy")
         assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
         AiServices.init(context)
         runBlocking {
@@ -92,7 +94,11 @@ class AiKeyboardScreenshotTest {
         }
     }
 
+    /** 测到哪一步记进 logcat（CI 上实时存到主机，模拟器中途退出时看停在哪）。 */
+    private fun step(what: String) = Log.i("EnclaveAiShot", what)
+
     private fun shot(name: String) {
+        step("shot $name")
         instrumentation.waitForIdleSync()
         SystemClock.sleep(900)
         shell("screencap -p $DIR/$name.png")
@@ -103,6 +109,8 @@ class AiKeyboardScreenshotTest {
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
             service.ai.reload()
         }
+        // 先截动画：还没弹出帮回键，AI 栏没滑动，润色键整颗露出来。
+        if (suffix.isEmpty()) motionShots(service)
         for ((i, scene) in SCENES.withIndex()) {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
@@ -123,31 +131,39 @@ class AiKeyboardScreenshotTest {
         }
         shell("wm size reset")
         SystemClock.sleep(1500)
-        if (suffix.isEmpty()) motionShots(service)
     }
 
     /**
      * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
      * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
+     * #202：润色键露在屏幕上放成功时的扫光，CI 模拟器的显卡模拟整个崩掉（一层层单独放试出来的；扫光改成 4 个点镜像，见 AiMotionViews 的 successFlash）。
      */
     private fun motionShots(service: EnclaveImeService) {
+        step("motion: animator scale 1")
         shell("settings put global animator_duration_scale 1")
-        SystemClock.sleep(1500)
+        SystemClock.sleep(1000)
+        step("motion: scene running")
         main { service.ai.debugScene("running") }
         shot("ai-21-motion-running-a")
         SystemClock.sleep(500)
+        step("motion: screencap running-b")
         shell("screencap -p $DIR/ai-22-motion-running-b.png")
+        step("motion: scene success")
         main { service.ai.debugScene("success") }
         shot("ai-23-motion-success-check")
         SystemClock.sleep(1700)
+        step("motion: screencap success-sweep")
         shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
+        step("motion: scene bar")
         main { service.ai.debugScene("bar") }
         shell("settings put global animator_duration_scale 0")
         SystemClock.sleep(1000)
+        step("motion: done")
     }
 
     @Test
     fun screenshots() {
+        step("start")
         ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
             val service = service(scenario)
             main { service.ai.reload() }

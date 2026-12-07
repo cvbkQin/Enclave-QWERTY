@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.SweepGradientShader
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -257,7 +258,11 @@ fun Modifier.keyText(runningAlpha: Float, frame: () -> AiMotion.SuccessFrame?): 
     }
 }
 
-/** 成功时盖在整颗键上的白光一闪和斜向扫光（宽 68、斜 35°，从键左边外扫到右边外）。要放在 clip 后面，扫光才剪在胶囊里。 */
+/**
+ * 成功时盖在整颗键上的白光一闪和斜向扫光（宽 68、斜 35°，从键左边外扫到右边外）。要放在 clip 后面，扫光才剪在胶囊里。
+ * 扫光的明暗照 iOS（0 → 28% 处 10% → 47%–53% 38% → 72% 处 10% → 0），只写左半边 4 个点、右半边镜像（TileMode.Mirror）：
+ * #202 一层层单独放试出来：原来 6 个点（5 段）的扫光一出来，CI 模拟器的显卡模拟（SwiftShader）就整个崩掉；回答卡的扫光（3 个点）和流光边框（5 个点）一直没事。
+ */
 fun Modifier.successFlash(frame: () -> AiMotion.SuccessFrame?): Modifier = drawWithContent {
     drawContent()
     val fx = frame() ?: return@drawWithContent
@@ -270,9 +275,9 @@ fun Modifier.successFlash(frame: () -> AiMotion.SuccessFrame?): Modifier = drawW
     rotate(35f, pivot = Offset(cx, cy)) {
         drawRect(
             Brush.horizontalGradient(
-                0f to Color.White.copy(alpha = 0f), 0.28f to Color.White.copy(alpha = 0.10f), 0.47f to Color.White.copy(alpha = 0.38f),
-                0.53f to Color.White.copy(alpha = 0.38f), 0.72f to Color.White.copy(alpha = 0.10f), 1f to Color.White.copy(alpha = 0f),
-                startX = cx - beam / 2, endX = cx + beam / 2,
+                0f to Color.White.copy(alpha = 0f), 0.56f to Color.White.copy(alpha = 0.10f), 0.94f to Color.White.copy(alpha = 0.38f),
+                1f to Color.White.copy(alpha = 0.38f),
+                startX = cx - beam / 2, endX = cx, tileMode = TileMode.Mirror,
             ),
             topLeft = Offset(cx - beam / 2, cy - tall / 2), size = Size(beam, tall),
         )
