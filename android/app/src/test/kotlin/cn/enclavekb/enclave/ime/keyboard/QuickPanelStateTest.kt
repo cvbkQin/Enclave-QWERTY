@@ -1,0 +1,166 @@
+package cn.enclavekb.enclave.ime.keyboard
+
+import cn.enclavekb.enclave.clipboard.ClipItem
+import cn.enclavekb.enclave.clipboard.ClipboardHistory
+import cn.enclavekb.enclave.logic.common.PhraseDisplay
+import cn.enclavekb.enclave.words.KeyboardPhrase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class QuickPanelStateTest {
+    /** 假的系统剪贴板和记录。 */
+    private class Source : QuickSource {
+        var enabled = true
+        var auto = false
+        var clip: Pair<String, Boolean>? = null
+        var stampCounter = 0L
+        var currentStamp = 0L
+        var reads = 0
+        val items = ArrayList<ClipItem>()
+        var phraseList = listOf<KeyboardPhrase>()
+        var now = 1_000_000L
+
+        fun put(text: String, sensitive: Boolean = false) {
+            clip = text to sensitive
+            currentStamp = ++stampCounter
+        }
+
+        override val historyEnabled get() = enabled
+        override val autoSaveActive get() = enabled && auto
+        override val maxItems = 20
+        override fun clips() = items.toList()
+        override fun addClip(text: String): List<ClipItem> {
+            if (!enabled) return clips()
+            val next = ClipboardHistory.inserting(text, items, now, maxItems)
+            items.clear(); items.addAll(next)
+            return clips()
+        }
+        override fun removeClip(id: String) { items.removeAll { it.id == id } }
+        override fun clearClips() { items.clear() }
+        override fun phrases() = phraseList
+        override fun addToPhrases(text: String): List<KeyboardPhrase> { phraseList = phraseList + KeyboardPhrase(text); return phraseList }
+        override var phraseDisplay = PhraseDisplay.BOTH
+        override var quickSplit = QuickSplit.STANDARD
+        override var panelLeftAt = 0L
+        override var lastSeen: Long? = null
+        override fun peek(): ClipPeek? = clip?.let { ClipPeek(currentStamp, it.second) }
+        override fun readText(): String? { reads++; return clip?.first }
+        override fun copy(text: String): ClipPeek? { put(text); return peek() }
+    }
+
+    private val source = Source()
+    private val state = QuickPanelState(source, { _, _ -> Cancellable { } }) { source.now }
+
+    @Test
+    fun openingSavesNewCopyOnce() {
+        source.put("你好世界")
+        state.load()
+        assertTrue(state.hasNew)
+        state.columnShown()
+        assertEquals(listOf("你好世界"), state.clips.map { it.text })
+        assertFalse(state.hasNew)
+        // 同一次复制不再读。
+        state.columnShown()
+        assertEquals(1, source.reads)
+    }
+
+    @Test
+    fun sensitiveAndDigitsAreNotSaved() {
+        source.put("hunter2", sensitive = true)
+        state.load()
+        state.columnShown()
+        assertEquals(0, source.reads)
+        assertTrue(state.clips.isEmpty())
+        assertTrue(state.showsPrompt)
+
+        source.put("123456")
+        state.load()
+        state.columnShown()
+        assertTrue(state.clips.isEmpty())
+        assertTrue(state.sensitive)
+        // 点「点一下粘贴」：上屏，不存。
+        val committed = ArrayList<String>()
+        state.pasteNew { committed += it }
+        assertEquals(listOf("123456"), committed)
+        assertTrue(state.clips.isEmpty())
+        assertFalse(state.hasNew)
+    }
+
+    @Test
+    fun privateFieldIsNotSaved() {
+        state.privateField = true
+        source.put("无痕里复制的")
+        state.load()
+        state.columnShown()
+        assertEquals(0, source.reads)
+        assertTrue(state.clips.isEmpty())
+        assertTrue(state.showsPrompt)
+        // 无痕框里点粘贴也不存。
+        state.pasteNew { }
+        assertTrue(source.items.isEmpty())
+    }
+
+    @Test
+    fun autoSaveNeedsSwitch() {
+        source.put("自动保存")
+        assertFalse(state.autoSave())
+        source.auto = true
+        assertTrue(state.autoSave())
+        assertEquals(listOf("自动保存"), source.items.map { it.text })
+        source.enabled = false
+        source.put("关着记录")
+        assertFalse(state.autoSave())
+    }
+
+    @Test
+    fun menuActions() {
+        source.put("一段话")
+        state.load()
+        state.columnShown()
+        val item = state.clips.first()
+        val committed = ArrayList<String>()
+        assertNull(state.perform(QuickPanelState.ClipAction.PASTE, item) { committed += it })
+        assertEquals(listOf("一段话"), committed)
+        state.perform(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) { }
+        assertEquals(listOf("一段话"), state.phrases.map { it.text })
+        // 自己复制进去的不算新复制的。
+        state.perform(QuickPanelState.ClipAction.COPY, item) { }
+        state.checkClipboard()
+        assertFalse(state.hasNew)
+        state.perform(QuickPanelState.ClipAction.DELETE, item) { }
+        assertTrue(state.clips.isEmpty())
+    }
+
+    @Test
+    fun clearNeedsTwoTaps() {
+        source.put("a")
+        state.load()
+        state.columnShown()
+        state.tapClear()
+        assertTrue(state.clearArmed)
+        assertEquals(1, state.clips.size)
+        state.tapClear()
+        assertTrue(state.clips.isEmpty())
+    }
+
+    @Test
+    fun newSinceLeftAndSplit() {
+        source.panelLeftAt = source.now - 10
+        source.put("新的")
+        state.load()
+        state.columnShown()
+        assertTrue(state.isFresh(state.clips.first()))
+        source.now += 5000
+        state.left()
+        state.load()
+        assertFalse(state.isFresh(state.clips.first()))
+        assertEquals(0f to true, QuickSplit.settle(0.1f))
+        assertEquals(0.5f to true, QuickSplit.settle(0.52f))
+        assertEquals(0.6f to false, QuickSplit.settle(0.6f))
+        assertEquals("1/2", QuickSplit.fraction(0.51f))
+        assertEquals(QuickSplit.STRIP_WIDTH to 266f, QuickSplit.widths(0f, 300f))
+    }
+}

@@ -38,6 +38,8 @@ sealed interface KeyAction {
     data class Schema(val nineKey: Boolean) : KeyAction
     /** 「重输」：清掉正在拼的，不上屏（07-4）。 */
     data object ClearComposition : KeyAction
+    /** 粘贴剪贴板、点常用语（07-9）：正在拼的先上屏首选，再原样上屏这段文字（不转繁体）。 */
+    data class Paste(val text: String) : KeyAction
 }
 
 /** 编辑框要做、但引擎不管的事。 */
@@ -196,6 +198,7 @@ class InputController(
             KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, is KeyAction.Schema -> output()
             is KeyAction.Raw -> output(engine.input(action.char.toString()))
             KeyAction.ClearComposition -> { engine.reset(); output() }
+            is KeyAction.Paste -> output(selectFirstIfComposing()).let { it.copy(commit = it.commit.orEmpty() + action.text) }
         }
     }
 

@@ -306,3 +306,32 @@ licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseV
 licenses_data	词库数据	Dictionary data	辞書データ
 licenses_wanxiang	万象拼音	-	-
 licenses_android	安卓组件	Android components	Android コンポーネント
+# 剪贴板（07-9，iOS App/ClipboardSettings.swift、AutoSaveConsentCard.swift）
+clip_title	剪贴板	-	-
+clip_history	剪贴板记录	-	-
+clip_history_sub	在键盘「常用 › 剪贴板」里留下你复制过的文字	-	-
+clip_auto_save	自动保存复制的内容	-	-
+clip_new	新	-	-
+clip_auto_save_sub	键盘显示时，新复制的文字自动存进记录，不用点开剪贴板	-	-
+clip_auto_save_needs_history	要先打开上面的「剪贴板记录」	-	-
+clip_limit	最多保存条数	-	-
+clip_limit_sub	超过就删掉最早的	-	-
+clip_limit_off	剪贴板记录关着	-	-
+clip_clear	清除剪贴板记录	-	-
+clip_count	%1$s 条	-	-
+clip_clear_title	清除剪贴板记录？	-	-
+clip_clear_message	键盘「常用 › 剪贴板」里的记录会全部删除。	-	-
+clip_clear_button	清除	-	-
+clip_shrink_title	改成最多 %1$s 条？	-	-
+clip_shrink_message	现在有 %1$s 条记录，最早的 %2$s 条会被删掉。	-	-
+clip_shrink_button	改成 %1$s 条	-	-
+clip_footer_on	点开键盘「常用 › 剪贴板」时才读剪贴板：新复制的文字存成第一条，不会自动粘贴。带「敏感」标记的内容（比如密码管理器复制的密码）、纯数字（如验证码）不保存，无痕输入框和密码框里也不记录。记录只存在本机，最多 %1$s 条，24 小时后自动删除，不备份、不同步。关掉后不再记录，已有的一起删掉。	The clipboard is read only when you open Phrases › Clipboard on the keyboard: newly copied text is saved as the first item and isn't pasted automatically. Text marked as sensitive (like passwords from a password manager) and digit-only text (like codes) aren't saved, and nothing is recorded in incognito or password fields. History stays on this phone, up to %1$s items, deleted after 24 hours, never backed up or synced. Turning it off stops recording and deletes what's there.	キーボードの「定型文 › クリップボード」を開いたときだけクリップボードを読みます。新しくコピーしたテキストは先頭に保存され、自動では貼り付けません。「機密」の印が付いた内容（パスワード管理アプリのパスワードなど）や数字だけのテキスト（確認コードなど）は保存せず、シークレット入力欄やパスワード欄でも記録しません。履歴はこのスマートフォンにだけ最大 %1$s 件保存され、24 時間後に自動で削除されます。バックアップや同期はしません。オフにすると記録をやめ、今ある履歴も削除します。
+clip_footer_auto	键盘显示时，一发现新复制的文字就读取并保存。键盘收起时不读：收起期间复制了好几次，只存得到最后一次。带「敏感」标记的内容、纯数字（如验证码）不保存，无痕输入框和密码框里也不记录。记录只存在本机，最多 %1$s 条，24 小时后自动删除，不备份、不同步。	While the keyboard is showing, newly copied text is read and saved right away. Nothing is read while the keyboard is hidden: if you copy several times then, only the last one is saved. Text marked as sensitive and digit-only text (like codes) aren't saved, and nothing is recorded in incognito or password fields. History stays on this phone, up to %1$s items, deleted after 24 hours, never backed up or synced.	キーボード表示中は、新しくコピーしたテキストをすぐに読み取って保存します。キーボードが隠れている間は読みません。その間に何度かコピーしても、保存されるのは最後の 1 件だけです。「機密」の印が付いた内容や数字だけのテキスト（確認コードなど）は保存せず、シークレット入力欄やパスワード欄でも記録しません。履歴はこのスマートフォンにだけ最大 %1$s 件保存され、24 時間後に自動で削除されます。バックアップや同期はしません。
+clip_footer_off	剪贴板记录已关闭：键盘里照样可以粘贴，但不保存，也不自动保存。打开后从下次点开剪贴板开始记录，最多 %1$s 条，24 小时后自动删除。	-	-
+clip_consent_title	打开自动保存？	-	-
+clip_consent_sub	键盘显示时，自动读取你新复制的文字，存进剪贴板记录。	-	-
+clip_consent_row_read	只在键盘显示时读取，键盘收起时不读	Reads only while the keyboard is showing, never while it's hidden	キーボード表示中だけ読み取り、隠れている間は読みません
+clip_consent_row_skip	密码管理器复制的密码、纯数字（如验证码）不保存	-	-
+clip_consent_row_local	只存在这台手机上，24 小时后删除，不上传	Kept only on this phone, deleted after 24 hours, never uploaded	このスマートフォンにだけ保存し、24 時間後に削除します。アップロードはしません
+clip_consent_row_off	随时可以在这里关掉	-	-
+clip_consent_on	开启	-	-
