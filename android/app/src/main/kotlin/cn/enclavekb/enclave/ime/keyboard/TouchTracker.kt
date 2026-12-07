@@ -35,6 +35,8 @@ interface TouchHost {
     fun moveCursor(steps: Int)
     /** 从 123 滑到符号上打完，回到字母页。 */
     fun returnToLetters()
+    /** 07-8：回车键按下后划了 (dx, dy) 松手。是识意时往上、往左划另有作用，返回 true 就不再当回车。 */
+    fun returnSwipe(dx: Float, dy: Float): Boolean = false
 }
 
 /**
@@ -67,6 +69,9 @@ class TouchTracker(
         var trackpadLastTime = 0L
         var slidFromLayer = false
         var popup = false
+        // 07-8：最后的位置（回车键划动用）。
+        var lastX = startX
+        var lastY = startY
     }
 
     private val tracking = LinkedHashMap<Long, Tracking>()
@@ -129,6 +134,8 @@ class TouchTracker(
 
     fun move(pointer: Long, x: Float, y: Float, timeMs: Long) {
         val state = tracking[pointer] ?: return
+        state.lastX = x
+        state.lastY = y
         if (state.popup) {
             host.movePopup(x, y)
             return
@@ -188,6 +195,8 @@ class TouchTracker(
         when {
             state.popup -> host.commitPopup()
             state.trackpadX != null -> host.setTrackpad(false)
+            !state.fired && state.key.kind == KeyKind.Return &&
+                host.returnSwipe(state.lastX - state.startX, state.lastY - state.startY) -> {}
             !state.fired -> {
                 fire(state)
                 if (state.slidFromLayer) host.returnToLetters()

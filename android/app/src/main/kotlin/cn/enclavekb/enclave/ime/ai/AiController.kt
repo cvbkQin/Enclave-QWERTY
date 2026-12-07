@@ -1,0 +1,1609 @@
+package cn.enclavekb.enclave.ime.ai
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.ai.AiRun
+import cn.enclavekb.enclave.ai.AiSettings
+import cn.enclavekb.enclave.ai.AskMode
+import cn.enclavekb.enclave.ai.AskRequest
+import cn.enclavekb.enclave.ai.CardTextEditing
+import cn.enclavekb.enclave.ai.ChatMessage
+import cn.enclavekb.enclave.ai.CommandParser
+import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.EditSession
+import cn.enclavekb.enclave.ai.FieldSpan
+import cn.enclavekb.enclave.ai.ForcedSearchFailed
+import cn.enclavekb.enclave.ai.HelpCopy
+import cn.enclavekb.enclave.ai.HelpReply
+import cn.enclavekb.enclave.ai.HelpWait
+import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.ai.LLMFailure
+import cn.enclavekb.enclave.ai.ModelOutput
+import cn.enclavekb.enclave.ai.Prompts
+import cn.enclavekb.enclave.ai.ReplyRequest
+import cn.enclavekb.enclave.ai.RunFailed
+import cn.enclavekb.enclave.ai.SearchDeclined
+import cn.enclavekb.enclave.ai.SearchProvider
+import cn.enclavekb.enclave.ai.StylePreset
+import cn.enclavekb.enclave.ai.UsageStats
+import cn.enclavekb.enclave.ai.WebSearch
+import cn.enclavekb.enclave.ai.WebSearchMode
+import cn.enclavekb.enclave.aiapp.AiServices
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** AI 要输入法服务做的事（读写对方的输入框、提示、震动）。都在主线程调用。 */
+interface AiHost {
+    /** 光标前、后最多 n 个字（UTF-16），选中的文字。 */
+    fun textBefore(n: Int): String
+    fun textAfter(n: Int): String
+    fun selectedText(): String?
+    /** 写进对方输入框（有选中时替换选中）。 */
+    fun commit(text: String)
+    /** 删掉光标前 before 个、后 after 个字（按码位）。 */
+    fun deleteAround(before: Int, after: Int)
+    /** 正在拼的拼音按原样上屏到原来的地方。 */
+    fun finishComposition()
+    val isComposing: Boolean
+    fun feedback()
+    fun toast(text: String)
+    /** 打开主 App 的某一页（route 为 MainActivity 的 enclave.route）。 */
+    fun openApp(route: String? = null, tab: String? = null)
+    fun copy(text: String)
+    fun openUrl(url: String)
+    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。读到的只放内存。 */
+    fun readClipboard(): String? = null
+    /** 选中光标前刚上屏的 n 个字（UTF-16）；做不到返回 false。语音结果一键润色用。 */
+    fun selectBefore(n: Int): Boolean = false
+}
+
+/**
+ * 键盘里的 AI（iOS KeyboardModel 里 AI 栏、回答卡、识意、帮回那部分，07-8）：
+ * AI 栏 [抽屉][润色 ⌄][问答 ⌄][帮回][固定的风格键…][撤销|重做]；展开时上面是回答卡 + 识意框，左边替换 / 插入键。
+ * 只在主线程上用。状态都是 Compose 的 State，界面直接读。
+ */
+class AiController(private val host: AiHost, private val scope: CoroutineScope) {
+    enum class Target { HOST, INSTRUCTION, CARD }
+    enum class AIRow { PROMPTS, ANSWER_STYLES }
+    enum class RunOrigin { POLISH, ASK }
+    enum class QuickStatus { RUNNING, DONE, FAILED }
+    enum class ResultUse { REPLACED, INSERTED }
+    enum class ReplaceNote { PARTIAL, MISMATCH }
+    enum class Purpose { POLISH, ANSWER }
+    enum class CardTint { POLISH, ANSWER, HELP }
+
+    sealed interface Gate {
+        data class NoKey(val purpose: Purpose) : Gate
+        data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose) : Gate
+    }
+
+    data class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
+
+    /** 回答卡展开、焦点在识意框时回车的样子（iOS EnterAI）。 */
+    data class EnterAI(val polish: Boolean, val ask: Boolean, val empty: Boolean, val running: Boolean)
+
+    /** 键上的成功动效：哪颗键（polish / ask / 风格 id / help），什么时候。 */
+    data class KeySuccess(val key: String, val at: Long)
+
+    private data class FieldEdit(val inserted: String, val original: String, val use: ResultUse)
+
+    private data class LastRun(
+        val messages: List<ChatMessage>, val pending: EditSession, val ask: AskRequest?, val reply: ReplyRequest?,
+        val origin: RunOrigin, val polish: Boolean, val style: StylePreset?, val answerStyle: StylePreset?,
+    )
+
+    private data class LastAsk(val question: String, val kind: AskMode, val index: Int, var used: Boolean = false)
+
+    // MARK: 设置
+
+    var settings by mutableStateOf(AiServices.settings)
+        private set
+
+    /** 键盘弹出、回到键盘时重新读（App 里可能改过接口、风格）。 */
+    fun reload() {
+        settings = AiServices.settings
+        refreshSearchPrompt()
+    }
+
+    private fun updateSetting(key: String, value: JsonElement?) {
+        val map = settings.json.toMutableMap()
+        if (value == null) map.remove(key) else map[key] = value
+        settings = AiSettings(JsonObject(map))
+        AiServices.set(key, value)
+    }
+
+    val store get() = AiServices.store
+
+    val showsPolishKey: Boolean get() = settings.showsPolishKey(store)
+    val showsAnswerKey: Boolean get() = settings.showsAnswerKey(store)
+    /** 两个都没有：AI 栏只剩抽屉和撤销重做，展开的卡上写怎么配置（iOS 的 checklist）。 */
+    val aiBlocked: Boolean get() = !settings.polish.isConfigured
+
+    // MARK: 状态
+
+    var expanded by mutableStateOf(false)
+        private set
+    var target by mutableStateOf(Target.HOST)
+        private set
+    var instruction by mutableStateOf("")
+        private set
+    /** 识意框光标（UTF-16 下标）。 */
+    var instructionCaret by mutableStateOf(0)
+        private set
+    /** 识意框里的字全选着：直接打字就覆盖。 */
+    var askSelected by mutableStateOf(false)
+        private set
+    var session by mutableStateOf<EditSession?>(AiServices.loadSession())
+        private set
+    var streamingText by mutableStateOf("")
+        private set
+    var isRunning by mutableStateOf(false)
+        private set
+    var runOrigin by mutableStateOf<RunOrigin?>(null)
+        private set
+    var askRunning by mutableStateOf(false)
+        private set
+    var replyRunning by mutableStateOf(false)
+        private set
+    var askKind by mutableStateOf<AskMode?>(null)
+        private set
+    var askAuto by mutableStateOf(false)
+        private set
+    var askSearching by mutableStateOf(false)
+        private set
+    var searchPrompt by mutableStateOf<SearchPrompt?>(null)
+        private set
+    private var searchReply: CompletableDeferred<Boolean>? = null
+    var gate by mutableStateOf<Gate?>(null)
+        private set
+    private var afterConsent: (() -> Unit)? = null
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+    var failure by mutableStateOf<LLMFailure?>(null)
+        private set
+    var failureDetail by mutableStateOf<String?>(null)
+        private set
+    var failureProvider by mutableStateOf("")
+        private set
+    var failureDetailShown by mutableStateOf(false)
+    var partialResult by mutableStateOf<Pair<String, Boolean?>?>(null)
+        private set
+    var responseSlow by mutableStateOf(false)
+        private set
+    var notice by mutableStateOf<String?>(null)
+        private set
+    var stoppedAnswer by mutableStateOf<String?>(null)
+        private set
+    var resultUse by mutableStateOf<ResultUse?>(null)
+        private set
+    var resultStale by mutableStateOf(false)
+        private set
+    var canUndo by mutableStateOf(false)
+        private set
+    var canRedo by mutableStateOf(false)
+        private set
+    /** 打开着的风格下拉框。 */
+    var aiRow by mutableStateOf<AIRow?>(null)
+    var quickStatus by mutableStateOf<QuickStatus?>(null)
+        private set
+    var unseenResult by mutableStateOf(false)
+        private set
+    var copied by mutableStateOf(false)
+        private set
+    /** 卡片展开到 4 行。 */
+    var cardTall by mutableStateOf(false)
+    var cardDraft by mutableStateOf("")
+        private set
+    var cardCaret by mutableStateOf(0)
+        private set
+    var helpCopy by mutableStateOf<HelpCopy?>(null)
+        private set
+    var helpWait by mutableStateOf<HelpWait?>(null)
+        private set
+    var replaceNote by mutableStateOf<ReplaceNote?>(null)
+        private set
+    /** 这次是点哪颗固定键（风格 id，帮回键是 [HELP_KEY]）发起的；点润色键、问答键时为 null。 */
+    var lastRunPin by mutableStateOf<String?>(null)
+        private set
+    /** 长按固定键弹的「取消固定」。 */
+    var pinMenu by mutableStateOf<String?>(null)
+    var keySuccess by mutableStateOf<KeySuccess?>(null)
+        private set
+    /** 每颗键晃了几次（空输入框点了、出错）。 */
+    var keyShakes by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+    var pinLimitHit by mutableStateOf(false)
+        private set
+
+    private var job: Job? = null
+    private var runToken = 0
+    private var lastRun: LastRun? = null
+    private var lastAsk: LastAsk? = null
+    private var quickSource: String? = null
+    private var readSpan: FieldSpan? = null
+    private val undoStack = ArrayList<FieldEdit>()
+    private val redoStack = ArrayList<FieldEdit>()
+    private var runStyleOverride: StylePreset? = null
+    private var runAnswerStyleOverride: StylePreset? = null
+    /** 点「问答」时自动填进识意框的那句（问题本身），不算要求。 */
+    private var askAutoFill: String? = null
+    private var askChoice: AskMode? = null
+    private var cardEditFrom = 0
+    private var helpTimer: Job? = null
+    private var copyCount = 0
+    /** 键盘自己写进剪贴板的那段（复制结果），不算别人发来的话。 */
+    /** 键盘自己刚复制过（复制回答）：下一次剪贴板变化不算对方的话。 */
+    private var ownCopyPending = false
+
+    // MARK: 派生
+
+    val hasResult: Boolean get() = session?.current != null
+    val showsNewResult: Boolean get() = unseenResult && !expanded && hasResult
+    val canAsk: Boolean get() = instruction.isNotBlank()
+    val helpWaiting: Boolean get() = helpWait?.interrupted == false
+    val shownResultText: String? get() = stoppedAnswer ?: session?.current
+    val resultReady: Boolean get() = !isRunning && hasResult && stoppedAnswer == null
+
+    val cardTint: CardTint
+        get() {
+            if (isRunning) return if (replyRunning) CardTint.HELP else if (askKind == AskMode.ANSWER) CardTint.ANSWER else CardTint.POLISH
+            if (stoppedAnswer != null) return CardTint.ANSWER
+            val s = session ?: return CardTint.POLISH
+            if (s.current == null) return CardTint.POLISH
+            if (s.currentIsReply) return CardTint.HELP
+            return if (s.currentIsAnswer) CardTint.ANSWER else CardTint.POLISH
+        }
+
+    val helpReplyAvailable: Boolean get() = settings.helpReplyUsable(store)
+    val helpShowsPending: Boolean get() = helpReplyAvailable && helpCopy?.pending() == true
+    val helpFieldHasText: Boolean get() = hostHasText || (target == Target.HOST && host.isComposing)
+    /** 「复制后弹出帮回键」关着、有待回的复制：润色键换成帮回图标；输入框空时点润色就是帮回。 */
+    val polishKeyHelpLogo: Boolean get() = helpShowsPending && !settings.helpAuto
+    val polishKeyHelps: Boolean get() = polishKeyHelpLogo && !helpFieldHasText
+
+    /** 问答键右边弹出的帮回键：有待回的复制时弹出；这颗键发起的帮回还没完时先不收。 */
+    val helpKeyShown: Boolean
+        get() {
+            if (!helpReplyAvailable || !settings.helpAuto) return false
+            if (helpShowsPending || helpWait != null) return true
+            if (lastRunPin != HELP_KEY) return false
+            if (isRunning || quickStatus == QuickStatus.FAILED) return true
+            return expanded && session?.currentIsReply == true
+        }
+
+    /** 识意框里有还没用过的要求：帮回键外面亮一圈绿。 */
+    val helpKeyRing: Boolean
+        get() {
+            if (!expanded || isRunning) return false
+            val request = helpRequest
+            if (request.isEmpty()) return false
+            if (helpWait?.interrupted == true) return true
+            val source = session?.currentReplySource ?: return false
+            return source.request?.trim() != request
+        }
+
+    var hostHasText by mutableStateOf(false)
+
+    /** 回答卡展开、焦点在识意框：回车是识意（第 70 条）。正在拼音时还是「确认」。 */
+    val enterAI: EnterAI?
+        get() {
+            if (!expanded || target != Target.INSTRUCTION || host.isComposing) return null
+            val polish = showsPolishKey
+            val ask = showsAnswerKey
+            if (!polish && !ask) return null
+            return EnterAI(polish, ask, empty = !canAsk && !isRunning && helpWait == null, running = isRunning)
+        }
+
+    // MARK: 键盘弹出、收起
+
+    fun onShown() {
+        reload()
+        if (target == Target.HOST && expanded) target = Target.INSTRUCTION
+    }
+
+    /** 刚说完的一段语音（还在光标前），AI 栏上出「润色这段」；打字、换输入框、收键盘后消失。 */
+    var voiceText by mutableStateOf<String?>(null)
+        private set
+
+    /** 语音结果上屏到对方输入框后调用（07-8：一键送去 AI 润色）。 */
+    fun voiceCommitted(text: String) {
+        voiceText = text.takeIf { it.isNotBlank() && target == Target.HOST && showsPolishKey && !isRunning }
+    }
+
+    /** 点「润色这段」：选中刚说的那段，按现在的风格润色（只发这段，不发整个输入框）。 */
+    fun polishVoice() {
+        val text = voiceText ?: return
+        voiceText = null
+        if (!host.textBefore(text.length).endsWith(text) || !host.selectBefore(text.length)) {
+            host.toast(L("这段话已经改过了，选中后再点润色", "The text changed. Select it and tap Polish.", "文章が変わりました。選択してから「整える」を押してください"))
+            return
+        }
+        polishKeyTapped()
+    }
+
+    fun clearVoiceText() {
+        voiceText = null
+    }
+
+    fun onHidden() {
+        voiceText = null
+        cancelHelpWait()
+        if (target == Target.CARD) finishCardEdit()
+        aiRow = null
+        pinMenu = null
+        gate = null
+    }
+
+    /** 换了输入框：撤销记录是那个输入框的，不能拿到别的框里用。 */
+    fun onNewField() {
+        undoStack.clear()
+        redoStack.clear()
+        updateUndoState()
+        readSpan = null
+        resultUse = null
+        resultStale = false
+    }
+
+    // MARK: 打字去哪
+
+    /** 识意框或卡片里收字：返回 true 说明收下了，不用送到对方输入框。 */
+    fun insert(text: String): Boolean {
+        when (target) {
+            Target.HOST -> return false
+            Target.INSTRUCTION -> {
+                if (helpWait?.interrupted == false) interruptHelpWait()
+                if (askSelected) {
+                    askSelected = false
+                    updateInstruction(text)
+                } else {
+                    val caret = instructionCaret.coerceIn(0, instruction.length)
+                    instruction = instruction.substring(0, caret) + text + instruction.substring(caret)
+                    instructionCaret = caret + text.length
+                }
+                return true
+            }
+            Target.CARD -> {
+                val caret = cardCaret.coerceIn(0, cardDraft.length)
+                cardDraft = cardDraft.substring(0, caret) + text + cardDraft.substring(caret)
+                cardCaret = caret + text.length
+                return true
+            }
+        }
+    }
+
+    /** 退格 count 个字（按码位）。 */
+    fun delete(count: Int = 1): Boolean {
+        when (target) {
+            Target.HOST -> return false
+            Target.INSTRUCTION -> {
+                if (askSelected) {
+                    askSelected = false
+                    updateInstruction("")
+                    return true
+                }
+                val (text, caret) = deleteBefore(instruction, instructionCaret, count)
+                instruction = text
+                instructionCaret = caret
+                return true
+            }
+            Target.CARD -> {
+                val (text, caret) = deleteBefore(cardDraft, cardCaret, count)
+                cardDraft = text
+                cardCaret = caret
+                return true
+            }
+        }
+    }
+
+    private fun deleteBefore(text: String, caret: Int, count: Int): Pair<String, Int> {
+        var start = caret.coerceIn(0, text.length)
+        repeat(count) { if (start > 0) start = text.offsetByCodePoints(start, -1) }
+        return text.substring(0, start) + text.substring(caret.coerceIn(0, text.length)) to start
+    }
+
+    /** 回车：识意框里是识意，卡片里换行。 */
+    fun enter(): Boolean = when (target) {
+        Target.HOST -> false
+        Target.INSTRUCTION -> {
+            enterAskTapped()
+            true
+        }
+        Target.CARD -> insert("\n")
+    }
+
+    /** 空格滑动移光标。 */
+    fun moveCaret(steps: Int): Boolean {
+        fun move(text: String, caret: Int): Int {
+            var c = caret.coerceIn(0, text.length)
+            repeat(kotlin.math.abs(steps)) {
+                c = if (steps < 0) (if (c > 0) text.offsetByCodePoints(c, -1) else 0) else (if (c < text.length) text.offsetByCodePoints(c, 1) else c)
+            }
+            return c
+        }
+        return when (target) {
+            Target.HOST -> false
+            Target.INSTRUCTION -> {
+                askSelected = false
+                instructionCaret = move(instruction, instructionCaret)
+                true
+            }
+            Target.CARD -> {
+                cardCaret = move(cardDraft, cardCaret)
+                true
+            }
+        }
+    }
+
+    /** 光标前的字（英文补全、句首大写用）。 */
+    fun textBeforeCaret(n: Int): String? = when (target) {
+        Target.HOST -> null
+        Target.INSTRUCTION -> instruction.substring(0, instructionCaret.coerceIn(0, instruction.length)).takeLast(n)
+        Target.CARD -> cardDraft.substring(0, cardCaret.coerceIn(0, cardDraft.length)).takeLast(n)
+    }
+
+    fun updateInstruction(text: String) {
+        instruction = text
+        instructionCaret = text.length
+    }
+
+    fun updateInstructionCaret(index: Int) {
+        askSelected = false
+        instructionCaret = index.coerceIn(0, instruction.length)
+    }
+
+    /** 点识意框：打字回到框里；帮回等着时先停下，等写要求。 */
+    fun focusAsk(caret: Int? = null) {
+        if (helpWait?.interrupted == false) interruptHelpWait()
+        if (target == Target.CARD) finishCardEdit()
+        aiRow = null
+        if (target != Target.INSTRUCTION) {
+            host.finishComposition()
+            target = Target.INSTRUCTION
+        }
+        if (caret != null) updateInstructionCaret(caret) else askSelected = false
+    }
+
+    /** 对方输入框的光标被点了：展开着、正打进识意框时，打字换回对方输入框。 */
+    fun hostSelectionChanged(byKeyboard: Boolean) {
+        if (byKeyboard || !expanded || target != Target.INSTRUCTION) return
+        if (System.currentTimeMillis() - focusedAt < 800) return
+        host.finishComposition()
+        aiRow = null
+        askSelected = false
+        target = Target.HOST
+    }
+
+    private var focusedAt = 0L
+
+    /** 点了「替换」「插入」：打字回到对方输入框，回车直接发送。 */
+    private fun focusHostAfterResult() {
+        if (target != Target.INSTRUCTION) return
+        host.finishComposition()
+        aiRow = null
+        askSelected = false
+        target = Target.HOST
+    }
+
+    // MARK: 展开、收起
+
+    fun updateExpanded(value: Boolean) {
+        if (value == expanded) return
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        if (value) clearQuickStatus()
+        expanded = value
+        focusedAt = System.currentTimeMillis()
+        aiRow = null
+        if (value) {
+            unseenResult = false
+            askSelected = instruction.isNotEmpty()
+            instructionCaret = instruction.length
+            target = Target.INSTRUCTION
+        } else {
+            askSelected = false
+            target = Target.HOST
+            cancelHelpWait()
+        }
+    }
+
+    fun togglePanel() = updateExpanded(!expanded)
+
+    fun toggleRow(row: AIRow) {
+        if (target == Target.CARD) finishCardEdit()
+        pinMenu = null
+        aiRow = if (aiRow == row) null else row
+    }
+
+    // MARK: 设置风格
+
+    fun selectStyle(style: StylePreset) {
+        updateSetting("selectedStyleID", JsonPrimitive(style.id))
+        aiRow = null
+    }
+
+    fun selectAnswerStyle(style: StylePreset) {
+        updateSetting("selectedAnswerStyleID", JsonPrimitive(style.id))
+        aiRow = null
+    }
+
+    fun togglePin(style: StylePreset) {
+        val next = settings.togglePin(style.id)
+        if (next == null) {
+            if (aiRow != null) {
+                pinLimitHit = true
+                scope.launch { delay(1800); pinLimitHit = false }
+            } else {
+                host.toast(L("最多固定 5 个", "You can pin up to 5", "固定できるのは 5 つまで"))
+            }
+        } else {
+            updateSetting("pinnedStyleIDs", AiSettings.idsJson(next))
+        }
+        pinMenu = null
+    }
+
+    fun toggleHelpPopup() {
+        updateSetting("helpAuto", JsonPrimitive(!settings.helpAuto))
+        updateSetting("helpPinned", null)
+        pinMenu = null
+    }
+
+    // MARK: 读输入框
+
+    private fun fieldSpan(): FieldSpan = FieldSpan.of(host.textBefore(FIELD_READ), host.textAfter(FIELD_READ), settings.longText)
+
+    /** AI 读输入框：有选中读选中的；没选中按 [FieldSpan] 读光标附近的一段。remember：这次读到的就是要发的，替换时照它删。 */
+    fun readField(remember: Boolean = false): Pair<String, Boolean> {
+        val selected = host.selectedText()
+        if (!selected.isNullOrEmpty()) {
+            if (remember) readSpan = null
+            return selected to true
+        }
+        val span = fieldSpan()
+        if (remember) readSpan = span
+        return span.text to false
+    }
+
+    private val fieldIsBlank: Boolean
+        get() {
+            if (!host.selectedText().isNullOrEmpty()) return false
+            return (host.textBefore(FIELD_READ) + host.textAfter(FIELD_READ)).isBlank()
+        }
+
+    private fun dropSession(unlessBelongsTo: String): Boolean {
+        val s = session ?: return false
+        if (s.continues(unlessBelongsTo)) return false
+        session = null
+        lastAsk = null
+        return true
+    }
+
+    // MARK: 提示卡
+
+    private fun keyFor(purpose: Purpose): String? =
+        if (purpose == Purpose.ANSWER) AiServices.answerKey(settings) else AiServices.polishKey
+
+    /** 能不能现在发给模型；不能时弹出对应的提示卡。 */
+    private fun passGate(purpose: Purpose = Purpose.POLISH, then: () -> Unit): Boolean {
+        val config = if (purpose == Purpose.ANSWER) settings.answer else settings.polish
+        if (!config.isConfigured || keyFor(purpose) == null && !isLocal(config.baseURL)) {
+            gate = Gate.NoKey(purpose)
+            return false
+        }
+        val endpoint = ConsentStore.endpoint(settings.polish.baseURL) ?: return true
+        if (ConsentStore.isConsented(store, endpoint)) return true
+        gate = Gate.Consent(endpoint, ConsentStore.consented(store), purpose)
+        afterConsent = then
+        return false
+    }
+
+    /** 问答单独用另一个接口的，那个地址也要先同意。 */
+    private fun passAnswerConsent(then: () -> Unit): Boolean {
+        if (!settings.usesAnswerEndpoint) return true
+        val endpoint = ConsentStore.endpoint(settings.answer.baseURL) ?: return true
+        if (ConsentStore.isConsented(store, endpoint)) return true
+        gate = Gate.Consent(endpoint, null, Purpose.ANSWER)
+        afterConsent = then
+        return false
+    }
+
+    private fun isLocal(url: String) = "localhost" in url || "127.0.0.1" in url || ":11434" in url || "192.168." in url
+
+    fun acceptConsent() {
+        val g = gate as? Gate.Consent ?: return
+        ConsentStore.grant(store, g.endpoint)
+        val action = afterConsent
+        dismissGate()
+        action?.invoke()
+    }
+
+    fun dismissGate() {
+        gate = null
+        afterConsent = null
+    }
+
+    fun openPrivacy() {
+        host.openUrl(PRIVACY_URL)
+    }
+
+    fun openApiSettings() {
+        dismissGate()
+        host.openApp(tab = "AI")
+    }
+
+    // MARK: 联网
+
+    private suspend fun searchAllowed(provider: SearchProvider, forced: Boolean): Boolean {
+        val mode = settings.webSearchMode ?: WebSearchMode.OFF
+        if (mode == WebSearchMode.ON && WebSearch.isConsented(store, provider)) return true
+        if (forced && mode != WebSearchMode.OFF && WebSearch.isConsented(store, provider)) return true
+        resolveSearchPrompt(false)
+        val reply = CompletableDeferred<Boolean>()
+        searchReply = reply
+        searchPrompt = SearchPrompt(provider, disabled = mode == WebSearchMode.OFF, forced = forced)
+        return reply.await()
+    }
+
+    fun resolveSearchPrompt(allow: Boolean) {
+        val prompt = searchPrompt
+        val reply = searchReply
+        searchPrompt = null
+        searchReply = null
+        val allowed = allow && prompt?.disabled == false
+        if (allowed && prompt != null && (settings.webSearchMode == WebSearchMode.ON || prompt.forced)) {
+            WebSearch.grantConsent(store, prompt.provider)
+        }
+        reply?.complete(allowed)
+    }
+
+    private fun refreshSearchPrompt() {
+        val prompt = searchPrompt ?: return
+        if (prompt.disabled && (settings.webSearchMode ?: WebSearchMode.OFF) != WebSearchMode.OFF) {
+            searchPrompt = prompt.copy(disabled = false)
+        }
+    }
+
+    /** 识意框右边「使用联网查询」：正在显示没联网的问答，问答接口能联网，三档不是禁止。 */
+    val canForceSearch: Boolean
+        get() {
+            val s = session ?: return false
+            if (isRunning || !s.currentIsAnswer || s.currentSearchedBy != null || s.currentAskSource == null) return false
+            if (settings.answerSearch == null) return false
+            return (settings.webSearchMode ?: WebSearchMode.OFF) != WebSearchMode.OFF
+        }
+
+    fun forceWebSearch() {
+        if (!canForceSearch) return
+        val s = session ?: return
+        val source = s.currentAskSource ?: return
+        val provider = settings.answerSearch ?: return
+        if (!passGate(Purpose.ANSWER) { forceWebSearch() }) return
+        if (!passAnswerConsent { forceWebSearch() }) return
+        val request = AskRequest(source.question, AskMode.ANSWER, fallbackAnswer = true, context = source.context, search = provider, forceSearch = true)
+        askAuto = false
+        start(RunOrigin.ASK) { run(emptyList(), s, ask = request) }
+    }
+
+    // MARK: 润色
+
+    /** 润色键的名字。收着时就是快速润色；展开时按当前风格改输入框里的话，识意框里的要求一起带上。生成中点了是停止。 */
+    fun polishKeyTapped() {
+        endCelebration()
+        if (isRunning) {
+            stop()
+            return
+        }
+        lastRunPin = null
+        if (polishKeyHelps) {
+            startHelpReply()
+            return
+        }
+        runPolish()
+    }
+
+    private fun runPolish() {
+        if (!expanded) {
+            sparkleTapped()
+            return
+        }
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        aiRow = null
+        var extra = instruction.trim()
+        askAutoFill?.let { if (extra == it) extra = "" }
+        if (extra.isNotEmpty() && (helpWait != null || session?.currentIsReply == true)) {
+            startHelpReply(keepPin = true, style = runStyleOverride)
+            return
+        }
+        val parsed = CommandParser.parse(readField().first)
+        if (parsed.content.isEmpty() && parsed.instruction.isEmpty() && session?.currentIsEdited != true && session?.currentIsReply != true) {
+            host.toast(L("输入框里没有要改的话，想问问题请点「问答」", "Nothing to edit in the text field. To ask a question, tap Ask.", "入力欄に直す文章がありません。質問するときは「質問」をタップ"))
+            return
+        }
+        val style = runStyleOverride
+        if (!passGate { runStyleOverride = style; runPolish(); runStyleOverride = null }) return
+        askSelected = false
+        start(RunOrigin.POLISH) { execute(extra) }
+    }
+
+    /** 收着时的 ✨：快速模式，润完直接替换输入框，撤销能退回原文。 */
+    private fun sparkleTapped() {
+        if (!expanded && target == Target.HOST && !host.isComposing && !isRunning && fieldIsBlank) {
+            host.feedback()
+            shake(tappedKey())
+            return
+        }
+        val style = runStyleOverride
+        if (!passGate { runStyleOverride = style; sparkleTapped(); runStyleOverride = null }) return
+        if (target == Target.CARD) finishCardEdit()
+        if (expanded) {
+            start(RunOrigin.POLISH) { execute(null) }
+            return
+        }
+        host.finishComposition()
+        beginQuickMode(readField().first)
+        start(RunOrigin.POLISH) { execute(null) }
+        if (!isRunning) {
+            quickSource = null
+            clearQuickStatus()
+            updateExpanded(true)
+        }
+    }
+
+    /** 读取输入框，按「内容 // 要求」决定润色、按要求改或帮我写。 */
+    private fun execute(extraInstruction: String?) {
+        if (isRunning) return
+        reload()
+        var parsed = CommandParser.parse(readField(remember = true).first)
+        val s = session
+        if (s != null && s.currentIsEdited && s.current != null) {
+            parsed = parsed.copy(content = s.current!!)
+        } else if (parsed.content.isEmpty() && s != null && s.currentIsReply && s.current != null) {
+            parsed = parsed.copy(content = s.current!!)
+        } else {
+            dropSession(parsed.content)
+        }
+        val style = runStyleOverride ?: settings.selectedStyle
+        var command = parsed
+        if (!extraInstruction.isNullOrEmpty()) {
+            command = command.copy(instruction = if (command.instruction.isEmpty()) extraInstruction else command.instruction + "\n" + extraInstruction)
+        }
+        val current = session
+        when {
+            command.content.isEmpty() && command.instruction.isEmpty() -> {
+                notice = L("先在输入框里写点什么；想让它帮你写，就在下面的框里写下要求，再点「问答」。", "Type something first. To have it write for you, describe what you want in the box below, then tap Ask.", "先に何か入力してください。下書きしてほしいときは、下の欄に内容を書いて「質問」をタップします。")
+                if (quickStatus == QuickStatus.RUNNING) quickSource = null
+            }
+            command.instruction.isEmpty() -> {
+                val pending = current ?: EditSession(EditSession.Mode.POLISH, command.content)
+                run(Prompts.polish(command.content, style), pending, polish = true)
+            }
+            command.content.isEmpty() -> {
+                var pending = if (current != null && current.mode == EditSession.Mode.WRITE && current.current != null) current
+                else EditSession(EditSession.Mode.WRITE, command.instruction)
+                pending = pending.copy(conversation = pending.conversation + ChatMessage.user(command.instruction))
+                run(Prompts.write(pending.conversation, style), pending)
+            }
+            else -> {
+                var pending = current ?: EditSession(EditSession.Mode.POLISH, command.content)
+                if (pending.mode == EditSession.Mode.WRITE) {
+                    pending = pending.copy(conversation = pending.conversation + ChatMessage.user("我把正文改成了：\n${command.content}\n\n修改要求：${command.instruction}"))
+                }
+                run(Prompts.revise(pending.original, command.content, command.instruction, style), pending)
+            }
+        }
+    }
+
+    // MARK: 问答、识意
+
+    fun askKeyTapped() {
+        endCelebration()
+        if (isRunning) {
+            stop()
+            return
+        }
+        lastRunPin = null
+        runAsk()
+    }
+
+    private fun runAsk() {
+        aiRow = null
+        if (!expanded) {
+            if (target == Target.CARD) finishCardEdit()
+            host.finishComposition()
+            val text = CommandParser.parse(readField().first).content
+            updateExpanded(true)
+            if (text.isEmpty()) {
+                focusAsk()
+                host.toast(L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
+                return
+            }
+            updateInstruction(text)
+            askSelected = false
+            askAutoFill = text.trim()
+            askTapped(AskMode.ANSWER, contextOverride = "")
+            return
+        }
+        if (!canAsk) {
+            focusAsk()
+            host.toast(L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.", "下の欄に質問を書いてから「質問」をタップ"))
+            return
+        }
+        askTapped(AskMode.ANSWER)
+    }
+
+    /** 识意：mode 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
+    fun askTapped(mode: AskMode?, contextOverride: String? = null) {
+        if (isRunning || !canAsk) return
+        val answerStyle = runAnswerStyleOverride
+        val retry = {
+            runAnswerStyleOverride = answerStyle
+            askTapped(mode, contextOverride)
+            runAnswerStyleOverride = null
+        }
+        if (!passGate(if (mode == AskMode.REWRITE) Purpose.POLISH else Purpose.ANSWER, retry)) return
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        askSelected = false
+        askChoice = mode
+        reload()
+        val question = instruction.trim()
+        val edited = if (session?.currentIsEdited == true) session?.current else null
+        val context = contextOverride ?: edited ?: CommandParser.parse(readField(remember = true).first).content
+        if (edited == null) dropSession(context)
+        val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
+        val search = if (mode != AskMode.REWRITE) settings.answerSearch else null
+        if (mode != AskMode.REWRITE && !passAnswerConsent(retry)) return
+        val request = AskRequest(
+            question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
+            context = context, search = search,
+        )
+        val messages = Prompts.ask(
+            question, context, forceAnswer = mode?.let { it == AskMode.ANSWER }, search = search != null,
+            answerStyle = answerStyle ?: settings.selectedAnswerStyle, tendency = settings.tendency,
+        )
+        if (!expanded) beginQuickMode(readField().first)
+        askAuto = mode == null
+        start(RunOrigin.ASK) { run(messages, pending, ask = request) }
+        if (!isRunning) {
+            quickSource = null
+            clearQuickStatus()
+            updateExpanded(true)
+        }
+    }
+
+    private fun askDecided(kind: AskMode) {
+        if (askKind == kind) return
+        askKind = kind
+        if (kind != AskMode.ANSWER) return
+        if (quickSource != null) {
+            quickSource = null
+            clearQuickStatus()
+        }
+        if (!expanded) updateExpanded(true)
+    }
+
+    /** 回车键里的识意：点 = 让 AI 判断；执行中点了是停止。 */
+    fun enterAskTapped() {
+        endCelebration()
+        if (isRunning) {
+            stop()
+            return
+        }
+        if (helpWait != null) {
+            lastRunPin = null
+            runHelpWait()
+            return
+        }
+        if (!canAsk) {
+            host.toast(L("先在框里写下要求或问题", "Type a request or question in the box first.", "先に欄に依頼か質問を書いてください"))
+            return
+        }
+        lastRunPin = null
+        aiRow = null
+        askTapped(null)
+    }
+
+    /** 回车键往上划 = 润色，往左划 = 问答（只在识意时）。 */
+    fun enterSwipe(up: Boolean) {
+        val ai = enterAI ?: return
+        if (ai.running) return
+        if (up && ai.polish) polishKeyTapped() else if (!up && ai.ask) askKeyTapped()
+    }
+
+    // MARK: 固定的风格键
+
+    fun pinTapped(style: StylePreset, answer: Boolean) {
+        pinMenu = null
+        endCelebration()
+        if (isRunning) {
+            stop()
+            return
+        }
+        lastRunPin = style.id
+        if (answer) {
+            runAnswerStyleOverride = style
+            runAsk()
+            runAnswerStyleOverride = null
+        } else {
+            runStyleOverride = style
+            runPolish()
+            runStyleOverride = null
+        }
+    }
+
+    // MARK: 帮回
+
+    /** 键盘看到剪贴板换了（安卓上默认输入法收得到复制事件）。 */
+    /**
+     * 剪贴板变了（键盘只收到「变了」这件事，不读内容，05 合规要求）：只记时间和次数，让帮回键弹出 1 分钟；
+     * 点帮回时才读剪贴板。帮回自动弹出关着、或没配接口时什么都不记。
+     */
+    fun clipboardChanged(copiedAt: Long = System.currentTimeMillis()) {
+        if (ownCopyPending) {
+            ownCopyPending = false
+            return
+        }
+        if (!wantsCopyEvents) return
+        // 1 分钟窗口从复制的时间算（键盘弹出时补看的复制，可能早就过了）。
+        if (System.currentTimeMillis() - copiedAt >= HelpCopy.WINDOW_MS) return
+        noteCopy(null, copiedAt)
+    }
+
+    /** 要不要看复制事件（剪贴板描述）：「复制后弹出帮回键」开着、且接口配好了（05 条件）。 */
+    val wantsCopyEvents: Boolean get() = settings.helpAuto && helpReplyAvailable
+
+    private fun noteCopy(text: String?, copiedAt: Long = System.currentTimeMillis()) {
+        copyCount += 1
+        helpCopy = HelpCopy(copyCount, copiedAt, text)
+        scope.launch {
+            val count = copyCount
+            delay((copiedAt + HelpCopy.WINDOW_MS + 100 - System.currentTimeMillis()).coerceAtLeast(0))
+            // 满 1 分钟：读一次状态让帮回键收起（helpCopy.pending 按时间算，这里只是触发重画）。
+            if (helpCopy?.count == count) helpCopy = helpCopy?.copy()
+        }
+    }
+
+    private fun markHelpCopyUsed() {
+        helpCopy = helpCopy?.copy(used = true)
+    }
+
+    fun helpKeyTapped() {
+        pinMenu = null
+        startHelpReply(fromPin = true)
+    }
+
+    fun helpRowTapped() {
+        aiRow = null
+        startHelpReply()
+    }
+
+    private val helpRequest: String
+        get() {
+            if (!expanded) return ""
+            val text = instruction.trim()
+            if (askAutoFill != null && text == askAutoFill) return ""
+            return text
+        }
+
+    /** 帮回一次：回剪贴板里对方的那句话，用当前润色风格，识意框里的字是要求，输入框里自己打的字当「我想说的意思」。 */
+    fun startHelpReply(fromPin: Boolean = false, keepPin: Boolean = false, style: StylePreset? = null) {
+        endCelebration()
+        if (isRunning) {
+            stop()
+            return
+        }
+        if (!keepPin) lastRunPin = if (fromPin) HELP_KEY else null
+        aiRow = null
+        if (helpWait != null) {
+            runHelpWait(style)
+            return
+        }
+        if (!passGate { startHelpReply(fromPin, keepPin, style) }) return
+        reload()
+        var message: String
+        var again = false
+        val source = HelpWait.againSource(expanded, helpShowsPending, session?.currentReplySource)
+        if (source != null) {
+            message = source.message
+            again = true
+        } else {
+            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。
+            message = (helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
+            if (message.isEmpty()) {
+                markHelpCopyUsed()
+                host.toast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
+                return
+            }
+        }
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        if (HelpWait.waitsBeforeReply(again, helpRequest)) {
+            beginHelpWait(message)
+            return
+        }
+        runHelpReply(message, style)
+    }
+
+    private fun beginHelpWait(message: String) {
+        if (!expanded) updateExpanded(true)
+        if (instruction.isNotEmpty()) updateInstruction("")
+        askSelected = false
+        askAutoFill = null
+        errorMessage = null
+        clearFailure()
+        helpTimer?.cancel()
+        val wait = HelpWait(message, System.currentTimeMillis())
+        helpWait = wait
+        helpTimer = scope.launch {
+            delay(HelpWait.DURATION_MS)
+            if (helpWait?.startedAt == wait.startedAt && helpWait?.interrupted == false) runHelpWait()
+        }
+    }
+
+    fun runHelpWait(style: StylePreset? = null) {
+        val wait = helpWait ?: return
+        helpTimer?.cancel()
+        helpTimer = null
+        helpWait = null
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        runHelpReply(wait.message, style)
+    }
+
+    fun interruptHelpWait() {
+        val wait = helpWait ?: return
+        if (wait.interrupted) return
+        helpTimer?.cancel()
+        helpTimer = null
+        helpWait = wait.copy(interruptedAt = System.currentTimeMillis())
+    }
+
+    fun cancelHelpWait() {
+        if (helpWait == null) return
+        helpTimer?.cancel()
+        helpTimer = null
+        helpWait = null
+    }
+
+    private fun runHelpReply(message: String, override: StylePreset?) {
+        val parsed = CommandParser.parse(readField(remember = true).first)
+        dropSession(parsed.content)
+        var meaning = parsed.content
+        val s = session
+        if (s != null && (resultUse != null || s.versions.any { it.trim() == meaning })) meaning = ""
+        var request = helpRequest
+        if (parsed.instruction.isNotEmpty()) request = if (request.isEmpty()) parsed.instruction else parsed.instruction + "\n" + request
+        val style = override ?: settings.selectedStyle
+        val messages = HelpReply.messages(message, style, meaning, request)
+        val reply = ReplyRequest(EditSession.ReplySource(message, request.ifEmpty { null }, meaning.ifEmpty { null }))
+        val pending = session ?: EditSession(EditSession.Mode.POLISH, parsed.content)
+        askSelected = false
+        if (!expanded) updateExpanded(true)
+        val previous = runStyleOverride
+        runStyleOverride = override
+        start(RunOrigin.POLISH) { run(messages, pending, reply = reply) }
+        runStyleOverride = previous
+    }
+
+    // MARK: 执行
+
+    private fun start(origin: RunOrigin, action: () -> Unit) {
+        endCelebration()
+        cancelHelpWait()
+        runOrigin = origin
+        action()
+        if (!isRunning) runOrigin = null
+    }
+
+    private fun run(
+        messages: List<ChatMessage>,
+        pending: EditSession,
+        ask: AskRequest? = null,
+        reply: ReplyRequest? = null,
+        polish: Boolean = false,
+    ) {
+        val runSettings = settings
+        val polishKey = AiServices.polishKey
+        val answerKey = AiServices.answerKey(runSettings)
+        val style = runStyleOverride ?: runSettings.selectedStyle
+        val answerStyle = runAnswerStyleOverride ?: runSettings.selectedAnswerStyle
+        isRunning = true
+        clearFailure()
+        errorMessage = null
+        notice = null
+        lastRun = LastRun(messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH, polish, runStyleOverride, runAnswerStyleOverride)
+        streamingText = ""
+        stoppedAnswer = null
+        askRunning = ask != null
+        replyRunning = reply != null
+        askKind = null
+        val started = System.currentTimeMillis()
+        runToken += 1
+        val token = runToken
+        val listener = object : AiRun.Listener {
+            override fun onText(text: String) {
+                if (runToken == token) streamingText = text
+            }
+
+            override fun onDecided(kind: AskMode) {
+                if (runToken == token) askDecided(kind)
+            }
+
+            override fun onSearching(searching: Boolean) {
+                if (runToken == token) askSearching = searching
+            }
+
+            override fun onSlow(slow: Boolean) {
+                if (runToken == token) responseSlow = slow
+            }
+
+            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean = searchAllowed(provider, forced)
+        }
+        val runner = AiRun(runSettings, polishKey, answerKey, store, listener)
+        job = scope.launch {
+            try {
+                val result = runner.execute(messages, ask, reply, answerStyle)
+                if (runToken != token) return@launch
+                val ms = (System.currentTimeMillis() - started).toInt()
+                result.kind?.let { askDecided(it) }
+                if (result.text.isEmpty()) {
+                    errorMessage = L("模型没有返回内容。", "The model returned nothing.", "モデルから応答がありませんでした。")
+                    endQuickMode(QuickOutcome.FAILED)
+                    record(result.config.model, false, ms, UsageStats.Failure.EMPTY, !result.answeredByAnswerApi, null, null)
+                } else {
+                    val styleName = if (ask == null) style?.displayName else if (result.answeredByAnswerApi) answerStyle?.displayName else null
+                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs)
+                    var updated = pending
+                    val redo = ask != null && !ask.forceSearch && pending.askSources?.values?.any { it.question == ask.question } == true
+                    val source = when {
+                        reply != null -> EditSession.Source.REPLY
+                        ask == null -> if (pending.mode == EditSession.Mode.WRITE && !polish) EditSession.Source.WRITE else EditSession.Source.POLISH
+                        redo -> EditSession.Source.REDO
+                        else -> EditSession.Source.ASK
+                    }
+                    val kind = askKind ?: result.kind
+                    if (ask != null && ask.forceSearch && result.searchedBy != null) {
+                        updated = updated.replaceCurrentAnswer(result.text, result.searchedBy!!)
+                    } else if (ask != null && kind != null) {
+                        updated = appendAsk(updated, result.text, kind, ask.question, ask.context)
+                        if (result.searchedBy != null && kind == AskMode.ANSWER) updated = updated.markSearched(result.searchedBy!!)
+                    } else {
+                        updated = updated.append(result.text)
+                        if (reply != null) updated = updated.markReply(reply.source)
+                    }
+                    val versionStyle = if (ask == null) style?.displayName else if (updated.currentIsAnswer) answerStyle?.displayName else null
+                    updated = updated.noteCurrent(
+                        versionStyle, result.config.providerName(AiServices.savedApis.name(result.config.baseURL, result.config.model)), source, ms,
+                        result.searchAt, result.searchAuto,
+                    )
+                    if (updated.mode == EditSession.Mode.WRITE && ask == null && reply == null && !polish) {
+                        updated = updated.copy(conversation = updated.conversation + ChatMessage.assistant(result.text))
+                    }
+                    applySession(updated)
+                    resultUse = null
+                    resultStale = false
+                    if (reply != null) markHelpCopyUsed()
+                    var replaced = false
+                    quickSource?.let { src ->
+                        val unchanged = readField().first == src
+                        if (unchanged) replace()
+                        replaced = unchanged
+                        endQuickMode(if (unchanged) QuickOutcome.REPLACED else QuickOutcome.CHANGED)
+                    }
+                    celebrate(replaced)
+                }
+            } catch (e: CancellationException) {
+                // 点了停止：已经出来的字不当结果。
+            } catch (e: SearchDeclined) {
+                // 「使用联网查询」后又拒绝了联网：原来的回答留着。
+            } catch (e: ForcedSearchFailed) {
+                if (runToken == token) {
+                    record(runSettings.answer.model, false, (System.currentTimeMillis() - started).toInt(), UsageStats.Failure.SEARCH, false, null, null)
+                    errorMessage = L("联网搜索失败", "Web search failed", "ウェブ検索に失敗しました")
+                }
+            } catch (e: RunFailed) {
+                if (runToken == token) {
+                    val provider = e.config.providerName(AiServices.savedApis.name(e.config.baseURL, e.config.model))
+                    record(e.config.model, false, (System.currentTimeMillis() - started).toInt(), UsageStats.Failure.of(e.error), !e.answerApi, null, null)
+                    val kind = LLMFailure.of(e.error)
+                    failure = kind
+                    failureProvider = provider
+                    failureDetail = LLMFailure.detail(e.error, provider)
+                    e.partial?.let { partialResult = it to e.partialAnswer }
+                    errorMessage = kind.title(provider)
+                    endQuickMode(QuickOutcome.FAILED)
+                }
+            } catch (e: Exception) {
+                if (runToken == token) {
+                    errorMessage = e.message ?: L("出错了", "Something went wrong", "エラーが発生しました")
+                    endQuickMode(QuickOutcome.FAILED)
+                }
+            } finally {
+                if (runToken == token) {
+                    isRunning = false
+                    responseSlow = false
+                    runOrigin = null
+                    askRunning = false
+                    replyRunning = false
+                    askSearching = false
+                    askKind = null
+                }
+            }
+        }
+    }
+
+    private fun record(model: String, ok: Boolean, ms: Int, error: String?, mainApi: Boolean, styleName: String?, webSearchMs: Int?) {
+        UsageStats.record(
+            store,
+            UsageStats.Request(ms = ms, ok = ok, error = if (ok) null else error ?: UsageStats.Failure.OTHER, styleName = styleName, model = model, webSearchMs = webSearchMs),
+            answer = !mainApi,
+        )
+    }
+
+    private fun appendAsk(session: EditSession, result: String, kind: AskMode, question: String, context: String): EditSession {
+        val last = lastAsk
+        val replacing = last != null && last.question == question && last.kind != kind && !last.used && last.index == session.versions.size - 1
+        val updated = session.appendAsk(result, kind == AskMode.ANSWER, replacing, EditSession.AskSource(question, context))
+        lastAsk = LastAsk(question, kind, updated.currentIndex)
+        return updated
+    }
+
+    private fun applySession(updated: EditSession?) {
+        session = updated
+        AiServices.saveSession(updated)
+    }
+
+    fun stop() {
+        if (isRunning) {
+            val shown = ModelOutput.clean(streamingText)
+            if (runOrigin == RunOrigin.ASK && askKind != AskMode.REWRITE && shown.isNotEmpty()) {
+                stoppedAnswer = Prompts.splitAsk(shown, final = true, fallback = true)?.body ?: shown
+            }
+        }
+        runToken += 1
+        job?.cancel()
+        job = null
+        resolveSearchPrompt(false)
+        isRunning = false
+        runOrigin = null
+        askRunning = false
+        replyRunning = false
+        askSearching = false
+        responseSlow = false
+        askKind = null
+        quickSource = null
+        quickStatus = null
+    }
+
+    fun clearFailure() {
+        failure = null
+        failureDetail = null
+        failureDetailShown = false
+        partialResult = null
+    }
+
+    fun retryLastRun() {
+        val last = lastRun ?: return
+        if (isRunning) return
+        errorMessage = null
+        clearFailure()
+        runStyleOverride = last.style
+        runAnswerStyleOverride = last.answerStyle
+        start(last.origin) { run(last.messages, last.pending, last.ask, last.reply, last.polish) }
+        runStyleOverride = null
+        runAnswerStyleOverride = null
+    }
+
+    fun dismissError() {
+        errorMessage = null
+        clearFailure()
+    }
+
+    // MARK: 快速模式
+
+    private enum class QuickOutcome { REPLACED, CHANGED, FAILED }
+
+    private fun beginQuickMode(source: String) {
+        quickSource = source
+        quickStatus = QuickStatus.RUNNING
+        unseenResult = false
+    }
+
+    private fun endQuickMode(outcome: QuickOutcome) {
+        if (quickSource == null && quickStatus != QuickStatus.RUNNING) return
+        quickSource = null
+        when (outcome) {
+            QuickOutcome.REPLACED -> {
+                quickStatus = QuickStatus.DONE
+                if (!expanded) unseenResult = true
+                scope.launch {
+                    delay(3000)
+                    if (quickStatus == QuickStatus.DONE) quickStatus = null
+                }
+            }
+            QuickOutcome.FAILED -> {
+                quickStatus = QuickStatus.FAILED
+                shake(tappedKey())
+            }
+            QuickOutcome.CHANGED -> {
+                quickStatus = null
+                updateExpanded(true)
+            }
+        }
+    }
+
+    private fun clearQuickStatus() {
+        if (quickStatus != null) quickStatus = null
+    }
+
+    private fun tappedKey(): String = lastRunPin ?: if (runOrigin == RunOrigin.ASK) KEY_ASK else KEY_POLISH
+
+    private fun shake(key: String) {
+        keyShakes = keyShakes + (key to (keyShakes[key] ?: 0) + 1)
+    }
+
+    private fun celebrate(replaced: Boolean) {
+        val at = System.currentTimeMillis()
+        keySuccess = KeySuccess(tappedKey(), at)
+        scope.launch {
+            delay(1400)
+            if (keySuccess?.at == at) keySuccess = null
+        }
+        if (replaced) host.feedback()
+    }
+
+    private fun endCelebration() {
+        if (keySuccess != null) keySuccess = null
+    }
+
+    // MARK: 替换、插入、复制、撤销
+
+    fun replace() {
+        val text = shownResultText ?: return
+        if (!resultReady && stoppedAnswer == null) return
+        val (_, isSelection) = readField()
+        if (isSelection) {
+            val original = host.selectedText().orEmpty()
+            host.commit(text)
+            readSpan = FieldSpan.written(text)
+            recordEdit(text, original, ResultUse.REPLACED)
+            return
+        }
+        val before = host.textBefore(FIELD_READ)
+        val after = host.textAfter(FIELD_READ)
+        val span = readSpan?.takeIf { it.matches(before, after) } ?: (if (readSpan == null) fieldSpan() else null)
+        if (span == null) {
+            showReplaceNote(ReplaceNote.MISMATCH)
+            return
+        }
+        host.deleteAround(span.beforeCount, span.afterCount)
+        val partial = host.textBefore(1).isNotEmpty() || host.textAfter(1).isNotEmpty()
+        host.commit(text)
+        readSpan = FieldSpan.written(text)
+        if (partial && span.text != before + after) showReplaceNote(ReplaceNote.PARTIAL)
+        recordEdit(text, span.text, ResultUse.REPLACED)
+    }
+
+    fun insert() {
+        val text = shownResultText ?: return
+        if (isRunning) return
+        host.commit(text)
+        recordEdit(text, "", ResultUse.INSERTED)
+    }
+
+    fun copyResult() {
+        val text = shownResultText ?: return
+        markAskUsed()
+        ownCopyPending = true
+        host.copy(text)
+        copied = true
+        scope.launch {
+            delay(1500)
+            copied = false
+        }
+    }
+
+    fun undo() {
+        val edit = undoStack.removeLastOrNull() ?: return
+        swap(edit.inserted, edit.original)
+        if (edit.use == ResultUse.REPLACED) readSpan = FieldSpan.written(edit.original)
+        redoStack.add(edit)
+        markSessionUsed(null)
+        resultUse = null
+        updateUndoState()
+    }
+
+    fun redo() {
+        val edit = redoStack.removeLastOrNull() ?: return
+        swap(edit.original, edit.inserted)
+        if (edit.use == ResultUse.REPLACED) readSpan = FieldSpan.written(edit.inserted)
+        undoStack.add(edit)
+        markSessionUsed(edit.use)
+        resultUse = edit.use
+        updateUndoState()
+    }
+
+    private fun swap(old: String, new: String) {
+        host.deleteAround(old.codePointCount(0, old.length), 0)
+        if (new.isNotEmpty()) host.commit(new)
+    }
+
+    private fun recordEdit(inserted: String, original: String, use: ResultUse) {
+        markAskUsed()
+        markSessionUsed(use)
+        resultUse = use
+        resultStale = false
+        undoStack.add(FieldEdit(inserted, original, use))
+        redoStack.clear()
+        updateUndoState()
+        focusHostAfterResult()
+    }
+
+    private fun markAskUsed() {
+        val last = lastAsk ?: return
+        if (last.index == session?.currentIndex) last.used = true
+    }
+
+    private fun markSessionUsed(use: ResultUse?) {
+        val s = session ?: return
+        if (s.current == null) return
+        applySession(s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" }))
+    }
+
+    private fun updateUndoState() {
+        canUndo = undoStack.isNotEmpty()
+        canRedo = redoStack.isNotEmpty()
+    }
+
+    private fun showReplaceNote(note: ReplaceNote) {
+        if (!expanded) updateExpanded(true)
+        replaceNote = note
+        scope.launch {
+            delay(4000)
+            if (replaceNote == note) replaceNote = null
+        }
+    }
+
+    /** 卡片上的翻页：上一版、下一版。 */
+    fun showVersion(offset: Int) {
+        val s = session ?: return
+        val index = s.currentIndex + offset
+        if (index !in s.versions.indices || isRunning) return
+        stoppedAnswer = null
+        applySession(s.select(index))
+        resultUse = null
+    }
+
+    // MARK: 在卡片里改
+
+    fun beginCardEdit(caret: Int? = null) {
+        val text = shownResultText ?: return
+        if (isRunning) return
+        host.finishComposition()
+        cardEditFrom = session?.currentIndex ?: 0
+        cardDraft = text
+        cardCaret = (caret ?: text.length).coerceIn(0, text.length)
+        aiRow = null
+        target = Target.CARD
+    }
+
+    fun updateCardCaret(index: Int) {
+        cardCaret = index.coerceIn(0, cardDraft.length)
+    }
+
+    fun selectWordInCard(index: Int) {
+        val cps = CardTextEditing.length(cardDraft)
+        val cpIndex = cardDraft.codePointCount(0, index.coerceIn(0, cardDraft.length)).coerceIn(0, cps)
+        val range = CardTextEditing.wordRange(cpIndex, cardDraft) ?: return
+        cardCaret = cardDraft.offsetByCodePoints(0, range.last + 1)
+    }
+
+    /** 改完：有改动就记成新的一版（标「改过」），历史里能看到从哪一版改来。 */
+    fun finishCardEdit() {
+        if (target != Target.CARD) return
+        host.finishComposition()
+        val draft = cardDraft.trim()
+        val original = shownResultText
+        target = if (expanded) Target.INSTRUCTION else Target.HOST
+        if (draft.isEmpty() || draft == original?.trim()) return
+        val base = session ?: EditSession(EditSession.Mode.POLISH, original.orEmpty())
+        stoppedAnswer = null
+        val updated = base.append(draft, edited = true).noteEdit(cardEditFrom)
+        applySession(updated)
+        resultUse = null
+    }
+
+    fun cancelCardEdit() {
+        if (target != Target.CARD) return
+        cardDraft = ""
+        target = if (expanded) Target.INSTRUCTION else Target.HOST
+    }
+
+    // MARK: 截图、仪器测试用
+
+    /** 仪器测试截图：放一个示例会话、展开、风格下拉框这类样子。不发请求。 */
+    fun debugScene(scene: String) {
+        stop()
+        gate = null
+        errorMessage = null
+        clearFailure()
+        aiRow = null
+        when (scene) {
+            "bar" -> updateExpanded(false)
+            "dropdown" -> {
+                updateExpanded(false)
+                aiRow = AIRow.PROMPTS
+            }
+            "ask" -> {
+                updateExpanded(true)
+                updateInstruction("“看看”和“看一下”有区别吗")
+                askSelected = false
+                applySession(null)
+            }
+            "answer" -> {
+                updateExpanded(true)
+                updateInstruction("“看看”和“看一下”有区别吗")
+                askSelected = false
+                applySession(
+                    EditSession(EditSession.Mode.POLISH, "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看")
+                        .appendAsk("意思差不多。「看看」更随意；「看一下」稍客气，像请对方花点时间。回领导用「看一下」更稳妥。", true, false)
+                        .noteCurrent(settings.selectedAnswerStyle?.displayName, "DeepSeek", EditSession.Source.ASK),
+                )
+            }
+            "polish" -> {
+                updateExpanded(true)
+                updateInstruction("")
+                applySession(
+                    EditSession(EditSession.Mode.POLISH, "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看")
+                        .append("文件我看过了，整体没问题，就是第三页有个数字好像不太对，麻烦你再核对一下。")
+                        .noteCurrent(settings.selectedStyle?.displayName, "DeepSeek", EditSession.Source.POLISH),
+                )
+            }
+            "running" -> {
+                updateExpanded(true)
+                isRunning = true
+                runOrigin = RunOrigin.POLISH
+                streamingText = "文件我看过了，整体没问题，"
+            }
+            "error" -> {
+                updateExpanded(true)
+                failure = LLMFailure.Unauthorized
+                failureProvider = "DeepSeek"
+                errorMessage = LLMFailure.Unauthorized.title("DeepSeek")
+            }
+            "consent" -> {
+                updateExpanded(false)
+                gate = Gate.Consent("api.deepseek.com", null, Purpose.POLISH)
+            }
+            "noKey" -> {
+                updateExpanded(false)
+                gate = Gate.NoKey(Purpose.POLISH)
+            }
+            "help" -> {
+                updateExpanded(false)
+                noteCopy("周末有空一起吃饭吗？")
+            }
+            "card" -> {
+                debugScene("polish")
+                beginCardEdit()
+            }
+        }
+    }
+
+    companion object {
+        const val KEY_POLISH = "polish"
+        const val KEY_ASK = "ask"
+        const val PRIVACY_URL = "https://enclavekb.cn/privacy"
+        const val HELP_KEY = "00000000-0000-0000-0000-0000000000B1"
+        /** 读输入框时光标前后各要多少字（UTF-16），够 FieldSpan 往回找句号。 */
+        private const val FIELD_READ = 2000
+    }
+}

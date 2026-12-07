@@ -134,6 +134,8 @@ dependencies {
     implementation(project(":engine"))
     implementation(project(":voice"))
     implementation(project(":logic"))
+    // AI 栏、问答、帮回、云端语音的请求和数据（07-8，纯 Kotlin）。
+    implementation(project(":ai"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

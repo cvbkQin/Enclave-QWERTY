@@ -43,6 +43,12 @@ for mode in light dark; do
   adb exec-out screencap -p > "$OUT/$mode-$(printf %02d $n)-gamedicts-scrolled.png"
   n=$((n + 1))
   shot "$mode-$(printf %02d $n)-gamedicts-search" --es enclave.route GameDicts --es enclave.query 三国
+  # 07-8：接口和提示词、历史两个标签，接口配置页、最近 20 次。
+  shot "$mode-30-ai" --es enclave.tab AI
+  shot "$mode-31-history" --es enclave.tab HISTORY
+  shot "$mode-32-ai-api" --es enclave.route AiApi
+  shot "$mode-33-ai-answer-api" --es enclave.route AiAnswerApi
+  shot "$mode-34-ai-recent" --es enclave.route AiRecent
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

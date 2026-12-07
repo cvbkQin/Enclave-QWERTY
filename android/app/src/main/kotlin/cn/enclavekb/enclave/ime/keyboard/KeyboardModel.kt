@@ -207,6 +207,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     val touch = TouchTracker(this, platform.scheduler)
 
+    /** 07-8：键盘里的 AI（回车键里的识意要看它）。没接上时（测试）回车照旧。 */
+    var ai: cn.enclavekb.enclave.ime.ai.AiController? = null
     /** 「常用 / 剪贴板」面板（07-9）。 */
     val quick = QuickPanelState(platform.quick, platform.scheduler) { System.currentTimeMillis() }
 
@@ -376,6 +378,17 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     override fun returnToLetters() = switchLayer(KeyLayer.LETTERS)
+
+    /** 07-8：回车键是识意时，往上划是润色、往左划是问答（过 16 dp，看哪个方向多）。 */
+    override fun returnSwipe(dx: Float, dy: Float): Boolean {
+        val ai = ai ?: return false
+        if (ai.enterAI == null) return false
+        return when {
+            -dy > RETURN_SWIPE && -dy >= kotlin.math.abs(dx) -> { ai.enterSwipe(up = true); true }
+            -dx > RETURN_SWIPE && -dx > kotlin.math.abs(dy) -> { ai.enterSwipe(up = false); true }
+            else -> false
+        }
+    }
 
     fun setLayout(setting: KeyboardLayoutSetting) {
         if (setting == layoutSetting) return
@@ -690,6 +703,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     private fun now() = clock()
 
     companion object {
+        const val RETURN_SWIPE = 16f
         const val PREF_LAYOUT = "keyboardLayout"
         const val PREF_DISPLAY = "pinyinDisplay"
         const val PREF_QUICK_PUNCT = "quickPunctSide"

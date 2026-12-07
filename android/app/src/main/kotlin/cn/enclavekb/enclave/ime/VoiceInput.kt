@@ -106,7 +106,17 @@ class VoiceInput(
         if (!VoiceRecorder.hasPermission(context)) {
             return flash("没有麦克风权限", opensApp = true, detail = "到 飞地输入法 App › 语音输入 打开")
         }
-        if (!SenseVoiceModel.isInstalled(context.filesDir)) {
+        // 07-8：设置里选了云端、填了 Key，就用云端识别（用户自己的服务商）；否则照旧用本地模型。
+        val cloud = cn.enclavekb.enclave.aiapp.AiServices.cloudVoice()
+        val current = backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend
+        if (cloud != null && (current?.config != cloud.first || current.apiKey != cloud.second)) {
+            backendInstance?.close()
+            backendInstance = cn.enclavekb.enclave.aiapp.CloudVoiceBackend(cloud.first, cloud.second)
+        } else if (cloud == null && current != null) {
+            current.close()
+            backendInstance = null
+        }
+        if (cloud == null && !SenseVoiceModel.isInstalled(context.filesDir)) {
             return flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
         }
         if (inCall()) return flash("正在通话，暂时用不了语音输入")
@@ -241,7 +251,8 @@ class VoiceInput(
             when (error) {
                 VoiceError.NO_MODEL -> flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
                 VoiceError.MODEL_LOAD -> flash("语音模型加载失败", opensApp = true, detail = "到 飞地输入法 App › 语音输入 重新下载")
-                VoiceError.RECOGNIZE -> flash("没听清，再说一次")
+                VoiceError.RECOGNIZE -> (backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend)?.failureText
+                    ?.let { flash("云端识别失败", opensApp = true, detail = it) } ?: flash("没听清，再说一次")
                 VoiceError.SERVICE_DIED -> flash("语音识别被系统中断了", detail = "再按一次试试")
             }
         }

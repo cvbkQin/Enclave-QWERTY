@@ -2,6 +2,8 @@
 <!-- 由 scripts/gen-android-strings.py 从 android/app/strings.tsv 和 iOS 的 L() 生成，别手改。 -->
 <resources>
     <string name="tab_home">ホーム</string>
+    <string name="tab_ai">API とプロンプト</string>
+    <string name="tab_history">履歴</string>
     <string name="tab_keyboard">キーボード</string>
     <string name="tab_settings">設定</string>
     <string name="ui_back">戻る</string>

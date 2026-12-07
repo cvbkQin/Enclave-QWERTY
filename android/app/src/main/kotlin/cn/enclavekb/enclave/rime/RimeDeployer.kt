@@ -48,7 +48,12 @@ class RimeDeployer(context: Context) {
         }
     }
 
-    val deployedVersion: String? get() = stamp.takeIf { it.exists() }?.readText()?.trim()
+    // 部署正在重写这个文件时（例如 App 里部署、键盘同时弹出），exists 和 readText 之间可能被删掉：读不到就当没部署（07-8 截图测试撞到的崩溃）。
+    val deployedVersion: String? get() = try {
+        stamp.takeIf { it.exists() }?.readText()?.trim()
+    } catch (_: java.io.IOException) {
+        null
+    }
 
     /** 部署时对方案的改动（模糊拼音、双拼，07-5），按设置来。 */
     private val schemaOptions get() = InputLogic.get(app).settings.schemaOptions

@@ -1,0 +1,139 @@
+package cn.enclavekb.enclave.ime
+
+import android.content.ComponentName
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
+import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * 07-8：键盘里 AI 栏、回答卡、识意键、同意卡的截图（浅色、深色），存到 /data/local/tmp/enclave-shots/ai-*.png，给 02 对照 iOS 0.98。
+ * 不发真请求：配一个假的接口和假 Key，卡片内容用 AiController.debugScene 摆出来。
+ */
+@RunWith(AndroidJUnit4::class)
+class AiKeyboardScreenshotTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
+
+    private fun shell(command: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+    }
+
+    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            check()?.let { return it }
+            SystemClock.sleep(20)
+        }
+        throw AssertionError("等不到：$what")
+    }
+
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    @Before
+    fun setUp() {
+        assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
+        AiServices.init(context)
+        runBlocking {
+            AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
+            AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
+            AiServices.setNow("helpAuto", JsonPrimitive(true))
+            // 截中文界面（模拟器系统是英文）。
+            Prefs.edit { it[PrefKeys.appLanguage] = "zh" }
+        }
+        // 假 Key，只为让 AI 键显示出来；不发请求。
+        AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        shell("ime enable $imeId")
+        shell("ime set $imeId")
+        shell("mkdir -p $DIR")
+    }
+
+    @After
+    fun tearDown() {
+        AiServices.secrets.set(KeyAccounts.POLISH, null)
+        runBlocking {
+            AiServices.setNow("baseURL", null)
+            AiServices.setNow("model", null)
+            AiServices.setNow("helpAuto", null)
+            Prefs.edit { it.remove(PrefKeys.appLanguage) }
+        }
+        shell("cmd uimode night no")
+        shell("ime reset")
+    }
+
+    private fun service(scenario: ActivityScenario<ImeTestActivity>): EnclaveImeService {
+        var lastAsk = SystemClock.uptimeMillis()
+        return waitFor("飞地输入法弹出") {
+            EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
+                if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
+                    lastAsk = SystemClock.uptimeMillis()
+                    scenario.onActivity { it.showKeyboard() }
+                }
+                null
+            }
+        }
+    }
+
+    private fun shot(name: String) {
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(900)
+        shell("screencap -p $DIR/$name.png")
+    }
+
+    private fun shots(service: EnclaveImeService, suffix: String) {
+        main {
+            service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+            service.ai.reload()
+        }
+        for ((i, scene) in SCENES.withIndex()) {
+            main { service.ai.debugScene(scene) }
+            shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
+        }
+        // 九宫格右下的识意键（AI 卡展开时）。
+        main {
+            service.ai.debugScene("ask")
+            service.model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        }
+        shot("ai-20-nine-enter$suffix")
+        main { service.model.setLayout(KeyboardLayoutSetting.QWERTY) }
+    }
+
+    @Test
+    fun screenshots() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            main { service.ai.reload() }
+            waitFor("配了接口后显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+            main { service.ai.debugScene("ask") }
+            assertNotNull("展开 AI 卡后回车换成识意键", waitFor("识意键") { service.ai.enterAI })
+            shots(service, "")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(1500)
+            shots(service(scenario), "-dark")
+            val dark = service(scenario)
+            main { dark.ai.debugScene("bar") }
+        }
+    }
+
+    companion object {
+        const val DIR = "/data/local/tmp/enclave-shots"
+        val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card")
+    }
+}

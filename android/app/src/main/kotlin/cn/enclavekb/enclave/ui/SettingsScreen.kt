@@ -240,6 +240,8 @@ fun VoiceScreen(onBack: () -> Unit) {
                 }
             }
         }
+        // 07-8：本地还是云端（用户自己的 Key）。
+        cn.enclavekb.enclave.aiapp.CloudVoiceSection()
         // 05 定的一行（12-07）：下载页留模型名和作者，完整署名和许可全文在「关于」。
         Note(stringResource(R.string.voice_attribution_short), small = true)
     }

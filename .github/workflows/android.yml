@@ -108,6 +108,9 @@ jobs:
         env:
           ENCLAVE_REQUIRE_KEYLM: "1"
         run: ./gradlew --stacktrace :logic:test
+      # :ai 的单元测试（纯 JVM，07-8）：录好的流式回应、提示词、历史文件格式、接口配置。
+      - name: AI unit tests (07-8)
+        run: ./gradlew --stacktrace :ai:test
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
       # 07-6：单元测试里安卓导出的 .enclave，按 iOS 的解码规则再读一遍（互通）。
