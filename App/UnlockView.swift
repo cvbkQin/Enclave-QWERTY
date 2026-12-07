@@ -330,6 +330,7 @@ extension UnlockStore.Message {
         case .pending: return L("等家长批准", "Waiting for approval", "保護者の承認待ち")
         case .notFound: return L("没有找到购买记录", "No purchase found", "購入履歴が見つかりません")
         case .offline: return L("暂时连不上 App Store", "Can't reach the App Store", "App Store に接続できません")
+        case .unconfirmed: return L("还没确认购买结果", "Purchase not confirmed yet", "購入をまだ確認できません")
         case .unavailable: return L("App Store 里暂时买不到", "Not available in the App Store yet", "App Store でまだ購入できません")
         case .failed: return L("没有完成购买", "Purchase not completed", "購入できませんでした")
         }
@@ -342,6 +343,10 @@ extension UnlockStore.Message {
         case .notFound: return L("这个 Apple ID 还没有买过 AI 解锁。", "This Apple Account hasn't unlocked AI.",
                                  "この Apple アカウントでは AI を購入していません。")
         case .offline: return L("没有扣款，稍后再试。", "You weren't charged. Try again later.", "料金は請求されていません。後でもう一度お試しください。")
+        // bug #55：付完款才断网，钱可能已经付了。非消耗型商品再买一次 Apple 会说「已经购买」，不会重复扣款。
+        case .unconfirmed: return L("如果已经付款，网络恢复后会自动解锁，也可以点「恢复购买」，不会重复扣款。",
+                                    "If you were charged, AI unlocks automatically once you're back online, or tap Restore. You won't be charged twice.",
+                                    "支払いが済んでいれば、接続が戻ると自動で使えるようになります。「購入を復元」でも復元できます。二重に請求されることはありません。")
         case .unavailable: return L("App Store 没有返回 AI 解锁这个商品，没有扣款。", "The App Store didn't return the AI unlock. You weren't charged.",
                                     "App Store から AI 購入の商品が返されませんでした。料金は請求されていません。")
         case .failed(let reason): return reason
