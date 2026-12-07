@@ -54,11 +54,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
@@ -301,13 +303,13 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
             ) {
                 Text(
                     stringResource(R.string.ime_no_phrases), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text,
-                    textAlign = TextAlign.Center, style = EmptyStateText,
+                    textAlign = TextAlign.Center, style = emptyStateText(),
                 )
                 Spacer(Modifier.height(5.dp))
                 // 均衡断行、按词组断行：最后一行不会只剩一个「加」，日文也不会把「追加」拆开。
                 Text(
                     stringResource(R.string.ime_no_phrases_hint),
-                    fontSize = dpSp(12f), color = colors.secondary, textAlign = TextAlign.Center, style = EmptyStateText,
+                    fontSize = dpSp(12f), color = colors.secondary, textAlign = TextAlign.Center, style = emptyStateText(),
                 )
             }
         } else {
@@ -422,14 +424,14 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
                 Spacer(Modifier.weight(1f))
                 Text(
                     stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text,
-                    textAlign = TextAlign.Center, style = EmptyStateText,
+                    textAlign = TextAlign.Center, style = emptyStateText(),
                 )
                 // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
                 if (!quick.privateField) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.ime_no_clips_hint), fontSize = dpSp(12.5f), color = colors.secondary,
-                        textAlign = TextAlign.Center, style = EmptyStateText,
+                        textAlign = TextAlign.Center, style = emptyStateText(),
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -682,5 +684,12 @@ private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Colo
     }
 }
 
-/** 空状态的标题和说明：均衡断行，按词组断（LineBreak.Heading；日文要安卓 13 起才按词组，之前退回普通断行）。 */
-private val EmptyStateText = TextStyle(lineBreak = LineBreak.Heading)
+/**
+ * 空状态的标题和说明：均衡断行，按词组断（LineBreak.Heading；日文要安卓 13 起才按词组，之前退回普通断行）。
+ * 按词组断要看文字的语言：系统是英文、App 语言选日文时，默认的语言列表是英文，日文就不按词组断了，所以带上键盘现在的语言。
+ */
+@Composable
+private fun emptyStateText(): TextStyle {
+    val tag = LocalContext.current.resources.configuration.locales[0].toLanguageTag()
+    return remember(tag) { TextStyle(lineBreak = LineBreak.Heading, localeList = LocaleList(tag)) }
+}
