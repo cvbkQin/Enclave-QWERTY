@@ -240,8 +240,7 @@ private fun ConfigLink(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
         Column(Modifier.weight(1f)) {
             if (configured) {
                 Text(currentSavedApi(settings, own)?.name ?: providerName(config), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOf(config.model, cn.enclavekb.enclave.ai.AiConfig.host(config.baseURL) ?: config.baseURL).filter { it.isNotEmpty() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                ModelHostLine(config.model, cn.enclavekb.enclave.ai.AiConfig.host(config.baseURL) ?: config.baseURL)
             } else {
                 Text(L("还没有配置", "Not set up yet", "まだ設定されていません"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(L("去配置", "Set up", "設定する"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
@@ -660,5 +659,20 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
                 onBack()
             }
         }
+    }
+}
+
+/** 配好后那一行的第二行：一行放得下写「模型 · 地址」；放不下时模型、地址各占一行，不要「·」，每行末尾省略（02 复查第三轮）。 */
+@Composable
+private fun ModelHostLine(model: String, host: String) {
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val parts = listOf(model, host).filter { it.isNotEmpty() }
+    val one = parts.joinToString(" · ")
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fits = measurer.measure(one, style, maxLines = 1).size.width <= constraints.maxWidth
+        if (fits || parts.size < 2) Text(one, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Column { parts.forEach { Text(it, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
     }
 }

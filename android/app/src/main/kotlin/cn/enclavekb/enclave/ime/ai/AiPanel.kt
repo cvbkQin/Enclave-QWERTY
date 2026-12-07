@@ -96,7 +96,8 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
         GateCard(
             ai, gate,
             Modifier.padding(start = inset.dp, end = inset.dp, top = AiPanelMetrics.PANEL_TOP.dp, bottom = bottom.dp)
-                .fillMaxWidth().height((AiPanelMetrics.gateHeight(gate) + covered - bottom).dp),
+                // 02 复查第三轮：高度按内容来，最少是盖住的那块，最多是原来的高度，再放不下才滚说明。
+                .fillMaxWidth().heightIn(min = (covered - bottom).coerceAtLeast(0f).dp, max = (AiPanelMetrics.gateHeight(gate) + covered - bottom).dp),
         )
         return
     }
@@ -414,7 +415,7 @@ private fun Checklist(ai: AiController) {
         Text(stringResource(R.string.ime_ai_nokey_title), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         GateNote(
             stringResource(R.string.ime_ai_nokey_note),
-            fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f),
+            fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false),
         )
         Row {
             Spacer(Modifier.weight(1f))
@@ -678,7 +679,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 }
                 GateNote(
                     stringResource(R.string.ime_ai_nokey_note),
-                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f).padding(start = 40.dp),
+                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false).padding(start = 40.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
@@ -718,7 +719,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 GateNote(
                     if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
                     else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier.weight(1f),
+                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.clickable { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
@@ -741,7 +742,8 @@ private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color,
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val line = (fontSize + 4f).dp
         val lines = (maxHeight / line).toInt().coerceAtLeast(1)
-        Box(Modifier.fillMaxWidth().height(line * lines)) {
+        // 内容少时按内容高（不撑满），放不下时可见高度按整行算。
+        Box(Modifier.fillMaxWidth().heightIn(max = line * lines)) {
             Text(text, Modifier.fillMaxWidth().verticalScroll(scroll), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
             if (scroll.value < scroll.maxValue) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(fadeTo.copy(alpha = 0f), fadeTo))))
