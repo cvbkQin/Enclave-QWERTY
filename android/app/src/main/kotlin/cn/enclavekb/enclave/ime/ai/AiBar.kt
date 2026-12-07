@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.ime.ai
 
 import androidx.compose.ui.res.stringResource
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.ime.keyboard.desc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -329,7 +330,7 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                     .fillMaxHeight()
                     .clickable { if (answer) ai.askKeyTapped() else ai.polishKeyTapped() }
                     .padding(start = 9.dp, end = 5.dp)
-                    .semantics { contentDescription = if (answer) "AI 问答" else "AI 润色" },
+                    .desc(if (answer) stringResource(R.string.ime_ai_ask_desc) else stringResource(R.string.ime_ai_polish_desc)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
@@ -352,7 +353,7 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                     .fillMaxHeight()
                     .width(24.dp)
                     .clickable { ai.toggleRow(row) }
-                    .semantics { contentDescription = if (answer) "问答风格" else "润色风格" },
+                    .desc(if (answer) stringResource(R.string.ime_ai_answer_styles) else stringResource(R.string.ime_ai_polish_styles)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (open) KeyIcons.chevronUp else KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = Color.White)
@@ -390,7 +391,7 @@ private fun HelpKey(ai: AiController, h: Float) {
                 detectTapGestures(onTap = { ai.helpKeyTapped() }, onLongPress = { ai.pinMenu = AiController.HELP_KEY })
             }
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = "AI 帮回" },
+            .desc(stringResource(R.string.ime_ai_reply_desc)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(if (success) AiIcons.check else AiIcons.help, null, Modifier.size(16.dp), tint = Color.White)
@@ -410,7 +411,7 @@ private fun VoicePolishKey(ai: AiController, h: Float) {
             .background(AiColors.nebula(CardKind.POLISH))
             .clickable { ai.polishVoice() }
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = "润色刚说的这段" },
+            .desc(stringResource(R.string.ime_ai_polish_voice)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(AiIcons.sparkle, null, Modifier.size(16.dp), tint = Color.White)
@@ -668,7 +669,7 @@ private fun DropdownRow(
             color = if (selected || icon != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Box(
-            Modifier.size(36.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) "取消固定" else "固定" },
+            Modifier.size(36.dp).clickable(onClick = onPin).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))
@@ -707,7 +708,7 @@ fun AiMicKey(model: KeyboardModel, h: Float, cancelDp: Float) {
             .size(40.dp, h.dp)
             .clip(RoundedCornerShape(50))
             .background(if (pressed) colors.pressedKey else colors.key)
-            .semantics { contentDescription = "按住说话" }
+            .desc(stringResource(R.string.ime_hold_to_talk))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()

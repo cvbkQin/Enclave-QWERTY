@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.ime.ai
 
 import androidx.compose.ui.res.stringResource
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.ime.keyboard.desc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -604,7 +605,7 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
                         ai.focusAsk(caret)
                     }
                 }
-                .semantics { contentDescription = "识意框" },
+                .desc(stringResource(R.string.ime_ai_input_box)),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (ai.instruction.isEmpty()) {

@@ -54,13 +54,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -242,7 +245,7 @@ private fun displayName(display: PhraseDisplay) = when (display) {
 private fun flattened(text: String) = text.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
 
 /**
- * 左栏：常用语。栏头「常用语 N」，右边切换钮「⇄ 标题和内容」：栏宽小于 45% 只留 ⇄，小于 20% 不显示。
+ * 左栏：常用语。栏头「常用语 N」，右边切换钮「⇄ 标题和内容」：「⇄ + 名字」放不下就只留 ⇄（日文名字长），栏宽小于 20% 不显示。
  * 标题和内容：上行标题（紫色粗体）、下行内容（次要色一行）；没标题的只显示内容（最多两行）。标题：像标签一样一行排多个。内容：最多两行。
  * 点一条上屏并回到键盘。
  */
@@ -257,22 +260,32 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
             if (quick.phrases.isNotEmpty()) {
                 Text(" ${quick.phrases.size}", fontSize = dpSp(13f), color = colors.secondary, maxLines = 1)
             }
-            Spacer(Modifier.weight(1f))
-            if (fraction >= 0.2f) {
-                val iconOnly = fraction < 0.45f
-                Row(
-                    Modifier
-                        .height(24.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(colors.returnSoft)
-                        .clickable { quick.cycleDisplay() }
-                        .padding(horizontal = if (iconOnly) 7.dp else 8.dp)
-                        .desc(stringResource(R.string.ime_display_mode, displayName(quick.display))),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    KeyIcon(KeyIcons.swap, 11f, colors.deepPurple)
-                    if (!iconOnly) Text(displayName(quick.display), fontSize = dpSp(12f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
+            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                if (fraction >= 0.2f) {
+                    val name = displayName(quick.display)
+                    val measurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val nameSize = dpSp(12f)
+                    val available = constraints.maxWidth
+                    // ⇄ 11 + 间距 3 + 左右内边距 8×2，再留 6 和左边的标题隔开。
+                    val iconOnly = remember(name, available, nameSize, density) {
+                        val text = measurer.measure(name, TextStyle(fontSize = nameSize, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false).size.width
+                        text + with(density) { (11 + 3 + 16 + 6).dp.roundToPx() } > available
+                    }
+                    Row(
+                        Modifier
+                            .height(24.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(colors.returnSoft)
+                            .clickable { quick.cycleDisplay() }
+                            .padding(horizontal = if (iconOnly) 7.dp else 8.dp)
+                            .desc(stringResource(R.string.ime_display_mode, displayName(quick.display))),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        KeyIcon(KeyIcons.swap, 11f, colors.deepPurple)
+                        if (!iconOnly) Text(name, fontSize = nameSize, fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
+                    }
                 }
             }
         }
@@ -288,24 +301,16 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(R.string.ime_no_phrases), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
+                Text(
+                    stringResource(R.string.ime_no_phrases), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text,
+                    textAlign = TextAlign.Center, style = emptyStateText(),
+                )
                 Spacer(Modifier.height(5.dp))
-                // 在「的」后面断行；窄屏第二行放不下就在「里添加」前面再断，免得最后一行只剩一个「加」。
-                val full = stringResource(R.string.ime_no_phrases_hint)
-                val narrow = stringResource(R.string.ime_no_phrases_hint_narrow)
-                val hint = full.substringAfterLast('\n')
-                val measurer = rememberTextMeasurer()
-                val hintSize = dpSp(12f)
-                BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val width = constraints.maxWidth
-                    val fits = remember(width, hintSize) {
-                        measurer.measure(hint, TextStyle(fontSize = hintSize), maxLines = 1, softWrap = false).size.width <= width
-                    }
-                    Text(
-                        if (fits) full else narrow,
-                        fontSize = hintSize, color = colors.secondary, textAlign = TextAlign.Center,
-                    )
-                }
+                // 均衡断行、按词组断行：最后一行不会只剩一个「加」，日文也不会把「追加」拆开。
+                Text(
+                    stringResource(R.string.ime_no_phrases_hint),
+                    fontSize = dpSp(12f), color = colors.secondary, textAlign = TextAlign.Center, style = emptyStateText(),
+                )
             }
         } else {
             FadingScroll(Modifier.weight(1f)) {
@@ -417,13 +422,16 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
             Column(Modifier.fillMaxWidth().weight(1f).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (quick.showsPrompt) PromptRow(model)
                 Spacer(Modifier.weight(1f))
-                Text(stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text,
+                    textAlign = TextAlign.Center, style = emptyStateText(),
+                )
                 // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
                 if (!quick.privateField) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.ime_no_clips_hint), fontSize = dpSp(12.5f), color = colors.secondary,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center, style = emptyStateText(),
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -486,7 +494,7 @@ private fun PromptRow(model: KeyboardModel) {
         KeyIcon(if (reason != null) KeyIcons.lock else KeyIcons.clipboard, 17f, colors.deepPurple)
         if (reason != null) {
             Column {
-                Text(stringResource(R.string.ime_tap_to_paste), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
+                ShrinkText(stringResource(R.string.ime_tap_to_paste), maxSize = 14f, minSize = 14f * 0.7f, color = colors.deepPurple, weight = FontWeight.SemiBold)
                 ShrinkText(reason, maxSize = 11.5f, minSize = 8f, color = colors.deepPurple.copy(alpha = 0.8f))
             }
         } else {
@@ -658,7 +666,7 @@ private fun BarKey(
 
 /** 一行字：放不下先缩字号（maxSize 到 minSize，每次 0.5），到 minSize 还放不下再省略（同 iOS minimumScaleFactor）。 */
 @Composable
-private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Color) {
+private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Color, weight: FontWeight = FontWeight.Normal) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints {
@@ -666,12 +674,22 @@ private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Colo
         val size = remember(text, width, density) {
             var s = maxSize
             while (s > minSize) {
-                val style = TextStyle(fontSize = with(density) { s.dp.toSp() })
+                val style = TextStyle(fontSize = with(density) { s.dp.toSp() }, fontWeight = weight)
                 if (measurer.measure(text, style, maxLines = 1, softWrap = false).size.width <= width) break
                 s -= 0.5f
             }
             maxOf(s, minSize)
         }
-        Text(text, fontSize = dpSp(size), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, fontSize = dpSp(size), fontWeight = weight, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/**
+ * 空状态的标题和说明：均衡断行，按词组断（LineBreak.Heading；日文要安卓 13 起才按词组，之前退回普通断行）。
+ * 按词组断要看文字的语言：系统是英文、App 语言选日文时，默认的语言列表是英文，日文就不按词组断了，所以带上键盘现在的语言。
+ */
+@Composable
+private fun emptyStateText(): TextStyle {
+    val tag = LocalContext.current.resources.configuration.locales[0].toLanguageTag()
+    return remember(tag) { TextStyle(lineBreak = LineBreak.Heading, localeList = LocaleList(tag)) }
 }
