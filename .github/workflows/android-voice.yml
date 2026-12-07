@@ -10,7 +10,7 @@ on:
       - android/app/**
       - android/gradle/**
       - android/*.kts
-      - scripts/fetch-sherpa-onnx-android.sh
+      - scripts/build-sherpa-onnx-android.sh
       - scripts/test-voice-android.sh
       - .github/workflows/android-voice.yml
 
@@ -37,8 +37,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: sherpa-onnx prebuilt libs
-        run: bash scripts/fetch-sherpa-onnx-android.sh
+      # sherpa-onnx 从源码编（关 TTS，不带 GPL 的 espeak-ng），结果按脚本哈希缓存；冷编一次十几分钟。
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/enclave-sherpa-onnx
+          key: sherpa-onnx-android-${{ hashFiles('scripts/build-sherpa-onnx-android.sh') }}
+      - name: sherpa-onnx libs (voice, 07-3)
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          bash scripts/build-sherpa-onnx-android.sh
       - uses: actions/cache@v5
         with:
           path: ~/sensevoice
@@ -83,5 +90,7 @@ jobs:
           path: |
             voice-bench.txt
             voice-logcat.txt
+            android/voice/sherpa-onnx-build-info.txt
             android/voice/build/reports/androidTests/
           retention-days: 14
+
