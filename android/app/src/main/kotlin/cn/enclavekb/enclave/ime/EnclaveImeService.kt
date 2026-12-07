@@ -139,7 +139,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         editorInfo = info
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         model.needsDeploy = !deployer.isUsable
-        model.startInput(hostField(info), hostReturn(info))
+        model.startInput(hostField(info), hostReturn(info), restarting)
         // 07-9：无痕输入框、密码框里不记剪贴板；键盘弹出时，开了自动保存就看一眼有没有新复制的。
         model.quick.privateField = isPrivateField(info)
         model.quick.autoSave()

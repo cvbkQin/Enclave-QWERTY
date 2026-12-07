@@ -105,6 +105,24 @@ class KeyboardModelTest {
     }
 
     @Test
+    fun restartSameFieldKeepsQuickPanel() {
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.openQuickPanel()
+        assertEquals(KeysPanel.QUICK, model.panel)
+        // 宿主对同一个框 restartInput：面板留着。
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT, restarting = true)
+        assertEquals(KeysPanel.QUICK, model.panel)
+        // 框的类型变了（比如变成密码框）：收起。
+        model.startInput(HostField.PASSWORD, HostReturn.DEFAULT, restarting = true)
+        assertEquals(null, model.panel)
+        // 换了一个框（不是 restarting）：收起。
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.openQuickPanel()
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertEquals(null, model.panel)
+    }
+
+    @Test
     fun quickPunctAndAlternates() {
         val layout = model.layout
         val punct = layout.keys.first { it.id == "quickPunct" }
