@@ -54,14 +54,33 @@ class VoiceSessionCore(
         while (true) {
             val segment = d.poll() ?: break
             segments++
-            if (transcript.add(recognize(segment))) changed = true
+            if (transcript.add(recognize(padded(segment)))) changed = true
         }
         return changed
+    }
+
+    /**
+     * VAD 切出的段落开头会吃掉第一个字的起音（模拟器上「开饭」被识别成「派放」），
+     * 所以从自己存的整段录音里按段落位置多取前 [PAD_BEFORE_S] 秒、后 [PAD_AFTER_S] 秒。
+     * 位置对不上（不该发生）就用 VAD 给的原样。
+     */
+    private fun padded(segment: SpeechDetector.Segment): FloatArray {
+        val start = segment.start
+        val end = start + segment.samples.size
+        if (start < 0 || end > length) return segment.samples
+        val from = maxOf(0L, start - (PAD_BEFORE_S * sampleRate).toLong()).toInt()
+        val to = minOf(length.toLong(), end + (PAD_AFTER_S * sampleRate).toLong()).toInt()
+        return audio.copyOfRange(from, to)
     }
 
     private fun append(samples: FloatArray) {
         if (length + samples.size > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, length + samples.size))
         System.arraycopy(samples, 0, audio, length, samples.size)
         length += samples.size
+    }
+
+    companion object {
+        const val PAD_BEFORE_S = 0.3f
+        const val PAD_AFTER_S = 0.15f
     }
 }

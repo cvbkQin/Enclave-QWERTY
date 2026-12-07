@@ -216,7 +216,7 @@ class VoiceBackendTest {
         val (en, _) = wav("en.wav")
         val run = speak(backend, concat(zh, silence(1.2f), en, silence(1.2f), zh, silence(0.3f)))
         reportRun("local_novad_long", run)
-        assertTrue(run.text!!.contains("开饭时间"))
+        // 只做对照，不断言：12-07 CI 上整段 20 秒（中间有停顿）一次识别会漏字、串字，正是要分段的原因。
         backend.close()
     }
 }

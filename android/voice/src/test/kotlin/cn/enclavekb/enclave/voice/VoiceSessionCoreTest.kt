@@ -9,14 +9,18 @@ import org.junit.Test
 class VoiceSessionCoreTest {
     /** 假 VAD：样本值 > 0 算说话，连续 [gap] 个 0 算一句结束。 */
     private class FakeDetector(private val gap: Int = 3) : SpeechDetector {
-        private val ready = ArrayDeque<FloatArray>()
+        private val ready = ArrayDeque<SpeechDetector.Segment>()
+        private var pos = 0L
+        private var currentStart = 0L
         private val current = ArrayList<Float>()
         private var silence = 0
         var resets = 0
 
         override fun accept(samples: FloatArray) {
             for (x in samples) {
+                pos++
                 if (x > 0f) {
+                    if (current.isEmpty()) currentStart = pos - 1
                     current.add(x)
                     silence = 0
                 } else if (current.isNotEmpty() && ++silence >= gap) {
@@ -26,12 +30,12 @@ class VoiceSessionCoreTest {
         }
 
         override fun flush() { if (current.isNotEmpty()) cut() }
-        override fun poll(): FloatArray? = ready.removeFirstOrNull()
-        override fun reset() { resets++; ready.clear(); current.clear() }
+        override fun poll(): SpeechDetector.Segment? = ready.removeFirstOrNull()
+        override fun reset() { resets++; ready.clear(); current.clear(); pos = 0 }
         override fun release() {}
 
         private fun cut() {
-            ready.addLast(current.toFloatArray())
+            ready.addLast(SpeechDetector.Segment(currentStart, current.toFloatArray()))
             current.clear()
             silence = 0
         }
@@ -41,7 +45,7 @@ class VoiceSessionCoreTest {
     private val calls = ArrayList<Int>()
     private val recognize: (FloatArray) -> String = { samples ->
         calls.add(samples.size)
-        if (samples.all { it == 9f }) "。"
+        if (samples.filter { it > 0f }.all { it == 9f }) "。"
         else samples.filter { it > 0f }.joinToString("") { "零一二三四五六七八"[it.toInt()].toString() } + "。"
     }
 
@@ -56,6 +60,15 @@ class VoiceSessionCoreTest {
         assertFalse(core.feed(f(4)))
         assertEquals("一二。三四。", core.finish()) // 松手：最后半句 flush
         assertEquals(2, core.segments)
+    }
+
+    @Test
+    fun segmentsArePaddedFromRecording() {
+        // sampleRate 10：前补 0.3 秒 = 3 个样本，后补 0.15 秒 = 1 个样本。
+        val seen = ArrayList<List<Int>>()
+        val core = VoiceSessionCore({ s -> seen.add(s.map { it.toInt() }); "字" }, FakeDetector(gap = 2), sampleRate = 10)
+        core.feed(f(0, 0, 0, 0, 1, 2, 0, 0, 0))
+        assertEquals(listOf(listOf(0, 0, 0, 1, 2, 0)), seen)
     }
 
     @Test
@@ -80,7 +93,7 @@ class VoiceSessionCoreTest {
         val silentVad = object : SpeechDetector {
             override fun accept(samples: FloatArray) {}
             override fun flush() {}
-            override fun poll(): FloatArray? = null
+            override fun poll(): SpeechDetector.Segment? = null
             override fun reset() {}
             override fun release() {}
         }

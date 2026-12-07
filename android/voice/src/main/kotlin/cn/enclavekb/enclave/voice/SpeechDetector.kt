@@ -10,6 +10,9 @@ import com.k2fsa.sherpa.onnx.VadModelConfig
  * 抽成接口是为了 [VoiceSessionCore] 能在 JVM 上用假的实现测试。
  */
 interface SpeechDetector {
+    /** 一个语音段：start 是它在本次录音里的起点（第几个样本，从 [reset] 起算）。 */
+    class Segment(val start: Long, val samples: FloatArray)
+
     /** 喂一段 16 kHz 录音，长短不限。 */
     fun accept(samples: FloatArray)
 
@@ -17,7 +20,7 @@ interface SpeechDetector {
     fun flush()
 
     /** 取出下一个切好的语音段；没有就返回 null。 */
-    fun poll(): FloatArray?
+    fun poll(): Segment?
 
     /** 新的一次录音前清空状态。 */
     fun reset()
@@ -52,11 +55,11 @@ class SileroVadDetector(assets: AssetManager) : SpeechDetector {
 
     override fun accept(samples: FloatArray) = vad.acceptWaveform(samples)
     override fun flush() = vad.flush()
-    override fun poll(): FloatArray? {
+    override fun poll(): SpeechDetector.Segment? {
         if (vad.empty()) return null
-        val segment = vad.front().samples
+        val front = vad.front()
         vad.pop()
-        return segment
+        return SpeechDetector.Segment(front.start, front.samples)
     }
     override fun reset() = vad.reset()
     override fun release() = vad.release()
