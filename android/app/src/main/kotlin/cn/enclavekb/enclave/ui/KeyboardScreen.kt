@@ -63,35 +63,39 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                 }
             }
             if (settings.keyboardLayout == KeyboardLayout.QWERTY) {
-                Group(footer = stringResource(R.string.kb_quick_punct_footer)) {
-                    SegmentedRow(stringResource(R.string.kb_typing)) {
+                // 小标题统一放卡片外面做灰色组头（02 意见）。
+                Group(header = stringResource(R.string.kb_typing)) {
+                    SegmentedRow(null) {
                         Segmented(listOf(false, true), settings.doublePinyin != null, {
                             stringResource(if (it) R.string.kb_double else R.string.kb_full)
                         }) { Prefs.setSettings("doublePinyin", if (it) settings.doublePinyin ?: DoublePinyin.FLYPY else null) }
                     }
-                    settings.doublePinyin?.let { scheme ->
-                        RowDivider()
-                        SegmentedRow(stringResource(R.string.kb_double_scheme)) {
+                }
+                settings.doublePinyin?.let { scheme ->
+                    Group(header = stringResource(R.string.kb_double_scheme)) {
+                        SegmentedRow(null) {
                             Segmented(DoublePinyin.entries, scheme, {
                                 stringResource(if (it == DoublePinyin.FLYPY) R.string.dp_flypy else R.string.dp_ziranma)
                             }) { Prefs.setSettings("doublePinyin", it) }
                         }
                     }
-                    RowDivider()
-                    SegmentedRow(stringResource(R.string.kb_quick_punct)) {
+                }
+                Group(header = stringResource(R.string.kb_quick_punct), footer = stringResource(R.string.kb_quick_punct_footer)) {
+                    SegmentedRow(null) {
                         Segmented(listOf(Side.LEFT, Side.RIGHT), settings.quickPunctSide, {
                             stringResource(if (it == Side.LEFT) R.string.kb_left_of_space else R.string.kb_right_of_space)
                         }) { Prefs.setSettings("quickPunctSide", it) }
                     }
                 }
             }
-            Group(header = stringResource(R.string.kb_pinyin)) {
-                SegmentedRow(stringResource(R.string.kb_pinyin_display)) {
+            Group(header = stringResource(R.string.kb_pinyin_display)) {
+                SegmentedRow(null) {
                     Segmented(PinyinDisplay.entries, settings.pinyinDisplay, {
                         stringResource(if (it == PinyinDisplay.ROW) R.string.kb_pinyin_row else R.string.kb_pinyin_side)
                     }) { Prefs.setSettings("pinyinDisplay", it) }
                 }
-                RowDivider()
+            }
+            Group(header = stringResource(R.string.kb_pinyin)) {
                 SettingRow(
                     stringResource(R.string.fuzzy_title),
                     value = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.state_off)

@@ -99,11 +99,23 @@ fun Page(
 fun Group(
     header: String? = null,
     footer: String? = null,
+    /** 组头后面的灰字（T109 词库分组：组名半粗主文字色 + 「已装 3 个，约 4.5 万词」）。 */
+    headerDetail: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     run {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (header != null) {
+            if (header != null && headerDetail != null) {
+                Row(Modifier.padding(start = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(header, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        headerDetail,
+                        Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (header != null) {
                 Text(
                     header,
                     Modifier.padding(start = 16.dp, bottom = 6.dp),
@@ -259,7 +271,8 @@ fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = tr
             .padding(horizontal = 16.dp, vertical = 15.dp),
         style = MaterialTheme.typography.bodyLarge,
         color = when {
-            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            // 不能点时用次要色，要看得清（02 意见）。
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
             destructive -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.primary
         },

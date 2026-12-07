@@ -1,8 +1,28 @@
 package cn.enclavekb.enclave.ui
 
+import android.Manifest
+import androidx.compose.material3.Text
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import cn.enclavekb.enclave.voice.ModelInstaller
+import cn.enclavekb.enclave.voice.VoiceRecorder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -20,7 +40,6 @@ import cn.enclavekb.enclave.settings.Appearance
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.voice.SenseVoiceModel
-import cn.enclavekb.enclave.VoiceSetupSection
 
 const val PRIVACY_URL = "https://enclavekb.cn/privacy"
 
@@ -37,10 +56,11 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
         Group(header = stringResource(R.string.settings_sync)) {
             SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, onClick = { push(Route.Backup) })
         }
-        Group(header = stringResource(R.string.settings_general), footer = stringResource(R.string.settings_appearance_footer)) {
+        Group(header = stringResource(R.string.settings_general)) {
             SettingRow(stringResource(R.string.language_title), icon = R.drawable.ic_globe, value = languageName(language), onClick = { push(Route.Language) })
-            RowDivider()
-            SegmentedRow(stringResource(R.string.settings_appearance)) {
+        }
+        Group(header = stringResource(R.string.settings_appearance), footer = stringResource(R.string.settings_appearance_footer)) {
+            SegmentedRow(null) {
                 Segmented(Appearance.entries, settings.appearance, {
                     stringResource(
                         when (it) {
@@ -109,16 +129,100 @@ fun LanguageScreen(onBack: () -> Unit) {
     }
 }
 
-/** 语音输入：07-3 的麦克风权限和模型下载，加上 05 要求的模型署名。 */
+/**
+ * 语音输入（02 意见改成分组列表）：麦克风、识别模型两行，下面下载 / 导入；导入步骤写在按钮下面灰字。
+ * 下载、导入、校验用 07-3 的 ModelInstaller。模型署名照 05 要求放在这一页（短写在组下面，全文在「关于」）。
+ */
 @Composable
 fun VoiceScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val filesDir = context.filesDir
+    val scope = rememberCoroutineScope()
+    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
+    var hasMic by remember(tick) { mutableStateOf(VoiceRecorder.hasPermission(context)) }
+    var installed by remember { mutableStateOf(SenseVoiceModel.isInstalled(filesDir)) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val installer = remember { ModelInstaller(filesDir) }
+    DisposableEffect(Unit) { onDispose { installer.cancelled = true } }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasMic = it }
+    val importing = stringResource(R.string.voice_importing)
+    val importDone = stringResource(R.string.voice_import_done)
+    val importWrong = stringResource(R.string.voice_import_wrong)
+    val importPartial = stringResource(R.string.voice_import_partial)
+    val downloading = stringResource(R.string.voice_downloading)
+    val downloadDone = stringResource(R.string.voice_download_done)
+    val downloadFailed = stringResource(R.string.voice_download_failed)
+    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            status = importing
+            val names = withContext(Dispatchers.IO) {
+                uris.mapNotNull { uri -> runCatching { installer.import(uri.toString()) { context.contentResolver.openInputStream(uri)!! } }.getOrNull() }
+            }
+            installed = SenseVoiceModel.isInstalled(filesDir)
+            status = when {
+                installed -> importDone
+                names.isEmpty() -> importWrong
+                else -> importPartial.format(
+                    SenseVoiceModel.files.map { it.name }.filterNot { java.io.File(SenseVoiceModel.dir(filesDir), it).isFile }.joinToString("、"),
+                )
+            }
+        }
+    }
+    val megabytes = (SenseVoiceModel.totalSize / 1_000_000).toString()
     Page(stringResource(R.string.voice_title), onBack) {
-        run {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { VoiceSetupSection() }
+        Note(stringResource(R.string.voice_intro, megabytes))
+        Group(footer = status) {
+            SettingRow(
+                stringResource(R.string.voice_mic),
+                value = stringResource(if (hasMic) R.string.voice_mic_allowed else R.string.voice_mic_not_allowed),
+                chevron = !hasMic,
+                onClick = if (hasMic) null else ({ askMic.launch(Manifest.permission.RECORD_AUDIO) }),
+            )
+            RowDivider()
+            SettingRow(
+                stringResource(R.string.voice_model),
+                value = when {
+                    progress != null -> "${((progress ?: 0f) * 100).toInt()}%"
+                    installed -> stringResource(R.string.voice_model_installed, sizeText(SenseVoiceModel.totalSize))
+                    else -> stringResource(R.string.voice_model_none)
+                },
+            )
+            progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) }
         }
-        Group(header = stringResource(R.string.about_attribution)) {
-            CardText(stringResource(R.string.attribution_sensevoice))
+        if (!installed) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    enabled = progress == null,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            progress = 0f
+                            status = downloading
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching { installer.download { _, done, total -> if (total > 0) progress = done.toFloat() / total } }
+                            }
+                            progress = null
+                            installed = SenseVoiceModel.isInstalled(filesDir)
+                            status = result.fold({ downloadDone }, { downloadFailed.format(it.message.orEmpty()) })
+                        }
+                    },
+                ) { Text(stringResource(R.string.voice_download)) }
+                OutlinedButton(enabled = progress == null, modifier = Modifier.weight(1f), onClick = { pickFiles.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.voice_import))
+                }
+            }
+            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME))
+        } else {
+            Group {
+                ActionRow(stringResource(R.string.voice_delete), destructive = true) {
+                    installer.delete()
+                    installed = false
+                    status = null
+                }
+            }
         }
-        Note(stringResource(R.string.voice_model_name, SenseVoiceModel.NAME))
+        Note(stringResource(R.string.attribution_sensevoice))
     }
 }

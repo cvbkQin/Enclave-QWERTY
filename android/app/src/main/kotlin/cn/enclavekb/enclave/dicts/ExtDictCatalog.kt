@@ -18,7 +18,11 @@ data class ExtDictCatalog(
     val dicts: List<Item>,
     val grammar: Grammar? = null,
     val builtinUpdates: List<BuiltinUpdate> = emptyList(),
+    /** 二级页（game、gongye）的名字和页底灰字（T109）。 */
+    val families: Map<String, Family> = emptyMap(),
 ) {
+    data class Family(val name: Text, val note: Text?)
+
     /** 三种语言的文字；缺的用中文。 */
     data class Text(val zh: String, val en: String? = null, val ja: String? = null) {
         fun value(lang: String) = when (lang) {
@@ -39,7 +43,31 @@ data class ExtDictCatalog(
         val sha256: String?,
         val url: String?,
         val group: String?,
-    )
+        /** 收进二级页的（game、gongye）：同一个 family 在首页合成一行。 */
+        val family: String? = null,
+        /** 游戏词库页的分类：hot、general、mobile、pc、steam、console、retro。 */
+        val platform: String? = null,
+        /** 搜索用的简称和合进来的游戏名。 */
+        val aliases: List<String> = emptyList(),
+    ) {
+        /** 服务器上还是 T109 以前的清单（没有 group、family）时按 id 和许可猜（照 iOS）。 */
+        private val isLegacy get() = group == null && family == null
+
+        val section: DictSection
+            get() {
+                if (!isLegacy) return DictSection.of(group)
+                if (familyId == "gongye" || id in setOf("medical", "law", "yaoxie", "huaxue")) return DictSection.INDUSTRY
+                if (id in setOf("renwu", "daka")) return DictSection.POP
+                return if (familyId == "game") DictSection.GAME else DictSection.COMMON
+            }
+
+        val familyId: String?
+            get() {
+                if (!isLegacy) return family
+                if (id.startsWith("gongye_")) return "gongye"
+                return if (license == License.OWN && id != "daka") "game" else null
+            }
+    }
 
     data class BuiltinUpdate(val id: String, val entries: Int, val size: Long, val version: String, val sha256: String?, val url: String?)
 
@@ -68,7 +96,11 @@ data class ExtDictCatalog(
                     BuiltinUpdate(o.str("id")!!, o.int("entries"), o.long("size"), o.str("version")!!, o.str("sha256"), o.str("url"))
                 }.getOrNull()
             }
-            return ExtDictCatalog(dicts, grammar, updates)
+            val families = (root["families"] as? JsonObject).orEmpty().mapNotNull { (k, v) ->
+                val o = v as? JsonObject ?: return@mapNotNull null
+                text(o["name"])?.let { k to Family(it, text(o["note"])) }
+            }.toMap()
+            return ExtDictCatalog(dicts, grammar, updates, families)
         }
 
         private fun item(e: JsonElement): Item {
@@ -84,6 +116,9 @@ data class ExtDictCatalog(
                 sha256 = o.str("sha256"),
                 url = o.str("url"),
                 group = o.str("group"),
+                family = o.str("family"),
+                platform = o.str("platform"),
+                aliases = (o["aliases"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
             )
         }
 
