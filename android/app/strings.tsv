@@ -534,3 +534,12 @@ ime_ai_add_answer_style	添加问答风格	-	-
 ime_ai_pinned_count	已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消	-	-
 ime_ai_pin_limit	最多固定 %1$s 个，先点实心图钉取消一个	-	-
 ime_ai_blocked	先配置 AI 接口	Set up AI first	先に AI を設定
+ime_ai_ask_desc	AI 问答	AI Ask	AI に質問
+ime_ai_polish_desc	AI 润色	AI Polish	AI で整える
+ime_ai_answer_styles	问答风格	-	-
+ime_ai_polish_styles	润色风格	-	-
+ime_ai_reply_desc	AI 帮回	-	-
+ime_ai_polish_voice	润色刚说的这段	Polish what you just said	今話した部分を整える
+ime_ai_unpin	取消固定	-	-
+ime_ai_pin	固定	Pin	固定
+ime_ai_input_box	识意框	AI input box	AI 入力欄

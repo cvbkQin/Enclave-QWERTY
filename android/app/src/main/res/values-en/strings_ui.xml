@@ -516,4 +516,13 @@
     <string name="ime_ai_pinned_count">%1$s / %2$s pinned · Long-press a pinned key to unpin</string>
     <string name="ime_ai_pin_limit">Up to %1$s pins. Unpin one first.</string>
     <string name="ime_ai_blocked">Set up AI first</string>
+    <string name="ime_ai_ask_desc">AI Ask</string>
+    <string name="ime_ai_polish_desc">AI Polish</string>
+    <string name="ime_ai_answer_styles">Answer styles</string>
+    <string name="ime_ai_polish_styles">Polish styles</string>
+    <string name="ime_ai_reply_desc">AI reply</string>
+    <string name="ime_ai_polish_voice">Polish what you just said</string>
+    <string name="ime_ai_unpin">Unpin</string>
+    <string name="ime_ai_pin">Pin</string>
+    <string name="ime_ai_input_box">AI input box</string>
 </resources>

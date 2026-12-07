@@ -516,4 +516,13 @@
     <string name="ime_ai_pinned_count">固定 %1$s / %2$s · AI バーで長押しでも解除</string>
     <string name="ime_ai_pin_limit">固定は %1$s つまで。先に 1 つ解除してください</string>
     <string name="ime_ai_blocked">先に AI を設定</string>
+    <string name="ime_ai_ask_desc">AI に質問</string>
+    <string name="ime_ai_polish_desc">AI で整える</string>
+    <string name="ime_ai_answer_styles">回答スタイル</string>
+    <string name="ime_ai_polish_styles">整えるスタイル</string>
+    <string name="ime_ai_reply_desc">AI 返信</string>
+    <string name="ime_ai_polish_voice">今話した部分を整える</string>
+    <string name="ime_ai_unpin">固定を解除</string>
+    <string name="ime_ai_pin">固定</string>
+    <string name="ime_ai_input_box">AI 入力欄</string>
 </resources>
