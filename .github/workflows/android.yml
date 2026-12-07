@@ -1,8 +1,8 @@
 name: Android
 
 # 安卓版（android/）：编拼音引擎（librime，按脚本哈希缓存）、准备词库数据、编 APK、跑单元测试，
-# 再在 x86_64 模拟器上跑仪器测试（部署词库、nihao → 你好）。APK 作为构建产物上传，可以下载装到手机上。
-# 只在改到安卓相关的文件时跑，iOS 的改动不触发。
+# 再在 x86_64 模拟器上跑仪器测试：引擎部署词库后 nihao → 你好（07-1），键盘里打 nihao + 空格上屏「你好」并记按键耗时（07-2）。
+# APK 作为构建产物上传，可以下载装到手机上。只在改到安卓相关的文件时跑，iOS 的改动不触发。
 on:
   workflow_dispatch:
   pull_request:
@@ -20,6 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 编 APK 和跑模拟器放在同一个 job：模拟器测试要用同一份引擎静态库和词库，不用再编一遍。
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -27,8 +28,8 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -57,7 +58,20 @@ jobs:
       - name: Rime data (assets)
         run: bash ../scripts/fetch-rime-android.sh
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
+      # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
+      - name: Dev signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEV_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::notice::没配 ANDROID_DEV_KEYSTORE，APK 用临时 debug 签名，装到手机上不能覆盖之前的版本"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
+          echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
+          echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug testDebugUnitTest assembleDebugAndroidTest
       - name: Sizes
@@ -68,9 +82,10 @@ jobs:
             echo
             echo "| 文件 | 解压后 | APK 里（压缩） |"
             echo "| --- | --- | --- |"
-            unzip -v "$apk" 'lib/*' 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
+            unzip -v "$apk" 'lib/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
+            unzip -v "$apk" 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { u += $1; c += $3 } END { printf "| assets/rime/（词库） | %d KB | %d KB |\n", u/1024, c/1024 }'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: enclave-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
@@ -81,33 +96,34 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Instrumented tests (emulator)
+      - name: Instrumented tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
-          target: default
+          target: google_apis
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: android
           script: |
             adb logcat -c
-            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d > ../logcat.txt; exit 1)
-            adb logcat -d -s EnclaveRimeTest:I > ../rime-test.log
-      - name: Test results
+            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
+            adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+      - name: Timing summary
         if: always()
         run: |
-          if [ -f ../rime-test.log ]; then
-            echo '### 模拟器（x86_64，API 34）' >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            grep -E 'RESULT|candidates' ../rime-test.log | sed 's/^.*EnclaveRimeTest: //' >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            cat ../rime-test.log
-          fi
-      - uses: actions/upload-artifact@v4
-        if: failure()
+          [ -f ../emulator-logcat.txt ] || exit 0
+          {
+            echo "### 模拟器（x86_64，API 34）：部署和按键耗时"
+            echo '```'
+            grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
         with:
-          name: android-test-logs-${{ github.sha }}
+          name: emulator-test-reports-${{ github.sha }}
           path: |
             android/app/build/reports/androidTests/
-            logcat.txt
-          retention-days: 7
+            emulator-logcat.txt
+          retention-days: 14

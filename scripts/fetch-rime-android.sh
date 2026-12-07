@@ -41,7 +41,5 @@ echo "整理词库…"
 python3 -I "$ROOT/scripts/build-dict.py" "$TMP/wanxiang" "$OUT"
 cp "$TMP/wanxiang/LICENSE" "$OUT/LICENSE-wanxiang"
 
-# 安卓的 assets 不能列目录树以外的东西，拷到私有目录时按这份清单拷。
-(cd "$OUT" && find . -type f ! -name files.txt | sed 's|^\./||' | LC_ALL=C sort > files.txt)
 echo "$VERSION" > "$OUT/data_version.txt"
-echo "完成：$(du -sh "$OUT" | cut -f1)，$(wc -l < "$OUT/files.txt") 个文件，版本 $VERSION"
+echo "完成：$(du -sh "$OUT" | cut -f1)，版本 $VERSION"

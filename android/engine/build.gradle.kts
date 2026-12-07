@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "cn.enclavekb.enclave.engine"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
 
     // NDK 版本只在 gradle.properties 写一处：scripts/build-librime-android.sh 编的静态库也要用同一个 NDK（libc++ 要对得上）。
     ndkVersion = providers.gradleProperty("enclave.ndkVersion").get()

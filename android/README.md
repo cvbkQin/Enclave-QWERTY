@@ -29,6 +29,6 @@ cd android
 - `scripts/build-librime-android.sh`：librime 1.16.1 + librime-lua、octagram、predict（版本跟 iOS 的 `scripts/build-librime.sh` 一样，lua 钉在一个提交上），依赖 leveldb、marisa-trie、yaml-cpp、opencc（不要它的词典数据）、Boost（只要头文件），都编成静态库。`--host` 给本机 Linux 编一份，用来快速验证脚本。
 - `engine/src/main/cpp/`：`libenclave_rime.so` = 上面的静态库 + iOS 同一份 `Shared/Rime/EnclaveRime.c` + JNI。`compat/CoreFoundation/` 代替 iOS 上读版本号的那几行，共用的 `.c` 一行不改。
 - `LibrimeEngine`（实现 `RimeEngine`）：一个进程只建一个，所有调用放在同一个引擎线程上。
-- `RimeData`：把 APK 里的 `assets/rime/` 按 `files.txt` 拷到私有目录（`shared/`），部署结果和用户词库在 `user/`；`data_version.txt` 变了重新拷、重新部署。
+- 词库：`assets/rime/` 由 `scripts/fetch-rime-android.sh` 生成，带 `data_version.txt`；主 App 的 `RimeDeployer` 拷到私有目录并部署，`RimeRuntime.engineFactory` 用的就是 `LibrimeEngine`。
 
-版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk / targetSdk 36、minSdk 26（Android 8.0）。
+版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk 37.2、targetSdk 36、minSdk 26（Android 8.0）。
