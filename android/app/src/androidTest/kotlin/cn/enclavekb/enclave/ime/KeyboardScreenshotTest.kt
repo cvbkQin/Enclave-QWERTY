@@ -65,6 +65,20 @@ class KeyboardScreenshotTest {
 
     private fun service() = waitFor("飞地输入法弹出") { EnclaveImeService.active?.takeIf { it.isInputViewActive } }
 
+    /** 转屏、切深色会重建 Activity，键盘偶尔不自己弹出来：等的时候每 2 秒再要一次。 */
+    private fun service(scenario: ActivityScenario<ImeTestActivity>): EnclaveImeService {
+        var lastAsk = SystemClock.uptimeMillis()
+        return waitFor("飞地输入法弹出") {
+            EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
+                if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
+                    lastAsk = SystemClock.uptimeMillis()
+                    scenario.onActivity { it.showKeyboard() }
+                }
+                null
+            }
+        }
+    }
+
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
 
     /** 按一个键，等引擎处理完。 */
@@ -173,11 +187,11 @@ class KeyboardScreenshotTest {
             shots(service(), "")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
-            shots(service(), "-dark")
+            shots(service(scenario), "-dark")
             shell("cmd uimode night no")
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             SystemClock.sleep(2500)
-            val service = service()
+            val service = service(scenario)
             waitFor("横屏") { service.model.landscape.takeIf { it } }
             reset(service)
             shot("20-landscape")

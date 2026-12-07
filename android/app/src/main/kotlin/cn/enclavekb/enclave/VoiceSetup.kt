@@ -96,13 +96,24 @@ fun VoiceSetupSection() {
                             val result = withContext(Dispatchers.IO) {
                                 runCatching {
                                     installer.download { _, done, total ->
-                                        if (total > 0) progress = done.toFloat() / total
+                                        if (total > 0) {
+                                            progress = done.toFloat() / total
+                                            status = "正在下载：${done / 1_000_000} / ${total / 1_000_000} MB"
+                                        }
                                     }
                                 }
                             }
                             progress = null
                             installed = SenseVoiceModel.isInstalled(filesDir)
-                            status = result.fold({ "下载完成" }, { "下载没完成：${it.message}（再点一次会接着下）" })
+                            status = result.fold({ "下载完成" }, { e ->
+                                when (e) {
+                                    is ModelInstaller.CancelledException -> "下载已暂停，再点「下载模型」会接着下"
+                                    is ModelInstaller.NoSpaceException -> "${e.message}。清理一些空间后再点「下载模型」"
+                                    else -> "下载没完成：${e.message}\n" +
+                                        "已下的部分会保留，再点「下载模型」接着下。一直下不了的话，可以换个网络（比如 Wi-Fi），" +
+                                        "或者用电脑下载后点「从手机导入」（做法见下面）。"
+                                }
+                            })
                         }
                     },
                 ) { Text("下载模型") }
@@ -111,7 +122,9 @@ fun VoiceSetupSection() {
                 }
             }
             Text(
-                "导入：从 Hugging Face（国内可以用 hf-mirror.com）下载「${SenseVoiceModel.NAME}」里的 model.int8.onnx 和 tokens.txt，两个一起选。",
+                "从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/${SenseVoiceModel.NAME}/tree/main" +
+                    "（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，" +
+                    "放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。",
                 style = MaterialTheme.typography.bodySmall,
             )
         } else {

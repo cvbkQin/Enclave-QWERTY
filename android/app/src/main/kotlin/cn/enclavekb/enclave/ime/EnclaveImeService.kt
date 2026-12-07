@@ -104,7 +104,15 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             setViewTreeLifecycleOwner(this@EnclaveImeService)
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
             platform.view = this
-            setContent { EnclaveKeyboard(model, voice.status, isSystemInDarkTheme()) }
+            setContent {
+                EnclaveKeyboard(
+                    model,
+                    voice.notice?.text,
+                    isSystemInDarkTheme(),
+                    voicePanel = voice.panel,
+                    voiceStatusOpensApp = voice.notice?.opensApp == true,
+                )
+            }
         }
     }
 
@@ -152,7 +160,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
         model.touch.cancelAll()
-        voice.release()
+        // 键盘收起或换了输入框：语音作废，不往别的输入框里上屏（07-7）。
+        voice.abort()
         send(KeyAction.Reset)
         logic.flush()
         writeMetrics()
@@ -185,6 +194,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             UiAction.ToggleLanguage -> model.perform(KeyKind.ToggleChinese)
             UiAction.MicDown -> voice.press()
             UiAction.MicUp -> voice.release()
+            is UiAction.MicSlide -> voice.slide(action.cancel)
             UiAction.OpenApp -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
@@ -222,6 +232,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun hideKeyboard() = requestHideSelf(0)
 
         override fun mic(down: Boolean) = onAction(if (down) UiAction.MicDown else UiAction.MicUp)
+
+        override fun micSlide(cancel: Boolean) = onAction(UiAction.MicSlide(cancel))
 
         override fun openApp() = onAction(UiAction.OpenApp)
     }

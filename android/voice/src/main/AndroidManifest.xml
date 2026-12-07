@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!--
+          本地语音识别引擎（07-7）：放在单独的 :voice 进程里。模型加载后要占约 300 MB，
+          系统内存紧张时先杀这个进程，键盘进程不受影响。不导出，只有本 App 能绑定。
+        -->
+        <service
+            android:name="cn.enclavekb.enclave.voice.VoiceService"
+            android:exported="false"
+            android:process=":voice" />
+    </application>
+</manifest>
