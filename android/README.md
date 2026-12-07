@@ -9,6 +9,7 @@
 | `:app` | 主 App（启用引导、词库部署、设置）和输入法服务 `EnclaveImeService`。P1 再把输入法拆成 `:ime` |
 | `:engine` | 拼音引擎：librime 1.16.1 + lua、octagram、predict 插件（NDK 编译），JNI 复用 iOS 的 `Shared/Rime/EnclaveRime.c`；对外接口 `RimeEngine` |
 | `:voice` | 语音输入：本地识别（sherpa-onnx + SenseVoice）和用户自己配 Key 的云端识别；对外接口 `SpeechRecognizer` |
+| `:logic` | 输入逻辑（07-5）：iOS 引擎外层（整句剩余排首位、纠错插候选、九宫格分段选词）和纠错、双拼、模糊音、联想、英文补全、emoji、繁体、快捷输入、常用词，纯 Kotlin、JVM 单元测试；数据由 `scripts/fetch-logic-android.sh` 放进 `assets/logic/` |
 
 ## 编译
 
@@ -19,6 +20,7 @@ CI（`.github/workflows/android.yml`）在 ubuntu 上编 APK，产物在 Actions
 ```bash
 bash scripts/build-librime-android.sh     # 拼音引擎静态库 → android/engine/prebuilt/（第一次 10–30 分钟）
 bash scripts/fetch-rime-android.sh        # 词库数据 → android/app/src/main/assets/rime/
+bash scripts/fetch-logic-android.sh       # 纠错表、英文词表、emoji、繁体 → android/app/src/main/assets/logic/
 cd android
 ./gradlew assembleDebug
 ./gradlew connectedDebugAndroidTest       # 连着模拟器或手机：部署词库，nihao → 你好
