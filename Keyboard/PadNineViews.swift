@@ -12,7 +12,7 @@ struct PadNineFunctions: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 能上下滑的那一段有多高（回答卡开关和撤销重做中间）：帮回键滚出来时算上面还能整颗露几颗。
     @State private var scrollHeight: CGFloat = 0
-    /// 帮回键要顶到最上面、下面的键又不够往上滚时，底下多留的空（不然滚不到，上面的问答会露半颗）。帮回键收起就还原。
+    /// 要顶到最上面的那颗往下的键不够一屏高时，底下多留的空（不然滚不到，上面的键会露半颗）。帮回键收起就还原。
     @State private var revealRoom: CGFloat = 0
 
     private static let fade: CGFloat = 18
@@ -93,7 +93,8 @@ struct PadNineFunctions: View {
     private var showsAnswer: Bool { model.settings.showsAnswerKey || model.debugUnblocked }
 
     /// 把帮回键滚出来，上面的润色、问答能整颗露几颗就露几颗，不切半颗：顶上没有渐隐，切半颗像被回答卡开关挡住；
-    /// 帮回键也不压在底部渐隐里。一颗都放不下时帮回键顶到最上面：下面的键不够往上滚，就在底下多留空。
+    /// 帮回键也不压在底部渐隐里。一颗都放不下时帮回键顶到最上面。
+    /// 顶到最上面的那颗往下的键不够一屏高、滚不到时，底下多留空（PR #165 复查：不补时问答、润色会露 11～23pt）。
     /// 等它排进来、按键压矮以后再滚，不然找不到或者算错位置。
     private func revealHelpKey(_ proxy: ScrollViewProxy, delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -103,30 +104,30 @@ struct PadNineFunctions: View {
             }
             let key = KeyboardMetrics.chipHeight
             let above: [AnyHashable] = [showsPolish ? Self.polishID : nil, showsAnswer ? Self.answerID : nil].compactMap { $0 }
-            let target = Self.revealTarget(above: above, visible: scrollHeight - Self.fade, key: key, spacing: 8)
-            revealRoom = target == nil
-                ? Self.roomToTop(visible: scrollHeight, key: key, spacing: 8, below: shownPins.count, fade: Self.fade)
-                : 0
+            let count = Self.revealCount(above: above.count, visible: scrollHeight - Self.fade, key: key, spacing: 8)
+            let target = count == 0 ? HelpPopKey.revealID : above[above.count - count]
+            // 从最上面那颗开始时本来就在顶上，不用补；否则从它往下：露出的这几颗、帮回键、钉住的键。
+            revealRoom = count == above.count ? 0
+                : Self.roomToTop(visible: scrollHeight, keys: count + 1 + shownPins.count, key: key, spacing: 8, fade: Self.fade)
             // 多留的空排进去以后再滚，不然还是按原来的高度滚不到。
             DispatchQueue.main.async {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                    proxy.scrollTo(target ?? HelpPopKey.revealID, anchor: .top)
+                    proxy.scrollTo(target, anchor: .top)
                 }
             }
         }
     }
 
-    /// 顶到最上面的是哪一颗：帮回键上面 above 这几颗（从上到下）里，能连帮回键一起整颗放进 visible 高的那几颗的第一颗；
-    /// 一颗都放不下是 nil（帮回键自己顶上去）。
-    static func revealTarget(above: [AnyHashable], visible: CGFloat, key: CGFloat, spacing: CGFloat) -> AnyHashable? {
+    /// 帮回键上面 above 颗里，能连帮回键一起整颗放进 visible 高的有几颗（从挨着帮回键的往上数）。
+    static func revealCount(above: Int, visible: CGFloat, key: CGFloat, spacing: CGFloat) -> Int {
         let fits = Int(((visible - key) / (key + spacing)).rounded(.down))
-        let count = min(max(fits, 0), above.count)
-        return count == 0 ? nil : above[above.count - count]
+        return min(max(fits, 0), above)
     }
 
-    /// 帮回键顶到最上面时底下要多留多少：帮回键加下面 below 颗钉住的键和渐隐那段，不够一屏高的差额。
-    static func roomToTop(visible: CGFloat, key: CGFloat, spacing: CGFloat, below: Int, fade: CGFloat) -> CGFloat {
-        max(0, visible - key - CGFloat(below) * (key + spacing) - fade)
+    /// 从顶上那颗往下一共 keys 颗键，加上渐隐那段，不够一屏高的差额：底下要多留这么多才滚得到。
+    static func roomToTop(visible: CGFloat, keys: Int, key: CGFloat, spacing: CGFloat, fade: CGFloat) -> CGFloat {
+        let content = CGFloat(keys) * key + CGFloat(max(keys - 1, 0)) * spacing
+        return max(0, visible - content - fade)
     }
 }
 
