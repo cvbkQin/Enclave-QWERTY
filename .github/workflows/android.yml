@@ -92,7 +92,8 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
-            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d -s EnclaveIme EnclaveDeploy EnclaveMetrics TestRunner AndroidRuntime > ../ime-test-logcat.txt; exit 1)
+            # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d -s EnclaveIme EnclaveDeploy EnclaveMetrics TestRunner AndroidRuntime > ../ime-test-logcat.txt; exit 1)
             adb logcat -d -s EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../ime-test-logcat.txt
       - name: Key timing summary
         if: always()
