@@ -290,6 +290,7 @@
     <string name="about_attribution">クレジット</string>
     <string name="attribution_wanxiang">ピンイン辞書は amzxyz の「万象拼音」（github.com/amzxyz/rime_wanxiang）をもとに CC BY 4.0 で使用しています。Enclave は声調記号を取り除き、頻度に応じて語を削っています。任意でダウンロードできる文モデルは amzxyz の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）で、CC BY 4.0 のもと改変せずに使用しています。</string>
     <string name="attribution_sensevoice">音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。</string>
+    <string name="voice_attribution_short">認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」</string>
     <string name="attribution_thuocl">THUOCL 清華大学オープン中国語辞書（github.com/thunlp/THUOCL）から、Enclave が Rime 形式に変換しました。\n\nCopyright (c) 2018 THUNLP。MIT ライセンスで公開。</string>
     <string name="licenses_engine">ピンインエンジン</string>
     <string name="licenses_voice">音声認識</string>

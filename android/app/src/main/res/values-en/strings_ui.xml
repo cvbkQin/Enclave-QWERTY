@@ -290,6 +290,7 @@
     <string name="about_attribution">Attributions</string>
     <string name="attribution_wanxiang">The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0.</string>
     <string name="attribution_sensevoice">Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.</string>
+    <string name="voice_attribution_short">Model: SenseVoice Small (FunAudioLLM, Tongyi Lab, Alibaba) · License and full credits in About</string>
     <string name="attribution_thuocl">From THUOCL, the Tsinghua Open Chinese Lexicon (github.com/thunlp/THUOCL), converted to Rime format by Enclave.\n\nCopyright (c) 2018 THUNLP. Released under the MIT License.</string>
     <string name="licenses_engine">Pinyin engine</string>
     <string name="licenses_voice">Speech recognition</string>
