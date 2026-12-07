@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -172,12 +173,16 @@ private fun DoublePinyinPreview(rules: SchemeRules, mode: DoublePinyinHintMode, 
         DoublePinyinHintMode.FIXED -> rules.hints(SchemeRules.HintPhase.All)
         DoublePinyinHintMode.DYNAMIC -> rules.hints(SchemeRules.HintPhase.Initial)
     }
-    val keyFill = MaterialTheme.colorScheme.surface
+    // 照 iOS：键是 systemBackground、底是 systemGray4。浅色白键 #D1D1D6 底（02 复查 r6：用页面底色当键，键和底分不出来）；
+    // 深色黑键灰底，用主题色就对。
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val keyFill = if (dark) MaterialTheme.colorScheme.surface else Color.White
+    val board = if (dark) MaterialTheme.colorScheme.surfaceContainerHighest else Color(0xFFD1D1D6)
     Column(
         modifier
             .fillMaxWidth()
             .padding(12.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
+            .background(board, RoundedCornerShape(12.dp))
             .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
