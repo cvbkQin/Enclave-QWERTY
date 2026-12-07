@@ -3,6 +3,10 @@ package cn.enclavekb.enclave.rime
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import cn.enclavekb.enclave.dicts.ExtDictFormat
+import cn.enclavekb.enclave.dicts.ExtDictStore
+import cn.enclavekb.enclave.dicts.GrammarDownloader
+import cn.enclavekb.enclave.dicts.GrammarModel
 import cn.enclavekb.enclave.ime.InputLogic
 import cn.enclavekb.enclave.logic.pinyin.SchemaOptions
 import java.io.File
@@ -17,7 +21,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * 词库部署：把 APK 里 assets/rime/ 的方案和词库拷到私有目录，再让引擎编译（部署）。
- * 主 App 首次启动时做；assets 里的 data_version.txt 变了（装了新版）就重新部署。键盘不部署，只看部署好了没有。
+ * 主 App 首次启动时做；assets 里的 data_version.txt 变了（装了新版）、扩展词库或整句模型变了（[targetVersion]）就重新部署。
+ * 键盘不部署，只看部署好了没有。
  */
 class RimeDeployer(context: Context) {
     private val app = context.applicationContext
@@ -48,10 +53,18 @@ class RimeDeployer(context: Context) {
     /** 部署时对方案的改动（模糊拼音、双拼，07-5），按设置来。 */
     private val schemaOptions get() = InputLogic.get(app).settings.schemaOptions
 
-    /** 应该部署成的版本：APK 里带的词库版本 + 模糊拼音、双拼的后缀（和 iOS 一样），设置变了就要重新部署。 */
-    val targetVersion: String get() = bundledVersion + schemaOptions.versionTag
+    /**
+     * 应该部署成的版本（iOS RimeDeployer.targetVersion）：APK 里的词库版本 + 模糊拼音、双拼的后缀 + 有没有整句模型 + 打开的扩展词库。
+     * 改模糊音、双拼，装、删、开关词库，下完整句模型都会变，变了就要重新部署，键盘也跟着重新加载。
+     */
+    val targetVersion: String
+        get() = bundledVersion + schemaOptions.versionTag +
+            GrammarModel.versionTag(GrammarDownloader.inUse) + ExtDictStore.versionTag()
 
     val isDeployed: Boolean get() = deployedVersion == targetVersion
+
+    /** 键盘能用：部署过 APK 里这一版词库（扩展词库、整句模型刚改、还没重新部署时照旧用上次部署的）。 */
+    val isUsable: Boolean get() = deployedVersion?.startsWith(bundledVersion) == true
 
     /** 上次部署（拷贝 + 编译）用了多久。 */
     val lastDeployMillis: Long? get() = timing.takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
@@ -61,7 +74,9 @@ class RimeDeployer(context: Context) {
     suspend fun deploy(): Boolean = lock.withLock {
         val started = SystemClock.elapsedRealtime()
         val options = schemaOptions
-        val version = bundledVersion + options.versionTag
+        val version = targetVersion
+        val grammar = GrammarDownloader.inUse
+        val ext = ExtDictStore.active()
         try {
             withContext(Dispatchers.IO) {
                 stamp.delete()
@@ -87,6 +102,7 @@ class RimeDeployer(context: Context) {
                     val patched = options.patch(name, text)
                     if (patched != text) file.writeText(patched)
                 }
+                applyPatches(grammar, ext)
             }
             _state.value = State.Building
             val ok = withContext(RimeRuntime.dispatcher) {
@@ -112,6 +128,26 @@ class RimeDeployer(context: Context) {
         }
     }
 
+    /**
+     * 对共享副本里的方案、词库做的改动（iOS RimeDeployer.run）：07-5 的模糊拼音、双拼，整句模型，扩展词库。
+     * APK 里带的那份不动。
+     */
+    private fun applyPatches(grammar: Boolean, ext: List<ExtDictStore.Active>) {
+        val schemas = listOf(RimeRuntime.SCHEMA_ID, NINE_KEY_SCHEMA_ID).map { File(paths.shared, "$it.schema.yaml") }.filter { it.isFile }
+        // 下载了整句模型：两个方案都用上（模型文件在用户目录，引擎会在那里找）。
+        if (grammar) for (schema in schemas) schema.writeText(GrammarModel.patchSchema(schema.readText()))
+        // 扩展词库：去重以后写进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后；百科排最后去重。
+        if (ext.isNotEmpty()) {
+            val folder = File(paths.shared, "ext_dicts").apply { mkdirs() }
+            val order = ext.filter { it.id != "baike" } + ext.filter { it.id == "baike" }
+            val readable = order.mapNotNull { dict -> runCatching { dict.id to dict.read() }.getOrNull() }
+            val (deduped, _) = ExtDictFormat.deduplicate(readable.map { it.second })
+            readable.zip(deduped).forEach { (dict, text) -> File(folder, "ext_${dict.first}.dict.yaml").writeText(text) }
+            val dict = File(paths.shared, "${RimeRuntime.SCHEMA_ID}.dict.yaml")
+            if (dict.isFile) dict.writeText(ExtDictFormat.patchImportTables(dict.readText(), readable.map { "ext_dicts/ext_${it.first}" }))
+        }
+    }
+
     /** assets 下 dir 里所有文件的相对路径。list() 对文件返回空数组，所以空的也当文件试着打开。 */
     private fun listAssets(dir: String, prefix: String = ""): List<String> {
         val names = app.assets.list(if (prefix.isEmpty()) dir else "$dir/$prefix") ?: return emptyList()
@@ -123,6 +159,7 @@ class RimeDeployer(context: Context) {
     }
 
     companion object {
+        const val NINE_KEY_SCHEMA_ID = "enclave_t9"
         const val ASSET_DIR = "rime"
         private const val TAG = "EnclaveDeploy"
         private val lock = Mutex()

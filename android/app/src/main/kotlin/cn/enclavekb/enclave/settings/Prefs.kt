@@ -1,0 +1,142 @@
+package cn.enclavekb.enclave.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+
+private val Context.enclaveStore: DataStore<Preferences> by preferencesDataStore(name = "enclave")
+
+/**
+ * 设置的存储（对应 iOS 的 App Group UserDefaults，`Shared/SharedStorage.swift`）：一个 Preferences DataStore。
+ * 键盘和 App 在同一个进程里，共用这一个实例；键盘读 [snapshot]（同步，不等），App 的界面收 [settings] 流。
+ * 键名照 iOS：整份设置在 `settings.v1`（JSON），其他开关各自一个键（见 [PrefKeys]）。
+ */
+object Prefs {
+    private lateinit var store: DataStore<Preferences>
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    lateinit var data: StateFlow<Preferences>
+        private set
+
+    val isReady: Boolean get() = ::data.isInitialized
+
+    /** Application.onCreate 里调一次。第一次读要等文件读完（很小，几毫秒）。 */
+    fun init(context: Context) {
+        if (isReady) return
+        store = context.applicationContext.enclaveStore
+        val first = runBlocking { store.data.first() }
+        data = store.data.stateIn(scope, SharingStarted.Eagerly, first)
+    }
+
+    val snapshot: Preferences get() = data.value
+
+    val settings: StateFlow<EnclaveSettings> by lazy {
+        data.map { EnclaveSettings.decode(it[SETTINGS]) }.stateIn(scope, SharingStarted.Eagerly, EnclaveSettings.decode(snapshot[SETTINGS]))
+    }
+
+    fun currentSettings(): EnclaveSettings = EnclaveSettings.decode(snapshot[SETTINGS])
+
+    suspend fun updateSettings(transform: (EnclaveSettings) -> EnclaveSettings) {
+        store.edit { prefs ->
+            val next = transform(EnclaveSettings.decode(prefs[SETTINGS]))
+            prefs[SETTINGS] = next.encode()
+        }
+    }
+
+    /** 界面上点开关用：不等写完。 */
+    fun setSettings(key: String, value: Any?) = scope.launch { updateSettings { it.with(key, value) } }
+
+    fun setSettingsFuzzy(groups: Set<FuzzyPinyin>) = scope.launch { updateSettings { it.withFuzzy(groups) } }
+
+    suspend fun edit(block: (MutablePreferences) -> Unit) {
+        store.edit { block(it) }
+    }
+
+    fun launchEdit(block: (MutablePreferences) -> Unit) = scope.launch { edit(block) }
+
+    fun bool(key: PrefKeys.Bool): Boolean = snapshot[key.key] ?: key.default
+
+    fun setBool(key: PrefKeys.Bool, value: Boolean) = launchEdit { it[key.key] = value }
+
+    private val SETTINGS = stringPreferencesKey(EnclaveSettings.KEY)
+}
+
+/** 键名和默认值都照 iOS（每个键后面注明 iOS 里在哪）。 */
+object PrefKeys {
+    class Bool(name: String, val default: Boolean) {
+        val key = booleanPreferencesKey(name)
+        val name: String get() = key.name
+    }
+
+    // Shared/Predictor.swift
+    val prediction = Bool("prediction.enabled", true)
+    val predictionEnglish = Bool("prediction.english", true)
+    val predictionSpaceChain = Bool("prediction.spaceChain", true)
+    // Shared/EmojiSuggestions.swift
+    val emojiSuggestions = Bool("emojiSuggestions.enabled", true)
+    // Shared/Correction/CorrectionMemory.swift
+    val correctionQwerty = Bool("correction.qwerty", true)
+    val correctionNineKey = Bool("correction.nineKey", true)
+    // Shared/TouchCalibration.swift
+    val touchCalibration = Bool("touch.calibration.enabled", true)
+    // Keyboard/WordPanel.swift
+    val pickAutoClose = Bool("pick.autoClose", true)
+    // Shared/AIHistory.swift
+    val historyEnabled = Bool("history.enabled", true)
+    val historyRetentionDays = intPreferencesKey("history.retentionDays")
+    // Shared/Loc.swift：system / zh / en / ja
+    val appLanguage = stringPreferencesKey("appLanguage")
+    // Shared/CommonWords.swift
+    val useTextReplacement = Bool("commonWords.useTextReplacement", false)
+    val useContacts = Bool("commonWords.useContacts", false)
+    val commonWords = stringPreferencesKey("commonWords.v2")
+    val keyboardPhrases = stringPreferencesKey("commonWords.keyboard.v2")
+    // Shared/GrammarModel.swift
+    val grammarEnabled = Bool("grammar.enabled", true)
+    val grammarDownloadedLine = stringPreferencesKey("grammar.downloadedLine")
+    val grammarDownloadedAt = longPreferencesKey("grammar.downloadedAt")
+    val grammarDownloadedVersion = stringPreferencesKey("grammar.downloadedVersion")
+    val grammarLine = stringPreferencesKey("grammar.line")
+    // App/ExtDicts.swift
+    val extDictsInstalled = stringPreferencesKey("extDicts.installed")
+    val extDictsOff = stringSetPreferencesKey("extDicts.off")
+    val extDictsRemovedBuiltins = stringSetPreferencesKey("extDicts.removedBuiltins")
+    val extDictsBuiltinServer = stringPreferencesKey("extDicts.builtinServer")
+    val extDictsCatalog = stringPreferencesKey("extDicts.catalog")
+    val extDictsCatalogETag = stringPreferencesKey("extDicts.catalogETag")
+    // App/DictAutoUpdate.swift
+    val dictsAutoUpdate = Bool("dicts.autoUpdate", true)
+    val dictsLastCheck = longPreferencesKey("dicts.lastCheck")
+    val dictsLastFailure = longPreferencesKey("dicts.lastFailure")
+    // App/Backup/Backup.swift
+    val backupItems = stringSetPreferencesKey("backup.items")
+    val backupLastExport = longPreferencesKey("backup.lastExport")
+    /** iOS 的「我的预设」（安卓 07-8 才有）：从 iOS 备份恢复来的原样存着，再导出时带回去。 */
+    val savedApisRaw = stringPreferencesKey("backup.savedAPIs.raw")
+    /** 安卓专有：看过启用引导。 */
+    val setupSeen = Bool("android.setupSeen", false)
+
+    /** 备份「设置」一项里带上的布尔开关（键表见 BackupFormat.settingsDefaultsKeys）。 */
+    val backupBools = listOf(
+        prediction, predictionEnglish, predictionSpaceChain, emojiSuggestions,
+        correctionQwerty, correctionNineKey, touchCalibration, pickAutoClose,
+        historyEnabled, useTextReplacement, useContacts, grammarEnabled,
+    )
+}

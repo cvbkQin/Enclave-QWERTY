@@ -1,0 +1,308 @@
+# 安卓主 App 界面文字（07-6）。四列用制表符分隔：键名、中文、English、日本語。
+# 英文、日文写「-」：按中文去 iOS 的 L() 里找同一句的译文（iOS 有的句子都照 iOS，改中文时 iOS 那边也要有同一句）。
+# 插值写 %1$s、%2$s。改完运行 python3 scripts/gen-android-strings.py，生成 res/values*/strings_ui.xml。
+# 通用
+tab_home	首页	Home	ホーム
+tab_keyboard	键盘	-	-
+tab_settings	设置	-	-
+ui_back	返回	Back	戻る
+action_save	保存	Save	保存
+action_delete	删除	-	-
+action_cancel	取消	-	-
+action_ok	好	OK	OK
+state_off	未开启	-	-
+state_done	已完成	-	-
+test_tools_title	测试工具	-	-
+# 启用引导
+setup_title	首次设置	-	-
+setup_intro	跟着下面几步把飞地输入法设成手机的输入法。打字和语音输入都在手机上处理，不联网。	Follow these steps to make Enclave your keyboard. Typing and voice input are processed on your phone, offline.	以下の手順で Enclave をキーボードに設定します。入力も音声入力もスマートフォン上で処理し、ネットにはつなぎません。
+setup_step_enable	在系统设置里打开输入法	Turn on the keyboard in Settings	設定でキーボードをオンにする
+setup_step_enable_detail	在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法不联网，打的字只留在手机上。	Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave works offline and keeps your typing on the phone.	「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave はネットにつながず、入力した文字はスマートフォンに残るだけです。
+setup_done_enabled	已打开	On	オン
+setup_open_settings	打开系统设置	Open Settings	設定を開く
+setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
+setup_step_default_detail	在弹出的列表里选飞地输入法，以后打字默认就用它。	Pick Enclave in the list so it becomes your default keyboard.	表示された一覧で Enclave を選ぶと、以後の既定のキーボードになります。
+setup_done_default	已是默认输入法	Default keyboard	既定のキーボード
+setup_pick_ime	选择输入法	Choose keyboard	キーボードを選ぶ
+setup_step_mic	允许使用麦克风	Allow the microphone	マイクを許可する
+setup_done_mic	已允许	Allowed	許可済み
+setup_step_try	试着打几个字	Try it out	試しに入力する
+setup_step_try_detail	在下面的框里打 nihao，按空格。	Type nihao in the box below and press space.	下の欄に nihao と入力してスペースを押します。
+setup_try_placeholder	在这里打字…	-	-
+setup_all_done	都设好了。可以在任何 App 里用飞地输入法打字。	All set. You can type with Enclave in any app.	設定完了です。どのアプリでも Enclave で入力できます。
+setup_optional	可选	Optional	任意
+setup_steps_left	还差 %1$s 步	-	-
+setup_continue	继续设置	Continue setup	設定を続ける
+# 首页
+home_none_yet	还没有	None yet	まだありません
+home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
+home_fuzzy_on	模糊拼音 %1$s 组	-	-
+home_try_typing	试打和启用状态	Try typing & setup status	試し入力と設定状況
+home_ext_count	扩展词库 %1$s 个	%1$s extra dictionaries	追加辞書 %1$s 個
+home_with_grammar	整句模型	sentence model	文モデル
+# 键盘
+kb_primary_language	主要语言	-	-
+kb_lang_footer_chinese	打开键盘先是拼音，按「中/英」切到英文。	-	-
+kb_lang_footer_english_first	打开键盘先是英文，按「中/英」切到拼音。	-	-
+kb_lang_footer_english_only	只有英文全键盘，不打拼音。「中/英」键换成逗号，长按出 ' ? !	-	-
+lang_chinese	中文	Chinese	中国語
+lang_english_first	英文优先	English first	英語優先
+lang_english_only	只用英文	English only	英語のみ
+kb_chinese_layout	中文布局	-	-
+kb_nine_footer	英文总是用全键盘。全拼 / 双拼在选全键盘后出现。	-	-
+layout_nine_short	九宫格	-	-
+layout_qwerty	全键盘（26 键）	-	-
+layout_qwerty_short	全键盘	-	-
+kb_typing	打法	-	-
+kb_full	全拼	-	-
+kb_double	双拼	Double	-
+kb_double_scheme	双拼方案	-	-
+dp_flypy	小鹤	-	-
+dp_ziranma	自然码	-	-
+kb_quick_punct	「，。」键	-	-
+kb_quick_punct_footer	「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。	-	-
+kb_left_of_space	空格左边	-	-
+kb_right_of_space	空格右边	-	-
+kb_pinyin	拼音	-	-
+kb_pinyin_display	拼音显示	-	-
+kb_pinyin_row	上方一行	Above	上の行
+kb_pinyin_side	侧边	Side	横
+kb_correction_qwerty	全键盘自动纠错	-	-
+kb_correction_qwerty_sub	拼音像打错时，候选里给出改对的词；双拼也算	-	-
+kb_correction_nine	九宫格自动纠错	-	-
+kb_correction_nine_sub	按错相邻的键时，候选里给出改对的词	Suggests the corrected word when you hit a neighboring key	隣のキーを押し間違えたとき、修正した語を候補に出します
+kb_prediction	联想	-	-
+kb_prediction_sub	上屏后接着推荐下一个词	-	-
+kb_space_chain	空格连续联想	-	-
+kb_space_chain_sub	有联想时按空格上屏第一个词，一直按就一直往下接	-	-
+kb_emoji	表情	-	-
+kb_emoji_sub	候选里带上相关的表情	Shows related emoji among the candidates	候補に関連する絵文字を表示します
+kb_traditional	繁体输出	-	-
+kb_traditional_sub	候选和上屏都是繁体字，例：输入法 → 輸入法	-	-
+kb_english	英文	English	英語
+kb_english_suggestions	单词补全和联想	-	-
+kb_english_suggestions_sub	打字时补全单词，打完一个词接着推荐下一个	-	-
+kb_auto_cap	句首自动大写	-	-
+kb_auto_cap_sub	句子开头的第一个字母自动大写	-	-
+kb_keys	按键和外观	-	-
+kb_haptics	按键震动	-	-
+kb_sound	按键声音	-	-
+kb_sound_sub	跟着系统的触摸提示音设置	Follows the system touch sound setting	システムのタッチ操作音の設定に従います
+kb_dicts_words	词库和常用词	-	-
+fuzzy_title	模糊拼音	-	-
+fuzzy_on_count	已开 %1$s 组	On: %1$s	%1$s 組オン
+fuzzy_initials	声母	-	-
+fuzzy_finals	韵母	-	-
+fuzzy_footer	例：开了 z = zh，打 zi 也会出「知」。开得越多，候选越杂，按自己的口音选几组就好。	-	-
+# 词库
+deploy_running	正在部署…	-	-
+deploy_failed	部署失败	-	-
+deploy_needed	需要重新部署	-	-
+deploy_ready	已就绪	-	-
+deploy_copying	正在拷贝词库文件 %1$s/%2$s…	Copying dictionary files %1$s/%2$s…	辞書ファイルをコピー中 %1$s/%2$s…
+deploy_took	用时 %1$s 秒	Took %1$s s	所要 %1$s 秒
+dicts_title	词库	-	-
+dicts_deploy_footer	词库在手机上编译，开关扩展词库、下完整句模型后会自动重新部署。	The dictionary is built on your phone. It rebuilds automatically after you change extra dictionaries or download the sentence model.	辞書はスマートフォン上で作成します。追加辞書を切り替えたり文モデルをダウンロードしたりすると、自動で作り直します。
+dicts_pinyin_dict	万象拼音	-	-
+dicts_redeploy	重新部署词库	-	-
+dicts_builtin	内置词库	Built-in dictionaries	内蔵辞書
+dicts_builtin_footer	随 App 带着，也会跟着服务器更新，不用单独下载。点一下可以关掉或删除。	Comes with the app and also updates from the server; no separate download. Tap one to turn it off or remove it.	アプリに同梱され、サーバーからも更新されます。個別のダウンロードは不要です。タップするとオフにしたり削除したりできます。
+dicts_entries	%1$s 条	%1$s entries	%1$s 語
+dicts_removed_builtin	已删除的内置词库	Removed built-in dictionaries	削除した内蔵辞書
+dicts_restore	恢复	Restore	戻す
+dicts_online	在线词库	Online dictionaries	オンライン辞書
+dicts_online_footer	从飞地服务器下载，下完自动校验。	Downloaded from the Enclave server and verified automatically.	Enclave のサーバーからダウンロードし、自動で検証します。
+dicts_download_failed	词库列表读不到，请检查网络后再试。	Can't load the dictionary list. Check your connection and try again.	辞書の一覧を読み込めません。ネットワークを確認してもう一度お試しください。
+dicts_imported	导入的词库	Imported dictionaries	読み込んだ辞書
+dicts_import_footer	支持搜狗细胞词库（.scel）和 Rime 词库（.dict.yaml）。只在手机上处理，不上传。	Supports Sogou cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Processed on your phone, never uploaded.	Sogou セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応しています。スマートフォン上で処理し、アップロードしません。
+dicts_import	导入词库	Import dictionary	辞書を読み込む
+dicts_auto_update	自动更新词库	Update dictionaries automatically	辞書を自動更新
+dicts_auto_update_footer	打开 App 时每周最多检查一次，只下载有新版的词库。	Checks at most once a week when you open the app and downloads only dictionaries with a new version.	アプリを開いたときに週 1 回まで確認し、新しい版がある辞書だけをダウンロードします。
+dicts_checking	正在检查…	Checking…	確認中…
+dicts_check_none	都是最新的。	Everything is up to date.	すべて最新です。
+dicts_check_failed	检查失败，请检查网络后再试。	Check failed. Check your connection and try again.	確認できませんでした。ネットワークを確認してもう一度お試しください。
+dicts_check_updated	更新了 %1$s 个词库。	Updated %1$s dictionaries.	%1$s 個の辞書を更新しました。
+dicts_check_now	现在检查	Check now	今すぐ確認
+dicts_license_note	词库的来源和许可在「设置 › 关于飞地输入法 › 开源许可」里。	Dictionary sources and licenses are in Settings › About Enclave › Open source licenses.	辞書の出典とライセンスは「設定 › Enclave について › オープンソースライセンス」にあります。
+dicts_format_scel	细胞词库	-	-
+dicts_format_rime	Rime 词库	-	-
+dicts_name	名称	Name	名前
+dicts_add	添加	Add	追加
+dicts_import_failed	读不了这个文件	Can't read this file	このファイルを読み込めません
+dicts_import_failed_detail	只支持 .scel 和 .dict.yaml，里面要有能用的词条。	Only .scel and .dict.yaml files with usable entries are supported.	使える語を含む .scel と .dict.yaml のみ対応しています。
+dicts_has_update	有新版本	New version	新しい版があります
+dicts_unavailable	暂不可用	Unavailable	利用できません
+dicts_download	下载	-	-
+dicts_update	更新	-	-
+dicts_rename	改名	Rename	名前を変更
+dict_baike_cn	百科词库	-	-
+dict_baike_global	维基百科词库	-	-
+dict_lol	英雄联盟	-	-
+dict_wzry	王者荣耀	-	-
+dict_genshin	原神	-	-
+dict_hpjy	和平精英	-	-
+dict_meme	网络流行语	-	-
+dict_chengyu	成语	-	-
+dict_diming	地名	-	-
+dict_caijing	财经	-	-
+dict_lvyou	景点、机场、地标	-	-
+license_own	飞地输入法整理	Compiled by Enclave	Enclave 編集
+license_thuocl	THUOCL 清华大学开放中文词库 · MIT	-	-
+license_wiki	维基百科 · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0
+license_wikidata	Wikidata · CC0	Wikidata · CC0	Wikidata · CC0
+license_osm	OpenStreetMap · ODbL	OpenStreetMap · ODbL	OpenStreetMap · ODbL
+license_gov	政府公开数据	Government open data	政府公開データ
+grammar_title	整句模型	-	-
+grammar_footer	长句一次打对的更多，键盘内存会多用一些。	-	-
+grammar_delete	删除模型	-	-
+grammar_downloading	正在下载	-	-
+grammar_pause	暂停	-	-
+grammar_intro	万象语法模型，约 %1$s，不会自动下载。	Wanxiang grammar model, about %1$s; not downloaded automatically.	万象文法モデル、約 %1$s。自動ではダウンロードしません。
+grammar_corrupt	下载的文件不完整，请再试一次。	-	-
+grammar_network	网络断了	-	-
+grammar_line	下载线路	-	-
+grammar_line_cn	中国大陆	-	-
+grammar_line_global	非中国大陆	-	-
+grammar_resume	继续下载（%1$s / %2$s）	Resume (%1$s / %2$s)	ダウンロードを再開（%1$s / %2$s）
+grammar_download	下载	-	-
+# 常用词、常用语
+words_title	常用词	-	-
+words_add	添加常用词	Add word	単語を追加
+words_intro	人名、地名、专有名词：加进来以后，打拼音或缩写就能在候选里直接找到。	Names, places and terms: add them and they show up in the candidates when you type their pinyin or shortcut.	人名・地名・固有名詞を追加すると、ピンインや略語を入力したときに候補に出ます。
+words_count	%1$s 个	%1$s words	%1$s 語
+words_edit	编辑常用词	Edit word	単語を編集
+words_word	词	Word	単語
+words_pinyin	拼音（可不填）	Pinyin (optional)	ピンイン（省略可）
+words_shortcut	缩写（可不填）	Shortcut (optional)	略語（省略可）
+phrases_title	键盘常用语	-	-
+phrases_add	添加常用语	Add phrase	定型文を追加
+phrases_intro	地址、邮箱、常回的话：在键盘的常用语面板里点一下就输入。	Addresses, emails, frequent replies: tap one in the keyboard's phrases panel to enter it.	住所、メール、よく使う返事など。キーボードの定型文パネルでタップすると入力されます。
+phrases_edit	编辑常用语	Edit phrase	定型文を編集
+phrases_field_title	标题（可不填）	Title (optional)	タイトル（省略可）
+phrases_field_text	内容	Text	内容
+# 语音
+voice_title	语音输入	Voice input	音声入力
+voice_ready	可以用	Ready	使用可能
+voice_not_ready	还没设置	Not set up	未設定
+voice_mic_purpose	按住键盘上的麦克风键说话时才录音，在手机上识别，录音不上传。	Recording happens only while you hold the mic key on the keyboard. Speech is recognized on your phone and never uploaded.	キーボードのマイクキーを押している間だけ録音します。認識はスマートフォン上で行い、録音はアップロードしません。
+voice_allow_mic	允许使用麦克风	Allow microphone	マイクを許可
+voice_model_name	模型：%1$s	Model: %1$s	モデル：%1$s
+# 备份
+backup_title	备份与恢复	Backup & Restore	バックアップと復元
+backup_row_sub	导出 .enclave 文件，和 iPhone 版互通	Export a .enclave file; works with the iPhone app	.enclave ファイルに書き出し、iPhone 版と共通
+backup_intro	把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。	Save your settings and words to a .enclave file for a new phone, or to move between iPhone and Android. The file stays where you put it and is never uploaded.	設定と単語を .enclave ファイルに保存します。機種変更や iPhone と Android の間の移行に使えます。ファイルは保存した場所にだけ残り、アップロードしません。
+backup_items_header	备份内容	What to back up	バックアップする内容
+backup_items_footer	安卓版暂不支持学到的词、AI 历史和 API Key，导出时跳过。	The Android app doesn't support learned words, AI history or API keys yet; they're skipped.	Android 版は学習した語、AI 履歴、API キーにまだ対応していないため、書き出しでは省きます。
+backup_not_on_android	安卓版暂不支持	Not on Android yet	Android 版は未対応
+backup_item_settings	设置	-	-
+backup_item_settings_detail	键盘、模糊拼音、双拼、外观等	Keyboard, fuzzy pinyin, double pinyin, appearance and more	キーボード、あいまいピンイン、双拼、外観など
+backup_item_styles	风格	Styles	スタイル
+backup_item_words	常用词	-	-
+backup_item_learned	学到的词	Learned words	学習した語
+backup_item_history	AI 历史	AI history	AI 履歴
+backup_file_header	备份文件	Backup file	バックアップファイル
+backup_last_export	上次导出：%1$s	Last export: %1$s	前回の書き出し：%1$s
+backup_never_exported	还没导出过	Never exported	まだ書き出していません
+backup_export	导出备份	Export backup	バックアップを書き出す
+backup_restore	从备份恢复	Restore from backup	バックアップから復元
+backup_packing	正在打包…	Packing…	まとめています…
+backup_exported	已导出	Exported	書き出しました
+backup_export_failed	导出失败，请换个位置再试。	Export failed. Try another location.	書き出せませんでした。別の場所でお試しください。
+backup_file_prefix	飞地输入法备份	Enclave Backup	Enclave バックアップ
+backup_err_not_backup	这不是飞地输入法的备份文件。	This isn't an Enclave backup file.	Enclave のバックアップファイルではありません。
+backup_err_too_new	这个备份来自更新版本的飞地输入法，请先更新 App。	This backup is from a newer version of Enclave. Update the app first.	新しい版の Enclave で作ったバックアップです。先にアプリを更新してください。
+backup_err_damaged	备份文件损坏了，读不出来。	The backup file is damaged and can't be read.	バックアップファイルが壊れていて読み込めません。
+backup_err_password	密码不对。	Wrong password.	パスワードが違います。
+backup_restored	已恢复	Restored	復元しました
+backup_takes_effect	切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。	Takes effect when you switch back to the keyboard. A copy of your data from before the restore is kept in the app (up to three).	キーボードに戻ると反映されます。復元前のデータは最大 3 件までアプリ内に保存されます。
+backup_in_file	备份里有	In this backup	このバックアップの内容
+backup_from	来自 %1$s · %2$s	From %1$s · %2$s	%1$s・%2$s から
+backup_keys	API Key	API keys	API キー
+backup_keys_android	安卓版还没有 AI 功能，备份里的 API Key 不恢复。	The Android app has no AI features yet, so API keys in the backup aren't restored.	Android 版にはまだ AI 機能がないため、バックアップ内の API キーは復元しません。
+backup_password	备份密码	Backup password	バックアップのパスワード
+backup_merge	合并	Merge	統合
+backup_replace	替换	Replace	置き換え
+backup_merge_footer	合并：保留手机上已有的，加上备份里没有重复的。	Merge: keeps what's on the phone and adds what's new in the backup.	統合：スマートフォンにあるものは残し、バックアップにある新しいものを追加します。
+backup_replace_footer	替换：手机上选中的内容换成备份里的。	Replace: the selected items on the phone are replaced by the backup.	置き換え：選んだ項目をバックアップの内容に置き換えます。
+backup_replace_confirm	替换手机上的内容？	Replace what's on the phone?	スマートフォンの内容を置き換えますか？
+backup_replace_confirm_detail	选中的内容会换成备份里的。恢复前的数据会在 App 里存一份。	The selected items will be replaced by the backup. A copy of your current data is kept in the app.	選んだ項目がバックアップの内容に置き換わります。現在のデータはアプリ内に保存されます。
+backup_replace_action	替换	Replace	置き換える
+backup_restore_failed	恢复失败：%1$s	Restore failed: %1$s	復元できませんでした：%1$s
+backup_updated	已更新	Updated	更新しました
+backup_polish_styles	润色风格	Polish styles	整えるスタイル
+backup_answer_styles	回答风格	Answer styles	回答スタイル
+backup_plus_items	新增 %1$s 个	%1$s added	%1$s 件追加
+backup_plus_words	新增 %1$s 个	%1$s added	%1$s 語追加
+backup_plus_words_existing	新增 %1$s 个，%2$s 个已有	%1$s added, %2$s already there	%1$s 語追加、%2$s 語は既存
+backup_keys_restored	恢复了 %1$s 个	%1$s restored	%1$s 件復元
+backup_not_restored	没有恢复	Not restored	復元していません
+# 设置
+settings_sync	同步	-	-
+settings_general	通用	-	-
+settings_appearance	日间 / 夜间	-	-
+settings_appearance_footer	只改飞地输入法 App。键盘跟着正在打字的 App 变深浅，和系统键盘一样。	-	-
+appearance_system	跟随系统	System	システム
+appearance_light	日间	Light	ライト
+appearance_dark	夜间	Dark	ダーク
+settings_getting_started	上手	-	-
+settings_feedback	反馈	-	-
+settings_feedback_footer	闪退和无响应的记录只存在手机上。	Crash and freeze records stay on your phone.	クラッシュと応答なしの記録はスマートフォンにだけ保存します。
+settings_test_tools	测试工具	-	-
+settings_test_tools_footer	试打、按键耗时和重新部署，测试用。	Test typing, key timing and redeploy, for testing.	試し入力、キーの所要時間、再作成。テスト用です。
+language_title	语言	-	-
+language_system	跟随系统	System	システム
+language_footer	只改飞地输入法 App 里的文字。	Changes the text in the Enclave app only.	Enclave アプリ内の表示だけを変更します。
+privacy_policy	隐私政策	Privacy Policy	プライバシーポリシー
+# 诊断、反馈
+diag_title	诊断记录	Diagnostics	診断記録
+diag_none	没有	None	なし
+diag_intro	App 和键盘闪退、无响应时记一条，只存在手机上。提交反馈时可以附上，帮开发者找问题。	A record is saved when the app or keyboard crashes or freezes. Records stay on your phone; you can attach them to feedback to help find the problem.	アプリやキーボードがクラッシュしたり応答しなくなったりすると記録します。記録はスマートフォンにだけ保存し、フィードバックに添付して原因調査に役立てられます。
+diag_empty	还没有记录。	No records yet.	まだ記録はありません。
+diag_clear_all	清空记录	-	-
+diag_clear_confirm	清空所有诊断记录？	Clear all diagnostic records?	診断記録をすべて消去しますか？
+diag_clear	清空	-	-
+diag_detail	详情	Details	詳細
+diag_kind	类型	Type	種類
+diag_time	时间	Time	時刻
+diag_version	版本	Version	バージョン
+diag_device	设备	Device	デバイス
+diag_kind_crash	闪退	Crash	クラッシュ
+diag_kind_native	闪退（引擎）	Crash (engine)	クラッシュ（エンジン）
+diag_kind_anr	无响应	Not responding	応答なし
+diag_kind_other	异常退出	Abnormal exit	異常終了
+feedback_title	反馈问题	-	-
+feedback_bug	问题	Problem	不具合
+feedback_suggestion	建议	Suggestion	提案
+feedback_bug_placeholder	遇到了什么问题？在哪个 App 里、怎么操作的？	What went wrong? In which app, and what did you do?	どんな問題がありましたか？どのアプリで、どう操作しましたか？
+feedback_suggestion_placeholder	想要什么功能，或者哪里可以更好？	What would you like added or improved?	欲しい機能や改善してほしい点は？
+feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
+feedback_contact_footer	邮箱或其他联系方式，需要问细节时用。	An email or other contact, in case we need more details.	詳しく伺う必要があるときのためのメールなどの連絡先。
+feedback_screenshots	截图	Screenshots	スクリーンショット
+feedback_screenshots_footer	最多 3 张，会压缩后再发。	Up to 3, compressed before sending.	最大 3 枚。圧縮してから送信します。
+feedback_add_screenshot	添加截图	Add screenshot	スクリーンショットを追加
+feedback_remove_screenshots	移除截图	Remove screenshots	スクリーンショットを削除
+feedback_attach_diag	附上诊断记录	Attach diagnostic records	診断記録を添付
+feedback_diag_footer	只有闪退和无响应的技术信息，不含你打的字。	Technical crash and freeze info only, nothing you typed.	クラッシュと応答なしの技術情報のみで、入力した文字は含みません。
+feedback_meta_header	一起发送	Sent along	一緒に送信
+feedback_meta_footer	帮开发者判断问题出在哪个版本和机型。	Helps the developer tell which version and device the problem is on.	問題が出ているバージョンと機種の特定に使います。
+feedback_send	提交	Send	送信
+feedback_sent	已收到，谢谢反馈。	Received. Thanks for the feedback.	受け付けました。フィードバックありがとうございます。
+feedback_err_invalid	内容不完整，请检查后再提交。	Something is missing. Check and send again.	内容が不完全です。確認してもう一度送信してください。
+feedback_err_too_large	内容太大了，少附几张截图再试。	Too large. Attach fewer screenshots and try again.	サイズが大きすぎます。スクリーンショットを減らしてお試しください。
+feedback_err_rate	提交得太频繁，请稍后再试。	Too many submissions. Try again later.	送信が多すぎます。しばらくしてからお試しください。
+feedback_err_server	服务器出错了，请稍后再试。	Server error. Try again later.	サーバーエラーです。しばらくしてからお試しください。
+feedback_err_network	连不上服务器，请检查网络后再试。	Can't reach the server. Check your connection and try again.	サーバーに接続できません。ネットワークを確認してお試しください。
+# 关于
+about_title	关于飞地输入法	-	-
+about_version	版本	Version	バージョン
+about_licenses	开源许可	Open source licenses	オープンソースライセンス
+about_attribution	署名	Attributions	クレジット
+attribution_wanxiang	拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。	The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0.	ピンイン辞書は amzxyz の「万象拼音」（github.com/amzxyz/rime_wanxiang）をもとに CC BY 4.0 で使用しています。Enclave は声調記号を取り除き、頻度に応じて語を削っています。任意でダウンロードできる文モデルは amzxyz の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）で、CC BY 4.0 のもと改変せずに使用しています。
+attribution_sensevoice	语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。	Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.	音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。
+attribution_thuocl	来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。	-	-
+licenses_engine	拼音引擎	Pinyin engine	ピンインエンジン
+licenses_voice	语音识别	Speech recognition	音声認識
+licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseVoice 模型协议的全文。	Full texts for the sherpa-onnx speech engine, the libraries it uses, and the SenseVoice model license.	音声認識エンジン sherpa-onnx とその使用ライブラリ、SenseVoice モデル規約の全文。
+licenses_data	词库数据	Dictionary data	辞書データ
+licenses_wanxiang	万象拼音	-	-
+licenses_android	安卓组件	Android components	Android コンポーネント

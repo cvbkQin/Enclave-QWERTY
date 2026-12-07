@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -68,6 +69,35 @@ android {
     }
 }
 
+// 07-6：仓库里和 iOS 共用的文件打进 assets：内置扩展词库（Configs/ExtDicts → ext_dicts/），
+// 语音的第三方许可（android/voice/licenses → licenses/voice/，关于页逐个列出，05 要求）。
+abstract class SharedAssets : DefaultTask() {
+    @get:InputDirectory abstract val extDicts: DirectoryProperty
+    @get:InputDirectory abstract val voiceLicenses: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+    @get:Inject abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun run() {
+        fs.sync {
+            into(output)
+            from(extDicts) { into("ext_dicts") }
+            from(voiceLicenses) { into("licenses/voice") }
+        }
+    }
+}
+
+val sharedAssets = tasks.register<SharedAssets>("enclaveSharedAssets") {
+    extDicts.set(rootProject.layout.projectDirectory.dir("../Configs/ExtDicts"))
+    voiceLicenses.set(rootProject.layout.projectDirectory.dir("voice/licenses"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets, SharedAssets::output)
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
@@ -113,6 +143,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
