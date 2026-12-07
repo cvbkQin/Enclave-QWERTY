@@ -72,7 +72,7 @@
     <string name="dp_hint_footer_fixed">各キーに韻母と zh / ch / sh を常に表示します。慣れたらオフにできます。</string>
     <string name="dp_hint_footer_dynamic">声母の前は zh / ch / sh だけを表示。声母を押すと、各キーには組み合わせられる韻母だけを表示し、合わないキーは薄くなります。</string>
     <string name="dp_preview">キーボードでの表示</string>
-    <string name="dp_preview_footer">双拼をやめるには、前のページで「入力方式」を全拼に戻します。</string>
+    <string name="dp_preview_footer">ピンイン行には完全なピンイン（ni hao）が表示され、横に押したキーが小さな灰色で出ます。双拼をやめるには、前のページで「入力方式」を全拼に戻します。</string>
     <string name="dp_preview_description">%1$s のキーボードのプレビュー</string>
     <string name="dp_preview_space">空白</string>
     <string name="dp_preview_go">実行</string>
@@ -84,7 +84,7 @@
     <string name="dp_input">入力</string>
     <string name="dp_mix">全拼も受け付ける</string>
     <string name="dp_mix_sub">双拼でも zhangsan のような全拼で入力できます</string>
-    <string name="dp_mix_footer">初期設定はオフ。3 文字以上の全拼は双拼とぶつかりやすく（shi が「sang + i」と読まれるなど）、オンにすると候補が乱れることがあります。</string>
+    <string name="dp_mix_footer">初期設定はオフ。3 文字以上の全拼は双拼とぶつかりやすく（shi が「sang + i」と読まれるなど）、オンにすると候補が乱れることがあります。たまに全拼を入れたいだけなら、ピンイン行のピンインをタップすると文字のまま入力できます。</string>
     <string name="kb_quick_punct">「，。」キー</string>
     <string name="kb_quick_punct_footer">「，。」キーは QWERTY のみです。10キーにはもともと「，。?!」キーがあります。</string>
     <string name="kb_left_of_space">スペースの左</string>
