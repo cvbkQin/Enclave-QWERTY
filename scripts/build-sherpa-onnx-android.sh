@@ -25,7 +25,9 @@ SHERPA_SHA256="e94bdc0fdb901fa22b8ae277fd8ce2caecb8ce1164c2acd6e4465e9bdc484fb1"
 # ONNX Runtime（MIT）。两种来源，ORT_SOURCE 选：
 #   microsoft：微软在 Maven Central 发布的官方安卓包（AAR 里带头文件和各 ABI 的 libonnxruntime.so）
 #   k2fsa：sherpa-onnx 作者从 ONNX Runtime 源码编的安卓包（官方 sherpa-onnx 预编译包用的就是它）
-ORT_SOURCE="${ORT_SOURCE:-k2fsa}"
+# 默认用微软官方包：来源清楚，许可声明（ThirdPartyNotices）和 android/voice/licenses/ 里那份同版本。
+# k2fsa 的包每个 ABI 小约 6 MB，模拟器上识别速度看不出差别（12-07 各跑一次）；要换得先让 05 确认许可声明。
+ORT_SOURCE="${ORT_SOURCE:-microsoft}"
 if [[ "$ORT_SOURCE" == microsoft ]]; then
   ORT_VERSION="1.28.0"
   ORT_URL="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
@@ -33,7 +35,7 @@ if [[ "$ORT_SOURCE" == microsoft ]]; then
 else
   ORT_VERSION="1.28.2"
   ORT_URL="https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$ORT_VERSION/onnxruntime-android-$ORT_VERSION.zip"
-  ORT_SHA256="PIN_ME"
+  ORT_SHA256="01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d"
 fi
 
 KEY="$(sha256sum "$0" | cut -c1-12)-$ORT_SOURCE"
@@ -78,7 +80,6 @@ command -v cmake >/dev/null && command -v ninja >/dev/null || { echo "要装 cma
 fetch() { # url sha256 dest
   curl -fL --retry 4 --retry-delay 5 -o "$3" "$1"
   local got; got="$(sha256sum "$3" | cut -d' ' -f1)"
-  if [[ "$2" == PIN_ME ]]; then echo "::warning::$1 sha256 还没固定：$got"; return; fi
   [[ "$got" == "$2" ]] || { echo "$1 的 sha256 不对：期望 $2，实际 $got" >&2; exit 1; }
 }
 
