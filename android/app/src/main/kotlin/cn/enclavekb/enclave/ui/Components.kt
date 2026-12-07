@@ -139,14 +139,14 @@ fun Group(
     }
 }
 
-/** 一段不在卡片里的文字（页顶说明、空列表的提示）。 */
+/** 一段不在卡片里的文字（页顶说明、空列表的提示）。small：灰色小字（操作步骤、署名这类补充说明）。 */
 @Composable
-fun Note(text: String) {
+fun Note(text: String, small: Boolean = false) {
     run {
         Text(
             text,
-            Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.bodyMedium,
+            Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = if (small) 4.dp else 8.dp),
+            style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

@@ -230,7 +230,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.voice_import))
                 }
             }
-            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME))
+            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME), small = true)
         } else {
             Group {
                 ActionRow(stringResource(R.string.voice_delete), destructive = true) {
@@ -240,6 +240,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Note(stringResource(R.string.attribution_sensevoice))
+        // 05 要求下载页也放完整署名（compliance/安卓语音/05审核意见.md），先保留全文、改成小字；要精简成一行得 05 点头。
+        Note(stringResource(R.string.attribution_sensevoice), small = true)
     }
 }
