@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+.cxx/
+# 引擎静态库和词库数据，由 scripts/ 下的安卓脚本生成或下载
+engine/prebuilt/
+app/src/main/assets/rime/

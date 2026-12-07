@@ -1,0 +1,61 @@
+package cn.enclavekb.enclave.ime
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+/** 占位键盘（P0 骨架）：样式不定稿，UI 由 02 出图后再做。 */
+@Composable
+fun KeyboardView(onText: (String) -> Unit, onDelete: () -> Unit, onEnter: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFD1D3D9))
+            .navigationBarsPadding()
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        rows.forEachIndexed { i, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { c -> Key(c.toString(), Modifier.weight(1f)) { onText(c.toString()) } }
+                if (i == rows.lastIndex) Key("⌫", Modifier.weight(1.5f), onDelete)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Key("，", Modifier.weight(1f)) { onText("，") }
+            Key("空格", Modifier.weight(5f)) { onText(" ") }
+            Key("。", Modifier.weight(1f)) { onText("。") }
+            Key("换行", Modifier.weight(1.5f), onEnter)
+        }
+    }
+}
+
+@Composable
+private fun Key(label: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(44.dp)
+            .background(Color.White, RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, fontSize = 18.sp, color = Color.Black)
+    }
+}
