@@ -826,7 +826,10 @@ final class AppStore: ObservableObject {
     /// 测试失败时接口卡上的红字：认得的原因用短句（同「最近 20 次」，比如「Key 无效（401）」），
     /// 不把服务商返回的原始 JSON（里面可能带 Key 的后几位）显示出来；认不得的才用原始信息。
     static func testFailureText(_ error: Error, _ failure: String?) -> String {
-        guard let failure, failure != UsageStats.Request.Failure.other else { return error.localizedDescription }
+        guard let failure, failure != UsageStats.Request.Failure.other else {
+            // 认不得的：我们自己的错误用写好的说明，系统的只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
+            return errorText(error) { L("测试没通过（错误 \($0)）。", "Test failed (error \($0)).", "テストに失敗しました（エラー \($0)）。") }
+        }
         return UsageStats.Request(ms: 0, ok: false, at: Date(), error: failure).failureText
     }
 
