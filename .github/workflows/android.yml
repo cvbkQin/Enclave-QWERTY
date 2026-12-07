@@ -79,6 +79,9 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
           echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
           echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: sherpa-onnx prebuilt libs (voice, 07-3)
+        working-directory: .
+        run: bash scripts/fetch-sherpa-onnx-android.sh
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug testDebugUnitTest assembleDebugAndroidTest
       - name: Sizes
@@ -114,7 +117,8 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
-            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
+            # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
             adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
       - name: Timing summary
         if: always()

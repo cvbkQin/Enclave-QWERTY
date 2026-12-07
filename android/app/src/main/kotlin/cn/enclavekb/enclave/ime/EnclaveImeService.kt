@@ -52,6 +52,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private val keys = Channel<Pair<KeyAction, Long>>(Channel.UNLIMITED)
     val metrics = KeyMetrics()
     private var createdAt = 0L
+    private val voice by lazy { VoiceInput(this) { currentInputConnection?.commitText(it, 1) } }
 
     override fun onCreate() {
         super.onCreate()
@@ -75,7 +76,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         return ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@EnclaveImeService)
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
-            setContent { KeyboardView(ui, ::onAction) }
+            setContent { KeyboardView(ui, ::onAction, voice.status) }
         }
     }
 
@@ -98,13 +99,21 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
+        voice.release()
         send(KeyAction.Reset)
         writeMetrics()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         super.onFinishInputView(finishingInput)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // 键盘收起后（UI_HIDDEN 及以上）系统要内存时，把语音模型放掉，下次用时再加载。
+        if (level >= TRIM_MEMORY_UI_HIDDEN) voice.trim()
+    }
+
     override fun onDestroy() {
+        voice.destroy()
         if (active === this) active = null
         keys.close()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
@@ -129,6 +138,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 if (ui.chinese) send(KeyAction.CommitRaw)
                 ui = ui.copy(chinese = !ui.chinese)
             }
+            UiAction.MicDown -> voice.press()
+            UiAction.MicUp -> voice.release()
             UiAction.OpenApp -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )

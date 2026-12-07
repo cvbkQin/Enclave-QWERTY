@@ -11,6 +11,9 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // sherpa-onnx 的配置类是 JNI 按字段名反射读的，混淆后会找不到。
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
@@ -27,4 +30,6 @@ kotlin {
 
 dependencies {
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
