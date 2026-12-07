@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.ai
 
+import androidx.compose.ui.res.stringResource
+import cn.enclavekb.enclave.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -493,13 +495,13 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
         ) {
             Icon(AiIcons.pencil, null, Modifier.size(13.dp), tint = c.purpleText)
             Spacer(Modifier.width(4.dp))
-            ShrinkText(L("正在修改 AI 结果", "Editing AI result", "AI の結果を編集中"), 13f, FontWeight.SemiBold, c.purpleText)
+            ShrinkText(stringResource(R.string.ime_ai_editing), 13f, FontWeight.SemiBold, c.purpleText)
         }
         Spacer(Modifier.weight(0.001f))
         Box(
             Modifier.size(84.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.key).clickable { ai.cancelCardEdit() },
             contentAlignment = Alignment.Center,
-        ) { ShrinkText(L("取消修改", "Cancel", "キャンセル"), 14f, FontWeight.SemiBold, colors.text) }
+        ) { ShrinkText(stringResource(R.string.ime_ai_edit_cancel), 14f, FontWeight.SemiBold, colors.text) }
         Row(
             Modifier.size(104.dp, h.dp).clip(RoundedCornerShape(50))
                 .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))))
@@ -508,7 +510,7 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
         ) {
             Icon(AiIcons.check, null, Modifier.size(13.dp), tint = Color.White)
             Spacer(Modifier.width(4.dp))
-            ShrinkText(L("完成修改", "Done", "完了"), 14f, FontWeight.SemiBold, Color.White)
+            ShrinkText(stringResource(R.string.ime_ai_edit_done), 14f, FontWeight.SemiBold, Color.White)
         }
     }
 }
@@ -598,8 +600,7 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
         }
         // 小标题（iOS 11.5 灰）。
         Text(
-            (if (answer) L("问答风格", "Answer style", "回答スタイル") else L("润色风格", "Polish style", "整えるスタイル")) +
-                L(" · 点图钉固定到 AI 栏", " · Tap the pin to add to the AI bar", " · ピンで AI バーに固定"),
+            stringResource(if (answer) R.string.ime_ai_answer_styles_title else R.string.ime_ai_polish_styles_title),
             Modifier.height(26.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
             fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
@@ -617,15 +618,15 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "＋ " + (if (answer) L("添加问答风格", "Add answer style", "回答スタイルを追加") else L("添加润色风格", "Add polish style", "整えるスタイルを追加")),
+                    "＋ " + stringResource(if (answer) R.string.ime_ai_add_answer_style else R.string.ime_ai_add_polish_style),
                     fontSize = dpSp(15f), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         val count = ai.settings.pinnedStyleIDs.size
         Text(
-            if (ai.pinLimitHit) L("最多固定 5 个，先点实心图钉取消一个", "Up to 5 pins. Unpin one first.", "固定は 5 つまで。先に 1 つ解除してください")
-            else L("已固定 $count / 5 · 长按 AI 栏上的固定键也能取消", "$count / 5 pinned · Long-press a pinned key to unpin", "固定 $count / 5 · AI バーで長押しでも解除"),
+            if (ai.pinLimitHit) stringResource(R.string.ime_ai_pin_limit, "5")
+            else stringResource(R.string.ime_ai_pinned_count, count.toString(), "5"),
             Modifier.height(38.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
             fontSize = dpSp(11f), fontWeight = if (ai.pinLimitHit) FontWeight.SemiBold else FontWeight.Normal,
             color = if (ai.pinLimitHit) Color(0xFFE5484D) else colors.secondary, maxLines = 2, lineHeight = dpSp(14f),

@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.ime
 
+import cn.enclavekb.enclave.R
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -96,15 +97,15 @@ class VoiceInput(
             Log.w(TAG, "识别超时")
             backend.cancel(session)
             end()
-            flash("识别超时了，再说一次")
+            flash(s(R.string.ime_voice_timeout))
         }
     }
 
     fun press() {
-        if (phase == Phase.RECOGNIZING) return flash("上一句还在识别，请稍等")
+        if (phase == Phase.RECOGNIZING) return flash(s(R.string.ime_voice_busy))
         if (phase == Phase.LISTENING) return
         if (!VoiceRecorder.hasPermission(context)) {
-            return flash("没有麦克风权限", opensApp = true, detail = "到 飞地输入法 App › 语音输入 打开")
+            return flash(s(R.string.ime_voice_no_permission), opensApp = true, detail = s(R.string.ime_voice_no_permission_detail))
         }
         // 07-8：设置里选了云端、填了 Key，就用云端识别（用户自己的服务商）；否则照旧用本地模型。
         val cloud = cn.enclavekb.enclave.aiapp.AiServices.cloudVoice()
@@ -117,15 +118,15 @@ class VoiceInput(
             backendInstance = null
         }
         if (cloud == null && !SenseVoiceModel.isInstalled(context.filesDir)) {
-            return flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
+            return flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail))
         }
-        if (inCall()) return flash("正在通话，暂时用不了语音输入")
-        if (!requestFocus()) return flash("别的应用正在用麦克风", detail = "稍后再试")
+        if (inCall()) return flash(s(R.string.ime_voice_in_call))
+        if (!requestFocus()) return flash(s(R.string.ime_voice_mic_busy), detail = s(R.string.ime_voice_try_later))
         session++
         val id = session
         if (!recorder.start(context, recorderListener(id))) {
             abandonFocus()
-            return flash("麦克风打不开", detail = "可能被别的应用占用，稍后再试")
+            return flash(s(R.string.ime_voice_mic_failed), detail = s(R.string.ime_voice_mic_failed_detail))
         }
         phase = Phase.LISTENING
         afterNote = null
@@ -149,7 +150,7 @@ class VoiceInput(
             stopRecording()
             backend.cancel(session)
             end()
-            return flash("已取消")
+            return flash(s(R.string.ime_voice_cancelled))
         }
         finishRecording(null)
     }
@@ -179,7 +180,7 @@ class VoiceInput(
         if (seconds < MIN_SECONDS) {
             backend.cancel(session)
             end()
-            return flash(note ?: "说话时间太短")
+            return flash(note ?: s(R.string.ime_voice_too_short))
         }
         afterNote = note
         phase = Phase.RECOGNIZING
@@ -213,8 +214,8 @@ class VoiceInput(
             main.post {
                 if (id != session || phase != Phase.LISTENING) return@post
                 when (reason) {
-                    VoiceRecorder.StopReason.LIMIT -> finishRecording("已经说了 $PANEL_MAX_SECONDS 秒")
-                    VoiceRecorder.StopReason.ERROR -> finishRecording("录音被打断了")
+                    VoiceRecorder.StopReason.LIMIT -> finishRecording(context.getString(R.string.ime_voice_limit, PANEL_MAX_SECONDS))
+                    VoiceRecorder.StopReason.ERROR -> finishRecording(s(R.string.ime_voice_interrupted))
                 }
             }
         }
@@ -239,8 +240,8 @@ class VoiceInput(
                     onResult(text)
                     afterNote?.let { flash(it) }
                 }
-                silenced -> flash("没录到声音", detail = "麦克风被别的应用占用了")
-                else -> flash("没听清，再说一次")
+                silenced -> flash(s(R.string.ime_voice_silent), detail = s(R.string.ime_voice_silent_detail))
+                else -> flash(s(R.string.ime_voice_unclear))
             }
         }
 
@@ -249,11 +250,11 @@ class VoiceInput(
             if (phase == Phase.LISTENING) stopRecording()
             end()
             when (error) {
-                VoiceError.NO_MODEL -> flash("还没下载语音模型", opensApp = true, detail = "到 飞地输入法 App › 语音输入 下载")
-                VoiceError.MODEL_LOAD -> flash("语音模型加载失败", opensApp = true, detail = "到 飞地输入法 App › 语音输入 重新下载")
+                VoiceError.NO_MODEL -> flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail))
+                VoiceError.MODEL_LOAD -> flash(s(R.string.ime_voice_model_failed), opensApp = true, detail = s(R.string.ime_voice_model_failed_detail))
                 VoiceError.RECOGNIZE -> (backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend)?.failureText
-                    ?.let { flash("云端识别失败", opensApp = true, detail = it) } ?: flash("没听清，再说一次")
-                VoiceError.SERVICE_DIED -> flash("语音识别被系统中断了", detail = "再按一次试试")
+                    ?.let { flash(s(R.string.ime_voice_cloud_failed), opensApp = true, detail = it) } ?: flash(s(R.string.ime_voice_unclear))
+                VoiceError.SERVICE_DIED -> flash(s(R.string.ime_voice_service_died), detail = s(R.string.ime_voice_service_died_detail))
             }
         }
     }
@@ -282,7 +283,7 @@ class VoiceInput(
             )
             .setOnAudioFocusChangeListener({ change ->
                 if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                    if (phase == Phase.LISTENING) finishRecording("录音被打断了")
+                    if (phase == Phase.LISTENING) finishRecording(s(R.string.ime_voice_interrupted))
                 }
             }, main)
             .build()
@@ -296,6 +297,9 @@ class VoiceInput(
         focusRequest?.let { audio?.abandonAudioFocusRequest(it) }
         focusRequest = null
     }
+
+    /** 提示的字跟 App 的语言走（07-4 三语；输入法服务换了 getResources）。 */
+    private fun s(id: Int): String = context.getString(id)
 
     private fun flash(text: String, opensApp: Boolean = false, detail: String? = null) {
         val n = VoiceNotice(text, opensApp, detail)

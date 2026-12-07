@@ -42,6 +42,8 @@ interface KeyboardPlatform {
     fun emojiCatalog(): List<EmojiData.Section>
     /** 「常用 / 剪贴板」面板的数据和系统剪贴板（07-9）。 */
     val quick: QuickSource get() = QuickSource.None
+    /** 界面文字（三语，跟 App 的语言走）：R.string 的 id。 */
+    fun text(id: Int): String = id.toString()
 }
 
 /** 键盘发出去的事：都交给输入法服务。 */
@@ -528,7 +530,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun clipAction(action: QuickPanelState.ClipAction, item: cn.enclavekb.enclave.clipboard.ClipItem) {
-        quick.perform(action, item, output::paste)?.let(::showToast)
+        quick.perform(action, item, output::paste)?.let { showToast(platform.text(it)) }
     }
 
     /** 点「点一下粘贴」那一行。 */

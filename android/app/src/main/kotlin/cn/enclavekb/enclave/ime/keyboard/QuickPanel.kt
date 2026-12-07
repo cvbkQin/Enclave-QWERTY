@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -178,20 +179,20 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
 
     enum class ClipAction { PASTE, ADD_TO_PHRASES, COPY, DELETE }
 
-    /** 长按菜单里的一项。返回要显示的提示（没有就是 null）。 */
-    fun perform(action: ClipAction, item: ClipItem, commit: (String) -> Unit): String? {
+    /** 长按菜单里的一项。返回要显示的提示（R.string 的 id，没有就是 null）。 */
+    fun perform(action: ClipAction, item: ClipItem, commit: (String) -> Unit): Int? {
         menu = null
         return when (action) {
             ClipAction.PASTE -> { commit(item.text); null }
             ClipAction.ADD_TO_PHRASES -> {
                 phrases = source.addToPhrases(item.text)
-                "★ 已加到常用语，可在 App 里改拼音和简码"
+                R.string.ime_added_to_phrases
             }
             ClipAction.COPY -> {
                 // 自己写进去的不算「新复制的内容」。
                 source.copy(item.text)?.let { source.lastSeen = it.stamp }
                 hasNew = false
-                "已复制"
+                R.string.ime_copied
             }
             ClipAction.DELETE -> {
                 source.removeClip(item.id)

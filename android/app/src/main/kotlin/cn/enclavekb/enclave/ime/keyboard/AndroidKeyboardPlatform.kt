@@ -14,6 +14,8 @@ import android.view.View
  * 键盘自己的开关先存在 SharedPreferences「keyboard」里，键名照 iOS 的 Shared/Settings.swift（keyHaptics、keySound），07-6 接设置页。
  */
 class AndroidKeyboardPlatform(private val context: Context) : KeyboardPlatform {
+    override fun text(id: Int): String = context.getString(id)
+
     private val handler = Handler(Looper.getMainLooper())
     private val prefs = context.getSharedPreferences("keyboard", Context.MODE_PRIVATE)
     private val audio = context.getSystemService(AudioManager::class.java)

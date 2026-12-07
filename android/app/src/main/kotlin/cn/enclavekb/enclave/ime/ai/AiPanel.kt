@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.ai
 
+import androidx.compose.ui.res.stringResource
+import cn.enclavekb.enclave.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -390,8 +392,8 @@ private fun Pager(ai: AiController, index: Int, count: Int) {
 private fun HintBody(ai: AiController) {
     val colors = LocalKeyboardColors.current
     val text = ai.notice ?: when {
-        ai.helpShowsPending && !ai.helpFieldHasText -> L("刚复制了一句话。点「帮回」写回复；想怎么回可以先写在下面，也可以留空", "You just copied a message. Tap Reply to write a reply; say how to reply below, or leave it blank", "メッセージをコピーしました。「返信」で返信を作成。どう返すかは下に書いても、空欄でも OK")
-        else -> L("点润色键，按当前风格改输入框里的话；点「问答」，回答下面写的问题。结果出现在这里", "Tap the polish key to edit your text in the current style; tap Ask to answer the question below. The result shows here", "整えるキーで入力欄の文章を今のスタイルで直し、「質問」で下に書いた質問に答えます。結果はここに表示されます")
+        ai.helpShowsPending && !ai.helpFieldHasText -> stringResource(R.string.ime_ai_hint_copied)
+        else -> stringResource(R.string.ime_ai_hint_empty)
     }
     Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = dpSp(13.5f), color = colors.secondary, lineHeight = dpSp(18f))
 }
@@ -402,9 +404,9 @@ private fun Checklist(ai: AiController) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(L("AI 要先填你自己的 API Key", "Add your own API key to use AI", "AI を使うには自分の API キーが必要です"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.ime_ai_nokey_title), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         GateNote(
-            L("在 App 的「接口和提示词」里填服务商的地址、模型和你自己的 API Key。拼音输入不受影响。", "Add the provider URL, model and your own API key under API & Prompts in the app. Pinyin input still works.", "アプリの「API とプロンプト」でサービスの URL、モデル、自分の API キーを入力してください。ピンイン入力はそのまま使えます。"),
+            stringResource(R.string.ime_ai_nokey_note),
             fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f),
         )
         Row {
@@ -606,14 +608,14 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
                     Text(
                         when {
                             ai.helpWait != null || ai.session?.currentIsReply == true -> L("补充要求，再点「帮回」重写", "Add a request, then tap Reply again", "指示を足して「返信」で書き直し")
-                            else -> L("问个问题，或说说这段话想怎么改", "Ask anything, or say how to change it", "質問するか、どう直すかを書いてください")
+                            else -> stringResource(R.string.ime_ai_ask_placeholder)
                         },
                         Modifier.weight(1f, fill = false),
                         fontSize = dpSp(14f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     if (!active) {
                         Spacer(Modifier.weight(1f))
-                        Text(L("点这里输入", "Tap to type", "タップして入力"), Modifier.padding(start = 6.dp), fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1)
+                        Text(stringResource(R.string.ime_ai_ask_tap), Modifier.padding(start = 6.dp), fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1)
                     }
                 }
             } else {
@@ -665,10 +667,10 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                         Icon(AiIcons.sparkle, null, Modifier.size(14.dp), tint = Color(0xFFFFE9A8))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Text(L("AI 要先填你自己的 API Key", "Add your own API key to use AI", "AI を使うには自分の API キーが必要です"), Modifier.weight(1f), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.ime_ai_nokey_title), Modifier.weight(1f), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 GateNote(
-                    L("在 App 的「接口和提示词」里填服务商的地址、模型和你自己的 API Key。拼音输入不受影响。", "Add the provider URL, model and your own API key under API & Prompts in the app. Pinyin input still works.", "アプリの「API とプロンプト」でサービスの URL、モデル、自分の API キーを入力してください。ピンイン入力はそのまま使えます。"),
+                    stringResource(R.string.ime_ai_nokey_note),
                     fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f).padding(start = 40.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

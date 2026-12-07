@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -116,7 +118,26 @@ fun SymbolPanel(model: KeyboardModel) {
     }
 }
 
-private fun sectionTitle(id: String) = id
+/** 分类名跟 App 的语言走（id 是中文，也用来找图标）。 */
+@Composable
+fun sectionTitle(id: String): String = when (id) {
+    "最近" -> stringResource(R.string.ime_emoji_recent)
+    "笑脸" -> stringResource(R.string.ime_emoji_smileys)
+    "手势" -> stringResource(R.string.ime_emoji_gestures)
+    "动物" -> stringResource(R.string.ime_emoji_animals)
+    "食物" -> stringResource(R.string.ime_emoji_food)
+    "活动" -> stringResource(R.string.ime_emoji_activities)
+    "出行" -> stringResource(R.string.ime_emoji_travel)
+    "物品" -> stringResource(R.string.ime_emoji_objects)
+    "符号" -> stringResource(R.string.ime_emoji_symbols)
+    "旗帜" -> stringResource(R.string.ime_emoji_flags)
+    "开心" -> stringResource(R.string.ime_kaomoji_happy)
+    "难过" -> stringResource(R.string.ime_kaomoji_sad)
+    "生气" -> stringResource(R.string.ime_kaomoji_angry)
+    "害羞" -> stringResource(R.string.ime_kaomoji_shy)
+    "无语" -> stringResource(R.string.ime_kaomoji_speechless)
+    else -> id
+}
 
 @Composable
 private fun EmojiCell(emoji: String, modifier: Modifier, onTap: () -> Unit) {
@@ -172,17 +193,18 @@ private fun PanelBottomBar(model: KeyboardModel, isEmoji: Boolean, tabs: List<St
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        PanelKey(60f, if (model.chinese) "返回" else "ABC") { model.closePanel() }
+        PanelKey(60f, if (model.chinese) "返回" else "ABC", if (model.chinese) stringResource(R.string.ime_key_back) else "ABC") { model.closePanel() }
         LazyRow(Modifier.weight(1f).fillMaxHeight(), state = tabList, verticalAlignment = Alignment.CenterVertically) {
             items(tabs) { id ->
                 val on = id == current
+                val title = sectionTitle(id)
                 Box(
                     Modifier
                         .padding(horizontal = 1.dp)
                         .clip(RoundedCornerShape(9.dp))
                         .background(if (on) colors.softPurpleFill else Color.Transparent)
                         .clickable { jump(id) }
-                        .semantics { contentDescription = id },
+                        .semantics { contentDescription = title },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isEmoji) {
@@ -191,7 +213,7 @@ private fun PanelBottomBar(model: KeyboardModel, isEmoji: Boolean, tabs: List<St
                         }
                     } else {
                         Text(
-                            id, Modifier.height(32.dp).padding(horizontal = 12.dp, vertical = 5.dp),
+                            title, Modifier.height(32.dp).padding(horizontal = 12.dp, vertical = 5.dp),
                             fontSize = dpSp(15f), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (on) colors.purpleText else colors.secondary,
                         )
@@ -199,13 +221,13 @@ private fun PanelBottomBar(model: KeyboardModel, isEmoji: Boolean, tabs: List<St
                 }
             }
         }
-        PanelKey(44f, if (isEmoji) "^^" else "😀") { model.openPanel(if (isEmoji) KeysPanel.KAOMOJI else KeysPanel.EMOJI) }
+        PanelKey(44f, if (isEmoji) "^^" else "😀", stringResource(if (isEmoji) R.string.ime_key_emoticon else R.string.ime_key_emoji)) { model.openPanel(if (isEmoji) KeysPanel.KAOMOJI else KeysPanel.EMOJI) }
         DeleteKey(Modifier.size(60.dp, 40.dp), onPress = model::deleteKey)
     }
 }
 
 @Composable
-private fun PanelKey(width: Float, label: String, onTap: () -> Unit) {
+private fun PanelKey(width: Float, label: String, description: String, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
     Box(
         Modifier
@@ -214,7 +236,7 @@ private fun PanelKey(width: Float, label: String, onTap: () -> Unit) {
             .clip(RoundedCornerShape(KeyCorner))
             .background(colors.functionKey)
             .clickable(onClick = onTap)
-            .semantics { contentDescription = label },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(label, fontSize = dpSp(17f), color = colors.text)
@@ -230,7 +252,7 @@ fun DeleteKey(modifier: Modifier, onPress: () -> Unit) {
         modifier
             .keyShadow(colors.keyShadow)
             .background(if (pressed) colors.key else colors.functionKey, RoundedCornerShape(KeyCorner))
-            .semantics { contentDescription = "退格" }
+            .desc(stringResource(R.string.ime_key_delete))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
