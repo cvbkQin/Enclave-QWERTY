@@ -1,17 +1,18 @@
 package cn.enclavekb.enclave.ime
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.os.SystemClock
 import android.text.InputType
 import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.annotation.VisibleForTesting
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -24,6 +25,14 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import cn.enclavekb.enclave.MainActivity
 import cn.enclavekb.enclave.engine.RimeSession
+import cn.enclavekb.enclave.ime.keyboard.AndroidKeyboardPlatform
+import cn.enclavekb.enclave.ime.keyboard.EnclaveKeyboard
+import cn.enclavekb.enclave.ime.keyboard.HostField
+import cn.enclavekb.enclave.ime.keyboard.HostReturn
+import cn.enclavekb.enclave.ime.keyboard.KeyKind
+import cn.enclavekb.enclave.ime.keyboard.KeyLayer
+import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
+import cn.enclavekb.enclave.ime.keyboard.KeyboardOutput
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.rime.RimeRuntime
 import java.io.File
@@ -45,8 +54,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
 
-    private var ui by mutableStateOf(KeyboardUiState())
     private lateinit var deployer: RimeDeployer
+    private val platform by lazy { AndroidKeyboardPlatform(this) }
+
+    /** 键盘界面的状态和按键逻辑（07-4）。 */
+    val model by lazy { KeyboardModel(platform, output) }
+    private var editorInfo: EditorInfo? = null
     private var session: RimeSession? = null
     private val controller = InputController { ensureSession() }
     private val keys = Channel<Pair<KeyAction, Long>>(Channel.UNLIMITED)
@@ -76,9 +89,18 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         return ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@EnclaveImeService)
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
-            setContent { KeyboardView(ui, ::onAction, voice.status) }
+            platform.view = this
+            setContent { EnclaveKeyboard(model, voice.status, isSystemInDarkTheme()) }
         }
     }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        model.landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+    }
+
+    // 横屏时系统默认全屏编辑（输入框被盖住），照 iOS 不用全屏。
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
     // 接了实体键盘时系统默认不显示软键盘；P0 一律显示（模拟器默认带实体键盘）。
     override fun onEvaluateInputViewShown(): Boolean = true
@@ -86,19 +108,25 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        val password = info?.inputType?.let { isPassword(it) } ?: false
-        ui = ui.copy(
-            enterLabel = enterLabel(info),
-            needsDeploy = !deployer.isDeployed,
-            chinese = if (password) false else ui.chinese,
-            shift = ShiftState.OFF,
-        )
+        editorInfo = info
+        model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        model.needsDeploy = !deployer.isDeployed
+        model.startInput(hostField(info), hostReturn(info))
         if (!restarting) send(KeyAction.Reset)
+        model.syncSchema()
+        refreshHost()
+        refreshCaps()
         isInputViewActive = true
+    }
+
+    override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        refreshHost()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
+        model.touch.cancelAll()
         voice.release()
         send(KeyAction.Reset)
         writeMetrics()
@@ -120,30 +148,53 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         super.onDestroy()
     }
 
-    /** 界面上的操作。只在主线程调用。 */
+    /** 界面上的操作。只在主线程调用。仪器测试也从这里按键。 */
     fun onAction(action: UiAction) {
         when (action) {
-            is UiAction.Key -> {
-                val key = action.action
-                if (!ui.chinese) return english(key)
-                if (key is KeyAction.Letter && ui.shift == ShiftState.ONCE) ui = ui.copy(shift = ShiftState.OFF)
-                send(key)
-            }
-            UiAction.Shift -> ui = ui.copy(shift = when (ui.shift) {
-                ShiftState.OFF -> ShiftState.ONCE
-                ShiftState.ONCE -> ShiftState.LOCKED
-                ShiftState.LOCKED -> ShiftState.OFF
-            })
-            UiAction.ToggleLanguage -> {
-                if (ui.chinese) send(KeyAction.CommitRaw)
-                ui = ui.copy(chinese = !ui.chinese)
-            }
+            is UiAction.Key -> route(action.action)
+            UiAction.Shift -> model.perform(KeyKind.Shift)
+            UiAction.ToggleLanguage -> model.perform(KeyKind.ToggleChinese)
             UiAction.MicDown -> voice.press()
             UiAction.MicUp -> voice.release()
             UiAction.OpenApp -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
+    }
+
+    /** 中文的键排进引擎队列；英文直接上屏。换方案、复位不管中英都交给引擎。 */
+    private fun route(key: KeyAction) {
+        if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
+    }
+
+    /** 键盘界面发出来的事（07-4）。 */
+    private val output = object : KeyboardOutput {
+        override fun send(action: KeyAction) = route(action)
+
+        override fun commitText(text: String) {
+            if (model.chinese) send(KeyAction.Punct(text, text)) else currentInputConnection?.commitText(text, 1)
+            if (!model.chinese) refreshCaps()
+        }
+
+        override fun moveCursor(steps: Int) {
+            if (model.isComposing) return
+            val code = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
+        }
+
+        override fun switchInputMethod() {
+            if (Build.VERSION.SDK_INT >= 28) {
+                if (!switchToNextInputMethod(false)) getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+            } else {
+                getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+            }
+        }
+
+        override fun hideKeyboard() = requestHideSelf(0)
+
+        override fun mic(down: Boolean) = onAction(if (down) UiAction.MicDown else UiAction.MicUp)
+
+        override fun openApp() = onAction(UiAction.OpenApp)
     }
 
     private fun send(action: KeyAction) {
@@ -158,7 +209,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
         apply(out)
-        if (action is KeyAction.Reset) return
+        // 换方案、复位、多取候选不是按键，不算进按键耗时。
+        if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.MoreCandidates) return
         val now = SystemClock.elapsedRealtimeNanos()
         metrics.record(engineNs, now - pressedAt)
         if (metrics.count % 50 == 0) writeMetrics()
@@ -176,22 +228,39 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             Passthrough.DELETE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             Passthrough.ENTER -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         }
-        ui = ui.copy(preedit = out.preedit, candidates = out.candidates)
+        model.apply(out)
+        if (out.commit != null || out.passthrough != Passthrough.NONE) refreshHost()
     }
 
     private fun english(key: KeyAction) {
         val ic = currentInputConnection ?: return
         when (key) {
-            is KeyAction.Letter -> {
-                ic.commitText(key.char.toString(), 1)
-                if (ui.shift == ShiftState.ONCE) ui = ui.copy(shift = ShiftState.OFF)
-            }
+            is KeyAction.Letter -> ic.commitText(key.char.toString(), 1)
             KeyAction.Backspace -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             KeyAction.Space -> ic.commitText(" ", 1)
             KeyAction.Enter -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
             is KeyAction.Punct -> ic.commitText(key.english, 1)
+            is KeyAction.Raw -> ic.commitText(key.char.toString(), 1)
             else -> {}
         }
+        refreshCaps()
+        refreshHost()
+    }
+
+    /** 英文字母页：输入框要求句首大写（inputType 带 CAP 标志）时，光标在句首就把 Shift 打开一次。 */
+    private fun refreshCaps() {
+        val info = editorInfo ?: return
+        if (model.chinese || model.layer != KeyLayer.LETTERS || model.shift == ShiftState.LOCKED) return
+        val caps = currentInputConnection?.getCursorCapsMode(info.inputType) ?: 0
+        model.shift = if (caps != 0) ShiftState.ONCE else ShiftState.OFF
+    }
+
+    /** 输入框里有没有字：发送、搜索这类回车键有字时是实心紫。 */
+    private fun refreshHost() {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(1, 0)
+        val after = ic.getTextAfterCursor(1, 0)
+        model.hostHasText = !before.isNullOrEmpty() || !after.isNullOrEmpty()
     }
 
     /**
@@ -238,21 +307,49 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
     }
 
-    private fun enterLabel(info: EditorInfo?): String {
-        val options = info?.imeOptions ?: return "换行"
-        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return "换行"
+    /** 输入框类型：数字、电话出九宫格数字键盘；邮箱、网址、密码用英文（和 iOS 一样）。 */
+    private fun hostField(info: EditorInfo?): HostField {
+        val type = info?.inputType ?: return HostField.TEXT
+        val variation = type and InputType.TYPE_MASK_VARIATION
+        return when (type and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_NUMBER -> HostField.NUMBER
+            InputType.TYPE_CLASS_PHONE -> HostField.PHONE
+            InputType.TYPE_CLASS_DATETIME -> HostField.NUMBER
+            InputType.TYPE_CLASS_TEXT -> when {
+                isPassword(type) -> HostField.PASSWORD
+                variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> HostField.EMAIL
+                variation == InputType.TYPE_TEXT_VARIATION_URI -> HostField.URL
+                else -> HostField.TEXT
+            }
+            else -> HostField.TEXT
+        }
+    }
+
+    /** 回车键跟着输入框的 imeOptions 变；多行输入框、不要回车动作的是换行。 */
+    private fun hostReturn(info: EditorInfo?): HostReturn {
+        val options = info?.imeOptions ?: return HostReturn.DEFAULT
+        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return HostReturn.DEFAULT
         return when (options and EditorInfo.IME_MASK_ACTION) {
-            EditorInfo.IME_ACTION_GO -> "前往"
-            EditorInfo.IME_ACTION_SEARCH -> "搜索"
-            EditorInfo.IME_ACTION_SEND -> "发送"
-            EditorInfo.IME_ACTION_NEXT -> "下一项"
-            EditorInfo.IME_ACTION_DONE -> "完成"
-            else -> "换行"
+            EditorInfo.IME_ACTION_GO -> HostReturn.GO
+            EditorInfo.IME_ACTION_SEARCH -> HostReturn.SEARCH
+            EditorInfo.IME_ACTION_SEND -> HostReturn.SEND
+            EditorInfo.IME_ACTION_NEXT -> HostReturn.NEXT
+            EditorInfo.IME_ACTION_DONE -> HostReturn.DONE
+            EditorInfo.IME_ACTION_PREVIOUS -> HostReturn.PREVIOUS
+            else -> HostReturn.DEFAULT
         }
     }
 
     @VisibleForTesting
-    val uiState: KeyboardUiState get() = ui
+    val uiState: KeyboardUiState
+        get() = KeyboardUiState(
+            chinese = model.chinese,
+            shift = model.shift,
+            preedit = model.composition,
+            candidates = model.candidates,
+            enterLabel = model.returnLook.title ?: "换行",
+            needsDeploy = model.needsDeploy,
+        )
 
     @VisibleForTesting
     var isInputViewActive = false

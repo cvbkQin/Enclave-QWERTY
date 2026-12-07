@@ -14,6 +14,7 @@ on:
       - scripts/fetch-rime.sh
       - scripts/*android*
       - .github/workflows/android.yml
+      - Keyboard/Emoji/**
 
 concurrency:
   group: android-${{ github.ref }}
@@ -131,7 +132,8 @@ jobs:
           script: |
             adb logcat -c
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
-            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
+            adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
       - name: Timing summary
         if: always()
@@ -152,6 +154,14 @@ jobs:
           done
           [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
           exit 0
+      # 07-4：键盘各页、各面板的模拟器截图（浅色、深色、横屏），给 02 和用户看样式。
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: keyboard-screenshots-${{ github.sha }}
+          path: keyboard-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v5
         if: always()
         with:
