@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -309,19 +310,32 @@ private fun PanelToggle(ai: AiController, h: Float) {
 private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
     val c = aiColors()
     val row = if (answer) AiController.AIRow.ANSWER_STYLES else AiController.AIRow.PROMPTS
+    val keyName = if (answer) AiController.KEY_ASK else AiController.KEY_POLISH
     val open = ai.aiRow == row
     val running = ai.isRunning && ai.lastRunPin == null && ai.runOrigin == (if (answer) AiController.RunOrigin.ASK else AiController.RunOrigin.POLISH)
     val failed = !answer && !running && ai.quickStatus == AiController.QuickStatus.FAILED && ai.lastRunPin == null
-    val success = ai.keySuccess?.key == (if (answer) AiController.KEY_ASK else AiController.KEY_POLISH)
+    val successAt = ai.keySuccess?.takeIf { it.key == keyName }?.at
     val helpLogo = !answer && ai.polishKeyHelpLogo
     val title = if (answer) L("问答", "Ask", "質問") else ai.settings.selectedStyle?.displayName ?: L("润色", "Polish", "整える")
     val fill = if (failed) SolidColor(Color(0xFFE5484D)) else AiColors.nebula(if (answer) CardKind.ANSWER else CardKind.POLISH)
+    // 执行中、成功时的动效（07-8，照 iOS 0.98 AIRowViews）：logo 动、文字周围闪小星、停止图标高光绕圈、键下同色投影；
+    // 成功时白光一闪、绿勾一笔画出、斜向扫光。关了「执行时的动画」走简化版。
+    val full = ai.fullMotion
+    val time = rememberFrameTime(running || successAt != null)
+    val runStart = remember(running) { System.currentTimeMillis() }
+    val frame = { successFrame(if (running) null else successAt, time.longValue, reduced = !full) }
+    val logoMoving = { running || frame()?.logoAnimating == true }
+    val logoBounce = { frame()?.logoScale ?: 1f }
+    val fade = runningFadeAlpha(running)
     RowFrame(ai, row, h) {
         Row(
             Modifier
+                .emptyTapShake(ai.keyShakes[keyName] ?: 0)
+                .runningGlow(running, if (answer) AiKeyGlow.ask else AiKeyGlow.polish)
                 .height(h.dp)
                 .clip(RoundedCornerShape(50))
                 .background(fill)
+                .successFlash(frame)
                 .border(if (open) 1.5.dp else 0.dp, if (open) (if (answer) c.answerBorder else c.rewriteRing) else Color.Transparent, RoundedCornerShape(50)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -335,17 +349,15 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
             ) {
                 when {
                     failed -> Icon(AiIcons.retry, null, Modifier.size(15.dp), tint = Color.White)
-                    success -> Icon(AiIcons.check, null, Modifier.size(16.dp), tint = Color.White)
-                    answer -> Icon(AiIcons.ask, null, Modifier.size(17.dp), tint = Color.White)
-                    helpLogo -> Icon(AiIcons.help, null, Modifier.size(17.dp), tint = Color.White)
-                    else -> Icon(AiIcons.sparkles, null, Modifier.size(17.dp), tint = c.gold)
+                    answer -> AskIconAnimated(17.dp, Color.White, time, full, logoMoving, logoBounce)
+                    helpLogo -> Icon(AiIcons.help, null, Modifier.size(17.dp).graphicsLayer { val b = logoBounce(); scaleX = b; scaleY = b }, tint = Color.White)
+                    else -> PolishStarsIcon(17.dp, c.gold, time, full, logoMoving, logoBounce)
                 }
                 Spacer(Modifier.width(3.dp))
-                if (running) {
-                    Icon(AiIcons.stop, null, Modifier.size(14.dp), tint = Color.White)
-                } else {
-                    Text(if (failed) L("重试", "Retry", "再試行") else title, fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                }
+                KeyLabel(
+                    if (failed) L("重试", "Retry", "再試行") else title, Color.White, dpSp(14f),
+                    running, fade, frame, full, time, runStart, successAt, seed = if (answer) 2 else 1, h,
+                )
             }
             Box(Modifier.size(1.dp, 14.dp).background(Color.White.copy(alpha = 0.45f)))
             Box(
@@ -358,6 +370,27 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
             ) {
                 Icon(if (open) KeyIcons.chevronUp else KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = Color.White)
             }
+        }
+    }
+}
+
+/**
+ * 键上的名字：执行中淡出、换成停止图标（宽度不变）；成功时淡出、绿勾画在名字正中，约 2 秒后名字回来；
+ * 完整动效时名字周围闪 7 颗小星。
+ */
+@Composable
+private fun KeyLabel(
+    text: String, color: Color, fontSize: androidx.compose.ui.unit.TextUnit,
+    running: Boolean, fade: Float, frame: () -> cn.enclavekb.enclave.ai.AiMotion.SuccessFrame?,
+    full: Boolean, time: androidx.compose.runtime.LongState, runStart: Long, successAt: Long?, seed: Int, h: Float,
+) {
+    Box(
+        (if (full) Modifier.keySparkles(time, running, runStart, successAt, seed, h.dp) else Modifier).successCheck(frame),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, Modifier.keyText(fade, frame), fontSize = fontSize, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+            StopIndicator(running, full, color, Modifier.wrapContentSize(unbounded = true))
         }
     }
 }
@@ -379,13 +412,21 @@ object AiLayout {
 private fun HelpKey(ai: AiController, h: Float) {
     val c = aiColors()
     val running = ai.isRunning && ai.lastRunPin == AiController.HELP_KEY
-    val success = ai.keySuccess?.key == AiController.HELP_KEY
+    val successAt = ai.keySuccess?.takeIf { it.key == AiController.HELP_KEY }?.at
+    val full = ai.fullMotion
+    val time = rememberFrameTime(running || successAt != null)
+    val runStart = remember(running) { System.currentTimeMillis() }
+    val frame = { successFrame(if (running) null else successAt, time.longValue, reduced = !full) }
+    val fade = runningFadeAlpha(running)
     Row(
         Modifier
             .onGloballyPositioned { AiLayout.pins[AiController.HELP_KEY] = it.boundsInRoot() }
+            .emptyTapShake(ai.keyShakes[AiController.HELP_KEY] ?: 0)
+            .runningGlow(running, AiKeyGlow.help)
             .height(h.dp)
             .clip(RoundedCornerShape(50))
             .background(AiColors.nebula(CardKind.HELP))
+            .successFlash(frame)
             .border(if (ai.helpKeyRing) 2.dp else 0.dp, if (ai.helpKeyRing) c.helpRing else Color.Transparent, RoundedCornerShape(50))
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { ai.helpKeyTapped() }, onLongPress = { ai.pinMenu = AiController.HELP_KEY })
@@ -394,10 +435,9 @@ private fun HelpKey(ai: AiController, h: Float) {
             .desc(stringResource(R.string.ime_ai_reply_desc)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (success) AiIcons.check else AiIcons.help, null, Modifier.size(16.dp), tint = Color.White)
+        Icon(AiIcons.help, null, Modifier.size(16.dp).graphicsLayer { val b = frame()?.logoScale ?: 1f; scaleX = b; scaleY = b }, tint = Color.White)
         Spacer(Modifier.width(3.dp))
-        if (running) Icon(AiIcons.stop, null, Modifier.size(14.dp), tint = Color.White)
-        else Text(L("帮回", "Reply", "返信"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+        KeyLabel(L("帮回", "Reply", "返信"), Color.White, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 7, h)
     }
 }
 
@@ -426,14 +466,22 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val running = ai.isRunning && ai.lastRunPin == style.id
-    val success = ai.keySuccess?.key == style.id
+    val successAt = ai.keySuccess?.takeIf { it.key == style.id }?.at
     val tint = if (answer) c.answerText else c.purpleText
+    val full = ai.fullMotion
+    val time = rememberFrameTime(running || successAt != null)
+    val runStart = remember(running) { System.currentTimeMillis() }
+    val frame = { successFrame(if (running) null else successAt, time.longValue, reduced = !full) }
+    val fade = runningFadeAlpha(running)
     Row(
         Modifier
             .onGloballyPositioned { AiLayout.pins[style.id] = it.boundsInRoot() }
+            .emptyTapShake(ai.keyShakes[style.id] ?: 0)
+            .runningGlow(running, if (answer) AiKeyGlow.ask else AiKeyGlow.polish)
             .height(h.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.key)
+            .successFlash(frame)
             .pointerInput(style.id) {
                 detectTapGestures(onTap = { ai.pinTapped(style, answer) }, onLongPress = { ai.pinMenu = style.id })
             }
@@ -441,15 +489,7 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
             .semantics { contentDescription = style.displayName },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (running) {
-            Icon(AiIcons.stop, null, Modifier.size(13.dp), tint = tint)
-        } else {
-            if (success) {
-                Icon(AiIcons.check, null, Modifier.size(14.dp), tint = tint)
-                Spacer(Modifier.width(3.dp))
-            }
-            Text(style.displayName, fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
-        }
+        KeyLabel(style.displayName, tint, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 3 + kotlin.math.abs(style.id.hashCode() % 61), h)
     }
 }
 
