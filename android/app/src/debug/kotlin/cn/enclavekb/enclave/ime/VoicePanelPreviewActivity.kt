@@ -1,43 +1,48 @@
 package cn.enclavekb.enclave.ime
 
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import cn.enclavekb.enclave.ime.keyboard.AndroidKeyboardPlatform
+import cn.enclavekb.enclave.ime.keyboard.EnclaveKeyboard
+import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
+import cn.enclavekb.enclave.ime.keyboard.KeyboardOutput
 
-/** 只在 debug 包里：把键盘和语音面板（07-7）画在屏幕底部，仪器测试截图给 02 和用户看。 */
+/** 只在 debug 包里：把键盘（07-4）和语音面板（07-7）画在屏幕底部，仪器测试截图给 02 和用户看。 */
 class VoicePanelPreviewActivity : ComponentActivity() {
     var panel by mutableStateOf<VoicePanelState?>(VoicePanelState())
     var notice by mutableStateOf<VoiceNotice?>(null)
     var dark by mutableStateOf(false)
 
+    private val output = object : KeyboardOutput {
+        override fun send(action: KeyAction) {}
+        override fun commitText(text: String) {}
+        override fun moveCursor(steps: Int) {}
+        override fun switchInputMethod() {}
+        override fun hideKeyboard() {}
+        override fun mic(down: Boolean) {}
+        override fun openApp() {}
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val model = KeyboardModel(AndroidKeyboardPlatform(this), output)
         setContent {
-            val base = LocalConfiguration.current
-            val config = Configuration(base).apply {
-                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-                    (if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
-            }
-            CompositionLocalProvider(LocalConfiguration provides config) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    KeyboardView(
-                        KeyboardUiState(candidates = listOf("你好", "拟好", "泥", "你")),
-                        onAction = {},
-                        voiceStatus = notice?.text,
-                        voicePanel = panel,
-                        voiceStatusOpensApp = notice?.opensApp == true,
-                    )
-                }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                EnclaveKeyboard(
+                    model,
+                    notice?.text,
+                    dark,
+                    voicePanel = panel,
+                    voiceStatusOpensApp = notice?.opensApp == true,
+                )
             }
         }
     }

@@ -1,0 +1,623 @@
+package cn.enclavekb.enclave.ime.keyboard
+
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.ime.InputOutput
+import cn.enclavekb.enclave.ime.KeyAction
+import cn.enclavekb.enclave.ime.ShiftState
+
+/** 按键反馈的种类，按键音分字符、删除、空格、回车、功能键（和系统一样）。 */
+enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
+
+/** 盖在按键区上的面板。 */
+enum class KeysPanel { EMOJI, KAOMOJI }
+
+/** 长按 / 划出来的弹出层。 */
+sealed interface KeyPopup {
+    data class Alternates(val popup: AlternatesPopup) : KeyPopup
+    data class Cross(val popup: CrossPopup) : KeyPopup
+    data class Menu(val popup: LayoutMenuPopup) : KeyPopup
+}
+
+/** 回车键的样子（iOS ReturnLook）：title 为 null 时画换行图标；solid 实心紫，否则浅紫底。 */
+data class ReturnLook(val title: String?, val solid: Boolean, val bold: Boolean = false)
+
+/** 对方输入框的回车键（imeOptions 里的动作）。 */
+enum class HostReturn { DEFAULT, GO, SEARCH, SEND, NEXT, DONE, PREVIOUS }
+
+/** 对方输入框是什么类型：决定开哪一页、要不要切英文。 */
+enum class HostField { TEXT, NUMBER, PHONE, EMAIL, URL, PASSWORD }
+
+/** 键盘要的系统能力（震动、按键音、设置、定时器、量字宽），在安卓上由输入法服务提供，测试里可以换成假的。 */
+interface KeyboardPlatform {
+    val scheduler: Scheduler
+    fun feedback(kind: FeedbackKind)
+    fun getString(key: String): String?
+    fun putString(key: String, value: String)
+    /** 量一段文字的宽（dp），整页候选排格子用。 */
+    fun textWidth(text: String, fontSize: Float): Float
+    /** 表情面板的全部表情（读 assets、去掉这台手机画不出来的）。在后台线程调用。 */
+    fun emojiCatalog(): List<EmojiData.Section>
+}
+
+/** 键盘发出去的事：都交给输入法服务。 */
+interface KeyboardOutput {
+    /** 交给引擎（中文）或直接上屏（英文）的键。 */
+    fun send(action: KeyAction)
+    /** 不进引擎、直接上屏（表情、颜文字、运算符号；正在拼的先按首选上屏）。 */
+    fun commitText(text: String)
+    fun moveCursor(steps: Int)
+    fun switchInputMethod()
+    fun hideKeyboard()
+    fun mic(down: Boolean)
+    /** 按着麦克风时手指滑进（true）或滑出（false）取消区（07-7）。 */
+    fun micSlide(cancel: Boolean) {}
+    /** 键盘没准备好时（词库没部署）打开主 App。 */
+    fun openApp()
+}
+
+/**
+ * 键盘的界面状态和按键逻辑（iOS KeyboardModel 里和按键、面板有关的部分）。只在主线程上用。
+ * 引擎的结果（拼音、候选）由服务调 [apply] 送进来。
+ */
+class KeyboardModel(private val platform: KeyboardPlatform, private val output: KeyboardOutput) : TouchHost {
+    // MARK: 设置（07-6 做设置页时接到 DataStore；键名和 iOS Shared/Settings.swift 一样）
+
+    var layoutSetting by mutableStateOf(
+        KeyboardLayoutSetting.entries.firstOrNull { it.key == platform.getString(PREF_LAYOUT) } ?: KeyboardLayoutSetting.QWERTY,
+    )
+        private set
+    var pinyinDisplay by mutableStateOf(
+        PinyinDisplay.entries.firstOrNull { it.key == platform.getString(PREF_DISPLAY) } ?: PinyinDisplay.ROW,
+    )
+        private set
+    var quickPunctSide by mutableStateOf(
+        QuickPunctSide.entries.firstOrNull { it.key == platform.getString(PREF_QUICK_PUNCT) } ?: QuickPunctSide.RIGHT,
+    )
+
+    // MARK: 键盘状态
+
+    var chinese by mutableStateOf(true)
+        private set
+    var shift by mutableStateOf(ShiftState.OFF)
+    var layer by mutableStateOf(KeyLayer.LETTERS)
+        private set
+    var digitsMore by mutableStateOf(false)
+        private set
+    var landscape by mutableStateOf(false)
+    var panel by mutableStateOf<KeysPanel?>(null)
+        private set
+    var candidatesExpanded by mutableStateOf(false)
+        private set
+    var trackpadActive by mutableStateOf(false)
+        private set
+    var popup by mutableStateOf<KeyPopup?>(null)
+        private set
+    /** 按键区宽（dp），布局和弹出层用。 */
+    var keysWidth by mutableStateOf(0f)
+    /** 按键区顶上的小提示。 */
+    var toast by mutableStateOf<String?>(null)
+        private set
+
+    // MARK: 输入框
+
+    var hostReturn by mutableStateOf(HostReturn.DEFAULT)
+    var hostHasText by mutableStateOf(false)
+    var hostField by mutableStateOf(HostField.TEXT)
+        private set
+    /** 词库还没部署：中文只能直接打字母。 */
+    var needsDeploy by mutableStateOf(false)
+    /** 邮箱、网址框自动切成的英文；离开这类框时切回中文。 */
+    private var autoEnglish = false
+
+    // MARK: 引擎的结果
+
+    var composition by mutableStateOf("")
+        private set
+    var candidates by mutableStateOf<List<String>>(emptyList())
+        private set
+    var rawInput by mutableStateOf("")
+        private set
+    /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词（英文由服务直接设）。 */
+    var predictions by mutableStateOf<List<String>>(emptyList())
+    /** 九宫格分段选过的词：（结束位置，文字）。 */
+    var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
+        private set
+
+    override val isComposing: Boolean get() = composition.isNotEmpty() || candidates.isNotEmpty()
+
+    /** 中文九宫格（英文、符号页都是全键盘那种）。 */
+    val showsNineKey: Boolean get() = chinese && layoutSetting == KeyboardLayoutSetting.NINE_KEY
+    /** 按键区现在是九宫格那种排法（九宫格字母页、数字键盘）。 */
+    val nineGrid: Boolean get() = (showsNineKey && layer == KeyLayer.LETTERS) || layer == KeyLayer.DIGITS
+    val pinyinSide: Boolean get() = pinyinDisplay == PinyinDisplay.SIDE
+    /** 横屏九宫格：拼音和候选在按键中间那块，没有拼音行和候选栏。 */
+    val landscapeSplit: Boolean get() = landscape && nineGrid
+
+    val metrics: KeyboardMetrics get() = KeyboardMetrics(landscape)
+
+    val layoutState: KeyLayoutState
+        get() = KeyLayoutState(
+            layer = layer,
+            nineKey = showsNineKey,
+            chineseMode = chinese,
+            composing = isComposing,
+            digitsMore = digitsMore,
+            pinyinSide = pinyinSide,
+            landscape = landscape,
+            quickPunct = quickPunctSide,
+        )
+
+    private var cachedLayout: Triple<KeyLayoutState, Float, KeyLayoutResult>? = null
+
+    override val layout: KeyLayoutResult
+        get() {
+            val state = layoutState
+            val width = keysWidth
+            cachedLayout?.let { (s, w, r) -> if (s == state && w == width) return r }
+            return KeyLayout.build(state, width).also { cachedLayout = Triple(state, width, it) }
+        }
+
+    val spaceTitle: String
+        get() = when {
+            isComposing -> "选定"
+            chinese && needsDeploy -> "空格（拼音未就绪）"
+            chinese -> "空格"
+            else -> "space"
+        }
+
+    val returnLook: ReturnLook
+        get() {
+            if (isComposing) return ReturnLook("确认", solid = false)
+            val titles = when (hostReturn) {
+                HostReturn.SEND -> "发送" to "send"
+                HostReturn.SEARCH -> "搜索" to "search"
+                HostReturn.GO -> "前往" to "go"
+                HostReturn.NEXT -> "下一项" to "next"
+                HostReturn.DONE -> "完成" to "done"
+                HostReturn.PREVIOUS -> "上一项" to "prev"
+                HostReturn.DEFAULT -> return ReturnLook(null, solid = false)
+            }
+            return ReturnLook(if (chinese) titles.first else titles.second, solid = hostHasText, bold = true)
+        }
+
+    // MARK: 按下的键（每个键一份状态，按下松开只重画那一个键）
+
+    private val pressedStates = HashMap<String, MutableState<Boolean>>()
+
+    fun pressedState(id: String): MutableState<Boolean> = pressedStates.getOrPut(id) { mutableStateOf(false) }
+
+    /** 现在按着的、会打字的键（画放大气泡用）。 */
+    var bubbles by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    val touch = TouchTracker(this, platform.scheduler)
+
+    // MARK: 引擎结果
+
+    fun apply(out: InputOutput) {
+        composition = out.preedit
+        candidates = if (out.isPrediction) emptyList() else out.candidates
+        predictions = if (out.isPrediction) out.candidates else emptyList()
+        rawInput = out.raw
+        selections = out.selected.split('\n').mapNotNull { line ->
+            val parts = line.split('\t', limit = 2)
+            val end = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+            end to parts.getOrElse(1) { "" }
+        }
+        if (!isComposing) candidatesExpanded = false
+    }
+
+    // MARK: 输入框变了
+
+    /** 换了输入框：按类型切页、切中英（正在拼的不动）。 */
+    fun startInput(field: HostField, returnKey: HostReturn) {
+        hostReturn = returnKey
+        val changed = field != hostField
+        hostField = field
+        shift = ShiftState.OFF
+        panel = null
+        popup = null
+        candidatesExpanded = false
+        digitsMore = false
+        if (!changed && layer != KeyLayer.DIGITS) return
+        val englishField = field == HostField.EMAIL || field == HostField.URL || field == HostField.PASSWORD
+        if (englishField && chinese) {
+            changeChinese(false)
+            autoEnglish = true
+        } else if (!englishField && autoEnglish) {
+            autoEnglish = false
+            if (!chinese) changeChinese(true)
+        }
+        layer = when (field) {
+            HostField.NUMBER, HostField.PHONE -> KeyLayer.DIGITS
+            else -> KeyLayer.LETTERS
+        }
+    }
+
+    // MARK: TouchHost
+
+    override fun keyPressed(key: KeySpec, feedback: Boolean) {
+        pressedState(key.id).value = true
+        if (key.kind.typesCharacter && !nineGrid) bubbles = bubbles + key.id
+        if (feedback) platform.feedback(feedbackKind(key.kind))
+    }
+
+    override fun keyReleased(id: String) {
+        pressedStates[id]?.value = false
+        if (id in bubbles) bubbles = bubbles - id
+    }
+
+    private fun feedbackKind(kind: KeyKind) = when {
+        kind.typesCharacter -> FeedbackKind.CHARACTER
+        kind == KeyKind.Delete -> FeedbackKind.DELETE
+        kind == KeyKind.Space -> FeedbackKind.SPACE
+        kind == KeyKind.Return -> FeedbackKind.RETURN
+        else -> FeedbackKind.FUNCTION
+    }
+
+    override fun fire(key: KeySpec, x: Float, y: Float) = perform(key.kind)
+
+    override fun fireImmediately(key: KeySpec): KeyLayoutResult {
+        perform(key.kind)
+        return layout
+    }
+
+    private var lastShiftAt = 0L
+    private var punctCycle: Pair<Long, Int>? = null
+
+    /** 一个键的作用（iOS KeyboardModel.perform）。 */
+    fun perform(kind: KeyKind) {
+        if (kind !is KeyKind.Nine) punctCycle = null
+        when (kind) {
+            is KeyKind.Letter -> {
+                val letter = if (shift == ShiftState.OFF) kind.letter else kind.letter.uppercase()
+                output.send(KeyAction.Letter(letter[0]))
+                if (shift == ShiftState.ONCE) shift = ShiftState.OFF
+            }
+            is KeyKind.Symbol -> typeSymbol(kind.symbol)
+            is KeyKind.Nine -> nineKey(kind.digit)
+            KeyKind.Shift -> {
+                val now = now()
+                shift = when {
+                    shift == ShiftState.ONCE && now - lastShiftAt < DOUBLE_TAP -> ShiftState.LOCKED
+                    shift == ShiftState.OFF -> ShiftState.ONCE
+                    else -> ShiftState.OFF
+                }
+                lastShiftAt = now
+            }
+            KeyKind.Delete -> output.send(KeyAction.Backspace)
+            KeyKind.Space -> output.send(KeyAction.Space)
+            KeyKind.Return -> output.send(KeyAction.Enter)
+            KeyKind.ToggleChinese -> {
+                if (chinese && isComposing) output.send(KeyAction.CommitRaw)
+                autoEnglish = false
+                changeChinese(!chinese)
+            }
+            KeyKind.Globe -> output.switchInputMethod()
+            KeyKind.Emoticon -> if (isComposing) output.send(KeyAction.ClearComposition) else openPanel(KeysPanel.KAOMOJI)
+            KeyKind.Emoji -> openPanel(KeysPanel.EMOJI)
+            KeyKind.QuickWords -> showToast("常用语和剪贴板下一版接上")
+            is KeyKind.Layer -> switchLayer(kind.target)
+            KeyKind.DigitPunct -> typeSymbol(".")
+            KeyKind.DigitsMore -> digitsMore = !digitsMore
+            is KeyKind.QuickPunct -> typeSymbol(QuickPunct.tap(kind.chinese))
+        }
+    }
+
+    /** 九宫格的数字键：打拼音；「'」打拼音时是分词，平时打「，」，连按换成。？！（和 iOS 一样）。 */
+    private fun nineKey(digit: String) {
+        if (digit != "'") {
+            output.send(KeyAction.Raw(digit[0]))
+            return
+        }
+        if (isComposing) {
+            output.send(KeyAction.Raw('\''))
+            return
+        }
+        val marks = if (chinese) listOf("，", "。", "？", "！") else listOf(",", ".", "?", "!")
+        val now = now()
+        val last = punctCycle
+        if (last != null && now - last.first < PUNCT_CYCLE) {
+            val next = (last.second + 1) % marks.size
+            output.send(KeyAction.Backspace)
+            output.commitText(marks[next])
+            punctCycle = now to next
+        } else {
+            output.commitText(marks[0])
+            punctCycle = now to 0
+        }
+    }
+
+    fun typeSymbol(symbol: String) {
+        // 数字和小数点走 Number（07-5）：全键盘打了 v 之后接上去出大写金额。
+        if (symbol.length == 1 && (symbol[0].isDigit() || symbol == ".")) output.send(KeyAction.Number(symbol))
+        else output.send(KeyAction.Punct(symbol, symbol))
+    }
+
+    private fun changeChinese(value: Boolean) {
+        chinese = value
+        shift = ShiftState.OFF
+        predictions = emptyList()
+        syncSchema()
+    }
+
+    fun switchLayer(target: KeyLayer) {
+        layer = target
+        digitsMore = false
+        shift = ShiftState.OFF
+    }
+
+    override fun returnToLetters() = switchLayer(KeyLayer.LETTERS)
+
+    fun setLayout(setting: KeyboardLayoutSetting) {
+        if (setting == layoutSetting) return
+        if (isComposing) output.send(KeyAction.ClearComposition)
+        layoutSetting = setting
+        platform.putString(PREF_LAYOUT, setting.key)
+        syncSchema()
+    }
+
+    fun setDisplay(display: PinyinDisplay) {
+        pinyinDisplay = display
+        platform.putString(PREF_DISPLAY, display.key)
+    }
+
+    /** 中文九宫格用 enclave_t9 方案，别的用 enclave。 */
+    fun syncSchema() = output.send(KeyAction.Schema(showsNineKey))
+
+    // MARK: 弹出层
+
+    override fun showPopup(key: KeySpec, originX: Float, originY: Float, held: Boolean): Boolean {
+        val kind = key.kind
+        val m = metrics
+        val crossOptions = when {
+            kind is KeyKind.QuickPunct && held -> null
+            else -> KeyLayout.cross(kind, chinese)
+        }
+        if (crossOptions != null) {
+            popup = KeyPopup.Cross(CrossPopup(key, crossOptions, keysWidth, originX to originY, nineKeyHeight = m.nineKeyHeight,
+                sidePadding = m.sidePadding, topLimit = -m.topRow))
+            hideBubble(key.id)
+            return true
+        }
+        var row = KeyLayout.alternates(key, keysWidth) ?: return false
+        if (kind is KeyKind.Letter && shift != ShiftState.OFF) row = row.uppercased()
+        popup = KeyPopup.Alternates(AlternatesPopup.make(key, row, keysWidth))
+        hideBubble(key.id)
+        return true
+    }
+
+    private fun hideBubble(id: String) {
+        if (id in bubbles) bubbles = bubbles - id
+    }
+
+    override fun showLayoutMenu(key: KeySpec): Boolean {
+        popup = KeyPopup.Menu(LayoutMenuPopup(key, keysWidth, layoutSetting, pinyinDisplay, topLimit = -metrics.topRow))
+        return true
+    }
+
+    override fun movePopup(x: Float, y: Float) {
+        popup = when (val p = popup) {
+            is KeyPopup.Alternates -> KeyPopup.Alternates(p.popup.copy(selected = p.popup.index(x)))
+            is KeyPopup.Cross -> KeyPopup.Cross(p.popup.copy(selected = p.popup.direction(x, y)))
+            is KeyPopup.Menu -> KeyPopup.Menu(p.popup.copy(hover = p.popup.option(x, y)))
+            null -> null
+        }
+    }
+
+    override fun commitPopup() {
+        val p = popup
+        popup = null
+        when (p) {
+            is KeyPopup.Alternates -> {
+                val option = p.popup.options[p.popup.selected]
+                val kind = p.popup.key.kind
+                if (kind is KeyKind.Letter && option.equals(kind.letter, ignoreCase = true)) perform(kind) else {
+                    typeSymbol(option)
+                    if (shift == ShiftState.ONCE) shift = ShiftState.OFF
+                }
+            }
+            is KeyPopup.Cross -> {
+                val option = p.popup.selected?.let { p.popup.options[it] } ?: return
+                val kind = p.popup.key.kind
+                // 九宫格字母键划出的字母：中文时交给引擎当选定的拼音字母。
+                if (kind is KeyKind.Nine && kind.digit != "'" && showsNineKey) output.send(KeyAction.Raw(option.lowercase()[0]))
+                else typeSymbol(option)
+            }
+            is KeyPopup.Menu -> {
+                when (val hover = p.popup.hover) {
+                    0, 1 -> setLayout(LayoutMenuPopup.OPTIONS_LAYOUT[hover])
+                    2, 3 -> setDisplay(LayoutMenuPopup.OPTIONS_DISPLAY[hover - 2])
+                    // 松手时没停在菜单上：当成点了一下「中/英」。
+                    null -> perform(KeyKind.ToggleChinese)
+                }
+            }
+            null -> {}
+        }
+    }
+
+    override fun cancelPopup() {
+        popup = null
+    }
+
+    override fun setTrackpad(active: Boolean) {
+        trackpadActive = active
+    }
+
+    override fun moveCursor(steps: Int) {
+        output.moveCursor(steps)
+        platform.feedback(FeedbackKind.FUNCTION)
+    }
+
+    // MARK: 面板、候选
+
+    fun openPanel(value: KeysPanel) {
+        popup = null
+        panel = value
+    }
+
+    fun closePanel() {
+        panel = null
+    }
+
+    /** 表情、颜文字面板里点了一个：上屏，记进最近用过的。面板不关（和 iOS 一样）。 */
+    fun pickFromPanel(text: String) {
+        output.commitText(text)
+        platform.feedback(FeedbackKind.CHARACTER)
+        if (panel == KeysPanel.KAOMOJI) {
+            platform.putString(PREF_RECENT_KAOMOJI, EmojiData.pushRecent(recentKaomoji(), text, 8).joinToString("\n"))
+        } else {
+            platform.putString(PREF_RECENT_EMOJI, EmojiData.pushRecent(recentEmoji(), text, 30).joinToString("\n"))
+        }
+    }
+
+    fun recentEmoji(): List<String> = platform.getString(PREF_RECENT_EMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+    fun recentKaomoji(): List<String> = platform.getString(PREF_RECENT_KAOMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+
+    fun selectPrediction(index: Int) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.send(KeyAction.Candidate(index))
+    }
+
+    fun dismissPredictions() {
+        predictions = emptyList()
+        output.send(KeyAction.DismissPredictions)
+    }
+
+    fun selectCandidate(index: Int) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.send(KeyAction.Candidate(index))
+    }
+
+    fun emojiCatalog(): List<EmojiData.Section> = platform.emojiCatalog()
+
+    fun textWidth(text: String): Float = platform.textWidth(text, CandidateRows.FONT_SIZE)
+
+    private var moreRequested: String? = null
+
+    /** 候选栏滑到头、展开整页：多取一些候选（同一组只取一次）。 */
+    fun loadMore() {
+        val key = rawInput + "|" + composition + "|" + candidates.size
+        if (moreRequested == key) return
+        moreRequested = key
+        output.send(KeyAction.LoadMoreCandidates)
+    }
+
+    fun toggleCandidates() {
+        candidatesExpanded = !candidatesExpanded
+        if (candidatesExpanded) loadMore()
+    }
+
+    fun deleteKey() {
+        platform.feedback(FeedbackKind.DELETE)
+        output.send(KeyAction.Backspace)
+    }
+
+    fun clearComposition() {
+        platform.feedback(FeedbackKind.FUNCTION)
+        output.send(KeyAction.ClearComposition)
+    }
+
+    fun mic(down: Boolean) = output.mic(down)
+    fun micSlide(cancel: Boolean) = output.micSlide(cancel)
+    fun hideKeyboard() = output.hideKeyboard()
+    fun openApp() = output.openApp()
+
+    // MARK: 拼音栏
+
+    /** 九宫格原始输入拆成三段：分段选过的、已经选定的拼音、还没定的数字（iOS pinyinSplit）。 */
+    private fun pinyinSplit(): Triple<String, String, String> {
+        val raw = rawInput
+        val end = minOf(selections.lastOrNull()?.first ?: 0, raw.length)
+        val open = raw.drop(end).dropWhile { it == '\'' }
+        val selected = raw.take(end)
+        val lastLetter = open.indexOfLast { it.isLetter() }
+        if (lastLetter < 0) return Triple(selected, "", open)
+        val rest = open.substring(lastLetter + 1).dropWhile { it == '\'' }
+        return Triple(selected, open.substring(0, lastLetter + 1), rest)
+    }
+
+    /** 第一个还没定的字的读法，长的在前，最后是单个字母；首选候选的读法排第一。 */
+    val pinyinOptions: List<String>
+        get() {
+            if (!showsNineKey || !isComposing) return emptyList()
+            val (_, fixed, rest) = pinyinSplit()
+            val options = PinyinSyllables.options(rest.takeWhile { it.isDigit() }).toMutableList()
+            val top = firstOpenSyllable(fixed)
+            val index = top?.let(options::indexOf) ?: -1
+            if (index > 0) options.add(0, options.removeAt(index))
+            return options
+        }
+
+    private fun firstOpenSyllable(fixed: String): String? {
+        val spelling = composition.dropWhile { it.code > 127 }
+        val syllables = spelling.split(' ', '\'').filter { it.isNotEmpty() }
+        val fixedCount = if (fixed.isEmpty()) 0 else fixed.split('\'').size
+        val syllable = syllables.getOrNull(fixedCount) ?: return null
+        return syllable.lowercase().takeIf { s -> s.all { it.isLetter() } }
+    }
+
+    /** 全键盘：正在拼的拼音有几种切法时并列（xi'an、xian），现在这种在前；只有一种时不列。 */
+    val pinyinSegmentations: List<String>
+        get() {
+            if (showsNineKey || !isComposing || !composition.all { it.code < 128 }) return emptyList()
+            val letters = rawInput.filter { it.isLetter() }.lowercase()
+            if (letters.isEmpty() || letters.length > 16) return emptyList()
+            val current = composition.split(' ', '\'').filter { it.isNotEmpty() }.joinToString("'").lowercase()
+            val options = PinyinSyllables.segmentations(letters).toMutableList()
+            val index = options.indexOf(current)
+            if (index > 0) options.add(0, options.removeAt(index))
+            return if (options.size > 1) options else emptyList()
+        }
+
+    /** 分段选过、还没上屏的词（九宫格）。 */
+    val selectedWords: String get() = if (showsNineKey && isComposing) selections.joinToString("") { it.second } else ""
+
+    /** 选定一个音节：把对应的数字换成字母交回引擎，后面的数字接着拼；分段选过的词重输后选回来。 */
+    fun choosePinyin(syllable: String) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        val (selected, fixed, rest) = pinyinSplit()
+        var open = if (fixed.isEmpty()) syllable else "$fixed'$syllable"
+        val remaining = rest.drop(syllable.length)
+        if (remaining.isNotEmpty()) open += (if (remaining.startsWith("'")) "" else "'") + remaining
+        val raw = if (selected.isEmpty() || selected.endsWith("'")) selected + open else "$selected'$open"
+        output.send(KeyAction.ReplaceInput(raw))
+    }
+
+    /** 全键盘点了一种切法：按这种切法重输。 */
+    fun chooseSegmentation(segmentation: String) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.send(KeyAction.ReplaceInput(segmentation, keep = 0))
+    }
+
+    /** 侧边拼音列顶上那个选过的词：点了退回（按选之前的原始输入重打）。 */
+    fun unselectLastWord() {
+        platform.feedback(FeedbackKind.CHARACTER)
+        val kept = selections.dropLast(1)
+        output.send(KeyAction.ReplaceInput(rawInput, keep = kept.size))
+    }
+
+    private var toastTask: Cancellable? = null
+
+    fun showToast(text: String) {
+        toast = text
+        toastTask?.cancel()
+        toastTask = platform.scheduler.schedule(2000) { toast = null }
+    }
+
+    var clock: () -> Long = { System.nanoTime() / 1_000_000 }
+    private fun now() = clock()
+
+    companion object {
+        const val PREF_LAYOUT = "keyboardLayout"
+        const val PREF_DISPLAY = "pinyinDisplay"
+        const val PREF_QUICK_PUNCT = "quickPunctSide"
+        const val PREF_RECENT_EMOJI = "keyboard.recentEmoji"
+        const val PREF_RECENT_KAOMOJI = "keyboard.recentKaomoji"
+        private const val DOUBLE_TAP = 350L
+        private const val PUNCT_CYCLE = 1000L
+    }
+}

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,29 +35,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.enclavekb.enclave.ime.keyboard.KeyboardColors
+import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
 
 /**
- * 语音面板的配色（07-7），取自 iOS 0.98 的 KeyStyle / Brand：
- * 键盘底 #E3E4E9 / #222223，卡片同字符键 白 / #474749，蓝色同 iOS 开关的 #2F7BF6 / #5EA0FF，取消用系统红。
- * 安卓版键盘整体配色由 07-4 统一，到时换成共用的颜色表。
+ * 语音面板的配色（07-7）：底色、卡片、文字跟键盘（07-4 的 [KeyboardColors]，取自 iOS 0.98）一致；
+ * 蓝色同 iOS 开关的 #2F7BF6 / #5EA0FF，取消用系统红。
  */
-private class VoiceColors(dark: Boolean) {
-    val background = if (dark) Color(0xFF222223) else Color(0xFFE3E4E9)
-    val card = if (dark) Color(0xFF474749) else Color.White
-    val text = if (dark) Color.White else Color(0xFF1C1C1E)
-    val hint = if (dark) Color(0xFFAEAEB2) else Color(0xFF8E8E93)
-    val accent = if (dark) Color(0xFF5EA0FF) else Color(0xFF2F7BF6)
-    val cancel = if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
-    val cancelFill = if (dark) Color(0xFF4A2422) else Color(0xFFFFECEB)
+private class VoiceColors(k: KeyboardColors) {
+    val background = k.board
+    val card = k.key
+    val text = k.text
+    val hint = k.secondary
+    val accent = if (k.dark) Color(0xFF5EA0FF) else Color(0xFF2F7BF6)
+    val cancel = if (k.dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val cancelFill = if (k.dark) Color(0xFF4A2422) else Color(0xFFFFECEB)
 }
 
 /**
- * 按住麦克风键时盖在字母键上的语音面板（07-7）：状态、边说边出的文字、音量条、取消提示。
- * 手指一直按在下面一行的麦克风键上；往上滑到面板上算取消（面板变红），松手取消。
+ * 按住「按住说话」时盖在按键区上的语音面板（07-7）：状态、边说边出的文字、音量条、取消提示。
+ * 手指一直按在上面工具栏的「按住说话」上；滑到面板上算取消（面板变红），松手取消。
  */
 @Composable
 fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
-    val c = VoiceColors(isSystemInDarkTheme())
+    val c = VoiceColors(LocalKeyboardColors.current)
     val tint = if (state.cancelArmed) c.cancel else c.accent
     val status = when {
         state.cancelArmed -> "松开手指，取消输入"
@@ -70,7 +70,7 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
     val hint = when {
         state.cancelArmed || state.recognizing -> ""
         remaining <= 10 -> "还能说 $remaining 秒"
-        else -> "松开识别 · 手指上滑到这里取消"
+        else -> "松开识别 · 手指滑到这里再松开就取消"
     }
     Box(
         modifier

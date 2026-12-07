@@ -1,0 +1,243 @@
+package cn.enclavekb.enclave.ime
+
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
+import android.os.SystemClock
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ime.keyboard.HostReturn
+import cn.enclavekb.enclave.ime.keyboard.KeyKind
+import cn.enclavekb.enclave.ime.keyboard.KeyLayer
+import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
+import cn.enclavekb.enclave.ime.keyboard.KeysPanel
+import cn.enclavekb.enclave.ime.keyboard.PinyinDisplay
+import cn.enclavekb.enclave.rime.RimeDeployer
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * 07-4：键盘各页、各面板的截图（浅色、深色、横屏），存到模拟器的 /data/local/tmp/enclave-shots/，CI 拉下来作为产物上传，
+ * 给 02 和用户看样式。顺带验证九宫格方案能打字（64426 → 你好）、选拼音、输入框类型切页。
+ */
+@RunWith(AndroidJUnit4::class)
+class KeyboardScreenshotTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
+
+    private fun shell(command: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+    }
+
+    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            check()?.let { return it }
+            SystemClock.sleep(20)
+        }
+        throw AssertionError("等不到：$what")
+    }
+
+    @Before
+    fun setUp() {
+        assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        shell("ime enable $imeId")
+        shell("ime set $imeId")
+        shell("mkdir -p $DIR")
+    }
+
+    @After
+    fun tearDown() {
+        shell("cmd uimode night no")
+        shell("ime reset")
+    }
+
+    private fun service() = waitFor("飞地输入法弹出") { EnclaveImeService.active?.takeIf { it.isInputViewActive } }
+
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    /** 按一个键，等引擎处理完。 */
+    private fun press(service: EnclaveImeService, action: KeyAction) {
+        val before = service.metrics.count
+        main { service.onAction(UiAction.Key(action)) }
+        waitFor("按键 $action 处理完", 5_000) { (service.metrics.count > before).takeIf { it } }
+    }
+
+    private fun shot(name: String) {
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(700)
+        shell("screencap -p $DIR/$name.png")
+    }
+
+    /** 回到干净的状态：清掉正在拼的，关面板、弹出层，回字母页。 */
+    private fun reset(service: EnclaveImeService, layout: KeyboardLayoutSetting = KeyboardLayoutSetting.QWERTY) {
+        main {
+            val m = service.model
+            if (!m.chinese) m.perform(KeyKind.ToggleChinese)
+            service.onAction(UiAction.Key(KeyAction.ClearComposition))
+            m.cancelPopup()
+            m.closePanel()
+            m.setLayout(layout)
+            m.setDisplay(PinyinDisplay.ROW)
+            m.switchLayer(KeyLayer.LETTERS)
+            m.shift = ShiftState.OFF
+            m.hostReturn = HostReturn.DEFAULT
+            for (key in m.layout.keys) m.keyReleased(key.id)
+        }
+        waitFor("清掉正在拼的") { (!service.model.isComposing).takeIf { it } }
+        SystemClock.sleep(300)
+    }
+
+    private fun shots(service: EnclaveImeService, suffix: String) {
+        val m = service.model
+        reset(service)
+        shot("01-qwerty$suffix")
+
+        "nihao".forEach { press(service, KeyAction.Letter(it)) }
+        shot("02-qwerty-composing$suffix")
+        main { m.toggleCandidates() }
+        shot("03-candidates-expanded$suffix")
+
+        reset(service)
+        main { m.keyPressed(m.layout.keys.first { it.id == "g" }, false) }
+        shot("04-bubble$suffix")
+        reset(service)
+        main {
+            val u = m.layout.keys.first { it.id == "u" }
+            m.showPopup(u, u.cap.midX, u.cap.midY, true)
+        }
+        shot("05-alternates$suffix")
+
+        reset(service)
+        main { m.switchLayer(KeyLayer.NUMBERS) }
+        shot("06-numbers$suffix")
+        main { m.switchLayer(KeyLayer.SYMBOLS) }
+        shot("07-symbols$suffix")
+
+        reset(service)
+        main {
+            m.perform(KeyKind.ToggleChinese)
+            m.hostReturn = HostReturn.SEND
+            m.shift = ShiftState.ONCE
+        }
+        shot("08-english-send$suffix")
+        main { m.switchLayer(KeyLayer.NUMBERS) }
+        shot("09-english-numbers$suffix")
+
+        reset(service, KeyboardLayoutSetting.NINE_KEY)
+        shot("10-nine$suffix")
+        "64426".forEach { press(service, KeyAction.Raw(it)) }
+        shot("11-nine-composing$suffix")
+        main { m.setDisplay(PinyinDisplay.SIDE) }
+        shot("12-nine-side-pinyin$suffix")
+        reset(service, KeyboardLayoutSetting.NINE_KEY)
+        main {
+            val key = m.layout.keys.first { it.id == "n5" }
+            m.showPopup(key, key.cap.midX, key.cap.midY, true)
+            m.movePopup(key.cap.midX, key.cap.midY - 30)
+        }
+        shot("13-nine-cross$suffix")
+        reset(service, KeyboardLayoutSetting.NINE_KEY)
+        main { m.switchLayer(KeyLayer.DIGITS) }
+        shot("14-digits$suffix")
+        main { m.perform(KeyKind.DigitsMore) }
+        shot("15-digits-more$suffix")
+
+        reset(service)
+        main { m.openPanel(KeysPanel.EMOJI) }
+        SystemClock.sleep(1500)
+        shot("16-emoji$suffix")
+        main { m.openPanel(KeysPanel.KAOMOJI) }
+        shot("17-kaomoji$suffix")
+
+        reset(service)
+        main { m.showLayoutMenu(m.layout.keys.first { it.id == "chinese" }) }
+        shot("18-layout-menu$suffix")
+        reset(service)
+    }
+
+    @Test
+    fun screenshots() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            shots(service(), "")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(1500)
+            shots(service(), "-dark")
+            shell("cmd uimode night no")
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            SystemClock.sleep(2500)
+            val service = service()
+            waitFor("横屏") { service.model.landscape.takeIf { it } }
+            reset(service)
+            shot("20-landscape")
+            reset(service, KeyboardLayoutSetting.NINE_KEY)
+            "64426".forEach { press(service, KeyAction.Raw(it)) }
+            shot("21-landscape-nine-composing")
+            reset(service)
+        }
+    }
+
+    /** 九宫格方案：64426 → 你好；选拼音 ni 后，拼音换成字母；回车上屏拼音字母。 */
+    @Test
+    fun nineKeyTyping() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service()
+            reset(service, KeyboardLayoutSetting.NINE_KEY)
+            "64426".forEach { press(service, KeyAction.Raw(it)) }
+            assertEquals("你好", service.model.candidates.firstOrNull())
+            assertTrue("拼音选项 ${service.model.pinyinOptions}", "ni" in service.model.pinyinOptions)
+            main { service.model.choosePinyin("ni") }
+            waitFor("选拼音后原始输入以 ni 开头") { service.model.rawInput.takeIf { it.startsWith("ni") } }
+            press(service, KeyAction.Space)
+            fun text(): String {
+                var t = ""
+                scenario.onActivity { t = it.editText.text.toString() }
+                return t
+            }
+            waitFor("上屏「你好」，现在是「${text()}」", 5_000) { text().takeIf { it == "你好" } }
+            reset(service)
+        }
+    }
+
+    /** 数字、电话输入框出九宫格数字键盘；邮箱框切英文；回车跟着 imeOptions 变。 */
+    @Test
+    fun fieldTypes() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            service()
+            fun restart(type: Int, action: Int = EditorInfo.IME_ACTION_UNSPECIFIED) {
+                scenario.onActivity {
+                    it.editText.inputType = type
+                    it.editText.imeOptions = action
+                    it.getSystemService(InputMethodManager::class.java).restartInput(it.editText)
+                }
+                SystemClock.sleep(800)
+            }
+            restart(InputType.TYPE_CLASS_NUMBER)
+            waitFor("数字框出数字键盘") { service().model.layer.takeIf { it == KeyLayer.DIGITS } }
+            shot("30-field-number")
+            restart(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, EditorInfo.IME_ACTION_SEND)
+            waitFor("邮箱框切英文") { service().model.takeIf { !it.chinese && it.layer == KeyLayer.LETTERS } }
+            assertEquals("send", service().model.returnLook.title)
+            shot("31-field-email-send")
+            restart(InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_SEARCH)
+            waitFor("普通框切回中文") { service().model.chinese.takeIf { it } }
+            assertEquals("搜索", service().model.returnLook.title)
+            shot("32-field-search")
+        }
+    }
+
+    companion object {
+        const val DIR = "/data/local/tmp/enclave-shots"
+    }
+}

@@ -1,0 +1,121 @@
+package cn.enclavekb.enclave.ime.keyboard
+
+import cn.enclavekb.enclave.ime.InputOutput
+import cn.enclavekb.enclave.ime.KeyAction
+import cn.enclavekb.enclave.ime.ShiftState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class KeyboardModelTest {
+    private class Platform : KeyboardPlatform {
+        val prefs = HashMap<String, String>()
+        override val scheduler = Scheduler { _, _ -> Cancellable { } }
+        override fun feedback(kind: FeedbackKind) {}
+        override fun getString(key: String) = prefs[key]
+        override fun putString(key: String, value: String) { prefs[key] = value }
+        override fun textWidth(text: String, fontSize: Float) = text.length * fontSize
+        override fun emojiCatalog() = emptyList<EmojiData.Section>()
+    }
+
+    private class Output : KeyboardOutput {
+        val sent = ArrayList<KeyAction>()
+        val committed = ArrayList<String>()
+        override fun send(action: KeyAction) { sent += action }
+        override fun commitText(text: String) { committed += text }
+        override fun moveCursor(steps: Int) {}
+        override fun switchInputMethod() {}
+        override fun hideKeyboard() {}
+        override fun mic(down: Boolean) {}
+        override fun openApp() {}
+    }
+
+    private val platform = Platform()
+    private val output = Output()
+    private val model = KeyboardModel(platform, output).apply { keysWidth = 384f }
+
+    @Test
+    fun nineKeyChoosePinyin() {
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertEquals(KeyAction.Schema(true), output.sent.last())
+        assertEquals("nineKey", platform.prefs[KeyboardModel.PREF_LAYOUT])
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "64426"))
+        assertEquals("ni", model.pinyinOptions.first())
+        model.choosePinyin("ni")
+        assertEquals(KeyAction.ReplaceInput("ni'426"), output.sent.last())
+        // 选过拼音之后接着选第二个字的读法。
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "ni'426"))
+        assertEquals("hao", model.pinyinOptions.first())
+        model.choosePinyin("hao")
+        assertEquals(KeyAction.ReplaceInput("ni'hao"), output.sent.last())
+    }
+
+    @Test
+    fun nineKeySelectionsKept() {
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.apply(InputOutput(preedit = "你 hao", candidates = listOf("好"), raw = "64426", selected = "2\t你"))
+        assertEquals("你", model.selectedWords)
+        model.choosePinyin("hao")
+        assertEquals(KeyAction.ReplaceInput("64'hao"), output.sent.last())
+    }
+
+    @Test
+    fun shiftOnceThenOffAndDoubleTapLocks() {
+        var now = 0L
+        model.clock = { now }
+        model.perform(KeyKind.Shift)
+        assertEquals(ShiftState.ONCE, model.shift)
+        model.perform(KeyKind.Letter("a"))
+        assertEquals(KeyAction.Letter('A'), output.sent.last())
+        assertEquals(ShiftState.OFF, model.shift)
+        now = 1000
+        model.perform(KeyKind.Shift)
+        now = 1200
+        model.perform(KeyKind.Shift)
+        assertEquals(ShiftState.LOCKED, model.shift)
+        model.perform(KeyKind.Letter("b"))
+        assertEquals(ShiftState.LOCKED, model.shift)
+    }
+
+    @Test
+    fun nineKeyPunctCycles() {
+        var now = 0L
+        model.clock = { now }
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.perform(KeyKind.Nine("'"))
+        now = 300
+        model.perform(KeyKind.Nine("'"))
+        assertEquals(listOf("，", "。"), output.committed)
+        assertTrue(KeyAction.Backspace in output.sent)
+    }
+
+    @Test
+    fun fieldTypesSwitchPages() {
+        model.startInput(HostField.NUMBER, HostReturn.DONE)
+        assertEquals(KeyLayer.DIGITS, model.layer)
+        assertTrue(model.nineGrid)
+        model.startInput(HostField.EMAIL, HostReturn.SEND)
+        assertFalse(model.chinese)
+        assertEquals(KeyLayer.LETTERS, model.layer)
+        assertEquals("send", model.returnLook.title)
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertTrue(model.chinese)
+        assertEquals(null, model.returnLook.title)
+    }
+
+    @Test
+    fun quickPunctAndAlternates() {
+        val layout = model.layout
+        val punct = layout.keys.first { it.id == "quickPunct" }
+        assertTrue(model.showPopup(punct, punct.cap.midX, punct.cap.midY, held = true))
+        assertTrue(model.popup is KeyPopup.Alternates)
+        model.commitPopup()
+        assertEquals(KeyAction.Punct("，", "，"), output.sent.last())
+        // 往上划：十字只有上，打句号。
+        assertTrue(model.showPopup(punct, punct.cap.midX, punct.cap.midY, held = false))
+        model.movePopup(punct.cap.midX, punct.cap.midY - 40)
+        model.commitPopup()
+        assertEquals(KeyAction.Punct("。", "。"), output.sent.last())
+    }
+}
