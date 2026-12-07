@@ -94,26 +94,3 @@ jobs:
             android/voice/build/reports/androidTests/
           retention-days: 14
 
-  # 一次性核查（05 要的，结果报完就删）：官方预编译包里有没有 espeak / piper；Hugging Face 上转换版模型标的许可。
-  license-audit:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Official prebuilt sherpa-onnx v2.0.3 — espeak / piper
-        run: |
-          curl -fsSL -o libs.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
-          tar xjf libs.tar.bz2
-          echo "### 官方预编译 sherpa-onnx v2.0.3" >> "$GITHUB_STEP_SUMMARY"
-          for so in $(find jniLibs -name '*.so' | sort); do
-            # 前面不能紧跟字母，免得把 OfflineSpeakerDiarization 里的 "eSpeak" 算进去
-            line="$so espeak=$(strings "$so" | grep -Eci '(^|[^a-z])espeak' || true) piper=$(strings "$so" | grep -Eci '(^|[^a-z])piper' || true) 宽松计数=$(strings "$so" | grep -ci espeak || true)"
-            echo "$line"; echo "- $line" >> "$GITHUB_STEP_SUMMARY"
-          done
-          echo "--- jni arm64 里的 espeak / piper 字样"
-          strings jniLibs/arm64-v8a/libsherpa-onnx-jni.so | grep -Ei '(^|[^a-z])(espeak|piper)' | sort -u | head -40
-      - name: Hugging Face model license
-        run: |
-          M=csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
-          curl -fsSL "https://huggingface.co/api/models/$M" | python3 -c "import json,sys; d=json.load(sys.stdin); print('tags:', d.get('tags')); print('cardData:', d.get('cardData')); print('files:', [s['rfilename'] for s in d.get('siblings', [])])"
-          echo "--- README.md"; curl -fsSL "https://huggingface.co/$M/resolve/main/README.md" | head -60 || echo "（没有 README.md）"
-          echo "--- LICENSE"; curl -fsSL "https://huggingface.co/$M/resolve/main/LICENSE" | head -40

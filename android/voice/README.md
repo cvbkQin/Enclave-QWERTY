@@ -40,7 +40,24 @@ bash scripts/test-voice-android.sh
 | ONNX Runtime 1.28.0（Microsoft，`libonnxruntime.so`，Maven Central 官方包） | MIT | `licenses/onnxruntime-LICENSE.txt` + `licenses/onnxruntime-ThirdPartyNotices.txt`（取自同版本官方发布包） |
 | SenseVoice Small 模型（sherpa-onnx 转换的 ONNX int8 版） | FunASR 模型开源协议 1.1 | `licenses/FunASR-MODEL_LICENSE-v1.1.txt`（12-07 存档原文） |
 
-DEPS_TABLE
+`libsherpa-onnx-jni.so` 实际链接进去的第三方库（CI 编完写在 `android/voice/sherpa-onnx-build-info.txt`，版本见 sherpa-onnx 2.0.3 的 `cmake/*.cmake`）：
+
+| 库 | 版本 | 许可 | 许可文件 |
+| --- | --- | --- | --- |
+| kaldi-native-fbank | v1.23.1 | Apache-2.0 | `kaldi-native-fbank-LICENSE.txt` |
+| kaldi_native_io | v1.23.2 | Apache-2.0 | `kaldi-native-io-LICENSE.txt` |
+| kaldi-decoder | v0.4.0 | Apache-2.0 | `kaldi-decoder-LICENSE.txt` |
+| kaldi-hmm-gmm | v1.2.1 | Apache-2.0 | `kaldi-hmm-gmm-LICENSE.txt` |
+| kaldifst | v1.9.0 | Apache-2.0 | `kaldifst-LICENSE.txt` |
+| OpenFst（csukuangfj 的分支） | v1.8.5-2026-07-09 | Apache-2.0 | `openfst-LICENSE.txt` |
+| simple-sentencepiece | v0.7 | Apache-2.0 | `simple-sentencepiece-LICENSE.txt` |
+| KISS FFT | febd4ca | BSD-3-Clause | `kissfft-LICENSE.txt` |
+| utf8proc | v2.12.0 | MIT（含 Unicode 数据许可） | `utf8proc-LICENSE.txt` |
+| nlohmann/json（只有头文件） | v3.12.0 | MIT | `nlohmann-json-LICENSE.txt` |
+| Eigen（只有头文件，SenseVoice 的识别代码用到） | 5.0.1 | MPL-2.0 | `eigen-COPYING.MPL2.txt`；MPL 要求告知源码在哪儿获取：https://gitlab.com/libeigen/eigen/-/tree/5.0.1 （我们没改 Eigen） |
+| LLVM libc++（NDK 自带，静态链接） | NDK 版本 | Apache-2.0 WITH LLVM-exception | 例外条款免除了二进制分发的署名要求，不用附 |
+
+没有 GPL / LGPL 的库。TTS 关掉后 espeak-ng、piper-phonemize 都不参与编译，CI 每次编完检查 `.so` 里没有 espeak / piper 字样。
 
 **模型署名**（下载页和关于页都放，界面里一律叫 SenseVoice，不改名）：
 
