@@ -1,7 +1,5 @@
 package cn.enclavekb.enclave.ime.ai
 
-import android.graphics.BlurMaskFilter
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,10 +36,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -244,17 +239,13 @@ fun runningFadeAlpha(running: Boolean): Float {
 }
 
 /**
- * 键上文字那块：执行中的淡出、成功时淡出回来（iOS successText）。文字模糊只在 Android 12 以上有。
- * frame 在画的时候才算。
+ * 键上文字那块：执行中的淡出、成功时淡出回来（iOS successText）。frame 在画的时候才算。
+ * iOS 淡出时还带 3pt 模糊；这里不做（疑似让 CI 模拟器的显卡模拟崩掉，见 [runningGlow]），只淡出、回来时从下往上 3dp。
  */
 fun Modifier.keyText(runningAlpha: Float, frame: () -> AiMotion.SuccessFrame?): Modifier = graphicsLayer {
     val fx = frame()
     alpha = runningAlpha * (fx?.textAlpha ?: 1f)
     translationY = (fx?.textDrop ?: 0f) * density
-    if (Build.VERSION.SDK_INT >= 31) {
-        val blur = (fx?.textBlur ?: 0f) * density
-        renderEffect = if (blur > 0.05f) androidx.compose.ui.graphics.BlurEffect(blur, blur) else null
-    }
 }
 
 /** 成功时盖在整颗键上的白光一闪和斜向扫光（宽 68、斜 35°，从键左边外扫到右边外）。要放在 clip 后面，扫光才剪在胶囊里。 */
@@ -325,19 +316,18 @@ fun Modifier.keySparkles(
 
 /**
  * 执行中键下面的同色柔投影（iOS runningShadow）：AI 栏的键在左右滑动区里，上下只剩约 5dp，照样片画会被齐齐切掉，按剩下的地方收小。
- * 模糊要 Android 9 以上才画得出来，更早的不画（画出来是一块硬边）。放在 clip 前面。
+ * 不用模糊（BlurMaskFilter / RenderEffect）：#202 润色键露出来后 CI 模拟器的显卡模拟连崩三次，疑似模糊引起；用三圈越来越淡的胶囊叠出柔边。放在 clip 前面。
  */
 fun Modifier.runningGlow(on: Boolean, color: Color): Modifier =
-    if (!on || Build.VERSION.SDK_INT < 28) this else drawBehind {
-        val blur = 2.75.dp.toPx()
+    if (!on) this else drawBehind {
         val dy = 1.75.dp.toPx()
-        drawIntoCanvas { canvas ->
-            val paint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                this.color = color.toArgb()
-                maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
-            }
-            canvas.nativeCanvas.drawRoundRect(0f, dy, size.width, size.height + dy, size.height / 2, size.height / 2, paint)
+        for ((spread, alpha) in listOf(2.4f to 0.25f, 1.5f to 0.45f, 0.6f to 0.7f)) {
+            val g = spread.dp.toPx()
+            val r = size.height / 2 + g
+            drawRoundRect(
+                color.copy(alpha = color.alpha * alpha), topLeft = Offset(-g, dy - g), size = Size(size.width + 2 * g, size.height + 2 * g),
+                cornerRadius = CornerRadius(r, r),
+            )
         }
     }
 
