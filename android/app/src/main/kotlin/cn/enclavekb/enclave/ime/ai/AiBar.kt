@@ -279,7 +279,7 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                     .fillMaxHeight()
                     .clickable { if (answer) ai.askKeyTapped() else ai.polishKeyTapped() }
                     .padding(start = 9.dp, end = 5.dp)
-                    .semantics { contentDescription = if (answer) L("AI 问答", "AI Ask", "AI に質問") else L("AI 润色", "AI Polish", "AI で整える") },
+                    .semantics { contentDescription = if (answer) "AI 问答" else "AI 润色" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
@@ -302,7 +302,7 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                     .fillMaxHeight()
                     .width(24.dp)
                     .clickable { ai.toggleRow(row) }
-                    .semantics { contentDescription = if (answer) L("问答风格", "Ask styles", "質問のスタイル") else L("润色风格", "Polish styles", "整えるスタイル") },
+                    .semantics { contentDescription = if (answer) "问答风格" else "润色风格" },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (open) KeyIcons.chevronUp else KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = Color.White)
@@ -340,7 +340,7 @@ private fun HelpKey(ai: AiController, h: Float) {
                 detectTapGestures(onTap = { ai.helpKeyTapped() }, onLongPress = { ai.pinMenu = AiController.HELP_KEY })
             }
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = L("AI 帮回", "AI Help Reply", "AI 返信アシスト") },
+            .semantics { contentDescription = "AI 帮回" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(if (success) AiIcons.check else AiIcons.help, null, Modifier.size(16.dp), tint = Color.White)
@@ -360,7 +360,7 @@ private fun VoicePolishKey(ai: AiController, h: Float) {
             .background(AiColors.nebula(CardKind.POLISH))
             .clickable { ai.polishVoice() }
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = L("润色刚说的这段", "Polish what you just said", "今話した部分を整える") },
+            .semantics { contentDescription = "润色刚说的这段" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(AiIcons.sparkle, null, Modifier.size(16.dp), tint = Color.White)
@@ -554,7 +554,7 @@ private fun DropdownRow(
             color = if (selected || icon != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Box(
-            Modifier.size(40.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) L("取消固定", "Unpin", "固定を解除") else L("固定", "Pin", "固定") },
+            Modifier.size(40.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) "取消固定" else "固定" },
             contentAlignment = Alignment.Center,
         ) {
             Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))
@@ -593,7 +593,7 @@ fun AiMicKey(model: KeyboardModel, h: Float, cancelDp: Float) {
             .size(40.dp, h.dp)
             .clip(RoundedCornerShape(50))
             .background(if (pressed) colors.pressedKey else colors.key)
-            .semantics { contentDescription = L("按住说话", "Hold to talk", "押して話す") }
+            .semantics { contentDescription = "按住说话" }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()

@@ -583,7 +583,7 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
                         ai.focusAsk(caret)
                     }
                 }
-                .semantics { contentDescription = L("识意框", "AI input box", "AI 入力欄") },
+                .semantics { contentDescription = "识意框" },
             contentAlignment = Alignment.CenterStart,
         ) {
             if (ai.instruction.isEmpty()) {
