@@ -153,8 +153,14 @@ private fun RemovedRow(name: String, onRestore: () -> Unit) {
 
 /** 在线清单里的一项：下载中（进度）、下好的（开关）、拿不到地址、没下（下载）。 */
 @Composable
-private fun CatalogRow(item: ExtDictCatalog.Item, ext: ExtDictStore.State, lang: String, prefix: String? = null, onMenu: () -> Unit) {
-    val name = catalogName(item, lang)
+private fun CatalogRow(
+    item: ExtDictCatalog.Item,
+    ext: ExtDictStore.State,
+    lang: String,
+    prefix: String? = null,
+    name: String = catalogName(item, lang),
+    onMenu: () -> Unit,
+) {
     val progress = ext.downloads[item.id]
     val installed = ext.installed.firstOrNull { it.id == item.id }
     when {
