@@ -65,7 +65,8 @@ fun Page(
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        // 有吸顶的一段时标题栏不随滚动变色：标题栏、吸顶那段一直同一个底色，滚动后在吸顶那段下面加细线（02 r4）。
+        modifier = if (pinned == null) Modifier.nestedScroll(scroll.nestedScrollConnection) else Modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
@@ -82,7 +83,7 @@ fun Page(
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
-                scrollBehavior = scroll,
+                scrollBehavior = if (pinned == null) scroll else null,
             )
         },
         bottomBar = bottomBar,
@@ -96,13 +97,18 @@ fun Page(
                 content = content,
             )
         } else {
+            val listScroll = rememberScrollState()
             Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 4.dp, bottom = 4.dp), content = pinned)
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = if (listScroll.value > 0) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                )
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(listScroll)
                         .padding(bottom = padding.calculateBottomPadding() + 24.dp),
                     content = content,
                 )
@@ -301,8 +307,8 @@ fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = tr
 fun sizeText(bytes: Long): String = when {
     bytes >= 1_000_000_000 -> "%.1f GB".format(bytes / 1e9)
     bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1e6)
-    bytes >= 1_000 -> "%d KB".format(bytes / 1_000)
-    else -> "$bytes B"
+    // 不到 1 KB 一律写「1 KB」（照 iOS ExtDictStore.sizeText，12-06 定）。
+    else -> "%d KB".format(maxOf(bytes, 1_000) / 1_000)
 }
 
 /** 「12,345」。 */
