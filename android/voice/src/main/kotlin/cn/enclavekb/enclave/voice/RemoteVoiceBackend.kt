@@ -41,7 +41,11 @@ class RemoteVoiceBackend(
         val data = msg.data
         when (msg.what) {
             VoiceProtocol.READY -> l.onReady(id, data.getLong(VoiceProtocol.KEY_LOAD_MS))
-            VoiceProtocol.PARTIAL -> l.onPartial(id, data.getString(VoiceProtocol.KEY_TEXT).orEmpty())
+            VoiceProtocol.PARTIAL -> l.onPartial(
+                id,
+                data.getString(VoiceProtocol.KEY_TEXT).orEmpty(),
+                data.getString(VoiceProtocol.KEY_PREVIEW).orEmpty(),
+            )
             VoiceProtocol.FINAL -> {
                 if (id == active) active = 0
                 l.onFinal(id, data.getString(VoiceProtocol.KEY_TEXT).orEmpty(), VoiceProtocol.getStats(data))

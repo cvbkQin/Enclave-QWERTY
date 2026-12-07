@@ -21,7 +21,7 @@ class VoicePanelScreenshotTest {
     private val levels = List(VoicePanelState.LEVEL_BARS) { i -> ((i * 37) % 100) / 100f * (i / VoicePanelState.LEVEL_BARS.toFloat()) }
 
     private val states = listOf(
-        "listening" to VoicePanelState(loading = false, levels = levels, seconds = 4, text = "今天下午三点在会议室开会，"),
+        "listening" to VoicePanelState(loading = false, levels = levels, seconds = 4, text = "今天下午3点在会议室开会。", preview = "请大家带上电"),
         "loading" to VoicePanelState(loading = true, levels = levels.map { it * 0.6f }, seconds = 1),
         "cancel" to VoicePanelState(loading = false, cancelArmed = true, levels = levels, seconds = 6, text = "今天下午三点在会议室开会，"),
         "recognizing" to VoicePanelState(loading = false, recognizing = true, levels = levels, seconds = 8, text = "今天下午3点在会议室开会，"),

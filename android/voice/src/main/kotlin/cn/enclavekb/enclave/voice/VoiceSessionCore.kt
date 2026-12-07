@@ -17,6 +17,10 @@ class VoiceSessionCore(
     private val sampleRate: Int = VoiceRecorder.SAMPLE_RATE,
     /** 总长不超过这么多秒时，松手后整段再识别一次作为最终结果（见 [finish]）。 */
     private val wholeMaxSeconds: Float = WHOLE_MAX_S,
+    /** 说话中途多久预览一次（秒，按录音时长算）；0 表示不预览。 */
+    private val previewEverySeconds: Float = PREVIEW_EVERY_S,
+    /** 量时间用，JVM 测试里换成假的。 */
+    private val clock: () -> Long = System::nanoTime,
 ) {
     private var audio = FloatArray(sampleRate * 10)
     private var length = 0
@@ -26,7 +30,22 @@ class VoiceSessionCore(
     var segments = 0
         private set
 
+    /** 已经说完、定稿的句子。 */
     val text: String get() = transcript.text
+
+    /**
+     * 正在说的这句的预览（12-07 用户要「边说边出字，说完再校对」）：说话中每隔一会儿把这句已说的部分
+     * 用同一个 SenseVoice 快速识别一遍，字跟着往外长；这句说完（VAD 切出来）再整句识别定稿，预览清空。
+     */
+    var preview: String = ""
+        private set
+
+    /** 上一句结束的位置（样本），预览从这里往后取。 */
+    private var committedEnd = 0
+    /** 上次预览时录到了哪里（样本）。 */
+    private var lastPreviewAt = 0
+    /** 下次预览至少隔多少样本：预览本身慢时自动拉长，免得识别排队、定稿变慢。 */
+    private var previewInterval = (previewEverySeconds * sampleRate).toInt()
 
     /** 录到的秒数。 */
     val seconds: Float get() = length.toFloat() / sampleRate
@@ -36,11 +55,32 @@ class VoiceSessionCore(
         append(samples)
         val d = detector ?: return false
         d.accept(samples)
-        return drain(d)
+        var changed = drain(d)
+        if (previewEverySeconds > 0f && d.isSpeech() && length - lastPreviewAt >= previewInterval) {
+            if (updatePreview()) changed = true
+        }
+        return changed
+    }
+
+    private fun updatePreview(): Boolean {
+        lastPreviewAt = length
+        val maxWindow = (PREVIEW_MAX_S * sampleRate).toInt()
+        val from = maxOf(committedEnd - (PAD_BEFORE_S * sampleRate).toInt(), length - maxWindow, 0)
+        if (length - from < (PREVIEW_MIN_S * sampleRate).toInt()) return false
+        val t0 = clock()
+        val raw = recognize(audio.copyOfRange(from, length))
+        val costSamples = ((clock() - t0) / 1_000_000_000.0 * sampleRate).toInt()
+        // 预览花的时间超过间隔的一半，就把间隔拉到它的两倍，留一半时间给录音和定稿。
+        previewInterval = maxOf((previewEverySeconds * sampleRate).toInt(), costSamples * 2)
+        val next = if (VoiceTranscript.hasContent(raw)) raw.trim() else ""
+        if (next == preview) return false
+        preview = next
+        return true
     }
 
     /** 录音结束，返回整段文字（可能是空的：没听清）。 */
     fun finish(): String {
+        preview = ""
         // 短的一段话（大多数情况）整段识别一次：上下文完整，比按 VAD 段识别准
         // （12-07 模拟器上 zh.wav 整段是「开饭时间」，切段后是「开放时间」）。5 秒的话松手后多等约 0.5 秒。
         // 说得长时整段识别反而会漏字串字（20 秒带停顿的录音实测），只用分段结果，松手只等最后一句。
@@ -65,6 +105,12 @@ class VoiceSessionCore(
         while (true) {
             val segment = d.poll() ?: break
             segments++
+            committedEnd = minOf(length.toLong(), segment.start + segment.samples.size).toInt()
+            lastPreviewAt = length
+            if (preview.isNotEmpty()) {
+                preview = ""
+                changed = true
+            }
             if (transcript.add(recognize(padded(segment)))) changed = true
         }
         return changed
@@ -96,5 +142,10 @@ class VoiceSessionCore(
 
         /** SenseVoice 一次识别 30 秒以内都行；超过 12 秒的多半中间有停顿，分段更稳。 */
         const val WHOLE_MAX_S = 12f
+
+        /** 说话时每 0.8 秒预览一次；这句已说的部分不到 0.5 秒不预览；最多取最近 15 秒。 */
+        const val PREVIEW_EVERY_S = 0.8f
+        const val PREVIEW_MIN_S = 0.5f
+        const val PREVIEW_MAX_S = 15f
     }
 }

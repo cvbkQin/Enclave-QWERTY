@@ -17,8 +17,10 @@ interface VoiceBackend {
         /** 模型就绪（已经加载好的话马上回调）。loadMillis 是这次加载用的时间，没加载是 0。 */
         fun onReady(session: Int, loadMillis: Long)
 
-        /** 切出了新的一句，到目前为止的全部文字。 */
-        fun onPartial(session: Int, text: String)
+        /**
+         * 说话过程中文字变了：text 是已定稿的句子，preview 是正在说的这句的预览（还会变，可能是空的）。
+         */
+        fun onPartial(session: Int, text: String, preview: String)
 
         /** 识别完了。text 可能是空的（没听清）。 */
         fun onFinal(session: Int, text: String, stats: VoiceStats)

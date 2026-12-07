@@ -74,7 +74,7 @@ class LocalVoiceBackend(
         }
         if (changed) {
             if (firstTextAt == 0L) firstTextAt = SystemClock.elapsedRealtime()
-            listener?.onPartial(session, c.text)
+            listener?.onPartial(session, c.text, c.preview)
         }
     }
 

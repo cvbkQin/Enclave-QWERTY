@@ -31,6 +31,7 @@ class VoiceSessionCoreTest {
 
         override fun flush() { if (current.isNotEmpty()) cut() }
         override fun poll(): SpeechDetector.Segment? = ready.removeFirstOrNull()
+        override fun isSpeech(): Boolean = current.isNotEmpty()
         override fun reset() { resets++; ready.clear(); current.clear(); pos = 0 }
         override fun release() {}
 
@@ -82,6 +83,27 @@ class VoiceSessionCoreTest {
     }
 
     @Test
+    fun previewGrowsWhileSpeakingThenSentenceIsFinalized() {
+        // sampleRate 10，每 0.2 秒（2 个样本）预览一次；预览最少要 0.5 秒（5 个样本）。
+        val core = VoiceSessionCore(
+            recognize, FakeDetector(gap = 3), sampleRate = 10, wholeMaxSeconds = 0f,
+            previewEverySeconds = 0.2f, clock = { 0L },
+        )
+        assertFalse(core.feed(f(1, 2, 3)))         // 3 个样本，还不够预览
+        assertTrue(core.feed(f(4, 5)))             // 5 个样本：预览出这句已说的部分
+        assertEquals("一二三四五。", core.preview)
+        assertEquals("", core.text)
+        assertTrue(core.feed(f(6, 7)))
+        assertEquals("一二三四五六七。", core.preview)
+        assertTrue(core.feed(f(0, 0, 0)))          // 停顿：这句定稿，预览清空
+        assertEquals("一二三四五六七。", core.text)
+        assertEquals("", core.preview)
+        core.feed(f(1, 1))
+        assertEquals("一二三四五六七。一一。", core.finish())
+        assertEquals("", core.preview)
+    }
+
+    @Test
     fun noiseOnlySegmentIsDropped() {
         val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10, wholeMaxSeconds = 0f)
         assertFalse(core.feed(f(9, 9, 0, 0, 0)))
@@ -104,6 +126,7 @@ class VoiceSessionCoreTest {
             override fun accept(samples: FloatArray) {}
             override fun flush() {}
             override fun poll(): SpeechDetector.Segment? = null
+            override fun isSpeech(): Boolean = false
             override fun reset() {}
             override fun release() {}
         }

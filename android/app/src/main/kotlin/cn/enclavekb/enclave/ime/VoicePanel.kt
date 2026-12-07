@@ -28,7 +28,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,11 +99,20 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
                 Text("%d:%02d".format(state.seconds / 60, state.seconds % 60), fontSize = 13.sp, color = c.hint)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                if (state.text.isEmpty()) {
+                if (state.text.isEmpty() && state.preview.isEmpty()) {
                     Text(if (state.recognizing) "" else "请说话", fontSize = 18.sp, color = c.hint)
                 } else {
+                    // 定稿的句子用正文色，正在说的这句（预览，还会变）用灰色。
                     // 长句只显示最后几十个字，新出的字总在眼前。
-                    val shown = if (state.text.length > 90) "…" + state.text.takeLast(89) else state.text
+                    val total = state.text.length + state.preview.length
+                    val cut = (total - 89).coerceAtLeast(0)
+                    val done = state.text.drop(cut)
+                    val pending = state.preview.drop((cut - state.text.length).coerceAtLeast(0))
+                    val shown = buildAnnotatedString {
+                        if (cut > 0) append("…")
+                        append(done)
+                        withStyle(SpanStyle(color = c.hint)) { append(pending) }
+                    }
                     Text(shown, fontSize = 18.sp, color = c.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }

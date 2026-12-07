@@ -22,6 +22,9 @@ interface SpeechDetector {
     /** 取出下一个切好的语音段；没有就返回 null。 */
     fun poll(): Segment?
 
+    /** 现在是不是正在说话（一句还没说完）。 */
+    fun isSpeech(): Boolean
+
     /** 新的一次录音前清空状态。 */
     fun reset()
 
@@ -61,6 +64,7 @@ class SileroVadDetector(assets: AssetManager) : SpeechDetector {
         vad.pop()
         return SpeechDetector.Segment(front.start, front.samples)
     }
+    override fun isSpeech(): Boolean = vad.isSpeechDetected()
     override fun reset() = vad.reset()
     override fun release() = vad.release()
 

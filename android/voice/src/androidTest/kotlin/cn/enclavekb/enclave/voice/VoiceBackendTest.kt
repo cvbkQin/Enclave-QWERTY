@@ -87,9 +87,19 @@ class VoiceBackendTest {
         @Synchronized override fun onReady(session: Int, loadMillis: Long) {
             readyAt = SystemClock.elapsedRealtime(); this.loadMillis = loadMillis
         }
-        @Synchronized override fun onPartial(session: Int, text: String) {
-            if (firstPartialAt == 0L) firstPartialAt = SystemClock.elapsedRealtime()
-            partials.add(text)
+        val previews = ArrayList<String>()
+        var firstPreviewAt = 0L
+
+        @Synchronized override fun onPartial(session: Int, text: String, preview: String) {
+            val now = SystemClock.elapsedRealtime()
+            if (preview.isNotEmpty()) {
+                if (firstPreviewAt == 0L) firstPreviewAt = now
+                previews.add(preview)
+            }
+            if (text.isNotEmpty() && (partials.lastOrNull() ?: "") != text) {
+                if (firstPartialAt == 0L) firstPartialAt = now
+                partials.add(text)
+            }
         }
         @Synchronized override fun onFinal(session: Int, text: String, stats: VoiceStats) {
             finalAt = SystemClock.elapsedRealtime(); this.text = text; this.stats = stats; done.countDown()
@@ -129,6 +139,8 @@ class VoiceBackendTest {
         report("${prefix}_load_ms", run.loadMillis)
         report("${prefix}_first_text_ms", (if (run.firstPartialAt > 0) run.firstPartialAt else run.finalAt) - run.startedAt)
         report("${prefix}_release_to_text_ms", run.finalAt - run.finishedAt)
+        report("${prefix}_first_preview_ms", if (run.firstPreviewAt > 0) run.firstPreviewAt - run.startedAt else -1)
+        report("${prefix}_previews", run.previews.size)
         report("${prefix}_segments", run.stats?.segments ?: -1)
         report("${prefix}_engine_rss_kb", run.stats?.engineRssKb ?: -1)
         report("${prefix}_engine_hwm_kb", run.stats?.engineHwmKb ?: -1)
@@ -159,6 +171,9 @@ class VoiceBackendTest {
         val run = speak(remote(), concat(zh, silence(1.2f), en, silence(1.2f), zh, silence(0.3f)))
         reportRun("remote_long", run)
         report("remote_long_partials", run.partials.joinToString(" | "))
+        report("remote_long_preview_samples", run.previews.take(6).joinToString(" | "))
+        // 边说边出字：一句话还没说完就有预览。
+        assertTrue("没有预览", run.previews.isNotEmpty())
         // 边说边出字：松手前就已经出了至少两句。
         assertTrue("partials=${run.partials}", run.partials.size >= 2)
         assertTrue(run.firstPartialAt in 1 until run.finishedAt)

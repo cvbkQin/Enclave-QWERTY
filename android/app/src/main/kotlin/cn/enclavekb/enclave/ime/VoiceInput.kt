@@ -27,8 +27,10 @@ data class VoicePanelState(
     val cancelArmed: Boolean = false,
     /** 模型还在加载（第一次用、或闲置释放后），可以先说。 */
     val loading: Boolean = true,
-    /** 到目前为止识别出的文字（边说边出）。 */
+    /** 已定稿的句子。 */
     val text: String = "",
+    /** 正在说的这句的预览，还会变（灰色显示）。 */
+    val preview: String = "",
     /** 最近的音量，0..1，最新的在最后。 */
     val levels: List<Float> = List(LEVEL_BARS) { 0f },
     val seconds: Int = 0,
@@ -207,8 +209,8 @@ class VoiceInput(private val context: Context, private val onResult: (String) ->
             panel = panel?.copy(loading = false)
         }
 
-        override fun onPartial(session: Int, text: String) = onMain(session) {
-            panel = panel?.copy(text = text, loading = false)
+        override fun onPartial(session: Int, text: String, preview: String) = onMain(session) {
+            panel = panel?.copy(text = text, preview = preview, loading = false)
         }
 
         override fun onFinal(session: Int, text: String, stats: VoiceStats) = onMain(session) {

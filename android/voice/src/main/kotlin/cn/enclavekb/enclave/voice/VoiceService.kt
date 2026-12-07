@@ -42,8 +42,11 @@ class VoiceService : Service() {
         override fun onReady(session: Int, loadMillis: Long) =
             send(VoiceProtocol.READY, session) { putLong(VoiceProtocol.KEY_LOAD_MS, loadMillis) }
 
-        override fun onPartial(session: Int, text: String) =
-            send(VoiceProtocol.PARTIAL, session) { putString(VoiceProtocol.KEY_TEXT, text) }
+        override fun onPartial(session: Int, text: String, preview: String) =
+            send(VoiceProtocol.PARTIAL, session) {
+                putString(VoiceProtocol.KEY_TEXT, text)
+                putString(VoiceProtocol.KEY_PREVIEW, preview)
+            }
 
         override fun onFinal(session: Int, text: String, stats: VoiceStats) =
             send(VoiceProtocol.FINAL, session) {
@@ -106,6 +109,7 @@ internal object VoiceProtocol {
 
     const val KEY_SAMPLES = "samples"
     const val KEY_TEXT = "text"
+    const val KEY_PREVIEW = "preview"
     const val KEY_ERROR = "error"
     const val KEY_LOAD_MS = "loadMs"
 
