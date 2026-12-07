@@ -22,8 +22,8 @@ class CloudVoiceSettingsTest {
         assertEquals("sk-test", key)
         assertEquals(CloudVoiceProvider.BAILIAN_FLASH, config.provider)
         assertEquals("qwen-audio-3.1-asr-flash-message", config.effectiveModel)
-        // 换成 OpenAI：地址变了，要再同意一次。
-        CloudVoiceSettings.save(store, CloudVoiceConfig(CloudVoiceProvider.OPENAI, "", ""))
+        // 换成新加坡站：地址变了，要再同意一次。
+        CloudVoiceSettings.save(store, CloudVoiceConfig(CloudVoiceProvider.BAILIAN_FLASH, "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", ""))
         assertNull(CloudVoiceSettings.active(store, secrets))
         CloudVoiceSettings.save(store, CloudVoiceConfig(CloudVoiceProvider.BAILIAN_REALTIME, " ", ""))
         assertEquals("fun-asr-realtime", CloudVoiceSettings.config(store).effectiveModel)

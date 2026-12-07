@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
 
 /** 页面。底部五个标签（首页、接口和提示词、历史、键盘、设置，照 iOS），其他页从标签页推进去。 */
@@ -65,6 +66,9 @@ fun routeNamed(name: String): Route? = when (name) {
     "AiApi" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Api(answer = false))
     "AiAnswerApi" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Api(answer = true))
     "AiRecent" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Recent(answer = false))
+    "AiEditorNew" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Editor(answer = false, id = null))
+    "AiCommonUrls" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Editor(answer = false, id = null, commonUrls = true))
+    "AiHistorySettings" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.HistorySettings)
     else -> null
 }
 
@@ -129,7 +133,14 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
                     selected = nav.tab == tab,
                     onClick = { tabName = tab.name },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                    label = { Text(stringResource(tab.title)) },
+                    // 「接口和提示词」不折行：放不下就缩字，最小 10（02 对照第 9 条）。
+                    label = {
+                        androidx.compose.foundation.text.BasicText(
+                            stringResource(tab.title), maxLines = 1, softWrap = false,
+                            style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current),
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp),
+                        )
+                    },
                 )
             }
         }
@@ -146,7 +157,9 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
 @Composable
 private fun AiPage(route: cn.enclavekb.enclave.aiapp.AiRoute, back: () -> Unit, push: (cn.enclavekb.enclave.aiapp.AiRoute) -> Unit) {
     when (route) {
-        is cn.enclavekb.enclave.aiapp.AiRoute.Api -> cn.enclavekb.enclave.aiapp.ApiConfigScreen(route.answer, back)
+        is cn.enclavekb.enclave.aiapp.AiRoute.Api -> cn.enclavekb.enclave.aiapp.ApiPageScreen(route.answer, back, push)
+        is cn.enclavekb.enclave.aiapp.AiRoute.Editor -> cn.enclavekb.enclave.aiapp.ConfigEditorScreen(route.answer, route.id, back, route.commonUrls)
+        cn.enclavekb.enclave.aiapp.AiRoute.HistorySettings -> cn.enclavekb.enclave.aiapp.HistorySettingsScreen(back)
         is cn.enclavekb.enclave.aiapp.AiRoute.Recent -> cn.enclavekb.enclave.aiapp.RecentRequestsScreen(route.answer, back)
         is cn.enclavekb.enclave.aiapp.AiRoute.Style -> cn.enclavekb.enclave.aiapp.StyleEditorScreen(route.id, route.answer, back)
         is cn.enclavekb.enclave.aiapp.AiRoute.HistoryDetail -> cn.enclavekb.enclave.aiapp.HistoryDetailScreen(route.id, back)

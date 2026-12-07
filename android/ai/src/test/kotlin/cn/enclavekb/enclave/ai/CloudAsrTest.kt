@@ -35,20 +35,10 @@ class CloudAsrTest {
         assertTrue(body.contains("\"enable_itn\":true"))
     }
 
-    @Test fun openAiTranscription() = runBlocking {
-        server.enqueue(json("""{"text":" hello there "}"""))
-        val config = CloudVoiceConfig(CloudVoiceProvider.OPENAI, "https://api.openai.com/v1/", "whisper-1")
-        assertEquals("hello there", CloudAsr.transcribe(config, "sk", samples, 16_000, server.http))
-        val request = server.take()
-        assertEquals("/v1/audio/transcriptions", request.url.encodedPath)
-        assertTrue(request.headers["Content-Type"]!!.startsWith("multipart/form-data"))
-        assertTrue(request.body!!.utf8().contains("whisper-1"))
-    }
-
     @Test fun errorsCarryCode() = runBlocking {
         server.enqueue(json("""{"error":"bad key"}""", 401))
         try {
-            CloudAsr.transcribe(CloudVoiceConfig(CloudVoiceProvider.OPENAI, "", ""), "sk", samples, 16_000, server.http)
+            CloudAsr.transcribe(CloudVoiceConfig(CloudVoiceProvider.BAILIAN_FLASH, "", ""), "sk", samples, 16_000, server.http)
             fail()
         } catch (e: CloudAsrError) {
             assertEquals(401, e.code)
