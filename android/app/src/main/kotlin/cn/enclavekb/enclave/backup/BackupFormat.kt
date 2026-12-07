@@ -19,7 +19,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * .enclave 备份的格式和恢复规则，照 iOS 的 `App/Backup/Backup.swift`、`BackupMerge.swift`（格式版本 1）：
  * zip 包里 manifest.json + 每项一个文件，只有 Key 加密（keys.enc）。纯 Kotlin，读写存储在 [BackupService]。
  *
- * 安卓这一轮还没有的：学到的词（要 librime 的同步接口）、AI 历史和接口 Key（07-8）。
+ * 学到的词（learned-words.txt）是 librime 用户词库导出的文本快照，和 iOS 同一个格式；导出、合并交给 [LearnedWords]，这里只读写文本。
+ * 安卓这一轮还没有的：AI 历史和接口 Key（07-8）。
  * 从 iOS 备份里读到这几项时跳过、在结果里写明；安卓导出的文件不带这几项，iOS 恢复时照常处理其他项。
  */
 enum class BackupItem(val raw: String, val fileName: String) {
@@ -31,7 +32,7 @@ enum class BackupItem(val raw: String, val fileName: String) {
     ;
 
     /** 安卓这一版能导出、恢复的项。 */
-    val supported: Boolean get() = this == SETTINGS || this == STYLES || this == COMMON_WORDS
+    val supported: Boolean get() = this != HISTORY
 
     companion object {
         fun of(raw: String) = entries.firstOrNull { it.raw == raw }
@@ -52,6 +53,8 @@ data class BackupData(
     val savedApis: JsonElement? = null,
     /** 接口 Key：账户名 → Key（安卓 07-8 之前一直是空的）。 */
     val keys: Map<String, String> = emptyMap(),
+    /** 学到的词的快照（*.userdb.txt 的文本，没打过字是空字符串）；null 是没导出（没选这一项）。 */
+    val learnedWords: String? = null,
 ) {
     val hasStyles: Boolean get() = settings.json["styles"] is JsonArray
 }
@@ -110,7 +113,11 @@ class BackupManifest(
     }
 }
 
-enum class BackupError { NOT_BACKUP, TOO_NEW, DAMAGED, WRONG_PASSWORD }
+enum class BackupError {
+    NOT_BACKUP, TOO_NEW, DAMAGED, WRONG_PASSWORD,
+    /** 拼音词库打不开（还没部署好、或引擎同步失败），学到的词没能读写（iOS BackupError.learnedWords）。 */
+    LEARNED_WORDS,
+}
 
 class BackupException(val error: BackupError) : Exception(error.name)
 
@@ -126,7 +133,7 @@ class BackupFile(val name: String, val manifest: BackupManifest, val files: Map<
 
 /** 恢复结果的一行：界面按 [kind] 和数字拼文字。 */
 data class ReportRow(val kind: Kind, val added: Int = 0, val existing: Int = 0) {
-    enum class Kind { SETTINGS, POLISH_STYLES, ANSWER_STYLES, COMMON_WORDS, KEYS_RESTORED, KEYS_NOT_RESTORED, KEYS_UNSUPPORTED, LEARNED_SKIPPED, HISTORY_SKIPPED }
+    enum class Kind { LEARNED_WORDS, SETTINGS, POLISH_STYLES, ANSWER_STYLES, COMMON_WORDS, KEYS_RESTORED, KEYS_NOT_RESTORED, KEYS_UNSUPPORTED, HISTORY_SKIPPED }
 }
 
 object BackupFormat {
@@ -211,6 +218,11 @@ object BackupFormat {
                     )
                     counts[item.raw] = words.size
                 }
+                BackupItem.LEARNED_WORDS -> {
+                    val snapshot = data.learnedWords ?: continue
+                    files += item.fileName to snapshot.toByteArray()
+                    counts[item.raw] = learnedCount(snapshot)
+                }
                 else -> continue
             }
             written += item
@@ -256,7 +268,11 @@ object BackupFormat {
 
     // MARK: 恢复
 
-    class RestoreResult(val data: BackupData, val report: List<ReportRow>, val keysRestored: Boolean?)
+    /**
+     * [learnedWords]：要合并进拼音词库的学到的词（备份里的快照文本），没选这一项时为 null。
+     * 这一步要引擎来做，由 [BackupService.restore] 在写回别的数据之前做，再把结果行加到 [report] 最前面。
+     */
+    class RestoreResult(val data: BackupData, val report: List<ReportRow>, val keysRestored: Boolean?, val learnedWords: String? = null)
 
     /**
      * 恢复选中的几项（iOS BackupService.restore 第 4–8 步）。先把要用的内容全部读出来、校验过，再拼新数据；
@@ -279,6 +295,9 @@ object BackupFormat {
         val settingsObj = if (BackupItem.SETTINGS in items) json(BackupItem.SETTINGS) else null
         val stylesObj = if (BackupItem.STYLES in items) json(BackupItem.STYLES) else null
         val wordsObj = if (BackupItem.COMMON_WORDS in items) json(BackupItem.COMMON_WORDS) else null
+        val learned = if (BackupItem.LEARNED_WORDS in items && BackupItem.LEARNED_WORDS in file.items) {
+            file.files[BackupItem.LEARNED_WORDS.fileName]!!.decodeToString()
+        } else null
         var keys: Map<String, String>? = null
         if (keysPassword != null && file.keyCount > 0) {
             keys = decryptKeys(file, keysPassword) ?: throw BackupException(BackupError.WRONG_PASSWORD)
@@ -286,7 +305,6 @@ object BackupFormat {
 
         val report = ArrayList<ReportRow>()
         var data = current
-        if (BackupItem.LEARNED_WORDS in items && BackupItem.LEARNED_WORDS in file.items) report += ReportRow(ReportRow.Kind.LEARNED_SKIPPED)
 
         // 设置：总是直接用备份里的，风格那几项留现有的。
         if (settingsObj != null) {
@@ -354,7 +372,14 @@ object BackupFormat {
                 keysRestored = false
             }
         }
-        return RestoreResult(data, report, keysRestored)
+        return RestoreResult(data, report, keysRestored, learned)
+    }
+
+    /** 学到的词的快照（librime 的 *.userdb.txt）里有几个词：去掉 # 开头的元数据和删掉的（c 为负）。和 iOS BackupMerge.learnedCount 一样。 */
+    fun learnedCount(snapshot: String): Int = snapshot.split('\n').count { line ->
+        if (line.startsWith("#")) return@count false
+        val fields = line.split('\t').filter { it.isNotEmpty() }
+        fields.size >= 3 && fields[2].split(' ').none { it.startsWith("c=-") }
     }
 
     private data class StyleSlot(val part: String, val list: String, val selected: String, val kind: ReportRow.Kind)

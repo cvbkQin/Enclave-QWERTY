@@ -29,6 +29,15 @@ enum class DictSection(val raw: String) {
             "dota2" to listOf("Dota", "刀塔", "DOTA2"),
             "hpjy" to listOf("吃鸡", "和平"),
         )
+
+        /** 内置游戏在哪些平台上玩：游戏词库页「热门」里第二行先写（照 iOS ExtDict.builtins 的 platforms）。 */
+        val BUILTIN_PLATFORMS = mapOf(
+            "lol" to listOf(GamePlatform.PC),
+            "wzry" to listOf(GamePlatform.MOBILE),
+            "genshin" to listOf(GamePlatform.MOBILE, GamePlatform.PC),
+            "dota2" to listOf(GamePlatform.STEAM),
+            "hpjy" to listOf(GamePlatform.MOBILE),
+        )
     }
 }
 
@@ -53,6 +62,8 @@ data class GameDictEntry(
     val state: State,
     /** 热度顺序（越小越靠前）。 */
     val heat: Int,
+    /** 在哪些平台上玩（「热门」和搜索结果第二行先写）；没写的为空。 */
+    val platforms: List<GamePlatform> = emptyList(),
 ) {
     /** 装着的（开关）、删掉的内置（恢复）、没下的（下载），排序也按这个。 */
     enum class State { INSTALLED, REMOVED, AVAILABLE }

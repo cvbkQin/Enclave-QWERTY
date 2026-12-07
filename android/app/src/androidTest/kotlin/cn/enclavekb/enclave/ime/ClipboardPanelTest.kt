@@ -78,10 +78,16 @@ class ClipboardPanelTest {
         shell("ime reset")
     }
 
+    /**
+     * 等键盘弹出并稳下来：刚弹出时系统可能紧接着再调一次 onStartInputView，那会把刚打开的面板关掉
+     * （startInput 里 panel = null），所以要等最后一次 onStartInputView 过去 [SETTLE_MS] 再操作。
+     */
     private fun service(scenario: ActivityScenario<ImeTestActivity>): EnclaveImeService {
         var lastAsk = SystemClock.uptimeMillis()
         return waitFor("飞地输入法弹出") {
-            EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
+            EnclaveImeService.active?.takeIf {
+                it.isInputViewActive && SystemClock.uptimeMillis() - it.inputViewStartedAt >= SETTLE_MS
+            } ?: run {
                 if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
                     lastAsk = SystemClock.uptimeMillis()
                     scenario.onActivity { it.showKeyboard() }
@@ -102,12 +108,14 @@ class ClipboardPanelTest {
     }
 
     private fun open(service: EnclaveImeService) {
-        main {
-            service.model.closePanel()
-            service.model.openQuickPanel()
+        main { service.model.closePanel() }
+        // 打开后中途被系统的 onStartInputView 关掉的话再开一次；开着并且 200 毫秒内没被关才算开好。
+        waitFor("面板打开") {
+            if (service.model.panel != KeysPanel.QUICK) main { service.model.openQuickPanel() }
+            instrumentation.waitForIdleSync()
+            SystemClock.sleep(200)
+            (service.model.panel == KeysPanel.QUICK).takeIf { it }
         }
-        instrumentation.waitForIdleSync()
-        waitFor("面板打开") { (service.model.panel == KeysPanel.QUICK).takeIf { it } }
         // 剪贴板一栏露出来以后才读（LaunchedEffect）。
         SystemClock.sleep(600)
         instrumentation.waitForIdleSync()
@@ -240,5 +248,6 @@ class ClipboardPanelTest {
 
     companion object {
         const val DIR = "/data/local/tmp/enclave-shots"
+        const val SETTLE_MS = 500L
     }
 }

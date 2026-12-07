@@ -186,13 +186,14 @@
     <string name="backup_row_sub">导出 .enclave 文件，和 iPhone 版互通</string>
     <string name="backup_intro">把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。</string>
     <string name="backup_items_header">备份内容</string>
-    <string name="backup_items_footer">安卓版暂不支持学到的词、AI 历史和 API Key，导出时跳过。</string>
+    <string name="backup_items_footer">安卓版暂不支持 AI 历史和 API Key，导出时跳过。</string>
     <string name="backup_not_on_android">安卓版暂不支持</string>
     <string name="backup_item_settings">设置</string>
     <string name="backup_item_settings_detail">键盘、模糊拼音、双拼、外观等</string>
     <string name="backup_item_styles">风格</string>
     <string name="backup_item_words">常用词</string>
     <string name="backup_item_learned">学到的词</string>
+    <string name="backup_item_learned_detail">打字时记住的词和顺序</string>
     <string name="backup_item_history">AI 历史</string>
     <string name="backup_file_header">备份文件</string>
     <string name="backup_last_export">上次导出：%1$s</string>
@@ -207,6 +208,7 @@
     <string name="backup_err_too_new">这个备份来自更新版本的飞地输入法，请先更新 App。</string>
     <string name="backup_err_damaged">备份文件损坏了，读不出来。</string>
     <string name="backup_err_password">密码不对。</string>
+    <string name="backup_err_learned">拼音词库这会儿打不开，学到的词没能读写。稍后再试一次。</string>
     <string name="backup_restored">已恢复</string>
     <string name="backup_takes_effect">切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。</string>
     <string name="backup_in_file">备份里有</string>
@@ -290,6 +292,7 @@
     <string name="about_attribution">署名</string>
     <string name="attribution_wanxiang">拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。</string>
     <string name="attribution_sensevoice">语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。</string>
+    <string name="voice_attribution_short">识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」</string>
     <string name="attribution_thuocl">来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。</string>
     <string name="licenses_engine">拼音引擎</string>
     <string name="licenses_voice">语音识别</string>

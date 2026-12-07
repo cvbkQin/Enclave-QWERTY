@@ -209,7 +209,7 @@ jobs:
           for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
             [ -f "$f" ] && { echo "== $f"; grep -A30 -E '<failure|<error' "$f" | head -80; }
           done
-          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
+          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | grep -v 'EnclaveShot' | tail -200
           exit 0
       # 07-6：截图也以 base64 打进日志（折叠起来），没法下载构建产物的地方（云端会话）也能取到，贴进 PR。
       - name: Screenshots in log

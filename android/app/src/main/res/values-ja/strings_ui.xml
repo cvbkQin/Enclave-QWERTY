@@ -186,13 +186,14 @@
     <string name="backup_row_sub">.enclave ファイルに書き出し、iPhone 版と共通</string>
     <string name="backup_intro">設定と単語を .enclave ファイルに保存します。機種変更や iPhone と Android の間の移行に使えます。ファイルは保存した場所にだけ残り、アップロードしません。</string>
     <string name="backup_items_header">バックアップする内容</string>
-    <string name="backup_items_footer">Android 版は学習した語、AI 履歴、API キーにまだ対応していないため、書き出しでは省きます。</string>
+    <string name="backup_items_footer">Android 版は AI 履歴と API キーにまだ対応していないため、書き出しでは省きます。</string>
     <string name="backup_not_on_android">Android 版は未対応</string>
     <string name="backup_item_settings">設定</string>
     <string name="backup_item_settings_detail">キーボード、あいまいピンイン、双拼、外観など</string>
     <string name="backup_item_styles">スタイル</string>
     <string name="backup_item_words">ユーザ辞書</string>
     <string name="backup_item_learned">学習した語</string>
+    <string name="backup_item_learned_detail">入力で覚えた語と順番</string>
     <string name="backup_item_history">AI 履歴</string>
     <string name="backup_file_header">バックアップファイル</string>
     <string name="backup_last_export">前回の書き出し：%1$s</string>
@@ -207,6 +208,7 @@
     <string name="backup_err_too_new">新しい版の Enclave で作ったバックアップです。先にアプリを更新してください。</string>
     <string name="backup_err_damaged">バックアップファイルが壊れていて読み込めません。</string>
     <string name="backup_err_password">パスワードが違います。</string>
+    <string name="backup_err_learned">ピンイン辞書を開けず、学習した語を読み書きできませんでした。あとでもう一度お試しください。</string>
     <string name="backup_restored">復元しました</string>
     <string name="backup_takes_effect">キーボードに戻ると反映されます。復元前のデータは最大 3 件までアプリ内に保存されます。</string>
     <string name="backup_in_file">このバックアップの内容</string>
@@ -290,6 +292,7 @@
     <string name="about_attribution">クレジット</string>
     <string name="attribution_wanxiang">ピンイン辞書は amzxyz の「万象拼音」（github.com/amzxyz/rime_wanxiang）をもとに CC BY 4.0 で使用しています。Enclave は声調記号を取り除き、頻度に応じて語を削っています。任意でダウンロードできる文モデルは amzxyz の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）で、CC BY 4.0 のもと改変せずに使用しています。</string>
     <string name="attribution_sensevoice">音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。</string>
+    <string name="voice_attribution_short">認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」</string>
     <string name="attribution_thuocl">THUOCL 清華大学オープン中国語辞書（github.com/thunlp/THUOCL）から、Enclave が Rime 形式に変換しました。\n\nCopyright (c) 2018 THUNLP。MIT ライセンスで公開。</string>
     <string name="licenses_engine">ピンインエンジン</string>
     <string name="licenses_voice">音声認識</string>
