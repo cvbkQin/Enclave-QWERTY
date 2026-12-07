@@ -786,7 +786,12 @@ final class ExtDictStore: NSObject, ObservableObject {
             scheduleDeploy(.hot)
         } catch {
             settling.remove(id)
-            downloadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            // 我们自己的错误按 App 语言写好了；系统的错误只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
+            let code = errorCode(error)
+            downloadError = (error as? ImportError)?.errorDescription
+                ?? L("没能装上词库（错误 \(code)）。检查一下手机剩余空间，再试一次。",
+                     "Couldn't install the dictionary (error \(code)). Check your free storage and try again.",
+                     "辞書をインストールできませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。")
         }
     }
 
@@ -923,7 +928,8 @@ extension ExtDictStore: URLSessionDownloadDelegate {
             downloads[id] = nil
             queueEnded(id, ok: false)
             if (error as? URLError)?.code == .cancelled { return }
-            downloadError = L("下载中断了：\(error.localizedDescription)。请再试一次。", "Download interrupted: \(error.localizedDescription). Please try again.", "ダウンロードが中断しました：\(error.localizedDescription)。もう一度お試しください。")
+            let code = errorCode(error)
+            downloadError = L("下载中断了（错误 \(code)）。请再试一次。", "Download interrupted (error \(code)). Please try again.", "ダウンロードが中断しました（エラー \(code)）。もう一度お試しください。")
         }
     }
 }
