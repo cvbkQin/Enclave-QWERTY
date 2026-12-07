@@ -87,7 +87,8 @@ extension KeyboardModel {
         let stored = SharedStorage.defaults.double(forKey: lookKey)
         let saved = stored > 0 ? Date(timeIntervalSince1970: stored) : nil
         switch (lastLook, saved) {
-        case let (a?, b?): return max(a, b)
+        // 不用 max(a, b)：它里面走 Date 的 >=，iPadOS 27.2 测试版上会跳 0 地址闪退（bug #37、#48，见 Shared/DateOrder.swift）。
+        case let (a?, b?): return Date.later(a, b)
         case let (a, b): return a ?? b
         }
     }
@@ -209,7 +210,7 @@ extension KeyboardModel {
     /// 帮回一次：读剪贴板（给了 text 就用它），用当前润色风格写一条，接在当前时间线后面。结果出在回答卡上（收着时先展开），
     /// 识意框里的字是要求。帮回加要求（对齐清单第 94 条，design/help-reply/again）：
     /// - 卡上是帮回写的一版、又没有新的待回复制（HR1）：回这一版记下的原话，不读剪贴板，系统横幅不再闪。
-    /// - 开新的一句、识意框空着（HW1）：先等 2 秒，等的时候点识意框就停下，写好要求再点帮回；再点帮回键马上回。
+    /// - 开新的一句、识意框空着（HW1）：先等 1.5 秒，等的时候点识意框就停下，写好要求再点帮回；再点帮回键马上回。
     /// keepPin：从润色键转过来的（写了要求点润色），执行动效留在被点的那颗键上。
     func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil) {
         endCelebration()
@@ -223,20 +224,28 @@ extension KeyboardModel {
         }
         guard passGate(then: { [weak self] in self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style) }) else { return }
         reload()
-        if target == .card { finishCardEdit() }
-        finishComposition()
+        // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
+        // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
+        let cardEditAppends = cardEditWillAppend
         var message = given?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var changeCount: Int?
         var again = false
-        if given == nil, let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
+        if given == nil, !cardEditAppends,
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
             message = source.message
             again = true
         } else if given == nil {
             // 这时才读剪贴板（系统「粘贴自…」横幅照常闪），存进剪贴板记录。剪贴板空就只提示。
             let board = UIPasteboard.general
             let count = board.changeCount
-            let text = board.hasStrings ? (board.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+            let text = (read.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
+                // 被拒（bug #51）：提示没有权限、去哪里改，不提示「先复制对方的一句话」（复制过了），也不算看过（PR #151 复审第 4 条）。
+                // 帮回键留着：「询问」时点了一次「不允许」还能再点一次重试（PR #153 复核 B）。
+                if read == .refused { return noteClipboardRefused(count, from: .tap) }
+                // 没文字、是空的、全是空白：这份复制算用过，帮回键收起，不挂满 60 秒（PR #151 复审第 1 条）。
+                markHelpCopyUsed(count: count)
                 showKeysToast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
                 return
             }
@@ -247,6 +256,8 @@ extension KeyboardModel {
             changeCount = count
         }
         guard !message.isEmpty else { return }
+        if target == .card { finishCardEdit() }
+        finishComposition()
         #if DEBUG
         if debugFakeRun { fakeCoachRun(); return }
         #endif
@@ -270,6 +281,18 @@ extension KeyboardModel {
         aiExpanded && session?.currentIsReply == true && !isRunning
     }
 
+    /// 回答卡这一刻按哪个功能上色（cvbk 11-26：调用的什么功能就是什么风格的颜色）：
+    /// 帮回写的（或正在帮回）绿，问答天蓝，润色 / 改写紫。卡片描边、卡头、左边替换键、「完成修改」都按它。
+    enum CardTint { case polish, answer, help }
+
+    var cardTint: CardTint {
+        if isRunning { return replyRunning ? .help : (askKind == .answer ? .answer : .polish) }
+        if stoppedAnswer != nil { return .answer }
+        guard let session, session.current != nil else { return .polish }
+        if session.currentIsReply { return .help }
+        return session.currentIsAnswer ? .answer : .polish
+    }
+
     /// 正在等（还没被打断）。识意框这时不算在编辑：不亮紫线、不闪光标，点一下才停下来进编辑。
     var helpWaiting: Bool { helpWait?.interrupted == false }
 
@@ -285,7 +308,7 @@ extension KeyboardModel {
 
     // MARK: 开始前的等待（HW1–HW3）
 
-    /// 开始等：回答卡收着就先展开（结果不再直接进输入框，要留出写要求的地方），识意框清空，2 秒后自动回。
+    /// 开始等：回答卡收着就先展开（结果不再直接进输入框，要留出写要求的地方），识意框清空，1.5 秒后自动回。
     private func beginHelpWait(message: String, changeCount: Int?, fromPin: Bool) {
         if !aiExpanded { setAIExpanded(true) }
         if !instruction.isEmpty { setInstruction("") }
@@ -304,21 +327,21 @@ extension KeyboardModel {
         // 第一次读钥匙串慢（06 iPad 核对约 140ms）：趁等的时候在后台先读一次，走满那一刻不卡。
         DispatchQueue.global(qos: .userInitiated).async { _ = SettingsStore.apiKey }
         UIAccessibility.post(notification: .announcement,
-                             argument: L("2 秒后自动帮回，点识意框可以先写要求", "Replying in 2 seconds. Tap the box to add a request first.",
-                                         "2 秒後に自動で返信します。欄をタップすると先に指示を書けます"))
+                             argument: L("1.5 秒后自动帮回，点识意框可以先写要求", "Replying in 1.5 seconds. Tap the box to add a request first.",
+                                         "1.5 秒後に自動で返信します。欄をタップすると先に指示を書けます"))
     }
 
-    /// 2 秒走满：笔刷尽头一亮碎成光点，白光刷过、卡边绿光一闪，同一刻开始帮回。
+    /// 1.5 秒走满（二之三）：整张卡闪一下、笔刷提亮后淡掉，卡边绿色淡成生成中的流光，同一刻开始帮回；约 0.4 秒就是完整的生成中。
     private func landHelpWait() {
         guard let wait = helpWait, !wait.interrupted else { return }
         let now = Date()
         helpWaitLanded = now
         helpWaitFlashing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + HelpWaitFlash.length) { [weak self] in
             guard let self, self.helpWaitLanded == now else { return }
             self.helpWaitFlashing = false
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self, self.helpWaitLanded == now, self.helpWait == nil else { return }
             self.helpWaitBrushOn = false
             self.helpWaitLanded = nil

@@ -1,0 +1,24 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_rhythm
+version: "2026-12-03"
+sort: by_weight
+...
+音乐游戏	yin yue you xi	9
+节奏大师	jie zou da shi	9
+舞立方	wu li fang	9
+太鼓达人	tai gu da ren	9
+喵斯快跑	miao si kuai pao	9
+韵律源点	yun lv yuan dian	8
+旋律天国	xuan lv tian guo	8
+偶像大师	ou xiang da shi	8
+歌姬计划	ge ji ji hua	8
+下落式	xia luo shi	8
+判定线	pan ding xian	8
+曲包	qu bao	6
+联动曲	lian dong qu	6
+手元	shou yuan	6
+扫键	sao jian	5
+叠键	die jian	4
+滑键	hua jian	3

@@ -1,31 +1,120 @@
+import Combine
+import CryptoKit
 import Foundation
 import StoreKit
 import SwiftUI
+import UIKit
 
-/// 下载、删除整句模型。下载完校验文件头，放进 Rime 用户目录后重新部署词库。
-/// 380 MB 在大陆网络下容易断：断了自动重试 3 次（2、4、8 秒后），能续传就从断的地方接着下；
-/// 点「取消」也留着进度，再点「继续下载」接着下。续传数据存在 Caches，App 退出后也还在。
+/// 下载、删除整句模型。下载完校验文件头（中国大陆线路再校验 sha256），放进 Rime 用户目录后重新部署词库。
+/// 11-26 对齐清单第 99 条（design/dict-update DU1，specs/整句模型下载与热门词库自动更新-方案.md 第二节）：
+/// - 七种状态：未下载、下载中、已暂停、重试中、下载失败、安装中、已下载。已下 / 总共和线路记下来，App 重开后照样显示「45% · 已暂停」。
+/// - 两条预置线路（GrammarLine），不能再手填地址；下载中、暂停、重试、失败时换线路，旧进度丢掉从头下，不弹确认。
+/// - 用系统的后台下载：切到别的 App、App 被系统收回也接着下，下完叫醒 App 收尾（EnclaveAppDelegate 接回调）。
+/// - 断了自动重试 3 次（2、4、8 秒后），能续传就从断的地方接着下；三次都不行算下载失败，进度留着。
+/// - 服务器清单（dicts/catalog.json 的 grammar 段）有新版本时只提示，不自动下（391 MB 太大）。
 @MainActor
 final class GrammarDownloader: NSObject, ObservableObject {
     static let shared = GrammarDownloader()
 
+    /// 后台下载会话的编号：App 被系统叫醒收尾时按它找回会话。
+    nonisolated static var sessionID: String { (Bundle.main.bundleIdentifier ?? "enclave") + ".grammar" }
+
     enum State: Equatable {
+        /// 没在下：有进度就是「已暂停」，装了就是「已下载」，不然「未下载」（见 Phase）。
         case idle
-        /// received / expected 字节，expected 未知时为 0。
-        case downloading(received: Int64, expected: Int64)
+        case downloading
+        /// 网断了，at 那一刻自动再试；attempt 是第几次（共 maxRetries 次）。
+        case retrying(attempt: Int, at: Date)
         case failed(String)
+        /// 下完了，正在校验、放进 Rime 用户目录（之后部署进词库时 phase 也是 installing，见 awaitingDeploy）。
+        case installing
     }
 
+    /// 卡片上显示哪一种（DU1 ①–⑦）。
+    enum Phase: Equatable {
+        case notDownloaded, downloading, paused, retrying(attempt: Int, at: Date), failed(String), installing, installed
+    }
+
+    /// 已下 / 总共、用的哪条线路，和开始下载时清单里的 sha256、版本：跨 App 重启保留（Shared/DictUpdatePolicy.swift）。
+    typealias Progress = GrammarProgress
+
     @Published private(set) var state: State = .idle
+    /// 界面每个包都更新；UserDefaults 只在开始、换线路、清掉和每多 2 MB 时写（见 setProgress）。
+    @Published private(set) var progress: Progress?
     @Published private(set) var installed = GrammarModel.isInstalled
     @Published private(set) var enabled = GrammarModel.isEnabled
+    /// 装进词库失败：回到「已下载」，下面一行红字。
+    @Published private(set) var installError: String?
+    /// 用户点过的线路；没点过按 App Store 地区（Storefront 启动后才读到，所以不在这里定死）。
+    @Published private var chosenLine = UserDefaults.standard.string(forKey: GrammarDownloader.lineKey).flatMap(GrammarLine.init(rawValue:))
+
+    static let maxRetries = 3
+    nonisolated private static let lineKey = "grammar.line"
+    nonisolated private static let progressKey = "grammar.progress"
 
     private var task: URLSessionDownloadTask?
-    /// 这一轮自动重试了几次；人点下载或成功后清零。
+    /// 这一轮自动重试了几次；人点下载、继续、重试或成功后清零。
     private var retries = 0
-    private static let maxRetries = 3
-    /// 有没有能续传的进度，界面上「下载」变成「继续下载」。
-    @Published private(set) var canResume = FileManager.default.fileExists(atPath: GrammarDownloader.resumeFile.path)
+    /// 每次开始、暂停加一：从头下之前要先拉清单，拉回来时对不上就是中途被暂停或换了线路，不再开任务。
+    private var startToken = 0
+    /// 这一轮 404 以后已经重拉清单、从头试过一次：再 404 就报失败，不来回试。人点下载、换线路、成功后清掉。
+    /// 只在 App 不在后台时自动重试（后台不拉清单，重试也是同一个地址），所以不用跨进程存。
+    private var retriedAfter404 = false
+    /// 暂停时等系统交回续传数据：每次暂停、换线路加一，晚到的回调对不上就丢掉。
+    private var pauseID = 0
+    /// 暂停取续传数据的回调还没回来。
+    private var cancelPending = false
+    /// 回调还没回来时又点了继续：等它回来再走续传，不从头下（PR #154 复核 7）。
+    private var resumeAfterCancel = false
+    /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始）；
+    /// App 重开时接管的任务，只有 id 对上 UserDefaults 里记着的 grammar.backgroundTaskID（被收回前在后台建的）才算。留到任务结束（暂停、下完、出错、换线路）才清：中途也可能被系统停下（比如从 Wi-Fi 换到蜂窝网）。回到前台 3 秒里一个字节都没多，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3，收尾 3）。
+    private var launchedInBackground = false
+    /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
+    private enum CancelReason { case pause, discard }
+    /// 我们自己取消掉的任务、原因和取消那一刻的进度（暂停那一刻刚好下完时拿它校验：这期间可能已经按新清单从头开始，
+    /// 现在的进度记的是新清单的 sha256，#159 复审 E）。它们晚到的回调不当成现在这个任务的（等清单的时候 task 是 nil）。
+    private var cancelledTasks: [Int: (reason: CancelReason, progress: Progress?)] = [:]
+    /// 在后台建的那个任务的 id（存进 UserDefaults）：App 重开接管任务时，只有它才当作可能被推迟（#159 复审 D）。
+    nonisolated private static let backgroundTaskKey = "grammar.backgroundTaskID"
+
+    /// 任务暂停了、下完了、出错了、换线路了：不再当作可能被推迟，UserDefaults 里的记录一起清掉
+    /// （不然 App 被收回再打开，接管时又会当成在后台建的，#159 再看 2）。
+    private func clearBackgroundMark() {
+        launchedInBackground = false
+        UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
+    }
+
+    /// 任务结束时怎么处理续传数据（#159 三看定的规则，不管 iOS 实际怎么表现都安全）：
+    /// - 交回了数据：存它。
+    /// - 没交回、任务收到过服务器回应：旧的续传数据 D1 已经被它用掉，清掉。
+    /// - 没交回、还没收到回应：取消的（我们自己暂停、前台重建、被系统取消）和断网类错误留着 D1，接着能从 45% 续；
+    ///   别的错误（包括不是 URLError 的）清掉 D1，下一次从头下。D1 坏了（临时文件被系统清掉、数据解不开）时，
+    ///   拿它建的任务一开始就出这种错，最多白试一次就自己恢复，不会一直拿同一份坏数据失败。
+    private func settleResumeData(_ data: Data?, started: Bool, keepUnstarted: Bool) {
+        if let data { resumeData = data } else if started || !keepUnstarted { resumeData = nil }
+    }
+
+    /// 断网类错误：换个时间、换个网络就可能好，不说明续传数据坏了。
+    private static func isNetworkError(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        // 后台下载服务重启（-997）、酒店机场 Wi-Fi 的登录页（证书不对）、临时拿不到资源也算：续传数据没坏，
+        // 不该清掉从 0 重下；续传数据真坏了时报的是文件类错误，不会被这几种误留（#159 收尾 2）。
+        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+                .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed, .callIsActive,
+                .backgroundSessionWasDisconnected, .secureConnectionFailed, .serverCertificateHasBadDate,
+                .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+                .cannotLoadFromNetwork, .resourceUnavailable].contains(code)
+    }
+
+    /// 从续传数据建的那个任务的 id：它没收到回应就出了别的错，续传数据清掉以后自动从头再试一次（#159 三看 1）。
+    private var resumedTaskID: Int?
+    /// 上次存进度时的字节数：每多 2 MB 存一次，不每个包都写。
+    private var savedReceived: Int64 = 0
+    /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
+    var backgroundCompletion: (() -> Void)?
+    private var deployWatch: AnyCancellable?
+    /// 模型放好了、等部署进词库（DU1 ⑥ 安装中的后半段）。
+    @Published private var awaitingDeploy = false
 
     private static var resumeFile: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("grammar.resume")
@@ -35,14 +124,154 @@ final class GrammarDownloader: NSObject, ObservableObject {
         get { try? Data(contentsOf: Self.resumeFile) }
         set {
             if let newValue { try? newValue.write(to: Self.resumeFile) } else { try? FileManager.default.removeItem(at: Self.resumeFile) }
-            canResume = newValue != nil
         }
     }
-    private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
+
+    private lazy var session: URLSession = {
+        let config = URLSessionConfiguration.background(withIdentifier: Self.sessionID)
+        config.sessionSendsLaunchEvents = true
+        config.isDiscretionary = false
+        return URLSession(configuration: config, delegate: self, delegateQueue: .main)
+    }()
+
+    override init() {
+        super.init()
+        // 以前手填过地址的：升级后回到默认线路（用户 11-26 定）。
+        SharedStorage.defaults.removeObject(forKey: GrammarModel.legacyDownloadURLKey)
+        progress = Self.loadProgress()  // 读出来的不用再写回
+        savedReceived = progress?.received ?? 0
+        // 上次 App 被收回时还在下：找回那个任务接着显示进度。
+        session.getAllTasks { tasks in
+            Task { @MainActor in
+                guard self.task == nil, case .idle = self.state,
+                      let running = tasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) else { return }
+                // 冷启动那一瞬间换了线路（或者进度已经不是这条线路的）：旧线路的任务不接管，取消掉，它的回调都不收（#159 收尾 4）。
+                // 没记线路的（老版本建的）照旧接管。
+                guard running.taskDescription.map({ $0 == (self.progress?.line ?? self.line).rawValue }) ?? true else {
+                    self.cancelledTasks[running.taskIdentifier] = (.discard, nil)
+                    running.cancel()
+                    return
+                }
+                self.task = running
+                self.state = .downloading
+                // 接管的任务是被收回前在后台建的：可能还被系统推迟着、或者中途被停下；
+                // App 不在后台就马上看一次（冷启动后第一次 didBecomeActive 时这里可能还没接管完，#159 复审 3、D）。
+                self.launchedInBackground = UserDefaults.standard.object(forKey: Self.backgroundTaskKey) as? Int == running.taskIdentifier
+                if UIApplication.shared.applicationState != .background { self.resumeInForegroundIfStalled() }
+            }
+        }
+        // 下完还没部署进词库（在后台下完、App 被收回后重开）：接着显示「安装中」，回到前台 deployIfNeeded 会部署。
+        awaitingDeploy = installed && GrammarModel.isActive && !GrammarModel.isBundled
+            && !(RimeStore.deployedVersion ?? "").contains(GrammarModel.versionTag(installed: true))
+        // 安装中：部署完变「已下载」；部署失败也回到「已下载」，显示红字。部署的进度变了也刷新卡片。
+        deployWatch = RimeDeployer.shared.$state.sink { [weak self] deploy in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.objectWillChange.send()
+                guard self.awaitingDeploy else { return }
+                switch deploy {
+                case .done where !RimeDeployer.shared.needsDeploy:
+                    self.awaitingDeploy = false
+                case .failed(let message):
+                    self.installError = message
+                    self.awaitingDeploy = false
+                default:
+                    break
+                }
+            }
+        }
+    }
+
+    // MARK: 线路
+
+    var line: GrammarLine { chosenLine ?? GrammarLine.defaultLine(mainland: Storefront.isMainlandChina) }
+
+    /// 点另一条线路：记住；正在下、暂停、重试、失败时丢掉旧进度，马上从新线路从头下（两边的续传数据不通用）。
+    func switchLine(to newLine: GrammarLine) {
+        guard newLine != line else { return }
+        chosenLine = newLine
+        UserDefaults.standard.set(newLine.rawValue, forKey: Self.lineKey)
+        let busy: Bool
+        switch state {
+        case .downloading, .retrying, .failed: busy = true
+        case .idle: busy = progress != nil
+        case .installing: busy = false
+        }
+        guard busy else { return }
+        let old = task
+        task = nil
+        if let old { cancelledTasks[old.taskIdentifier] = (.discard, nil) }
+        // 刚暂停就换线路：那个暂停的任务也不要了（它下完的文件、交回的续传数据都是旧线路的，#159 复审 B）。
+        for (id, entry) in cancelledTasks where entry.reason == .pause { cancelledTasks[id] = (.discard, nil) }
+        old?.cancel()
+        clearBackgroundMark()
+        pauseID += 1
+        cancelPending = false
+        resumeAfterCancel = false
+        resumeData = nil
+        setProgress(nil)
+        retries = 0
+        retriedAfter404 = false
+        start()
+    }
+
+    /// 服务器清单里的地址（以后换 CDN 不用发新版），拉不到清单时用 App 里带的。
+    private func url(for line: GrammarLine) -> URL {
+        if let text = ExtDictStore.shared.catalog.grammar?.urls?[line.catalogKey], let url = URL(string: text) { return url }
+        return line.defaultURL
+    }
+
+    /// 清单里的大小，没有时 391 MB。
+    var expectedSize: Int64 { ExtDictStore.shared.catalog.grammar?.size ?? GrammarModel.approximateSize }
+
+    // MARK: 状态
+
+    var phase: Phase {
+        switch state {
+        case .installing: return .installing
+        case .downloading: return .downloading
+        case .retrying(let attempt, let at): return .retrying(attempt: attempt, at: at)
+        case .failed(let message): return .failed(message)
+        case .idle:
+            if progress != nil { return .paused }
+            if installed && awaitingDeploy { return .installing }
+            return installed ? .installed : .notDownloaded
+        }
+    }
+
+    /// 服务器上的模型换了版本（DU1 ⑧）：只提示，点「更新」才下。返回新版本号。
+    var updateVersion: String? {
+        guard installed, !GrammarModel.isBundled, let grammar = ExtDictStore.shared.catalog.grammar, !grammar.version.isEmpty else { return nil }
+        if let local = GrammarModel.downloadedVersion {
+            return DictUpdatePolicy.compare(grammar.version, local) == .orderedDescending ? grammar.version : nil
+        }
+        // 更早下的没记版本：按大小比。
+        guard let size = grammar.size, let local = GrammarModel.installedSize else { return nil }
+        return size != local ? grammar.version : nil
+    }
 
     func refresh() {
         installed = GrammarModel.isInstalled
         enabled = GrammarModel.isEnabled
+    }
+
+    /// 回到前台（EnclaveApp 在 didBecomeActive 时调）：在后台建的下载任务还一个字节都没收到，就暂停再继续，在前台重建
+    /// （有续传数据走续传，没有就从头下，大陆线路会先拉清单）。点了下载马上切走时，清单在后台才回来，任务是在后台建的，
+    /// 系统可能等连上 Wi-Fi 才开始下（0.98 复审 #154 小问题 2）。
+    /// 不只看那一刻的字节数（App 挂起期间计数不一定跟上，夜里已经下完的任务可能读到 0）：等几秒，让积压的回调送到；
+    /// 这 3 秒里一个字节都没多、任务还在跑，才算卡住（#159 复审 2）。不再要求服务器没回应：下到一半被系统停下的
+    /// （比如从 Wi-Fi 换到蜂窝网）也重建，代价是一次续传（#159 收尾 3）。
+    func resumeInForegroundIfStalled() {
+        guard launchedInBackground, let task, case .downloading = state else { return }
+        let before = task.countOfBytesReceived
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self, self.launchedInBackground, self.task === task, case .downloading = self.state,
+                  task.state == .running, task.countOfBytesReceived == before,
+                  UIApplication.shared.applicationState != .background else { return }
+            // 不走人点的 download()：自动重试次数、404 重试标记、错误提示都照旧（#159 复审 C）。
+            self.pause()
+            self.start()
+        }
     }
 
     /// 开关整句模型：文件不动，重新部署一次词库。
@@ -53,43 +282,131 @@ final class GrammarDownloader: NSObject, ObservableObject {
         RimeDeployer.shared.deploy()
     }
 
+    // MARK: 下载
+
+    /// 下载、继续下载、重试、更新：人点的，重试次数清零。
     func download() {
-        if case .downloading = state { return }
+        switch state {
+        case .downloading, .installing: return
+        default: break
+        }
         guard GrammarModel.fileURL != nil else {
             state = .failed(L("App Group 没有生效，放不了模型。", "The App Group isn't working, so the model can't be saved.", "App Group が有効でないため、モデルを保存できません。"))
             return
         }
+        installError = nil
         retries = 0
+        retriedAfter404 = false
         start()
     }
 
-    /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。
-    private func start() {
-        if case .downloading = state {} else { state = .downloading(received: 0, expected: GrammarModel.approximateSize) }
-        let task: URLSessionDownloadTask
-        if let data = resumeData {
-            task = session.downloadTask(withResumeData: data)
-        } else {
-            task = session.downloadTask(with: GrammarModel.downloadURL(mainland: Storefront.isMainlandChina))
+    /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。line：404 重试时沿用失败那个任务的线路（PR #154 复核 4）。
+    private func start(line forcedLine: GrammarLine? = nil) {
+        state = .downloading
+        startToken += 1
+        let line = forcedLine ?? progress?.line ?? self.line
+        // 暂停后马上点了继续，这次暂停的续传数据还没交回来：等它回来再走续传，不拿上一次暂停留下的旧数据（PR #154 复核 7、复审 2）。
+        if forcedLine == nil, cancelPending, progress != nil {
+            resumeAfterCancel = true
+            return
         }
+        if forcedLine == nil, let data = resumeData, let current = progress {
+            let task = session.downloadTask(withResumeData: data)
+            resumedTaskID = task.taskIdentifier
+            // 0.97 存的进度没记 sha256、版本：从这次续传起记现在清单里的（PR #153 复核小问题 4）。
+            let grammar = ExtDictStore.shared.catalog.grammar
+            let recorded = current.recordingIfMissing(sha256: grammar?.sha256, version: grammar?.version)
+            if recorded != current { setProgress(recorded) }
+            launch(task, line: line)
+            return
+        }
+        resumeData = nil
+        // 这次从头下：进度先清成 0，拉清单那几秒里不显示旧的百分比，这时暂停也不会显示一个续不上的百分比（PR #154 复核 5）。
+        setProgress(Progress(received: 0, expected: expectedSize, line: line))
+        // 大陆线路从头下之前先拉一次清单（没变时服务器回 304，很快）：整句模型页面平时不刷新清单，清单旧了两版以上时，
+        // 记着的地址对应的文件已经从服务器上清掉，会 404（PR #152 复审 6）。GitHub 线路不拉：那条线路不连我们的服务器
+        // （隐私政策，PR #154 复核 2）。App 在后台时（后台自动重试）也不拉，用手上的清单，404 了再报；.inactive（控制中心、来电横幅）照样拉（PR #154 复审 5）。
+        guard line.verifiesSHA, UIApplication.shared.applicationState != .background else {
+            launchFresh(line: line)
+            return
+        }
+        let token = startToken
+        // 申请后台时间：点了下载马上切走，也能等清单回来、把下载任务建好（PR #154 复核 1）。每次各管各的，
+        // 两次拉清单重叠时不会结束对方的（PR #154 复审 1）。
+        let background = CatalogBackgroundTask()
+        Task { [weak self] in
+            defer { background.end() }
+            _ = await ExtDictStore.shared.refreshCatalog()
+            guard let self, self.startToken == token, self.task == nil, case .downloading = self.state else { return }
+            self.launchFresh(line: line)
+        }
+    }
+
+    /// 从头下：下载地址、sha256、版本都取这一刻的清单，下完拿记下的校验（PR #152 复核第 12 条）。
+    private func launchFresh(line: GrammarLine) {
+        let grammar = ExtDictStore.shared.catalog.grammar
+        setProgress(Progress(received: 0, expected: expectedSize, line: line, sha256: grammar?.sha256, version: grammar?.version))
+        launch(session.downloadTask(with: url(for: line)), line: line)
+    }
+
+    /// 拉清单那一次申请的后台时间：建好就申请，end() 或者时间到了都只结束自己这一份。
+    @MainActor private final class CatalogBackgroundTask {
+        private var id = UIBackgroundTaskIdentifier.invalid
+
+        init() {
+            id = UIApplication.shared.beginBackgroundTask(withName: "grammar.catalog") { [weak self] in
+                MainActor.assumeIsolated { self?.end() }
+            }
+        }
+
+        func end() {
+            guard id != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(id)
+            id = .invalid
+        }
+    }
+
+    private func launch(_ task: URLSessionDownloadTask, line: GrammarLine) {
+        task.taskDescription = line.rawValue
         self.task = task
+        launchedInBackground = UIApplication.shared.applicationState == .background
+        if launchedInBackground {
+            UserDefaults.standard.set(task.taskIdentifier, forKey: Self.backgroundTaskKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
+        }
         task.resume()
     }
 
-    /// 取消时留着已经下的部分，下次接着下。
-    func cancel() {
+    /// 暂停：留着已经下的部分，下次接着下。重试等着的时候点暂停，就不再自动试。
+    func pause() {
         let current = task
         task = nil
+        startToken += 1
+        resumeAfterCancel = false
         state = .idle
-        current?.cancel { [weak self] data in
-            guard let data else { return }
-            Task { @MainActor in self?.resumeData = data }
+        if let progress { setProgress(progress) }
+        clearBackgroundMark()
+        guard let current else { return }
+        cancelledTasks[current.taskIdentifier] = (.pause, progress)
+        let started = current.response != nil
+        pauseID += 1
+        let id = pauseID
+        cancelPending = true
+        current.cancel { [weak self] data in
+            Task { @MainActor in
+                guard let self, self.pauseID == id else { return }
+                self.cancelPending = false
+                // 没交回数据、任务又收到过回应时清掉旧的：旧的续传数据对应的临时文件已经被这个任务用掉了（#159 复审 A）；
+                // 还没收到回应的（前台重建暂停的那个）旧的还能用，留着（#159 再看 1）。
+                self.settleResumeData(data, started: started, keepUnstarted: true)
+                // 等回调的时候点了继续：现在接着开始（有续传数据就续传）。
+                if self.resumeAfterCancel {
+                    self.resumeAfterCancel = false
+                    if self.task == nil, case .downloading = self.state { self.start() }
+                }
+            }
         }
-    }
-
-    /// 换了下载地址：旧地址的进度接不上，丢掉。
-    func discardProgress() {
-        resumeData = nil
     }
 
     func delete() {
@@ -97,37 +414,128 @@ final class GrammarDownloader: NSObject, ObservableObject {
         guard !GrammarModel.isBundled else { return }
         if let url = GrammarModel.fileURL { try? FileManager.default.removeItem(at: url) }
         installed = false
+        installError = nil
+        awaitingDeploy = false
+        GrammarModel.downloadedLine = nil
+        GrammarModel.downloadedAt = nil
+        GrammarModel.downloadedVersion = nil
         RimeDeployer.shared.deploy()
     }
 
-    /// 下载完成：在下载回调里同步把临时文件挪走（回调返回后系统就删了它）。
-    private func finish(with location: URL) {
+    /// 下载完成：在下载回调里同步把临时文件挪到旁边（回调返回后系统就删了它），再到后台校验。
+    private func finish(with location: URL, line: GrammarLine) {
+        clearBackgroundMark()
         guard let target = GrammarModel.fileURL else { return }
+        let staging = target.appendingPathExtension("download")
         let fm = FileManager.default
         do {
-            guard GrammarModel.isValid(location) else {
-                throw DownloadError(errorDescription: L("下载的文件不是整句模型。", "The downloaded file isn't a grammar model.", "ダウンロードしたファイルはモデルではありません。"))
-            }
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-            try fm.moveItem(at: location, to: target)
-            // 能重新下载，不进 iCloud 备份。
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            var url = target
-            try? url.setResourceValues(values)
-            state = .idle
-            installed = true
-            resumeData = nil
-            retries = 0
-            RimeDeployer.shared.deploy()
+            if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
+            try fm.moveItem(at: location, to: staging)
         } catch {
-            state = .failed(error.localizedDescription)
+            // 下完了，续传数据对应的临时文件已经没了，留着只会白耗一次重试（#159 复审 4）。
+            resumeData = nil
+            fail(error.localizedDescription)
+            return
+        }
+        // 开始下载时记下的 sha256 和版本、现在清单里的，对上哪个都收下（GrammarProgress.verdict，
+        // PR #152 复核第 12 条、PR #153 复核 A）。
+        let grammar = ExtDictStore.shared.catalog.grammar
+        let currentSHA = grammar?.sha256, currentVersion = grammar?.version
+        var started = progress ?? Progress(received: 0, expected: 0, line: line)
+        started.line = line
+        let check = started
+        let needsSHA = check.needsFileSHA(currentSHA: currentSHA)
+        state = .installing
+        Task.detached(priority: .userInitiated) {
+            let valid = GrammarModel.isValid(staging)
+            let fileSHA = needsSHA ? Self.sha256(of: staging) : nil
+            let verdict = check.verdict(fileSHA: fileSHA, currentSHA: currentSHA, currentVersion: currentVersion)
+            await MainActor.run {
+                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok, line: line, version: verdict.version)
+            }
         }
     }
 
-    private struct DownloadError: LocalizedError {
-        let errorDescription: String?
+    private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, line: GrammarLine, version: String?) {
+        let fm = FileManager.default
+        guard valid, shaOK else {
+            try? fm.removeItem(at: staging)
+            resumeData = nil
+            setProgress(nil)
+            fail(valid
+                 ? L("下载的文件不完整，请重试。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")
+                 : L("下载的文件不是整句模型。", "The downloaded file isn't a sentence model.", "ダウンロードしたファイルは文章モデルではありません。"))
+            return
+        }
+        do {
+            if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+            try fm.moveItem(at: staging, to: target)
+        } catch {
+            resumeData = nil
+            fail(error.localizedDescription)
+            return
+        }
+        // 能重新下载，不进 iCloud 备份。
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var url = target
+        try? url.setResourceValues(values)
+        GrammarModel.downloadedLine = line
+        GrammarModel.downloadedAt = Date()
+        GrammarModel.downloadedVersion = version
+        installed = true
+        installError = nil
+        resumeData = nil
+        setProgress(nil)
+        retries = 0
+        retriedAfter404 = false
+        state = .idle
+        // 开关关着：放好就算装完，不用部署。
+        guard GrammarModel.isEnabled else { return }
+        awaitingDeploy = true
+        // 在后台收尾的：不在后台部署（要 40 秒以上），回到前台时 EnclaveApp 调 deployIfNeeded，部署完卡片变「已下载」。
+        if UIApplication.shared.applicationState == .active {
+            RimeDeployer.shared.deploy()
+        }
+    }
+
+    private func fail(_ message: String) {
+        task = nil
+        state = .failed(message)
+    }
+
+    /// 线路名（小字、失败原因里用）。
+    static func lineName(_ line: GrammarLine) -> String {
+        switch line {
+        case .global: return L("非中国大陆线路", "Outside Mainland China", "中国本土以外")
+        case .cn: return L("中国大陆线路", "Mainland China", "中国本土")
+        }
+    }
+
+    nonisolated static func sha256(of url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try? handle.read(upToCount: 4 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: 进度存取（UserDefaults，跨重启）
+
+    nonisolated private static func loadProgress() -> Progress? {
+        guard let data = UserDefaults.standard.data(forKey: progressKey) else { return nil }
+        return try? JSONDecoder().decode(Progress.self, from: data)
+    }
+
+    nonisolated private static func saveProgress(_ progress: Progress?) {
+        if let progress, let data = try? JSONEncoder().encode(progress) {
+            UserDefaults.standard.set(data, forKey: progressKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: progressKey)
+        }
     }
 }
 
@@ -136,44 +544,152 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
                                 didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
         MainActor.assumeIsolated {
             guard downloadTask === task else { return }
-            let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : GrammarModel.approximateSize
-            state = .downloading(received: totalBytesWritten, expected: expected)
+            let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
+            let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
+            if case .downloading = state {} else { state = .downloading }
+            // 每多 2 MB 才写一次 UserDefaults；界面上的进度每次都更新。开始时记下的 sha256、版本照旧带着。
+            let next = progress?.updated(received: totalBytesWritten, expected: expected, line: line)
+                ?? Progress(received: totalBytesWritten, expected: expected, line: line)
+            if totalBytesWritten - savedReceived >= 2_000_000 || progress?.line != line {
+                setProgress(next)
+            } else {
+                progress = next
+            }
         }
     }
 
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         MainActor.assumeIsolated {
-            guard downloadTask === task else { return }
-            task = nil
-            if let response = downloadTask.response as? HTTPURLResponse, response.statusCode != 200 {
+            let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
+            // 我们自己取消掉的任务晚到的回调（等清单的时候 task 是 nil）：换线路、被顶替的不算；暂停的那一刻刚好下完的（200/206）
+            // 照样收下，重新开始的那个任务不要了（#159 复审 1）。
+            if let cancelled = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
+                let ok = (downloadTask.response as? HTTPURLResponse).map { [200, 206].contains($0.statusCode) } ?? false
+                guard cancelled.reason == .pause, ok else { return }
+                if let other = task, other !== downloadTask {
+                    cancelledTasks[other.taskIdentifier] = (.discard, nil)
+                    other.cancel()
+                }
+                if let saved = cancelled.progress { setProgress(saved) }
+                task = nil
+                startToken += 1
+                pauseID += 1
+                cancelPending = false
+                resumeAfterCancel = false
                 resumeData = nil
-                state = .failed(L("下载失败（HTTP \(response.statusCode)）。", "Download failed (HTTP \(response.statusCode)).", "ダウンロードに失敗しました（HTTP \(response.statusCode)）。"))
+                finish(with: location, line: line)
                 return
             }
-            finish(with: location)
+            // App 被系统收回后在后台下完：task 是 nil，也收下。
+            guard downloadTask === task || task == nil else { return }
+            // 用户已经暂停（或者是被收回后在后台下完的那次）：404 不自动重下（PR #154 复审 3）。
+            let current = downloadTask === task && state == .downloading
+            task = nil
+            if let response = downloadTask.response as? HTTPURLResponse, ![200, 206].contains(response.statusCode) {
+                resumeData = nil
+                setProgress(nil)
+                // 大陆线路 404：多半是手上的清单旧了，文件已经从服务器上清掉。App 不在后台、也没被暂停时重新开始一次（先拉清单，
+                // 按新地址、用失败那个任务的线路从头下，自动重试次数清零）；还是 404、或者在后台，才报失败
+                // （PR #152 复审 6，PR #154 复核 1–4、6）。
+                if response.statusCode == 404, line.verifiesSHA, !retriedAfter404, current,
+                   UIApplication.shared.applicationState != .background {
+                    retriedAfter404 = true
+                    retries = 0
+                    start(line: line)
+                    return
+                }
+                fail(L("下载失败（HTTP \(response.statusCode)）。可以重试，或者换一条线路。",
+                       "Download failed (HTTP \(response.statusCode)). Retry or switch to the other source.",
+                       "ダウンロードに失敗しました（HTTP \(response.statusCode)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                return
+            }
+            finish(with: location, line: line)
         }
     }
 
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         MainActor.assumeIsolated {
-            guard let error, task === self.task else { return }
-            self.task = nil
-            if (error as? URLError)?.code == .cancelled { return }
-            // 断网、超时：系统给了续传数据就记下，等一会儿自动接着下。
+            // 任务结束了，取消记录用不着了（完成回调在这之前）。换线路、被顶替的任务交回的续传数据不收：
+            // 可能是另一条线路的，拿它续传、卡片上却标着这一条（#159 复审 5）。
+            let reason = cancelledTasks.removeValue(forKey: task.taskIdentifier)?.reason
+            guard let error, reason != .discard else { return }
             let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-            if let data { resumeData = data }
-            if retries < Self.maxRetries, error is URLError {
+            // 不是正在跟的任务：App 被划掉后系统取消的那次（重开时报上来），留下续传数据，显示「已暂停」。
+            guard task === self.task else {
+                // 我们自己暂停的：暂停回调已经存过同一份，有数据才写，别把它清掉。没有记录的（重开时才报上来，取消记录只在
+                // 内存里）：看任务的线路是不是现在进度的线路。不是的（换了线路 App 马上被收回）交回的是旧线路的数据，不收
+                // （#159 再看 3）；是的（被划掉、系统取消、被收回期间超时断线、暂停回调没回来 App 就被收回）按
+                // settleResumeData 的规则收（#159 三看 2，收尾 1）。
+                if self.task == nil, state == .idle, let progress {
+                    let cancelled = (error as? URLError)?.code == .cancelled
+                    if reason == .pause {
+                        if let data { resumeData = data }
+                    } else if task.taskDescription == progress.line.rawValue {
+                        settleResumeData(data, started: task.response != nil,
+                                         keepUnstarted: cancelled || Self.isNetworkError(error))
+                    }
+                }
+                return
+            }
+            self.task = nil
+            clearBackgroundMark()
+            if let progress { setProgress(progress) }
+            let started = task.response != nil
+            let fromResume = task.taskIdentifier == resumedTaskID
+            // 正在跟的任务被系统取消了：显示「已暂停」，续传数据按 settleResumeData 的规则（#159 复审 4、6，三看）。
+            if (error as? URLError)?.code == .cancelled {
+                settleResumeData(data, started: started, keepUnstarted: true)
+                state = .idle
+                return
+            }
+            // 出错了：续传数据按 settleResumeData 的规则，等一会儿自动再试（断网的接着续；拿续传数据建的任务还没回应就出了
+            // 别的错，续传数据已经清掉，这次从头下，也算一次自动重试，#159 三看 1）。
+            let network = Self.isNetworkError(error)
+            settleResumeData(data, started: started, keepUnstarted: network)
+            let line = progress?.line ?? self.line
+            if retries < Self.maxRetries, error is URLError || (fromResume && !started) {
                 retries += 1
                 let delay = pow(2, Double(retries))
+                let attempt = retries
+                let at = Date().addingTimeInterval(delay)
+                state = .retrying(attempt: attempt, at: at)
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                    guard let self, self.task == nil, case .downloading = self.state else { return }
+                    // 等的时候点了暂停、换了线路：不再自动试。
+                    guard let self, self.task == nil, self.state == .retrying(attempt: attempt, at: at) else { return }
                     self.start()
                 }
                 return
             }
-            state = .failed(L("下载中断了：\(error.localizedDescription)。点「继续下载」从断的地方接着下，或换个下载地址。",
-                              "Download interrupted: \(error.localizedDescription). Tap Resume to continue, or try another download address.",
-                              "ダウンロードが中断しました：\(error.localizedDescription)。「続きから」で再開するか、別のアドレスを試してください。"))
+            let name = line == .global ? L("非中国大陆线路（GitHub）", "the outside-Mainland source (GitHub)", "中国本土以外のダウンロード元（GitHub）")
+                                       : L("中国大陆线路（飞地服务器）", "the Mainland China source (Enclave server)", "中国本土のダウンロード元（Enclave サーバー）")
+            // 不是断网类的错：照错误本身说，不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。
+            guard network else {
+                let detail = error.localizedDescription
+                fail(L("下载出错了（\(detail)）。可以重试，或者换一条线路。",
+                       "Download failed (\(detail)). Retry or switch to the other source.",
+                       "ダウンロードに失敗しました（\(detail)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                return
+            }
+            fail(L("试了 \(Self.maxRetries) 次还是连不上\(name)。检查网络后重试，或者换一条线路。",
+                   "Couldn't reach \(name) after \(Self.maxRetries) tries. Check your connection and retry, or switch sources.",
+                   "\(Self.maxRetries) 回試しましたが\(name)に接続できませんでした。ネットワークを確認して再試行するか、別のダウンロード元に切り替えてください。"))
         }
+    }
+
+    /// 后台下载的事件都处理完了：告诉系统可以再挂起 App。
+    nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        MainActor.assumeIsolated {
+            backgroundCompletion?()
+            backgroundCompletion = nil
+        }
+    }
+}
+
+private extension GrammarDownloader {
+    /// 改进度并写进 UserDefaults。
+    func setProgress(_ value: Progress?) {
+        progress = value
+        savedReceived = value?.received ?? 0
+        Self.saveProgress(value)
     }
 }

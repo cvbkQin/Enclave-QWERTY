@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_naruto
+version: "2026-12-03"
+sort: by_weight
+...
+火影忍者手游	huo ying ren zhe shou you	9
+漩涡鸣人	xuan wo ming ren	9
+宇智波斑	yu zhi bo ban	9
+漩涡玖辛奈	xuan wo jiu xin nai	9
+日向宁次	ri xiang ning ci	9
+洛克李	luo ke li	8
+干柿鬼鲛	gan shi gui jiao	8
+角都	jiao du	8
+大筒木辉夜	da tong mu hui ye	8
+团藏	tuan zang	8
+砂隐村	sha yin cun	7
+雾隐村	wu yin cun	7
+云隐村	yun yin cun	7
+岩隐村	yan yin cun	7
+万花筒写轮眼	wan hua tong xie lun yan	7
+多重影分身之术	duo zhong ying fen shen zhi shu	6
+仙人模式	xian ren mo shi	6
+须佐能乎	xu zuo neng hu	6
+中忍考试	zhong ren kao shi	4
+第四次忍界大战	di si ci ren jie da zhan	4
+秘卷	mi juan	3

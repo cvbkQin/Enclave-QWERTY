@@ -1,0 +1,25 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_delta
+version: "2026-12-04"
+sort: by_weight
+...
+三角洲行动	san jiao zhou xing dong	9
+烽火地带	feng huo di dai	9
+全面战场	quan mian zhan chang	9
+黑鹰坠落	hei ying zhui luo	9
+零号大坝	ling hao da ba	9
+长弓溪谷	chang gong xi gu	9
+航天基地	hang tian ji di	9
+巴克什	ba ke shi	9
+潮汐监狱	chao xi jian yu	9
+哈夫克	ha fu ke	8
+哈夫币	ha fu bi	8
+蜂医	feng yi	8
+骇爪	hai zhua	8
+战术背包	zhan shu bei bao	6
+曼德尔砖	man de er zhuan	5
+非洲之心	fei zhou zhi xin	4
+海洋之泪	hai yang zhi lei	4
+跑刀	pao dao	3

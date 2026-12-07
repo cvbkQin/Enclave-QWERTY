@@ -1,0 +1,2599 @@
+# 飞地输入法扩展词库 · 来源：OpenStreetMap（openstreetmap.org），© OpenStreetMap contributors，按 ODbL 1.0 使用（本文件也按 ODbL 1.0 发布）；只取名称；拼音标注、筛选和整理由飞地输入法完成
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_osm
+version: "2026-12-02"
+sort: by_weight
+...
+海底捞火锅	hai di lao huo guo	9
+艾德熊	ai de xiong	7
+吃茶三千	chi cha san qian	7
+豆先生	dou xian sheng	7
+冰雪时光	bing xue shi guang	6
+小龙坎火锅	xiao long kan huo guo	6
+张亮麻辣烫	zhang liang ma la tang	5
+黑鲸	hei jing	5
+东甲牛腩面	dong jia niu nan mian	4
+士林台湾小吃	shi lin tai wan xiao chi	4
+文东记	wen dong ji	4
+珍宝海鲜楼	zhen bao hai xian lou	4
+丸作	wan zuo	4
+喜多福	xi duo fu	4
+太平洋咖啡	tai ping yang ka fei	4
+寿司明太	shou si ming tai	4
+煎口共和国	jian kou gong he guo	4
+珍宝海鲜	zhen bao hai xian	4
+老虎堂	lao hu tang	4
+老虎堂黑糖	lao hu tang hei tang	4
+茶控	cha kong	4
+阿卡夫山庄	a ka fu shan zhuang	4
+串烧工坊	chuan shao gong fang	3
+乐牛	le niu	3
+喜二糖水	xi er tang shui	3
+新旺香港茶餐厅	xin wang xiang gang cha can ting	3
+春阳茶事	chun yang cha shi	3
+港湾茶餐厅	gang wan cha can ting	3
+熊黑堂	xiong hei tang	3
+茶仙子	cha xian zi	3
+财钜美食坊	cai ju mei shi fang	3
+里喝茶	li he cha	3
+顺发肉骨茶	shun fa rou gu cha	3
+食满堂	shi man tang	3
+食王肉骨茶	shi wang rou gu cha	3
+一品香肉骨茶	yi pin xiang rou gu cha	3
+三巴旺白米粉	san ba wang bai mi fen	3
+中环正宗香港茶餐厅	zhong huan zheng zong xiang gang cha can ting	3
+丰芳辣椒板面	feng fang la jiao ban mian	3
+为食坊	wei shi fang	3
+乐天美食阁	le tian mei shi ge	3
+九五至尊白咖啡美食馆	jiu wu zhi zun bai ka fei mei shi guan	3
+九鲜九份甜品	jiu xian jiu fen tian pin	3
+云来点心楼	yun lai dian xin lou	3
+仁慈地球村随缘素食馆	ren ci di qiu cun sui yuan su shi guan	3
+元丰茶室	yuan feng cha shi	3
+光华冰室	guang hua bing shi	3
+兴发茶餐室	xing fa cha can shi	3
+兴记肉骨茶	xing ji rou gu cha	3
+功夫煲	gong fu bao	3
+加一杯美食中心	jia yi bei mei shi zhong xin	3
+升龙烤鱼块店	sheng long kao yu kuai dian	3
+华人佳茶餐馆	hua ren jia cha can guan	3
+南香鸡饭	nan xiang ji fan	3
+又一村香港茶餐厅	you yi cun xiang gang cha can ting	3
+古城鸡饭粒	gu cheng ji fan li	3
+台式老屋	tai shi lao wu	3
+名洋茶餐室	ming yang cha can shi	3
+吴方记肉骨茶	wu fang ji rou gu cha	3
+呷三碗	xia san wan	3
+哥本峇鲁熟食中心	ge ben ba lu shu shi zhong xin	3
+唐人厝	tang ren cuo	3
+喜来登酒家	xi lai deng jiu jia	3
+四川厨子	si chuan chu zi	3
+外婆家中餐馆	wai po jia zhong can guan	3
+大众美食中心	da zhong mei shi zhong xin	3
+大家发饮食中心	da jia fa yin shi zhong xin	3
+大家美食中心	da jia mei shi zhong xin	3
+大成渌渌	da cheng lu lu	3
+大食汇	da shi hui	3
+大马美食中心	da ma mei shi zhong xin	3
+大马茶室	da ma cha shi	3
+天下美食馆	tian xia mei shi guan	3
+好一家海鲜火锅餐厅	hao yi jia hai xian huo guo can ting	3
+好地方美食中心	hao di fang mei shi zhong xin	3
+好好食云吞面家	hao hao shi yun tun mian jia	3
+姨姨茶档	yi yi cha dang	3
+家家肉骨茶	jia jia rou gu cha	3
+富记鸡饭	fu ji ji fan	3
+延禧堂	yan xi tang	3
+御黑堂	yu hei tang	3
+德利食	de li shi	3
+摩西茶室	mo xi cha shi	3
+新东南亚餐馆	xin dong nan ya can guan	3
+新丰利茶餐室	xin feng li cha can shi	3
+新乐茶室	xin le cha shi	3
+新天地美食中心	xin tian di mei shi zhong xin	3
+新源隆	xin yuan long	3
+旺鼎海鲜楼	wang ding hai xian lou	3
+明记茶室	ming ji cha shi	3
+李校长地摊火锅	li xiao zhang di tan huo guo	3
+松发肉骨茶	song fa rou gu cha	3
+油条妹	you tiao mei	3
+洪记烧腊潮卤	hong ji shao la chao lu	3
+海脚人	hai jiao ren	3
+溏记	tang ji	3
+源成饮食中心	yuan cheng yin shi zhong xin	3
+火爆锅	huo bao guo	3
+炒粿角	chao guo jiao	3
+琉璃鲸	liu li jing	3
+盼茶	pan cha	3
+福山汤铺	fu shan tang pu	3
+福星茶餐室	fu xing cha can shi	3
+禧多福	xi duo fu	3
+笨珍云吞面	ben zhen yun tun mian	3
+红山熟食中心	hong shan shu shi zhong xin	3
+美珍茶餐室	mei zhen cha can shi	3
+老伴豆花	lao ban dou hua	3
+老友记茶餐室	lao you ji cha can shi	3
+老友饮食中心	lao you yin shi zhong xin	3
+老陈粿条汤	lao chen guo tiao tang	3
+肥肥蟹	fei fei xie	3
+芽笼九巷活田鸡	ya long jiu hang huo tian ji	3
+茶主张	cha zhu zhang	3
+荣兴茶餐室	rong xing cha can shi	3
+蟹的传人	xie de chuan ren	3
+贺茶	he cha	3
+适耕庄特色石斑鱼头	shi geng zhuang te se shi ban yu tou	3
+里喝	li he	3
+铭记家乡小炒	ming ji jia xiang xiao chao	3
+锦选香港特极点心	jin xuan xiang gang te ji dian xin	3
+锦选香港特级点心	jin xuan xiang gang te ji dian xin	3
+长城美食中心	chang cheng mei shi zhong xin	3
+长提	zhang ti	3
+阿里山茶餐室	a li shan cha can shi	3
+顺利茶餐室	shun li cha can shi	3
+香发茶餐食店	xiang fa cha can shi dian	3
+香城菜饭之家	xiang cheng cai fan zhi jia	3
+香香板面	xiang xiang ban mian	3
+马服记地摊野火锅	ma fu ji di tan ye huo guo	3
+黄金坊熟食中心	huang jin fang shu shi zhong xin	3
+黑丸嫩仙草	hei wan nen xian cao	3
+黑台客	hei tai ke	3
+龙豪饮食中心	long hao yin shi zhong xin	3
+一刘猪脚饭	yi liu zhu jiao fan	2
+一加一点心茶室	yi jia yi dian xin cha shi	2
+一号咖啡店	yi hao ka fei dian	2
+一品宫烧烤吧	yi pin gong shao kao ba	2
+一品排骨饭	yi pin pai gu fan	2
+一品烧	yi pin shao	2
+一哥煲仔饭	yi ge bao zai fan	2
+一哥老火汤	yi ge lao huo tang	2
+一家人茶餐室	yi jia ren cha can shi	2
+一家什菜饭	yi jia shi cai fan	2
+一家特式鱼头米	yi jia te shi yu tou mi	2
+一家特色鱼头米	yi jia te se yu tou mi	2
+一家香川菜湘菜馆	yi jia xiang chuan cai xiang cai guan	2
+一心素食中心	yi xin su shi zhong xin	2
+一拾一美食	yi shi yi mei shi	2
+一方圆	yi fang yuan	2
+一日山品	yi ri shan pin	2
+一点牛	yi dian niu	2
+一笼包店	yi long bao dian	2
+一素品	yi su pin	2
+一豆	yi dou	2
+一路有你美食中心	yi lu you ni mei shi zhong xin	2
+一香茶室	yi xiang cha shi	2
+丁家奴咖喱魚面	ding jia nu ga li yu mian	2
+七七甜铺	qi qi tian pu	2
+七号咖啡店	qi hao ka fei dian	2
+七号笼门	qi hao long men	2
+七喜茶室	qi xi cha shi	2
+七廊粿条汤	qi lang guo tiao tang	2
+七廊面家	qi lang mian jia	2
+七星饮食	qi xing yin shi	2
+七条路小贩中心	qi tiao lu xiao fan zhong xin	2
+七爷车记	qi ye che ji	2
+七福星	qi fu xing	2
+七重天海鲜楼	qi chong tian hai xian lou	2
+万兴餐室	wan xing can shi	2
+万利兴	wan li xing	2
+万发兴茶室	wan fa xing cha shi	2
+万发海鲜饭店	wan fa hai xian fan dian	2
+万和冷气饮食中心	wan he leng qi yin shi zhong xin	2
+万嘉园海鲜饭店	wan jia yuan hai xian fan dian	2
+万宜茶餐室	wan yi cha can shi	2
+万寿宫龟苓膏	wan shou gong gui ling gao	2
+万昌美食阁	wan chang mei shi ge	2
+万泉美食中心	wan quan mei shi zhong xin	2
+万记甜品	wan ji tian pin	2
+万里香茶餐室	wan li xiang cha can shi	2
+万香源	wan xiang yuan	2
+三叔客家面	san shu ke jia mian	2
+三哥卡里鱼头	san ge ka li yu tou	2
+三多饺子	san duo jiao zi	2
+三大羹	san da geng	2
+三宝井糖水店	san bao jing tang shui dian	2
+三小番茄	san xiao fan qie	2
+三崎	san qi	2
+三巴旺山熟食中心	san ba wang shan shu shi zhong xin	2
+三德素食	san de su shi	2
+三春咖啡店	san chun ka fei dian	2
+三楼海鲜	san lou hai xian	2
+三楼茶餐室	san lou cha can shi	2
+三煲	san bao	2
+三粒较中泰海鲜村	san li jiao zhong tai hai xian cun	2
+三色泰国餐厅	san se tai guo can ting	2
+三藩市咖啡	san fan shi ka fei	2
+三顺烤串	san shun kao chuan	2
+上京福烤	shang jing fu kao	2
+上海茶餐室永平西刀鱼丸	shang hai cha can shi yong ping xi dao yu wan	2
+不一样咖啡店	bu yi yang ka fei dian	2
+不夜城美食坊	bu ye cheng mei shi fang	2
+不见不散茶餐厅	bu jian bu san cha can ting	2
+不鸡道茶室	bu ji dao cha shi	2
+与茶	yu cha	2
+东京餐馆	dong jing can guan	2
+东北串店	dong bei chuan dian	2
+东北人家	dong bei ren jia	2
+东城饮食中心	dong cheng yin shi zhong xin	2
+东姑安潘拉希玛医院食堂	dong gu an pan la xi ma yi yuan shi tang	2
+东姑村茶室	dong gu cun cha shi	2
+东山茶室	dong shan cha shi	2
+东峯茶室	dong feng cha shi	2
+东方明珠	dong fang ming zhu	2
+东方森林美食坊	dong fang sen lin mei shi fang	2
+东方海鲜坊	dong fang hai xian fang	2
+东方茶餐室	dong fang cha can shi	2
+东泰茶铺	dong tai cha pu	2
+东海岸人工湖美食村	dong hai an ren gong hu mei shi cun	2
+东湖茶室	dong hu cha shi	2
+东潮苑	dong chao yuan	2
+东美档	dong mei dang	2
+东莞仔云吞面	dong guan zai yun tun mian	2
+东街纳美食中心	dong jie na mei shi zhong xin	2
+东门茶餐室	dong men cha can shi	2
+东陵福巴刹与熟食中心	dong ling fu ba sha yu shu shi zhong xin	2
+东风发	dong feng fa	2
+中华咖喱面餐馆	zhong hua ga li mian can guan	2
+中华火锅	zhong hua huo guo	2
+中华美食街	zhong hua mei shi jie	2
+中华茶室海南鸡饭	zhong hua cha shi hai nan ji fan	2
+中华蒸鱼小厨	zhong hua zheng yu xiao chu	2
+中华香辣烤鱼	zhong hua xiang la kao yu	2
+中国兰州拉面	zhong guo lan zhou la mian	2
+中国街咸煎饼	zhong guo jie xian jian bing	2
+中国街花生汤	zhong guo jie hua sheng tang	2
+中央饮食中心	zhong yang yin shi zhong xin	2
+中式清真美食馆	zhong shi qing zhen mei shi guan	2
+中泰料理餐厅	zhong tai liao li can ting	2
+中泰美食之家	zhong tai mei shi zhi jia	2
+中西南洋	zhong xi nan yang	2
+中西餐厅	zhong xi can ting	2
+中路园茶餐室	zhong lu yuan cha can shi	2
+丰城楼酒家	feng cheng lou jiu jia	2
+丰年瓦煲美食馆	feng nian wa bao mei shi guan	2
+丰泰源	feng tai yuan	2
+丰煌楼	feng huang lou	2
+丰盛咖啡店	feng sheng ka fei dian	2
+丰美园茶室	feng mei yuan cha shi	2
+丰记吧生肉骨茶	feng ji ba sheng rou gu cha	2
+丰记咖啡室	feng ji ka fei shi	2
+丰记咖啡店	feng ji ka fei dian	2
+串香乐	chuan xiang le	2
+丸堪	wan kan	2
+丹戎巴葛美食中心	dan rong ba ge mei shi zhong xin	2
+丹绒马林美食中心	dan rong ma lin mei shi zhong xin	2
+为食坊美食中心	wei shi fang mei shi zhong xin	2
+为食街	wei shi jie	2
+丽丰茶餐室	li feng cha can shi	2
+丽园伙食中心	li yuan huo shi zhong xin	2
+丽姐茶餐室	li jie cha can shi	2
+丽景小食馆	li jing xiao shi guan	2
+丽晶阁	li jing ge	2
+丽河畔美食广场	li he pan mei shi guang chang	2
+丽芳粥品	li fang zhou pin	2
+丽都海鲜酒家	li du hai xian jiu jia	2
+义和茶餐室	yi he cha can shi	2
+义顺活海鲜	yi shun huo hai xian	2
+乐乐天	le le tian	2
+乐乐站	le le zhan	2
+乐厨	le chu	2
+乐台居	le tai ju	2
+乐品轩上汤海鲜坊	le pin xuan shang tang hai xian fang	2
+乐园海鲜酒家	le yuan hai xian jiu jia	2
+乐园茶餐室	le yuan cha can shi	2
+乐天火锅专门店	le tian huo guo zhuan men dian	2
+乐满园餐室	le man yuan can shi	2
+乐满宸茶餐室	le man chen cha can shi	2
+乐满楼	le man lou	2
+乐牛私房面家	le niu si fang mian jia	2
+乐童美食坊	le tong mei shi fang	2
+乐苑	le yuan	2
+乐轩	le xuan	2
+乐食南洋	le shi nan yang	2
+乔叶龙老武汉烧烤	qiao ye long lao wu han shao kao	2
+乜嘟德茶餐厅	mie du de cha can ting	2
+乜都有清补凉糖水	mie dou you qing bu liang tang shui	2
+九九茶餐室	jiu jiu cha can shi	2
+九亿茶记	jiu yi cha ji	2
+九份山城	jiu fen shan cheng	2
+九八八茶室	jiu ba ba cha shi	2
+九哩香茶餐室	jiu li xiang cha can shi	2
+九鲜台湾甜品店	jiu xian tai wan tian pin dian	2
+九龙冰室	jiu long bing shi	2
+九龙茶餐室	jiu long cha can shi	2
+乡味什饭专卖店	xiang wei shen fan zhuan mai dian	2
+乡味情小碗菜	xiang wei qing xiao wan cai	2
+乡园茶室	xiang yuan cha shi	2
+乡村美食饭店	xiang cun mei shi fan dian	2
+乡村鸡饭茶餐室	xiang cun ji fan cha can shi	2
+二姐正宗西刀魚丸	er jie zheng zong xi dao yu wan	2
+于你小店	yu ni xiao dian	2
+云南原生态火锅	yun nan yuan sheng tai huo guo	2
+云南面饺馆	yun nan mian jiao guan	2
+云山阁素食茶馆	yun shan ge su shi cha guan	2
+云桃浪	yun tao lang	2
+云海阁美食中心	yun hai ge mei shi zhong xin	2
+云滨茶餐室	yun bin cha can shi	2
+云顶餐室	yun ding can shi	2
+五千年三国店	wu qian nian san guo dian	2
+五号松饼咖啡屋	wu hao song bing ka fei wu	2
+五味茶城	wu wei cha cheng	2
+五福北京城	wu fu bei jing cheng	2
+亚三峇都港海鲜餐馆	ya san ba dou gang hai xian can guan	2
+亚世饭档	ya shi fan dang	2
+亚仲海鲜	ya zhong hai xian	2
+亚华粿条	ya hua guo tiao	2
+亚华肉碎面	ya hua rou sui mian	2
+亚历山大村熟食中心	ya li shan da cun shu shi zhong xin	2
+亚合咖啡馆	ya he ka fei guan	2
+亚和茶餐厅	ya he cha can ting	2
+亚坤家庭咖啡馆	ya kun jia ting ka fei guan	2
+亚坤纯正西刀鱼丸	ya kun chun zheng xi dao yu wan	2
+亚大肉骨茶	ya da rou gu cha	2
+亚婆酿豆腐	ya po niang dou fu	2
+亚延炒粿条	ya yan chao guo tiao	2
+亚弟砂煲	ya di sha bao	2
+亚强美食中心	ya qiang mei shi zhong xin	2
+亚当熟食中心	ya dang shu shi zhong xin	2
+亚忠烧腊面	ya zhong shao la mian	2
+亚朋酿豆腐	ya peng niang dou fu	2
+亚汕瓦煲肉骨茶	ya shan wa bao rou gu cha	2
+亚洲茶餐室	ya zhou cha can shi	2
+亚火肉骨茶	ya huo rou gu cha	2
+亚燕古早味炸肉大粉	ya yan gu zao wei zha rou da fen	2
+亚生潮洲卤鸭	ya sheng chao zhou lu ya	2
+亚福炒福建虾面	ya fu chao fu jian xia mian	2
+亚答屋饮食中心	ya da wu yin shi zhong xin	2
+亚逸拉惹熟食中心	ya yi la re shu shi zhong xin	2
+亚龙小食馆	ya long xiao shi guan	2
+亚龙炒粿条	ya long chao guo tiao	2
+交通灯咖啡店	jiao tong deng ka fei dian	2
+亨记茶室	heng ji cha shi	2
+京之鸭专门店	jing zhi ya zhuan men dian	2
+京华冰厅	jing hua bing ting	2
+京华小吃	jing hua xiao chi	2
+人人咖啡厅	ren ren ka fei ting	2
+人人记熟食中心	ren ren ji shu shi zhong xin	2
+人间素食	ren jian su shi	2
+亿成小食中心	yi cheng xiao shi zhong xin	2
+亿记饭店	yi ji fan dian	2
+仁丹肉骨茶	ren dan rou gu cha	2
+仁仁点心	ren ren dian xin	2
+仁加隆古早味封肉	ren jia long gu zao wei feng rou	2
+仁和泰	ren he tai	2
+仁和海鲜饭店	ren he hai xian fan dian	2
+仁嘉隆咖喱屋	ren jia long ga li wu	2
+仁嘉隆幸福村文化馆	ren jia long xing fu cun wen hua guan	2
+仁慈传统文化教育中心	ren ci chuan tong wen hua jiao yu zhong xin	2
+仙仔海鲜饭店	xian zai hai xian fan dian	2
+仙姐炸鸡	xian jie zha ji	2
+优茶	you cha	2
+伟记鱼汤茶餐室	wei ji yu tang cha can shi	2
+传奇咖啡馆	chuan qi ka fei guan	2
+伴伴美食中心	ban ban mei shi zhong xin	2
+住家美食坊	zhu jia mei shi fang	2
+住家食茶餐室	zhu jia shi cha can shi	2
+佐敦冰室	zuo dun bing shi	2
+佑记海鲜	you ji hai xian	2
+何九茶店	he jiu cha dian	2
+佳乡海鲜蟹皇饭	jia xiang hai xian xie huang fan	2
+佳佳乐苦瓜汤	jia jia le ku gua tang	2
+佳佳笨珍海鲜两刀鱼圆面	jia jia ben zhen hai xian liang dao yu yuan mian	2
+佳味小食店	jia wei xiao shi dian	2
+佳味餐室	jia wei can shi	2
+佳园茶餐室	jia yuan cha can shi	2
+佳宝茶室	jia bao cha shi	2
+佳昇经济米粉	jia sheng jing ji mi fen	2
+佳香点心茶楼	jia xiang dian xin cha lou	2
+佳香饭店	jia xiang fan dian	2
+佶宝美食中心	ji bao mei shi zhong xin	2
+來吃坊美食中心	lai chi fang mei shi zhong xin	2
+依约茶餐室	yi yue cha can shi	2
+侨安茶室	qiao an cha shi	2
+保健堂	bao jian tang	2
+保成茶餐室	bao cheng cha can shi	2
+信利美食中心	xin li mei shi zhong xin	2
+倍派甲	bei pai jia	2
+倪好咖啡庭	ni hao ka fei ting	2
+傅多一兰	fu duo yi lan	2
+儒厨	ru chu	2
+元延正宗永平西刀鱼丸	yuan yan zheng zong yong ping xi dao yu wan	2
+元气椰林椰子鸡火锅	yuan qi ye lin ye zi ji huo guo	2
+先启半步颠小酒馆	xian qi ban bu dian xiao jiu guan	2
+先来茶室	xian lai cha shi	2
+先生肉骨茶	xian sheng rou gu cha	2
+先进茶室	xian jin cha shi	2
+光亚茶室	guang ya cha shi	2
+光明茶餐室	guang ming cha can shi	2
+光明饮食中心	guang ming yin shi zhong xin	2
+全夜	quan ye	2
+全满香饱饺点心	quan man xiang bao jiao dian xin	2
+八仙素食园	ba xian su shi yuan	2
+八雲拉面	ba yun la mian	2
+公司炒饭	gong si chao fan	2
+六口福	liu kou fu	2
+六将啦啦煲	liu jiang la la bao	2
+六福大排档	liu fu da pai dang	2
+六福茶室和生园	liu fu cha shi he sheng yuan	2
+六興茶室	liu xing cha shi	2
+六里村美食坊	liu li cun mei shi fang	2
+兰兰茶餐室	lan lan cha can shi	2
+兰姐厨房	lan jie chu fang	2
+兰姐非洲鱼	lan jie fei zhou yu	2
+兰州拉面	lan zhou la mian	2
+关丹乞丐鸡海鲜饭店	guan dan qi gai ji hai xian fan dian	2
+关丹仙人海鲜	guan dan xian ren hai xian	2
+关外野人烤肉自助	guan wai ye ren kao rou zi zhu	2
+兴乐茶餐室	xing le cha can shi	2
+兴兴咖啡馆	xing xing ka fei guan	2
+兴兴海南鸡饭	xing xing hai nan ji fan	2
+兴利茶室	xing li cha shi	2
+兴华茶餐室	xing hua cha can shi	2
+兴发茶室	xing fa cha shi	2
+兴园茶室	xing yuan cha shi	2
+兴旺茶餐厅	xing wang cha can ting	2
+兴来海鲜饭店	xing lai hai xian fan dian	2
+兴艺港式烧腊茶餐室	xing yi gang shi shao la cha can shi	2
+兴记茶餐室	xing ji cha can shi	2
+兴隆台湾排骨面	xing long tai wan pai gu mian	2
+兴隆台湾面馆	xing long tai wan mian guan	2
+兴隆美食茶餐室	xing long mei shi cha can shi	2
+兴隆饮食中心	xing long yin shi zhong xin	2
+兵头茶室	bing tou cha shi	2
+兵如港美食茶冰室	bing ru gang mei shi cha bing shi	2
+再三杯	zai san bei	2
+再成发五金	zai cheng fa wu jin	2
+再来海鲜	zai lai hai xian	2
+再生海鲜	zai sheng hai xian	2
+冠兴茶室	guan xing cha shi	2
+冠南饮食馆	guan nan yin shi guan	2
+冬菇亭美食中心	dong gu ting mei shi zhong xin	2
+冰沙浆果	bing sha jiang guo	2
+冰豆冰品店	bing dou bing pin dian	2
+冷格登基利小贩中心	leng ge deng ji li xiao fan zhong xin	2
+冼都阿叶福建面海鲜饭店	xian dou a ye fu jian mian hai xian fan dian	2
+凌凌鲷鱼烧	ling ling diao yu shao	2
+凤厨老广鸡煲	feng chu lao guang ji bao	2
+凯明阁鱼头炉海鲜饭店	kai ming ge yu tou lu hai xian fan dian	2
+凯滨面食饭店	kai bin mian shi fan dian	2
+凯盛回味肉骨茶饭店	kai sheng hui wei rou gu cha fan dian	2
+凿石城老味道	zao shi cheng lao wei dao	2
+刘茶餐室	liu cha can shi	2
+刘荣和茶餐室	liu rong he cha can shi	2
+创世纪火锅料理	chuang shi ji huo guo liao li	2
+初中一校	chu zhong yi xiao	2
+初茶淡饭	chu cha dan fan	2
+初茶食	chu cha shi	2
+利安茶室	li an cha shi	2
+利轩海鲜	li xuan hai xian	2
+别有天海鲜	bie you tian hai xian	2
+力天大炒	li tian da chao	2
+加冷峇鲁卤鸭粿汁	jia leng ba lu lu ya guo zhi	2
+加加雪花啤酒海鲜饭店	jia jia xue hua pi jiu hai xian fan dian	2
+加影哈芝沙慕里沙爹	jia ying ha zhi sha mu li sha die	2
+加影斐翠大酒家	jia ying fei cui da jiu jia	2
+劳勿金鸿海南茶室	lao wu jin hong hai nan cha shi	2
+勿洛熟食中心	wu luo shu shi zhong xin	2
+勿洛转换站熟食中心	wu luo zhuan huan zhan shu shi zhong xin	2
+包王子	bao wang zi	2
+北京海鲜饭店	bei jing hai xian fan dian	2
+北京酒楼	bei jing jiu lou	2
+北宫茶饮	bei gong cha yin	2
+北山食堂	bei shan shi tang	2
+北方風味	bei fang feng wei	2
+北村韩餐	bei cun han can	2
+北海茶餐室	bei hai cha can shi	2
+北海铭香小食馆	bei hai ming xiang xiao shi guan	2
+北马海鲜饭店	bei ma hai xian fan dian	2
+十九间	shi jiu jian	2
+十八拾捌	shi ba shi ba	2
+十号胡同	shi hao hu tong	2
+十月围火户	shi yue wei huo hu	2
+十里香肉骨茶	shi li xiang rou gu cha	2
+千寿司	qian shou si	2
+千田日式迷你涮涮锅	qian tian ri shi mi ni shuan shuan guo	2
+千禧楼	qian xi lou	2
+千里香巴生肉骨茶	qian li xiang ba sheng rou gu cha	2
+升康烧腊云吞面	sheng kang shao la yun tun mian	2
+升旗山来来饮食中心	sheng qi shan lai lai yin shi zhong xin	2
+升旗山美食广场	sheng qi shan mei shi guang chang	2
+半山芭巴刹美食中心	ban shan ba ba sha mei shi zhong xin	2
+半山芭瓦煲咖喱鱼头	ban shan ba wa bao ga li yu tou	2
+华仔巷	hua zai hang	2
+华仔港式烧腊	hua zai gang shi shao la	2
+华仔点心茶楼	hua zai dian xin cha lou	2
+华兴冰茶室	hua xing bing cha shi	2
+华南冰室	hua nan bing shi	2
+华娇客家酿豆腐	hua jiao ke jia niang dou fu	2
+华安小炒	hua an xiao chao	2
+华家小厨	hua jia xiao chu	2
+华昌茶餐室	hua chang cha can shi	2
+华盖豪宅高级餐厅	hua gai hao zhai gao ji can ting	2
+华记茶餐室	hua ji cha can shi	2
+华龙饭店	hua long fan dian	2
+协力茶室	xie li cha shi	2
+南兴隆海鲜饭店	nan xing long hai xian fan dian	2
+南华村	nan hua cun	2
+南华茶餐室	nan hua cha can shi	2
+南发茶餐室	nan fa cha can shi	2
+南园茶室	nan yuan cha shi	2
+南方茶室	nan fang cha shi	2
+南方镇茶餐室	nan fang zhen cha can shi	2
+南桦	nan hua	2
+南洋冰室	nan yang bing shi	2
+南洋真宝	nan yang zhen bao	2
+南洋老咖啡	nan yang lao ka fei	2
+南洋茶餐室	nan yang cha can shi	2
+南洲茶铺	nan zhou cha pu	2
+南番顺串串香	nan fan shun chuan chuan xiang	2
+南记	nan ji	2
+南豆咖啡店	nan dou ka fei dian	2
+南阳中食太龙阁	nan yang zhong shi tai long ge	2
+南香茶餐室	nan xiang cha can shi	2
+博物馆美食坊中心	bo wu guan mei shi fang zhong xin	2
+占美鱼头	zhan mei yu tou	2
+卡乐巴巴	ka le ba ba	2
+卢氏饼家	lu shi bing jia	2
+卤家私房菜	lu jia si fang cai	2
+原味鲜汤	yuan wei xian tang	2
+厦门街熟食中心	xia men jie shu shi zhong xin	2
+叉烧扬家家来	cha shao yang jia jia lai	2
+友万味乡什饭专门店	you wan wei xiang shen fan zhuan men dian	2
+友力云吞面	you li yun tun mian	2
+友力猪肠粉	you li zhu chang fen	2
+友力茶餐室	you li cha can shi	2
+友力酿豆腐	you li niang dou fu	2
+友吉	you ji	2
+友和茶餐室	you he cha can shi	2
+友成茶餐室	you cheng cha can shi	2
+友源海鲜饭店	you yuan hai xian fan dian	2
+双喜园茶室	shuang xi yuan cha shi	2
+双喜茶室	shuang xi cha shi	2
+双囍茶室	shuang xi cha shi	2
+双文丹花园餐厅	shuang wen dan hua yuan can ting	2
+双银美食茶餐厅	shuang yin mei shi cha can ting	2
+发啊茶餐厅	fa a cha can ting	2
+发师傅港式点心楼	fa shi fu gang shi dian xin lou	2
+发支茶餐室	fa zhi cha can shi	2
+发记正宗怡保芽菜鸡饭	fa ji zheng zong yi bao ya cai ji fan	2
+发记海鲜饭店	fa ji hai xian fan dian	2
+发记西刀鱼丸粉	fa ji xi dao yu wan fen	2
+发记饮食中心	fa ji yin shi zhong xin	2
+口天海鲜饭店	kou tian hai xian fan dian	2
+口水粥	kou shui zhou	2
+口福食阁	kou fu shi ge	2
+口记海鲜楼	kou ji hai xian lou	2
+古仔府邸	gu zai fu di	2
+古元鸡饭店	gu yuan ji fan dian	2
+古城白咖啡	gu cheng bai ka fei	2
+古文茶	gu wen cha	2
+古早人	gu zao ren	2
+古早人煮炒台湾粥	gu zao ren zhu chao tai wan zhou	2
+古早味云吞面	gu zao wei yun tun mian	2
+古早味芋头肉羹汤	gu zao wei yu tou rou geng tang	2
+古早美味	gu zao mei wei	2
+古时香味馆	gu shi xiang wei guan	2
+古晋水沟面档	gu jin shui gou mian dang	2
+古月阁	gu yue ge	2
+古来云来包点	gu lai yun lai bao dian	2
+古来轩美食坊	gu lai xuan mei shi fang	2
+古毛人茶餐室	gu mao ren cha can shi	2
+古爸正宗吉隆坡福建面	gu ba zheng zong ji long po fu jian mian	2
+古老饭店	gu lao fan dian	2
+古雅素食料理	gu ya su shi liao li	2
+可可屋	ke ke wu	2
+可可树饭店	ke ke shu fan dian	2
+可爱小鸭餐厅	ke ai xiao ya can ting	2
+可爱鸡	ke ai ji	2
+台味小村	tai wei xiao cun	2
+台湾风味馆	tai wan feng wei guan	2
+叶之味	ye zhi wei	2
+叶天肉骨茶	ye tian rou gu cha	2
+叶荣肉骨茶	ye rong rou gu cha	2
+司南马咖啡店	si nan ma ka fei dian	2
+吃一番美食坊	chi yi fan mei shi fang	2
+吃又来新鲜蒸鱼	chi you lai xin xian zheng yu	2
+吃货自助火锅烧烤	chi huo zi zhu huo guo shao kao	2
+吃饭公司	chi fan gong si	2
+吃饱没茶餐室	chi bao mei cha can shi	2
+合众美食中心	he zhong mei shi zhong xin	2
+合伙茶室	he huo cha shi	2
+合兴茶餐室	he xing cha can shi	2
+合发冰室	he fa bing shi	2
+合发茶餐室	he fa cha can shi	2
+合口福茶餐室	he kou fu cha can shi	2
+合家欢美食中心	he jia huan mei shi zhong xin	2
+合意小厨	he yi xiao chu	2
+合火人苗岭地摊火锅	he huo ren miao ling di tan huo guo	2
+合记五香贯肠	he ji wu xiang guan chang	2
+合顺茶餐室	he shun cha can shi	2
+吉品合	ji pin he	2
+吉灵万山巴刹	ji ling wan shan ba sha	2
+吉祥咖啡店	ji xiang ka fei dian	2
+吉龍糖	ji long tang	2
+同乐海鲜	tong le hai xian	2
+同心居	tong xin ju	2
+同心苑小厨	tong xin yuan xiao chu	2
+同心茶餐室	tong xin cha can shi	2
+同福聚	tong fu ju	2
+名厨海鲜楼	ming chu hai xian lou	2
+名妈中餐厅	ming ma zhong can ting	2
+名洋美食茶餐室	ming yang mei shi cha can shi	2
+名門美食中心	ming men mei shi zhong xin	2
+名门美食中心	ming men mei shi zhong xin	2
+名香泰饼家	ming xiang tai bing jia	2
+后尾巷	hou wei hang	2
+后港咖啡店	hou gang ka fei dian	2
+吧生小食馆	ba sheng xiao shi guan	2
+吧生盛发祖传肉骨茶	ba sheng sheng fa zu chuan rou gu cha	2
+吧生肉骨茶	ba sheng rou gu cha	2
+吴方记肉骨茶第二代店	wu fang ji rou gu cha di er dai dian	2
+吴潮记菜馆	wu chao ji cai guan	2
+吹水王茶室	chui shui wang cha shi	2
+吾饮良品	wu yin liang pin	2
+味多美炸鸡西餐	wei duo mei zha ji xi can	2
+味新鸡饭	wei xin ji fan	2
+味来	wei lai	2
+味真香	wei zhen xiang	2
+味食堂	wei shi tang	2
+和丰南山茶室	he feng nan shan cha shi	2
+和丽轩	he li xuan	2
+和乐屋	he le wu	2
+和乐熟食中心	he le shu shi zhong xin	2
+和味饭庄	he wei fan zhuang	2
+和平小馆	he ping xiao guan	2
+和平茶室	he ping cha shi	2
+和美素食馆	he mei su shi guan	2
+和记烧腊鸡饭面店	he ji shao la ji fan mian dian	2
+和记轩	he ji xuan	2
+咏春肉骨茶	yong chun rou gu cha	2
+咖啡乌	ka fei wu	2
+咖啡喔	ka fei o	2
+咖啡奶茶茶餐室	ka fei nai cha cha can shi	2
+咖沙华利小食中心	ka sha hua li xiao shi zhong xin	2
+咪走鸡美食馆	mi zou ji mei shi guan	2
+咸煎饼白糖糕	xian jian bing bai tang gao	2
+品一	pin yi	2
+品一鲜	pin yi xian	2
+品乐锅	pin le guo	2
+品味美食中心	pin wei mei shi zhong xin	2
+品味风味馆	pin wei feng wei guan	2
+品泉茶室	pin quan cha shi	2
+品源粥面馆	pin yuan zhou mian guan	2
+品珍酒楼	pin zhen jiu lou	2
+品福茶餐室福州面	pin fu cha can shi fu zhou mian	2
+品苑云吞面	pin yuan yun tun mian	2
+品轩私房菜	pin xuan si fang cai	2
+品锅	pin guo	2
+品香大饭店	pin xiang da fan dian	2
+品香楼	pin xiang lou	2
+品香楼美食中心	pin xiang lou mei shi zhong xin	2
+品香茶餐室	pin xiang cha can shi	2
+哇烤	wa kao	2
+哥伦咖啡店	ge lun ka fei dian	2
+哥打巴鲁华人鸡饭店	ge da ba lu hua ren ji fan dian	2
+哥打美食中心	ge da mei shi zhong xin	2
+哥本苏丹华人小贩中心	ge ben su dan hua ren xiao fan zhong xin	2
+唐人茶馆	tang ren cha guan	2
+唐城美食中心	tang cheng mei shi zhong xin	2
+唐大小姐	tang da xiao jie	2
+唐朝宴会厅酒楼	tang chao yan hui ting jiu lou	2
+唱爽	chang shuang	2
+啉咖啡	lin ka fei	2
+啊海茶室	a hai cha shi	2
+啤律茶室	pi lv cha shi	2
+善财亭素食馆	shan cai ting su shi guan	2
+喋糖小厨	die tang xiao chu	2
+喜乐美旋转小火锅	xi le mei xuan zhuan xiao huo guo	2
+喜乐美食餐厅	xi le mei shi can ting	2
+喜乐美食餐馆	xi le mei shi can guan	2
+喜乐阁餐饮	xi le ge can yin	2
+喜园咖啡店	xi yuan ka fei dian	2
+喜宾楼	xi bin lou	2
+喜宾楼冷气酒楼	xi bin lou leng qi jiu lou	2
+喜来发海鲜酒楼	xi lai fa hai xian jiu lou	2
+喜来登饮食餐厅	xi lai deng yin shi can ting	2
+喜欢你美食中心	xi huan ni mei shi zhong xin	2
+喜气茶室	xi qi cha shi	2
+喜洁保素食站	xi jie bao su shi zhan	2
+喜满楼酒家	xi man lou jiu jia	2
+喜爱鸡	xi ai ji	2
+喜爱鸡哥打哥文宁分行	xi ai ji ge da ge wen ning fen hang	2
+喜爱鸡实达阿南分行	xi ai ji shi da a nan fen hang	2
+喜羊羊海鲜农场餐馆	xi yang yang hai xian nong chang can guan	2
+喜达可冷气海鲜楼	xi da ke leng qi hai xian lou	2
+喜隆隆饮食坊	xi long long yin shi fang	2
+嘉壹奶茶	jia yi nai cha	2
+嘉宏茶餐室	jia hong cha can shi	2
+嘉宾茶餐室	jia bin cha can shi	2
+嘉盈企业	jia ying qi ye	2
+嘟嘟好炸鸡	du du hao zha ji	2
+嘴嘴香火锅	zui zui xiang huo guo	2
+嘻来糖	xi lai tang	2
+囍糖	xi tang	2
+四四南村	si si nan cun	2
+四夕豆花	si xi dou hua	2
+四川菜馆	si chuan cai guan	2
+四川饭店	si chuan fan dian	2
+四星小食园	si xing xiao shi yuan	2
+四爷内蒙烤羊腿	si ye nei meng kao yang tui	2
+四维茶餐室	si wei cha can shi	2
+回味中国兰州拉面馆	hui wei zhong guo lan zhou la mian guan	2
+回味美食中心	hui wei mei shi zhong xin	2
+回味锅	hui wei guo	2
+团圆海鲜饭店	tuan yuan hai xian fan dian	2
+围锅鼎尊	wei guo ding zun	2
+国大社行会公所	guo da she hang hui gong suo	2
+国家体育馆海鲜生锅园	guo jia ti yu guan hai xian sheng guo yuan	2
+国宾茶餐室	guo bin cha can shi	2
+国泰打昔酒楼	guo tai da xi jiu lou	2
+国泰酒楼	guo tai jiu lou	2
+国泰饮食中心	guo tai yin shi zhong xin	2
+国际美食坊	guo ji mei shi fang	2
+圆圆茶餐室	yuan yuan cha can shi	2
+圆心小屋	yuan xin xiao wu	2
+土司坊	tu si fang	2
+圣彼乐葡萄牙餐馆	sheng bi le pu tao ya can guan	2
+圣淘沙美食中心	sheng tao sha mei shi zhong xin	2
+圣淘沙茶餐室	sheng tao sha cha can shi	2
+地茂馆	de mao guan	2
+坤肉骨茶	kun rou gu cha	2
+坤记红牌云吞面	kun ji hong pai yun tun mian	2
+坤记红牌鸡饭档	kun ji hong pai ji fan dang	2
+城记云吞面烧腊鸡饭	cheng ji yun tun mian shao la ji fan	2
+堂小厨	tang xiao chu	2
+士拉央美食阁	shi la yang mei shi ge	2
+声音熟食中心	sheng yin shu shi zhong xin	2
+壹二阁茶餐厅	yi er ge cha can ting	2
+壹品茶餐室	yi pin cha can shi	2
+壹定好茶餐室	yi ding hao cha can shi	2
+壹家美食中心	yi jia mei shi zhong xin	2
+壹碗	yi wan	2
+壹茶室	yi cha shi	2
+壹记鱼头米	yi ji yu tou mi	2
+壹豪大酒家	yi hao da jiu jia	2
+夏日冰之屋	xia ri bing zhi wu	2
+夏日鱼头饭店	xia ri yu tou fan dian	2
+夕阳海鲜饭店	xi yang hai xian fan dian	2
+外婆家小食馆	wai po jia xiao shi guan	2
+多多茶餐室	duo duo cha can shi	2
+多春茶座	duo chun cha zuo	2
+多来城	duo lai cheng	2
+多美食茶室	duo mei shi cha shi	2
+多肉自助火锅烤肉	duo rou zi zhu huo guo kao rou	2
+夜宵食堂	ye xiao shi tang	2
+夜市鸡饭	ye shi ji fan	2
+夜猫子咖啡室	ye mao zi ka fei shi	2
+夜猫子食堂	ye mao zi shi tang	2
+大三元海鲜餐馆	da san yuan hai xian can guan	2
+大三元海鲜饭店	da san yuan hai xian fan dian	2
+大东北特色烧烤	da dong bei te se shao kao	2
+大东海鲜楼	da dong hai xian lou	2
+大东酒楼	da dong jiu lou	2
+大东饮食中心	da dong yin shi zhong xin	2
+大中华蒸汽火锅	da zhong hua zheng qi huo guo	2
+大丰擂茶	da feng lei cha	2
+大亚茶室	da ya cha shi	2
+大众小炒	da zhong xiao chao	2
+大众经济饭	da zhong jing ji fan	2
+大众食堂	da zhong shi tang	2
+大佳咖啡店	da jia ka fei dian	2
+大光茶室生记大树头生下面	da guang cha shi sheng ji da shu tou sheng xia mian	2
+大光茶餐室	da guang cha can shi	2
+大南洋	da nan yang	2
+大唐面家	da tang mian jia	2
+大喜茶餐室	da xi cha can shi	2
+大嘴巴美食城	da zui ba mei shi cheng	2
+大四喜香港点心	da si xi xiang gang dian xin	2
+大城市咖啡屋	da cheng shi ka fei wu	2
+大声公茶餐室	da sheng gong cha can shi	2
+大大粒云吞	da da li yun tun	2
+大头啦啦煲	da tou la la bao	2
+大头生锅店	da tou sheng guo dian	2
+大好运	da hao yun	2
+大家乐茶餐室	da jia le cha can shi	2
+大家乐食谱	da jia le shi pu	2
+大家发小食中心	da jia fa xiao shi zhong xin	2
+大家城	da jia cheng	2
+大家好咖啡馆	da jia hao ka fei guan	2
+大家好茶餐室	da jia hao cha can shi	2
+大家来茶室	da jia lai cha shi	2
+大屋大炒	da wu da chao	2
+大山肉骨茶	da shan rou gu cha	2
+大山脚伯公埕美食街	da shan jiao bo gong cheng mei shi jie	2
+大山脚芋头饭	da shan jiao yu tou fan	2
+大山脚饮食城	da shan jiao yin shi cheng	2
+大巴窑西巴刹与熟食中心	da ba yao xi ba sha yu shu shi zhong xin	2
+大排档大炒酒馆	da pai dang da chao jiu guan	2
+大树下海鲜饭店	da shu xia hai xian fan dian	2
+大树下鸭面	da shu xia ya mian	2
+大树头茶档	da shu tou cha dang	2
+大树无价	da shu wu jia	2
+大树脚	da shu jiao	2
+大洋点心屋	da yang dian xin wu	2
+大爆锅	da bao guo	2
+大爸爸食堂	da ba ba shi tang	2
+大猪扒餐厅	da zhu pa can ting	2
+大王小碗菜	da wang xiao wan cai	2
+大百鲨	da bai sha	2
+大碗公	da wan gong	2
+大素无方素食餐厅	da su wu fang su shi can ting	2
+大肥仔饮食中心	da fei zai yin shi zhong xin	2
+大肥咖喱面	da fei ga li mian	2
+大肥罗鸡饭	da fei luo ji fan	2
+大自然咖啡室	da zi ran ka fei shi	2
+大英义园小贩中心	da ying yi yuan xiao fan zhong xin	2
+大英义草场美食中心	da ying yi cao chang mei shi zhong xin	2
+大西洋娘惹餐馆	da xi yang niang re can guan	2
+大记饭店	da ji fan dian	2
+大都市海鲜	da du shi hai xian	2
+大门楼夜市	da men lou ye shi	2
+大门楼夜市档口	da men lou ye shi dang kou	2
+大顺美食中心	da shun mei shi zhong xin	2
+大风车美蛙鱼火锅	da feng che mei wa yu huo guo	2
+大食坊	da shi fang	2
+大香港美食街	da xiang gang mei shi jie	2
+大馬粿条仔	da ma guo tiao zai	2
+大马美食城	da ma mei shi cheng	2
+大鼻鱼头茶餐室	da bi yu tou cha can shi	2
+天下客海鲜餐厅	tian xia ke hai xian can ting	2
+天台烧烤	tian tai shao kao	2
+天天小火锅麻辣烫	tian tian xiao huo guo ma la tang	2
+天天来生肉面专卖店	tian tian lai sheng rou mian zhuan mai dian	2
+天天来茶餐室	tian tian lai cha can shi	2
+天天海南鸡饭	tian tian hai nan ji fan	2
+天天湘上	tian tian xiang shang	2
+天天糕点美使馆	tian tian gao dian mei shi guan	2
+天天美食小炒	tian tian mei shi xiao chao	2
+天天茶餐室	tian tian cha can shi	2
+天天酸奶	tian tian suan nai	2
+天天饮食	tian tian yin shi	2
+天天鱼	tian tian yu	2
+天天鱼海鲜大酒楼	tian tian yu hai xian da jiu lou	2
+天天鱼海鲜村	tian tian yu hai xian cun	2
+天安家乡面	tian an jia xiang mian	2
+天广海鲜楼	tian guang hai xian lou	2
+天府渔庄	tian fu yu zhuang	2
+天府火锅	tian fu huo guo	2
+天星海鲜馆	tian xing hai xian guan	2
+天津茶室	tian jin cha shi	2
+天然有机健康中心	tian ran you ji jian kang zhong xin	2
+天然素食	tian ran su shi	2
+天皇鸡脚粿条汤	tian huang ji jiao guo tiao tang	2
+天空之城酒店	tian kong zhi cheng jiu dian	2
+天空号	tian kong hao	2
+天记粥品	tian ji zhou pin	2
+天运素食园	tian yun su shi yuan	2
+天香永平手工魚丸面	tian xiang yong ping shou gong yu wan mian	2
+天香鸡饭	tian xiang ji fan	2
+天龙饮食中心	tian long yin shi zhong xin	2
+太二酸菜鱼	tai er suan cai yu	2
+太子园为食街	tai zi yuan wei shi jie	2
+太子园驰名鱼头米	tai zi yuan chi ming yu tou mi	2
+太子街海鲜	tai zi jie hai xian	2
+太湖美食中心	tai hu mei shi zhong xin	2
+太阳城饮食中心	tai yang cheng yin shi zhong xin	2
+夯霸台式碳烤	hang ba tai shi tan kao	2
+夸父炸串	kua fu zha chuan	2
+奇奇卡啡	qi qi ka fei	2
+奇香肉骨茶	qi xiang rou gu cha	2
+奥拉欣马祖咖喱餐馆	ao la xin ma zu ga li can guan	2
+好世界海鲜饭店	hao shi jie hai xian fan dian	2
+好义楼饭店	hao yi lou fan dian	2
+好义记	hao yi ji	2
+好人鸡饭	hao ren ji fan	2
+好佳方美食中心	hao jia fang mei shi zhong xin	2
+好來	hao lai	2
+好功夫厨房	hao gong fu chu fang	2
+好友茶室	hao you cha shi	2
+好口福茶餐室	hao kou fu cha can shi	2
+好合	hao he	2
+好味咖啡店	hao wei ka fei dian	2
+好和香饱点	hao he xiang bao dian	2
+好啦顺利	hao la shun li	2
+好嘢茶餐室	hao ye cha can shi	2
+好好吃美食中心	hao hao chi mei shi zhong xin	2
+好好捞烧烤火锅	hao hao lao shao kao huo guo	2
+好好景咖啡店	hao hao jing ka fei dian	2
+好好美食馆	hao hao mei shi guan	2
+好好食面馆	hao hao shi mian guan	2
+好家乡	hao jia xiang	2
+好家美食中心	hao jia mei shi zhong xin	2
+好想吃海鲜大酒家	hao xiang chi hai xian da jiu jia	2
+好想食点心粥之家	hao xiang shi dian xin zhou zhi jia	2
+好意点心茶室	hao yi dian xin cha shi	2
+好揾吃云吞面	hao wen chi yun tun mian	2
+好朋友茶室	hao peng you cha shi	2
+好样饮食坊	hao yang yin shi fang	2
+好煮意茶餐室	hao zhu yi cha can shi	2
+好福美食中心	hao fu mei shi zhong xin	2
+好缘茶餐室	hao yuan cha can shi	2
+好美味粥面饭	hao mei wei zhou mian fan	2
+好街坊美食中心	hao jie fang mei shi zhong xin	2
+好记咖啡店	hao ji ka fei dian	2
+好运海鲜餐厅	hao yun hai xian can ting	2
+好运生虾海鲜楼	hao yun sheng xia hai xian lou	2
+好运美食中心	hao yun mei shi zhong xin	2
+好运茶室	hao yun cha shi	2
+如一坊迷你小火锅	ru yi fang mi ni xiao huo guo	2
+如切熟食中心	ru qie shu shi zhong xin	2
+如意丹戎禺云吞面	ru yi dan rong yu yun tun mian	2
+如玉轩	ru yu xuan	2
+妈妈手小碗菜	ma ma shou xiao wan cai	2
+妈子板面	ma zi ban mian	2
+妈子粥	ma zi zhou	2
+姐妹咖啡屋	jie mei ka fei wu	2
+姐妹饭馆	jie mei fan guan	2
+姓周桥大碗公面	xing zhou qiao da wan gong mian	2
+姓周桥老港口海墘茶室	xing zhou qiao lao gang kou hai qian cha shi	2
+姚记饮食中心	yao ji yin shi zhong xin	2
+姨婆老鼠粉	yi po lao shu fen	2
+威南记	wei nan ji	2
+威南饮食中心	wei nan yin shi zhong xin	2
+威记烧腊	wei ji shao la	2
+威记茶餐室	wei ji cha can shi	2
+娘惹传承	niang re chuan cheng	2
+娘惹粿	niang re guo	2
+娟娟素食馆	juan juan su shi guan	2
+娱乐世界点心城	yu le shi jie dian xin cheng	2
+孖宝文华咖啡店	ma bao wen hua ka fei dian	2
+宇宙精兵饮料库	yu zhou jing bing yin liao ku	2
+安卡椰浆饭	an ka ye jiang fan	2
+安泊尔	an po er	2
+安珍	an zhen	2
+安记	an ji	2
+安记芽菜鸡沙河粉	an ji ya cai ji sha he fen	2
+安迪英	an di ying	2
+安邦家乡酿豆腐有限公司	an bang jia xiang niang dou fu you xian gong si	2
+安邦龙凤茶餐室	an bang long feng cha can shi	2
+安顺律巴刹	an shun lv ba sha	2
+宋城酒家	song cheng jiu jia	2
+宋居	song ju	2
+宋溪毛糯日夜芽菜鸡	song xi mao nuo ri ye ya cai ji	2
+宏桔饮食中心	hong ju yin shi zhong xin	2
+宏艺美食坊	hong yi mei shi fang	2
+宏达烧腊	hong da shao la	2
+宜成海鲜小吃馆	yi cheng hai xian xiao chi guan	2
+宝利咖啡店	bao li ka fei dian	2
+宝利家乡鸡	bao li jia xiang ji	2
+宝明茶室	bao ming cha shi	2
+宝来轩	bao lai xuan	2
+宝记茶餐室	bao ji cha can shi	2
+实里达茶室	shi li da cha shi	2
+客家仁海鲜餐馆	ke jia ren hai xian can guan	2
+客家安邦酿豆腐	ke jia an bang niang dou fu	2
+客家村饭店	ke jia cun fan dian	2
+客家酿豆腐	ke jia niang dou fu	2
+客来素食餐厅	ke lai su shi can ting	2
+宫廷之米线	gong ting zhi mi xian	2
+宫源	gong yuan	2
+宴杨肉骨茶	yan yang rou gu cha	2
+家丽城美食中心	jia li cheng mei shi zhong xin	2
+家丽糖水铺	jia li tang shui pu	2
+家乡川湘菜	jia xiang chuan xiang cai	2
+家乡枫味美食馆	jia xiang feng wei mei shi guan	2
+家乡茶餐室	jia xiang cha can shi	2
+家乡重庆火锅	jia xiang chong qing huo guo	2
+家乡鱼	jia xiang yu	2
+家回忆餐馆	jia hui yi can guan	2
+家园港式点心屋	jia yuan gang shi dian xin wu	2
+家好	jia hao	2
+家好月圆美食馆	jia hao yue yuan mei shi guan	2
+家家海鲜饭店	jia jia hai xian fan dian	2
+家春海南鸡饭粒	jia chun hai nan ji fan li	2
+家美味咖啡店	jia mei wei ka fei dian	2
+家茶餐室	jia cha can shi	2
+家饭瓦煲屋	jia fan wa bao wu	2
+家香什饭专卖店	jia xiang shen fan zhuan mai dian	2
+家香饭店	jia xiang fan dian	2
+宽窄巷子	kuan zhai xiang zi	2
+富兴海鲜饭店	fu xing hai xian fan dian	2
+富兴点心	fu xing dian xin	2
+富华冷气酒家	fu hua leng qi jiu jia	2
+富城	fu cheng	2
+富山咖啡小站	fu shan ka fei xiao zhan	2
+富山茶楼	fu shan cha lou	2
+富康素食轩	fu kang su shi xuan	2
+富景海鲜酒楼	fu jing hai xian jiu lou	2
+富源茶室	fu yuan cha shi	2
+富私房菜	fu si fang cai	2
+富茶	fu cha	2
+富都美食坊	fu dou mei shi fang	2
+富阁餐厅	fu ge can ting	2
+富顺茶餐室	fu shun cha can shi	2
+寿司三昧	shou si san mei	2
+寿司郎	shou si lang	2
+将帅楼	jiang shuai lou	2
+尊仪烧腊饭店	zun yi shao la fan dian	2
+小云顶饮食中心	xiao yun ding yin shi zhong xin	2
+小人国小小煮炒	xiao ren guo xiao xiao zhu chao	2
+小俩口厨房	xiao lia kou chu fang	2
+小团圆茶餐厅	xiao tuan yuan cha can ting	2
+小城海鲜饭店	xiao cheng hai xian fan dian	2
+小妹茶室	xiao mei cha shi	2
+小小福星美食广场	xiao xiao fu xing mei shi guang chang	2
+小新咖啡馆	xiao xin ka fei guan	2
+小日子咖啡厅	xiao ri zi ka fei ting	2
+小月君肝火锅串串香	xiao yue jun gan huo guo chuan chuan xiang	2
+小木子肉骨茶	xiao mu zi rou gu cha	2
+小木屋餐厅	xiao mu wu can ting	2
+小李炒果条	xiao li chao guo tiao	2
+小栈素食	xiao zhan su shi	2
+小泰锅	xiao tai guo	2
+小老板茶餐室	xiao lao ban cha can shi	2
+小肥羊湘菜馆	xiao fei yang xiang cai guan	2
+小蛮牛麻辣香锅	xiao man niu ma la xiang guo	2
+小辣妹烧烤大排档	xiao la mei shao kao da pai dang	2
+小金宝私房菜馆	xiao jin bao si fang cai guan	2
+小靓靓猪肉粉	xiao liang liang zhu rou fen	2
+小鲸喜	xiao jing xi	2
+小龙面	xiao long mian	2
+尖東美食坊	jian dong mei shi fang	2
+尝城茶餐厅	chang cheng cha can ting	2
+尤师傅肉骨茶	you shi fu rou gu cha	2
+就是糖水铺	jiu shi tang shui pu	2
+山东菜馆	shan dong cai guan	2
+山叻沙	shan le sha	2
+山城烧腊鸡饭	shan cheng shao la ji fan	2
+山头海鲜	shan tou hai xian	2
+山打根桃园	shan da gen tao yuan	2
+山景中西餐室	shan jing zhong xi can shi	2
+山水肉骨茶	shan shui rou gu cha	2
+山水茶餐室	shan shui cha can shi	2
+山芭仔烧腊	shan ba zai shao la	2
+山葵日料	shan kui ri liao	2
+山边园小贩中心	shan bian yuan xiao fan zhong xin	2
+山顶风味小馆	shan ding feng wei xiao guan	2
+山顶鲜味十足	shan ding xian wei shi zu	2
+峇冬丁宜村饮食中心	ba dong ding yi cun yin shi zhong xin	2
+峇央峇鲁小贩中心	ba yang ba lu xiao fan zhong xin	2
+峇峇中餐馆	ba ba zhong can guan	2
+峇章美食坊	ba zhang mei shi fang	2
+峇记潮州沙爹米粉	ba ji chao zhou sha die mi fen	2
+峇都兰樟小贩中心	ba du lan zhang xiao fan zhong xin	2
+峰亭秀海鲜	feng ting xiu hai xian	2
+峰华潮洲粥	feng hua chao zhou zhou	2
+崇文熟食中心	chong wen shu shi zhong xin	2
+川悦首秀	chuan yue shou xiu	2
+川禧汇	chuan xi hui	2
+川羊记	chuan yang ji	2
+川羊记马里士他店	chuan yang ji ma li shi ta dian	2
+川菜火锅	chuan cai huo guo	2
+巧田中素品	qiao tian zhong su pin	2
+巧香砂煲扣肉炒鱼	qiao xiang sha bao kou rou chao yu	2
+巴九门火锅	ba jiu men huo guo	2
+巴生北京烧鸭	ba sheng bei jing shao ya	2
+巴生扒座	ba sheng ba zuo	2
+巴蜀春天重庆麻辣火锅	ba shu chun tian chong qing ma la huo guo	2
+巴西班让熟食中心	ba xi ban rang shu shi zhong xin	2
+巴西立中路小贩中心	ba xi li zhong lu xiao fan zhong xin	2
+巴西餐厅	ba xi can ting	2
+巷往	hang wang	2
+布城饮食广场	bu cheng yin shi guang chang	2
+帝沙美食城	di sha mei shi cheng	2
+帝玉堂	di yu tang	2
+常满美食阁	chang man mei shi ge	2
+常满饮食坊	chang man yin shi fang	2
+帽牌货冒菜	mao pai huo mao cai	2
+平记饮食中心	ping ji yin shi zhong xin	2
+幸福糖水	xing fu tang shui	2
+幸福素食馆	xing fu su shi guan	2
+幸福茶室	xing fu cha shi	2
+幸运茶餐厅	xing yun cha can ting	2
+幸运餐馆	xing yun can guan	2
+广东茶室	guang dong cha shi	2
+广丰茶室	guang feng cha shi	2
+广园茶餐食	guang yuan cha can shi	2
+广州茶餐室	guang zhou cha can shi	2
+广昌龙茶室吧	guang chang long cha shi ba	2
+广泰来	guang tai lai	2
+广缘素食	guang yuan su shi	2
+庆仲海鲜	qing zhong hai xian	2
+庆平茶室	qing ping cha shi	2
+庙弯熟食中心	miao wan shu shi zhong xin	2
+庭园素食风味小筑	ting yuan su shi feng wei xiao zhu	2
+康乐中华食府	kang le zhong hua shi fu	2
+康乐多多美食中心	kang le duo duo mei shi zhong xin	2
+康美峰	kang mei feng	2
+廷园自助火锅	ting yuan zi zhu huo guo	2
+建成海鲜馆	jian cheng hai xian guan	2
+开天记瓦煲肉骨茶	kai tian ji wa bao rou gu cha	2
+开开心茶餐室	kai kai xin cha can shi	2
+开心咖啡店	kai xin ka fei dian	2
+开心生肉面馆	kai xin sheng rou mian guan	2
+开心美食	kai xin mei shi	2
+开心饮茶餐馆	kai xin yin cha can guan	2
+强师傅餐厅	qiang shi fu can ting	2
+强师父生虾面美食馆	qiang shi fu sheng xia mian mei shi guan	2
+强记瓦煲鸡饭	qiang ji wa bao ji fan	2
+强记肉骨茶	qiang ji rou gu cha	2
+归野	gui ye	2
+彬海楼厨房	bin hai lou chu fang	2
+得得馆	de de guan	2
+御八方	yu ba fang	2
+循环路巴刹与熟食中心	xun huan lu ba sha yu shu shi zhong xin	2
+德义熟食中心	de yi shu shi zhong xin	2
+德光海鲜楼	de guang hai xian lou	2
+德兴茶餐室	de xing cha can shi	2
+德兴餐馆	de xing can guan	2
+德天	de tian	2
+德川日本料理	de chuan ri ben liao li	2
+德明熟食中心	de ming shu shi zhong xin	2
+德普路真善美砂煲叻沙	de pu lu zhen shan mei sha bao le sha	2
+德来茶餐室	de lai cha can shi	2
+德盛饭店	de sheng fan dian	2
+德记炒粉	de ji chao fen	2
+德记点心酒家	de ji dian xin jiu jia	2
+德记鱼丸粉	de ji yu wan fen	2
+心德烘培工坊	xin de hong pei gong fang	2
+心灵之素	xin ling zhi su	2
+忆南洋	yi nan yang	2
+志兴海鲜小食	zhi xing hai xian xiao shi	2
+忘不了火锅	wang bu liao huo guo	2
+忠瓦煲肉骨茶	zhong wa bao rou gu cha	2
+忠记	zhong ji	2
+忠记大树头美食轩	zhong ji da shu tou mei shi xuan	2
+忠邦熟食中心	zhong bang shu shi zhong xin	2
+快乐海鲜	kuai le hai xian	2
+快乐香海鲜酒家	kuai le xiang hai xian jiu jia	2
+快炒	kuai chao	2
+思图雅	si tu ya	2
+思湘酒楼	si xiang jiu lou	2
+思源香港点心	si yuan xiang gang dian xin	2
+怡丽园茶冰餐室	yi li yuan cha bing can shi	2
+怡保佛光人文教育空间	yi bao fo guang ren wen jiao yu kong jian	2
+怡保安顺猪肠粉	yi bao an shun zhu chang fen	2
+怡保律茶楼	yi bao lv cha lou	2
+怡保律酿豆腐	yi bao lv niang dou fu	2
+怡保状元及第粉	yi bao zhuang yuan ji di fen	2
+怡保狮尾美食街	yi bao shi wei mei shi jie	2
+怡保路酿豆腐	yi bao lu niang dou fu	2
+怡保酒家	yi bao jiu jia	2
+怡山美食坊	yi shan mei shi fang	2
+怡昇海鲜美食坊	yi sheng hai xian mei shi fang	2
+怡然茶庄	yi ran cha zhuang	2
+性感泰国餐	xing gan tai guo can	2
+恋恋湾味	lian lian wan wei	2
+恐龙中餐馆	kong long zhong can guan	2
+恩恩茶餐室	en en cha can shi	2
+恭和馆	gong he guan	2
+悦之园	yue zhi yuan	2
+悦庭轩	yue ting xuan	2
+惹兰固哥熟食中心	re lan gu ge shu shi zhong xin	2
+惹兰碧如熟食中心	re lan bi ru shu shi zhong xin	2
+惹兰红山熟食中心	re lan hong shan shu shi zhong xin	2
+愉园茶室	yu yuan cha shi	2
+意海大肥炒河粉	yi hai da fei chao he fen	2
+慈素餐馆	ci su can guan	2
+慈缘素食	ci yuan su shi	2
+慧星美食中心	hui xing mei shi zhong xin	2
+慷美峰	kang mei feng	2
+戏院角泰好吃	xi yuan jiao tai hao chi	2
+成兴茶餐室	cheng xing cha can shi	2
+成发咖啡屋	cheng fa ka fei wu	2
+成发咖排屋	cheng fa ka pai wu	2
+成发茶餐室	cheng fa cha can shi	2
+成小满乌鸡米线	cheng xiao man wu ji mi xian	2
+成明点心烧腊店	cheng ming dian xin shao la dian	2
+成栈茶餐室	cheng zhan cha can shi	2
+成都茶室	cheng du cha shi	2
+我家咖啡馆	wo jia ka fei guan	2
+手工自制五香	shou gong zi zhi wu xiang	2
+打卡赞亚式餐	da ka zan ya shi can	2
+打曼圣淘沙美食小贩中心	da man sheng tao sha mei shi xiao fan zhong xin	2
+打枪埔小贩商业中心	da qiang pu xiao fan shang ye zhong xin	2
+报喜小厨	bao xi xiao chu	2
+报喜海南饭店	bao xi hai nan fan dian	2
+拉惹乌达美食坊	la re wu da mei shi fang	2
+振龙饼家附近	zhen long bing jia fu jin	2
+捌面小厨	ba mian xiao chu	2
+捞家火锅	lao jia huo guo	2
+捞得起美使阁	lao de qi mei shi ge	2
+排骨王	pai gu wang	2
+探烤江湖	tan kao jiang hu	2
+探魚	tan yu	2
+揾到食美食中心	wen dao shi mei shi zhong xin	2
+摩立黄金海岸海鲜村	mo li huang jin hai an hai xian cun	2
+故乡浓肉骨茶	gu xiang nong rou gu cha	2
+故乡美食馆	gu xiang mei shi guan	2
+敦阿旺医生饮食中心	dun a wang yi sheng yin shi zhong xin	2
+文丁小贩中心	wen ding xiao fan zhong xin	2
+文丁老街场美食坊	wen ding lao jie chang mei shi fang	2
+文冬早餐	wen dong zao can	2
+文华茶餐室	wen hua cha can shi	2
+文华饮食中心	wen hua yin shi zhong xin	2
+文成茶室	wen cheng cha shi	2
+文打烟饮食中心	wen da yan yin shi zhong xin	2
+文昌海南鸡饭	wen chang hai nan ji fan	2
+文昌滑鸡饭	wen chang hua ji fan	2
+文秀饮食中心	wen xiu yin shi zhong xin	2
+文章捞面	wen zhang lao mian	2
+文良港潮州茶室饼家	wen liang gang chao zhou cha shi bing jia	2
+文记鸡鸭面饭店	wen ji ji ya mian fan dian	2
+斐翠大酒家	fei cui da jiu jia	2
+斯里卡尼斯餐厅	si li ka ni si can ting	2
+新一代茶餐室	xin yi dai cha can shi	2
+新一代饮食中心	xin yi dai yin shi zhong xin	2
+新万利肉骨茶	xin wan li rou gu cha	2
+新不见不散茶室	xin bu jian bu san cha shi	2
+新世界饮食中心	xin shi jie yin shi zhong xin	2
+新世纪茶餐室	xin shi ji cha can shi	2
+新东声茶餐室	xin dong sheng cha can shi	2
+新东茶餐室	xin dong cha can shi	2
+新东阁饭店	xin dong ge fan dian	2
+新之味	xin zhi wei	2
+新九如海鲜饭店	xin jiu ru hai xian fan dian	2
+新九记	xin jiu ji	2
+新伟伟小食店	xin wei wei xiao shi dian	2
+新关仔角小贩中心	xin guan zai jiao xiao fan zhong xin	2
+新兴咖啡店	xin xing ka fei dian	2
+新兴茶室	xin xing cha shi	2
+新兴隆美食中心	xin xing long mei shi zhong xin	2
+新利口福大酒楼	xin li kou fu da jiu lou	2
+新利茶室	xin li cha shi	2
+新加坡饮食中心	xin jia po yin shi zhong xin	2
+新包店点心	xin bao dian dian xin	2
+新北京粿条仔	xin bei jing guo tiao zai	2
+新北京茶室	xin bei jing cha shi	2
+新华南海鲜饭店	xin hua nan hai xian fan dian	2
+新华茶室	xin hua cha shi	2
+新协成茶餐室	xin xie cheng cha can shi	2
+新南发烧腊鸡鸭饭店	xin nan fa shao la ji ya fan dian	2
+新南洋茶餐室	xin nan yang cha can shi	2
+新友力白咖啡美食馆	xin you li bai ka fei mei shi guan	2
+新友记	xin you ji	2
+新友谊茶餐室	xin you yi cha can shi	2
+新双喜海鲜饭店	xin shuang xi hai xian fan dian	2
+新名厨	xin ming chu	2
+新向阳	xin xiang yang	2
+新味香沙爹屋	xin wei xiang sha die wu	2
+新和隆文化广场	xin he long wen hua guang chang	2
+新喜相逢茶餐室	xin xi xiang feng cha can shi	2
+新嘉喜海鲜冷气酒家	xin jia xi hai xian leng qi jiu jia	2
+新嘉喜茶室	xin jia xi cha shi	2
+新园林茶餐室	xin yuan lin cha can shi	2
+新园茶餐室	xin yuan cha can shi	2
+新国华美食阁	xin guo hua mei shi ge	2
+新国泰酒楼	xin guo tai jiu lou	2
+新大众咖啡茶餐室	xin da zhong ka fei cha can shi	2
+新大四囍烧鸭饭店	xin da si xi shao ya fan dian	2
+新天地皇都美食中心	xin tian di huang du mei shi zhong xin	2
+新天地饮食中心	xin tian di yin shi zhong xin	2
+新奇汉堡	xin qi han bao	2
+新安邦传统酿豆腐	xin an bang chuan tong niang dou fu	2
+新客茶餐室	xin ke cha can shi	2
+新寿司	xin shou si	2
+新居銮美食中心	xin ju luan mei shi zhong xin	2
+新峰肉骨茶	xin feng rou gu cha	2
+新巴乐园咖啡茶室	xin ba le yuan ka fei cha shi	2
+新市镇巴刹美食中心	xin shi zhen ba sha mei shi zhong xin	2
+新广东城海鲜美食	xin guang dong cheng hai xian mei shi	2
+新建国茶餐室	xin jian guo cha can shi	2
+新德记	xin de ji	2
+新成兴海鲜饭店	xin cheng xing hai xian fan dian	2
+新成记海鲜煮炒	xin cheng ji hai xian zhu chao	2
+新成酒家	xin cheng jiu jia	2
+新文华熟食中心	xin wen hua shu shi zhong xin	2
+新新素食馆	xin xin su shi guan	2
+新日峰小食	xin ri feng xiao shi	2
+新时代茶餐厅	xin shi dai cha can ting	2
+新时代饮食中心	xin shi dai yin shi zhong xin	2
+新旺角	xin wang jiao	2
+新旺角美食中心	xin wang jiao mei shi zhong xin	2
+新旺角餐室	xin wang jiao can shi	2
+新明记炭烧烧腊店	xin ming ji tan shao shao la dian	2
+新星茶室	xin xing cha shi	2
+新晶屋	xin jing wu	2
+新月宫茶室	xin yue gong cha shi	2
+新月食堂	xin yue shi tang	2
+新村咖啡馆	xin cun ka fei guan	2
+新村瓮窑鸡	xin cun weng yao ji	2
+新来发烧腊	xin lai fa shao la	2
+新来来茶室	xin lai lai cha shi	2
+新来来饮食中心	xin lai lai yin shi zhong xin	2
+新桑林茶餐室	xin sang lin cha can shi	2
+新正味饮食餐室	xin zheng wei yin shi can shi	2
+新永城茶餐室	xin yong cheng cha can shi	2
+新永生茶室	xin yong sheng cha shi	2
+新泡泡甜品小吃	xin pao pao tian pin xiao chi	2
+新海景美食中心	xin hai jing mei shi zhong xin	2
+新海景茶餐室	xin hai jing cha can shi	2
+新海景餐馆	xin hai jing can guan	2
+新海燕茶室	xin hai yan cha shi	2
+新源兴茶餐室	xin yuan xing cha can shi	2
+新源记	xin yuan ji	2
+新源香美食阁	xin yuan xiang mei shi ge	2
+新潮茶室	xin chao cha shi	2
+新煌亭	xin huang ting	2
+新生素食品馆	xin sheng su shi pin guan	2
+新生记茶餐室	xin sheng ji cha can shi	2
+新百乐茶餐室	xin bai le cha can shi	2
+新真美味	xin zhen mei wei	2
+新美洲餐室	xin mei zhou can shi	2
+新美芳冷气海鲜楼	xin mei fang leng qi hai xian lou	2
+新美香卤面	xin mei xiang lu mian	2
+新联成	xin lian cheng	2
+新肴	xin yao	2
+新興瓦煲肉骨茶	xin xing wa bao rou gu cha	2
+新荔苑点心茶楼	xin li yuan dian xin cha lou	2
+新荣华饮食中心	xin rong hua yin shi zhong xin	2
+新荣香	xin rong xiang	2
+新蒲种白咖啡美食馆	xin pu zhong bai ka fei mei shi guan	2
+新街坊茶餐室	xin jie fang cha can shi	2
+新裕兴	xin yu xing	2
+新裕兴茶餐室	xin yu xing cha can shi	2
+新财记美食中心	xin cai ji mei shi zhong xin	2
+新金地茶餐室	xin jin di cha can shi	2
+新金山饮食中心	xin jin shan yin shi zhong xin	2
+新雅京饮食中心	xin ya jing yin shi zhong xin	2
+新青山亚华福建面	xin qing shan ya hua fu jian mian	2
+新青山福建面	xin qing shan fu jian mian	2
+新顺利海鲜	xin shun li hai xian	2
+新顺得茶餐室	xin shun de cha can shi	2
+新顺风茶餐厅	xin shun feng cha can ting	2
+新食站厨	xin shi zhan chu	2
+新香港烧腊饭店	xin xiang gang shao la fan dian	2
+新香美食坊	xin xiang mei shi fang	2
+新驰名鸡饭	xin chi ming ji fan	2
+新黄杨	xin huang yang	2
+方圆方素食馆	fang yuan fang su shi guan	2
+无拉港生记海鲜楼	wu la gang sheng ji hai xian lou	2
+无招牌海鲜	wu zhao pai hai xian	2
+日侯素食餐馆	ri hou su shi can guan	2
+日利冰室	ri li bing shi	2
+日夜养生汤	ri ye yang sheng tang	2
+日夜养身汤	ri ye yang shen tang	2
+日新糕粿美食	ri xin gao guo mei shi	2
+日日发美食中心	ri ri fa mei shi zhong xin	2
+日日发茶餐室	ri ri fa cha can shi	2
+日日来美食	ri ri lai mei shi	2
+日日美食中心	ri ri mei shi zhong xin	2
+日昇海鲜	ri sheng hai xian	2
+日昇美食阁	ri sheng mei shi ge	2
+日本海鲜饭店	ri ben hai xian fan dian	2
+日来美食中心	ri lai mei shi zhong xin	2
+日落洞大道小贩中心	ri luo dong da dao xiao fan zhong xin	2
+日道咖啡店	ri dao ka fei dian	2
+旧关仔角美食广场	jiu guan zai jiao mei shi guang chang	2
+旧古仔茶餐室	jiu gu zai cha can shi	2
+旧巴刹饮食中心	jiu ba sha yin shi zhong xin	2
+旧机场路熟食中心	jiu ji chang lu shu shi zhong xin	2
+旧玻璃口东炎王	jiu bo li kou dong yan wang	2
+旧街坊咖啡店	jiu jie fang ka fei dian	2
+早尚好	zao shang hao	2
+早市肉骨茶	zao shi rou gu cha	2
+早点见面	zao dian jian mian	2
+早餐好了	zao can hao le	2
+旬香	xun xiang	2
+旬香日本料理	xun xiang ri ben liao li	2
+旭阳	xu yang	2
+时代饮食中心	shi dai yin shi zhong xin	2
+时尚川味火锅	shi shang chuan wei huo guo	2
+旺仔点心	wang zai dian xin	2
+旺利茶餐室	wang li cha can shi	2
+旺得福	wang de fu	2
+旺德福自助火锅	wang de fu zi zhu huo guo	2
+旺旺旺茶室	wang wang wang cha shi	2
+旺旺沙煲粥品	wang wang sha bao zhou pin	2
+旺朝上汤鱼	wang chao shang tang yu	2
+旺来饭档	wang lai fan dang	2
+旺潮	wang chao	2
+旺福茶室	wang fu cha shi	2
+旺综合茶餐厅	wang zong he cha can ting	2
+旺角咖啡店	wang jiao ka fei dian	2
+旺角海鲜饭店	wang jiao hai xian fan dian	2
+旺角茶餐厅	wang jiao cha can ting	2
+旺角茶餐室	wang jiao cha can shi	2
+旺角餐馆	wang jiao can guan	2
+旺角饮食中心	wang jiao yin shi zhong xin	2
+旺记怡保芽菜清远鸡	wang ji yi bao ya cai qing yuan ji	2
+旺鱼家	wang yu jia	2
+昆仑山庄茶餐室	kun lun shan zhuang cha can shi	2
+昇满面屋	sheng man mian wu	2
+昌和茶餐室	chang he cha can shi	2
+昌隆南洋咖啡馆	chang long nan yang ka fei guan	2
+明公馆	ming gong guan	2
+明发美食坊	ming fa mei shi fang	2
+明园茶室	ming yuan cha shi	2
+明天美食中心	ming tian mei shi zhong xin	2
+明德素食	ming de su shi	2
+明思素食馆	ming si su shi guan	2
+明成港式茶餐厅	ming cheng gang shi cha can ting	2
+明津园餐室	ming jin yuan can shi	2
+明茶室	ming cha shi	2
+明记后港	ming ji hou gang	2
+明记板面酸辣汤	ming ji ban mian suan la tang	2
+明阁香港点心	ming ge xiang gang dian xin	2
+易成海鲜火锅之家	yi cheng hai xian huo guo zhi jia	2
+易生发海鲜饭店	yi sheng fa hai xian fan dian	2
+易记驰名炒粥	yi ji chi ming chao zhou	2
+星光美食坊	xing guang mei shi fang	2
+星城茶室	xing cheng cha shi	2
+星期六茶冰室	xing qi liu cha bing shi	2
+星洲老爷	xing zhou lao ye	2
+星空美食中心	xing kong mei shi zhong xin	2
+春之乡	chun zhi xiang	2
+春利	chun li	2
+春成茶餐室	chun cheng cha can shi	2
+春江园咖啡店	chun jiang yuan ka fei dian	2
+春瑞	chun rui	2
+春纪大埔面	chun ji da bu mian	2
+春记饭店	chun ji fan dian	2
+春迎茶餐室	chun ying cha can shi	2
+晋好吃	jin hao chi	2
+晨旺咖啡店	chen wang ka fei dian	2
+景美餐室	jing mei can shi	2
+晶屋饮食中心	jing wu yin shi zhong xin	2
+晶晶咖啡店	jing jing ka fei dian	2
+更佳豪茶餐室	geng jia hao cha can shi	2
+曹版面	cao ban mian	2
+曾发酒家	ceng fa jiu jia	2
+最佳麻辣板面	zui jia ma la ban mian	2
+月红传统家乡菜肴	yue hong chuan tong jia xiang cai yao	2
+有家素食	you jia su shi	2
+有米酸奶	you mi suan nai	2
+有间幸福冰屋	you jian xing fu bing wu	2
+有间火锅	you jian huo guo	2
+有间面馆	you jian mian guan	2
+朋友家小吃店	peng you jia xiao chi dian	2
+朋有茶餐厅	peng you cha can ting	2
+朝阳发茶餐室	zhao yang fa cha can shi	2
+朝阳咖啡餐馆	zhao yang ka fei can guan	2
+木太子咖啡店	mu tai zi ka fei dian	2
+木屋咖哩面	mu wu ka li mian	2
+木清肉骨茶	mu qing rou gu cha	2
+木清肉骨茶粿条仔	mu qing rou gu cha guo tiao zai	2
+木马茶餐室	mu ma cha can shi	2
+本地轩	ben di xuan	2
+机场美食中心	ji chang mei shi zhong xin	2
+李云吞面	li yun tun mian	2
+李师傅面食馆	li shi fu mian shi guan	2
+李新国联茶餐室	li xin guo lian cha can shi	2
+李民茶餐室	li min cha can shi	2
+李记千里香馄饨第二分店	li ji qian li xiang hun tun di er fen dian	2
+杜记甜品粥面之家	du ji tian pin zhou mian zhi jia	2
+杜雅丁别墅	du ya ding bie shu	2
+来兴茶餐室	lai xing cha can shi	2
+来发海鲜菜馆	lai fa hai xian cai guan	2
+来吃啦餐厅	lai chi la can ting	2
+来壹锅	lai yi guo	2
+来成海鲜园	lai cheng hai xian yuan	2
+来来小吃中心	lai lai xiao chi zhong xin	2
+来福美食坊	lai fu mei shi fang	2
+杨云大楼	yang yun da lou	2
+杨妈砂锅	yang ma sha guo	2
+杨铭宇黄焖鸡米饭	yang ming yu huang men ji mi fan	2
+杭州老城街	hang zhou lao cheng jie	2
+杰仔家乡小食饭店	jie zai jia xiang xiao shi fan dian	2
+杰迪湾海鲜舫	jie di wan hai xian fang	2
+東海岸餐室	dong hai an can shi	2
+松丰蔬食餐馆	song feng shu shi can guan	2
+松发海鲜火锅	song fa hai xian huo guo	2
+松发粿汁	song fa guo zhi	2
+松月	song yue	2
+松花江茶室	song hua jiang cha shi	2
+板东太郎	ban dong tai lang	2
+板底街芋头饭肉羹汤	ban di jie yu tou fan rou geng tang	2
+林兄弟美食中心	lin xiong di mei shi zhong xin	2
+林明华人美食中心	lin ming hua ren mei shi zhong xin	2
+林明面	lin ming mian	2
+林祥记茶室	lin xiang ji cha shi	2
+林苑饭庄	lin yuan fan zhuang	2
+林记云吞面	lin ji yun tun mian	2
+林记板面	lin ji ban mian	2
+林记潮州粥	lin ji chao zhou zhou	2
+林记砂煲肉骨茶	lin ji sha bao rou gu cha	2
+果之乡	guo zhi xiang	2
+果然甜糖水	guo ran tian tang shui	2
+枣子树素食馆	zao zi shu su shi guan	2
+枫林品鲜馆	feng lin pin xian guan	2
+枫林海景饮食中心	feng lin hai jing yin shi zhong xin	2
+柏华茶餐室	bai hua cha can shi	2
+柠檬冷气海鲜酒家	ning meng leng qi hai xian jiu jia	2
+栖湖坊	qi hu fang	2
+样信海鲜楼	yang xin hai xian lou	2
+桂三记	gui san ji	2
+桂林猪肉粉	gui lin zhu rou fen	2
+桂玥餐厅	gui yue can ting	2
+桃园海鲜楼	tao yuan hai xian lou	2
+桃园饮食中心	tao yuan yin shi zhong xin	2
+桃源谷美食	tao yuan gu mei shi	2
+桃源谷饭店	tao yuan gu fan dian	2
+桥北路熟食中心	qiao bei lu shu shi zhong xin	2
+梁荣华	liang rong hua	2
+梁雅纸包鸡海鲜饭店	liang ya zhi bao ji hai xian fan dian	2
+梅岭美食中心	mei ling mei shi zhong xin	2
+梅忠记	mei zhong ji	2
+梅村酒家	mei cun jiu jia	2
+梦乡西餐厅	meng xiang xi can ting	2
+梦在手	meng zai shou	2
+梧桐大道	wu tong da dao	2
+森花手工烘焙	sen hua shou gong hong bei	2
+森记烧腊	sen ji shao la	2
+森记肉骨茶	sen ji rou gu cha	2
+椰园	ye yuan	2
+椰树园美食中心	ye shu yuan mei shi zhong xin	2
+椰脚粿条汤	ye jiao guo tiao tang	2
+楼外楼菜馆	lou wai lou cai guan	2
+榕商茶餐室	rong shang cha can shi	2
+榕忆记	rong yi ji	2
+榕槟茶楼	rong bin cha lou	2
+槐记海南鸡饭	huai ji hai nan ji fan	2
+槟华茶室	bin hua cha shi	2
+槟园茶室	bin yuan cha shi	2
+槟城中华体育会食堂	bin cheng zhong hua ti yu hui shi tang	2
+槟城唯一美食中心	bin cheng wei yi mei shi zhong xin	2
+槟城小食	bin cheng xiao shi	2
+槟城渔人码头	bin cheng yu ren ma tou	2
+槟屿	bin yu	2
+槟榔河饮食中心	bing lang he yin shi zhong xin	2
+樟宜村熟食中心	zhang yi cun shu shi zhong xin	2
+樱花海鲜餐室	ying hua hai xian can shi	2
+檀香学院食堂	tan xiang xue yuan shi tang	2
+欢喜中餐厅	huan xi zhong can ting	2
+欢喜来美食中心	huan xi lai mei shi zhong xin	2
+欢喜楼	huan xi lou	2
+欢喜美食中心	huan xi mei shi zhong xin	2
+欢欢猪肉粉专卖店	huan huan zhu rou fen zhuan mai dian	2
+欣四季美食坊	xin si ji mei shi fang	2
+欣洋酒楼	xin yang jiu lou	2
+欧兰陀馆	ou lan tuo guan	2
+正佛世界素食社	zheng fo shi jie su shi she	2
+正宗万里香沙爹朱律	zheng zong wan li xiang sha die zhu lv	2
+正宗桥头福建虾面专卖店	zheng zong qiao tou fu jian xia mian zhuan mai dian	2
+正宗槟城地道美食	zheng zong bin cheng di dao mei shi	2
+正宗武汉鸭脖子	zheng zong wu han ya bo zi	2
+正宗泰式火锅	zheng zong tai shi huo guo	2
+正宗海南文昌鸡饭	zheng zong hai nan wen chang ji fan	2
+正文记	zheng wen ji	2
+正留香海鲜楼	zheng liu xiang hai xian lou	2
+武吉丁宜家乡炸虾饼	wu ji ding yi jia xiang zha xia bing	2
+武吉丁宜美食饭店	wu ji ding yi mei shi fan dian	2
+武吉丁雅饮食中心	wu ji ding ya yin shi zhong xin	2
+武吉巴督西巴刹与熟食中心	wu ji ba du xi ba sha yu shu shi zhong xin	2
+武汉厨房	wu han chu fang	2
+武馆饮食中心	wu guan yin shi zhong xin	2
+每日鸡饭	mei ri ji fan	2
+毛家饭店	mao jia fan dian	2
+毛山稿肉骨茶	mao shan gao rou gu cha	2
+毛拉那咖喱餐馆	mao la na ga li can guan	2
+民丹莪小贩中心	min dan e xiao fan zhong xin	2
+民乐咖啡室	min yue ka fei shi	2
+民益茶室	min yi cha shi	2
+水上音乐厅	shui shang yin yue ting	2
+水剌酱蟹	shui la jiang xie	2
+水木火杂饭专卖店	shui mu huo za fan zhuan mai dian	2
+水玉山	shui yu shan	2
+水记	shui ji	2
+水记炖品	shui ji dun pin	2
+永乐茶室	yong le cha shi	2
+永兴城茶室	yong xing cheng cha shi	2
+永南兴咖啡店	yong nan xing ka fei dian	2
+永安鸡饭	yong an ji fan	2
+永平手工西刀鱼丸	yong ping shou gong xi dao yu wan	2
+永平鸭面	yong ping ya mian	2
+永成茶室	yong cheng cha shi	2
+永来香茶餐室	yong lai xiang cha can shi	2
+永泉茶室	yong quan cha shi	2
+永生茶室	yong sheng cha shi	2
+永盛美食中心	yong sheng mei shi zhong xin	2
+永興福建面	yong xing fu jian mian	2
+永记海鲜餐馆	yong ji hai xian can guan	2
+永顺海鲜饭店	yong shun hai xian fan dian	2
+永香瓦煲肉骨茶	yong xiang wa bao rou gu cha	2
+永香茶室	yong xiang cha shi	2
+汀洞披萨	ting dong pi sa	2
+汉记茶餐厅	han ji cha can ting	2
+汉食品中心	han shi pin zhong xin	2
+汕头街养生糖水铺	shan tou jie yang sheng tang shui pu	2
+汕头街四果汤	shan tou jie si guo tang	2
+汕头街权记鸭粥粿汁专卖店	shan tou jie quan ji ya zhou guo zhi zhuan mai dian	2
+汕源	shan yuan	2
+汕源面家	shan yuan mian jia	2
+江戸一	jiang hu yi	2
+汶海鲜泡饭	wen hai xian pao fan	2
+汶记茶餐厅	wen ji cha can ting	2
+沙叻秀新村美食中心	sha le xiu xin cun mei shi zhong xin	2
+沙煲田鸡王	sha bao tian ji wang	2
+沙爹湾	sha die wan	2
+沙爹王子	sha die wang zi	2
+沙登美食中心	sha deng mei shi zhong xin	2
+没烦恼东北烧烤	mei fan nao dong bei shao kao	2
+河州食府	he zhou shi fu	2
+河景美食坊	he jing mei shi fang	2
+河边街美食中心	he bian jie mei shi zhong xin	2
+沸腾烤鱼	fei teng kao yu	2
+沿海地带	yan hai di dai	2
+泉利茶室	quan li cha shi	2
+泉源林记生菓汁	quan yuan lin ji sheng guo zhi	2
+泉源饮食中心	quan yuan yin shi zhong xin	2
+泉记客家饭店	quan ji ke jia fan dian	2
+法界观音圣寺食堂	fa jie guan yin sheng si shi tang	2
+泗和兴	si he xing	2
+泗海茶室	si hai cha shi	2
+泗里奎美食中心	si li kui mei shi zhong xin	2
+波波茶	bo bo cha	2
+泰兴饮食城	tai xing yin shi cheng	2
+泰利茶室	tai li cha shi	2
+泰北美食	tai bei mei shi	2
+泰和茶餐厅	tai he cha can ting	2
+泰国好吃烧腊	tai guo hao chi shao la	2
+泰国白蒸鱼	tai guo bai zheng yu	2
+泰好吃	tai hao chi	2
+泰安茶室	tai an cha shi	2
+泰旺美食坊	tai wang mei shi fang	2
+泰有福	tai you fu	2
+津津茶餐室	jin jin cha can shi	2
+津津酒家	jin jin jiu jia	2
+流口水美食馆	liu kou shui mei shi guan	2
+浅草炸猪肉饼	qian cao zha zhu rou bing	2
+浓浓茶室	nong nong cha shi	2
+海上十八丁火车站海鲜村	hai shang shi ba ding huo che zhan hai xian cun	2
+海兰板面鱼汤	hai lan ban mian yu tang	2
+海南咖啡馆	hai nan ka fei guan	2
+海南头素食咖啡馆	hai nan tou su shi ka fei guan	2
+海南家	hai nan jia	2
+海南家乡咖喱饭	hai nan jia xiang ga li fan	2
+海南西餐	hai nan xi can	2
+海南鸡饭食堂	hai nan ji fan shi tang	2
+海城烧腊海鲜饭店	hai cheng shao la hai xian fan dian	2
+海城肉骨茶	hai cheng rou gu cha	2
+海墘饮食中心	hai qian yin shi zhong xin	2
+海外天冷气酒家	hai wai tian leng qi jiu jia	2
+海外天大饭店	hai wai tian da fan dian	2
+海外天海鲜楼	hai wai tian hai xian lou	2
+海家海鲜餐馆	hai jia hai xian can guan	2
+海成	hai cheng	2
+海景中泰海鲜	hai jing zhong tai hai xian	2
+海景宴宾楼	hai jing yan bin lou	2
+海景海鲜村	hai jing hai xian cun	2
+海景生猛海鲜	hai jing sheng meng hai xian	2
+海景美食坊	hai jing mei shi fang	2
+海景酒楼	hai jing jiu lou	2
+海晶海鲜	hai jing hai xian	2
+海晶海鲜楼	hai jing hai xian lou	2
+海村中泰海鲜	hai cun zhong tai hai xian	2
+海格路熟食中心	hai ge lu shu shi zhong xin	2
+海洋外勤商业中泰海鲜餐厅	hai yang wai qin shang ye zhong tai hai xian can ting	2
+海洋海鲜餐馆	hai yang hai xian can guan	2
+海港城酒家	hai gang cheng jiu jia	2
+海湾餐厅	hai wan can ting	2
+海滨咖啡巷	hai bin ka fei hang	2
+海燕餐厅	hai yan can ting	2
+海王城海鲜村	hai wang cheng hai xian cun	2
+海皇水族咖啡馆	hai huang shui zu ka fei guan	2
+海皇海鲜茶餐馆	hai huang hai xian cha can guan	2
+海皇海鲜餐馆	hai huang hai xian can guan	2
+海皇粿条仔	hai huang guo tiao zai	2
+海脚食堂	hai jiao shi tang	2
+海运海鲜	hai yun hai xian	2
+海鲜兄弟	hai xian xiong di	2
+海鸥茶室	hai ou cha shi	2
+海鸥饮食店	hai ou yin shi dian	2
+淡汶星美食坊	dan wen xing mei shi fang	2
+淡边小食馆	dan bian xiao shi guan	2
+淦山	gan shan	2
+深记家常小莱	shen ji jia chang xiao lai	2
+混食坊	hun shi fang	2
+添记面包茶室	tian ji mian bao cha shi	2
+淼手工板面	miao shou gong ban mian	2
+清心素食馆	qing xin su shi guan	2
+清香客家粥	qing xiang ke jia zhou	2
+渔家庄	yu jia zhuang	2
+渔村人	yu cun ren	2
+渔村水上海鲜餐厅	yu cun shui shang hai xian can ting	2
+渔村海鲜饭店	yu cun hai xian fan dian	2
+渔记海鲜面	yu ji hai xian mian	2
+渝村人家	yu cun ren jia	2
+渡夏	du xia	2
+温室咖啡店	wen shi ka fei dian	2
+温家饱	wen jia bao	2
+温香茶餐室	wen xiang cha can shi	2
+温香饮食中心	wen xiang yin shi zhong xin	2
+港一海鲜楼	gang yi hai xian lou	2
+港包小霸王	gang bao xiao ba wang	2
+港尾海鲜楼	gang wei hai xian lou	2
+港景海鲜酒楼	gang jing hai xian jiu lou	2
+港马点心	gang ma dian xin	2
+湖景金香蕉炸	hu jing jin xiang jiao zha	2
+湘当有味	xiang dang you wei	2
+湘野湖南山里菜	xiang ye hu nan shan li cai	2
+湘香湖南菜	xiang xiang hu nan cai	2
+湾仔角美食茶餐室	wan zai jiao mei shi cha can shi	2
+湾尾茶室	wan wei cha shi	2
+溏心美食坊	tang xin mei shi fang	2
+溏记海南茶室	tang ji hai nan cha shi	2
+源昌隆咖啡店	yuan chang long ka fei dian	2
+源美饮食中心	yuan mei yin shi zhong xin	2
+源记号	yuan ji hao	2
+源记怡保非洲鱼	yuan ji yi bao fei zhou yu	2
+源记茶室	yuan ji cha shi	2
+滔滔海鲜饭店	tao tao hai xian fan dian	2
+满中满美食馆	man zhong man mei shi guan	2
+满庭香	man ting xiang	2
+满满小食馆	man man xiao shi guan	2
+满香肉骨茶	man xiang rou gu cha	2
+滨海南美食	bin hai nan mei shi	2
+滨滨茶室	bin bin cha shi	2
+漫漫小店	man man xiao dian	2
+潮八八现切鸡煲	chao ba ba xian qie ji bao	2
+潮六鲜鸡煲牛肉火锅	chao liu xian ji bao niu rou huo guo	2
+潮兴记	chao xing ji	2
+潮宗菜饭专卖店	chao zong cai fan zhuan mai dian	2
+潮州粥饭	chao zhou zhou fan	2
+潮州美食中心	chao zhou mei shi zhong xin	2
+潮州鱼圆面	chao zhou yu yuan mian	2
+潮汕楼	chao shan lou	2
+潮洲卤味鸭先生	chao zhou lu wei ya xian sheng	2
+潮福	chao fu	2
+潮记三姐妹	chao ji san jie mei	2
+激成大厦美食中心	ji cheng da sha mei shi zhong xin	2
+濠香点心楼	hao xiang dian xin lou	2
+火车站泰式炭烧烧烤	huo che zhan tai shi tan shao shao kao	2
+火车站茶餐厅	huo che zhan cha can ting	2
+火辣辣美食茶餐室	huo la la mei shi cha can shi	2
+火锅之家	huo guo zhi jia	2
+火锅功夫	huo guo gong fu	2
+火锅杯	huo guo bei	2
+火龙果主题餐厅	huo long guo zhu ti can ting	2
+灿灿麻辣烫	can can ma la tang	2
+炉鼎记	lu ding ji	2
+炙魂	zhi hun	2
+炭世界炭烤面包	tan shi jie tan kao mian bao	2
+炭烧海鲜炒粿条	tan shao hai xian chao guo tiao	2
+点心之家	dian xin zhi jia	2
+烤铺	kao pu	2
+烤食代	kao shi dai	2
+烧烤先生	shao kao xian sheng	2
+烧腊皇	shao la huang	2
+煌潮潮州面家	huang chao chao zhou mian jia	2
+煎饼佬	jian bing lao	2
+熊二湘菜馆	xiong er xiang cai guan	2
+熊猫妈妈小吃	xiong mao ma ma xiao chi	2
+燕美律猪肉丸面之家分行	yan mei lv zhu rou wan mian zhi jia fen hang	2
+燕美窝	yan mei wo	2
+爱上中国菜	ai shang zhong guo cai	2
+爱丽莎小厨房	ai li sha xiao chu fang	2
+爱乡面之家	ai xiang mian zhi jia	2
+爱加倍美食中心	ai jia bei mei shi zhong xin	2
+爱尔鸭	ai er ya	2
+爱心日韩料理	ai xin ri han liao li	2
+爱极乐公路服务区天桥餐厅	ai ji le gong lu fu wu qu tian qiao can ting	2
+爱莲园咖啡店	ai lian yuan ka fei dian	2
+爱莲宝茶室	ai lian bao cha shi	2
+爷爷美食站	ye ye mei shi zhan	2
+牛一嘴	niu yi zui	2
+牛场村雄利咖啡屋	niu chang cun xiong li ka fei wu	2
+牛大王	niu da wang	2
+牛必宅烤肉酒肆	niu bi zhai kao rou jiu si	2
+牛肉站	niu rou zhan	2
+牛顿美食中心	niu dun mei shi zhong xin	2
+牧羊人新疆餐厅	mu yang ren xin jiang can ting	2
+独一无二海鲜火锅	du yi wu er hai xian huo guo	2
+狮城芽笼九巷活田鸡	shi cheng ya long jiu hang huo tian ji	2
+猪家面	zhu jia mian	2
+猪掌柜	zhu zhang gui	2
+玉姐茶餐室	yu jie cha can shi	2
+玉宫海鲜酒楼	yu gong hai xian jiu lou	2
+玉宫点心酒楼	yu gong dian xin jiu lou	2
+玉福满点心酒楼	yu fu man dian xin jiu lou	2
+王奶奶面粉粿	wang nai nai mian fen guo	2
+王奶奶面风粿	wang nai nai mian feng guo	2
+王子厨房	wang zi chu fang	2
+王族部落	wang zu bu luo	2
+王春盛牛肉火锅	wang chun sheng niu rou huo guo	2
+王朝海鲜楼	wang chao hai xian lou	2
+王老二美食	wang lao er mei shi	2
+玖玖小厨	jiu jiu xiao chu	2
+玖璞咖啡	jiu pu ka fei	2
+玖贰度	jiu er du	2
+玖鼎记	jiu ding ji	2
+玛格烈通道熟食中心	ma ge lie tong dao shu shi zhong xin	2
+玲珑海南白咖啡	ling long hai nan bai ka fei	2
+珍深夜工坊	zhen shen ye gong fang	2
+珍珠坊熟食中心	zhen zhu fang shu shi zhong xin	2
+珍珠美食中心	zhen zhu mei shi zhong xin	2
+珍珠茶室	zhen zhu cha shi	2
+珍珠饮食中心	zhen zhu yin shi zhong xin	2
+珍记	zhen ji	2
+珠巴海南鸡饭	zhu ba hai nan ji fan	2
+班台美食街	ban tai mei shi jie	2
+球宝雪糕么雪店	qiu bao xue gao me xue dian	2
+琉球亭居酒屋	liu qiu ting ju jiu wu	2
+琉璃面馆	liu li mian guan	2
+琪利珠江烧腊	qi li zhu jiang shao la	2
+琳茶餐室	lin cha can shi	2
+琼南海茶室	qiong nan hai cha shi	2
+琼海茶室	qiong hai cha shi	2
+琼源利茶餐室	qiong yuan li cha can shi	2
+瑞山市场美食店	rui shan shi chang mei shi dian	2
+瑞江茶室	rui jiang cha shi	2
+瑞满生活风格馆	rui man sheng huo feng ge guan	2
+瑞珍	rui zhen	2
+瑞生小食中心	rui sheng xiao shi zhong xin	2
+瑞祥封肉肉骨茶	rui xiang feng rou rou gu cha	2
+瓜拉雪兰莪海鲜饭店	gua la xue lan e hai xian fan dian	2
+瓦煲肉骨茶	wa bao rou gu cha	2
+甘大厨海鲜酒家	gan da chu hai xian jiu jia	2
+甘宗乡味小食馆	gan zong xiang wei xiao shi guan	2
+甜元	tian yuan	2
+甜品冰屋	tian pin bing wu	2
+甜品物语	tian pin wu yu	2
+甜品霸王	tian pin ba wang	2
+甜园安邦酿豆腐	tian yuan an bang niang dou fu	2
+甜心茶室	tian xin cha shi	2
+甜心阁	tian xin ge	2
+甜美凉茶小食店	tian mei liang cha xiao shi dian	2
+生成豆乾包	sheng cheng dou qian bao	2
+生肉面	sheng rou mian	2
+生记茶室	sheng ji cha shi	2
+田园粥火锅	tian yuan zhou huo guo	2
+田大美人	tian da mei ren	2
+田心茶餐室	tian xin cha can shi	2
+田由强饭店	tian you qiang fan dian	2
+甲洞乌鲁新村炒板面	jia dong wu lu xin cun chao ban mian	2
+甲洞佬鲜切鸡煲火锅	jia dong lao xian qie ji bao huo guo	2
+甲洞美食中心	jia dong mei shi zhong xin	2
+留香茶餐室	liu xiang cha can shi	2
+白云饭店	bai yun fan dian	2
+白兰香中泰餐馆	bai lan xiang zhong tai can guan	2
+白宫咖啡室	bai gong ka fei shi	2
+白家潮州糜	bai jia chao zhou mi	2
+白沙浮津津	bai sha fu jin jin	2
+白沙浮津津芽菜鸡	bai sha fu jin jin ya cai ji	2
+白玉堂悦茶	bai yu tang yue cha	2
+白色农场	bai se nong chang	2
+百乐茶餐室	bai le cha can shi	2
+百利茶餐室	bai li cha can shi	2
+百利达饮食中心	bai li da yin shi zhong xin	2
+百味小碗菜	bai wei xiao wan cai	2
+百味轩	bai wei xuan	2
+百年路	bai nian lu	2
+百福烧腊	bai fu shao la	2
+百香美食中心	bai xiang mei shi zhong xin	2
+皆喜食坊	jie xi shi fang	2
+皇冠螺	huang guan luo	2
+皇后路熟食中心	huang hou lu shu shi zhong xin	2
+皇城小厨	huang cheng xiao chu	2
+皇城海鲜店	huang cheng hai xian dian	2
+皇家御厨大酒家	huang jia yu chu da jiu jia	2
+皇座茶餐室	huang zuo cha can shi	2
+皇排肉骨茶	huang pai rou gu cha	2
+皇燕美食中心	huang yan mei shi zhong xin	2
+皇茶天下	huang cha tian xia	2
+皇霸蛋	huang ba dan	2
+益和茶室	yi he cha shi	2
+益素食	yi su shi	2
+益美园饮食中心	yi mei yuan yin shi zhong xin	2
+盛满园	sheng man yuan	2
+盛满美食中心	cheng man mei shi zhong xin	2
+直落布兰雅坡熟食中心	zhi luo bu lan ya po shu shi zhong xin	2
+直落布兰雅熟食中心	zhi luo bu lan ya shu shi zhong xin	2
+直落玻璃瓦煲肉骨荼	zhi luo bo li wa bao rou gu tu	2
+相聚茶室	xiang ju cha shi	2
+真味香海鲜饭店	zhen wei xiang hai xian fan dian	2
+真真粥品	zhen zhen zhou pin	2
+真鲜味海鲜坊	zhen xian wei hai xian fang	2
+督亚冷海鲜楼	du ya leng hai xian lou	2
+督亚冷虾矿之乡	du ya leng xia kuang zhi xiang	2
+知味城	zhi wei cheng	2
+知味海鲜楼	zhi wei hai xian lou	2
+石钰府	shi yu fu	2
+砂劳越哥罗面	sha lao yue ge luo mian	2
+碗上枧面	wan shang jian mian	2
+碧华楼	bi hua lou	2
+碧华楼酒家	bi hua lou jiu jia	2
+碧山餐厅	bi shan can ting	2
+碳炒粿条	tan chao guo tiao	2
+磨时光	mo shi guang	2
+祖传手工面	zu chuan shou gong mian	2
+祖传鸭面	zu chuan ya mian	2
+祥兴茶餐室	xiang xing cha can shi	2
+祥叔咖啡店	xiang shu ka fei dian	2
+祥海吉	xiang hai ji	2
+祥胜饮食馆	xiang sheng yin shi guan	2
+祥记烧包	xiang ji shao bao	2
+祥记粥面馆	xiang ji zhou mian guan	2
+祥记饱饺点心茶餐室	xiang ji bao jiao dian xin cha can shi	2
+祯祥素食餐馆	zhen xiang su shi can guan	2
+福七食堂	fu qi shi tang	2
+福乐居	fu le ju	2
+福兴肉骨茶餐室	fu xing rou gu cha can shi	2
+福华豆花水	fu hua dou hua shui	2
+福宝来咖啡店	fu bao lai ka fei dian	2
+福宴楼	fu yan lou	2
+福州五湖餐馆	fu zhou wu hu can guan	2
+福州美食坊	fu zhou mei shi fang	2
+福建仔兰瑙美食餐厅	fu jian zai lan nao mei shi can ting	2
+福建炒虾面	fu jian chao xia mian	2
+福建面士多	fu jian mian shi duo	2
+福成茶室	fu cheng cha shi	2
+福星海鲜饭店	fu xing hai xian fan dian	2
+福林豆腐园	fu lin dou fu yuan	2
+福满家美食阁	fu man jia mei shi ge	2
+福满香	fu man xiang	2
+福满香素食美食中心	fu man xiang su shi mei shi zhong xin	2
+福滨香海鲜茶室	fu bin xiang hai xian cha shi	2
+福点茶室	fu dian cha shi	2
+福瑞兴茶馆	fu rui xing cha guan	2
+福生家乡小厨	fu sheng jia xiang xiao chu	2
+福田苑素	fu tian yuan su	2
+福盛茶餐室	fu sheng cha can shi	2
+福笑	fu xiao	2
+福联茶餐室	fu lian cha can shi	2
+福聚阁旋转小火锅	fu ju ge xuan zhuan xiao huo guo	2
+福记招牌非洲鱼	fu ji zhao pai fei zhou yu	2
+福记福州鱼丸云吞面	fu ji fu zhou yu wan yun tun mian	2
+福记美食中心	fu ji mei shi zhong xin	2
+福钵乐	fu bo le	2
+福顺茶餐室	fu shun cha can shi	2
+福顺锦记烧腊面家	fu shun jin ji shao la mian jia	2
+福鼎记古早味云吞面	fu ding ji gu zao wei yun tun mian	2
+禧宴楼	xi yan lou	2
+禧纳汀海鲜	xi na ting hai xian	2
+秀华菜板	xiu hua cai ban	2
+秀海福麻辣烫	xiu hai fu ma la tang	2
+私家好食	si jia hao shi	2
+秦记肉夹馍	qin ji rou jia mo	2
+稳赢瓦煲海鲜粥	wen ying wa bao hai xian zhou	2
+稻米舍	dao mi she	2
+穆斯林丝绸路拉面	mu si lin si chou lu la mian	2
+竹园茶餐室	zhu yuan cha can shi	2
+竹林杂菜饭亚参鱼	zhu lin za cai fan ya can yu	2
+竹林茶餐室	zhu lin cha can shi	2
+笑声餐厅	xiao sheng can ting	2
+笠维素食	li wei su shi	2
+第一美食茶餐室	di yi mei shi cha can shi	2
+第七区美食中心	di qi qu mei shi zhong xin	2
+第八巷威威咖啡店	di ba hang wei wei ka fei dian	2
+等一下咖啡室	deng yi xia ka fei shi	2
+签手砂锅串串	qian shou sha guo chuan chuan	2
+简单云吞面	jian dan yun tun mian	2
+米伴茶啡	mi ban cha fei	2
+米文饱饺茶室	mi wen bao jiao cha shi	2
+米粉丝	mi fen si	2
+米鸡林海南鸡饭	mi ji lin hai nan ji fan	2
+粤先生顺德干蒸特色菜	yue xian sheng shun de gan zheng te se cai	2
+粥家庄	zhou jia zhuang	2
+粮全其美	liang quan qi mei	2
+粿什佬	guo shen lao	2
+糖一甜铺	tang yi tian pu	2
+糖书阁	tang shu ge	2
+糖先生	tang xian sheng	2
+糖公子	tang gong zi	2
+糖叙新中式糖水铺	tang xu xin zhong shi tang shui pu	2
+糖水吖	tang shui a	2
+糖点	tang dian	2
+系香叙聚堂	xi xiang xu ju tang	2
+素林	su lin	2
+素满园素食	su man yuan su shi	2
+素记海鲜煮炒	su ji hai xian zhu chao	2
+素雅轩	su ya xuan	2
+素非凡餐厅	su fei fan can ting	2
+素食苑	su shi yuan	2
+素食食堂	su shi shi tang	2
+红吧	hong ba	2
+红园美食坊	hong yuan mei shi fang	2
+红姐私房菜	hong jie si fang cai	2
+红屋美食中心	hong wu mei shi zhong xin	2
+红屋茶餐室	hong wu cha can shi	2
+红山景熟食中心	hong shan jing shu shi zhong xin	2
+红日咖啡馆	hong ri ka fei guan	2
+红灯笼菜馆	hong deng long cai guan	2
+红炆羊肉汤	hong wen yang rou tang	2
+红绿灯饮食中心	hong lv deng yin shi zhong xin	2
+红蚂蚁图书馆	hong ma yi tu shu guan	2
+红酒面线	hong jiu mian xian	2
+纤食糖	xian shi tang	2
+纹寿司	wen shou si	2
+纽冷美食街	niu leng mei shi jie	2
+织部	zhi bu	2
+经济炒米粉	jing ji chao mi fen	2
+经济菜饭专卖店	jing ji cai fan zhuan mai dian	2
+统一茶室	tong yi cha shi	2
+统一酒家	tong yi jiu jia	2
+统皓美食饭店	tong hao mei shi fan dian	2
+绿一点	lv yi dian	2
+绿之天地	lv zhi tian di	2
+绿叶营养小屋	lv ye ying yang xiao wu	2
+绿圆	lv yuan	2
+绿苑饮食坊	lv yuan yin shi fang	2
+缘发美食坊	yuan fa mei shi fang	2
+缘来素食	yuan lai su shi	2
+缺糖分的女孩	que tang fen de nv hai	2
+罗东茶室	luo dong cha shi	2
+罗鼠粉	luo shu fen	2
+羊不同	yang bu tong	2
+美世界熟食中心	mei shi jie shu shi zhong xin	2
+美丽华饮食中心	mei li hua yin shi zhong xin	2
+美优美食阁	mei you mei shi ge	2
+美佳咖啡店	mei jia ka fei dian	2
+美佳美食中心	mei jia mei shi zhong xin	2
+美华美食中心	mei hua mei shi zhong xin	2
+美味小食馆	mei wei xiao shi guan	2
+美味小馆	mei wei xiao guan	2
+美味海鲜饭店	mei wei hai xian fan dian	2
+美味香家乡小食	mei wei xiang jia xiang xiao shi	2
+美和茶室	mei he cha shi	2
+美好美食中心	mei hao mei shi zhong xin	2
+美宝阁	mei bao ge	2
+美家缘海鲜饭店	mei jia yuan hai xian fan dian	2
+美山茶室	mei shan cha shi	2
+美成茶餐室	mei cheng cha can shi	2
+美时香餐室	mei shi xiang can shi	2
+美景丽茶餐室	mei jing li cha can shi	2
+美水社	mei shui she	2
+美湘腊肉家味馆	mei xiang la rou jia wei guan	2
+美滋锅	mei zi guo	2
+美玲巴刹与熟食中心	mei ling ba sha yu shu shi zhong xin	2
+美珍林	mei zhen lin	2
+美罗茶室	mei luo cha shi	2
+美美茶餐室	mei mei cha can shi	2
+美联茶室	mei lian cha shi	2
+美芳茶室	mei fang cha shi	2
+美茶	mei cha	2
+美迪泰式餐厅	mei di tai shi can ting	2
+美里丹绒海鲜楼	mei li dan rong hai xian lou	2
+美里古早味炒粿条	mei li gu zao wei chao guo tiao	2
+美里团结饮食中心	mei li tuan jie yin shi zhong xin	2
+美里河婆饮食中心	mei li he po yin shi zhong xin	2
+美里鸡饭餐厅	mei li ji fan can ting	2
+美食咖哩饭	mei shi ka li fan	2
+美食大道	mei shi da dao	2
+美食湾海鲜饭店	mei shi wan hai xian fan dian	2
+美食通	mei shi tong	2
+美食阁	mei shi ge	2
+美香味冷气鱼翅酒家	mei xiang wei leng qi yu chi jiu jia	2
+美香楼	mei xiang lou	2
+美香茶餐室	mei xiang cha can shi	2
+群众茶餐室	qun zhong cha can shi	2
+群英饭店	qun ying fan dian	2
+翠华楼酒家	cui hua lou jiu jia	2
+翠园港式点心	cui yuan gang shi dian xin	2
+翠园素食馆	cui yuan su shi guan	2
+翠恒酒家	cui heng jiu jia	2
+翠月楼港式点心	cui yue lou gang shi dian xin	2
+耀成港式烧腊面饭餐馆	yao cheng gang shi shao la mian fan can guan	2
+耀记瓦煲肉骨茶	yao ji wa bao rou gu cha	2
+老三肉骨茶	lao san rou gu cha	2
+老二榴莲芭餐馆	lao er liu lian ba can guan	2
+老伙计芽菜鸡饭	lao huo ji ya cai ji fan	2
+老伴美食坊	lao ban mei shi fang	2
+老北京火锅烧烤川湘菜	lao bei jing huo guo shao kao chuan xiang cai	2
+老友云吞面	lao you yun tun mian	2
+老友记美食坊	lao you ji mei shi fang	2
+老发记猪肉粉	lao fa ji zhu rou fen	2
+老味道菜饭馆	lao wei dao cai fan guan	2
+老品	lao pin	2
+老地方美食咖啡屋	lao di fang mei shi ka fei wu	2
+老城街茶室	lao cheng jie cha shi	2
+老娘惹	lao niang re	2
+老山东肉骨茶	lao shan dong rou gu cha	2
+老师傅咖啡店	lao shi fu ka fei dian	2
+老师傅料理私房菜	lao shi fu liao li si fang cai	2
+老招牌	lao zhao pai	2
+老招牌欢乐美食饭店	lao zhao pai huan le mei shi fan dian	2
+老李家饺子	lao li jia jiao zi	2
+老杨私房菜	lao yang si fang cai	2
+老江一品汤	lao jiang yi pin tang	2
+老泰私房小厨	lao tai si fang xiao chu	2
+老派茶餐室	lao pai cha can shi	2
+老祖屋茶餐室	lao zu wu cha can shi	2
+老虎炒果条	lao hu chao guo tiao	2
+老街坊之后港美食街	lao jie fang zhi hou gang mei shi jie	2
+老金鹰茶园	lao jin ying cha yuan	2
+老陈茶行	lao chen cha hang	2
+老青屋	lao qing wu	2
+老黄芽菜鸡沙河粉	lao huang ya cai ji sha he fen	2
+联丰咖啡店	lian feng ka fei dian	2
+联友茶餐室	lian you cha can shi	2
+联芳海鲜楼	lian fang hai xian lou	2
+联邦弯熟食中心	lian bang wan shu shi zhong xin	2
+聚仙阁烧烤麻辣烫	ju xian ge shao kao ma la tang	2
+聚客茶餐室	ju ke cha can shi	2
+聚湘府	ju xiang fu	2
+聚满庭咖啡店	ju man ting ka fei dian	2
+聚福缘素食	ju fu yuan su shi	2
+聚福茶室	ju fu cha shi	2
+聚米快餐	ju mi kuai can	2
+聚香楼	ju xiang lou	2
+聚香阁涮烤火锅	ju xiang ge shuan kao huo guo	2
+聚龍栈	ju long zhan	2
+肆号面馆	si hao mian guan	2
+肥仔点心	fei zai dian xin	2
+肥仔荣酒家	fei zai rong jiu jia	2
+肥仔顺面档	fei zai shun mian dang	2
+肥妈茶室	fei ma cha shi	2
+肥妹螺蛳粉	fei mei luo si fen	2
+肥婆云吞面	fei po yun tun mian	2
+肥婆茶餐厅	fei po cha can ting	2
+肥婆鸡	fei po ji	2
+肥猫煮炒茶餐室	fei mao zhu chao cha can shi	2
+肥肥烧腊鸡鸭专卖店	fei fei shao la ji ya zhuan mai dian	2
+肥肥饭店	fei fei fan dian	2
+肥雄	fei xiong	2
+胜和茶餐室	sheng he cha can shi	2
+胜牛	sheng niu	2
+胜记杂菜饭	sheng ji za cai fan	2
+胡须佬清蒸鱼头	hu xu lao qing zheng yu tou	2
+腋生海鲜酒楼	ye sheng hai xian jiu lou	2
+自家小厨房	zi jia xiao chu fang	2
+自源	zi yuan	2
+至尊幕佳达	zhi zun mu jia da	2
+舅仔茶室	jiu zai cha shi	2
+興传统咖啡面包	xing chuan tong ka fei mian bao	2
+興興肉骨茶	xing xing rou gu cha	2
+舌尖尖兰州牛肉面	she jian jian lan zhou niu rou mian	2
+船屋阿卢海鲜煮炒	chuan wu a lu hai xian zhu chao	2
+良威茶餐室	liang wei cha can shi	2
+良興茶餐室	liang xing cha can shi	2
+良记手工面	liang ji shou gong mian	2
+艺味园	yi wei yuan	2
+芙蓉姨婆老鼠粉	fu rong yi po lao shu fen	2
+芙蓉烧包城	fu rong shao bao cheng	2
+芦骨美食坊	lu gu mei shi fang	2
+芭提雅泰国海鲜	ba ti ya tai guo hai xian	2
+芯素食	xin su shi	2
+芯苑港式点心	xin yuan gang shi dian xin	2
+花田果物	hua tian guo wu	2
+芳土司	fang tu si	2
+芳苑饮食中心	fang yuan yin shi zhong xin	2
+芳香食店	fang xiang shi dian	2
+芽笼峇鲁巴刹与熟食中心	ya long ba lu ba sha yu shu shi zhong xin	2
+英伦茶餐室	ying lun cha can shi	2
+茄民饮食中心	qie min yin shi zhong xin	2
+茗园海鲜酒家	ming yuan hai xian jiu jia	2
+茗林园	ming lin yuan	2
+茗珍奋记菜馆	ming zhen fen ji cai guan	2
+茗缘素食馆	ming yuan su shi guan	2
+茗香美食店	ming xiang mei shi dian	2
+茗香茶餐室	ming xiang cha can shi	2
+茨厂街丽丰牛腩面	ci chang jie li feng niu nan mian	2
+茨厂街义钦豆腐花	ci chang jie yi qin dou fu hua	2
+茨厂街咖理亚三叻沙	ci chang jie ka li ya san le sha	2
+茨厂街字招牌碳炒福建面	ci chang jie zi zhao pai tan chao fu jian mian	2
+茨厂街番薯蛋	ci chang jie fan shu dan	2
+茶利	cha li	2
+茶千岁	cha qian sui	2
+茶恋爱	cha lian ai	2
+茶派	cha pai	2
+茶源	cha yuan	2
+茶王之家	cha wang zhi jia	2
+茶约	cha yue	2
+茶西西	cha xi xi	2
+茶香坊	cha xiang fang	2
+荒废小区	huang fei xiao qu	2
+荣云吞面	rong yun tun mian	2
+荣华煮炒	rong hua zhu chao	2
+荣华饮食中心	rong hua yin shi zhong xin	2
+荣叉烧云吞面	rong cha shao yun tun mian	2
+荣发茶餐室	rong fa cha can shi	2
+荣成大树下驰名粉粿	rong cheng da shu xia chi ming fen guo	2
+荣文茶室	rong wen cha shi	2
+荣记烧腊什饭专卖店	rong ji shao la shen fan zhuan mai dian	2
+荷兰村熟食中心	he lan cun shu shi zhong xin	2
+荷兰通道巴刹与熟食中心	he lan tong dao ba sha yu shu shi zhong xin	2
+莆田美食	pu tian mei shi	2
+莆鲜味餐馆	pu xian wei can guan	2
+莉园美食中心	li yuan mei shi zhong xin	2
+莉莉肉骨茶	li li rou gu cha	2
+莲心食坊	lian xin shi fang	2
+莲珍茶室	lian zhen cha shi	2
+莲芯膳坊	lian xin shan fang	2
+莺罗茶室冷气旅舍	ying luo cha shi leng qi lv she	2
+菜饭之家	cai fan zhi jia	2
+菩提林素食中心	pu ti lin su shi zhong xin	2
+萍好饮食中心	ping hao yin shi zhong xin	2
+萤火虫茶餐室	ying huo chong cha can shi	2
+营记大埔面家	ying ji da bu mian jia	2
+萨米咖喱餐厅	sa mi ga li can ting	2
+蒲种林饭店	pu zhong lin fan dian	2
+蒲种茶室	pu zhong cha shi	2
+蒸蒸日昇饭店	zheng zheng ri sheng fan dian	2
+蓉记正宗西刀鱼丸粉	rong ji zheng zong xi dao yu wan fen	2
+蔡记烧腊	cai ji shao la	2
+蕉赖无拉港美食中心	jiao lai wu la gang mei shi zhong xin	2
+蕉赖茶餐室	jiao lai cha can shi	2
+藏真阁海鲜饭店	cang zhen ge hai xian fan dian	2
+藤泽居酒屋	teng ze ju jiu wu	2
+虹姐美食坊	hong jie mei shi fang	2
+虾皇海鲜楼	xia huang hai xian lou	2
+蛋佬	dan lao	2
+蜀九巷老火锅	shu jiu hang lao huo guo	2
+蜀国印象	shu guo yin xiang	2
+蜀大侠火锅	shu da xia huo guo	2
+蜀湘情	shu xiang qing	2
+螃蟹之家	pang xie zhi jia	2
+融成餐室	rong cheng can shi	2
+螺喵喵螺蛳粉	luo miao miao luo si fen	2
+街坊招牌板面	jie fang zhao pai ban mian	2
+街角的咖啡店	jie jiao de ka fei dian	2
+裕兴茶室	yu xing cha shi	2
+裕兴茶餐室	yu xing cha can shi	2
+裕興茶餐室	yu xing cha can shi	2
+西公娘娘	xi gong niang niang	2
+西公海鲜饭店	xi gong hai xian fan dian	2
+西安面馆麻辣烫	xi an mian guan ma la tang	2
+西方路美食街	xi fang lu mei shi jie	2
+西湖莲餐厅	xi hu lian can ting	2
+西湖轩	xi hu xuan	2
+西门町台湾总汇	xi men ding tai wan zong hui	2
+见兴	jian xing	2
+记得食糖水	ji de shi tang shui	2
+记得食茶餐室	ji de shi cha can shi	2
+讲饮讲食甜品中西餐厅	jiang yin jiang shi tian pin zhong xi can ting	2
+诺登美食坊	nuo deng mei shi fang	2
+豆浆水	dou jiang shui	2
+豆腐花二零吉	dou fu hua er ling ji	2
+豆花阿美	dou hua a mei	2
+豆豆香	dou dou xiang	2
+豆趣	dou qu	2
+豆钟意	dou zhong yi	2
+豆霸	dou ba	2
+豪天美术馆	hao tian mei shu guan	2
+豪景河鱼风味馆	hao jing he yu feng wei guan	2
+豪记咖喱饭	hao ji ga li fan	2
+豪记海鲜村	hao ji hai xian cun	2
+豪记海鲜餐馆	hao ji hai xian can guan	2
+豪记烧腊	hao ji shao la	2
+豪记茶餐厅	hao ji cha can ting	2
+财烤吧	cai kao ba	2
+财记海鲜	cai ji hai xian	2
+财记美食中心	cai ji mei shi zhong xin	2
+财运美食中心	cai yun mei shi zhong xin	2
+贤记面家	xian ji mian jia	2
+赞记海南冰	zan ji hai nan bing	2
+赢赢小厨娘	ying ying xiao chu niang	2
+超全茶楼	chao quan cha lou	2
+超朝臭豆腐	chao chao chou dou fu	2
+越南越爱	yue nan yue ai	2
+跑跑鸡	pao pao ji	2
+轻然中医养生堂	qing ran zhong yi yang sheng tang	2
+轻食生活家	qing shi sheng huo jia	2
+辉味村海鲜酒店	hui wei cun hai xian jiu dian	2
+辉明茶餐室	hui ming cha can shi	2
+辉煌大酒楼	hui huang da jiu lou	2
+辉煌美食中心	hui huang mei shi zhong xin	2
+辉煌茶餐室	hui huang cha can shi	2
+辉煌食家	hui huang shi jia	2
+辣椒香娘惹餐厅	la jiao xiang niang re can ting	2
+辣泰泰	la tai tai	2
+达士海鲜饭店	da shi hai xian fan dian	2
+达旺海鲜茶室	da wang hai xian cha shi	2
+达曼裕廊熟食中心	da man yu lang shu shi zhong xin	2
+迎客楼	ying ke lou	2
+迎宾来茶餐室	ying bin lai cha can shi	2
+迎福阁海鲜煮炒	ying fu ge hai xian zhu chao	2
+迎轩	ying xuan	2
+运姐茶餐室	yun jie cha can shi	2
+运来茶餐室	yun lai cha can shi	2
+迷客夏	mi ke xia	2
+适苑酒家	shi yuan jiu jia	2
+通记饮食中心	tong ji yin shi zhong xin	2
+通豪饭店	tong hao fan dian	2
+逸群鸡饭	yi qun ji fan	2
+遇见地摊火锅	yu jian di tan huo guo	2
+遗产咖啡馆	yi chan ka fei guan	2
+那一家鱼馆	na yi jia yu guan	2
+郑和小贩中心	zheng he xiao fan zhong xin	2
+郑家小厨	zheng jia xiao chu	2
+都宴会厅	dou yan hui ting	2
+都念榴莲大排档	dou nian liu lian da pai dang	2
+酒八海鲜煮炒	jiu ba hai xian zhu chao	2
+醉宇轩经典潮膳	zui yu xuan jing dian chao shan	2
+醉花林品潮轩	zui hua lin pin chao xuan	2
+醉龍咖啡店	zui long ka fei dian	2
+重庆小木凳	chong qing xiao mu deng	2
+重庆烤角	chong qing kao jiao	2
+重庆老火锅吧	chong qing lao huo guo ba	2
+量记家乡小厨	liang ji jia xiang xiao chu	2
+金业海鲜饭店	jin ye hai xian fan dian	2
+金刚拉面	jin gang la mian	2
+金华楼酒家	jin hua lou jiu jia	2
+金华鱼头米粉	jin hua yu tou mi fen	2
+金吉坊巴刹与熟食中心	jin ji fang ba sha yu shu shi zhong xin	2
+金吉饮食中心	jin ji yin shi zhong xin	2
+金味海鲜饭店	jin wei hai xian fan dian	2
+金和雪花啤酒茶餐室	jin he xue hua pi jiu cha can shi	2
+金喜大酒家	jin xi da jiu jia	2
+金城茶餐室	jin cheng cha can shi	2
+金大涡	jin da wo	2
+金好味海鲜	jin hao wei hai xian	2
+金姐水城羊肉粉	jin jie shui cheng yang rou fen	2
+金安咖啡店	jin an ka fei dian	2
+金宝轩私房菜	jin bao xuan si fang cai	2
+金宾茶餐室	jin bin cha can shi	2
+金山客家酿豆腐餐馆	jin shan ke jia niang dou fu can guan	2
+金山茶餐室	jin shan cha can shi	2
+金山角冰室	jin shan jiao bing shi	2
+金山角酒楼	jin shan jiao jiu lou	2
+金文泰熟食中心	jin wen tai shu shi zhong xin	2
+金星茶餐室	jin xing cha can shi	2
+金星饮食中心	jin xing yin shi zhong xin	2
+金榜蹄名	jin bang ti ming	2
+金江园	jin jiang yuan	2
+金海岸餐馆	jin hai an can guan	2
+金满满	jin man man	2
+金满满茶餐店	jin man man cha can dian	2
+金玉满堂茶室	jin yu man tang cha shi	2
+金石榴茶室	jin shi liu cha shi	2
+金福阁	jin fu ge	2
+金禧大酒楼	jin xi da jiu lou	2
+金禧楼酒家	jin xi lou jiu jia	2
+金禧美食中心	jin xi mei shi zhong xin	2
+金莲记福建面美食馆	jin lian ji fu jian mian mei shi guan	2
+金菁茶室	jin jing cha shi	2
+金记教堂边炭烧炒粉	jin ji jiao tang bian tan shao chao fen	2
+金记海鲜饭店	jin ji hai xian fan dian	2
+金记美食中心	jin ji mei shi zhong xin	2
+金记茶餐室	jin ji cha can shi	2
+金轩美味鱼头炉饭店	jin xuan mei wei yu tou lu fan dian	2
+金陵酒家	jin ling jiu jia	2
+金雀茶餐室	jin que cha can shi	2
+金马伦茶室	jin ma lun cha shi	2
+金马茶室	jin ma cha shi	2
+釜火锅	fu huo guo	2
+鑫记小厨房	xin ji xiao chu fang	2
+鑫记猪什汤	xin ji zhu shen tang	2
+鑫龙美食阁	xin long mei shi ge	2
+钓鱼台水上海鲜	diao yu tai shui shang hai xian	2
+钰食园海鲜	yu shi yuan hai xian	2
+钱塘府餐厅	qian tang fu can ting	2
+钱聚湾	qian ju wan	2
+钻石小厨	zuan shi xiao chu	2
+铁板超人	tie ban chao ren	2
+铁皮屋咖啡厅	tie pi wu ka fei ting	2
+铭记海鲜园	ming ji hai xian yuan	2
+铭记餐厅	ming ji can ting	2
+银河美食坊	yin he mei shi fang	2
+银河茶室	yin he cha shi	2
+银河茶餐室	yin he cha can shi	2
+银火饮食中心	yin huo yin shi zhong xin	2
+锅和焰餐厅	guo he yan can ting	2
+锅好料	guo hao liao	2
+锅妈	guo ma	2
+锅妈台式涮涮锅	guo ma tai shi shuan shuan guo	2
+锡安河边熟食中心	xi an he bian shu shi zhong xin	2
+锦兴茶餐室	jin xing cha can shi	2
+锦华茶餐室	jin hua cha can shi	2
+锦尚伊品	jin shang yi pin	2
+锦忆素食	jin yi su shi	2
+锦成茶楼	jin cheng cha lou	2
+锦纶泰	jin lun tai	2
+锦茂路熟食中心	jin mao lu shu shi zhong xin	2
+锦记小食店	jin ji xiao shi dian	2
+锦记鱼丸面	jin ji yu wan mian	2
+锦选香港点心	jin xuan xiang gang dian xin	2
+镁辉茶餐中心	mei hui cha can zhong xin	2
+镒记茶餐馆	yi ji cha can guan	2
+长叔	zhang shu	2
+长园美食中心	zhang yuan mei shi zhong xin	2
+长城美华	chang cheng mei hua	2
+长基海鲜茶餐室	zhang ji hai xian cha can shi	2
+长屋海鲜村	chang wu hai xian cun	2
+长毛茶冰室	zhang mao cha bing shi	2
+长江一品果条汤	chang jiang yi pin guo tiao tang	2
+长江白咖啡	chang jiang bai ka fei	2
+长记茶室	zhang ji cha shi	2
+闽江餐室	min jiang can shi	2
+闽香阁	min xiang ge	2
+阳春台茶室	yang chun tai cha shi	2
+阿仔海南鸡饭	a zai hai nan ji fan	2
+阿伦黛尔皇家宴会厅	a lun dai er huang jia yan hui ting	2
+阿儿玛饮食中心	a er ma yin shi zhong xin	2
+阿公私房菜馆	a gong si fang cai guan	2
+阿南砂煲活田鸡粥	a nan sha bao huo tian ji zhou	2
+阿君美食坊	a jun mei shi fang	2
+阿大鱼头	a da yu tou	2
+阿妮思餐室	a ni si can shi	2
+阿娇海鲜饭店	a jiao hai xian fan dian	2
+阿婉面粉糕	a wan mian fen gao	2
+阿嬷好料	a ma hao liao	2
+阿尔玛美食街	a er ma mei shi jie	2
+阿弟小厨房	a di xiao chu fang	2
+阿彬养身肉骨茶	a bin yang shen rou gu cha	2
+阿旦私房菜	a dan si fang cai	2
+阿旺咖啡店	a wang ka fei dian	2
+阿明帝王鸭	a ming di wang ya	2
+阿木冰室	a mu bing shi	2
+阿来泰国海鲜饭店	a lai tai guo hai xian fan dian	2
+阿水海鲜	a shui hai xian	2
+阿水肉骨茶	a shui rou gu cha	2
+阿烽肉骨茶	a feng rou gu cha	2
+阿玛斋	a ma zhai	2
+阿福沙爹	a fu sha die	2
+阿福猪肠粉	a fu zhu chang fen	2
+阿米菜饭	a mi cai fan	2
+阿胜乐乐	a sheng le le	2
+阿良鸡饭	a liang ji fan	2
+阿贤美食料理	a xian mei shi liao li	2
+阿逸布爹临时小贩	a yi bu die lin shi xiao fan	2
+阿里爸爸茶园	a li ba ba cha yuan	2
+陆佑路西刀鱼丸粉	liu you lu xi dao yu wan fen	2
+陆港茶室	lu gang cha shi	2
+陈东记	chen dong ji	2
+陈记无椰浆咖喱鸡面包	chen ji wu ye jiang ga li ji mian bao	2
+陶陶居肉骨茶	tao tao ju rou gu cha	2
+隆发茶餐室	long fa cha can shi	2
+隆吉中泰海鲜	long ji zhong tai hai xian	2
+隆盛佛跳墙酒	long sheng fo tiao qiang jiu	2
+隆盛佛跳墙酒家	long sheng fo tiao qiang jiu jia	2
+隆记靓汤海鲜酒家	long ji liang tang hai xian jiu jia	2
+隆香茶室	long xiang cha shi	2
+随便茶餐室	sui bian cha can shi	2
+雀喜便利店	que xi bian li dian	2
+雄记福建面专卖店	xiong ji fu jian mian zhuan mai dian	2
+雅柏中心熟食中心	ya bai zhong xin shu shi zhong xin	2
+集一集小菜馆	ji yi ji xiao cai guan	2
+雪夏客	xue xia ke	2
+零度零食店	ling du ling shi dian	2
+零零玖饮食中心	ling ling jiu yin shi zhong xin	2
+雷朋依斯迈大厨餐厅	lei peng yi si mai da chu can ting	2
+露天肉骨茶	lu tian rou gu cha	2
+露天野味海鲜楼	lu tian ye wei hai xian lou	2
+露小姐左重庆	lou xiao jie zuo chong qing	2
+霸王茶姫	ba wang cha zhen	2
+霸王鸭烧腊饭店	ba wang ya shao la fan dian	2
+青山岩海鲜	qing shan yan hai xian	2
+青山茶室	qing shan cha shi	2
+青海茶餐室	qing hai cha can shi	2
+青禾蔬食	qing he shu shi	2
+靓仔顺鱼头米粉	liang zai shun yu tou mi fen	2
+靓靓海鲜面馆	liang liang hai xian mian guan	2
+静山熟食中心	jing shan shu shi zhong xin	2
+静思书轩	jing si shu xuan	2
+面真香	mian zhen xiang	2
+韩屋咖啡屋	han wu ka fei wu	2
+韩食	han shi	2
+韩食家	han shi jia	2
+顶好烧鱼	ding hao shao yu	2
+顺兴云吞面	shun xing yun tun mian	2
+顺兴烧腊饭店	shun xing shao la fan dian	2
+顺兴茶餐室	shun xing cha can shi	2
+顺兴饮品	shun xing yin pin	2
+顺利茶室	shun li cha shi	2
+顺发咖啡室	shun fa ka fei shi	2
+顺发美食中心	shun fa mei shi zhong xin	2
+顺发茶餐室	shun fa cha can shi	2
+顺美咖啡室	shun mei ka fei shi	2
+顺记中泰海鲜	shun ji zhong tai hai xian	2
+顺记美食中心	shun ji mei shi zhong xin	2
+顺记餐室	shun ji can shi	2
+顺达海鲜餐厅	shun da hai xian can ting	2
+顺顺云吞面	shun shun yun tun mian	2
+顺顺来	shun shun lai	2
+顺顺肉骨茶	shun shun rou gu cha	2
+顺顺茶室	shun shun cha shi	2
+顺顺顺云吞面	shun shun shun yun tun mian	2
+顺风私房菜	shun feng si fang cai	2
+風月酒家	feng yue jiu jia	2
+风味小吃馆	feng wei xiao chi guan	2
+风味茶餐室	feng wei cha can shi	2
+风味菜馆	feng wei cai guan	2
+风姐	feng jie	2
+风水廷	feng shui ting	2
+风雨同粥	feng yu tong zhou	2
+食为天美食馆	shi wei tian mei shi guan	2
+食为天酒家	shi wei tian jiu jia	2
+食为天酒楼	shi wei tian jiu lou	2
+食之为鲜	shi zhi wei xian	2
+食之味饭店	shi zhi wei fan dian	2
+食全食美饮食中心	shi quan shi mei yin shi zhong xin	2
+食卤香	shi lu xiang	2
+食家庄	shi jia zhuang	2
+食得记	shi de ji	2
+食惯	shi guan	2
+食火锅	shi huo guo	2
+食福	shi fu	2
+食立方	shi li fang	2
+食糖吧	shi tang ba	2
+食阁	shi ge	2
+饭当家小食馆	fan dang jia xiao shi guan	2
+饭点心茶楼	fan dian xin cha lou	2
+首尔花园	shou er hua yuan	2
+首都茶室	shou du cha shi	2
+香万楼	xiang wan lou	2
+香乡生肉面	xiang xiang sheng rou mian	2
+香宾茶室	xiang bin cha shi	2
+香江茶餐室	xiang jiang cha can shi	2
+香港新榕记烧腊饭店	xiang gang xin rong ji shao la fan dian	2
+香港盛记甜品	xiang gang sheng ji tian pin	2
+香港茶楼	xiang gang cha lou	2
+香源小食馆	xiang yuan xiao shi guan	2
+香源茶餐室	xiang yuan cha can shi	2
+香甜罗惹屋	xiang tian luo re wu	2
+香米米小碗菜	xiang mi mi xiao wan cai	2
+香辣辣麻辣火锅	xiang la la ma la huo guo	2
+香辣辣麻辣香锅	xiang la la ma la xiang guo	2
+香醋面粉糕	xiang cu mian fen gao	2
+香香炸鸡	xiang xiang zha ji	2
+马六甲有名串烧	ma liu jia you ming chuan shao	2
+马六甲有名血蛤	ma liu jia you ming xue ha	2
+马加茶餐室	ma jia cha can shi	2
+马口手工面粉粿专卖店	ma kou shou gong mian fen guo zhuan mai dian	2
+马师傅兰州牛肉面	ma shi fu lan zhou niu rou mian	2
+马来亚海南咖啡店	ma lai ya hai nan ka fei dian	2
+马来熟食中心	ma lai shu shi zhong xin	2
+马来西亚美食街	ma lai xi ya mei shi jie	2
+马林百列熟食中心	ma lin bai lie shu shi zhong xin	2
+马泰潮州粥	ma tai chao zhou zhou	2
+马登海灯砂煲海鲜粥	ma deng hai deng sha bao hai xian zhou	2
+马西岭巷熟食中心	ma xi ling hang shu shi zhong xin	2
+马路边边串串火锅	ma lu bian bian chuan chuan huo guo	2
+驰名新村酿豆腐饭店	chi ming xin cun niang dou fu fan dian	2
+驰明姜鸭饭	chi ming jiang ya fan	2
+高人馆	gao ren guan	2
+高佬茶餐室	gao lao cha can shi	2
+高佬魚丸粉	gao lao yu wan fen	2
+高厅餐厅	gao ting can ting	2
+高原海鲜村小食店	gao yuan hai xian cun xiao shi dian	2
+高山茶餐室	gao shan cha can shi	2
+高登美食中心药材粿条汤	gao deng mei shi zhong xin yao cai guo tiao tang	2
+魔鱼	mo yu	2
+鱼乐谷餐厅	yu le gu can ting	2
+鱼太郎	yu tai lang	2
+鱼市场餐厅	yu shi chang can ting	2
+鲁乃美食广场	lu nai mei shi guang chang	2
+鲍一凡老师	bao yi fan lao shi	2
+鳗满	man man	2
+鸡不可失	ji bu ke shi	2
+鸡的传人	ji de chuan ren	2
+鸭头饮食中心	ya tou yin shi zhong xin	2
+鸿京海鲜园	hong jing hai xian yuan	2
+鸿兴家乡美食馆	hong xing jia xiang mei shi guan	2
+鸿记	hong ji	2
+鸿记潮州海鲜面粥	hong ji chao zhou hai xian mian zhou	2
+鸿记美景天茶餐室	hong ji mei jing tian cha can shi	2
+鸿记茶餐室	hong ji cha can shi	2
+鸿诚茶餐室	hong cheng cha can shi	2
+鸿运茶室	hong yun cha shi	2
+鸿运茶餐室	hong yun cha can shi	2
+鸿运食阁	hong yun shi ge	2
+鸿运餐室	hong yun can shi	2
+鸿鸿酿豆腐	hong hong niang dou fu	2
+鹿野园素食馆	lu ye yuan su shi guan	2
+麒记刺激米粉	qi ji ci ji mi fen	2
+麒麟啤酒园北海道	qi lin pi jiu yuan bei hai dao	2
+麦士威海南鸡饭	mai shi wei hai nan ji fan	2
+麻辣烫专卖店	ma la tang zhuan mai dian	2
+麻辣豆	ma la dou	2
+麻辣食代	ma la shi dai	2
+黄亚细肉骨茶	huang ya xi rou gu cha	2
+黄汉记	huang han ji	2
+黄海山粥	huang hai shan zhou	2
+黄海山胡椒猪什汤	huang hai shan hu jiao zhu shen tang	2
+黄记海鲜饭店	huang ji hai xian fan dian	2
+黄记饭店	huang ji fan dian	2
+黄金地瓜球	huang jin di gua qiu	2
+黑丸	hei wan	2
+黑丽姨古早味福建面	hei li yi gu zao wei fu jian mian	2
+黑土地东方人家	hei tu di dong fang ren jia	2
+黑白人啰吔	hei bai ren luo ye	2
+黑白小食堂	hei bai xiao shi tang	2
+黑记海南茶室	hei ji hai nan cha shi	2
+黑龍茶	hei long cha	2
+鼎记海南鸡	ding ji hai nan ji	2
+鼎记潮州面家	ding ji chao zhou mian jia	2
+鼎香生肉面	ding xiang sheng rou mian	2
+鼎香饭庄	ding xiang fan zhuang	2
+齐聚素食馆	qi ju su shi guan	2
+齿刘香炒粿条	chi liu xiang chao guo tiao	2
+龍皇海鲜村	long huang hai xian cun	2
+龙凤包点	long feng bao dian	2
+龙凤茶餐室	long feng cha can shi	2
+龙园海鲜火锅	long yuan hai xian huo guo	2
+龙园茶餐室	long yuan cha can shi	2
+龙城点心	long cheng dian xin	2
+龙师傅鱼羊煲	long shi fu yu yang bao	2
+龙旺茶餐室	long wang cha can shi	2
+龙海鲜螃蟹王	long hai xian pang xie wang	2
+龙溪商业中心	long xi shang ye zhong xin	2
+龙溪美食中心	long xi mei shi zhong xin	2
+龙苑海鲜楼	long yuan hai xian lou	2
+龙虾村	long xia cun	2
+龙记海鲜饭店	long ji hai xian fan dian	2
+龙记港式点心	long ji gang shi dian xin	2
+龙门客栈	long men ke zhan	2
+龙门星店正宗海南鸡饭	long men xing dian zheng zong hai nan ji fan	2
+龙门河鲜	long men he xian	2
+龟咯食堂海鲜楼	gui lo shi tang hai xian lou	2

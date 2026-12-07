@@ -1,0 +1,180 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_daka
+version: "2026-12-02"
+sort: by_weight
+...
+海底捞	hai di lao	9
+西贝莜面村	xi bei you mian cun	9
+太二酸菜鱼	tai er suan cai yu	9
+费大厨辣椒炒肉	fei da chu la jiao chao rou	9
+外婆家	wai po jia	9
+绿茶餐厅	lv cha can ting	9
+九毛九	jiu mao jiu	9
+呷哺呷哺	xia bu xia bu	9
+湊湊火锅	cou cou huo guo	9
+巴奴毛肚火锅	ba nu mao du huo guo	9
+小龙坎	xiao long kan	9
+大龙燚	da long yi	9
+楠火锅	nan huo guo	9
+怂火锅	song huo guo	9
+珮姐老火锅	pei jie lao huo guo	9
+谭鸭血	tan ya xue	9
+木屋烧烤	mu wu shao kao	9
+很久以前羊肉串	hen jiu yi qian yang rou chuan	9
+胖哥俩肉蟹煲	pang ge lia rou xie bao	9
+和府捞面	he fu lao mian	9
+遇见小面	yu jian xiao mian	9
+老乡鸡	lao xiang ji	9
+杨国福麻辣烫	yang guo fu ma la tang	9
+张亮麻辣烫	zhang liang ma la tang	9
+阿甘锅盔	a gan guo kui	9
+塔斯汀	ta si ting	9
+眉州东坡	mei zhou dong po	9
+南京大牌档	nan jing da pai dang	9
+点都德	dian dou de	9
+陶陶居	tao tao ju	9
+鼎泰丰	ding tai feng	9
+添好运	tian hao yun	9
+一兰拉面	yi lan la mian	9
+一风堂	yi feng tang	9
+寿司郎	shou si lang	9
+藏寿司	cang shou si	9
+鸟贵族	niao gui zu	9
+萨莉亚	sa li ya	9
+超级文和友	chao ji wen he you	9
+四季民福	si ji min fu	9
+南门涮肉	nan men shuan rou	9
+便宜坊	bian yi fang	9
+东来顺	dong lai shun	9
+广州酒家	guang zhou jiu jia	9
+炳胜	bing sheng	9
+莲香楼	lian xiang lou	9
+兰芳园	lan fang yuan	9
+澳洲牛奶公司	ao zhou niu nai gong si	9
+九记牛腩	jiu ji niu nan	9
+镛记	yong ji	8
+沾仔记	zhan zai ji	8
+泰昌饼家	tai chang bing jia	8
+安德鲁饼店	an de lu bing dian	8
+了凡油鸡饭	le fan you ji fan	8
+珍宝海鲜	zhen bao hai xian	8
+松发肉骨茶	song fa rou gu cha	8
+老巴刹	lao ba cha	8
+麦士威熟食中心	mai shi wei shu shi zhong xin	8
+喜茶	xi cha	8
+奈雪的茶	nai xue de cha	8
+茶颜悦色	cha yan yue se	8
+霸王茶姬	ba wang cha ji	8
+蜜雪冰城	mi xue bing cheng	8
+古茗	gu ming	8
+沪上阿姨	hu shang a yi	8
+茶百道	cha bai dao	8
+书亦烧仙草	shu yi shao xian cao	8
+一点点	yi dian dian	8
+瑞幸咖啡	rui xing ka fei	8
+库迪咖啡	ku di ka fei	8
+蓝瓶咖啡	lan ping ka fei	8
+鲍师傅	bao shi fu	8
+泸溪河	lu xi he	8
+墨茉点心局	mo mo dian xin ju	8
+洪崖洞	hong ya dong	8
+李子坝轻轨站	li zi ba qing gui zhan	8
+磁器口古镇	ci qi kou gu zhen	8
+解放碑	jie fang bei	8
+长江索道	chang jiang suo dao	8
+太古里	tai gu li	8
+宽窄巷子	kuan zhai xiang zi	8
+锦里	jin li	8
+大熊猫繁育研究基地	da xiong mao fan yu yan jiu ji di	8
+大唐不夜城	da tang bu ye cheng	8
+永兴坊	yong xing fang	8
+回民街	hui min jie	8
+橘子洲	ju zi zhou	8
+坡子街	po zi jie	8
+武康路	wu kang lu	8
+安福路	an fu lu	8
+外滩	wai tan	8
+武康大楼	wu kang da lou	8
+上海天文馆	shang hai tian wen guan	8
+新天地	xin tian di	8
+北京环球度假区	bei jing huan qiu du jia qu	8
+三里屯	san li tun	8
+南锣鼓巷	nan luo gu xiang	8
+什刹海	shi cha hai	8
+首钢园	shou gang yuan	8
+天津之眼	tian jin zhi yan	8
+五大道	wu da dao	8
+鼓浪屿	gu lang yu	8
+沙坡尾	sha po wei	8
+曾厝垵	zeng cuo an	8
+蟳埔村	xun pu cun	8
+八大关	ba da guan	8
+中央大街	zhong yang da jie	8
+冰雪大世界	bing xue da shi jie	8
+广州塔	guang zhou ta	8
+永庆坊	yong qing fang	7
+沙面	sha mian	7
+欢乐港湾	huan le gang wan	7
+洱海	er hai	7
+双廊古镇	shuang lang gu zhen	7
+丽江古城	li jiang gu cheng	7
+稻城亚丁	dao cheng ya ding	7
+茶卡盐湖	cha ka yan hu	7
+武功山	wu gong shan	7
+婺源	wu yuan	7
+陶溪川	tao xi chuan	7
+老君山	lao jun shan	7
+应天门	ying tian men	7
+万岁山武侠城	wan sui shan wu xia cheng	7
+阿那亚	a na ya	7
+淄博烧烤	zi bo shao kao	7
+星耀樟宜	xing yao zhang yi	7
+滨海湾花园	bin hai wan hua yuan	7
+滨海湾金沙	bin hai wan jin sha	7
+鱼尾狮公园	yu wei shi gong yuan	7
+圣淘沙	sheng tao sha	7
+牛车水	niu che shui	7
+天星小轮	tian xing xiao lun	7
+太平山顶	tai ping shan ding	7
+益昌大厦	yi chang da sha	7
+西九文化区	xi jiu wen hua qu	7
+大三巴牌坊	da san ba pai fang	7
+官也街	guan ye jie	7
+士林夜市	shi lin ye shi	7
+宁夏夜市	ning xia ye shi	7
+九份老街	jiu fen lao jie	7
+日月潭	ri yue tan	7
+东京晴空塔	dong jing qing kong ta	6
+涩谷十字路口	se gu shi zi lu kou	6
+涩谷天空	se gu tian kong	6
+浅草寺	qian cao si	6
+伏见稻荷大社	fu jian dao he da she	6
+清水寺	qing shui si	6
+岚山竹林	lan shan zhu lin	6
+奈良公园	nai liang gong yuan	6
+镰仓高校前站	lian cang gao xiao qian zhan	6
+道顿堀	dao dun ku	6
+黑门市场	hei men shi chang	6
+筑地场外市场	zhu de chang wai shi chang	6
+景福宫	jing fu gong	6
+明洞	ming dong	6
+弘大	hong da	6
+北村韩屋村	bei cun han wu cun	6
+大皇宫	da huang gong	5
+考山路	kao shan lu	5
+恰图恰周末市场	qia tu qia zhou mo shi chang	5
+双子塔	shuang zi ta	5
+亚罗街	ya luo jie	5
+还剑湖	hai jian hu	5
+哈利法塔	ha li fa ta	5
+埃菲尔铁塔	ai fei er tie ta	5
+圣家堂	sheng jia tang	4
+伦敦眼	lun dun yan	4
+时代广场	shi dai guang chang	4
+中央公园	zhong yang gong yuan	4
+金门大桥	jin men da qiao	3
+羚羊谷	ling yang gu	3
+悉尼歌剧院	xi ni ge ju yuan	3
+蓝湖温泉	lan hu wen quan	2

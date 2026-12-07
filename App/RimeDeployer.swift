@@ -173,11 +173,21 @@ final class RimeDeployer: ObservableObject {
                 let text = try String(contentsOf: url, encoding: .utf8)
                 try GrammarModel.patchSchema(text).write(to: url, atomically: true, encoding: .utf8)
             }
-            // 扩展词库：拷进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后。
+            // 扩展词库：去重以后写进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后。
+            // 去重时百科排最后：和专业词库重复的词留在专业词库里（候选和排序不变，见 ExtDictFormat.deduplicate）。
             if !ext.isEmpty {
                 let folder = paths.shared.appendingPathComponent("ext_dicts", isDirectory: true)
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                for dict in ext {
+                let order = ext.filter { $0.id != "baike" } + ext.filter { $0.id == "baike" }
+                let readable = order.compactMap { dict in
+                    (try? String(contentsOf: dict.url, encoding: .utf8)).map { (id: dict.id, text: $0) }
+                }
+                let deduped = ExtDictFormat.deduplicate(readable.map { $0.text }).texts
+                for (dict, text) in zip(readable, deduped) {
+                    try text.write(to: folder.appendingPathComponent("ext_\(dict.id).dict.yaml"), atomically: true, encoding: .utf8)
+                }
+                // 读不成文本的照原样拷，交给引擎判断。
+                for dict in order where !readable.contains(where: { $0.id == dict.id }) {
                     try fm.copyItem(at: dict.url, to: folder.appendingPathComponent("ext_\(dict.id).dict.yaml"))
                 }
                 let url = paths.shared.appendingPathComponent("\(RimeStore.schemaID).dict.yaml")

@@ -119,7 +119,7 @@ struct EnclaveAICard: View {
     }
 }
 
-/// 设置（IA5）：AI 卡；上手（首次设置、功能演示、使用指引）；反馈；通用（语言、日间 / 夜间）；隐私、关于；测试工具（内测、公测版）。
+/// 设置（IA5；11-26 对齐清单第 96 条重排，顺序固定）：AI 卡；同步（同步与备份）；通用（语言、日间 / 夜间）；上手（首次设置、功能演示）；反馈；隐私、关于；测试工具（内测、公测版）。
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
@@ -166,8 +166,7 @@ struct SettingsView: View {
     private func destination(_ page: AppRouter.SettingsPage) -> some View {
         switch page {
         case .setup: FirstSetupView()
-        case .playground: LabView()
-        case .firstScene: SceneView(index: 0)
+        case .scratchPad: ScratchPadView()
         case .testTools: TestToolsView()
         case .privacy: PrivacyView()
         case .about: AboutView()
@@ -208,54 +207,11 @@ struct SettingsView: View {
             }
             .dashFormCard()
         }
-        // 上手：首次设置（欢迎页四步）、功能演示、使用指引。
+        // 同步（对齐清单第 96 条，design/settings-order SO1 ②）：紧跟 AI 卡；顺序固定为 AI、同步、通用、上手、反馈、隐私和关于。
         Section {
-            NavigationLink(value: AppRouter.SettingsPage.setup) {
-                let left = setupStepsLeft
-                HStack(spacing: 12) {
-                    TintIcon(systemName: "checklist", color: DashColor.ai)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("首次设置", "First-time setup", "初期設定"))
-                        Text(L("输入法、完全访问、AI", "Keyboard, Full Access, AI", "キーボード・フルアクセス・AI"))
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    Text(left == 0 ? L("已完成", "Done", "完了") : L("还差 \(left) 步", "\(left) left", "あと \(left) ステップ"))
-                        .foregroundStyle(left == 0 ? Color.secondary : Color(hex: 0xD97706))
-                        .lineLimit(1)
-                }
-            }
-            // 功能演示（T95，OG2 ③）：章节页，点一章只看这一章，「从头播放」放 17 步（模拟键盘、预设结果，不调用 API）。
-            NavigationLink(value: AppRouter.SettingsPage.tour) {
-                DashRow(icon: "hand.tap", color: DashColor.ai, title: L("功能演示", "Feature Tour", "機能デモ"),
-                        value: L("约 3 分钟", "About 3 min", "約 3 分"))
-            }
-            NavigationLink(value: AppRouter.SettingsPage.playground) {
-                DashRow(icon: "flask", color: DashColor.ai, title: L("使用指引", "Guide", "使い方ガイド"),
-                        value: L("试过 \(LabScene.triedCount)/\(LabScene.all.count)", "Tried \(LabScene.triedCount)/\(LabScene.all.count)", "\(LabScene.triedCount)/\(LabScene.all.count) 試した"))
-            }
+            NavigationLink(value: AppRouter.SettingsPage.backup) { BackupSettingsRow() }
         } header: {
-            Text(L("上手", "Getting started", "はじめに"))
-        }
-        // 正式版、公测版（FB1）；内测版换成「诊断与反馈」，两者不同时出现。
-        if CrashLog.isEnabled {
-            Section {
-                NavigationLink(value: AppRouter.SettingsPage.diagnostics) { DiagnosticsRow() }
-            } header: {
-                Text(L("反馈", "Feedback", "フィードバック"))
-            } footer: {
-                Text(L("内测版专有。闪退和异常退出的记录只存在手机上。", "Beta only. Crash and exit records stay on this iPhone.", "ベータ版のみ。クラッシュと異常終了の記録はこの iPhone にだけ保存されます。"))
-            }
-        } else {
-            Section {
-                NavigationLink(value: AppRouter.SettingsPage.feedback) {
-                    DashRow(icon: "envelope", color: DashColor.ai, title: L("反馈问题", "Send Feedback", "フィードバック"))
-                }
-            } header: {
-                Text(L("反馈", "Feedback", "フィードバック"))
-            } footer: {
-                Text(L("在 App 里填好直接提交给开发者，不用打开邮件。", "Fill it in and send it to the developer right here, no email needed.", "App 内で入力してそのまま開発者に送れます。メールは不要です。"))
-            }
+            Text(L("同步", "Sync", "同期"))
         }
         Section {
             NavigationLink(value: AppRouter.SettingsPage.language) {
@@ -273,10 +229,50 @@ struct SettingsView: View {
         } footer: {
             Text(L("只改飞地输入法 App。键盘跟着正在打字的 App 变深浅，和系统键盘一样。", "Applies to the Enclave app. The keyboard matches the app you are typing in, like the system keyboard.", "Enclave App に適用されます。キーボードは入力中の App に合わせて変わります。"))
         }
+        // 上手：首次设置（欢迎页四步）、功能演示（「使用指引」11-26 去掉，对齐清单第 96 条）。
         Section {
-            NavigationLink(value: AppRouter.SettingsPage.backup) { BackupSettingsRow() }
+            NavigationLink(value: AppRouter.SettingsPage.setup) {
+                let left = setupStepsLeft
+                HStack(spacing: 12) {
+                    TintIcon(systemName: "checklist", color: DashColor.ai)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("首次设置", "First-time setup", "初期設定"))
+                        Text(L("输入法、完全访问、AI", "Keyboard, Full Access, AI", "キーボード・フルアクセス・AI"))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Text(left == 0 ? L("已完成", "Done", "完了") : L("还差 \(left) 步", "\(left) left", "あと \(left) ステップ"))
+                        .foregroundStyle(left == 0 ? Color.secondary : Color(hex: 0xD97706))
+                        .lineLimit(1)
+                }
+            }
+            // 功能演示（T95，OG2 ③）：章节页，点一章只看这一章，「从头播放」放 14 步（模拟键盘、预设结果，不调用 API）。
+            NavigationLink(value: AppRouter.SettingsPage.tour) {
+                DashRow(icon: "hand.tap", color: DashColor.ai, title: L("功能演示", "Feature Tour", "機能デモ"),
+                        value: L("约 3 分钟", "About 3 min", "約 3 分"))
+            }
         } header: {
-            Text(L("数据", "Data", "データ"))
+            Text(L("上手", "Getting started", "はじめに"))
+        }
+        // 正式版、公测版（FB1）；内测版换成「诊断与反馈」，两者不同时出现。
+        if CrashLog.isEnabled {
+            Section {
+                NavigationLink(value: AppRouter.SettingsPage.diagnostics) { DiagnosticsRow() }
+            } header: {
+                Text(L("反馈", "Feedback", "フィードバック"))
+            } footer: {
+                Text(L("内测版专有。闪退和异常退出的记录只存在这台 \(DeviceName.current) 上。", "Beta only. Crash and exit records stay on this \(DeviceName.current).", "ベータ版のみ。クラッシュと異常終了の記録はこの \(DeviceName.current) にだけ保存されます。"))
+            }
+        } else {
+            Section {
+                NavigationLink(value: AppRouter.SettingsPage.feedback) {
+                    DashRow(icon: "envelope", color: DashColor.ai, title: L("反馈问题", "Send Feedback", "フィードバック"))
+                }
+            } header: {
+                Text(L("反馈", "Feedback", "フィードバック"))
+            } footer: {
+                Text(L("在 App 里填好直接提交给开发者，不用打开邮件。", "Fill it in and send it to the developer right here, no email needed.", "App 内で入力してそのまま開発者に送れます。メールは不要です。"))
+            }
         }
         Section {
             NavigationLink(value: AppRouter.SettingsPage.privacy) {
@@ -390,14 +386,18 @@ struct ModelSettingsView: View {
     @State private var needsPrivacy = false
     @State private var importResult: Bool?
     @State private var sheet: ConfigSheet?
+    /// iPad 推入的那一页：退回去的动画里 sheet 已经是 nil，靠它把页面留到动画放完，不闪成空白。
+    @State private var pushedEditor: ConfigSheet?
     /// 开着 Key 同步时左滑删方案：先确认（B11），其他设备上的方案和 Key 也会删。
     @State private var deleting: SavedAPI?
-    /// 「添加配置」里点了教程：弹层收起后再打开教程。
+    /// 配置页里点了教程：弹层收起后再打开教程（哪一家、哪一边）。
     @State private var pendingTutorial: Provider?
+    @State private var pendingSide: APISide?
 
-    /// 弹层：添加（先选服务商再进新建页）或编辑某一条。
+    /// 新建（直接是新建配置页，T102 NC1；引导里选了 Ollama 时预先填好）或编辑某一条。
+    /// iPhone 从下面弹出；iPad 宽屏在右边推入（iPad 交接说明第 100 条），「常用 API 地址」再从上面弹出来时不会叠两层窗口。
     enum ConfigSheet: Identifiable {
-        case add
+        case add(ConfigTemplate?)
         case edit(SavedAPI)
         var id: String {
             switch self {
@@ -434,9 +434,9 @@ struct ModelSettingsView: View {
                     if store.savedAPIs.isEmpty {
                         Section {
                         } header: {
-                            EmptyConfigCard(locked: locked) { sheet = .add }.dashFormCard()
+                            EmptyConfigCard(locked: locked) { sheet = .add(nil) }.dashFormCard()
                         } footer: {
-                            Text(L("配置只存在这台 iPhone 上，API Key 放在钥匙串里。", "Setups stay on this iPhone; API keys are kept in the keychain.", "設定はこの iPhone にだけ保存され、API キーはキーチェーンに入ります。"))
+                            Text(L("配置只存在这台 \(DeviceName.current) 上，API Key 放在钥匙串里。", "Setups stay on this \(DeviceName.current); API keys are kept in the keychain.", "設定はこの \(DeviceName.current) にだけ保存され、API キーはキーチェーンに入ります。"))
                         }
                     } else {
                         configsSection
@@ -469,43 +469,56 @@ struct ModelSettingsView: View {
         } message: { _ in
             Text(SyncedDeleteText.message)
         }
-        .sheet(item: $sheet, onDismiss: {
-            if let provider = pendingTutorial {
-                pendingTutorial = nil
-                router.openTutorial(provider, answer: answer)
+        .sheet(item: router.wideLayout ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
+            NavigationStack { configEditor(which) }
+                .environmentObject(store)
+                .environmentObject(router)
+        }
+        .navigationDestination(isPresented: Binding(get: { router.wideLayout && sheet != nil },
+                                                    set: { if !$0 { sheet = nil } })) {
+            if let which = sheet ?? pushedEditor {
+                configEditor(which).padReadable()
             }
-        }) { which in
-            Group {
-                switch which {
-                case .add:
-                    NavigationStack(path: $addPath) {
-                        AddConfigSheet { template in
-                            addPath = [template]
-                        } onTutorial: { openTutorial($0) }
-                        .navigationDestination(for: ConfigTemplate.self) { template in
-                            ConfigEditor(existing: nil, template: template, answer: answer,
-                                         onTutorial: { openTutorial($0) }, onClose: { sheet = nil })
-                        }
-                    }
-                case .edit(let item):
-                    NavigationStack {
-                        ConfigEditor(existing: item, template: ConfigTemplate.of(item), answer: answer,
-                                     onTutorial: { openTutorial($0) }, onClose: { sheet = nil })
-                    }
-                }
-            }
-            .environmentObject(store)
-            .environmentObject(router)
-            .onAppear { addPath = [] }
+        }
+        .onChange(of: sheet?.id) { _ in
+            if let sheet { pushedEditor = sheet }
+            // 推入的那一页退回来以后再开教程（弹出时在 onDismiss 里开）。
+            if sheet == nil && router.wideLayout { openPendingTutorial() }
+        }
+        .onAppear(perform: takeNewConfigRequest)
+        .onChange(of: router.newConfig) { _ in takeNewConfigRequest() }
+    }
+
+    @ViewBuilder
+    private func configEditor(_ which: ConfigSheet) -> some View {
+        switch which {
+        case .add(let template):
+            ConfigEditor(existing: nil, template: template, answer: answer,
+                         onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
+        case .edit(let item):
+            ConfigEditor(existing: item, answer: answer,
+                         onTutorial: { openTutorial($0, side: $1) }, onClose: { sheet = nil })
         }
     }
 
-    /// 添加弹层里从服务商列表推到新建页。
-    @State private var addPath: [ConfigTemplate] = []
-
-    private func openTutorial(_ template: ConfigTemplate) {
-        pendingTutorial = template.provider
+    private func openTutorial(_ provider: Provider, side: APISide?) {
+        pendingTutorial = provider
+        pendingSide = side
         sheet = nil
+    }
+
+    private func openPendingTutorial() {
+        guard let provider = pendingTutorial else { return }
+        pendingTutorial = nil
+        router.openTutorial(provider, answer: answer, side: pendingSide)
+    }
+
+    /// 引导「自己填写」/ 推荐里的 Ollama：回到润色接口页后直接弹出新建配置页（NC3 ⑤）。等引导收起再弹。
+    private func takeNewConfigRequest() {
+        guard !answer, let request = router.newConfig else { return }
+        router.newConfig = nil
+        guard !locked else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { sheet = .add(request.template) }
     }
 
     // MARK: 状态卡
@@ -632,7 +645,7 @@ struct ModelSettingsView: View {
                     }
                 }
             }
-            Button { sheet = .add } label: {
+            Button { sheet = .add(nil) } label: {
                 Label(L("添加配置", "Add setup", "設定を追加"), systemImage: "plus")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(DashColor.ai)
@@ -852,6 +865,14 @@ struct KeyboardTab: View {
                     }
                     .padReadable(router.wideLayout)
                 }
+                .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
+                    if page.family == "game" {
+                        // 游戏词库自己限宽：分类一排在 iPad 上可以比列表宽（iPad 交接说明第 103 条）。
+                        GameDictsView()
+                    } else {
+                        FamilyDictsView(family: page.family).padReadable(router.wideLayout)
+                    }
+                }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
                     ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
                 }
@@ -916,6 +937,7 @@ struct KeyboardSettingsView: View {
                             ForEach([KeyboardLayout.nineKey, .qwerty]) { layout in
                                 LayoutCard(layout: layout, selected: store.settings.keyboardLayout == layout,
                                            detail: layoutDetail(layout)) {
+                                    KeyboardDebug.layoutChangedByUser()
                                     store.settings.keyboardLayout = layout
                                 }
                             }
@@ -1911,11 +1933,8 @@ struct PinyinView: View {
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var size: Int64?
     @ObservedObject private var grammar = GrammarDownloader.shared
+    /// 整句模型卡在 App/GrammarCard.swift（DU1，第 99 条）。
     @State private var confirmDeleteGrammar = false
-    /// 整句模型的下载地址，空着就用默认地址（大陆店面 enclavekb.cn，其他 GitHub）。
-    @State private var grammarURL = GrammarModel.customDownloadURL ?? ""
-    /// 下载地址框平时收起；填过自定义地址或下载失败过就直接展开。
-    @State private var showsGrammarURL = GrammarModel.customDownloadURL != nil
 
     /// 上面三张卡照旧；下面是扩展词库的概况两行（第 49 条），点进热门词库、导入的词库。
     var body: some View {
@@ -1923,7 +1942,7 @@ struct PinyinView: View {
             Section {} header: {
                 VStack(spacing: 12) {
                     dictionaryCard
-                    grammarCard
+                    GrammarCard(confirmDelete: $confirmDeleteGrammar)
                     englishCard
                 }
                 .dashFormCard()
@@ -1951,7 +1970,7 @@ struct PinyinView: View {
             DashCardHeader(icon: "character.book.closed", title: L("万象拼音", "Wanxiang Pinyin", "万象ピンイン"), color: DashColor.input)
             VStack(alignment: .leading, spacing: 8) {
                 Text("● " + status.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(status.color)
-                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this iPhone. The keyboard needs Allow Full Access to read it.", "この iPhone 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
+                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this \(DeviceName.current). The keyboard needs Allow Full Access to read it.", "この \(DeviceName.current) 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
                 if case .failed(let message) = deployer.state {
@@ -1979,108 +1998,6 @@ struct PinyinView: View {
             parts.append(L("模糊拼音 \(store.settings.fuzzyPinyin.count) 组", "\(store.settings.fuzzyPinyin.count) fuzzy pairs", "あいまい入力 \(store.settings.fuzzyPinyin.count) 組"))
         }
         return parts.isEmpty ? L("万象拼音词库，CC BY 4.0", "Wanxiang Pinyin, CC BY 4.0", "万象ピンイン、CC BY 4.0") : parts.joined(separator: " · ")
-    }
-
-    // MARK: - 整句模型
-
-    /// 下载后整句首选更准。下载中大数字是进度，下完是大小。
-    private var grammarCard: some View {
-        DashCard {
-            DashCardHeader(icon: "sparkles", title: L("整句模型", "Sentence model", "文章モデル"), color: DashColor.input, note: "CC BY 4.0")
-            VStack(alignment: .leading, spacing: 10) {
-                switch grammar.state {
-                case .downloading(let received, let expected):
-                    DashBigNumber(value: "\(Int(Double(received) / Double(max(expected, 1)) * 100))",
-                                    unit: L("% · 正在下载", "% · Downloading", "% · ダウンロード中"))
-                    ProgressView(value: Double(received), total: Double(max(expected, 1)))
-                    Button(L("取消", "Cancel", "キャンセル")) { grammar.cancel() }
-                        .font(.system(size: 15, weight: .semibold))
-                default:
-                    if GrammarModel.isBundled {
-                        // 内测包自带：只能停用，不能删、不用下载。
-                        DashBigNumber(value: GrammarModel.installedSize.map { "\($0 / 1_000_000)" } ?? "380",
-                                        unit: grammar.enabled ? L("MB · 已内置", "MB · Built in", "MB · 内蔵") : L("MB · 已内置 · 已停用", "MB · Built in · Off", "MB · 内蔵 · オフ"))
-                        Toggle(L("使用整句模型", "Use sentence model", "文章モデルを使う"),
-                               isOn: Binding(get: { grammar.enabled }, set: { grammar.setEnabled($0) }))
-                            .tint(AppColor.purple)
-                            .disabled(deployer.state == .deploying)
-                        Text(L("内测版已自带整句模型，不用下载，也不能删除；不想用可以停用。",
-                               "The beta comes with the sentence model built in. It can't be deleted, but you can turn it off.",
-                               "ベータ版には文章モデルが内蔵されています。削除はできませんが、オフにできます。"))
-                            .font(.system(size: 13)).foregroundStyle(.secondary)
-                    } else if grammar.installed {
-                        DashBigNumber(value: GrammarModel.installedSize.map { "\($0 / 1_000_000)" } ?? "–",
-                                        unit: grammar.enabled ? L("MB · 已下载", "MB · Downloaded", "MB · ダウンロード済み") : L("MB · 已下载 · 已关闭", "MB · Downloaded · Off", "MB · ダウンロード済み · オフ"))
-                        // 关掉时模型留着，随时再打开，方便对比。切换后重新部署词库。
-                        Toggle(L("使用整句模型", "Use sentence model", "文章モデルを使う"),
-                               isOn: Binding(get: { grammar.enabled }, set: { grammar.setEnabled($0) }))
-                            .tint(AppColor.purple)
-                            .disabled(deployer.state == .deploying)
-                        Text(L("长句一次打对的更多，键盘内存会多用一些。", "Whole sentences come out right more often; the keyboard uses a little more memory.", "長い文が一度で正しく出やすくなります。キーボードのメモリ使用は少し増えます。"))
-                            .font(.system(size: 13)).foregroundStyle(.secondary)
-                        Button(L("删除模型", "Delete model", "モデルを削除"), role: .destructive) { confirmDeleteGrammar = true }
-                            .font(.system(size: 13, weight: .semibold))
-                            .disabled(deployer.state == .deploying)
-                    } else {
-                        DashBigNumber(value: "380", unit: L("MB · 未下载", "MB · Not downloaded", "MB · 未ダウンロード"))
-                        Text(L("按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。\(Storefront.isMainlandChina ? "默认从飞地的国内服务器下载" : "默认从万象的 GitHub 下载")，断了会自动重试、接着下。",
-                               "Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on this iPhone, offline. Downloaded from \(Storefront.isMainlandChina ? "Enclave's server in mainland China" : "Wanxiang's GitHub") by default; if the connection drops it retries and picks up where it left off.",
-                               "語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。デフォルトでは\(Storefront.isMainlandChina ? "Enclave の中国国内サーバー" : "万象の GitHub")からダウンロードし、途切れたら自動で再試行して続きから再開します。"))
-                            .font(.system(size: 13)).foregroundStyle(.secondary)
-                        Button(grammar.canResume ? L("继续下载", "Resume download", "続きから") : L("下载", "Download", "ダウンロード")) { grammar.download() }
-                            .font(.system(size: 15, weight: .semibold))
-                            .disabled(deployer.state == .deploying)
-                        grammarURLField
-                    }
-                }
-                if case .failed(let message) = grammar.state {
-                    Text(message).font(.system(size: 13)).foregroundStyle(.red)
-                }
-            }
-        }
-    }
-
-    /// 下载地址：GitHub 在大陆常常很慢或打不开，可以换成镜像或自己的服务器。改了地址旧进度作废。
-    @ViewBuilder
-    private var grammarURLField: some View {
-        if showsGrammarURL || isGrammarFailed {
-            grammarURLEditor
-        } else {
-            Button(L("下载太慢？换个下载地址", "Slow? Use another download address", "遅いときは別のアドレスへ")) { showsGrammarURL = true }
-                .font(.system(size: 13))
-                .foregroundStyle(AppColor.purple)
-                .buttonStyle(.plain)
-        }
-    }
-
-    private var isGrammarFailed: Bool {
-        if case .failed = grammar.state { return true }
-        return false
-    }
-
-    private var grammarURLEditor: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("下载地址", "Download address", "ダウンロード元")).font(.system(size: 13, weight: .semibold))
-            TextField(GrammarModel.defaultDownloadURL(mainland: Storefront.isMainlandChina).absoluteString, text: $grammarURL)
-                .font(.system(size: 12, design: .monospaced))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(.tertiarySystemFill)))
-                .onSubmit { saveGrammarURL() }
-                .onChange(of: grammarURL) { _ in saveGrammarURL() }
-            Text(L("空着就用上面灰字的默认地址。下不动时可以换成镜像地址，文件要是同一个 .gram。",
-                   "Leave empty to use the default address shown in gray. If it's too slow, use a mirror of the same .gram file.",
-                   "空欄なら灰色の既定のアドレスを使います。遅いときは同じ .gram ファイルのミラーを指定できます。"))
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-        }
-    }
-
-    private func saveGrammarURL() {
-        let old = GrammarModel.downloadURL(mainland: Storefront.isMainlandChina)
-        GrammarModel.customDownloadURL = grammarURL
-        if GrammarModel.downloadURL(mainland: Storefront.isMainlandChina) != old { grammar.discardProgress() }
     }
 
     // MARK: - 英文词库

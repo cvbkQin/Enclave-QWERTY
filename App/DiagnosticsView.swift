@@ -107,9 +107,9 @@ struct DiagnosticsView: View {
             Section {
                 HStack(alignment: .top, spacing: 12) {
                     TintIcon(systemName: "lock", color: DashColor.ai)
-                    (Text(L("这里记录 App 和键盘最近 30 天的闪退、被系统关闭和卡顿，用于排查问题。记录只保存在这台手机上，",
-                            "This lists app and keyboard crashes, closures by iOS, and freezes from the last 30 days, to help track down problems. Records stay on this iPhone, ",
-                            "App とキーボードの直近 30 日のクラッシュ、システムによる終了、フリーズを記録し、問題の調査に使います。記録はこの iPhone だけに保存され、"))
+                    (Text(L("这里记录 App 和键盘最近 30 天的闪退、被系统关闭和卡顿，用于排查问题。记录只保存在这台 \(DeviceName.current) 上，",
+                            "This lists app and keyboard crashes, closures by iOS, and freezes from the last 30 days, to help track down problems. Records stay on this \(DeviceName.current), ",
+                            "App とキーボードの直近 30 日のクラッシュ、システムによる終了、フリーズを記録し、問題の調査に使います。記録はこの \(DeviceName.current) だけに保存され、"))
                      + Text(L("不会自动上传", "are never uploaded automatically", "自動でアップロードされることはなく")).bold()
                      + Text(L("，也不包含你输入的任何文字。只有你在「反馈问题」里打开「附上最近的诊断记录」并提交时，才会附上。",
                               ", and contain nothing you typed. They're attached only when you turn on Attach recent diagnostics in Send Feedback and send it.",
