@@ -3,6 +3,7 @@
 <resources>
     <string name="tab_home">Home</string>
     <string name="tab_ai">API &amp; Prompts</string>
+    <string name="tab_ai_short">API</string>
     <string name="tab_history">History</string>
     <string name="tab_keyboard">Keyboard</string>
     <string name="tab_settings">Settings</string>
@@ -517,4 +518,5 @@
     <string name="ime_ai_pinned_count">%1$s / %2$s pinned · Long-press a pinned key to unpin</string>
     <string name="ime_ai_pin_limit">Up to %1$s pins. Unpin one first.</string>
     <string name="ime_ai_blocked">Set up AI first</string>
+    <string name="ime_ai_editing_short">Editing</string>
 </resources>

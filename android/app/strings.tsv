@@ -4,6 +4,8 @@
 # 通用
 tab_home	首页	Home	ホーム
 tab_ai	接口和提示词	API & Prompts	API とプロンプト
+# 屏宽不到 360 时底部标签用短名（02，07-8 第三轮）；页面标题不变
+tab_ai_short	接口	API	API
 tab_history	历史	History	履歴
 tab_keyboard	键盘	-	-
 tab_settings	设置	-	-
@@ -535,3 +537,4 @@ ime_ai_add_answer_style	添加问答风格	-	-
 ime_ai_pinned_count	已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消	-	-
 ime_ai_pin_limit	最多固定 %1$s 个，先点实心图钉取消一个	-	-
 ime_ai_blocked	先配置 AI 接口	Set up AI first	先に AI を設定
+ime_ai_editing_short	正在修改	Editing	編集中

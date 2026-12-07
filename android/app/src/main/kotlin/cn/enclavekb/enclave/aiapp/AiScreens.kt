@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -418,7 +419,6 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     var confirmClear by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { history.prune(); history.load() } }
-    val format = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     Page(
         L("历史", "History", "履歴"), onBack = null, bottomBar = bottomBar,
         actions = {
@@ -452,7 +452,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
         Row(Modifier.padding(horizontal = 32.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             listOf(AIHistoryEntry.Kind.POLISH, AIHistoryEntry.Kind.ANSWER, AIHistoryEntry.Kind.REPLY).forEach { k ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    KindSquare(k, 16)
+                    KindSquare(k, 20)
                     Spacer(Modifier.width(6.dp))
                     Text(kindTitle(k), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -463,26 +463,12 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
             Note(if (entries.isEmpty()) L("还没有记录。在键盘上用过润色、问答或帮回后会出现在这里。", "Nothing yet. Polish, Q&A and replies from the keyboard show up here.", "まだありません。キーボードで使った「整える」「質問」「返信」がここに表示されます。")
             else L("没有找到", "No results", "見つかりません"))
         } else {
-            Group {
-                shown.take(200).forEachIndexed { i, e ->
-                    if (i > 0) RowDivider()
-                    Row(
-                        Modifier.fillMaxWidth().clickable { push(AiRoute.HistoryDetail(e.id)) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        KindSquare(e.versionKind(e.shownIndex), 20)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Row {
-                                Text(e.shown.ifEmpty { e.original }.replace('\n', ' '), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(format.format(Date((e.date * 1000).toLong())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Text(
-                                (if (e.kind == AIHistoryEntry.Kind.ANSWER) L("问：", "Q: ", "質問：") else "") + e.original.replace('\n', ' ') +
-                                    (if (e.versions.size > 1) " · " + L("${e.versions.size} 版", "${e.versions.size} versions", "${e.versions.size} 版") else ""),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+            // iOS R3：按「今天 / 昨天 / 日期」分组，行右边只写时间。
+            shown.take(200).groupBy { historyDay(it.date) }.forEach { (day, rows) ->
+                Group(header = day) {
+                    rows.forEachIndexed { i, e ->
+                        if (i > 0) RowDivider()
+                        HistoryRow(e) { push(AiRoute.HistoryDetail(e.id)) }
                     }
                 }
             }
@@ -497,15 +483,87 @@ private fun historyCaption(history: AIHistory): String {
     return here + L(" · 保留 ", " · Kept ", " · 保存 ") + history.retention.title
 }
 
-/** 功能色小方块：润色紫、问答蓝、帮回绿。 */
+/** 功能小方块（iOS HistoryFeatureIcon）：功能色底、圆角 1/4，白色图标（润色 ✦、问答问号气泡、帮回回复箭头）。 */
 @Composable
 private fun KindSquare(kind: AIHistoryEntry.Kind, size: Int) {
-    val color = when (kind) {
-        AIHistoryEntry.Kind.POLISH -> Color(0xFF7C5CFF)
-        AIHistoryEntry.Kind.ANSWER -> Color(0xFF0A84FF)
-        AIHistoryEntry.Kind.REPLY -> Color(0xFF30B060)
+    val dark = isSystemInDarkTheme()
+    val (color, icon) = when (kind) {
+        AIHistoryEntry.Kind.POLISH -> Color(if (dark) 0xFF7D70F5 else 0xFF5B4BE8) to cn.enclavekb.enclave.ime.ai.AiIcons.sparkles
+        AIHistoryEntry.Kind.ANSWER -> Color(if (dark) 0xFF0A84FF else 0xFF007AFF) to cn.enclavekb.enclave.ime.ai.AiIcons.ask
+        AIHistoryEntry.Kind.REPLY -> Color(if (dark) 0xFF30B158 else 0xFF34A853) to cn.enclavekb.enclave.ime.ai.AiIcons.help
     }
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)).background(color))
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 4f).dp)).background(color), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size((size * 0.6f).dp), tint = Color.White)
+    }
+}
+
+private fun historyDay(seconds: Double): String {
+    val day = java.time.Instant.ofEpochMilli((seconds * 1000).toLong()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    val today = java.time.LocalDate.now()
+    return when (day) {
+        today -> L("今天", "Today", "今日")
+        today.minusDays(1) -> L("昨天", "Yesterday", "昨日")
+        else -> L("${day.monthValue} 月 ${day.dayOfMonth} 日", day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)), "${day.monthValue}月${day.dayOfMonth}日")
+    }
+}
+
+private fun historyTime(seconds: Double): String =
+    java.time.Instant.ofEpochMilli((seconds * 1000).toLong()).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+
+/**
+ * 一条记录两行（iOS R3 HistoryRow）：左边 28 功能方块；第一行结果 + 时间；第二行灰字原文（问答「问：」、帮回「回：」，
+ * 联网过的前面一个地球），右边「风格 · N 版」和状态：已替换（绿 ⇄）、已插入（青 ＋）、改过后替换（橙 ✎）、没用（灰）。
+ */
+@Composable
+private fun HistoryRow(e: AIHistoryEntry, onClick: () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val feature = when {
+        e.hasReply -> AIHistoryEntry.Kind.REPLY
+        e.kind == AIHistoryEntry.Kind.ANSWER -> AIHistoryEntry.Kind.ANSWER
+        else -> AIHistoryEntry.Kind.POLISH
+    }
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.padding(top = 2.dp)) { KindSquare(feature, 28) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(e.shown.ifEmpty { e.original }.replace('\n', ' '), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.width(8.dp))
+                Text(historyTime(e.date), style = MaterialTheme.typography.bodyMedium, color = secondary)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val prefix = when {
+                    e.kind == AIHistoryEntry.Kind.ANSWER -> L("问：", "Q: ", "問：")
+                    e.hasReply -> L("回：", "Re: ", "返信先：")
+                    else -> ""
+                }
+                Text(
+                    (if (e.searched) "🌐 " else "") + prefix + e.original.replace('\n', ' '),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(8.dp))
+                val shownVersion = e.versions.getOrNull(e.shownIndex)
+                val meta = listOfNotNull(
+                    shownVersion?.style?.takeIf { e.kind != AIHistoryEntry.Kind.ANSWER },
+                    if (e.versions.size > 1) L("${e.versions.size} 版", "${e.versions.size} versions", "${e.versions.size} 版") else null,
+                ).joinToString(" · ")
+                if (meta.isNotEmpty()) {
+                    Text(meta, style = MaterialTheme.typography.bodyMedium, color = secondary, maxLines = 1)
+                    Spacer(Modifier.width(8.dp))
+                }
+                val used = e.usedIndex?.let { e.versions.getOrNull(it) }
+                val (label, color) = when {
+                    used == null -> L("没用", "Not used", "未使用") to secondary
+                    used.use == AIHistoryEntry.Use.INSERTED -> ("＋ " + L("已插入", "Inserted", "挿入済み")) to Color(if (dark) 0xFF5AC8D8 else 0xFF0E7C8C)
+                    used.edited || used.editedFrom != null -> ("✎ " + L("改过后替换", "Edited, replaced", "手直しして置き換え")) to Color(if (dark) 0xFFFF9F0A else 0xFFC93400)
+                    else -> ("⇄ " + L("已替换", "Replaced", "置き換え済み")) to Color(if (dark) 0xFF30D158 else 0xFF248A3D)
+                }
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable

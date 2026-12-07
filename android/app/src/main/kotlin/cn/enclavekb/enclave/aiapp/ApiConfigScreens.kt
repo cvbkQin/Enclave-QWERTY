@@ -355,7 +355,7 @@ private fun StatusCard(settings: AiSettings, answer: Boolean, current: SavedApi?
                     Text(
                         if (answer) L("问答要先接上一个大模型", "Connect a model for Q&A first", "質問にはまずモデルをつなぎます")
                         else L("润色要先接上一个大模型", "Connect a model for Polish first", "整えるにはまずモデルをつなぎます"),
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, lineHeight = 17.sp,
                     )
                 }
             }
@@ -376,7 +376,7 @@ private fun StatusCard(settings: AiSettings, answer: Boolean, current: SavedApi?
 private fun EmptyConfigCard(onAdd: () -> Unit) {
     Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("⏻", fontSize = 30.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.Icon(cn.enclavekb.enclave.ime.ai.AiIcons.plug, null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(L("还没有接口配置", "No API setups yet", "API の設定はまだありません"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 L("填上 API 地址和 Key 就能用，常用服务商的地址点一下就填好。可以加好几个，随时切换。",
@@ -857,6 +857,7 @@ private fun ProviderBlock(t: ConfigTemplate, current: String, onPick: (ConfigTem
                 SideTag(e.side)
                 Spacer(Modifier.width(8.dp))
                 Text(e.host, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 Text(if (inUse) "✓ " + L("正在用", "In use", "使用中") else L("填入", "Use", "入力") + " ›", color = Purple, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
