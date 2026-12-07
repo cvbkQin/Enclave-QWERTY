@@ -6,10 +6,8 @@ import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import cn.enclavekb.enclave.ai.AiMotion
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
-import cn.enclavekb.enclave.ime.ai.successFrameFilter
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -71,7 +69,6 @@ class AiKeyboardScreenshotTest {
 
     @After
     fun tearDown() {
-        successFrameFilter = null
         AiServices.secrets.set(KeyAccounts.POLISH, null)
         runBlocking {
             AiServices.setNow("baseURL", null)
@@ -139,7 +136,7 @@ class AiKeyboardScreenshotTest {
     /**
      * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
      * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
-     * #202 起润色键整颗露出来后，CI 模拟器在这附近整个退出（#200 润色键被挤出屏幕外时没事），原因还在查，见 scripts/ci-emulator-watch.sh。
+     * #202：润色键露在屏幕上放成功时的扫光，CI 模拟器的显卡模拟整个崩掉（一层层单独放试出来的；扫光改成 4 个点镜像，见 AiMotionViews 的 successFlash）。
      */
     private fun motionShots(service: EnclaveImeService) {
         step("motion: animator scale 1")
@@ -151,7 +148,6 @@ class AiKeyboardScreenshotTest {
         SystemClock.sleep(500)
         step("motion: screencap running-b")
         shell("screencap -p $DIR/ai-22-motion-running-b.png")
-        successParts(service)
         step("motion: scene success")
         main { service.ai.debugScene("success") }
         shot("ai-23-motion-success-check")
@@ -163,30 +159,6 @@ class AiKeyboardScreenshotTest {
         shell("settings put global animator_duration_scale 0")
         SystemClock.sleep(1000)
         step("motion: done")
-    }
-
-    /**
-     * #202 查原因：润色键露在屏幕上放完整的成功动效时，CI 模拟器约 2 秒后整个退出（执行中那段没事）。
-     * 成功动效一层一层单独放 3 秒，每层前后记日志；模拟器退出时看最后一行停在哪层。
-     */
-    private fun successParts(service: EnclaveImeService) {
-        val none = AiMotion.SuccessFrame(logoAnimating = true)
-        val parts = listOf<Pair<String, (AiMotion.SuccessFrame) -> AiMotion.SuccessFrame>>(
-            "logo" to { f: AiMotion.SuccessFrame -> none.copy(logoScale = f.logoScale) },
-            "flash" to { f: AiMotion.SuccessFrame -> none.copy(flash = f.flash) },
-            "text" to { f: AiMotion.SuccessFrame -> none.copy(textAlpha = f.textAlpha, textDrop = f.textDrop) },
-            "sweep" to { f: AiMotion.SuccessFrame -> none.copy(sweep = f.sweep) },
-            "check" to { f: AiMotion.SuccessFrame -> none.copy(check = f.check, checkAlpha = f.checkAlpha, checkScale = f.checkScale) },
-        )
-        for ((name, filter) in parts) {
-            successFrameFilter = filter
-            step("success part $name")
-            main { service.ai.debugScene("success") }
-            SystemClock.sleep(3000)
-            step("success part $name ok")
-        }
-        successFrameFilter = null
-        step("success parts: all together next")
     }
 
     @Test
