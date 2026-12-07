@@ -74,6 +74,7 @@ class AiKeyboardScreenshotTest {
             AiServices.setNow("baseURL", null)
             AiServices.setNow("model", null)
             AiServices.setNow("helpAuto", null)
+            AiServices.setNow("polishAnimation", null)
             Prefs.edit { it.remove(PrefKeys.appLanguage) }
         }
         shell("cmd uimode night no")
@@ -109,8 +110,6 @@ class AiKeyboardScreenshotTest {
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
             service.ai.reload()
         }
-        // 先截动画：还没弹出帮回键，AI 栏没滑动，润色键整颗露出来。
-        if (suffix.isEmpty()) motionShots(service)
         for ((i, scene) in SCENES.withIndex()) {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
@@ -135,30 +134,51 @@ class AiKeyboardScreenshotTest {
 
     /**
      * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
-     * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
+     * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光、执行中键下的投影。截完关回去。
+     * 要在帮回键弹出之前截（帮回键弹出后 AI 栏滑到右边，润色键看不到），所以浅色、深色都放在截各个场景之前。不改屏幕大小。
      * #202：润色键露在屏幕上放成功时的扫光，CI 模拟器的显卡模拟整个崩掉（一层层单独放试出来的；扫光改成 4 个点镜像，见 AiMotionViews 的 successFlash）。
+     * 浅色那轮再截两张关了「执行时的动画」的（系统动画开着）：停止图标高光停在上边、没有星星；成功时绿勾淡入停 1.2 秒再淡出，不扫光。
      */
-    private fun motionShots(service: EnclaveImeService) {
-        step("motion: animator scale 1")
+    private fun motionShots(service: EnclaveImeService, suffix: String) {
+        main {
+            service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+            service.ai.reload()
+        }
+        step("motion$suffix: animator scale 1")
         shell("settings put global animator_duration_scale 1")
         SystemClock.sleep(1000)
-        step("motion: scene running")
+        step("motion$suffix: scene running")
         main { service.ai.debugScene("running") }
-        shot("ai-21-motion-running-a")
+        shot("ai-21-motion-running-a$suffix")
         SystemClock.sleep(500)
-        step("motion: screencap running-b")
-        shell("screencap -p $DIR/ai-22-motion-running-b.png")
-        step("motion: scene success")
+        step("motion$suffix: screencap running-b")
+        shell("screencap -p $DIR/ai-22-motion-running-b$suffix.png")
+        step("motion$suffix: scene success")
         main { service.ai.debugScene("success") }
-        shot("ai-23-motion-success-check")
+        shot("ai-23-motion-success-check$suffix")
         SystemClock.sleep(1700)
-        step("motion: screencap success-sweep")
-        shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
-        step("motion: scene bar")
+        step("motion$suffix: screencap success-sweep")
+        shell("screencap -p $DIR/ai-24-motion-success-sweep$suffix.png")
+        if (suffix.isEmpty()) {
+            runBlocking { AiServices.setNow("polishAnimation", JsonPrimitive(false)) }
+            main {
+                service.ai.reload()
+                service.ai.debugScene("running")
+            }
+            shot("ai-25-reduced-running")
+            step("motion: reduced success")
+            main { service.ai.debugScene("success") }
+            // 绿勾 0.2 秒淡入、停到 1.4 秒：0.6 秒时截。
+            SystemClock.sleep(600)
+            shell("screencap -p $DIR/ai-26-reduced-success.png")
+            runBlocking { AiServices.setNow("polishAnimation", null) }
+            main { service.ai.reload() }
+        }
+        step("motion$suffix: scene bar")
         main { service.ai.debugScene("bar") }
         shell("settings put global animator_duration_scale 0")
         SystemClock.sleep(1000)
-        step("motion: done")
+        step("motion$suffix: done")
     }
 
     @Test
@@ -170,7 +190,13 @@ class AiKeyboardScreenshotTest {
             waitFor("配了接口后显示润色键") { service.ai.showsPolishKey.takeIf { it } }
             main { service.ai.debugScene("ask") }
             assertNotNull("展开 AI 卡后回车换成识意键", waitFor("识意键") { service.ai.enterAI })
-            shots(service, "")
+            motionShots(service, "")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(1500)
+            motionShots(service(scenario), "-dark")
+            shell("cmd uimode night no")
+            SystemClock.sleep(1500)
+            shots(service(scenario), "")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
             shots(service(scenario), "-dark")

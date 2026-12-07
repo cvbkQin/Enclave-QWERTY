@@ -239,6 +239,8 @@ fun AiBar(
 /**
  * AI 栏中间能左右滑的一段（iOS AIKeyStrip）：哪边还有被遮住的键，哪边就渐隐（约这一段的 9%，最少 12）；
  * 滑到头那边收掉。[reveal] 变成 true 时（帮回键弹出）0.2 秒滑到让它露出来。
+ * 这一段占满 AI 栏整排的高（竖屏 44，键 34，上下各留 5；横屏 38、键 32，各留 3），渐隐用的离屏层按这个高裁：
+ * 执行中键下的投影（往下偏 1.75、模糊 2.75，iOS runningShadow）才露得出来，不会齐着键的上下边被切掉（02 对照 12-07）。
  */
 @Composable
 private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.(helpRight: (Float) -> Unit) -> Unit) {
@@ -258,6 +260,7 @@ private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable
     val rightAlpha by androidx.compose.animation.core.animateFloatAsState(if (right) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeR")
     Row(
         modifier
+            .fillMaxHeight()
             .onGloballyPositioned { width = it.size.width }
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
