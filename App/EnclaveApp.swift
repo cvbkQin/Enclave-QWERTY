@@ -21,6 +21,8 @@ struct EnclaveApp: App {
         } else {
             SharedStorage.defaults.removeObject(forKey: KeyboardDebug.key)
         }
+        // 性能基准被打断时键盘停在九宫格：不带 bench 启动（run-bench.sh 收尾就是这样）时改回原来的布局。
+        if !KeyboardDebug.options.contains("bench") { KeyboardDebug.restoreLayoutAfterBench() }
         // 测试常用词：-commonWords "张三丰,me@example.com=yx" 写入几个词（= 后面是编码，不写就按拼音）。
         if let index = args.firstIndex(of: "-commonWords"), args.indices.contains(index + 1) {
             CommonWordStore.save(args[index + 1].split(separator: ",").map { item in
@@ -77,9 +79,15 @@ struct EnclaveApp: App {
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
+                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条）。
+                    RimeDeployer.shared.deployIfNeeded()
+                    DictAutoUpdate.shared.checkIfDue()
+                    GrammarDownloader.shared.refresh()
+                    GrammarDownloader.shared.resumeInForegroundIfStalled()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
                     ICloudSyncScheduler.schedule()
+                    DictUpdateScheduler.schedule()
                 }
                 .onOpenURL { url in
                     // 点开 .enclave 备份文件：到设置 › 备份与恢复，弹恢复面板。
@@ -88,7 +96,7 @@ struct EnclaveApp: App {
                         router.openSettings(.backup)
                         return
                     }
-                    // enclave://playground 直接打开「试一试」并弹出键盘，方便在模拟器里截图测试。
+                    // enclave://playground 直接打开打字板并弹出键盘，方便在模拟器里截图测试。
                     guard url.scheme == "enclave" else { return }
                     switch url.host {
                     case "playground": router.openPlayground()
@@ -142,6 +150,8 @@ struct RootView: View {
 
     var body: some View {
         tabs
+            // 打开「自动保存复制的内容」的确认卡（CA4，每次从关拨到开都弹）：屏幕中间，盖住整个 App 包括标签栏。
+            .overlay { AutoSaveConsentHost() }
             .onAppear { router.setWideLayout(wide) }
             .onChange(of: wide) { router.setWideLayout($0) }
             // 首次打开先看隐私说明（CP1），不能下滑关掉。iPad 宽屏时是居中的表单窗口（PA4 ⑦）。
@@ -257,9 +267,9 @@ final class AppRouter: ObservableObject {
     /// 原来的「AI」标签（R0，11-22 改名）：接口和提示词两件事放在一个标签里。
     static var aiTabTitle: String { L("接口和提示词", "API & Prompts", "API とプロンプト") }
 
-    /// 设置里的二级页。setup：首次设置（欢迎页四步）；firstScene：使用指引的第一个场景（enclave://playground）。
+    /// 设置里的二级页。setup：首次设置（欢迎页四步）；scratchPad：打字板（enclave://playground，设置里没有入口）。
     enum SettingsPage: String, Hashable {
-        case setup, playground, firstScene, privacy, about, unlock, language, privacyPolicy, licenses, diagnostics, feedback, testTools, backup
+        case setup, scratchPad, privacy, about, unlock, language, privacyPolicy, licenses, diagnostics, feedback, testTools, backup, tour
     }
 
     /// 在「文件」等处点开的 .enclave 备份文件：备份页读到后弹恢复面板。
@@ -270,6 +280,9 @@ final class AppRouter: ObservableObject {
 
     /// 词库页下面的两行：热门词库、导入的词库（三级页）。
     typealias ExtDictGroupPage = ExtDict.Group
+
+    /// 热门词库里收进二级页的一行（T109）：游戏词库（game）、工业品（gongye）。
+    struct ExtDictFamilyPage: Hashable { let family: String }
 
     /// 热门词库、导入的词库页里点一个扩展词库进详情。
     struct ExtDictPage: Hashable { let id: String }
@@ -308,12 +321,27 @@ final class AppRouter: ObservableObject {
     @Published var guideProvider: Provider = .deepseek
     /// 从接口页「配置教程」打开时是哪一页（Key 填回那一页）；引导里打开为 nil。
     @Published var guideTarget: GuideTarget?
+    /// 教程看哪一边（中国大陆 / 非中国大陆，T102 NC3）：nil 按 App Store 地区；教程顶上能切换。
+    @Published var guideSide: APISide?
 
-    /// 接口页格子右下角「配置教程」（TA1、TA2）：只走这一家的 4 步，右上是 ×。
-    func openTutorial(_ provider: Provider, answer: Bool) {
+    /// 引导「自己填写」/ Ollama 要接口页弹出新建配置页；接口页处理完清掉。
+    struct NewConfigRequest: Equatable {
+        var template: ConfigTemplate?
+    }
+    @Published var newConfig: NewConfigRequest?
+
+    /// 接口页「配置教程」（TA1、TA2）、常用 API 地址里的「教程」：只走这一家的 4 步，右上是 ×。side：跟配置地址那一边。
+    func openTutorial(_ provider: Provider, answer: Bool, side: APISide? = nil) {
         guideProvider = provider
+        guideSide = side
         guideTarget = answer ? .answer : .rewrite
         setupGuide = .step(1)
+    }
+
+    /// 跳到润色接口页并直接弹出新建配置页（template 预先填好那一家）。
+    func openNewConfig(_ template: ConfigTemplate? = nil) {
+        openModel(detail: true)
+        newConfig = NewConfigRequest(template: template)
     }
 
     /// 隐私说明关掉后：同意了、引导没看过、接口也没配，就接着弹引导。
@@ -355,7 +383,7 @@ final class AppRouter: ObservableObject {
     }
 
     init() {
-        // 截图用：-playground 打开第一个场景；-homePage commonWords / keyboardWords / lab / keyboard 打开首页的二级页；
+        // 截图用：-playground 打开打字板并弹键盘；-homePage commonWords / keyboardWords / keyboard 打开键盘标签的二级页；
         // -appPage model 打开设置里的某一页；-appTab styles 切标签。
         let args = ProcessInfo.processInfo.arguments
         #if DEBUG
@@ -389,7 +417,7 @@ final class AppRouter: ObservableObject {
             switch args[i + 1] {
             case "reset": FeatureTour.seen = false
             case "seen": FeatureTour.seen = true
-            case "open": setupGuide = .tourReplay
+            case "open": setupGuide = .tourReplay(nil)
             default: break
             }
         }
@@ -401,11 +429,10 @@ final class AppRouter: ObservableObject {
         if args.contains("-rimeEval") { RimeEval.runWhenDeployed() }
         #endif
         if args.contains("-playground") { openPlayground() }
-        // 旧的 -homePage 参数：键盘那几页现在在键盘标签，使用指引在设置。
+        // 旧的 -homePage 参数：键盘那几页现在在键盘标签。
         if let i = args.firstIndex(of: "-homePage"), args.indices.contains(i + 1) {
             switch args[i + 1] {
             case "keyboard": openKeyboard()
-            case "lab": openSettings(.playground)
             case let name: if let page = KeyboardPage(rawValue: name) { openKeyboard(page) }
             }
         }
@@ -454,9 +481,9 @@ final class AppRouter: ObservableObject {
         }
     }
 
-    /// enclave://playground：打开使用指引的第一个场景，进去自动弹键盘。
+    /// enclave://playground、-playground：打开打字板，进去自动弹键盘（截图、打字基准用）。
     func openPlayground() {
-        settingsPath = [.playground, .firstScene]
+        settingsPath = [.scratchPad]
         tab = .settings
     }
 
@@ -821,6 +848,11 @@ final class AppStore: ObservableObject {
         var ok = false
         if case .success = result { ok = true }
         SharedStorage.defaults.set(ok, forKey: testKey)
+        // 上手引导第 3 步「连接 AI」（T95）：润色测通就算定了问答，默认和润色用同一个配置；另配过问答 Key 的不动。
+        if ok && !WelcomeSetup.answerDecided {
+            WelcomeSetup.answerDecided = true
+            if answerApiKey.isEmpty { settings.separateAnswer = false }
+        }
         // 测试也算一次请求，润色卡的最近 20 次里有它；先记再改状态，接口卡收到变化时就能读到这一次。
         UsageStats.recordRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: settings.model, error: failure, test: true)
         testFailure = reason

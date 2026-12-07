@@ -1090,6 +1090,7 @@ extension KeyboardModel {
             case .layout(let layout)?:
                 if layout != settings.keyboardLayout {
                     if !chineseMode { toggleChinese() }
+                    KeyboardDebug.layoutChangedByUser()
                     setLayout(layout)
                 }
             case .display(let display)?:
@@ -1323,6 +1324,8 @@ extension KeyboardModel {
         let newComposition = engine.composition
         let compositionChanged = newComposition != composition
         if compositionChanged { composition = newComposition }
+        // 修改 AI 结果时选中了一段又打拼音：第一个字母就先删掉选中的字（T105）。
+        if compositionChanged, !newComposition.isEmpty, target == .card, cardSelection != nil { dropCardSelectionForComposing() }
         // 123 页上接着 v 打数字（快捷输入的大写金额）时，拼写栏也留着显示 v123.45。
         let row = !composition.isEmpty && (layer == .letters || (engine as? QueuedEngine)?.acceptsNumberKey("0") == true)
         if row != pinyinRowShown {
@@ -1556,6 +1559,15 @@ extension KeyboardModel {
             // 截图用：替换后「只替换了读到的一段」、去 App 设置的提示，停住不消失。
             case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNotes(partial: true)
             case "openAppFailed": debugShowNotes(partial: false)
+            // 截图用：读剪贴板被拒的提示条停住不消失，看在窄键盘上会不会被截断（PR #153）。最长的是 iPhone 中文、App 英文
+            // （App 名是「飞地输入法」，配英文路径），配 lang:en；iPhone 是英文时 App 名是较短的 Enclave。
+            // 放在 lang:ja 之类后面，先换界面语言再出提示。
+            case "toast:pasteDenied":
+                let denied = ClipboardHistory.pasteDenied
+                showKeysToast(denied.reason, detail: denied.path, duration: 600)
+            // 截图用：界面语言（和 App 设置里选的是同一个值，会存下来；lang:system 改回跟随 iPhone）。
+            case "lang:system", "lang:zh", "lang:en", "lang:ja":
+                if let language = AppLanguage(rawValue: String(option.dropFirst(5))) { Loc.setting = language }
             case "quotaUsed": debugShowGate(.quotaUsed)
             // iPad 横排提示卡（PK12）截图用：没开完全访问、第一次发送确认（换了地址）。
             case "gate:fullAccess": debugShowGate(.fullAccess)

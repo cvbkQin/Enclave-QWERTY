@@ -1,0 +1,24 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_hollowknight
+version: "2026-12-03"
+sort: by_weight
+...
+空洞骑士	kong dong qi shi	9
+圣巢	sheng chao	9
+德特茅斯	de te mao si	8
+苍绿之径	cang lv zhi jing	8
+真菌荒地	zhen jun huang di	8
+泪水之城	lei shui zhi cheng	8
+深邃巢穴	shen sui chao xue	8
+王国边缘	wang guo bian yuan	8
+呼啸悬崖	hu xiao xuan ya	7
+辐光	fu guang	7
+苍白之王	cang bai zhi wang	7
+驱虫者	qu chong zhe	7
+螳螂领主	tang lang ling zhu	6
+守望者骑士	shou wang zhe qi shi	6
+灵魂大师	ling hun da shi	5
+叛徒领主	pan tu ling zhu	4
+骨钉	gu ding	4

@@ -40,6 +40,65 @@ enum SharedStorage {
 enum KeyboardDebug {
     static let key = "debug.keyboardState"
 
+    /// 用户自己换了布局（键盘里的布局菜单、App 设置、功能介绍页）：Debug 下删掉性能基准留下的布局记录，
+    /// 免得用户九宫格 → 全键盘 → 九宫格换回来以后，记录又对上、被改回全键盘（复核 8）。Release 里什么都不做。
+    static func layoutChangedByUser() {
+        #if DEBUG
+        clearBenchLayout()
+        #endif
+    }
+
+    #if DEBUG
+    /// 性能基准的布局记录（KeyboardBench 写，正常跑完自己删）：「开始前的布局|基准现在切到的布局」。
+    /// 基准中途被打断（Ctrl-C、超时、引擎卡住）时键盘来不及切回，run-bench.sh 收尾时不带 bench 启动一次 App，App 按它改回去。
+    /// 只有当前布局还是基准切过去的那个时才改回（或下次跑时当作「原来的布局」）：用户后来自己换过就不动
+    /// （自己换布局时也会删掉这条记录），记录放多久都不会把九宫格错当成原来的布局。
+    static let benchLayoutKey = "debug.benchRestoreLayout"
+
+    struct BenchLayouts: Equatable {
+        /// 基准开始前的布局。
+        let original: KeyboardLayout
+        /// 基准最后切到的布局。
+        let current: KeyboardLayout
+    }
+
+    static func saveBenchLayouts(_ layouts: BenchLayouts) {
+        SharedStorage.defaults.set("\(layouts.original.rawValue)|\(layouts.current.rawValue)", forKey: benchLayoutKey)
+    }
+
+    /// 读不懂的（比如老格式「布局|时间」）当作没有，顺手删掉。
+    static var savedBenchLayouts: BenchLayouts? {
+        guard let text = SharedStorage.defaults.string(forKey: benchLayoutKey) else { return nil }
+        let parts = text.split(separator: "|").map(String.init)
+        guard parts.count == 2, let original = KeyboardLayout(rawValue: parts[0]), let current = KeyboardLayout(rawValue: parts[1]) else {
+            clearBenchLayout()
+            return nil
+        }
+        return BenchLayouts(original: original, current: current)
+    }
+
+    /// 当前布局还是基准切过去的那个时，基准开始前的布局；用户后来自己换过就是 nil。
+    static func benchOriginalLayout(current layout: KeyboardLayout) -> KeyboardLayout? {
+        guard let saved = savedBenchLayouts, saved.current == layout else { return nil }
+        return saved.original
+    }
+
+    static func clearBenchLayout() {
+        SharedStorage.defaults.removeObject(forKey: benchLayoutKey)
+    }
+
+    /// App 启动时（不带 bench）调：上次基准被打断留下的布局改回去（用户后来自己换过就不动），记录删掉。
+    static func restoreLayoutAfterBench() {
+        guard SharedStorage.defaults.object(forKey: benchLayoutKey) != nil else { return }
+        var settings = SettingsStore.load()
+        let original = benchOriginalLayout(current: settings.keyboardLayout)
+        clearBenchLayout()
+        guard let original, original != settings.keyboardLayout else { return }
+        settings.keyboardLayout = original
+        SettingsStore.save(settings)
+    }
+    #endif
+
     /// 例如 ["expanded", "nine", "compose:nihao"]。
     static var options: [String] {
         #if DEBUG

@@ -1,0 +1,23 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_dontstarve
+version: "2026-12-03"
+sort: by_weight
+...
+薇洛	wei luo	9
+温蒂	wen di	9
+薇克巴顿	wei ke ba dun	9
+韦斯	wei si	9
+薇格弗德	wei ge fu de	8
+沃姆伍德	wo mu wu de	8
+沃比	wo bi	8
+猪人	zhu ren	8
+兔人	tu ren	8
+鱼人	yu ren	7
+蜘蛛女王	zhi zhu nv wang	7
+熊獾	xiong huan	7
+龙蝇	long ying	7
+蚁狮	yi shi	6
+科学机器	ke xue ji qi	4
+炼金引擎	lian jin yin qing	3

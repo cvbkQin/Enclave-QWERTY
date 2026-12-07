@@ -90,4 +90,26 @@ final class ExtDictFormatTests: XCTestCase {
         XCTAssertTrue(patched.contains("  - cn_dicts/yiren\n  - ext_dicts/ext_lol\n  - ext_dicts/ext_meme\n...\n"))
         XCTAssertEqual(ExtDictFormat.patchImportTables(dict, tables: []), dict)
     }
+
+    func testDeduplicateKeepsFirstWithLargestWeight() {
+        let law = "---\nname: ext_law\n...\n民法典\tmin fa dian\t5\n合同法\the tong fa\t9\n"
+        let baike = "---\nname: ext_baike\n...\n# 注释\n民法典\tmin fa dian\t8\n合同法\the tong fa\t3\n合同\the tong\n维基百科\twei ji bai ke\t1\n"
+        let (texts, removed) = ExtDictFormat.deduplicate([law, baike])
+        XCTAssertEqual(removed, [0, 2])
+        // 重复的留在前面的词库里，权重取大的。
+        XCTAssertEqual(texts[0], "---\nname: ext_law\n...\n民法典\tmin fa dian\t8\n合同法\the tong fa\t9\n")
+        XCTAssertEqual(texts[1], "---\nname: ext_baike\n...\n# 注释\n合同\the tong\n维基百科\twei ji bai ke\t1\n")
+        XCTAssertEqual(ExtDictFormat.entryCount(texts[1]), 2)
+    }
+
+    func testDeduplicateLeavesOtherReadingsAndNonRimeText() {
+        let a = "---\n...\n长大\tzhang da\t1\n"
+        let b = "---\n...\n长大\tchang da\t1\n长大\tzhang da\t1\n"
+        let (texts, removed) = ExtDictFormat.deduplicate([a, b, "不是词库"])
+        XCTAssertEqual(removed, [0, 1, 0])
+        XCTAssertEqual(texts[1], "---\n...\n长大\tchang da\t1\n")
+        XCTAssertEqual(texts[2], "不是词库")
+        // 只有一个词库：原样不动。
+        XCTAssertEqual(ExtDictFormat.deduplicate([b]).texts, [b])
+    }
 }
