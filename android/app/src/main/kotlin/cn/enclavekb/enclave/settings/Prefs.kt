@@ -139,6 +139,8 @@ object PrefKeys {
     val clipboardPanelLeftAt = doublePreferencesKey("clipboard.panelLeftAt")
     /** 安卓专有：上次看过的那次复制（ClipDescription 的时间戳，iOS 用 changeCount）。 */
     val clipboardLastSeen = longPreferencesKey("android.clipboard.lastSeen")
+    // App/SettingsView.swift DoublePinyin.lastChosen：最近选的双拼方案，「打法」切回全拼再切双拼时还是它（不备份）。
+    val doublePinyinLastScheme = stringPreferencesKey("doublePinyin.lastScheme")
     // Shared/CommonWords.swift：键盘常用语的显示方式 both / title / content
     val phraseDisplay = stringPreferencesKey("commonWords.keyboard.display")
     // Keyboard/KeyboardModel+Clipboard.swift：「常用 / 剪贴板」左栏占的比例

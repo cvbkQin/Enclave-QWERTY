@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.AIHistory
@@ -26,8 +28,14 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -83,7 +91,10 @@ object AiServices {
 
     val settingsFlow: StateFlow<cn.enclavekb.enclave.settings.EnclaveSettings> get() = Prefs.settings
 
-    /** 改一个 AI 设置字段（null 删掉，回到默认）。不等写完；读 [settings] 立刻能看到（见 [pending]）。 */
+    /**
+     * 改一个 AI 设置字段（null 删掉，回到默认）。不等写完：[settings] 要等 DataStore 写完、[Prefs.data] 收到才是新值，
+     * 写完马上要用的话自己拿着新值（比如 applySavedApi 用配置本身，不读 [settings]）。界面收 [settingsFlow]，到了会自己刷新。
+     */
     fun set(key: String, value: JsonElement?) {
         Prefs.setSettings(key, value)
     }
@@ -120,10 +131,15 @@ object AiServices {
 /**
  * [AiStore] 接到设置存储（DataStore）上：键名照 iOS。写入先进内存，马上读得到（DataStore 写完要等一下），再写盘。
  * history.retentionDays 照备份格式存成整数。
+ *
+ * 内存里那份要留到 [Prefs.snapshot] 也读得到新值才去掉：DataStore 写完到 [Prefs.data] 收到新值之间还隔一下，
+ * 写完就去掉的话，这一下读到的是旧值（比如新建配置保存后马上回到接口页，列表里还没有它）。
  */
 class PrefsAiStore : AiStore {
     private val pending = ConcurrentHashMap<String, Any>()
     private object Removed
+    /** 一次只跑一个：先写的先交给 DataStore，同一个键连写两次不会后写的先落盘。 */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     override fun getString(key: String): String? {
         pending[key]?.let { return if (it === Removed) null else it as? String }
@@ -132,16 +148,15 @@ class PrefsAiStore : AiStore {
     }
 
     override fun putString(key: String, value: String?) {
-        pending[key] = value ?: Removed
-        Prefs.launchEdit { prefs ->
-            if (key == PrefKeys.historyRetentionDays.name) {
-                val days = value?.toIntOrNull()
-                if (days == null) prefs.remove(PrefKeys.historyRetentionDays) else prefs[PrefKeys.historyRetentionDays] = days
-            } else {
-                val k = stringPreferencesKey(key)
-                if (value == null) prefs.remove(k) else prefs[k] = value
+        if (key == PrefKeys.historyRetentionDays.name) {
+            val days = value?.toIntOrNull()
+            write(key, value, { prefs -> if (days == null) prefs.remove(PrefKeys.historyRetentionDays) else prefs[PrefKeys.historyRetentionDays] = days }) {
+                it[PrefKeys.historyRetentionDays] == days
             }
-        }.invokeOnCompletion { pending.remove(key, value ?: Removed) }
+        } else {
+            val k = stringPreferencesKey(key)
+            write(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }
+        }
     }
 
     override fun getBoolean(key: String): Boolean? {
@@ -150,11 +165,22 @@ class PrefsAiStore : AiStore {
     }
 
     override fun putBoolean(key: String, value: Boolean?) {
-        pending[key] = value ?: Removed
-        Prefs.launchEdit { prefs ->
-            val k = booleanPreferencesKey(key)
-            if (value == null) prefs.remove(k) else prefs[k] = value
-        }.invokeOnCompletion { pending.remove(key, value ?: Removed) }
+        val k = booleanPreferencesKey(key)
+        write(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }
+    }
+
+    /** 先记进内存，写盘，等 [Prefs.data] 读到新值（最多等 5 秒）再从内存去掉；这期间又写了同一个键就留着后写的那个。 */
+    private fun write(key: String, value: Any?, edit: (MutablePreferences) -> Unit, landed: (Preferences) -> Boolean) {
+        val marker = value ?: Removed
+        pending[key] = marker
+        scope.launch {
+            try {
+                Prefs.edit(edit)
+                withTimeoutOrNull(5_000) { Prefs.data.first { landed(it) } }
+            } finally {
+                pending.remove(key, marker)
+            }
+        }
     }
 }
 

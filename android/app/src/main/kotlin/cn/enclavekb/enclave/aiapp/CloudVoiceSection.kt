@@ -105,10 +105,11 @@ fun CloudVoiceSection() {
                 if (key.isNotBlank()) AiServices.secrets.set(KeyAccounts.VOICE, key.trim())
                 key = ""
                 hasKey = AiServices.secrets.get(KeyAccounts.VOICE) != null
-                // 换了服务商或地址：先确认发往新地址。
-                if (!CloudVoiceSettings.isConsented(store, CloudVoiceSettings.config(store))) confirm = true
-                status = if (hasKey) L("已保存，按住麦克风键说话就用云端识别", "Saved. Voice input now uses the cloud.", "保存しました。音声入力はクラウドで認識します")
-                else L("已保存；还没填 Key，暂时仍用本地识别", "Saved. No key yet, so on-device recognition is still used.", "保存しました。キーがないため端末内で認識します")
+                // 换了服务商或地址：先确认发往新地址；同意了才算用上云端（之前这里先写「已保存，就用云端识别」，没同意时其实还是本地）。
+                if (!CloudVoiceSettings.isConsented(store, CloudVoiceSettings.config(store))) {
+                    status = null
+                    confirm = true
+                } else status = savedStatus(hasKey)
             }
             if (hasKey) {
                 RowDivider()
@@ -122,8 +123,12 @@ fun CloudVoiceSection() {
     }
 
     if (confirm) {
+        val notAgreed = {
+            confirm = false
+            status = L("没有同意，暂时仍用本地识别", "Not agreed. Using on-device recognition for now.", "同意されていないため、端末内で認識します")
+        }
         AlertDialog(
-            onDismissRequest = { confirm = false },
+            onDismissRequest = notAgreed,
             title = { Text(L("改用云端识别？", "Use cloud recognition?", "クラウド認識を使いますか？")) },
             text = {
                 val endpoint = CloudVoiceSettings.endpoint(CloudVoiceSettings.config(store))
@@ -139,14 +144,17 @@ fun CloudVoiceSection() {
                     CloudVoiceSettings.setCloud(store, true)
                     cloud = true
                     confirm = false
+                    status = savedStatus(hasKey)
                 }) { Text(L("同意并使用", "Agree", "同意して使う")) }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    confirm = false
-                    status = L("没有同意，暂时仍用本地识别", "Not agreed. Using on-device recognition for now.", "同意されていないため、端末内で認識します")
-                }) { Text(L("取消", "Cancel", "キャンセル")) }
+                TextButton(onClick = notAgreed) { Text(L("取消", "Cancel", "キャンセル")) }
             },
         )
     }
 }
+
+/** 保存（并同意发往的地址）之后那一行：有 Key 就用云端，没 Key 仍用本地。 */
+private fun savedStatus(hasKey: Boolean) =
+    if (hasKey) L("已保存，按住麦克风键说话就用云端识别", "Saved. Voice input now uses the cloud.", "保存しました。音声入力はクラウドで認識します")
+    else L("已保存；还没填 Key，暂时仍用本地识别", "Saved. No key yet, so on-device recognition is still used.", "保存しました。キーがないため端末内で認識します")

@@ -57,6 +57,17 @@ for mode in light dark; do
   shot "$mode-38-ai-api-configured" --es enclave.route AiApi --ez enclave.demoAi true
   shot "$mode-39-history-records" --es enclave.tab HISTORY --ez enclave.demoAi true
   shot "$mode-40-ai-configured" --es enclave.tab AI --ez enclave.demoAi true
+  # 07-6 双拼：选上双拼后的键盘页，「双拼方案」页（小鹤 + 固定提示、往下滑看零声母和也认全拼、自然码 + 跟着按键变、
+  # 提示关 + 也认全拼开）。debug 包才认 enclave.settings；截完换回全拼，别带到下一轮。
+  shot "$mode-41-keyboard-double" --es enclave.tab KEYBOARD --es enclave.settings doublePinyin=flypy,doublePinyinHintMode=fixed
+  shot "$mode-42-doublepinyin" --es enclave.route DoublePinyin
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-43-doublepinyin-scrolled.png"
+  shot "$mode-44-doublepinyin-dynamic" --es enclave.route DoublePinyin --es enclave.settings doublePinyin=ziranma,doublePinyinHintMode=dynamic
+  shot "$mode-45-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
+  adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
+  sleep 2
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

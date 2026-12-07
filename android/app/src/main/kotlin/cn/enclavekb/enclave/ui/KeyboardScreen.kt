@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import cn.enclavekb.enclave.R
-import cn.enclavekb.enclave.settings.DoublePinyin
 import cn.enclavekb.enclave.settings.FuzzyPinyin
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
@@ -64,20 +63,25 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             }
             if (settings.keyboardLayout == KeyboardLayout.QWERTY) {
                 // 小标题统一放卡片外面做灰色组头（02 意见）。
-                Group(header = stringResource(R.string.kb_typing)) {
+                // 打法（iOS KS2）：选双拼再多一行进「双拼方案」（方案、键上提示、预览都在那页）。
+                val double = settings.doublePinyin
+                val last = lastDoublePinyin(prefs)
+                Group(
+                    header = stringResource(R.string.kb_typing),
+                    footer = listOfNotNull(
+                        deployStatusLine(),
+                        if (double != null) stringResource(R.string.kb_typing_footer_double)
+                        else stringResource(R.string.kb_typing_footer_full, schemeTitle(last), niHaoCode(last)),
+                    ).joinToString("\n"),
+                ) {
                     SegmentedRow(null) {
-                        Segmented(listOf(false, true), settings.doublePinyin != null, {
+                        Segmented(listOf(false, true), double != null, {
                             stringResource(if (it) R.string.kb_double else R.string.kb_full)
-                        }) { Prefs.setSettings("doublePinyin", if (it) settings.doublePinyin ?: DoublePinyin.FLYPY else null) }
+                        }) { setDoublePinyinOn(it) }
                     }
-                }
-                settings.doublePinyin?.let { scheme ->
-                    Group(header = stringResource(R.string.kb_double_scheme)) {
-                        SegmentedRow(null) {
-                            Segmented(DoublePinyin.entries, scheme, {
-                                stringResource(if (it == DoublePinyin.FLYPY) R.string.dp_flypy else R.string.dp_ziranma)
-                            }) { Prefs.setSettings("doublePinyin", it) }
-                        }
+                    if (double != null) {
+                        RowDivider()
+                        SettingRow(stringResource(R.string.kb_double_scheme), value = schemeShortTitle(double), onClick = { push(Route.DoublePinyin) })
                     }
                 }
                 Group(header = stringResource(R.string.kb_quick_punct), footer = stringResource(R.string.kb_quick_punct_footer)) {
