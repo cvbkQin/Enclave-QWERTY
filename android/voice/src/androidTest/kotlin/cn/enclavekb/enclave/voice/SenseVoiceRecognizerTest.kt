@@ -153,10 +153,18 @@ class SenseVoiceRecognizerTest {
     fun d_emptyAndSilence() {
         val r = recognizer()
         assertEquals("", r.recognize(FloatArray(0), 16000))
-        // 一秒静音不应该冒出字来（标点可以有）。
-        val text = r.recognize(FloatArray(16000), 16000)
-        report("silence_text", text)
-        assertTrue("静音识别出：$text", text.none { Character.isLetterOrDigit(it) })
+        // 静音和很小的底噪不应该冒出字来。
+        assertEquals("", r.recognize(FloatArray(16000), 16000))
+        val rnd = java.util.Random(1)
+        val hiss = FloatArray(16000) { (rnd.nextGaussian() * 0.001).toFloat() }
+        assertEquals("", r.recognize(hiss, 16000))
+        // 音量压到十分之一的真录音仍要识别出来（门限不能把小声说话挡掉）。
+        val (samples, rate) = wav("zh.wav")
+        val quiet = FloatArray(samples.size) { samples[it] * 0.1f }
+        report("zh_wav_rms", "%.4f".format(SenseVoiceRecognizer.rms(samples)))
+        val text = r.recognize(quiet, rate)
+        report("zh_wav_quiet_text", text)
+        assertTrue("小声录音识别结果：$text", text.contains("开饭时间"))
     }
 
     @Test

@@ -42,7 +42,9 @@ class SenseVoiceRecognizer(filesDir: File, numThreads: Int = defaultThreads()) :
     @Synchronized
     override fun recognize(samples: FloatArray, sampleRate: Int): String {
         val r = checkNotNull(recognizer) { "已释放" }
-        if (samples.isEmpty()) return ""
+        // 没说话（静音或很小的底噪）直接返回空：SenseVoice 对纯静音会编出字来（模拟器上全零录音出过「그。」）。
+        // P0 先用音量门限挡一下，P1 换 Silero VAD 切掉首尾静音。
+        if (samples.isEmpty() || rms(samples) < SILENCE_RMS) return ""
         val stream = r.createStream()
         try {
             stream.acceptWaveform(samples, sampleRate)
@@ -62,6 +64,15 @@ class SenseVoiceRecognizer(filesDir: File, numThreads: Int = defaultThreads()) :
     override fun close() = release()
 
     companion object {
+        /** 约 -54 dBFS。正常说话的 RMS 在 0.02–0.2，压低到十分之一音量的录音也在门限以上（有测试）。 */
+        const val SILENCE_RMS = 0.002f
+
+        fun rms(samples: FloatArray): Float {
+            var sum = 0.0
+            for (x in samples) sum += x * x
+            return kotlin.math.sqrt(sum / samples.size).toFloat()
+        }
+
         /** 大核一般 2–4 个；超过 4 个线程 SenseVoice 不再明显变快，还更费电。 */
         fun defaultThreads(): Int = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
     }
