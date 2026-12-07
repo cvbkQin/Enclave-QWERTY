@@ -20,8 +20,12 @@ data class ExtDictCatalog(
     val builtinUpdates: List<BuiltinUpdate> = emptyList(),
     /** 二级页（game、gongye）的名字和页底灰字（T109）。 */
     val families: Map<String, Family> = emptyMap(),
+    /** 只收了游戏名、没有单独词库的游戏（游戏词库页搜索的第二组，iOS GameTitle）。 */
+    val gameTitles: List<GameTitle> = emptyList(),
 ) {
     data class Family(val name: Text, val note: Text?)
+
+    data class GameTitle(val name: String, val platform: String)
 
     /** 三种语言的文字；缺的用中文。 */
     data class Text(val zh: String, val en: String? = null, val ja: String? = null) {
@@ -102,7 +106,11 @@ data class ExtDictCatalog(
                 val o = v as? JsonObject ?: return@mapNotNull null
                 text(o["name"])?.let { k to Family(it, text(o["note"])) }
             }.toMap()
-            return ExtDictCatalog(dicts, grammar, updates, families)
+            val titles = (root["gameTitles"] as? JsonArray).orEmpty().mapNotNull { e ->
+                val o = e as? JsonObject ?: return@mapNotNull null
+                GameTitle(o.str("name") ?: return@mapNotNull null, o.str("platform") ?: "")
+            }
+            return ExtDictCatalog(dicts, grammar, updates, families, titles)
         }
 
         private fun item(e: JsonElement): Item {

@@ -323,6 +323,9 @@
     <string name="dict_all_n">すべて %1$s 個</string>
     <string name="dict_n">%1$s 個</string>
     <string name="dict_game_with_dict">辞書あり</string>
+    <string name="dict_game_name_only">名前のみ</string>
+    <string name="dict_game_title_hint">「%1$s」を入れるとこの名前を入力できます</string>
+    <string name="dict_gamenames">ゲームタイトル</string>
     <string name="dict_game_not_found">このゲームはありません。「読み込んだ辞書」でファイルから読み込めます。</string>
     <string name="dict_game_footer">キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲーム名」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。</string>
     <string name="game_hot">人気</string>
