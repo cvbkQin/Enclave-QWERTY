@@ -41,6 +41,9 @@ enum class PinyinDisplay(val key: String) { ROW("row"), SIDE("side") }
 /** 「，。」键放在空格哪边（quickPunctSide）。 */
 enum class QuickPunctSide(val key: String) { LEFT("left"), RIGHT("right") }
 
+/** 主要语言（设置里的 inputLanguage，iOS InputLanguage）：中文、英文为主、只用英文。 */
+enum class InputLanguageSetting(val key: String) { CHINESE("chinese"), ENGLISH_FIRST("englishFirst"), ENGLISH_ONLY("englishOnly") }
+
 /** 一个按键做什么（iOS KeyKind）。 */
 sealed interface KeyKind {
     data class Letter(val letter: String) : KeyKind
@@ -212,6 +215,8 @@ data class KeyLayoutState(
     val pinyinSide: Boolean = false,
     val landscape: Boolean = false,
     val quickPunct: QuickPunctSide? = QuickPunctSide.RIGHT,
+    /** 只用英文：中/英键换成「,」，没有「，。」键（iOS KeyLayout）。 */
+    val englishOnly: Boolean = false,
 )
 
 object KeyLayout {
@@ -325,10 +330,10 @@ object KeyLayout {
         x += side
         if (state.needsGlobeKey) add("globe", KeyKind.Globe, x, 3, side) else add("emoji", KeyKind.Emoji, x, 3, side)
         x += side
-        add("chinese", KeyKind.ToggleChinese, x, 3, toggle)
+        if (state.englishOnly) add("comma", KeyKind.Symbol(","), x, 3, toggle) else add("chinese", KeyKind.ToggleChinese, x, 3, toggle)
         x += toggle
         // 「，。」键：宽一格，只从空格里让出来。
-        val punct = if (state.layer == KeyLayer.LETTERS) state.quickPunct else null
+        val punct = if (state.layer == KeyLayer.LETTERS && !state.englishOnly) state.quickPunct else null
         val punctKind = KeyKind.QuickPunct(state.chineseMode)
         if (punct == QuickPunctSide.LEFT) {
             add("quickPunct", punctKind, x, 3, unit)

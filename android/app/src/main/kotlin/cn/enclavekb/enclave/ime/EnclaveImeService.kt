@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import cn.enclavekb.enclave.ui.AppLanguage
 import android.content.res.Resources
 import android.content.ClipboardManager
@@ -116,6 +117,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }
     // 第三项：按下时打字去哪（07-8：对方输入框、识意框还是回答卡），引擎处理完照它上屏。
     private val keys = Channel<Triple<KeyAction, Long, AiController.Target>>(Channel.UNLIMITED)
+    /** 排进 [keys]、引擎还没处理完的键，顺序和 [keys] 一样（主线程用）：动态热区按算进它们的拼音判键。 */
+    private val queuedKeys = ArrayDeque<KeyAction>()
     val metrics = KeyMetrics()
     private var createdAt = 0L
     private val voice by lazy {
@@ -149,7 +152,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
             withContext(RimeRuntime.dispatcher) { ensureSession() }
-            for ((action, pressedAt, target) in keys) process(action, pressedAt, target)
+            for ((action, pressedAt, target) in keys) {
+                try {
+                    process(action, pressedAt, target)
+                } finally {
+                    queuedKeys.removeFirstOrNull()
+                }
+            }
         }
     }
 
@@ -203,6 +212,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         uiLocale = resources.configuration.locales[0].toLanguageTag()
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         model.needsDeploy = !deployer.isUsable
+        // 双拼按已部署的词库算（引擎实际用的），不按设置：设置刚改、还没重新部署时两者不一样。
+        deployer.deployedVersion.let { version ->
+            model.doublePinyin = version?.let(DoublePinyin::fromVersion)
+            model.doublePinyinMixFull = version?.let(DoublePinyin::mixesFull) ?: false
+        }
         model.startInput(hostField(info), hostReturn(info), restarting)
         // 07-9：无痕输入框、密码框里不记剪贴板；键盘弹出时，开了自动保存就看一眼有没有新复制的。
         model.quick.privateField = isPrivateField(info)
@@ -220,7 +234,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         inputViewStartedAt = SystemClock.uptimeMillis()
         Log.i(TAG, "start input view (restarting=$restarting)")
         // 动态热区和纠错用的触点（07-5）接到键盘界面的触摸上。
-        if (model.touch.listener == null) model.touch.listener = LogicTouchListener(logic, model)
+        if (model.touch.listener == null) model.touch.listener = LogicTouchListener(logic, model, ::expectedRawInput)
         logic.calibration.reload()
         englishSuggestions.clear()
         // 联想表、英文词表在后台读；纠错、emoji 的设置在引擎线程上换。
@@ -334,7 +348,27 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     private fun send(action: KeyAction) {
         ai.clearVoiceText()
+        queuedKeys.addLast(action)
         keys.trySend(Triple(action, SystemClock.elapsedRealtimeNanos(), ai.target))
+    }
+
+    /**
+     * 引擎处理完排着的键以后大概会是什么拼音（iOS QueuedEngine.expectedRawInput）：手快时 [KeyboardModel.rawInput] 还差一两个字母，
+     * 动态热区按它判键会偏错。字母、九宫格数字接上去，删除去掉一个，换整段的换掉，上屏、选词这类结果说不准的当清空。
+     */
+    private fun expectedRawInput(): String {
+        var raw = model.rawInput
+        for (action in queuedKeys) {
+            raw = when (action) {
+                is KeyAction.Letter -> raw + action.char.lowercaseChar()
+                is KeyAction.Raw -> raw + action.char
+                KeyAction.Backspace -> raw.dropLast(1)
+                is KeyAction.ReplaceInput -> action.raw
+                KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions -> raw
+                else -> ""
+            }
+        }
+        return raw
     }
 
     /** 引擎线程上处理一个键，回主线程上屏。按键顺序靠 [keys] 保证。 */
@@ -505,6 +539,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     /** 英文字母页：输入框要求句首大写（inputType 带 CAP 标志）时，光标在句首就把 Shift 打开一次。 */
     private fun refreshCaps() {
         val info = editorInfo ?: return
+        // 「自动大写」关了就不自动按 Shift（iOS updateAutoShift 的 settings.autoCapitalize）。
+        if (!Prefs.settings.value.autoCapitalize) return
         if (model.chinese || model.layer != KeyLayer.LETTERS || model.shift == ShiftState.LOCKED) return
         val caps = currentInputConnection?.getCursorCapsMode(info.inputType) ?: 0
         model.shift = if (caps != 0) ShiftState.ONCE else ShiftState.OFF

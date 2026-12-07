@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 
 /** 按键反馈的种类，按键音分字符、删除、空格、回车、功能键（和系统一样）。 */
 enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
@@ -78,6 +79,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var pinyinDisplay by mutableStateOf(storedDisplay())
         private set
     var quickPunctSide by mutableStateOf(storedQuickPunct())
+    /** 主要语言（iOS settings.inputLanguage）：弹出时按它定中英，只用英文时不切中文。 */
+    var inputLanguage by mutableStateOf(storedInputLanguage())
+        private set
 
     private fun storedLayout() =
         KeyboardLayoutSetting.entries.firstOrNull { it.key == platform.getString(PREF_LAYOUT) } ?: KeyboardLayoutSetting.QWERTY
@@ -88,6 +92,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     private fun storedQuickPunct() =
         QuickPunctSide.entries.firstOrNull { it.key == platform.getString(PREF_QUICK_PUNCT) } ?: QuickPunctSide.RIGHT
 
+    private fun storedInputLanguage() =
+        InputLanguageSetting.entries.firstOrNull { it.key == platform.getString(PREF_INPUT_LANGUAGE) } ?: InputLanguageSetting.CHINESE
+
     /**
      * 重新读设置：App 里改了布局、九宫格拼音位置、「，。」键位，键盘下次弹出时跟上（服务一直活着，模型只建一次）。
      * 九宫格方案由服务随后的 [syncSchema] 换。
@@ -96,6 +103,33 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         layoutSetting = storedLayout()
         pinyinDisplay = storedDisplay()
         quickPunctSide = storedQuickPunct()
+        inputLanguage = storedInputLanguage()
+    }
+
+    /** 上次弹出时按的主要语言（iOS appliedLanguage）。 */
+    private var appliedLanguage: InputLanguageSetting? = null
+
+    /**
+     * 键盘弹出时按「主要语言」定中英（iOS applyInputLanguage）：英文为主、只用英文每次都从英文开始；
+     * 中文保持上次的状态，只在刚从英文设置改回中文时切回中文。
+     */
+    fun applyInputLanguage() {
+        val language = inputLanguage
+        when (language) {
+            InputLanguageSetting.ENGLISH_FIRST, InputLanguageSetting.ENGLISH_ONLY -> if (chinese) toggleChinese()
+            InputLanguageSetting.CHINESE ->
+                if (appliedLanguage != null && appliedLanguage != InputLanguageSetting.CHINESE && !chinese) toggleChinese()
+        }
+        appliedLanguage = language
+    }
+
+    /** 中/英键（iOS toggleChinese）：只用英文时不切到中文；正在拼的原样上屏。 */
+    private fun toggleChinese() {
+        if (!chinese && inputLanguage == InputLanguageSetting.ENGLISH_ONLY) return
+        if (chinese && isComposing) output.send(KeyAction.CommitRaw)
+        // 在邮箱框里自己切了中英：之后按用户的来，不再自动切回。
+        autoEnglish = false
+        changeChinese(!chinese)
     }
 
     // MARK: 键盘状态
@@ -156,6 +190,22 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     override val isComposing: Boolean get() = composition.isNotEmpty() || candidates.isNotEmpty()
 
+    /** 已部署词库的双拼方案（全拼时 null），服务在键盘弹出时按已部署的版本号设（iOS doublePinyin）。 */
+    var doublePinyin by mutableStateOf<DoublePinyin?>(null)
+    /** 双拼词库也认全拼（iOS doublePinyinMixFull）。 */
+    var doublePinyinMixFull by mutableStateOf(false)
+
+    /** 动态热区按哪套双拼算：全键盘双拼时是方案，九宫格时不按双拼（iOS touchDoublePinyin）。 */
+    val touchDoublePinyin: DoublePinyin? get() = if (showsNineKey) null else doublePinyin
+
+    /**
+     * 动态热区要不要看拼音上下文（iOS pinyinContextForTouch 的条件）：中文、字母页、没按 Shift 时才看；
+     * 双拼也认全拼时按键不一定成对，只按手指习惯校准。
+     */
+    val touchUsesPinyin: Boolean
+        get() = chinese && layer == KeyLayer.LETTERS && shift == ShiftState.OFF &&
+            (showsNineKey || doublePinyin == null || !doublePinyinMixFull)
+
     /** 中文九宫格（英文、符号页都是全键盘那种）。 */
     val showsNineKey: Boolean get() = chinese && layoutSetting == KeyboardLayoutSetting.NINE_KEY
     /** 按键区现在是九宫格那种排法（九宫格字母页、数字键盘）。 */
@@ -177,6 +227,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             pinyinSide = pinyinSide,
             landscape = landscape,
             quickPunct = quickPunctSide,
+            englishOnly = inputLanguage == InputLanguageSetting.ENGLISH_ONLY,
         )
 
     private var cachedLayout: Triple<KeyLayoutState, Float, KeyLayoutResult>? = null
@@ -254,7 +305,10 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
         // 同一个输入框重启（restarting）时不重读：键盘里刚切的布局还在异步写，读回来可能是旧的。
-        if (!restarting) reloadSettings()
+        if (!restarting) {
+            reloadSettings()
+            applyInputLanguage()
+        }
         hostReturn = returnKey
         val changed = field != hostField
         val keepQuick = restarting && !changed && panel == KeysPanel.QUICK
@@ -275,7 +329,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             autoEnglish = true
         } else if (!englishField && autoEnglish) {
             autoEnglish = false
-            if (!chinese) changeChinese(true)
+            if (!chinese && inputLanguage == InputLanguageSetting.CHINESE) changeChinese(true)
         }
         layer = when (field) {
             HostField.NUMBER, HostField.PHONE -> KeyLayer.DIGITS
@@ -337,11 +391,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             KeyKind.Delete -> output.send(KeyAction.Backspace)
             KeyKind.Space -> output.send(KeyAction.Space)
             KeyKind.Return -> output.send(KeyAction.Enter)
-            KeyKind.ToggleChinese -> {
-                if (chinese && isComposing) output.send(KeyAction.CommitRaw)
-                autoEnglish = false
-                changeChinese(!chinese)
-            }
+            KeyKind.ToggleChinese -> toggleChinese()
             KeyKind.Globe -> output.switchInputMethod()
             KeyKind.Emoticon -> if (isComposing) output.send(KeyAction.ClearComposition) else openPanel(KeysPanel.KAOMOJI)
             KeyKind.Emoji -> openPanel(KeysPanel.EMOJI)
@@ -727,6 +777,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         const val PREF_LAYOUT = "keyboardLayout"
         const val PREF_DISPLAY = "pinyinDisplay"
         const val PREF_QUICK_PUNCT = "quickPunctSide"
+        const val PREF_INPUT_LANGUAGE = "inputLanguage"
         const val PREF_RECENT_EMOJI = "keyboard.recentEmoji"
         const val PREF_RECENT_KAOMOJI = "keyboard.recentKaomoji"
         private const val DOUBLE_TAP = 350L
