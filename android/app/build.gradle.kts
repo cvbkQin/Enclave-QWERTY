@@ -40,6 +40,16 @@ android {
             applicationIdSuffix = ".dev"
             if (devKeystore != null) signingConfig = signingConfigs.getByName("dev")
         }
+        // P0 给用户手机试用的包（CI 产物 enclave-android-phone）：不可调试，打字流畅度和内存比 debug 包接近正式版；
+        // 只带真机的 arm64-v8a。先不混淆（JNI 和 sherpa-onnx 的 keep 规则还没核对完）。正式版打包规范由 04 定。
+        release {
+            applicationIdSuffix = ".dev"
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (devKeystore != null) "dev" else "debug")
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
+        }
     }
 
     compileOptions {

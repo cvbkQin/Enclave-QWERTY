@@ -83,12 +83,12 @@ jobs:
         working-directory: .
         run: bash scripts/fetch-sherpa-onnx-android.sh
       - name: Build debug APK and run unit tests
-        run: ./gradlew --stacktrace assembleDebug testDebugUnitTest assembleDebugAndroidTest
+        run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
       - name: Sizes
         run: |
           apk=$(ls app/build/outputs/apk/debug/*.apk)
           {
-            echo "### APK 大小：$(du -k "$apk" | cut -f1) KB"
+            echo "### APK 大小：debug（arm64 + x86_64）$(du -k "$apk" | cut -f1) KB，手机试用包（release，arm64）$(du -k app/build/outputs/apk/release/*.apk | cut -f1) KB"
             echo
             echo "| 文件 | 解压后 | APK 里（压缩） |"
             echo "| --- | --- | --- |"
@@ -99,6 +99,12 @@ jobs:
         with:
           name: enclave-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+      # 给手机装的包：不可调试、只带 arm64-v8a，比 debug 包小、打字更接近正式版。
+      - uses: actions/upload-artifact@v5
+        with:
+          name: enclave-android-phone-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
       - name: Enable KVM
