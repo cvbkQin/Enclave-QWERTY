@@ -39,7 +39,8 @@ fun EnclaveKeyboard(
                 .padding(top = m.boardTop.dp),
         ) {
             if (!model.landscapeSplit) {
-                PinyinRow(model, Modifier.height(m.pinyinRowHeight.dp))
+                // 横屏全键盘不加拼音行，切法放在候选栏最前面（LN2 ⑥）。
+                if (!model.landscape) PinyinRow(model, Modifier.height(m.pinyinRowHeight.dp))
                 TopRow(model, voiceStatus, Modifier.height(m.topRow.dp), voiceStatusOpensApp)
             }
             Box {
