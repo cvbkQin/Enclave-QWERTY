@@ -172,6 +172,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         AiServices.refreshLanguage(this)
         if (!restarting) ai.onNewField()
         ai.onShown()
+        // 07-8：键盘没显示时在别的 App 里复制的，弹出时补看一次剪贴板描述（不读内容）。
+        noteCopyForHelp(onStart = true)
         refreshHost()
         refreshCaps()
         isInputViewActive = true
@@ -536,8 +538,32 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         } else {
             quick.autoSave()
         }
-        // 07-8 帮回：只记复制的时间和次数，不读内容（点帮回时才读）；帮回自动弹出关着时什么都不记。
-        ai.clipboardChanged()
+        // 07-8 帮回：只看剪贴板描述（时间、类型），不读内容（点帮回时才读）；帮回自动弹出关着时什么都不看。
+        noteCopyForHelp(onStart = false)
+    }
+
+    /** 上次看过的剪贴板描述时间（ClipDescription.timestamp，开机后的毫秒）。 */
+    private var lastClipStamp = 0L
+
+    /**
+     * 帮回键要不要亮（07-8，05 定的条件）：只在「复制后弹出帮回键」开着且接口配好时，读剪贴板的描述（不读内容、不触发系统提示）；
+     * 标了敏感、或不是文字的不亮；1 分钟从描述里的复制时间算。键盘弹出时（onStart）也补看一次：
+     * 在别的 App 里复制时键盘没显示，收不到复制事件，像 iOS 比 changeCount 一样比时间。
+     */
+    private fun noteCopyForHelp(onStart: Boolean) {
+        if (!ai.wantsCopyEvents) {
+            // 不看描述；只把「键盘自己刚复制过」的标记消掉（clipboardChanged 这时什么都不记）。
+            if (!onStart) ai.clipboardChanged()
+            return
+        }
+        val d = runCatching { clipboard?.primaryClipDescription }.getOrNull() ?: return
+        val stamp = d.timestamp
+        if (onStart && stamp <= lastClipStamp) return
+        lastClipStamp = stamp
+        val sensitive = android.os.Build.VERSION.SDK_INT >= 33 &&
+            d.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
+        if (sensitive || !d.hasMimeType("text/*")) return
+        ai.clipboardChanged(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - stamp))
     }
 
     /** 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING，比如浏览器的无痕窗口）和密码框：不记剪贴板（07-9）。 */

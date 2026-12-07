@@ -946,21 +946,26 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
      * 剪贴板变了（键盘只收到「变了」这件事，不读内容，05 合规要求）：只记时间和次数，让帮回键弹出 1 分钟；
      * 点帮回时才读剪贴板。帮回自动弹出关着、或没配接口时什么都不记。
      */
-    fun clipboardChanged() {
+    fun clipboardChanged(copiedAt: Long = System.currentTimeMillis()) {
         if (ownCopyPending) {
             ownCopyPending = false
             return
         }
-        if (!settings.helpAuto || !helpReplyAvailable) return
-        noteCopy(null)
+        if (!wantsCopyEvents) return
+        // 1 分钟窗口从复制的时间算（键盘弹出时补看的复制，可能早就过了）。
+        if (System.currentTimeMillis() - copiedAt >= HelpCopy.WINDOW_MS) return
+        noteCopy(null, copiedAt)
     }
 
-    private fun noteCopy(text: String?) {
+    /** 要不要看复制事件（剪贴板描述）：「复制后弹出帮回键」开着、且接口配好了（05 条件）。 */
+    val wantsCopyEvents: Boolean get() = settings.helpAuto && helpReplyAvailable
+
+    private fun noteCopy(text: String?, copiedAt: Long = System.currentTimeMillis()) {
         copyCount += 1
-        helpCopy = HelpCopy(copyCount, System.currentTimeMillis(), text)
+        helpCopy = HelpCopy(copyCount, copiedAt, text)
         scope.launch {
             val count = copyCount
-            delay(HelpCopy.WINDOW_MS + 100)
+            delay((copiedAt + HelpCopy.WINDOW_MS + 100 - System.currentTimeMillis()).coerceAtLeast(0))
             // 满 1 分钟：读一次状态让帮回键收起（helpCopy.pending 按时间算，这里只是触发重画）。
             if (helpCopy?.count == count) helpCopy = helpCopy?.copy()
         }
