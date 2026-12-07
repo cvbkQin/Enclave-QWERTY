@@ -10,7 +10,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `com/k2fsa/sherpa/onnx/*.kt` | sherpa-onnx v2.0.3 的 Kotlin API 原文（包名不能改，JNI 靠它）；07-7 加了 `Vad.kt`（原样） |
-| `assets/silero_vad.onnx` | Silero VAD 模型（MIT，约 630 KB，sha256 `9e2449e1…1fd6`，取自 sherpa-onnx 的 asr-models 发布页），打进 APK |
+| `assets/silero_vad.onnx` | Silero VAD v4 模型（MIT，643,854 字节，sha256 `9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6`，下载地址 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx ），打进 APK |
 | `jniLibs/`（不进仓库） | `libsherpa-onnx-jni.so`、`libonnxruntime.so`，arm64-v8a 和 x86_64。`scripts/build-sherpa-onnx-android.sh` 从源码编 sherpa-onnx（**关掉 TTS**，不带 GPL-3.0 的 espeak-ng，`.so` 里出现 espeak / piper 就失败），ONNX Runtime 用微软 Maven Central 上的官方包；都校验 sha256 |
 | `licenses/` | 要随 App 附的许可全文（见下面「许可和署名」） |
 | `SenseVoiceModel` | 模型文件清单、sha256、下载地址、私有目录位置 |
@@ -48,7 +48,7 @@ bash scripts/test-voice-android.sh
 | sherpa-onnx 静态链接进 `libsherpa-onnx-jni.so` 的第三方库 | 见下表 | `licenses/` 下各自的文件 |
 | ONNX Runtime 1.28.0（Microsoft，`libonnxruntime.so`，Maven Central 官方包） | MIT | `licenses/onnxruntime-LICENSE.txt` + `licenses/onnxruntime-ThirdPartyNotices.txt`（取自同版本官方发布包） |
 | SenseVoice Small 模型（sherpa-onnx 转换的 ONNX int8 版） | FunASR 模型开源协议 1.1 | `licenses/FunASR-MODEL_LICENSE-v1.1.txt`（12-07 存档原文） |
-| Silero VAD 模型 `silero_vad.onnx`（Silero Team，https://github.com/snakers4/silero-vad ，07-7 起打进 APK） | MIT | `licenses/silero-vad-LICENSE.txt`（待 05 复核） |
+| Silero VAD 模型 `silero_vad.onnx`（Silero Team，https://github.com/snakers4/silero-vad ，07-7 起打进 APK） | MIT | `licenses/silero-vad-LICENSE.txt`（05 已复核 12-07） |
 
 `libsherpa-onnx-jni.so` 实际链接进去的第三方库（CI 编完写在 `android/voice/sherpa-onnx-build-info.txt`，版本见 sherpa-onnx 2.0.3 的 `cmake/*.cmake`）：
 
