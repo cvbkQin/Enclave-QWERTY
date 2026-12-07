@@ -327,6 +327,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override fun micSlide(cancel: Boolean) = onAction(UiAction.MicSlide(cancel))
 
+        override fun voiceCancel() = voice.cancelRecognition()
+
         override fun openApp() = onAction(UiAction.OpenApp)
     }
 

@@ -60,6 +60,8 @@ interface KeyboardOutput {
     fun mic(down: Boolean)
     /** 按着麦克风时手指滑进（true）或滑出（false）取消区（07-7）。 */
     fun micSlide(cancel: Boolean) {}
+    /** 识别中点了语音面板上的「✕ 取消」（07-7）。 */
+    fun voiceCancel() {}
     /** 键盘没准备好时（词库没部署）打开主 App。 */
     fun openApp()
 }
@@ -614,6 +616,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun mic(down: Boolean) = output.mic(down)
     fun micSlide(cancel: Boolean) = output.micSlide(cancel)
+    fun voiceCancel() = output.voiceCancel()
     fun hideKeyboard() = output.hideKeyboard()
     fun openApp() = output.openApp()
 

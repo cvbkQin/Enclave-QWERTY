@@ -155,6 +155,14 @@ class VoiceInput(
         finishRecording(null)
     }
 
+    /** 松手后识别中点了「✕ 取消」：不等结果了。 */
+    fun cancelRecognition() {
+        if (phase != Phase.RECOGNIZING) return
+        backend.cancel(session)
+        end()
+        flash(s(R.string.ime_voice_cancelled))
+    }
+
     /** 键盘收起、换了输入框：录音和识别都作废，结果不上屏（免得打进别的输入框）。 */
     fun abort() {
         if (phase == Phase.IDLE) return

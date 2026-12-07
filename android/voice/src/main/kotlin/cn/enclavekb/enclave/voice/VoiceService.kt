@@ -86,8 +86,20 @@ class VoiceService : Service() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val TAG = "EnclaveVoice"
+    companion object {
+        private const val TAG = "EnclaveVoice"
+
+        /** 本进程是不是 `:voice` 进程（Application.onCreate 里用它跳过主进程才要的初始化）。 */
+        fun isVoiceProcess(context: android.content.Context): Boolean {
+            val name = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                android.app.Application.getProcessName()
+            } else {
+                runCatching { java.io.File("/proc/self/cmdline").readText().trimEnd('\u0000') }.getOrNull()
+            }
+            return name != null && name == context.packageName + PROCESS_SUFFIX
+        }
+
+        const val PROCESS_SUFFIX = ":voice"
     }
 }
 

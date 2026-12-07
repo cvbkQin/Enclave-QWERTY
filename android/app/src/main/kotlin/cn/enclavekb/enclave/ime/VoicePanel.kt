@@ -5,6 +5,8 @@ import cn.enclavekb.enclave.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +75,8 @@ fun VoicePanel(
     modifier: Modifier = Modifier,
     /** 「✕ 取消」胶囊在根布局里的位置，按住说话的手势用它判断手指有没有滑到上面。 */
     onCancelBounds: (Rect) -> Unit = {},
+    /** 松手后识别中点「✕ 取消」：不等了（云端慢、网络卡时不用干等，面板也不再挡着按键）。 */
+    onCancelTap: () -> Unit = {},
 ) {
     val c = VoiceColors(LocalKeyboardColors.current)
     val tint = if (state.cancelArmed) c.cancel else c.accent
@@ -137,20 +141,21 @@ fun VoicePanel(
             if (hint.isNotEmpty()) {
                 Text(hint, Modifier.fillMaxWidth(), fontSize = 12.sp, color = if (nearEnd) c.warn else c.hint, textAlign = TextAlign.Center)
             }
-            if (!state.recognizing) {
-                // 「✕ 取消」胶囊：高 32、灰底；手指滑上来变红底白字（02 定）。
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Row(
-                        Modifier
-                            .height(32.dp)
-                            .onGloballyPositioned { onCancelBounds(it.boundsInRoot()) }
-                            .background(if (state.cancelArmed) c.cancel else c.capsule, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 16.dp)
-                            .desc(stringResource(R.string.ime_voice_cancel_desc)),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.ime_voice_cancel), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (state.cancelArmed) Color.White else c.text)
-                    }
+            // 「✕ 取消」胶囊：高 32、灰底；手指滑上来变红底白字（02 定）。
+            // 松手后识别中也留着，点一下就取消（12-07 检查：识别卡住时面板会一直挡着按键）。
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Row(
+                    Modifier
+                        .height(32.dp)
+                        .onGloballyPositioned { onCancelBounds(it.boundsInRoot()) }
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(enabled = state.recognizing, onClick = onCancelTap)
+                        .background(if (state.cancelArmed) c.cancel else c.capsule, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp)
+                        .desc(stringResource(R.string.ime_voice_cancel_desc)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.ime_voice_cancel), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (state.cancelArmed) Color.White else c.text)
                 }
             }
         }
