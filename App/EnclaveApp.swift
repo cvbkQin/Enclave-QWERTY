@@ -712,9 +712,23 @@ final class AppStore: ObservableObject {
         scheduleSync()
     }
 
+    /// 删一条配置。删掉的是润色或问答正在用的那条（删完一条都对不上了）：那一页也不再用它，地址、模型、Key 清空，
+    /// 状态卡和键盘都回到「还没有配置」，点列表里别的一条再用（bug #54）。原来只删列表里的这一条，
+    /// 正在用的地址、模型、Key 还留在设置里：列表已经是「还没有接口配置」，状态卡、键盘还在用删掉的那条。
+    /// 用没用要在删之前看：删的时候这条的 Key 一起删掉，删完再比就对不上了。
     func deleteSavedAPI(_ id: UUID) {
+        let polishUsed = currentSavedAPI(answer: false) != nil
+        let answerUsed = settings.separateAnswer && currentSavedAPI(answer: true) != nil
         SavedAPIStore.delete(id)
         savedAPIs = SavedAPIStore.all
+        if polishUsed, currentSavedAPI(answer: false) == nil {
+            settings.clearEndpoint(answer: false)
+            apiKey = ""
+        }
+        if answerUsed, currentSavedAPI(answer: true) == nil {
+            settings.clearEndpoint(answer: true)
+            answerApiKey = ""
+        }
         scheduleSync()
     }
 

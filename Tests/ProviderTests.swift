@@ -148,4 +148,27 @@ final class ProviderTests: XCTestCase {
         XCTAssertEqual(SavedAPIStore.uniqueName("DeepSeek", in: list), "DeepSeek 3")
         XCTAssertEqual(SavedAPIStore.uniqueName("Kimi", in: list), "Kimi")
     }
+
+    /// 删掉正在用的配置时这一页不再用它（bug #54）：只清这一页的地址和模型，另一页不动；问答页清了以后问答照旧走润色的接口。
+    func testClearEndpointOnlyClearsThatPage() {
+        var settings = EnclaveSettings()
+        settings.baseURL = "https://api.deepseek.com/v1"
+        settings.model = "deepseek-flash"
+        settings.separateAnswer = true
+        settings.answerBaseURL = "https://api.moonshot.cn/v1"
+        settings.answerModel = "kimi-k3"
+
+        var polishCleared = settings
+        polishCleared.clearEndpoint(answer: false)
+        XCTAssertFalse(polishCleared.isConfigured)
+        XCTAssertTrue(polishCleared.usesAnswerEndpoint)
+        XCTAssertEqual(polishCleared.answerModel, "kimi-k3")
+
+        var answerCleared = settings
+        answerCleared.clearEndpoint(answer: true)
+        XCTAssertTrue(answerCleared.isConfigured)
+        XCTAssertFalse(answerCleared.usesAnswerEndpoint)
+        XCTAssertTrue(answerCleared.separateAnswer)
+        XCTAssertEqual(answerCleared.forAnswers.model, "deepseek-flash")
+    }
 }
