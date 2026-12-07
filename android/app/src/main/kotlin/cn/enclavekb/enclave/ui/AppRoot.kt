@@ -31,6 +31,8 @@ sealed interface Route {
     /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
+    /** 键盘 → 双拼方案（iOS DoublePinyinView）。 */
+    data object DoublePinyin : Route
     data object Voice : Route
     data object Backup : Route
     data object Language : Route
@@ -55,6 +57,7 @@ fun routeNamed(name: String): Route? = when (name) {
     "Clipboard" -> Route.Clipboard()
     "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
+    "DoublePinyin" -> Route.DoublePinyin
     "Voice" -> Route.Voice
     "Backup" -> Route.Backup
     "Language" -> Route.Language
@@ -114,6 +117,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             Route.Phrases -> PhrasesScreen(back)
             is Route.Clipboard -> ClipboardScreen(back, top.consent)
             Route.Fuzzy -> FuzzyScreen(back)
+            Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.Voice -> VoiceScreen(back)
             Route.Backup -> BackupScreen(back)
             Route.Language -> LanguageScreen(back)

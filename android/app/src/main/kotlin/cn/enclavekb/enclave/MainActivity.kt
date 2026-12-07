@@ -43,6 +43,7 @@ import cn.enclavekb.enclave.ui.ResumeTick
 import cn.enclavekb.enclave.ui.Route
 import cn.enclavekb.enclave.ui.routeNamed
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * 主 App（07-6）：首页、键盘、设置三个标签页，照 iOS 0.98 的设置 App；第一次打开、输入法还没启用时先进启用引导。
@@ -59,6 +60,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 只有 debug 包：截图脚本先改几项设置再开页面（双拼方案页要先选上双拼）。
+        if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_SETTINGS)?.let(::applyDebugSettings)
         // AI 页的文字跟着 App 语言（07-8）。
         cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
         // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
@@ -125,6 +128,17 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "enclave.tab"
         /** 游戏词库页先填好的搜索词（CI 截图用）。 */
         const val EXTRA_QUERY = "enclave.query"
+        /** 先改的设置（只有 debug 包认，CI 截图用）：「键=值,键=值」，值空是删掉这项（回到默认），true / false 是开关。 */
+        const val EXTRA_SETTINGS = "enclave.settings"
+
+        private fun applyDebugSettings(spec: String) = runBlocking {
+            Prefs.updateSettings { settings ->
+                spec.split(',').filter { '=' in it }.fold(settings) { acc, item ->
+                    val (key, value) = item.split('=', limit = 2)
+                    acc.with(key, value.toBooleanStrictOrNull() ?: value.ifEmpty { null })
+                }
+            }
+        }
     }
 }
 
