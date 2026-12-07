@@ -123,6 +123,9 @@ struct EnclaveAICard: View {
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
+    @Environment(\.scenePhase) private var scenePhase
+    /// 回到前台时换一个，「首次设置」那行跟着重算（见 setupStepsLeft）。
+    @State private var readinessCheck = UUID()
 
     var body: some View {
         if router.wideLayout {
@@ -160,6 +163,7 @@ struct SettingsView: View {
         .pinnedTabTitle(caption: "\(L("飞地输入法", "Enclave", "Enclave")) \(AboutView.devLabel ?? AboutView.version)", title: L("设置", "Settings", "設定"))
         .navigationTitle(L("设置", "Settings", "設定"))
         .tabRootPage()
+        .onChange(of: scenePhase) { if $0 == .active { readinessCheck = UUID() } }
     }
 
     @ViewBuilder
@@ -308,7 +312,11 @@ struct SettingsView: View {
     }
 
     /// 首次设置还差几步：只用基础打字（没同意隐私政策）的只算前两步。
+    /// 键盘加没加、完全访问开没开是键盘写在共享存储里的标记（KeyboardStatus）和系统的键盘列表，不会通知这一页；
+    /// 原来只有 store、router 变了这一行才重算：在别的 App 里用过键盘、从系统设置回来，还一直显示「还差 1 步」，
+    /// 等到哪次 iCloud 同步之类改了 store 才变成「已完成」（bug #53）。回到前台时重算，和首页、键盘页一样。
     private var setupStepsLeft: Int {
+        let _ = readinessCheck
         let progress = WelcomeSetup.Progress(store: store)
         let steps = router.privacyAgreed ? progress.done : Array(progress.done.prefix(2))
         return steps.filter { !$0 }.count
