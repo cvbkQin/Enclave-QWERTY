@@ -318,9 +318,12 @@ class AiSettings(val json: JsonObject = JsonObject(emptyMap())) {
     companion object {
         const val MAX_PINNED = 5
 
-        fun testKey(baseURL: String, model: String) = "test.ok.$baseURL|$model"
+        /** 键名和 iOS 一样；模型名先换成实际会用的（DeepSeek 旧名 → deepseek-flash），存着旧名的配置和设置读出来的对得上。 */
+        fun testKey(baseURL: String, model: String) = "test.ok.$baseURL|${AiConfig.liveModel(baseURL, model)}"
         fun testOK(store: AiStore, config: AiConfig): Boolean? = store.getBoolean(testKey(config.baseURL, config.model))
         fun recordTest(store: AiStore, config: AiConfig, ok: Boolean) = store.putBoolean(testKey(config.baseURL, config.model), ok)
+        /** 换了 Key 再用：旧的测试结果作废（不含 Key 的记录会把新 Key 也当成失败）。 */
+        fun clearTest(store: AiStore, config: AiConfig) = store.putBoolean(testKey(config.baseURL, config.model), null)
 
         fun stylesJson(list: List<StylePreset>): JsonElement = AiJson.encodeToJsonElement(StylePreset.listSerializer, list)
         fun idsJson(list: List<String>): JsonElement = JsonArray(list.map(::JsonPrimitive))

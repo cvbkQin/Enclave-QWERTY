@@ -136,6 +136,18 @@ object ApiTest {
         return endpoint.takeIf { !ConsentStore.isConsented(AiServices.store, it) }
     }
 
+    /**
+     * 用上一条配置后在后台测的那一次（iOS applySavedAPI 之后的 runTest）：编辑页保存后马上返回，测完要先同意的地址记在这里，
+     * 接口页看到就弹确认框。
+     */
+    var pendingConsent by mutableStateOf<String?>(null)
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+
+    fun runInBackground(config: AiConfig, key: String?, answer: Boolean) {
+        scope.launch { run(config, key, answer)?.let { pendingConsent = it } }
+    }
+
     /** 正在用的配置（问答没分开时用润色的）。 */
     fun current(settings: AiSettings, answer: Boolean): Pair<AiConfig, String?> {
         val own = answer && settings.separateAnswer
@@ -212,9 +224,17 @@ private fun hostOf(url: String): String = runCatching {
 
 // MARK: 接口页
 
-/** 用一条配置（iOS applySavedAPI）：换这一边的地址、模型、Key（问答顺便分开），再测一次。 */
+/**
+ * 用一条配置（iOS applySavedAPI）：换这一边的地址、模型、Key（问答顺便分开），再测一次。
+ *
+ * 「测试通过」是按地址 + 模型记的（test.ok.地址|模型，和 iOS 同一个键），不含 Key。以前这里不重测：之前用错 Key 测失败过的
+ * 地址 + 模型，换了对的 Key 保存后仍记着「失败」，键盘就一直不出润色键，看上去像「保存要点好几次才成功」。
+ * 现在先清掉旧结果（算没测过，键盘照常显示），再在后台测一次，和 iOS 一样。
+ */
 fun applySavedApi(item: SavedApi, answer: Boolean) {
     val key = item.apiKey(AiServices.secrets)
+    val config = item.config(AiServices.settings)
+    AiSettings.clearTest(AiServices.store, config)
     if (answer) {
         AiServices.setBool("separateAnswer", true)
         AiServices.setString("answerBaseURL", item.baseURL)
@@ -230,6 +250,7 @@ fun applySavedApi(item: SavedApi, answer: Boolean) {
         AiServices.secrets.set(KeyAccounts.POLISH, key)
     }
     ApiTest.states.remove(answer)
+    ApiTest.runInBackground(config, key, answer)
 }
 
 /** 正在用的是哪一条（按地址 + 模型 + Key 认）。 */
@@ -299,8 +320,6 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
                             onSelect = {
                                 applySavedApi(item, answer)
                                 tick++
-                                val (config, key) = item.config(settings) to item.apiKey(AiServices.secrets)
-                                scope.launch { consentFor = ApiTest.run(config, key, answer) }
                             },
                             onEdit = { push(AiRoute.Editor(answer, item.id)) })
                         RowDivider()
@@ -317,7 +336,7 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
             }
         }
     }
-    consentFor?.let { ConsentDialog(it) { consentFor = null } }
+    (consentFor ?: ApiTest.pendingConsent)?.let { ConsentDialog(it) { consentFor = null; ApiTest.pendingConsent = null } }
 }
 
 @Composable
@@ -487,7 +506,8 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     val detected = ConfigTemplate.detect(trimmedURL)
     val side = detected.side(trimmedURL)
     val canSave = trimmedURL.isNotEmpty() && model.trim().isNotEmpty()
-    fun draft() = AiConfig(trimmedURL, model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
+    // 地址和存进列表时一样去掉末尾的「/」：测试结果、联网测试按地址记，和列表里、设置里的对得上。
+    fun draft() = AiConfig(cn.enclavekb.enclave.ai.SavedApis.normalized(trimmedURL), model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
 
     /** 从常用地址里选了一家（NC1 ④，NC2 ⑧⑩）。 */
     fun pick(t: ConfigTemplate, endpoint: ConfigTemplate.Endpoint) {
