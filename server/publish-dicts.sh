@@ -75,7 +75,78 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
     new["grammar"] = old["grammar"]
     open(sys.argv[1], "w", encoding="utf-8").write(json.dumps(new, ensure_ascii=False, indent=1) + "\n")' "$DIR/catalog.json" "$tmp/local.json" || true
 }
-trap 'restore_local_grammar; rm -rf "$tmp"' EXIT
+# 服务器上的发布锁（#158 复审 c）：两个人同时发布时，一边的清理可能删掉另一边正在上传的临时文件；后开始的那个照抄的还是
+# 换模型之前的线上清单，会把前一个刚换上的模型撤回去。所以在第 0 步拉线上清单之前就拿锁（mkdir 是原子的），退出时放掉；
+# 拿不到就停（#160 复审 1）。锁里记着本机的 用户@主机、进程号和时间，放锁时只删自己写的那把（#160 复审 3）。
+# 上次发布被强行打断留下的锁要手动删。--dry-run 不碰服务器，不拿锁。
+LOCK=/var/lib/enclavekb/publish.lock
+lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
+locked=0
+lock_confirmed=0
+# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、连不上（255）分开说。不加 BatchMode：用密码登录的人前面每一步都输了
+# 密码，放锁也要能输；连不上最多等 10 秒，连上以后断了 10 秒左右也会放弃，不卡住退出（#160 再看 a、b、d，#161 复审 1）。
+release_lock() {
+  [ "$locked" = 1 ] || return 0
+  local rc=0
+  ssh -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$host" "sudo true || exit 11
+    sudo test -d $LOCK || exit 0
+    owner=\$(sudo cat $LOCK/owner 2>/dev/null)
+    [ \"\$owner\" = '$lock_owner' ] || { printf '%s' \"\$owner\"; exit 10; }
+    sudo rm -rf $LOCK" > "$tmp/lock-owner" 2> "$tmp/lock-err" || rc=$?
+  [ "$rc" = 0 ] && return 0
+  [ -s "$tmp/lock-err" ] && sed 's/^/  ssh：/' "$tmp/lock-err" >&2
+  if [ "$rc" = 10 ] && [ ! -s "$tmp/lock-owner" ]; then
+    # 锁目录建好、owner 还没写进去时连接断了（#161 复审 5）：多半是这次拿到一半的锁。
+    echo "服务器上的发布锁 $LOCK 里没记是谁的，多半是这次拿到一半的。确认没有别的发布在跑以后删：ssh $host sudo rm -rf $LOCK" >&2
+  elif [ "$rc" = 10 ]; then
+    echo "服务器上的发布锁 $LOCK 现在是「$(cat "$tmp/lock-owner")」的，不是这次拿的，没动它。" >&2
+  elif [ "$lock_confirmed" = 0 ]; then
+    # 拿锁那一步就出错了：多半根本没拿到，锁可能是别人的（#161 复审 2）。
+    echo "拿锁那一步没确认，放锁也没成（退出码 $rc）。服务器上可能留下了这次拿到一半的锁：先看是谁的" >&2
+    echo "  ssh $host sudo cat $LOCK/owner" >&2
+    echo "是「$lock_owner」（这次的）才删：ssh $host sudo rm -rf $LOCK" >&2
+  else
+    echo "没放掉服务器上这次拿的发布锁 $LOCK（连不上或者 sudo 出错，退出码 $rc），下次发布会被它挡住。" >&2
+    echo "连得上以后看一眼 owner 还是「$lock_owner」，是就删：ssh $host sudo rm -rf $LOCK" >&2
+  fi
+}
+trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
+
+if [ "$dry_run" = 0 ]; then
+  echo "== 拿服务器上的发布锁"
+  # 先当作拿到了：远端 mkdir 成功以后连接才断的话，退出时也会去放（只删自己写的那把，不是自己的不动，#160 复审 2）。
+  # mkdir 失败时锁又不在了（别人刚好放锁），再试一次（#161 复审 6）。
+  locked=1
+  rc=0
+  ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
+    take() { sudo mkdir $LOCK 2>/dev/null && return 0; sudo test -d $LOCK && exit 10; return 1; }
+    take || take || exit 11
+    echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
+  if [ "$rc" = 10 ]; then
+    locked=0
+    owner=$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)
+    # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。两台电脑的
+    # 用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
+    me="$(id -un)@$(hostname) pid "
+    pid=${owner#"$me"}; pid=${pid%% *}
+    if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个进程已经不在了）。" >&2
+      echo "确认别的电脑上没有发布在跑（主机名、用户名可能一样）以后删：ssh $host sudo rm -rf $LOCK" >&2
+      exit 1
+    fi
+    if [ -z "$owner" ]; then
+      echo "服务器上的发布锁 $LOCK 里没记是谁的（拿到一半就断了的锁，或者有人刚拿到还没写）。等一会儿再发；" >&2
+    else
+      echo "服务器上有别的发布在跑（锁 $LOCK：$owner）。等它跑完再发；" >&2
+    fi
+    echo "确定没有别的发布、是上次被强行打断或者断网留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
+    exit 1
+  elif [ "$rc" != 0 ]; then
+    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码、磁盘满等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会去放。" >&2
+    exit 1
+  fi
+  lock_confirmed=1
+fi
 
 # 大陆地址打得开、大小和清单写的一样（HEAD；地址可能是 CDN，所以查的是清单里真正写的地址，三审 2）。
 check_cn() {
@@ -128,13 +199,34 @@ name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
-    # global 线路也指到本服务器时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
-    cn_dir = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[0]
-    glob_url = g["urls"].get("global", "").split("?")[0]
-    if glob_url.rsplit("/", 1)[0] == cn_dir and glob_url.rsplit("/", 1)[1] != name:
-        sys.exit("global 线路指到本服务器的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob_url, name))
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
+# global 线路也指到我们放模型的地方时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+# 「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
+# 大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。主机不管 http/https、www、端口、结尾的点；
+# 路径先规范化（//、/./、/../），再比（#158 复审 a、b）。带不带 --grammar 都查：不带时照抄线上的 global，
+# 每次发布也都清理旧模型（#160 再看 e）。
+import posixpath
+from urllib.parse import urlsplit, unquote
+def host(url):
+    h = (urlsplit(url).hostname or "").lower().rstrip(".")
+    return h[4:] if h.startswith("www.") else h
+def path(url):
+    return posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
+cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
+# 带 --grammar 换模型时：global 在我们这里（和大陆地址同一个目录，或者本服务器 /grammar/ 这一层），就必须是大陆那个文件。
+# global 线路下完不校验 sha256，指着别的文件（比如不带 sha 的、过渡时那个旧模型）手机会装上旧模型、却记成新版本（#161 再看 1）。
+# 不带 --grammar 时照抄线上的 global，手机拿到的东西不变，只怕清理把它删掉：只拦清理真会删的名字
+# （wanxiang-lts-zh-hans.*.gram；不带 sha 的、别的名字都不删，#161 复审 4）。
+if glob:
+    from fnmatch import fnmatchcase
+    glob_dir, glob_name = posixpath.split(path(glob))
+    same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
+    our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and glob_dir == "/grammar"
+    cleaned = fnmatchcase(glob_name, "wanxiang-lts-zh-hans.*.gram")
+    if (same_dir or our_grammar) and (sys.argv[3] or cleaned) and glob_name != name:
+        sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（%s）" % (glob, name,
+                 "下载的人会装上那个文件、却记成这次的版本" if sys.argv[3] else "清理旧模型时会把它删掉"))
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
 updated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["updated"])' "$DIR/catalog.json")
@@ -215,8 +307,8 @@ ssh "$host" "set -e
   sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
   rm -f ~/enclave-catalog.json.new"
 # 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
-# 从没被指过的（比如上次传完、换清单前失败了）也删。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
-# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件（一小时以前的）也删（四审 5）。
+# 从没被指过的（比如上次传完、写引用记录之前就失败了）也删；写完引用记录、换清单之前失败的，记录里有它，留 14 天。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
+# 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件，10 分钟没动过的都删（四审 5、复审小问题 3）；有发布锁挡着，不会是另一个正在跑的发布的（#158 复审 c）；10 分钟是给 Ctrl-C 以后服务器上还在跑的那条命令留的（#160 再看 h）。
 ssh "$host" "set -e
   cd $REMOTE_ROOT/grammar
   keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
@@ -227,7 +319,7 @@ ssh "$host" "set -e
     at=\$(printf '%s\n' \"\$rec\" | awk -v f=\"\$f\" '\$1 == f { t = \$2 } END { print t }')
     if [ -z \"\$at\" ] || [ \"\$at\" -lt \$keep ]; then sudo rm -f -- \"\$f\"; echo \"删掉旧模型：\$f\"; fi
   done
-  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' -mmin +60 -print -delete
+  sudo find . -maxdepth 1 -name '.wanxiang-lts-zh-hans.*.gram.tmp' -mmin +10 -print -delete
   printf '%s\n' \"\$rec\" | awk 'NF == 2 { if (system(\"test -e \" \$1) == 0) print }' | sudo tee $REFERENCED.tmp > /dev/null
   sudo mv -f $REFERENCED.tmp $REFERENCED"
 
