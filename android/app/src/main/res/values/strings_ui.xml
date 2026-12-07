@@ -3,6 +3,7 @@
 <resources>
     <string name="tab_home">首页</string>
     <string name="tab_ai">接口和提示词</string>
+    <string name="tab_ai_short">接口</string>
     <string name="tab_history">历史</string>
     <string name="tab_keyboard">键盘</string>
     <string name="tab_settings">设置</string>
@@ -517,4 +518,5 @@
     <string name="ime_ai_pinned_count">已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消</string>
     <string name="ime_ai_pin_limit">最多固定 %1$s 个，先点实心图钉取消一个</string>
     <string name="ime_ai_blocked">先配置 AI 接口</string>
+    <string name="ime_ai_editing_short">正在修改</string>
 </resources>

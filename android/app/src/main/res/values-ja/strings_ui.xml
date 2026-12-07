@@ -3,6 +3,7 @@
 <resources>
     <string name="tab_home">ホーム</string>
     <string name="tab_ai">API とプロンプト</string>
+    <string name="tab_ai_short">API</string>
     <string name="tab_history">履歴</string>
     <string name="tab_keyboard">キーボード</string>
     <string name="tab_settings">設定</string>
@@ -517,4 +518,5 @@
     <string name="ime_ai_pinned_count">固定 %1$s / %2$s · AI バーで長押しでも解除</string>
     <string name="ime_ai_pin_limit">固定は %1$s つまで。先に 1 つ解除してください</string>
     <string name="ime_ai_blocked">先に AI を設定</string>
+    <string name="ime_ai_editing_short">編集中</string>
 </resources>

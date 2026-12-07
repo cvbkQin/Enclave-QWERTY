@@ -138,7 +138,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
                     // 「接口和提示词」不折行：放不下就缩字，最小 10（02 对照第 9 条）。
                     label = {
                         androidx.compose.foundation.text.BasicText(
-                            stringResource(tab.title), maxLines = 1, softWrap = false,
+                            stringResource(if (tab == Tab.AI && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) R.string.tab_ai_short else tab.title), maxLines = 1, softWrap = false,
                             style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current),
                             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp),
                         )
