@@ -10,7 +10,7 @@ on:
       - android/app/**
       - android/gradle/**
       - android/*.kts
-      - scripts/fetch-sherpa-onnx-android.sh
+      - scripts/build-sherpa-onnx-android.sh
       - scripts/test-voice-android.sh
       - .github/workflows/android-voice.yml
 
@@ -37,8 +37,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: sherpa-onnx prebuilt libs
-        run: bash scripts/fetch-sherpa-onnx-android.sh
+      # sherpa-onnx 从源码编（关 TTS，不带 GPL 的 espeak-ng），结果按脚本哈希缓存；冷编一次十几分钟。
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/enclave-sherpa-onnx
+          key: sherpa-onnx-android-${{ hashFiles('scripts/build-sherpa-onnx-android.sh') }}
+      - name: sherpa-onnx libs (voice, 07-3)
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          bash scripts/build-sherpa-onnx-android.sh
       - uses: actions/cache@v5
         with:
           path: ~/sensevoice
@@ -83,5 +90,28 @@ jobs:
           path: |
             voice-bench.txt
             voice-logcat.txt
+            android/voice/sherpa-onnx-build-info.txt
             android/voice/build/reports/androidTests/
           retention-days: 14
+
+  # 一次性核查（05 要的，结果报完就删）：官方预编译包里有没有 espeak / piper；Hugging Face 上转换版模型标的许可。
+  license-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Official prebuilt sherpa-onnx v2.0.3 — espeak / piper
+        run: |
+          curl -fsSL -o libs.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
+          tar xjf libs.tar.bz2
+          echo "### 官方预编译 sherpa-onnx v2.0.3" >> "$GITHUB_STEP_SUMMARY"
+          for so in $(find jniLibs -name '*.so' | sort); do
+            line="$so espeak=$(strings "$so" | grep -ci espeak || true) piper=$(strings "$so" | grep -ci piper || true) GPL=$(strings "$so" | grep -c 'GNU General Public' || true)"
+            echo "$line"; echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+          done
+          strings jniLibs/arm64-v8a/libsherpa-onnx-jni.so | grep -i espeak | sort -u | head -20
+      - name: Hugging Face model license
+        run: |
+          M=csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+          curl -fsSL "https://huggingface.co/api/models/$M" | python3 -c "import json,sys; d=json.load(sys.stdin); print('tags:', d.get('tags')); print('cardData:', d.get('cardData')); print('files:', [s['rfilename'] for s in d.get('siblings', [])])"
+          echo "--- README.md"; curl -fsSL "https://huggingface.co/$M/resolve/main/README.md" | head -60 || echo "（没有 README.md）"
+          for f in LICENSE LICENSE.txt license.txt MODEL_LICENSE; do curl -fsSL "https://huggingface.co/$M/resolve/main/$f" -o /dev/null 2>/dev/null && echo "有 $f"; done; true

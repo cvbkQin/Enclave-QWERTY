@@ -44,9 +44,16 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
           echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
           echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-      - name: sherpa-onnx prebuilt libs (voice, 07-3)
+      # sherpa-onnx 从源码编（关 TTS，不带 GPL 的 espeak-ng），结果按脚本哈希缓存；冷编一次十几分钟。
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/enclave-sherpa-onnx
+          key: sherpa-onnx-android-${{ hashFiles('scripts/build-sherpa-onnx-android.sh') }}
+      - name: sherpa-onnx libs (voice, 07-3)
         working-directory: .
-        run: bash scripts/fetch-sherpa-onnx-android.sh
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          bash scripts/build-sherpa-onnx-android.sh
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug testDebugUnitTest
       - name: APK size
