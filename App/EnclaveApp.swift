@@ -83,6 +83,7 @@ struct EnclaveApp: App {
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
+                    GrammarDownloader.shared.resumeInForegroundIfStalled()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
                     ICloudSyncScheduler.schedule()
