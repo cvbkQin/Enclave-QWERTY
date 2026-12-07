@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.clipboard.ClipItem
 import cn.enclavekb.enclave.logic.common.PhraseDisplay
@@ -421,20 +424,20 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
         if (quick.clips.isEmpty()) {
             Column(Modifier.fillMaxWidth().weight(1f).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (quick.showsPrompt) PromptRow(model)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text,
-                    textAlign = TextAlign.Center, style = emptyStateText(),
-                )
-                // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
-                if (!quick.privateField) {
-                    Spacer(Modifier.height(6.dp))
+                // 说明能整段放下才显示，放不下就不显示，不露半行（同无痕时的空列表）。
+                TitleWithHint(Modifier.fillMaxWidth().weight(1f), gap = 6.dp) {
                     Text(
-                        stringResource(R.string.ime_no_clips_hint), fontSize = dpSp(12.5f), color = colors.secondary,
+                        stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text,
                         textAlign = TextAlign.Center, style = emptyStateText(),
                     )
+                    // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
+                    if (!quick.privateField) {
+                        Text(
+                            stringResource(R.string.ime_no_clips_hint), fontSize = dpSp(12.5f), color = colors.secondary,
+                            textAlign = TextAlign.Center, style = emptyStateText(),
+                        )
+                    }
                 }
-                Spacer(Modifier.weight(1f))
             }
         } else {
             FadingScroll(Modifier.weight(1f)) {
@@ -681,6 +684,27 @@ private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Colo
             maxOf(s, minSize)
         }
         Text(text, fontSize = dpSp(size), fontWeight = weight, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** 标题加一段可选的说明，整体竖着居中；说明整段放不下就不放（第二个子项）。 */
+@Composable
+private fun TitleWithHint(modifier: Modifier, gap: Dp, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity)
+        val title = measurables.firstOrNull()?.measure(loose)
+        val hint = measurables.getOrNull(1)?.measure(loose)
+        val gapPx = gap.roundToPx()
+        val titleHeight = title?.height ?: 0
+        val showHint = hint != null && titleHeight + gapPx + hint.height <= constraints.maxHeight
+        val total = titleHeight + if (showHint) gapPx + hint!!.height else 0
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        layout(width, height) {
+            var y = maxOf((height - total) / 2, 0)
+            title?.let { it.placeRelative((width - it.width) / 2, y); y += it.height + gapPx }
+            if (showHint) hint!!.placeRelative((width - hint.width) / 2, y)
+        }
     }
 }
 

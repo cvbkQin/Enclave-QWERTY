@@ -223,7 +223,7 @@ fun AiBar(
                     Text(
                         stringResource(R.string.ime_ai_blocked),
                         Modifier.clickable { ai.togglePanel() }.padding(horizontal = 4.dp),
-                        fontSize = dpSp(13f), color = colors.secondary, maxLines = 1,
+                        fontSize = dpSp(13f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
