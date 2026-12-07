@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Paint
 import android.util.Log
 import cn.enclavekb.enclave.logic.correction.CorrectionMemory
+import cn.enclavekb.enclave.settings.DataStoreKeyValueStore
 import cn.enclavekb.enclave.logic.correction.Corrector
 import cn.enclavekb.enclave.logic.correction.KeyLM
 import cn.enclavekb.enclave.logic.correction.TouchTrail
@@ -31,7 +32,8 @@ import java.nio.ByteBuffer
  * 线程：纠错表、繁体表在引擎线程上第一次用时加载；触点（[touch]）在主线程上用。
  */
 class InputLogic private constructor(private val app: Context) {
-    val store: KeyValueStore = PrefsStore(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
+    // 07-6：存到 DataStore，和设置页、备份同一份（键名和 iOS 一样）。
+    val store: KeyValueStore = DataStoreKeyValueStore
     val settings = LogicSettings(store)
     val memory = CorrectionMemory(store)
     val trail = TouchTrail()
