@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "cn.enclavekb.enclave"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         // 包名暂定，上架前由 05 确认；Google Play 上架后不能改。
@@ -20,9 +21,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // 给用户手机装的开发版要用同一把签名，新版才能直接覆盖安装（不用卸载、不丢词库）。
+    // CI 从仓库 Secret ANDROID_DEV_KEYSTORE 解出签名文件，路径和密码经环境变量传进来；没配时用每台机器自己的 debug 签名。
+    val devKeystore = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE").orNull
+    signingConfigs {
+        if (devKeystore != null) {
+            create("dev") {
+                storeFile = file(devKeystore)
+                storePassword = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE_PASSWORD").get()
+                keyAlias = "enclave-dev"
+                keyPassword = providers.environmentVariable("ENCLAVE_DEV_KEYSTORE_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".dev"
+            if (devKeystore != null) signingConfig = signingConfigs.getByName("dev")
         }
     }
 

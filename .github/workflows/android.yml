@@ -31,6 +31,19 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
+      - name: Dev signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEV_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::notice::没配 ANDROID_DEV_KEYSTORE，APK 用临时 debug 签名，装到手机上不能覆盖之前的版本"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
+          echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
+          echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug testDebugUnitTest
       - name: APK size
