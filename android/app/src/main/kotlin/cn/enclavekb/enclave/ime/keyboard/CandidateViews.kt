@@ -119,7 +119,14 @@ private fun PressableText(text: String, onTap: () -> Unit) {
  * 平时是工具栏：左边按住说话（07-3 的语音），右边收起键盘。AI 栏（07-8）以后放在这一行。
  */
 @Composable
-fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modifier, voiceStatusOpensApp: Boolean = false) {
+fun TopRow(
+    model: KeyboardModel,
+    voiceStatus: String?,
+    modifier: Modifier = Modifier,
+    voiceStatusOpensApp: Boolean = false,
+    /** 07-8：接上 AI 后工具栏换成 AI 栏（话筒在 AI 栏右边）。 */
+    ai: cn.enclavekb.enclave.ime.ai.AiController? = null,
+) {
     val colors = LocalKeyboardColors.current
     Box(modifier.fillMaxWidth()) {
         when {
@@ -131,6 +138,10 @@ fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modi
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() -> PredictionBar(model)
+            ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model)
+            ai != null -> cn.enclavekb.enclave.ime.ai.AiBar(ai, model, voiceStatus, voiceStatusOpensApp, mic = {
+                cn.enclavekb.enclave.ime.ai.AiMicKey(model, cn.enclavekb.enclave.ime.ai.chipHeight(model.landscape), MIC_CANCEL_DP.toFloat())
+            })
             else -> Toolbar(model, voiceStatus, voiceStatusOpensApp)
         }
     }

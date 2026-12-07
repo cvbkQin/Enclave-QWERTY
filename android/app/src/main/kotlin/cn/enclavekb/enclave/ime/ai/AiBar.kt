@@ -1,0 +1,610 @@
+package cn.enclavekb.enclave.ime.ai
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.ai.StylePreset
+import cn.enclavekb.enclave.ime.keyboard.KeyIcons
+import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
+import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
+import cn.enclavekb.enclave.ime.keyboard.dpSp
+
+/** AI 的配色（iOS Brand、NebulaFill、HelpStyle 里 AI 栏和回答卡用到的，浅色 / 深色）。 */
+data class AiColors(
+    val dark: Boolean,
+    val panelFill: Color,
+    val askInactiveFill: Color,
+    val askActiveLine: Color,
+    val hair: Color,
+    val rewriteRing: Color,
+    val answerBorder: Color,
+    val helpRing: Color,
+    val purpleText: Color,
+    val answerText: Color,
+    val helpText: Color,
+    val cardBody: Color,
+    val cardNote: Color,
+    val toggleOpenFill: Color,
+    val toggleOpenStroke: Color,
+    val toggleOpenIcon: Color,
+    val newDot: Color,
+    val tagFill: Color,
+    val skeleton: Color,
+    val dropdownFill: Color,
+    val selectedFill: Color,
+    val gold: Color,
+    val warning: Color,
+) {
+    companion object {
+        val Light = AiColors(
+            dark = false, panelFill = Color.White, askInactiveFill = Color(0xFFF2F2F5), askActiveLine = Color(0xFF8B7CF6),
+            hair = Color(0x1F000000), rewriteRing = Color(0xFF8B7CF6), answerBorder = Color(0xFF38BDF8), helpRing = Color(0xFF22C08A),
+            purpleText = Color(0xFF5B4BE8), answerText = Color(0xFF0284C7), helpText = Color(0xFF0E9F6E),
+            cardBody = Color(0xFF3C3C43), cardNote = Color(0xFF8A8A8E), toggleOpenFill = Color(0xFFECEAFD),
+            toggleOpenStroke = Color(0xFFC4B5FD), toggleOpenIcon = Color(0xFF5B4BE8), newDot = Color(0xFF7C3AED),
+            tagFill = Color(0xFFF2F2F7), skeleton = Color(0xFFE9E9EE), dropdownFill = Color.White, selectedFill = Color(0xFFECEAFD),
+            gold = Color(0xFFFFD66B), warning = Color(0xFFFF9F0A),
+        )
+        val Dark = AiColors(
+            dark = true, panelFill = Color(0xFF2C2C2E), askInactiveFill = Color(0xFF232325), askActiveLine = Color(0xFF9D92FF),
+            hair = Color(0x33FFFFFF), rewriteRing = Color(0xFF9D92FF), answerBorder = Color(0xFF7DD3FC), helpRing = Color(0xFF34D399),
+            purpleText = Color(0xFFB4A9FF), answerText = Color(0xFF7DD3FC), helpText = Color(0xFF34D399),
+            cardBody = Color(0xFFD1D1D6), cardNote = Color(0xFF98989D), toggleOpenFill = Color(0xFF3D3666),
+            toggleOpenStroke = Color(0xFF8B7CF6), toggleOpenIcon = Color(0xFFC4B5FD), newDot = Color(0xFFA78BFA),
+            tagFill = Color(0xFF3A3A3C), skeleton = Color(0xFF3A3A3C), dropdownFill = Color(0xFF3A3A3C), selectedFill = Color(0xFF3D3666),
+            gold = Color(0xFFFFD66B), warning = Color(0xFFFF9F0A),
+        )
+
+        /** 润色键、问答键、帮回键的柔和混色底（iOS NebulaFill 的主色两端）。 */
+        fun nebula(kind: CardKind): Brush = when (kind) {
+            CardKind.POLISH -> Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF6D5BF0)))
+            CardKind.ANSWER -> Brush.linearGradient(listOf(Color(0xFF0284C7), Color(0xFF0B8FD8)))
+            CardKind.HELP -> Brush.linearGradient(listOf(Color(0xFF22C08A), Color(0xFF0E9F6E)))
+        }
+
+        /** 回车键里的识意：#8B5CF6 → #EC4899。 */
+        val enterGradient = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFFEC4899)))
+    }
+}
+
+enum class CardKind { POLISH, ANSWER, HELP }
+
+@Composable
+fun aiColors(): AiColors = if (LocalKeyboardColors.current.dark) AiColors.Dark else AiColors.Light
+
+/** AI 栏的图标（照 SF Symbols 的意思自己画，24×24 线条图）。 */
+object AiIcons {
+    private fun icon(name: String, vararg strokes: String, fills: List<String> = emptyList(), width: Float = 1.8f): ImageVector {
+        val builder = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+        for (d in strokes) {
+            builder.addPath(addPathNodes(d), stroke = SolidColor(Color.Black), strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+        }
+        for (d in fills) builder.addPath(addPathNodes(d), fill = SolidColor(Color.Black))
+        return builder.build()
+    }
+
+    private const val STAR = "M12 2.5 C12.8 8 16 11.2 21.5 12 C16 12.8 12.8 16 12 21.5 C11.2 16 8 12.8 2.5 12 C8 11.2 11.2 8 12 2.5 Z"
+    val sparkle = icon("sparkle", fills = listOf(STAR))
+    val sparkles = icon(
+        "sparkles",
+        fills = listOf(
+            "M10 4 C10.6 8.4 12.6 10.4 17 11 C12.6 11.6 10.6 13.6 10 18 C9.4 13.6 7.4 11.6 3 11 C7.4 10.4 9.4 8.4 10 4 Z",
+            "M18 2.5 C18.3 4.3 19.2 5.2 21 5.5 C19.2 5.8 18.3 6.7 18 8.5 C17.7 6.7 16.8 5.8 15 5.5 C16.8 5.2 17.7 4.3 18 2.5 Z",
+            "M18 15 C18.25 16.5 19 17.25 20.5 17.5 C19 17.75 18.25 18.5 18 20 C17.75 18.5 17 17.75 15.5 17.5 C17 17.25 17.75 16.5 18 15 Z",
+        ),
+    )
+    val ask = icon(
+        "bubble.question", "M4 5.5 A2.5 2.5 0 0 1 6.5 3 H17.5 A2.5 2.5 0 0 1 20 5.5 V14 A2.5 2.5 0 0 1 17.5 16.5 H11 L6.5 20.5 V16.5 A2.5 2.5 0 0 1 4 14 Z",
+        "M9.8 7.8 A2.2 2.2 0 1 1 12.6 10 C12 10.3 12 10.8 12 11.4", fills = listOf("M11.1 13.4 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0"),
+    )
+    val help = icon("arrowshape.turn.up.left", "M9.5 5 L3.5 10.5 L9.5 16", "M3.5 10.5 H14 A6.5 6.5 0 0 1 20.5 17 V19.5")
+    val panel = icon(
+        "rectangle.tophalf.inset.filled", "M3 5.5 A2 2 0 0 1 5 3.5 H19 A2 2 0 0 1 21 5.5 V18.5 A2 2 0 0 1 19 20.5 H5 A2 2 0 0 1 3 18.5 Z",
+        fills = listOf("M5.5 6 H18.5 V11.5 H5.5 Z"),
+    )
+    val undo = icon("arrow.uturn.backward", "M8.5 5.5 L4.5 9.5 L8.5 13.5", "M4.5 9.5 H15 A4.5 4.5 0 0 1 15 18.5 H11")
+    val redo = icon("arrow.uturn.forward", "M15.5 5.5 L19.5 9.5 L15.5 13.5", "M19.5 9.5 H9 A4.5 4.5 0 0 0 9 18.5 H13")
+    val copy = icon("doc.on.doc", "M8 7.5 V5 A1.5 1.5 0 0 1 9.5 3.5 H18.5 A1.5 1.5 0 0 1 20 5 V15 A1.5 1.5 0 0 1 18.5 16.5 H16", "M4 9 A1.5 1.5 0 0 1 5.5 7.5 H14.5 A1.5 1.5 0 0 1 16 9 V19 A1.5 1.5 0 0 1 14.5 20.5 H5.5 A1.5 1.5 0 0 1 4 19 Z")
+    val pencil = icon("pencil", "M15.5 4.5 L19.5 8.5 L8.5 19.5 H4.5 V15.5 Z", "M13 7 L17 11")
+    val check = icon("checkmark", "M5 12.5 L10 17.5 L19 7", width = 2.2f)
+    val pin = icon("pin", "M9 3.5 H15 L14 9 L17.5 12.5 H6.5 L10 9 Z", "M12 12.5 V20.5")
+    val globe = KeyIcons.globe
+    val expand = icon("arrow.up.left.and.arrow.down.right", "M14 4 H20 V10", "M20 4 L13.5 10.5", "M10 20 H4 V14", "M4 20 L10.5 13.5")
+    val collapse = icon("arrow.down.right.and.arrow.up.left", "M13.5 4.5 V10.5 H19.5", "M20 4 L13.5 10.5", "M10.5 19.5 V13.5 H4.5", "M4 20 L10.5 13.5")
+    val stop = icon("stop.fill", fills = listOf("M7 7 H17 V17 H7 Z"))
+    val retry = icon("arrow.clockwise", "M19 12 A7 7 0 1 1 16.5 6.6", "M17 3 V7 H13")
+    val replace = icon("arrow.left.arrow.right", "M7 7.5 H19 M15 3.5 L19 7.5 L15 11.5", "M17 16.5 H5 M9 12.5 L5 16.5 L9 20.5")
+    val insert = icon("text.insert", "M12 3.5 V20.5", "M8.5 3.5 H15.5 M8.5 20.5 H15.5", "M3.5 12 H8.5")
+}
+
+/** AI 栏键的高（iOS chipHeight：竖屏 34、横屏 32）。 */
+fun chipHeight(landscape: Boolean) = if (landscape) 32f else 34f
+
+/**
+ * AI 栏（iOS AIBar）：[抽屉] [润色 ⌄] [问答 ⌄] [帮回] | [固定的风格键…] … [话筒] [撤销|重做]。
+ * 安卓多一颗话筒：按住说话（07-7 的离线语音 / 07-8 的云端语音）。语音有提示时提示代替中间这一段。
+ */
+@Composable
+fun AiBar(
+    ai: AiController,
+    model: KeyboardModel,
+    voiceStatus: String?,
+    voiceStatusOpensApp: Boolean,
+    mic: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val m = model.metrics
+    val h = chipHeight(model.landscape)
+    val inset = m.sidePadding + m.keyInsetX
+    Row(modifier.fillMaxSize().padding(horizontal = inset.dp), verticalAlignment = Alignment.CenterVertically) {
+        PanelToggle(ai, h)
+        Spacer(Modifier.width(5.dp))
+        if (voiceStatus != null) {
+            Text(
+                voiceStatus,
+                Modifier.weight(1f).clickable(enabled = voiceStatusOpensApp) { model.openApp() }.padding(horizontal = 6.dp),
+                fontSize = dpSp(15f), color = if (voiceStatusOpensApp) c.warning else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
+                if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
+                if (ai.helpKeyShown) HelpKey(ai, h)
+                val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
+                if (pins.isNotEmpty()) {
+                    if (ai.showsPolishKey || ai.showsAnswerKey || ai.helpKeyShown) Box(Modifier.size(1.dp, 20.dp).background(colors.separator))
+                    pins.forEach { (style, answer) -> PinnedKey(ai, style, answer, h) }
+                }
+                if (ai.aiBlocked) {
+                    Text(
+                        L("配置 AI 接口后可用润色、问答", "Set up an AI API to polish and ask", "AI の API を設定すると使えます"),
+                        Modifier.clickable { ai.togglePanel() }.padding(horizontal = 4.dp),
+                        fontSize = dpSp(13f), color = colors.secondary, maxLines = 1,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(5.dp))
+        mic()
+        Spacer(Modifier.width(5.dp))
+        UndoRedoPair(ai, h)
+    }
+}
+
+/** 抽屉键：36 宽胶囊；展开时浅紫底紫描边；收着时有没看过的新结果，图标变紫、右上角紫点。 */
+@Composable
+private fun PanelToggle(ai: AiController, h: Float) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val open = ai.expanded
+    Box(
+        Modifier
+            .size(36.dp, h.dp)
+            .clip(CircleShape)
+            .background(if (open) c.toggleOpenFill else colors.key, RoundedCornerShape(50))
+            .border(if (open) 1.5.dp else 0.dp, if (open) c.toggleOpenStroke else Color.Transparent, RoundedCornerShape(50))
+            .clickable { ai.togglePanel() }
+            .semantics { contentDescription = if (open) L("收起结果", "Hide result", "結果を隠す") else L("展开结果", "Show result", "結果を表示") },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AiIcons.panel, null, Modifier.size(18.dp), tint = if (open) c.toggleOpenIcon else if (ai.showsNewResult) c.newDot else colors.text)
+        if (ai.showsNewResult) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(8.dp).background(c.newDot, CircleShape))
+    }
+}
+
+/**
+ * 润色键 / 问答键：左边是名字（点了执行，执行中点了停止），竖线右边 ⌄ 打开风格下拉框。
+ * 润色键写当前风格名，问答键固定写「问答」。
+ */
+@Composable
+private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
+    val c = aiColors()
+    val row = if (answer) AiController.AIRow.ANSWER_STYLES else AiController.AIRow.PROMPTS
+    val open = ai.aiRow == row
+    val running = ai.isRunning && ai.lastRunPin == null && ai.runOrigin == (if (answer) AiController.RunOrigin.ASK else AiController.RunOrigin.POLISH)
+    val failed = !answer && !running && ai.quickStatus == AiController.QuickStatus.FAILED && ai.lastRunPin == null
+    val success = ai.keySuccess?.key == (if (answer) AiController.KEY_ASK else AiController.KEY_POLISH)
+    val helpLogo = !answer && ai.polishKeyHelpLogo
+    val title = if (answer) L("问答", "Ask", "質問") else ai.settings.selectedStyle?.displayName ?: L("润色", "Polish", "整える")
+    val fill = if (failed) SolidColor(Color(0xFFE5484D)) else AiColors.nebula(if (answer) CardKind.ANSWER else CardKind.POLISH)
+    RowFrame(ai, row, h) {
+        Row(
+            Modifier
+                .height(h.dp)
+                .clip(RoundedCornerShape(50))
+                .background(fill)
+                .border(if (open) 1.5.dp else 0.dp, if (open) (if (answer) c.answerBorder else c.rewriteRing) else Color.Transparent, RoundedCornerShape(50)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier
+                    .fillMaxHeight()
+                    .clickable { if (answer) ai.askKeyTapped() else ai.polishKeyTapped() }
+                    .padding(start = 9.dp, end = 5.dp)
+                    .semantics { contentDescription = if (answer) "AI 问答" else "AI 润色" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    failed -> Icon(AiIcons.retry, null, Modifier.size(15.dp), tint = Color.White)
+                    success -> Icon(AiIcons.check, null, Modifier.size(16.dp), tint = Color.White)
+                    answer -> Icon(AiIcons.ask, null, Modifier.size(17.dp), tint = Color.White)
+                    helpLogo -> Icon(AiIcons.help, null, Modifier.size(17.dp), tint = Color.White)
+                    else -> Icon(AiIcons.sparkles, null, Modifier.size(17.dp), tint = c.gold)
+                }
+                Spacer(Modifier.width(3.dp))
+                if (running) {
+                    Icon(AiIcons.stop, null, Modifier.size(14.dp), tint = Color.White)
+                } else {
+                    Text(if (failed) L("重试", "Retry", "再試行") else title, fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                }
+            }
+            Box(Modifier.size(1.dp, 14.dp).background(Color.White.copy(alpha = 0.45f)))
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .width(24.dp)
+                    .clickable { ai.toggleRow(row) }
+                    .semantics { contentDescription = if (answer) "问答风格" else "润色风格" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (open) KeyIcons.chevronUp else KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = Color.White)
+            }
+        }
+    }
+}
+
+/** 记下风格键的位置，下拉框从它下面弹出来。 */
+@Composable
+private fun RowFrame(ai: AiController, row: AiController.AIRow, h: Float, content: @Composable () -> Unit) {
+    Box(Modifier.onGloballyPositioned { AiLayout.chips[row] = it.boundsInRoot() }) { content() }
+}
+
+/** 位置记录（按键盘根坐标）：下拉框、取消固定的小气泡跟着键走。 */
+object AiLayout {
+    val chips = HashMap<AiController.AIRow, Rect>()
+    val pins = HashMap<String, Rect>()
+}
+
+/** 弹出的帮回键（复制别人的话后 1 分钟内）：绿色，点了帮回；长按「取消固定」（关掉「复制后弹出帮回键」）。 */
+@Composable
+private fun HelpKey(ai: AiController, h: Float) {
+    val c = aiColors()
+    val running = ai.isRunning && ai.lastRunPin == AiController.HELP_KEY
+    val success = ai.keySuccess?.key == AiController.HELP_KEY
+    Row(
+        Modifier
+            .onGloballyPositioned { AiLayout.pins[AiController.HELP_KEY] = it.boundsInRoot() }
+            .height(h.dp)
+            .clip(RoundedCornerShape(50))
+            .background(AiColors.nebula(CardKind.HELP))
+            .border(if (ai.helpKeyRing) 2.dp else 0.dp, if (ai.helpKeyRing) c.helpRing else Color.Transparent, RoundedCornerShape(50))
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { ai.helpKeyTapped() }, onLongPress = { ai.pinMenu = AiController.HELP_KEY })
+            }
+            .padding(horizontal = 10.dp)
+            .semantics { contentDescription = "AI 帮回" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (success) AiIcons.check else AiIcons.help, null, Modifier.size(16.dp), tint = Color.White)
+        Spacer(Modifier.width(3.dp))
+        if (running) Icon(AiIcons.stop, null, Modifier.size(14.dp), tint = Color.White)
+        else Text(L("帮回", "Reply", "返信"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+    }
+}
+
+/** 固定在 AI 栏上的风格键：浅色底、功能色的字；点了按这个风格执行一次；长按「取消固定」。 */
+@Composable
+private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: Float) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val running = ai.isRunning && ai.lastRunPin == style.id
+    val success = ai.keySuccess?.key == style.id
+    val tint = if (answer) c.answerText else c.purpleText
+    Row(
+        Modifier
+            .onGloballyPositioned { AiLayout.pins[style.id] = it.boundsInRoot() }
+            .height(h.dp)
+            .clip(RoundedCornerShape(50))
+            .background(colors.key)
+            .pointerInput(style.id) {
+                detectTapGestures(onTap = { ai.pinTapped(style, answer) }, onLongPress = { ai.pinMenu = style.id })
+            }
+            .padding(horizontal = 11.dp)
+            .semantics { contentDescription = style.displayName },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (running) {
+            Icon(AiIcons.stop, null, Modifier.size(13.dp), tint = tint)
+        } else {
+            if (success) {
+                Icon(AiIcons.check, null, Modifier.size(14.dp), tint = tint)
+                Spacer(Modifier.width(3.dp))
+            }
+            Text(style.displayName, fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+        }
+    }
+}
+
+/** 撤销和重做拼成一个 64 宽的胶囊，中间一条细线。 */
+@Composable
+private fun UndoRedoPair(ai: AiController, h: Float) {
+    val colors = LocalKeyboardColors.current
+    Row(
+        Modifier.size(64.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.key),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Half(AiIcons.undo, ai.canUndo, true, L("撤销", "Undo", "取り消す")) { ai.undo() }
+        Box(Modifier.size(1.dp, 16.dp).background(colors.separator))
+        Half(AiIcons.redo, ai.canRedo, false, L("重做", "Redo", "やり直す")) { ai.redo() }
+    }
+}
+
+@Composable
+private fun Half(icon: ImageVector, enabled: Boolean, leading: Boolean, label: String, action: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    Box(
+        Modifier
+            .width(31.5.dp)
+            .fillMaxHeight()
+            .clickable(enabled = enabled, onClick = action)
+            .padding(start = if (leading) 9.dp else 0.dp, end = if (leading) 0.dp else 9.dp)
+            .semantics { contentDescription = label },
+        contentAlignment = if (leading) Alignment.CenterStart else Alignment.CenterEnd,
+    ) {
+        Icon(icon, null, Modifier.size(16.dp), tint = if (enabled) colors.text else colors.secondary.copy(alpha = 0.4f))
+    }
+}
+
+/** 在卡片里改字时，AI 栏换成这一条：说明 + 取消 + 完成。 */
+@Composable
+fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Modifier) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val m = model.metrics
+    val h = chipHeight(model.landscape)
+    Row(modifier.fillMaxSize().padding(horizontal = (m.sidePadding + m.keyInsetX).dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(AiIcons.pencil, null, Modifier.size(15.dp), tint = c.purpleText)
+        Spacer(Modifier.width(6.dp))
+        Text(L("正在改卡片里的字", "Editing the card", "カードを編集中"), Modifier.weight(1f), fontSize = dpSp(14f), color = colors.secondary, maxLines = 1)
+        Box(
+            Modifier.size(84.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.key).clickable { ai.cancelCardEdit() },
+            contentAlignment = Alignment.Center,
+        ) { Text(L("取消", "Cancel", "キャンセル"), fontSize = dpSp(15f), color = colors.text) }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            Modifier.size(104.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.purple).clickable { ai.finishCardEdit() },
+            contentAlignment = Alignment.Center,
+        ) { Text(L("完成修改", "Done", "完了"), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = Color.White) }
+    }
+}
+
+/**
+ * 风格下拉框（iOS StyleDropdown，196 宽）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
+ * 润色的最上面一行是帮回；每一行右边图钉固定到 AI 栏（最多 5 个）；底下一行「在 App 里管理风格」。
+ */
+@Composable
+fun AiOverlays(ai: AiController, rootHeight: Float) {
+    val row = ai.aiRow
+    val pin = ai.pinMenu
+    if (row == null && pin == null) return
+    val density = LocalDensity.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { ai.aiRow = null; ai.pinMenu = null } },
+    ) {
+        if (row != null) {
+            val chip = AiLayout.chips[row]
+            if (chip != null) {
+                val x = with(density) { chip.left.toDp() }
+                val y = with(density) { chip.bottom.toDp() } + 4.dp
+                val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(120.dp)
+                StyleDropdown(ai, row, Modifier.offset(x = x, y = y).heightIn(max = maxH))
+            }
+        }
+        if (pin != null) {
+            val frame = AiLayout.pins[pin]
+            if (frame != null) {
+                val x = with(density) { frame.left.toDp() }
+                val y = with(density) { frame.bottom.toDp() } + 4.dp
+                UnpinBubble(ai, pin, Modifier.offset(x = x, y = y))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: Modifier) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val answer = row == AiController.AIRow.ANSWER_STYLES
+    val styles = if (answer) ai.settings.answerStyles else ai.settings.styles
+    val selected = if (answer) ai.settings.selectedAnswerStyle?.id else ai.settings.selectedStyle?.id
+    val accent = if (answer) c.answerText else c.purpleText
+    Column(
+        modifier
+            .width(196.dp)
+            .shadow(10.dp, RoundedCornerShape(12.dp))
+            .background(c.dropdownFill, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .pointerInput(Unit) { detectTapGestures { } },
+    ) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (!answer && ai.helpReplyAvailable) {
+                DropdownRow(
+                    title = L("帮回 · 用「${ai.settings.selectedStyle?.displayName ?: ""}」", "Help Reply · ${ai.settings.selectedStyle?.displayName ?: ""}", "返信アシスト・${ai.settings.selectedStyle?.displayName ?: ""}"),
+                    selected = false, tint = c.helpText, fill = if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent,
+                    pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, icon = AiIcons.help,
+                ) { ai.helpRowTapped() }
+                Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
+            }
+            styles.forEach { style ->
+                DropdownRow(
+                    title = style.displayName, selected = style.id == selected, tint = accent,
+                    fill = if (style.id == selected) c.selectedFill else Color.Transparent,
+                    pinned = ai.settings.isPinned(style.id), onPin = { ai.togglePin(style) }, icon = null,
+                ) { if (answer) ai.selectAnswerStyle(style) else ai.selectStyle(style) }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
+        Text(
+            if (ai.pinLimitHit) L("最多固定 5 个", "You can pin up to 5", "固定できるのは 5 つまで")
+            else L("图钉：固定到 AI 栏（${ai.settings.pinnedStyleIDs.size} / 5）", "Pin to the AI bar (${ai.settings.pinnedStyleIDs.size} / 5)", "ピンで AI バーに固定（${ai.settings.pinnedStyleIDs.size} / 5）"),
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            fontSize = dpSp(11.5f), color = if (ai.pinLimitHit) Color(0xFFE5484D) else colors.secondary, maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun DropdownRow(
+    title: String, selected: Boolean, tint: Color, fill: Color, pinned: Boolean, onPin: () -> Unit, icon: ImageVector?, onTap: () -> Unit,
+) {
+    val colors = LocalKeyboardColors.current
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).background(fill).clickable(onClick = onTap).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(15.dp), tint = tint)
+            Spacer(Modifier.width(6.dp))
+        } else if (selected) {
+            Icon(AiIcons.check, null, Modifier.size(14.dp), tint = tint)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            title, Modifier.weight(1f), fontSize = dpSp(15f), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected || icon != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            Modifier.size(40.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) "取消固定" else "固定" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))
+        }
+    }
+}
+
+@Composable
+private fun UnpinBubble(ai: AiController, id: String, modifier: Modifier) {
+    val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    Row(
+        modifier
+            .shadow(8.dp, RoundedCornerShape(10.dp))
+            .background(c.dropdownFill, RoundedCornerShape(10.dp))
+            .clickable {
+                if (id == AiController.HELP_KEY) ai.toggleHelpPopup()
+                else (ai.settings.styles + ai.settings.answerStyles).firstOrNull { it.id == id }?.let(ai::togglePin)
+            }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(AiIcons.pin, null, Modifier.size(14.dp), tint = colors.text)
+        Spacer(Modifier.width(6.dp))
+        Text(L("取消固定", "Unpin", "固定を解除"), fontSize = dpSp(14f), color = colors.text)
+    }
+}
+
+/** AI 栏右边的话筒：按住说话（照 07-7 的 MicChip 手势：往下滑出按钮算取消）。 */
+@Composable
+fun AiMicKey(model: KeyboardModel, h: Float, cancelDp: Float) {
+    val colors = LocalKeyboardColors.current
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .size(40.dp, h.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (pressed) colors.pressedKey else colors.key)
+            .semantics { contentDescription = "按住说话" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    pressed = true
+                    model.mic(true)
+                    val threshold = cancelDp.dp.toPx()
+                    var armed = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            val nowArmed = change.position.y > size.height + threshold
+                            if (nowArmed != armed) {
+                                armed = nowArmed
+                                model.micSlide(armed)
+                            }
+                            change.consume()
+                        }
+                    } finally {
+                        pressed = false
+                        model.mic(false)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(KeyIcons.mic, null, Modifier.size(19.dp), tint = colors.text)
+    }
+}

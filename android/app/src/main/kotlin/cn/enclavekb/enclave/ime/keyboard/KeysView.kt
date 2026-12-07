@@ -130,6 +130,19 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     val colors = LocalKeyboardColors.current
     val pressed = model.pressedState(key.id).value
     val kind = key.kind
+    // 07-8：回答卡展开、焦点在识意框时回车键是「识意」。
+    val enterAi = if (kind == KeyKind.Return) model.ai?.enterAI else null
+    if (enterAi != null) {
+        cn.enclavekb.enclave.ime.ai.EnterAiFace(
+            enterAi, model.nineGrid,
+            Modifier
+                .offset(key.visual.x.dp, key.visual.y.dp)
+                .size(key.visual.width.dp, key.visual.height.dp)
+                .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
+                .semantics { contentDescription = "识意" },
+        )
+        return
+    }
     val look = if (kind == KeyKind.Return) model.returnLook else null
     // 带气泡的键按下时键帽不变色，气泡代替反馈（九宫格没有气泡，按下变灰）。
     val showsBubble = kind.typesCharacter && !model.nineGrid

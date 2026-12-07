@@ -11,6 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import cn.enclavekb.enclave.ime.ai.AiController
+import cn.enclavekb.enclave.ime.ai.AiOverlays
+import cn.enclavekb.enclave.ime.ai.AiPanelArea
 import cn.enclavekb.enclave.ime.VoicePanel
 import cn.enclavekb.enclave.ime.VoicePanelState
 
@@ -27,10 +36,15 @@ fun EnclaveKeyboard(
     voicePanel: VoicePanelState? = null,
     /** 点工具栏上的语音提示打开主 App（去授权麦克风、下载模型）。 */
     voiceStatusOpensApp: Boolean = false,
+    /** 07-8：键盘里的 AI。上面是回答卡 / 提示卡，候选栏那一行是 AI 栏，风格下拉框盖在按键上。 */
+    ai: AiController? = null,
 ) {
     val colors = if (dark) KeyboardColors.Dark else KeyboardColors.Light
     CompositionLocalProvider(LocalKeyboardColors provides colors) {
         val m = model.metrics
+        var rootHeight by remember { mutableFloatStateOf(0f) }
+        val density = LocalDensity.current
+        Box(Modifier.onSizeChanged { rootHeight = with(density) { it.height.toDp().value } }) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -39,13 +53,16 @@ fun EnclaveKeyboard(
                 .padding(top = m.boardTop.dp),
         ) {
             if (!model.landscapeSplit) {
+                if (ai != null) AiPanelArea(ai, model)
                 PinyinRow(model, Modifier.height(m.pinyinRowHeight.dp))
-                TopRow(model, voiceStatus, Modifier.height(m.topRow.dp), voiceStatusOpensApp)
+                TopRow(model, voiceStatus, Modifier.height(m.topRow.dp), voiceStatusOpensApp, ai)
             }
             Box {
                 KeysArea(model, Modifier.padding(horizontal = m.sidePadding.dp))
                 voicePanel?.let { VoicePanel(it, Modifier.matchParentSize()) }
             }
+        }
+            if (ai != null) AiOverlays(ai, rootHeight)
         }
     }
 }

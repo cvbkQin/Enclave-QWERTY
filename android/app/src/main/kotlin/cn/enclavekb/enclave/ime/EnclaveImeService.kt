@@ -23,7 +23,13 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.net.Uri
 import cn.enclavekb.enclave.MainActivity
+import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.ai.AiController
+import cn.enclavekb.enclave.ime.ai.AiHost
 import cn.enclavekb.enclave.engine.RimeSession
 import cn.enclavekb.enclave.ime.keyboard.AndroidKeyboardPlatform
 import cn.enclavekb.enclave.ime.keyboard.EnclaveKeyboard
@@ -76,10 +82,21 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         ),
     )
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }
-    private val keys = Channel<Pair<KeyAction, Long>>(Channel.UNLIMITED)
+    // 第三项：按下时打字去哪（07-8：对方输入框、识意框还是回答卡），引擎处理完照它上屏。
+    private val keys = Channel<Triple<KeyAction, Long, AiController.Target>>(Channel.UNLIMITED)
     val metrics = KeyMetrics()
     private var createdAt = 0L
-    private val voice by lazy { VoiceInput(this) { currentInputConnection?.commitText(it, 1) } }
+    private val voice by lazy { VoiceInput(this) { if (!ai.insert(it)) currentInputConnection?.commitText(it, 1) } }
+
+    /** 键盘里的 AI（07-8）：AI 栏、回答卡、识意框、帮回。 */
+    val ai: AiController by lazy { AiController(aiHost, lifecycleScope) }
+    /** 键盘自己刚改过对方输入框的时间：之后 0.5 秒内的光标通知不算用户点了输入框。 */
+    private var lastOwnEdit = 0L
+    private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+        val text = runCatching { clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull()
+        ai.clipboardChanged(text)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -88,10 +105,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         deployer = RimeDeployer(this)
         active = this
+        AiServices.init(this)
+        model.ai = ai
+        runCatching { clipboard.addPrimaryClipChangedListener(clipListener) }
         lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
             withContext(RimeRuntime.dispatcher) { ensureSession() }
-            for ((action, pressedAt) in keys) process(action, pressedAt)
+            for ((action, pressedAt, target) in keys) process(action, pressedAt, target)
         }
     }
 
@@ -111,6 +131,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     isSystemInDarkTheme(),
                     voicePanel = voice.panel,
                     voiceStatusOpensApp = voice.notice?.opensApp == true,
+                    ai = ai,
                 )
             }
         }
@@ -136,6 +157,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.startInput(hostField(info), hostReturn(info))
         if (!restarting) send(KeyAction.Reset)
         model.syncSchema()
+        AiServices.refreshLanguage(this)
+        if (!restarting) ai.onNewField()
+        ai.onShown()
         refreshHost()
         refreshCaps()
         isInputViewActive = true
@@ -155,6 +179,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshHost()
+        // 07-8：用户点了对方输入框（不是键盘自己改的）：识意框里打字换回对方输入框。
+        if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
+            ai.hostSelectionChanged(byKeyboard = SystemClock.uptimeMillis() - lastOwnEdit < 500)
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -162,6 +190,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.touch.cancelAll()
         // 键盘收起或换了输入框：语音作废，不往别的输入框里上屏（07-7）。
         voice.abort()
+        ai.onHidden()
         send(KeyAction.Reset)
         logic.flush()
         writeMetrics()
@@ -180,6 +209,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     override fun onDestroy() {
         voice.destroy()
+        runCatching { clipboard.removePrimaryClipChangedListener(clipListener) }
+        ai.stop()
         if (active === this) active = null
         keys.close()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
@@ -211,12 +242,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun send(action: KeyAction) = route(action)
 
         override fun commitText(text: String) {
-            if (model.chinese) send(KeyAction.Punct(text, text)) else currentInputConnection?.commitText(text, 1)
+            if (model.chinese) send(KeyAction.Punct(text, text)) else if (!ai.insert(text)) currentInputConnection?.commitText(text, 1)
             if (!model.chinese) refreshCaps()
         }
 
         override fun moveCursor(steps: Int) {
             if (model.isComposing) return
+            if (ai.moveCaret(steps)) return
             val code = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
             repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
         }
@@ -239,17 +271,17 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     private fun send(action: KeyAction) {
-        keys.trySend(action to SystemClock.elapsedRealtimeNanos())
+        keys.trySend(Triple(action, SystemClock.elapsedRealtimeNanos(), ai.target))
     }
 
     /** 引擎线程上处理一个键，回主线程上屏。按键顺序靠 [keys] 保证。 */
-    private suspend fun process(action: KeyAction, pressedAt: Long) {
+    private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target = AiController.Target.HOST) {
         val (out, engineNs) = withContext(RimeRuntime.dispatcher) {
             val t0 = SystemClock.elapsedRealtimeNanos()
             val out = controller.handle(action)
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
-        apply(out)
+        apply(out, target)
         // 换方案、复位、多取候选不是按键，不算进按键耗时。
         if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates) return
         val now = SystemClock.elapsedRealtimeNanos()
@@ -261,7 +293,20 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    private fun apply(out: InputOutput) {
+    private fun apply(out: InputOutput, target: AiController.Target = AiController.Target.HOST) {
+        // 07-8：按下时打进识意框 / 回答卡的，结果也进那里（AI 那边已经换回对方输入框的除外）。
+        if (target != AiController.Target.HOST && ai.target != AiController.Target.HOST) {
+            if (out.deleteBefore > 0) ai.delete(out.deleteBefore)
+            out.commit?.let { ai.insert(it) }
+            when (out.passthrough) {
+                Passthrough.NONE -> {}
+                Passthrough.DELETE -> ai.delete()
+                Passthrough.ENTER -> ai.enter()
+            }
+            model.apply(out)
+            return
+        }
+        if (out.commit != null || out.deleteBefore > 0 || out.passthrough != Passthrough.NONE) lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection
         if (out.deleteBefore > 0) ic?.deleteSurroundingText(out.deleteBefore, 0)
         out.commit?.let { ic?.commitText(it, 1) }
@@ -275,6 +320,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     private fun english(key: KeyAction) {
+        if (ai.target != AiController.Target.HOST) {
+            englishToAi(key)
+            return
+        }
+        lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection ?: return
         when (key) {
             KeyAction.Space, KeyAction.Enter, is KeyAction.Punct -> englishSuggestions.learnCurrentWord(ic.getTextBeforeCursor(48, 0))
@@ -303,6 +353,72 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshHost()
     }
 
+    /** 07-8：英文打进识意框、回答卡。补全按框里光标前的字算。 */
+    private fun englishToAi(key: KeyAction) {
+        if (key is KeyAction.Candidate) {
+            val word = englishSuggestions.words.getOrNull(key.index) ?: return
+            if (englishSuggestions.replaces > 0) ai.delete(englishSuggestions.replaces)
+            ai.insert("$word ")
+            logic.english.learn(word)
+        }
+        when (key) {
+            is KeyAction.Letter -> ai.insert(key.char.toString())
+            KeyAction.Backspace -> ai.delete()
+            KeyAction.Space -> ai.insert(" ")
+            KeyAction.Enter -> ai.enter()
+            is KeyAction.Punct -> ai.insert(key.english)
+            is KeyAction.Raw -> ai.insert(key.char.toString())
+            is KeyAction.Number -> ai.insert(key.key)
+            KeyAction.DismissPredictions -> englishSuggestions.clear()
+            else -> {}
+        }
+        model.predictions = if (key == KeyAction.DismissPredictions) emptyList() else englishSuggestions.update(ai.textBeforeCaret(48))
+    }
+
+    /** 07-8：AI 要服务做的事。 */
+    private val aiHost = object : AiHost {
+        override fun textBefore(n: Int): String = currentInputConnection?.getTextBeforeCursor(n, 0)?.toString().orEmpty()
+        override fun textAfter(n: Int): String = currentInputConnection?.getTextAfterCursor(n, 0)?.toString().orEmpty()
+        override fun selectedText(): String? = currentInputConnection?.getSelectedText(0)?.toString()
+
+        override fun commit(text: String) {
+            lastOwnEdit = SystemClock.uptimeMillis()
+            currentInputConnection?.commitText(text, 1)
+            refreshHost()
+        }
+
+        override fun deleteAround(before: Int, after: Int) {
+            lastOwnEdit = SystemClock.uptimeMillis()
+            currentInputConnection?.deleteSurroundingTextInCodePoints(before, after)
+        }
+
+        override fun finishComposition() {
+            if (model.chinese && model.isComposing) send(KeyAction.CommitRaw)
+        }
+
+        override val isComposing: Boolean get() = model.isComposing
+        override fun feedback() = platform.feedback(cn.enclavekb.enclave.ime.keyboard.FeedbackKind.FUNCTION)
+        override fun toast(text: String) = model.showToast(text)
+
+        override fun openApp(route: String?, tab: String?) {
+            startActivity(
+                Intent(this@EnclaveImeService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .apply {
+                        route?.let { putExtra("enclave.route", it) }
+                        tab?.let { putExtra("enclave.tab", it) }
+                    },
+            )
+        }
+
+        override fun copy(text: String) {
+            runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Enclave", text)) }
+        }
+
+        override fun openUrl(url: String) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+    }
+
     /** 英文字母页：输入框要求句首大写（inputType 带 CAP 标志）时，光标在句首就把 Shift 打开一次。 */
     private fun refreshCaps() {
         val info = editorInfo ?: return
@@ -317,6 +433,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val before = ic.getTextBeforeCursor(1, 0)
         val after = ic.getTextAfterCursor(1, 0)
         model.hostHasText = !before.isNullOrEmpty() || !after.isNullOrEmpty()
+        ai.hostHasText = model.hostHasText
     }
 
     /**

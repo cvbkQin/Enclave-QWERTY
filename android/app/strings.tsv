@@ -3,6 +3,8 @@
 # 插值写 %1$s、%2$s。改完运行 python3 scripts/gen-android-strings.py，生成 res/values*/strings_ui.xml。
 # 通用
 tab_home	首页	Home	ホーム
+tab_ai	接口和提示词	API & Prompts	API とプロンプト
+tab_history	历史	History	履歴
 tab_keyboard	键盘	-	-
 tab_settings	设置	-	-
 ui_back	返回	Back	戻る

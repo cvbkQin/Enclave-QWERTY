@@ -19,7 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import cn.enclavekb.enclave.R
 
-/** 页面。底部三个标签（首页、键盘、设置，照 iOS；AI 相关的标签 07-8 加），其他页从标签页推进去。 */
+/** 页面。底部五个标签（首页、接口和提示词、历史、键盘、设置，照 iOS），其他页从标签页推进去。 */
 sealed interface Route {
     data object Setup : Route
     data object Dicts : Route
@@ -36,6 +36,8 @@ sealed interface Route {
     data object Licenses : Route
     data class LicenseText(val title: String, val asset: String?, val text: String?) : Route
     data object TestTools : Route
+    /** AI 相关的二级页（07-8）。 */
+    data class Ai(val route: cn.enclavekb.enclave.aiapp.AiRoute) : Route
 }
 
 /** 按名字找不带参数的页面（MainActivity 的 enclave.route，CI 截图直接打开某一页）。 */
@@ -53,11 +55,16 @@ fun routeNamed(name: String): Route? = when (name) {
     "About" -> Route.About
     "Licenses" -> Route.Licenses
     "TestTools" -> Route.TestTools
+    "AiApi" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Api(answer = false))
+    "AiAnswerApi" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Api(answer = true))
+    "AiRecent" -> Route.Ai(cn.enclavekb.enclave.aiapp.AiRoute.Recent(answer = false))
     else -> null
 }
 
 enum class Tab(@StringRes val title: Int, @DrawableRes val icon: Int) {
     HOME(R.string.tab_home, R.drawable.ic_home),
+    AI(R.string.tab_ai, R.drawable.ic_ai),
+    HISTORY(R.string.tab_history, R.drawable.ic_history),
     KEYBOARD(R.string.tab_keyboard, R.drawable.ic_keyboard),
     SETTINGS(R.string.tab_settings, R.drawable.ic_tune),
 }
@@ -101,6 +108,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             Route.Licenses -> LicensesScreen(back, nav::push)
             is Route.LicenseText -> LicenseTextScreen(top, back)
             Route.TestTools -> testTools(back)
+            is Route.Ai -> AiPage(top.route, back) { nav.push(Route.Ai(it)) }
         }
         return
     }
@@ -118,7 +126,19 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
     }
     when (nav.tab) {
         Tab.HOME -> HomeScreen(nav::push, { tabName = it.name }, bar)
+        Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
+        Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
         Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
         Tab.SETTINGS -> SettingsScreen(nav::push, bar)
+    }
+}
+
+@Composable
+private fun AiPage(route: cn.enclavekb.enclave.aiapp.AiRoute, back: () -> Unit, push: (cn.enclavekb.enclave.aiapp.AiRoute) -> Unit) {
+    when (route) {
+        is cn.enclavekb.enclave.aiapp.AiRoute.Api -> cn.enclavekb.enclave.aiapp.ApiConfigScreen(route.answer, back)
+        is cn.enclavekb.enclave.aiapp.AiRoute.Recent -> cn.enclavekb.enclave.aiapp.RecentRequestsScreen(route.answer, back)
+        is cn.enclavekb.enclave.aiapp.AiRoute.Style -> cn.enclavekb.enclave.aiapp.StyleEditorScreen(route.id, route.answer, back)
+        is cn.enclavekb.enclave.aiapp.AiRoute.HistoryDetail -> cn.enclavekb.enclave.aiapp.HistoryDetailScreen(route.id, back)
     }
 }

@@ -25,6 +25,8 @@ class EnclaveApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        // 07-8：AI 的设置、Key、历史。
+        cn.enclavekb.enclave.aiapp.AiServices.init(this)
         Diagnostics.init(this)
         ExtDictStore.init(this)
         GrammarDownloader.init(this)

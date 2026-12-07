@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // AI 页的文字跟着 App 语言（07-8）。
+        cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
         // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
         lifecycleScope.launch { Deploy.deployUntilCurrent() }
         ExtDictStore.autoUpdateIfDue()
