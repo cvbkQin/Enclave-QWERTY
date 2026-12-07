@@ -9,6 +9,8 @@ import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
@@ -52,6 +54,8 @@ class AiKeyboardScreenshotTest {
             AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
             AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
             AiServices.setNow("helpAuto", JsonPrimitive(true))
+            // 截中文界面（模拟器系统是英文）。
+            Prefs.edit { it[PrefKeys.appLanguage] = "zh" }
         }
         // 假 Key，只为让 AI 键显示出来；不发请求。
         AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
@@ -68,6 +72,7 @@ class AiKeyboardScreenshotTest {
             AiServices.setNow("baseURL", null)
             AiServices.setNow("model", null)
             AiServices.setNow("helpAuto", null)
+            Prefs.edit { it.remove(PrefKeys.appLanguage) }
         }
         shell("cmd uimode night no")
         shell("ime reset")
