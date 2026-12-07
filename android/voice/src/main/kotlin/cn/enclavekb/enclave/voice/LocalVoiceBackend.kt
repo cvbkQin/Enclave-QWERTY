@@ -60,7 +60,7 @@ class LocalVoiceBackend(
         }
         sessionLoadMs = if (wasLoaded) 0 else SystemClock.elapsedRealtime() - t0
         detector?.reset()
-        core = VoiceSessionCore(r::recognize, detector)
+        core = VoiceSessionCore({ r.recognize(it, VoiceRecorder.SAMPLE_RATE) }, detector)
         listener.onReady(session, sessionLoadMs)
     }
 
