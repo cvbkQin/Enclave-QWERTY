@@ -82,50 +82,70 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
 LOCK=/var/lib/enclavekb/publish.lock
 lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
 locked=0
-# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、连不上（255）分开说；连不上时最多等 10 秒，不卡住退出（#160 再看 a、b、d）。
+lock_confirmed=0
+# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、连不上（255）分开说。不加 BatchMode：用密码登录的人前面每一步都输了
+# 密码，放锁也要能输；连不上最多等 10 秒，连上以后断了 10 秒左右也会放弃，不卡住退出（#160 再看 a、b、d，#161 复审 1）。
 release_lock() {
   [ "$locked" = 1 ] || return 0
   local rc=0
-  ssh -o ConnectTimeout=10 -o BatchMode=yes "$host" "sudo true || exit 11
+  ssh -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$host" "sudo true || exit 11
     sudo test -d $LOCK || exit 0
     owner=\$(sudo cat $LOCK/owner 2>/dev/null)
     [ \"\$owner\" = '$lock_owner' ] || { printf '%s' \"\$owner\"; exit 10; }
-    sudo rm -rf $LOCK" > "$tmp/lock-owner" 2>/dev/null || rc=$?
-  case $rc in
-    0) ;;
-    10) echo "服务器上的发布锁 $LOCK 现在是「$(cat "$tmp/lock-owner")」的，不是这次拿的，没动它。" >&2 ;;
-    *) echo "没放掉服务器上这次拿的发布锁 $LOCK（连不上或者 sudo 出错，退出码 $rc），下次发布会被它挡住；" >&2
-       echo "连得上以后手动删：ssh $host sudo rm -rf $LOCK" >&2 ;;
-  esac
+    sudo rm -rf $LOCK" > "$tmp/lock-owner" 2> "$tmp/lock-err" || rc=$?
+  [ "$rc" = 0 ] && return 0
+  [ -s "$tmp/lock-err" ] && sed 's/^/  ssh：/' "$tmp/lock-err" >&2
+  if [ "$rc" = 10 ] && [ ! -s "$tmp/lock-owner" ]; then
+    # 锁目录建好、owner 还没写进去时连接断了（#161 复审 5）：多半是这次拿到一半的锁。
+    echo "服务器上的发布锁 $LOCK 里没记是谁的，多半是这次拿到一半的。确认没有别的发布在跑以后删：ssh $host sudo rm -rf $LOCK" >&2
+  elif [ "$rc" = 10 ]; then
+    echo "服务器上的发布锁 $LOCK 现在是「$(cat "$tmp/lock-owner")」的，不是这次拿的，没动它。" >&2
+  elif [ "$lock_confirmed" = 0 ]; then
+    # 拿锁那一步就出错了：多半根本没拿到，锁可能是别人的（#161 复审 2）。
+    echo "拿锁那一步没确认，放锁也没成（退出码 $rc）。服务器上可能留下了这次拿到一半的锁：先看是谁的" >&2
+    echo "  ssh $host sudo cat $LOCK/owner" >&2
+    echo "是「$lock_owner」（这次的）才删：ssh $host sudo rm -rf $LOCK" >&2
+  else
+    echo "没放掉服务器上这次拿的发布锁 $LOCK（连不上或者 sudo 出错，退出码 $rc），下次发布会被它挡住。" >&2
+    echo "连得上以后看一眼 owner 还是「$lock_owner」，是就删：ssh $host sudo rm -rf $LOCK" >&2
+  fi
 }
 trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
 
 if [ "$dry_run" = 0 ]; then
   echo "== 拿服务器上的发布锁"
   # 先当作拿到了：远端 mkdir 成功以后连接才断的话，退出时也会去放（只删自己写的那把，不是自己的不动，#160 复审 2）。
+  # mkdir 失败时锁又不在了（别人刚好放锁），再试一次（#161 复审 6）。
   locked=1
   rc=0
   ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
-    sudo mkdir $LOCK 2>/dev/null || { sudo test -d $LOCK && exit 10; exit 11; }
+    take() { sudo mkdir $LOCK 2>/dev/null && return 0; sudo test -d $LOCK && exit 10; return 1; }
+    take || take || exit 11
     echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
   if [ "$rc" = 10 ]; then
     locked=0
     owner=$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)
-    # 锁是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）：可以放心删（#160 再看 a）。
+    # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。两台电脑的
+    # 用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
     me="$(id -un)@$(hostname) pid "
     pid=${owner#"$me"}; pid=${pid%% *}
     if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-      echo "服务器上的发布锁 $LOCK 是这台电脑上一次发布留下的（$owner，那个进程已经不在了），可以放心删：" >&2
-      echo "ssh $host sudo rm -rf $LOCK" >&2
+      echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个进程已经不在了）。" >&2
+      echo "确认别的电脑上没有发布在跑（主机名、用户名可能一样）以后删：ssh $host sudo rm -rf $LOCK" >&2
       exit 1
     fi
-    echo "服务器上有别的发布在跑（锁 $LOCK：$owner）。等它跑完再发；" >&2
+    if [ -z "$owner" ]; then
+      echo "服务器上的发布锁 $LOCK 里没记是谁的（拿到一半就断了的锁，或者有人刚拿到还没写）。等一会儿再发；" >&2
+    else
+      echo "服务器上有别的发布在跑（锁 $LOCK：$owner）。等它跑完再发；" >&2
+    fi
     echo "确定没有别的发布、是上次被强行打断或者断网留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
     exit 1
   elif [ "$rc" != 0 ]; then
-    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码、磁盘满等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会放掉。" >&2
+    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码、磁盘满等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会去放。" >&2
     exit 1
   fi
+  lock_confirmed=1
 fi
 
 # 大陆地址打得开、大小和清单写的一样（HEAD；地址可能是 CDN，所以查的是清单里真正写的地址，三审 2）。
@@ -194,11 +214,14 @@ def host(url):
 def path(url):
     return posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
 cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
+# 只拦清理真会删的：/grammar/ 这一层（或者和大陆地址同一个目录）里、名字是 wanxiang-lts-zh-hans.*.gram 的；不带 sha 的、
+# 子目录里的、别的名字都不删，不拦（#161 复审 4）。
 if glob:
+    from fnmatch import fnmatchcase
     glob_dir, glob_name = posixpath.split(path(glob))
     same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
-    our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and (glob_dir + "/").startswith("/grammar/")
-    if (same_dir or our_grammar) and glob_name != name:
+    our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and glob_dir == "/grammar"
+    if (same_dir or our_grammar) and fnmatchcase(glob_name, "wanxiang-lts-zh-hans.*.gram") and glob_name != name:
         sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob, name))
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
