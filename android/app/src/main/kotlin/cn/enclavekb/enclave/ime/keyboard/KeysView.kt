@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -238,10 +240,20 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
     val m = model.metrics
     val colors = LocalKeyboardColors.current
     when (val kind = key.kind) {
-        is KeyKind.Letter -> Text(
-            if (model.shift == cn.enclavekb.enclave.ime.ShiftState.OFF) kind.letter else kind.letter.uppercase(),
-            Modifier.offset(y = (-1).dp), fontSize = dpSp(m.letterFont), color = color,
-        )
+        is KeyKind.Letter -> {
+            val scheme = model.keyHintScheme
+            if (scheme != null && kind.letter.length == 1) {
+                // 开着双拼提示时所有字母键一个排法（字母贴下边），没有韵母小字的键上面空着（同 iOS）。
+                val phase = model.keyHintPhase
+                val letter = kind.letter[0]
+                DoublePinyinKeyLabel(kind.letter, scheme.hints(phase)[letter].orEmpty(), !scheme.keyFits(letter, phase), m.landscape, color)
+            } else {
+                Text(
+                    if (model.shift == cn.enclavekb.enclave.ime.ShiftState.OFF) kind.letter else kind.letter.uppercase(),
+                    Modifier.offset(y = (-1).dp), fontSize = dpSp(m.letterFont), color = color,
+                )
+            }
+        }
         is KeyKind.Symbol -> SymbolCap(kind.symbol, if (model.layer == KeyLayer.DIGITS) 24f else m.symbolFont, color)
         KeyKind.DigitPunct -> Text(".,:", fontSize = dpSp(m.nineKeyFont), letterSpacing = 1.sp, color = color)
         is KeyKind.QuickPunct -> Box(contentAlignment = Alignment.Center) {
@@ -589,5 +601,43 @@ private fun MenuRow(text: String, checked: Boolean) {
         Text(text, Modifier.weight(1f), fontSize = dpSp(16f), color = if (checked) colors.deepPurple else colors.text,
             fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal)
         if (checked) Text("✓", fontSize = dpSp(15f), color = colors.deepPurple, textAlign = TextAlign.End)
+    }
+}
+
+/**
+ * 双拼键上的提示（iOS DoublePinyinKeyLabel，SP2 样式 A）：韵母小字在键帽上方居中，最多两行（横屏一行）；
+ * zh/ch/sh 主题紫、加粗，排第一行。有提示时字母缩小一点、贴下边。「跟着按键变」拼不上的键字母透明度 28%（SP7）。
+ * 竖屏：一行小字 8（行高 8.6，离顶 3）、两行小一号 7.5（行高 8，离顶 2），字母 21 离底 2.5；横屏：一行 7（行高 7.5，离顶 1.5），字母 19 离底 1.5。
+ */
+@Composable
+private fun DoublePinyinKeyLabel(letter: String, lines: List<String>, dimmed: Boolean, landscape: Boolean, color: Color) {
+    val colors = LocalKeyboardColors.current
+    val shown = lines.take(if (landscape) 1 else 2)
+    val hintSize = if (landscape) 7f else if (shown.size >= 2) 7.5f else 8f
+    val hintLine = if (landscape) 7.5f else if (shown.size >= 2) 8f else 8.6f
+    val top = if (landscape) 1.5f else if (shown.size >= 2) 2f else 3f
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(Alignment.TopCenter).padding(top = top.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            for (line in shown) {
+                val initial = line == "zh" || line == "ch" || line == "sh"
+                // 行高比字小（照 iOS 排得紧）：字按自己的高度量、在这一行里居中，不被行高裁掉（ing、ang 的 g）。
+                Box(Modifier.height(hintLine.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        line,
+                        Modifier.wrapContentHeight(unbounded = true),
+                        fontSize = dpSp(hintSize),
+                        fontWeight = if (initial) FontWeight.Bold else FontWeight.Medium,
+                        color = if (initial) colors.purpleText else colors.secondary,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Text(
+            letter,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = (if (landscape) 1.5f else 2.5f).dp).alpha(if (dimmed) 0.28f else 1f),
+            fontSize = dpSp(if (landscape) 19f else 21f),
+            color = color,
+        )
     }
 }
