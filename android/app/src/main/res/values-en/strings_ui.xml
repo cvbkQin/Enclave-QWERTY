@@ -72,7 +72,7 @@
     <string name="dp_hint_footer_fixed">Each key always shows its finals and zh / ch / sh. Turn them off once you know the layout.</string>
     <string name="dp_hint_footer_dynamic">Before an initial, only zh / ch / sh are shown. After an initial, each key shows only the final that fits, and keys that don\'t fit fade.</string>
     <string name="dp_preview">On the keyboard</string>
-    <string name="dp_preview_footer">To stop using double pinyin, go back and set Typing to Full.</string>
+    <string name="dp_preview_footer">The pinyin row still shows the full pinyin (ni hao), with the keys you pressed in small gray text. To stop using double pinyin, go back and set Typing to Full.</string>
     <string name="dp_preview_description">%1$s keyboard preview</string>
     <string name="dp_preview_space">space</string>
     <string name="dp_preview_go">go</string>
@@ -84,7 +84,7 @@
     <string name="dp_input">Input</string>
     <string name="dp_mix">Also accept full pinyin</string>
     <string name="dp_mix_sub">Full pinyin like zhangsan also works in double pinyin</string>
-    <string name="dp_mix_footer">Off by default. Full pinyin of three or more letters often clashes with double pinyin (shi reads as sang + i), so candidates may get messy.</string>
+    <string name="dp_mix_footer">Off by default. Full pinyin of three or more letters often clashes with double pinyin (shi reads as sang + i), so candidates may get messy. To type pinyin letters once in a while, tap the pinyin in the pinyin row.</string>
     <string name="kb_quick_punct">「，。」 key</string>
     <string name="kb_quick_punct_footer">The 「，。」 key is QWERTY only; 9-key already has a 「，。?!」 key.</string>
     <string name="kb_left_of_space">Left of space</string>
@@ -554,4 +554,8 @@
     <string name="ime_ai_pin">Pin</string>
     <string name="ime_ai_input_box">AI input box</string>
     <string name="ime_ai_editing_short">Editing</string>
+    <string name="ime_dp_flypy">Xiaohe</string>
+    <string name="ime_dp_ziranma">Ziranma</string>
+    <string name="ime_dp_commit_full">Insert the full pinyin</string>
+    <string name="ime_dp_full_tip">Tap the pinyin to insert %1$s</string>
 </resources>

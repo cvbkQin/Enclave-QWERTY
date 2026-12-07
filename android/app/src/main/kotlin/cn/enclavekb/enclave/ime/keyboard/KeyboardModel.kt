@@ -8,6 +8,7 @@ import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 
 /** 按键反馈的种类，按键音分字符、删除、空格、回车、功能键（和系统一样）。 */
 enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
@@ -82,6 +83,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     /** 主要语言（iOS settings.inputLanguage）：弹出时按它定中英，只用英文时不切中文。 */
     var inputLanguage by mutableStateOf(storedInputLanguage())
         private set
+    /** 双拼键上的提示（iOS doublePinyinHintMode）：固定、跟着按键变、关。 */
+    var doublePinyinHintMode by mutableStateOf(storedHintMode())
+        private set
 
     private fun storedLayout() =
         KeyboardLayoutSetting.entries.firstOrNull { it.key == platform.getString(PREF_LAYOUT) } ?: KeyboardLayoutSetting.QWERTY
@@ -91,6 +95,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     private fun storedQuickPunct() =
         QuickPunctSide.entries.firstOrNull { it.key == platform.getString(PREF_QUICK_PUNCT) } ?: QuickPunctSide.RIGHT
+
+    private fun storedHintMode() =
+        DoublePinyinHintMode.entries.firstOrNull { it.id == platform.getString(PREF_HINT_MODE) } ?: DoublePinyinHintMode.FIXED
 
     private fun storedInputLanguage() =
         InputLanguageSetting.entries.firstOrNull { it.key == platform.getString(PREF_INPUT_LANGUAGE) } ?: InputLanguageSetting.CHINESE
@@ -104,6 +111,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         pinyinDisplay = storedDisplay()
         quickPunctSide = storedQuickPunct()
         inputLanguage = storedInputLanguage()
+        doublePinyinHintMode = storedHintMode()
     }
 
     /** 上次弹出时按的主要语言（iOS appliedLanguage）。 */
@@ -194,6 +202,45 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var doublePinyin by mutableStateOf<DoublePinyin?>(null)
     /** 双拼词库也认全拼（iOS doublePinyinMixFull）。 */
     var doublePinyinMixFull by mutableStateOf(false)
+
+    /** 键上写双拼提示的方案（iOS keyHintScheme）：只在全键盘中文、字母页、没按 Shift、提示没关时写（全拼、九宫格、英文都不写）。 */
+    val keyHintScheme: DoublePinyin?
+        get() = doublePinyin?.takeIf {
+            doublePinyinHintMode != DoublePinyinHintMode.OFF && chinese && !showsNineKey && layer == KeyLayer.LETTERS && shift == ShiftState.OFF
+        }
+
+    /** 「跟着按键变」（iOS keyHintPhase）：分段选过的字后面的键两两配对，最后单下一个键就是该按韵母。 */
+    val keyHintPhase: DoublePinyin.HintPhase
+        get() {
+            if (doublePinyinHintMode != DoublePinyinHintMode.DYNAMIC || keyHintScheme == null) return DoublePinyin.HintPhase.All
+            if (!isComposing) return DoublePinyin.HintPhase.Initial
+            return DoublePinyin.hintPhase(rawInput, selections.lastOrNull()?.first ?: 0)
+        }
+
+    /** 双拼：点拼音行上的全拼，上屏全拼字母（ni hao → nihao），搜人名、填拼音时用（iOS canCommitFullPinyin，双拼调研 P1）。 */
+    val canCommitFullPinyin: Boolean
+        get() = doublePinyin != null && !showsNineKey && isComposing && composition.any { it.code < 128 && it.isLetter() }
+
+    /** 点了上屏的全拼：拼写去掉空格和分隔符（分段选过的字原样带上）。 */
+    val fullPinyinText: String get() = composition.filter { it != ' ' && it != '\'' }
+
+    /** 双拼下第一次组字时说一次全拼能点（iOS showsFullPinyinTip，SP6 ①）。 */
+    var showsFullPinyinTip by mutableStateOf(false)
+
+    fun commitFullPinyin() {
+        if (!canCommitFullPinyin) return
+        val text = fullPinyinText
+        showsFullPinyinTip = false
+        // 先清掉正在拼的（不上屏），再原样上屏全拼；按键队列保证顺序。
+        output.send(KeyAction.ClearComposition)
+        output.commitText(text)
+    }
+
+    private fun noteFullPinyinTip() {
+        if (!canCommitFullPinyin || platform.getString(PREF_FULL_PINYIN_TIP) != null) return
+        platform.putString(PREF_FULL_PINYIN_TIP, "1")
+        showsFullPinyinTip = true
+    }
 
     /** 动态热区按哪套双拼算：全键盘双拼时是方案，九宫格时不按双拼（iOS touchDoublePinyin）。 */
     val touchDoublePinyin: DoublePinyin? get() = if (showsNineKey) null else doublePinyin
@@ -292,8 +339,12 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             val end = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
             end to parts.getOrElse(1) { "" }
         }
-        if (!isComposing) candidatesExpanded = false
+        if (!isComposing) {
+            candidatesExpanded = false
+            showsFullPinyinTip = false
+        }
         segmentMenu = false
+        noteFullPinyinTip()
     }
 
     // MARK: 输入框变了
@@ -704,10 +755,10 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         return syllable.lowercase().takeIf { s -> s.all { it.isLetter() } }
     }
 
-    /** 全键盘：正在拼的拼音有几种切法时并列（xi'an、xian），现在这种在前；只有一种时不列。 */
+    /** 全键盘：正在拼的拼音有几种切法时并列（xi'an、xian），现在这种在前；只有一种时不列。双拼的按键串没有别的切法（同 iOS）。 */
     val pinyinSegmentations: List<String>
         get() {
-            if (showsNineKey || !isComposing || !composition.all { it.code < 128 }) return emptyList()
+            if (showsNineKey || doublePinyin != null || !isComposing || !composition.all { it.code < 128 }) return emptyList()
             val letters = rawInput.filter { it.isLetter() }.lowercase()
             if (letters.isEmpty() || letters.length > 16) return emptyList()
             val current = composition.split(' ', '\'').filter { it.isNotEmpty() }.joinToString("'").lowercase()
@@ -778,6 +829,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         const val PREF_DISPLAY = "pinyinDisplay"
         const val PREF_QUICK_PUNCT = "quickPunctSide"
         const val PREF_INPUT_LANGUAGE = "inputLanguage"
+        const val PREF_HINT_MODE = "doublePinyinHintMode"
+        /** 键盘自己记的：双拼「点拼音上屏全拼」说过了（同 iOS，存在键盘自己的存储里）。 */
+        const val PREF_FULL_PINYIN_TIP = "doublePinyin.fullPinyinTipShown"
         const val PREF_RECENT_EMOJI = "keyboard.recentEmoji"
         const val PREF_RECENT_KAOMOJI = "keyboard.recentKaomoji"
         private const val DOUBLE_TAP = 350L

@@ -277,6 +277,106 @@ class KeyboardScreenshotTest {
         }
     }
 
+    /**
+     * 改双拼设置，键盘下次弹出时按部署好的方案。null 是全拼。
+     * 改了双拼 App 自己会在 0.8 秒后重新部署（EnclaveApplication 盯着模糊拼音、双拼）：等它部署完，不自己再部署一次——
+     * 两次撞上时后一次先删掉版本文件，键盘正好这时弹出就读不到方案（第一次 CI 就撞上了）。
+     */
+    private fun deployDoublePinyin(id: String?) {
+        runBlocking { Prefs.updateSettings { it.with("doublePinyin", id) } }
+        val deployer = RimeDeployer(context)
+        waitFor("按双拼设置（$id）重新部署好", 60_000) {
+            deployer.deployedVersion?.takeIf { version ->
+                cn.enclavekb.enclave.logic.pinyin.DoublePinyin.fromVersion(version)?.id == id && version == deployer.targetVersion
+            }
+        }
+    }
+
+    /** 键上的双拼提示档位（设置页写 settings.v1，键盘重读）。 */
+    private fun setHintMode(service: EnclaveImeService, mode: String?) {
+        runBlocking { Prefs.updateSettings { it.with("doublePinyinHintMode", mode) } }
+        waitFor("提示档位写好") { (Prefs.settings.value.string("doublePinyinHintMode") == mode).takeIf { it } }
+        main { service.model.reloadSettings() }
+    }
+
+    /**
+     * 07-4 双拼（照 iOS 0.98）：真部署小鹤双拼，nihc → 你好。截键上的提示（固定、跟着按键变）、拼音行
+     * （全拼放在浅键帽里、按的键、方案名、第一次的提示、拼不成的标红），点全拼上屏 nihao。
+     */
+    @Test
+    fun doublePinyinScreenshots() {
+        deployDoublePinyin("flypy")
+        try {
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                doublePinyinShots(scenario, service(scenario), "")
+                shell("cmd uimode night yes")
+                SystemClock.sleep(1500)
+                doublePinyinShots(scenario, service(scenario), "-dark")
+                shell("cmd uimode night no")
+                SystemClock.sleep(1500)
+                scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+                SystemClock.sleep(2500)
+                val service = service(scenario)
+                waitFor("横屏") { service.model.landscape.takeIf { it } }
+                reset(service)
+                shot("47-dp-landscape")
+                setHintMode(service, "dynamic")
+                press(service, KeyAction.Letter('n'))
+                shot("48-dp-landscape-dynamic")
+                reset(service)
+                // 横屏候选栏最左边的拼音键：双拼没有别的切法，点了上屏全拼；拼不成的两个键标红。
+                setHintMode(service, null)
+                "nihcfk".forEach { press(service, KeyAction.Letter(it)) }
+                assertTrue("双拼没有别的切法", service.model.pinyinSegmentations.isEmpty())
+                assertTrue("拼音键能点上屏全拼", service.model.canCommitFullPinyin)
+                shot("49-dp-landscape-bad-pair")
+                reset(service)
+            }
+        } finally {
+            runBlocking { Prefs.updateSettings { it.with("doublePinyinHintMode", null) } }
+            deployDoublePinyin(null)
+        }
+    }
+
+    private fun doublePinyinShots(scenario: ActivityScenario<ImeTestActivity>, service: EnclaveImeService, suffix: String) {
+        val m = service.model
+        setHintMode(service, null)
+        reset(service)
+        assertEquals("键盘按部署的双拼方案", "flypy", m.doublePinyin?.id)
+        assertEquals("固定档写提示", "flypy", m.keyHintScheme?.id)
+        shot("40-dp-fixed$suffix")
+        "nihc".forEach { press(service, KeyAction.Letter(it)) }
+        assertEquals("小鹤双拼 nihc", "你好", m.candidates.firstOrNull())
+        main { m.showsFullPinyinTip = true }
+        shot("41-dp-composing-tip$suffix")
+        main { m.showsFullPinyinTip = false }
+        shot("42-dp-composing$suffix")
+        // 点全拼：上屏 nihao（不上屏汉字）。
+        fun text(): String {
+            var t = ""
+            scenario.onActivity { t = it.editText.text.toString() }
+            return t
+        }
+        val before = text()
+        main { m.commitFullPinyin() }
+        // 深色那轮 Activity 重建过，框里留着上一轮的字：只看多了 nihao 这 5 个字母。
+        waitFor("点全拼上屏 nihao", 5_000) { text().takeIf { it.length == before.length + 5 && "nihao" in it } }
+        waitFor("上屏后不在拼") { (!m.isComposing).takeIf { it } }
+        // fk 拼不成音节（f 不接 ing、uai）：全拼和按键里标红。
+        "nihcfk".forEach { press(service, KeyAction.Letter(it)) }
+        shot("43-dp-bad-pair$suffix")
+        reset(service)
+        setHintMode(service, "dynamic")
+        shot("44-dp-dynamic-initial$suffix")
+        press(service, KeyAction.Letter('n'))
+        assertTrue("按了 n 该按韵母", m.keyHintPhase is cn.enclavekb.enclave.logic.pinyin.DoublePinyin.HintPhase.Final)
+        shot("45-dp-dynamic-final$suffix")
+        press(service, KeyAction.Letter('i'))
+        shot("46-dp-dynamic-next$suffix")
+        reset(service)
+        setHintMode(service, null)
+    }
+
     /** 九宫格方案：64426 → 你好；选拼音 ni 后，拼音换成字母；回车上屏拼音字母。 */
     @Test
     fun nineKeyTyping() {

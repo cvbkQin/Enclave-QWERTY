@@ -72,7 +72,7 @@
     <string name="dp_hint_footer_fixed">每个键上一直写着它的韵母和 zh / ch / sh，熟练以后可以关掉。</string>
     <string name="dp_hint_footer_dynamic">该按声母时只写 zh / ch / sh；按完声母，每个键只写能和它拼上的韵母，拼不上的键变淡。</string>
     <string name="dp_preview">键盘里看起来</string>
-    <string name="dp_preview_footer">不想用双拼：回上一页把「打法」换回全拼。</string>
+    <string name="dp_preview_footer">拼写栏照旧显示完整拼音（ni hao），旁边灰色小字是你按的键。不想用双拼：回上一页把「打法」换回全拼。</string>
     <string name="dp_preview_description">%1$s键盘预览</string>
     <string name="dp_preview_space">空格</string>
     <string name="dp_preview_go">执行</string>
@@ -84,7 +84,7 @@
     <string name="dp_input">输入</string>
     <string name="dp_mix">也认全拼</string>
     <string name="dp_mix_sub">双拼时打 zhangsan 这样的全拼也能出字</string>
-    <string name="dp_mix_footer">默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。</string>
+    <string name="dp_mix_footer">默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。只是偶尔想打全拼，点拼写栏里的全拼就能上屏字母。</string>
     <string name="kb_quick_punct">「，。」键</string>
     <string name="kb_quick_punct_footer">「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。</string>
     <string name="kb_left_of_space">空格左边</string>
@@ -554,4 +554,8 @@
     <string name="ime_ai_pin">固定</string>
     <string name="ime_ai_input_box">识意框</string>
     <string name="ime_ai_editing_short">正在修改</string>
+    <string name="ime_dp_flypy">小鹤双拼</string>
+    <string name="ime_dp_ziranma">自然码</string>
+    <string name="ime_dp_commit_full">上屏全拼</string>
+    <string name="ime_dp_full_tip">点拼音，直接上屏字母 %1$s</string>
 </resources>
