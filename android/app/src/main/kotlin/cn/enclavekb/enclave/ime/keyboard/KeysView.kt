@@ -236,7 +236,10 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
             Text("^^", Modifier.offset(y = 3.dp), fontSize = dpSp(m.nineKeyFont), letterSpacing = 1.sp, color = color)
         }
         KeyKind.Emoji -> KeyIcon(KeyIcons.smile, m.iconSize + 4, color)
-        KeyKind.QuickWords -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // 横屏键矮，两行放不下：只写「常用」。
+        KeyKind.QuickWords -> if (model.landscape) {
+            Text("常用", fontSize = dpSp(m.functionFont), color = color)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.width(44.dp)) {
                 Text("常", fontSize = dpSp(14.5f), color = color)
                 Spacer(Modifier.weight(1f))
