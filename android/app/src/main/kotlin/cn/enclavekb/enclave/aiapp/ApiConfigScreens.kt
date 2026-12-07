@@ -356,6 +356,7 @@ private fun StatusCard(settings: AiSettings, answer: Boolean, current: SavedApi?
                         if (answer) L("问答要先接上一个大模型", "Connect a model for Q&A first", "質問にはまずモデルをつなぎます")
                         else L("润色要先接上一个大模型", "Connect a model for Polish first", "整えるにはまずモデルをつなぎます"),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, lineHeight = 17.sp,
+                        style = androidx.compose.ui.text.TextStyle(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading),
                     )
                 }
             }
