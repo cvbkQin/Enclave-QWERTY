@@ -8,6 +8,7 @@ OUT=${WATCH_DIR:-..}
 
 case "${1:-}" in
 start)
+  touch "$OUT/watch-start"
   nohup adb logcat -v threadtime > "$OUT/live-logcat.txt" 2>&1 < /dev/null &
   nohup bash -c '
     while sleep 5; do
@@ -19,6 +20,8 @@ start)
 dump)
   echo "== 主机 dmesg（最后 40 行）"
   sudo dmesg -T 2>/dev/null | tail -40 || true
+  echo "== 模拟器崩溃记录（crashpad）"
+  find /tmp/android-runner -maxdepth 4 -type f -newer "$OUT/watch-start" -printf '%TT %s %p\n' 2>/dev/null | head -20 || true
   echo "== 模拟器进程内存、主机剩余内存（每 5 秒，最后 30 行）"
   tail -30 "$OUT/host-mem.txt" 2>/dev/null || true
   echo "== logcat：测到哪一步、报错（最后 150 行）"

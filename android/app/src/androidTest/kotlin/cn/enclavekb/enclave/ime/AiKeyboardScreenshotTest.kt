@@ -6,8 +6,10 @@ import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.AiMotion
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.ai.successFrameFilter
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -69,6 +71,7 @@ class AiKeyboardScreenshotTest {
 
     @After
     fun tearDown() {
+        successFrameFilter = null
         AiServices.secrets.set(KeyAccounts.POLISH, null)
         runBlocking {
             AiServices.setNow("baseURL", null)
@@ -148,6 +151,7 @@ class AiKeyboardScreenshotTest {
         SystemClock.sleep(500)
         step("motion: screencap running-b")
         shell("screencap -p $DIR/ai-22-motion-running-b.png")
+        successParts(service)
         step("motion: scene success")
         main { service.ai.debugScene("success") }
         shot("ai-23-motion-success-check")
@@ -159,6 +163,30 @@ class AiKeyboardScreenshotTest {
         shell("settings put global animator_duration_scale 0")
         SystemClock.sleep(1000)
         step("motion: done")
+    }
+
+    /**
+     * #202 查原因：润色键露在屏幕上放完整的成功动效时，CI 模拟器约 2 秒后整个退出（执行中那段没事）。
+     * 成功动效一层一层单独放 3 秒，每层前后记日志；模拟器退出时看最后一行停在哪层。
+     */
+    private fun successParts(service: EnclaveImeService) {
+        val none = AiMotion.SuccessFrame(logoAnimating = true)
+        val parts = listOf<Pair<String, (AiMotion.SuccessFrame) -> AiMotion.SuccessFrame>>(
+            "logo" to { f: AiMotion.SuccessFrame -> none.copy(logoScale = f.logoScale) },
+            "flash" to { f: AiMotion.SuccessFrame -> none.copy(flash = f.flash) },
+            "text" to { f: AiMotion.SuccessFrame -> none.copy(textAlpha = f.textAlpha, textDrop = f.textDrop) },
+            "sweep" to { f: AiMotion.SuccessFrame -> none.copy(sweep = f.sweep) },
+            "check" to { f: AiMotion.SuccessFrame -> none.copy(check = f.check, checkAlpha = f.checkAlpha, checkScale = f.checkScale) },
+        )
+        for ((name, filter) in parts) {
+            successFrameFilter = filter
+            step("success part $name")
+            main { service.ai.debugScene("success") }
+            SystemClock.sleep(3000)
+            step("success part $name ok")
+        }
+        successFrameFilter = null
+        step("success parts: all together next")
     }
 
     @Test

@@ -62,9 +62,15 @@ fun rememberFrameTime(active: Boolean): LongState {
     return now
 }
 
+/**
+ * 只给仪器测试用（平时是 null）：把成功动效的几层换掉，一层一层放，查 CI 模拟器放成功动效时整个退出是哪一层引起的（#202）。
+ */
+@Volatile
+internal var successFrameFilter: ((AiMotion.SuccessFrame) -> AiMotion.SuccessFrame)? = null
+
 /** 键上成功动效这一刻的样子（没有成功或已经放完是 null）。 */
 fun successFrame(successAt: Long?, now: Long, reduced: Boolean): AiMotion.SuccessFrame? =
-    successAt?.let { AiMotion.SuccessFrame.at(now - it, reduced) }
+    successAt?.let { AiMotion.SuccessFrame.at(now - it, reduced) }?.let { f -> successFrameFilter?.invoke(f) ?: f }
 
 private val Gold = Color(0xFFFDE68A)
 private val CheckGreen = Color(0xFF4ADE80)
