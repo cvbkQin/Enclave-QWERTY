@@ -130,7 +130,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         voice.release()
         send(KeyAction.Reset)
         writeMetrics()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        // 服务销毁时 super.onDestroy() 还会回调这里；那时生命周期已是 DESTROYED，不能再发 ON_PAUSE。
+        if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        }
         super.onFinishInputView(finishingInput)
     }
 
