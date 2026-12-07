@@ -50,10 +50,9 @@ class VoicePanelScreenshotTest {
         instrumentation.waitForIdleSync()
         Thread.sleep(400)
         val full = instrumentation.uiAutomation.takeScreenshot() ?: return
-        // 只要下半屏（键盘），缩到一半宽。
+        // 只要下半屏（键盘），原尺寸（CI 模拟器分辨率本来就低）。
         val top = full.height * 11 / 20
-        val crop = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
-        val small = Bitmap.createScaledBitmap(crop, crop.width / 2, crop.height / 2, true)
+        val small = Bitmap.createBitmap(full, 0, top, full.width, full.height - top)
         val out = ByteArrayOutputStream()
         small.compress(Bitmap.CompressFormat.PNG, 100, out)
         val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
