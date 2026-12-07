@@ -25,12 +25,12 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
       - name: Dev signing key
         env:
@@ -52,7 +52,7 @@ jobs:
           size=$(du -k "$apk" | cut -f1)
           echo "APK: $apk ${size} KB"
           echo "### APK 大小：${size} KB" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: enclave-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
