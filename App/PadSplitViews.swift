@@ -158,6 +158,7 @@ struct HistorySplitView: View {
         NavigationSplitView(columnVisibility: $columns) {
             HistoryListView()
                 .environment(\.padSplit, true)
+                .padSidebarTop()
                 .navigationSplitViewColumnWidth(PadWidth.sidebar(windowWidth))
         } detail: {
             NavigationStack(path: $router.historyPath) {
@@ -169,6 +170,7 @@ struct HistorySplitView: View {
                     }
                 }
                 .padReadable()
+                .padDetailRootTop()
                 .navigationDestination(for: AppRouter.HistoryPage.self) { page in
                     Group {
                         switch page {
@@ -200,6 +202,7 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar
                 .environment(\.padSplit, true)
+                .padSidebarTop()
                 .navigationSplitViewColumnWidth(PadWidth.sidebar(windowWidth))
         } detail: {
             NavigationStack(path: detailPath) {
@@ -211,6 +214,7 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
                         destination(BuiltinAPI.isInternalBuild ? .setup : .unlock)
                     }
                 }
+                .padDetailRootTop()
                 .navigationDestination(for: AppRouter.SettingsPage.self) { destination($0) }
             }
         }
@@ -225,4 +229,95 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
             router.settingsPath = [root] + pages
         })
     }
+}
+
+// MARK: - 左栏顶边
+
+/// 右栏一推子页面（出现返回按钮），系统给左栏的导航控制器多加约 64pt 顶上安全区（左栏导航栏一直藏着，
+/// 安全区也不是两栏容器给的），返回后也不收回，整个左栏被往下顶（历史、设置都有；12-07 cvbk：明显的问题小版本就修）。
+/// 做法：从 UIKit 读左栏导航控制器的顶上安全区和它容器的顶上安全区，左栏改用容器的那个，多出来的那段不要。
+/// 例外：竖屏推着页面转横屏再转回来，系统把两栏整体放到了标签栏下沿以上（两栏顶边在标签栏下沿上面），
+/// 这时那 64 正好把左栏垫回标签栏下面，保留不减。读的是系统给的安全区，换 iPadOS 大版本时要再看一次。
+private struct PadSidebarTop: ViewModifier {
+    @State private var top: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: top ?? 0) }
+            .ignoresSafeArea(.container, edges: top == nil ? [] : .top)
+            .background(PadSidebarTopReader { if top != $0 { top = $0 } })
+    }
+}
+
+/// 读左栏该留的顶上安全区。读的是 UIKit 那层的值，不受上面 SwiftUI 改动影响，不会来回跳。
+private struct PadSidebarTopReader: UIViewControllerRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ vc: Controller, context: Context) { vc.onChange = onChange }
+
+    final class Controller: UIViewController {
+        var onChange: ((CGFloat) -> Void)?
+
+        override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); report() }
+        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); report() }
+        override func viewSafeAreaInsetsDidChange() { super.viewSafeAreaInsetsDidChange(); report() }
+
+        private func report() {
+            guard let nav = navigationController, let split = nav.splitViewController,
+                  let container = nav.view.superview else { return }
+            let navTop = nav.view.safeAreaInsets.top
+            var top = container.safeAreaInsets.top
+            if let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
+                let splitTop = split.view.convert(split.view.bounds, to: nil).minY
+                let tabBottom = tabBar.convert(tabBar.bounds, to: nil).maxY
+                if splitTop < tabBottom { top = navTop }
+            }
+            DispatchQueue.main.async { [onChange] in onChange?(top) }
+        }
+    }
+}
+
+extension View {
+    fileprivate func padSidebarTop() -> some View { modifier(PadSidebarTop()) }
+}
+
+// MARK: - 右栏根页面顶边
+
+/// 右栏推一页再返回，系统给右栏的导航控制器加的约 54pt 顶上安全区不收回（推之前是 0），
+/// 根页面的导航栏和内容整体比推之前低约 44pt（设置「隐私」的标题、历史的占位图都往下掉）。
+/// 做法：右栏回到根页面时，用 additionalSafeAreaInsets 把导航控制器多出来的那段抵掉，回到推之前的样子；
+/// 一推子页面就放开（子页面保持系统原样）。例外同左栏：两栏顶边在标签栏下沿上面时（推着页面转屏回来）不抵。
+private struct PadDetailRootTopFixer: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ vc: Controller, context: Context) {}
+
+    final class Controller: UIViewController {
+        override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); fix() }
+        override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); fix() }
+        override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); set(0) }
+
+        private func fix() {
+            guard let nav = navigationController, nav.viewControllers.count == 1,
+                  let container = nav.view.superview else { return }
+            // 不算自己加的那段，免得一改就又算一遍、来回跳。
+            let base = nav.view.safeAreaInsets.top - nav.additionalSafeAreaInsets.top
+            var extra = max(0, base - container.safeAreaInsets.top)
+            if let split = nav.splitViewController, let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
+                let splitTop = split.view.convert(split.view.bounds, to: nil).minY
+                let tabBottom = tabBar.convert(tabBar.bounds, to: nil).maxY
+                if splitTop < tabBottom { extra = 0 }
+            }
+            set(-extra)
+        }
+
+        private func set(_ top: CGFloat) {
+            guard let nav = navigationController, nav.additionalSafeAreaInsets.top != top else { return }
+            nav.additionalSafeAreaInsets.top = top
+        }
+    }
+}
+
+extension View {
+    fileprivate func padDetailRootTop() -> some View { background(PadDetailRootTopFixer()) }
 }

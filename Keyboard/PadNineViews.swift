@@ -32,8 +32,9 @@ struct PadNineFunctions: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: alignment, spacing: 8) {
-                        if showsPolish { StyleKey(model: model, row: .prompts).id(Self.polishID) }
-                        if showsAnswer { StyleKey(model: model, row: .answerStyles).id(Self.answerID) }
+                        // 和这一列别的键一样宽：横屏 94，按内容宽只有 86（PR #165 复查）。
+                        if showsPolish { StyleKey(model: model, row: .prompts, minWidth: Self.keyWidth).id(Self.polishID) }
+                        if showsAnswer { StyleKey(model: model, row: .answerStyles, minWidth: Self.keyWidth).id(Self.answerID) }
                         // 帮回键：问答下面，从 0 高展开、后面的键往下让；用完或 1 分钟缩回去，后面的往上补位。不占「N / 5」。
                         if helpShown {
                             HelpPopKey(model: model, width: Self.keyWidth)
