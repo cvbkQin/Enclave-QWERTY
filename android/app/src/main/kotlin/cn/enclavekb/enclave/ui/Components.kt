@@ -176,9 +176,10 @@ fun SettingRow(
             }
         }
         if (value != null) {
+            // 值和标题平分剩下的宽度，值太长就省略，不把标题挤成一字一行。
             Text(
                 value,
-                Modifier.padding(start = 8.dp),
+                Modifier.padding(start = 8.dp).weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
