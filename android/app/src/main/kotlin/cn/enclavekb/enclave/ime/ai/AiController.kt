@@ -638,6 +638,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         host.openApp(tab = "AI")
     }
 
+    /** 风格下拉最后一行「＋ 添加润色风格 / 问答风格」：收起下拉，打开 App 的「提示词」。 */
+    fun openPrompts() {
+        aiRow = null
+        host.openApp(tab = "AI_PROMPTS")
+    }
+
     // MARK: 联网
 
     private suspend fun searchAllowed(provider: SearchProvider, forced: Boolean): Boolean {

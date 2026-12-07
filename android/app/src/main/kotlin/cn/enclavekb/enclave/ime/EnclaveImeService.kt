@@ -28,6 +28,11 @@ import android.content.ClipData
 import android.net.Uri
 import cn.enclavekb.enclave.MainActivity
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.ai.AiHost
 import cn.enclavekb.enclave.engine.RimeSession
@@ -132,14 +137,21 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
             platform.view = this
             setContent {
-                EnclaveKeyboard(
+                // 07-8 ⑥：:ai 的 L() 读 Loc.lang，它不是 Compose 状态。App 里改了界面语言（或测试先画了一帧才设语言）时
+                // 键盘不会重画，AI 栏会留着上一种语言（ai-01 的「Ask」）。这里跟着设置变：先刷新 Loc，再按语言整块重画。
+                val prefs by Prefs.data.collectAsState()
+                val lang = remember(prefs[PrefKeys.appLanguage]) {
+                    AiServices.refreshLanguage(this@EnclaveImeService)
+                    cn.enclavekb.enclave.ai.Loc.lang
+                }
+                androidx.compose.runtime.key(lang) { EnclaveKeyboard(
                     model,
                     voice.notice?.text,
                     isSystemInDarkTheme(),
                     voicePanel = voice.panel,
                     voiceStatusOpensApp = voice.notice?.opensApp == true,
                     ai = ai,
-                )
+                ) }
             }
         }
     }

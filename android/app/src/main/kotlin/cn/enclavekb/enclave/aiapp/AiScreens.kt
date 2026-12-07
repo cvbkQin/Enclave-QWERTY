@@ -112,9 +112,12 @@ internal fun providerName(config: AiConfig) = config.providerName(AiServices.sav
  * 接口：润色、问答各一组（正在用的配置、最近 20 次、在键盘上显示开关）→ 联网搜索 → 键盘里的 AI。
  * 提示词：润色风格、问答风格两组，点进去改，图钉固定到 AI 栏。
  */
+/** 键盘里点「＋ 添加润色风格」打开 App 时直接停在「提示词」（iOS showAppHint(.prompts)）。用过一次就归零。 */
+var aiTabStartSegment = 0
+
 @Composable
 fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
-    var segment by rememberSaveable { mutableIntStateOf(0) }
+    var segment by rememberSaveable { mutableIntStateOf(aiTabStartSegment.also { aiTabStartSegment = 0 }) }
     val settings = aiSettings()
     Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, bottomBar = bottomBar) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {

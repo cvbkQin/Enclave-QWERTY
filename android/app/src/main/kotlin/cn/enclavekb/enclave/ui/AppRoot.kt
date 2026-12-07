@@ -97,7 +97,9 @@ class Navigator(initial: Route?) {
 @Composable
 fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
     val nav = remember { Navigator(startRoute) }
-    var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == initialTab }?.name ?: Tab.HOME.name) }
+    remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
+    val startTab = if (initialTab == "AI_PROMPTS") Tab.AI.name else initialTab
+    var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == startTab }?.name ?: Tab.HOME.name) }
     nav.tab = Tab.valueOf(tabName)
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
     val top = nav.stack.lastOrNull()
