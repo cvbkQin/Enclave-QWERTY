@@ -286,11 +286,20 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
             ) {
                 Text("还没有键盘常用语", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    // 在「的」后面断行，免得最后一行只剩一个「加」。
-                    "在飞地输入法 App 的\n键盘 › 键盘常用语 里添加", fontSize = dpSp(12f), color = colors.secondary,
-                    textAlign = TextAlign.Center,
-                )
+                // 在「的」后面断行；窄屏第二行放不下就在「里添加」前面再断，免得最后一行只剩一个「加」。
+                val hint = "键盘 › 键盘常用语 里添加"
+                val measurer = rememberTextMeasurer()
+                val hintSize = dpSp(12f)
+                BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val width = constraints.maxWidth
+                    val fits = remember(width, hintSize) {
+                        measurer.measure(hint, TextStyle(fontSize = hintSize), maxLines = 1, softWrap = false).size.width <= width
+                    }
+                    Text(
+                        "在飞地输入法 App 的\n" + if (fits) hint else "键盘 › 键盘常用语\n里添加",
+                        fontSize = hintSize, color = colors.secondary, textAlign = TextAlign.Center,
+                    )
+                }
             }
         } else {
             FadingScroll(Modifier.weight(1f)) {
