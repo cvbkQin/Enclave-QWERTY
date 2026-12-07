@@ -48,6 +48,9 @@ class LearnedWordsTest {
             assertNotNull("导出", exported)
             assertTrue(exported!!, exported.contains("\t飞地输入法\t") && exported.contains("\t飞地测试\t"))
 
+            // 副本里链过去的编译好的词库没被删掉。
+            assertTrue(java.io.File(deployer.paths.user, "build").list().orEmpty().isNotEmpty())
+
             // 键盘重新启动引擎以后，用的是换上的词库。
             val candidates = withContext(RimeRuntime.dispatcher) {
                 assertTrue(RimeRuntime.ensureStarted(deployer.paths, deployer.deployedVersion!!))

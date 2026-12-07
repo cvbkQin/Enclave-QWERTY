@@ -5,7 +5,11 @@ import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.rime.RimePaths
 import cn.enclavekb.enclave.rime.RimeRuntime
 import java.io.File
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.coroutines.withContext
 
 /**
@@ -83,7 +87,7 @@ object LearnedWords {
      */
     private fun <T> withWork(paths: RimePaths, includeExisting: Boolean, block: (File) -> T?): T? {
         val root = File(paths.user.parentFile, "learned-work")
-        root.deleteRecursively()
+        deleteNoFollow(root)
         val user = File(root, "user")
         return try {
             user.mkdirs()
@@ -103,7 +107,32 @@ object LearnedWords {
         } catch (_: Exception) {
             null
         } finally {
-            root.deleteRecursively()
+            deleteNoFollow(root)
+        }
+    }
+
+    /**
+     * 删掉副本目录，不跟着符号链接走：副本里的 build、*.gram 是链到正式目录的，
+     * Kotlin 的 deleteRecursively 会跟进去把正式的编译好的词库删光（设备测试抓到过，打字没有候选）。
+     */
+    internal fun deleteNoFollow(root: File) {
+        val path = root.toPath()
+        if (!Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
+        runCatching {
+            Files.walkFileTree(
+                path,
+                object : SimpleFileVisitor<Path>() {
+                    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                        Files.delete(file)
+                        return FileVisitResult.CONTINUE
+                    }
+
+                    override fun postVisitDirectory(dir: Path, exc: java.io.IOException?): FileVisitResult {
+                        Files.delete(dir)
+                        return FileVisitResult.CONTINUE
+                    }
+                },
+            )
         }
     }
 
