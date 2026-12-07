@@ -117,9 +117,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var candidates by mutableStateOf<List<String>>(emptyList())
         private set
     var rawInput by mutableStateOf("")
-    /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词。 */
-    var predictions by mutableStateOf<List<String>>(emptyList())
         private set
+    /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词（英文由服务直接设）。 */
+    var predictions by mutableStateOf<List<String>>(emptyList())
     /** 九宫格分段选过的词：（结束位置，文字）。 */
     var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
         private set
