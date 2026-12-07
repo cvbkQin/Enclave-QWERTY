@@ -147,6 +147,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Instrumented tests on emulator
+        # 模拟器掉线（adb device offline）时别等到整个任务 90 分钟超时（#202 撞到过）；平时这一步十几分钟。
+        timeout-minutes: 45
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -160,11 +162,12 @@ jobs:
             # 语音面板截图（07-7）用 base64 打在 logcat 里，缓冲区放大免得被冲掉。
             adb logcat -G 16M || true
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
-            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
-            adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
-            adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
-            adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
-            bash ../scripts/android-screenshots.sh ../android-screenshots || true
+            # 收尾的 adb 都限时：模拟器掉线时 adb 会一直「waiting for device」。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (timeout 60 adb logcat -d > ../emulator-logcat.txt; timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
+            timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
+            timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+            timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
+            timeout 600 bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
         run: |
