@@ -516,4 +516,5 @@
     <string name="ime_ai_add_answer_style">Add answer style</string>
     <string name="ime_ai_pinned_count">%1$s / %2$s pinned · Long-press a pinned key to unpin</string>
     <string name="ime_ai_pin_limit">Up to %1$s pins. Unpin one first.</string>
+    <string name="ime_ai_blocked">Set up AI first</string>
 </resources>

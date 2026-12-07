@@ -516,4 +516,5 @@
     <string name="ime_ai_add_answer_style">添加问答风格</string>
     <string name="ime_ai_pinned_count">已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消</string>
     <string name="ime_ai_pin_limit">最多固定 %1$s 个，先点实心图钉取消一个</string>
+    <string name="ime_ai_blocked">先配置 AI 接口</string>
 </resources>

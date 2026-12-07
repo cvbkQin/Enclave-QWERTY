@@ -218,7 +218,7 @@ fun AiBar(
                 }
                 if (ai.aiBlocked) {
                     Text(
-                        L("配置 AI 接口后可用润色、问答", "Set up an AI API to polish and ask", "AI の API を設定すると使えます"),
+                        stringResource(R.string.ime_ai_blocked),
                         Modifier.clickable { ai.togglePanel() }.padding(horizontal = 4.dp),
                         fontSize = dpSp(13f), color = colors.secondary, maxLines = 1,
                     )

@@ -516,4 +516,5 @@
     <string name="ime_ai_add_answer_style">回答スタイルを追加</string>
     <string name="ime_ai_pinned_count">固定 %1$s / %2$s · AI バーで長押しでも解除</string>
     <string name="ime_ai_pin_limit">固定は %1$s つまで。先に 1 つ解除してください</string>
+    <string name="ime_ai_blocked">先に AI を設定</string>
 </resources>
