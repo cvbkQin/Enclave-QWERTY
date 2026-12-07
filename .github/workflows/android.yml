@@ -69,6 +69,10 @@ jobs:
           path: android/engine/prebuilt
           key: ${{ steps.librime.outputs.cache-primary-key }}
 
+      # 07-6：主 App 的三语文字由 strings.tsv 生成，改了表没重新生成就失败。
+      - name: UI strings up to date
+        run: python3 ../scripts/gen-android-strings.py --check
+
       - name: Rime data (assets)
         run: bash ../scripts/fetch-rime-android.sh
       # :logic（07-5）的数据：纠错表从上一步的词库生成，英文词表、emoji、繁体从仓库拷。
@@ -106,6 +110,11 @@ jobs:
         run: ./gradlew --stacktrace :logic:test
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
+      # 07-6：单元测试里安卓导出的 .enclave，按 iOS 的解码规则再读一遍（互通）。
+      - name: Backup readable by iOS rules
+        run: |
+          python3 -c 'import cryptography' 2>/dev/null || pip install --break-system-packages -q cryptography
+          python3 ../scripts/android-backup-fixture.py check app/build/backup-roundtrip/android-export.enclave "飞地 2026"
       - name: Sizes
         run: |
           apk=$(ls app/build/outputs/apk/debug/*.apk)
@@ -149,6 +158,7 @@ jobs:
             ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
             adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+            bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
         run: |
@@ -168,6 +178,24 @@ jobs:
           done
           [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
           exit 0
+      # 07-6：截图也以 base64 打进日志（折叠起来），没法下载构建产物的地方（云端会话）也能取到，贴进 PR。
+      - name: Screenshots in log
+        if: always()
+        run: |
+          [ -d android-screenshots ] || exit 0
+          echo "::group::screenshots base64"
+          tar -C android-screenshots -czf - . | base64 -w 0 | sed 's/^/ENCLAVE-SHOTS:/'
+          echo
+          echo "::endgroup::"
+        working-directory: .
+      # 07-6：主 App 每一页的截图（浅色、深色）。
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-screenshots-${{ github.sha }}
+          path: android-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
       # 07-4：键盘各页、各面板的模拟器截图（浅色、深色、横屏），给 02 和用户看样式。
       # 截图也按 base64 打进日志（构建产物要登录才能下；云端会话只能读日志）。
       - name: Keyboard screenshots (base64)

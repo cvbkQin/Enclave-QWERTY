@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -9,18 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,37 +25,61 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import cn.enclavekb.enclave.ime.EnclaveImeService
+import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.ui.AppLanguage
+import cn.enclavekb.enclave.ui.AppRoot
+import cn.enclavekb.enclave.ui.EnclaveTheme
+import cn.enclavekb.enclave.ui.ImeStatus
+import cn.enclavekb.enclave.ui.Page
+import cn.enclavekb.enclave.ui.ResumeTick
+import cn.enclavekb.enclave.ui.Route
+import cn.enclavekb.enclave.ui.routeNamed
 import kotlinx.coroutines.launch
 
-/** P0 的主 App：首次启动部署词库，引导启用输入法，带一个试打框，显示按键耗时。 */
+/**
+ * 主 App（07-6）：首页、键盘、设置三个标签页，照 iOS 0.98 的设置 App；第一次打开、输入法还没启用时先进启用引导。
+ * P0 的部署、试打、按键耗时那一页留作「测试工具」（设置 → 诊断里进），07 和 CI 还在用。
+ */
 class MainActivity : ComponentActivity() {
-    private lateinit var deployer: RimeDeployer
+    private val deployer get() = Deploy.deployer
     private var metricsText by mutableStateOf("")
+
+    override fun attachBaseContext(newBase: Context) {
+        // App 里的语言跟 iOS 一样可以单独选（设置 → 语言），不跟系统走。
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        deployer = RimeDeployer(this)
-        // 首次启动、或装了带新词库的版本（data_version.txt 变了）时部署。
-        lifecycleScope.launch { deployer.deployIfNeeded() }
+        // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
+        lifecycleScope.launch { Deploy.deployUntilCurrent() }
+        ExtDictStore.autoUpdateIfDue()
         enableEdgeToEdge()
+        val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
+            ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    val state by RimeDeployer.state.collectAsState()
-                    SetupScreen(
-                        deploy = deployText(state),
-                        deploying = state is RimeDeployer.State.Copying || state is RimeDeployer.State.Building,
-                        progress = (state as? RimeDeployer.State.Copying)?.let { it.done.toFloat() / it.total.coerceAtLeast(1) },
-                        metrics = metricsText,
-                        onRedeploy = { lifecycleScope.launch { deployer.deploy() } },
-                        onRefreshMetrics = ::refreshMetrics,
-                        onOpenImeSettings = { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
-                        onPickIme = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },
-                    )
+            EnclaveTheme {
+                AppRoot(startRoute = start, initialTab = intent.getStringExtra(EXTRA_TAB)) { back ->
+                    Page(stringResource(R.string.test_tools_title), back) {
+                        val state by RimeDeployer.state.collectAsState()
+                        TestToolsScreen(
+                            deploy = deployText(state),
+                            deploying = state is RimeDeployer.State.Copying || state is RimeDeployer.State.Building,
+                            progress = (state as? RimeDeployer.State.Copying)?.let { it.done.toFloat() / it.total.coerceAtLeast(1) },
+                            metrics = metricsText,
+                            onRedeploy = { Deploy.deployNow() },
+                            onRefreshMetrics = ::refreshMetrics,
+                            onOpenImeSettings = { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
+                            onPickIme = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },
+                        )
+                    }
                 }
             }
         }
@@ -67,7 +87,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ResumeTick.value++
         refreshMetrics()
+    }
+
+    // 系统的输入法选择框关掉时不走 onResume，靠焦点变化刷新「是否默认输入法」。
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ResumeTick.value++
     }
 
     private fun refreshMetrics() {
@@ -84,10 +111,17 @@ class MainActivity : ComponentActivity() {
         is RimeDeployer.State.Done -> "词库已部署（${state.version}，用时 ${state.millis} ms）"
         is RimeDeployer.State.Failed -> "部署失败：${state.message}"
     }
+
+    companion object {
+        /** 直接打开某一页（CI 截图用）：值是 Route 的名字，如 Dicts、Backup。 */
+        const val EXTRA_ROUTE = "enclave.route"
+        /** 打开哪个标签页：HOME、KEYBOARD、SETTINGS。 */
+        const val EXTRA_TAB = "enclave.tab"
+    }
 }
 
 @Composable
-private fun SetupScreen(
+private fun TestToolsScreen(
     deploy: String,
     deploying: Boolean,
     progress: Float?,
@@ -99,10 +133,9 @@ private fun SetupScreen(
 ) {
     var text by remember { mutableStateOf("") }
     Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("飞地输入法 安卓版（技术验证）", style = MaterialTheme.typography.headlineSmall)
         Text(deploy)
         if (deploying) {
             if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
