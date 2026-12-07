@@ -20,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,14 +43,19 @@ import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
 
 /**
  * 语音面板的配色（07-7）：底色、卡片、文字跟键盘（07-4 的 [KeyboardColors]，取自 iOS 0.98）一致；
- * 蓝色同 iOS 开关的 #2F7BF6 / #5EA0FF，取消用系统红。
+ * 主色是品牌紫，最后 10 秒用橙色，取消用系统红（02 12-07 定，design/android-voice/对照-07-7.md）。
  */
 private class VoiceColors(k: KeyboardColors) {
     val background = k.board
     val card = k.key
     val text = k.text
     val hint = k.secondary
-    val accent = if (k.dark) Color(0xFF5EA0FF) else Color(0xFF2F7BF6)
+    /** 品牌紫（02 定：iOS 键盘里蓝色只给 AI 问答卡）：#5B4BE8 / #B4A9FF。 */
+    val accent = k.purpleText
+    /** 最后 10 秒的提醒：#FF9F0A。 */
+    val warn = Color(0xFFFF9F0A)
+    /** 「✕ 取消」胶囊的灰底。 */
+    val capsule = k.board
     val cancel = if (k.dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
     val cancelFill = if (k.dark) Color(0xFF4A2422) else Color(0xFFFFECEB)
 }
@@ -57,7 +65,12 @@ private class VoiceColors(k: KeyboardColors) {
  * 手指一直按在上面工具栏的「按住说话」上；滑到面板上算取消（面板变红），松手取消。
  */
 @Composable
-fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
+fun VoicePanel(
+    state: VoicePanelState,
+    modifier: Modifier = Modifier,
+    /** 「✕ 取消」胶囊在根布局里的位置，按住说话的手势用它判断手指有没有滑到上面。 */
+    onCancelBounds: (Rect) -> Unit = {},
+) {
     val c = VoiceColors(LocalKeyboardColors.current)
     val tint = if (state.cancelArmed) c.cancel else c.accent
     val status = when {
@@ -67,10 +80,11 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
         else -> "正在听…"
     }
     val remaining = state.maxSeconds - state.seconds
+    val nearEnd = remaining <= 10 && !state.recognizing
     val hint = when {
         state.cancelArmed || state.recognizing -> ""
         remaining <= 10 -> "还能说 $remaining 秒"
-        else -> "松开识别 · 手指滑到这里再松开就取消"
+        else -> "松开识别 · 滑到 ✕ 再松开就取消"
     }
     Box(
         modifier
@@ -83,9 +97,9 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxSize()
                 .background(if (state.cancelArmed) c.cancelFill else c.card, RoundedCornerShape(8.5.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
                 .semantics { contentDescription = "语音输入面板" },
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -96,7 +110,7 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
                     color = tint,
                 )
                 Spacer(Modifier.weight(1f))
-                Text("%d:%02d".format(state.seconds / 60, state.seconds % 60), fontSize = 13.sp, color = c.hint)
+                Text("%d:%02d".format(state.seconds / 60, state.seconds % 60), fontSize = 13.sp, color = if (nearEnd) c.warn else c.hint)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                 if (state.text.isEmpty() && state.preview.isEmpty()) {
@@ -118,7 +132,23 @@ fun VoicePanel(state: VoicePanelState, modifier: Modifier = Modifier) {
             }
             LevelBars(state.levels, if (state.recognizing) c.hint else tint, Modifier.fillMaxWidth().height(26.dp))
             if (hint.isNotEmpty()) {
-                Text(hint, Modifier.fillMaxWidth(), fontSize = 12.sp, color = c.hint, textAlign = TextAlign.Center)
+                Text(hint, Modifier.fillMaxWidth(), fontSize = 12.sp, color = if (nearEnd) c.warn else c.hint, textAlign = TextAlign.Center)
+            }
+            if (!state.recognizing) {
+                // 「✕ 取消」胶囊：高 32、灰底；手指滑上来变红底白字（02 定）。
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Row(
+                        Modifier
+                            .height(32.dp)
+                            .onGloballyPositioned { onCancelBounds(it.boundsInRoot()) }
+                            .background(if (state.cancelArmed) c.cancel else c.capsule, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp)
+                            .semantics { contentDescription = "取消语音输入" },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("✕  取消", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (state.cancelArmed) Color.White else c.text)
+                    }
+                }
             }
         }
     }

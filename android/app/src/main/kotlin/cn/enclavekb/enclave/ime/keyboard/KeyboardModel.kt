@@ -100,6 +100,11 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     /** 按键区顶上的小提示。 */
     var toast by mutableStateOf<String?>(null)
         private set
+    /** 提示条的第二行（07-7，02 定：两行提示条，下行写去哪里处理）；null 是一行的提示。 */
+    var toastDetail by mutableStateOf<String?>(null)
+        private set
+    /** 语音面板上「✕ 取消」胶囊在根布局里的位置（07-7）：按住说话的手指滑到这里松开就取消。 */
+    var voiceCancelBounds by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
 
     // MARK: 输入框
 
@@ -602,10 +607,17 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     private var toastTask: Cancellable? = null
 
-    fun showToast(text: String) {
+    fun showToast(text: String) = showToast(text, null)
+
+    /** 有第二行时显示 4.5 秒（要看清去哪里处理），一行的 2 秒。 */
+    fun showToast(text: String, detail: String?) {
         toast = text
+        toastDetail = detail
         toastTask?.cancel()
-        toastTask = platform.scheduler.schedule(2000) { toast = null }
+        toastTask = platform.scheduler.schedule(if (detail != null) 4500 else 2000) {
+            toast = null
+            toastDetail = null
+        }
     }
 
     var clock: () -> Long = { System.nanoTime() / 1_000_000 }
