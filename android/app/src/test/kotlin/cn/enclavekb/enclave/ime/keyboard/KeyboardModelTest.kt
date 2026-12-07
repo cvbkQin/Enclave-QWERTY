@@ -36,6 +36,22 @@ class KeyboardModelTest {
     private val model = KeyboardModel(platform, output).apply { keysWidth = 384f }
 
     @Test
+    fun settingsChangedInAppApplyOnNextStart() {
+        // App 的设置页写 settings.v1，键盘下次弹出时跟上（12-07 真机：App 里选九宫格键盘不变）。
+        assertEquals(KeyboardLayoutSetting.QWERTY, model.layoutSetting)
+        platform.prefs[KeyboardModel.PREF_LAYOUT] = "nineKey"
+        platform.prefs[KeyboardModel.PREF_DISPLAY] = "side"
+        platform.prefs[KeyboardModel.PREF_QUICK_PUNCT] = "left"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT, restarting = true)
+        assertEquals(KeyboardLayoutSetting.QWERTY, model.layoutSetting)
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertEquals(KeyboardLayoutSetting.NINE_KEY, model.layoutSetting)
+        assertEquals(PinyinDisplay.SIDE, model.pinyinDisplay)
+        assertEquals(QuickPunctSide.LEFT, model.quickPunctSide)
+        assertTrue(model.showsNineKey)
+    }
+
+    @Test
     fun nineKeyChoosePinyin() {
         model.setLayout(KeyboardLayoutSetting.NINE_KEY)
         assertEquals(KeyAction.Schema(true), output.sent.last())

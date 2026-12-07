@@ -55,7 +55,8 @@ data class EnclaveSettings(val json: JsonObject = JsonObject(emptyMap())) {
 
     private fun bool(key: String, default: Boolean) = (json[key] as? JsonPrimitive)?.booleanOrNull ?: default
 
-    private fun string(key: String) = (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    /** 字符串设置的原值，没设过是 null（键盘照 iOS 的默认值兜底）。 */
+    fun string(key: String): String? = (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     private fun <T : RawValue> enumValue(key: String, all: List<T>, default: T): T =
         string(key)?.let { raw -> all.firstOrNull { it.raw == raw } } ?: default

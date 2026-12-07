@@ -69,19 +69,32 @@ interface KeyboardOutput {
  * 引擎的结果（拼音、候选）由服务调 [apply] 送进来。
  */
 class KeyboardModel(private val platform: KeyboardPlatform, private val output: KeyboardOutput) : TouchHost {
-    // MARK: 设置（07-6 做设置页时接到 DataStore；键名和 iOS Shared/Settings.swift 一样）
+    // MARK: 设置（和设置页共用 settings.v1，见 AndroidKeyboardPlatform；键名和 iOS Shared/Settings.swift 一样）
 
-    var layoutSetting by mutableStateOf(
-        KeyboardLayoutSetting.entries.firstOrNull { it.key == platform.getString(PREF_LAYOUT) } ?: KeyboardLayoutSetting.QWERTY,
-    )
+    var layoutSetting by mutableStateOf(storedLayout())
         private set
-    var pinyinDisplay by mutableStateOf(
-        PinyinDisplay.entries.firstOrNull { it.key == platform.getString(PREF_DISPLAY) } ?: PinyinDisplay.ROW,
-    )
+    var pinyinDisplay by mutableStateOf(storedDisplay())
         private set
-    var quickPunctSide by mutableStateOf(
-        QuickPunctSide.entries.firstOrNull { it.key == platform.getString(PREF_QUICK_PUNCT) } ?: QuickPunctSide.RIGHT,
-    )
+    var quickPunctSide by mutableStateOf(storedQuickPunct())
+
+    private fun storedLayout() =
+        KeyboardLayoutSetting.entries.firstOrNull { it.key == platform.getString(PREF_LAYOUT) } ?: KeyboardLayoutSetting.QWERTY
+
+    private fun storedDisplay() =
+        PinyinDisplay.entries.firstOrNull { it.key == platform.getString(PREF_DISPLAY) } ?: PinyinDisplay.ROW
+
+    private fun storedQuickPunct() =
+        QuickPunctSide.entries.firstOrNull { it.key == platform.getString(PREF_QUICK_PUNCT) } ?: QuickPunctSide.RIGHT
+
+    /**
+     * 重新读设置：App 里改了布局、九宫格拼音位置、「，。」键位，键盘下次弹出时跟上（服务一直活着，模型只建一次）。
+     * 九宫格方案由服务随后的 [syncSchema] 换。
+     */
+    fun reloadSettings() {
+        layoutSetting = storedLayout()
+        pinyinDisplay = storedDisplay()
+        quickPunctSide = storedQuickPunct()
+    }
 
     // MARK: 键盘状态
 
@@ -238,6 +251,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      * 用户开着的常用语、剪贴板面板（同 iOS，宿主刷新输入框不收面板）。
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
+        // 同一个输入框重启（restarting）时不重读：键盘里刚切的布局还在异步写，读回来可能是旧的。
+        if (!restarting) reloadSettings()
         hostReturn = returnKey
         val changed = field != hostField
         val keepQuick = restarting && !changed && panel == KeysPanel.QUICK

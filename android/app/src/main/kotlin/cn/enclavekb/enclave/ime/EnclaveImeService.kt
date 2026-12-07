@@ -542,9 +542,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         return s
     }
 
-    /** 常用词、常用语写成短语表（07-6），返回有没有变。只在引擎线程上调用。 */
-    private fun writePhrases(): Boolean =
-        runCatching { PhraseSync.write(deployer.paths.user, logic.settings.doublePinyin) }.getOrDefault(false)
+    /**
+     * 常用词、常用语写成短语表（07-6），返回有没有变。只在引擎线程上调用。
+     * 双拼编码按已部署的方案（引擎实际用的），不按设置：设置刚改、还没重新部署时两者不一样。
+     */
+    private fun writePhrases(): Boolean = runCatching {
+        val scheme = deployer.deployedVersion?.let(cn.enclavekb.enclave.logic.pinyin.DoublePinyin::fromVersion)
+        PhraseSync.write(deployer.paths.user, scheme)
+    }.getOrDefault(false)
 
     /** 纠错试打用的第二个会话（引擎线程上调用），不动用户正在打的那个。 */
     private fun createProbeSession(): RimeSession? {
