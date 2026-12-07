@@ -57,6 +57,9 @@ sealed interface UiAction {
     data object Shift : UiAction
     data object ToggleLanguage : UiAction
     data object OpenApp : UiAction
+    /** 麦克风键按下、松开（07-3 按住说话）。 */
+    data object MicDown : UiAction
+    data object MicUp : UiAction
 }
 
 private val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
@@ -68,7 +71,7 @@ private val functionKey = Color(0xFFADB1BA)
  * 语音键（07-3）放在最下面一行空格左边。
  */
 @Composable
-fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
+fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStatus: String? = null) {
     val send: (KeyAction) -> Unit = { onAction(UiAction.Key(it)) }
     Column(
         Modifier
@@ -78,7 +81,7 @@ fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
             .padding(horizontal = 3.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CandidateBar(state, onAction)
+        CandidateBar(state, onAction, voiceStatus)
         rows.forEachIndexed { i, row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 when (i) {
@@ -107,7 +110,8 @@ fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
                 onAction(UiAction.ToggleLanguage)
             }
             Key(if (state.chinese) "，" else ",", Modifier.weight(1f), "逗号") { send(KeyAction.Punct("，", ",")) }
-            Key(if (state.chinese) "空格" else "space", Modifier.weight(4.6f), "空格") { send(KeyAction.Space) }
+            MicKey(Modifier.weight(1f), onAction)
+            Key(if (state.chinese) "空格" else "space", Modifier.weight(3.6f), "空格") { send(KeyAction.Space) }
             Key(if (state.chinese) "。" else ".", Modifier.weight(1f), "句号") { send(KeyAction.Punct("。", ".")) }
             Key(state.enterLabel, Modifier.weight(1.8f), "回车", functionKey) { send(KeyAction.Enter) }
         }
@@ -115,7 +119,7 @@ fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
 }
 
 @Composable
-private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
+private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStatus: String?) {
     Column(Modifier.fillMaxWidth().height(58.dp)) {
         Text(
             state.preedit,
@@ -126,6 +130,10 @@ private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
         when {
+            // 语音状态（正在听、识别中、提示）优先显示。
+            voiceStatus != null -> Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.CenterStart) {
+                Text(voiceStatus, Modifier.padding(horizontal = 8.dp), fontSize = 15.sp, color = Color(0xFF333333))
+            }
             state.needsDeploy -> Box(
                 Modifier.fillMaxWidth().height(40.dp).clickable { onAction(UiAction.OpenApp) },
                 contentAlignment = Alignment.CenterStart,
@@ -198,5 +206,36 @@ private fun Key(
         contentAlignment = Alignment.Center,
     ) {
         Text(label, fontSize = if (label.length > 2) 15.sp else 20.sp, color = Color.Black, maxLines = 1)
+    }
+}
+
+/** 麦克风键（07-3）：按住录音，松开（或手指滑走、被取消）都结束录音并识别。 */
+@Composable
+private fun MicKey(modifier: Modifier, onAction: (UiAction) -> Unit) {
+    val view = LocalView.current
+    val currentOnAction by rememberUpdatedState(onAction)
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .height(46.dp)
+            .background(if (pressed) Color(0xFF9EA3AD) else functionKey, RoundedCornerShape(6.dp))
+            .semantics { contentDescription = "按住说话" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    pressed = true
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    currentOnAction(UiAction.MicDown)
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        currentOnAction(UiAction.MicUp)
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("🎤", fontSize = 18.sp, maxLines = 1)
     }
 }

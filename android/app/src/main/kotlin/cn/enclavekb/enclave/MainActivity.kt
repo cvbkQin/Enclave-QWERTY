@@ -121,5 +121,6 @@ private fun SetupScreen(
         Text("按键耗时", style = MaterialTheme.typography.titleMedium)
         Text(metrics)
         OutlinedButton(onClick = onRefreshMetrics, modifier = Modifier.fillMaxWidth()) { Text("刷新耗时") }
+        VoiceSetupSection()
     }
 }

@@ -44,6 +44,9 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
           echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
           echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: sherpa-onnx prebuilt libs (voice, 07-3)
+        working-directory: .
+        run: bash scripts/fetch-sherpa-onnx-android.sh
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug testDebugUnitTest
       - name: APK size
@@ -52,6 +55,10 @@ jobs:
           size=$(du -k "$apk" | cut -f1)
           echo "APK: $apk ${size} KB"
           echo "### APK 大小：${size} KB" >> "$GITHUB_STEP_SUMMARY"
+          # 各 ABI 的原生库（APK 里 .so 不压缩，基本就是 APK 按 ABI 拆分后各自增加的大小）
+          echo "| 原生库 | KB |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          unzip -l "$apk" 'lib/*' | tee /dev/stderr | awk '/lib\//{printf "| %s | %d |\n", $4, $1/1024}' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
           name: enclave-android-debug-${{ github.sha }}
@@ -85,7 +92,8 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
-            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d -s EnclaveIme EnclaveDeploy EnclaveMetrics TestRunner AndroidRuntime > ../ime-test-logcat.txt; exit 1)
+            # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d -s EnclaveIme EnclaveDeploy EnclaveMetrics TestRunner AndroidRuntime > ../ime-test-logcat.txt; exit 1)
             adb logcat -d -s EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../ime-test-logcat.txt
       - name: Key timing summary
         if: always()
