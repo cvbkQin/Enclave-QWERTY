@@ -26,6 +26,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
 
+    private val voice by lazy { VoiceInput(this) { currentInputConnection?.commitText(it, 1) } }
+
     override fun onCreate() {
         super.onCreate()
         savedStateController.performRestore(null)
@@ -47,6 +49,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     onEnter = {
                         if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
                     },
+                    voiceStatus = voice.status,
+                    onMicPress = voice::press,
+                    onMicRelease = voice::release,
                 )
             }
         }
@@ -58,11 +63,19 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        voice.release()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         super.onFinishInputView(finishingInput)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // 键盘收起后（UI_HIDDEN 及以上）系统要内存时，把语音模型放掉。
+        if (level >= TRIM_MEMORY_UI_HIDDEN) voice.trim()
+    }
+
     override fun onDestroy() {
+        voice.destroy()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         super.onDestroy()
     }

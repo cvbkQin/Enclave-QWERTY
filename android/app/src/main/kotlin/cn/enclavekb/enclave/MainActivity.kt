@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,7 +53,7 @@ class MainActivity : ComponentActivity() {
 private fun SetupScreen(onOpenImeSettings: () -> Unit, onPickIme: () -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(
-        Modifier.safeDrawingPadding().padding(24.dp),
+        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("飞地输入法 安卓版（技术验证）", style = MaterialTheme.typography.headlineSmall)
@@ -64,5 +66,6 @@ private fun SetupScreen(onOpenImeSettings: () -> Unit, onPickIme: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             label = { Text("试打") },
         )
+        VoiceSetupSection()
     }
 }

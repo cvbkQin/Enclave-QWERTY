@@ -1,0 +1,87 @@
+name: Android voice
+
+# 安卓版本地语音识别（07-3）：在 x86_64 模拟器上加载 SenseVoice 模型，识别模型包自带的 test_wavs，
+# 测量模型加载时间、识别耗时、内存，结果写进运行摘要。模型（200 多 MB）按版本缓存，不进仓库也不进 APK。
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - android/voice/**
+      - android/app/**
+      - android/gradle/**
+      - android/*.kts
+      - scripts/fetch-sherpa-onnx-android.sh
+      - scripts/test-voice-android.sh
+      - .github/workflows/android-voice.yml
+
+concurrency:
+  group: android-voice-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MODEL: sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: sherpa-onnx prebuilt libs
+        run: bash scripts/fetch-sherpa-onnx-android.sh
+      - uses: actions/cache@v4
+        with:
+          path: ~/sensevoice
+          key: sensevoice-${{ env.MODEL }}-int8-v1
+      - name: Download model and test wavs
+        run: |
+          mkdir -p ~/sensevoice/test_wavs
+          cd ~/sensevoice
+          for f in model.int8.onnx tokens.txt test_wavs/zh.wav test_wavs/en.wav test_wavs/yue.wav; do
+            [ -s "$f" ] || curl -fL --retry 4 -o "$f" "https://huggingface.co/csukuangfj/$MODEL/resolve/main/$f"
+          done
+          sha256sum model.int8.onnx tokens.txt test_wavs/*
+          stat -c '%s %n' model.int8.onnx tokens.txt
+      - name: Probe download sources
+        continue-on-error: true
+        run: |
+          for base in "https://hf-mirror.com/csukuangfj/$MODEL/resolve/main" \
+                      "https://huggingface.co/csukuangfj/$MODEL/resolve/main" \
+                      "https://modelscope.cn/models/csukuangfj/$MODEL/resolve/master" \
+                      "https://www.modelscope.cn/models/pengzhendong/$MODEL/resolve/master"; do
+            for f in model.int8.onnx tokens.txt; do
+              curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
+            done
+          done
+      - name: Build test APK
+        working-directory: android
+        run: ./gradlew --stacktrace :voice:assembleDebugAndroidTest
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/test-voice-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-emulator-logs-${{ github.sha }}
+          path: |
+            voice-bench.txt
+            voice-logcat.txt
+            android/voice/build/reports/androidTests/
+          retention-days: 14
