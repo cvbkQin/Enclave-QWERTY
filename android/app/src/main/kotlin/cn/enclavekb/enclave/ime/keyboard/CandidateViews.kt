@@ -1,0 +1,486 @@
+package cn.enclavekb.enclave.ime.keyboard
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * 拼音行（iOS PinyinRow，拼音在上方一行时）：一直占位，平时空着；打字时左边是整串拼音，后面一道竖线接拼音选项
+ * （九宫格是第一个没定的字的读法，全键盘是几种切法），底下一条细线。
+ */
+@Composable
+fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
+    val colors = LocalKeyboardColors.current
+    Box(modifier.fillMaxWidth()) {
+        if (!model.isComposing) return@Box
+        val options = when {
+            model.showsNineKey && !model.pinyinSide -> model.pinyinOptions
+            model.showsNineKey -> emptyList()
+            else -> model.pinyinSegmentations
+        }
+        LazyRow(
+            Modifier.fillMaxSize().semantics { contentDescription = "拼音行" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item {
+                Text(
+                    model.composition,
+                    Modifier.padding(start = 10.dp, end = 10.dp),
+                    fontSize = dpSp(17f),
+                    color = colors.text,
+                    maxLines = 1,
+                )
+            }
+            if (options.isNotEmpty()) {
+                item { Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(colors.toggleInactive)) }
+            }
+            items(options) { syllable ->
+                PressableText(syllable, onTap = { if (model.showsNineKey) model.choosePinyin(syllable) else model.chooseSegmentation(syllable) })
+            }
+            item { Spacer(Modifier.width(36.dp)) }
+        }
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
+    }
+}
+
+/** 拼音行的一项：左右 14、最窄 44，按下时字后面浅色底。 */
+@Composable
+private fun PressableText(text: String, onTap: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .widthIn(min = 44.dp)
+            .clickable(source, indication = null, onClick = onTap)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            Modifier.background(if (pressed) colors.pressedFill else Color.Transparent, RoundedCornerShape(5.dp)),
+            fontSize = dpSp(17f), color = colors.text, maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 候选栏那一行（iOS 的 AI 栏位置）：打拼音时是横着滑的候选，右边一个箭头展开整页候选；
+ * 平时是工具栏：左边按住说话（07-3 的语音），右边收起键盘。AI 栏（07-8）以后放在这一行。
+ */
+@Composable
+fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modifier) {
+    val colors = LocalKeyboardColors.current
+    Box(modifier.fillMaxWidth()) {
+        when {
+            model.needsDeploy && model.chinese && !model.isComposing -> Box(
+                Modifier.fillMaxSize().clickable { model.openApp() }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text("词库还没部署，点这里打开飞地输入法 App 部署", fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
+            }
+            model.isComposing -> CandidateBar(model)
+            model.predictions.isNotEmpty() -> PredictionBar(model)
+            else -> Toolbar(model, voiceStatus)
+        }
+    }
+}
+
+/** 联想条（07-5 的联想词、英文补全）：横着滑，点了上屏；右边 × 收起，回到工具栏。 */
+@Composable
+private fun PredictionBar(model: KeyboardModel) {
+    val colors = LocalKeyboardColors.current
+    val list = rememberLazyListState()
+    val words = model.predictions
+    LaunchedEffect(words) { list.scrollToItem(0) }
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(
+            Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "联想" },
+            state = list,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item { Spacer(Modifier.width(3.dp)) }
+            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false) { model.selectPrediction(index) } }
+        }
+        Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
+        Box(
+            Modifier
+                .width(54.dp)
+                .fillMaxHeight()
+                .clickable { model.dismissPredictions() }
+                .semantics { contentDescription = "收起联想" },
+            contentAlignment = Alignment.Center,
+        ) {
+            KeyIcon(KeyIcons.close, 18f, colors.secondary)
+        }
+    }
+}
+
+@Composable
+private fun Toolbar(model: KeyboardModel, voiceStatus: String?) {
+    val colors = LocalKeyboardColors.current
+    Row(Modifier.fillMaxSize().padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        MicChip(model)
+        Text(
+            voiceStatus ?: "",
+            Modifier.weight(1f).padding(horizontal = 10.dp),
+            fontSize = dpSp(15f),
+            color = colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            Modifier
+                .size(44.dp, 34.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .clickable { model.hideKeyboard() }
+                .semantics { contentDescription = "收起键盘" },
+            contentAlignment = Alignment.Center,
+        ) {
+            KeyIcon(KeyIcons.hideKeyboard, 22f, colors.secondary)
+        }
+    }
+}
+
+/** 按住说话：按下开始录音，松开（或手指滑走、被取消）识别。 */
+@Composable
+private fun MicChip(model: KeyboardModel) {
+    val colors = LocalKeyboardColors.current
+    var pressed by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .height(34.dp)
+            .background(if (pressed) colors.pressedKey else colors.key, RoundedCornerShape(17.dp))
+            .semantics { contentDescription = "按住说话" }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    pressed = true
+                    model.mic(true)
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        model.mic(false)
+                    }
+                }
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KeyIcon(KeyIcons.mic, 18f, colors.text)
+        Spacer(Modifier.width(4.dp))
+        Text("按住说话", fontSize = dpSp(14f), color = colors.text)
+    }
+}
+
+/** 打拼音时的候选栏（iOS CandidateStrip + candidateBar）：第一个候选垫一块按键白的浅色块，按下立刻变淡；右边箭头 54 宽。 */
+@Composable
+fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow: Boolean = true) {
+    val colors = LocalKeyboardColors.current
+    val list = rememberLazyListState()
+    val words = model.candidates
+    // 换了一组候选（新的拼音）：从头显示。
+    LaunchedEffect(words.firstOrNull(), model.rawInput) { list.scrollToItem(0) }
+    // 滑到已经取到的最后几个附近：再往后取。
+    LaunchedEffect(list) {
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
+            if (model.candidates.size in 1..last + 5 && model.candidates.size < 200) model.loadMore()
+        }
+    }
+    Row(modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(
+            Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "候选栏" },
+            state = list,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item { Spacer(Modifier.width(3.dp)) }
+            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = index == 0) { model.selectCandidate(index) } }
+        }
+        if (showArrow) {
+            Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
+            Box(
+                Modifier
+                    .width(54.dp)
+                    .fillMaxHeight()
+                    .clickable { model.toggleCandidates() }
+                    .semantics { contentDescription = "展开候选" },
+                contentAlignment = Alignment.Center,
+            ) {
+                KeyIcon(if (model.candidatesExpanded) KeyIcons.chevronUp else KeyIcons.chevronDown, 20f, colors.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CandidateCell(index: Int, word: String, first: Boolean, onTap: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .pointerInput(index, word) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { onTap() },
+                )
+            }
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val shape = RoundedCornerShape(8.dp)
+        Box(
+            Modifier
+                .heightIn(min = 34.dp)
+                .then(if (first) Modifier.shadow(0.5.dp, shape).background(colors.key, shape) else Modifier)
+                .padding(horizontal = 7.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                word,
+                fontSize = dpSp(CandidateRows.FONT_SIZE),
+                color = colors.text.copy(alpha = if (pressed) 0.45f else 1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = (20 * 12 + 14).dp),
+            )
+        }
+    }
+}
+
+/**
+ * 整页候选（iOS CandidateGrid）：铺满按键区，上下滑着挑；每格最小 64，长词占两三格。
+ * 右边一列退格和重输，收起用候选栏右边的箭头。leading：九宫格侧边拼音列让出来的宽。
+ */
+@Composable
+fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
+    val colors = LocalKeyboardColors.current
+    val platformWidth = model::textWidth
+    Row(Modifier.fillMaxSize().padding(start = leading.dp)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            val rows = remember(model.candidates, maxWidth) {
+                CandidateRows.rows(model.candidates, maxWidth.value) { platformWidth(it) + CandidateRows.PADDING * 2 }
+            }
+            LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = "整页候选" }) {
+                items(rows, key = { it.id }) { row ->
+                    Row(Modifier.fillMaxWidth().height(46.dp)) {
+                        for (cell in row.cells) {
+                            Box(
+                                Modifier
+                                    .width(cell.width.dp)
+                                    .fillMaxHeight()
+                                    .clickable { model.selectCandidate(cell.index) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(cell.word, Modifier.padding(horizontal = CandidateRows.PADDING.dp), fontSize = dpSp(CandidateRows.FONT_SIZE),
+                                    color = colors.text, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.width(64.dp).fillMaxHeight()) {
+            GridSideKey(Modifier.weight(1f), "退格", repeat = true, onPress = model::deleteKey) { KeyIcon(KeyIcons.delete, 24f, colors.text) }
+            GridSideKey(Modifier.weight(1f), "重输", onPress = model::clearComposition) {
+                Text("重输", fontSize = dpSp(17f), color = colors.text)
+            }
+        }
+    }
+}
+
+/** 整页候选右边那一列的键：按下变灰；repeat 的（退格）按住连删。 */
+@Composable
+private fun GridSideKey(modifier: Modifier, description: String, repeat: Boolean = false, onPress: () -> Unit, content: @Composable () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 3.dp, vertical = 5.dp)
+            .background(if (pressed) colors.pressedKey else colors.key, RoundedCornerShape(KeyCorner))
+            .semantics { contentDescription = description }
+            .pointerInput(repeat) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    pressed = true
+                    try {
+                        if (repeat) {
+                            onPress()
+                            var ended = withTimeoutOrNull(450) { waitForUpOrCancellation(); true }
+                            var count = 0
+                            while (ended == null) {
+                                onPress()
+                                count++
+                                ended = withTimeoutOrNull(if (count > 20) 40L else if (count > 8) 70L else 100L) { waitForUpOrCancellation(); true }
+                            }
+                        } else if (waitForUpOrCancellation() != null) {
+                            onPress()
+                        }
+                    } finally {
+                        pressed = false
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** 九宫格侧边拼音列（iOS SidePinyinColumn）：分段选过的词（点了退回）、第一个没定的字的读法和单个字母，每项高 38，第一项浅紫底。 */
+@Composable
+fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
+    val colors = LocalKeyboardColors.current
+    val m = model.metrics
+    val words = model.selectedWords
+    val options = model.pinyinOptions
+    Box(
+        Modifier
+            .offset(frame.x.dp, frame.y.dp)
+            .size(frame.width.dp, frame.height.dp)
+            .padding(horizontal = m.nineKeyInsetX.dp, vertical = m.nineKeyInsetY.dp)
+            .clip(RoundedCornerShape(KeyCorner))
+            .background(colors.key)
+            .semantics { contentDescription = "拼音列" },
+    ) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (words.isNotEmpty()) {
+                item {
+                    SideItem(words, m.pinyinCellHeight, emphasized = true, fill = Color.Transparent) { model.unselectLastWord() }
+                    Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(1.dp).background(colors.sideDivider))
+                }
+            }
+            itemsIndexed(options) { index, syllable ->
+                SideItem(syllable, m.pinyinCellHeight, emphasized = index == 0, fill = if (index == 0) colors.softPurpleFill else Color.Transparent) {
+                    model.choosePinyin(syllable)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideItem(text: String, height: Float, emphasized: Boolean, fill: Color, onTap: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height.dp)
+            .background(fill)
+            .clickable(onClick = onTap)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text, fontSize = dpSp(17f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (emphasized) colors.purpleText else colors.text,
+        )
+    }
+}
+
+/** 九宫格数字键盘点「更多」后左列的运算符，上下滑，第一个浅紫高亮。 */
+@Composable
+fun OperatorColumn(model: KeyboardModel, frame: KRect) {
+    val colors = LocalKeyboardColors.current
+    val m = model.metrics
+    Column(
+        Modifier
+            .offset(frame.x.dp, frame.y.dp)
+            .size(frame.width.dp, frame.height.dp)
+            .padding(horizontal = m.nineKeyInsetX.dp, vertical = m.nineKeyInsetY.dp)
+            .clip(RoundedCornerShape(KeyCorner))
+            .background(colors.key)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        KeyLayout.operators.forEachIndexed { index, symbol ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(m.pinyinCellHeight.dp)
+                    .background(if (index == 0) colors.returnSoft else Color.Transparent)
+                    .clickable { model.typeSymbol(symbol) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(symbol, fontSize = dpSp(20f), color = if (index == 0) colors.deepPurple else colors.text)
+            }
+        }
+    }
+}
+
+/** 横屏九宫格中间那块（iOS LandscapeNineMiddle）：上面拼音、下面候选；没在打字时是工具栏。 */
+@Composable
+fun LandscapeMiddle(model: KeyboardModel, frame: KRect) {
+    val colors = LocalKeyboardColors.current
+    Column(
+        Modifier
+            .offset(frame.x.dp, frame.y.dp)
+            .size(frame.width.dp, frame.height.dp),
+        verticalArrangement = Arrangement.Top,
+    ) {
+        PinyinRow(model, Modifier.height(28.dp))
+        if (model.isComposing) {
+            if (model.candidatesExpanded) {
+                Box(Modifier.weight(1f).fillMaxWidth().background(colors.board)) { CandidateGrid(model) }
+            } else {
+                CandidateBar(model, Modifier.height(38.dp))
+            }
+        } else {
+            TopRow(model, null, Modifier.height(38.dp))
+        }
+    }
+}
