@@ -25,7 +25,6 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import android.content.ClipData
-import android.content.ClipboardManager
 import android.net.Uri
 import cn.enclavekb.enclave.MainActivity
 import cn.enclavekb.enclave.aiapp.AiServices
@@ -105,7 +104,6 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private var lastOwnEdit = 0L
     /** 帮回读剪贴板、复制回答用（只在用户点了才用）。复制事件由 07-9 的 clipListener 统一接。 */
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
-    }
 
     override fun onCreate() {
         super.onCreate()
