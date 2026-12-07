@@ -15,6 +15,8 @@ class VoiceSessionCore(
     private val recognize: (FloatArray) -> String,
     private val detector: SpeechDetector?,
     private val sampleRate: Int = VoiceRecorder.SAMPLE_RATE,
+    /** 总长不超过这么多秒时，松手后整段再识别一次作为最终结果（见 [finish]）。 */
+    private val wholeMaxSeconds: Float = WHOLE_MAX_S,
 ) {
     private var audio = FloatArray(sampleRate * 10)
     private var length = 0
@@ -39,6 +41,15 @@ class VoiceSessionCore(
 
     /** 录音结束，返回整段文字（可能是空的：没听清）。 */
     fun finish(): String {
+        // 短的一段话（大多数情况）整段识别一次：上下文完整，比按 VAD 段识别准
+        // （12-07 模拟器上 zh.wav 整段是「开饭时间」，切段后是「开放时间」）。5 秒的话松手后多等约 0.5 秒。
+        // 说得长时整段识别反而会漏字串字（20 秒带停顿的录音实测），只用分段结果，松手只等最后一句。
+        if (length > 0 && length <= wholeMaxSeconds * sampleRate) {
+            val whole = VoiceTranscript()
+            whole.add(recognize(audio.copyOf(length)))
+            if (whole.text.isNotEmpty()) return whole.text
+            // 整段没识别出东西（不该发生）：退回分段的结果。
+        }
         detector?.let {
             it.flush()
             drain(it)
@@ -82,5 +93,8 @@ class VoiceSessionCore(
     companion object {
         const val PAD_BEFORE_S = 0.3f
         const val PAD_AFTER_S = 0.15f
+
+        /** SenseVoice 一次识别 30 秒以内都行；超过 12 秒的多半中间有停顿，分段更稳。 */
+        const val WHOLE_MAX_S = 12f
     }
 }

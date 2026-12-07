@@ -53,7 +53,7 @@ class VoiceSessionCoreTest {
 
     @Test
     fun segmentsAreRecognizedWhileSpeaking() {
-        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10)
+        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10, wholeMaxSeconds = 0f)
         assertFalse(core.feed(f(1, 2, 0)))
         assertTrue(core.feed(f(0, 0, 3)))          // 第一句结束 → 马上出字
         assertEquals("一二。", core.text)
@@ -66,14 +66,24 @@ class VoiceSessionCoreTest {
     fun segmentsArePaddedFromRecording() {
         // sampleRate 10：前补 0.3 秒 = 3 个样本，后补 0.15 秒 = 1 个样本。
         val seen = ArrayList<List<Int>>()
-        val core = VoiceSessionCore({ s -> seen.add(s.map { it.toInt() }); "字" }, FakeDetector(gap = 2), sampleRate = 10)
+        val core = VoiceSessionCore({ s -> seen.add(s.map { it.toInt() }); "字" }, FakeDetector(gap = 2), sampleRate = 10, wholeMaxSeconds = 0f)
         core.feed(f(0, 0, 0, 0, 1, 2, 0, 0, 0))
         assertEquals(listOf(listOf(0, 0, 0, 1, 2, 0)), seen)
     }
 
     @Test
+    fun shortRecordingIsRecognizedWholeAtTheEnd() {
+        // 不超过 wholeMaxSeconds：说话时照样边说边出字，松手后整段再识别一次作为最终结果。
+        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10, wholeMaxSeconds = 1f)
+        core.feed(f(1, 2, 0, 0, 0, 3))
+        assertEquals("一二。", core.text)
+        assertEquals("一二三。", core.finish())
+        assertEquals(6, calls.last())
+    }
+
+    @Test
     fun noiseOnlySegmentIsDropped() {
-        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10)
+        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10, wholeMaxSeconds = 0f)
         assertFalse(core.feed(f(9, 9, 0, 0, 0)))
         assertEquals("", core.finish())
         assertEquals(1, core.segments)
@@ -81,7 +91,7 @@ class VoiceSessionCoreTest {
 
     @Test
     fun withoutDetectorRecognizesWholeRecording() {
-        val core = VoiceSessionCore(recognize, null, sampleRate = 10)
+        val core = VoiceSessionCore(recognize, null, sampleRate = 10, wholeMaxSeconds = 0f)
         assertFalse(core.feed(f(1, 0, 0, 0, 2)))
         assertEquals("一二。", core.finish())
         assertEquals(listOf(5), calls) // 整段一次
@@ -97,7 +107,7 @@ class VoiceSessionCoreTest {
             override fun reset() {}
             override fun release() {}
         }
-        val core = VoiceSessionCore(recognize, silentVad, sampleRate = 10)
+        val core = VoiceSessionCore(recognize, silentVad, sampleRate = 10, wholeMaxSeconds = 0f)
         core.feed(f(1, 2))
         core.feed(f(3))
         assertEquals("一二三。", core.finish())
@@ -106,7 +116,7 @@ class VoiceSessionCoreTest {
 
     @Test
     fun longRecordingGrowsBuffer() {
-        val core = VoiceSessionCore(recognize, null, sampleRate = 2)
+        val core = VoiceSessionCore(recognize, null, sampleRate = 2, wholeMaxSeconds = 0f)
         repeat(100) { core.feed(f(1)) }
         assertEquals(50f, core.seconds, 1e-6f)
         core.finish()
