@@ -1,0 +1,118 @@
+package cn.enclavekb.enclave.voice
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 07-7：长句分段识别和拼接的纯逻辑。真模型的测试在 androidTest（模拟器）里。 */
+class VoiceSessionCoreTest {
+    /** 假 VAD：样本值 > 0 算说话，连续 [gap] 个 0 算一句结束。 */
+    private class FakeDetector(private val gap: Int = 3) : SpeechDetector {
+        private val ready = ArrayDeque<FloatArray>()
+        private val current = ArrayList<Float>()
+        private var silence = 0
+        var resets = 0
+
+        override fun accept(samples: FloatArray) {
+            for (x in samples) {
+                if (x > 0f) {
+                    current.add(x)
+                    silence = 0
+                } else if (current.isNotEmpty() && ++silence >= gap) {
+                    cut()
+                }
+            }
+        }
+
+        override fun flush() { if (current.isNotEmpty()) cut() }
+        override fun poll(): FloatArray? = ready.removeFirstOrNull()
+        override fun reset() { resets++; ready.clear(); current.clear() }
+        override fun release() {}
+
+        private fun cut() {
+            ready.addLast(current.toFloatArray())
+            current.clear()
+            silence = 0
+        }
+    }
+
+    /** 假识别：每个样本值对应一个字，1 → 一、2 → 二…，全是 9 就当噪音返回一个句号。 */
+    private val calls = ArrayList<Int>()
+    private val recognize: (FloatArray) -> String = { samples ->
+        calls.add(samples.size)
+        if (samples.all { it == 9f }) "。"
+        else samples.filter { it > 0f }.joinToString("") { "零一二三四五六七八"[it.toInt()].toString() } + "。"
+    }
+
+    private fun f(vararg v: Int) = FloatArray(v.size) { v[it].toFloat() }
+
+    @Test
+    fun segmentsAreRecognizedWhileSpeaking() {
+        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10)
+        assertFalse(core.feed(f(1, 2, 0)))
+        assertTrue(core.feed(f(0, 0, 3)))          // 第一句结束 → 马上出字
+        assertEquals("一二。", core.text)
+        assertFalse(core.feed(f(4)))
+        assertEquals("一二。三四。", core.finish()) // 松手：最后半句 flush
+        assertEquals(2, core.segments)
+    }
+
+    @Test
+    fun noiseOnlySegmentIsDropped() {
+        val core = VoiceSessionCore(recognize, FakeDetector(), sampleRate = 10)
+        assertFalse(core.feed(f(9, 9, 0, 0, 0)))
+        assertEquals("", core.finish())
+        assertEquals(1, core.segments)
+    }
+
+    @Test
+    fun withoutDetectorRecognizesWholeRecording() {
+        val core = VoiceSessionCore(recognize, null, sampleRate = 10)
+        assertFalse(core.feed(f(1, 0, 0, 0, 2)))
+        assertEquals("一二。", core.finish())
+        assertEquals(listOf(5), calls) // 整段一次
+    }
+
+    @Test
+    fun fallsBackToWholeRecordingWhenVadFindsNothing() {
+        // VAD 一句也没切出来（比如太小声）：整段识别一次，不丢话。
+        val silentVad = object : SpeechDetector {
+            override fun accept(samples: FloatArray) {}
+            override fun flush() {}
+            override fun poll(): FloatArray? = null
+            override fun reset() {}
+            override fun release() {}
+        }
+        val core = VoiceSessionCore(recognize, silentVad, sampleRate = 10)
+        core.feed(f(1, 2))
+        core.feed(f(3))
+        assertEquals("一二三。", core.finish())
+        assertEquals(0.3f, core.seconds, 1e-6f)
+    }
+
+    @Test
+    fun longRecordingGrowsBuffer() {
+        val core = VoiceSessionCore(recognize, null, sampleRate = 2)
+        repeat(100) { core.feed(f(1)) }
+        assertEquals(50f, core.seconds, 1e-6f)
+        core.finish()
+        assertEquals(listOf(100), calls)
+    }
+
+    @Test
+    fun transcriptJoining() {
+        val t = VoiceTranscript()
+        assertFalse(t.add("  "))
+        assertFalse(t.add("。"))
+        assertTrue(t.add("今天下午3点开会。"))
+        assertTrue(t.add("Hello world."))
+        assertTrue(t.add("OK"))
+        assertTrue(t.add("好的。"))
+        assertEquals("今天下午3点开会。Hello world. OK好的。", t.text)
+        assertTrue(VoiceTranscript.hasContent("¿5?"))
+        assertFalse(VoiceTranscript.hasContent("，。！"))
+        assertTrue(VoiceTranscript.needsSpace('9', 'a'))
+        assertFalse(VoiceTranscript.needsSpace('。', 'a'))
+    }
+}

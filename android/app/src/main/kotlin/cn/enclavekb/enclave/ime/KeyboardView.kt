@@ -60,6 +60,8 @@ sealed interface UiAction {
     /** 麦克风键按下、松开（07-3 按住说话）。 */
     data object MicDown : UiAction
     data object MicUp : UiAction
+    /** 按着麦克风键时手指滑进（true）或滑出（false）上方的取消区（07-7）。 */
+    data class MicSlide(val cancel: Boolean) : UiAction
 }
 
 private val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
@@ -71,7 +73,15 @@ private val functionKey = Color(0xFFADB1BA)
  * 语音键（07-3）放在最下面一行空格左边。
  */
 @Composable
-fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStatus: String? = null) {
+fun KeyboardView(
+    state: KeyboardUiState,
+    onAction: (UiAction) -> Unit,
+    voiceStatus: String? = null,
+    /** 语音面板（07-7），按住麦克风键时盖在字母键上。 */
+    voicePanel: VoicePanelState? = null,
+    /** 点候选栏上的语音提示打开主 App（去授权麦克风、下载模型）。 */
+    voiceStatusOpensApp: Boolean = false,
+) {
     val send: (KeyAction) -> Unit = { onAction(UiAction.Key(it)) }
     Column(
         Modifier
@@ -81,29 +91,35 @@ fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStat
             .padding(horizontal = 3.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CandidateBar(state, onAction, voiceStatus)
-        rows.forEachIndexed { i, row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                when (i) {
-                    1 -> Spacer(Modifier.weight(0.5f))
-                    2 -> {
-                        val label = when (state.shift) {
-                            ShiftState.OFF -> "⇧"
-                            ShiftState.ONCE -> "⬆"
-                            ShiftState.LOCKED -> "⇪"
+        CandidateBar(state, onAction, voiceStatus, voiceStatusOpensApp)
+        // 字母键三行包一层 Box，语音面板（07-7）盖在上面；麦克风键在下面一行，按着的手指不受影响。
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEachIndexed { i, row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        when (i) {
+                            1 -> Spacer(Modifier.weight(0.5f))
+                            2 -> {
+                                val label = when (state.shift) {
+                                    ShiftState.OFF -> "⇧"
+                                    ShiftState.ONCE -> "⬆"
+                                    ShiftState.LOCKED -> "⇪"
+                                }
+                                Key(label, Modifier.weight(1.4f), "大小写", functionKey) { onAction(UiAction.Shift) }
+                            }
                         }
-                        Key(label, Modifier.weight(1.4f), "大小写", functionKey) { onAction(UiAction.Shift) }
+                        row.forEach { c ->
+                            val ch = if (state.shift != ShiftState.OFF) c.uppercaseChar() else c
+                            Key(ch.toString(), Modifier.weight(1f), "key_$c") { send(KeyAction.Letter(ch)) }
+                        }
+                        when (i) {
+                            1 -> Spacer(Modifier.weight(0.5f))
+                            2 -> Key("⌫", Modifier.weight(1.4f), "退格", functionKey, repeat = true) { send(KeyAction.Backspace) }
+                        }
                     }
                 }
-                row.forEach { c ->
-                    val ch = if (state.shift != ShiftState.OFF) c.uppercaseChar() else c
-                    Key(ch.toString(), Modifier.weight(1f), "key_$c") { send(KeyAction.Letter(ch)) }
-                }
-                when (i) {
-                    1 -> Spacer(Modifier.weight(0.5f))
-                    2 -> Key("⌫", Modifier.weight(1.4f), "退格", functionKey, repeat = true) { send(KeyAction.Backspace) }
-                }
             }
+            voicePanel?.let { VoicePanel(it, Modifier.matchParentSize()) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Key(if (state.chinese) "中" else "英", Modifier.weight(1.4f), "中英切换", functionKey) {
@@ -119,7 +135,7 @@ fun KeyboardView(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStat
 }
 
 @Composable
-private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStatus: String?) {
+private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit, voiceStatus: String?, voiceStatusOpensApp: Boolean = false) {
     Column(Modifier.fillMaxWidth().height(58.dp)) {
         Text(
             state.preedit,
@@ -131,8 +147,18 @@ private fun CandidateBar(state: KeyboardUiState, onAction: (UiAction) -> Unit, v
         )
         when {
             // 语音状态（正在听、识别中、提示）优先显示。
-            voiceStatus != null -> Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.CenterStart) {
-                Text(voiceStatus, Modifier.padding(horizontal = 8.dp), fontSize = 15.sp, color = Color(0xFF333333))
+            voiceStatus != null -> Box(
+                Modifier.fillMaxWidth().height(40.dp).clickable(enabled = voiceStatusOpensApp) { onAction(UiAction.OpenApp) },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    voiceStatus,
+                    Modifier.padding(horizontal = 8.dp),
+                    fontSize = 15.sp,
+                    color = if (voiceStatusOpensApp) Color(0xFF8A4B00) else Color(0xFF333333),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             state.needsDeploy -> Box(
                 Modifier.fillMaxWidth().height(40.dp).clickable { onAction(UiAction.OpenApp) },
@@ -209,7 +235,10 @@ private fun Key(
     }
 }
 
-/** 麦克风键（07-3）：按住录音，松开（或手指滑走、被取消）都结束录音并识别。 */
+/**
+ * 麦克风键（07-3，07-7 加上滑取消）：按住录音，松开识别；按着往上滑出键的上沿 [MIC_CANCEL_DP] 以上（滑到语音面板上）
+ * 算取消，滑回来又恢复。手势被系统取消时也当松手处理。
+ */
 @Composable
 private fun MicKey(modifier: Modifier, onAction: (UiAction) -> Unit) {
     val view = LocalView.current
@@ -222,12 +251,29 @@ private fun MicKey(modifier: Modifier, onAction: (UiAction) -> Unit) {
             .semantics { contentDescription = "按住说话" }
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown().consume()
+                    val down = awaitFirstDown()
+                    down.consume()
                     pressed = true
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     currentOnAction(UiAction.MicDown)
+                    val threshold = MIC_CANCEL_DP.dp.toPx()
+                    var armed = false
                     try {
-                        waitForUpOrCancellation()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                break
+                            }
+                            val nowArmed = change.position.y < -threshold
+                            if (nowArmed != armed) {
+                                armed = nowArmed
+                                if (armed) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                currentOnAction(UiAction.MicSlide(armed))
+                            }
+                            change.consume()
+                        }
                     } finally {
                         pressed = false
                         currentOnAction(UiAction.MicUp)
@@ -239,3 +285,6 @@ private fun MicKey(modifier: Modifier, onAction: (UiAction) -> Unit) {
         Text("🎤", fontSize = 18.sp, maxLines = 1)
     }
 }
+
+/** 手指滑出麦克风键上沿多少 dp 算进了取消区。 */
+private const val MIC_CANCEL_DP = 24

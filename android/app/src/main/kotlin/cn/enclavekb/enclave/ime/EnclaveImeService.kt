@@ -76,7 +76,15 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         return ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@EnclaveImeService)
             setViewTreeSavedStateRegistryOwner(this@EnclaveImeService)
-            setContent { KeyboardView(ui, ::onAction, voice.status) }
+            setContent {
+                KeyboardView(
+                    ui,
+                    ::onAction,
+                    voiceStatus = voice.notice?.text,
+                    voicePanel = voice.panel,
+                    voiceStatusOpensApp = voice.notice?.opensApp == true,
+                )
+            }
         }
     }
 
@@ -99,7 +107,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
-        voice.release()
+        // 键盘收起或换了输入框：语音作废，不往别的输入框里上屏（07-7）。
+        voice.abort()
         send(KeyAction.Reset)
         writeMetrics()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
@@ -140,6 +149,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             }
             UiAction.MicDown -> voice.press()
             UiAction.MicUp -> voice.release()
+            is UiAction.MicSlide -> voice.slide(action.cancel)
             UiAction.OpenApp -> startActivity(
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )

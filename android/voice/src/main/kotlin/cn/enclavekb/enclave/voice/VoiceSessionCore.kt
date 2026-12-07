@@ -1,0 +1,67 @@
+package cn.enclavekb.enclave.voice
+
+/**
+ * 一次按住说话的识别过程（07-7），纯逻辑，JVM 上有单元测试。
+ *
+ * 边录边喂（[feed]）：VAD 每切出一句就马上识别，结果拼进 [text]，键盘上边说边出字；
+ * 松手（[finish]）时把最后半句也识别掉，返回整段文字。说一分钟也是一句句识别，不会松手后等很久。
+ *
+ * 兜底：没有 VAD（加载失败），或者 VAD 一句也没切出来（比如说得太小声）但整段录音不是静音，
+ * 就把整段录音识别一次，和 07-3 的做法一样。
+ *
+ * 不是线程安全的，只在一个线程上用（[LocalVoiceBackend] 的引擎线程）。
+ */
+class VoiceSessionCore(
+    private val recognize: (FloatArray) -> String,
+    private val detector: SpeechDetector?,
+    private val sampleRate: Int = VoiceRecorder.SAMPLE_RATE,
+) {
+    private var audio = FloatArray(sampleRate * 10)
+    private var length = 0
+    private val transcript = VoiceTranscript()
+
+    /** VAD 切出了几句。 */
+    var segments = 0
+        private set
+
+    val text: String get() = transcript.text
+
+    /** 录到的秒数。 */
+    val seconds: Float get() = length.toFloat() / sampleRate
+
+    /** 喂一段录音。返回 true 表示切出了新的一句并识别出了字，[text] 变了。 */
+    fun feed(samples: FloatArray): Boolean {
+        append(samples)
+        val d = detector ?: return false
+        d.accept(samples)
+        return drain(d)
+    }
+
+    /** 录音结束，返回整段文字（可能是空的：没听清）。 */
+    fun finish(): String {
+        detector?.let {
+            it.flush()
+            drain(it)
+        }
+        if (segments == 0 && length > 0) {
+            transcript.add(recognize(audio.copyOf(length)))
+        }
+        return transcript.text
+    }
+
+    private fun drain(d: SpeechDetector): Boolean {
+        var changed = false
+        while (true) {
+            val segment = d.poll() ?: break
+            segments++
+            if (transcript.add(recognize(segment))) changed = true
+        }
+        return changed
+    }
+
+    private fun append(samples: FloatArray) {
+        if (length + samples.size > audio.size) audio = audio.copyOf(maxOf(audio.size * 2, length + samples.size))
+        System.arraycopy(samples, 0, audio, length, samples.size)
+        length += samples.size
+    }
+}
