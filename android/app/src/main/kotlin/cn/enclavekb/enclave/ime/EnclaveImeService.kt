@@ -112,14 +112,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         logic.calibration.reload()
         englishSuggestions.clear()
         // 联想表、英文词表在后台读；纠错、emoji 的设置在引擎线程上换。
-        lifecycleScope.launch(Dispatchers.IO) {
-            logic.prepare(deployer.paths.shared.takeIf { deployer.isUsable })
-            // 07-6：常用词、常用语写成短语表；变了就重建会话，引擎重新读。
-            if (PhraseSync.write(deployer.paths.user, logic.settings.doublePinyin)) {
-                withContext(RimeRuntime.dispatcher) { session?.destroy(); session = null }
-            }
+        lifecycleScope.launch(Dispatchers.IO) { logic.prepare(deployer.paths.shared.takeIf { deployer.isUsable }) }
+        lifecycleScope.launch(RimeRuntime.dispatcher) {
+            // 07-6：常用词、常用语写成短语表（键盘刚弹出、还没开始打字时）；变了就重建会话，引擎重新读。
+            if (writePhrases()) { session?.destroy(); session = null }
+            controller.reloadConfig()
         }
-        lifecycleScope.launch(RimeRuntime.dispatcher) { controller.reloadConfig() }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -243,6 +241,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val version = deployer.deployedVersion ?: return null
         val t0 = SystemClock.elapsedRealtimeNanos()
         if (!RimeRuntime.ensureStarted(deployer.paths, version)) return null
+        writePhrases()
         val s = RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID) ?: return null
         s.setOption("ascii_mode", false)
         // 预热：拼一下再清掉，词典读进内存，用户的第一个键不用等（和 iOS 一样）。
@@ -259,6 +258,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         return s
     }
+
+    /** 常用词、常用语写成短语表（07-6），返回有没有变。只在引擎线程上调用。 */
+    private fun writePhrases(): Boolean =
+        runCatching { PhraseSync.write(deployer.paths.user, logic.settings.doublePinyin) }.getOrDefault(false)
 
     /** 纠错试打用的第二个会话（引擎线程上调用），不动用户正在打的那个。 */
     private fun createProbeSession(): RimeSession? {
