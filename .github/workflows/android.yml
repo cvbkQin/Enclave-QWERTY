@@ -162,8 +162,10 @@ jobs:
             # 语音面板截图（07-7）用 base64 打在 logcat 里，缓冲区放大免得被冲掉。
             adb logcat -G 16M || true
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
+            # 测试期间把 logcat 和内存实时存到主机上：模拟器整个退出时（#202）事后拿不到 logcat，失败时打出来。
+            bash ../scripts/ci-emulator-watch.sh start
             # 收尾的 adb 都限时：模拟器掉线时 adb 会一直「waiting for device」。
-            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (timeout 60 adb logcat -d > ../emulator-logcat.txt; timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (bash ../scripts/ci-emulator-watch.sh dump; timeout 60 adb logcat -d > ../emulator-logcat.txt; timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
             timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
             timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true

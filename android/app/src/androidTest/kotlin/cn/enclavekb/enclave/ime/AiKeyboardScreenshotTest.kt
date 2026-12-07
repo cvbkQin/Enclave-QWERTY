@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.ime
 
 import android.content.ComponentName
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -48,6 +49,7 @@ class AiKeyboardScreenshotTest {
 
     @Before
     fun setUp() {
+        step("setUp: deploy")
         assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
         AiServices.init(context)
         runBlocking {
@@ -92,7 +94,11 @@ class AiKeyboardScreenshotTest {
         }
     }
 
+    /** 测到哪一步记进 logcat（CI 上实时存到主机，模拟器中途退出时看停在哪）。 */
+    private fun step(what: String) = Log.i("EnclaveAiShot", what)
+
     private fun shot(name: String) {
+        step("shot $name")
         instrumentation.waitForIdleSync()
         SystemClock.sleep(900)
         shell("screencap -p $DIR/$name.png")
@@ -130,26 +136,34 @@ class AiKeyboardScreenshotTest {
     /**
      * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
      * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
-     * 不改屏幕大小：#202 改在 360 宽截这几张，两次都是模拟器显卡模拟报「bad color buffer handle」后掉线；#200 在 320 宽截没事。
+     * #202 起润色键整颗露出来后，CI 模拟器在这附近整个退出（#200 润色键被挤出屏幕外时没事），原因还在查，见 scripts/ci-emulator-watch.sh。
      */
     private fun motionShots(service: EnclaveImeService) {
+        step("motion: animator scale 1")
         shell("settings put global animator_duration_scale 1")
         SystemClock.sleep(1000)
+        step("motion: scene running")
         main { service.ai.debugScene("running") }
         shot("ai-21-motion-running-a")
         SystemClock.sleep(500)
+        step("motion: screencap running-b")
         shell("screencap -p $DIR/ai-22-motion-running-b.png")
+        step("motion: scene success")
         main { service.ai.debugScene("success") }
         shot("ai-23-motion-success-check")
         SystemClock.sleep(1700)
+        step("motion: screencap success-sweep")
         shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
+        step("motion: scene bar")
         main { service.ai.debugScene("bar") }
         shell("settings put global animator_duration_scale 0")
         SystemClock.sleep(1000)
+        step("motion: done")
     }
 
     @Test
     fun screenshots() {
+        step("start")
         ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
             val service = service(scenario)
             main { service.ai.reload() }
