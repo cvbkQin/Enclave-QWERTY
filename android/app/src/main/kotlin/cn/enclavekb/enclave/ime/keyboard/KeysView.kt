@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.ime.ShiftState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,6 +108,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
                     is KeyPopup.Menu -> LayoutMenuView(popup.popup)
                     null -> {}
                 }
+                if (model.segmentMenu) SegmentMenu(model)
             }
         }
         model.toast?.let { text ->
@@ -134,8 +136,11 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     val look = if (kind == KeyKind.Return) model.returnLook else null
     // 带气泡的键按下时键帽不变色，气泡代替反馈（九宫格没有气泡，按下变灰）。
     val showsBubble = kind.typesCharacter && !model.nineGrid
+    // 全键盘的功能键灰底，按下（和 shift 打开时）变成字母键的白（02 对照 12-07）；九宫格全是白键。
+    val function = !model.nineGrid && isFunctionKey(kind)
     val fill = when {
         look != null -> if (look.solid) colors.purple.copy(alpha = if (pressed) 0.75f else 1f) else colors.returnSoft.copy(alpha = if (pressed) 0.7f else 1f)
+        function -> if (pressed || (kind == KeyKind.Shift && model.shift != ShiftState.OFF)) colors.key else colors.functionKey
         pressed && !showsBubble -> colors.pressedKey
         else -> colors.key
     }
@@ -148,12 +153,18 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .offset(key.visual.x.dp, key.visual.y.dp)
             .size(key.visual.width.dp, key.visual.height.dp)
             .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
+            .keyShadow(colors.keyShadow)
             .background(fill, RoundedCornerShape(KeyCorner))
             .semantics { contentDescription = keyDescription(key) },
         contentAlignment = Alignment.Center,
     ) {
         if (!model.trackpadActive) KeyLabel(model, key, foreground, look)
     }
+}
+
+private fun isFunctionKey(kind: KeyKind): Boolean = when (kind) {
+    KeyKind.Shift, KeyKind.Delete, KeyKind.ToggleChinese, KeyKind.Globe, KeyKind.Emoticon, KeyKind.Emoji, is KeyKind.Layer -> true
+    else -> false
 }
 
 /** 无障碍和仪器测试用的名字。字母键是「key_q」（和 P0 一样）。 */
@@ -218,7 +229,7 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
             val title = model.spaceTitle
             Text(
                 title, fontSize = dpSp(m.functionFont), color = color, maxLines = 1,
-                letterSpacing = if (title == "空格") (if (model.showsNineKey) 3 else 4).sp else 0.sp,
+                letterSpacing = if (title == "空格" && model.nineGrid) 3.sp else 0.sp,
             )
         }
         KeyKind.Return -> {
@@ -229,7 +240,7 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
                 KeyIcon(KeyIcons.returnKey, m.iconSize + 5, color)
             }
         }
-        KeyKind.ToggleChinese -> ToggleLabel(model.showsNineKey || model.chinese, if (model.nineGrid) m.nineToggleFont else m.toggleFont)
+        KeyKind.ToggleChinese -> ToggleLabel(model.showsNineKey || model.chinese, if (model.nineGrid) m.nineToggleFont else m.toggleFont, onGray = !model.nineGrid)
         KeyKind.Globe -> KeyIcon(KeyIcons.globe, m.iconSize + 4, color)
         KeyKind.Emoticon -> if (model.isComposing) {
             Text("重输", fontSize = dpSp(m.functionFont), color = color)
@@ -237,16 +248,17 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
             Text("^^", Modifier.offset(y = 3.dp), fontSize = dpSp(m.nineKeyFont), letterSpacing = 1.sp, color = color)
         }
         KeyKind.Emoji -> KeyIcon(KeyIcons.smile, m.iconSize + 4, color)
-        // 横屏键矮，两行放不下：只写「常用」。
-        KeyKind.QuickWords -> if (model.landscape) {
-            Text("常用", fontSize = dpSp(m.functionFont), color = color)
-        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.width(44.dp)) {
-                Text("常", fontSize = dpSp(14.5f), color = color)
-                Spacer(Modifier.weight(1f))
-                Text("用", fontSize = dpSp(14.5f), color = color)
+        // 横屏键矮（32）：两行都缩小字号放下。
+        KeyKind.QuickWords -> {
+            val font = if (model.landscape) 11.5f else 14.5f
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.width((font * 3).dp)) {
+                    Text("常", fontSize = dpSp(font), color = color, lineHeight = dpSp(font + 1f))
+                    Spacer(Modifier.weight(1f))
+                    Text("用", fontSize = dpSp(font), color = color, lineHeight = dpSp(font + 1f))
+                }
+                Text("剪贴板", fontSize = dpSp(font), color = color, lineHeight = dpSp(font + 1.5f))
             }
-            Text("剪贴板", fontSize = dpSp(14.5f), color = color, lineHeight = dpSp(16f))
         }
         is KeyKind.Layer -> {
             val title = when {
@@ -271,12 +283,15 @@ fun KeyIcon(icon: ImageVector, size: Float, color: Color) {
 
 /** 「中/英」：当前语言那个字深色，另一个浅灰，斜杠更浅。 */
 @Composable
-private fun ToggleLabel(chinese: Boolean, size: Float) {
+private fun ToggleLabel(chinese: Boolean, size: Float, onGray: Boolean = false) {
     val colors = LocalKeyboardColors.current
+    // 浅色灰底功能键上，原来的浅灰字看不见：换深一档。
+    val inactive = if (onGray && !colors.dark) Color(0xFF6C6C70) else colors.toggleInactive
+    val slash = if (onGray && !colors.dark) Color(0xFF8E8E93) else colors.toggleSlash
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("中", fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleActive else colors.toggleInactive)
-        Text("/", Modifier.offset(x = (-1).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = colors.toggleSlash)
-        Text("英", Modifier.offset(x = (-0.5).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleInactive else colors.toggleActive)
+        Text("中", fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) colors.toggleActive else inactive)
+        Text("/", Modifier.offset(x = (-1).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = slash)
+        Text("英", Modifier.offset(x = (-0.5).dp), fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = if (chinese) inactive else colors.toggleActive)
     }
 }
 

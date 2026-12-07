@@ -266,8 +266,8 @@ object KeyLayout {
         if (state.layer == KeyLayer.DIGITS) return digitPad(state, width, m)
         val unit = width / 10
         val slot = m.slotHeight
-        // 系统键盘的 Shift 和删除键比 1.5 格窄，和字母之间空出一段。
-        val wideKey = m.shiftKeyWidth + m.keyInsetX * 2
+        // 竖屏系统键盘的 Shift 和删除键比 1.5 格窄，和字母之间空出一段；横屏照系统铺满 1.5 格（LN2）。
+        val wideKey = if (state.landscape) unit * 1.5f else m.shiftKeyWidth + m.keyInsetX * 2
         val keys = ArrayList<KeySpec>()
 
         fun add(id: String, kind: KeyKind, x: Float, row: Int, w: Float, visualX: Float? = null, visualWidth: Float? = null) {

@@ -191,15 +191,29 @@ class KeyboardScreenshotTest {
             shell("cmd uimode night no")
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             SystemClock.sleep(2500)
-            val service = service(scenario)
-            waitFor("横屏") { service.model.landscape.takeIf { it } }
-            reset(service)
-            shot("20-landscape")
-            reset(service, KeyboardLayoutSetting.NINE_KEY)
-            "64426".forEach { press(service, KeyAction.Raw(it)) }
-            shot("21-landscape-nine-composing")
-            reset(service)
+            landscapeShots(scenario, "")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(1500)
+            landscapeShots(scenario, "-dark")
+            shell("cmd uimode night no")
         }
+    }
+
+    private fun landscapeShots(scenario: ActivityScenario<ImeTestActivity>, suffix: String) {
+        val service = service(scenario)
+        val m = service.model
+        waitFor("横屏") { m.landscape.takeIf { it } }
+        reset(service)
+        shot("20-landscape$suffix")
+        "nihao".forEach { press(service, KeyAction.Letter(it)) }
+        shot("22-landscape-composing$suffix")
+        main { m.toggleSegmentMenu() }
+        shot("23-landscape-segment-menu$suffix")
+        reset(service, KeyboardLayoutSetting.NINE_KEY)
+        shot("24-landscape-nine$suffix")
+        "64426".forEach { press(service, KeyAction.Raw(it)) }
+        shot("21-landscape-nine-composing$suffix")
+        reset(service)
     }
 
     /** 九宫格方案：64426 → 你好；选拼音 ni 后，拼音换成字母；回车上屏拼音字母。 */

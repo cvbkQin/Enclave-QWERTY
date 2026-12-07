@@ -306,6 +306,70 @@ licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseV
 licenses_data	词库数据	Dictionary data	辞書データ
 licenses_wanxiang	万象拼音	-	-
 licenses_android	安卓组件	Android components	Android コンポーネント
+# 词库分组（T109，02 意见）
+dict_section_common	常用	-	-
+dict_section_pop	明星和热梗	-	-
+dict_section_game	游戏	Games	ゲーム
+dict_section_industry	行业词库	-	-
+dict_none_installed	还没装	-	-
+dict_section_summary	已装 %1$s 个，约 %2$s	%1$s installed, about %2$s	%1$s 個インストール済み、約 %2$s
+dict_installed_count	已装 %1$s 个	%1$s installed	%1$s 個インストール済み
+dict_about	约 %1$s	About %1$s	約 %1$s
+dict_edition	%1$s版	%1$s edition	%1$s版
+dict_builtin_restorable	内置词库 · 删掉后可以恢复	-	-
+dict_groups_footer	专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。\n\n「内置」随 App 带着，也会跟着服务器更新；下载的是你下的。都能开关；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以在下面「导入的词库」里从文件导入。	Specialist terms. Skip the ones you don't need; installed ones may add a few specialist words while you type.\n\nBuilt-in dictionaries come with the app and also update from the server; the others are ones you downloaded. You can turn any of them off; ones that are off don't show up as candidates, and deleted built-in ones can be restored with Restore in their group. New dictionaries are downloaded only when you tap Download, and nothing is uploaded. For anything not listed, import a file under Imported dictionaries below.	専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し出ることがあります。\n\n内蔵辞書はアプリに同梱され、サーバーからも更新されます。それ以外はダウンロードしたものです。どれもオン・オフでき、オフにすると候補に出ません。削除した内蔵辞書は元のグループで「戻す」を押すと戻ります。新しい辞書は「ダウンロード」を押したときだけダウンロードし、何もアップロードしません。一覧にないものは下の「読み込んだ辞書」でファイルから読み込めます。
+dict_groups_downloading	正在下载，下完自动校验，切回键盘就能用。	Downloading. It's verified automatically and ready when you switch back to the keyboard.	ダウンロード中です。自動で検証し、キーボードに戻ると使えます。
+dict_game_family	游戏词库	Game dictionaries	ゲーム辞書
+dict_family_dicts	%1$s 个词库	%1$s dictionaries	%1$s 個の辞書
+dict_family_categories	%1$s 个分类	%1$s categories	%1$s 分類
+dict_and_more	等	and more	など
+dict_family_gongye	工业品	Industrial	工業製品
+dict_gongye_source_short	名称整理自政府公开目录	Names compiled from public government catalogs	政府の公開目録から名称を整理
+dict_gongye_source	名称整理自国家统计局《统计用产品分类目录》（2010）。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与国家统计局无关，词条不代表其官方解释。	Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by the National Bureau of Statistics.	名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。国家統計局とは関係がなく、公式の解釈を示すものではありません。
+dict_game_search	搜索游戏，如「原神」「LOL」	-	-
+dict_clear	清除	-	-
+dict_all	全部	-	-
+dict_all_n	全部 %1$s 个	All %1$s	すべて %1$s 個
+dict_n	%1$s 个	%1$s	%1$s 個
+dict_game_with_dict	有词库	-	-
+dict_game_not_found	没有这个游戏。可以回到「导入的词库」从文件导入。	No such game. You can import a file under Imported dictionaries.	このゲームはありません。「読み込んだ辞書」でファイルから読み込めます。
+dict_game_footer	只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。	Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game Titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.	キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲーム名」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。
+game_hot	热门	-	-
+game_general	通用	General	共通
+game_general_detail	不分平台	Any platform	プラットフォーム共通
+game_mobile	手机	-	-
+game_pc	电脑	-	-
+game_steam	Steam	Steam	Steam
+game_console	主机	-	-
+game_console_detail	任天堂、PlayStation	Nintendo, PlayStation	任天堂、PlayStation
+game_retro	小游戏和怀旧	-	-
+dict_available	可以下载	-	-
+dict_family_installed	已装 · %1$s 个，约 %2$s	Installed · %1$s, about %2$s	インストール済み · %1$s 個、約 %2$s
+dict_download_rest	下载其余 %1$s 个（约 %2$s）	Download the other %1$s (about %2$s)	残り %1$s 個をダウンロード（約 %2$s）
+dict_download_rest_note	只下你用得到的那几类就行。	-	-
+amount_n	%1$s 个	%1$s	%1$s 個
+# 语音输入页（02 意见：分组列表）
+voice_intro	在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载约 %1$s MB 的识别模型（SenseVoice）。	Hold the mic key on the keyboard and speak; when you let go, it's turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model (SenseVoice), about %1$s MB.	キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に約 %1$s MB の認識モデル（SenseVoice）をダウンロードしてください。
+voice_mic	麦克风	Microphone	マイク
+voice_mic_allowed	已允许	Allowed	許可済み
+voice_mic_not_allowed	未允许	Not allowed	未許可
+voice_model	识别模型	Speech model	認識モデル
+voice_model_none	未安装	Not installed	未インストール
+voice_model_installed	已安装 · %1$s	Installed · %1$s	インストール済み · %1$s
+voice_download	下载模型	Download model	モデルをダウンロード
+voice_import	从手机导入	Import from phone	スマホから読み込む
+voice_import_steps	从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。	Import from phone: open hf-mirror.com/csukuangfj/%1$s/tree/main in a browser (outside mainland China use huggingface.co, same path), download model.int8.onnx and tokens.txt, put them on the phone, then tap Import from phone and select both. No need to rename them; the app recognizes them by checksum.	スマホから読み込む：ブラウザやパソコンで hf-mirror.com/csukuangfj/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、model.int8.onnx と tokens.txt をダウンロードしてスマートフォンに入れ、「スマホから読み込む」で 2 つ一緒に選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。
+voice_delete	删除模型	-	-
+voice_importing	正在导入并校验…	Importing and verifying…	読み込んで検証しています…
+voice_import_done	导入完成	Import complete	読み込み完了
+voice_import_wrong	选的文件不是这个模型（校验对不上）。	These files aren't this model (verification failed).	選んだファイルはこのモデルではありません（検証が一致しません）。
+voice_import_partial	还缺：%1$s	Still missing: %1$s	まだ足りません：%1$s
+voice_downloading	正在下载…	Downloading…	ダウンロード中…
+voice_download_done	下载完成	Download complete	ダウンロード完了
+voice_download_failed	下载没完成：%1$s\n已下的部分会保留，再点「下载模型」接着下。一直下不了的话，可以换个网络（比如 Wi-Fi），或者用电脑下载后点「从手机导入」（做法见下面）。	Download didn't finish: %1$s\nWhat's downloaded is kept; tap Download model to resume. If it keeps failing, try another network (such as Wi-Fi), or download on a computer and use Import from phone (steps below).	ダウンロードが完了しませんでした：%1$s\nダウンロード済みの部分は残ります。「モデルをダウンロード」でもう一度押すと続きから。うまくいかない場合は別のネットワーク（Wi-Fi など）を試すか、パソコンでダウンロードして「スマホから読み込む」を使ってください（手順は下）。
+voice_downloading_mb	正在下载：%1$s / %2$s MB	Downloading: %1$s / %2$s MB	ダウンロード中：%1$s / %2$s MB
+voice_download_paused	下载已暂停，再点「下载模型」会接着下	Download paused. Tap Download model to resume.	ダウンロードを一時停止しました。「モデルをダウンロード」で続きから再開します
+voice_no_space	%1$s。清理一些空间后再点「下载模型」	%1$s. Free up some space, then tap Download model.	%1$s。空き容量を増やしてから「モデルをダウンロード」を押してください
 # 剪贴板（07-9，iOS App/ClipboardSettings.swift、AutoSaveConsentCard.swift）
 clip_title	剪贴板	-	-
 clip_history	剪贴板记录	-	-

@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  * 装、删、开关都会自动重新部署（一会儿以后，连着改几个只部署一次）。
  */
 @Composable
-fun DictsScreen(onBack: () -> Unit) {
+fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ext by ExtDictStore.state.collectAsState()
@@ -95,50 +95,15 @@ fun DictsScreen(onBack: () -> Unit) {
             ActionRow(stringResource(R.string.dicts_redeploy), enabled = !busy) { Deploy.deployNow() }
         }
 
-        // 内置词库
-        val builtins = ext.builtins.filter { ext.builtinVisible(it.id) }
-        if (builtins.isNotEmpty()) {
-            Group(header = stringResource(R.string.dicts_builtin), footer = stringResource(R.string.dicts_builtin_footer)) {
-                builtins.forEachIndexed { i, b ->
-                    if (i > 0) RowDivider()
-                    val server = ext.builtinServer[b.id]
-                    val entries = if (server != null && cn.enclavekb.enclave.dicts.DictUpdatePolicy.usesServerCopy(server.version, b.version)) server.entries else b.entries
-                    SettingRow(builtinName(b.id), subtitle = stringResource(R.string.dicts_entries, countText(entries)), chevron = false, onClick = { menuFor = b.id }) {
-                        Switch(ext.isOn(b.id), { ExtDictStore.setEnabled(b.id, it) })
-                    }
-                }
-            }
-        }
-        val removed = ext.builtins.filter { !ext.builtinVisible(it.id) }
-        if (removed.isNotEmpty()) {
-            Group(header = stringResource(R.string.dicts_removed_builtin)) {
-                removed.forEachIndexed { i, b ->
-                    if (i > 0) RowDivider()
-                    SettingRow(builtinName(b.id), chevron = false, onClick = { ExtDictStore.restoreBuiltin(b.id) }) {
-                        Text(stringResource(R.string.dicts_restore), color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-        }
-
-        // 在线词库
-        Group(
-            header = stringResource(R.string.dicts_online),
-            footer = ext.error?.let { stringResource(R.string.dicts_download_failed) } ?: stringResource(R.string.dicts_online_footer),
-        ) {
-            if (ext.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ext.catalog.dicts.forEachIndexed { i, item ->
-                if (i > 0) RowDivider()
-                OnlineRow(item, ext, lang, onMenu = { menuFor = item.id })
-            }
-        }
+        // 内置和在线词库，按分类分四组（T109）
+        DictSectionGroups(ext, lang, push) { menuFor = it }
 
         // 导入的词库
         val imported = ext.installed.filter { it.kind == ExtDictStore.Kind.IMPORTED }
         Group(header = stringResource(R.string.dicts_imported), footer = stringResource(R.string.dicts_import_footer)) {
             imported.forEach { item ->
                 SettingRow(
-                    item.name, subtitle = stringResource(R.string.dicts_entries, countText(item.entries)) + (item.fileName?.let { " · $it" } ?: ""),
+                    item.name, subtitle = stringResource(R.string.dict_about, wordsText(item.entries, lang)) + (item.fileName?.let { " · $it" } ?: ""),
                     chevron = false, onClick = { menuFor = item.id },
                 ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
                 RowDivider()
@@ -200,35 +165,7 @@ fun DictsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun OnlineRow(item: ExtDictCatalog.Item, ext: ExtDictStore.State, lang: String, onMenu: () -> Unit) {
-    val progress = ext.downloads[item.id]
-    val name = displayName(item, lang)
-    val summary = listOfNotNull(
-        item.summary?.value(lang),
-        stringResource(R.string.dicts_entries, countText(item.entries)),
-        sizeText(item.size),
-    ).joinToString(" · ")
-    when {
-        progress != null -> Column {
-            SettingRow(name, subtitle = summary, chevron = false, onClick = { ExtDictStore.cancelDownload(item.id) }) {
-                Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-        ext.isDownloaded(item.id) -> SettingRow(
-            name, subtitle = if (ext.update(item)) stringResource(R.string.dicts_has_update) else summary, chevron = false, onClick = onMenu,
-        ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = summary, chevron = false) {
-            Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        else -> SettingRow(name, subtitle = summary, chevron = false, onClick = { ExtDictStore.download(item) }) {
-            Text(stringResource(R.string.dicts_download), color = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismiss: () -> Unit) {
+internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismiss: () -> Unit) {
     val builtin = ext.builtins.any { it.id == id }
     val installed = ext.installed.firstOrNull { it.id == id }
     val catalogItem = ext.catalog.dicts.firstOrNull { it.id == id }
@@ -246,7 +183,7 @@ private fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismis
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val license = catalogItem?.license ?: installed?.license ?: if (builtin) builtinLicense(id) else null
                 license?.let { Text(licenseText(it), style = MaterialTheme.typography.bodySmall) }
-                installed?.let { Text(stringResource(R.string.dicts_entries, countText(it.entries)) + " · " + sizeText(it.size) + " · " + it.version.take(10)) }
+                installed?.let { Text(stringResource(R.string.dict_about, wordsText(it.entries, lang)) + " · " + sizeText(it.size) + " · " + editionText(it.version)) }
                 if (renaming) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true)
             }
         },

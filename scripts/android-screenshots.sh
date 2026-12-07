@@ -30,7 +30,7 @@ for mode in light dark; do
   shot "$mode-03-keyboard" --es enclave.tab KEYBOARD
   shot "$mode-04-settings" --es enclave.tab SETTINGS
   n=5
-  for route in Dicts Words Phrases Clipboard ClipboardConsent Fuzzy Voice Backup Language Diagnostics Feedback About Licenses TestTools; do
+  for route in Dicts GameDicts Words Phrases Clipboard ClipboardConsent Fuzzy Voice Backup Language Diagnostics Feedback About Licenses TestTools; do
     shot "$mode-$(printf %02d $n)-$(echo "$route" | tr 'A-Z' 'a-z')" --es enclave.route "$route"
     n=$((n + 1))
   done

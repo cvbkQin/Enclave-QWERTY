@@ -99,8 +99,8 @@ fun BackupScreen(onBack: () -> Unit) {
                     checked = item.supported && item in items,
                     subtitle = when {
                         !item.supported -> stringResource(R.string.backup_not_on_android)
-                        item == BackupItem.COMMON_WORDS -> countText(words.size)
-                        item == BackupItem.STYLES -> countText(styleCount)
+                        item == BackupItem.COMMON_WORDS -> amountText(words.size)
+                        item == BackupItem.STYLES -> amountText(styleCount)
                         else -> itemDetail(item)
                     },
                     enabled = item.supported,
@@ -249,3 +249,7 @@ fun InfoDialog(text: String, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_ok)) } },
     )
 }
+
+/** 「3 个」，没有写「还没有」（和首页一样，02 意见）。 */
+@Composable
+private fun amountText(n: Int) = if (n == 0) stringResource(R.string.home_none_yet) else stringResource(R.string.amount_n, countText(n))
