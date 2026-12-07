@@ -32,7 +32,8 @@ data class SavedApi(
     )
 
     fun matches(baseURL: String, model: String, apiKey: String?, secrets: SecretStore): Boolean =
-        SavedApis.normalized(this.baseURL) == SavedApis.normalized(baseURL) && this.model == model.trim() &&
+        SavedApis.normalized(this.baseURL) == SavedApis.normalized(baseURL) &&
+            AiConfig.liveModel(this.baseURL, this.model) == AiConfig.liveModel(baseURL, model) &&
             apiKey(secrets).orEmpty() == apiKey.orEmpty()
 
     companion object {
