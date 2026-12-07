@@ -12,6 +12,8 @@ struct PadNineFunctions: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 能上下滑的那一段有多高（回答卡开关和撤销重做中间）：帮回键滚出来时算上面还能整颗露几颗。
     @State private var scrollHeight: CGFloat = 0
+    /// 帮回键要顶到最上面、下面的键又不够往上滚时，底下多留的空（不然滚不到，上面的问答会露半颗）。帮回键收起就还原。
+    @State private var revealRoom: CGFloat = 0
 
     private static let fade: CGFloat = 18
     private static let polishID: AnyHashable = "pad-nine-polish"
@@ -20,10 +22,7 @@ struct PadNineFunctions: View {
     static var keyWidth: CGFloat { KeyboardMetrics.pad?.landscape == true ? 94 : 86 }
 
     var body: some View {
-        // 功能关掉或不能用时，它固定的风格键也不显示（和 AI 栏一样，QE）。
-        let pins = model.settings.pinnedStyles.filter {
-            model.debugUnblocked || ($0.answer ? model.settings.showsAnswerKey : model.settings.showsPolishKey)
-        }
+        let pins = shownPins
         let alignment: HorizontalAlignment = nineOnLeft ? .trailing : .leading
         let edge: Alignment = nineOnLeft ? .trailing : .leading
         let helpShown = model.helpKeyShown
@@ -48,7 +47,7 @@ struct PadNineFunctions: View {
                     .frame(maxWidth: .infinity, alignment: edge)
                     .animation(HelpKeyPop.layout(showing: helpShown, reduceMotion: reduceMotion), value: helpShown)
                     // 最后一颗不压在渐隐里。
-                    .padding(.bottom, Self.fade)
+                    .padding(.bottom, Self.fade + revealRoom)
                 }
                 .hidingScrollEdgeEffect()
                 .background(GeometryReader { geo in
@@ -59,8 +58,13 @@ struct PadNineFunctions: View {
                 // 帮回键在看不见的地方时滚过去（同 AIKeyStrip 的 reveal）：
                 // - 弹出时：这一列往下滑过，帮回键在上面；
                 // - 回答卡展开、开始等帮回时：按键压矮，这一列只露润色、问答两颗，帮回键在渐隐下面，2 秒里点不到（第 94 条，模拟器 11 寸竖屏）。
-                .onChange(of: helpShown) { if $0 { revealHelpKey(proxy, delay: 0) } }
-                .onChange(of: model.aiExpanded) { if $0 { revealHelpKey(proxy, delay: 0.15) } }
+                // - 键盘出来时帮回键已经在（在别的 App 复制了再打开键盘）：帮回键下半截压在渐隐里（PR #165 复查）。
+                // 回答卡收起、这一列变高时也重新算一次，多留的空收回去。
+                .onAppear { revealHelpKey(proxy, delay: 0.15) }
+                .onChange(of: helpShown) { shown in
+                    if shown { revealHelpKey(proxy, delay: 0) } else { revealRoom = 0 }
+                }
+                .onChange(of: model.aiExpanded) { _ in revealHelpKey(proxy, delay: 0.15) }
                 .onChange(of: model.helpWaiting) { if $0 { revealHelpKey(proxy, delay: 0.15) } }
             }
             .mask {
@@ -78,20 +82,36 @@ struct PadNineFunctions: View {
         .animation(.easeOut(duration: 0.15), value: model.isComposing)
     }
 
+    /// 功能关掉或不能用时，它固定的风格键也不显示（和 AI 栏一样，QE）。
+    private var shownPins: [(style: StylePreset, answer: Bool)] {
+        model.settings.pinnedStyles.filter {
+            model.debugUnblocked || ($0.answer ? model.settings.showsAnswerKey : model.settings.showsPolishKey)
+        }
+    }
+
     private var showsPolish: Bool { model.settings.showsPolishKey || model.debugUnblocked }
     private var showsAnswer: Bool { model.settings.showsAnswerKey || model.debugUnblocked }
 
     /// 把帮回键滚出来，上面的润色、问答能整颗露几颗就露几颗，不切半颗：顶上没有渐隐，切半颗像被回答卡开关挡住；
-    /// 帮回键也不压在底部渐隐里。一颗都放不下时帮回键顶到最上面。
+    /// 帮回键也不压在底部渐隐里。一颗都放不下时帮回键顶到最上面：下面的键不够往上滚，就在底下多留空。
     /// 等它排进来、按键压矮以后再滚，不然找不到或者算错位置。
     private func revealHelpKey(_ proxy: ScrollViewProxy, delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard model.helpKeyShown else { return }
+            guard model.helpKeyShown else {
+                revealRoom = 0
+                return
+            }
+            let key = KeyboardMetrics.chipHeight
             let above: [AnyHashable] = [showsPolish ? Self.polishID : nil, showsAnswer ? Self.answerID : nil].compactMap { $0 }
-            let target = Self.revealTarget(above: above, visible: scrollHeight - Self.fade,
-                                           key: KeyboardMetrics.chipHeight, spacing: 8) ?? HelpPopKey.revealID
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                proxy.scrollTo(target, anchor: .top)
+            let target = Self.revealTarget(above: above, visible: scrollHeight - Self.fade, key: key, spacing: 8)
+            revealRoom = target == nil
+                ? Self.roomToTop(visible: scrollHeight, key: key, spacing: 8, below: shownPins.count, fade: Self.fade)
+                : 0
+            // 多留的空排进去以后再滚，不然还是按原来的高度滚不到。
+            DispatchQueue.main.async {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                    proxy.scrollTo(target ?? HelpPopKey.revealID, anchor: .top)
+                }
             }
         }
     }
@@ -102,6 +122,11 @@ struct PadNineFunctions: View {
         let fits = Int(((visible - key) / (key + spacing)).rounded(.down))
         let count = min(max(fits, 0), above.count)
         return count == 0 ? nil : above[above.count - count]
+    }
+
+    /// 帮回键顶到最上面时底下要多留多少：帮回键加下面 below 颗钉住的键和渐隐那段，不够一屏高的差额。
+    static func roomToTop(visible: CGFloat, key: CGFloat, spacing: CGFloat, below: Int, fade: CGFloat) -> CGFloat {
+        max(0, visible - key - CGFloat(below) * (key + spacing) - fade)
     }
 }
 
