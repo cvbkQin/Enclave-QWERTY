@@ -277,11 +277,19 @@ class KeyboardScreenshotTest {
         }
     }
 
-    /** 改双拼设置并重新部署（07-5 的方案改动），键盘下次弹出时按部署好的方案。null 是全拼。 */
+    /**
+     * 改双拼设置，键盘下次弹出时按部署好的方案。null 是全拼。
+     * 改了双拼 App 自己会在 0.8 秒后重新部署（EnclaveApplication 盯着模糊拼音、双拼）：等它部署完，不自己再部署一次——
+     * 两次撞上时后一次先删掉版本文件，键盘正好这时弹出就读不到方案（第一次 CI 就撞上了）。
+     */
     private fun deployDoublePinyin(id: String?) {
         runBlocking { Prefs.updateSettings { it.with("doublePinyin", id) } }
-        waitFor("双拼设置写好") { (Prefs.settings.value.doublePinyin?.raw == id).takeIf { it } }
-        assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
+        val deployer = RimeDeployer(context)
+        waitFor("按双拼设置（$id）重新部署好", 60_000) {
+            deployer.deployedVersion?.takeIf { version ->
+                cn.enclavekb.enclave.logic.pinyin.DoublePinyin.fromVersion(version)?.id == id && version == deployer.targetVersion
+            }
+        }
     }
 
     /** 键上的双拼提示档位（设置页写 settings.v1，键盘重读）。 */
