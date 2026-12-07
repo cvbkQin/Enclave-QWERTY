@@ -55,10 +55,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
 
     private lateinit var deployer: RimeDeployer
-    private val platform by lazy { AndroidKeyboardPlatform(this) }
+    private val platform: AndroidKeyboardPlatform by lazy { AndroidKeyboardPlatform(this) }
 
     /** 键盘界面的状态和按键逻辑（07-4）。 */
-    val model by lazy { KeyboardModel(platform, output) }
+    val model: KeyboardModel by lazy { KeyboardModel(platform, output) }
     private var editorInfo: EditorInfo? = null
     private var session: RimeSession? = null
     private val controller = InputController { ensureSession() }
@@ -168,7 +168,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     /** 键盘界面发出来的事（07-4）。 */
-    private val output = object : KeyboardOutput {
+    private val output: KeyboardOutput = object : KeyboardOutput {
         override fun send(action: KeyAction) = route(action)
 
         override fun commitText(text: String) {
