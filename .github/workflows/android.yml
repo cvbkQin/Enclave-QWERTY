@@ -162,6 +162,16 @@ jobs:
           done
           [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
           exit 0
+      # 07-6：截图也以 base64 打进日志（折叠起来），没法下载构建产物的地方（云端会话）也能取到，贴进 PR。
+      - name: Screenshots in log
+        if: always()
+        run: |
+          [ -d android-screenshots ] || exit 0
+          echo "::group::screenshots base64"
+          tar -C android-screenshots -czf - . | base64 -w 0 | sed 's/^/ENCLAVE-SHOTS:/'
+          echo
+          echo "::endgroup::"
+        working-directory: .
       # 07-6：主 App 每一页的截图（浅色、深色）。
       - uses: actions/upload-artifact@v5
         if: always()
