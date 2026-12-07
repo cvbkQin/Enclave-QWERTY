@@ -23,6 +23,8 @@ import cn.enclavekb.enclave.R
 sealed interface Route {
     data object Setup : Route
     data object Dicts : Route
+    data object GameDicts : Route
+    data class DictFamily(val family: String) : Route
     data object Words : Route
     data object Phrases : Route
     data object Fuzzy : Route
@@ -44,6 +46,7 @@ sealed interface Route {
 fun routeNamed(name: String): Route? = when (name) {
     "Setup" -> Route.Setup
     "Dicts" -> Route.Dicts
+    "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
     "Phrases" -> Route.Phrases
     "Fuzzy" -> Route.Fuzzy
@@ -94,7 +97,9 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
         val back = nav::pop
         when (top) {
             Route.Setup -> SetupScreen(back)
-            Route.Dicts -> DictsScreen(back)
+            Route.Dicts -> DictsScreen(back, nav::push)
+            Route.GameDicts -> GameDictsScreen(back)
+            is Route.DictFamily -> DictFamilyScreen(top.family, back)
             Route.Words -> WordsScreen(back)
             Route.Phrases -> PhrasesScreen(back)
             Route.Fuzzy -> FuzzyScreen(back)

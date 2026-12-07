@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -143,7 +144,10 @@ private fun TestToolsScreen(
             if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        OutlinedButton(onClick = onRedeploy, enabled = !deploying, modifier = Modifier.fillMaxWidth()) { Text("重新部署") }
+        OutlinedButton(
+            onClick = onRedeploy, enabled = !deploying, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        ) { Text("重新部署") }
         Text("1. 在系统设置里打开「飞地输入法」。\n2. 切换到飞地输入法。\n3. 在下面的框里试着打字。")
         Button(onClick = onOpenImeSettings, modifier = Modifier.fillMaxWidth()) { Text("打开输入法设置") }
         Button(onClick = onPickIme, modifier = Modifier.fillMaxWidth()) { Text("切换输入法") }

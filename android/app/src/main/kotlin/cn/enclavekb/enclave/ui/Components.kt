@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.R
@@ -99,11 +100,23 @@ fun Page(
 fun Group(
     header: String? = null,
     footer: String? = null,
+    /** 组头后面的灰字（T109 词库分组：组名半粗主文字色 + 「已装 3 个，约 4.5 万词」）。 */
+    headerDetail: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     run {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (header != null) {
+            if (header != null && headerDetail != null) {
+                Row(Modifier.padding(start = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(header, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        headerDetail,
+                        Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (header != null) {
                 Text(
                     header,
                     Modifier.padding(start = 16.dp, bottom = 6.dp),
@@ -179,7 +192,8 @@ fun SettingRow(
             // 值和标题平分剩下的宽度，值太长就省略，不把标题挤成一字一行。
             Text(
                 value,
-                Modifier.padding(start = 8.dp).weight(1f, fill = false),
+                Modifier.padding(start = 8.dp).weight(1f),
+                textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -259,7 +273,8 @@ fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = tr
             .padding(horizontal = 16.dp, vertical = 15.dp),
         style = MaterialTheme.typography.bodyLarge,
         color = when {
-            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            // 不能点时用次要色，要看得清（02 意见）。
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
             destructive -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.primary
         },

@@ -362,9 +362,20 @@ object CloudVoiceSettings {
         store.putString(MODEL, config.model.trim().ifEmpty { null })
     }
 
-    /** 这一次按住说话用不用云端：选了云端、而且有 Key。 */
+    /** 用户同意过发录音的地址（按地址记，换服务商或地址要再问一次，05 意见）。 */
+    const val CONSENTED = "voice.consentedEndpoint"
+
+    /** 发往的地址（主机名），确认框里写给用户看。 */
+    fun endpoint(config: CloudVoiceConfig): String =
+        runCatching { java.net.URI(config.effectiveBaseURL).host }.getOrNull() ?: config.effectiveBaseURL
+
+    fun isConsented(store: AiStore, config: CloudVoiceConfig) = store.getString(CONSENTED) == endpoint(config)
+    fun grant(store: AiStore, config: CloudVoiceConfig) = store.putString(CONSENTED, endpoint(config))
+
+    /** 这一次按住说话用不用云端：选了云端、同意过这个地址、而且有 Key。 */
     fun active(store: AiStore, secrets: SecretStore): Pair<CloudVoiceConfig, String>? {
         if (!wantsCloud(store)) return null
+        if (!isConsented(store, config(store))) return null
         val key = secrets.get(KeyAccounts.VOICE)?.takeIf { it.isNotBlank() } ?: return null
         return config(store) to key
     }

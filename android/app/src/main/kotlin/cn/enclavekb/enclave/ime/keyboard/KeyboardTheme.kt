@@ -1,6 +1,10 @@
 package cn.enclavekb.enclave.ime.keyboard
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -11,15 +15,19 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 键盘配色，照 iOS 的 KeyStyle、Brand、SidePinyinStyle（浅色 / 深色各一份）。
- * iOS 26 键盘：字符键和功能键同色，没有阴影，按下的功能键变灰；回车键浅紫或实心紫。
+ * 全键盘的功能键灰底、字符键白底，按键底下 1dp 阴影（02 对照 12-07）；九宫格全白；回车键浅紫或实心紫。
  */
 @Immutable
 data class KeyboardColors(
     val dark: Boolean,
-    /** 键盘底色：#E3E4E9 / #222223。 */
+    /** 键盘底色：#D1D3D9 / #2C2C2E（02 对照 12-07）。 */
     val board: Color,
     /** 按键：白 / #474749。 */
     val key: Color,
+    /** 全键盘的功能键（shift、⌫、123、☺、中/英、面板底栏）：#ACB1BB / #3A3A3C。九宫格全是白键。 */
+    val functionKey: Color,
+    /** 按键底下 1dp 的阴影：黑 28% / 黑 50%。 */
+    val keyShadow: Color,
     /** 按下的功能键：#B3B8C2 / #6E6E6E。 */
     val pressedKey: Color,
     val text: Color,
@@ -64,8 +72,10 @@ data class KeyboardColors(
     companion object {
         val Light = KeyboardColors(
             dark = false,
-            board = Color(0xFFE3E4E9),
+            board = Color(0xFFD1D3D9),
             key = Color.White,
+            functionKey = Color(0xFFACB1BB),
+            keyShadow = Color(0x47000000),
             pressedKey = Color(0xFFB3B8C2),
             text = Color.Black,
             secondary = Color(0x993C3C43),
@@ -94,8 +104,10 @@ data class KeyboardColors(
         )
         val Dark = KeyboardColors(
             dark = true,
-            board = Color(0xFF222223),
+            board = Color(0xFF2C2C2E),
             key = Color(0xFF474749),
+            functionKey = Color(0xFF3A3A3C),
+            keyShadow = Color(0x80000000),
             pressedKey = Color(0xFF6E6E6E),
             text = Color.White,
             secondary = Color(0x99EBEBF5),
@@ -129,6 +141,12 @@ val LocalKeyboardColors = staticCompositionLocalOf { KeyboardColors.Light }
 
 /** 按键圆角（iOS 8.5pt）。 */
 val KeyCorner: Dp = 8.5.dp
+
+/** 按键底下 1dp 的阴影（画在键帽后面、往下错 1dp）。放在 background 前面。 */
+fun Modifier.keyShadow(color: Color, corner: Dp = KeyCorner): Modifier = drawBehind {
+    val r = corner.toPx()
+    drawRoundRect(color, topLeft = Offset(0f, 1.dp.toPx()), size = size, cornerRadius = CornerRadius(r, r))
+}
 
 /** 字号按 dp 给（和 iOS 的 pt 一样大），不跟系统字体大小走：键帽放不下大字。 */
 @Composable

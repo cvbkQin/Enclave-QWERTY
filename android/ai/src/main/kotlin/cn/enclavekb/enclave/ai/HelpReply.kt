@@ -61,13 +61,17 @@ data class HelpCopy(
     val count: Int,
     /** 复制时间（毫秒）。 */
     val seen: Long,
-    val text: String,
+    /**
+     * 复制的内容。安卓上复制时不读内容（合规：只记时间和次数），是 null；点帮回时才读剪贴板。
+     * 没读过内容时按「适合帮回」算（帮回键照样弹出）。
+     */
+    val text: String? = null,
     /** 帮回过、键盘自己复制的：不再算待回。 */
     val used: Boolean = false,
     /** 有了这份复制以后输入框里打过字。 */
     val typed: Boolean = false,
 ) {
-    val suits: Boolean get() = HelpReply.suits(text)
+    val suits: Boolean get() = text?.let(HelpReply::suits) ?: true
 
     fun pending(now: Long = System.currentTimeMillis()): Boolean = !used && suits && now - seen in 0 until WINDOW_MS
 

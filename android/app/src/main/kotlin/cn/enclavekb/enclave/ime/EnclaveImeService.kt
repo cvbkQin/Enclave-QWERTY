@@ -102,8 +102,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private var lastOwnEdit = 0L
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
-        val text = runCatching { clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull()
-        ai.clipboardChanged(text)
+        // 不读内容：只告诉 AI 栏「刚复制过」（05 合规）。内容在用户点帮回时才由 readClipboard 读。
+        ai.clipboardChanged()
     }
 
     override fun onCreate() {
@@ -426,6 +426,15 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun openUrl(url: String) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
+
+        override fun readClipboard(): String? = runCatching {
+            val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
+            // Android 13+：密码管理器等标了敏感的内容不读。
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                clip.description?.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
+            ) return null
+            clip.getItemAt(0)?.coerceToText(this@EnclaveImeService)?.toString()
+        }.getOrNull()
 
         override fun selectBefore(n: Int): Boolean {
             val ic = currentInputConnection ?: return false

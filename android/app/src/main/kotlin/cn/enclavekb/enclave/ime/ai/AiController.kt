@@ -59,6 +59,8 @@ interface AiHost {
     fun openApp(route: String? = null, tab: String? = null)
     fun copy(text: String)
     fun openUrl(url: String)
+    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。读到的只放内存。 */
+    fun readClipboard(): String? = null
     /** 选中光标前刚上屏的 n 个字（UTF-16）；做不到返回 false。语音结果一键润色用。 */
     fun selectBefore(n: Int): Boolean = false
 }
@@ -238,7 +240,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private var helpTimer: Job? = null
     private var copyCount = 0
     /** 键盘自己写进剪贴板的那段（复制结果），不算别人发来的话。 */
-    private var ownCopy: String? = null
+    /** 键盘自己刚复制过（复制回答）：下一次剪贴板变化不算对方的话。 */
+    private var ownCopyPending = false
 
     // MARK: 派生
 
@@ -939,12 +942,20 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     // MARK: 帮回
 
     /** 键盘看到剪贴板换了（安卓上默认输入法收得到复制事件）。 */
-    fun clipboardChanged(text: String?) {
-        if (text == null) return
-        if (text == ownCopy) {
-            ownCopy = null
+    /**
+     * 剪贴板变了（键盘只收到「变了」这件事，不读内容，05 合规要求）：只记时间和次数，让帮回键弹出 1 分钟；
+     * 点帮回时才读剪贴板。帮回自动弹出关着、或没配接口时什么都不记。
+     */
+    fun clipboardChanged() {
+        if (ownCopyPending) {
+            ownCopyPending = false
             return
         }
+        if (!settings.helpAuto || !helpReplyAvailable) return
+        noteCopy(null)
+    }
+
+    private fun noteCopy(text: String?) {
         copyCount += 1
         helpCopy = HelpCopy(copyCount, System.currentTimeMillis(), text)
         scope.launch {
@@ -999,7 +1010,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             message = source.message
             again = true
         } else {
-            message = helpCopy?.text?.trim().orEmpty()
+            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。
+            message = (helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
             if (message.isEmpty()) {
                 markHelpCopyUsed()
                 host.toast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
@@ -1385,7 +1397,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun copyResult() {
         val text = shownResultText ?: return
         markAskUsed()
-        ownCopy = text
+        ownCopyPending = true
         host.copy(text)
         copied = true
         scope.launch {
@@ -1572,7 +1584,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             }
             "help" -> {
                 setExpanded(false)
-                clipboardChanged("周末有空一起吃饭吗？")
+                noteCopy("周末有空一起吃饭吗？")
             }
             "card" -> {
                 debugScene("polish")

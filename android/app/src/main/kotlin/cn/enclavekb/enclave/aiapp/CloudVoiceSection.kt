@@ -32,7 +32,7 @@ import cn.enclavekb.enclave.ui.SegmentedRow
 
 /**
  * 语音页里的「识别方式」（07-8，安卓专有）：本地（默认，录音不出手机）或云端（录音发到用户自己选的服务商，用用户自己的 Key）。
- * 选云端要先确认一次；云端没填 Key 时照样用本地。
+ * 选云端要先确认发往的地址（按地址记，换服务商或地址再问一次）；没同意或没填 Key 时照样用本地。
  */
 @Composable
 fun CloudVoiceSection() {
@@ -57,7 +57,13 @@ fun CloudVoiceSection() {
     ) {
         SegmentedRow(null) {
             Segmented(listOf(false, true), cloud, { if (it) L("云端", "Cloud", "クラウド") else L("本地", "On-device", "端末内") }) {
-                if (it && !cloud) confirm = true
+                if (it && !cloud) {
+                    CloudVoiceSettings.save(store, CloudVoiceConfig(provider, baseURL, model))
+                    if (CloudVoiceSettings.isConsented(store, CloudVoiceSettings.config(store))) {
+                        CloudVoiceSettings.setCloud(store, true)
+                        cloud = true
+                    } else confirm = true
+                }
                 else if (!it) {
                     CloudVoiceSettings.setCloud(store, false)
                     cloud = false
@@ -99,6 +105,8 @@ fun CloudVoiceSection() {
                 if (key.isNotBlank()) AiServices.secrets.set(KeyAccounts.VOICE, key.trim())
                 key = ""
                 hasKey = AiServices.secrets.get(KeyAccounts.VOICE) != null
+                // 换了服务商或地址：先确认发往新地址。
+                if (!CloudVoiceSettings.isConsented(store, CloudVoiceSettings.config(store))) confirm = true
                 status = if (hasKey) L("已保存，按住麦克风键说话就用云端识别", "Saved. Voice input now uses the cloud.", "保存しました。音声入力はクラウドで認識します")
                 else L("已保存；还没填 Key，暂时仍用本地识别", "Saved. No key yet, so on-device recognition is still used.", "保存しました。キーがないため端末内で認識します")
             }
@@ -118,20 +126,27 @@ fun CloudVoiceSection() {
             onDismissRequest = { confirm = false },
             title = { Text(L("改用云端识别？", "Use cloud recognition?", "クラウド認識を使いますか？")) },
             text = {
+                val endpoint = CloudVoiceSettings.endpoint(CloudVoiceSettings.config(store))
                 Text(L(
-                    "按住说话的录音会发送到你填的服务商（例如阿里云百炼、OpenAI），由它识别后返回文字。用你自己的 Key，飞地输入法收不到录音。",
-                    "Your voice recordings will be sent to the provider you set (such as Alibaba Model Studio or OpenAI) to be turned into text. Uses your own key; Enclave never receives your audio.",
-                    "録音は設定したサービス（Alibaba Model Studio、OpenAI など）に送られ、文字にして返されます。自分のキーを使い、Enclave が録音を受け取ることはありません。",
+                    "按住说话的录音会发送到 $endpoint（${provider.title}），由它识别后返回文字。用你自己的 Key，无第三方中转，飞地输入法收不到录音。换服务商或地址时会再问你。",
+                    "Your voice recordings will be sent to $endpoint (${provider.title}) to be turned into text. Uses your own key with no third-party relay; Enclave never receives your audio. You'll be asked again if you change the provider or URL.",
+                    "録音は $endpoint（${provider.title}）に送られ、文字にして返されます。自分のキーを使い、第三者の中継はなく、Enclave が録音を受け取ることはありません。サービスや URL を変えると再度確認します。",
                 ))
             },
             confirmButton = {
                 TextButton(onClick = {
+                    CloudVoiceSettings.grant(store, CloudVoiceSettings.config(store))
                     CloudVoiceSettings.setCloud(store, true)
                     cloud = true
                     confirm = false
                 }) { Text(L("同意并使用", "Agree", "同意して使う")) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    status = L("没有同意，暂时仍用本地识别", "Not agreed. Using on-device recognition for now.", "同意されていないため、端末内で認識します")
+                }) { Text(L("取消", "Cancel", "キャンセル")) }
+            },
         )
     }
 }
