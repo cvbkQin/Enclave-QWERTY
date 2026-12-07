@@ -467,11 +467,11 @@ ime_display_both	标题和内容	-	-
 ime_display_title	标题	-	-
 ime_display_content	内容	-	-
 ime_display_mode	显示方式：%1$s	-	-
-ime_no_phrases	还没有键盘常用语	-	-
-ime_no_phrases_hint	在飞地输入法 App 的 键盘 › 键盘常用语 里添加	-	-
+ime_no_phrases	还没有键盘常用语	-	定⁠型⁠文はまだありません
+ime_no_phrases_hint	在飞地输入法 App 的 键盘 › 键盘常用语 里添加	-	Enclave の キーボード › キーボードの定⁠型⁠文 で追加できます。
 ime_clear	清空	-	-
 ime_clear_confirm	确认清空	-	-
-ime_no_clips	还没有剪贴板记录	-	-
+ime_no_clips	还没有剪贴板记录	-	履歴はまだありません
 ime_no_clips_hint	在别的 App 复制文字，再点开这里就会存下来	-	-
 ime_clips_off	剪贴板记录已关闭：粘贴后不保存（App › 键盘 里可以打开）	-	-
 ime_clip_sensitive	密码或验证码，不存记录	-	-
