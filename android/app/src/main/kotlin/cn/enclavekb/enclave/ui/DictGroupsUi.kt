@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,8 +58,12 @@ fun editionText(version: String): String {
     val date = runCatching { java.time.LocalDate.parse(version.take(10)) }.getOrNull() ?: return version
     val locale = LocalContext.current.resources.configuration.locales[0]
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
-    return stringResource(R.string.dict_edition, java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(date))
+    val text = stringResource(R.string.dict_edition, java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(date))
+    return unbreakable(text)
 }
+
+/** 整段不在中间换行（「10月31日版」窄屏时整段换到下一行，02 r3）：空格换成不断行空格，字之间插 U+2060。 */
+fun unbreakable(text: String): String = text.replace(' ', '\u00A0').toList().joinToString("\u2060")
 
 /** 一个内置词库当前的词数和版本（服务器有新版时用新版的）。 */
 private fun builtinInfo(ext: ExtDictStore.State, b: ExtDictStore.Builtin): Pair<Int, String> {
@@ -253,18 +258,25 @@ private fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onC
     SettingRow(familyName(family, ext, lang), subtitle = second + third, onClick = onClick)
 }
 
+/** 「游戏名」词库：收了没有单独词库的游戏的名字。 */
+private const val GAME_NAMES_ID = "gamenames"
+
+/** 游戏词库页打开时先填好的搜索词（CI 截图用，MainActivity 的 enclave.query）；用一次就清掉。 */
+var gameDictsStartQuery: String = ""
+
 /** 游戏词库页：搜索 + 一排分类；「全部」按平台分组，平台组超过 4 个只露前 3 个。 */
 @Composable
 fun GameDictsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val lang = AppLanguage.code(context)
     val ext by ExtDictStore.state.collectAsState()
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(gameDictsStartQuery.also { gameDictsStartQuery = "" }) }
     var only by remember { mutableStateOf<GamePlatform?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
     val entries = gameEntries(ext, lang)
-    Page(stringResource(R.string.dict_game_family), onBack) {
+    // 搜索框和分类一排停在顶上，不跟着列表滚（iOS 的顶栏）；开始搜索时分类收起，只留搜索框。
+    val pinned: @Composable ColumnScope.() -> Unit = {
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             placeholder = { Text(stringResource(R.string.dict_game_search)) }, singleLine = true,
@@ -278,6 +290,10 @@ fun GameDictsScreen(onBack: () -> Unit) {
                     FilterChip(only == p, { only = p }, label = { Text(platformTitle(p) + " " + counts[p]) })
                 }
             }
+        }
+    }
+    Page(stringResource(R.string.dict_game_family), onBack, pinned = pinned) {
+        if (query.isBlank()) {
             GameDictLayout.groups(entries, only).forEach { group ->
                 Group(header = platformTitle(group.platform), headerDetail = platformSummary(group, lang, ext)) {
                     group.rows.forEachIndexed { i, e ->
@@ -291,12 +307,34 @@ fun GameDictsScreen(onBack: () -> Unit) {
                 }
             }
         } else {
+            // 照 iOS searchSections：「有词库」「只收了游戏名」两组，匹配规则一样（游戏名、常用简称）。
             val found = GameDictLayout.search(query, entries)
-            if (found.isEmpty()) Note(stringResource(R.string.dict_game_not_found))
-            else Group(header = stringResource(R.string.dict_game_with_dict), headerDetail = stringResource(R.string.dict_n, found.size.toString())) {
-                found.forEachIndexed { i, e ->
-                    if (i > 0) RowDivider()
-                    GameRow(e, ext, lang, label = hotLabel(e, lang) ?: platformTitle(e.platform)) { menuFor = it }
+            val titles = ext.catalog.gameTitles.filter { GameDictLayout.matches(query, it.name) }
+            val names = entries.firstOrNull { it.id == GAME_NAMES_ID }
+            if (found.isEmpty() && titles.isEmpty()) Note(stringResource(R.string.dict_game_not_found))
+            if (found.isNotEmpty()) {
+                Group(header = stringResource(R.string.dict_game_with_dict), headerDetail = stringResource(R.string.dict_n, found.size.toString())) {
+                    found.forEachIndexed { i, e ->
+                        if (i > 0) RowDivider()
+                        GameRow(e, ext, lang, label = hotLabel(e, lang) ?: platformTitle(e.platform)) { menuFor = it }
+                    }
+                }
+            }
+            if (titles.isNotEmpty()) {
+                // 「游戏名」词库放第一行（已经在「有词库」里的不重复），下面每个游戏一行，同一张卡片。
+                val first = names?.takeIf { n -> found.none { it.id == n.id } }
+                val dictName = names?.name ?: stringResource(R.string.dict_gamenames)
+                Group(header = stringResource(R.string.dict_game_name_only), headerDetail = stringResource(R.string.dict_n, titles.size.toString())) {
+                    first?.let { GameRow(it, ext, lang, label = null) { id -> menuFor = id } }
+                    titles.forEachIndexed { i, t ->
+                        if (i > 0 || first != null) RowDivider()
+                        val platform = GamePlatform.entries.firstOrNull { it.raw == t.platform }?.let { platformTitle(it) }
+                        SettingRow(
+                            t.name,
+                            subtitle = listOfNotNull(platform, stringResource(R.string.dict_game_title_hint, dictName)).joinToString(" · "),
+                            chevron = false,
+                        )
+                    }
                 }
             }
         }

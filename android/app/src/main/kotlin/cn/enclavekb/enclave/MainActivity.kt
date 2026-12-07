@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Deploy.deployUntilCurrent() }
         ExtDictStore.autoUpdateIfDue()
         enableEdgeToEdge()
+        intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
             ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null
         setContent {
@@ -120,6 +121,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ROUTE = "enclave.route"
         /** 打开哪个标签页：HOME、KEYBOARD、SETTINGS。 */
         const val EXTRA_TAB = "enclave.tab"
+        /** 游戏词库页先填好的搜索词（CI 截图用）。 */
+        const val EXTRA_QUERY = "enclave.query"
     }
 }
 

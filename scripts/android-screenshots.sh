@@ -34,6 +34,15 @@ for mode in light dark; do
     shot "$mode-$(printf %02d $n)-$(echo "$route" | tr 'A-Z' 'a-z')" --es enclave.route "$route"
     n=$((n + 1))
   done
+  # 游戏词库页：往下滑以后搜索框和分类停在顶上；搜索「三国」出「有词库」「只收了游戏名」两组。
+  adb shell am start -W -S -n "$ACT" --es enclave.route GameDicts >/dev/null
+  sleep 3
+  read -r w h < <(adb shell wm size | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -1)
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-$(printf %02d $n)-gamedicts-scrolled.png"
+  n=$((n + 1))
+  shot "$mode-$(printf %02d $n)-gamedicts-search" --es enclave.route GameDicts --es enclave.query 三国
   # 07-8：接口和提示词、历史两个标签，接口配置页、最近 20 次。
   shot "$mode-30-ai" --es enclave.tab AI
   shot "$mode-31-history" --es enclave.tab HISTORY

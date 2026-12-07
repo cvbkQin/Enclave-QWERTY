@@ -59,6 +59,8 @@ fun Page(
     onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** 停在顶栏下面、不跟着内容滚动的一段（游戏词库页的搜索框和分类，iOS safeAreaInset(edge: .top)）。 */
+    pinned: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -85,13 +87,27 @@ fun Page(
         },
         bottomBar = bottomBar,
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 24.dp),
-            content = content,
-        )
+        if (pinned == null) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+                content = content,
+            )
+        } else {
+            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 4.dp, bottom = 4.dp), content = pinned)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = padding.calculateBottomPadding() + 24.dp),
+                    content = content,
+                )
+            }
+        }
     }
 }
 
