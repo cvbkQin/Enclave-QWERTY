@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.ShaderBrush
@@ -333,7 +332,7 @@ fun Modifier.runningGlow(on: Boolean, color: Color): Modifier =
         val blur = 2.75.dp.toPx()
         val dy = 1.75.dp.toPx()
         drawIntoCanvas { canvas ->
-            val paint = Paint().asFrameworkPaint().apply {
+            val paint = android.graphics.Paint().apply {
                 isAntiAlias = true
                 this.color = color.toArgb()
                 maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
