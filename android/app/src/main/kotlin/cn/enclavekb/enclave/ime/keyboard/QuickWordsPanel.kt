@@ -104,7 +104,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.width(left.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.PHRASES) {
-                            Strip("常用语") { quick.setSplit(QuickSplit.STANDARD) }
+                            Strip("常用语") { quick.changeSplit(QuickSplit.STANDARD) }
                         } else {
                             PhraseColumn(model, left / inner)
                         }
@@ -117,7 +117,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                         onEnd = {
                             dragSplit?.let { raw ->
                                 val (settled, _) = QuickSplit.settle(raw)
-                                quick.setSplit(settled)
+                                quick.changeSplit(settled)
                             }
                             dragSplit = null
                         },
@@ -125,7 +125,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                     Box(Modifier.width(right.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.CLIPBOARD) {
                             Strip("剪贴板", dot = quick.hasNew) {
-                                quick.setSplit(QuickSplit.STANDARD)
+                                quick.changeSplit(QuickSplit.STANDARD)
                             }
                         } else {
                             ClipboardColumn(model) { id, rect -> rows[id] = rect }

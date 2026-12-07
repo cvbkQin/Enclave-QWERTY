@@ -220,7 +220,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         source.phraseDisplay = display
     }
 
-    fun setSplit(value: Float) {
+    fun changeSplit(value: Float) {
         split = value
         source.quickSplit = value
     }
