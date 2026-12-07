@@ -1,5 +1,8 @@
 package cn.enclavekb.enclave.ime
 
+import cn.enclavekb.enclave.ime.keyboard.desc
+import cn.enclavekb.enclave.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -74,17 +77,17 @@ fun VoicePanel(
     val c = VoiceColors(LocalKeyboardColors.current)
     val tint = if (state.cancelArmed) c.cancel else c.accent
     val status = when {
-        state.cancelArmed -> "松开手指，取消输入"
-        state.recognizing -> "识别中…"
-        state.loading -> "正在准备语音模型，可以先说"
-        else -> "正在听…"
+        state.cancelArmed -> stringResource(R.string.ime_voice_cancel_armed)
+        state.recognizing -> stringResource(R.string.ime_voice_recognizing)
+        state.loading -> stringResource(R.string.ime_voice_loading)
+        else -> stringResource(R.string.ime_voice_listening)
     }
     val remaining = state.maxSeconds - state.seconds
     val nearEnd = remaining <= 10 && !state.recognizing
     val hint = when {
         state.cancelArmed || state.recognizing -> ""
-        remaining <= 10 -> "还能说 $remaining 秒"
-        else -> "松开识别 · 滑到 ✕ 再松开就取消"
+        remaining <= 10 -> stringResource(R.string.ime_voice_seconds_left, remaining)
+        else -> stringResource(R.string.ime_voice_hint)
     }
     Box(
         modifier
@@ -98,7 +101,7 @@ fun VoicePanel(
                 .fillMaxSize()
                 .background(if (state.cancelArmed) c.cancelFill else c.card, RoundedCornerShape(8.5.dp))
                 .padding(horizontal = 14.dp, vertical = 8.dp)
-                .semantics { contentDescription = "语音输入面板" },
+                .desc(stringResource(R.string.ime_voice_panel)),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -114,7 +117,7 @@ fun VoicePanel(
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
                 if (state.text.isEmpty() && state.preview.isEmpty()) {
-                    Text(if (state.recognizing) "" else "请说话", fontSize = 18.sp, color = c.hint)
+                    Text(if (state.recognizing) "" else stringResource(R.string.ime_voice_speak), fontSize = 18.sp, color = c.hint)
                 } else {
                     // 定稿的句子用正文色，正在说的这句（预览，还会变）用灰色。
                     // 长句只显示最后几十个字，新出的字总在眼前。
@@ -143,10 +146,10 @@ fun VoicePanel(
                             .onGloballyPositioned { onCancelBounds(it.boundsInRoot()) }
                             .background(if (state.cancelArmed) c.cancel else c.capsule, RoundedCornerShape(16.dp))
                             .padding(horizontal = 16.dp)
-                            .semantics { contentDescription = "取消语音输入" },
+                            .desc(stringResource(R.string.ime_voice_cancel_desc)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("✕  取消", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (state.cancelArmed) Color.White else c.text)
+                        Text(stringResource(R.string.ime_voice_cancel), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (state.cancelArmed) Color.White else c.text)
                     }
                 }
             }

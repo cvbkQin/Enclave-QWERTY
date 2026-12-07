@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -138,6 +140,9 @@ data class KeyboardColors(
 }
 
 val LocalKeyboardColors = staticCompositionLocalOf { KeyboardColors.Light }
+
+/** 无障碍说明（三语，07-4）：在组合函数里取好字再传进来。 */
+fun Modifier.desc(text: String): Modifier = semantics { contentDescription = text }
 
 /** 按键圆角（iOS 8.5pt）。 */
 val KeyCorner: Dp = 8.5.dp

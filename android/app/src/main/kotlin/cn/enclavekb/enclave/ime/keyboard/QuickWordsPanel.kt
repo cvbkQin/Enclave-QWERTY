@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,14 +108,14 @@ fun QuickWordsPanel(model: KeyboardModel) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.width(left.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.PHRASES) {
-                            Strip("常用语") { quick.changeSplit(QuickSplit.STANDARD) }
+                            Strip(stringResource(R.string.ime_phrases)) { quick.changeSplit(QuickSplit.STANDARD) }
                         } else {
                             PhraseColumn(model, left / inner)
                         }
                     }
                     Divider(
                         dragging = dragSplit != null,
-                        bubble = dragSplit?.let { "常用 ${QuickSplit.fraction(it)} · 剪贴板 ${QuickSplit.fraction(1 - it)}" },
+                        bubble = dragSplit?.let { stringResource(R.string.ime_split_bubble, QuickSplit.fraction(it), QuickSplit.fraction(1 - it)) },
                         onStart = { dragSplit = split.coerceIn(0f, 1f); quick.menu = null },
                         onDrag = { dx -> dragSplit = ((dragSplit ?: split) + dx / density / maxOf(available, 1f)).coerceIn(0f, 1f) },
                         onEnd = {
@@ -126,7 +128,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                     )
                     Box(Modifier.width(right.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.CLIPBOARD) {
-                            Strip("剪贴板", dot = quick.hasNew) {
+                            Strip(stringResource(R.string.ime_clipboard), dot = quick.hasNew) {
                                 quick.changeSplit(QuickSplit.STANDARD)
                             }
                         } else {
@@ -165,6 +167,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
 @Composable
 private fun Strip(title: String, dot: Boolean = false, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
+    val restore = stringResource(R.string.ime_strip_restore, title)
     Box(
         Modifier
             .fillMaxSize()
@@ -172,7 +175,7 @@ private fun Strip(title: String, dot: Boolean = false, onTap: () -> Unit) {
             .clip(RoundedCornerShape(9.dp))
             .background(colors.key.copy(alpha = 0.7f))
             .clickable(onClick = onTap)
-            .semantics { contentDescription = "$title，点一下恢复两栏各一半" },
+            .semantics { contentDescription = restore },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -194,7 +197,7 @@ private fun Divider(dragging: Boolean, bubble: String?, onStart: () -> Unit, onD
             .zIndex(2f)
             .width(DIVIDER_WIDTH.dp)
             .fillMaxHeight()
-            .semantics { contentDescription = "分割线" }
+            .desc(stringResource(R.string.ime_divider))
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { onStart() },
@@ -229,10 +232,11 @@ private fun Divider(dragging: Boolean, bubble: String?, onStart: () -> Unit, onD
     }
 }
 
+@Composable
 private fun displayName(display: PhraseDisplay) = when (display) {
-    PhraseDisplay.BOTH -> "标题和内容"
-    PhraseDisplay.TITLE -> "标题"
-    PhraseDisplay.CONTENT -> "内容"
+    PhraseDisplay.BOTH -> stringResource(R.string.ime_display_both)
+    PhraseDisplay.TITLE -> stringResource(R.string.ime_display_title)
+    PhraseDisplay.CONTENT -> stringResource(R.string.ime_display_content)
 }
 
 private fun flattened(text: String) = text.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')
@@ -249,7 +253,7 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
     val quick = model.quick
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT.dp).padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("常用语", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)
+            Text(stringResource(R.string.ime_phrases), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)
             if (quick.phrases.isNotEmpty()) {
                 Text(" ${quick.phrases.size}", fontSize = dpSp(13f), color = colors.secondary, maxLines = 1)
             }
@@ -263,7 +267,7 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                         .background(colors.returnSoft)
                         .clickable { quick.cycleDisplay() }
                         .padding(horizontal = if (iconOnly) 7.dp else 8.dp)
-                        .semantics { contentDescription = "显示方式：${displayName(quick.display)}" },
+                        .desc(stringResource(R.string.ime_display_mode, displayName(quick.display))),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
@@ -284,10 +288,12 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("还没有键盘常用语", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
+                Text(stringResource(R.string.ime_no_phrases), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
                 Spacer(Modifier.height(5.dp))
                 // 在「的」后面断行；窄屏第二行放不下就在「里添加」前面再断，免得最后一行只剩一个「加」。
-                val hint = "键盘 › 键盘常用语 里添加"
+                val full = stringResource(R.string.ime_no_phrases_hint)
+                val narrow = stringResource(R.string.ime_no_phrases_hint_narrow)
+                val hint = full.substringAfterLast('\n')
                 val measurer = rememberTextMeasurer()
                 val hintSize = dpSp(12f)
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -296,7 +302,7 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                         measurer.measure(hint, TextStyle(fontSize = hintSize), maxLines = 1, softWrap = false).size.width <= width
                     }
                     Text(
-                        "在飞地输入法 App 的\n" + if (fits) hint else "键盘 › 键盘常用语\n里添加",
+                        if (fits) full else narrow,
                         fontSize = hintSize, color = colors.secondary, textAlign = TextAlign.Center,
                     )
                 }
@@ -389,7 +395,7 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
     LaunchedEffect(Unit) { quick.columnShown() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT.dp).padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("剪贴板", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)
+            Text(stringResource(R.string.ime_clipboard), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)
             if (quick.clips.isNotEmpty()) Text(" ${quick.clips.size}", fontSize = dpSp(13f), color = colors.secondary, maxLines = 1)
             Spacer(Modifier.weight(1f))
             if (quick.clips.isNotEmpty()) {
@@ -398,7 +404,7 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (quick.clearArmed) "确认清空" else "清空",
+                        stringResource(if (quick.clearArmed) R.string.ime_clear_confirm else R.string.ime_clear),
                         fontSize = dpSp(13f),
                         fontWeight = if (quick.clearArmed) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (quick.clearArmed) Color(0xFFFF3B30) else colors.secondary,
@@ -411,12 +417,12 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
             Column(Modifier.fillMaxWidth().weight(1f).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (quick.showsPrompt) PromptRow(model)
                 Spacer(Modifier.weight(1f))
-                Text("还没有剪贴板记录", fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.ime_no_clips), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.text, textAlign = TextAlign.Center)
                 // 无痕输入框里不会存，「再点开这里就会存下来」不成立，藏掉（同 iOS）。
                 if (!quick.privateField) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "在别的 App 复制文字，再点开这里就会存下来", fontSize = dpSp(12.5f), color = colors.secondary,
+                        stringResource(R.string.ime_no_clips_hint), fontSize = dpSp(12.5f), color = colors.secondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -433,7 +439,7 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
         // 两栏后地方小了：只在记录关着时提示一句。
         if (!quick.historyEnabled) {
             Text(
-                "剪贴板记录已关闭：粘贴后不保存（App › 键盘 里可以打开）",
+                stringResource(R.string.ime_clips_off),
                 Modifier.padding(vertical = 2.dp),
                 fontSize = dpSp(11f), color = colors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
@@ -451,8 +457,8 @@ private fun PromptRow(model: KeyboardModel) {
     val quick = model.quick
     val reason = when {
         !quick.historyEnabled -> null
-        quick.sensitive -> "密码或验证码，不存记录"
-        quick.privateField -> "无痕输入框，不存记录"
+        quick.sensitive -> stringResource(R.string.ime_clip_sensitive)
+        quick.privateField -> stringResource(R.string.ime_clip_private)
         else -> null
     }
     Row(
@@ -473,19 +479,19 @@ private fun PromptRow(model: KeyboardModel) {
             }
             .clickable { model.pasteNewClipboard() }
             .padding(start = 12.dp, end = 12.dp)
-            .semantics { contentDescription = "有新复制的内容，点一下粘贴" },
+            .desc(stringResource(R.string.ime_clip_new)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         KeyIcon(if (reason != null) KeyIcons.lock else KeyIcons.clipboard, 17f, colors.deepPurple)
         if (reason != null) {
             Column {
-                Text("点一下粘贴", fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
+                Text(stringResource(R.string.ime_tap_to_paste), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple, maxLines = 1)
                 ShrinkText(reason, maxSize = 11.5f, minSize = 8f, color = colors.deepPurple.copy(alpha = 0.8f))
             }
         } else {
             Text(
-                "有新复制的内容，点一下粘贴", fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple,
+                stringResource(R.string.ime_clip_new), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -532,7 +538,7 @@ private fun ClipRow(model: KeyboardModel, item: ClipItem, onRow: (String, Rect) 
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("新", fontSize = dpSp(10.5f), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                    Text(stringResource(R.string.ime_new_badge), fontSize = dpSp(10.5f), fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
                 }
                 Text(quick.age(item), fontSize = dpSp(11f), color = colors.deepPurple, maxLines = 1)
             }
@@ -554,11 +560,11 @@ private fun ClipMenu(model: KeyboardModel, item: ClipItem, modifier: Modifier) {
             .background(colors.menuFill)
             .padding(6.dp),
     ) {
-        MenuOption("粘贴") { model.clipAction(QuickPanelState.ClipAction.PASTE, item) }
-        MenuOption("加到常用语", star = true) { model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
-        MenuOption("复制") { model.clipAction(QuickPanelState.ClipAction.COPY, item) }
+        MenuOption(stringResource(R.string.ime_clip_paste)) { model.clipAction(QuickPanelState.ClipAction.PASTE, item) }
+        MenuOption(stringResource(R.string.ime_clip_add_phrase), star = true) { model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
+        MenuOption(stringResource(R.string.ime_clip_copy)) { model.clipAction(QuickPanelState.ClipAction.COPY, item) }
         Box(Modifier.padding(vertical = 4.dp, horizontal = 8.dp).fillMaxWidth().height(0.5.dp).background(colors.separator))
-        MenuOption("删除", destructive = true) { model.clipAction(QuickPanelState.ClipAction.DELETE, item) }
+        MenuOption(stringResource(R.string.ime_clip_delete), destructive = true) { model.clipAction(QuickPanelState.ClipAction.DELETE, item) }
     }
 }
 
@@ -600,16 +606,16 @@ private fun BottomRow(model: KeyboardModel, sideInset: Float) {
             .height(m.nineRowPitch.dp)
             .padding(horizontal = edge.dp),
     ) {
-        BarKey(Modifier.weight(1f), "返回", insetX, insetY, onTap = model::closePanel) {
+        BarKey(Modifier.weight(1f), stringResource(R.string.ime_key_back), insetX, insetY, onTap = model::closePanel) {
             Text("返回", fontSize = dpSp(m.functionFont), color = colors.text)
         }
-        BarKey(Modifier.weight(2f), "空格", insetX, insetY, onTap = { model.perform(KeyKind.Space) }) {
+        BarKey(Modifier.weight(2f), stringResource(R.string.ime_key_space), insetX, insetY, onTap = { model.perform(KeyKind.Space) }) {
             Text("空格", fontSize = dpSp(m.functionFont), color = colors.text, letterSpacing = dpSp(3f))
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = insetX.dp, vertical = insetY.dp)) {
             DeleteKey(Modifier.fillMaxSize(), onPress = model::deleteKey)
         }
-        BarKey(Modifier.weight(1f), "回车", insetX, insetY, fill = colors.returnSoft, onTap = { model.perform(KeyKind.Return) }) {
+        BarKey(Modifier.weight(1f), stringResource(R.string.ime_key_return), insetX, insetY, fill = colors.returnSoft, onTap = { model.perform(KeyKind.Return) }) {
             KeyIcon(KeyIcons.returnKey, m.iconSize, colors.deepPurple)
         }
     }

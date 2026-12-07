@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.R
+import androidx.compose.ui.res.stringResource
 import cn.enclavekb.enclave.ime.ShiftState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
     val m = model.metrics
+    val keysDescription = stringResource(R.string.ime_keys_area)
     BoxWithConstraints(modifier.fillMaxWidth().height(m.keysHeight.dp)) {
         val width = maxWidth.value
         SideEffect { model.keysWidth = width }
@@ -70,7 +73,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .semantics { contentDescription = "按键区" }
+                        .semantics { contentDescription = keysDescription }
                         .pointerInput(model) {
                             awaitPointerEventScope {
                                 try {
@@ -163,13 +166,14 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     // 07-8：回答卡展开、焦点在识意框时回车键是「识意」。
     val enterAi = if (kind == KeyKind.Return) model.ai?.enterAI else null
     if (enterAi != null) {
+        val enterAiDescription = stringResource(R.string.ime_key_enter_ai)
         cn.enclavekb.enclave.ime.ai.EnterAiFace(
             enterAi, model.nineGrid,
             Modifier
                 .offset(key.visual.x.dp, key.visual.y.dp)
                 .size(key.visual.width.dp, key.visual.height.dp)
                 .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
-                .semantics { contentDescription = "识意" },
+                .semantics { contentDescription = enterAiDescription },
         )
         return
     }
@@ -188,6 +192,7 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         look != null -> if (look.solid) Color.White else colors.deepPurple
         else -> colors.text
     }
+    val description = keyDescription(key)
     Box(
         Modifier
             .offset(key.visual.x.dp, key.visual.y.dp)
@@ -195,7 +200,7 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
             .keyShadow(colors.keyShadow)
             .background(fill, RoundedCornerShape(KeyCorner))
-            .semantics { contentDescription = keyDescription(key) },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         if (!model.trackpadActive) KeyLabel(model, key, foreground, look)
@@ -207,23 +212,24 @@ private fun isFunctionKey(kind: KeyKind): Boolean = when (kind) {
     else -> false
 }
 
-/** 无障碍和仪器测试用的名字。字母键是「key_q」（和 P0 一样）。 */
+/** 无障碍和仪器测试用的名字。字母键是「key_q」（和 P0 一样）；功能键跟 App 的语言走。 */
+@Composable
 private fun keyDescription(key: KeySpec): String = when (val kind = key.kind) {
     is KeyKind.Letter -> "key_${kind.letter}"
     is KeyKind.Symbol -> kind.symbol
     is KeyKind.Nine -> "nine_${kind.digit}"
-    KeyKind.Shift -> "大小写"
-    KeyKind.Delete -> "退格"
-    KeyKind.Space -> "空格"
-    KeyKind.Return -> "回车"
-    KeyKind.ToggleChinese -> "中英切换"
-    KeyKind.Globe -> "切换输入法"
-    KeyKind.Emoticon -> "颜文字"
-    KeyKind.Emoji -> "表情"
-    KeyKind.QuickWords -> "常用"
+    KeyKind.Shift -> stringResource(R.string.ime_key_shift)
+    KeyKind.Delete -> stringResource(R.string.ime_key_delete)
+    KeyKind.Space -> stringResource(R.string.ime_key_space)
+    KeyKind.Return -> stringResource(R.string.ime_key_return)
+    KeyKind.ToggleChinese -> stringResource(R.string.ime_key_toggle)
+    KeyKind.Globe -> stringResource(R.string.ime_key_globe)
+    KeyKind.Emoticon -> stringResource(R.string.ime_key_emoticon)
+    KeyKind.Emoji -> stringResource(R.string.ime_key_emoji)
+    KeyKind.QuickWords -> stringResource(R.string.ime_key_quick_words)
     is KeyKind.Layer -> "layer_${kind.target.name.lowercase()}"
     KeyKind.DigitPunct -> ".,:"
-    KeyKind.DigitsMore -> "更多"
+    KeyKind.DigitsMore -> stringResource(R.string.ime_key_more)
     is KeyKind.QuickPunct -> "，。"
 }
 
@@ -548,15 +554,15 @@ private fun LayoutMenuView(popup: LayoutMenuPopup) {
             .padding(LayoutMenuPopup.PADDING.dp),
     ) {
         Column {
-            MenuTitle("中文布局")
-            MenuRow("九宫格", popup.isChecked(0))
-            MenuRow("全键盘", popup.isChecked(1))
+            MenuTitle(stringResource(R.string.ime_menu_chinese_layout))
+            MenuRow(stringResource(R.string.ime_menu_nine_key), popup.isChecked(0))
+            MenuRow(stringResource(R.string.ime_menu_qwerty), popup.isChecked(1))
             Box(Modifier.fillMaxWidth().height(LayoutMenuPopup.DIVIDER.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.separator))
             }
-            MenuTitle("拼音显示")
-            MenuRow("上方一行", popup.isChecked(2))
-            MenuRow("侧边", popup.isChecked(3))
+            MenuTitle(stringResource(R.string.ime_menu_pinyin_display))
+            MenuRow(stringResource(R.string.ime_menu_pinyin_row), popup.isChecked(2))
+            MenuRow(stringResource(R.string.ime_menu_pinyin_side), popup.isChecked(3))
         }
     }
 }
