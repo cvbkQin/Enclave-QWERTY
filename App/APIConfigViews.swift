@@ -668,11 +668,8 @@ struct ConfigEditor: View {
                     } label: {
                         Text(L("删除这个配置", "Delete this setup", "この設定を削除")).frame(maxWidth: .infinity)
                     }
-                    // 挂在按钮上：iPad 上确认框是指着按钮的小气泡，挂在整页上会弹到屏幕顶上指着顶上的卡片。
-                    .confirmationDialog(L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
-                        Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
-                    }
+                    // iPad：挂在按钮上，确认框是指着按钮的小气泡；挂在整页上会弹到屏幕顶上指着顶上的卡片。
+                    .confirmationDialog(deleteTitle, isPresented: deleteDialog(onPad: true), titleVisibility: .visible) { deleteActions }
                 }
             }
         }
@@ -714,6 +711,8 @@ struct ConfigEditor: View {
         } message: {
             Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。"))
         }
+        // iPhone：照旧挂在整页上，从底部弹出（iOS 26 挂在按钮上 iPhone 也会变成气泡）。
+        .confirmationDialog(deleteTitle, isPresented: deleteDialog(onPad: false), titleVisibility: .visible) { deleteActions }
         // 开着 Key 同步：其他设备上的方案和 Key 也会删（B11，02 复审第二轮）。
         .alert(SyncedDeleteText.title(name), isPresented: $confirmSyncedDelete) {
             Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
@@ -739,6 +738,20 @@ struct ConfigEditor: View {
         } else if apiKey.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { keyFocused = true }
         }
+    }
+
+    private var deleteTitle: String { L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？") }
+
+    @ViewBuilder
+    private var deleteActions: some View {
+        Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
+        Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
+    }
+
+    /// 删除确认只在一处弹：iPad 挂在按钮上，iPhone 挂在整页上。
+    private func deleteDialog(onPad: Bool) -> Binding<Bool> {
+        Binding(get: { confirmDelete && (UIDevice.current.userInterfaceIdiom == .pad) == onPad },
+                set: { confirmDelete = $0 })
     }
 
     private func deleteExisting() {
