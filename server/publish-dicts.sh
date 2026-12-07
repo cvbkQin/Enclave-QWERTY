@@ -214,15 +214,19 @@ def host(url):
 def path(url):
     return posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
 cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
-# 只拦清理真会删的：/grammar/ 这一层（或者和大陆地址同一个目录）里、名字是 wanxiang-lts-zh-hans.*.gram 的；不带 sha 的、
-# 子目录里的、别的名字都不删，不拦（#161 复审 4）。
+# 带 --grammar 换模型时：global 在我们这里（和大陆地址同一个目录，或者本服务器 /grammar/ 这一层），就必须是大陆那个文件。
+# global 线路下完不校验 sha256，指着别的文件（比如不带 sha 的、过渡时那个旧模型）手机会装上旧模型、却记成新版本（#161 再看 1）。
+# 不带 --grammar 时照抄线上的 global，手机拿到的东西不变，只怕清理把它删掉：只拦清理真会删的名字
+# （wanxiang-lts-zh-hans.*.gram；不带 sha 的、别的名字都不删，#161 复审 4）。
 if glob:
     from fnmatch import fnmatchcase
     glob_dir, glob_name = posixpath.split(path(glob))
     same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
     our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and glob_dir == "/grammar"
-    if (same_dir or our_grammar) and fnmatchcase(glob_name, "wanxiang-lts-zh-hans.*.gram") and glob_name != name:
-        sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（清理旧模型时会把它删掉）" % (glob, name))
+    cleaned = fnmatchcase(glob_name, "wanxiang-lts-zh-hans.*.gram")
+    if (same_dir or our_grammar) and (sys.argv[3] or cleaned) and glob_name != name:
+        sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（%s）" % (glob, name,
+                 "下载的人会装上那个文件、却记成这次的版本" if sys.argv[3] else "清理旧模型时会把它删掉"))
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
 updated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["updated"])' "$DIR/catalog.json")
