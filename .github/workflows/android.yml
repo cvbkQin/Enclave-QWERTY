@@ -1,6 +1,7 @@
 name: Android
 
-# 安卓版（android/）：编 APK、跑单元测试，APK 作为构建产物上传，可以下载装到手机上。
+# 安卓版（android/）：编拼音引擎（librime，按脚本哈希缓存）、准备词库数据、编 APK、跑单元测试，
+# 再在 x86_64 模拟器上跑仪器测试（部署词库、nihao → 你好）。APK 作为构建产物上传，可以下载装到手机上。
 # 只在改到安卓相关的文件时跑，iOS 的改动不触发。
 on:
   workflow_dispatch:
@@ -10,6 +11,7 @@ on:
       - Shared/Rime/**
       - Configs/Rime/**
       - scripts/build-dict.py
+      - scripts/fetch-rime.sh
       - scripts/*android*
       - .github/workflows/android.yml
 
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: android
@@ -30,17 +32,82 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      # librime 的静态库和 :engine 的 JNI 必须用同一个 NDK，版本写在 android/gradle.properties。
+      - name: Install NDK
+        run: |
+          ndk=$(sed -n 's/^enclave\.ndkVersion=//p' gradle.properties)
+          echo "NDK_VERSION=$ndk" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          command -v ninja || sudo apt-get install -y ninja-build
+
+      - name: Cache librime
+        id: librime
+        uses: actions/cache@v4
+        with:
+          path: android/engine/prebuilt
+          key: librime-android-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-librime-android.sh') }}
+      - name: Build librime (NDK)
+        if: steps.librime.outputs.cache-hit != 'true'
+        run: |
+          start=$(date +%s)
+          bash ../scripts/build-librime-android.sh
+          echo "### librime 冷编用时：$(( $(date +%s) - start )) 秒" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rime data (assets)
+        run: bash ../scripts/fetch-rime-android.sh
+
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK and run unit tests
-        run: ./gradlew --stacktrace assembleDebug testDebugUnitTest
-      - name: APK size
+        run: ./gradlew --stacktrace assembleDebug testDebugUnitTest assembleDebugAndroidTest
+      - name: Sizes
         run: |
           apk=$(ls app/build/outputs/apk/debug/*.apk)
-          size=$(du -k "$apk" | cut -f1)
-          echo "APK: $apk ${size} KB"
-          echo "### APK 大小：${size} KB" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### APK 大小：$(du -k "$apk" | cut -f1) KB"
+            echo
+            echo "| 文件 | 解压后 | APK 里（压缩） |"
+            echo "| --- | --- | --- |"
+            unzip -v "$apk" 'lib/*' 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: enclave-android-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          working-directory: android
+          script: |
+            adb logcat -c
+            ./gradlew --stacktrace connectedDebugAndroidTest || (adb logcat -d > ../logcat.txt; exit 1)
+            adb logcat -d -s EnclaveRimeTest:I > ../rime-test.log
+      - name: Test results
+        if: always()
+        run: |
+          if [ -f ../rime-test.log ]; then
+            echo '### 模拟器（x86_64，API 34）' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'RESULT|candidates' ../rime-test.log | sed 's/^.*EnclaveRimeTest: //' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat ../rime-test.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-test-logs-${{ github.sha }}
+          path: |
+            android/app/build/reports/androidTests/
+            logcat.txt
+          retention-days: 7

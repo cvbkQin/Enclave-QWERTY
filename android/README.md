@@ -14,11 +14,21 @@
 
 CI（`.github/workflows/android.yml`）在 ubuntu 上编 APK，产物在 Actions 运行页的 Artifacts 里下载。
 
-本地：装 Android Studio（带 SDK 和 NDK），然后
+本地：装 Android Studio（带 SDK），装 `android/gradle.properties` 里 `enclave.ndkVersion` 那个版本的 NDK，然后
 
 ```bash
+bash scripts/build-librime-android.sh     # 拼音引擎静态库 → android/engine/prebuilt/（第一次 10–30 分钟）
+bash scripts/fetch-rime-android.sh        # 词库数据 → android/app/src/main/assets/rime/
 cd android
 ./gradlew assembleDebug
+./gradlew connectedDebugAndroidTest       # 连着模拟器或手机：部署词库，nihao → 你好
 ```
+
+## 拼音引擎（:engine）
+
+- `scripts/build-librime-android.sh`：librime 1.16.1 + librime-lua、octagram、predict（版本跟 iOS 的 `scripts/build-librime.sh` 一样，lua 钉在一个提交上），依赖 leveldb、marisa-trie、yaml-cpp、opencc（不要它的词典数据）、Boost（只要头文件），都编成静态库。`--host` 给本机 Linux 编一份，用来快速验证脚本。
+- `engine/src/main/cpp/`：`libenclave_rime.so` = 上面的静态库 + iOS 同一份 `Shared/Rime/EnclaveRime.c` + JNI。`compat/CoreFoundation/` 代替 iOS 上读版本号的那几行，共用的 `.c` 一行不改。
+- `LibrimeEngine`（实现 `RimeEngine`）：一个进程只建一个，所有调用放在同一个引擎线程上。
+- `RimeData`：把 APK 里的 `assets/rime/` 按 `files.txt` 拷到私有目录（`shared/`），部署结果和用户词库在 `user/`；`data_version.txt` 变了重新拷、重新部署。
 
 版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk / targetSdk 36、minSdk 26（Android 8.0）。
