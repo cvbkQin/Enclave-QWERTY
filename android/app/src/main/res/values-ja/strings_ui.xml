@@ -501,4 +501,20 @@
     <string name="ime_voice_cloud_failed">クラウド認識に失敗しました</string>
     <string name="ime_voice_service_died">音声認識がシステムに中断されました</string>
     <string name="ime_voice_service_died_detail">もう一度お試しください</string>
+    <string name="ime_ai_nokey_title">AI を使うには自分の API キーが必要です</string>
+    <string name="ime_ai_nokey_note">アプリの「API とプロンプト」でサービスの URL、モデル、自分の API キーを入力してください。ピンイン入力はそのまま使えます。</string>
+    <string name="ime_ai_hint_copied">メッセージをコピーしました。「返信」で返信を作成。どう返すかは下に書いても、空欄でも OK</string>
+    <string name="ime_ai_hint_empty">整えるキーで入力欄の文章を今のスタイルで直し、「質問」で下に書いた質問に答えます。結果はここに表示されます</string>
+    <string name="ime_ai_ask_placeholder">質問するか、どう直すかを書いてください</string>
+    <string name="ime_ai_ask_tap">タップして入力</string>
+    <string name="ime_ai_editing">AI の結果を編集中</string>
+    <string name="ime_ai_edit_cancel">キャンセル</string>
+    <string name="ime_ai_edit_done">完了</string>
+    <string name="ime_ai_polish_styles_title">整えるスタイル · ピンで AI バーに固定</string>
+    <string name="ime_ai_answer_styles_title">回答スタイル · ピンで AI バーに固定</string>
+    <string name="ime_ai_add_polish_style">整えるスタイルを追加</string>
+    <string name="ime_ai_add_answer_style">回答スタイルを追加</string>
+    <string name="ime_ai_pinned_count">固定 %1$s / %2$s · AI バーで長押しでも解除</string>
+    <string name="ime_ai_pin_limit">固定は %1$s つまで。先に 1 つ解除してください</string>
+    <string name="ime_ai_blocked">先に AI を設定</string>
 </resources>

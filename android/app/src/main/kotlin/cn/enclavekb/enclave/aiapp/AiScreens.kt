@@ -1,6 +1,12 @@
 package cn.enclavekb.enclave.aiapp
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +91,9 @@ sealed interface AiRoute {
     data class Recent(val answer: Boolean) : AiRoute
     data class Style(val id: String, val answer: Boolean) : AiRoute
     data class HistoryDetail(val id: String) : AiRoute
+    /** 新建（id 为 null）或编辑一条接口配置；commonUrls：一进来就打开「常用 API 地址」（截图用）。 */
+    data class Editor(val answer: Boolean, val id: String?, val commonUrls: Boolean = false) : AiRoute
+    data object HistorySettings : AiRoute
 }
 
 /** 现在的 AI 设置，跟着存储变。 */
@@ -92,7 +103,7 @@ fun aiSettings(): AiSettings {
     return remember(settings) { AiSettings(settings.json) }
 }
 
-private fun providerName(config: AiConfig) = config.providerName(AiServices.savedApis.name(config.baseURL, config.model))
+internal fun providerName(config: AiConfig) = config.providerName(AiServices.savedApis.name(config.baseURL, config.model))
 
 // MARK: 接口和提示词
 
@@ -101,9 +112,12 @@ private fun providerName(config: AiConfig) = config.providerName(AiServices.save
  * 接口：润色、问答各一组（正在用的配置、最近 20 次、在键盘上显示开关）→ 联网搜索 → 键盘里的 AI。
  * 提示词：润色风格、问答风格两组，点进去改，图钉固定到 AI 栏。
  */
+/** 键盘里点「＋ 添加润色风格」打开 App 时直接停在「提示词」（iOS showAppHint(.prompts)）。用过一次就归零。 */
+var aiTabStartSegment = 0
+
 @Composable
 fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
-    var segment by rememberSaveable { mutableIntStateOf(0) }
+    var segment by rememberSaveable { mutableIntStateOf(aiTabStartSegment.also { aiTabStartSegment = 0 }) }
     val settings = aiSettings()
     Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, bottomBar = bottomBar) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -118,22 +132,20 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     val store = AiServices.store
     Note(caption(settings))
     // 润色
-    Group(header = L("润色", "Polish", "整える"), footer = L("Key 只存在这台手机上（加密），不上传、不进备份。", "Your key stays on this phone, encrypted. It is never uploaded or backed up.", "キーはこの端末にだけ暗号化して保存され、アップロードもバックアップもされません。")) {
-        SettingRow(
-            L("接口配置", "API setup", "API の設定"),
-            subtitle = if (settings.polish.isConfigured) "${providerName(settings.polish)} · ${settings.model}" else L("还没有配置", "Not set up", "未設定"),
-            onClick = { push(AiRoute.Api(answer = false)) },
-        )
+    Group(header = L("润色", "Polish", "整える")) {
+        ConfigLink(settings, answer = false, push)
         RowDivider()
         RecentRow(answer = false, push)
         RowDivider()
-        TestStatusRow(settings.polish)
+        TestRow(settings, answer = false)
         RowDivider()
         SwitchRow(L("在键盘上显示润色键", "Show Polish on the keyboard", "キーボードに「整える」を表示"), settings.polishEnabled) { AiServices.setBool("polishEnabled", it) }
         RowDivider()
         SwitchRow(
-            L("复制后弹出帮回键", "Show Reply after copying", "コピー後に「返信」を表示"), settings.helpAuto,
-            subtitle = L("复制对方的话后 1 分钟内，问答键右边弹出帮回键。", "For a minute after you copy a message, a Reply key appears next to Ask.", "相手のメッセージをコピーしてから 1 分間、「質問」の右に「返信」が出ます。"),
+            L("复制后弹出帮回键", "Show Help Reply key after copying", "コピー後に返信アシストキーを表示"), settings.helpAuto,
+            subtitle = L("刚复制别人的话时，问答键右边弹出「帮回」。关掉后，润色键换成帮回图标，输入框空着时点润色就是帮回。",
+                "Right after you copy someone's message, a Help Reply key pops up next to the Ask key. When off, the Polish key shows the Help Reply icon instead, and tapping it with an empty field starts Help Reply.",
+                "相手のメッセージをコピーした直後、質問キーの右に「返信」キーが出ます。オフにすると、整えるキーが返信アシストのアイコンに変わり、入力欄が空のときにタップすると返信アシストになります。"),
         ) {
             AiServices.setBool("helpAuto", it)
             AiServices.setBool("helpPinned", null)
@@ -141,18 +153,14 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     }
     // 问答
     Group(header = L("问答", "Q&A", "質問")) {
-        SwitchRow(L("和润色用同一个接口", "Use the same API as Polish", "「整える」と同じ API を使う"), !settings.separateAnswer) { AiServices.setBool("separateAnswer", !it) }
+        SwitchRow(L("和润色用同一个配置", "Same setup as Polish", "整えると同じ設定"), !settings.separateAnswer) { AiServices.setBool("separateAnswer", !it) }
         if (settings.separateAnswer) {
             RowDivider()
-            SettingRow(
-                L("接口配置", "API setup", "API の設定"),
-                subtitle = if (settings.usesAnswerEndpoint) "${providerName(settings.answer)} · ${settings.answerModel}" else L("还没有配置", "Not set up", "未設定"),
-                onClick = { push(AiRoute.Api(answer = true)) },
-            )
+            ConfigLink(settings, answer = true, push)
             RowDivider()
             RecentRow(answer = true, push)
             RowDivider()
-            TestStatusRow(settings.answer)
+            TestRow(settings, answer = true)
         }
         RowDivider()
         SwitchRow(L("在键盘上显示问答键", "Show Ask on the keyboard", "キーボードに「質問」を表示"), settings.answerEnabled) { AiServices.setBool("answerEnabled", it) }
@@ -214,19 +222,53 @@ private fun RecentRow(answer: Boolean, push: (AiRoute) -> Unit) {
     )
 }
 
+/**
+ * 正在用的配置（iOS configRow）：配好了是名称、灰字「模型 · 地址」，右边状态点和「正常」；
+ * 没配是灰字「还没有配置」、紫字「去配置」。点进接口页。
+ */
 @Composable
-private fun TestStatusRow(config: AiConfig) {
-    val ok = AiSettings.testOK(AiServices.store, config)
-    SettingRow(
-        L("测试连接", "Test connection", "接続テスト"),
-        value = when (ok) {
-            true -> L("通过", "Passed", "成功")
-            false -> L("没通过：键盘上先不显示", "Failed: hidden on the keyboard", "失敗：キーボードには表示しません")
-            null -> L("还没测试", "Not tested", "未テスト")
-        },
-        chevron = false,
-        trailing = { Dot(if (ok == true) Color(0xFF34C759) else if (ok == false) Color(0xFFFF3B30) else Color(0xFFC7C7CC)) },
-    )
+private fun ConfigLink(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit) {
+    val own = answer && settings.separateAnswer
+    val config = if (own) settings.answer else settings.polish
+    val configured = config.isConfigured
+    val (status, color) = testStatus(settings, answer)
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { push(AiRoute.Api(answer)) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (configured) {
+                Text(currentSavedApi(settings, own)?.name ?: providerName(config), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOf(config.model, cn.enclavekb.enclave.ai.AiConfig.host(config.baseURL) ?: config.baseURL).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            } else {
+                Text(L("还没有配置", "Not set up yet", "まだ設定されていません"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("去配置", "Set up", "設定する"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (configured) {
+            Spacer(Modifier.width(8.dp))
+            Dot(color)
+            Spacer(Modifier.width(5.dp))
+            Text(status, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1)
+        }
+        Text(" ›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+    }
+}
+
+/** 「测试连接」：一行紫色文字按钮，没配置时变灰；状态写在上面配置那一行的右边。 */
+@Composable
+private fun TestRow(settings: AiSettings, answer: Boolean) {
+    val scope = rememberCoroutineScope()
+    val own = answer && settings.separateAnswer
+    val configured = (if (own) settings.answer else settings.polish).isConfigured
+    val running = ApiTest.states[own] == ApiTest.State.Running
+    var consentFor by remember { mutableStateOf<String?>(null) }
+    ActionRow(L("测试连接", "Test Connection", "接続テスト") + if (running) " …" else "", enabled = configured && !running) {
+        val (config, key) = ApiTest.current(settings, answer)
+        scope.launch { consentFor = ApiTest.run(config, key, own) }
+    }
+    consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
 @Composable
@@ -253,214 +295,6 @@ private fun ProbeRow(settings: AiSettings) {
 }
 
 private fun probeText(v: WebSearchProbe.Verdict) = if (v == WebSearchProbe.Verdict.ONLINE) L("能联网", "Can search", "検索できます") else L("没有联网", "No web access", "検索できません")
-
-// MARK: 接口配置页
-
-/**
- * 一个接口的配置（iOS ModelSettingsView）：服务商模板、地址、模型（可获取列表）、API Key、温度、最多字数；
- * 测试连接（成功后第一次用这个地址先确认）、存成「我的预设」，点预设一键换上。
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ApiConfigScreen(answer: Boolean, onBack: () -> Unit) {
-    val settings = aiSettings()
-    val scope = rememberCoroutineScope()
-    val keyAccount = if (answer) KeyAccounts.ANSWER else KeyAccounts.POLISH
-    var baseURL by rememberSaveable { mutableStateOf(if (answer) settings.answerBaseURL else settings.baseURL) }
-    var model by rememberSaveable { mutableStateOf(if (answer) settings.answerModel else settings.model) }
-    var key by rememberSaveable { mutableStateOf("") }
-    val savedKey = AiServices.secrets.get(keyAccount)
-    var temperature by rememberSaveable { mutableStateOf(((if (answer) settings.answerTemperature else null) ?: settings.temperature).toString()) }
-    var maxTokens by rememberSaveable { mutableStateOf(((if (answer) settings.answerMaxTokens else null) ?: settings.maxTokens).toString()) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var models by remember { mutableStateOf<List<String>>(emptyList()) }
-    var consentFor by remember { mutableStateOf<String?>(null) }
-    var presets by remember { mutableStateOf(AiServices.savedApis.all) }
-    val template = ConfigTemplate.detect(baseURL)
-
-    fun currentConfig() = AiConfig(baseURL.trim(), model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
-    fun currentKey() = key.trim().ifEmpty { savedKey }
-
-    fun save() {
-        val c = currentConfig()
-        if (answer) {
-            AiServices.setString("answerBaseURL", c.baseURL)
-            AiServices.setString("answerModel", c.model)
-            AiServices.setNumber("answerTemperature", c.temperature)
-            AiServices.setNumber("answerMaxTokens", c.maxTokens)
-            AiServices.setBool("separateAnswer", true)
-        } else {
-            AiServices.setString("baseURL", c.baseURL)
-            AiServices.setString("model", c.model)
-            AiServices.setNumber("temperature", c.temperature)
-            AiServices.setNumber("maxTokens", c.maxTokens)
-        }
-        if (key.isNotBlank()) AiServices.secrets.set(keyAccount, key.trim())
-        key = ""
-    }
-
-    fun test() {
-        save()
-        val c = currentConfig()
-        busy = true
-        status = L("测试中…", "Testing…", "テスト中…")
-        scope.launch {
-            val started = System.currentTimeMillis()
-            val outcome = try {
-                LLMClient(c, currentKey()).completeRaw(listOf(ChatMessage.user("Reply with OK.")), 30_000)
-                null
-            } catch (e: Exception) {
-                e
-            }
-            val ms = (System.currentTimeMillis() - started).toInt()
-            AiSettings.recordTest(AiServices.store, c, outcome == null)
-            UsageStats.record(
-                AiServices.store,
-                UsageStats.Request(ms = ms, ok = outcome == null, error = outcome?.let { UsageStats.Failure.of(it) }, model = c.model, test = true),
-                answer = answer,
-            )
-            status = if (outcome == null) L("连接成功（%.1f 秒）".format(ms / 1000.0), "Connected (%.1fs)".format(ms / 1000.0), "接続成功（%.1f 秒）".format(ms / 1000.0))
-            else LLMFailure.of(outcome).let { it.title(providerName(c)) + "：" + it.note(providerName(c)) }
-            busy = false
-            if (outcome == null) {
-                val endpoint = ConsentStore.endpoint(c.baseURL)
-                if (endpoint != null && !ConsentStore.isConsented(AiServices.store, endpoint)) consentFor = endpoint
-            }
-        }
-    }
-
-    Page(if (answer) L("问答接口", "Q&A API", "質問用 API") else L("润色接口", "Polish API", "整える用 API"), onBack) {
-        Group(header = L("服务商", "Provider", "サービス")) {
-            FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                ConfigTemplate.entries.forEach { t ->
-                    FilterChip(
-                        selected = t == template && baseURL.isNotBlank(),
-                        onClick = {
-                            baseURL = t.baseURL
-                            model = if (answer) t.answerModel else t.model
-                            models = emptyList()
-                        },
-                        label = { Text(t.title, maxLines = 1) },
-                    )
-                }
-            }
-            if (template.endpoints.size > 1) {
-                RowDivider()
-                SegmentedRow(L("地址", "URL", "URL")) {
-                    val selected = template.endpoints.firstOrNull { it.url.trimEnd('/') == baseURL.trim().trimEnd('/') }
-                    Segmented(template.endpoints, selected ?: template.endpoints.first(), { it.sideTitle }) { baseURL = it.url }
-                }
-            }
-        }
-        Group(header = L("配置", "Setup", "設定")) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(baseURL, { baseURL = it }, Modifier.fillMaxWidth(), label = { Text(L("API 地址", "API URL", "API の URL")) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text(L("模型", "Model", "モデル")) }, singleLine = true)
-                if (models.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        models.take(40).forEach { m ->
-                            FilterChip(selected = m == model, onClick = { model = m }, label = { Text(m, maxLines = 1) })
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    key, { key = it }, Modifier.fillMaxWidth(),
-                    label = { Text("API Key") },
-                    placeholder = { Text(savedKey?.let { L("已保存（尾号 ${it.takeLast(4)}）", "Saved (ends in ${it.takeLast(4)})", "保存済み（末尾 ${it.takeLast(4)}）") } ?: L("粘贴你自己的 Key", "Paste your own key", "自分のキーを貼り付け")) },
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(temperature, { temperature = it }, Modifier.weight(1f), label = { Text(L("温度", "Temperature", "温度")) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                    OutlinedTextField(maxTokens, { maxTokens = it }, Modifier.weight(1f), label = { Text(L("最多字数", "Max tokens", "最大トークン")) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-            }
-            status?.let {
-                RowDivider()
-                CardText(it)
-            }
-            RowDivider()
-            ActionRow(L("保存", "Save", "保存"), enabled = !busy && baseURL.isNotBlank() && model.isNotBlank()) {
-                save()
-                status = L("已保存", "Saved", "保存しました")
-            }
-            RowDivider()
-            ActionRow(L("测试连接", "Test Connection", "接続テスト"), enabled = !busy && baseURL.isNotBlank() && model.isNotBlank()) { test() }
-            RowDivider()
-            ActionRow(L("获取模型列表", "Load Model List", "モデル一覧を取得"), enabled = !busy && baseURL.isNotBlank()) {
-                busy = true
-                scope.launch {
-                    try {
-                        models = ModelList.ordered(ModelList.fetch(baseURL.trim(), currentKey(), AiServices.store), model)
-                        status = null
-                    } catch (e: Exception) {
-                        status = e.message
-                    }
-                    busy = false
-                }
-            }
-            if (savedKey != null) {
-                RowDivider()
-                ActionRow(L("删除这台手机上的 Key", "Delete Key from This Phone", "この端末のキーを削除"), destructive = true) {
-                    AiServices.secrets.set(keyAccount, null)
-                    status = L("已删除", "Deleted", "削除しました")
-                }
-            }
-        }
-        Group(
-            header = L("我的预设", "My Presets", "マイプリセット"),
-            footer = L("存下几套接口，点一下就换上（Key 一起换）。", "Save a few setups and switch with a tap (keys included).", "いくつかの設定を保存して、タップで切り替えます（キーも一緒に）。"),
-        ) {
-            presets.forEachIndexed { i, preset ->
-                if (i > 0) RowDivider()
-                SettingRow(
-                    preset.name, subtitle = "${preset.model} · ${ConfigTemplate.detect(preset.baseURL).title}" + (preset.keySuffix(AiServices.secrets)?.let { " · …$it" } ?: ""),
-                    chevron = false,
-                    onClick = {
-                        baseURL = preset.baseURL
-                        model = preset.model
-                        preset.temperature?.let { temperature = it.toString() }
-                        preset.maxTokens?.let { maxTokens = it.toString() }
-                        preset.apiKey(AiServices.secrets)?.let { key = it }
-                        status = L("已换上「${preset.name}」，点保存生效", "Loaded “${preset.name}”. Tap Save to use it.", "「${preset.name}」を読み込みました。保存で反映します")
-                    },
-                    trailing = {
-                        TextButton(onClick = {
-                            AiServices.savedApis.delete(preset.id)
-                            presets = AiServices.savedApis.all
-                        }) { Text(L("删除", "Delete", "削除"), color = MaterialTheme.colorScheme.error) }
-                    },
-                )
-            }
-            if (presets.isNotEmpty()) RowDivider()
-            ActionRow(L("把现在的配置存成预设", "Save Current Setup as Preset", "現在の設定をプリセットに保存"), enabled = baseURL.isNotBlank() && model.isNotBlank()) {
-                val c = currentConfig()
-                val name = AiServices.savedApis.uniqueName(SavedApi.defaultName(c.baseURL, c.model))
-                AiServices.savedApis.add(SavedApi(name = name, baseURL = c.baseURL, model = c.model, template = template.raw, temperature = c.temperature, maxTokens = c.maxTokens), currentKey())
-                presets = AiServices.savedApis.all
-            }
-        }
-    }
-
-    consentFor?.let { endpoint ->
-        AlertDialog(
-            onDismissRequest = { consentFor = null },
-            title = { Text(L("同意发送到这个接口？", "Send text to this API?", "この API に送信しますか？")) },
-            text = {
-                Text(
-                    L("在键盘上点润色、问答、帮回时，输入框里的文字（选中时只发选中的部分）和你写的要求会发送到 $endpoint，由它处理后返回结果；无第三方中转，飞地输入法收不到你的文字。",
-                        "When you tap Polish, Ask or Reply on the keyboard, the text in the field (just the selection, if any) and your prompt are sent to $endpoint, which returns the result. No third-party relay; Enclave never receives your text.",
-                        "キーボードで「整える」「質問」「返信」をタップすると、入力欄の文章（選択時はその部分だけ）と指示が $endpoint に送られ、結果が返されます。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                )
-            },
-            confirmButton = { TextButton(onClick = { ConsentStore.grant(AiServices.store, endpoint); consentFor = null }) { Text(L("同意", "Agree", "同意する")) } },
-            dismissButton = { TextButton(onClick = { consentFor = null }) { Text(L("以后再说", "Later", "後で")) } },
-        )
-    }
-}
 
 // MARK: 最近 20 次
 
@@ -571,35 +405,58 @@ fun StyleEditorScreen(id: String, answer: Boolean, onBack: () -> Unit) {
 
 // MARK: 历史
 
-/** 历史标签（iOS HistoryTab）：键盘里每一轮润色、问答、帮回一条；只存在这台手机上。 */
+/**
+ * 历史标签（iOS HistoryTab R3）：顶上灰字「只存在这台手机上 · 保留 30 天」、搜索框、一行图例；
+ * 记录开关、保留时间、清空都在右上角菜单进去的「历史记录设置」页。
+ */
 @Composable
 fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     val history = AiServices.history
     var entries by remember { mutableStateOf<List<AIHistoryEntry>>(emptyList()) }
-    var enabled by remember { mutableStateOf(history.isEnabled) }
-    var retention by remember { mutableStateOf(history.retention) }
     var query by rememberSaveable { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { history.prune(); history.load() } }
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
-    Page(L("历史", "History", "履歴"), onBack = null, bottomBar = bottomBar) {
-        Group(footer = L("只存在这台手机上，不上传。", "Kept only on this phone, never uploaded.", "この端末にだけ保存し、アップロードしません。")) {
-            SwitchRow(L("记录润色和问答", "Keep Polish & Q&A history", "整えると質問を記録"), enabled) {
-                history.isEnabled = it
-                enabled = it
-            }
-            RowDivider()
-            SegmentedRow(L("保留", "Keep for", "保存期間")) {
-                Segmented(AIHistory.Retention.entries.toList(), retention, { it.title }) {
-                    history.retention = it
-                    retention = it
-                    tick++
+    Page(
+        L("历史", "History", "履歴"), onBack = null, bottomBar = bottomBar,
+        actions = {
+            Box {
+                TextButton(onClick = { menu = true }) { Text("⋯", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text(L("历史记录设置", "History Settings", "履歴の設定")) }, onClick = { menu = false; push(AiRoute.HistorySettings) })
+                    DropdownMenuItem(
+                        text = { Text(L("清空全部历史", "Clear All History", "履歴をすべて消去"), color = MaterialTheme.colorScheme.error) },
+                        enabled = entries.isNotEmpty(), onClick = { menu = false; confirmClear = true },
+                    )
                 }
             }
+        },
+    ) {
+        Text(historyCaption(history), Modifier.padding(horizontal = 32.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) Text("🔍 " + L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    inner()
+                },
+            )
         }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text(L("搜索", "Search", "検索")) }, singleLine = true)
+        Row(Modifier.padding(horizontal = 32.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(AIHistoryEntry.Kind.POLISH, AIHistoryEntry.Kind.ANSWER, AIHistoryEntry.Kind.REPLY).forEach { k ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KindSquare(k, 16)
+                    Spacer(Modifier.width(6.dp))
+                    Text(kindTitle(k), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         val shown = entries.filter { it.matches(query) }
         if (shown.isEmpty()) {
@@ -609,34 +466,96 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
             Group {
                 shown.take(200).forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
-                    SettingRow(
-                        e.shown.ifEmpty { e.original },
-                        subtitle = kindTitle(e.kind) + " · " + format.format(Date((e.date * 1000).toLong())) + (if (e.versions.size > 1) " · " + L("${e.versions.size} 版", "${e.versions.size} versions", "${e.versions.size} 版") else ""),
-                        onClick = { push(AiRoute.HistoryDetail(e.id)) },
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().clickable { push(AiRoute.HistoryDetail(e.id)) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        KindSquare(e.versionKind(e.shownIndex), 20)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row {
+                                Text(e.shown.ifEmpty { e.original }.replace('\n', ' '), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(format.format(Date((e.date * 1000).toLong())), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(
+                                (if (e.kind == AIHistoryEntry.Kind.ANSWER) L("问：", "Q: ", "質問：") else "") + e.original.replace('\n', ' ') +
+                                    (if (e.versions.size > 1) " · " + L("${e.versions.size} 版", "${e.versions.size} versions", "${e.versions.size} 版") else ""),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
-        if (entries.isNotEmpty()) {
-            Group {
-                ActionRow(L("清空历史", "Clear History", "履歴を消去"), destructive = true) { confirmClear = true }
+    }
+    if (confirmClear) ClearHistoryDialog({ confirmClear = false }) { tick++ }
+}
+
+private fun historyCaption(history: AIHistory): String {
+    val here = L("只存在这台手机上", "Only on this phone", "この端末にだけ保存")
+    if (!history.isEnabled || history.retention == AIHistory.Retention.FOREVER) return here
+    return here + L(" · 保留 ", " · Kept ", " · 保存 ") + history.retention.title
+}
+
+/** 功能色小方块：润色紫、问答蓝、帮回绿。 */
+@Composable
+private fun KindSquare(kind: AIHistoryEntry.Kind, size: Int) {
+    val color = when (kind) {
+        AIHistoryEntry.Kind.POLISH -> Color(0xFF7C5CFF)
+        AIHistoryEntry.Kind.ANSWER -> Color(0xFF0A84FF)
+        AIHistoryEntry.Kind.REPLY -> Color(0xFF30B060)
+    }
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)).background(color))
+}
+
+@Composable
+private fun ClearHistoryDialog(onDismiss: () -> Unit, onCleared: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L("清空全部历史？", "Clear all history?", "すべての履歴を消去しますか？")) },
+        text = { Text(L("这台手机上的润色和问答记录都会删除。", "All polish and Q&A records on this phone will be deleted.", "この端末の整える・質問の記録がすべて削除されます。")) },
+        confirmButton = {
+            TextButton(onClick = {
+                AiServices.history.clear()
+                onDismiss()
+                onCleared()
+            }) { Text(L("清空", "Clear", "消去"), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("取消", "Cancel", "キャンセル")) } },
+    )
+}
+
+/** 历史记录设置（iOS HistorySettingsView）：记录开关、保留时间（一列可勾选的行）、清空。 */
+@Composable
+fun HistorySettingsScreen(onBack: () -> Unit) {
+    val history = AiServices.history
+    var enabled by remember { mutableStateOf(history.isEnabled) }
+    var retention by remember { mutableStateOf(history.retention) }
+    var confirmClear by remember { mutableStateOf(false) }
+    Page(L("历史记录设置", "History Settings", "履歴の設定"), onBack) {
+        Group(footer = L("关掉后不再记录新的，已有的留着，可以手动清空。键盘里正在用的这一轮（结果卡上的几版）不受影响。",
+            "When off, nothing new is recorded; existing records stay until you clear them. The round in use on the keyboard (the versions on the result card) isn't affected.",
+            "オフにすると新しい記録はされません。既存の記録は残り、手動で消去できます。キーボードで使用中の回（結果カードの各版）には影響しません。")) {
+            SwitchRow(L("记录润色和问答", "Keep Polish and Q&A History", "整える・質問を記録"), enabled) {
+                history.isEnabled = it
+                enabled = it
             }
         }
+        Group(header = L("保留时间", "Keep For", "保存期間"),
+            footer = L("超过时间的自动删除。最多存 1,000 条，满了先删最早的。", "Older records are deleted automatically. Up to 1,000 records are kept; when full, the oldest go first.", "期間を過ぎた記録は自動で削除されます。最大 1,000 件で、いっぱいになると古いものから削除されます。")) {
+            AIHistory.Retention.entries.forEachIndexed { i, option ->
+                if (i > 0) RowDivider()
+                CheckRow(option.title, option == retention) {
+                    history.retention = option
+                    retention = option
+                }
+            }
+        }
+        Group(footer = L("历史只存在这台手机上，不上传，也不会发给 AI 服务商。删除 App 会一起删掉。", "History stays on this phone. It's never uploaded or sent to AI providers. Deleting the app deletes it too.", "履歴はこの端末にだけ保存され、アップロードも AI サービスへの送信もされません。アプリを削除すると一緒に削除されます。")) {
+            ActionRow(L("清空全部历史", "Clear All History", "履歴をすべて消去"), destructive = true) { confirmClear = true }
+        }
     }
-    if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(L("清空全部历史？", "Clear all history?", "すべての履歴を消去しますか？")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    history.clear()
-                    confirmClear = false
-                    tick++
-                }) { Text(L("清空", "Clear", "消去"), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
-        )
-    }
+    if (confirmClear) ClearHistoryDialog({ confirmClear = false }) {}
 }
 
 private fun kindTitle(kind: AIHistoryEntry.Kind) = when (kind) {

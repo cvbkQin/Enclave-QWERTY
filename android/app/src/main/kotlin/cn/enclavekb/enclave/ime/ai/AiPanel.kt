@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.ai
 
+import androidx.compose.ui.res.stringResource
+import cn.enclavekb.enclave.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,9 +72,12 @@ object AiPanelMetrics {
     const val RESULT_KEY_WIDTH = 36f
     const val RESULT_KEY_GAP = 6f
     fun gateHeight(gate: AiController.Gate) = when (gate) {
-        is AiController.Gate.NoKey -> 92f
+        // 没配接口卡用回答卡展开后的 5 行高（iOS cardTall：卡 110 + 识意框 30），整张放得下；
+        // 同意卡字多，照 iOS 178 / 196 再留几点给安卓字体。字号调大还放不下时只滚说明文字（GateNote）。
+        is AiController.Gate.NoKey -> TALL_PANEL
         is AiController.Gate.Consent -> if (gate.previous == null) 182f else 200f
     }
+    private const val TALL_PANEL = 140f
 }
 
 /**
@@ -93,7 +99,7 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel) {
         Modifier
             .padding(start = inset.dp, end = inset.dp, top = AiPanelMetrics.PANEL_TOP.dp)
             .fillMaxWidth()
-            .height(AiPanelMetrics.panelHeight(model.landscape, ai.cardTall).dp),
+            .height(AiPanelMetrics.panelHeight(model.landscape, ai.cardTall || ai.aiBlocked).dp),
     ) {
         if (!editing) {
             ResultKey(ai, Modifier.width(AiPanelMetrics.RESULT_KEY_WIDTH.dp).fillMaxHeight())
@@ -325,6 +331,8 @@ private fun ResultBody(ai: AiController) {
             } else {
                 val scroll = rememberScrollState()
                 LaunchedEffect(display, ai.isRunning) { if (ai.isRunning) scroll.scrollTo(scroll.maxValue) }
+                // iOS AC3 定稿 A：收起时正文正好两整行（行高 20），最下面 7 渐隐到卡片底色，不露半截字；多的在卡片里上下滑。
+                Box(if (ai.cardTall) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
                 Text(
                     buildAnnotatedString {
                         append(display)
@@ -348,6 +356,10 @@ private fun ResultBody(ai: AiController) {
                         },
                     fontSize = dpSp(15f), lineHeight = dpSp(20f), color = if (faded) colors.secondary else colors.text,
                 )
+                if (scroll.value < scroll.maxValue) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(c.panelFill.copy(alpha = 0f), c.panelFill))))
+                }
+                }
             }
         }
         if (!ai.isRunning && (ai.hasResult || ai.stoppedAnswer != null)) {
@@ -380,8 +392,8 @@ private fun Pager(ai: AiController, index: Int, count: Int) {
 private fun HintBody(ai: AiController) {
     val colors = LocalKeyboardColors.current
     val text = ai.notice ?: when {
-        ai.helpShowsPending && !ai.helpFieldHasText -> L("刚复制了对方的话：点「帮回」帮你回复，下面的框里可以写怎么回。", "You just copied a message: tap Reply to answer it. Write how to reply in the box below.", "相手のメッセージをコピーしました。「返信」で返信します。下の欄に返し方を書けます。")
-        else -> L("点「润色」改输入框里的话；在下面的框里写问题或要求，点回车让 AI 判断是改写还是回答。", "Tap Polish to rewrite what you typed. Or type a question or request below and tap return.", "「整える」で入力した文章を書き換えます。下の欄に質問や依頼を書いて改行キーを押すと AI が判断します。")
+        ai.helpShowsPending && !ai.helpFieldHasText -> stringResource(R.string.ime_ai_hint_copied)
+        else -> stringResource(R.string.ime_ai_hint_empty)
     }
     Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = dpSp(13.5f), color = colors.secondary, lineHeight = dpSp(18f))
 }
@@ -391,13 +403,16 @@ private fun HintBody(ai: AiController) {
 private fun Checklist(ai: AiController) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
-    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(L("还没有配置 AI 接口", "No AI API set up yet", "AI の API がまだ設定されていません"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
-            Text(L("在 App 的「接口」里填服务商的地址、模型和你自己的 API Key。", "Add the provider URL, model and your own API key on the API page in the app.", "アプリの「API」でサービスの URL、モデル、自分の API キーを入力してください。"), fontSize = dpSp(12.5f), color = c.cardBody, maxLines = 2)
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.ime_ai_nokey_title), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        GateNote(
+            stringResource(R.string.ime_ai_nokey_note),
+            fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f),
+        )
+        Row {
+            Spacer(Modifier.weight(1f))
+            GateButton(L("去配置", "Set Up", "設定"), primary = true) { ai.openApiSettings() }
         }
-        Spacer(Modifier.width(8.dp))
-        GateButton(L("去配置", "Set Up", "設定"), primary = true) { ai.openApiSettings() }
     }
 }
 
@@ -587,16 +602,21 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
             contentAlignment = Alignment.CenterStart,
         ) {
             if (ai.instruction.isEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (active) Box(Modifier.size(2.dp, 17.dp).background(if (blink) c.askActiveLine else Color.Transparent))
                     Spacer(Modifier.width(2.dp))
                     Text(
                         when {
                             ai.helpWait != null || ai.session?.currentIsReply == true -> L("补充要求，再点「帮回」重写", "Add a request, then tap Reply again", "指示を足して「返信」で書き直し")
-                            else -> L("写问题或要求，回车让 AI 判断", "Ask or request, then tap return", "質問や依頼を書いて改行キー")
+                            else -> stringResource(R.string.ime_ai_ask_placeholder)
                         },
+                        Modifier.weight(1f, fill = false),
                         fontSize = dpSp(14f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    if (!active) {
+                        Spacer(Modifier.weight(1f))
+                        Text(stringResource(R.string.ime_ai_ask_tap), Modifier.padding(start = 6.dp), fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1)
+                    }
                 }
             } else {
                 val caret = ai.instructionCaret.coerceIn(0, ai.instruction.length)
@@ -647,11 +667,12 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                         Icon(AiIcons.sparkle, null, Modifier.size(14.dp), tint = Color(0xFFFFE9A8))
                     }
                     Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(L("先配置 AI 接口", "Set up an AI API first", "先に AI の API を設定してください"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
-                        Text(L("在 App 的「接口」里填服务商的地址、模型和你自己的 API Key。", "Add the provider URL, model and your own API key on the API page in the app.", "アプリの「API」でサービスの URL、モデル、自分の API キーを入力してください。"), fontSize = dpSp(12.5f), color = c.cardBody, maxLines = 2)
-                    }
+                    Text(stringResource(R.string.ime_ai_nokey_title), Modifier.weight(1f), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                GateNote(
+                    stringResource(R.string.ime_ai_nokey_note),
+                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f).padding(start = 40.dp),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
                     GateButton(L("取消", "Cancel", "キャンセル"), primary = false) { ai.dismissGate() }
@@ -687,10 +708,10 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                         fontSize = dpSp(12f), color = c.cardNote,
                     )
                 }
-                Text(
+                GateNote(
                     if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
                     else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                    Modifier.weight(1f), fontSize = dpSp(12f), color = c.cardNote, lineHeight = dpSp(16f),
+                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier.weight(1f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.clickable { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
@@ -699,6 +720,18 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                     GateButton(if (answer) L("同意并提问", "Agree and Ask", "同意して質問") else L("同意并润色", "Agree and Polish", "同意して整える"), primary = true) { ai.acceptConsent() }
                 }
             }
+        }
+    }
+}
+
+/** 提示卡的说明文字：占标题和按钮之间剩下的高度，放不下（字号调大）时只有这几行上下滑，下沿渐隐到卡片底色。 */
+@Composable
+private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier) {
+    val scroll = rememberScrollState()
+    Box(modifier.fillMaxWidth()) {
+        Text(text, Modifier.fillMaxWidth().verticalScroll(scroll), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
+        if (scroll.value < scroll.maxValue) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(fadeTo.copy(alpha = 0f), fadeTo))))
         }
     }
 }

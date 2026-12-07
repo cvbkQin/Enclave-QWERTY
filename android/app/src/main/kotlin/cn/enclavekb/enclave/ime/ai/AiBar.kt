@@ -1,5 +1,7 @@
 package cn.enclavekb.enclave.ime.ai
 
+import androidx.compose.ui.res.stringResource
+import cn.enclavekb.enclave.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,12 +50,16 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.StylePreset
 import cn.enclavekb.enclave.ime.keyboard.KeyIcons
@@ -199,14 +206,10 @@ fun AiBar(
                 fontSize = dpSp(15f), color = if (voiceStatusOpensApp) c.warning else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else {
-            Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            AiKeyStrip(Modifier.weight(1f), reveal = ai.helpKeyShown) { helpRight ->
                 if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
                 if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
-                if (ai.helpKeyShown) HelpKey(ai, h)
+                if (ai.helpKeyShown) Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
                 ai.voiceText?.let { VoicePolishKey(ai, h) }
                 val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
                 if (pins.isNotEmpty()) {
@@ -215,7 +218,7 @@ fun AiBar(
                 }
                 if (ai.aiBlocked) {
                     Text(
-                        L("配置 AI 接口后可用润色、问答", "Set up an AI API to polish and ask", "AI の API を設定すると使えます"),
+                        stringResource(R.string.ime_ai_blocked),
                         Modifier.clickable { ai.togglePanel() }.padding(horizontal = 4.dp),
                         fontSize = dpSp(13f), color = colors.secondary, maxLines = 1,
                     )
@@ -226,6 +229,51 @@ fun AiBar(
         mic()
         Spacer(Modifier.width(5.dp))
         UndoRedoPair(ai, h)
+    }
+}
+
+/**
+ * AI 栏中间能左右滑的一段（iOS AIKeyStrip）：哪边还有被遮住的键，哪边就渐隐（约这一段的 9%，最少 12）；
+ * 滑到头那边收掉。[reveal] 变成 true 时（帮回键弹出）0.2 秒滑到让它露出来。
+ */
+@Composable
+private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.(helpRight: (Float) -> Unit) -> Unit) {
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    var width by remember { mutableStateOf(0) }
+    var revealRight by remember { mutableStateOf(0f) }
+    androidx.compose.runtime.LaunchedEffect(reveal, revealRight, width) {
+        if (!reveal || width == 0 || revealRight <= 0f) return@LaunchedEffect
+        val pad = with(density) { 8.dp.toPx() }
+        val target = (revealRight + pad - width).toInt().coerceIn(0, scroll.maxValue)
+        if (target > scroll.value) scroll.animateScrollTo(target, androidx.compose.animation.core.tween(200))
+    }
+    val left = scroll.value > 0
+    val right = scroll.value < scroll.maxValue
+    val leftAlpha by androidx.compose.animation.core.animateFloatAsState(if (left) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeL")
+    val rightAlpha by androidx.compose.animation.core.animateFloatAsState(if (right) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeR")
+    Row(
+        modifier
+            .onGloballyPositioned { width = it.size.width }
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val fade = maxOf(12.dp.toPx(), size.width * 0.09f)
+                if (leftAlpha > 0f) drawRect(
+                    Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 1f - leftAlpha), Color.Black), startX = 0f, endX = fade),
+                    size = androidx.compose.ui.geometry.Size(fade, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+                if (rightAlpha > 0f) drawRect(
+                    Brush.horizontalGradient(listOf(Color.Black, Color.Black.copy(alpha = 1f - rightAlpha)), startX = size.width - fade, endX = size.width),
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width - fade, 0f),
+                    size = androidx.compose.ui.geometry.Size(fade, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            }
+            .horizontalScroll(scroll),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        content { revealRight = it }
     }
 }
 
@@ -439,25 +487,48 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
     val c = aiColors()
     val m = model.metrics
     val h = chipHeight(model.landscape)
-    Row(modifier.fillMaxSize().padding(horizontal = (m.sidePadding + m.keyInsetX).dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(AiIcons.pencil, null, Modifier.size(15.dp), tint = c.purpleText)
-        Spacer(Modifier.width(6.dp))
-        Text(L("正在改卡片里的字", "Editing the card", "カードを編集中"), Modifier.weight(1f), fontSize = dpSp(14f), color = colors.secondary, maxLines = 1)
+    // iOS CardEditHint（FE3）：左边浅紫胶囊「✎ 正在修改 AI 结果」，右边「取消修改」白胶囊 84 宽、「✓ 完成修改」紫色渐变 104 宽。
+    Row(modifier.fillMaxSize().padding(horizontal = (m.sidePadding + m.keyInsetX).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.weight(1f, fill = false).height(30.dp).clip(RoundedCornerShape(50)).background(c.selectedFill).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(AiIcons.pencil, null, Modifier.size(13.dp), tint = c.purpleText)
+            Spacer(Modifier.width(4.dp))
+            ShrinkText(stringResource(R.string.ime_ai_editing), 13f, FontWeight.SemiBold, c.purpleText)
+        }
+        Spacer(Modifier.weight(0.001f))
         Box(
             Modifier.size(84.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.key).clickable { ai.cancelCardEdit() },
             contentAlignment = Alignment.Center,
-        ) { Text(L("取消", "Cancel", "キャンセル"), fontSize = dpSp(15f), color = colors.text) }
-        Spacer(Modifier.width(6.dp))
-        Box(
-            Modifier.size(104.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.purple).clickable { ai.finishCardEdit() },
-            contentAlignment = Alignment.Center,
-        ) { Text(L("完成修改", "Done", "完了"), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = Color.White) }
+        ) { ShrinkText(stringResource(R.string.ime_ai_edit_cancel), 14f, FontWeight.SemiBold, colors.text) }
+        Row(
+            Modifier.size(104.dp, h.dp).clip(RoundedCornerShape(50))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))))
+                .clickable { ai.finishCardEdit() },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(AiIcons.check, null, Modifier.size(13.dp), tint = Color.White)
+            Spacer(Modifier.width(4.dp))
+            ShrinkText(stringResource(R.string.ime_ai_edit_done), 14f, FontWeight.SemiBold, Color.White)
+        }
     }
 }
 
+/** 一行字，放不下先缩到 0.7（iOS minimumScaleFactor 0.7）。 */
+@Composable
+private fun ShrinkText(text: String, size: Float, weight: FontWeight, color: Color) {
+    androidx.compose.foundation.text.BasicText(
+        text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = androidx.compose.ui.text.TextStyle(fontSize = dpSp(size), fontWeight = weight, color = color),
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = dpSp(size * 0.7f), maxFontSize = dpSp(size), stepSize = 0.5.sp),
+    )
+}
+
 /**
- * 风格下拉框（iOS StyleDropdown，196 宽）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
- * 润色的最上面一行是帮回；每一行右边图钉固定到 AI 栏（最多 5 个）；底下一行「在 App 里管理风格」。
+ * 风格下拉框（iOS StyleDropdown，224 宽）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
+ * 润色的最上面一行是帮回，再是小标题、各风格（36 高，右边图钉固定到 AI 栏，最多 5 个）、「＋ 添加润色风格」，底下一行「已固定 N / 5」。
+ * 高度不超过 AI 栏下面剩下的，放不下在框里滚。
  */
 @Composable
 fun AiOverlays(ai: AiController, rootHeight: Float) {
@@ -473,9 +544,11 @@ fun AiOverlays(ai: AiController, rootHeight: Float) {
         if (row != null) {
             val chip = AiLayout.chips[row]
             if (chip != null) {
-                val x = with(density) { chip.left.toDp() }
+                // 224 宽：靠右的键弹出时往左挪，不出屏。
+                val screenW = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+                val x = with(density) { chip.left.toDp() }.coerceAtMost(screenW - 224.dp - 4.dp).coerceAtLeast(4.dp)
                 val y = with(density) { chip.bottom.toDp() } + 4.dp
-                val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(120.dp)
+                val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(140.dp)
                 StyleDropdown(ai, row, Modifier.offset(x = x, y = y).heightIn(max = maxH))
             }
         }
@@ -498,23 +571,40 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
     val styles = if (answer) ai.settings.answerStyles else ai.settings.styles
     val selected = if (answer) ai.settings.selectedAnswerStyle?.id else ai.settings.selectedStyle?.id
     val accent = if (answer) c.answerText else c.purpleText
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    // 打开时滚到当前选中的那条（放得下时 maxValue 是 0，不动）。
+    androidx.compose.runtime.LaunchedEffect(row, scroll.maxValue) {
+        val index = styles.indexOfFirst { it.id == selected }
+        if (index > 0 && scroll.maxValue > 0) {
+            val item = with(density) { DROPDOWN_ITEM.dp.toPx() }
+            scroll.scrollTo((item * index - item).toInt().coerceIn(0, scroll.maxValue))
+        }
+    }
     Column(
         modifier
-            .width(196.dp)
+            .width(224.dp)
             .shadow(10.dp, RoundedCornerShape(12.dp))
             .background(c.dropdownFill, RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
-            .pointerInput(Unit) { detectTapGestures { } },
+            .pointerInput(Unit) { detectTapGestures { } }
+            .padding(6.dp),
     ) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            if (!answer && ai.helpReplyAvailable) {
-                DropdownRow(
-                    title = L("帮回 · 用「${ai.settings.selectedStyle?.displayName ?: ""}」", "Help Reply · ${ai.settings.selectedStyle?.displayName ?: ""}", "返信アシスト・${ai.settings.selectedStyle?.displayName ?: ""}"),
-                    selected = false, tint = c.helpText, fill = if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent,
-                    pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, icon = AiIcons.help,
-                ) { ai.helpRowTapped() }
-                Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
-            }
+        if (!answer && ai.helpReplyAvailable) {
+            DropdownRow(
+                title = L("帮回 · 用「${ai.settings.selectedStyle?.displayName ?: ""}」", "Help Reply · in \"${ai.settings.selectedStyle?.displayName ?: ""}\"", "返信アシスト・「${ai.settings.selectedStyle?.displayName ?: ""}」で"),
+                selected = false, tint = c.helpText, fill = if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent,
+                pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, icon = AiIcons.help,
+            ) { ai.helpRowTapped() }
+            Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().height(0.5.dp).background(colors.secondary.copy(alpha = 0.25f)))
+        }
+        // 小标题（iOS 11.5 灰）。
+        Text(
+            stringResource(if (answer) R.string.ime_ai_answer_styles_title else R.string.ime_ai_polish_styles_title),
+            Modifier.height(26.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
+            fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
             styles.forEach { style ->
                 DropdownRow(
                     title = style.displayName, selected = style.id == selected, tint = accent,
@@ -522,16 +612,29 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
                     pinned = ai.settings.isPinned(style.id), onPin = { ai.togglePin(style) }, icon = null,
                 ) { if (answer) ai.selectAnswerStyle(style) else ai.selectStyle(style) }
             }
+            // 「＋ 添加润色风格」：打开 App 的提示词页。
+            Row(
+                Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).clickable { ai.openPrompts() }.padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "＋ " + stringResource(if (answer) R.string.ime_ai_add_answer_style else R.string.ime_ai_add_polish_style),
+                    fontSize = dpSp(15f), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
+        val count = ai.settings.pinnedStyleIDs.size
         Text(
-            if (ai.pinLimitHit) L("最多固定 5 个", "You can pin up to 5", "固定できるのは 5 つまで")
-            else L("图钉：固定到 AI 栏（${ai.settings.pinnedStyleIDs.size} / 5）", "Pin to the AI bar (${ai.settings.pinnedStyleIDs.size} / 5)", "ピンで AI バーに固定（${ai.settings.pinnedStyleIDs.size} / 5）"),
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            fontSize = dpSp(11.5f), color = if (ai.pinLimitHit) Color(0xFFE5484D) else colors.secondary, maxLines = 1,
+            if (ai.pinLimitHit) stringResource(R.string.ime_ai_pin_limit, "5")
+            else stringResource(R.string.ime_ai_pinned_count, count.toString(), "5"),
+            Modifier.height(38.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
+            fontSize = dpSp(11f), fontWeight = if (ai.pinLimitHit) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (ai.pinLimitHit) Color(0xFFE5484D) else colors.secondary, maxLines = 2, lineHeight = dpSp(14f),
         )
     }
 }
+
+private const val DROPDOWN_ITEM = 36f
 
 @Composable
 private fun DropdownRow(
@@ -539,7 +642,7 @@ private fun DropdownRow(
 ) {
     val colors = LocalKeyboardColors.current
     Row(
-        Modifier.fillMaxWidth().height(40.dp).background(fill).clickable(onClick = onTap).padding(start = 12.dp),
+        Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).background(fill).clickable(onClick = onTap).padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -554,7 +657,7 @@ private fun DropdownRow(
             color = if (selected || icon != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Box(
-            Modifier.size(40.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) "取消固定" else "固定" },
+            Modifier.size(36.dp).clickable(onClick = onPin).semantics { contentDescription = if (pinned) "取消固定" else "固定" },
             contentAlignment = Alignment.Center,
         ) {
             Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))

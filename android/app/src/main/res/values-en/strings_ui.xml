@@ -501,4 +501,20 @@
     <string name="ime_voice_cloud_failed">Cloud recognition failed</string>
     <string name="ime_voice_service_died">Voice recognition was stopped by the system</string>
     <string name="ime_voice_service_died_detail">Try again</string>
+    <string name="ime_ai_nokey_title">Add your own API key to use AI</string>
+    <string name="ime_ai_nokey_note">Add the provider URL, model and your own API key under API &amp; Prompts in the app. Pinyin input still works.</string>
+    <string name="ime_ai_hint_copied">You just copied a message. Tap Reply to write a reply; say how to reply below, or leave it blank</string>
+    <string name="ime_ai_hint_empty">Tap the polish key to edit your text in the current style; tap Ask to answer the question below. The result shows here</string>
+    <string name="ime_ai_ask_placeholder">Ask anything, or say how to change it</string>
+    <string name="ime_ai_ask_tap">Tap to type</string>
+    <string name="ime_ai_editing">Editing AI result</string>
+    <string name="ime_ai_edit_cancel">Cancel</string>
+    <string name="ime_ai_edit_done">Done</string>
+    <string name="ime_ai_polish_styles_title">Polish style · Tap the pin to add to the AI bar</string>
+    <string name="ime_ai_answer_styles_title">Answer style · Tap the pin to add to the AI bar</string>
+    <string name="ime_ai_add_polish_style">Add Polish Style</string>
+    <string name="ime_ai_add_answer_style">Add answer style</string>
+    <string name="ime_ai_pinned_count">%1$s / %2$s pinned · Long-press a pinned key to unpin</string>
+    <string name="ime_ai_pin_limit">Up to %1$s pins. Unpin one first.</string>
+    <string name="ime_ai_blocked">Set up AI first</string>
 </resources>

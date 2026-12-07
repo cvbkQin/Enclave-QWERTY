@@ -501,4 +501,20 @@
     <string name="ime_voice_cloud_failed">云端识别失败</string>
     <string name="ime_voice_service_died">语音识别被系统中断了</string>
     <string name="ime_voice_service_died_detail">再按一次试试</string>
+    <string name="ime_ai_nokey_title">AI 要先填你自己的 API Key</string>
+    <string name="ime_ai_nokey_note">在 App 的「接口和提示词」里填服务商的地址、模型和你自己的 API Key。拼音输入不受影响。</string>
+    <string name="ime_ai_hint_copied">刚复制了一句话。点「帮回」写回复；想怎么回可以先写在下面，也可以留空</string>
+    <string name="ime_ai_hint_empty">点润色键，按当前风格改输入框里的话；点「问答」，回答下面写的问题。结果出现在这里</string>
+    <string name="ime_ai_ask_placeholder">问个问题，或说说这段话想怎么改</string>
+    <string name="ime_ai_ask_tap">点这里输入</string>
+    <string name="ime_ai_editing">正在修改 AI 结果</string>
+    <string name="ime_ai_edit_cancel">取消修改</string>
+    <string name="ime_ai_edit_done">完成修改</string>
+    <string name="ime_ai_polish_styles_title">润色风格 · 点图钉固定到 AI 栏</string>
+    <string name="ime_ai_answer_styles_title">问答风格 · 点图钉固定到 AI 栏</string>
+    <string name="ime_ai_add_polish_style">添加润色风格</string>
+    <string name="ime_ai_add_answer_style">添加问答风格</string>
+    <string name="ime_ai_pinned_count">已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消</string>
+    <string name="ime_ai_pin_limit">最多固定 %1$s 个，先点实心图钉取消一个</string>
+    <string name="ime_ai_blocked">先配置 AI 接口</string>
 </resources>
