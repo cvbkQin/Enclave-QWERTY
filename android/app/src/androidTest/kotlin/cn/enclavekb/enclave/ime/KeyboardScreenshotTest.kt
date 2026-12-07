@@ -324,6 +324,13 @@ class KeyboardScreenshotTest {
                 press(service, KeyAction.Letter('n'))
                 shot("48-dp-landscape-dynamic")
                 reset(service)
+                // 横屏候选栏最左边的拼音键：双拼没有别的切法，点了上屏全拼；拼不成的两个键标红。
+                setHintMode(service, null)
+                "nihcfk".forEach { press(service, KeyAction.Letter(it)) }
+                assertTrue("双拼没有别的切法", service.model.pinyinSegmentations.isEmpty())
+                assertTrue("拼音键能点上屏全拼", service.model.canCommitFullPinyin)
+                shot("49-dp-landscape-bad-pair")
+                reset(service)
             }
         } finally {
             runBlocking { Prefs.updateSettings { it.with("doublePinyinHintMode", null) } }

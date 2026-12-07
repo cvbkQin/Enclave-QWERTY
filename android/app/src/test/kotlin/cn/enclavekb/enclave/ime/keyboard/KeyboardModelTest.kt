@@ -157,6 +157,14 @@ class KeyboardModelTest {
         assertFalse(model.showsFullPinyinTip)
         model.commitFullPinyin()
         assertEquals("分段选过的字原样带上", "你hao", output.committed.last())
+        // 双拼的按键串没有别的切法（iOS pinyinSegmentations）：横屏的拼音键点了上屏全拼，不按全拼切法重输按键。
+        model.apply(InputOutput(preedit = "xi an", candidates = listOf("西安"), raw = "xijj"))
+        assertEquals(emptyList<String>(), model.pinyinSegmentations)
+        assertTrue(model.canCommitFullPinyin)
+        model.doublePinyin = null
+        model.apply(InputOutput(preedit = "xi an", candidates = listOf("西安"), raw = "xian"))
+        assertTrue("全拼照旧有切法", model.pinyinSegmentations.size > 1)
+        model.doublePinyin = DoublePinyin.FLYPY
         // 只剩选过的字、没有拼音字母时不能点。
         model.apply(InputOutput(preedit = "你好", candidates = listOf("你好"), raw = "nihc", selected = "4\t你好"))
         assertFalse(model.canCommitFullPinyin)

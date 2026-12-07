@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -184,10 +185,15 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     val showsBubble = kind.typesCharacter && !model.nineGrid
     // 全键盘的功能键灰底，按下（和 shift 打开时）变成字母键的白（02 对照 12-07）；九宫格全是白键。
     val function = !model.nineGrid && isFunctionKey(kind)
+    // 双拼「跟着按键变」拼不上的键：键底也退下去（iOS charKey.opacity(0.7)，SP7）。按键色 70% 叠在键盘底色上，
+    // 不用半透明（阴影会透出来）：浅色约 #F1F2F4、深色约 #3F3F41（02 对照 12-07）。
+    val unfit = kind is KeyKind.Letter && kind.letter.length == 1 &&
+        model.keyHintScheme?.keyFits(kind.letter[0], model.keyHintPhase) == false
     val fill = when {
         look != null -> if (look.solid) colors.purple.copy(alpha = if (pressed) 0.75f else 1f) else colors.returnSoft.copy(alpha = if (pressed) 0.7f else 1f)
         function -> if (pressed || (kind == KeyKind.Shift && model.shift != ShiftState.OFF)) colors.key else colors.functionKey
         pressed && !showsBubble -> colors.pressedKey
+        unfit -> lerp(colors.board, colors.key, 0.7f)
         else -> colors.key
     }
     val foreground = when {

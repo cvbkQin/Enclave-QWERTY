@@ -755,10 +755,10 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         return syllable.lowercase().takeIf { s -> s.all { it.isLetter() } }
     }
 
-    /** 全键盘：正在拼的拼音有几种切法时并列（xi'an、xian），现在这种在前；只有一种时不列。 */
+    /** 全键盘：正在拼的拼音有几种切法时并列（xi'an、xian），现在这种在前；只有一种时不列。双拼的按键串没有别的切法（同 iOS）。 */
     val pinyinSegmentations: List<String>
         get() {
-            if (showsNineKey || !isComposing || !composition.all { it.code < 128 }) return emptyList()
+            if (showsNineKey || doublePinyin != null || !isComposing || !composition.all { it.code < 128 }) return emptyList()
             val letters = rawInput.filter { it.isLetter() }.lowercase()
             if (letters.isEmpty() || letters.length > 16) return emptyList()
             val current = composition.split(' ', '\'').filter { it.isNotEmpty() }.joinToString("'").lowercase()

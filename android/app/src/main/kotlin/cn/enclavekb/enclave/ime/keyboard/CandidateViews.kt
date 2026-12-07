@@ -54,6 +54,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -119,10 +122,7 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
 private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
     val colors = LocalKeyboardColors.current
     val raw = model.rawInput
-    val from = model.selections.lastOrNull()?.first ?: 0
-    val groups = DoublePinyin.pairs(raw, from)
-    val marks = model.doublePinyinHintMode != DoublePinyinHintMode.OFF && !model.doublePinyinMixFull
-    val bad = groups.filter { marks && it.keys.length == 2 && !scheme.isSyllableCode(it.keys) }.flatMap { it.start until it.end }.toSet()
+    val bad = DoublePinyinMarks(model, scheme).bad
     val hint = Color(0xFF8E8E93)
     Row(
         Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -145,23 +145,11 @@ private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            // 平时就是引擎的拼写；有拼不成的键对、又没分段选过时，按键对自己拼（拼得成的换成全拼，拼不成的照写按键标红：ni bz）。
-            if (bad.isEmpty() || from > 0) {
-                Text(model.composition, fontSize = dpSp(17f), color = foreground, maxLines = 1)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (group in groups) {
-                        if (group.start in bad) {
-                            Text(markedKeys(group.keys, group.keys.indices.toSet(), colors.dark), fontSize = dpSp(17f), color = foreground, maxLines = 1)
-                        } else {
-                            Text(scheme.readings[group.keys] ?: group.keys, fontSize = dpSp(17f), color = foreground, maxLines = 1)
-                        }
-                    }
-                }
-            }
+            DoublePinyinReading(model, scheme, 17f, foreground)
             KeyIcon(KeyIcons.arrowUp, 11f, hint)
         }
-        if (raw.isNotEmpty()) {
+        // 第一次的提示条显示时，按键小块先让位（02 对照 12-07：320 宽整句放得下）。
+        if (raw.isNotEmpty() && !model.showsFullPinyinTip) {
             Text(
                 markedKeys(raw, bad, colors.dark),
                 Modifier
@@ -172,20 +160,79 @@ private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
         }
         Spacer(Modifier.weight(1f))
         if (model.showsFullPinyinTip) {
-            Text(
-                stringResource(R.string.ime_dp_full_tip, model.fullPinyinText),
-                Modifier
-                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(50))
-                    .clickable { model.showsFullPinyinTip = false }
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                fontSize = dpSp(12f), fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            FullPinyinTip(stringResource(R.string.ime_dp_full_tip, model.fullPinyinText)) { model.showsFullPinyinTip = false }
         } else {
             Text(
                 stringResource(if (scheme == DoublePinyin.ZIRANMA) R.string.ime_dp_ziranma else R.string.ime_dp_flypy),
                 fontSize = dpSp(12f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** 双拼按的键两两配对；拼不成音节的两个键的位置（SP6 ③），键上提示关掉、或也认全拼时不标。 */
+private class DoublePinyinMarks(model: KeyboardModel, scheme: DoublePinyin) {
+    val from = model.selections.lastOrNull()?.first ?: 0
+    val groups = DoublePinyin.pairs(model.rawInput, from)
+    val bad: Set<Int> = if (model.doublePinyinHintMode == DoublePinyinHintMode.OFF || model.doublePinyinMixFull) {
+        emptySet()
+    } else {
+        groups.filter { it.keys.length == 2 && !scheme.isSyllableCode(it.keys) }.flatMap { it.start until it.end }.toSet()
+    }
+}
+
+/**
+ * 双拼的全拼（拼音行的浅键帽、横屏候选栏最左边的拼音键共用）：平时就是引擎的拼写；有拼不成的键对、又没分段选过时，
+ * 按键对自己拼（拼得成的换成全拼，拼不成的照写按键标红：ni bz）。放不下末尾省略号。
+ */
+@Composable
+private fun DoublePinyinReading(model: KeyboardModel, scheme: DoublePinyin, size: Float, color: Color) {
+    val colors = LocalKeyboardColors.current
+    val marks = DoublePinyinMarks(model, scheme)
+    val text = if (marks.bad.isEmpty() || marks.from > 0) {
+        AnnotatedString(model.composition)
+    } else {
+        buildAnnotatedString {
+            marks.groups.forEachIndexed { i, group ->
+                if (i > 0) append(' ')
+                if (group.start in marks.bad) append(markedKeys(group.keys, group.keys.indices.toSet(), colors.dark))
+                else append(scheme.readings[group.keys] ?: group.keys)
+            }
+        }
+    }
+    Text(text, fontSize = dpSp(size), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/**
+ * 双拼第一次组字时的黑色提示条（SP6 ①）：放不下先缩字，最小 0.85（同 iOS minimumScaleFactor），
+ * 再放不下末尾省略号，不硬切（02 对照 12-07）。
+ */
+@Composable
+private fun FullPinyinTip(text: String, onTap: () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val padding = 9.dp
+        val available = constraints.maxWidth - with(density) { (padding * 2).roundToPx() }
+        val size = remember(text, available, density) {
+            val max = 12f
+            val min = max * 0.85f
+            var s = max
+            while (s > min) {
+                val style = TextStyle(fontSize = with(density) { s.dp.toSp() }, fontWeight = FontWeight.Medium)
+                if (measurer.measure(text, style, maxLines = 1, softWrap = false).size.width <= available) break
+                s -= 0.25f
+            }
+            maxOf(s, min)
+        }
+        Text(
+            text,
+            Modifier
+                .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(50))
+                .clickable(onClick = onTap)
+                .padding(horizontal = padding, vertical = 5.dp),
+            fontSize = dpSp(size), fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -273,7 +320,13 @@ private fun SegmentChip(model: KeyboardModel) {
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(model.currentSegmentation, fontSize = dpSp(15f), color = colors.text, maxLines = 1)
+        val scheme = model.doublePinyin
+        if (scheme != null) {
+            // 双拼：和竖屏拼音行一样写全拼，拼不成的两个键标红（02 对照 12-07）。
+            DoublePinyinReading(model, scheme, 15f, colors.text)
+        } else {
+            Text(model.currentSegmentation, fontSize = dpSp(15f), color = colors.text, maxLines = 1)
+        }
         if (canChoose) {
             Spacer(Modifier.width(3.dp))
             KeyIcon(if (model.segmentMenu) KeyIcons.chevronUp else KeyIcons.chevronDown, 12f, colors.secondary)
