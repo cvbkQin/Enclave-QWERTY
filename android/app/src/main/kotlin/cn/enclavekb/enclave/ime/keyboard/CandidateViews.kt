@@ -130,8 +130,62 @@ fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modi
                 Text("词库还没部署，点这里打开飞地输入法 App 部署", fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
-            model.predictions.isNotEmpty() -> PredictionBar(model)
+            model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
             else -> Toolbar(model, voiceStatus)
+        }
+    }
+}
+
+/** 横屏全键盘候选栏最前面的切法键：「ni'hao ⌄」，按键底色；点开切法列表。 */
+@Composable
+private fun SegmentChip(model: KeyboardModel) {
+    val colors = LocalKeyboardColors.current
+    val canChoose = model.pinyinSegmentations.isNotEmpty()
+    Row(
+        Modifier
+            .padding(end = 6.dp)
+            .height(28.dp)
+            .keyShadow(colors.keyShadow, 14.dp)
+            .background(colors.key, RoundedCornerShape(14.dp))
+            .clickable(enabled = canChoose) { model.toggleSegmentMenu() }
+            .semantics { contentDescription = "切法" }
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(model.currentSegmentation, fontSize = dpSp(15f), color = colors.text, maxLines = 1)
+        if (canChoose) {
+            Spacer(Modifier.width(3.dp))
+            KeyIcon(if (model.segmentMenu) KeyIcons.chevronUp else KeyIcons.chevronDown, 12f, colors.secondary)
+        }
+    }
+}
+
+/** 切法列表：从切法键下面弹出，盖在按键上；点一种按这种切法重输。 */
+@Composable
+fun SegmentMenu(model: KeyboardModel) {
+    val colors = LocalKeyboardColors.current
+    val options = model.pinyinSegmentations
+    if (options.isEmpty()) return
+    Column(
+        Modifier
+            .padding(start = 3.dp, top = 2.dp)
+            .widthIn(min = 120.dp)
+            .shadow(6.dp, RoundedCornerShape(10.dp))
+            .background(colors.menuFill, RoundedCornerShape(10.dp))
+            .semantics { contentDescription = "切法列表" },
+    ) {
+        options.forEachIndexed { i, option ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .clickable { model.chooseSegmentation(option) }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(option, fontSize = dpSp(16f), color = if (i == 0) colors.purpleText else colors.text, maxLines = 1)
+            }
         }
     }
 }
@@ -245,6 +299,8 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item { Spacer(Modifier.width(3.dp)) }
+            // 横屏全键盘固定侧边拼音：切法放在最前面一颗键里（LN2 ⑥）。
+            if (model.landscape && !model.showsNineKey) item { SegmentChip(model) }
             itemsIndexed(words) { index, word -> CandidateCell(index, word, first = index == 0) { model.selectCandidate(index) } }
         }
         if (showArrow) {
@@ -466,21 +522,70 @@ fun OperatorColumn(model: KeyboardModel, frame: KRect) {
 @Composable
 fun LandscapeMiddle(model: KeyboardModel, frame: KRect) {
     val colors = LocalKeyboardColors.current
+    val m = model.metrics
     Column(
         Modifier
             .offset(frame.x.dp, frame.y.dp)
             .size(frame.width.dp, frame.height.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        PinyinRow(model, Modifier.height(28.dp))
         if (model.isComposing) {
-            if (model.candidatesExpanded) {
-                Box(Modifier.weight(1f).fillMaxWidth().background(colors.board)) { CandidateGrid(model) }
-            } else {
-                CandidateBar(model, Modifier.height(38.dp))
-            }
+            // 打字中（LN1 ②）：整块都是候选，4 行、上下滑；拼音在左列（侧边拼音）。
+            WordPanel(model, model.candidates, Modifier.weight(1f), candidates = true)
         } else {
-            TopRow(model, null, Modifier.height(38.dp))
+            // 平时（LN1 ①③）：第一行工具栏，下面面板放联想，没有联想时空着。
+            TopRow(model, null, Modifier.height((m.nineRowPitch - m.nineKeyInsetY * 2).dp))
+            Spacer(Modifier.height((m.nineKeyInsetY * 2).dp))
+            WordPanel(model, model.predictions, Modifier.weight(1f), candidates = false)
+        }
+    }
+}
+
+/** 横屏九宫格中间的面板：按键底色、圆角 10，每行 36、行间细线，字 19；候选时第一个浅灰底。 */
+@Composable
+private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modifier, candidates: Boolean) {
+    val colors = LocalKeyboardColors.current
+    val shape = RoundedCornerShape(10.dp)
+    val platformWidth = model::textWidth
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .keyShadow(colors.keyShadow, 10.dp)
+            .clip(shape)
+            .background(colors.key),
+    ) {
+        val rows = remember(words, maxWidth) {
+            CandidateRows.rows(words, maxWidth.value, minimumCell = 48f) { platformWidth(it) * 19f / CandidateRows.FONT_SIZE + 24f }
+        }
+        val list = rememberLazyListState()
+        LaunchedEffect(words.firstOrNull(), model.rawInput) { list.scrollToItem(0) }
+        if (candidates) {
+            LaunchedEffect(list) {
+                snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
+                    if (last >= rows.size - 2 && model.candidates.size in 1..199) model.loadMore()
+                }
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = if (candidates) "候选" else "联想" }, state = list) {
+            itemsIndexed(rows, key = { _, row -> row.id }) { i, row ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
+                Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+                    for (cell in row.cells) {
+                        val first = candidates && cell.index == 0
+                        Box(
+                            Modifier
+                                .width(cell.width.dp)
+                                .fillMaxHeight()
+                                .padding(3.dp)
+                                .then(if (first) Modifier.background(colors.pressedFill, RoundedCornerShape(7.dp)) else Modifier)
+                                .clickable { if (candidates) model.selectCandidate(cell.index) else model.selectPrediction(cell.index) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(cell.word, fontSize = dpSp(19f), color = colors.text, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -148,6 +148,7 @@ private fun KaomojiCell(text: String, modifier: Modifier, onTap: () -> Unit) {
     Box(
         modifier
             .height(38.dp)
+            .keyShadow(colors.keyShadow)
             .clip(RoundedCornerShape(KeyCorner))
             .background(colors.key)
             .clickable(onClick = onTap)
@@ -209,8 +210,9 @@ private fun PanelKey(width: Float, label: String, onTap: () -> Unit) {
     Box(
         Modifier
             .size(width.dp, 40.dp)
+            .keyShadow(colors.keyShadow)
             .clip(RoundedCornerShape(KeyCorner))
-            .background(colors.key)
+            .background(colors.functionKey)
             .clickable(onClick = onTap)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -226,7 +228,8 @@ fun DeleteKey(modifier: Modifier, onPress: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         modifier
-            .background(if (pressed) colors.pressedKey else colors.key, RoundedCornerShape(KeyCorner))
+            .keyShadow(colors.keyShadow)
+            .background(if (pressed) colors.key else colors.functionKey, RoundedCornerShape(KeyCorner))
             .semantics { contentDescription = "退格" }
             .pointerInput(Unit) {
                 awaitEachGesture {

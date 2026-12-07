@@ -120,6 +120,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
     /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词（英文由服务直接设）。 */
     var predictions by mutableStateOf<List<String>>(emptyList())
+    /** 横屏全键盘：候选栏最前面的切法键点开了切法列表（LN2 ⑥）。 */
+    var segmentMenu by mutableStateOf(false)
     /** 九宫格分段选过的词：（结束位置，文字）。 */
     var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
         private set
@@ -130,7 +132,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     val showsNineKey: Boolean get() = chinese && layoutSetting == KeyboardLayoutSetting.NINE_KEY
     /** 按键区现在是九宫格那种排法（九宫格字母页、数字键盘）。 */
     val nineGrid: Boolean get() = (showsNineKey && layer == KeyLayer.LETTERS) || layer == KeyLayer.DIGITS
-    val pinyinSide: Boolean get() = pinyinDisplay == PinyinDisplay.SIDE
+    /** 侧边拼音：横屏固定用侧边（LN1 / LN2），不看「拼音显示」设置。 */
+    val pinyinSide: Boolean get() = landscape || pinyinDisplay == PinyinDisplay.SIDE
     /** 横屏九宫格：拼音和候选在按键中间那块，没有拼音行和候选栏。 */
     val landscapeSplit: Boolean get() = landscape && nineGrid
 
@@ -206,6 +209,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             end to parts.getOrElse(1) { "" }
         }
         if (!isComposing) candidatesExpanded = false
+        segmentMenu = false
     }
 
     // MARK: 输入框变了
@@ -584,8 +588,18 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         output.send(KeyAction.ReplaceInput(raw))
     }
 
+    /** 横屏全键盘候选栏最前面那颗切法键上的字：现在的切法（ni'hao）。 */
+    val currentSegmentation: String
+        get() = composition.split(' ', '\'').filter { it.isNotEmpty() }.joinToString("'")
+
+    fun toggleSegmentMenu() {
+        platform.feedback(FeedbackKind.CHARACTER)
+        segmentMenu = !segmentMenu && pinyinSegmentations.isNotEmpty()
+    }
+
     /** 全键盘点了一种切法：按这种切法重输。 */
     fun chooseSegmentation(segmentation: String) {
+        segmentMenu = false
         platform.feedback(FeedbackKind.CHARACTER)
         output.send(KeyAction.ReplaceInput(segmentation, keep = 0))
     }
