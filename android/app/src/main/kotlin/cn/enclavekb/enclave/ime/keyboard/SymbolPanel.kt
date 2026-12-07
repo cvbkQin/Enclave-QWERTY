@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -194,31 +195,46 @@ private fun PanelBottomBar(model: KeyboardModel, isEmoji: Boolean, tabs: List<St
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PanelKey(60f, if (model.chinese) "返回" else "ABC", if (model.chinese) stringResource(R.string.ime_key_back) else "ABC") { model.closePanel() }
-        LazyRow(Modifier.weight(1f).fillMaxHeight(), state = tabList, verticalAlignment = Alignment.CenterVertically) {
-            items(tabs) { id ->
-                val on = id == current
-                val title = sectionTitle(id)
-                Box(
-                    Modifier
-                        .padding(horizontal = 1.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(if (on) colors.softPurpleFill else Color.Transparent)
-                        .clickable { jump(id) }
-                        .semantics { contentDescription = title },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (isEmoji) {
-                        Box(Modifier.size(40.dp, 34.dp), contentAlignment = Alignment.Center) {
-                            KeyIcon(KeyIcons.section(id), 22f, if (on) colors.purpleText else colors.secondary)
+        // 两头 22 宽渐隐（iOS EP1）：日文分类名长，后面的被切时看得出还能滑。
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            LazyRow(Modifier.fillMaxSize(), state = tabList, verticalAlignment = Alignment.CenterVertically) {
+                items(tabs) { id ->
+                    val on = id == current
+                    val title = sectionTitle(id)
+                    Box(
+                        Modifier
+                            .padding(horizontal = 1.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (on) colors.softPurpleFill else Color.Transparent)
+                            .clickable { jump(id) }
+                            .semantics { contentDescription = title },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isEmoji) {
+                            Box(Modifier.size(40.dp, 34.dp), contentAlignment = Alignment.Center) {
+                                KeyIcon(KeyIcons.section(id), 22f, if (on) colors.purpleText else colors.secondary)
+                            }
+                        } else {
+                            Text(
+                                title, Modifier.height(32.dp).padding(horizontal = 12.dp, vertical = 5.dp),
+                                fontSize = dpSp(15f), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (on) colors.purpleText else colors.secondary,
+                            )
                         }
-                    } else {
-                        Text(
-                            title, Modifier.height(32.dp).padding(horizontal = 12.dp, vertical = 5.dp),
-                            fontSize = dpSp(15f), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (on) colors.purpleText else colors.secondary,
-                        )
                     }
                 }
+            }
+            if (tabList.canScrollBackward) {
+                Box(
+                    Modifier.align(Alignment.CenterStart).width(22.dp).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(colors.board, colors.board.copy(alpha = 0f)))),
+                )
+            }
+            if (tabList.canScrollForward) {
+                Box(
+                    Modifier.align(Alignment.CenterEnd).width(22.dp).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(colors.board.copy(alpha = 0f), colors.board))),
+                )
             }
         }
         PanelKey(44f, if (isEmoji) "^^" else "😀", stringResource(if (isEmoji) R.string.ime_key_emoticon else R.string.ime_key_emoji)) { model.openPanel(if (isEmoji) KeysPanel.KAOMOJI else KeysPanel.EMOJI) }
