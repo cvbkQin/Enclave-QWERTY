@@ -86,7 +86,15 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private val keys = Channel<Triple<KeyAction, Long, AiController.Target>>(Channel.UNLIMITED)
     val metrics = KeyMetrics()
     private var createdAt = 0L
-    private val voice by lazy { VoiceInput(this) { if (!ai.insert(it)) currentInputConnection?.commitText(it, 1) } }
+    private val voice by lazy {
+        VoiceInput(this) {
+            if (!ai.insert(it)) {
+                currentInputConnection?.commitText(it, 1)
+                // 07-8：AI 栏上出「润色这段」。
+                ai.voiceCommitted(it)
+            }
+        }
+    }
 
     /** 键盘里的 AI（07-8）：AI 栏、回答卡、识意框、帮回。 */
     val ai: AiController by lazy { AiController(aiHost, lifecycleScope) }
@@ -271,6 +279,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     private fun send(action: KeyAction) {
+        ai.clearVoiceText()
         keys.trySend(Triple(action, SystemClock.elapsedRealtimeNanos(), ai.target))
     }
 
@@ -416,6 +425,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override fun openUrl(url: String) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+
+        override fun selectBefore(n: Int): Boolean {
+            val ic = currentInputConnection ?: return false
+            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0) ?: return false
+            val end = extracted.startOffset + maxOf(extracted.selectionStart, extracted.selectionEnd)
+            if (end < n) return false
+            return ic.setSelection(end - n, end)
         }
     }
 

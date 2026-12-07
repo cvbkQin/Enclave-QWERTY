@@ -335,3 +335,37 @@ class RealtimeAsr(
         started.cancel()
     }
 }
+
+/**
+ * 语音用本地还是云端（安卓专有，iOS 没有云端语音）。存在 AiStore 里：
+ * `voice.mode`（local / cloud）、`voice.cloudProvider`、`voice.cloudBaseURL`、`voice.cloudModel`；Key 在 [KeyAccounts.VOICE]。
+ * 选了云端但没填 Key 时照样用本地。
+ */
+object CloudVoiceSettings {
+    const val MODE = "voice.mode"
+    const val PROVIDER = "voice.cloudProvider"
+    const val BASE_URL = "voice.cloudBaseURL"
+    const val MODEL = "voice.cloudModel"
+
+    fun wantsCloud(store: AiStore) = store.getString(MODE) == "cloud"
+    fun setCloud(store: AiStore, cloud: Boolean) = store.putString(MODE, if (cloud) "cloud" else null)
+
+    fun config(store: AiStore) = CloudVoiceConfig(
+        CloudVoiceProvider.of(store.getString(PROVIDER)) ?: CloudVoiceProvider.BAILIAN_FLASH,
+        store.getString(BASE_URL).orEmpty(),
+        store.getString(MODEL).orEmpty(),
+    )
+
+    fun save(store: AiStore, config: CloudVoiceConfig) {
+        store.putString(PROVIDER, config.provider.raw)
+        store.putString(BASE_URL, config.baseURL.trim().ifEmpty { null })
+        store.putString(MODEL, config.model.trim().ifEmpty { null })
+    }
+
+    /** 这一次按住说话用不用云端：选了云端、而且有 Key。 */
+    fun active(store: AiStore, secrets: SecretStore): Pair<CloudVoiceConfig, String>? {
+        if (!wantsCloud(store)) return null
+        val key = secrets.get(KeyAccounts.VOICE)?.takeIf { it.isNotBlank() } ?: return null
+        return config(store) to key
+    }
+}

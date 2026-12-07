@@ -100,6 +100,9 @@ object AiServices {
     val answerKeyRaw: String? get() = secrets.get(KeyAccounts.ANSWER)?.takeIf { it.isNotBlank() }
 
     /** 问答用的 Key：单独设了问答接口用它自己的，否则和润色同一个。 */
+    /** 这一次按住说话用不用云端（选了云端、有 Key），见 [cn.enclavekb.enclave.ai.CloudVoiceSettings]。 */
+    fun cloudVoice() = if (isReady) cn.enclavekb.enclave.ai.CloudVoiceSettings.active(store, secrets) else null
+
     fun answerKey(settings: AiSettings = this.settings): String? = if (settings.usesAnswerEndpoint) answerKeyRaw else polishKey
 
     // MARK: 当前会话（iOS SessionStore）：键盘被系统回收后回来还在。

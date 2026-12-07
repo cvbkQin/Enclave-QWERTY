@@ -59,6 +59,8 @@ interface AiHost {
     fun openApp(route: String? = null, tab: String? = null)
     fun copy(text: String)
     fun openUrl(url: String)
+    /** 选中光标前刚上屏的 n 个字（UTF-16）；做不到返回 false。语音结果一键润色用。 */
+    fun selectBefore(n: Int): Boolean = false
 }
 
 /**
@@ -304,7 +306,32 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (target == Target.HOST && expanded) target = Target.INSTRUCTION
     }
 
+    /** 刚说完的一段语音（还在光标前），AI 栏上出「润色这段」；打字、换输入框、收键盘后消失。 */
+    var voiceText by mutableStateOf<String?>(null)
+        private set
+
+    /** 语音结果上屏到对方输入框后调用（07-8：一键送去 AI 润色）。 */
+    fun voiceCommitted(text: String) {
+        voiceText = text.takeIf { it.isNotBlank() && target == Target.HOST && showsPolishKey && !isRunning }
+    }
+
+    /** 点「润色这段」：选中刚说的那段，按现在的风格润色（只发这段，不发整个输入框）。 */
+    fun polishVoice() {
+        val text = voiceText ?: return
+        voiceText = null
+        if (!host.textBefore(text.length).endsWith(text) || !host.selectBefore(text.length)) {
+            host.toast(L("这段话已经改过了，选中后再点润色", "The text changed. Select it and tap Polish.", "文章が変わりました。選択してから「整える」を押してください"))
+            return
+        }
+        polishKeyTapped()
+    }
+
+    fun clearVoiceText() {
+        voiceText = null
+    }
+
     fun onHidden() {
+        voiceText = null
         cancelHelpWait()
         if (target == Target.CARD) finishCardEdit()
         aiRow = null

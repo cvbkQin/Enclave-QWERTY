@@ -207,6 +207,7 @@ fun AiBar(
                 if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
                 if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
                 if (ai.helpKeyShown) HelpKey(ai, h)
+                ai.voiceText?.let { VoicePolishKey(ai, h) }
                 val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
                 if (pins.isNotEmpty()) {
                     if (ai.showsPolishKey || ai.showsAnswerKey || ai.helpKeyShown) Box(Modifier.size(1.dp, 20.dp).background(colors.separator))
@@ -346,6 +347,25 @@ private fun HelpKey(ai: AiController, h: Float) {
         Spacer(Modifier.width(3.dp))
         if (running) Icon(AiIcons.stop, null, Modifier.size(14.dp), tint = Color.White)
         else Text(L("帮回", "Reply", "返信"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+    }
+}
+
+/** 语音说完后的「润色这段」（07-8）：选中刚说的话，按现在的润色风格改。 */
+@Composable
+private fun VoicePolishKey(ai: AiController, h: Float) {
+    Row(
+        Modifier
+            .height(h.dp)
+            .clip(RoundedCornerShape(50))
+            .background(AiColors.nebula(CardKind.POLISH))
+            .clickable { ai.polishVoice() }
+            .padding(horizontal = 10.dp)
+            .semantics { contentDescription = "润色刚说的这段" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(AiIcons.sparkle, null, Modifier.size(16.dp), tint = Color.White)
+        Spacer(Modifier.width(3.dp))
+        Text(L("润色这段", "Polish this", "これを整える"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
     }
 }
 

@@ -116,6 +116,8 @@ fun VoiceScreen(onBack: () -> Unit) {
         run {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { VoiceSetupSection() }
         }
+        // 07-8：本地还是云端（用户自己的 Key）。
+        cn.enclavekb.enclave.aiapp.CloudVoiceSection()
         Group(header = stringResource(R.string.about_attribution)) {
             CardText(stringResource(R.string.attribution_sensevoice))
         }
