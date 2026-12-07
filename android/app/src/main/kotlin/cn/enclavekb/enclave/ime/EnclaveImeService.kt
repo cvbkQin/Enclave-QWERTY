@@ -148,6 +148,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshHost()
         refreshCaps()
         isInputViewActive = true
+        inputViewStartedAt = SystemClock.uptimeMillis()
+        Log.i(TAG, "start input view (restarting=$restarting)")
         // 动态热区和纠错用的触点（07-5）接到键盘界面的触摸上。
         if (model.touch.listener == null) model.touch.listener = LogicTouchListener(logic, model)
         logic.calibration.reload()
@@ -462,6 +464,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     @VisibleForTesting
     var isInputViewActive = false
+        private set
+
+    /** 最近一次 onStartInputView 的时刻（uptime 毫秒）。键盘刚弹出时系统可能紧接着再调一次，仪器测试等它稳下来再操作。 */
+    @VisibleForTesting
+    var inputViewStartedAt = 0L
         private set
 
     companion object {
