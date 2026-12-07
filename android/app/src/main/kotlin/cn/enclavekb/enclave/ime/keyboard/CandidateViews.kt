@@ -130,7 +130,38 @@ fun TopRow(model: KeyboardModel, voiceStatus: String?, modifier: Modifier = Modi
                 Text("词库还没部署，点这里打开飞地输入法 App 部署", fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
+            model.predictions.isNotEmpty() -> PredictionBar(model)
             else -> Toolbar(model, voiceStatus)
+        }
+    }
+}
+
+/** 联想条（07-5 的联想词、英文补全）：横着滑，点了上屏；右边 × 收起，回到工具栏。 */
+@Composable
+private fun PredictionBar(model: KeyboardModel) {
+    val colors = LocalKeyboardColors.current
+    val list = rememberLazyListState()
+    val words = model.predictions
+    LaunchedEffect(words) { list.scrollToItem(0) }
+    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(
+            Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "联想" },
+            state = list,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            item { Spacer(Modifier.width(3.dp)) }
+            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false) { model.selectPrediction(index) } }
+        }
+        Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
+        Box(
+            Modifier
+                .width(54.dp)
+                .fillMaxHeight()
+                .clickable { model.dismissPredictions() }
+                .semantics { contentDescription = "收起联想" },
+            contentAlignment = Alignment.Center,
+        ) {
+            KeyIcon(KeyIcons.close, 18f, colors.secondary)
         }
     }
 }

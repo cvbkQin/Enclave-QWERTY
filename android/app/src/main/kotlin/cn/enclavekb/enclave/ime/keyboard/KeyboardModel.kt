@@ -117,6 +117,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var candidates by mutableStateOf<List<String>>(emptyList())
         private set
     var rawInput by mutableStateOf("")
+    /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词。 */
+    var predictions by mutableStateOf<List<String>>(emptyList())
         private set
     /** 九宫格分段选过的词：（结束位置，文字）。 */
     var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
@@ -195,7 +197,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun apply(out: InputOutput) {
         composition = out.preedit
-        candidates = out.candidates
+        candidates = if (out.isPrediction) emptyList() else out.candidates
+        predictions = if (out.isPrediction) out.candidates else emptyList()
         rawInput = out.raw
         selections = out.selected.split('\n').mapNotNull { line ->
             val parts = line.split('\t', limit = 2)
@@ -327,12 +330,15 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun typeSymbol(symbol: String) {
-        output.send(KeyAction.Punct(symbol, symbol))
+        // 数字和小数点走 Number（07-5）：全键盘打了 v 之后接上去出大写金额。
+        if (symbol.length == 1 && (symbol[0].isDigit() || symbol == ".")) output.send(KeyAction.Number(symbol))
+        else output.send(KeyAction.Punct(symbol, symbol))
     }
 
     private fun changeChinese(value: Boolean) {
         chinese = value
         shift = ShiftState.OFF
+        predictions = emptyList()
         syncSchema()
     }
 
@@ -469,6 +475,16 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     fun recentEmoji(): List<String> = platform.getString(PREF_RECENT_EMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
     fun recentKaomoji(): List<String> = platform.getString(PREF_RECENT_KAOMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
 
+    fun selectPrediction(index: Int) {
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.send(KeyAction.Candidate(index))
+    }
+
+    fun dismissPredictions() {
+        predictions = emptyList()
+        output.send(KeyAction.DismissPredictions)
+    }
+
     fun selectCandidate(index: Int) {
         platform.feedback(FeedbackKind.CHARACTER)
         output.send(KeyAction.Candidate(index))
@@ -485,7 +501,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         val key = rawInput + "|" + composition + "|" + candidates.size
         if (moreRequested == key) return
         moreRequested = key
-        output.send(KeyAction.MoreCandidates)
+        output.send(KeyAction.LoadMoreCandidates)
     }
 
     fun toggleCandidates() {
@@ -565,20 +581,20 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         val remaining = rest.drop(syllable.length)
         if (remaining.isNotEmpty()) open += (if (remaining.startsWith("'")) "" else "'") + remaining
         val raw = if (selected.isEmpty() || selected.endsWith("'")) selected + open else "$selected'$open"
-        output.send(KeyAction.Replace(raw, selections.map { it.second }))
+        output.send(KeyAction.ReplaceInput(raw))
     }
 
     /** 全键盘点了一种切法：按这种切法重输。 */
     fun chooseSegmentation(segmentation: String) {
         platform.feedback(FeedbackKind.CHARACTER)
-        output.send(KeyAction.Replace(segmentation))
+        output.send(KeyAction.ReplaceInput(segmentation, keep = 0))
     }
 
     /** 侧边拼音列顶上那个选过的词：点了退回（按选之前的原始输入重打）。 */
     fun unselectLastWord() {
         platform.feedback(FeedbackKind.CHARACTER)
         val kept = selections.dropLast(1)
-        output.send(KeyAction.Replace(rawInput, kept.map { it.second }))
+        output.send(KeyAction.ReplaceInput(rawInput, keep = kept.size))
     }
 
     private var toastTask: Cancellable? = null

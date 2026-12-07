@@ -36,6 +36,7 @@ import cn.enclavekb.enclave.ime.keyboard.KeyboardOutput
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.rime.RimeRuntime
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,7 +62,19 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     val model: KeyboardModel by lazy { KeyboardModel(platform, output) }
     private var editorInfo: EditorInfo? = null
     private var session: RimeSession? = null
-    private val controller = InputController { ensureSession() }
+    // 输入逻辑（:logic，07-5）：纠错、联想、emoji、繁体、英文补全等。
+    private val logic by lazy { InputLogic.get(this) }
+    private val controller = InputController(
+        session = { ensureSession() },
+        probe = { createProbeSession() },
+        hooks = LogicHooks(
+            config = { logic.engineConfig(deployer.deployedVersion) },
+            predictor = { logic.predictor },
+            traditional = { if (logic.settings.traditionalOutput) logic.traditional else null },
+            memory = { logic.memory },
+        ),
+    )
+    private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }
     private val keys = Channel<Pair<KeyAction, Long>>(Channel.UNLIMITED)
     val metrics = KeyMetrics()
     private var createdAt = 0L
@@ -117,6 +130,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshHost()
         refreshCaps()
         isInputViewActive = true
+        // 动态热区和纠错用的触点（07-5）接到键盘界面的触摸上。
+        if (model.touch.listener == null) model.touch.listener = LogicTouchListener(logic, model)
+        logic.calibration.reload()
+        englishSuggestions.clear()
+        // 联想表、英文词表在后台读；纠错、emoji 的设置在引擎线程上换。
+        lifecycleScope.launch(Dispatchers.IO) { logic.prepare(deployer.paths.shared.takeIf { deployer.isDeployed }) }
+        lifecycleScope.launch(RimeRuntime.dispatcher) { controller.reloadConfig() }
     }
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
@@ -129,6 +149,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.touch.cancelAll()
         voice.release()
         send(KeyAction.Reset)
+        logic.flush()
         writeMetrics()
         // 服务销毁时 super.onDestroy() 还会回调这里；那时生命周期已是 DESTROYED，不能再发 ON_PAUSE。
         if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
@@ -213,7 +234,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         apply(out)
         // 换方案、复位、多取候选不是按键，不算进按键耗时。
-        if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.MoreCandidates) return
+        if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates) return
         val now = SystemClock.elapsedRealtimeNanos()
         metrics.record(engineNs, now - pressedAt)
         if (metrics.count % 50 == 0) writeMetrics()
@@ -225,6 +246,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     private fun apply(out: InputOutput) {
         val ic = currentInputConnection
+        if (out.deleteBefore > 0) ic?.deleteSurroundingText(out.deleteBefore, 0)
         out.commit?.let { ic?.commitText(it, 1) }
         when (out.passthrough) {
             Passthrough.NONE -> {}
@@ -238,14 +260,28 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private fun english(key: KeyAction) {
         val ic = currentInputConnection ?: return
         when (key) {
+            KeyAction.Space, KeyAction.Enter, is KeyAction.Punct -> englishSuggestions.learnCurrentWord(ic.getTextBeforeCursor(48, 0))
+            else -> {}
+        }
+        // 点了补全或联想：换掉正在打的半个词，补上空格。
+        if (key is KeyAction.Candidate) {
+            val word = englishSuggestions.words.getOrNull(key.index) ?: return
+            if (englishSuggestions.replaces > 0) ic.deleteSurroundingText(englishSuggestions.replaces, 0)
+            ic.commitText("$word ", 1)
+            logic.english.learn(word)
+        }
+        when (key) {
             is KeyAction.Letter -> ic.commitText(key.char.toString(), 1)
             KeyAction.Backspace -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             KeyAction.Space -> ic.commitText(" ", 1)
             KeyAction.Enter -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
             is KeyAction.Punct -> ic.commitText(key.english, 1)
             is KeyAction.Raw -> ic.commitText(key.char.toString(), 1)
+            is KeyAction.Number -> ic.commitText(key.key, 1)
+            KeyAction.DismissPredictions -> englishSuggestions.clear()
             else -> {}
         }
+        model.predictions = if (key == KeyAction.DismissPredictions) emptyList() else englishSuggestions.update(ic.getTextBeforeCursor(48, 0))
         refreshCaps()
         refreshHost()
     }
@@ -283,12 +319,23 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         s.candidates(0, controller.candidateLimit)
         s.clear()
         session = s
+        controller.reloadConfig()
         if (metrics.engineReadyNs == null) {
             val now = SystemClock.elapsedRealtimeNanos()
             metrics.engineReadyNs = now - createdAt
             Log.i(TAG, "engine ready ${(now - createdAt) / 1_000_000} ms after service create (start+session ${(now - t0) / 1_000_000} ms)")
         }
         return s
+    }
+
+    /** 纠错试打用的第二个会话（引擎线程上调用），不动用户正在打的那个。 */
+    private fun createProbeSession(): RimeSession? {
+        if (RimeRuntime.loadedVersion == null) return null
+        return RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID)?.also {
+            // 九宫格时试打的会话也换成九宫格方案（07-4）。
+            if (controller.nineKey) it.selectSchema(InputController.NINE_KEY_SCHEMA)
+            it.setOption("ascii_mode", false)
+        }
     }
 
     fun writeMetrics() {
@@ -349,7 +396,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             chinese = model.chinese,
             shift = model.shift,
             preedit = model.composition,
-            candidates = model.candidates,
+            candidates = model.candidates.ifEmpty { model.predictions },
             enterLabel = model.returnLook.title ?: "换行",
             needsDeploy = model.needsDeploy,
         )

@@ -43,12 +43,12 @@ class KeyboardModelTest {
         model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "64426"))
         assertEquals("ni", model.pinyinOptions.first())
         model.choosePinyin("ni")
-        assertEquals(KeyAction.Replace("ni'426", emptyList()), output.sent.last())
+        assertEquals(KeyAction.ReplaceInput("ni'426"), output.sent.last())
         // 选过拼音之后接着选第二个字的读法。
         model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "ni'426"))
         assertEquals("hao", model.pinyinOptions.first())
         model.choosePinyin("hao")
-        assertEquals(KeyAction.Replace("ni'hao", emptyList()), output.sent.last())
+        assertEquals(KeyAction.ReplaceInput("ni'hao"), output.sent.last())
     }
 
     @Test
@@ -57,7 +57,7 @@ class KeyboardModelTest {
         model.apply(InputOutput(preedit = "你 hao", candidates = listOf("好"), raw = "64426", selected = "2\t你"))
         assertEquals("你", model.selectedWords)
         model.choosePinyin("hao")
-        assertEquals(KeyAction.Replace("64'hao", listOf("你")), output.sent.last())
+        assertEquals(KeyAction.ReplaceInput("64'hao"), output.sent.last())
     }
 
     @Test

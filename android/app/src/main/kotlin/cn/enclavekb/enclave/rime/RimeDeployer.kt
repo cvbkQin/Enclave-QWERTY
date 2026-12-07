@@ -3,6 +3,8 @@ package cn.enclavekb.enclave.rime
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import cn.enclavekb.enclave.ime.InputLogic
+import cn.enclavekb.enclave.logic.pinyin.SchemaOptions
 import java.io.File
 import java.io.FileNotFoundException
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +45,13 @@ class RimeDeployer(context: Context) {
 
     val deployedVersion: String? get() = stamp.takeIf { it.exists() }?.readText()?.trim()
 
-    val isDeployed: Boolean get() = deployedVersion == bundledVersion
+    /** 部署时对方案的改动（模糊拼音、双拼，07-5），按设置来。 */
+    private val schemaOptions get() = InputLogic.get(app).settings.schemaOptions
+
+    /** 应该部署成的版本：APK 里带的词库版本 + 模糊拼音、双拼的后缀（和 iOS 一样），设置变了就要重新部署。 */
+    val targetVersion: String get() = bundledVersion + schemaOptions.versionTag
+
+    val isDeployed: Boolean get() = deployedVersion == targetVersion
 
     /** 上次部署（拷贝 + 编译）用了多久。 */
     val lastDeployMillis: Long? get() = timing.takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
@@ -52,7 +60,8 @@ class RimeDeployer(context: Context) {
 
     suspend fun deploy(): Boolean = lock.withLock {
         val started = SystemClock.elapsedRealtime()
-        val version = bundledVersion
+        val options = schemaOptions
+        val version = bundledVersion + options.versionTag
         try {
             withContext(Dispatchers.IO) {
                 stamp.delete()
@@ -69,6 +78,14 @@ class RimeDeployer(context: Context) {
                     } catch (_: FileNotFoundException) {
                         dest.mkdirs() // 空目录
                     }
+                }
+                // 模糊拼音、双拼写进私有目录里的方案文件（APK 里的不动）：双拼只换全键盘，模糊拼音两个方案都插。
+                for (name in listOf(SchemaOptions.QWERTY_SCHEMA_FILE, SchemaOptions.NINE_KEY_SCHEMA_FILE)) {
+                    val file = File(paths.shared, name)
+                    if (!file.isFile) continue
+                    val text = file.readText()
+                    val patched = options.patch(name, text)
+                    if (patched != text) file.writeText(patched)
                 }
             }
             _state.value = State.Building
