@@ -21,4 +21,4 @@ cd android
 ./gradlew assembleDebug
 ```
 
-版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk / targetSdk 36、minSdk 26（Android 8.0）。
+版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk 37.2、targetSdk 36、minSdk 26（Android 8.0）。
