@@ -229,14 +229,21 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: 输入框变了
 
     /** 换了输入框：按类型切页、切中英（正在拼的不动）。 */
-    fun startInput(field: HostField, returnKey: HostReturn) {
+    /**
+     * 换输入框（或同一个框重新开始输入）。restarting：宿主对同一个框 restartInput；这时框的类型没变就留着
+     * 用户开着的常用语、剪贴板面板（同 iOS，宿主刷新输入框不收面板）。
+     */
+    fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
         hostReturn = returnKey
         val changed = field != hostField
+        val keepQuick = restarting && !changed && panel == KeysPanel.QUICK
         hostField = field
         shift = ShiftState.OFF
-        if (panel == KeysPanel.QUICK) quick.left()
-        panel = null
-        quick.showing = false
+        if (!keepQuick) {
+            if (panel == KeysPanel.QUICK) quick.left()
+            panel = null
+            quick.showing = false
+        }
         popup = null
         candidatesExpanded = false
         digitsMore = false
