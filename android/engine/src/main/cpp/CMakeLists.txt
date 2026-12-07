@@ -17,6 +17,8 @@ foreach(lib rime opencc yaml-cpp marisa leveldb)
 endforeach()
 
 add_library(enclave_rime SHARED enclave_rime_jni.c "${SHARED_RIME}/EnclaveRime.c")
+# 自己的源文件都是 C，但静态库是 C++：用 C++ 驱动链接，才会带上 libc++（c++_static）。
+set_target_properties(enclave_rime PROPERTIES LINKER_LANGUAGE CXX)
 target_include_directories(enclave_rime PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/compat"   # 代替 CoreFoundation 的几行
   "${SHARED_RIME}"
