@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -254,23 +255,29 @@ private fun ZeroInitialCard(rules: SchemeRules) {
             Text(stringResource(R.string.dp_zero_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.dp_zero_sub), style = MaterialTheme.typography.bodySmall, color = secondary)
         }
-        for (chunk in examples.chunked(4)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (example in chunk) {
-                    Row(
-                        Modifier
-                            .weight(1f)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 7.dp)
-                            .clearAndSetSemantics { contentDescription = "${example.example} ${example.code}" },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(example.example, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.weight(1f).widthIn(min = 2.dp))
-                        for (key in example.code) MiniKeycap(key)
+        // 一格要 66dp 左右（字 + 两颗键帽）：窄屏（320dp）排 4 列会把第二颗键帽挤掉，改排 3 列。
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = if ((maxWidth - 8.dp * 3) / 4 >= 66.dp) 4 else 3
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (chunk in examples.chunked(columns)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (example in chunk) {
+                            Row(
+                                Modifier
+                                    .weight(1f)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 7.dp)
+                                    .clearAndSetSemantics { contentDescription = "${example.example} ${example.code}" },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(example.example, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.weight(1f).widthIn(min = 2.dp))
+                                for (key in example.code) MiniKeycap(key)
+                            }
+                        }
+                        repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                repeat(4 - chunk.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -288,11 +295,11 @@ private fun ZeroInitialCard(rules: SchemeRules) {
 private fun MiniKeycap(letter: Char) {
     Box(
         Modifier
-            .padding(start = 3.dp)
-            .widthIn(min = 16.dp)
+            .padding(start = 2.dp)
+            .widthIn(min = 14.dp)
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
-            .padding(horizontal = 3.dp, vertical = 1.dp),
+            .padding(horizontal = 2.dp, vertical = 1.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(letter.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface)
