@@ -103,6 +103,8 @@ class AiKeyboardScreenshotTest {
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
             service.ai.reload()
         }
+        // 先截动画：还没弹出帮回键，AI 栏没滑动，润色键整颗露出来。
+        if (suffix.isEmpty()) motionShots(service)
         for ((i, scene) in SCENES.withIndex()) {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
@@ -123,20 +125,16 @@ class AiKeyboardScreenshotTest {
         }
         shell("wm size reset")
         SystemClock.sleep(1500)
-        if (suffix.isEmpty()) motionShots(service)
     }
 
     /**
      * 07-8：执行时的动画（照 iOS 0.98）。CI 的模拟器关了系统动画，键盘只放简化版；这几张临时打开动画再截，给 02 看
      * 流光边框、扫光、星星和停止图标、成功时的绿勾和扫光。截完关回去。
+     * 不改屏幕大小：#202 改在 360 宽截这几张，两次都是模拟器显卡模拟报「bad color buffer handle」后掉线；#200 在 320 宽截没事。
      */
     private fun motionShots(service: EnclaveImeService) {
         shell("settings put global animator_duration_scale 1")
-        // 360 宽、收起帮回键：润色键整颗露出来（320 宽加上帮回键时 AI 栏滑到了右边）。
-        shell("wm size 360x720")
-        SystemClock.sleep(1500)
-        main { service.ai.debugScene("clearHelp") }
-        SystemClock.sleep(500)
+        SystemClock.sleep(1000)
         main { service.ai.debugScene("running") }
         shot("ai-21-motion-running-a")
         SystemClock.sleep(500)
@@ -147,8 +145,7 @@ class AiKeyboardScreenshotTest {
         shell("screencap -p $DIR/ai-24-motion-success-sweep.png")
         main { service.ai.debugScene("bar") }
         shell("settings put global animator_duration_scale 0")
-        shell("wm size reset")
-        SystemClock.sleep(1500)
+        SystemClock.sleep(1000)
     }
 
     @Test
