@@ -3,6 +3,7 @@
 <resources>
     <string name="tab_home">Home</string>
     <string name="tab_ai">API &amp; Prompts</string>
+    <string name="tab_ai_short">API</string>
     <string name="tab_history">History</string>
     <string name="tab_keyboard">Keyboard</string>
     <string name="tab_settings">Settings</string>
@@ -525,4 +526,5 @@
     <string name="ime_ai_unpin">Unpin</string>
     <string name="ime_ai_pin">Pin</string>
     <string name="ime_ai_input_box">AI input box</string>
+    <string name="ime_ai_editing_short">Editing</string>
 </resources>

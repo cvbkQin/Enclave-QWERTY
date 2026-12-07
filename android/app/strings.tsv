@@ -4,6 +4,8 @@
 # 通用
 tab_home	首页	Home	ホーム
 tab_ai	接口和提示词	API & Prompts	API とプロンプト
+# 屏宽不到 360 时底部标签用短名（02，07-8 第三轮）；页面标题不变
+tab_ai_short	接口	API	API
 tab_history	历史	History	履歴
 tab_keyboard	键盘	-	-
 tab_settings	设置	-	-
@@ -543,3 +545,4 @@ ime_ai_polish_voice	润色刚说的这段	Polish what you just said	今話した
 ime_ai_unpin	取消固定	-	-
 ime_ai_pin	固定	Pin	固定
 ime_ai_input_box	识意框	AI input box	AI 入力欄
+ime_ai_editing_short	正在修改	Editing	編集中

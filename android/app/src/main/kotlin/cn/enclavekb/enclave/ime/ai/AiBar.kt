@@ -173,6 +173,8 @@ object AiIcons {
     val stop = icon("stop.fill", fills = listOf("M7 7 H17 V17 H7 Z"))
     val retry = icon("arrow.clockwise", "M19 12 A7 7 0 1 1 16.5 6.6", "M17 3 V7 H13")
     val replace = icon("arrow.left.arrow.right", "M7 7.5 H19 M15 3.5 L19 7.5 L15 11.5", "M17 16.5 H5 M9 12.5 L5 16.5 L9 20.5")
+    /** 插头（接口页「还没有接口配置」，iOS powerplug）。 */
+    val plug = icon("powerplug", "M9 3.5 V7.5", "M15 3.5 V7.5", "M6.5 7.5 H17.5 V11 A5.5 5.5 0 0 1 6.5 11 Z", "M12 16.5 V20.5")
     val insert = icon("text.insert", "M12 3.5 V20.5", "M8.5 3.5 H15.5 M8.5 20.5 H15.5", "M3.5 12 H8.5")
 }
 
@@ -496,7 +498,16 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
         ) {
             Icon(AiIcons.pencil, null, Modifier.size(13.dp), tint = c.purpleText)
             Spacer(Modifier.width(4.dp))
-            ShrinkText(stringResource(R.string.ime_ai_editing), 13f, FontWeight.SemiBold, c.purpleText)
+            // 02：缩到 0.7 还放不下（320 宽）就换短的「正在修改」，不出省略号。可用宽 = 屏宽 − 两边 − 两颗按钮 − 间距 − 胶囊内边和笔。
+            val full = stringResource(R.string.ime_ai_editing)
+            val density = LocalDensity.current
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val screen = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+            val room = screen - ((m.sidePadding + m.keyInsetX) * 2).dp - 84.dp - 104.dp - 16.dp - 20.dp - 17.dp
+            val needed = with(density) {
+                measurer.measure(full, androidx.compose.ui.text.TextStyle(fontSize = (13f * 0.7f).dp.toSp(), fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp()
+            }
+            ShrinkText(if (needed > room) stringResource(R.string.ime_ai_editing_short) else full, 13f, FontWeight.SemiBold, c.purpleText)
         }
         Spacer(Modifier.weight(0.001f))
         Box(

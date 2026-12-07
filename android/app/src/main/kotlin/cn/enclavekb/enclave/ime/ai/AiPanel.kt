@@ -86,12 +86,18 @@ object AiPanelMetrics {
  * 收着、没提示卡时什么都不画。
  */
 @Composable
-fun AiPanelArea(ai: AiController, model: KeyboardModel) {
+fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
     val m = model.metrics
     val inset = m.sidePadding + m.keyInsetX
     val gate = ai.gate
     if (gate != null) {
-        GateCard(ai, gate, Modifier.padding(start = inset.dp, end = inset.dp, top = AiPanelMetrics.PANEL_TOP.dp).fillMaxWidth().height(AiPanelMetrics.gateHeight(gate).dp))
+        // covered：盖住的拼音行 + AI 栏的高度，卡片连这块一起用，底下留 6 和按键隔开。
+        val bottom = if (covered > 0f) AiPanelMetrics.PANEL_TOP else 0f
+        GateCard(
+            ai, gate,
+            Modifier.padding(start = inset.dp, end = inset.dp, top = AiPanelMetrics.PANEL_TOP.dp, bottom = bottom.dp)
+                .fillMaxWidth().height((AiPanelMetrics.gateHeight(gate) + covered - bottom).dp),
+        )
         return
     }
     if (!ai.expanded) return
@@ -725,14 +731,21 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
     }
 }
 
-/** 提示卡的说明文字：占标题和按钮之间剩下的高度，放不下（字号调大）时只有这几行上下滑，下沿渐隐到卡片底色。 */
+/**
+ * 提示卡的说明文字：占标题和按钮之间剩下的高度。放不下（320 宽、字号调大）时只有这几行上下滑：
+ * 可见高度按整行算，不露半行，底下 7 渐隐到卡片底色。
+ */
 @Composable
 private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier) {
     val scroll = rememberScrollState()
-    Box(modifier.fillMaxWidth()) {
-        Text(text, Modifier.fillMaxWidth().verticalScroll(scroll), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
-        if (scroll.value < scroll.maxValue) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(fadeTo.copy(alpha = 0f), fadeTo))))
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val line = (fontSize + 4f).dp
+        val lines = (maxHeight / line).toInt().coerceAtLeast(1)
+        Box(Modifier.fillMaxWidth().height(line * lines)) {
+            Text(text, Modifier.fillMaxWidth().verticalScroll(scroll), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
+            if (scroll.value < scroll.maxValue) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(fadeTo.copy(alpha = 0f), fadeTo))))
+            }
         }
     }
 }

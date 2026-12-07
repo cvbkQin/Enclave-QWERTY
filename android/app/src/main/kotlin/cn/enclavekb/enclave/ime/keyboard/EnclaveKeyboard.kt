@@ -53,10 +53,16 @@ fun EnclaveKeyboard(
                 .padding(top = m.boardTop.dp),
         ) {
             if (!model.landscapeSplit) {
-                if (ai != null) AiPanelArea(ai, model)
-                // 横屏全键盘不加拼音行，切法放在候选栏最前面（LN2 ⑥）。
-                if (!model.landscape) PinyinRow(model, Modifier.height(m.pinyinRowHeight.dp))
-                TopRow(model, voiceStatus, Modifier.height(m.topRow.dp), voiceStatusOpensApp, ai)
+                // 07-8 第三轮（02）：同意卡、没配接口卡显示时往下盖住拼音行和 AI 栏那一排，多出来的高度给说明文字；
+                // 点「取消」卡片收起后 AI 栏再出来。按键区不动。
+                val gateCovers = ai?.gate != null
+                val covered = if (gateCovers) (if (!model.landscape) m.pinyinRowHeight else 0f) + m.topRow else 0f
+                if (ai != null) AiPanelArea(ai, model, covered)
+                if (!gateCovers) {
+                    // 横屏全键盘不加拼音行，切法放在候选栏最前面（LN2 ⑥）。
+                    if (!model.landscape) PinyinRow(model, Modifier.height(m.pinyinRowHeight.dp))
+                    TopRow(model, voiceStatus, Modifier.height(m.topRow.dp), voiceStatusOpensApp, ai)
+                }
             }
             Box {
                 KeysArea(model, Modifier.padding(horizontal = m.sidePadding.dp))
