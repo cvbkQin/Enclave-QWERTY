@@ -58,6 +58,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
         val state = model.layoutState
         val layout = remember(state, width) { KeyLayout.build(state, width) }
         when {
+            model.panel == KeysPanel.QUICK -> QuickWordsPanel(model)
             model.panel != null -> SymbolPanel(model)
             model.candidatesExpanded && !model.landscapeSplit -> {
                 val column = if (model.pinyinSide && model.showsNineKey) layout.pinyinColumn else null

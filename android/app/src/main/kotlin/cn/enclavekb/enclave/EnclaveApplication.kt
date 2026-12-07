@@ -26,6 +26,7 @@ class EnclaveApplication : Application() {
         super.onCreate()
         Prefs.init(this)
         Diagnostics.init(this)
+        cn.enclavekb.enclave.clipboard.ClipboardRecords.init(this)
         ExtDictStore.init(this)
         GrammarDownloader.init(this)
         Deploy.init(this)

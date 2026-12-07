@@ -27,6 +27,8 @@ sealed interface Route {
     data class DictFamily(val family: String) : Route
     data object Words : Route
     data object Phrases : Route
+    /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
+    data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
     data object Voice : Route
     data object Backup : Route
@@ -47,6 +49,8 @@ fun routeNamed(name: String): Route? = when (name) {
     "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
     "Phrases" -> Route.Phrases
+    "Clipboard" -> Route.Clipboard()
+    "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
     "Voice" -> Route.Voice
     "Backup" -> Route.Backup
@@ -95,6 +99,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             is Route.DictFamily -> DictFamilyScreen(top.family, back)
             Route.Words -> WordsScreen(back)
             Route.Phrases -> PhrasesScreen(back)
+            is Route.Clipboard -> ClipboardScreen(back, top.consent)
             Route.Fuzzy -> FuzzyScreen(back)
             Route.Voice -> VoiceScreen(back)
             Route.Backup -> BackupScreen(back)

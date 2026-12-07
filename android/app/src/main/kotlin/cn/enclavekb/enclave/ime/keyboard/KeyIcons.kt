@@ -38,6 +38,10 @@ object KeyIcons {
         fills = listOf("M12 3.5 L3.5 11.5 H8 V15 H16 V11.5 H20.5 Z", "M8 18 H16 V20.5 H8 Z"),
     )
     val delete = icon("delete.left", "M8.5 5 H19.5 A2 2 0 0 1 21.5 7 V17 A2 2 0 0 1 19.5 19 H8.5 L2.5 12 Z", "M11.5 9 L17 14.5 M17 9 L11.5 14.5")
+    /** 「常用 / 剪贴板」面板（07-9）：锁（像密码）、剪贴板（新复制的）、⇄（常用语显示方式）。 */
+    val lock = icon("lock", "M6.5 11 H17.5 A1.5 1.5 0 0 1 19 12.5 V19.5 A1.5 1.5 0 0 1 17.5 21 H6.5 A1.5 1.5 0 0 1 5 19.5 V12.5 A1.5 1.5 0 0 1 6.5 11 Z", "M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11")
+    val clipboard = icon("doc.on.clipboard", "M8 4.5 H6.5 A1.5 1.5 0 0 0 5 6 V19.5 A1.5 1.5 0 0 0 6.5 21 H17.5 A1.5 1.5 0 0 0 19 19.5 V6 A1.5 1.5 0 0 0 17.5 4.5 H16", "M9 3 H15 V6 H9 Z", "M8.5 11 H15.5", "M8.5 15 H13.5")
+    val swap = icon("arrow.left.arrow.right", "M4 8 H19", "M15.5 4.5 L19 8 L15.5 11.5", "M20 16 H5", "M8.5 12.5 L5 16 L8.5 19.5", width = 2.4f)
     val returnKey = icon("return.left", "M19.5 5.5 V10.5 A2.5 2.5 0 0 1 17 13 H5", "M9 9 L5 13 L9 17")
     val globe = icon("globe", CIRCLE, "M12 3 C7.5 7.5 7.5 16.5 12 21 C16.5 16.5 16.5 7.5 12 3", "M3 12 H21", "M4.6 7.5 H19.4", "M4.6 16.5 H19.4")
     val smile = icon(

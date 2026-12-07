@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -130,6 +131,18 @@ object PrefKeys {
     val backupLastExport = longPreferencesKey("backup.lastExport")
     /** iOS 的「我的预设」（安卓 07-8 才有）：从 iOS 备份恢复来的原样存着，再导出时带回去。 */
     val savedApisRaw = stringPreferencesKey("backup.savedAPIs.raw")
+    // Shared/ClipboardHistory.swift（07-9）：只在本机，不备份、不同步。
+    val clipboardEnabled = Bool("clipboard.history.enabled", true)
+    val clipboardAutoSave = Bool("clipboard.autoSave", false)
+    val clipboardMaxCount = intPreferencesKey("clipboard.maxCount")
+    val clipboardConsentAt = doublePreferencesKey("clipboard.autoSave.consentAt")
+    val clipboardPanelLeftAt = doublePreferencesKey("clipboard.panelLeftAt")
+    /** 安卓专有：上次看过的那次复制（ClipDescription 的时间戳，iOS 用 changeCount）。 */
+    val clipboardLastSeen = longPreferencesKey("android.clipboard.lastSeen")
+    // Shared/CommonWords.swift：键盘常用语的显示方式 both / title / content
+    val phraseDisplay = stringPreferencesKey("commonWords.keyboard.display")
+    // Keyboard/KeyboardModel+Clipboard.swift：「常用 / 剪贴板」左栏占的比例
+    val quickSplit = doublePreferencesKey("quick.split")
     /** 安卓专有：看过启用引导。 */
     val setupSeen = Bool("android.setupSeen", false)
 

@@ -44,6 +44,8 @@ class AndroidKeyboardPlatform(private val context: Context) : KeyboardPlatform {
         }
     }
 
+    override val quick: QuickSource by lazy { cn.enclavekb.enclave.ime.AndroidQuickSource(context) }
+
     override fun getString(key: String): String? = prefs.getString(key, null)
 
     override fun putString(key: String, value: String) {

@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.ime
 
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
@@ -33,6 +34,7 @@ import cn.enclavekb.enclave.ime.keyboard.KeyKind
 import cn.enclavekb.enclave.ime.keyboard.KeyLayer
 import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
 import cn.enclavekb.enclave.ime.keyboard.KeyboardOutput
+import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.rime.RimeRuntime
 import cn.enclavekb.enclave.words.PhraseSync
@@ -91,6 +93,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         deployer = RimeDeployer(this)
         active = this
+        getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipListener)
         lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
             withContext(RimeRuntime.dispatcher) { ensureSession() }
@@ -137,6 +140,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         model.needsDeploy = !deployer.isUsable
         model.startInput(hostField(info), hostReturn(info))
+        // 07-9：无痕输入框、密码框里不记剪贴板；键盘弹出时，开了自动保存就看一眼有没有新复制的。
+        model.quick.privateField = isPrivateField(info)
+        model.quick.autoSave()
         if (!restarting) send(KeyAction.Reset)
         model.syncSchema()
         refreshHost()
@@ -162,6 +168,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
+        // 收起键盘算离开「常用 / 剪贴板」面板（之后存的下次标「新」）。
+        if (model.panel == KeysPanel.QUICK) model.closePanel()
         model.touch.cancelAll()
         // 键盘收起或换了输入框：语音作废，不往别的输入框里上屏（07-7）。
         voice.abort()
@@ -182,6 +190,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onDestroy() {
+        getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipListener)
         voice.destroy()
         if (active === this) active = null
         keys.close()
@@ -212,6 +221,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     /** 键盘界面发出来的事（07-4）。 */
     private val output: KeyboardOutput = object : KeyboardOutput {
         override fun send(action: KeyAction) = route(action)
+
+        override fun paste(text: String) = route(KeyAction.Paste(text))
 
         override fun commitText(text: String) {
             if (model.chinese) send(KeyAction.Punct(text, text)) else currentInputConnection?.commitText(text, 1)
@@ -296,6 +307,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             KeyAction.Space -> ic.commitText(" ", 1)
             KeyAction.Enter -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
             is KeyAction.Punct -> ic.commitText(key.english, 1)
+            is KeyAction.Paste -> ic.commitText(key.text, 1)
             is KeyAction.Raw -> ic.commitText(key.char.toString(), 1)
             is KeyAction.Number -> ic.commitText(key.key, 1)
             KeyAction.DismissPredictions -> englishSuggestions.clear()
@@ -372,6 +384,28 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         } catch (e: Exception) {
             Log.w(TAG, "write metrics failed", e)
         }
+    }
+
+    /**
+     * 剪贴板变了（07-9）：只在键盘显示时管。面板开着就当剪贴板一栏露着，有新复制的存成第一条；
+     * 没开面板时只有开了「自动保存复制的内容」才读。
+     */
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+        if (!isInputViewActive) return@OnPrimaryClipChangedListener
+        val quick = model.quick
+        if (model.panel == KeysPanel.QUICK) {
+            quick.checkClipboard()
+            quick.columnShown()
+        } else {
+            quick.autoSave()
+        }
+    }
+
+    /** 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING，比如浏览器的无痕窗口）和密码框：不记剪贴板（07-9）。 */
+    private fun isPrivateField(info: EditorInfo?): Boolean {
+        info ?: return false
+        if (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0) return true
+        return (info.inputType and InputType.TYPE_MASK_CLASS) in setOf(InputType.TYPE_CLASS_TEXT, InputType.TYPE_CLASS_NUMBER) && isPassword(info.inputType)
     }
 
     private fun isPassword(inputType: Int): Boolean {
