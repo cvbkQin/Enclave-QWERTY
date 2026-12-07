@@ -22,12 +22,21 @@ SHERPA_VERSION="2.0.3"
 SHERPA_URL="https://files.pythonhosted.org/packages/9c/9c/6485733d9509f9a06893f97dd0af941686c633819da4d6cd82751363982d/sherpa_onnx-2.0.3.tar.gz"
 SHERPA_SHA256="e94bdc0fdb901fa22b8ae277fd8ce2caecb8ce1164c2acd6e4465e9bdc484fb1"
 
-# ONNX Runtime（MIT）：微软在 Maven Central 发布的官方安卓包（AAR 里带头文件和各 ABI 的 libonnxruntime.so）。
-ORT_VERSION="1.28.0"
-ORT_URL="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
-ORT_SHA256="f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"
+# ONNX Runtime（MIT）。两种来源，ORT_SOURCE 选：
+#   microsoft：微软在 Maven Central 发布的官方安卓包（AAR 里带头文件和各 ABI 的 libonnxruntime.so）
+#   k2fsa：sherpa-onnx 作者从 ONNX Runtime 源码编的安卓包（官方 sherpa-onnx 预编译包用的就是它）
+ORT_SOURCE="${ORT_SOURCE:-k2fsa}"
+if [[ "$ORT_SOURCE" == microsoft ]]; then
+  ORT_VERSION="1.28.0"
+  ORT_URL="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
+  ORT_SHA256="f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"
+else
+  ORT_VERSION="1.28.2"
+  ORT_URL="https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$ORT_VERSION/onnxruntime-android-$ORT_VERSION.zip"
+  ORT_SHA256="PIN_ME"
+fi
 
-KEY="$(sha256sum "$0" | cut -c1-16)"
+KEY="$(sha256sum "$0" | cut -c1-12)-$ORT_SOURCE"
 CACHE="${SHERPA_ONNX_CACHE:-$HOME/.cache/enclave-sherpa-onnx}/$KEY"
 
 # .so 里出现这些字样就说明编进了 TTS 相关的 GPL 代码。前面不能紧跟字母：
@@ -69,6 +78,7 @@ command -v cmake >/dev/null && command -v ninja >/dev/null || { echo "要装 cma
 fetch() { # url sha256 dest
   curl -fL --retry 4 --retry-delay 5 -o "$3" "$1"
   local got; got="$(sha256sum "$3" | cut -d' ' -f1)"
+  if [[ "$2" == PIN_ME ]]; then echo "::warning::$1 sha256 还没固定：$got"; return; fi
   [[ "$got" == "$2" ]] || { echo "$1 的 sha256 不对：期望 $2，实际 $got" >&2; exit 1; }
 }
 
@@ -78,13 +88,19 @@ fetch "$SHERPA_URL" "$SHERPA_SHA256" "$WORK/sherpa.tar.gz"
 fetch "$ORT_URL" "$ORT_SHA256" "$WORK/ort.aar"
 mkdir -p "$WORK/src" "$WORK/ort"
 tar xzf "$WORK/sherpa.tar.gz" -C "$WORK/src" --strip-components=1
-(cd "$WORK/ort" && unzip -q "$WORK/ort.aar" 'headers/*' 'jni/*')
+(cd "$WORK/ort" && unzip -q "$WORK/ort.aar")
+# k2fsa 的 zip 外面多一层目录，统一成 headers/ 和 jni/
+if [[ ! -d "$WORK/ort/jni" ]]; then
+  inner="$(dirname "$(find "$WORK/ort" -type d -name jni | head -1)")"
+  mv "$inner/headers" "$inner/jni" "$WORK/ort/"
+fi
+ls "$WORK/ort/jni" "$WORK/ort/headers" | head
 
 STAGE="$WORK/out"
 INFO="$WORK/BUILD-INFO.txt"
 {
   echo "sherpa-onnx $SHERPA_VERSION（$SHERPA_URL，sha256 $SHERPA_SHA256）"
-  echo "ONNX Runtime $ORT_VERSION（$ORT_URL，sha256 $ORT_SHA256）"
+  echo "ONNX Runtime $ORT_VERSION，来源 $ORT_SOURCE（$ORT_URL，sha256 $ORT_SHA256）"
   echo "选项：TTS=OFF，说话人分离=OFF，websocket=OFF，C API=OFF，只编 JNI"
   echo "NDK：$ANDROID_NDK"
 } > "$INFO"
