@@ -101,9 +101,9 @@ class AiKeyboardScreenshotTest {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
         }
-        // 九宫格右下的识意键。
+        // 九宫格右下的识意键（AI 卡展开时）。
         main {
-            service.ai.debugScene("bar")
+            service.ai.debugScene("ask")
             service.model.setLayout(KeyboardLayoutSetting.NINE_KEY)
         }
         shot("ai-20-nine-enter$suffix")
@@ -115,7 +115,9 @@ class AiKeyboardScreenshotTest {
         ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
             val service = service(scenario)
             main { service.ai.reload() }
-            assertNotNull("配了接口后应显示识意键", waitFor("识意键") { service.ai.enterAI })
+            waitFor("配了接口后显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+            main { service.ai.debugScene("ask") }
+            assertNotNull("展开 AI 卡后回车换成识意键", waitFor("识意键") { service.ai.enterAI })
             shots(service, "")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
