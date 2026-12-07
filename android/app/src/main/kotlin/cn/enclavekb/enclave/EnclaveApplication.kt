@@ -24,6 +24,9 @@ import kotlinx.coroutines.launch
 class EnclaveApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // :voice 进程（07-7 的本地语音识别）只跑识别，不碰设置、剪贴板、诊断、词库：
+        // DataStore 不能两个进程同时开同一个文件，诊断记录两个进程同时写会互相覆盖，也省下这个进程的内存和启动时间。
+        if (cn.enclavekb.enclave.voice.VoiceService.isVoiceProcess(this)) return
         Prefs.init(this)
         // 07-8：AI 的设置、Key、历史。
         cn.enclavekb.enclave.aiapp.AiServices.init(this)

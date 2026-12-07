@@ -20,6 +20,9 @@ class VoicePanelPreviewActivity : ComponentActivity() {
     var panel by mutableStateOf<VoicePanelState?>(VoicePanelState())
     var notice by mutableStateOf<VoiceNotice?>(null)
     var dark by mutableStateOf(false)
+    /** 识别中点了几次「✕ 取消」（仪器测试看点击有没有送到）。 */
+    var cancelTaps = 0
+        private set
 
     private val output = object : KeyboardOutput {
         override fun send(action: KeyAction) {}
@@ -29,6 +32,9 @@ class VoicePanelPreviewActivity : ComponentActivity() {
         override fun hideKeyboard() {}
         override fun mic(down: Boolean) {}
         override fun openApp() {}
+        override fun voiceCancel() {
+            cancelTaps++
+        }
     }
 
     lateinit var model: KeyboardModel
