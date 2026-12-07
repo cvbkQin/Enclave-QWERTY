@@ -6,5 +6,9 @@
             android:name=".ime.ImeTestActivity"
             android:exported="false"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <!-- 只在 debug 包里：语音面板截图（07-7）。 -->
+        <activity
+            android:name=".ime.VoicePanelPreviewActivity"
+            android:exported="false" />
     </application>
 </manifest>

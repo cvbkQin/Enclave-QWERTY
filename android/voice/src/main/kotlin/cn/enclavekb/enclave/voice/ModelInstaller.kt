@@ -23,6 +23,7 @@ class ModelInstaller(private val filesDir: File) {
     fun download(progress: Progress) {
         cancelled = false
         val dir = SenseVoiceModel.dir(filesDir).apply { mkdirs() }
+        checkSpace(dir)
         var before = 0L
         for (spec in SenseVoiceModel.files) {
             val target = File(dir, spec.name)
@@ -30,18 +31,22 @@ class ModelInstaller(private val filesDir: File) {
                 before += spec.size
                 continue
             }
+            // 每个地址试一遍算一轮；网络抖动时隔几秒再来一轮，已下的部分留着接着下（07-7）。
             var lastError: Exception? = null
-            for (base in SenseVoiceModel.baseUrls) {
-                try {
-                    downloadOne(URL(base + spec.name), spec, target) { done ->
-                        progress.onProgress(spec.name, before + done, SenseVoiceModel.totalSize)
+            rounds@ for (round in 0 until RETRY_DELAYS_MS.size + 1) {
+                if (round > 0) sleepUnlessCancelled(RETRY_DELAYS_MS[round - 1])
+                for (base in SenseVoiceModel.baseUrls) {
+                    try {
+                        downloadOne(URL(base + spec.name), spec, target) { done ->
+                            progress.onProgress(spec.name, before + done, SenseVoiceModel.totalSize)
+                        }
+                        lastError = null
+                        break@rounds
+                    } catch (e: CancelledException) {
+                        throw e
+                    } catch (e: Exception) {
+                        lastError = e
                     }
-                    lastError = null
-                    break
-                } catch (e: CancelledException) {
-                    throw e
-                } catch (e: Exception) {
-                    lastError = e
                 }
             }
             lastError?.let { throw IOException("下载 ${spec.name} 失败：${it.message}", it) }
@@ -49,10 +54,45 @@ class ModelInstaller(private val filesDir: File) {
         }
     }
 
+    /** 还要下载的字节数（已下好的文件和 .part 里已下的部分不算）。 */
+    fun remainingBytes(): Long {
+        val dir = SenseVoiceModel.dir(filesDir)
+        return SenseVoiceModel.files.sumOf { spec ->
+            val target = File(dir, spec.name)
+            if (target.isFile && target.length() == spec.size) 0L
+            else spec.size - File(dir, spec.name + ".part").let { if (it.isFile) it.length().coerceAtMost(spec.size) else 0L }
+        }
+    }
+
+    /** 手机空间不够就先说清楚，免得下到一半失败（多留 50 MB 余量）。 */
+    private fun checkSpace(dir: File) {
+        val need = remainingBytes() + 50_000_000L
+        val free = dir.usableSpace
+        if (free in 1 until need) {
+            throw NoSpaceException("手机存储空间不够：还要 ${need / 1_000_000} MB，现在只剩 ${free / 1_000_000} MB")
+        }
+    }
+
+    private fun sleepUnlessCancelled(ms: Long) {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            if (cancelled) throw CancelledException()
+            Thread.sleep(200)
+        }
+    }
+
     private fun downloadOne(url: URL, spec: SenseVoiceModel.ModelFile, target: File, onBytes: (Long) -> Unit) {
         val part = File(target.path + ".part")
         var offset = if (part.isFile) part.length() else 0L
         if (spec.size in 1..<offset) { part.delete(); offset = 0 }
+        if (offset == spec.size) {
+            // 上次已经下完、只差校验和改名（比如校验时 App 被关了）：不用再请求，请求 Range 会得到 416。
+            val digest = MessageDigest.getInstance("SHA-256")
+            part.inputStream().use { feed(digest, it) }
+            onBytes(offset)
+            finish(part, target, spec, digest)
+            return
+        }
         val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -144,6 +184,13 @@ class ModelInstaller(private val filesDir: File) {
     }
 
     class CancelledException : IOException("已取消")
+
+    class NoSpaceException(message: String) : IOException(message)
+
+    private companion object {
+        /** 第一轮失败后隔 3 秒、再隔 10 秒各重来一轮。 */
+        val RETRY_DELAYS_MS = longArrayOf(3_000, 10_000)
+    }
 }
 
 internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }

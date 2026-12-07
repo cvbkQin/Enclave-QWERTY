@@ -1,98 +1,307 @@
 package cn.enclavekb.enclave.ime
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.voice.LocalVoiceBackend
+import cn.enclavekb.enclave.voice.RemoteVoiceBackend
 import cn.enclavekb.enclave.voice.SenseVoiceModel
-import cn.enclavekb.enclave.voice.SenseVoiceRecognizer
+import cn.enclavekb.enclave.voice.VoiceBackend
+import cn.enclavekb.enclave.voice.VoiceError
 import cn.enclavekb.enclave.voice.VoiceRecorder
-import java.util.concurrent.Executors
+import cn.enclavekb.enclave.voice.VoiceStats
+import kotlin.math.log10
+
+/** 语音面板（07-7）要显示的状态。null 表示不显示面板。 */
+data class VoicePanelState(
+    /** 已松手，在识别最后一句。 */
+    val recognizing: Boolean = false,
+    /** 手指上滑到了取消区，松手就取消。 */
+    val cancelArmed: Boolean = false,
+    /** 模型还在加载（第一次用、或闲置释放后），可以先说。 */
+    val loading: Boolean = true,
+    /** 已定稿的句子。 */
+    val text: String = "",
+    /** 正在说的这句的预览，还会变（灰色显示）。 */
+    val preview: String = "",
+    /** 最近的音量，0..1，最新的在最后。 */
+    val levels: List<Float> = List(LEVEL_BARS) { 0f },
+    val seconds: Int = 0,
+    val maxSeconds: Int = MAX_SECONDS,
+) {
+    companion object {
+        const val LEVEL_BARS = 28
+        const val MAX_SECONDS = 60
+    }
+}
+
+/** 候选栏上的语音提示（07-7）：opensApp 为 true 时点一下打开主 App（去授权或下载模型）。 */
+data class VoiceNotice(val text: String, val opensApp: Boolean = false)
 
 /**
- * 键盘上的按住说话（07-3）：按下开始录音，松开在后台线程识别，结果交给 [onResult] 上屏。
- * 模型第一次用时加载（几秒、几百 MB），之后留在内存里；系统内存紧张或键盘销毁时释放。
+ * 键盘上的按住说话（07-3 起，07-7 重做）：
+ * - 按下：查权限、模型、是否在通话，抢音频焦点，开始录音；录音每 0.1 秒送给识别引擎。
+ * - 引擎默认在单独的 `:voice` 进程（[RemoteVoiceBackend]），模型按需加载、闲置一分钟释放，键盘进程不背几百 MB；
+ *   绑不上时退回本进程（[LocalVoiceBackend]）。
+ * - 说话时 VAD 一句句切开识别，面板上边说边出字；松手只等最后一句。
+ * - 手指上滑到面板上松手 = 取消；来电等打断录音时，已说的部分照样识别。
  */
 class VoiceInput(private val context: Context, private val onResult: (String) -> Unit) {
-    /** 键盘上方显示的状态；null 表示不显示。 */
-    var status by mutableStateOf<String?>(null)
+    var panel by mutableStateOf<VoicePanelState?>(null)
+        private set
+    var notice by mutableStateOf<VoiceNotice?>(null)
         private set
 
-    private val main = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "voice-recognize") }
-    private val recorder = VoiceRecorder()
-    @Volatile private var recognizer: SenseVoiceRecognizer? = null
-    private var hideStatus: Runnable? = null
-    /** 按下后成功开了录音（到最长时长录音线程自己停了，这里仍是 true，松开照样识别）。 */
-    private var pressed = false
+    private enum class Phase { IDLE, LISTENING, RECOGNIZING }
 
-    fun press() {
-        if (!VoiceRecorder.hasPermission(context)) return flash("请先在飞地输入法 App 里允许使用麦克风")
-        if (!SenseVoiceModel.isInstalled(context.filesDir)) return flash("请先在飞地输入法 App 里下载语音模型")
-        if (!recorder.start()) return flash("麦克风被占用或打不开")
-        pressed = true
-        hideStatus?.let(main::removeCallbacks)
-        status = "正在听…松开识别"
-        // 录音的同时把模型加载好，松开时就能直接识别。
-        worker.execute { ensureLoaded() }
+    private val main = Handler(Looper.getMainLooper())
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val recorder = VoiceRecorder(PANEL_MAX_SECONDS)
+    private var phase = Phase.IDLE
+    private var session = 0
+    private var hideNotice: Runnable? = null
+    /** 识别完要顺带说的话（比如「录音被打断」），没有就是 null。 */
+    private var afterNote: String? = null
+    private var focusRequest: AudioFocusRequest? = null
+
+    private var backendInstance: VoiceBackend? = null
+    private val backend: VoiceBackend
+        get() = backendInstance ?: createBackend().also { backendInstance = it }
+
+    private fun createBackend(): VoiceBackend {
+        if (USE_SEPARATE_PROCESS) {
+            val remote = RemoteVoiceBackend(context)
+            if (remote.bind()) return remote
+            Log.w(TAG, "绑定 :voice 进程失败，改在键盘进程里识别")
+        }
+        return LocalVoiceBackend(context)
     }
 
+    private val timeout = Runnable {
+        if (phase == Phase.RECOGNIZING) {
+            Log.w(TAG, "识别超时")
+            backend.cancel(session)
+            end()
+            flash("识别超时了，再说一次试试")
+        }
+    }
+
+    fun press() {
+        if (phase == Phase.RECOGNIZING) return flash("上一句还在识别，请稍等")
+        if (phase == Phase.LISTENING) return
+        if (!VoiceRecorder.hasPermission(context)) {
+            return flash("语音输入要用麦克风：点这里打开飞地输入法 App 允许", opensApp = true)
+        }
+        if (!SenseVoiceModel.isInstalled(context.filesDir)) {
+            return flash("还没下载语音模型：点这里打开飞地输入法 App 下载", opensApp = true)
+        }
+        if (inCall()) return flash("正在通话，暂时用不了语音输入")
+        if (!requestFocus()) return flash("别的应用正在占用麦克风或音频，稍后再试")
+        session++
+        val id = session
+        if (!recorder.start(context, recorderListener(id))) {
+            abandonFocus()
+            return flash("麦克风被占用或打不开")
+        }
+        phase = Phase.LISTENING
+        afterNote = null
+        hideNotice?.let(main::removeCallbacks)
+        notice = null
+        panel = VoicePanelState()
+        // 边录边加载模型，松手时多半已经加载好了。
+        backend.start(id, listener)
+    }
+
+    /** 手指滑进 / 滑出取消区。 */
+    fun slide(cancel: Boolean) {
+        if (phase != Phase.LISTENING) return
+        panel = panel?.copy(cancelArmed = cancel)
+    }
+
+    /** 松手。 */
     fun release() {
-        if (!pressed) return
-        pressed = false
-        val samples = recorder.stop()
-        val seconds = samples.size.toFloat() / VoiceRecorder.SAMPLE_RATE
-        if (seconds < 0.3f) return flash("说话时间太短")
-        status = "识别中…"
-        worker.execute {
-            val r = ensureLoaded() ?: return@execute
-            val t0 = System.nanoTime()
-            val text = runCatching { r.recognize(samples, VoiceRecorder.SAMPLE_RATE) }
-                .onFailure { Log.e(TAG, "识别失败", it) }
-                .getOrDefault("")
-            val ms = (System.nanoTime() - t0) / 1_000_000
-            Log.i(TAG, "recognize audio=%.1fs took=${ms}ms chars=${text.length}".format(seconds))
+        if (phase != Phase.LISTENING) return
+        if (panel?.cancelArmed == true) {
+            stopRecording()
+            backend.cancel(session)
+            end()
+            return flash("已取消")
+        }
+        finishRecording(null)
+    }
+
+    /** 键盘收起、换了输入框：录音和识别都作废，结果不上屏（免得打进别的输入框）。 */
+    fun abort() {
+        if (phase == Phase.IDLE) return
+        if (phase == Phase.LISTENING) stopRecording()
+        backend.cancel(session)
+        end()
+    }
+
+    /** 系统内存紧张时调用：没在用就释放模型（单独进程时直接解绑）。 */
+    fun trim() {
+        if (phase == Phase.IDLE) backendInstance?.trim()
+    }
+
+    fun destroy() {
+        abort()
+        backendInstance?.close()
+        backendInstance = null
+    }
+
+    private fun finishRecording(note: String?) {
+        val seconds = recorder.seconds
+        stopRecording()
+        if (seconds < MIN_SECONDS) {
+            backend.cancel(session)
+            end()
+            return flash(note ?: "说话时间太短：按住麦克风键说，说完再松开")
+        }
+        afterNote = note
+        phase = Phase.RECOGNIZING
+        panel = panel?.copy(recognizing = true, cancelArmed = false)
+        backend.finish(session)
+        main.postDelayed(timeout, RECOGNIZE_TIMEOUT_MS)
+    }
+
+    private fun stopRecording() {
+        recorder.stop()
+        abandonFocus()
+    }
+
+    private fun end() {
+        main.removeCallbacks(timeout)
+        phase = Phase.IDLE
+        panel = null
+    }
+
+    private fun recorderListener(id: Int) = object : VoiceRecorder.Listener {
+        override fun onChunk(samples: FloatArray, rms: Float) {
             main.post {
-                if (text.isEmpty()) flash("没听清，再说一次") else { status = null; onResult(text) }
+                if (id != session || phase != Phase.LISTENING) return@post
+                backend.feed(id, samples)
+                val p = panel ?: return@post
+                panel = p.copy(levels = p.levels.drop(1) + level(rms), seconds = recorder.seconds.toInt())
+            }
+        }
+
+        override fun onStopped(reason: VoiceRecorder.StopReason) {
+            main.post {
+                if (id != session || phase != Phase.LISTENING) return@post
+                when (reason) {
+                    VoiceRecorder.StopReason.LIMIT -> finishRecording("已经说了 $PANEL_MAX_SECONDS 秒，先识别这些")
+                    VoiceRecorder.StopReason.ERROR -> finishRecording("麦克风断开了，先识别已经录到的部分")
+                }
             }
         }
     }
 
-    /** 系统内存紧张时调用：释放模型，下次用时再加载。 */
-    fun trim() {
-        worker.execute { recognizer?.release(); recognizer = null }
-    }
+    private val listener = object : VoiceBackend.Listener {
+        override fun onReady(session: Int, loadMillis: Long) = onMain(session) {
+            if (loadMillis > 0) Log.i(TAG, "model ready, load ${loadMillis}ms")
+            panel = panel?.copy(loading = false)
+        }
 
-    fun destroy() {
-        if (pressed) recorder.stop()
-        worker.execute { recognizer?.release(); recognizer = null }
-        worker.shutdown()
-    }
+        override fun onPartial(session: Int, text: String, preview: String) = onMain(session) {
+            panel = panel?.copy(text = text, preview = preview, loading = false)
+        }
 
-    private fun ensureLoaded(): SenseVoiceRecognizer? {
-        recognizer?.let { return it }
-        return runCatching { SenseVoiceRecognizer(context.filesDir) }
-            .onSuccess {
-                Log.i(TAG, "model loaded in ${it.loadMillis}ms")
-                recognizer = it
+        override fun onFinal(session: Int, text: String, stats: VoiceStats) = onMain(session) {
+            val silenced = recorder.silenced
+            end()
+            Log.i(TAG, "voice done: $stats chars=${text.length}")
+            when {
+                text.isNotEmpty() -> {
+                    onResult(text)
+                    afterNote?.let { flash(it) }
+                }
+                silenced -> flash("麦克风被别的应用占用了（比如正在通话），没录到声音")
+                else -> flash("没听清，再说一次")
             }
-            .onFailure {
-                Log.e(TAG, "模型加载失败", it)
-                main.post { flash("语音模型加载失败，请在 App 里重新下载") }
+        }
+
+        override fun onError(session: Int, error: VoiceError) = onMain(session) {
+            Log.w(TAG, "voice error $error")
+            if (phase == Phase.LISTENING) stopRecording()
+            end()
+            when (error) {
+                VoiceError.NO_MODEL -> flash("还没下载语音模型：点这里打开飞地输入法 App 下载", opensApp = true)
+                VoiceError.MODEL_LOAD -> flash("语音模型加载失败（文件损坏或手机内存不够）：点这里到 App 里重新下载", opensApp = true)
+                VoiceError.RECOGNIZE -> flash("识别出错了，再说一次试试")
+                VoiceError.SERVICE_DIED -> flash("语音识别被系统中断了（可能是内存不够），再按一次试试")
             }
-            .getOrNull()
+        }
     }
 
-    private fun flash(text: String) {
-        status = text
-        hideStatus?.let(main::removeCallbacks)
-        hideStatus = Runnable { status = null }.also { main.postDelayed(it, 2500) }
+    /** 引擎回调可能在别的线程；回到主线程，旧会话的回调丢掉。 */
+    private fun onMain(id: Int, block: () -> Unit) {
+        main.post { if (id == session && phase != Phase.IDLE) block() }
     }
 
-    private companion object {
-        const val TAG = "EnclaveVoice"
+    private fun inCall(): Boolean {
+        val mode = audio?.mode ?: return false
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE
+    }
+
+    /**
+     * 录音期间独占音频焦点：别的 App 的声音暂停，来电时系统会把焦点收走，这里就停止录音、识别已说的部分。
+     */
+    private fun requestFocus(): Boolean {
+        val am = audio ?: return true
+        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build(),
+            )
+            .setOnAudioFocusChangeListener({ change ->
+                if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    if (phase == Phase.LISTENING) finishRecording("录音被打断了（比如来电），先识别已经说的部分")
+                }
+            }, main)
+            .build()
+        val granted = am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (granted) focusRequest = req
+        // 拿不到焦点（比如正在通话）不录；其余情况照常录。
+        return granted
+    }
+
+    private fun abandonFocus() {
+        focusRequest?.let { audio?.abandonAudioFocusRequest(it) }
+        focusRequest = null
+    }
+
+    private fun flash(text: String, opensApp: Boolean = false) {
+        notice = VoiceNotice(text, opensApp)
+        hideNotice?.let(main::removeCallbacks)
+        hideNotice = Runnable { notice = null }.also { main.postDelayed(it, if (opensApp) 5000 else 2500) }
+    }
+
+    companion object {
+        private const val TAG = "EnclaveVoice"
+
+        /** 识别引擎放在单独的 `:voice` 进程（07-7）。改成 false 就是 07-3 的同进程做法，量内存时对照用。 */
+        const val USE_SEPARATE_PROCESS = true
+
+        const val PANEL_MAX_SECONDS = VoicePanelState.MAX_SECONDS
+        const val MIN_SECONDS = 0.3f
+
+        /** 松手后最多等这么久；一般只剩最后一句，一两秒就出来。 */
+        const val RECOGNIZE_TIMEOUT_MS = 30_000L
+
+        /** RMS → 0..1：-55 dBFS 以下算 0，-10 dBFS 以上算 1。 */
+        fun level(rms: Float): Float {
+            if (rms <= 0f) return 0f
+            val db = 20 * log10(rms)
+            return ((db + 55f) / 45f).coerceIn(0f, 1f)
+        }
     }
 }

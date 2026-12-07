@@ -154,10 +154,13 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
+            # 语音面板截图（07-7）用 base64 打在 logcat 里，缓冲区放大免得被冲掉。
+            adb logcat -G 16M || true
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
             ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
             adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+            adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
             bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
@@ -169,6 +172,33 @@ jobs:
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 语音面板截图（07-7）：从 logcat 的 base64 还原成 PNG 上传；base64 也留在日志里（构建产物要登录才能下）。
+      - name: Voice panel screenshots
+        if: always()
+        working-directory: .
+        run: |
+          [ -s voice-shots.txt ] || exit 0
+          mkdir -p voice-shots
+          python3 - <<'PY'
+          import base64, collections, re
+          parts = collections.defaultdict(dict)
+          for line in open("voice-shots.txt", encoding="utf-8", errors="ignore"):
+              m = re.search(r"EnclaveShot: (\S+) (\d+) (\S+)$", line.strip())
+              if m:
+                  parts[m.group(1)][int(m.group(2))] = m.group(3)
+          for name, chunks in parts.items():
+              data = "".join(chunks[i] for i in sorted(chunks))
+              open(f"voice-shots/{name}.png", "wb").write(base64.b64decode(data))
+              print("SHOT", name, data)
+          PY
+          ls -l voice-shots
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: voice-panel-screenshots-${{ github.sha }}
+          path: voice-shots/
+          if-no-files-found: ignore
+          retention-days: 14
       # 失败时把测试结果和相关日志直接打进日志里（构建产物要登录才能下，看日志最快）。
       - name: Test failures
         if: failure()

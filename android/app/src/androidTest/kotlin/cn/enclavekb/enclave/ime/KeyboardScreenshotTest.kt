@@ -65,6 +65,20 @@ class KeyboardScreenshotTest {
 
     private fun service() = waitFor("飞地输入法弹出") { EnclaveImeService.active?.takeIf { it.isInputViewActive } }
 
+    /** 转屏、切深色会重建 Activity，键盘偶尔不自己弹出来：等的时候每 2 秒再要一次。 */
+    private fun service(scenario: ActivityScenario<ImeTestActivity>): EnclaveImeService {
+        var lastAsk = SystemClock.uptimeMillis()
+        return waitFor("飞地输入法弹出") {
+            EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
+                if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
+                    lastAsk = SystemClock.uptimeMillis()
+                    scenario.onActivity { it.showKeyboard() }
+                }
+                null
+            }
+        }
+    }
+
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
 
     /** 按一个键，等引擎处理完。 */
@@ -173,30 +187,20 @@ class KeyboardScreenshotTest {
             shots(service(), "")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
-            shots(service(), "-dark")
+            shots(service(scenario), "-dark")
             shell("cmd uimode night no")
             scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
             SystemClock.sleep(2500)
-            showKeyboard(scenario)
-            landscapeShots("")
+            landscapeShots(scenario, "")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
-            showKeyboard(scenario)
-            landscapeShots("-dark")
+            landscapeShots(scenario, "-dark")
             shell("cmd uimode night no")
         }
     }
 
-    /** 转横屏、换深色时界面重建；横屏下系统不接隐式弹出，这里明着叫一次键盘。 */
-    private fun showKeyboard(scenario: ActivityScenario<ImeTestActivity>) {
-        scenario.onActivity { activity ->
-            val view = activity.currentFocus ?: return@onActivity
-            activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(view, 0)
-        }
-    }
-
-    private fun landscapeShots(suffix: String) {
-        val service = service()
+    private fun landscapeShots(scenario: ActivityScenario<ImeTestActivity>, suffix: String) {
+        val service = service(scenario)
         val m = service.model
         waitFor("横屏") { m.landscape.takeIf { it } }
         reset(service)

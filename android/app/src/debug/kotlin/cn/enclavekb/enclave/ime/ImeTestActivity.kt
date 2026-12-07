@@ -21,4 +21,10 @@ class ImeTestActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) getSystemService(InputMethodManager::class.java).showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
     }
+
+    /** 测试里转屏、切深色以后键盘偶尔没自己弹出来（SHOW_IMPLICIT 会被系统忽略），再明确要一次。 */
+    fun showKeyboard() {
+        editText.requestFocus()
+        getSystemService(InputMethodManager::class.java).showSoftInput(editText, 0)
+    }
 }
