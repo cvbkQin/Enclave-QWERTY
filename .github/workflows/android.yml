@@ -130,6 +130,15 @@ jobs:
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      # 失败时把测试结果和相关日志直接打进日志里（构建产物要登录才能下，看日志最快）。
+      - name: Test failures
+        if: failure()
+        run: |
+          for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
+            [ -f "$f" ] && { echo "== $f"; grep -A30 -E '<failure|<error' "$f" | head -80; }
+          done
+          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
+          exit 0
       - uses: actions/upload-artifact@v5
         if: always()
         with:
