@@ -10,8 +10,12 @@ struct PadNineFunctions: View {
     @ObservedObject var model: KeyboardModel
     let nineOnLeft: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 能上下滑的那一段有多高（回答卡开关和撤销重做中间）：帮回键滚出来时算上面还能整颗露几颗。
+    @State private var scrollHeight: CGFloat = 0
 
     private static let fade: CGFloat = 18
+    private static let polishID: AnyHashable = "pad-nine-polish"
+    private static let answerID: AnyHashable = "pad-nine-answer"
     /// 这一列的键宽：回答卡开关、润色键、帮回键、撤销重做（竖屏 86、横屏 94）。
     static var keyWidth: CGFloat { KeyboardMetrics.pad?.landscape == true ? 94 : 86 }
 
@@ -29,8 +33,8 @@ struct PadNineFunctions: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: alignment, spacing: 8) {
-                        if model.settings.showsPolishKey || model.debugUnblocked { StyleKey(model: model, row: .prompts) }
-                        if model.settings.showsAnswerKey || model.debugUnblocked { StyleKey(model: model, row: .answerStyles) }
+                        if showsPolish { StyleKey(model: model, row: .prompts).id(Self.polishID) }
+                        if showsAnswer { StyleKey(model: model, row: .answerStyles).id(Self.answerID) }
                         // 帮回键：问答下面，从 0 高展开、后面的键往下让；用完或 1 分钟缩回去，后面的往上补位。不占「N / 5」。
                         if helpShown {
                             HelpPopKey(model: model, width: Self.keyWidth)
@@ -47,6 +51,11 @@ struct PadNineFunctions: View {
                     .padding(.bottom, Self.fade)
                 }
                 .hidingScrollEdgeEffect()
+                .background(GeometryReader { geo in
+                    Color.clear
+                        .onAppear { scrollHeight = geo.size.height }
+                        .onChange(of: geo.size.height) { scrollHeight = $0 }
+                })
                 // 帮回键在看不见的地方时滚过去（同 AIKeyStrip 的 reveal）：
                 // - 弹出时：这一列往下滑过，帮回键在上面；
                 // - 回答卡展开、开始等帮回时：按键压矮，这一列只露润色、问答两颗，帮回键在渐隐下面，2 秒里点不到（第 94 条，模拟器 11 寸竖屏）。
@@ -69,15 +78,30 @@ struct PadNineFunctions: View {
         .animation(.easeOut(duration: 0.15), value: model.isComposing)
     }
 
-    /// 把帮回键滚到这一列中间（滚不动就停在头、尾）：上面的问答尽量还露着，帮回键不压在底部渐隐里。
+    private var showsPolish: Bool { model.settings.showsPolishKey || model.debugUnblocked }
+    private var showsAnswer: Bool { model.settings.showsAnswerKey || model.debugUnblocked }
+
+    /// 把帮回键滚出来，上面的润色、问答能整颗露几颗就露几颗，不切半颗：顶上没有渐隐，切半颗像被回答卡开关挡住；
+    /// 帮回键也不压在底部渐隐里。一颗都放不下时帮回键顶到最上面。
     /// 等它排进来、按键压矮以后再滚，不然找不到或者算错位置。
     private func revealHelpKey(_ proxy: ScrollViewProxy, delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard model.helpKeyShown else { return }
+            let above: [AnyHashable] = [showsPolish ? Self.polishID : nil, showsAnswer ? Self.answerID : nil].compactMap { $0 }
+            let target = Self.revealTarget(above: above, visible: scrollHeight - Self.fade,
+                                           key: KeyboardMetrics.chipHeight, spacing: 8) ?? HelpPopKey.revealID
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-                proxy.scrollTo(HelpPopKey.revealID, anchor: .center)
+                proxy.scrollTo(target, anchor: .top)
             }
         }
+    }
+
+    /// 顶到最上面的是哪一颗：帮回键上面 above 这几颗（从上到下）里，能连帮回键一起整颗放进 visible 高的那几颗的第一颗；
+    /// 一颗都放不下是 nil（帮回键自己顶上去）。
+    static func revealTarget(above: [AnyHashable], visible: CGFloat, key: CGFloat, spacing: CGFloat) -> AnyHashable? {
+        let fits = Int(((visible - key) / (key + spacing)).rounded(.down))
+        let count = min(max(fits, 0), above.count)
+        return count == 0 ? nil : above[above.count - count]
     }
 }
 
