@@ -50,6 +50,9 @@ data class EnclaveSettings(val json: JsonObject = JsonObject(emptyMap())) {
 
     fun encode(): String = JSON.encodeToString(JsonObject.serializer(), json)
 
+    /** 没设过时为 null（:logic 的存储接口要分得清「没设」和「关」）。 */
+    fun optBool(key: String): Boolean? = (json[key] as? JsonPrimitive)?.booleanOrNull
+
     private fun bool(key: String, default: Boolean) = (json[key] as? JsonPrimitive)?.booleanOrNull ?: default
 
     private fun string(key: String) = (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

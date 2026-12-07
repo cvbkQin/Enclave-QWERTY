@@ -5,11 +5,16 @@ import android.content.Context
 import cn.enclavekb.enclave.diag.Diagnostics
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
+import cn.enclavekb.enclave.ime.InputLogic
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.words.PhraseSync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -24,7 +29,19 @@ class EnclaveApplication : Application() {
         ExtDictStore.init(this)
         GrammarDownloader.init(this)
         Deploy.init(this)
+        // :logic（07-5）的常用词、常用语从这里取；改模糊拼音、双拼后自动重新部署（照 iOS，改完切回键盘就能用）。
+        InputLogic.get(this).apply {
+            commonWords = PhraseSync::entries
+            priorityPhrases = PhraseSync::priority
+        }
+        appScope.launch {
+            Prefs.settings.map { Triple(it.fuzzyPinyin, it.doublePinyin, it.doublePinyinMixFull) }
+                .distinctUntilChanged().drop(1)
+                .collect { ExtDictStore.redeploySoon() }
+        }
     }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }
 
 /** 词库部署的入口：装、删、开关扩展词库，下完整句模型，都走这里重新部署。 */

@@ -62,6 +62,11 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // 纠错表（assets/logic/keylm/*.eklm，07-5）不压缩：键盘直接映射 APK 里的这一段，不读进内存。
+    androidResources {
+        noCompress += "eklm"
+    }
 }
 
 // 07-6：仓库里和 iOS 共用的文件打进 assets：内置扩展词库（Configs/ExtDicts → ext_dicts/），
@@ -102,6 +107,7 @@ kotlin {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":voice"))
+    implementation(project(":logic"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

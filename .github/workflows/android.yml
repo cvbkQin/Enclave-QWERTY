@@ -13,6 +13,12 @@ on:
       - scripts/build-dict.py
       - scripts/fetch-rime.sh
       - scripts/*android*
+      - scripts/correction/**
+      - Tests/Correction/**
+      - Tests/DoublePinyin/**
+      - Keyboard/English/**
+      - Keyboard/Emoji/**
+      - Shared/Traditional/**
       - .github/workflows/android.yml
 
 concurrency:
@@ -68,6 +74,9 @@ jobs:
 
       - name: Rime data (assets)
         run: bash ../scripts/fetch-rime-android.sh
+      # :logic（07-5）的数据：纠错表从上一步的词库生成，英文词表、emoji、繁体从仓库拷。
+      - name: Logic data (assets)
+        run: bash ../scripts/fetch-logic-android.sh
 
       - uses: gradle/actions/setup-gradle@v5
       # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
@@ -93,6 +102,11 @@ jobs:
         run: |
           sudo apt-get install -y ninja-build >/dev/null
           bash scripts/build-sherpa-onnx-android.sh
+      # :logic 的单元测试（纯 JVM）：纠错和 golden.json 对拍、双拼编码表对拍等。没有纠错表算失败，不跳过。
+      - name: Logic unit tests (07-5)
+        env:
+          ENCLAVE_REQUIRE_KEYLM: "1"
+        run: ./gradlew --stacktrace :logic:test
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
       # 07-6：单元测试里安卓导出的 .enclave，按 iOS 的解码规则再读一遍（互通）。

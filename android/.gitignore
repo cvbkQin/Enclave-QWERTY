@@ -11,3 +11,5 @@ app/src/main/assets/rime/
 # sherpa-onnx 库，由 scripts/build-sherpa-onnx-android.sh 从源码编
 voice/src/main/jniLibs/
 voice/sherpa-onnx-build-info.txt
+# :logic 的数据（纠错表、英文词表、emoji、繁体），由 scripts/fetch-logic-android.sh 生成或从仓库拷来
+app/src/main/assets/logic/

@@ -7,6 +7,8 @@ import cn.enclavekb.enclave.dicts.ExtDictFormat
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
 import cn.enclavekb.enclave.dicts.GrammarModel
+import cn.enclavekb.enclave.ime.InputLogic
+import cn.enclavekb.enclave.logic.pinyin.SchemaOptions
 import java.io.File
 import java.io.FileNotFoundException
 import kotlinx.coroutines.Dispatchers
@@ -48,13 +50,15 @@ class RimeDeployer(context: Context) {
 
     val deployedVersion: String? get() = stamp.takeIf { it.exists() }?.readText()?.trim()
 
+    /** 部署时对方案的改动（模糊拼音、双拼，07-5），按设置来。 */
+    private val schemaOptions get() = InputLogic.get(app).settings.schemaOptions
+
     /**
-     * 应该部署成的版本（iOS RimeDeployer.targetVersion）：APK 里的词库版本 + 有没有整句模型 + 打开的扩展词库。
-     * 装、删、开关词库、下完整句模型都会变，变了就要重新部署，键盘也跟着重新加载。
-     * 模糊拼音、双拼由 07-5 接进来（[schemaPatches]）。
+     * 应该部署成的版本（iOS RimeDeployer.targetVersion）：APK 里的词库版本 + 模糊拼音、双拼的后缀 + 有没有整句模型 + 打开的扩展词库。
+     * 改模糊音、双拼，装、删、开关词库，下完整句模型都会变，变了就要重新部署，键盘也跟着重新加载。
      */
     val targetVersion: String
-        get() = bundledVersion + schemaPatches.joinToString("") { it.versionTag() } +
+        get() = bundledVersion + schemaOptions.versionTag +
             GrammarModel.versionTag(GrammarDownloader.inUse) + ExtDictStore.versionTag()
 
     val isDeployed: Boolean get() = deployedVersion == targetVersion
@@ -69,6 +73,7 @@ class RimeDeployer(context: Context) {
 
     suspend fun deploy(): Boolean = lock.withLock {
         val started = SystemClock.elapsedRealtime()
+        val options = schemaOptions
         val version = targetVersion
         val grammar = GrammarDownloader.inUse
         val ext = ExtDictStore.active()
@@ -88,6 +93,14 @@ class RimeDeployer(context: Context) {
                     } catch (_: FileNotFoundException) {
                         dest.mkdirs() // 空目录
                     }
+                }
+                // 模糊拼音、双拼写进私有目录里的方案文件（APK 里的不动）：双拼只换全键盘，模糊拼音两个方案都插。
+                for (name in listOf(SchemaOptions.QWERTY_SCHEMA_FILE, SchemaOptions.NINE_KEY_SCHEMA_FILE)) {
+                    val file = File(paths.shared, name)
+                    if (!file.isFile) continue
+                    val text = file.readText()
+                    val patched = options.patch(name, text)
+                    if (patched != text) file.writeText(patched)
                 }
                 applyPatches(grammar, ext)
             }
@@ -121,9 +134,6 @@ class RimeDeployer(context: Context) {
      */
     private fun applyPatches(grammar: Boolean, ext: List<ExtDictStore.Active>) {
         val schemas = listOf(RimeRuntime.SCHEMA_ID, NINE_KEY_SCHEMA_ID).map { File(paths.shared, "$it.schema.yaml") }.filter { it.isFile }
-        for (patch in schemaPatches) {
-            for (schema in schemas) schema.writeText(patch.patch(schema.nameWithoutExtension.removeSuffix(".schema"), schema.readText()))
-        }
         // 下载了整句模型：两个方案都用上（模型文件在用户目录，引擎会在那里找）。
         if (grammar) for (schema in schemas) schema.writeText(GrammarModel.patchSchema(schema.readText()))
         // 扩展词库：去重以后写进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后；百科排最后去重。
@@ -148,16 +158,8 @@ class RimeDeployer(context: Context) {
         }
     }
 
-    /** 部署时对方案文件的改动（07-5 的模糊拼音、双拼在这里登记）。 */
-    interface SchemaPatch {
-        fun versionTag(): String
-        /** schemaId：enclave 或 enclave_t9；返回改过的方案文本。 */
-        fun patch(schemaId: String, text: String): String
-    }
-
     companion object {
         const val NINE_KEY_SCHEMA_ID = "enclave_t9"
-        val schemaPatches = mutableListOf<SchemaPatch>()
         const val ASSET_DIR = "rime"
         private const val TAG = "EnclaveDeploy"
         private val lock = Mutex()
