@@ -180,8 +180,17 @@ class KeyboardScreenshotTest {
             landscapeShots("")
             shell("cmd uimode night yes")
             SystemClock.sleep(1500)
+            // 换深色时界面重建；横屏下系统不接隐式弹出，这里明着叫一次键盘。
+            showKeyboard(scenario)
             landscapeShots("-dark")
             shell("cmd uimode night no")
+        }
+    }
+
+    private fun showKeyboard(scenario: ActivityScenario<ImeTestActivity>) {
+        scenario.onActivity { activity ->
+            val view = activity.currentFocus ?: return@onActivity
+            activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(view, 0)
         }
     }
 
