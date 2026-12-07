@@ -517,7 +517,7 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
 @Composable
 private fun ShrinkText(text: String, size: Float, weight: FontWeight, color: Color) {
     androidx.compose.foundation.text.BasicText(
-        text, maxLines = 1,
+        text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = androidx.compose.ui.text.TextStyle(fontSize = dpSp(size), fontWeight = weight, color = color),
         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = dpSp(size * 0.7f), maxFontSize = dpSp(size), stepSize = 0.5.sp),
     )
