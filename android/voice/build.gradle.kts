@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "cn.enclavekb.enclave.voice"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

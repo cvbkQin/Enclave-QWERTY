@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "cn.enclavekb.enclave"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         // 包名暂定，上架前由 05 确认；Google Play 上架后不能改。
