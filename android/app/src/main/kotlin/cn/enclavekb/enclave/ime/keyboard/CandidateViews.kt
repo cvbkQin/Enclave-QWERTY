@@ -178,12 +178,12 @@ private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
                     .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(50))
                     .clickable { model.showsFullPinyinTip = false }
                     .padding(horizontal = 9.dp, vertical = 5.dp),
-                fontSize = dpSp(12f), fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1,
+                fontSize = dpSp(12f), fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else {
             Text(
                 stringResource(if (scheme == DoublePinyin.ZIRANMA) R.string.ime_dp_ziranma else R.string.ime_dp_flypy),
-                fontSize = dpSp(12f), color = colors.secondary, maxLines = 1,
+                fontSize = dpSp(12f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
