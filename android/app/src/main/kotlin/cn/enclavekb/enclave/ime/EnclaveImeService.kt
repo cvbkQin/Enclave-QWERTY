@@ -79,7 +79,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private val keys = Channel<Pair<KeyAction, Long>>(Channel.UNLIMITED)
     val metrics = KeyMetrics()
     private var createdAt = 0L
-    private val voice by lazy { VoiceInput(this) { currentInputConnection?.commitText(it, 1) } }
+    private val voice by lazy {
+        // 语音的提示用按键区顶上的提示条（07-7，02 定）。
+        VoiceInput(this, onNotice = { model.showToast(it.text, it.detail) }) { currentInputConnection?.commitText(it, 1) }
+    }
 
     override fun onCreate() {
         super.onCreate()

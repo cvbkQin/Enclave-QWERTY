@@ -31,9 +31,12 @@ class VoicePanelPreviewActivity : ComponentActivity() {
         override fun openApp() {}
     }
 
+    lateinit var model: KeyboardModel
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val model = KeyboardModel(AndroidKeyboardPlatform(this), output)
+        model = KeyboardModel(AndroidKeyboardPlatform(this), output)
         setContent {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 EnclaveKeyboard(
