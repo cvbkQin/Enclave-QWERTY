@@ -13,8 +13,8 @@ object SenseVoiceModel {
     data class ModelFile(val name: String, val sha256: String, val size: Long)
 
     val files = listOf(
-        ModelFile("model.int8.onnx", "PIN_MODEL_SHA256", 0L),
-        ModelFile("tokens.txt", "PIN_TOKENS_SHA256", 0L),
+        ModelFile("model.int8.onnx", "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51", 239_233_841L),
+        ModelFile("tokens.txt", "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc", 315_894L),
     )
 
     /**
@@ -37,6 +37,6 @@ object SenseVoiceModel {
     /** 两个文件都在、大小对。sha256 在下载和导入时校验过，这里只看大小，免得每次打开键盘都算一遍哈希。 */
     fun isInstalled(filesDir: File): Boolean = files.all {
         val f = File(dir(filesDir), it.name)
-        f.isFile && (it.size == 0L || f.length() == it.size)
+        f.isFile && f.length() == it.size
     }
 }

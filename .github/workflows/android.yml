@@ -58,7 +58,7 @@ jobs:
           # 各 ABI 的原生库（APK 里 .so 不压缩，基本就是 APK 按 ABI 拆分后各自增加的大小）
           echo "| 原生库 | KB |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          unzip -l "$apk" 'lib/*' | awk '/lib\//{printf "| %s | %d |\n", $4, $1/1024}' >> "$GITHUB_STEP_SUMMARY"
+          unzip -l "$apk" 'lib/*' | tee /dev/stderr | awk '/lib\//{printf "| %s | %d |\n", $4, $1/1024}' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
           name: enclave-android-debug-${{ github.sha }}
