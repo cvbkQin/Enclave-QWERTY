@@ -50,6 +50,7 @@ object KeyIcons {
     )
     val chevronDown = icon("chevron.down", "M6 9.5 L12 15.5 L18 9.5", width = 2f)
     val chevronUp = icon("chevron.up", "M6 14.5 L12 8.5 L18 14.5", width = 2f)
+    val arrowUp = icon("arrow.up", "M12 20 V4.5", "M5.5 11 L12 4.5 L18.5 11", width = 2.4f)
     val close = icon("xmark", "M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5", width = 2f)
     val mic = icon("mic", "M9 6 A3 3 0 0 1 15 6 V11.5 A3 3 0 0 1 9 11.5 Z", "M5.8 11 A6.2 6.2 0 0 0 18.2 11", "M12 17.3 V21 M9 21 H15")
     val hideKeyboard = icon("keyboard.chevron.compact.down", "M3 4.5 H21 V14.5 H3 Z", "M6.5 7.5 H7.5 M10.5 7.5 H11.5 M14.5 7.5 H15.5 M8 11.5 H16", "M9.5 18 L12 20.5 L14.5 18")

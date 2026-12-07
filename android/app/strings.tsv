@@ -573,3 +573,8 @@ ime_ai_unpin	取消固定	-	-
 ime_ai_pin	固定	Pin	固定
 ime_ai_input_box	识意框	AI input box	AI 入力欄
 ime_ai_editing_short	正在修改	Editing	編集中
+# 键盘：双拼提示和全拼（07-4，照 iOS 0.98 KeysPanels.swift PinyinRow.doublePinyinBody）
+ime_dp_flypy	小鹤双拼	-	-
+ime_dp_ziranma	自然码	-	-
+ime_dp_commit_full	上屏全拼	-	-
+ime_dp_full_tip	点拼音，直接上屏字母 %1$s	Tap the pinyin to insert %1$s	ピンインをタップで %1$s を入力

@@ -52,7 +52,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
+import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.withTimeoutOrNull
@@ -66,6 +74,12 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
     val colors = LocalKeyboardColors.current
     Box(modifier.fillMaxWidth()) {
         if (!model.isComposing) return@Box
+        val scheme = model.doublePinyin
+        if (!model.showsNineKey && scheme != null) {
+            DoublePinyinRow(model, scheme)
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
+            return@Box
+        }
         val options = when {
             model.showsNineKey && !model.pinyinSide -> model.pinyinOptions
             model.showsNineKey -> emptyList()
@@ -93,6 +107,96 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             item { Spacer(Modifier.width(36.dp)) }
         }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
+    }
+}
+
+/**
+ * 双拼的拼音行（iOS PinyinRow.doublePinyinBody，SP1、SP6）：整串拼音照旧显示全拼（ni hao），放在一颗浅键帽里，点了上屏全拼字母（nihao）；
+ * 旁边灰色等宽小字是按的键（nihc），最右边写方案名。双拼没有别的切法。拼不成音节的两个键在全拼和按键里都标红
+ * （键上提示关掉、或也认全拼时不标）。第一次在双拼下组字时，方案名的位置换成一句「点拼音，直接上屏字母 …」。
+ */
+@Composable
+private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
+    val colors = LocalKeyboardColors.current
+    val raw = model.rawInput
+    val from = model.selections.lastOrNull()?.first ?: 0
+    val groups = DoublePinyin.pairs(raw, from)
+    val marks = model.doublePinyinHintMode != DoublePinyinHintMode.OFF && !model.doublePinyinMixFull
+    val bad = groups.filter { marks && it.keys.length == 2 && !scheme.isSyllableCode(it.keys) }.flatMap { it.start until it.end }.toSet()
+    val hint = Color(0xFF8E8E93)
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val source = remember { MutableInteractionSource() }
+        val pressed by source.collectIsPressedAsState()
+        val shape = RoundedCornerShape(8.dp)
+        val foreground = if (pressed) colors.purpleText else colors.text
+        Row(
+            Modifier
+                .height(28.dp)
+                .clip(shape)
+                .background(if (pressed) colors.softPurpleFill else colors.key)
+                .then(if (pressed) Modifier.border(1.5.dp, colors.purpleText, shape) else Modifier)
+                .clickable(source, indication = null, enabled = model.canCommitFullPinyin) { model.commitFullPinyin() }
+                .desc(stringResource(R.string.ime_dp_commit_full))
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            // 平时就是引擎的拼写；有拼不成的键对、又没分段选过时，按键对自己拼（拼得成的换成全拼，拼不成的照写按键标红：ni bz）。
+            if (bad.isEmpty() || from > 0) {
+                Text(model.composition, fontSize = dpSp(17f), color = foreground, maxLines = 1)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (group in groups) {
+                        if (group.start in bad) {
+                            Text(markedKeys(group.keys, group.keys.indices.toSet(), colors.dark), fontSize = dpSp(17f), color = foreground, maxLines = 1)
+                        } else {
+                            Text(scheme.readings[group.keys] ?: group.keys, fontSize = dpSp(17f), color = foreground, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            KeyIcon(KeyIcons.arrowUp, 11f, hint)
+        }
+        if (raw.isNotEmpty()) {
+            Text(
+                markedKeys(raw, bad, colors.dark),
+                Modifier
+                    .background(colors.pressedKey.copy(alpha = 0.5f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                fontSize = dpSp(12f), fontFamily = FontFamily.Monospace, color = colors.secondary, maxLines = 1,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (model.showsFullPinyinTip) {
+            Text(
+                stringResource(R.string.ime_dp_full_tip, model.fullPinyinText),
+                Modifier
+                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(50))
+                    .clickable { model.showsFullPinyinTip = false }
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                fontSize = dpSp(12f), fontWeight = FontWeight.Medium, color = Color.White, maxLines = 1,
+            )
+        } else {
+            Text(
+                stringResource(if (scheme == DoublePinyin.ZIRANMA) R.string.ime_dp_ziranma else R.string.ime_dp_flypy),
+                fontSize = dpSp(12f), color = colors.secondary, maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 一串按键，bad 里的位置红字浅红底（拼不成音节的键对，SP6 ③）。 */
+private fun markedKeys(text: String, bad: Set<Int>, dark: Boolean): AnnotatedString = buildAnnotatedString {
+    val style = SpanStyle(
+        color = if (dark) Color(0xFFFF6B6B) else Color(0xFFE5484D),
+        background = if (dark) Color(0xFFFF6B6B).copy(alpha = 0.16f) else Color(0xFFE5484D).copy(alpha = 0.12f),
+    )
+    text.forEachIndexed { index, char ->
+        if (index in bad) withStyle(style) { append(char) } else append(char)
     }
 }
 
@@ -151,7 +255,7 @@ fun TopRow(
     }
 }
 
-/** 横屏全键盘候选栏最前面的切法键：「ni'hao ⌄」，按键底色；点开切法列表。 */
+/** 横屏全键盘候选栏最前面的切法键：「ni'hao ⌄」，按键底色；点开切法列表。双拼没有别的切法：点一下上屏全拼（iOS PinyinKey，双拼调研 P1）。 */
 @Composable
 private fun SegmentChip(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
@@ -162,7 +266,9 @@ private fun SegmentChip(model: KeyboardModel) {
             .height(28.dp)
             .keyShadow(colors.keyShadow, 14.dp)
             .background(colors.key, RoundedCornerShape(14.dp))
-            .clickable(enabled = canChoose) { model.toggleSegmentMenu() }
+            .clickable(enabled = canChoose || model.canCommitFullPinyin) {
+                if (canChoose) model.toggleSegmentMenu() else model.commitFullPinyin()
+            }
             .desc(stringResource(R.string.ime_segmentation))
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

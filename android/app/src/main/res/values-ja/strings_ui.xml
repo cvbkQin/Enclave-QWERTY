@@ -554,4 +554,8 @@
     <string name="ime_ai_pin">固定</string>
     <string name="ime_ai_input_box">AI 入力欄</string>
     <string name="ime_ai_editing_short">編集中</string>
+    <string name="ime_dp_flypy">小鶴双拼</string>
+    <string name="ime_dp_ziranma">自然碼</string>
+    <string name="ime_dp_commit_full">ピンインをそのまま入力</string>
+    <string name="ime_dp_full_tip">ピンインをタップで %1$s を入力</string>
 </resources>

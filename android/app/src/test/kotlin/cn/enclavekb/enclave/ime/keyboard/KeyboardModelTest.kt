@@ -110,6 +110,59 @@ class KeyboardModelTest {
     }
 
     @Test
+    fun doublePinyinKeyHints() {
+        // iOS keyHintScheme：全拼、九宫格、英文、Shift、数字页都不写提示；固定档一直是 All。
+        assertEquals(null, model.keyHintScheme)
+        model.doublePinyin = DoublePinyin.FLYPY
+        assertEquals(DoublePinyin.FLYPY, model.keyHintScheme)
+        assertEquals(DoublePinyin.HintPhase.All, model.keyHintPhase)
+        model.shift = ShiftState.ONCE
+        assertEquals(null, model.keyHintScheme)
+        model.shift = ShiftState.OFF
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertEquals(null, model.keyHintScheme)
+        model.setLayout(KeyboardLayoutSetting.QWERTY)
+        // 「跟着按键变」：没在拼是该按声母；按了一个键该按韵母；配成一对又回到声母。
+        platform.prefs[KeyboardModel.PREF_HINT_MODE] = "dynamic"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertEquals(DoublePinyin.HintPhase.Initial, model.keyHintPhase)
+        model.apply(InputOutput(preedit = "n", candidates = listOf("你"), raw = "n"))
+        assertEquals(DoublePinyin.HintPhase.Final('n'), model.keyHintPhase)
+        model.apply(InputOutput(preedit = "ni", candidates = listOf("你"), raw = "ni"))
+        assertEquals(DoublePinyin.HintPhase.Initial, model.keyHintPhase)
+        // 分段选过「你」之后，从选过的那段后面算。
+        model.apply(InputOutput(preedit = "你 h", candidates = listOf("好"), raw = "nih", selected = "2\t你"))
+        assertEquals(DoublePinyin.HintPhase.Final('h'), model.keyHintPhase)
+        platform.prefs[KeyboardModel.PREF_HINT_MODE] = "off"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertEquals(null, model.keyHintScheme)
+    }
+
+    @Test
+    fun doublePinyinCommitFullPinyin() {
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "nihao"))
+        assertFalse("全拼时拼音行不能点", model.canCommitFullPinyin)
+        model.doublePinyin = DoublePinyin.FLYPY
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "nihc"))
+        assertTrue(model.canCommitFullPinyin)
+        // 第一次组字说一次，之后不再说。
+        assertTrue(model.showsFullPinyinTip)
+        assertEquals("1", platform.prefs[KeyboardModel.PREF_FULL_PINYIN_TIP])
+        model.commitFullPinyin()
+        assertFalse(model.showsFullPinyinTip)
+        assertEquals(KeyAction.ClearComposition, output.sent.last())
+        assertEquals("nihao", output.committed.last())
+        model.apply(InputOutput())
+        model.apply(InputOutput(preedit = "你 hao", candidates = listOf("好"), raw = "nihc", selected = "2\t你"))
+        assertFalse(model.showsFullPinyinTip)
+        model.commitFullPinyin()
+        assertEquals("分段选过的字原样带上", "你hao", output.committed.last())
+        // 只剩选过的字、没有拼音字母时不能点。
+        model.apply(InputOutput(preedit = "你好", candidates = listOf("你好"), raw = "nihc", selected = "4\t你好"))
+        assertFalse(model.canCommitFullPinyin)
+    }
+
+    @Test
     fun nineKeyChoosePinyin() {
         model.setLayout(KeyboardLayoutSetting.NINE_KEY)
         assertEquals(KeyAction.Schema(true), output.sent.last())

@@ -554,4 +554,8 @@
     <string name="ime_ai_pin">固定</string>
     <string name="ime_ai_input_box">识意框</string>
     <string name="ime_ai_editing_short">正在修改</string>
+    <string name="ime_dp_flypy">小鹤双拼</string>
+    <string name="ime_dp_ziranma">自然码</string>
+    <string name="ime_dp_commit_full">上屏全拼</string>
+    <string name="ime_dp_full_tip">点拼音，直接上屏字母 %1$s</string>
 </resources>

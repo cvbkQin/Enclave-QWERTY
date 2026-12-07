@@ -554,4 +554,8 @@
     <string name="ime_ai_pin">Pin</string>
     <string name="ime_ai_input_box">AI input box</string>
     <string name="ime_ai_editing_short">Editing</string>
+    <string name="ime_dp_flypy">Xiaohe</string>
+    <string name="ime_dp_ziranma">Ziranma</string>
+    <string name="ime_dp_commit_full">Insert the full pinyin</string>
+    <string name="ime_dp_full_tip">Tap the pinyin to insert %1$s</string>
 </resources>
