@@ -357,7 +357,7 @@ fun DictionaryRow(onClick: () -> Unit) {
     var detail = text
     if (ext.activeCount > 0) detail += " · " + stringResource(R.string.home_ext_count, ext.activeCount.toString())
     if (grammar.installed && grammar.enabled) detail += " · " + stringResource(R.string.home_with_grammar)
-    SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = MaterialTheme.colorScheme.tertiary, onClick = onClick, subtitle = detail)
+    SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = Color(0xFF007AFF), onClick = onClick, subtitle = detail)
 }
 
 @Composable

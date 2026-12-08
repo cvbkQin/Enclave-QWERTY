@@ -226,9 +226,8 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(iconColor), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
+            // iOS TintIcon：30×30、圆角 8，底色是这个颜色的 12%，图标用这个颜色（02 差异清单第 19 条）。
+            TintIcon(icon, iconColor)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
