@@ -19,6 +19,8 @@ import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.settings.PrivacyConsent
+import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.words.KeyboardPhrase
 import cn.enclavekb.enclave.words.WordStore
 import kotlinx.coroutines.runBlocking
@@ -237,23 +239,53 @@ class ClipboardPanelTest {
         }
     }
 
-    /** 「帮回这条」：没配接口时不出；配了以后先出同意卡（面板还开着），不读剪贴板。 */
+    /**
+     * 「帮回这条」：没配接口时不出；配了以后点它，没同意隐私政策先出隐私卡（07-8 #215），同意了再出发送同意卡；
+     * 两种卡出来时面板都还开着，不读剪贴板、不发请求。浅色、深色各截一张（44 隐私卡、45 发送同意卡）。
+     */
     @Test
-    fun helpFromClipAsksConsentFirst() {
-        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
-            val service = service(scenario)
-            copy("周五下午能来开会吗")
-            open(service)
-            val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == "周五下午能来开会吗" } }
-            assertFalse("没配接口不出", service.model.showsHelpFor(item))
-            aiOn(service)
-            assertTrue(service.model.showsHelpFor(item))
-            main { service.model.helpFromClip(item) }
-            assertNotNull("先出同意卡", service.ai.gate)
-            assertEquals("同意前面板不收", KeysPanel.QUICK, service.model.panel)
-            main { service.ai.dismissGate() }
-            aiOff(service)
-            main { service.model.closePanel() }
+    fun helpFromClipAsksPrivacyThenConsent() {
+        val agreed = PrivacyConsent.isAgreed()
+        try {
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                var service = service(scenario)
+                copy("周五下午能来开会吗")
+                open(service)
+                val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == "周五下午能来开会吗" } }
+                assertFalse("没配接口不出", service.model.showsHelpFor(item))
+                for (dark in listOf(false, true)) {
+                    val suffix = if (dark) "-dark" else ""
+                    if (dark) {
+                        main { service.model.closePanel() }
+                        shell("cmd uimode night yes")
+                        SystemClock.sleep(1500)
+                        service = service(scenario)
+                        open(service)
+                    }
+                    aiOn(service)
+                    assertTrue(service.model.showsHelpFor(item))
+
+                    runBlocking { PrivacyConsent.revoke().join() }
+                    waitFor("撤回同意生效") { true.takeIf { !PrivacyConsent.isAgreed() } }
+                    main { service.model.helpFromClip(item) }
+                    assertEquals("没同意隐私政策先出隐私卡", AiController.Gate.Privacy, service.ai.gate)
+                    assertEquals("面板不收", KeysPanel.QUICK, service.model.panel)
+                    shot("44-quick-help-privacy$suffix")
+                    main { service.ai.dismissGate() }
+
+                    runBlocking { PrivacyConsent.agree().join() }
+                    waitFor("同意生效") { true.takeIf { PrivacyConsent.isAgreed() } }
+                    main { service.model.helpFromClip(item) }
+                    assertTrue("同意了隐私政策再出发送同意卡：${service.ai.gate}", service.ai.gate is AiController.Gate.Consent)
+                    assertEquals("面板不收", KeysPanel.QUICK, service.model.panel)
+                    shot("45-quick-help-consent$suffix")
+                    main { service.ai.dismissGate() }
+                }
+                aiOff(service)
+                main { service.model.closePanel() }
+            }
+        } finally {
+            runBlocking { if (agreed) PrivacyConsent.agree().join() else PrivacyConsent.revoke().join() }
         }
     }
 
