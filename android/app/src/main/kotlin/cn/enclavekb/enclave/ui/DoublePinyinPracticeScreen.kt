@@ -77,6 +77,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -463,48 +464,66 @@ private fun TopBar(session: PracticeSession, onClose: () -> Unit) {
 
 // MARK: ②③ 练习中、按错
 
+/**
+ * 练习卡片的尺寸。键盘弹出后剩下的高度不到 [NEEDED] 时用紧凑的一套（小屏手机，320×640 上照 iOS 的尺寸会把下面的提示语
+ * 压到键盘底下，CI 截图看到的），再不够（横屏）就让卡片能上下滑。
+ */
+private class PracticeMetrics(
+    val top: Dp, val padding: Dp, val spacing: Dp, val character: List<TextUnit>, val syllable: TextUnit,
+    val cellWidth: Dp, val cellHeight: Dp, val cellText: TextUnit, val cellsTop: Dp,
+) {
+    companion object {
+        val NEEDED = 290.dp
+        val regular = PracticeMetrics(14.dp, 22.dp, 10.dp, listOf(64.sp, 52.sp, 30.sp), 22.sp, 52.dp, 58.dp, 26.sp, 4.dp)
+        val compact = PracticeMetrics(8.dp, 12.dp, 6.dp, listOf(48.sp, 40.sp, 24.sp), 18.sp, 46.dp, 50.dp, 22.sp, 0.dp)
+    }
+}
+
 @Composable
 private fun Practice(session: PracticeSession, onPressed: (wrong: Boolean) -> Unit) {
     val run = session.run
     val dark = appIsDark()
-    Column {
-        val item = run.currentItem
-        val syllable = run.currentSyllable
-        if (item != null && syllable != null) {
-            Column(
-                Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 14.dp)
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
-                    .padding(vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                CharacterLine(item, run.characterIndex)
-                Text(syllable, fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Cell(session, 0, dark)
-                    Cell(session, 1, dark)
-                }
-                Box(Modifier.heightIn(min = 24.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Status(session, syllable, dark)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val m = if (maxHeight < PracticeMetrics.NEEDED) PracticeMetrics.compact else PracticeMetrics.regular
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            val item = run.currentItem
+            val syllable = run.currentSyllable
+            if (item != null && syllable != null) {
+                Column(
+                    Modifier
+                        .padding(horizontal = 16.dp)
+                        .padding(top = m.top)
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
+                        .padding(vertical = m.padding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(m.spacing),
+                ) {
+                    CharacterLine(item, run.characterIndex, m)
+                    Text(syllable, fontSize = m.syllable, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.padding(top = m.cellsTop), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Cell(session, 0, dark, m)
+                        Cell(session, 1, dark, m)
+                    }
+                    Box(Modifier.heightIn(min = 24.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                        Status(session, syllable, dark)
+                    }
                 }
             }
+            // 把键盘拉起来的输入框：看不见，里面只放这个字已经按对的键（键盘的「跟着按键变」看得到）。
+            PracticeKeyField(run.typed, Modifier.size(1.dp).alpha(0.02f).clearAndSetSemantics {}) { key -> onPressed(session.press(key)) }
         }
-        // 把键盘拉起来的输入框：看不见，里面只放这个字已经按对的键（键盘的「跟着按键变」看得到）。
-        PracticeKeyField(run.typed, Modifier.size(1.dp).alpha(0.02f).clearAndSetSemantics {}) { key -> onPressed(session.press(key)) }
     }
 }
 
 /** 字大字显示；词组、短句里当前这个字是深的，别的字灰。 */
 @Composable
-private fun CharacterLine(item: DoublePinyinPracticeItem, current: Int) {
+private fun CharacterLine(item: DoublePinyinPracticeItem, current: Int, m: PracticeMetrics) {
     val characters = item.characters
     val size = when {
-        characters.size == 1 -> 64.sp
-        characters.size <= 4 -> 52.sp
-        else -> 30.sp
+        characters.size == 1 -> m.character[0]
+        characters.size <= 4 -> m.character[1]
+        else -> m.character[2]
     }
     val primary = MaterialTheme.colorScheme.onSurface
     val faded = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
@@ -517,7 +536,7 @@ private fun CharacterLine(item: DoublePinyinPracticeItem, current: Int) {
 }
 
 @Composable
-private fun Cell(session: PracticeSession, index: Int, dark: Boolean) {
+private fun Cell(session: PracticeSession, index: Int, dark: Boolean, m: PracticeMetrics) {
     val typed = session.run.typed
     val isWrong = session.wrongKey != null && index == typed.length
     val letter = when {
@@ -540,12 +559,12 @@ private fun Cell(session: PracticeSession, index: Int, dark: Boolean) {
     }
     Box(
         Modifier
-            .size(52.dp, 58.dp)
+            .size(m.cellWidth, m.cellHeight)
             .background(fill, RoundedCornerShape(10.dp))
             .border(BorderStroke(2.dp, color), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(letter, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = color)
+        Text(letter, fontSize = m.cellText, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = color)
     }
 }
 

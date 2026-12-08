@@ -3,7 +3,10 @@ package cn.enclavekb.enclave.ime
 import android.content.ComponentName
 import android.content.Intent
 import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -107,7 +110,10 @@ class DoublePinyinPracticeTest {
                 if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
                     lastAsk = SystemClock.uptimeMillis()
                     scenario.onActivity { activity ->
-                        activity.window.decorView.findFocus()?.let { activity.getSystemService(InputMethodManager::class.java).showSoftInput(it, 0) }
+                        findEditText(activity.window.decorView)?.let { field ->
+                            field.requestFocus()
+                            activity.getSystemService(InputMethodManager::class.java).showSoftInput(field, 0)
+                        }
                     }
                 }
                 null
@@ -135,6 +141,9 @@ class DoublePinyinPracticeTest {
             resetPractice()
             val intent = Intent(context, MainActivity::class.java).putExtra("enclave.route", "DoublePinyinPracticeSession")
             ActivityScenario.launch<MainActivity>(intent).use { scenario -> practiceShots(scenario, service(scenario), suffix) }
+            // 等键盘从关掉的页面上收起来（最多 10 秒，收不起来也接着走），下一轮才不会拿到上一个练习框的状态。
+            val hideBy = SystemClock.uptimeMillis() + 10_000
+            while (EnclaveImeService.active?.isInputViewActive == true && SystemClock.uptimeMillis() < hideBy) SystemClock.sleep(50)
             // 离开练习页：按过的这一组记进练习记录（iOS onDisappear）。「的」按错过一下，下次先出；「了」一下没错，算练会了。
             val saved = waitFor("离开时记下这一组") { store.load().takeIf { it.sessions.isNotEmpty() } }
             val session = saved.sessions.single()
@@ -180,9 +189,16 @@ class DoublePinyinPracticeTest {
         press(service, 'e')
         waitFor("「了」按完") { m.practiceTyped.isEmpty().takeIf { it } }
         assertFalse(m.isComposing)
+        // 练习框嵌在 Compose 里（AndroidView），焦点在 Compose 的视图上，findFocus 找不到它：顺着视图树找。
         var text: String? = null
-        scenario.onActivity { activity -> text = (activity.window.decorView.findFocus() as? android.widget.EditText)?.text?.toString() }
+        scenario.onActivity { activity -> text = findEditText(activity.window.decorView)?.text?.toString() }
         assertEquals("练习框里不留字母", "", text)
+    }
+
+    private fun findEditText(view: View): EditText? = when (view) {
+        is EditText -> view
+        is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findEditText(view.getChildAt(it)) }
+        else -> null
     }
 
     companion object {
