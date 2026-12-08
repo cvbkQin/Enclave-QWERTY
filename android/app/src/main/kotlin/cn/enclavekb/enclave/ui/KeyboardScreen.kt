@@ -155,10 +155,10 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             RowDivider()
             SettingRow(stringResource(R.string.phrases_title), icon = R.drawable.ic_star, iconColor = Color(0xFFFF9F0A), value = countText(phrases.size), onClick = { push(Route.Phrases) })
             RowDivider()
-            ClipboardRow { push(Route.Clipboard()) }
-            RowDivider()
             VoiceRow { push(Route.Voice) }
         }
+        // 07-9：剪贴板设置照 iOS 放在键盘页最下面一组（ClipboardScreen.kt）。
+        ClipboardSettingsGroup()
     }
 }
 

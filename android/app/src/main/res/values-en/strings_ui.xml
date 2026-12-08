@@ -576,6 +576,7 @@
     <string name="ime_tap_to_paste">Tap to paste</string>
     <string name="ime_new_badge">New</string>
     <string name="ime_clip_paste">Paste</string>
+    <string name="ime_clip_help">Help Reply to This</string>
     <string name="ime_clip_add_phrase">Add to phrases</string>
     <string name="ime_clip_copy">Copy</string>
     <string name="ime_clip_delete">Delete</string>

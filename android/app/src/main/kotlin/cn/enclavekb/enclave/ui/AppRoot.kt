@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +33,7 @@ sealed interface Route {
     data object WordsEdit : Route
     data object PhrasesEdit : Route
     data object BackupExport : Route
-    /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
+    /** 剪贴板设置（07-9）：在「键盘」页签最下面一组，不是单独一页。打开它就是切到「键盘」页签、滚到那一组；consent：再弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
     /** 键盘 → 双拼方案（iOS DoublePinyinView）。 */
@@ -118,9 +119,12 @@ private fun tabNamed(name: String?): Tab? = Tab.entries.firstOrNull { it.name ==
 /** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。link：App 开着时又收到的打开请求。 */
 @Composable
 fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
-    val nav = remember { Navigator(startRoute) }
+    // 07-9：剪贴板设置在「键盘」页签里，不进页面栈。
+    val clipboardStart = startRoute as? Route.Clipboard
+    val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }) }
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
-    var tabName by rememberSaveable { mutableStateOf(tabNamed(initialTab)?.name ?: Tab.HOME.name) }
+    remember { clipboardStart?.let { clipboardGroupStart = if (it.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL } }
+    var tabName by rememberSaveable { mutableStateOf((if (clipboardStart != null) Tab.KEYBOARD else tabNamed(initialTab))?.name ?: Tab.HOME.name) }
     androidx.compose.runtime.LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
         tabNamed(l.tab)?.let { tabName = it.name }
@@ -142,7 +146,11 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
             Route.WordsEdit -> WordsScreen(back, startEditing = true)
             Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
             Route.BackupExport -> BackupScreen(back, startExport = true)
-            is Route.Clipboard -> ClipboardScreen(back, top.consent)
+            is Route.Clipboard -> LaunchedEffect(top) {
+                clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
+                nav.stack.clear()
+                tabName = Tab.KEYBOARD.name
+            }
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
