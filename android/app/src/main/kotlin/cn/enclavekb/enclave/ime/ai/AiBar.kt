@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawWithContent
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.ai.L
@@ -205,7 +207,11 @@ fun AiBar(
     val m = model.metrics
     val h = chipHeight(model.landscape)
     val inset = inset ?: (m.sidePadding + m.keyInsetX)
-    Row(modifier.fillMaxSize().padding(horizontal = inset.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        // 记下 AI 栏整排的位置：横屏九宫格时就是中间那块，下拉框左右不出这块（02 复查 #215）。
+        modifier.fillMaxSize().onGloballyPositioned { AiLayout.bar = AiLayout.rect(it) }.padding(horizontal = inset.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         PanelToggle(ai, h)
         Spacer(Modifier.width(5.dp))
         if (voiceStatus != null) {
@@ -417,6 +423,8 @@ private fun RowFrame(ai: AiController, row: AiController.AIRow, h: Float, conten
 object AiLayout {
     val chips = HashMap<AiController.AIRow, Rect>()
     val pins = HashMap<String, Rect>()
+    /** AI 栏整排（竖屏是键盘整宽，横屏九宫格是中间那块）。 */
+    var bar: Rect? = null
 
     /** 键在键盘里的位置。不用 boundsInRoot：键滑出 AI 栏、被栏裁掉时它是空框，下拉框就跑到键盘顶上了（横屏九宫格的 AI 栏窄，常见）。 */
     fun rect(it: LayoutCoordinates) = Rect(it.positionInRoot(), it.size.toSize())
@@ -618,9 +626,13 @@ fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
         if (row != null) {
             val chip = AiLayout.chips[row]
             if (chip != null) {
-                // 224 宽：靠右的键弹出时往左挪，不出屏。
+                // 224 宽：从键的左边往下弹；左右不出 AI 栏那一排（横屏九宫格是中间那块，润色键滑出去时贴着这块的左边放，
+                // 不盖住左列的 123、#@¥，02 复查 #215），也不出屏。
                 val screenW = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
-                val x = with(density) { chip.left.toDp() }.coerceAtMost(screenW - 224.dp - 4.dp).coerceAtLeast(4.dp)
+                val bar = AiLayout.bar
+                val minX = maxOf(4.dp, with(density) { (bar?.left ?: 0f).toDp() })
+                val maxX = minOf(screenW - 4.dp, bar?.let { with(density) { it.right.toDp() } } ?: screenW) - 224.dp
+                val x = with(density) { chip.left.toDp() }.coerceAtMost(maxX).coerceAtLeast(minX)
                 // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、标题、一条风格、「添加」、底下说明）时整个往上挪，
                 // 始终在键盘里面，不被键盘底边裁掉（02 复查 #207：横屏菜单要在键盘高度里面、能上下滑）。
                 val lowest = rootHeight.dp - dropdownMinHeight(ai, row) - 6.dp
@@ -682,7 +694,16 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
             fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // 放不下时列表在框里滚，最下面 12 渐隐成框的底色，看得出下面还有，也不像被底下那行说明盖住（02 复查 #207）。
-        Box(Modifier.weight(1f, fill = false)) {
+        // 可见高度按整行（36）算：不露半行，最后一行不被「已固定 N / 5」那行硬切（02 复查 #215）。
+        Box(
+            Modifier.weight(1f, fill = false).layout { measurable, constraints ->
+                val row = DROPDOWN_ITEM.dp.roundToPx()
+                val max = constraints.maxHeight
+                val snapped = if (max == Constraints.Infinity || max < row) max else max / row * row
+                val placeable = measurable.measure(constraints.copy(maxHeight = snapped, minHeight = minOf(constraints.minHeight, snapped)))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            },
+        ) {
         Column(Modifier.verticalScroll(scroll)) {
             styles.forEach { style ->
                 DropdownRow(
