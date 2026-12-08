@@ -95,10 +95,10 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
                 }
                 val fuzzy = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.home_fuzzy_off)
                 else stringResource(R.string.home_fuzzy_on, settings.fuzzyPinyin.size.toString())
-                GridCard(R.drawable.ic_keyboard, stringResource(R.string.tab_keyboard), DashBlue, layout, fuzzy) { openTab(Tab.KEYBOARD) }
+                GridCard(R.drawable.ic_keyboard, stringResource(R.string.tab_keyboard), HomeBlue, layout, fuzzy) { openTab(Tab.KEYBOARD) }
                 val dict = dictStatus()
                 GridCard(
-                    R.drawable.ic_book, stringResource(R.string.dicts_title), DashBlue,
+                    R.drawable.ic_book, stringResource(R.string.dicts_title), HomeBlue,
                     stringResource(if (Prefs.bool(PrefKeys.predictionEnglish)) R.string.home_dict_pinyin_english else R.string.home_dict_pinyin),
                     dict.first, dict.second,
                 ) { push(Route.Dicts) }
@@ -107,11 +107,11 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
                 val manual = words.count { it.source == CommonWord.SOURCE_MANUAL }
                 val imported = words.count { it.source == CommonWord.SOURCE_IMPORTED }
                 GridCard(
-                    R.drawable.ic_book, stringResource(R.string.words_title), DashBlue, "${words.size}",
+                    R.drawable.ic_book, stringResource(R.string.words_title), HomeBlue, "${words.size}",
                     if (words.isEmpty()) stringResource(R.string.home_none_tap_to_add) else stringResource(R.string.home_words_detail, manual.toString(), imported.toString()),
                 ) { push(Route.Words) }
                 GridCard(
-                    R.drawable.ic_star, stringResource(R.string.phrases_title), DashOrange, "${phrases.size}",
+                    R.drawable.ic_star, stringResource(R.string.phrases_title), HomeOrange, "${phrases.size}",
                     if (phrases.isEmpty()) stringResource(R.string.home_none_tap_to_add) else phrases.take(2).joinToString(" · ") { it.displayTitle ?: it.text.replace('\n', ' ') },
                 ) { push(Route.Phrases) }
             }
@@ -120,13 +120,13 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
     }
 }
 
-private val DashBlue = Color(0xFF007AFF)
-private val DashOrange = Color(0xFFFF9F0A)
-private val DashGray = Color(0xFF8E8E93)
+private val HomeBlue = Color(0xFF007AFF)
+private val HomeOrange = Color(0xFFFF9F0A)
+private val HomeGray = Color(0xFF8E8E93)
 
-/** 卡片：圆角 16，内边距 16（iOS DashCard）。 */
+/** 卡片：圆角 16，内边距 16（iOS HomeCard）。 */
 @Composable
-private fun DashCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun HomeCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer,
@@ -137,7 +137,7 @@ private fun DashCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = nul
 
 /** 卡片头：彩色小图标 + 半粗标题，同一颜色；右边可放一段。 */
 @Composable
-private fun DashHeader(@DrawableRes icon: Int, title: String, color: Color, trailing: @Composable RowScope.() -> Unit = {}) {
+private fun HomeCardHeader(@DrawableRes icon: Int, title: String, color: Color, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(16.dp), tint = color)
         Spacer(Modifier.width(6.dp))
@@ -176,8 +176,8 @@ private fun AiSetupCard(onGuide: () -> Unit, onHaveKey: () -> Unit) {
 @Composable
 private fun SummaryCard(stats: HomeAiData.Stats) {
     val purple = MaterialTheme.colorScheme.primary
-    DashCard {
-        DashHeader(R.drawable.ic_ai, "AI", purple)
+    HomeCard {
+        HomeCardHeader(R.drawable.ic_ai, "AI", purple)
         Row(verticalAlignment = Alignment.Bottom) {
             Text("${stats.today}", fontSize = 40.sp, fontWeight = FontWeight.Bold, lineHeight = 44.sp)
             Text(stringResource(R.string.home_times_today), Modifier.padding(start = 6.dp, bottom = 6.dp), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -231,16 +231,16 @@ private fun ApiCard(ai: AiSettings, onClick: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val tests = ApiTest.states.toMap()
     val polish = HomeAiData.status(ai, answer = false)
     val answer = HomeAiData.status(ai, answer = true)
-    DashCard(onClick = onClick) {
-        DashHeader(R.drawable.ic_ai, stringResource(R.string.home_api), purple) {
+    HomeCard(onClick = onClick) {
+        HomeCardHeader(R.drawable.ic_ai, stringResource(R.string.home_api), purple) {
             val (text, color) = when {
-                !configured -> stringResource(R.string.home_not_set_up) to DashGray
+                !configured -> stringResource(R.string.home_not_set_up) to HomeGray
                 polish == HomeAiData.Status.FAILED -> stringResource(if (ai.usesAnswerEndpoint) R.string.home_polish_failed else R.string.home_connection_failed) to EnclaveColors.red
                 ai.usesAnswerEndpoint && answer == HomeAiData.Status.FAILED -> stringResource(R.string.home_answer_failed) to EnclaveColors.red
                 polish == HomeAiData.Status.OK -> stringResource(R.string.home_connected) to EnclaveColors.green
-                else -> stringResource(R.string.home_not_tested) to DashGray
+                else -> stringResource(R.string.home_not_tested) to HomeGray
             }
-            if (color != DashGray) {
+            if (color != HomeGray) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(4.dp))
             }
@@ -277,8 +277,8 @@ private fun ApiLine(label: String, name: String?, detail: String) {
 /** 2×2 的小卡：卡片头、一行大字、一行灰字（可带状态点）。 */
 @Composable
 private fun RowScope.GridCard(@DrawableRes icon: Int, title: String, color: Color, value: String, detail: String, dot: Color? = null, onClick: () -> Unit) {
-    DashCard(Modifier.weight(1f).fillMaxHeight(), onClick = onClick) {
-        DashHeader(icon, title, color)
+    HomeCard(Modifier.weight(1f).fillMaxHeight(), onClick = onClick) {
+        HomeCardHeader(icon, title, color)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,8 +319,8 @@ private fun VoiceCard(onClick: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
     val cloud = remember(tick) { AiServices.cloudVoice() != null }
     val ready = cloud || SenseVoiceModel.isInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
-    DashCard(onClick = onClick) {
-        DashHeader(R.drawable.ic_mic, stringResource(R.string.voice_title), EnclaveColors.green) {
+    HomeCard(onClick = onClick) {
+        HomeCardHeader(R.drawable.ic_mic, stringResource(R.string.voice_title), EnclaveColors.green) {
             Text(stringResource(if (cloud) R.string.home_voice_cloud else R.string.home_voice_local), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
