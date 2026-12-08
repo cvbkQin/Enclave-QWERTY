@@ -26,6 +26,7 @@ struct ExtDictGroupHeader: View {
 /// 没装的那行右边：下载中圆圈 / 部署中 / 排队中 / 已下载 / 暂时无法下载 / 下载。
 struct OnlineButton: View {
     let item: ExtDictCatalog.Item
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject var store = ExtDictStore.shared
 
     var body: some View {
@@ -42,7 +43,9 @@ struct OnlineButton: View {
             // 不写「准备中 / Coming soon」：审核指南 2.3.1 不让写还没有的功能（05 上架风险报告低 4）。
             CapsuleButton(title: L("暂时无法下载", "Unavailable", "現在ダウンロード不可"), active: false) {}
         } else {
-            CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) { store.download(item) }
+            CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) {
+                if router.allowsDictNetwork() { store.download(item) }
+            }
         }
     }
 }
@@ -155,7 +158,8 @@ struct GameDictsView: View {
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.refreshCatalog() }
+        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
+        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
     }
 
     // MARK: 顶上：搜索框 + 分类
@@ -398,6 +402,7 @@ struct GameDictsView: View {
 /// 「已装」：下好的（名字去掉「工业品·」），开关、左滑删除；「可以下载」：其余的；页底来源那句；再下面「下载其余 N 个」排队一个一个下。
 struct FamilyDictsView: View {
     let family: String
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject var store = ExtDictStore.shared
     @ObservedObject var deployer = RimeDeployer.shared
 
@@ -442,7 +447,7 @@ struct FamilyDictsView: View {
             }
             if !rest.isEmpty {
                 Section {
-                    Button { store.downloadAll(rest) } label: {
+                    Button { if router.allowsDictNetwork() { store.downloadAll(rest) } } label: {
                         Text(L("下载其余 \(rest.count) 个（约 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）",
                                "Download the other \(rest.count) (about \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size })))",
                                "残りの \(rest.count) 個をダウンロード（約 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）"))
@@ -460,7 +465,8 @@ struct FamilyDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(info.name.value)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.refreshCatalog() }
+        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
+        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
     }
 
     /// 下载的记录里存的是中文名；清单里有就用当前语言的。

@@ -570,6 +570,7 @@ final class ExtDictStore: NSObject, ObservableObject {
 
     /// 一个一个下：前一个下完才开始下一个；中途失败或取消，后面的不下了。
     func downloadAll(_ items: [ExtDictCatalog.Item]) {
+        guard PrivacyConsent.isAgreed else { return }
         queue += items.map(\.id).filter { !isDownloaded($0) && tasks[$0] == nil && !queue.contains($0) }
         startQueued()
     }
@@ -757,7 +758,8 @@ final class ExtDictStore: NSObject, ObservableObject {
     // MARK: 下载
 
     func download(_ item: ExtDictCatalog.Item) {
-        guard tasks[item.id] == nil, let url = ExtDictCatalog.downloadURL(item) else { return }
+        // 没同意隐私政策不连 enclavekb.cn（bug #56）。页面上的按钮先弹「先同意」，这里兜底。
+        guard PrivacyConsent.isAgreed, tasks[item.id] == nil, let url = ExtDictCatalog.downloadURL(item) else { return }
         guard ExtDict.folder != nil else {
             downloadError = ImportError.noAppGroup.errorDescription
             return

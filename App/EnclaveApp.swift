@@ -315,6 +315,8 @@ final class AppRouter: ObservableObject {
     /// 隐私政策同意情况（CP1–CP5）：首次打开整页说明，设置 › 隐私里「阅读并同意」也打开它。
     @Published var privacyAgreed = PrivacyConsent.isAgreed
     @Published var showsPrivacyWelcome = PrivacyConsent.needsPrompt
+    /// 没同意隐私政策时点了下载在线词库、检查词库更新：键盘标签弹「先同意隐私政策」（bug #56）。
+    @Published var asksPrivacyForDicts = false
     /// 首次启动引导（OB1–OB7）：隐私同意之后弹一次；首页「跟着教程设置」从选服务商开始再打开。
     @Published var setupGuide: SetupGuidePage?
     /// 教程选的服务商（TU0）。
@@ -378,6 +380,13 @@ final class AppRouter: ObservableObject {
         privacyAgreed = false
         showsPrivacyWelcome = false
         DictAutoUpdate.shared.privacyChanged()
+    }
+
+    /// 下载在线词库、检查词库更新之前调：没同意隐私政策就弹「先同意」，不连 enclavekb.cn（bug #56）。
+    func allowsDictNetwork() -> Bool {
+        if PrivacyConsent.isAgreed { return true }
+        asksPrivacyForDicts = true
+        return false
     }
 
     func revokePrivacy() {
