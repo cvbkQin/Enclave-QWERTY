@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 进程启动时准备共用的东西（主 App 和键盘在同一个进程）：设置存储、诊断记录、扩展词库和整句模型的状态。
@@ -27,6 +28,8 @@ class EnclaveApplication : Application() {
         // :voice 进程（07-7 的本地语音识别）只跑识别，不碰设置、剪贴板、诊断、词库：
         // DataStore 不能两个进程同时开同一个文件，诊断记录两个进程同时写会互相覆盖，也省下这个进程的内存和启动时间。
         if (cn.enclavekb.enclave.voice.VoiceService.isVoiceProcess(this)) return
+        // :deploy 进程（07-6）只编译词库：同样不开 DataStore、不碰诊断，主进程的东西一样都不要。
+        if (cn.enclavekb.enclave.rime.DeployService.isDeployProcess(this)) return
         Prefs.init(this)
         // 07-8：AI 的设置、Key、历史。
         cn.enclavekb.enclave.aiapp.AiServices.init(this)
@@ -58,10 +61,16 @@ object Deploy {
 
     fun init(context: Context) {
         deployer = RimeDeployer(context)
+        // 上次换词库换到一半进程被杀：先退回旧版（几次改名，在键盘读目录之前做完）；临时目录放后台删。
+        deployer.dirs.rollBack()
+        scope.launch { deployer.exclusive { withContext(Dispatchers.IO) { deployer.dirs.deleteLeftovers() } } }
         ExtDictStore.onRedeploy = { deployUntilCurrent() }
     }
 
     fun deployNow() = scope.launch { deployUntilCurrent(force = true) }
+
+    /** 部署到最新（App 启动时）：放在进程级的协程里，用户中途退出 App 也接着部署完。 */
+    fun ensureCurrent() = scope.launch { deployUntilCurrent() }
 
     /** 部署途中又改了（开关了词库、下完了模型）：再部署一次，最多三次。 */
     suspend fun deployUntilCurrent(force: Boolean = false) {
