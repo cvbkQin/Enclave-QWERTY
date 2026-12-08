@@ -70,6 +70,12 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
+  # 07-8：App 已经开着（停在「设置 › 语言」）时从键盘点「去配置」：不重开 App，也要跳到 AI › 接口 › 润色接口页（照 iOS enclave://api）。
+  # 和键盘发的一样带 NEW_TASK | CLEAR_TOP | SINGLE_TOP（0x34000000），不加 -S，请求交给 onNewIntent。
+  shot "$mode-47-app-open-on-language" --es enclave.tab SETTINGS --es enclave.route Language
+  adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
   # 07-10：第一次打开的隐私说明、设置 › 隐私（同意、没同意）、隐私政策全文、关于；首次设置（没同意时两步）；
   # 把飞地设成输入法以后：只用基础打字的首页摘要，同意后第 3 步（上面 38 放了示例接口，所以是测试连接那一屏），
   # 示例接口测通过后的首页摘要、一切就绪、设置页。截完把输入法换回去，同意情况换成「仅基础功能」。
