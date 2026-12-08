@@ -76,7 +76,9 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
     var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
+    // 整页不在 Scaffold 里：包一层 Surface，没写颜色的字才跟着深浅色变（02：深色下标题黑字黑底看不见）。
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).padding(top = 56.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -117,6 +119,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
                 Text(stringResource(R.string.privacy_disagree), color = MaterialTheme.colorScheme.primary, fontSize = 17.sp)
             }
         }
+    }
     }
     if (asksAgain) {
         AlertDialog(

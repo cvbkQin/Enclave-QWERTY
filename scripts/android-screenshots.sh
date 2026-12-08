@@ -55,7 +55,7 @@ for mode in light dark; do
   shot "$mode-36-ai-common-urls" --es enclave.route AiCommonUrls
   shot "$mode-37-ai-history-settings" --es enclave.route AiHistorySettings
   # 07-10：首次设置第 3 步「选择服务商」（还没有接口配置时才是这一屏，所以放在 38 放示例接口之前，深色那轮已经有了，只拍浅色）。
-  [ "$mode" = light ] && shot "$mode-77b-setup-ai-step-provider" --es enclave.route Setup --es enclave.demoSetup done --es enclave.privacy agree
+  [ "$mode" = light ] && shot "$mode-93-setup-ai-step-provider" --es enclave.route Setup --es enclave.demoSetup done --es enclave.privacy agree
   shot "$mode-38-ai-api-configured" --es enclave.route AiApi --ez enclave.demoAi true
   shot "$mode-39-history-records" --es enclave.tab HISTORY --ez enclave.demoAi true
   shot "$mode-40-ai-configured" --es enclave.tab AI --ez enclave.demoAi true
@@ -89,36 +89,36 @@ for mode in light dark; do
   shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
   shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
-  # 07-10（编号 70–89，接在 07-11、07-4 后面；02 复查 07-10 后重排）：
+  # 07-10（编号 81–101：70–76 和 07-11 撞号，02 复查 07-10 后重排）：
   # 隐私说明（顶上、滚到底、点「不同意」后的提示框）、设置 › 隐私（同意、没同意）、政策全文、首次设置（没同意时两步）、关于；
   # enclave.demoSetup done 让首次设置前两步算做完（CI 里 ime set 以后系统不一定认），再拍首页摘要、第 3 步、一切就绪；
   # 最后设置页上下半截、反馈页下半截和「收到了，谢谢」。截完同意情况换回「仅基础功能」。
   swipe_up() { adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400; sleep 2; }
-  shot "$mode-70-privacy-welcome" --es enclave.route PrivacyWelcome
+  shot "$mode-81-privacy-welcome" --es enclave.route PrivacyWelcome
   swipe_up; swipe_up
-  adb exec-out screencap -p > "$OUT/$mode-70b-privacy-welcome-bottom.png"
-  shot "$mode-70c-privacy-basic-ask" --es enclave.route PrivacyWelcome --ez enclave.demoAskBasic true
-  shot "$mode-71-privacy" --es enclave.route Privacy --es enclave.privacy agree
-  shot "$mode-72-privacy-policy" --es enclave.route PrivacyPolicy
-  shot "$mode-73-privacy-not-agreed" --es enclave.route Privacy --es enclave.privacy basic
-  shot "$mode-74-setup-basic" --es enclave.route SetupGuide
-  shot "$mode-74b-setup-step2" --es enclave.route SetupGuide --es enclave.demoSetup enabled
-  shot "$mode-75-about" --es enclave.route About
+  adb exec-out screencap -p > "$OUT/$mode-82-privacy-welcome-bottom.png"
+  shot "$mode-83-privacy-basic-ask" --es enclave.route PrivacyWelcome --ez enclave.demoAskBasic true
+  shot "$mode-84-privacy" --es enclave.route Privacy --es enclave.privacy agree
+  shot "$mode-85-privacy-policy" --es enclave.route PrivacyPolicy
+  shot "$mode-86-privacy-not-agreed" --es enclave.route Privacy --es enclave.privacy basic
+  shot "$mode-87-setup-basic" --es enclave.route SetupGuide
+  shot "$mode-88-setup-step2" --es enclave.route SetupGuide --es enclave.demoSetup enabled
+  shot "$mode-89-about" --es enclave.route About
   # 没同意（只用基础打字）：两步做完就是首页摘要、一切就绪（只有试打框）。
-  shot "$mode-76-home-basic" --es enclave.tab HOME --es enclave.demoSetup done --es enclave.privacy basic
-  shot "$mode-76b-setup-done-basic" --es enclave.route Setup --es enclave.demoSetup done
+  shot "$mode-90-home-basic" --es enclave.tab HOME --es enclave.demoSetup done --es enclave.privacy basic
+  shot "$mode-91-setup-done-basic" --es enclave.route Setup --es enclave.demoSetup done
   # 同意了：第 3 步「选择服务商」（只有浅色：深色前面已经放了示例接口）、「测试连接」，测通以后首页摘要、一切就绪（带试试润色）。
-  shot "$mode-77-setup-ai-step-test" --es enclave.route Setup --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-untested
-  shot "$mode-78-home-summary" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-tested
-  shot "$mode-79-setup-done" --es enclave.route Setup --es enclave.demoSetup done
-  shot "$mode-79b-privacy-ai-sending" --es enclave.route Privacy
-  shot "$mode-80-settings-agreed" --es enclave.tab SETTINGS --es enclave.demoSetup done
+  shot "$mode-92-setup-ai-step-test" --es enclave.route Setup --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-untested
+  shot "$mode-94-home-summary" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-tested
+  shot "$mode-95-setup-done" --es enclave.route Setup --es enclave.demoSetup done
+  shot "$mode-96-privacy-ai-sending" --es enclave.route Privacy
+  shot "$mode-97-settings-agreed" --es enclave.tab SETTINGS --es enclave.demoSetup done
   swipe_up; swipe_up
-  adb exec-out screencap -p > "$OUT/$mode-80b-settings-bottom.png"
-  shot "$mode-81-feedback" --es enclave.route Feedback
+  adb exec-out screencap -p > "$OUT/$mode-98-settings-bottom.png"
+  shot "$mode-99-feedback" --es enclave.route Feedback
   swipe_up; swipe_up
-  adb exec-out screencap -p > "$OUT/$mode-81b-feedback-bottom.png"
-  shot "$mode-82-feedback-sent" --es enclave.route Feedback --ez enclave.demoFeedbackSent true
+  adb exec-out screencap -p > "$OUT/$mode-100-feedback-bottom.png"
+  shot "$mode-101-feedback-sent" --es enclave.route Feedback --ez enclave.demoFeedbackSent true
   adb shell am start -W -S -n "$ACT" --es enclave.privacy basic >/dev/null
   sleep 2
   # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。

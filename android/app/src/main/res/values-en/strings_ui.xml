@@ -479,7 +479,7 @@
     <string name="about_version">Version</string>
     <string name="about_licenses">Open source licenses</string>
     <string name="about_attribution">Attributions</string>
-    <string name="attribution_wanxiang">The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0.</string>
+    <string name="attribution_wanxiang">The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0. English word completion uses the Wanxiang Pinyin English word list. English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.</string>
     <string name="attribution_sensevoice">Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.</string>
     <string name="voice_attribution_short">Model: SenseVoice Small (FunAudioLLM, Tongyi Lab, Alibaba) · License and full credits in About</string>
     <string name="attribution_thuocl">From THUOCL, the Tsinghua Open Chinese Lexicon (github.com/thunlp/THUOCL), converted to Rime format by Enclave.\n\nCopyright (c) 2018 THUNLP. Released under the MIT License.</string>
@@ -487,6 +487,7 @@
     <string name="licenses_voice">Speech recognition</string>
     <string name="licenses_voice_footer">Full texts for the sherpa-onnx speech engine, the libraries it uses, and the SenseVoice model license.</string>
     <string name="licenses_data">Dictionary data</string>
+    <string name="attribution_tatoeba">English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)</string>
     <string name="licenses_wanxiang">Wanxiang Pinyin</string>
     <string name="licenses_android">Android components</string>
     <string name="dict_section_common">Common</string>
@@ -843,6 +844,7 @@
     <string name="about_contact">Contact Us</string>
     <string name="about_thanks">Acknowledgements</string>
     <string name="about_thanks_wanxiang">Wanxiang Pinyin · Dictionary</string>
+    <string name="about_thanks_tatoeba">Tatoeba · English suggestions</string>
     <string name="about_thanks_sensevoice">SenseVoice · Speech recognition</string>
     <string name="about_thanks_thuocl">THUOCL · Extra dictionaries</string>
     <string name="about_license_count">%1$s</string>
