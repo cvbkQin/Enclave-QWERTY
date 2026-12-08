@@ -73,6 +73,8 @@ fun HotDictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
     Page(stringResource(R.string.dicts_hot), onBack) {
         if (isBusy(deploy)) DeployBannerGroup()
+        val prefs by Prefs.data.collectAsState()
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) Note(stringResource(R.string.dicts_need_privacy))
         AutoUpdateGroup()
         DictSectionGroups(ext, lang, push) { menuFor = it }
         Note(stringResource(R.string.dicts_license_note), small = true)
@@ -119,8 +121,11 @@ private fun LastCheckRow(lastCheck: Long?) {
         }
     }
     val check = {
-        status = CheckStatus.Checking
-        scope.launch { status = ExtDictStore.checkUpdates()?.let { CheckStatus.Done(it) } ?: CheckStatus.Failed }
+        // 检查更新会顺带下载新版：没同意隐私政策时不做，弹提示框（07-10 的 allowsDictDownload）。
+        if (cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) {
+            status = CheckStatus.Checking
+            scope.launch { status = ExtDictStore.checkUpdates()?.let { CheckStatus.Done(it) } ?: CheckStatus.Failed }
+        }
         Unit
     }
     Row(

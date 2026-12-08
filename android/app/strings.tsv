@@ -19,9 +19,9 @@ state_done	已完成	-	-
 test_tools_title	测试工具	-	-
 # 启用引导
 setup_title	首次设置	-	-
-setup_intro	跟着下面几步把飞地输入法设成手机的输入法。打字和语音输入都在手机上处理，不联网。	Follow these steps to make Enclave your keyboard. Typing and voice input are processed on your phone, offline.	以下の手順で Enclave をキーボードに設定します。入力も音声入力もスマートフォン上で処理し、ネットにはつなぎません。
-setup_step_enable	在系统设置里打开输入法	Turn on the keyboard in Settings	設定でキーボードをオンにする
-setup_step_enable_detail	在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法不联网，打的字只留在手机上。	Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave works offline and keeps your typing on the phone.	「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave はネットにつながず、入力した文字はスマートフォンに残るだけです。
+setup_intro	只需三步。打字无需设置，AI 用你自己的接口。	-	-
+setup_step_enable	在系统设置里打开飞地输入法	Turn on Enclave in Settings	設定で Enclave をオンにする
+setup_step_enable_detail	在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
 setup_done_enabled	已打开	On	オン
 setup_open_settings	打开系统设置	Open Settings	設定を開く
 setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
@@ -462,12 +462,12 @@ diag_kind_native	闪退（引擎）	Crash (engine)	クラッシュ（エンジ�
 diag_kind_anr	无响应	Not responding	応答なし
 diag_kind_other	异常退出	Abnormal exit	異常終了
 feedback_title	反馈问题	-	-
-feedback_bug	问题	Problem	不具合
-feedback_suggestion	建议	Suggestion	提案
+feedback_bug	遇到问题	-	-
+feedback_suggestion	功能建议	-	-
 feedback_bug_placeholder	遇到了什么问题？在哪个 App 里、怎么操作的？	What went wrong? In which app, and what did you do?	どんな問題がありましたか？どのアプリで、どう操作しましたか？
 feedback_suggestion_placeholder	想要什么功能，或者哪里可以更好？	What would you like added or improved?	欲しい機能や改善してほしい点は？
 feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
-feedback_contact_footer	邮箱或其他联系方式，需要问细节时用。	An email or other contact, in case we need more details.	詳しく伺う必要があるときのためのメールなどの連絡先。
+feedback_contact_footer	选填。想要回复就留一个；不留也能提交。	-	-
 feedback_screenshots	截图	Screenshots	スクリーンショット
 feedback_screenshots_footer	最多 3 张，会压缩后再发。	Up to 3, compressed before sending.	最大 3 枚。圧縮してから送信します。
 feedback_add_screenshot	添加截图	Add screenshot	スクリーンショットを追加
@@ -748,3 +748,152 @@ touch_reset	重置校准	-	-
 touch_reset_title	重置手指习惯？	-	-
 touch_reset_confirm	重置	-	-
 touch_row_on	按手指习惯 · %1$s 个键	-	-
+# 首页摘要（07-10，iOS HomeView）
+home_summary	摘要	-	-
+home_ai_not_connected	AI 还没连上	-	-
+home_ai_card_title	填一个你自己的 API Key，就能用 AI 润色	Add your own API key to use AI	自分の API キーを入れると AI が使えます
+home_ai_card_minutes	选一家服务商，填上 Key 就能用	Pick a provider and enter your key	サービスを選んでキーを入れるだけ
+home_ai_card_guide	选择服务商	-	-
+home_ai_card_have_key	已有 Key	-	-
+home_times_today	次 · 今天	-	-
+home_week_count	本周 %1$s 次	-	-
+home_average_seconds	平均 %1$s 秒	-	-
+home_stats_empty	在键盘上点一次 ✨，这里就有数据了	-	-
+home_api	接口	-	-
+home_not_set_up	未设置	-	-
+home_connected	连接正常	-	-
+home_connection_failed	连接失败	-	-
+home_polish_failed	润色连接失败	-	-
+home_answer_failed	问答连接失败	-	-
+home_not_tested	还没测试	-	-
+home_same_as_polish	和润色用同一个	-	-
+home_not_set_up_big	还没设置	-	-
+home_add_key_hint	填好 API Key 才能用 AI	-	-
+home_dict_pinyin_english	拼音 · 英文	-	-
+home_dict_pinyin	拼音	-	-
+home_none_tap_to_add	还没有，点进去添加	-	-
+home_words_detail	手动 %1$s · 导入 %2$s	-	-
+home_voice_local	本地	Local	ローカル
+home_voice_cloud	云端	Cloud	クラウド
+# 首次设置三步和一切就绪（07-10，iOS WelcomeSetup.swift）
+setup_heading	设置飞地输入法	-	-
+setup_row_subtitle	输入法、切换、AI	Keyboard, switching, AI	キーボード、切り替え、AI
+setup_progress_kept	进度会保留，随时回来继续。	-	-
+setup_step_ai	连接 AI	-	-
+setup_step_ai_detail	选一家服务商，填上 API Key 后测试连接。润色和问答共用这一个。	Pick a provider, enter your API key, then test the connection. Polish and Q&A share it.	サービスを選び、API キーを入れて接続をテストします。整えると質問で共用します。
+setup_done_switched	已切换	Switched	切り替え済み
+setup_config_url	地址	-	-
+setup_config_model	模型	-	-
+setup_config_no_key	（不需要）	-	-
+setup_testing	正在测试…	-	-
+setup_test_ok	连接正常 · %1$s 秒	Connected · %1$s s	接続 OK · %1$s 秒
+setup_test_failed_last	上次测试失败	-	-
+setup_agree_privacy_first	先阅读并同意隐私政策	-	-
+setup_testing_short	测试中…	-	-
+setup_test_connection	测试连接	-	-
+setup_change_api	改地址和模型	-	-
+setup_choose_provider	选择服务商	-	-
+setup_have_key	已有 Key 或自有模型	-	-
+setup_skip	暂时跳过，只用打字	-	-
+setup_all_set	一切就绪	-	-
+setup_all_set_detail	在任何 App 中切换到飞地输入法，即可使用。	-	-
+setup_polish	润色	-	-
+setup_answer	问答	-	-
+setup_same_as_polish	与润色相同	-	-
+setup_try_polish	试试润色	-	-
+setup_try_polish_sample	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看
+setup_original	原文	-	-
+setup_polished	润色后	-	-
+setup_seconds	%1$s 秒	%1$s s	%1$s 秒
+setup_polishing	正在润色…	-	-
+setup_polish_this	润色这句	-	-
+setup_try_again	再试一次	-	-
+setup_try_failed_empty	没试成功：连上了，但模型没有返回内容。	-	-
+setup_try_failed_prefix	没试成功：	-	-
+setup_try_failed_suffix	，%1$s，键盘里也一样。	. %1$s. The keyboard works the same way.	。%1$s。キーボードでも同じです。
+setup_start_using	开始使用	-	-
+# 隐私（07-10，iOS PrivacyWelcome.swift、LegalViews.swift 的 PrivacyView；安卓没有「允许完全访问」，云端语音也算进 AI 一侧）
+privacy_title	隐私	-	-
+privacy_welcome_title	欢迎使用飞地输入法	-	-
+privacy_welcome_subtitle	开始之前，先说清楚你的文字去了哪里	-	-
+privacy_welcome_updated	隐私说明有更新，请再看一遍	The privacy notice has been updated. Please review it again.	プライバシーの説明を更新しました。もう一度ご確認ください。
+privacy_point_local	打字只在手机上	Typing stays on your phone	入力はスマートフォンの中だけ
+privacy_point_local_detail	打字和候选全部在手机上完成，不联网。	Typing and candidates are all handled on your phone, offline.	入力も候補もすべてスマートフォン上で処理し、通信しません。
+privacy_point_own_api	AI 只连你自己的接口	-	-
+privacy_point_own_api_detail	只有你主动用 AI 时，选中的文字才会发到你自己填写的模型接口。	-	-
+privacy_point_no_relay	无第三方中转	-	-
+privacy_point_no_relay_detail	AI 请求直接发给你选的服务商，开发者不收集你输入的任何内容。	-	-
+privacy_policy_line_prefix	点「同意」即表示你已阅读并同意	By tapping Agree, you accept the	「同意する」をタップすると、
+privacy_policy_line_link	《隐私政策》	Privacy Policy	プライバシーポリシー
+privacy_policy_line_suffix	。	.	に同意したことになります。
+privacy_agree	同意	-	-
+privacy_disagree	不同意	-	-
+privacy_basic_title	不同意也能打字	-	-
+privacy_basic_message	不同意也可以使用基础拼音输入，AI 功能和云端语音识别不可用。之后可以随时在「设置 › 隐私」里同意。	Without agreeing you can still use basic pinyin input, but AI features and cloud speech recognition are off. You can agree any time in Settings › Privacy.	同意しなくても基本のピンイン入力は使えますが、AI 機能とクラウド音声認識は使えません。あとから「設定 › プライバシー」でいつでも同意できます。
+privacy_agree_continue	同意并继续	-	-
+privacy_basic_only	仅使用基础功能	-	-
+privacy_policy_offline_footer	完整文本放在 App 里，不联网也能看。	-	-
+privacy_consent_header	隐私政策同意情况	-	-
+privacy_status	状态	-	-
+privacy_agreed	已同意	-	-
+privacy_not_agreed	未同意	Not agreed	未同意
+privacy_not_agreed_basic	未同意 · 仅基础功能	-	-
+privacy_agreed_version	同意的版本	-	-
+privacy_version_n	安卓第 %1$s 版	Android version %1$s	Android 第 %1$s 版
+privacy_revoke	撤回同意	-	-
+privacy_revoke_footer	撤回后只能用基础拼音输入，AI 和云端语音识别关闭；设置、常用词和接口都留着，重新同意就能接着用。	After withdrawing, only basic pinyin input works; AI and cloud speech recognition are off. Your settings, words and API stay, so you can pick up again by agreeing.	撤回すると基本のピンイン入力だけになり、AI とクラウド音声認識はオフになります。設定・単語・API はそのまま残り、再び同意すれば続けて使えます。
+privacy_revoke_confirm_title	撤回同意？	-	-
+privacy_revoke_confirm_message	AI 和云端语音识别会关闭，拼音输入不受影响。	AI and cloud speech recognition turn off. Pinyin input keeps working.	AI とクラウド音声認識はオフになります。ピンイン入力はそのまま使えます。
+privacy_read_agree	阅读并同意	-	-
+privacy_read_agree_footer	同意后可以使用 AI 润色。	-	-
+privacy_ai_sending	AI 发送	-	-
+privacy_allowed_to	已同意发送到	-	-
+privacy_withdraw_address	撤回这个地址	-	-
+privacy_local_data	本地数据	Data on this phone	このスマートフォンのデータ
+privacy_local_data_footer	这些记录只存在这台手机上，不上传。卸载 App 会清除全部数据。	These records stay on this phone and are never uploaded. Uninstalling the app removes all data.	これらの記録はこのスマートフォンにだけ保存され、送信されません。アプリをアンインストールするとすべて消えます。
+privacy_clear_stats	清除使用统计	-	-
+privacy_clear_history	清除 AI 历史	-	-
+privacy_clear_learning	清除拼音学习记录	-	-
+privacy_clear_clipboard	清除剪贴板记录	-	-
+privacy_clear_stats_confirm	清除使用统计？首页的次数和图表会从零开始。	-	-
+privacy_clear_history_confirm	清除 AI 历史？历史页的记录和键盘里正在用的这一轮都会删除。	-	-
+privacy_clear_learning_confirm	清除拼音学习记录？候选会回到默认的顺序。	-	-
+privacy_clear_clipboard_confirm	清除剪贴板记录？键盘里保存的剪贴板记录会全部删除。	Clear clipboard history? All clipboard records saved by the keyboard will be deleted.	クリップボード履歴を消去しますか？キーボードに保存されたクリップボードの記録がすべて削除されます。
+privacy_clear	清除	-	-
+privacy_cleared	已清除	-	-
+# 关于（07-10，iOS AboutView）
+about_version_line	版本 %1$s（%2$s）	Version %1$s (%2$s)	バージョン %1$s（%2$s）
+about_contact	联系我们	-	-
+about_thanks	致谢	-	-
+about_thanks_wanxiang	万象拼音 · 拼音词库	-	-
+about_thanks_sensevoice	SenseVoice · 语音识别	SenseVoice · Speech recognition	SenseVoice · 音声認識
+about_thanks_thuocl	THUOCL · 扩展词库	THUOCL · Extra dictionaries	THUOCL · 拡張辞書
+about_license_count	%1$s 项	%1$s	%1$s 件
+# 反馈（07-10，iOS FeedbackForm.swift 的顺序和文字）
+feedback_type	类型	-	-
+feedback_description	说明	-	-
+feedback_screenshots_header	截图（选填，最多 3 张）	-	-
+feedback_add	添加	-	-
+feedback_remove_screenshot	删除截图	-	-
+feedback_contact_header	联系方式	-	-
+feedback_contact_placeholder	邮箱或微信，选填	-	-
+feedback_meta_version	版本	-	-
+feedback_meta_device	机型	-	-
+feedback_meta_keyboard	键盘	-	-
+feedback_meta_providers	润色 / 问答	-	-
+feedback_attach_recent	附上最近的诊断记录	-	-
+feedback_attach_detail	%1$s 条 · 闪退和卡顿记录，不含你输入的文字	-	-
+feedback_meta_footer_ios	用来排查问题。不会发送 API Key、接口地址，也不包含你输入过的任何文字。	-	-
+feedback_overseas	我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。	-	-
+feedback_sending	正在提交…	-	-
+feedback_send_again	重新提交	-	-
+feedback_policy_prefix	提交即表示你同意按	By sending, you agree that this is handled under the	送信すると、
+feedback_policy_suffix	处理以上信息。	-	-
+feedback_thanks	收到了，谢谢	-	-
+feedback_thanks_contact	我们会认真看每一条。你留了联系方式，有进展会联系你。	-	-
+feedback_thanks_plain	我们会认真看每一条。	-	-
+feedback_done	完成	-	-
+dicts_need_privacy	同意隐私政策后可以下载在线词库	Agree to the Privacy Policy to download online dictionaries.	プライバシーポリシーに同意すると、オンライン辞書をダウンロードできます。
+# 02 定的文字；03 把 iOS 改好合进来后，英文、日文改成「-」从 iOS 取
+dicts_privacy_alert_title	下载在线词库之前，先同意隐私政策	Agree to the Privacy Policy to download dictionaries	オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください
+dicts_privacy_alert_message	同意后才能下载、更新在线词库。内置词库照常能开关。	Agree first to download or update online dictionaries. Built-in dictionaries still work.	同意するとオンライン辞書のダウンロードと更新ができます。内蔵辞書はそのまま使えます。
