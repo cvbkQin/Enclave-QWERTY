@@ -857,14 +857,14 @@ struct KeyboardTab: View {
                     ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
                 }
         }
-        // 没同意隐私政策时点了下载在线词库、检查更新（bug #56）：和接口页「用 AI 之前，先同意隐私政策」一样的提示。
-        .alert(L("下载在线词库之前，先同意隐私政策", "Agree to the Privacy Policy to download dictionaries", "オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください"),
+        // 没同意隐私政策时点了下载、更新在线词库和整句模型，检查更新（bug #56）：和接口页「用 AI 之前，先同意隐私政策」一样的提示（02 对过文字）。
+        .alert(L("下载在线词库之前，先同意隐私政策", "Agree to the Privacy Policy to download online dictionaries", "オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください"),
                isPresented: $router.asksPrivacyForDicts) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
             Button(L("阅读并同意", "Read and Agree", "読んで同意する")) { router.showsPrivacyWelcome = true }
         } message: {
-            Text(L("同意后才能下载在线词库。内置词库照常能开关。", "Agree first to download online dictionaries. Built-in dictionaries still work.",
-                   "同意するとオンライン辞書をダウンロードできます。内蔵辞書はそのまま使えます。"))
+            Text(L("同意后才能下载、更新在线词库。内置词库照常能开关。", "Agree first to download or update online dictionaries. Built-in dictionaries still work.",
+                   "同意するとオンライン辞書のダウンロードと更新ができます。内蔵辞書はそのまま使えます。"))
         }
     }
 }
