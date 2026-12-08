@@ -194,12 +194,14 @@ fun AiBar(
     voiceStatusOpensApp: Boolean,
     mic: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** 左右留多少（dp）；默认和按键对齐。横屏九宫格放在中间那块里时是 0（iOS AIBar inset: 0）。 */
+    inset: Float? = null,
 ) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val m = model.metrics
     val h = chipHeight(model.landscape)
-    val inset = m.sidePadding + m.keyInsetX
+    val inset = inset ?: (m.sidePadding + m.keyInsetX)
     Row(modifier.fillMaxSize().padding(horizontal = inset.dp), verticalAlignment = Alignment.CenterVertically) {
         PanelToggle(ai, h)
         Spacer(Modifier.width(5.dp))
@@ -528,13 +530,14 @@ private fun Half(icon: ImageVector, enabled: Boolean, leading: Boolean, label: S
 
 /** 在卡片里改字时，AI 栏换成这一条：说明 + 取消 + 完成。 */
 @Composable
-fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Modifier) {
+fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Modifier, inset: Float? = null, barWidth: Float? = null) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val m = model.metrics
     val h = chipHeight(model.landscape)
+    val inset = inset ?: (m.sidePadding + m.keyInsetX)
     // iOS CardEditHint（FE3）：左边浅紫胶囊「✎ 正在修改 AI 结果」，右边「取消修改」白胶囊 84 宽、「✓ 完成修改」紫色渐变 104 宽。
-    Row(modifier.fillMaxSize().padding(horizontal = (m.sidePadding + m.keyInsetX).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxSize().padding(horizontal = inset.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.weight(1f, fill = false).height(30.dp).clip(RoundedCornerShape(50)).background(c.selectedFill).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -546,7 +549,8 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
             val density = LocalDensity.current
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val screen = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
-            val room = screen - ((m.sidePadding + m.keyInsetX) * 2).dp - 84.dp - 104.dp - 16.dp - 20.dp - 17.dp
+            // barWidth：横屏九宫格中间那块的宽（这一条不占满屏宽）。
+            val room = (barWidth?.dp ?: screen) - (inset * 2).dp - 84.dp - 104.dp - 16.dp - 20.dp - 17.dp
             val needed = with(density) {
                 measurer.measure(full, androidx.compose.ui.text.TextStyle(fontSize = (13f * 0.7f).dp.toSp(), fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp()
             }

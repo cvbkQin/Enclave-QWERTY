@@ -11,7 +11,9 @@ import cn.enclavekb.enclave.ime.InputLogic
 import cn.enclavekb.enclave.logic.pinyin.SchemaOptions
 import java.io.File
 import java.io.FileNotFoundException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,12 +25,17 @@ import kotlinx.coroutines.withContext
  * 词库部署：把 APK 里 assets/rime/ 的方案和词库拷到私有目录，再让引擎编译（部署）。
  * 主 App 首次启动时做；assets 里的 data_version.txt 变了（装了新版）、扩展词库或整句模型变了（[targetVersion]）就重新部署。
  * 键盘不部署，只看部署好了没有。
+ *
+ * 重新部署时键盘照常打字（07-6，和 iOS 一样）：拷贝、打补丁在临时目录里做，编译在单独的 `:deploy` 进程里做
+ * （[DeployService]），都不碰正在用的词库和引擎；编好了在引擎线程上一下子换上（[DeployDirs.swapIn]），
+ * 键盘下一个键自动用新词库重启引擎。编译失败、被取消、进程被杀，正在用的那份都不动。
  */
 class RimeDeployer(context: Context) {
     private val app = context.applicationContext
     private val root = File(app.filesDir, "rime")
-    val paths = RimePaths(shared = File(root, "shared"), user = File(root, "user"))
-    private val stamp = File(root, "deployed_version.txt")
+    val dirs = DeployDirs(root)
+    val paths = RimePaths(shared = dirs.shared, user = dirs.user)
+    private val stamp = dirs.stamp
     private val timing = File(root, "deploy_ms.txt")
 
     sealed interface State {
@@ -85,16 +92,17 @@ class RimeDeployer(context: Context) {
         val version = targetVersion
         val grammar = GrammarDownloader.inUse
         val ext = ExtDictStore.active()
+        var run: DeployDirs.Run? = null
         try {
-            withContext(Dispatchers.IO) {
-                stamp.delete()
-                paths.shared.deleteRecursively()
-                paths.shared.mkdirs()
-                paths.user.mkdirs()
+            val next = withContext(Dispatchers.IO) {
+                // 上次换到一半、编到一半被杀留下的先收拾掉（换到一半的退回旧版）。
+                dirs.recover()
+                val next = dirs.newRun(started.toString())
+                run = next
                 val files = listAssets(ASSET_DIR)
                 files.forEachIndexed { i, rel ->
                     _state.value = State.Copying(i, files.size)
-                    val dest = File(paths.shared, rel)
+                    val dest = File(next.shared, rel)
                     dest.parentFile?.mkdirs()
                     try {
                         app.assets.open("$ASSET_DIR/$rel").use { input -> dest.outputStream().use { input.copyTo(it) } }
@@ -104,54 +112,87 @@ class RimeDeployer(context: Context) {
                 }
                 // 模糊拼音、双拼写进私有目录里的方案文件（APK 里的不动）：双拼只换全键盘，模糊拼音两个方案都插。
                 for (name in listOf(SchemaOptions.QWERTY_SCHEMA_FILE, SchemaOptions.NINE_KEY_SCHEMA_FILE)) {
-                    val file = File(paths.shared, name)
+                    val file = File(next.shared, name)
                     if (!file.isFile) continue
                     val text = file.readText()
                     val patched = options.patch(name, text)
                     if (patched != text) file.writeText(patched)
                 }
-                applyPatches(grammar, ext)
+                applyPatches(next.shared, grammar, ext)
+                next
             }
             _state.value = State.Building
-            val ok = withContext(RimeRuntime.dispatcher) {
-                RimeRuntime.stop()
-                RimeRuntime.engine.deploy(paths.shared.path, paths.user.path, null)
-            }
-            if (!ok) {
+            if (!compile(next) || !next.built) {
                 _state.value = State.Failed("引擎部署失败")
                 return@withLock false
             }
             val millis = SystemClock.elapsedRealtime() - started
-            withContext(Dispatchers.IO) {
-                stamp.writeText(version)
-                timing.writeText(millis.toString())
+            // 换上：引擎停一下（几毫秒），换完键盘下一个键按新版本重启引擎。换的途中不响应取消，免得换一半。
+            withContext(NonCancellable + RimeRuntime.dispatcher) {
+                RimeRuntime.stop()
+                try {
+                    dirs.swapIn(next, version)
+                } catch (e: Exception) {
+                    // 换的途中出错：换下来的挪回去，旧版本照用。
+                    dirs.recover()
+                    throw e
+                }
             }
+            withContext(Dispatchers.IO) { timing.writeText(millis.toString()) }
             Log.i(TAG, "deployed $version in $millis ms")
             _state.value = State.Done(version, millis)
             true
+        } catch (e: CancellationException) {
+            // 部署途中又改了设置（重新排了一次部署）：这次作罢，正在用的那份不动。
+            _state.value = State.Idle
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "deploy failed", e)
             _state.value = State.Failed(e.message ?: e.toString())
             false
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { dirs.cleanUp(run) }
         }
+    }
+
+    /**
+     * 编译临时目录：放到 `:deploy` 进程里，本进程的引擎接着给键盘用。编到一半那个进程没了（多半是系统回收）再试一次；
+     * 根本连不上服务时才在本进程里编（引擎要停到编完，这期间键盘只能打字母）。
+     */
+    private suspend fun compile(run: DeployDirs.Run): Boolean {
+        repeat(2) { attempt ->
+            when (val result = DeployClient.compile(app, run.shared, run.user)) {
+                is DeployClient.Result.Compiled -> return result.ok
+                DeployClient.Result.TimedOut -> return false
+                DeployClient.Result.Died -> Log.w(TAG, "deploy process died (attempt ${attempt + 1})")
+                DeployClient.Result.Unavailable -> {
+                    Log.w(TAG, "deploy service unavailable, compiling in process")
+                    return withContext(RimeRuntime.dispatcher) {
+                        RimeRuntime.stop()
+                        RimeRuntime.engine.deploy(run.shared.path, run.user.path, null)
+                    }
+                }
+            }
+        }
+        return false
     }
 
     /**
      * 对共享副本里的方案、词库做的改动（iOS RimeDeployer.run）：07-5 的模糊拼音、双拼，整句模型，扩展词库。
      * APK 里带的那份不动。
      */
-    private fun applyPatches(grammar: Boolean, ext: List<ExtDictStore.Active>) {
-        val schemas = listOf(RimeRuntime.SCHEMA_ID, NINE_KEY_SCHEMA_ID).map { File(paths.shared, "$it.schema.yaml") }.filter { it.isFile }
+    private fun applyPatches(shared: File, grammar: Boolean, ext: List<ExtDictStore.Active>) {
+        val schemas = listOf(RimeRuntime.SCHEMA_ID, NINE_KEY_SCHEMA_ID).map { File(shared, "$it.schema.yaml") }.filter { it.isFile }
         // 下载了整句模型：两个方案都用上（模型文件在用户目录，引擎会在那里找）。
         if (grammar) for (schema in schemas) schema.writeText(GrammarModel.patchSchema(schema.readText()))
         // 扩展词库：去重以后写进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后；百科排最后去重。
         if (ext.isNotEmpty()) {
-            val folder = File(paths.shared, "ext_dicts").apply { mkdirs() }
+            val folder = File(shared, "ext_dicts").apply { mkdirs() }
             val order = ext.filter { it.id != "baike" } + ext.filter { it.id == "baike" }
             val readable = order.mapNotNull { dict -> runCatching { dict.id to dict.read() }.getOrNull() }
             val (deduped, _) = ExtDictFormat.deduplicate(readable.map { it.second })
             readable.zip(deduped).forEach { (dict, text) -> File(folder, "ext_${dict.first}.dict.yaml").writeText(text) }
-            val dict = File(paths.shared, "${RimeRuntime.SCHEMA_ID}.dict.yaml")
+            val dict = File(shared, "${RimeRuntime.SCHEMA_ID}.dict.yaml")
             if (dict.isFile) dict.writeText(ExtDictFormat.patchImportTables(dict.readText(), readable.map { "ext_dicts/ext_${it.first}" }))
         }
     }
@@ -173,5 +214,8 @@ class RimeDeployer(context: Context) {
         private val lock = Mutex()
         private val _state = MutableStateFlow<State>(State.Idle)
         val state: StateFlow<State> = _state.asStateFlow()
+
+        /** 正在拷贝或编译（键盘照旧用正在用的那份，不提示「拼音未就绪」）。 */
+        val isRunning: Boolean get() = state.value.let { it is State.Copying || it == State.Building }
     }
 }

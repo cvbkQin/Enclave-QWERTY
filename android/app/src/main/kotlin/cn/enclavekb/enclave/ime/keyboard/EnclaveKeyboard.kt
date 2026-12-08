@@ -65,7 +65,8 @@ fun EnclaveKeyboard(
                 }
             }
             Box {
-                KeysArea(model, Modifier.padding(horizontal = m.sidePadding.dp))
+                // 横屏九宫格：AI 栏、回答卡、提示卡都在按键中间那块里（LandscapeMiddle），上面什么都不加。
+                KeysArea(model, Modifier.padding(horizontal = m.sidePadding.dp), ai)
                 voicePanel?.let { VoicePanel(it, Modifier.matchParentSize(), onCancelBounds = { r -> model.voiceCancelBounds = r }, onCancelTap = model::voiceCancel) }
             }
         }
