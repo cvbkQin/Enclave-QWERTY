@@ -118,6 +118,17 @@ for mode in light dark; do
   for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
+  # 07-6 第 16、17 条：「设置」页滑到底看「测试工具」一行（只在开发版显示，带「测试」小标签）；「语言」页往下滑看「会改哪些」。
+  adb shell am start -W -S -n "$ACT" --es enclave.tab SETTINGS >/dev/null
+  sleep 3
+  for _ in 1 2 3; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-69-settings-bottom.png"
+  adb shell am start -W -S -n "$ACT" --es enclave.route Language >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-70-language-scrolled.png"
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
