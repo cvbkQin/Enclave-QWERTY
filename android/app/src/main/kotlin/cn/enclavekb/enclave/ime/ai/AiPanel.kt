@@ -79,6 +79,12 @@ object AiPanelMetrics {
         is AiController.Gate.Consent -> if (gate.previous == null) 182f else 200f
     }
     private const val TALL_PANEL = 140f
+
+    /**
+     * 提示卡按内容定高时最多多高：竖屏卡片还多用盖住的拼音行和 AI 栏（约 80），横屏九宫格放进中间那块时也给到这么高，
+     * 说明整段放得下，这块放不下再上下滑。
+     */
+    fun gateNaturalMax(gate: AiController.Gate) = gateHeight(gate) + 80f
 }
 
 /**
@@ -120,6 +126,9 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
 /** 横屏九宫格的替换 / 插入键宽（iOS LandscapeNineMiddle 52）。 */
 private const val LANDSCAPE_RESULT_KEY = 52f
 
+/** 横屏提示卡下面还有内容时底部的渐隐高度（和联想面板一样 22）。 */
+private const val LANDSCAPE_GATE_FADE = 22f
+
 /**
  * 横屏九宫格中间那块 AI 栏下面三行那么高的一块（iOS LandscapeNineMiddle.lower，LN1 ④）：
  * 提示卡比这块高，放进去上下滑；展开时左边替换键 52 宽，右边是回答卡（不带识意框）或识意框——
@@ -129,8 +138,20 @@ private const val LANDSCAPE_RESULT_KEY = 52f
 fun LandscapeAiPanel(ai: AiController, model: KeyboardModel, modifier: Modifier) {
     val gate = ai.gate
     if (gate != null) {
-        Box(modifier.clip(RoundedCornerShape(10.dp)).verticalScroll(rememberScrollState())) {
-            GateCard(ai, gate, Modifier.fillMaxWidth().height(AiPanelMetrics.gateHeight(gate).dp))
+        // 提示卡按本来的高度放（竖屏它还多用拼音行和 AI 栏那一块，这里也给到那么高，说明整段放得下），这块放不下就上下滑；
+        // 没滑到底时底下 22 渐隐，看得出下面还有按钮（02 复查 #207）。
+        val scroll = rememberScrollState()
+        val c = aiColors()
+        Box(modifier.clip(RoundedCornerShape(10.dp))) {
+            Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                GateCard(ai, gate, Modifier.fillMaxWidth().heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp))
+            }
+            if (scroll.value < scroll.maxValue) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(LANDSCAPE_GATE_FADE.dp)
+                        .background(Brush.verticalGradient(listOf(c.panelFill.copy(alpha = 0f), c.panelFill))),
+                )
+            }
         }
         return
     }
@@ -317,7 +338,7 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
                 ai.partialResult != null && !ai.isRunning -> PartialBody(ai)
                 ai.errorMessage != null -> ErrorBody(ai)
                 ai.searchPrompt != null -> SearchPromptBody(ai)
-                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> ResultBody(ai)
+                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> ResultBody(ai, compact)
                 else -> HintBody(ai)
             }
             ai.replaceNote?.let { note ->
@@ -354,14 +375,18 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
     }
 }
 
-/** 右边一列小图标：复制、展开 / 收起、改字。 */
+/** 右边一列小图标：复制、展开 / 收起、改字。compact（横屏）：卡片不展开，放大键透明、不能点（iOS opacity 0），位置留着。 */
 @Composable
-private fun IconColumn(ai: AiController) {
+private fun IconColumn(ai: AiController, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     Column(Modifier.width(30.dp).fillMaxHeight().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         SmallIcon(AiIcons.copy, L("复制", "Copy", "コピー"), colors.secondary) { ai.copyResult() }
-        if (ai.cardTall) SmallIcon(AiIcons.pencil, L("改字", "Edit", "編集"), colors.secondary) { ai.beginCardEdit() }
-        SmallIcon(if (ai.cardTall) AiIcons.collapse else AiIcons.expand, if (ai.cardTall) L("收起", "Collapse", "折りたたむ") else L("展开", "Expand", "展開"), colors.secondary) { ai.cardTall = !ai.cardTall }
+        if (ai.cardTall && !compact) SmallIcon(AiIcons.pencil, L("改字", "Edit", "編集"), colors.secondary) { ai.beginCardEdit() }
+        if (compact) {
+            Spacer(Modifier.size(26.dp, 20.dp))
+        } else {
+            SmallIcon(if (ai.cardTall) AiIcons.collapse else AiIcons.expand, if (ai.cardTall) L("收起", "Collapse", "折りたたむ") else L("展开", "Expand", "展開"), colors.secondary) { ai.cardTall = !ai.cardTall }
+        }
     }
 }
 
@@ -372,9 +397,12 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
-/** 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在改写…」。 */
+/**
+ * 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在改写…」。
+ * compact：横屏九宫格（iOS 横屏结果卡）：没有放大键，正文铺满卡片（108 高，标题下 3 行，行高 21），放不下在卡里上下滑。
+ */
 @Composable
-private fun ResultBody(ai: AiController) {
+private fun ResultBody(ai: AiController, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val session = ai.session
@@ -441,7 +469,9 @@ private fun ResultBody(ai: AiController) {
                 val scroll = rememberScrollState()
                 LaunchedEffect(display, ai.isRunning) { if (ai.isRunning) scroll.scrollTo(scroll.maxValue) }
                 // iOS AC3 定稿 A：收起时正文正好两整行（行高 20），最下面 7 渐隐到卡片底色，不露半截字；多的在卡片里上下滑。
-                Box(if (ai.cardTall) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
+                // 横屏（compact）像展开时一样占满卡片、上下滑，不用上下拖翻版本（翻版本用右边的 ▲▼）。
+                val fills = ai.cardTall || compact
+                Box(if (fills) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
                 Text(
                     buildAnnotatedString {
                         append(display)
@@ -453,8 +483,8 @@ private fun ResultBody(ai: AiController) {
                         .pointerInput(ai.session?.currentIndex) {
                             detectTapGestures(onDoubleTap = { ai.beginCardEdit() }, onLongPress = { ai.copyResult() })
                         }
-                        .pointerInput(ai.session?.currentIndex, ai.cardTall) {
-                            if (ai.cardTall) return@pointerInput
+                        .pointerInput(ai.session?.currentIndex, fills) {
+                            if (fills) return@pointerInput
                             var dy = 0f
                             detectDragGestures(onDragStart = { dy = 0f }, onDragEnd = {
                                 if (abs(dy) > 24.dp.toPx()) ai.showVersion(if (dy < 0) 1 else -1)
@@ -463,7 +493,7 @@ private fun ResultBody(ai: AiController) {
                                 dy += drag.y
                             }
                         },
-                    fontSize = dpSp(15f), lineHeight = dpSp(20f), color = if (faded) colors.secondary else colors.text,
+                    fontSize = dpSp(15f), lineHeight = dpSp(if (compact) 21f else 20f), color = if (faded) colors.secondary else colors.text,
                 )
                 if (scroll.value < scroll.maxValue) {
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(c.panelFill.copy(alpha = 0f), c.panelFill))))
@@ -473,7 +503,7 @@ private fun ResultBody(ai: AiController) {
         }
         if (!ai.isRunning && (ai.hasResult || ai.stoppedAnswer != null)) {
             Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                IconColumn(ai)
+                IconColumn(ai, compact)
             }
             session?.let { s ->
                 if (s.versions.size > 1 && ai.stoppedAnswer == null) Pager(ai, s.currentIndex, s.versions.size)

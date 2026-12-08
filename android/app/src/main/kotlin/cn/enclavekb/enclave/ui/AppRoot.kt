@@ -88,9 +88,20 @@ object ResumeTick {
     var value by mutableIntStateOf(0)
 }
 
-class Navigator(initial: Route?) {
-    val stack = mutableStateListOf<Route>().apply { initial?.let(::add) }
-    var tab by mutableStateOf(Tab.HOME)
+/**
+ * 每个标签各记各的页面（iOS 每个页签一个 NavigationStack）：在「设置 › 语言」时从键盘「去配置」跳到 AI › 润色接口，
+ * 返回回到「接口和提示词」，再点「设置」还停在「语言」（02 复查 #207）。
+ */
+class Navigator(initial: Route?, initialTab: Tab = Tab.HOME) {
+    private val stacks = Tab.entries.associateWith { mutableStateListOf<Route>() }
+    var tab by mutableStateOf(initialTab)
+
+    /** 现在这个标签的页面栈。 */
+    val stack: androidx.compose.runtime.snapshots.SnapshotStateList<Route> get() = stacks.getValue(tab)
+
+    init {
+        initial?.let { stacks.getValue(initialTab).add(it) }
+    }
 
     fun push(route: Route) { stack.add(route) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
@@ -108,12 +119,18 @@ private fun tabNamed(name: String?): Tab? = Tab.entries.firstOrNull { it.name ==
 /** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。link：App 开着时又收到的打开请求。 */
 @Composable
 fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
-    val nav = remember { Navigator(startRoute) }
+    val nav = remember { Navigator(startRoute, tabNamed(initialTab) ?: Tab.HOME) }
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
     var tabName by rememberSaveable { mutableStateOf(tabNamed(initialTab)?.name ?: Tab.HOME.name) }
+    // 换标签：先改 nav.tab，紧接着 push 的页面进新标签的栈（首页小卡「去键盘页某一页」）。
+    val selectTab: (Tab) -> Unit = { tab ->
+        tabName = tab.name
+        nav.tab = tab
+    }
     androidx.compose.runtime.LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
-        tabNamed(l.tab)?.let { tabName = it.name }
+        // 只清要去的那个标签的栈：别的标签停在哪一页还停在哪一页。
+        tabNamed(l.tab)?.let(selectTab)
         nav.stack.clear()
         l.route?.let(nav::push)
     }
@@ -151,7 +168,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
             Tab.entries.forEach { tab ->
                 NavigationBarItem(
                     selected = nav.tab == tab,
-                    onClick = { tabName = tab.name },
+                    onClick = { selectTab(tab) },
                     icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                     // 「接口和提示词」不折行：放不下就缩字，最小 10（02 对照第 9 条）。
                     label = {
@@ -168,7 +185,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
     // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
     androidx.compose.runtime.key(link?.serial ?: 0) {
         when (nav.tab) {
-            Tab.HOME -> HomeScreen(nav::push, { tabName = it.name }, bar)
+            Tab.HOME -> HomeScreen(nav::push, selectTab, bar)
             Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)

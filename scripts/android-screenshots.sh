@@ -76,6 +76,13 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 返回回到「接口和提示词」；再点底部「设置」，还停在「语言」（每个标签各记各的，iOS 一样）。
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48b-back-to-ai-tab.png"
+  adb shell input tap $((w * 9 / 10)) $((h - 50))
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48c-settings-tab-still-language.png"
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

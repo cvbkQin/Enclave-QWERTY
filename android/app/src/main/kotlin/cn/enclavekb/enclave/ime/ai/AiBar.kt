@@ -664,7 +664,9 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
             Modifier.height(26.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
             fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+        // 放不下时列表在框里滚，最下面 12 渐隐成框的底色，看得出下面还有，也不像被底下那行说明盖住（02 复查 #207）。
+        Box(Modifier.weight(1f, fill = false)) {
+        Column(Modifier.verticalScroll(scroll)) {
             styles.forEach { style ->
                 DropdownRow(
                     title = style.displayName, selected = style.id == selected, tint = accent,
@@ -682,6 +684,13 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
                     fontSize = dpSp(15f), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (scroll.value < scroll.maxValue) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(12.dp)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.dropdownFill.copy(alpha = 0f), c.dropdownFill))),
+            )
+        }
         }
         val count = ai.settings.pinnedStyleIDs.size
         Text(

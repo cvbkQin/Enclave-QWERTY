@@ -252,6 +252,11 @@ class AiKeyboardScreenshotTest {
         for ((i, scene) in listOf("noKey", "consent").withIndex()) {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-land-nine-%s%s".format(47 + i, scene, suffix))
+            // 提示卡比这块高：往上滑到底，按钮要能露出来点到（02 复查 #207）。从中间那块左下往上拖（避开按钮）。
+            val dm = service.resources.displayMetrics
+            val x = (dm.widthPixels * 0.2).toInt()
+            shell("input swipe $x ${(dm.heightPixels * 0.94).toInt()} $x ${(dm.heightPixels * 0.6).toInt()} 500")
+            shot("ai-%02d-land-nine-%s-scrolled%s".format(47 + i, scene, suffix))
         }
         main {
             service.ai.debugScene("bar")
