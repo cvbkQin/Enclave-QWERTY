@@ -588,16 +588,17 @@ private fun ShrinkText(text: String, size: Float, weight: FontWeight, color: Col
  * 风格下拉框（iOS StyleDropdown，224 宽）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
  * 润色的最上面一行是帮回，再是小标题、各风格（36 高，右边图钉固定到 AI 栏，最多 5 个）、「＋ 添加润色风格」，底下一行「已固定 N / 5」。
  * 高度不超过 AI 栏下面剩下的，放不下在框里滚。
+ * modifier：键盘那一层 Box 里的 matchParentSize（只盖住键盘这么大）。用 fillMaxSize 的话打开下拉时整个键盘窗口撑到满屏高，
+ * 键盘跑到屏幕最上面（07-8 横屏截图里看到的，竖屏也一样）。
  */
 @Composable
-fun AiOverlays(ai: AiController, rootHeight: Float) {
+fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
     val row = ai.aiRow
     val pin = ai.pinMenu
     if (row == null && pin == null) return
     val density = LocalDensity.current
     Box(
-        Modifier
-            .fillMaxSize()
+        modifier
             .pointerInput(Unit) { detectTapGestures { ai.aiRow = null; ai.pinMenu = null } },
     ) {
         if (row != null) {
