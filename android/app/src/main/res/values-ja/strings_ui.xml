@@ -53,6 +53,8 @@
     <string name="layout_nine_short">10キー</string>
     <string name="layout_qwerty">QWERTY</string>
     <string name="layout_qwerty_short">QWERTY</string>
+    <string name="kb_layout_full_detail">全拼</string>
+    <string name="kb_layout_double_detail">双拼・%1$s</string>
     <string name="kb_typing">入力方式</string>
     <string name="kb_full">全拼</string>
     <string name="kb_double">双拼</string>
@@ -87,13 +89,16 @@
     <string name="dp_mix_sub">双拼でも zhangsan のような全拼で入力できます</string>
     <string name="dp_mix_footer">初期設定はオフ。3 文字以上の全拼は双拼とぶつかりやすく（shi が「sang + i」と読まれるなど）、オンにすると候補が乱れることがあります。たまに全拼を入れたいだけなら、ピンイン行のピンインをタップすると文字のまま入力できます。</string>
     <string name="kb_quick_punct">「，。」キー</string>
+    <string name="kb_quick_punct_sub">タップで読点、上フリックで句点</string>
     <string name="kb_quick_punct_footer">「，。」キーは QWERTY のみです。10キーにはもともと「，。?!」キーがあります。</string>
     <string name="kb_left_of_space">スペースの左</string>
     <string name="kb_right_of_space">スペースの右</string>
     <string name="kb_pinyin">ピンイン</string>
-    <string name="kb_pinyin_display">ピンインの表示</string>
     <string name="kb_pinyin_row">上の行</string>
     <string name="kb_pinyin_side">横</string>
+    <string name="kb_pinyin_row_desc">候補の上に 1 行</string>
+    <string name="kb_pinyin_side_desc">10キーは左の列でピンインを選ぶ</string>
+    <string name="kb_pinyin_display_footer">ピンインの表示：キーボードの「中/英」を長押ししても切り替えられます。</string>
     <string name="kb_correction_qwerty">QWERTY の自動修正</string>
     <string name="kb_correction_qwerty_sub">ピンインの打ち間違いらしいとき、修正した語を候補に出します。双拼にも対応</string>
     <string name="kb_correction_nine">9 キーの自動修正</string>
@@ -121,6 +126,14 @@
     <string name="fuzzy_initials">声母</string>
     <string name="fuzzy_finals">韻母</string>
     <string name="fuzzy_footer">例：z = zh をオンにすると zi でも「知」が出ます。増やすほど候補が増えるので、なまりに合うものだけ選びましょう。</string>
+    <string name="fuzzy_presets">プリセット</string>
+    <string name="fuzzy_preset_off">すべてオフ</string>
+    <string name="fuzzy_preset_retroflex">z/zh・c/ch・s/sh を区別しない</string>
+    <string name="fuzzy_preset_nasal">an/ang・en/eng・in/ing を区別しない</string>
+    <string name="fuzzy_preset_southern">南方なまり</string>
+    <string name="fuzzy_apply">適用して辞書を再インストール</string>
+    <string name="fuzzy_applied">反映されました。キーボードに戻ると使えます。</string>
+    <string name="fuzzy_pending">変更は辞書の再インストール後に反映されます（%1$s）。</string>
     <string name="deploy_running">インストール中…</string>
     <string name="deploy_failed">インストール失敗</string>
     <string name="deploy_needed">再インストールが必要</string>

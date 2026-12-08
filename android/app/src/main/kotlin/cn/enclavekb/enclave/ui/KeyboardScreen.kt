@@ -1,18 +1,24 @@
 package cn.enclavekb.enclave.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.R
-import cn.enclavekb.enclave.settings.FuzzyPinyin
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
 import cn.enclavekb.enclave.settings.PinyinDisplay
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
-import cn.enclavekb.enclave.settings.Side
 import cn.enclavekb.enclave.words.WordStore
 
 /**
@@ -51,14 +57,29 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             }
         }
         if (settings.inputLanguage != InputLanguage.ENGLISH_ONLY) {
-            Group(
-                header = stringResource(R.string.kb_chinese_layout),
-                footer = if (settings.keyboardLayout == KeyboardLayout.NINE_KEY) stringResource(R.string.kb_nine_footer) else null,
-            ) {
-                SegmentedRow(null) {
-                    Segmented(listOf(KeyboardLayout.NINE_KEY, KeyboardLayout.QWERTY), settings.keyboardLayout, {
-                        stringResource(if (it == KeyboardLayout.NINE_KEY) R.string.layout_nine_short else R.string.layout_qwerty)
-                    }) { Prefs.setSettings("keyboardLayout", it) }
+            // 中文布局（iOS LayoutCard，KS1、KS2）：两张带键盘小图的卡，选中的紫框加勾；全键盘卡下面写「全拼」或「双拼 · 小鹤」。
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                CardsHeader(stringResource(R.string.kb_chinese_layout))
+                val qwerty = settings.keyboardLayout == KeyboardLayout.QWERTY
+                val schemeShort = settings.doublePinyin?.let { schemeShortTitle(it) }
+                val detail = qwertyDetail(schemeShort)
+                CardPair(
+                    { m ->
+                        LayoutCard(KeyboardLayout.NINE_KEY, !qwerty, if (qwerty) AnnotatedString(" ") else null, m) {
+                            Prefs.setSettings("keyboardLayout", KeyboardLayout.NINE_KEY)
+                        }
+                    },
+                    { m ->
+                        LayoutCard(KeyboardLayout.QWERTY, qwerty, if (qwerty) detail else null, m) {
+                            Prefs.setSettings("keyboardLayout", KeyboardLayout.QWERTY)
+                        }
+                    },
+                )
+                if (!qwerty) {
+                    Text(
+                        stringResource(R.string.kb_nine_footer), Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             if (settings.keyboardLayout == KeyboardLayout.QWERTY) {
@@ -72,6 +93,7 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                         deployStatusLine(),
                         if (double != null) stringResource(R.string.kb_typing_footer_double)
                         else stringResource(R.string.kb_typing_footer_full, schemeTitle(last), niHaoCode(last)),
+                        stringResource(R.string.kb_quick_punct_footer),
                     ).joinToString("\n"),
                 ) {
                     SegmentedRow(null) {
@@ -83,23 +105,24 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                         RowDivider()
                         SettingRow(stringResource(R.string.kb_double_scheme), value = schemeShortTitle(double), onClick = { push(Route.DoublePinyin) })
                     }
-                }
-                Group(header = stringResource(R.string.kb_quick_punct), footer = stringResource(R.string.kb_quick_punct_footer)) {
-                    SegmentedRow(null) {
-                        Segmented(listOf(Side.LEFT, Side.RIGHT), settings.quickPunctSide, {
-                            stringResource(if (it == Side.LEFT) R.string.kb_left_of_space else R.string.kb_right_of_space)
-                        }) { Prefs.setSettings("quickPunctSide", it) }
-                    }
+                    // 「，。」键（iOS PU2 ③）：一行，右边小菜单选空格左边还是右边。只管键盘排法，不用重新部署。
+                    RowDivider()
+                    QuickPunctRow(settings.quickPunctSide) { Prefs.setSettings("quickPunctSide", it) }
                 }
             }
-            Group(header = stringResource(R.string.kb_pinyin_display)) {
-                SegmentedRow(null) {
-                    Segmented(PinyinDisplay.entries, settings.pinyinDisplay, {
-                        stringResource(if (it == PinyinDisplay.ROW) R.string.kb_pinyin_row else R.string.kb_pinyin_side)
-                    }) { Prefs.setSettings("pinyinDisplay", it) }
-                }
+            // 拼音组最上面是拼音显示（iOS PinyinDisplayCard，KS1 ②）：上方一行 / 侧边两张小图卡。
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                CardsHeader(stringResource(R.string.kb_pinyin))
+                CardPair(
+                    { m -> PinyinDisplayCard(PinyinDisplay.ROW, settings.pinyinDisplay == PinyinDisplay.ROW, m) { Prefs.setSettings("pinyinDisplay", PinyinDisplay.ROW) } },
+                    { m -> PinyinDisplayCard(PinyinDisplay.SIDE, settings.pinyinDisplay == PinyinDisplay.SIDE, m) { Prefs.setSettings("pinyinDisplay", PinyinDisplay.SIDE) } },
+                )
+                Text(
+                    stringResource(R.string.kb_pinyin_display_footer), Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Group(header = stringResource(R.string.kb_pinyin)) {
+            Group {
                 SettingRow(
                     stringResource(R.string.fuzzy_title),
                     value = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.state_off)
@@ -144,6 +167,9 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             }
         }
         Group(header = stringResource(R.string.kb_keys)) {
+            // 「按键判定 ›」（iOS 这一组第一行，07-4 的 TouchCalibrationRow：右边「按手指习惯 · N 个键」，关着时「关」）。
+            TouchCalibrationRow { push(Route.TouchCalibration) }
+            RowDivider()
             SwitchRow(stringResource(R.string.kb_haptics), settings.keyHaptics) { Prefs.setSettings("keyHaptics", it) }
             RowDivider()
             SwitchRow(stringResource(R.string.kb_sound), settings.keySound, stringResource(R.string.kb_sound_sub)) { Prefs.setSettings("keySound", it) }
@@ -159,28 +185,6 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
         }
         // 07-9：剪贴板设置照 iOS 放在键盘页最下面一组（ClipboardScreen.kt）。
         ClipboardSettingsGroup()
-    }
-}
-
-/** 模糊拼音（iOS FuzzyPinyinView）：声母、韵母两组开关；改了要重新部署词库。 */
-@Composable
-fun FuzzyScreen(onBack: () -> Unit) {
-    val settings by Prefs.settings.collectAsState()
-    val on = settings.fuzzyPinyin
-    fun toggle(g: FuzzyPinyin, value: Boolean) = Prefs.setSettingsFuzzy(if (value) on + g else on - g)
-    Page(stringResource(R.string.fuzzy_title), onBack) {
-        Group(header = stringResource(R.string.fuzzy_initials)) {
-            listOf(FuzzyPinyin.ZH, FuzzyPinyin.CH, FuzzyPinyin.SH, FuzzyPinyin.NL, FuzzyPinyin.LR, FuzzyPinyin.FH).forEachIndexed { i, g ->
-                if (i > 0) RowDivider()
-                SwitchRow(g.title, g in on) { toggle(g, it) }
-            }
-        }
-        Group(header = stringResource(R.string.fuzzy_finals), footer = stringResource(R.string.fuzzy_footer)) {
-            listOf(FuzzyPinyin.ANG, FuzzyPinyin.ENG, FuzzyPinyin.ING, FuzzyPinyin.IANG, FuzzyPinyin.UANG).forEachIndexed { i, g ->
-                if (i > 0) RowDivider()
-                SwitchRow(g.title, g in on) { toggle(g, it) }
-            }
-        }
     }
 }
 

@@ -53,6 +53,8 @@
     <string name="layout_nine_short">10-key</string>
     <string name="layout_qwerty">QWERTY</string>
     <string name="layout_qwerty_short">QWERTY</string>
+    <string name="kb_layout_full_detail">Full pinyin</string>
+    <string name="kb_layout_double_detail">Double · %1$s</string>
     <string name="kb_typing">Typing</string>
     <string name="kb_full">Full pinyin</string>
     <string name="kb_double">Double</string>
@@ -87,13 +89,16 @@
     <string name="dp_mix_sub">Full pinyin like zhangsan also works in double pinyin</string>
     <string name="dp_mix_footer">Off by default. Full pinyin of three or more letters often clashes with double pinyin (shi reads as sang + i), so candidates may get messy. To type pinyin letters once in a while, tap the pinyin in the pinyin row.</string>
     <string name="kb_quick_punct">「，。」 key</string>
+    <string name="kb_quick_punct_sub">Tap for a comma, swipe up for a period</string>
     <string name="kb_quick_punct_footer">The 「，。」 key is QWERTY only; 9-key already has a 「，。?!」 key.</string>
     <string name="kb_left_of_space">Left of space</string>
     <string name="kb_right_of_space">Right of space</string>
     <string name="kb_pinyin">Pinyin</string>
-    <string name="kb_pinyin_display">Pinyin display</string>
     <string name="kb_pinyin_row">Above</string>
     <string name="kb_pinyin_side">Side</string>
+    <string name="kb_pinyin_row_desc">A row above the candidates</string>
+    <string name="kb_pinyin_side_desc">9-key: pick pinyin in the left column</string>
+    <string name="kb_pinyin_display_footer">Pinyin display: you can also long-press 中/英 on the keyboard to switch.</string>
     <string name="kb_correction_qwerty">QWERTY autocorrect</string>
     <string name="kb_correction_qwerty_sub">Suggests a corrected word when the pinyin looks mistyped; double pinyin too</string>
     <string name="kb_correction_nine">9-key autocorrect</string>
@@ -121,6 +126,14 @@
     <string name="fuzzy_initials">Initials</string>
     <string name="fuzzy_finals">Finals</string>
     <string name="fuzzy_footer">Example: with z = zh on, typing zi also gives 知. More pairs mean noisier candidates, so pick just the ones that match your accent.</string>
+    <string name="fuzzy_presets">Presets</string>
+    <string name="fuzzy_preset_off">All off</string>
+    <string name="fuzzy_preset_retroflex">z/zh, c/ch, s/sh</string>
+    <string name="fuzzy_preset_nasal">an/ang, en/eng, in/ing</string>
+    <string name="fuzzy_preset_southern">Southern accent</string>
+    <string name="fuzzy_apply">Apply and reinstall dictionary</string>
+    <string name="fuzzy_applied">Done. Switch back to the keyboard to use it.</string>
+    <string name="fuzzy_pending">Changes take effect after reinstalling the dictionary, %1$s.</string>
     <string name="deploy_running">Installing…</string>
     <string name="deploy_failed">Install failed</string>
     <string name="deploy_needed">Needs reinstall</string>

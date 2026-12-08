@@ -53,6 +53,8 @@
     <string name="layout_nine_short">九宫格</string>
     <string name="layout_qwerty">全键盘（26 键）</string>
     <string name="layout_qwerty_short">全键盘</string>
+    <string name="kb_layout_full_detail">全拼</string>
+    <string name="kb_layout_double_detail">双拼 · %1$s</string>
     <string name="kb_typing">打法</string>
     <string name="kb_full">全拼</string>
     <string name="kb_double">双拼</string>
@@ -87,13 +89,16 @@
     <string name="dp_mix_sub">双拼时打 zhangsan 这样的全拼也能出字</string>
     <string name="dp_mix_footer">默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。只是偶尔想打全拼，点拼写栏里的全拼就能上屏字母。</string>
     <string name="kb_quick_punct">「，。」键</string>
+    <string name="kb_quick_punct_sub">点出逗号，上滑出句号</string>
     <string name="kb_quick_punct_footer">「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。</string>
     <string name="kb_left_of_space">空格左边</string>
     <string name="kb_right_of_space">空格右边</string>
     <string name="kb_pinyin">拼音</string>
-    <string name="kb_pinyin_display">拼音显示</string>
     <string name="kb_pinyin_row">上方一行</string>
     <string name="kb_pinyin_side">侧边</string>
+    <string name="kb_pinyin_row_desc">候选栏上面单独一行</string>
+    <string name="kb_pinyin_side_desc">九宫格在左边一列选拼音</string>
+    <string name="kb_pinyin_display_footer">拼音显示：在键盘上长按「中/英」也能切换。</string>
     <string name="kb_correction_qwerty">全键盘自动纠错</string>
     <string name="kb_correction_qwerty_sub">拼音像打错时，候选里给出改对的词；双拼也算</string>
     <string name="kb_correction_nine">九宫格自动纠错</string>
@@ -121,6 +126,14 @@
     <string name="fuzzy_initials">声母</string>
     <string name="fuzzy_finals">韵母</string>
     <string name="fuzzy_footer">例：开了 z = zh，打 zi 也会出「知」。开得越多，候选越杂，按自己的口音选几组就好。</string>
+    <string name="fuzzy_presets">快速选择</string>
+    <string name="fuzzy_preset_off">全部关闭</string>
+    <string name="fuzzy_preset_retroflex">平翘舌不分</string>
+    <string name="fuzzy_preset_nasal">前后鼻音不分</string>
+    <string name="fuzzy_preset_southern">南方口音</string>
+    <string name="fuzzy_apply">应用并重新部署词库</string>
+    <string name="fuzzy_applied">已生效，切回键盘就能用。</string>
+    <string name="fuzzy_pending">改动后要重新部署一次词库才生效，%1$s。</string>
     <string name="deploy_running">正在部署…</string>
     <string name="deploy_failed">部署失败</string>
     <string name="deploy_needed">需要重新部署</string>

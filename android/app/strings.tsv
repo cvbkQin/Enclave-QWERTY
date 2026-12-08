@@ -58,6 +58,8 @@ kb_nine_footer	英文总是用全键盘。全拼 / 双拼在选全键盘后出�
 layout_nine_short	九宫格	-	-
 layout_qwerty	全键盘（26 键）	-	-
 layout_qwerty_short	全键盘	-	-
+kb_layout_full_detail	全拼	Full pinyin	全拼
+kb_layout_double_detail	双拼 · %1$s	Double · %1$s	双拼・%1$s
 kb_typing	打法	-	-
 kb_full	全拼	-	-
 kb_double	双拼	Double	-
@@ -92,13 +94,16 @@ dp_mix	也认全拼	-	-
 dp_mix_sub	双拼时打 zhangsan 这样的全拼也能出字	-	-
 dp_mix_footer	默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。只是偶尔想打全拼，点拼写栏里的全拼就能上屏字母。	-	-
 kb_quick_punct	「，。」键	-	-
+kb_quick_punct_sub	点出逗号，上滑出句号	-	-
 kb_quick_punct_footer	「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。	-	-
 kb_left_of_space	空格左边	-	-
 kb_right_of_space	空格右边	-	-
 kb_pinyin	拼音	-	-
-kb_pinyin_display	拼音显示	-	-
 kb_pinyin_row	上方一行	Above	上の行
 kb_pinyin_side	侧边	Side	横
+kb_pinyin_row_desc	候选栏上面单独一行	A row above the candidates	候補の上に 1 行
+kb_pinyin_side_desc	九宫格在左边一列选拼音	9-key: pick pinyin in the left column	10キーは左の列でピンインを選ぶ
+kb_pinyin_display_footer	拼音显示：在键盘上长按「中/英」也能切换。	Pinyin display: you can also long-press 中/英 on the keyboard to switch.	ピンインの表示：キーボードの「中/英」を長押ししても切り替えられます。
 kb_correction_qwerty	全键盘自动纠错	-	-
 kb_correction_qwerty_sub	拼音像打错时，候选里给出改对的词；双拼也算	-	-
 kb_correction_nine	九宫格自动纠错	-	-
@@ -126,6 +131,14 @@ fuzzy_on_count	已开 %1$s 组	On: %1$s	%1$s 組オン
 fuzzy_initials	声母	-	-
 fuzzy_finals	韵母	-	-
 fuzzy_footer	例：开了 z = zh，打 zi 也会出「知」。开得越多，候选越杂，按自己的口音选几组就好。	-	-
+fuzzy_presets	快速选择	-	-
+fuzzy_preset_off	全部关闭	-	-
+fuzzy_preset_retroflex	平翘舌不分	-	-
+fuzzy_preset_nasal	前后鼻音不分	-	-
+fuzzy_preset_southern	南方口音	-	-
+fuzzy_apply	应用并重新部署词库	-	-
+fuzzy_applied	已生效，切回键盘就能用。	-	-
+fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	-	-
 # 词库
 deploy_running	正在部署…	-	-
 deploy_failed	部署失败	-	-

@@ -94,11 +94,30 @@ for mode in light dark; do
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
   adb exec-out screencap -p > "$OUT/$mode-60-dicts-scrolled.png"
+  # 再滑到底：「导入的词库」那一行（没导入时写「未导入」）和组下面的脚注（02 复查 r8 要的）。
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-68-dicts-bottom.png"
   shot "$mode-61-hotdicts" --es enclave.route HotDicts
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
   adb exec-out screencap -p > "$OUT/$mode-62-hotdicts-scrolled.png"
   shot "$mode-63-importeddicts" --es enclave.route ImportedDicts
+  # 07-6 键盘页小图卡：全键盘 + 双拼（卡下写「双拼 · 小鹤」），拼音显示选侧边，往下滑看「打法」一组的「，。」键和拼音显示卡；
+  # 再截选九宫格的样子。截完换回默认。
+  shot "$mode-64-keyboard-cards" --es enclave.tab KEYBOARD --es enclave.settings doublePinyin=flypy,pinyinDisplay=side
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 3)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-65-keyboard-cards-scrolled.png"
+  shot "$mode-66-keyboard-nine" --es enclave.tab KEYBOARD --es enclave.settings keyboardLayout=nineKey,doublePinyin=,pinyinDisplay=
+  adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout=,doublePinyin=,pinyinDisplay= >/dev/null
+  sleep 2
+  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑两次。
+  adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
+  sleep 3
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
