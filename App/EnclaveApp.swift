@@ -79,7 +79,7 @@ struct EnclaveApp: App {
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
-                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条）。
+                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条），同意隐私政策以前不查（bug #56）。
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
@@ -315,6 +315,8 @@ final class AppRouter: ObservableObject {
     /// 隐私政策同意情况（CP1–CP5）：首次打开整页说明，设置 › 隐私里「阅读并同意」也打开它。
     @Published var privacyAgreed = PrivacyConsent.isAgreed
     @Published var showsPrivacyWelcome = PrivacyConsent.needsPrompt
+    /// 没同意隐私政策时点了下载在线词库、整句模型，检查词库更新：键盘标签弹「先同意隐私政策」（bug #56）。
+    @Published var asksPrivacyForDicts = false
     /// 首次启动引导（OB1–OB7）：隐私同意之后弹一次；首页「跟着教程设置」从选服务商开始再打开。
     @Published var setupGuide: SetupGuidePage?
     /// 教程选的服务商（TU0）。
@@ -369,17 +371,37 @@ final class AppRouter: ObservableObject {
         PrivacyConsent.agree()
         privacyAgreed = true
         showsPrivacyWelcome = false
+        // 同意以后才开始自动查热门词库更新（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
     }
 
     func useBasicOnly() {
         PrivacyConsent.useBasicOnly()
         privacyAgreed = false
         showsPrivacyWelcome = false
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 下载在线词库、整句模型，检查词库更新之前调：没同意隐私政策就弹「先同意」，不连网（bug #56）。
+    func allowsDictNetwork() -> Bool {
+        if PrivacyConsent.isAgreed { return true }
+        asksPrivacyForDicts = true
+        return false
     }
 
     func revokePrivacy() {
         PrivacyConsent.revoke()
         privacyAgreed = false
+        // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 没同意隐私政策了：正在下的在线词库取消、整句模型暂停（留着已下的部分），之后都不再连网（bug #56）。
+    private func stopDownloadsWithoutConsent() {
+        ExtDictStore.shared.cancelAllDownloads()
+        GrammarDownloader.shared.pauseIfDownloading()
     }
 
     init() {

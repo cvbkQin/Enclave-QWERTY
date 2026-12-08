@@ -284,8 +284,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     // MARK: 下载
 
-    /// 下载、继续下载、重试、更新：人点的，重试次数清零。
+    /// 下载、继续下载、重试、更新：人点的，重试次数清零。没同意隐私政策时不下（bug #56）：卡片上的按钮先弹「先同意」，这里兜底。
     func download() {
+        guard PrivacyConsent.isAgreed else { return }
         switch state {
         case .downloading, .installing: return
         default: break
@@ -302,6 +303,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。line：404 重试时沿用失败那个任务的线路（PR #154 复核 4）。
     private func start(line forcedLine: GrammarLine? = nil) {
+        // 下到一半撤回了同意：自动重试、回前台重建、换线路都不再连网，停在暂停的样子，同意后点「继续下载」接着下（bug #56）。
+        guard PrivacyConsent.isAgreed else {
+            pause()
+            return
+        }
         state = .downloading
         startToken += 1
         let line = forcedLine ?? progress?.line ?? self.line
@@ -376,6 +382,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
             UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
         }
         task.resume()
+    }
+
+    /// 撤回隐私政策同意、选了「仅使用基础功能」时调（bug #56）：正在下就暂停，留着已经下的部分。
+    func pauseIfDownloading() {
+        if case .downloading = state { pause() }
     }
 
     /// 暂停：留着已经下的部分，下次接着下。重试等着的时候点暂停，就不再自动试。

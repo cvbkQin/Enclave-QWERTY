@@ -94,8 +94,9 @@ struct HotDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(L("热门词库", "Popular dictionaries", "人気の辞書"))
         .navigationBarTitleDisplayMode(.inline)
-        // 打开这页照旧拉一次清单（开关关着也拉，用户自己打开的页面），显示「有更新」「新」。
-        .task { await store.refreshCatalog() }
+        // 打开这页拉一次清单（开关关着也拉，用户自己打开的页面），显示「有更新」「新」。
+        // 没同意隐私政策时不拉，同意了马上拉（bug #56，05 定）。
+        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
         .onAppear { if depth == nil { depth = router.keyboardPath.count } }
         .onDisappear {
             guard let depth, router.keyboardPath.count < depth else { return }
@@ -360,6 +361,7 @@ private struct RecentUpdateBanner: View {
 
 /// 「上次检查」一行：平时「3 天前」+「检查更新」；检查中转圈；没有新版绿勾 3 秒；有新版写几个和进度圈；失败橙字两行 +「重试」。
 private struct LastCheckRow: View {
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var auto = DictAutoUpdate.shared
 
     var body: some View {
@@ -401,7 +403,7 @@ private struct LastCheckRow: View {
     }
 
     private func checkButton(_ title: String) -> some View {
-        Button(title) { auto.checkNow() }
+        Button(title) { if router.allowsDictNetwork() { auto.checkNow() } }
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(AppColor.purple)
             .padding(.horizontal, 12)
@@ -839,6 +841,7 @@ private struct SoftButtonStyle: ButtonStyle {
 struct ExtDictDetailView: View {
     let id: String
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var auto = DictAutoUpdate.shared
     @ObservedObject private var deployer = RimeDeployer.shared
@@ -913,7 +916,7 @@ struct ExtDictDetailView: View {
                     Text(downloadedNote(installed, update: update)).font(.system(size: 14)).foregroundStyle(.secondary)
                     if let update {
                         Button(L("更新到 \(ExtDictStore.versionText(update.version))", "Update to \(ExtDictStore.versionText(update.version))", "\(ExtDictStore.versionText(update.version))に更新")) {
-                            store.download(update)
+                            if router.allowsDictNetwork() { store.download(update) }
                         }
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(deploying || store.downloads[id] != nil)
@@ -931,7 +934,7 @@ struct ExtDictDetailView: View {
                 // 自动更新关着时，内置词库有新版在这里手动更新（DU2 ③）。
                 if let update = store.builtinUpdate(for: builtin.id) {
                     Button(L("更新到 \(ExtDictStore.versionText(update.version))", "Update to \(ExtDictStore.versionText(update.version))", "\(ExtDictStore.versionText(update.version))に更新")) {
-                        DictAutoUpdate.shared.checkNow()
+                        if router.allowsDictNetwork() { DictAutoUpdate.shared.checkNow() }
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(deploying || auto.status != .idle)
