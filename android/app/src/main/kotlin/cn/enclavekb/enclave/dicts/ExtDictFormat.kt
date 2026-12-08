@@ -264,8 +264,9 @@ object DictUpdatePolicy {
     const val INTERVAL = 7 * 86_400_000L
     const val RETRY_AFTER_FAILURE = 86_400_000L
 
-    fun isDue(now: Long, lastCheck: Long?, lastFailure: Long?, enabled: Boolean): Boolean {
-        if (!enabled) return false
+    /** privacyAgreed：没同意隐私政策（或撤回了）时不联网查（05 审核意见第九节，07-10）。 */
+    fun isDue(now: Long, lastCheck: Long?, lastFailure: Long?, enabled: Boolean, privacyAgreed: Boolean): Boolean {
+        if (!enabled || !privacyAgreed) return false
         if (lastFailure != null && now - lastFailure < RETRY_AFTER_FAILURE && (lastCheck == null || lastFailure > lastCheck)) return false
         if (lastCheck == null) return true
         return now - lastCheck >= INTERVAL
