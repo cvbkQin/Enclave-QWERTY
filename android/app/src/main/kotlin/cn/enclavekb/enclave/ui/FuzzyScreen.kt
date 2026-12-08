@@ -14,10 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,10 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.ExtDictStore
@@ -65,13 +66,15 @@ fun FuzzyScreen(onBack: () -> Unit) {
     Page(stringResource(R.string.fuzzy_title), onBack) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             FuzzyHeader(stringResource(R.string.fuzzy_presets))
-            // 三个一排，放不下（日文、英文）就换行；南方口音单独一排（照 iOS）。
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(LogicFuzzy.Preset.OFF, LogicFuzzy.Preset.RETROFLEX, LogicFuzzy.Preset.NASAL).forEach { preset ->
-                    PresetChip(preset, selection) { selection = it }
+            // 前三个一排，南方口音单独一排（照 iOS）。360dp 以上的手机三个排得下；更窄的屏（CI 模拟器 320dp）或英文、日文放不下才换行。
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(LogicFuzzy.Preset.OFF, LogicFuzzy.Preset.RETROFLEX, LogicFuzzy.Preset.NASAL).forEach { preset ->
+                        PresetChip(preset, selection) { selection = it }
+                    }
                 }
+                PresetChip(LogicFuzzy.Preset.SOUTHERN, selection) { selection = it }
             }
-            PresetChip(LogicFuzzy.Preset.SOUTHERN, selection) { selection = it }
             FuzzyHeader(stringResource(R.string.fuzzy_initials))
             FuzzyGrid(listOf(FuzzyPinyin.ZH, FuzzyPinyin.CH, FuzzyPinyin.SH, FuzzyPinyin.NL, FuzzyPinyin.LR, FuzzyPinyin.FH), selection) { selection = it }
             FuzzyHeader(stringResource(R.string.fuzzy_finals))
@@ -103,24 +106,31 @@ private fun FuzzyHeader(text: String) {
     Text(text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** 快速选择的一个胶囊（安卓的 FilterChip）：这页上的选择正好等于这一组时选中，紫底白字。 */
+/**
+ * 快速选择的一个胶囊（iOS presetChip）：高 32、左右各 12、字 15sp；这页上的选择正好等于这一组时选中。
+ * 选中是紫底白字，深色、浅色都用 #5B4BE8（深色主题的 #8B80F9 配白字看不清，02 复查 r9）；没选时卡片底色、正文色。
+ */
 @Composable
 private fun PresetChip(preset: LogicFuzzy.Preset, selection: Set<FuzzyPinyin>, onPick: (Set<FuzzyPinyin>) -> Unit) {
     val groups = preset.groups.mapNotNull { g -> FuzzyPinyin.entries.firstOrNull { it.raw == g.id } }.toSet()
     val on = selection == groups
-    FilterChip(
-        selected = on,
-        onClick = { onPick(groups) },
-        label = { Text(presetTitle(preset), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) },
-        shape = RoundedCornerShape(50),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-        // 没选时白底不描边（iOS 胶囊），不用安卓默认的细边框。
-        border = null,
-    )
+    Box(
+        Modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (on) EnclaveColors.purple else MaterialTheme.colorScheme.surfaceContainer)
+            .selectable(selected = on, role = Role.RadioButton) { onPick(groups) }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            presetTitle(preset),
+            fontSize = 15.sp,
+            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable

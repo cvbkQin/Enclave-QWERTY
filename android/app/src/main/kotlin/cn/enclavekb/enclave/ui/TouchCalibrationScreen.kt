@@ -140,7 +140,7 @@ fun TouchCalibrationRow(onClick: () -> Unit) {
     val enabled = prefs[PrefKeys.touchCalibration.key] ?: PrefKeys.touchCalibration.default
     SettingRow(
         stringResource(R.string.touch_title),
-        value = if (enabled) stringResource(R.string.touch_row_on, keys.toString()) else stringResource(R.string.state_off),
+        value = if (enabled) stringResource(R.string.touch_row_on, keys.toString()) else stringResource(R.string.value_off),
         onClick = onClick,
     )
 }

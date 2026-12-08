@@ -1,13 +1,16 @@
 package cn.enclavekb.enclave.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -83,12 +86,11 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                 }
             }
             if (settings.keyboardLayout == KeyboardLayout.QWERTY) {
-                // 小标题统一放卡片外面做灰色组头（02 意见）。
-                // 打法（iOS KS2）：选双拼再多一行进「双拼方案」（方案、键上提示、预览都在那页）。
+                // 打法（iOS KS2）：卡片里一行，左边「打法」，右边窄的「全拼 | 双拼」，不要组头（02 复查 r9）。
+                // 选双拼再多一行进「双拼方案」（方案、键上提示、预览都在那页）。
                 val double = settings.doublePinyin
                 val last = lastDoublePinyin(prefs)
                 Group(
-                    header = stringResource(R.string.kb_typing),
                     footer = listOfNotNull(
                         deployStatusLine(),
                         if (double != null) stringResource(R.string.kb_typing_footer_double)
@@ -96,10 +98,11 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                         stringResource(R.string.kb_quick_punct_footer),
                     ).joinToString("\n"),
                 ) {
-                    SegmentedRow(null) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.kb_typing), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
                         Segmented(listOf(false, true), double != null, {
                             stringResource(if (it) R.string.kb_double else R.string.kb_full)
-                        }) { setDoublePinyinOn(it) }
+                        }, Modifier.width(150.dp)) { setDoublePinyinOn(it) }
                     }
                     if (double != null) {
                         RowDivider()
@@ -125,7 +128,7 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             Group {
                 SettingRow(
                     stringResource(R.string.fuzzy_title),
-                    value = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.state_off)
+                    value = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.value_off)
                     else stringResource(R.string.fuzzy_on_count, settings.fuzzyPinyin.size.toString()),
                     onClick = { push(Route.Fuzzy) },
                 )

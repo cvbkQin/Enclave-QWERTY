@@ -1,6 +1,7 @@
 # 安卓主 App 界面文字（07-6）。四列用制表符分隔：键名、中文、English、日本語。
 # 英文、日文写「-」：按中文去 iOS 的 L() 里找同一句的译文（iOS 有的句子都照 iOS，改中文时 iOS 那边也要有同一句）。
 # 插值写 %1$s、%2$s。改完运行 python3 scripts/gen-android-strings.py，生成 res/values*/strings_ui.xml。
+# 键名别和依赖库的字符串重名（比如 Compose 的 state_off）：库有 values-zh-rCN，中文手机上会盖掉这里的中文（StringNameClashTest 查）。
 # 通用
 tab_home	首页	Home	ホーム
 tab_ai	接口和提示词	API & Prompts	API とプロンプト
@@ -14,7 +15,7 @@ action_save	保存	Save	保存
 action_delete	删除	-	-
 action_cancel	取消	-	-
 action_ok	好	OK	OK
-state_off	未开启	-	-
+value_off	未开启	-	-
 state_done	已完成	-	-
 test_tools_title	测试工具	-	-
 # 启用引导

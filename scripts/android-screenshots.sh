@@ -134,23 +134,32 @@ for mode in light dark; do
   shot "$mode-66-keyboard-nine" --es enclave.tab KEYBOARD --es enclave.settings keyboardLayout=nineKey,doublePinyin=,pinyinDisplay=
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout=,doublePinyin=,pinyinDisplay= >/dev/null
   sleep 2
-  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑四次（两次只到「拼音」组）。
+  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑三次截一张，再滑一次截一张（两次只到「拼音」组）。
   adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
   sleep 3
-  for _ in 1 2 3 4; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  for _ in 1 2 3; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-92-keyboard-keys-more.png"
+  # 模糊拼音页滑到底：「应用并重新部署词库」按钮和状态行（02 复查 r9）。
+  adb shell am start -W -S -n "$ACT" --es enclave.route Fuzzy >/dev/null
+  sleep 3
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-93-fuzzy-bottom.png"
   # 07-6 第 16、17 条：「设置」页滑到底看「测试工具」一行（只在开发版显示，带「测试」小标签）；「语言」页往下滑看「会改哪些」。
   adb shell am start -W -S -n "$ACT" --es enclave.tab SETTINGS >/dev/null
   sleep 3
   for _ in 1 2 3; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
-  adb exec-out screencap -p > "$OUT/$mode-69-settings-bottom.png"
+  adb exec-out screencap -p > "$OUT/$mode-90-settings-bottom.png"
   adb shell am start -W -S -n "$ACT" --es enclave.route Language >/dev/null
   sleep 3
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
-  adb exec-out screencap -p > "$OUT/$mode-70-language-scrolled.png"
+  adb exec-out screencap -p > "$OUT/$mode-91-language-scrolled.png"
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
