@@ -157,6 +157,10 @@ private fun DoublePinyinPracticeLevel.shortTitle(): String = stringResource(
 private object PracticeColors {
     val green = Color(0xFF16A34A)
     fun red(dark: Boolean) = if (dark) Color(0xFFFF6B6B) else Color(0xFFE5484D)
+    /** 进度条没填满的那段（02 复查：原来的浅紫几乎看不出来）：iOS 的 systemGray5。 */
+    fun track(dark: Boolean) = if (dark) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
+    /** 还没按的格子底色：iOS systemBackground，浅色白、深色黑（02 复查：浅色原来用了页面的浅灰）。 */
+    fun emptyCell(dark: Boolean) = if (dark) Color.Black else Color.White
 }
 
 /** App 自己的深浅色（设置里可以和系统不一样，不能用 isSystemInDarkTheme）。 */
@@ -241,7 +245,7 @@ fun DoublePinyinPracticeScreen(onBack: () -> Unit, onPlay: (DoublePinyinPractice
                     )
                     if (open) {
                         val progress = remember(state, level) { DoublePinyinPracticePools.progress(context, level, state) }
-                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(80.dp))
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(80.dp), trackColor = PracticeColors.track(dark))
                         Icon(
                             painterResource(R.drawable.ic_chevron_right), contentDescription = null,
                             tint = secondary.copy(alpha = 0.6f), modifier = Modifier.padding(start = 4.dp).size(20.dp),
@@ -457,6 +461,7 @@ private fun TopBar(session: PracticeSession, onClose: () -> Unit) {
             LinearProgressIndicator(
                 progress = { run.doneCharacters.toFloat() / maxOf(run.totalCharacters, 1) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                trackColor = PracticeColors.track(appIsDark()),
             )
         }
     }
@@ -555,7 +560,7 @@ private fun Cell(session: PracticeSession, index: Int, dark: Boolean, m: Practic
     val fill = when {
         isWrong -> red.copy(alpha = 0.1f)
         index < typed.length -> PracticeColors.green.copy(alpha = 0.1f)
-        else -> MaterialTheme.colorScheme.background
+        else -> PracticeColors.emptyCell(dark)
     }
     Box(
         Modifier
@@ -742,8 +747,11 @@ private fun Results(session: PracticeSession) {
     }
 }
 
-/** debug 截图：放一份假的练习记录（最近 7 天练过几组、老按错 l→iang 这几个、词组练会六成多所以短句解锁）。 */
-fun seedDemoPractice(context: Context) {
+/**
+ * debug 截图：放一份假的练习记录（最近 7 天练过几组、老按错 l→iang 这几个）。wordsMastered：词组练会几个，
+ * 默认 250（六成多，短句解锁）；给 100 看短句没解锁时那一行。
+ */
+fun seedDemoPractice(context: Context, wordsMastered: Int = 250) {
     val now = System.currentTimeMillis()
     val words = DoublePinyinPracticePools.pool(context, DoublePinyinPracticeLevel.WORDS)
     val basic = DoublePinyinPracticePools.pool(context, DoublePinyinPracticeLevel.BASIC)
@@ -756,7 +764,7 @@ fun seedDemoPractice(context: Context) {
         mistakes = mapOf("l|iang" to 5, "k|ing" to 3, "v|zh" to 2, "d|uang" to 1),
         mastered = mapOf(
             DoublePinyinPracticeLevel.BASIC to basic.take(640).map { it.text },
-            DoublePinyinPracticeLevel.WORDS to words.take(250).map { it.text },
+            DoublePinyinPracticeLevel.WORDS to words.take(wordsMastered).map { it.text },
         ),
         lastLevel = DoublePinyinPracticeLevel.WORDS,
     )
