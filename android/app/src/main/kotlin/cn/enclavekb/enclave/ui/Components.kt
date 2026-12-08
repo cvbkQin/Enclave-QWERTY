@@ -4,6 +4,8 @@ package cn.enclavekb.enclave.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -342,3 +344,40 @@ fun sizeText(bytes: Long): String = when {
 
 /** 「12,345」。 */
 fun countText(n: Int): String = "%,d".format(n)
+
+// MARK: 主按钮（iOS AppComponents.swift PrimaryButtonStyle）
+
+/**
+ * 整条紫色主按钮：浅色、深色都是 #5B4BE8 底配白字（02：深色主题的 #8B80F9 底配白字对比度不够），48 高、12 圆角，
+ * 按下 80%、不可用时 40% 透明，字不变。首次设置、首页、隐私页、词库页等共用这一个，别各写一份。
+ */
+@Composable
+fun PrimaryButton(title: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val alpha = if (!enabled) 0.4f else if (pressed) 0.8f else 1f
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+            .background(EnclaveColors.purple.copy(alpha = alpha))
+            .clickable(interaction, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, color = Color.White, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+/** 主按钮下面的次要按钮：没有底色，紫色字（深色用主题里的浅紫，对比度够）。 */
+@Composable
+fun SecondaryButton(title: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(title, color = MaterialTheme.colorScheme.primary, fontSize = 17.sp)
+    }
+}
+
+/** 小号 Material 按钮要和主按钮一个颜色时用（例如整句模型「有新版本」条里的「更新」）。 */
+@Composable
+fun primaryButtonColors() = androidx.compose.material3.ButtonDefaults.buttonColors(
+    containerColor = EnclaveColors.purple, contentColor = Color.White,
+    disabledContainerColor = EnclaveColors.purple.copy(alpha = 0.4f), disabledContentColor = Color.White,
+)

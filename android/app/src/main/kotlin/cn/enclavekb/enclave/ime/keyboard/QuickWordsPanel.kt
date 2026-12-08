@@ -81,6 +81,10 @@ private const val HEADER_HEIGHT = 36f
 private const val DIVIDER_WIDTH = 14f
 private const val MENU_WIDTH = 200f
 private const val MENU_ROW = 40f
+private const val MENU_ROW_MIN = 34f
+/** 菜单上下的内边距（6 + 6）和删除上面那条分隔线（4 + 0.5 + 4，算 9）。 */
+private const val MENU_PADDING = 21f
+private const val MENU_BOTTOM_GAP = 4f
 
 /**
  * 「常用 / 剪贴板」面板（iOS KeysPanels.swift 的 QuickWordsPanel，对齐清单第 62 条，CW2、CW3）：
@@ -149,25 +153,46 @@ fun QuickWordsPanel(model: KeyboardModel) {
         val open = quick.menu?.let { id -> quick.clips.firstOrNull { it.id == id } }
         val rect = quick.menu?.let { rows[it] }
         if (open != null && rect != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) { detectTapGestures { quick.menu = null } },
-            )
             val panelBounds = panel[0]
             val panelW = panelBounds.width / density
             val panelH = panelBounds.height / density
             val rowLeft = (rect.left - panelBounds.left) / density
             val rowTop = (rect.top - panelBounds.top) / density
             val rowBottom = (rect.bottom - panelBounds.top) / density
-            // 多了「帮回这条」是 5 行；面板矮（小屏、横屏）放不下时每行压矮一点，不让「删除」伸出面板（最矮 30）。
             val rows = if (model.showsHelpFor(open)) 5 else 4
-            val rowHeight = minOf(MENU_ROW, (panelH - 9 - 12) / rows).coerceAtLeast(30f)
-            val height = rowHeight * rows + 9 + 12
+            // 往上最多盖住 AI 栏（组头在面板里）；横屏九宫格分栏时没有 AI 栏这一排。不伸出键盘顶。
+            val areaTop = maxOf(if (model.landscapeSplit) 0f else -model.metrics.topRow, -panelBounds.top / density)
+            val place = ClipMenuPlace.of(rowTop, rowBottom, areaTop, areaBottom = panelH - MENU_BOTTOM_GAP, rows = rows)
+            // 点菜单外面只收起菜单：挡住菜单能盖到的整块（组头、AI 栏、底排），不点到底下的东西。
+            Box(
+                Modifier
+                    .offset(y = place.areaTop.dp)
+                    .fillMaxWidth()
+                    .height((panelH - place.areaTop).dp)
+                    .pointerInput(Unit) { detectTapGestures { quick.menu = null } },
+            )
             val x = (rowLeft + 40).coerceIn(0f, maxOf(panelW - MENU_WIDTH, 0f))
+            ClipMenu(model, open, place.rowHeight, Modifier.offset(x.dp, place.y.dp))
+        }
+    }
+}
+
+/**
+ * 长按菜单放哪儿（iOS QuickWordsPanel.menuY）。坐标都以面板顶为 0（dp）：
+ * - 能放下就在这一条下面，放不下就在上面；往上最多盖住组头和 AI 栏（[areaTop]，是负数；iOS menuAreaTop = −(组头高 + AI 栏高)）。
+ * - 底边离键盘底至少 [MENU_BOTTOM_GAP]。
+ * - 往上挪到顶也放不下（更矮的屏、横屏）才压行高，最矮 [MENU_ROW_MIN]（02 复查 #211：15 号字放在 30 的行里太挤）。
+ */
+internal data class ClipMenuPlace(val y: Float, val rowHeight: Float, val areaTop: Float) {
+    companion object {
+        fun of(rowTop: Float, rowBottom: Float, areaTop: Float, areaBottom: Float, rows: Int): ClipMenuPlace {
+            val room = areaBottom - areaTop
+            val rowHeight = if (MENU_ROW * rows + MENU_PADDING <= room) MENU_ROW else ((room - MENU_PADDING) / rows).coerceAtLeast(MENU_ROW_MIN)
+            val height = rowHeight * rows + MENU_PADDING
+            val bottom = areaBottom - height
             val below = rowBottom + 6
-            val y = (if (below + height <= panelH) below else rowTop - height - 6).coerceIn(0f, maxOf(panelH - height, 0f))
-            ClipMenu(model, open, rowHeight, Modifier.offset(x.dp, y.dp))
+            val preferred = if (below <= bottom) below else rowTop - height - 6
+            return ClipMenuPlace(preferred.coerceIn(areaTop, maxOf(bottom, areaTop)), rowHeight, areaTop)
         }
     }
 }
@@ -583,7 +608,7 @@ private fun ClipMenu(model: KeyboardModel, item: ClipItem, rowHeight: Float, mod
     }
 }
 
-/** 「帮回这条」（iOS ClipMenu.helpOption）：深绿字半粗，右边帮回图标；用当前润色风格回这条（本机存好的这条，不读剪贴板）。 */
+/** 「帮回这条」（iOS ClipMenu.helpOption）：深绿字半粗，右边彩色帮回图标（HelpIcon）；用当前润色风格回这条（本机存好的这条，不读剪贴板）。 */
 @Composable
 private fun HelpOption(rowHeight: Float, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
@@ -600,7 +625,7 @@ private fun HelpOption(rowHeight: Float, onTap: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ShrinkText(stringResource(R.string.ime_clip_help), maxSize = 15f, minSize = 12f, color = color, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Icon(cn.enclavekb.enclave.ime.ai.AiIcons.help, null, Modifier.size(16.dp), tint = color)
+        cn.enclavekb.enclave.ime.ai.HelpIcon(16.dp)
     }
 }
 

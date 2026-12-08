@@ -58,6 +58,15 @@ fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val ext by ExtDictStore.state.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
     Page(stringResource(R.string.dicts_title), onBack) {
+        // 没同意隐私政策：不下载在线词库和整句模型，自带的和已下载的照常用（05，07-10）。
+        val prefs by Prefs.data.collectAsState()
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) {
+            Group {
+                CardText(stringResource(R.string.dicts_need_privacy))
+                RowDivider()
+                ActionRow(stringResource(R.string.privacy_read_agree)) { push(Route.Privacy) }
+            }
+        }
         DashCards {
             WanxiangCard(deploy)
             GrammarCard()

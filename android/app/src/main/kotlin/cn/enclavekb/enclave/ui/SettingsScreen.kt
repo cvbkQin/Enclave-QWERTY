@@ -50,32 +50,24 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val prefs by Prefs.data.collectAsState()
     val diagnostics by Diagnostics.entries.collectAsState()
-    val status = ImeStatus.current()
+    val setup = SetupProgress.current()
     val language = AppLanguage.of(prefs[PrefKeys.appLanguage])
     Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, bottomBar = bottomBar) {
         Group(header = stringResource(R.string.settings_sync)) {
             SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, onClick = { push(Route.Backup) })
         }
-        Group(header = stringResource(R.string.settings_general)) {
+        // 「通用」：语言、日间 / 夜间（iOS 是一行加菜单，02 对照第 6 条；菜单用安卓的下拉菜单）。
+        Group(header = stringResource(R.string.settings_general), footer = stringResource(R.string.settings_appearance_footer)) {
             SettingRow(stringResource(R.string.language_title), icon = R.drawable.ic_globe, value = languageName(language), onClick = { push(Route.Language) })
-        }
-        Group(header = stringResource(R.string.settings_appearance), footer = stringResource(R.string.settings_appearance_footer)) {
-            SegmentedRow(null) {
-                Segmented(Appearance.entries, settings.appearance, {
-                    stringResource(
-                        when (it) {
-                            Appearance.SYSTEM -> R.string.appearance_system
-                            Appearance.LIGHT -> R.string.appearance_light
-                            Appearance.DARK -> R.string.appearance_dark
-                        },
-                    )
-                }) { Prefs.setSettings("appearance", it) }
-            }
+            RowDivider()
+            AppearanceRow(settings.appearance)
         }
         Group(header = stringResource(R.string.settings_getting_started)) {
             SettingRow(
                 stringResource(R.string.setup_title), icon = R.drawable.ic_checklist,
-                value = if (status.stepsLeft == 0) stringResource(R.string.state_done) else stringResource(R.string.setup_steps_left, status.stepsLeft.toString()),
+                subtitle = stringResource(R.string.setup_row_subtitle),
+                value = if (setup.allDone) stringResource(R.string.state_done)
+                else stringResource(R.string.setup_steps_left, (setup.done.take(setup.stepCount).count { !it }).toString()),
                 onClick = { push(Route.Setup) },
             )
         }
@@ -89,14 +81,43 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             )
         }
         Group {
-            SettingRow(stringResource(R.string.privacy_policy), icon = R.drawable.ic_lock, iconColor = Color(0xFF8E8E93), onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
-            })
+            SettingRow(
+                stringResource(R.string.privacy_title), icon = R.drawable.ic_lock, iconColor = Color(0xFF8E8E93),
+                value = stringResource(if (cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) R.string.privacy_agreed else R.string.privacy_not_agreed),
+                onClick = { push(Route.Privacy) },
+            )
             RowDivider()
             SettingRow(stringResource(R.string.about_title), icon = R.drawable.ic_info, iconColor = Color(0xFF8E8E93), value = BuildConfig.VERSION_NAME, onClick = { push(Route.About) })
         }
         Group(footer = stringResource(R.string.settings_test_tools_footer)) {
             SettingRow(stringResource(R.string.settings_test_tools), onClick = { push(Route.TestTools) })
+        }
+    }
+}
+
+/** 「日间 / 夜间」一行：右边写现在的选项，点开下拉菜单选跟随系统、日间、夜间。 */
+@Composable
+private fun AppearanceRow(current: Appearance) {
+    var open by remember { mutableStateOf(false) }
+    val label = @Composable { a: Appearance ->
+        stringResource(
+            when (a) {
+                Appearance.SYSTEM -> R.string.appearance_system
+                Appearance.LIGHT -> R.string.appearance_light
+                Appearance.DARK -> R.string.appearance_dark
+            },
+        )
+    }
+    androidx.compose.foundation.layout.Box {
+        SettingRow(stringResource(R.string.settings_appearance), icon = R.drawable.ic_contrast, iconColor = Color(0xFF8E8E93), value = label(current), onClick = { open = true })
+        androidx.compose.material3.DropdownMenu(open, { open = false }, offset = androidx.compose.ui.unit.DpOffset(200.dp, 0.dp)) {
+            Appearance.entries.forEach { a ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(label(a)) },
+                    onClick = { Prefs.setSettings("appearance", a); open = false },
+                    trailingIcon = if (a == current) ({ androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_check), null) }) else null,
+                )
+            }
         }
     }
 }
