@@ -107,7 +107,7 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
                 val manual = words.count { it.source == CommonWord.SOURCE_MANUAL }
                 val imported = words.count { it.source == CommonWord.SOURCE_IMPORTED }
                 GridCard(
-                    R.drawable.ic_book, stringResource(R.string.words_title), HomeBlue, "${words.size}",
+                    R.drawable.ic_book_text, stringResource(R.string.words_title), HomeBlue, "${words.size}",
                     if (words.isEmpty()) stringResource(R.string.home_none_tap_to_add) else stringResource(R.string.home_words_detail, manual.toString(), imported.toString()),
                 ) { push(Route.Words) }
                 GridCard(

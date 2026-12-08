@@ -193,7 +193,7 @@ private fun WeekCard(counts: Map<String, Int>, total: Int, wordCount: Int) {
     Group {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_book), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_book_text), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Text(
                     stringResource(R.string.words_week_title), Modifier.padding(start = 6.dp),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
