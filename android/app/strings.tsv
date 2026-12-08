@@ -162,6 +162,8 @@ deploy_running	正在部署…	-	-
 deploy_failed	部署失败	-	-
 deploy_needed	需要重新部署	-	-
 deploy_ready	已就绪	-	-
+# 键盘页「词库」一行右边的状态（iOS KeyboardSettingsView.pinyinStatus 写「部署中…」，按钮上还是「正在部署…」）
+deploy_status_running	部署中…	-	-
 dicts_title	词库	-	-
 dicts_deploy_footer	词库在手机上编译，开关扩展词库、下完整句模型后会自动重新部署。	The dictionary is built on your phone. It rebuilds automatically after you change extra dictionaries or download the sentence model.	辞書はスマートフォン上で作成します。追加辞書を切り替えたり文モデルをダウンロードしたりすると、自動で作り直します。
 dicts_pinyin_dict	万象拼音	-	-

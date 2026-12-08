@@ -154,6 +154,7 @@
     <string name="deploy_failed">Install failed</string>
     <string name="deploy_needed">Needs reinstall</string>
     <string name="deploy_ready">Ready</string>
+    <string name="deploy_status_running">Installing…</string>
     <string name="dicts_title">Dictionaries</string>
     <string name="dicts_deploy_footer">The dictionary is built on your phone. It rebuilds automatically after you change extra dictionaries or download the sentence model.</string>
     <string name="dicts_pinyin_dict">Wanxiang Pinyin</string>

@@ -154,6 +154,7 @@
     <string name="deploy_failed">インストール失敗</string>
     <string name="deploy_needed">再インストールが必要</string>
     <string name="deploy_ready">準備完了</string>
+    <string name="deploy_status_running">インストール中…</string>
     <string name="dicts_title">辞書</string>
     <string name="dicts_deploy_footer">辞書はスマートフォン上で作成します。追加辞書を切り替えたり文モデルをダウンロードしたりすると、自動で作り直します。</string>
     <string name="dicts_pinyin_dict">万象ピンイン</string>

@@ -1,10 +1,15 @@
 package cn.enclavekb.enclave.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,11 +17,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
 import cn.enclavekb.enclave.settings.PinyinDisplay
@@ -178,7 +188,7 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             SwitchRow(stringResource(R.string.kb_sound), settings.keySound, stringResource(R.string.kb_sound_sub)) { Prefs.setSettings("keySound", it) }
         }
         Group(header = stringResource(R.string.kb_dicts_words)) {
-            DictionaryRow { push(Route.Dicts) }
+            DictionaryStatusRow { push(Route.Dicts) }
             RowDivider()
             SettingRow(stringResource(R.string.words_title), icon = R.drawable.ic_book, iconColor = Color(0xFF007AFF), value = countText(words.size), onClick = { push(Route.Words) })
             RowDivider()
@@ -188,6 +198,41 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
         }
         // 07-9：剪贴板设置照 iOS 放在键盘页最下面一组（ClipboardScreen.kt）。
         ClipboardSettingsGroup()
+    }
+}
+
+/**
+ * 「词库」一行照 iOS KeyboardSettingsView：不写副标题，右边一个 7dp 的圆点加部署状态（02 复查 r10 第 3 条）。
+ * 已就绪绿、部署中…灰、需要重新部署橙、部署失败红（iOS pinyinStatus）；扩展词库和整句模型到词库页里看。
+ * 圆点和文字之间 12，照 iOS 那一行 HStack(spacing: 12)。
+ */
+@Composable
+private fun DictionaryStatusRow(onClick: () -> Unit) {
+    val deploy by RimeDeployer.state.collectAsState()
+    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
+    val dark = DashColors.dark()
+    val (text, dot) = when {
+        deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building ->
+            stringResource(R.string.deploy_status_running) to Color(0xFF8E8E93)
+        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to (if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30))
+        !Deploy.deployer.isDeployed -> stringResource(R.string.deploy_needed) to (if (dark) Color(0xFFFF9F0A) else Color(0xFFFF9500))
+        else -> stringResource(R.string.deploy_ready) to EnclaveColors.green
+    }
+    SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = DashColors.input, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+            Text(
+                text, Modifier.padding(start = 12.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            // 放了 trailing 的 SettingRow 不画右箭头，这里照它的样子补上。
+            Icon(
+                painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.padding(start = 4.dp).size(20.dp),
+            )
+        }
     }
 }
 

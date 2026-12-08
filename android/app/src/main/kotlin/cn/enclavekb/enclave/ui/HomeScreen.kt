@@ -341,25 +341,6 @@ private fun VoiceCard(onClick: () -> Unit) {
     }
 }
 
-/** 「词库」一行：部署状态、扩展词库个数、有没有整句模型（iOS 首页的拼音行）。 */
-@Composable
-fun DictionaryRow(onClick: () -> Unit) {
-    val deploy by RimeDeployer.state.collectAsState()
-    val ext by ExtDictStore.state.collectAsState()
-    val grammar by GrammarDownloader.state.collectAsState()
-    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val text = when {
-        deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building -> stringResource(R.string.deploy_running)
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed)
-        !Deploy.deployer.isDeployed -> stringResource(R.string.deploy_needed)
-        else -> stringResource(R.string.deploy_ready)
-    }
-    var detail = text
-    if (ext.activeCount > 0) detail += " · " + stringResource(R.string.home_ext_count, ext.activeCount.toString())
-    if (grammar.installed && grammar.enabled) detail += " · " + stringResource(R.string.home_with_grammar)
-    SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = Color(0xFF007AFF), onClick = onClick, subtitle = detail)
-}
-
 @Composable
 fun VoiceRow(onClick: () -> Unit) {
     val context = LocalContext.current
