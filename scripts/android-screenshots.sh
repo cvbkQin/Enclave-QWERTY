@@ -94,6 +94,10 @@ for mode in light dark; do
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
   adb exec-out screencap -p > "$OUT/$mode-60-dicts-scrolled.png"
+  # 再滑到底：「导入的词库」那一行（没导入时写「未导入」）和组下面的脚注（02 复查 r8 要的）。
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-68-dicts-bottom.png"
   shot "$mode-61-hotdicts" --es enclave.route HotDicts
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
