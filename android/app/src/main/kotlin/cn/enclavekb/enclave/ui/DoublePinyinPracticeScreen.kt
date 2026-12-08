@@ -256,8 +256,10 @@ fun DoublePinyinPracticeScreen(onBack: () -> Unit, onPlay: (DoublePinyinPractice
                 }
             }
         }
-        PracticeButton(stringResource(R.string.dp_practice_continue, continueLevel.shortTitle()), filled = true,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { onPlay(continueLevel) }
+        // 共用的主按钮：浅色、深色都是 #5B4BE8 底白字（02 复查 r2：深色主题的浅紫底配白字看不清）。
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            PrimaryButton(stringResource(R.string.dp_practice_continue, continueLevel.shortTitle())) { onPlay(continueLevel) }
+        }
     }
 }
 
@@ -269,15 +271,14 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
     }
 }
 
-/** 大按钮（iOS 紫底白字 / 卡片底紫字，高 50、圆角 12）。 */
+/** 「去练下一级」：卡片底紫字（iOS secondarySystemGroupedBackground 底、AppColor.purple 字，高 50、圆角 12）。紫底白字的用共用的 PrimaryButton。 */
 @Composable
-private fun PracticeButton(text: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PracticeCardButton(text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = if (filled) ButtonDefaults.buttonColors()
-        else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.primary),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.primary),
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     }
@@ -740,9 +741,9 @@ private fun Results(session: PracticeSession) {
                 }
             }
         }
-        PracticeButton(stringResource(R.string.dp_practice_again), filled = true) { session.restart(session.level) }
+        PrimaryButton(stringResource(R.string.dp_practice_again)) { session.restart(session.level) }
         session.nextLevel?.let { next ->
-            PracticeButton(stringResource(R.string.dp_practice_try, next.shortTitle()), filled = false) { session.restart(next) }
+            PracticeCardButton(stringResource(R.string.dp_practice_try, next.shortTitle())) { session.restart(next) }
         }
     }
 }
