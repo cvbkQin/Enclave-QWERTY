@@ -270,7 +270,7 @@ class ClipboardPanelTest {
                     main { service.model.helpFromClip(item) }
                     assertEquals("没同意隐私政策先出隐私卡", AiController.Gate.Privacy, service.ai.gate)
                     assertEquals("面板不收", KeysPanel.QUICK, service.model.panel)
-                    shot("44-quick-help-privacy$suffix")
+                    shot("170-quick-help-privacy$suffix")
                     main { service.ai.dismissGate() }
 
                     runBlocking { PrivacyConsent.agree().join() }
@@ -278,7 +278,7 @@ class ClipboardPanelTest {
                     main { service.model.helpFromClip(item) }
                     assertTrue("同意了隐私政策再出发送同意卡：${service.ai.gate}", service.ai.gate is AiController.Gate.Consent)
                     assertEquals("面板不收", KeysPanel.QUICK, service.model.panel)
-                    shot("45-quick-help-consent$suffix")
+                    shot("171-quick-help-consent$suffix")
                     main { service.ai.dismissGate() }
                 }
                 aiOff(service)
