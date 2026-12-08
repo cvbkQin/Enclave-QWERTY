@@ -117,6 +117,86 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
     }
 }
 
+/** 横屏九宫格的替换 / 插入键宽（iOS LandscapeNineMiddle 52）。 */
+private const val LANDSCAPE_RESULT_KEY = 52f
+
+/**
+ * 横屏九宫格中间那块 AI 栏下面三行那么高的一块（iOS LandscapeNineMiddle.lower，LN1 ④）：
+ * 提示卡比这块高，放进去上下滑；展开时左边替换键 52 宽，右边是回答卡（不带识意框）或识意框——
+ * 两个在同一个位置，在识意框里打字时一直显示识意框，点左边模式列的「切换」换过去。改卡片时卡片占满。
+ */
+@Composable
+fun LandscapeAiPanel(ai: AiController, model: KeyboardModel, modifier: Modifier) {
+    val gate = ai.gate
+    if (gate != null) {
+        Box(modifier.clip(RoundedCornerShape(10.dp)).verticalScroll(rememberScrollState())) {
+            GateCard(ai, gate, Modifier.fillMaxWidth().height(AiPanelMetrics.gateHeight(gate).dp))
+        }
+        return
+    }
+    val editing = ai.target == AiController.Target.CARD
+    Row(modifier) {
+        if (!editing) {
+            ResultKey(ai, Modifier.width(LANDSCAPE_RESULT_KEY.dp).fillMaxHeight())
+            Spacer(Modifier.width(AiPanelMetrics.RESULT_KEY_GAP.dp))
+        }
+        if (ai.target == AiController.Target.INSTRUCTION) {
+            LandscapeAskCard(ai, model, Modifier.weight(1f).fillMaxHeight())
+        } else {
+            ResultCard(ai, model, Modifier.weight(1f).fillMaxHeight(), compact = true)
+        }
+    }
+}
+
+/** 横屏的识意框（和回答卡同一个位置）：左边模式列写「识意」，「切换」回到卡片；紫色细边。 */
+@Composable
+private fun LandscapeAskCard(ai: AiController, model: KeyboardModel, modifier: Modifier) {
+    val c = aiColors()
+    val shape = RoundedCornerShape(12.dp)
+    Row(modifier.clip(shape).background(c.panelFill).border(1.dp, c.askActiveLine, shape)) {
+        LandscapeModeColumn(ai, ask = true)
+        AskField(ai, model, Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** 模式列的颜色（iOS Brand.modeRewriteFill、modeRewriteText、modeAnswerFill、modeAnswerText）。 */
+private fun modeFill(c: AiColors, answer: Boolean) =
+    if (answer) (if (c.dark) Color(0xFF0C4A6E) else Color(0xFFE0F2FE)) else (if (c.dark) Color(0xFF4E4875) else Color(0xFFECEAFD))
+
+private fun modeText(c: AiColors, answer: Boolean) =
+    if (answer) (if (c.dark) Color(0xFFBAE6FD) else Color(0xFF0369A1)) else (if (c.dark) Color(0xFFE4DFFF) else Color(0xFF4A3BD6))
+
+/**
+ * 横屏结果卡最左边 34 宽的模式列（iOS LandscapeModeColumn，LN1 ④）：上面写现在是什么（AI 改写 / AI 回答 / 识意），
+ * 下面「⇄ 切换」在卡片和识意框之间换。
+ */
+@Composable
+private fun LandscapeModeColumn(ai: AiController, ask: Boolean) {
+    val c = aiColors()
+    val answer = !ask && ai.session?.currentIsAnswer == true
+    val tag = RoundedCornerShape(7.dp)
+    Column(Modifier.width(34.dp).fillMaxHeight().padding(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth().clip(tag).background(modeFill(c, answer)), contentAlignment = Alignment.Center) {
+            Text(
+                if (ask) L("识意", "Ask", "たずねる") else if (answer) L("AI回答", "Answer", "回答") else L("AI改写", "Rewrite", "書換え"),
+                fontSize = dpSp(9.5f), fontWeight = FontWeight.SemiBold, color = modeText(c, answer),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = dpSp(11f), maxLines = 2,
+            )
+        }
+        val switchDesc = if (ask) L("回到结果", "Back to result", "結果に戻る") else L("换成识意框", "Switch to Ask", "たずねる欄に切り替え")
+        Column(
+            Modifier.weight(1f).fillMaxWidth().clip(tag).background(c.askInactiveFill)
+                .clickable { if (ask) ai.focusHostAfterResult() else ai.focusAsk() }
+                .semantics { contentDescription = switchDesc },
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(AiIcons.replace, null, Modifier.size(10.dp), tint = c.purpleText)
+            Spacer(Modifier.height(1.dp))
+            Text(L("切换", "Switch", "切替"), fontSize = dpSp(9.5f), color = c.purpleText, maxLines = 1)
+        }
+    }
+}
+
 private fun tintColor(c: AiColors, tint: AiController.CardTint) = when (tint) {
     AiController.CardTint.POLISH -> c.rewriteRing
     AiController.CardTint.ANSWER -> c.answerBorder
@@ -200,9 +280,12 @@ private fun ResultKey(ai: AiController, modifier: Modifier) {
     }
 }
 
-/** 回答卡（上半格）+ 识意框（下半格）。 */
+/**
+ * 回答卡（上半格）+ 识意框（下半格）。
+ * compact：横屏九宫格（LN1 ④，iOS ResultCard compact）放在按键中间那块，不带下半格的识意框，左边一条 34 宽的模式列，点「切换」换成识意框。
+ */
 @Composable
-private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifier) {
+private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifier, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val shape = RoundedCornerShape(12.dp)
@@ -226,7 +309,7 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
             .background(c.panelFill)
             .then(if (flowing) Modifier.flowingCard(time, ring, 12.dp) else Modifier.border(if (editing || ai.isRunning) 1.5.dp else 1.dp, border, shape)),
     ) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        val body: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
             when {
                 ai.aiBlocked -> Checklist(ai)
                 editing -> CardEditor(ai)
@@ -256,7 +339,15 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
                 }
             }
         }
-        if (!editing) {
+        if (compact && !editing) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                LandscapeModeColumn(ai, ask = false)
+                Box(Modifier.weight(1f).fillMaxHeight(), content = body)
+            }
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth(), content = body)
+        }
+        if (!editing && !compact) {
             Box(Modifier.fillMaxWidth().height(if (askActive) 1.dp else 0.5.dp).background(if (askActive) c.askActiveLine else c.hair))
             AskField(ai, model, Modifier.fillMaxWidth().height((AiPanelMetrics.askHeight(model.landscape) - 1).dp).background(if (askActive) c.panelFill else c.askInactiveFill))
         }
