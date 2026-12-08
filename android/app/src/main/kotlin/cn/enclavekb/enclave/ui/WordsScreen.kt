@@ -192,13 +192,8 @@ private fun WeekCard(counts: Map<String, Int>, total: Int, wordCount: Int) {
     val top = counts.filter { it.value > 0 }.toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
     Group {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_book_text), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Text(
-                    stringResource(R.string.words_week_title), Modifier.padding(start = 6.dp),
-                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            // 卡头照 iOS DashCardHeader(color: DashColor.input)：图标和标题都是蓝 #007AFF，深浅色一样（02 复查 r12）。
+            DashCardHeader(R.drawable.ic_book_text, stringResource(R.string.words_week_title), DashColors.input)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(countText(total), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(
