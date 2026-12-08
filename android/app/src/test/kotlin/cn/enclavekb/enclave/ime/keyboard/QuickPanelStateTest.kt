@@ -55,6 +55,19 @@ class QuickPanelStateTest {
     private val state = QuickPanelState(source, { _, _ -> Cancellable { } }) { source.now }
 
     @Test
+    fun helpReplyBumpsItemToFront() {
+        source.addClip("第一条")
+        source.now += 1000
+        source.addClip("第二条")
+        state.load()
+        assertEquals(listOf("第二条", "第一条"), state.clips.map { it.text })
+        state.menu = state.clips[1].id
+        state.bump(state.clips[1])
+        assertEquals(listOf("第一条", "第二条"), state.clips.map { it.text })
+        assertNull(state.menu)
+    }
+
+    @Test
     fun openingSavesNewCopyOnce() {
         source.put("你好世界")
         state.load()

@@ -202,6 +202,12 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         }
     }
 
+    /** 「帮回这条」用了这一条：挪到最前（iOS helpFromClip 里的 ClipboardHistory.add）。 */
+    fun bump(item: ClipItem) {
+        menu = null
+        clips = source.addClip(item.text)
+    }
+
     private var clearTask: Cancellable? = null
 
     fun tapClear() {

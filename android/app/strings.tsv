@@ -507,6 +507,7 @@ ime_clip_new	有新复制的内容，点一下粘贴	-	-
 ime_tap_to_paste	点一下粘贴	-	-
 ime_new_badge	新	-	-
 ime_clip_paste	粘贴	-	-
+ime_clip_help	帮回这条	Help Reply to This	この内容に返信
 ime_clip_add_phrase	加到常用语	-	-
 ime_clip_copy	复制	-	-
 ime_clip_delete	删除	-	-

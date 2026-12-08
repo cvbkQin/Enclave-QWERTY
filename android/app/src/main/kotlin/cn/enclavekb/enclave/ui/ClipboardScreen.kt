@@ -1,6 +1,10 @@
 package cn.enclavekb.enclave.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,24 +57,41 @@ import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 
+/** 打开 App 时直接滚到剪贴板组（截图脚本的 Clipboard），或者再弹出自动保存的同意卡（ClipboardConsent）。 */
+enum class ClipboardStart { SCROLL, CONSENT }
+
+/** [AppRoot] 收到 Route.Clipboard 时设上，剪贴板组第一次画出来时取走。 */
+internal var clipboardGroupStart: ClipboardStart? = null
+
 /**
- * 剪贴板设置（iOS App/ClipboardSettings.swift，B1、CB4、T97 CA3）：开关「剪贴板记录」、「自动保存复制的内容」（每次从关拨到开都先弹同意卡）、
- * 「最多保存条数」10 / 20 / 50 / 100（改小会删记录，先确认）、红字「清除剪贴板记录」（右边条数，要确认）。
- * iOS 把这一组放在「键盘」页最下面；安卓的键盘页已经很长，单独一页，从「键盘 › 词库和常用词」进。
+ * 「键盘」页里的「剪贴板」组（iOS App/ClipboardSettings.swift 的 ClipboardSettingsSection，B1、CB4、T97 CA3；02 对照 0.98 第 5 条，照 iOS 放在键盘页最下面）：
+ * 开关「剪贴板记录」、「自动保存复制的内容」（每次从关拨到开都先弹同意卡）、「最多保存条数」10 / 20 / 50 / 100（改小会删记录，先确认）、
+ * 红字「清除剪贴板记录」（右边条数，要确认）。
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ClipboardScreen(onBack: () -> Unit, showConsent: Boolean = false) {
+fun ClipboardSettingsGroup() {
     val prefs by Prefs.data.collectAsState()
     val count by ClipboardRecords.count.collectAsState()
     val enabled = prefs[PrefKeys.clipboardEnabled.key] ?: PrefKeys.clipboardEnabled.default
     val autoSave = enabled && (prefs[PrefKeys.clipboardAutoSave.key] ?: PrefKeys.clipboardAutoSave.default)
     val limit = ClipboardHistory.limit(prefs[PrefKeys.clipboardMaxCount])
-    var consent by remember { mutableStateOf(showConsent) }
+    val start = remember { clipboardGroupStart.also { clipboardGroupStart = null } }
+    var consent by remember { mutableStateOf(start == ClipboardStart.CONSENT) }
     var pendingLimit by remember { mutableStateOf<Int?>(null) }
     var confirmsClear by remember { mutableStateOf(false) }
     remember { ClipboardRecords.refreshCount() }
-    Page(stringResource(R.string.clip_title), onBack) {
+    val requester = remember { BringIntoViewRequester() }
+    if (start != null) {
+        LaunchedEffect(Unit) {
+            // 等键盘页排好版再滚（第一帧还没有位置）。
+            kotlinx.coroutines.delay(300)
+            requester.bringIntoView()
+        }
+    }
+    Box(Modifier.bringIntoViewRequester(requester)) {
         Group(
+            header = stringResource(R.string.clip_title),
             footer = stringResource(
                 when {
                     !enabled -> R.string.clip_footer_off
@@ -243,18 +264,4 @@ private fun ConsentRow(@DrawableRes icon: Int, text: String, tint: Color) {
         Icon(painterResource(icon), null, Modifier.padding(top = 2.dp).size(18.dp), tint = tint)
         Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurface)
     }
-}
-
-/** 键盘页里进剪贴板设置的那一行：右边写开没开、几条。 */
-@Composable
-fun ClipboardRow(onClick: () -> Unit) {
-    val prefs by Prefs.data.collectAsState()
-    val count by ClipboardRecords.count.collectAsState()
-    val enabled = prefs[PrefKeys.clipboardEnabled.key] ?: PrefKeys.clipboardEnabled.default
-    remember { ClipboardRecords.refreshCount() }
-    SettingRow(
-        stringResource(R.string.clip_title), icon = R.drawable.ic_clipboard, iconColor = Color(0xFF5B4BE8),
-        value = if (enabled) stringResource(R.string.clip_count, count.toString()) else stringResource(R.string.state_off),
-        onClick = onClick,
-    )
 }

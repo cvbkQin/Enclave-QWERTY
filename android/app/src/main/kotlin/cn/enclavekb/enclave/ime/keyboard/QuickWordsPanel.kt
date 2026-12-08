@@ -160,7 +160,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
             val rowLeft = (rect.left - panelBounds.left) / density
             val rowTop = (rect.top - panelBounds.top) / density
             val rowBottom = (rect.bottom - panelBounds.top) / density
-            val height = MENU_ROW * 4 + 9 + 12
+            val height = MENU_ROW * (if (model.showsHelpFor(open)) 5 else 4) + 9 + 12
             val x = (rowLeft + 40).coerceIn(0f, maxOf(panelW - MENU_WIDTH, 0f))
             val below = rowBottom + 6
             val y = (if (below + height <= panelH) below else rowTop - height - 6).coerceIn(0f, maxOf(panelH - height, 0f))
@@ -559,7 +559,7 @@ private fun ClipRow(model: KeyboardModel, item: ClipItem, onRow: (String, Rect) 
     }
 }
 
-/** 长按菜单（iOS ClipMenu）：粘贴 / 加到常用语 ★ / 复制 / 删除（红）。帮回（AI）由 07-8 接。 */
+/** 长按菜单（iOS ClipMenu，CB2）：粘贴 / 帮回这条（绿，润色接口能用、这条适合帮回时才有）/ 加到常用语 ★ / 复制 / 删除（红）。 */
 @Composable
 private fun ClipMenu(model: KeyboardModel, item: ClipItem, modifier: Modifier) {
     val colors = LocalKeyboardColors.current
@@ -572,10 +572,32 @@ private fun ClipMenu(model: KeyboardModel, item: ClipItem, modifier: Modifier) {
             .padding(6.dp),
     ) {
         MenuOption(stringResource(R.string.ime_clip_paste)) { model.clipAction(QuickPanelState.ClipAction.PASTE, item) }
+        if (model.showsHelpFor(item)) HelpOption { model.helpFromClip(item) }
         MenuOption(stringResource(R.string.ime_clip_add_phrase), star = true) { model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
         MenuOption(stringResource(R.string.ime_clip_copy)) { model.clipAction(QuickPanelState.ClipAction.COPY, item) }
         Box(Modifier.padding(vertical = 4.dp, horizontal = 8.dp).fillMaxWidth().height(0.5.dp).background(colors.separator))
         MenuOption(stringResource(R.string.ime_clip_delete), destructive = true) { model.clipAction(QuickPanelState.ClipAction.DELETE, item) }
+    }
+}
+
+/** 「帮回这条」（iOS ClipMenu.helpOption）：深绿字半粗，右边帮回图标；用当前润色风格回这条（本机存好的这条，不读剪贴板）。 */
+@Composable
+private fun HelpOption(onTap: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    // iOS HelpStyle.softText：浅色 #047857，深色 #6EE7B7。
+    val color = if (colors.dark) Color(0xFF6EE7B7) else Color(0xFF047857)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(MENU_ROW.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onTap)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        ShrinkText(stringResource(R.string.ime_clip_help), maxSize = 15f, minSize = 12f, color = color, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Icon(cn.enclavekb.enclave.ime.ai.AiIcons.help, null, Modifier.size(16.dp), tint = color)
     }
 }
 
@@ -669,10 +691,10 @@ private fun BarKey(
 
 /** 一行字：放不下先缩字号（maxSize 到 minSize，每次 0.5），到 minSize 还放不下再省略（同 iOS minimumScaleFactor）。 */
 @Composable
-private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Color, weight: FontWeight = FontWeight.Normal) {
+private fun ShrinkText(text: String, maxSize: Float, minSize: Float, color: Color, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         val width = constraints.maxWidth
         val size = remember(text, width, density) {
             var s = maxSize
