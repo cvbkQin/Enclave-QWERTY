@@ -506,7 +506,7 @@
     <string name="about_version">版本</string>
     <string name="about_licenses">开源许可</string>
     <string name="about_attribution">署名</string>
-    <string name="attribution_wanxiang">拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。</string>
+    <string name="attribution_wanxiang">拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 贡献者的 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可（creativecommons.org/licenses/by/2.0/fr）使用，只用了统计结果，没有收录例句原文。</string>
     <string name="attribution_sensevoice">语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。</string>
     <string name="voice_attribution_short">识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」</string>
     <string name="attribution_thuocl">来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。</string>
