@@ -418,7 +418,7 @@ private fun ImportPreviewScreen(preview: ImportPreview, existing: List<CommonWor
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFFFFF1DC), modifier = Modifier.size(36.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_book), null, tint = Color(0xFFA15C00), modifier = Modifier.size(20.dp))
+                        Icon(painterResource(R.drawable.ic_doc), null, tint = Color(0xFFA15C00), modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
