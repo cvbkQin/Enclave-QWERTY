@@ -26,6 +26,7 @@ import cn.enclavekb.enclave.ai.RunFailed
 import cn.enclavekb.enclave.ai.SearchDeclined
 import cn.enclavekb.enclave.ai.SearchProvider
 import cn.enclavekb.enclave.ai.StylePreset
+import cn.enclavekb.enclave.ai.DailyStats
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
@@ -1175,7 +1176,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     record(result.config.model, false, ms, UsageStats.Failure.EMPTY, !result.answeredByAnswerApi, null, null)
                 } else {
                     val styleName = if (ask == null) style?.displayName else if (result.answeredByAnswerApi) answerStyle?.displayName else null
-                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs)
+                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs, style?.id)
+                    // 每条问答风格的本周次数（iOS 同样记，安卓的问答风格页还没显示）。
+                    if (askKind == AskMode.ANSWER) answerStyle?.id?.let { DailyStats.add(store, DailyStats.answerStyle(it)) }
                     var updated = pending
                     val redo = ask != null && !ask.forceSearch && pending.askSources?.values?.any { it.question == ask.question } == true
                     val source = when {
@@ -1255,11 +1258,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
-    private fun record(model: String, ok: Boolean, ms: Int, error: String?, mainApi: Boolean, styleName: String?, webSearchMs: Int?) {
-        UsageStats.record(
+    /** 一次执行结束：进最近 20 次，按天计数给 App 首页的 AI 卡（iOS recordPolish）。styleId：这次用的润色风格。 */
+    private fun record(model: String, ok: Boolean, ms: Int, error: String?, mainApi: Boolean, styleName: String?, webSearchMs: Int?, styleId: String? = null) {
+        UsageStats.recordRun(
             store,
             UsageStats.Request(ms = ms, ok = ok, error = if (ok) null else error ?: UsageStats.Failure.OTHER, styleName = styleName, model = model, webSearchMs = webSearchMs),
-            answer = !mainApi,
+            mainApi = mainApi,
+            styleId = styleId,
         )
     }
 
