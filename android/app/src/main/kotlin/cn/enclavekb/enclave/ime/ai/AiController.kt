@@ -31,6 +31,7 @@ import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -82,6 +83,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     enum class CardTint { POLISH, ANSWER, HELP }
 
     sealed interface Gate {
+        /** 还没同意隐私政策（iOS AIGate.privacy）：不发任何请求，提示去 App 的「设置 › 隐私」同意。点卡片收起。 */
+        data object Privacy : Gate
         data class NoKey(val purpose: Purpose) : Gate
         data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose) : Gate
     }
@@ -601,6 +604,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 能不能现在发给模型；不能时弹出对应的提示卡。 */
     private fun passGate(purpose: Purpose = Purpose.POLISH, then: () -> Unit): Boolean {
+        // 没同意隐私政策前润色、问答、帮回、联网搜索都不发（照 iOS passGate，排在没配接口前面）。
+        if (!PrivacyConsent.isAgreed()) {
+            gate = Gate.Privacy
+            return false
+        }
         val config = if (purpose == Purpose.ANSWER) settings.answer else settings.polish
         if (!config.isConfigured || keyFor(purpose) == null && !isLocal(config.baseURL)) {
             gate = Gate.NoKey(purpose)
@@ -1313,6 +1321,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun retryLastRun() {
         val last = lastRun ?: return
         if (isRunning) return
+        // 上次发过之后在 App 里撤回了同意：重试也不发。
+        if (!PrivacyConsent.isAgreed()) {
+            gate = Gate.Privacy
+            return
+        }
         errorMessage = null
         clearFailure()
         runStyleOverride = last.style
@@ -1609,6 +1622,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             "noKey" -> {
                 updateExpanded(false)
                 gate = Gate.NoKey(Purpose.POLISH)
+            }
+            "privacy" -> {
+                updateExpanded(false)
+                gate = Gate.Privacy
             }
             "help" -> {
                 updateExpanded(false)

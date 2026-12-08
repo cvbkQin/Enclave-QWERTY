@@ -75,6 +75,8 @@ object AiPanelMetrics {
     fun gateHeight(gate: AiController.Gate) = when (gate) {
         // 没配接口卡用回答卡展开后的 5 行高（iOS cardTall：卡 110 + 识意框 30），整张放得下；
         // 同意卡字多，照 iOS 178 / 196 再留几点给安卓字体。字号调大还放不下时只滚说明文字（GateNote）。
+        // 隐私卡只有图标、标题和两行说明（iOS 76），安卓字体高一点。
+        AiController.Gate.Privacy -> 80f
         is AiController.Gate.NoKey -> TALL_PANEL
         is AiController.Gate.Consent -> if (gate.previous == null) 182f else 200f
     }
@@ -800,6 +802,32 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (gate) {
+            // 没同意隐私政策（iOS GateCard.privacy）：锁图标、标题、两行说明，没有按钮，点卡片收起。
+            AiController.Gate.Privacy -> {
+                Row(
+                    Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { ai.dismissGate() } },
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(Modifier.size(30.dp).background(colors.returnSoft, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                        Icon(AiIcons.lock, null, Modifier.size(15.dp), tint = colors.deepPurple)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            L("用 AI 之前，先同意隐私政策", "Agree to the Privacy Policy to use AI", "AI を使う前にプライバシーポリシーに同意してください"),
+                            fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            L(
+                                "打开「飞地输入法」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
+                                "Open the Enclave app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
+                                "Enclave アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。",
+                            ),
+                            fontSize = dpSp(12.5f), color = c.cardBody, lineHeight = dpSp(16.5f), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             is AiController.Gate.NoKey -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(30.dp).background(Brush.linearGradient(listOf(Color(0xFF8A7BFF), Color(0xFF5B4BE8))), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {

@@ -120,7 +120,9 @@ var aiTabStartSegment = 0
 fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     var segment by rememberSaveable { mutableIntStateOf(aiTabStartSegment.also { aiTabStartSegment = 0 }) }
     val settings = aiSettings()
-    Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, bottomBar = bottomBar) {
+    // 大标题上面的灰字「润色 DeepSeek · 问答 Kimi」（iOS pinnedTabTitle caption，02 对照第 15 条），两栏都显示。
+    Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, caption = caption(settings), bottomBar = bottomBar) {
+        AiPrivacyAlert()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             Segmented(listOf(0, 1), segment, { if (it == 0) L("接口", "API", "API") else L("提示词", "Prompts", "プロンプト") }) { segment = it }
         }
@@ -131,7 +133,6 @@ fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
 @Composable
 private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     val store = AiServices.store
-    Note(caption(settings))
     // 润色
     Group(header = L("润色", "Polish", "整える")) {
         ConfigLink(settings, answer = false, push)
@@ -213,6 +214,18 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
 }
 
 private fun caption(s: AiSettings): String {
+    // 关了润色或问答：两边各写各的（iOS StylesView.caption）。
+    if (!s.polishEnabled || !s.answerEnabled) {
+        val notSet = L("未配置", "not set up", "未設定")
+        val polish = if (s.polishEnabled) L("润色 ", "Polish ", "整える ") + (if (s.polish.isConfigured) providerName(s.polish) else notSet)
+        else L("润色已关闭", "Polish off", "整えるはオフ")
+        val ask = if (!s.answerEnabled) L("问答已关闭", "Q&A off", "質問はオフ")
+        else {
+            val c = if (s.usesAnswerEndpoint) s.answer else s.polish
+            L("问答 ", "Q&A ", "質問 ") + (if (!(s.separateAnswer && !s.usesAnswerEndpoint) && c.isConfigured) providerName(c) else notSet)
+        }
+        return "$polish · $ask"
+    }
     if (!s.polish.isConfigured) return L("还没有配置接口", "No API set up yet", "API はまだ設定されていません")
     val main = providerName(s.polish)
     if (s.separateAnswer && !s.usesAnswerEndpoint) return L("润色 $main · 问答未配置", "Polish $main · Q&A not set up", "整える $main・質問は未設定")
@@ -276,6 +289,7 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
     val running = ApiTest.states[own] == ApiTest.State.Running
     var consentFor by remember { mutableStateOf<String?>(null) }
     ActionRow(L("测试连接", "Test Connection", "接続テスト") + if (running) " …" else "", enabled = configured && !running) {
+        if (!AiPrivacy.allows()) return@ActionRow
         val (config, key) = ApiTest.current(settings, answer)
         scope.launch { consentFor = ApiTest.run(config, key, own) }
     }
@@ -291,7 +305,8 @@ private fun ProbeRow(settings: AiSettings) {
     SettingRow(
         L("联网测试", "Web search test", "ウェブ検索テスト"),
         value = if (running) L("测试中…", "Testing…", "テスト中…") else result ?: L("还没测试", "Not tested", "未テスト"),
-        onClick = if (running) null else ({
+        onClick = if (running) null else (probe@{
+            if (!AiPrivacy.allows()) return@probe
             running = true
             scope.launch {
                 result = try {
@@ -430,7 +445,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { history.prune(); history.load() } }
     Page(
-        L("历史", "History", "履歴"), onBack = null, bottomBar = bottomBar,
+        L("历史", "History", "履歴"), onBack = null, caption = historyCaption(history), bottomBar = bottomBar,
         actions = {
             Box {
                 TextButton(onClick = { menu = true }) { Text("⋯", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary) }
@@ -444,7 +459,6 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
             }
         },
     ) {
-        Text(historyCaption(history), Modifier.padding(horizontal = 32.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp),

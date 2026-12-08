@@ -259,6 +259,9 @@ class AiKeyboardScreenshotTest {
             shell("input swipe $x ${(dm.heightPixels * 0.8).toInt()} $x ${(dm.heightPixels * 0.45).toInt()} 500")
             shot("ai-%02d-land-nine-%s-scrolled%s".format(47 + i, scene, suffix))
         }
+        // 没同意隐私政策的提示卡（矮，不用滑）。
+        main { service.ai.debugScene("privacy") }
+        shot("ai-49-land-nine-privacy$suffix")
         main {
             service.ai.debugScene("bar")
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
@@ -267,6 +270,7 @@ class AiKeyboardScreenshotTest {
 
     companion object {
         const val DIR = "/data/local/tmp/enclave-shots"
-        val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card")
+        // privacy（ai-12）：没同意隐私政策时的提示卡（07-8 第三轮，照 iOS GateCard.privacy）。
+        val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card", "privacy")
     }
 }

@@ -69,6 +69,7 @@ import cn.enclavekb.enclave.ai.ModelList
 import cn.enclavekb.enclave.ai.SavedApi
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearchProbe
+import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.ui.ActionRow
 import cn.enclavekb.enclave.ui.CardText
 import cn.enclavekb.enclave.ui.Dot
@@ -110,6 +111,8 @@ object ApiTest {
 
     /** 测一次：发一句很短的话，记进最近 20 次和「测试通过」。成功了返回要先同意的地址（还没同意过的话）。 */
     suspend fun run(config: AiConfig, key: String?, answer: Boolean): String? {
+        // 没同意隐私政策前不发（测试会把 Key 发到外部地址；入口处先弹 AiPrivacyAlert，iOS runTest 同样再挡一次）。
+        if (!PrivacyConsent.isAgreed()) return null
         states[answer] = State.Running
         val started = System.currentTimeMillis()
         val error = try {
@@ -144,6 +147,8 @@ object ApiTest {
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     fun runInBackground(config: AiConfig, key: String?, answer: Boolean) {
+        // 保存配置后的后台测试：没同意就不测，也不弹框（iOS applySavedAPI）。
+        if (!PrivacyConsent.isAgreed()) return
         scope.launch { run(config, key, answer)?.let { pendingConsent = it } }
     }
 
@@ -289,7 +294,9 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
     val current = remember(tick, settings) { currentSavedApi(settings, own) }
     var consentFor by remember { mutableStateOf<String?>(null) }
     Page(if (answer) L("问答接口", "Q&A API", "質問の API") else L("润色接口", "Polish API", "整える API"), onBack) {
+        AiPrivacyAlert()
         StatusCard(settings, answer, current) {
+            if (!AiPrivacy.allows()) return@StatusCard
             val (config, key) = ApiTest.current(settings, answer)
             scope.launch { consentFor = ApiTest.run(config, key, own) }
         }
@@ -542,6 +549,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     LaunchedEffect(focusUrl) { if (focusUrl) { delay(300); runCatching { urlFocus.requestFocus() }; focusUrl = false } }
 
     fun fetchModels() {
+        if (!AiPrivacy.allows()) return
         modelMenu = true
         if (detected.needsKey && key.isBlank()) {
             models = emptyList()
@@ -588,6 +596,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             TextButton(onClick = ::save, enabled = canSave) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
         },
     ) {
+        AiPrivacyAlert()
         ProviderCard(detected, trimmedURL, side)
         Group(header = L("名称", "Name", "名前")) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -674,6 +683,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             }
             RowDivider()
             Row(Modifier.fillMaxWidth().clickable(enabled = canSave && !testing) {
+                if (!AiPrivacy.allows()) return@clickable
                 testing = true
                 connection = L("正在测试…", "Testing…", "テスト中…")
                 connectionOk = null
@@ -782,6 +792,7 @@ private fun ProbeRowFor(config: AiConfig, key: String?) {
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+        if (!AiPrivacy.allows()) return@clickable
         running = true
         error = null
         scope.launch {
