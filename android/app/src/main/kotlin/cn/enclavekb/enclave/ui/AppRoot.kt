@@ -162,7 +162,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             Route.Language -> LanguageScreen(back)
             Route.Diagnostics -> DiagnosticsScreen(back, nav::push)
             is Route.DiagnosticDetail -> DiagnosticDetailScreen(top.id, back, nav::push)
-            Route.Feedback -> FeedbackScreen(back)
+            Route.Feedback -> FeedbackScreen(back, nav::push)
             Route.About -> AboutScreen(back, nav::push)
             Route.Licenses -> LicensesScreen(back, nav::push)
             is Route.LicenseText -> LicenseTextScreen(top, back)

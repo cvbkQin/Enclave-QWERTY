@@ -80,7 +80,7 @@ The clipboard is never read while the keyboard is hidden. Newly read text is sav
 
 ### (6) Usage Statistics
 
-To show you how you use the App, it keeps daily counts such as the number of AI uses. **They are stored only on your device, kept for 30 days and never uploaded.** The counts never include what you type.
+To show you how you use the App, it keeps daily counts of AI uses and of how often each of your saved words is picked (counted per word, so the saved word itself is recorded). **These counts are stored only on your device and are never backed up or uploaded.** AI use counts are kept for 30 days and saved-word counts for 8 days. Apart from the saved words you created yourself, the counts never include anything you type.
 
 ### (7) Feedback
 
@@ -107,7 +107,7 @@ The following is stored only on your device:
 5. your prompts, saved words, keyboard, API and language settings;
 6. the speech recognition model files;
 7. diagnostic records (crash and abnormal exit records, which never include what you type);
-8. daily usage statistics (kept for 30 days);
+8. daily usage statistics (AI use counts kept for 30 days, saved-word counts for 8 days);
 9. the version and time of your consent to this policy, and the addresses you agreed to send to.
 
 Android system backup is turned off for the App, so none of this goes into Google's cloud backup. You can turn off or clear AI history and clipboard history in the App, and clear them and your Pinyin learning records under Settings › Privacy. Turning off "Clipboard History" also deletes existing items and stops auto-save.

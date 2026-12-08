@@ -305,12 +305,12 @@ diag_kind_native	闪退（引擎）	Crash (engine)	クラッシュ（エンジ�
 diag_kind_anr	无响应	Not responding	応答なし
 diag_kind_other	异常退出	Abnormal exit	異常終了
 feedback_title	反馈问题	-	-
-feedback_bug	问题	Problem	不具合
-feedback_suggestion	建议	Suggestion	提案
+feedback_bug	遇到问题	-	-
+feedback_suggestion	功能建议	-	-
 feedback_bug_placeholder	遇到了什么问题？在哪个 App 里、怎么操作的？	What went wrong? In which app, and what did you do?	どんな問題がありましたか？どのアプリで、どう操作しましたか？
 feedback_suggestion_placeholder	想要什么功能，或者哪里可以更好？	What would you like added or improved?	欲しい機能や改善してほしい点は？
 feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
-feedback_contact_footer	邮箱或其他联系方式，需要问细节时用。	An email or other contact, in case we need more details.	詳しく伺う必要があるときのためのメールなどの連絡先。
+feedback_contact_footer	选填。想要回复就留一个；不留也能提交。	-	-
 feedback_screenshots	截图	Screenshots	スクリーンショット
 feedback_screenshots_footer	最多 3 张，会压缩后再发。	Up to 3, compressed before sending.	最大 3 枚。圧縮してから送信します。
 feedback_add_screenshot	添加截图	Add screenshot	スクリーンショットを追加
@@ -700,3 +700,27 @@ about_thanks_wanxiang	万象拼音 · 拼音词库	-	-
 about_thanks_sensevoice	SenseVoice · 语音识别	SenseVoice · Speech recognition	SenseVoice · 音声認識
 about_thanks_thuocl	THUOCL · 扩展词库	THUOCL · Extra dictionaries	THUOCL · 拡張辞書
 about_license_count	%1$s 项	%1$s	%1$s 件
+# 反馈（07-10，iOS FeedbackForm.swift 的顺序和文字）
+feedback_type	类型	-	-
+feedback_description	说明	-	-
+feedback_screenshots_header	截图（选填，最多 3 张）	-	-
+feedback_add	添加	-	-
+feedback_remove_screenshot	删除截图	-	-
+feedback_contact_header	联系方式	-	-
+feedback_contact_placeholder	邮箱或微信，选填	-	-
+feedback_meta_version	版本	-	-
+feedback_meta_device	机型	-	-
+feedback_meta_keyboard	键盘	-	-
+feedback_meta_providers	润色 / 问答	-	-
+feedback_attach_recent	附上最近的诊断记录	-	-
+feedback_attach_detail	%1$s 条 · 闪退和卡顿记录，不含你输入的文字	-	-
+feedback_meta_footer_ios	用来排查问题。不会发送 API Key、接口地址，也不包含你输入过的任何文字。	-	-
+feedback_overseas	我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。	-	-
+feedback_sending	正在提交…	-	-
+feedback_send_again	重新提交	-	-
+feedback_policy_prefix	提交即表示你同意按	By sending, you agree that this is handled under the	送信すると、
+feedback_policy_suffix	处理以上信息。	-	-
+feedback_thanks	收到了，谢谢	-	-
+feedback_thanks_contact	我们会认真看每一条。你留了联系方式，有进展会联系你。	-	-
+feedback_thanks_plain	我们会认真看每一条。	-	-
+feedback_done	完成	-	-

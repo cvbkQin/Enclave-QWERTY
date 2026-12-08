@@ -1,6 +1,14 @@
 package cn.enclavekb.enclave.ui
 
 import android.net.Uri
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,9 +116,13 @@ fun DiagnosticDetailScreen(id: String, onBack: () -> Unit, push: (Route) -> Unit
     }
 }
 
-/** 反馈问题（iOS FeedbackFormView，FB3–FB8）：类别、内容、联系方式（可不填）、截图最多 3 张、可附诊断记录。 */
+/**
+ * 反馈问题（iOS FeedbackFormView，02 对照第 12 条）：类型、说明、截图（缩略图，最多 3 张）、联系方式、会一起发送（版本、机型、键盘、润色 / 问答、
+ * 附上最近的诊断记录），境外传输同意（05 定：所有安卓用户都显示，默认不勾，每次提交都要勾上），提交按钮和隐私政策那句。
+ * 提交成功后整页「收到了，谢谢」。
+ */
 @Composable
-fun FeedbackScreen(onBack: () -> Unit) {
+fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val entries by Diagnostics.entries.collectAsState()
@@ -118,10 +130,13 @@ fun FeedbackScreen(onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var contact by remember { mutableStateOf("") }
     var images by remember { mutableStateOf<List<ByteArray>>(emptyList()) }
-    var attachDiag by remember { mutableStateOf(entries.isNotEmpty()) }
+    // 附上诊断记录：默认关（合规要求，同 iOS）。
+    var attachDiag by remember { mutableStateOf(false) }
+    var agreesOverseas by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
     var sent by remember { mutableStateOf(false) }
+    var sentWithContact by remember { mutableStateOf(false) }
     val pickImages = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Feedback.MAX_IMAGES)) { uris: List<Uri> ->
         scope.launch {
             val compressed = withContext(Dispatchers.IO) { uris.mapNotNull { Feedback.compress(context, it) } }
@@ -135,68 +150,188 @@ fun FeedbackScreen(onBack: () -> Unit) {
         Feedback.Failure.SERVER to stringResource(R.string.feedback_err_server),
         Feedback.Failure.NETWORK to stringResource(R.string.feedback_err_network),
     )
-    val thanks = stringResource(R.string.feedback_sent)
+    if (sent) {
+        FeedbackSentPage(sentWithContact, onBack)
+        return
+    }
+    val canSubmit = message.isNotBlank() && !sending && agreesOverseas
     Page(stringResource(R.string.feedback_title), onBack) {
-        Group {
+        Group(header = stringResource(R.string.feedback_type)) {
             SegmentedRow(null) {
                 Segmented(Feedback.Category.entries, category, {
                     stringResource(if (it == Feedback.Category.BUG) R.string.feedback_bug else R.string.feedback_suggestion)
                 }) { category = it }
             }
         }
-        Group(footer = "${message.length} / ${Feedback.MAX_MESSAGE}") {
+        Group(header = stringResource(R.string.feedback_description), footer = "${message.length} / ${Feedback.MAX_MESSAGE}") {
             OutlinedTextField(
                 message, { if (it.length <= Feedback.MAX_MESSAGE) message = it },
-                Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(12.dp),
+                Modifier.fillMaxWidth().heightIn(min = 140.dp).padding(12.dp),
+                enabled = !sending,
                 placeholder = { Text(stringResource(if (category == Feedback.Category.BUG) R.string.feedback_bug_placeholder else R.string.feedback_suggestion_placeholder)) },
             )
         }
-        Group(footer = stringResource(R.string.feedback_contact_footer)) {
-            OutlinedTextField(contact, { contact = it }, Modifier.fillMaxWidth().padding(12.dp), label = { Text(stringResource(R.string.feedback_contact)) }, singleLine = true)
+        Group(header = stringResource(R.string.feedback_screenshots_header)) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                images.forEachIndexed { i, bytes -> ScreenshotThumb(bytes) { images = images.filterIndexed { j, _ -> j != i } } }
+                if (images.size < Feedback.MAX_IMAGES) {
+                    AddScreenshotTile { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                }
+            }
         }
-        Group(footer = stringResource(R.string.feedback_screenshots_footer)) {
-            SettingRow(stringResource(R.string.feedback_screenshots), value = "${images.size} / ${Feedback.MAX_IMAGES}", chevron = false)
+        Group(header = stringResource(R.string.feedback_contact_header), footer = stringResource(R.string.feedback_contact_footer)) {
+            OutlinedTextField(
+                contact, { contact = it }, Modifier.fillMaxWidth().padding(12.dp), enabled = !sending,
+                placeholder = { Text(stringResource(R.string.feedback_contact_placeholder)) }, singleLine = true,
+            )
+        }
+        Group(header = stringResource(R.string.feedback_meta_header), footer = stringResource(R.string.feedback_meta_footer_ios)) {
+            val meta = Feedback.meta()
+            SettingRow(stringResource(R.string.feedback_meta_version), value = "${meta["version"]} (${meta["build"]})", chevron = false)
             RowDivider()
-            ActionRow(stringResource(R.string.feedback_add_screenshot), enabled = images.size < Feedback.MAX_IMAGES) {
-                pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }
-            if (images.isNotEmpty()) {
+            SettingRow(stringResource(R.string.feedback_meta_device), value = "${meta["device"]} · ${meta["os"]}", chevron = false)
+            RowDivider()
+            SettingRow(stringResource(R.string.feedback_meta_keyboard), value = keyboardName(), chevron = false)
+            RowDivider()
+            SettingRow(stringResource(R.string.feedback_meta_providers), value = providersText(), chevron = false)
+            if (entries.isNotEmpty()) {
                 RowDivider()
-                ActionRow(stringResource(R.string.feedback_remove_screenshots), destructive = true) { images = emptyList() }
+                SwitchRow(
+                    stringResource(R.string.feedback_attach_recent), attachDiag,
+                    subtitle = stringResource(R.string.feedback_attach_detail, entries.size.toString()),
+                ) { attachDiag = it }
             }
         }
-        if (entries.isNotEmpty()) {
-            Group(footer = stringResource(R.string.feedback_diag_footer)) {
-                SwitchRow(stringResource(R.string.feedback_attach_diag), attachDiag, subtitle = countText(entries.size)) { attachDiag = it }
-            }
+        // 境外传输同意：必勾，每次提交都要勾（05 定，所有安卓用户都显示）。
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().clickable { agreesOverseas = !agreesOverseas }.padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.Top,
+        ) {
+            androidx.compose.material3.Checkbox(agreesOverseas, { agreesOverseas = it })
+            Text(stringResource(R.string.feedback_overseas), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall)
         }
-        Group(header = stringResource(R.string.feedback_meta_header), footer = stringResource(R.string.feedback_meta_footer)) {
-            val meta = Feedback.meta().filterValues { it.isNotEmpty() }
-            meta.entries.forEachIndexed { i, (k, v) ->
-                if (i > 0) RowDivider()
-                SettingRow(k, value = v)
-            }
-        }
-        run {
-            Button(
-                enabled = message.isNotBlank() && !sending && !sent,
-                onClick = {
-                    sending = true
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            runCatching {
-                                Feedback.submit(category, message.trim(), contact.trim(), images, if (attachDiag) Diagnostics.attachment(entries) else null)
-                            }
+        failure?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp), color = EnclaveColors.red, style = MaterialTheme.typography.bodyMedium) }
+        Button(
+            enabled = canSubmit,
+            onClick = {
+                sending = true
+                failure = null
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) {
+                        runCatching {
+                            Feedback.submit(category, message.trim(), contact.trim(), images, if (attachDiag) Diagnostics.attachment(entries) else null)
                         }
-                        sending = false
-                        r.onSuccess { sent = true; result = thanks }
-                            .onFailure { result = (it as? Feedback.FeedbackException)?.let { e -> failures[e.failure] } ?: failures[Feedback.Failure.NETWORK] }
                     }
-                },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            ) { Text(stringResource(R.string.feedback_send)) }
-            if (sending) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    sending = false
+                    r.onSuccess { sentWithContact = contact.isNotBlank(); sent = true }
+                        .onFailure { failure = (it as? Feedback.FeedbackException)?.let { e -> failures[e.failure] } ?: failures[Feedback.Failure.NETWORK] }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(if (sending) R.string.feedback_sending else if (failure != null) R.string.feedback_send_again else R.string.feedback_send))
+        }
+        if (sending) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        FeedbackPolicyLine { push(Route.PrivacyPolicy) }
+    }
+}
+
+/** 「提交即表示你同意按《隐私政策》处理以上信息。」，《隐私政策》紫色可点。 */
+@Composable
+private fun FeedbackPolicyLine(openPolicy: () -> Unit) {
+    val purple = MaterialTheme.colorScheme.primary
+    val prefix = stringResource(R.string.feedback_policy_prefix)
+    val link = stringResource(R.string.privacy_policy_line_link)
+    val suffix = stringResource(R.string.feedback_policy_suffix)
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(prefix)
+            if (prefix.lastOrNull()?.let { it in 'a'..'z' } == true) append(' ')
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = purple)); append(link); pop()
+            append(suffix)
+        },
+        Modifier.fillMaxWidth().clickable(onClick = openPolicy).padding(horizontal = 32.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    )
+}
+
+@Composable
+private fun ScreenshotThumb(bytes: ByteArray, onRemove: () -> Unit) {
+    val bitmap = remember(bytes) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
+    androidx.compose.foundation.layout.Box(Modifier.size(72.dp)) {
+        if (bitmap != null) {
+            androidx.compose.foundation.Image(
+                bitmap, null,
+                Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+        }
+        val label = stringResource(R.string.feedback_remove_screenshot)
+        androidx.compose.foundation.layout.Box(
+            Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(3.dp).size(22.dp).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)).clickable(onClickLabel = label, onClick = onRemove),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) { Text("×", color = androidx.compose.ui.graphics.Color.White, fontSize = 15.sp) }
+    }
+}
+
+@Composable
+private fun AddScreenshotTile(onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.background).clickable(onClick = onClick),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_add), null, tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.feedback_add), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** 提交成功后整页（iOS sentPage）：绿勾、「收到了，谢谢」，下面「完成」。 */
+@Composable
+private fun FeedbackSentPage(withContact: Boolean, onDone: () -> Unit) {
+    Page(
+        stringResource(R.string.feedback_title), onDone,
+        bottomBar = {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                PrimaryButton(stringResource(R.string.feedback_done), onClick = onDone)
+            }
+        },
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().padding(top = 80.dp, start = 32.dp, end = 32.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.foundation.layout.Box(
+                Modifier.size(72.dp).clip(CircleShape).background(EnclaveColors.green),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_check), null, Modifier.size(40.dp), tint = androidx.compose.ui.graphics.Color.White)
+            }
+            Text(stringResource(R.string.feedback_thanks), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(
+                stringResource(if (withContact) R.string.feedback_thanks_contact else R.string.feedback_thanks_plain),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
-    result?.let { InfoDialog(it) { result = null; if (sent) onBack() } }
+}
+
+@Composable
+private fun keyboardName(): String = stringResource(
+    if (cn.enclavekb.enclave.settings.Prefs.currentSettings().keyboardLayout == cn.enclavekb.enclave.settings.KeyboardLayout.NINE_KEY) R.string.layout_nine_short
+    else R.string.layout_qwerty_short,
+)
+
+/** 「润色 / 问答」：服务商名，不写地址和 Key（iOS FeedbackForm.providers）。 */
+@Composable
+private fun providersText(): String {
+    val ai = cn.enclavekb.enclave.aiapp.aiSettings()
+    if (!ai.polish.isConfigured) return stringResource(R.string.home_not_set_up)
+    return Feedback.providers(ai)
 }

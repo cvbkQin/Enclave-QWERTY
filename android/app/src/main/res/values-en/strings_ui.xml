@@ -299,7 +299,7 @@
     <string name="feedback_bug_placeholder">What went wrong? In which app, and what did you do?</string>
     <string name="feedback_suggestion_placeholder">What would you like added or improved?</string>
     <string name="feedback_contact">Contact (optional)</string>
-    <string name="feedback_contact_footer">An email or other contact, in case we need more details.</string>
+    <string name="feedback_contact_footer">Optional. Leave one if you\'d like a reply; you can send without it.</string>
     <string name="feedback_screenshots">Screenshots</string>
     <string name="feedback_screenshots_footer">Up to 3, compressed before sending.</string>
     <string name="feedback_add_screenshot">Add screenshot</string>
@@ -676,4 +676,27 @@
     <string name="about_thanks_sensevoice">SenseVoice · Speech recognition</string>
     <string name="about_thanks_thuocl">THUOCL · Extra dictionaries</string>
     <string name="about_license_count">%1$s</string>
+    <string name="feedback_type">Type</string>
+    <string name="feedback_description">Description</string>
+    <string name="feedback_screenshots_header">Screenshots (optional, up to 3)</string>
+    <string name="feedback_add">Add</string>
+    <string name="feedback_remove_screenshot">Remove screenshot</string>
+    <string name="feedback_contact_header">Contact</string>
+    <string name="feedback_contact_placeholder">Email or WeChat, optional</string>
+    <string name="feedback_meta_version">Version</string>
+    <string name="feedback_meta_device">Device</string>
+    <string name="feedback_meta_keyboard">Keyboard</string>
+    <string name="feedback_meta_providers">Polish / Answers</string>
+    <string name="feedback_attach_recent">Attach recent diagnostics</string>
+    <string name="feedback_attach_detail">%1$s · crash and hang records, nothing you typed</string>
+    <string name="feedback_meta_footer_ios">Used to track down problems. Never includes your API key, API address, or anything you typed.</string>
+    <string name="feedback_overseas">I agree that this feedback is sent outside mainland China, to the developer\'s Google mailbox (Google LLC, USA).</string>
+    <string name="feedback_sending">Sending…</string>
+    <string name="feedback_send_again">Send Again</string>
+    <string name="feedback_policy_prefix">By sending, you agree that this is handled under the</string>
+    <string name="feedback_policy_suffix">.</string>
+    <string name="feedback_thanks">Got it, thank you</string>
+    <string name="feedback_thanks_contact">We read every one. You left a contact, so we\'ll reach out when there\'s news.</string>
+    <string name="feedback_thanks_plain">We read every one.</string>
+    <string name="feedback_done">Done</string>
 </resources>
