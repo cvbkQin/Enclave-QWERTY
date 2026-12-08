@@ -140,7 +140,7 @@ for mode in light dark; do
   for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
-  # 07-11 第二轮（02 复查要补的，编号从 70 起，免得和别的线程撞号）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
+  # 07-11 第二轮（02 复查要补的，编号从 81 起，免得和别的线程撞号）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
   bottom() { # 名字 am start 的附加参数…：打开后往上滑两次再截
     local name=$1; shift
     adb shell am start -W -S -n "$ACT" "$@" >/dev/null
@@ -149,13 +149,13 @@ for mode in light dark; do
     sleep 1
     adb exec-out screencap -p > "$OUT/$name.png"
   }
-  bottom "$mode-70-words-bottom" --es enclave.route Words --ez enclave.demoWords true
-  shot "$mode-71-words-import" --es enclave.route WordsImport --ez enclave.demoWords true
-  shot "$mode-72-backup" --es enclave.route Backup --ez enclave.demoAi true
-  bottom "$mode-73-backup-bottom" --es enclave.route Backup --ez enclave.demoAi true
-  shot "$mode-74-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
-  shot "$mode-75-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
-  bottom "$mode-76-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  bottom "$mode-81-words-bottom" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-82-words-import" --es enclave.route WordsImport --ez enclave.demoWords true
+  shot "$mode-83-backup" --es enclave.route Backup --ez enclave.demoAi true
+  bottom "$mode-84-backup-bottom" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-85-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
+  shot "$mode-86-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  bottom "$mode-87-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
