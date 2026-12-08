@@ -70,6 +70,25 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
+  # 07-10：第一次打开的隐私说明、设置 › 隐私（同意、没同意）、隐私政策全文、关于；首次设置（没同意时两步）；
+  # 把飞地设成输入法以后：只用基础打字的首页摘要，同意后第 3 步（上面 38 放了示例接口，所以是测试连接那一屏），
+  # 示例接口测通过后的首页摘要、一切就绪、设置页。截完把输入法换回去，同意情况换成「仅基础功能」。
+  shot "$mode-50-privacy-welcome" --es enclave.route PrivacyWelcome
+  shot "$mode-51-privacy" --es enclave.route Privacy --es enclave.privacy agree
+  shot "$mode-52-privacy-policy" --es enclave.route PrivacyPolicy
+  shot "$mode-53-privacy-not-agreed" --es enclave.route Privacy --es enclave.privacy basic
+  shot "$mode-54-setup-basic" --es enclave.route SetupGuide
+  shot "$mode-55-about" --es enclave.route About
+  adb shell ime enable "$PKG/cn.enclavekb.enclave.ime.EnclaveImeService" >/dev/null 2>&1
+  adb shell ime set "$PKG/cn.enclavekb.enclave.ime.EnclaveImeService" >/dev/null 2>&1
+  shot "$mode-56-home-basic" --es enclave.tab HOME
+  shot "$mode-57-setup-ai-step" --es enclave.route Setup --es enclave.privacy agree
+  shot "$mode-58-home-summary" --es enclave.tab HOME --ez enclave.demoAi true --es enclave.privacy agree-tested
+  shot "$mode-59-setup-done" --es enclave.route Setup
+  shot "$mode-60-settings-agreed" --es enclave.tab SETTINGS
+  adb shell ime reset >/dev/null 2>&1
+  adb shell am start -W -S -n "$ACT" --es enclave.privacy basic >/dev/null
+  sleep 2
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

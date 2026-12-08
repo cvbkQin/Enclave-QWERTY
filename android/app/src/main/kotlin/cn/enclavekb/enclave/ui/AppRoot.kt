@@ -19,10 +19,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
 
 /** 页面。底部五个标签（首页、接口和提示词、历史、键盘、设置，照 iOS），其他页从标签页推进去。 */
 sealed interface Route {
     data object Setup : Route
+    /** 第一次打开、看完隐私说明后进的首次设置：底部多「暂时跳过，只用打字」。 */
+    data object SetupGuide : Route
+    /** 设置 › 隐私（iOS PrivacyView）。 */
+    data object Privacy : Route
+    /** 隐私政策全文（离线）。 */
+    data object PrivacyPolicy : Route
+    /** 第一次打开时的隐私说明页（CI 截图用；平时由 AppRoot 在没看过时整页显示）。 */
+    data object PrivacyWelcome : Route
     data object Dicts : Route
     data object GameDicts : Route
     data class DictFamily(val family: String) : Route
@@ -50,6 +60,10 @@ sealed interface Route {
 /** 按名字找不带参数的页面（MainActivity 的 enclave.route，CI 截图直接打开某一页）。 */
 fun routeNamed(name: String): Route? = when (name) {
     "Setup" -> Route.Setup
+    "SetupGuide" -> Route.SetupGuide
+    "Privacy" -> Route.Privacy
+    "PrivacyPolicy" -> Route.PrivacyPolicy
+    "PrivacyWelcome" -> Route.PrivacyWelcome
     "Dicts" -> Route.Dicts
     "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
@@ -96,10 +110,31 @@ class Navigator(initial: Route?) {
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
 }
 
-/** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。 */
+/**
+ * testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。
+ * welcome：没看过隐私说明时先整页显示它（iOS PrivacyWelcomeView），同意或选了基础功能以后，首次设置没做完的进首次设置。
+ */
 @Composable
-fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
+fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = false, testTools: @Composable (onBack: () -> Unit) -> Unit) {
     val nav = remember { Navigator(startRoute) }
+    var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
+    if (showsWelcome) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val policy = nav.stack.lastOrNull() == Route.PrivacyPolicy
+        if (policy) {
+            BackHandler { nav.pop() }
+            PrivacyPolicyScreen(nav::pop)
+        } else {
+            PrivacyWelcomeScreen(
+                onDone = {
+                    showsWelcome = false
+                    if (!Prefs.bool(PrefKeys.setupSeen) || !ImeStatus.of(context).enabled) nav.push(Route.SetupGuide)
+                },
+                openPolicy = { nav.push(Route.PrivacyPolicy) },
+            )
+        }
+        return
+    }
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
     val startTab = if (initialTab == "AI_PROMPTS") Tab.AI.name else initialTab
     var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == startTab }?.name ?: Tab.HOME.name) }
@@ -109,7 +144,11 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
     if (top != null) {
         val back = nav::pop
         when (top) {
-            Route.Setup -> SetupScreen(back)
+            Route.Setup -> SetupScreen(guide = false, back, nav::push)
+            Route.SetupGuide -> SetupScreen(guide = true, back, nav::push)
+            Route.Privacy -> PrivacyScreen(back, nav::push)
+            Route.PrivacyPolicy -> PrivacyPolicyScreen(back)
+            Route.PrivacyWelcome -> PrivacyWelcomeScreen(onDone = back, openPolicy = { nav.push(Route.PrivacyPolicy) })
             Route.Dicts -> DictsScreen(back, nav::push)
             Route.GameDicts -> GameDictsScreen(back)
             is Route.DictFamily -> DictFamilyScreen(top.family, back)

@@ -50,7 +50,7 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val prefs by Prefs.data.collectAsState()
     val diagnostics by Diagnostics.entries.collectAsState()
-    val status = ImeStatus.current()
+    val setup = SetupProgress.current()
     val language = AppLanguage.of(prefs[PrefKeys.appLanguage])
     Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, bottomBar = bottomBar) {
         Group(header = stringResource(R.string.settings_sync)) {
@@ -75,7 +75,9 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
         Group(header = stringResource(R.string.settings_getting_started)) {
             SettingRow(
                 stringResource(R.string.setup_title), icon = R.drawable.ic_checklist,
-                value = if (status.stepsLeft == 0) stringResource(R.string.state_done) else stringResource(R.string.setup_steps_left, status.stepsLeft.toString()),
+                subtitle = stringResource(R.string.setup_row_subtitle),
+                value = if (setup.allDone) stringResource(R.string.state_done)
+                else stringResource(R.string.setup_steps_left, (setup.done.take(setup.stepCount).count { !it }).toString()),
                 onClick = { push(Route.Setup) },
             )
         }
@@ -89,9 +91,11 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             )
         }
         Group {
-            SettingRow(stringResource(R.string.privacy_policy), icon = R.drawable.ic_lock, iconColor = Color(0xFF8E8E93), onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
-            })
+            SettingRow(
+                stringResource(R.string.privacy_title), icon = R.drawable.ic_lock, iconColor = Color(0xFF8E8E93),
+                value = stringResource(if (cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) R.string.privacy_agreed else R.string.privacy_not_agreed),
+                onClick = { push(Route.Privacy) },
+            )
             RowDivider()
             SettingRow(stringResource(R.string.about_title), icon = R.drawable.ic_info, iconColor = Color(0xFF8E8E93), value = BuildConfig.VERSION_NAME, onClick = { push(Route.About) })
         }

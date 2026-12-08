@@ -74,10 +74,30 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
-            ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null
+        // 截图脚本直接开某一页、某个标签时不先弹隐私说明（07-10）；debug 包可以用 enclave.privacy 先设好同意情况。
+        if (BuildConfig.DEBUG) when (intent.getStringExtra(EXTRA_PRIVACY)) {
+            "agree" -> runBlocking { cn.enclavekb.enclave.settings.PrivacyConsent.agree().join() }
+            "basic" -> runBlocking { cn.enclavekb.enclave.settings.PrivacyConsent.useBasicOnly().join() }
+            // 同意了、示例接口测通过、这几天用过几次（首页摘要截图用；要和 enclave.demoAi 一起用）。
+            "agree-tested" -> runBlocking {
+                cn.enclavekb.enclave.settings.PrivacyConsent.agree().join()
+                val store = cn.enclavekb.enclave.aiapp.AiServices.store
+                val ai = cn.enclavekb.enclave.aiapp.AiServices.settings
+                cn.enclavekb.enclave.ai.AiSettings.recordTest(store, ai.polish, true)
+                cn.enclavekb.enclave.ai.UsageStats.clear(store, answer = false)
+                val now = System.currentTimeMillis() / 1000.0 - cn.enclavekb.enclave.ai.UsageStats.REFERENCE_OFFSET
+                listOf(0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 6).forEachIndexed { i, ago ->
+                    val request = cn.enclavekb.enclave.ai.UsageStats.Request(ms = 900 + i * 70, ok = true, at = now - ago * 86_400.0 - i * 60)
+                    cn.enclavekb.enclave.ai.UsageStats.record(store, request, answer = false)
+                }
+            }
+        }
+        val direct = start != null || intent.getStringExtra(EXTRA_TAB) != null
+        val welcome = !direct && cn.enclavekb.enclave.settings.PrivacyConsent.needsPrompt()
+        val firstSetup = if (!direct && !welcome && !Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.SetupGuide else null
         setContent {
             EnclaveTheme {
-                AppRoot(startRoute = start, initialTab = intent.getStringExtra(EXTRA_TAB)) { back ->
+                AppRoot(startRoute = start ?: firstSetup, initialTab = intent.getStringExtra(EXTRA_TAB), welcome = welcome) { back ->
                     Page(stringResource(R.string.test_tools_title), back) {
                         val state by RimeDeployer.state.collectAsState()
                         TestToolsScreen(
@@ -132,6 +152,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_QUERY = "enclave.query"
         /** 先改的设置（只有 debug 包认，CI 截图用）：「键=值,键=值」，值空是删掉这项（回到默认），true / false 是开关。 */
         const val EXTRA_SETTINGS = "enclave.settings"
+        /** 先设好隐私政策同意情况（只有 debug 包认，CI 截图用）：agree、basic。 */
+        const val EXTRA_PRIVACY = "enclave.privacy"
 
         private fun applyDebugSettings(spec: String) = runBlocking {
             Prefs.updateSettings { settings ->
