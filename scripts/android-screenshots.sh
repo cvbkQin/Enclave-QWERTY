@@ -158,15 +158,38 @@ for mode in light dark; do
   shot "$mode-66-keyboard-nine" --es enclave.tab KEYBOARD --es enclave.settings keyboardLayout=nineKey,doublePinyin=,pinyinDisplay=
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout=,doublePinyin=,pinyinDisplay= >/dev/null
   sleep 2
-  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑三次截一张，再滑一次截一张（两次只到「拼音」组）。
+  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）和「词库和常用词」一组（02 复查 r10，编号 134、135）。
+  # 快滑会甩，滑两次到不了、三次又过头；改成慢滑（不甩），每滑一次用 uiautomator 看那一行在哪，挪到离顶上 1/4 屏处再截。
+  # 134：「按键判定」一行；135：「词库和常用词」一组（词库那行右边的圆点和部署状态）。
+  row_top() { # 文字开头 → 写着这段字的那一行顶边的 y；找不到输出空
+    adb shell rm -f /sdcard/enclave-ui.xml
+    adb shell uiautomator dump /sdcard/enclave-ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/enclave-ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1" | head -1 \
+      | sed -n 's/.*bounds="\[[0-9]*,\([0-9]*\)\].*/\1/p'
+  }
+  scroll_row_to() { # 文字开头 目标 y：差得多就慢滑过去，最多八次，滑不动（到底了）就停
+    local y last=-1 d from to
+    for _ in 1 2 3 4 5 6 7 8; do
+      y=$(row_top "$1")
+      if [ -z "$y" ]; then d=$((h / 2)); else d=$((y - $2)); fi
+      if [ "$d" -le 16 ] && [ "$d" -ge -16 ]; then return 0; fi
+      if [ -n "$y" ] && [ "$y" = "$last" ]; then return 0; fi
+      last=${y:-$last}
+      # 从内容区里起手（底下是标签栏），手指先要动过 touch slop（mdpi 约 8）才开始滚，所以多滑 8。
+      if [ "$d" -gt 0 ]; then from=$((h * 3 / 4)); to=$((from - d - 8)); [ "$to" -lt $((h / 8)) ] && to=$((h / 8))
+      else from=$((h / 4)); to=$((from - d + 8)); [ "$to" -gt $((h * 3 / 4)) ] && to=$((h * 3 / 4)); fi
+      adb shell input swipe $((w / 2)) "$from" $((w / 2)) "$to" 1500
+      sleep 1
+    done
+  }
   adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
   sleep 3
-  for _ in 1 2 3; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  scroll_row_to "按键判定" $((h / 4))
   sleep 1
-  adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
-  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
-  sleep 2
-  adb exec-out screencap -p > "$OUT/$mode-92-keyboard-keys-more.png"
+  adb exec-out screencap -p > "$OUT/$mode-134-keyboard-keys.png"
+  scroll_row_to "词库和常用词" $((h / 4))
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-135-keyboard-dicts-words.png"
   # 模糊拼音页滑到底：「应用并重新部署词库」按钮和状态行（02 复查 r9）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Fuzzy >/dev/null
   sleep 3
