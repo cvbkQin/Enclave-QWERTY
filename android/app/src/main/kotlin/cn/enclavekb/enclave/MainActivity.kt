@@ -88,10 +88,10 @@ class MainActivity : ComponentActivity() {
             "agree-tested" -> runBlocking {
                 cn.enclavekb.enclave.settings.PrivacyConsent.agree().join()
                 val store = cn.enclavekb.enclave.aiapp.AiServices.store
-                val ai = cn.enclavekb.enclave.aiapp.AiServices.settings
-                cn.enclavekb.enclave.ai.AiSettings.recordTest(store, ai.polish, true)
+                val polish = demoPolishConfig()
+                cn.enclavekb.enclave.ai.AiSettings.recordTest(store, polish, true)
                 // 测试连接时会先同意发送到这个地址：隐私页才有「AI 发送」那组（02 要的截图）。
-                cn.enclavekb.enclave.ai.ConsentStore.endpoint(ai.polish.baseURL)?.let { cn.enclavekb.enclave.ai.ConsentStore.grant(store, it) }
+                cn.enclavekb.enclave.ai.ConsentStore.endpoint(polish.baseURL)?.let { cn.enclavekb.enclave.ai.ConsentStore.grant(store, it) }
                 cn.enclavekb.enclave.ai.UsageStats.clear(store, answer = false)
                 val now = System.currentTimeMillis() / 1000.0 - cn.enclavekb.enclave.ai.UsageStats.REFERENCE_OFFSET
                 listOf(0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 6).forEachIndexed { i, ago ->
@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
             "agree-untested" -> runBlocking {
                 cn.enclavekb.enclave.settings.PrivacyConsent.agree().join()
                 val store = cn.enclavekb.enclave.aiapp.AiServices.store
-                val polish = cn.enclavekb.enclave.aiapp.AiServices.settings.polish
+                val polish = demoPolishConfig()
                 store.putBoolean(cn.enclavekb.enclave.ai.AiSettings.testKey(polish.baseURL, polish.model), null)
             }
         }
@@ -177,6 +177,16 @@ class MainActivity : ComponentActivity() {
         RimeDeployer.State.Building -> "正在部署词库…"
         is RimeDeployer.State.Done -> "词库已部署（${state.version}，用时 ${state.millis} ms）"
         is RimeDeployer.State.Failed -> "部署失败：${state.message}"
+    }
+
+    /**
+     * 只给 debug 截图用：润色现在用的接口。刚放的示例配置（enclave.demoAi）写进设置是异步的，这时 AiServices.settings 还是旧的，
+     * 测试结果会记到旧地址上（02 复查 #224：94、95 停在第 3 步），所以有示例配置时直接用它的地址和模型。
+     */
+    private fun demoPolishConfig(): cn.enclavekb.enclave.ai.AiConfig {
+        val settings = cn.enclavekb.enclave.aiapp.AiServices.settings
+        val demo = cn.enclavekb.enclave.aiapp.AiServices.savedApis.all.firstOrNull { it.name == "DeepSeek" && it.apiKey(cn.enclavekb.enclave.aiapp.AiServices.secrets) == "sk-demo-not-a-real-key" }
+        return demo?.config(settings) ?: settings.polish
     }
 
     companion object {

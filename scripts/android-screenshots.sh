@@ -96,14 +96,15 @@ for mode in light dark; do
   shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
   shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
-  # 07-10（编号 81–101：70–76 和 07-11 撞号，02 复查 07-10 后重排）：
+  # 07-10（编号 81–105：70–76 和 07-11 撞号，02 复查 07-10 后重排；102–105 是复查 #224 后重拍、补拍的）：
   # 隐私说明（顶上、滚到底、点「不同意」后的提示框）、设置 › 隐私（同意、没同意）、政策全文、首次设置（没同意时两步）、关于；
   # enclave.demoSetup done 让首次设置前两步算做完（CI 里 ime set 以后系统不一定认），再拍首页摘要、第 3 步、一切就绪；
   # 最后设置页上下半截、反馈页下半截和「收到了，谢谢」。截完同意情况换回「仅基础功能」。
   swipe_up() { adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400; sleep 2; }
   shot "$mode-81-privacy-welcome" --es enclave.route PrivacyWelcome
-  swipe_up; swipe_up
-  adb exec-out screencap -p > "$OUT/$mode-82-privacy-welcome-bottom.png"
+  # 底部按钮区固定不动：从内容区中间往上滑（1/2 → 1/8），拍到第三条「无第三方中转」（02 复查 #224）。
+  adb shell input swipe $((w / 2)) $((h / 2)) $((w / 2)) $((h / 8)) 400; sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-102-privacy-welcome-bottom.png"
   shot "$mode-83-privacy-basic-ask" --es enclave.route PrivacyWelcome --ez enclave.demoAskBasic true
   shot "$mode-84-privacy" --es enclave.route Privacy --es enclave.privacy agree
   shot "$mode-85-privacy-policy" --es enclave.route PrivacyPolicy
@@ -116,8 +117,11 @@ for mode in light dark; do
   shot "$mode-91-setup-done-basic" --es enclave.route Setup --es enclave.demoSetup done
   # 同意了：第 3 步「选择服务商」（只有浅色：深色前面已经放了示例接口）、「测试连接」，测通以后首页摘要、一切就绪（带试试润色）。
   shot "$mode-92-setup-ai-step-test" --es enclave.route Setup --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-untested
-  shot "$mode-94-home-summary" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-tested
-  shot "$mode-95-setup-done" --es enclave.route Setup --es enclave.demoSetup done
+  shot "$mode-103-home-summary" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true --es enclave.privacy agree-tested
+  # 首页摘要滑到底：四格和语音那张通栏卡。
+  adb shell input swipe $((w / 2)) $((h / 2)) $((w / 2)) $((h / 8)) 400; sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-105-home-summary-bottom.png"
+  shot "$mode-104-setup-done" --es enclave.route Setup --es enclave.demoSetup done
   shot "$mode-96-privacy-ai-sending" --es enclave.route Privacy
   shot "$mode-97-settings-agreed" --es enclave.tab SETTINGS --es enclave.demoSetup done
   swipe_up; swipe_up

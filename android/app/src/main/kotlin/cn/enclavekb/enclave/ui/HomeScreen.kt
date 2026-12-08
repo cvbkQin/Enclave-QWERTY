@@ -280,7 +280,12 @@ private fun RowScope.GridCard(@DrawableRes icon: Int, title: String, color: Colo
     HomeCard(Modifier.weight(1f).fillMaxHeight(), onClick = onClick) {
         HomeCardHeader(icon, title, color)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // 放不下先缩字，最小到 0.7 倍，不用省略号（iOS minimumScaleFactor(0.7)，02 复查 #224）。
+            androidx.compose.foundation.text.BasicText(
+                value, maxLines = 1, softWrap = false,
+                style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.4.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (dot != null) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
