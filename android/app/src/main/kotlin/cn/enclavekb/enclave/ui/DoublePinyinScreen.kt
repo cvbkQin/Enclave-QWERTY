@@ -59,13 +59,12 @@ import cn.enclavekb.enclave.logic.pinyin.DoublePinyin as SchemeRules
 
 /**
  * 双拼方案（iOS SettingsView.swift 的 DoublePinyinView，设计稿 SP5）：「打法」选了双拼，键盘页多一行进来。
- * 方案 → 键上提示 → 键盘预览 → 零声母 → 分享键位图（SP8，KeymapPoster）→ 输入（也认全拼）。
+ * 方案 → 键上提示 → 键盘预览 → 零声母 → 分享键位图（SP8，KeymapPoster）→ 练习（07-4 的双拼练习）→ 输入（也认全拼）。
  * 换方案、开关「也认全拼」由 EnclaveApplication 收设置变化自动重新部署词库；键上提示只是键盘怎么画
  * （键盘读同一个 doublePinyinHintMode），不用部署。
- * iOS 有、这一版没做的：双拼练习（P3-11，要键盘配合练习模式），另做。
  */
 @Composable
-fun DoublePinyinScreen(onBack: () -> Unit) {
+fun DoublePinyinScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val settings by Prefs.settings.collectAsState()
     Page(stringResource(R.string.kb_double_scheme), onBack) {
         val current = settings.doublePinyin
@@ -104,6 +103,11 @@ fun DoublePinyinScreen(onBack: () -> Unit) {
 
         Group(footer = stringResource(R.string.dp_share_footer)) {
             ShareKeymapRow(rules, schemeTitle(current))
+        }
+
+        // 练习（iOS 放在分享键位图下面、输入上面）：这一行是 07-4 的，右边自己写最近一次的正确率。
+        Group(header = stringResource(R.string.dp_practice_section)) {
+            DoublePinyinPracticeRow { push(Route.DoublePinyinPractice) }
         }
 
         Group(header = stringResource(R.string.dp_input), footer = stringResource(R.string.dp_mix_footer)) {

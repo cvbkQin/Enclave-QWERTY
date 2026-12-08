@@ -223,7 +223,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
                 tabName = Tab.KEYBOARD.name
             }
             Route.Fuzzy -> FuzzyScreen(back)
-            Route.DoublePinyin -> DoublePinyinScreen(back)
+            Route.DoublePinyin -> DoublePinyinScreen(back, nav::push)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
             Route.DoublePinyinPractice -> DoublePinyinPracticeScreen(back) { nav.push(Route.DoublePinyinPracticeSession(it)) }
             is Route.DoublePinyinPracticeSession -> DoublePinyinPracticeSessionScreen(top.level, back, top.demo)
