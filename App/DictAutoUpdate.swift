@@ -7,6 +7,7 @@ import UIKit
 
 /// 热门词库自动更新（对齐清单第 99 条，specs/整句模型下载与热门词库自动更新-方案.md 第三节，design/dict-update DU2）。
 /// - 「自动更新词库」默认开：打开 App、回到前台时距上次成功检查满 7 天就查一次；系统后台刷新也会查（DictUpdateScheduler）。
+///   同意隐私政策以前不自动查、不排后台任务（bug #56）；同意时到期就马上查一次，撤回同意后又停下。
 ///   检查失败不算一次检查，过 1 天再试。关掉后不自动查、不排后台任务，热门词库页照旧拉清单、能手动「检查更新」。
 /// - 以服务器 dicts/catalog.json 为清单，按 sha256 判断有没有更新：下载过的（关着的也更新文件，保持关着）和内置的都更新；
 ///   服务器新加的不自动装（「可以下载」里标「新」），撤掉的不删。
@@ -99,10 +100,18 @@ final class DictAutoUpdate: ObservableObject {
         monitor.start(queue: DispatchQueue(label: "enclave.dicts.path"))
     }
 
-    /// 打开 App、回到前台时调：开着、到期了才查。
+    /// 打开 App、回到前台时调：同意了隐私政策、开着、到期了才查（bug #56）。
     func checkIfDue() {
-        guard DictUpdatePolicy.isDue(now: Date(), lastCheck: lastCheck, lastFailure: lastFailure, enabled: enabled) else { return }
+        guard DictUpdatePolicy.isDue(now: Date(), lastCheck: lastCheck, lastFailure: lastFailure, enabled: enabled,
+                                     agreed: PrivacyConsent.isAgreed) else { return }
         Task { await run(manual: false) }
+    }
+
+    /// 同意、撤回隐私政策，或者选了「仅使用基础功能」以后调（bug #56）：同意了就开始定期检查（到期马上查一次）、排后台刷新；
+    /// 没同意就取消排着的后台刷新，之后打开 App、后台刷新都不自动查。热门词库页、「检查更新」照旧能用。
+    func privacyChanged() {
+        DictUpdateScheduler.schedule()
+        checkIfDue()
     }
 
     /// 「检查更新」「重试」：随时能点，开关关着也能点，低数据模式下也照常下载。
@@ -305,10 +314,10 @@ enum DictUpdateScheduler {
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { handle($0) }
     }
 
-    /// 退到后台、开关改了时排下一次；关着时取消已经排上的。
+    /// 退到后台、开关改了、同意或撤回隐私政策时排下一次；关着、还没同意隐私政策时取消已经排上的（bug #56）。
     @MainActor
     static func schedule() {
-        guard DictAutoUpdate.shared.enabled else {
+        guard DictAutoUpdate.shared.enabled, PrivacyConsent.isAgreed else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: refreshID)
             return
         }
@@ -321,7 +330,9 @@ enum DictUpdateScheduler {
         let finish = Once { task.setTaskCompleted(success: $0) }
         let work = Task { @MainActor in
             let auto = DictAutoUpdate.shared
-            let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled)
+            // 排上以后才撤回同意的：系统照样会叫醒，这里再看一次，不查（bug #56）。
+            let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled,
+                                            agreed: PrivacyConsent.isAgreed)
                 ? await auto.run(manual: false) : true
             schedule()
             finish(ok)

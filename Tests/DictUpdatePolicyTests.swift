@@ -6,20 +6,29 @@ final class DictUpdatePolicyTests: XCTestCase {
     private let day: TimeInterval = 86400
 
     func testDueEverySevenDays() {
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true))
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 6 * day, lastFailure: nil, enabled: true))
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 7 * day, lastFailure: nil, enabled: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 6 * day, lastFailure: nil, enabled: true, agreed: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 7 * day, lastFailure: nil, enabled: true, agreed: true))
         // 关掉自动更新：不查。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: false, agreed: true))
+    }
+
+    /// bug #56：同意隐私政策以前（第一次打开、仅使用基础功能、撤回同意）不自动查，到期了、从没查过也不查。
+    func testNoAutoCheckBeforePrivacyConsent() {
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 30 * day, lastFailure: nil, enabled: true, agreed: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 2 * day, enabled: true, agreed: false))
+        // 同意以后照 7 天的规矩。
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: true))
     }
 
     func testFailureRetriesAfterOneDay() {
         // 到期了但刚失败过：1 天内不再试，过了 1 天再试（不等 7 天）。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 3600, enabled: true))
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - day, enabled: true))
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: now - 3600, enabled: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 3600, enabled: true, agreed: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - day, enabled: true, agreed: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: now - 3600, enabled: true, agreed: true))
         // 失败以后又成功过：失败那次不算了，照 7 天。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 3600, lastFailure: now - 2 * 3600, enabled: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 3600, lastFailure: now - 2 * 3600, enabled: true, agreed: true))
     }
 
     func testNewerBySHAThenVersion() {
