@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
                 val store = cn.enclavekb.enclave.aiapp.AiServices.store
                 val ai = cn.enclavekb.enclave.aiapp.AiServices.settings
                 cn.enclavekb.enclave.ai.AiSettings.recordTest(store, ai.polish, true)
+                // 测试连接时会先同意发送到这个地址：隐私页才有「AI 发送」那组（02 要的截图）。
+                cn.enclavekb.enclave.ai.ConsentStore.endpoint(ai.polish.baseURL)?.let { cn.enclavekb.enclave.ai.ConsentStore.grant(store, it) }
                 cn.enclavekb.enclave.ai.UsageStats.clear(store, answer = false)
                 val now = System.currentTimeMillis() / 1000.0 - cn.enclavekb.enclave.ai.UsageStats.REFERENCE_OFFSET
                 listOf(0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 6).forEachIndexed { i, ago ->
@@ -95,6 +97,20 @@ class MainActivity : ComponentActivity() {
                     cn.enclavekb.enclave.ai.UsageStats.record(store, request, answer = false)
                 }
             }
+            // 同意了、示例接口还没测过（首次设置第 3 步「测试连接」那一屏）。
+            "agree-untested" -> runBlocking {
+                cn.enclavekb.enclave.settings.PrivacyConsent.agree().join()
+                val store = cn.enclavekb.enclave.aiapp.AiServices.store
+                val polish = cn.enclavekb.enclave.aiapp.AiServices.settings.polish
+                store.putBoolean(cn.enclavekb.enclave.ai.AiSettings.testKey(polish.baseURL, polish.model), null)
+            }
+        }
+        // 只有 debug 包（07-10 截图）：CI 里 ime set 以后系统不一定认飞地是默认输入法，这里让首次设置前两步算做完（或只算第 1 步）；
+        // 隐私说明直接弹出「不同意」后的提示框；反馈页直接显示「收到了，谢谢」。
+        if (BuildConfig.DEBUG) {
+            cn.enclavekb.enclave.ui.SetupProgress.demoSetup = intent.getStringExtra("enclave.demoSetup")
+            cn.enclavekb.enclave.ui.demoAskBasic = intent.getBooleanExtra("enclave.demoAskBasic", false)
+            cn.enclavekb.enclave.ui.demoFeedbackSent = intent.getBooleanExtra("enclave.demoFeedbackSent", false)
         }
         val direct = start != null || intent.getStringExtra(EXTRA_TAB) != null
         val welcome = !direct && cn.enclavekb.enclave.settings.PrivacyConsent.needsPrompt()

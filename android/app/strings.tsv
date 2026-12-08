@@ -20,8 +20,13 @@ test_tools_title	测试工具	-	-
 # 启用引导
 setup_title	首次设置	-	-
 setup_intro	只需三步。打字无需设置，AI 用你自己的接口。	-	-
-setup_step_enable	在系统设置里打开飞地输入法	Turn on Enclave in Settings	設定で Enclave をオンにする
-setup_step_enable_detail	在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
+setup_step_enable	打开飞地输入法	Turn on Enclave	Enclave をオンにする
+setup_step_enable_detail	在系统设置的「屏幕键盘」或「管理键盘」里打开「%1$s」。	In Settings, turn on “%1$s” under On-screen keyboard or Manage keyboards.	設定の「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。
+# 插图下面的灰字（02 对照 07-10 第 2 条）
+setup_step_enable_note	系统会提示输入法可能收集你输入的文字。飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Android warns that keyboards can collect what you type. Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	キーボードが入力内容を収集できるという警告が出ます。Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
+setup_illus_path_enable	设置 › 屏幕键盘 › 管理键盘	Settings › On-screen keyboard › Manage keyboards	設定 › 画面キーボード › キーボードの管理
+setup_illus_path_default	点输入框 › 选择输入法	Tap a text field › Choose input method	入力欄をタップ › 入力方法の選択
+setup_illus_choose	选择输入法	Choose input method	入力方法の選択
 setup_done_enabled	已打开	On	オン
 setup_open_settings	打开系统设置	Open Settings	設定を開く
 setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
@@ -464,8 +469,8 @@ diag_kind_other	异常退出	Abnormal exit	異常終了
 feedback_title	反馈问题	-	-
 feedback_bug	遇到问题	-	-
 feedback_suggestion	功能建议	-	-
-feedback_bug_placeholder	遇到了什么问题？在哪个 App 里、怎么操作的？	What went wrong? In which app, and what did you do?	どんな問題がありましたか？どのアプリで、どう操作しましたか？
-feedback_suggestion_placeholder	想要什么功能，或者哪里可以更好？	What would you like added or improved?	欲しい機能や改善してほしい点は？
+feedback_bug_placeholder	说说遇到了什么：在哪个 App 里、做了什么、出了什么问题	-	-
+feedback_suggestion_placeholder	说说你希望飞地输入法多一个什么功能，用在什么时候	-	-
 feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
 feedback_contact_footer	选填。想要回复就留一个；不留也能提交。	-	-
 feedback_screenshots	截图	Screenshots	スクリーンショット

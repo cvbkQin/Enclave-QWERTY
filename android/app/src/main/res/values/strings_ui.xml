@@ -17,8 +17,12 @@
     <string name="test_tools_title">测试工具</string>
     <string name="setup_title">首次设置</string>
     <string name="setup_intro">只需三步。打字无需设置，AI 用你自己的接口。</string>
-    <string name="setup_step_enable">在系统设置里打开飞地输入法</string>
-    <string name="setup_step_enable_detail">在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。</string>
+    <string name="setup_step_enable">打开飞地输入法</string>
+    <string name="setup_step_enable_detail">在系统设置的「屏幕键盘」或「管理键盘」里打开「%1$s」。</string>
+    <string name="setup_step_enable_note">系统会提示输入法可能收集你输入的文字。飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。</string>
+    <string name="setup_illus_path_enable">设置 › 屏幕键盘 › 管理键盘</string>
+    <string name="setup_illus_path_default">点输入框 › 选择输入法</string>
+    <string name="setup_illus_choose">选择输入法</string>
     <string name="setup_done_enabled">已打开</string>
     <string name="setup_open_settings">打开系统设置</string>
     <string name="setup_step_default">切换到飞地输入法</string>
@@ -452,8 +456,8 @@
     <string name="feedback_title">反馈问题</string>
     <string name="feedback_bug">遇到问题</string>
     <string name="feedback_suggestion">功能建议</string>
-    <string name="feedback_bug_placeholder">遇到了什么问题？在哪个 App 里、怎么操作的？</string>
-    <string name="feedback_suggestion_placeholder">想要什么功能，或者哪里可以更好？</string>
+    <string name="feedback_bug_placeholder">说说遇到了什么：在哪个 App 里、做了什么、出了什么问题</string>
+    <string name="feedback_suggestion_placeholder">说说你希望飞地输入法多一个什么功能，用在什么时候</string>
     <string name="feedback_contact">联系方式（可不填）</string>
     <string name="feedback_contact_footer">选填。想要回复就留一个；不留也能提交。</string>
     <string name="feedback_screenshots">截图</string>

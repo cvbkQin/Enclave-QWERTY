@@ -17,8 +17,12 @@
     <string name="test_tools_title">テストツール</string>
     <string name="setup_title">初期設定</string>
     <string name="setup_intro">3 ステップだけ。入力は設定不要、AI は自分の API を使います。</string>
-    <string name="setup_step_enable">設定で Enclave をオンにする</string>
-    <string name="setup_step_enable_detail">「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。</string>
+    <string name="setup_step_enable">Enclave をオンにする</string>
+    <string name="setup_step_enable_detail">設定の「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。</string>
+    <string name="setup_step_enable_note">キーボードが入力内容を収集できるという警告が出ます。Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。</string>
+    <string name="setup_illus_path_enable">設定 › 画面キーボード › キーボードの管理</string>
+    <string name="setup_illus_path_default">入力欄をタップ › 入力方法の選択</string>
+    <string name="setup_illus_choose">入力方法の選択</string>
     <string name="setup_done_enabled">オン</string>
     <string name="setup_open_settings">設定を開く</string>
     <string name="setup_step_default">Enclave に切り替える</string>
@@ -452,8 +456,8 @@
     <string name="feedback_title">フィードバック</string>
     <string name="feedback_bug">問題</string>
     <string name="feedback_suggestion">要望</string>
-    <string name="feedback_bug_placeholder">どんな問題がありましたか？どのアプリで、どう操作しましたか？</string>
-    <string name="feedback_suggestion_placeholder">欲しい機能や改善してほしい点は？</string>
+    <string name="feedback_bug_placeholder">どの App で、何をして、何が起きたか</string>
+    <string name="feedback_suggestion_placeholder">Enclave にどんな機能があるとよいか、どんなときに使うか</string>
     <string name="feedback_contact">連絡先（省略可）</string>
     <string name="feedback_contact_footer">任意。返信が必要なら入力してください。なくても送信できます。</string>
     <string name="feedback_screenshots">スクリーンショット</string>

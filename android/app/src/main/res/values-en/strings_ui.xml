@@ -17,8 +17,12 @@
     <string name="test_tools_title">Test tools</string>
     <string name="setup_title">First-time setup</string>
     <string name="setup_intro">Just three steps. Typing needs no setup; AI uses your own API.</string>
-    <string name="setup_step_enable">Turn on Enclave in Settings</string>
-    <string name="setup_step_enable_detail">Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.</string>
+    <string name="setup_step_enable">Turn on Enclave</string>
+    <string name="setup_step_enable_detail">In Settings, turn on “%1$s” under On-screen keyboard or Manage keyboards.</string>
+    <string name="setup_step_enable_note">Android warns that keyboards can collect what you type. Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.</string>
+    <string name="setup_illus_path_enable">Settings › On-screen keyboard › Manage keyboards</string>
+    <string name="setup_illus_path_default">Tap a text field › Choose input method</string>
+    <string name="setup_illus_choose">Choose input method</string>
     <string name="setup_done_enabled">On</string>
     <string name="setup_open_settings">Open Settings</string>
     <string name="setup_step_default">Switch to Enclave</string>
@@ -452,8 +456,8 @@
     <string name="feedback_title">Send feedback</string>
     <string name="feedback_bug">Problem</string>
     <string name="feedback_suggestion">Suggestion</string>
-    <string name="feedback_bug_placeholder">What went wrong? In which app, and what did you do?</string>
-    <string name="feedback_suggestion_placeholder">What would you like added or improved?</string>
+    <string name="feedback_bug_placeholder">What happened: which app, what you did, what went wrong</string>
+    <string name="feedback_suggestion_placeholder">What would you like Enclave to do, and when would you use it</string>
     <string name="feedback_contact">Contact (optional)</string>
     <string name="feedback_contact_footer">Optional. Leave one if you\'d like a reply; you can send without it.</string>
     <string name="feedback_screenshots">Screenshots</string>

@@ -372,6 +372,8 @@ fun VoiceRow(onClick: () -> Unit) {
 fun todayCaption(): String {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMdEEEE")
-    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
+    val now = java.util.Date()
+    fun format(skeleton: String) = java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(now)
+    // 中文、日文照 iOS 在日和星期之间空一格：「12月8日 星期二」。
+    return if (locale.language == "zh" || locale.language == "ja") format("MMMMd") + " " + format("EEEE") else format("MMMMdEEEE")
 }

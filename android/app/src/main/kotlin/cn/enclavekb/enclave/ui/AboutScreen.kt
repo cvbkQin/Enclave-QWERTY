@@ -66,10 +66,6 @@ fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             val sensevoiceText = stringResource(R.string.attribution_sensevoice)
             SettingRow(sensevoice, value = "FunASR 1.1", onClick = { push(Route.LicenseText(sensevoice, null, sensevoiceText)) })
             RowDivider()
-            val thuocl = stringResource(R.string.about_thanks_thuocl)
-            val thuoclText = stringResource(R.string.attribution_thuocl)
-            SettingRow(thuocl, value = "MIT", onClick = { push(Route.LicenseText(thuocl, "ext_dicts/LICENSE-THUOCL.txt", thuoclText)) })
-            RowDivider()
             SettingRow(stringResource(R.string.about_licenses), value = stringResource(R.string.about_license_count, licenseCount.toString()), onClick = { push(Route.Licenses) })
         }
     }
