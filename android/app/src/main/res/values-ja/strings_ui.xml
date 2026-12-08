@@ -506,7 +506,7 @@
     <string name="about_version">バージョン</string>
     <string name="about_licenses">オープンソースライセンス</string>
     <string name="about_attribution">クレジット</string>
-    <string name="attribution_wanxiang">ピンイン辞書は amzxyz 氏の「万象ピンイン」（github.com/amzxyz/rime_wanxiang）を CC BY 4.0 のもとで使用しています。Enclave では声調を除き、頻度に応じて語を削っています。オプションの文章モデルは amzxyz 氏の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）を CC BY 4.0 のもとでそのまま使用しています。英単語の補完には万象ピンインの英語辞書を、英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。</string>
+    <string name="attribution_wanxiang">ピンイン辞書は amzxyz 氏の「万象ピンイン」（github.com/amzxyz/rime_wanxiang）を CC BY 4.0 のもとで使用しています。Enclave では声調を除き、頻度に応じて語を削っています。オプションの文章モデルは amzxyz 氏の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）を CC BY 4.0 のもとでそのまま使用しています。英単語の補完には万象ピンインの英語辞書を、英語の次の単語の予測には Tatoeba の貢献者による Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR（creativecommons.org/licenses/by/2.0/fr）のもとで使用しています（統計のみで、例文そのものは含みません）。</string>
     <string name="attribution_sensevoice">音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。</string>
     <string name="voice_attribution_short">認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」</string>
     <string name="attribution_thuocl">THUOCL 清華大学オープン中国語辞書（github.com/thunlp/THUOCL）から、Enclave が Rime 形式に変換しました。\n\nCopyright (c) 2018 THUNLP。MIT ライセンスで公開。</string>
@@ -899,6 +899,7 @@
     <string name="privacy_clear">消去</string>
     <string name="privacy_cleared">消去しました</string>
     <string name="about_version_line">バージョン %1$s（%2$s）</string>
+    <string name="about_dev_version_line">開発版 %1$s（%2$s）</string>
     <string name="about_contact">お問い合わせ</string>
     <string name="about_thanks">謝辞</string>
     <string name="about_thanks_wanxiang">万象ピンイン · 辞書</string>

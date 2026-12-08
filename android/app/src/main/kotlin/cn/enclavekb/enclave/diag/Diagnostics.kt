@@ -61,7 +61,7 @@ object Diagnostics {
     val entries: StateFlow<List<Entry>> = _entries.asStateFlow()
     private lateinit var dir: File
 
-    val version: String get() = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    val version: String get() = "${cn.enclavekb.enclave.AppVersion.display} (${BuildConfig.VERSION_CODE})"
     val os: String get() = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
     val device: String get() = "${Build.MANUFACTURER} ${Build.MODEL}"
 

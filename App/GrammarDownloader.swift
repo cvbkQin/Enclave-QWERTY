@@ -284,8 +284,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     // MARK: 下载
 
-    /// 下载、继续下载、重试、更新：人点的，重试次数清零。
+    /// 下载、继续下载、重试、更新：人点的，重试次数清零。没同意隐私政策时不下（bug #56）：卡片上的按钮先弹「先同意」，这里兜底。
     func download() {
+        guard PrivacyConsent.isAgreed else { return }
         switch state {
         case .downloading, .installing: return
         default: break
@@ -302,6 +303,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。line：404 重试时沿用失败那个任务的线路（PR #154 复核 4）。
     private func start(line forcedLine: GrammarLine? = nil) {
+        // 下到一半撤回了同意：自动重试、回前台重建、换线路都不再连网，停在暂停的样子，同意后点「继续下载」接着下（bug #56）。
+        guard PrivacyConsent.isAgreed else {
+            pause()
+            return
+        }
         state = .downloading
         startToken += 1
         let line = forcedLine ?? progress?.line ?? self.line
@@ -378,6 +384,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
         task.resume()
     }
 
+    /// 撤回隐私政策同意、选了「仅使用基础功能」时调（bug #56）：正在下就暂停，留着已经下的部分。
+    func pauseIfDownloading() {
+        if case .downloading = state { pause() }
+    }
+
     /// 暂停：留着已经下的部分，下次接着下。重试等着的时候点暂停，就不再自动试。
     func pause() {
         let current = task
@@ -435,7 +446,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         } catch {
             // 下完了，续传数据对应的临时文件已经没了，留着只会白耗一次重试（#159 复审 4）。
             resumeData = nil
-            fail(error.localizedDescription)
+            failSaving(error)
             return
         }
         // 开始下载时记下的 sha256 和版本、现在清单里的，对上哪个都收下（GrammarProgress.verdict，
@@ -457,6 +468,14 @@ final class GrammarDownloader: NSObject, ObservableObject {
         }
     }
 
+    /// 下完的文件挪不过去（空间不够等）：说明按 App 里选的语言写，带错误码。
+    private func failSaving(_ error: Error) {
+        let code = errorCode(error)
+        fail(L("没能保存下载的文件（错误 \(code)）。检查一下手机剩余空间，再重试。",
+               "Couldn't save the downloaded file (error \(code)). Check your free storage and retry.",
+               "ダウンロードしたファイルを保存できませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。"))
+    }
+
     private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, line: GrammarLine, version: String?) {
         let fm = FileManager.default
         guard valid, shaOK else {
@@ -473,7 +492,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             try fm.moveItem(at: staging, to: target)
         } catch {
             resumeData = nil
-            fail(error.localizedDescription)
+            failSaving(error)
             return
         }
         // 能重新下载，不进 iCloud 备份。
@@ -662,12 +681,13 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             }
             let name = line == .global ? L("非中国大陆线路（GitHub）", "the outside-Mainland source (GitHub)", "中国本土以外のダウンロード元（GitHub）")
                                        : L("中国大陆线路（飞地服务器）", "the Mainland China source (Enclave server)", "中国本土のダウンロード元（Enclave サーバー）")
-            // 不是断网类的错：照错误本身说，不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。
+            // 不是断网类的错：不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。说明按 App 里选的
+            // 语言写，只带错误码，不放系统给的说明（跟系统语言，日文界面会夹中文）。
             guard network else {
-                let detail = error.localizedDescription
-                fail(L("下载出错了（\(detail)）。可以重试，或者换一条线路。",
-                       "Download failed (\(detail)). Retry or switch to the other source.",
-                       "ダウンロードに失敗しました（\(detail)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                let code = errorCode(error)
+                fail(L("下载出错了（错误 \(code)）。可以重试，或者换一条线路。",
+                       "Download failed (error \(code)). Retry or switch to the other source.",
+                       "ダウンロードに失敗しました（エラー \(code)）。再試行するか、別のダウンロード元に切り替えてください。"))
                 return
             }
             fail(L("试了 \(Self.maxRetries) 次还是连不上\(name)。检查网络后重试，或者换一条线路。",

@@ -18,7 +18,8 @@ final class UnlockStore: ObservableObject {
     enum Message: Identifiable, Equatable {
         /// unavailable：连上了 App Store，但没给这个商品（App Store Connect 里没配好，开发版、沙盒里常见）。
         /// 买成功、试用开始了都不提示：Apple 自己会弹「已完成」，解锁页原地变成新状态（DESIGN.md，R5 ②）。unlocked 只给「恢复购买」用。
-        case unlocked, pending, notFound, offline, unavailable, failed(String)
+        /// offline 只用在确定没扣款的时候；买断时付完款才断网用 unconfirmed（bug #55）。
+        case unlocked, pending, notFound, offline, unconfirmed, unavailable, failed(String)
         var id: String { "\(self)" }
     }
 
@@ -30,6 +31,8 @@ final class UnlockStore: ObservableObject {
                 if case .verified(let transaction) = result {
                     await transaction.finish()
                     await self?.refresh()
+                    // bug #55：付完款断网时先报了错，交易后来才到。解锁页已经原地变成新状态，还开着的报错收掉。
+                    if transaction.revocationDate == nil { self?.dismissPurchaseError() }
                 }
             }
         }
@@ -115,7 +118,7 @@ final class UnlockStore: ObservableObject {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(error.localizedDescription)
+                message = .failed(Self.unverifiedText(error))
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -124,7 +127,8 @@ final class UnlockStore: ObservableObject {
                 break
             }
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            // 试用是 0 元，怎么都没扣款；但试用可能已经开始了，先看记录（bug #55）。
+            await reply(to: error, product: AIAccess.trialProductID, mayHaveCharged: false)
         }
     }
 
@@ -132,19 +136,27 @@ final class UnlockStore: ObservableObject {
         guard !purchasing else { return }
         purchasing = true
         defer { purchasing = false }
+        let product: Product
         do {
-            if product == nil { product = try await Product.products(for: [AIAccess.productID]).first }
+            if self.product == nil { self.product = try await Product.products(for: [AIAccess.productID]).first }
             // 没抛错但列表是空的：网是通的，App Store 没给这个商品，不能说成连不上。
-            guard let product else {
+            guard let loaded = self.product else {
                 message = .unavailable
                 return
             }
+            product = loaded
+        } catch {
+            // 读商品就失败了，还没弹购买确认：确实没扣款。
+            message = Self.isOffline(error) ? .offline : .failed(Self.purchaseFailedText(error))
+            return
+        }
+        do {
             switch try await product.purchase() {
             case .success(.verified(let transaction)):
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(error.localizedDescription)
+                message = .failed(Self.unverifiedText(error))
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -153,7 +165,35 @@ final class UnlockStore: ObservableObject {
                 break
             }
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            // bug #55：在 Apple 的购买确认里付完款后网断了，purchase() 报连不上，钱其实已经付了。
+            await reply(to: error, product: AIAccess.productID, mayHaveCharged: true)
+        }
+    }
+
+    /// 买断、试用的 purchase() 报错后：App Store 里已经有记录就当成功（更新解锁页，不提示）；
+    /// 没有时按能不能确定没扣款给提示（bug #55）。
+    private func reply(to error: Error, product id: String, mayHaveCharged: Bool) async {
+        let owned = await Self.owns(id)
+        if owned { await refresh() }
+        switch AIAccess.purchaseErrorReply(offline: Self.isOffline(error), mayHaveCharged: mayHaveCharged, owned: owned) {
+        case .owned: break
+        case .offline: message = .offline
+        case .unconfirmed: message = .unconfirmed
+        case .failed: message = .failed(Self.purchaseFailedText(error))
+        }
+    }
+
+    /// 本机 StoreKit 已经有这个商品的有效记录（没退款）。只读本机记录，断网时也不会等。
+    private static func owns(_ id: String) async -> Bool {
+        guard case .verified(let transaction)? = await Transaction.currentEntitlement(for: id) else { return false }
+        return transaction.revocationDate == nil
+    }
+
+    /// 交易后来才到时调用：购买、试用、恢复报的错已经过时了，收掉；其他提示（等家长批准等）不动。
+    private func dismissPurchaseError() {
+        switch message {
+        case .offline, .unconfirmed, .failed: message = nil
+        default: break
         }
     }
 
@@ -168,8 +208,24 @@ final class UnlockStore: ObservableObject {
         } catch StoreKitError.userCancelled {
             // 系统登录弹窗里取消：什么都不提示。
         } catch {
-            message = Self.isOffline(error) ? .offline : .failed(error.localizedDescription)
+            message = Self.isOffline(error) ? .offline : .failed(L("没能恢复购买（错误 \(errorCode(error))）。稍后再试。",
+                                                                 "Couldn't restore purchases (error \(errorCode(error))). Try again later.",
+                                                                 "購入を復元できませんでした（エラー \(errorCode(error))）。後でもう一度お試しください。"))
         }
+    }
+
+    /// 失败说明按 App 语言写，带错误码；不用系统给的说明（跟系统语言，会和 App 语言混在一起）。
+    private static func purchaseFailedText(_ error: Error) -> String {
+        let code = errorCode(error)
+        return L("稍后再试一次（错误 \(code)）。", "Try again later (error \(code)).",
+                 "後でもう一度お試しください（エラー \(code)）。")
+    }
+
+    private static func unverifiedText(_ error: Error) -> String {
+        let code = errorCode(error)
+        return L("App Store 没能验证这次购买（错误 \(code)）。稍后点「恢复购买」再试。",
+                 "The App Store couldn't verify this purchase (error \(code)). Tap Restore later.",
+                 "App Store でこの購入を確認できませんでした（エラー \(code)）。後で「購入を復元」をお試しください。")
     }
 
     private static func isOffline(_ error: Error) -> Bool {

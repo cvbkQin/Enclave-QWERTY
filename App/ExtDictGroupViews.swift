@@ -26,6 +26,7 @@ struct ExtDictGroupHeader: View {
 /// 没装的那行右边：下载中圆圈 / 部署中 / 排队中 / 已下载 / 暂时无法下载 / 下载。
 struct OnlineButton: View {
     let item: ExtDictCatalog.Item
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject var store = ExtDictStore.shared
 
     var body: some View {
@@ -42,7 +43,9 @@ struct OnlineButton: View {
             // 不写「准备中 / Coming soon」：审核指南 2.3.1 不让写还没有的功能（05 上架风险报告低 4）。
             CapsuleButton(title: L("暂时无法下载", "Unavailable", "現在ダウンロード不可"), active: false) {}
         } else {
-            CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) { store.download(item) }
+            CapsuleButton(title: L("下载", "Download", "ダウンロード"), active: true) {
+                if router.allowsDictNetwork() { store.download(item) }
+            }
         }
     }
 }
@@ -126,6 +129,7 @@ private func enabledSummary(_ rows: [ExtDictStore.Row]) -> (count: Int, entries:
 /// 顶上搜索框和一排分类停住不动；下面「全部」按七组排，平台组露 3 个 +「全部 N 个 ›」；点一类只看那一类、全列出。
 /// 搜索在所有分类里找，分「有词库」「只收了游戏名」两组。
 struct GameDictsView: View {
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @ObservedObject private var auto = DictAutoUpdate.shared
@@ -152,10 +156,14 @@ struct GameDictsView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: deploying)
+        // iPad 宽屏：列表和搜索框最宽 640 居中（和别的设置页一样）；分类一排可以比列表宽，
+        // 整页放得下就一行排开、不用滑（iPad 交接说明第 103 条），放不下才和 iPhone 一样滑动。
+        .padReadable(router.wideLayout)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.refreshCatalog() }
+        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
+        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
     }
 
     // MARK: 顶上：搜索框 + 分类
@@ -180,6 +188,7 @@ struct GameDictsView: View {
             .padding(.horizontal, 10)
             .frame(height: 36)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
+            .frame(maxWidth: router.wideLayout ? Self.padRowWidth : .infinity)
             if !searching { chips(entries) }
         }
         .padding(.horizontal, 16)
@@ -188,22 +197,42 @@ struct GameDictsView: View {
         .background(Color(.systemGroupedBackground))
     }
 
+    /// iPad 宽屏时搜索框、滑动的分类一排和下面的列表一样宽：内容最宽 640 减去左右各 16。
+    private static let padRowWidth = PadWidth.content - 32
+
+    @ViewBuilder
     private func chips(_ entries: [GameDictEntry]) -> some View {
-        let counts = GameDictLayout.counts(entries)
-        let platforms = GamePlatform.allCases.filter { (counts[$0] ?? 0) > 0 }
-        return ScrollViewReader { proxy in
+        if router.wideLayout {
+            // 整页宽度放得下就一行排开、居中，不用滑；放不下（窗口窄）时和列表一样宽、照样滑。
+            ViewThatFits(in: .horizontal) {
+                chipRow(entries)
+                scrollingChips(entries).frame(maxWidth: Self.padRowWidth)
+            }
+        } else {
+            scrollingChips(entries)
+        }
+    }
+
+    private func scrollingChips(_ entries: [GameDictEntry]) -> some View {
+        ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip(L("全部", "All", "すべて"), count: entries.count, on: selected == nil) { selected = nil }
-                        .id("all")
-                    ForEach(platforms, id: \.self) { platform in
-                        chip(platform.title, count: counts[platform] ?? 0, on: selected == platform) { selected = platform }
-                            .id(platform.rawValue)
-                    }
-                }
+                chipRow(entries)
             }
             .onChange(of: selected) { value in
                 withAnimation { proxy.scrollTo(value?.rawValue ?? "all", anchor: .center) }
+            }
+        }
+    }
+
+    private func chipRow(_ entries: [GameDictEntry]) -> some View {
+        let counts = GameDictLayout.counts(entries)
+        let platforms = GamePlatform.allCases.filter { (counts[$0] ?? 0) > 0 }
+        return HStack(spacing: 8) {
+            chip(L("全部", "All", "すべて"), count: entries.count, on: selected == nil) { selected = nil }
+                .id("all")
+            ForEach(platforms, id: \.self) { platform in
+                chip(platform.title, count: counts[platform] ?? 0, on: selected == platform) { selected = platform }
+                    .id(platform.rawValue)
             }
         }
     }
@@ -398,6 +427,7 @@ struct GameDictsView: View {
 /// 「已装」：下好的（名字去掉「工业品·」），开关、左滑删除；「可以下载」：其余的；页底来源那句；再下面「下载其余 N 个」排队一个一个下。
 struct FamilyDictsView: View {
     let family: String
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject var store = ExtDictStore.shared
     @ObservedObject var deployer = RimeDeployer.shared
 
@@ -442,7 +472,7 @@ struct FamilyDictsView: View {
             }
             if !rest.isEmpty {
                 Section {
-                    Button { store.downloadAll(rest) } label: {
+                    Button { if router.allowsDictNetwork() { store.downloadAll(rest) } } label: {
                         Text(L("下载其余 \(rest.count) 个（约 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）",
                                "Download the other \(rest.count) (about \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size })))",
                                "残りの \(rest.count) 個をダウンロード（約 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）"))
@@ -460,7 +490,8 @@ struct FamilyDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(info.name.value)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.refreshCatalog() }
+        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
+        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
     }
 
     /// 下载的记录里存的是中文名；清单里有就用当前语言的。

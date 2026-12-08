@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cn.enclavekb.enclave.BuildConfig
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.diag.Diagnostics
 import cn.enclavekb.enclave.settings.Appearance
@@ -53,7 +52,7 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val diagnostics by Diagnostics.entries.collectAsState()
     val setup = SetupProgress.current()
     val language = AppLanguage.of(prefs[PrefKeys.appLanguage])
-    Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, bottomBar = bottomBar) {
+    Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + cn.enclavekb.enclave.AppVersion.display, bottomBar = bottomBar) {
         Group(header = stringResource(R.string.settings_sync)) {
             SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, iconColor = Color(0xFF2BB673), onClick = { push(Route.Backup) })
         }
@@ -90,7 +89,7 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                 onClick = { push(Route.Privacy) },
             )
             RowDivider()
-            SettingRow(stringResource(R.string.about_title), icon = R.drawable.ic_info, iconColor = Color(0xFF8E8E93), value = BuildConfig.VERSION_NAME, onClick = { push(Route.About) })
+            SettingRow(stringResource(R.string.about_title), icon = R.drawable.ic_info, iconColor = Color(0xFF8E8E93), value = cn.enclavekb.enclave.AppVersion.display, onClick = { push(Route.About) })
         }
         TestToolsGroup { push(Route.TestTools) }
     }

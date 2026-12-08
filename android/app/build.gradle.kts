@@ -16,9 +16,12 @@ android {
         applicationId = "cn.enclavekb.enclave"
         minSdk = 26
         targetSdk = 36
-        // 版本号由 04 定，P0 技术验证阶段先固定。
-        versionCode = 1
-        versionName = "0.1-android-p0"
+        // 版本号和构建号只由 04 定，出包前先问 04 要号；改这几行的提交说明写「开发版 0.1_N」（12-08 04 定）。
+        // 每个试用包是开发版 0.1_N：versionCode = 版本号去小数点 ×100 + N（0.1_5 → 105，0.2_1 → 201）。
+        // DEV_LABEL 照 iOS 的 EnclaveDevLabel：非空时界面显示它（「0.1_5」），正式包写空，界面显示 versionName。
+        versionCode = 105
+        versionName = "0.1"
+        buildConfigField("String", "DEV_LABEL", "\"0.1_5\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

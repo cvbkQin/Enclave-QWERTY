@@ -7,7 +7,6 @@ import android.provider.OpenableColumns
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import cn.enclavekb.enclave.BuildConfig
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
@@ -112,7 +111,7 @@ object BackupService {
 
     fun deviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
 
-    fun appVersion(): String = BuildConfig.VERSION_NAME
+    fun appVersion(): String = cn.enclavekb.enclave.AppVersion.display
 
     /** 「飞地输入法备份 2026-12-07.enclave」：前半句跟着界面语言（传进来）。 */
     fun defaultFileName(prefix: String, date: Date = Date()): String =

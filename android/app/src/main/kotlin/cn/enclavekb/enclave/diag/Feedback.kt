@@ -74,7 +74,7 @@ object Feedback {
 
     /** 会一起发送的版本机型信息（界面上照实列出来给用户看）。 */
     fun meta(): Map<String, String> = linkedMapOf(
-        "version" to BuildConfig.VERSION_NAME,
+        "version" to cn.enclavekb.enclave.AppVersion.display,
         "build" to BuildConfig.VERSION_CODE.toString(),
         "channel" to if (BuildConfig.DEBUG) "dev" else "android",
         "device" to Diagnostics.device,
