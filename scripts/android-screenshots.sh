@@ -88,6 +88,21 @@ for mode in light dark; do
   shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
   sleep 2
+  # 07-11 第二轮（02 复查要补的）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
+  bottom() { # 名字 am start 的附加参数…：打开后往上滑两次再截
+    local name=$1; shift
+    adb shell am start -W -S -n "$ACT" "$@" >/dev/null
+    sleep 3
+    for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$name.png"
+  }
+  bottom "$mode-57-words-bottom" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-58-words-import" --es enclave.route WordsImport --ez enclave.demoWords true
+  bottom "$mode-59-backup-bottom" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-60-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
+  shot "$mode-61-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  bottom "$mode-62-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

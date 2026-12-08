@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +71,7 @@ import kotlinx.coroutines.withContext
  * [startEditing]：截图脚本直接打开第一个词的编辑页（debug 包）。
  */
 @Composable
-fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false) {
+fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false, importDemo: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val words by WordStore.words.collectAsState()
@@ -83,7 +85,7 @@ fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false) {
         if (!autoOpened && words.isNotEmpty()) { editing = words.first(); autoOpened = true }
     }
     var adding by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<ImportPreview?>(null) }
+    var preview by remember { mutableStateOf(if (importDemo) ImportPreview.demo() else null) }
     val unreadableFile = stringResource(R.string.words_import_unreadable)
     val notText = stringResource(R.string.words_import_not_text)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -228,7 +230,8 @@ private fun WordRow(word: CommonWord, weekCount: Int, onClick: (() -> Unit)?) {
             Text(word.text, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (word.pinyin.isNotEmpty()) {
-                    Text(word.pinyin, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF8E8E93), maxLines = 1)
+                    // 拼音先缩（省略号），简码标签照自己的宽度画全（02 复查 07-11 第 1 条）。
+                    Text(word.pinyin, Modifier.weight(1f, fill = false), fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, color = Color(0xFF8E8E93), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (word.shortcut.isNotEmpty()) ShortcutTag(word.shortcut)
             }
@@ -252,7 +255,7 @@ fun ShortcutTag(code: String) {
             .border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)), RoundedCornerShape(4.dp))
             .padding(horizontal = 5.dp, vertical = 1.dp),
         fontSize = 11.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace,
-        color = MaterialTheme.colorScheme.primary, maxLines = 1,
+        color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false,
     )
 }
 
@@ -305,7 +308,7 @@ private fun WordEditor(original: CommonWord?, onClose: () -> Unit, onDelete: (()
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.words_pinyin)) },
                     placeholder = { Text(stringResource(R.string.words_pinyin_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.words_pinyin_note)) },
+                    supportingText = { FieldNote(stringResource(R.string.words_pinyin_note)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
@@ -315,7 +318,7 @@ private fun WordEditor(original: CommonWord?, onClose: () -> Unit, onDelete: (()
                     Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.words_shortcut)) },
                     placeholder = { Text(stringResource(R.string.words_optional)) },
-                    supportingText = { Text(stringResource(R.string.words_shortcut_note)) },
+                    supportingText = { FieldNote(stringResource(R.string.words_shortcut_note)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
@@ -340,6 +343,12 @@ private fun WordEditor(original: CommonWord?, onClose: () -> Unit, onDelete: (()
     }
 }
 
+/** 输入框下面的说明：按词断行，最后不留一个字单独一行（02 复查第 3 条）。 */
+@Composable
+fun FieldNote(text: String) {
+    Text(text, style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading))
+}
+
 /** 候选条预览：上面一行灰字「打 yx 或 you xiang」，下面候选第一位紫色带右上小紫点，后面两个普通候选（iOS CandidatePreview / ShortcutPreview）。 */
 @Composable
 fun CandidatePreview(hint: String, first: String, others: List<String>) {
@@ -349,15 +358,16 @@ fun CandidatePreview(hint: String, first: String, others: List<String>) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(hint, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // 候选都只占一行：后面的照自己的宽度画，第一位占剩下的地方（最宽 220），放不下就省略（02 复查第 2 条）。
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.widthIn(max = 220.dp)) {
+            Box(Modifier.weight(1f, fill = false).widthIn(max = 220.dp)) {
                 Text(
                     first, Modifier.padding(end = 7.dp), fontSize = 17.sp, color = MaterialTheme.colorScheme.primary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp).size(5.dp).background(Color(0xFF8B7CF6), CircleShape))
             }
-            others.forEach { Text(it, fontSize = 17.sp) }
+            others.forEach { Text(it, fontSize = 17.sp, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -367,6 +377,13 @@ fun CandidatePreview(hint: String, first: String, others: List<String>) {
 /** 选好的文件和解析结果。 */
 class ImportPreview(val fileName: String, val result: CommonWords.ImportResult?, val error: String?) {
     companion object {
+        /** 截图用（debug 包）：一份搜狗格式的示例，含一个已有的词和一行读不出的。 */
+        fun demo() = ImportPreview(
+            "搜狗词库导出.txt",
+            CommonWords.parseImport("'you'xian'gong'si 有限公司\n'shen'du'qiu'suo 深度求索\n'zhong'guan'cun 中关村\n'hai'dian 海淀\n'ke'ji'yuan 科技园\n12345\n", Pinyin::of),
+            null,
+        )
+
         fun load(context: android.content.Context, uri: Uri, unreadable: String, notText: String): ImportPreview {
             val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null

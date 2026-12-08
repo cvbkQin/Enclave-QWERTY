@@ -37,13 +37,16 @@ import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.words.WordStore
 import kotlinx.coroutines.launch
 
+/** 截图脚本直接打开的几步（debug 包）：导出面板、导出面板开着 Key 且两次密码不一样、恢复带 Key 的示例文件。 */
+enum class BackupDemo { EXPORT, EXPORT_KEYS, RESTORE_KEYS }
+
 /**
  * 备份与恢复（iOS App/Backup/BackupViews.swift，BV0–BV4）：导出成 .enclave 文件、从文件恢复，和 iOS 互通。
  * 文件存到哪由系统的「存储到」选（可以存到网盘、发给自己）。学到的词交给拼音引擎导出、合并（LearnedWords）；
  * AI 历史和 iOS 一样是一项；接口 Key 在导出面板里选「同时带上接口 Key」、设两次密码才带（07-11，BV2、BV3）。
  */
 @Composable
-fun BackupScreen(onBack: () -> Unit, startExport: Boolean = false) {
+fun BackupScreen(onBack: () -> Unit, demo: BackupDemo? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs by Prefs.data.collectAsState()
@@ -53,7 +56,16 @@ fun BackupScreen(onBack: () -> Unit, startExport: Boolean = false) {
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf<BackupFile?>(null) }
-    var exporting by remember { mutableStateOf(startExport) }
+    var exporting by remember { mutableStateOf(demo == BackupDemo.EXPORT || demo == BackupDemo.EXPORT_KEYS) }
+    if (demo == BackupDemo.RESTORE_KEYS) {
+        // 用现在的数据和示例 Key 做一份带 Key 的备份（密码 demo），停在输密码那一步。
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            opened = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val data = BackupService.currentData().let { d -> if (d.keys.isEmpty()) d.copy(keys = mapOf("apiKey" to "sk-demo")) else d }
+                BackupFormat.open(BackupFormat.makeArchive(data, BackupItem.defaultOn + BackupItem.HISTORY, "demo", BackupService.appVersion(), BackupService.deviceName(), System.currentTimeMillis() / 1000.0, iterations = 1000), "飞地输入法备份 示例.enclave")
+            }
+        }
+    }
     /** 导出面板里设的密码，等系统「存储到」选好位置再用。 */
     var exportPassword by remember { mutableStateOf<String?>(null) }
     @Suppress("UNUSED_VARIABLE") val p = prefs
@@ -89,11 +101,11 @@ fun BackupScreen(onBack: () -> Unit, startExport: Boolean = false) {
     }
 
     opened?.let { file ->
-        RestoreScreen(file, errorTexts, onClose = { opened = null })
+        RestoreScreen(file, errorTexts, onClose = { opened = null }, demoKeys = demo == BackupDemo.RESTORE_KEYS)
         return
     }
     if (exporting) {
-        ExportScreen(items, words.size, onClose = { exporting = false }) { password ->
+        ExportScreen(items, words.size, onClose = { exporting = false }, demoKeys = demo == BackupDemo.EXPORT_KEYS) { password ->
             exportPassword = password
             exporting = false
             create.launch(fileName)
@@ -138,14 +150,14 @@ fun BackupScreen(onBack: () -> Unit, startExport: Boolean = false) {
 }
 
 @Composable
-private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>, onClose: () -> Unit) {
+private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>, onClose: () -> Unit, demoKeys: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val available = file.items
     var items by remember { mutableStateOf(available.toSet()) }
-    var withKeys by remember { mutableStateOf(false) }
+    var withKeys by remember { mutableStateOf(demoKeys) }
     var mode by remember { mutableStateOf(MergeMode.MERGE) }
-    var password by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf(if (demoKeys) "demo" else "") }
     var confirmReplace by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -286,12 +298,12 @@ private fun amountText(n: Int) = if (n == 0) stringResource(R.string.home_none_y
  * 下面提醒「密码忘了只是 Key 恢复不了」；「导出」后交给系统的「存储到」选位置。
  */
 @Composable
-private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> Unit, onExport: (String?) -> Unit) {
+private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> Unit, demoKeys: Boolean = false, onExport: (String?) -> Unit) {
     BackHandler(onBack = onClose)
     val keys = remember { BackupService.keySummary() }
-    var withKeys by remember { mutableStateOf(false) }
-    var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
+    var withKeys by remember { mutableStateOf(demoKeys) }
+    var password by remember { mutableStateOf(if (demoKeys) "enclave" else "") }
+    var confirm by remember { mutableStateOf(if (demoKeys) "encl" else "") }
     val canExport = (items.isNotEmpty() || withKeys) && (!withKeys || (password.isNotEmpty() && password == confirm))
     val styleCount = remember {
         val json = cn.enclavekb.enclave.settings.Prefs.currentSettings().json
@@ -347,8 +359,18 @@ private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> 
                 color = androidx.compose.ui.graphics.Color(0xFFD97706),
             )
         }
-        Group(footer = stringResource(R.string.backup_export_next)) {
-            ActionRow(stringResource(R.string.backup_export_action), enabled = canExport) { onExport(if (withKeys) password else null) }
-        }
+        // 整宽的紫色主按钮，和反馈页「提交」一样；下面的脚注居中（02 复查第 4 条）。
+        androidx.compose.material3.Button(
+            enabled = canExport,
+            onClick = { onExport(if (withKeys) password else null) },
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        ) { Text(stringResource(R.string.backup_export_action)) }
+        Text(
+            stringResource(R.string.backup_export_next),
+            Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
