@@ -22,6 +22,9 @@ data class CommonWord(
     /** 系统「文本替换」、通讯录来的只读，不备份（安卓没有这两种来源，从 iOS 备份里读到也跳过）。 */
     val isReadOnly: Boolean get() = source == "textReplacement" || source == "contact"
 
+    /** 键盘里能打出这个词的编码：全拼，有简码时再加简码（iOS CommonWord.codes）。 */
+    val codes: List<String> get() = listOf(normalizeCode(pinyin), normalizeCode(shortcut)).filter { it.isNotEmpty() }
+
     fun toJson() = JsonObject(
         mapOf(
             "id" to JsonPrimitive(id), "text" to JsonPrimitive(text), "pinyin" to JsonPrimitive(pinyin),

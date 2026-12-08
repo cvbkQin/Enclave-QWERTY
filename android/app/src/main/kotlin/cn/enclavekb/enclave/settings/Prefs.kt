@@ -109,6 +109,8 @@ object PrefKeys {
     val useContacts = Bool("commonWords.useContacts", false)
     val commonWords = stringPreferencesKey("commonWords.v2")
     val keyboardPhrases = stringPreferencesKey("commonWords.keyboard.v2")
+    // Shared/UsageStats.swift 里常用词上屏的按天计数（07-11）：只在本机，不备份。
+    val wordUsageDaily = stringPreferencesKey("stats.wordDaily")
     // Shared/GrammarModel.swift
     val grammarEnabled = Bool("grammar.enabled", true)
     val grammarDownloadedLine = stringPreferencesKey("grammar.downloadedLine")

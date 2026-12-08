@@ -28,6 +28,10 @@ sealed interface Route {
     data class DictFamily(val family: String) : Route
     data object Words : Route
     data object Phrases : Route
+    /** 常用词、常用语的编辑页，备份的导出面板（07-11）：只给 CI 截图直接打开。 */
+    data object WordsEdit : Route
+    data object PhrasesEdit : Route
+    data object BackupExport : Route
     /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
@@ -54,6 +58,9 @@ fun routeNamed(name: String): Route? = when (name) {
     "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
     "Phrases" -> Route.Phrases
+    "WordsEdit" -> Route.WordsEdit
+    "PhrasesEdit" -> Route.PhrasesEdit
+    "BackupExport" -> Route.BackupExport
     "Clipboard" -> Route.Clipboard()
     "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
@@ -115,6 +122,9 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             is Route.DictFamily -> DictFamilyScreen(top.family, back)
             Route.Words -> WordsScreen(back)
             Route.Phrases -> PhrasesScreen(back)
+            Route.WordsEdit -> WordsScreen(back, startEditing = true)
+            Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
+            Route.BackupExport -> BackupScreen(back, startExport = true)
             is Route.Clipboard -> ClipboardScreen(back, top.consent)
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)

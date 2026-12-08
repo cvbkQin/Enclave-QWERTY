@@ -70,6 +70,13 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
+  # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
+  shot "$mode-47-words-demo" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-48-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
+  shot "$mode-49-phrases-demo" --es enclave.route Phrases --ez enclave.demoWords true
+  shot "$mode-50-phrases-edit" --es enclave.route PhrasesEdit --ez enclave.demoWords true
+  shot "$mode-51-backup" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-52-backup-export" --es enclave.route BackupExport --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

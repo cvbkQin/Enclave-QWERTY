@@ -203,14 +203,77 @@ words_intro	人名、地名、专有名词：加进来以后，打拼音或缩�
 words_count	%1$s 个	%1$s words	%1$s 語
 words_edit	编辑常用词	Edit word	単語を編集
 words_word	词	Word	単語
-words_pinyin	拼音（可不填）	Pinyin (optional)	ピンイン（省略可）
-words_shortcut	缩写（可不填）	Shortcut (optional)	略語（省略可）
+words_pinyin	拼音	Pinyin	ピンイン
+words_shortcut	简码	Shortcut	略語
+words_search	搜索词或拼音	Search words or pinyin	語またはピンインを検索
+words_source_all	全部	All	すべて
+words_source_manual	手动	Added	手動
+words_source_imported	导入	Imported	読み込み
+words_footer	打拼音或简码时，常用词排在候选第一位。点一下编辑或删除。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。	Your words come first when you type their pinyin or shortcut. Tap one to edit or delete it. For phrases you tap to enter on the keyboard, use Keyboard Phrases on Home.	ピンインや略語を入力すると、登録した語が候補の先頭に出ます。タップで編集・削除。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。
+words_empty	还没有常用词。点右上角「＋」加一个，或者从文件导入。	No words yet. Tap ＋ to add one, or import from a file.	まだ登録がありません。右上の「＋」で追加するか、ファイルから読み込みます。
+words_no_results	没有找到。	No results.	見つかりません。
+words_import	从文件导入（搜狗、百度、RIME 等）	Import from file (Sogou, Baidu, RIME…)	ファイルから読み込む（Sogou・Baidu・RIME など）
+words_week_title	本周上屏	This week	今週の入力
+words_week_unit	次 · %1$s 个词里用到 %2$s 个	uses · %2$s of %1$s words	回・%1$s 語中 %2$s 語
+words_week_empty	打拼音时选了常用词，这里就会记下次数。	Pick one of your words while typing pinyin and it's counted here.	ピンイン入力で登録した語を選ぶと、ここに回数が記録されます。
+words_times	%1$s 次	%1$s×	%1$s 回
+words_shortcut_tag	简码 %1$s	Shortcut %1$s	略語 %1$s
+words_word_placeholder	比如：你的邮箱或地址	e.g. your email or address	例：メールアドレスや住所
+words_pinyin_placeholder	比如 you xiang	e.g. you xiang	例：you xiang
+words_pinyin_note	根据词自动生成，可以改。英文和数字的词要自己填一个好记的拼音；只想在键盘上点着输入、不打拼音的，放到首页的「键盘常用语」	Generated from the word and editable. For English or numbers, enter pinyin that's easy to remember. To tap it on the keyboard without typing, add it to Keyboard Phrases on Home	語から自動で作成され、変更もできます。英語や数字の語は覚えやすいピンインを入れてください。入力せずキーボードでタップしたい場合は、ホームの「キーボードの定型文」へ
+words_optional	可不填	Optional	任意
+words_shortcut_note	打这几个字母也能出这个词	Type these letters to get the word too	この文字を入力しても候補に出ます
+words_preview_header	键盘里的样子	Preview	キーボードでの表示
+words_preview_empty	填好拼音或简码后在这里预览	Enter pinyin or a shortcut to preview here	ピンインか略語を入れるとここでプレビューできます
+words_preview_type	打 %1$s	Type %1$s	%1$s と入力
+words_preview_type_both	打 %1$s 或 %2$s	Type %1$s or %2$s	%1$s または %2$s と入力
+words_preview_your_word	你的词	Your word	あなたの語
+words_delete	删除这个词	Delete this word	この語を削除
+words_import_unreadable	读不了这个文件。	Can't read this file.	このファイルを読み込めません。
+words_import_not_text	文件不是文本，或者编码认不出来。	The file isn't text, or its encoding isn't recognized.	テキストファイルでないか、文字コードを判別できません。
+words_import_title	导入预览	Import preview	読み込みのプレビュー
+words_import_detected	识别为：%1$s	Detected: %1$s	判別結果：%1$s
+words_import_in_file	文件里	In file	ファイル内
+words_import_new	可导入	New	読み込み可
+words_import_existing	已经有了	Already added	登録済み
+words_import_bad	读不出	Unreadable	読めない行
+words_import_preview	预览	Preview	プレビュー
+words_import_more	还有 %1$s 条	%1$s more	ほか %1$s 件
+words_import_bad_note	%1$s 条读不出的多半是空行，或者没有汉字也没有拼音的行。	The %1$s unreadable lines are usually blank or have neither Chinese nor pinyin.	読めなかった %1$s 行は、たいてい空行か、漢字もピンインもない行です。
+words_import_existing_words	已经有的词	Existing words	登録済みの語
+words_import_skip	跳过	Skip	スキップ
+words_import_replace	覆盖	Replace	上書き
+words_import_formats	支持 .txt：搜狗、百度、QQ 拼音、RIME（词 拼音 权重）、每行一个词。	Supports .txt from Sogou, Baidu, QQ Pinyin, RIME (word pinyin weight), or one word per line.	対応形式（.txt）：Sogou、Baidu、QQ ピンイン、RIME（語 ピンイン 重み）、1 行 1 語。
+words_import_action	导入 %1$s 个词	Import %1$s words	%1$s 語を読み込む
+words_format_baidu	百度格式（词(拼|音) 词频）	Baidu format	Baidu 形式
+words_format_sogou	搜狗格式（'拼'音 词）	Sogou format	Sogou 形式
+words_format_rime	RIME 格式（词 拼音 权重）	RIME format	RIME 形式
+words_format_per_line	每行一个词（拼音自动生成）	One word per line (pinyin added automatically)	1 行に 1 語（ピンインは自動）
+words_format_pinyin_word	拼音 词	Pinyin + word	ピンイン + 語
+words_format_mixed	多种格式（每行分别识别）	Mixed formats (each line detected)	複数の形式（行ごとに判別）
+words_format_unknown	没认出格式	Unknown format	形式を判別できません
 phrases_title	键盘常用语	-	-
 phrases_add	添加常用语	Add phrase	定型文を追加
 phrases_intro	地址、邮箱、常回的话：在键盘的常用语面板里点一下就输入。	Addresses, emails, frequent replies: tap one in the keyboard's phrases panel to enter it.	住所、メール、よく使う返事など。キーボードの定型文パネルでタップすると入力されます。
 phrases_edit	编辑常用语	Edit phrase	定型文を編集
-phrases_field_title	标题（可不填）	Title (optional)	タイトル（省略可）
+phrases_field_title	标题	Title	タイトル
 phrases_field_text	内容	Text	内容
+phrases_header	常用语 %1$s	Phrases %1$s	定型文 %1$s
+phrases_footer	在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，点一下编辑或删除。	Open 常用 / 剪贴板 on the keyboard: these are in the left column. Tap one to enter it. Drag ≡ to reorder, tap to edit or delete.	キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、タップで編集・削除。
+phrases_empty	还没有常用语。点「添加」加一条，比如邮箱、地址、公司税号。	No phrases yet. Tap Add for things like your email, address or company ID.	まだありません。「追加」でメールアドレスや住所などを入れてください。
+phrases_add_short	添加	Add	追加
+phrases_preview_header	键盘里看起来	On the keyboard	キーボードでの表示
+phrases_title_placeholder	比如：公司地址	e.g. Office address	例：会社の住所
+phrases_title_note	可不填。键盘里显示在内容上面，一眼找到是哪条；最多 10 个字	Optional. Shown above the text on the keyboard so you can find it fast. Up to 10 characters	任意。キーボードで内容の上に表示され、すぐ見つけられます。10 文字まで
+phrases_text_placeholder	比如：邮箱、地址、税号	e.g. email, address, company ID	例：メールアドレス、住所
+phrases_text_note	点一下输入的就是这段；中文、英文、数字都可以	This is what gets entered when you tap it. Any text works	タップで入力されるのはこの文です。どんな文字でも可
+phrases_shortcut_placeholder	比如 gsdz	e.g. gsdz	例：gsdz
+phrases_shortcut_note	可不填。打这几个字母，这段排在候选第一	Optional. Type these letters and this text comes first in the candidates	任意。この文字を入力すると候補の先頭に出ます
+phrases_shortcut_preview	打简码时的样子	When you type the shortcut	略語を入力したとき
+phrases_shortcut_preview_note	候选里显示内容，不显示标题；太长的末尾省略，选中后输入完整一段。	Candidates show the text, not the title. Long text is cut off, but the whole text is entered.	候補にはタイトルでなく内容が出ます。長い場合は末尾を省略し、選ぶと全文を入力します。
+phrases_type_shortcut	打 %1$s	Type %1$s	%1$s と入力
+phrases_your_text	这段内容	Your text	この内容
+phrases_delete	删除这条常用语	Delete this phrase	この定型文を削除
 # 语音
 voice_title	语音输入	Voice input	音声入力
 voice_ready	可以用	Ready	使用可能
@@ -223,7 +286,7 @@ backup_title	备份与恢复	Backup & Restore	バックアップと復元
 backup_row_sub	导出 .enclave 文件，和 iPhone 版互通	Export a .enclave file; works with the iPhone app	.enclave ファイルに書き出し、iPhone 版と共通
 backup_intro	把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。	Save your settings and words to a .enclave file for a new phone, or to move between iPhone and Android. The file stays where you put it and is never uploaded.	設定と単語を .enclave ファイルに保存します。機種変更や iPhone と Android の間の移行に使えます。ファイルは保存した場所にだけ残り、アップロードしません。
 backup_items_header	备份内容	What to back up	バックアップする内容
-backup_items_footer	安卓版暂不支持 AI 历史和 API Key，导出时跳过。	The Android app doesn't support AI history or API keys yet; they're skipped.	Android 版は AI 履歴と API キーにまだ対応していないため、書き出しでは省きます。
+backup_items_footer	接口 Key 和剪贴板记录不会自动带上。导出文件时可以选择带上 Key，要设一个密码。	API keys and clipboard history aren't included automatically. When exporting you can add keys with a password.	API キーとクリップボード履歴は自動では含まれません。書き出すときにパスワードを設定してキーを含められます。
 backup_not_on_android	安卓版暂不支持	Not on Android yet	Android 版は未対応
 backup_item_settings	设置	-	-
 backup_item_settings_detail	键盘、模糊拼音、双拼、外观等	Keyboard, fuzzy pinyin, double pinyin, appearance and more	キーボード、あいまいピンイン、双拼、外観など
@@ -251,7 +314,6 @@ backup_takes_effect	切回键盘就生效。恢复前的数据存了一份在 Ap
 backup_in_file	备份里有	In this backup	このバックアップの内容
 backup_from	来自 %1$s · %2$s	From %1$s · %2$s	%1$s・%2$s から
 backup_keys	API Key	API keys	API キー
-backup_keys_android	安卓版还没有 AI 功能，备份里的 API Key 不恢复。	The Android app has no AI features yet, so API keys in the backup aren't restored.	Android 版にはまだ AI 機能がないため、バックアップ内の API キーは復元しません。
 backup_password	备份密码	Backup password	バックアップのパスワード
 backup_merge	合并	Merge	統合
 backup_replace	替换	Replace	置き換え
@@ -269,6 +331,29 @@ backup_plus_words	新增 %1$s 个	%1$s added	%1$s 語追加
 backup_plus_words_existing	新增 %1$s 个，%2$s 个已有	%1$s added, %2$s already there	%1$s 語追加、%2$s 語は既存
 backup_keys_restored	恢复了 %1$s 个	%1$s restored	%1$s 件復元
 backup_not_restored	没有恢复	Not restored	復元していません
+backup_item_history_detail	原文和结果都在里面	Includes your text and the results	原文と結果を含みます
+backup_plus_entries	新增 %1$s 条	%1$s added	%1$s 件追加
+backup_keys_need_password	要输入导出时设的密码	Needs the password set when exporting	書き出し時のパスワードが必要です
+backup_keys_not_restored_hint	Key 没有恢复：去「接口和提示词 › 接口」重新填，或用带 Key 的备份再恢复一次。	Keys weren't restored. Enter them again under API & Prompts › API, or restore again with the password.	キーは復元されていません。「API とプロンプト › API」で入力し直すか、パスワード付きでもう一度復元してください。
+backup_summary_styles	润色和问答风格 %1$s 条	%1$s styles	スタイル %1$s 件
+backup_summary_words	常用词 %1$s	%1$s words	ユーザ辞書 %1$s
+backup_summary_history	AI 历史 %1$s 条	%1$s history items	AI 履歴 %1$s 件
+backup_key_polish	润色 %1$s	Polish %1$s	整える %1$s
+backup_key_answer	问答 %1$s	Answer %1$s	回答 %1$s
+backup_key_saved	我的配置 %1$s 个	%1$s saved	保存した設定 %1$s 件
+backup_key_voice	语音	Voice	音声
+backup_export_title	导出备份	Export Backup	バックアップを書き出す
+backup_export_by_items	按「备份内容」导出	Exports what's included	「バックアップする内容」を書き出します
+backup_nothing_selected	什么都没选	Nothing selected	何も選ばれていません
+backup_with_keys	同时带上接口 Key	Include API keys	API キーも含める
+backup_no_keys	还没有填过 Key	No keys yet	キーはまだありません
+backup_keys_detail	%1$s，要设一个密码	%1$s. Needs a password	%1$s。パスワードが必要です
+backup_set_password	设一个密码	Set a password	パスワードを設定
+backup_password_again	再输一次密码	Enter it again	もう一度入力
+backup_password_mismatch	两次输入的密码不一样	The passwords don't match	パスワードが一致しません
+backup_forget_password	密码忘了只是 Key 恢复不了，其他内容照常恢复。	If you forget the password, only the keys can't be restored.	パスワードを忘れても復元できないのはキーだけです。
+backup_export_next	下一步选存到哪里，比如「下载」或网盘	Next, choose where to save it, like Downloads or a cloud drive	次に保存先を選びます（例：ダウンロードやクラウドドライブ）
+backup_export_action	导出	Export	書き出す
 # 设置
 settings_sync	同步	-	-
 settings_general	通用	-	-

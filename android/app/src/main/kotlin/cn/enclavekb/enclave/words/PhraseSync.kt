@@ -21,4 +21,19 @@ object PhraseSync {
 
     /** 返回 true 表示短语表变了，键盘要重建会话才读得到。 */
     fun write(userDir: File, doublePinyin: DoublePinyin?): Boolean = PhraseTables.write(userDir, entries(), priority(), doublePinyin)
+
+    /**
+     * 键盘里选了一个候选（07-11，iOS KeyboardModel.selectCandidate）：
+     * 是常用词就记一次上屏（常用词页「本周上屏」）；是带换行的常用语（短语表里一行放不下，写成了空格），换回原文上屏（iOS expandPhrase）。
+     */
+    fun chosen(text: String): String {
+        if (WordStore.words.value.any { it.text == text }) WordUsage.committed(text)
+        return original(text, WordStore.phrases.value)
+    }
+
+    /** 候选里的样子（换行、制表符写成空格）→ 常用语原文；不是这样的常用语就原样返回。 */
+    fun original(text: String, phrases: List<KeyboardPhrase>): String {
+        val match = phrases.firstOrNull { it.shortcut.isNotEmpty() && it.text != text && LogicPhrase(text = it.text).flattened == text }
+        return match?.text ?: text
+    }
 }
