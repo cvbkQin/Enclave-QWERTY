@@ -313,7 +313,8 @@ object ExtDictStore {
 
     fun autoUpdateIfDue() {
         val prefs = Prefs.snapshot
-        if (!DictUpdatePolicy.isDue(System.currentTimeMillis(), prefs[PrefKeys.dictsLastCheck], prefs[PrefKeys.dictsLastFailure], Prefs.bool(PrefKeys.dictsAutoUpdate))) return
+        val agreed = cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)
+        if (!DictUpdatePolicy.isDue(System.currentTimeMillis(), prefs[PrefKeys.dictsLastCheck], prefs[PrefKeys.dictsLastFailure], Prefs.bool(PrefKeys.dictsAutoUpdate), agreed)) return
         scope.launch { checkUpdates() }
     }
 
