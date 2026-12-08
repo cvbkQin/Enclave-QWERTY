@@ -80,7 +80,7 @@ The clipboard is never read while the keyboard is hidden. Newly read text is sav
 
 ### (6) Usage Statistics
 
-To show you how you use the App, it keeps daily counts of AI uses and of how often each of your saved words is picked (counted per word, so the saved word itself is recorded). **These counts are stored only on your device and are never backed up or uploaded.** AI use counts are kept for 30 days and saved-word counts for 8 days. Apart from the saved words you created yourself, the counts never include anything you type.
+To show you how you use the App, it keeps daily counts and response times of AI uses, and counts of how often each of your saved words is picked (counted per word, so the saved word itself is recorded). **These counts are stored only on your device and are never backed up or uploaded.** AI use counts are kept for 30 days and saved-word counts for 8 days. Apart from the saved words you created yourself, the counts never include anything you type.
 
 ### (7) Feedback
 
