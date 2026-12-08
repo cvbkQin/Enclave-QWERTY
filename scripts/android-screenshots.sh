@@ -134,10 +134,10 @@ for mode in light dark; do
   shot "$mode-66-keyboard-nine" --es enclave.tab KEYBOARD --es enclave.settings keyboardLayout=nineKey,doublePinyin=,pinyinDisplay=
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout=,doublePinyin=,pinyinDisplay= >/dev/null
   sleep 2
-  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑两次。
+  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑四次（两次只到「拼音」组）。
   adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
   sleep 3
-  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  for _ in 1 2 3 4; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
 done

@@ -197,7 +197,8 @@ jobs:
             timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
             timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
-            timeout 600 bash ../scripts/android-screenshots.sh ../android-screenshots || true
+            # 截图一轮（浅色、深色）现在要十分钟以上，600 秒时深色截到一半就停了（#221），放到 1200 秒；整步仍在 45 分钟内。
+            timeout 1200 bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
         run: |
