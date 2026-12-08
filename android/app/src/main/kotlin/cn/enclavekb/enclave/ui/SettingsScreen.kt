@@ -92,9 +92,7 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             RowDivider()
             SettingRow(stringResource(R.string.about_title), icon = R.drawable.ic_info, iconColor = Color(0xFF8E8E93), value = BuildConfig.VERSION_NAME, onClick = { push(Route.About) })
         }
-        Group(footer = stringResource(R.string.settings_test_tools_footer)) {
-            SettingRow(stringResource(R.string.settings_test_tools), onClick = { push(Route.TestTools) })
-        }
+        TestToolsGroup { push(Route.TestTools) }
     }
 }
 
@@ -150,6 +148,7 @@ fun LanguageScreen(onBack: () -> Unit) {
                 }
             }
         }
+        LanguageChangesGroup()
     }
 }
 

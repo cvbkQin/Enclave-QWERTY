@@ -1,6 +1,7 @@
 # 安卓主 App 界面文字（07-6）。四列用制表符分隔：键名、中文、English、日本語。
 # 英文、日文写「-」：按中文去 iOS 的 L() 里找同一句的译文（iOS 有的句子都照 iOS，改中文时 iOS 那边也要有同一句）。
 # 插值写 %1$s、%2$s。改完运行 python3 scripts/gen-android-strings.py，生成 res/values*/strings_ui.xml。
+# 键名别和依赖库的字符串重名（比如 Compose 的 state_off）：库有 values-zh-rCN，中文手机上会盖掉这里的中文（StringNameClashTest 查）。
 # 通用
 tab_home	首页	Home	ホーム
 tab_ai	接口和提示词	API & Prompts	API とプロンプト
@@ -14,7 +15,7 @@ action_save	保存	Save	保存
 action_delete	删除	-	-
 action_cancel	取消	-	-
 action_ok	好	OK	OK
-state_off	未开启	-	-
+value_off	未开启	-	-
 state_done	已完成	-	-
 test_tools_title	测试工具	-	-
 # 启用引导
@@ -94,6 +95,18 @@ dp_zero_sub	按两下：第一下按韵母的首字母，第二下照常按韵�
 dp_zero_alternates	也可以按「首字母 + 韵母键」：%1$s。	Also works as first letter + final key: %1$s.	「先頭の文字 + 韻母のキー」でも OK：%1$s。
 dp_zero_v	j、q、x、y 后面的 ü 可以按 v：%1$s。	After j, q, x, y, ü can be typed as v: %1$s.	j・q・x・y のあとの ü は v でも OK：%1$s。
 dp_list_separator	、	,	、
+dp_share_keymap	分享键位图	-	-
+dp_share_footer	一张竖图，带整张键位和零声母，可以存到文件、打印或发给别人对照。	A tall image with the full layout and the no-initial syllables. Save it, print it, or send it.	キー配置と声母のない音節をまとめた縦長の画像です。保存したり、印刷したり、送ったりできます。
+dp_keymap_file	%1$s键位图	-	-
+dp_poster_title	%1$s 键位图	-	-
+dp_poster_subtitle	每个字按两下：第一下声母，第二下韵母。紫色是 zh / ch / sh，灰字是这个键的韵母。	-	-
+dp_poster_remember	记住这几条	-	-
+dp_poster_b1	b p m f d t n l g k h j q x r z c s y w 这些声母就按本键。	-	-
+dp_poster_b2	单个韵母按两下（%1$s）；ang、eng 按首字母 + 韵母键（%2$s）。	Single vowels twice (%1$s); ang, eng as first letter + final key (%2$s).	単母音は 2 回（%1$s）。ang・eng は先頭の文字 + 韻母のキー（%2$s）。
+dp_poster_b4	j q x y 后面的 ü 可以按 v（%1$s）。	After j q x y, ü can be v (%1$s).	j q x y のあとの ü は v でも OK（%1$s）。
+dp_poster_b5	例：你好 = %1$s，双拼 = %2$s。	e.g. 你好 = %1$s, 双拼 = %2$s.	例：你好 = %1$s、双拼 = %2$s。
+dp_poster_footer_left	飞地输入法 · 双拼	-	-
+dp_poster_footer_right	设置 › 键盘 › 双拼方案	-	-
 dp_input	输入	-	-
 dp_mix	也认全拼	-	-
 dp_mix_sub	双拼时打 zhangsan 这样的全拼也能出字	-	-
@@ -450,10 +463,19 @@ settings_getting_started	上手	-	-
 settings_feedback	反馈	-	-
 settings_feedback_footer	闪退和无响应的记录只存在手机上。	Crash and freeze records stay on your phone.	クラッシュと応答なしの記録はスマートフォンにだけ保存します。
 settings_test_tools	测试工具	-	-
-settings_test_tools_footer	试打、按键耗时和重新部署，测试用。	Test typing, key timing and redeploy, for testing.	試し入力、キーの所要時間、再作成。テスト用です。
+settings_test_tools_footer	只在开发版显示。	Shown only in development builds.	開発版でのみ表示されます。
+settings_test_tools_sub	试打、按键耗时、重新部署	Test typing, key timing, redeploy	試し入力・キーの所要時間・再作成
+settings_test_badge	测试	-	-
 language_title	语言	-	-
 language_system	跟随系统	System	システム
 language_footer	只改飞地输入法 App 里的文字。	Changes the text in the Enclave app only.	Enclave アプリ内の表示だけを変更します。
+language_changes	会改哪些	-	-
+language_changes_ui	App 界面、键盘里的 AI 文字	-	-
+language_changes_ui_value	跟这里一致	-	-
+language_changes_pinyin	拼音按键	-	-
+language_changes_pinyin_value	一直是中文	-	-
+language_changes_polish	润色结果	-	-
+language_changes_polish_value	不受影响	-	-
 privacy_policy	隐私政策	Privacy Policy	プライバシーポリシー
 # 诊断、反馈
 diag_title	诊断记录	Diagnostics	診断記録
