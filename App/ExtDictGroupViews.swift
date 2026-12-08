@@ -129,6 +129,7 @@ private func enabledSummary(_ rows: [ExtDictStore.Row]) -> (count: Int, entries:
 /// 顶上搜索框和一排分类停住不动；下面「全部」按七组排，平台组露 3 个 +「全部 N 个 ›」；点一类只看那一类、全列出。
 /// 搜索在所有分类里找，分「有词库」「只收了游戏名」两组。
 struct GameDictsView: View {
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @ObservedObject private var auto = DictAutoUpdate.shared
