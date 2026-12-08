@@ -126,4 +126,14 @@ class InputControllerTest {
         assertEquals("你好1", controller.handle(KeyAction.Number("1")).commit)
         assertEquals("2", controller.handle(KeyAction.Number("2")).commit)
     }
+
+    @Test
+    fun chosenHookSeesPickAndCanReplaceIt() {
+        // 07-11：选了候选先交给 chosen（记常用词上屏、常用语换回原文），上屏的是它返回的。
+        val seen = mutableListOf<String>()
+        val c = InputController(hooks = LogicHooks(chosen = { seen += it; if (it == "你好") "你好\n世界" else it })) { session }
+        for (ch in "nihao") c.handle(KeyAction.Letter(ch))
+        assertEquals("你好\n世界", c.handle(KeyAction.Space).commit)
+        assertEquals(listOf("你好"), seen)
+    }
 }

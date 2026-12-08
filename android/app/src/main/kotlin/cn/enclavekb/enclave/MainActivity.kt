@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
         cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
         // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
         Deploy.ensureCurrent()
+        // 没同意隐私政策前不联网：autoUpdateIfDue 自己看同意情况；点「同意」后马上查一次（05 审核意见第九节）。
+        cn.enclavekb.enclave.settings.PrivacyConsent.afterAgree = { ExtDictStore.autoUpdateIfDue() }
         ExtDictStore.autoUpdateIfDue()
         enableEdgeToEdge()
         // 只有 debug 包：截图脚本放一个示例配置和几条历史（假 Key，不发请求）。
@@ -74,6 +76,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
         // 只有 debug 包：截图脚本放一份假的双拼练习记录，看练习首页的统计、老按错的、进度（07-4）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoPractice", false)) cn.enclavekb.enclave.ui.seedDemoPractice(this)
+        // 只有 debug 包（07-11）：截图脚本放几个常用词、常用语和上屏次数。
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoWords", false)) kotlinx.coroutines.runBlocking { cn.enclavekb.enclave.words.WordDemo.seed() }
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
             ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null
