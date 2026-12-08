@@ -36,14 +36,10 @@ sealed interface Route {
     data object WordsEdit : Route
     data object PhrasesEdit : Route
     data object BackupExport : Route
-<<<<<<< HEAD
     data object BackupExportKeys : Route
     data object BackupRestoreKeys : Route
     data object WordsImport : Route
-    /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
-=======
     /** 剪贴板设置（07-9）：在「键盘」页签最下面一组，不是单独一页。打开它就是切到「键盘」页签、滚到那一组；consent：再弹自动保存的同意卡（CI 截图用）。 */
->>>>>>> afcb9c26c754973109e73249ccbdfaee57a649a7
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
     /** 键盘 → 双拼方案（iOS DoublePinyinView）。 */
@@ -162,20 +158,15 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
             Route.Phrases -> PhrasesScreen(back)
             Route.WordsEdit -> WordsScreen(back, startEditing = true)
             Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
-<<<<<<< HEAD
             Route.BackupExport -> BackupScreen(back, BackupDemo.EXPORT)
             Route.BackupExportKeys -> BackupScreen(back, BackupDemo.EXPORT_KEYS)
             Route.BackupRestoreKeys -> BackupScreen(back, BackupDemo.RESTORE_KEYS)
             Route.WordsImport -> WordsScreen(back, importDemo = true)
-            is Route.Clipboard -> ClipboardScreen(back, top.consent)
-=======
-            Route.BackupExport -> BackupScreen(back, startExport = true)
             is Route.Clipboard -> LaunchedEffect(top) {
                 clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
                 nav.stack.clear()
                 tabName = Tab.KEYBOARD.name
             }
->>>>>>> afcb9c26c754973109e73249ccbdfaee57a649a7
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
