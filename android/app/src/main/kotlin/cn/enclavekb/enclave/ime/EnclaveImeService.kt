@@ -266,6 +266,18 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /**
+     * 用户点了对方的输入框：光标没挪也会来（输入框空着、光标本来就在末尾时，上面的 onUpdateSelection 不来），
+     * 抽屉展开、正打进识意框时把打字换回对方输入框（0.1_5 真机，用户 12-08 反馈）。
+     * 系统标成过时，是因为网页、自绘的编辑框不一定发；普通输入框（EditText，微信、短信这些）点一下都会发，那些靠光标变化兜底。
+     * 键盘收着时点输入框（这一下是把键盘叫出来）、点到别的输入框（换了输入框，弹出时按 restingTarget 走）不算，和 iOS 一样。
+     */
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onViewClicked(focusChanged: Boolean) {
+        if (focusChanged || !isInputViewActive) return
+        ai.hostTapped()
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         isInputViewActive = false
         // 收起键盘算离开「常用 / 剪贴板」面板（之后存的下次标「新」）。

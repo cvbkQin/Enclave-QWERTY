@@ -318,7 +318,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun onShown() {
         reload()
-        if (target == Target.HOST && expanded) target = Target.INSTRUCTION
+        // 用户点过对方输入框（hostFocused）就留在那里：有的 App 点输入框时会重新开始输入，键盘跟着走一遍弹出，不能又抢回识意框。
+        if (target == Target.HOST) target = restingTarget
     }
 
     /** 刚说完的一段语音（还在光标前），AI 栏上出「润色这段」；打字、换输入框、收键盘后消失。 */
@@ -476,6 +477,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (helpWait?.interrupted == false) interruptHelpWait()
         if (target == Target.CARD) finishCardEdit()
         aiRow = null
+        hostFocused = false
+        focusedAt = System.currentTimeMillis()
         if (target != Target.INSTRUCTION) {
             host.finishComposition()
             target = Target.INSTRUCTION
@@ -483,13 +486,38 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (caret != null) updateInstructionCaret(caret) else askSelected = false
     }
 
-    /** 对方输入框的光标被点了：展开着、正打进识意框时，打字换回对方输入框。 */
+    /**
+     * 用户点过对方的输入框（iOS hostFocused）：抽屉展开着也打进对方输入框。展开、收起抽屉，点识意框时清掉。
+     * 不在卡片里改字时，打字去哪看 [restingTarget]。
+     */
+    private var hostFocused = false
+
+    /** 不在卡片里改字时打字去哪（iOS restingTarget）：识意展开着、没点过对方输入框就进识意框，否则进对方输入框。 */
+    private val restingTarget: Target get() = if (expanded && !hostFocused) Target.INSTRUCTION else Target.HOST
+
+    /**
+     * 用户点了对方的输入框（系统的 onViewClicked）：展开着、正打进识意框时，打字换回对方输入框。
+     * 不看光标挪没挪（iOS hostSelectionChanged 一样）：输入框空着、或光标本来就在末尾时点一下光标不动，
+     * 原来只靠 onUpdateSelection 收不到，字一直打进识意框（0.1_5 真机，用户 12-08 反馈）。是手指点的，不用防抖。
+     */
+    fun hostTapped() {
+        if (!expanded || target != Target.INSTRUCTION) return
+        switchToHost()
+    }
+
+    /** 对方输入框的光标变了（不是键盘自己改的）：同上。自己不发 onViewClicked 的输入框（网页、自绘的编辑框）靠这个。 */
     fun hostSelectionChanged(byKeyboard: Boolean) {
         if (byKeyboard || !expanded || target != Target.INSTRUCTION) return
+        // 刚展开抽屉、刚点识意框 0.8 秒内：键盘变高、换焦点带出来的光标通知，不算用户点的。
         if (System.currentTimeMillis() - focusedAt < 800) return
+        switchToHost()
+    }
+
+    private fun switchToHost() {
         host.finishComposition()
         aiRow = null
         askSelected = false
+        hostFocused = true
         target = Target.HOST
     }
 
@@ -498,10 +526,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     /** 点了「替换」「插入」、横屏识意框模式列的「切换」：打字回到对方输入框，回车直接发送。 */
     fun focusHostAfterResult() {
         if (target != Target.INSTRUCTION) return
-        host.finishComposition()
-        aiRow = null
-        askSelected = false
-        target = Target.HOST
+        switchToHost()
     }
 
     // MARK: 展开、收起
@@ -513,6 +538,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (value) clearQuickStatus()
         expanded = value
         focusedAt = System.currentTimeMillis()
+        hostFocused = false
         aiRow = null
         if (value) {
             unseenResult = false
@@ -1560,7 +1586,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         host.finishComposition()
         val draft = cardDraft.trim()
         val original = shownResultText
-        target = if (expanded) Target.INSTRUCTION else Target.HOST
+        target = restingTarget
         if (draft.isEmpty() || draft == original?.trim()) return
         val base = session ?: EditSession(EditSession.Mode.POLISH, original.orEmpty())
         stoppedAnswer = null
@@ -1572,7 +1598,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun cancelCardEdit() {
         if (target != Target.CARD) return
         cardDraft = ""
-        target = if (expanded) Target.INSTRUCTION else Target.HOST
+        target = restingTarget
     }
 
     // MARK: 截图、仪器测试用
