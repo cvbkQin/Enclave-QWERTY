@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.sp
  * 表情面板、整页候选打开时整块换掉；九宫格侧边拼音列、运算符列、横屏中间那块盖在对应位置上。
  */
 @Composable
-fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
+fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclavekb.enclave.ime.ai.AiController? = null) {
     val m = model.metrics
     val keysDescription = stringResource(R.string.ime_keys_area)
     BoxWithConstraints(modifier.fillMaxWidth().height(m.keysHeight.dp)) {
@@ -107,7 +107,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier) {
                 )
                 layout.pinyinColumn?.let { SidePinyinColumn(model, it) }
                 layout.operatorColumn?.let { OperatorColumn(model, it) }
-                layout.middle?.let { LandscapeMiddle(model, it) }
+                layout.middle?.let { LandscapeMiddle(model, it, ai) }
                 if (!model.nineGrid) KeyBubbles(model, layout, width)
                 when (val popup = model.popup) {
                     is KeyPopup.Alternates -> AlternatesView(popup.popup)

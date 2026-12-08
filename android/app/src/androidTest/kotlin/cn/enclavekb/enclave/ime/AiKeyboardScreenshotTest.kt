@@ -1,6 +1,7 @@
 package cn.enclavekb.enclave.ime
 
 import android.content.ComponentName
+import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ActivityScenario
@@ -8,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -202,6 +204,58 @@ class AiKeyboardScreenshotTest {
             shots(service(scenario), "-dark")
             val dark = service(scenario)
             main { dark.ai.debugScene("bar") }
+            // 横屏九宫格分栏（转屏，不改屏幕大小）：AI 栏、识意框、回答卡、提示卡都在按键中间那块里。
+            shell("cmd uimode night no")
+            SystemClock.sleep(1500)
+            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            SystemClock.sleep(2500)
+            landscapeNineShots(service(scenario), "")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(1500)
+            landscapeNineShots(service(scenario), "-dark")
+            shell("cmd uimode night no")
+        }
+    }
+
+    /**
+     * 07-8：横屏九宫格分栏时的 AI（照 iOS 0.98 LandscapeNineMiddle，LN1）：中间那块第一行是 AI 栏，
+     * 下面三行那么高的一块放联想；展开时左边替换键，右边识意框或回答卡（左边模式列「切换」在两个之间换），
+     * 没配接口、第一次发送前的提示卡也放在这一块里上下滑。
+     */
+    private fun landscapeNineShots(service: EnclaveImeService, suffix: String) {
+        waitFor("横屏") { service.model.landscape.takeIf { it } }
+        main {
+            service.model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+            service.ai.reload()
+            service.ai.debugScene("bar")
+        }
+        waitFor("横屏九宫格分栏") { service.model.landscapeSplit.takeIf { it } }
+        shot("ai-40-land-nine-bar$suffix")
+        // 风格下拉框跟着中间那块里的风格键弹出。
+        main { service.ai.debugScene("dropdown") }
+        shot("ai-41-land-nine-dropdown$suffix")
+        // 展开：打字进识意框，这块是识意框。
+        main { service.ai.debugScene("ask") }
+        assertTrue("展开后在识意框里打字", service.ai.target == AiController.Target.INSTRUCTION)
+        shot("ai-42-land-nine-ask$suffix")
+        // 有结果后点模式列的「切换」回到卡片（这里直接把打字交回对方输入框）。
+        for ((i, scene) in listOf("polish", "answer", "running").withIndex()) {
+            main {
+                service.ai.debugScene(scene)
+                service.ai.focusHostAfterResult()
+            }
+            shot("ai-%02d-land-nine-%s%s".format(43 + i, scene, suffix))
+        }
+        // 在卡片里改字：AI 栏那一行换成「正在修改」条，只有中间那块宽。
+        main { service.ai.debugScene("card") }
+        shot("ai-46-land-nine-card$suffix")
+        for ((i, scene) in listOf("noKey", "consent").withIndex()) {
+            main { service.ai.debugScene(scene) }
+            shot("ai-%02d-land-nine-%s%s".format(47 + i, scene, suffix))
+        }
+        main {
+            service.ai.debugScene("bar")
+            service.model.setLayout(KeyboardLayoutSetting.QWERTY)
         }
     }
 

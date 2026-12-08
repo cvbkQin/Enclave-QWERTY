@@ -281,6 +281,9 @@ fun TopRow(
     voiceStatusOpensApp: Boolean = false,
     /** 07-8：接上 AI 后工具栏换成 AI 栏（话筒在 AI 栏右边）。 */
     ai: cn.enclavekb.enclave.ime.ai.AiController? = null,
+    /** AI 栏左右留多少、这一行多宽（横屏九宫格中间那块：0、那块的宽）；null 照竖屏和按键对齐、占满屏宽。 */
+    aiInset: Float? = null,
+    aiWidth: Float? = null,
 ) {
     val colors = LocalKeyboardColors.current
     Box(modifier.fillMaxWidth()) {
@@ -293,10 +296,10 @@ fun TopRow(
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
-            ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model)
+            ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model, inset = aiInset, barWidth = aiWidth)
             ai != null -> cn.enclavekb.enclave.ime.ai.AiBar(ai, model, voiceStatus, voiceStatusOpensApp, mic = {
                 cn.enclavekb.enclave.ime.ai.AiMicKey(model, cn.enclavekb.enclave.ime.ai.chipHeight(model.landscape), MIC_CANCEL_DP.toFloat())
-            })
+            }, inset = aiInset)
             else -> Toolbar(model, voiceStatus, voiceStatusOpensApp)
         }
     }
@@ -717,9 +720,12 @@ fun OperatorColumn(model: KeyboardModel, frame: KRect) {
     }
 }
 
-/** 横屏九宫格中间那块（iOS LandscapeNineMiddle）：上面拼音、下面候选；没在打字时是工具栏。 */
+/**
+ * 横屏九宫格中间那块（iOS LandscapeNineMiddle，LN1）：打字中整块是候选；平时第一行是 AI 栏（没接 AI 时是工具栏），
+ * 下面三行那么高的一块放联想；展开回答卡、出提示卡时放在联想的位置（07-8，照 iOS 0.98），键盘不变高、按键不动。
+ */
 @Composable
-fun LandscapeMiddle(model: KeyboardModel, frame: KRect) {
+fun LandscapeMiddle(model: KeyboardModel, frame: KRect, ai: cn.enclavekb.enclave.ime.ai.AiController? = null) {
     val colors = LocalKeyboardColors.current
     val m = model.metrics
     Column(
@@ -732,10 +738,15 @@ fun LandscapeMiddle(model: KeyboardModel, frame: KRect) {
             // 打字中（LN1 ②）：整块都是候选，4 行、上下滑；拼音在左列（侧边拼音）。
             WordPanel(model, model.candidates, Modifier.weight(1f), candidates = true)
         } else {
-            // 平时（LN1 ①③）：第一行工具栏，下面面板放联想，没有联想时空着。
-            TopRow(model, null, Modifier.height((m.nineRowPitch - m.nineKeyInsetY * 2).dp))
+            // 平时（LN1 ①③）：第一行 AI 栏，下面面板放联想，没有联想时空着；
+            // 展开回答卡、出提示卡（LN1 ④）时下面这块换成卡片。
+            TopRow(model, null, Modifier.height((m.nineRowPitch - m.nineKeyInsetY * 2).dp), ai = ai, aiInset = 0f, aiWidth = frame.width)
             Spacer(Modifier.height((m.nineKeyInsetY * 2).dp))
-            WordPanel(model, model.predictions, Modifier.weight(1f), candidates = false)
+            if (ai != null && (ai.gate != null || ai.expanded)) {
+                cn.enclavekb.enclave.ime.ai.LandscapeAiPanel(ai, model, Modifier.weight(1f).fillMaxWidth())
+            } else {
+                WordPanel(model, model.predictions, Modifier.weight(1f), candidates = false)
+            }
         }
     }
 }
