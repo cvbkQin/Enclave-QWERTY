@@ -700,6 +700,6 @@
     <string name="feedback_thanks_plain">We read every one.</string>
     <string name="feedback_done">Done</string>
     <string name="dicts_need_privacy">Agree to the Privacy Policy to download online dictionaries.</string>
-    <string name="dicts_privacy_alert_title">Agree to the Privacy Policy before downloading online dictionaries</string>
-    <string name="dicts_privacy_alert_message">You can download and update online dictionaries after agreeing. Built-in dictionaries can still be turned on and off.</string>
+    <string name="dicts_privacy_alert_title">Agree to the Privacy Policy to download dictionaries</string>
+    <string name="dicts_privacy_alert_message">Agree first to download or update online dictionaries. Built-in dictionaries still work.</string>
 </resources>

@@ -700,6 +700,6 @@
     <string name="feedback_thanks_plain">すべて目を通します。</string>
     <string name="feedback_done">完了</string>
     <string name="dicts_need_privacy">プライバシーポリシーに同意すると、オンライン辞書をダウンロードできます。</string>
-    <string name="dicts_privacy_alert_title">オンライン辞書をダウンロードする前に、プライバシーポリシーに同意してください</string>
-    <string name="dicts_privacy_alert_message">同意すると、オンライン辞書のダウンロードと更新ができます。内蔵辞書はこれまでどおりオン・オフできます。</string>
+    <string name="dicts_privacy_alert_title">オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください</string>
+    <string name="dicts_privacy_alert_message">同意するとオンライン辞書のダウンロードと更新ができます。内蔵辞書はそのまま使えます。</string>
 </resources>

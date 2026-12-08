@@ -725,5 +725,6 @@ feedback_thanks_contact	我们会认真看每一条。你留了联系方式，�
 feedback_thanks_plain	我们会认真看每一条。	-	-
 feedback_done	完成	-	-
 dicts_need_privacy	同意隐私政策后可以下载在线词库	Agree to the Privacy Policy to download online dictionaries.	プライバシーポリシーに同意すると、オンライン辞書をダウンロードできます。
-dicts_privacy_alert_title	下载在线词库之前，先同意隐私政策	Agree to the Privacy Policy before downloading online dictionaries	オンライン辞書をダウンロードする前に、プライバシーポリシーに同意してください
-dicts_privacy_alert_message	同意后才能下载、更新在线词库。内置词库照常能开关。	You can download and update online dictionaries after agreeing. Built-in dictionaries can still be turned on and off.	同意すると、オンライン辞書のダウンロードと更新ができます。内蔵辞書はこれまでどおりオン・オフできます。
+# 02 定的文字；03 把 iOS 改好合进来后，英文、日文改成「-」从 iOS 取
+dicts_privacy_alert_title	下载在线词库之前，先同意隐私政策	Agree to the Privacy Policy to download dictionaries	オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください
+dicts_privacy_alert_message	同意后才能下载、更新在线词库。内置词库照常能开关。	Agree first to download or update online dictionaries. Built-in dictionaries still work.	同意するとオンライン辞書のダウンロードと更新ができます。内蔵辞書はそのまま使えます。

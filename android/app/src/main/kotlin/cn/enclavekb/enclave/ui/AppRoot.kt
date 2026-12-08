@@ -149,7 +149,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             onDismissRequest = close,
             title = { Text(stringResource(R.string.dicts_privacy_alert_title)) },
             text = { Text(stringResource(R.string.dicts_privacy_alert_message)) },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { close(); nav.push(Route.Privacy) }) { Text(stringResource(R.string.privacy_read_agree)) } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { close(); nav.push(Route.PrivacyWelcome) }) { Text(stringResource(R.string.privacy_read_agree)) } },
             dismissButton = { androidx.compose.material3.TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
