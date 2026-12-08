@@ -224,7 +224,8 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
                 IconBlock(R.drawable.ic_doc)
                 Column(Modifier.padding(start = 14.dp)) {
                     Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val time = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    val time = // 和 iOS 一样只写月、日、时、分，不带年份（02 复查 r4）。
+                        java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "MMMdHm"), java.util.Locale.getDefault())
                         .format(java.util.Date((file.manifest.exportedAt * 1000).toLong()))
                     // 设备名太长时只截设备名，「· 时间」固定显示在后面（02 复查 r3）。按格式串里设备名的位置拆成前后两段，各语言语序都对。
                     val (head, tail) = stringResource(R.string.backup_from, "\u0000", time).split('\u0000', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
