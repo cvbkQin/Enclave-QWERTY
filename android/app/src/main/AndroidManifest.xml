@@ -44,5 +44,19 @@
             android:name=".rime.DeployService"
             android:exported="false"
             android:process=":deploy" />
+
+        <!--
+          分享双拼键位图（07-6，对照清单第 14 条）：缓存目录 share/ 下画好的 PNG 经它交给系统分享面板，只临时授权读这一个文件。
+          不导出；不申请存储权限。
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
     </application>
 </manifest>

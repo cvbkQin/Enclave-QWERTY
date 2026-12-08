@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,19 +13,27 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,14 +52,17 @@ import cn.enclavekb.enclave.settings.DoublePinyin
 import cn.enclavekb.enclave.settings.DoublePinyinHintMode
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin as SchemeRules
 
 /**
  * 双拼方案（iOS SettingsView.swift 的 DoublePinyinView，设计稿 SP5）：「打法」选了双拼，键盘页多一行进来。
- * 方案 → 键上提示 → 键盘预览 → 零声母 → 输入（也认全拼）。
+ * 方案 → 键上提示 → 键盘预览 → 零声母 → 分享键位图（SP8，KeymapPoster）→ 输入（也认全拼）。
  * 换方案、开关「也认全拼」由 EnclaveApplication 收设置变化自动重新部署词库；键上提示只是键盘怎么画
  * （键盘读同一个 doublePinyinHintMode），不用部署。
- * iOS 有、这一版没做的：分享键位图（SP8）和双拼练习（P3-11，要键盘配合练习模式），另做。
+ * iOS 有、这一版没做的：双拼练习（P3-11，要键盘配合练习模式），另做。
  */
 @Composable
 fun DoublePinyinScreen(onBack: () -> Unit) {
@@ -90,11 +102,47 @@ fun DoublePinyinScreen(onBack: () -> Unit) {
             ZeroInitialCard(rules)
         }
 
+        Group(footer = stringResource(R.string.dp_share_footer)) {
+            ShareKeymapRow(rules, schemeTitle(current))
+        }
+
         Group(header = stringResource(R.string.dp_input), footer = stringResource(R.string.dp_mix_footer)) {
             SwitchRow(stringResource(R.string.dp_mix), settings.doublePinyinMixFull, stringResource(R.string.dp_mix_sub)) {
                 Prefs.setSettings("doublePinyinMixFull", it)
             }
         }
+    }
+}
+
+/**
+ * 「分享键位图」（iOS shareKeymap）：当前方案、当前深浅色的键位图在后台画好、存成 PNG，再弹系统分享面板。
+ * 画图要零点几秒，画的时候这一行不能再点。画不出来（极少见，比如缓存满了）就不弹，和 iOS 一样不提示。
+ */
+@Composable
+private fun ShareKeymapRow(rules: SchemeRules, title: String) {
+    val context = LocalContext.current
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !busy) {
+                busy = true
+                scope.launch {
+                    val file = runCatching { withContext(Dispatchers.Default) { KeymapPoster.write(context, rules, title, dark) } }.getOrNull()
+                    busy = false
+                    if (file != null) runCatching { KeymapPoster.share(context, file) }
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_share), contentDescription = null, Modifier.size(20.dp), tint = color)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.dp_share_keymap), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = color)
     }
 }
 
