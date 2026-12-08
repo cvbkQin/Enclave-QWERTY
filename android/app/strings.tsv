@@ -578,3 +578,14 @@ ime_dp_flypy	小鹤双拼	-	-
 ime_dp_ziranma	自然码	-	-
 ime_dp_commit_full	上屏全拼	-	-
 ime_dp_full_tip	点拼音，直接上屏字母 %1$s	Tap the pinyin to insert %1$s	ピンインをタップで %1$s を入力
+# 按键判定（07-4，iOS App/TouchCalibrationSection.swift、SettingsView.swift 键盘页那一行）
+touch_title	按键判定	-	-
+touch_note	只记落点，不记内容	-	-
+touch_taps	次按键 · %1$s 个键已校准	-	-
+# iOS 写 iPhone，安卓写手机
+touch_footer	颜色越深学得越多。删掉的那下不算，数据不离开手机。	Darker means more learned. Taps you delete don't count, and nothing leaves this phone.	色が濃いほどよく学習しています。削除した入力は数えず、データは端末の外に出ません。
+touch_toggle	按手指习惯校准	-	-
+touch_reset	重置校准	-	-
+touch_reset_title	重置手指习惯？	-	-
+touch_reset_confirm	重置	-	-
+touch_row_on	按手指习惯 · %1$s 个键	-	-

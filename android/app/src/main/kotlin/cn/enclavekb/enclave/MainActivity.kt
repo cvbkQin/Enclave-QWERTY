@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // 只有 debug 包：截图脚本放一个示例配置和几条历史（假 Key，不发请求）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
+        // 只有 debug 包：截图脚本放一份假的手指习惯，看「按键判定」页的格子（07-4）。
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
             ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null

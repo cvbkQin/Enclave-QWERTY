@@ -558,4 +558,13 @@
     <string name="ime_dp_ziranma">Ziranma</string>
     <string name="ime_dp_commit_full">Insert the full pinyin</string>
     <string name="ime_dp_full_tip">Tap the pinyin to insert %1$s</string>
+    <string name="touch_title">Key detection</string>
+    <string name="touch_note">Tap spots only, never text</string>
+    <string name="touch_taps">taps · %1$s keys adjusted</string>
+    <string name="touch_footer">Darker means more learned. Taps you delete don\'t count, and nothing leaves this phone.</string>
+    <string name="touch_toggle">Learn how I tap</string>
+    <string name="touch_reset">Reset</string>
+    <string name="touch_reset_title">Reset what was learned?</string>
+    <string name="touch_reset_confirm">Reset</string>
+    <string name="touch_row_on">Learned · %1$s keys</string>
 </resources>

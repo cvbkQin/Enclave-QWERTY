@@ -558,4 +558,13 @@
     <string name="ime_dp_ziranma">自然码</string>
     <string name="ime_dp_commit_full">上屏全拼</string>
     <string name="ime_dp_full_tip">点拼音，直接上屏字母 %1$s</string>
+    <string name="touch_title">按键判定</string>
+    <string name="touch_note">只记落点，不记内容</string>
+    <string name="touch_taps">次按键 · %1$s 个键已校准</string>
+    <string name="touch_footer">颜色越深学得越多。删掉的那下不算，数据不离开手机。</string>
+    <string name="touch_toggle">按手指习惯校准</string>
+    <string name="touch_reset">重置校准</string>
+    <string name="touch_reset_title">重置手指习惯？</string>
+    <string name="touch_reset_confirm">重置</string>
+    <string name="touch_row_on">按手指习惯 · %1$s 个键</string>
 </resources>
