@@ -139,6 +139,44 @@ class KeyboardModelTest {
     }
 
     @Test
+    fun doublePinyinPractice() {
+        // 07-4（iOS practiceActive）：App 的练习框里，双拼全键盘中文才算练习；提示按框里已经按对的键走。
+        platform.prefs[KeyboardModel.PREF_HINT_MODE] = "dynamic"
+        model.startInput(HostField.TEXT, HostReturn.GO)
+        model.practiceField = true
+        assertFalse("全拼不算练习", model.practiceActive)
+        model.doublePinyin = DoublePinyin.FLYPY
+        assertTrue(model.practiceActive)
+        assertEquals(DoublePinyin.HintPhase.Initial, model.keyHintPhase)
+        model.practiceTyped = "l"
+        assertEquals(DoublePinyin.HintPhase.Final('l'), model.keyHintPhase)
+        // 老按错的韵母：「跟着按键变」时排前、写深；固定档不分轻重。
+        model.doublePinyinWeakUnits = setOf("iang")
+        assertEquals(setOf("iang"), model.keyHintWeak)
+        platform.prefs[KeyboardModel.PREF_HINT_MODE] = "fixed"
+        model.startInput(HostField.TEXT, HostReturn.GO, restarting = true)
+        model.reloadSettings()
+        assertEquals(DoublePinyin.HintPhase.All, model.keyHintPhase)
+        assertEquals(emptySet<String>(), model.keyHintWeak)
+        // 英文、九宫格、在拼、框里多于两个字都不算。
+        model.perform(KeyKind.ToggleChinese)
+        assertFalse(model.practiceActive)
+        model.perform(KeyKind.ToggleChinese)
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertFalse(model.practiceActive)
+        model.setLayout(KeyboardLayoutSetting.QWERTY)
+        model.practiceTyped = "abc"
+        assertFalse(model.practiceActive)
+        model.practiceTyped = ""
+        model.apply(InputOutput(preedit = "n", candidates = listOf("你"), raw = "n"))
+        assertFalse(model.practiceActive)
+        model.apply(InputOutput())
+        assertTrue(model.practiceActive)
+        model.practiceField = false
+        assertFalse(model.practiceActive)
+    }
+
+    @Test
     fun doublePinyinCommitFullPinyin() {
         model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "nihao"))
         assertFalse("全拼时拼音行不能点", model.canCommitFullPinyin)

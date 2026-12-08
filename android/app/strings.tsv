@@ -589,3 +589,36 @@ touch_reset	重置校准	-	-
 touch_reset_title	重置手指习惯？	-	-
 touch_reset_confirm	重置	-	-
 touch_row_on	按手指习惯 · %1$s 个键	-	-
+# 双拼练习（07-4，iOS App/DoublePinyinPracticeView.swift、Shared/DoublePinyinPractice.swift、SettingsView.swift 双拼页那一行）
+dp_practice_title	双拼练习	-	-
+dp_practice_section	练习	-	-
+dp_practice_row_sub	基础 · 词组 · 短句，按错马上提示	-	-
+dp_practice_never	没练过	-	-
+dp_practice_summary	正确率 %1$s%	-	-
+dp_practice_week	最近 7 天	-	-
+dp_practice_accuracy	正确率	-	-
+dp_practice_per_minute	字 / 分	-	-
+dp_practice_minutes	分钟	-	-
+dp_practice_weak	老按错的	-	-
+dp_practice_weak_footer	这几个键在「跟着按键变」的提示里会排在前面、字更深一点。	-	-
+dp_practice_levels	级别	-	-
+dp_practice_level_basic	基础 · 看字按键	-	-
+dp_practice_short_basic	基础	-	-
+dp_practice_words	词组	-	-
+dp_practice_sentences	短句	-	-
+dp_practice_locked	词组练到 60% 解锁	-	-
+dp_practice_continue	继续练「%1$s」	-	-
+dp_practice_done	%1$s · 练完了	-	-
+dp_practice_close	关闭	-	-
+# iOS 把键帽夹在两段字中间（日文后面还有一段），安卓写成一句、%3$s 换成键帽
+dp_practice_wrong	按成了 %1$s，%2$s 在 %3$s	That's %1$s. %2$s is on %3$s	%1$s になりました。%2$s は %3$s にあります
+dp_practice_first_ok	第一下对了，接着按 %1$s	-	-
+dp_practice_initial_ok	声母 %1$s 对了，接着按 %2$s	-	-
+dp_practice_prompt	按这个字的双拼	-	-
+dp_practice_this_set	这一组	-	-
+dp_practice_stats	正确率 · %1$s 字 / 分 · %2$s	-	-
+dp_practice_missed	这组按错的	-	-
+dp_practice_again	再来一组	-	-
+dp_practice_try	去练「%1$s」	-	-
+dp_practice_min_sec	%1$s 分 %2$s 秒	-	-
+dp_practice_sec	%1$s 秒	-	-

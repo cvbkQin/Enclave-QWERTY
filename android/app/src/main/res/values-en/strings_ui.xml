@@ -567,4 +567,35 @@
     <string name="touch_reset_title">Reset what was learned?</string>
     <string name="touch_reset_confirm">Reset</string>
     <string name="touch_row_on">Learned · %1$s keys</string>
+    <string name="dp_practice_title">Practice</string>
+    <string name="dp_practice_section">Practice</string>
+    <string name="dp_practice_row_sub">Basics · words · sentences, with instant feedback</string>
+    <string name="dp_practice_never">Not yet</string>
+    <string name="dp_practice_summary">%1$s%% correct</string>
+    <string name="dp_practice_week">Last 7 days</string>
+    <string name="dp_practice_accuracy">Accuracy</string>
+    <string name="dp_practice_per_minute">chars / min</string>
+    <string name="dp_practice_minutes">minutes</string>
+    <string name="dp_practice_weak">Often missed</string>
+    <string name="dp_practice_weak_footer">These come first and darker in the \"Follow typing\" hints.</string>
+    <string name="dp_practice_levels">Levels</string>
+    <string name="dp_practice_level_basic">Basics · see and type</string>
+    <string name="dp_practice_short_basic">Basics</string>
+    <string name="dp_practice_words">Words</string>
+    <string name="dp_practice_sentences">Sentences</string>
+    <string name="dp_practice_locked" formatted="false">Unlocks at 60% of Words</string>
+    <string name="dp_practice_continue">Continue %1$s</string>
+    <string name="dp_practice_done">%1$s · Done</string>
+    <string name="dp_practice_close">Close</string>
+    <string name="dp_practice_wrong">That\'s %1$s. %2$s is on %3$s</string>
+    <string name="dp_practice_first_ok">Good. Now the rest of %1$s</string>
+    <string name="dp_practice_initial_ok">Initial %1$s ✓. Now %2$s</string>
+    <string name="dp_practice_prompt">Type this character in double pinyin</string>
+    <string name="dp_practice_this_set">This set</string>
+    <string name="dp_practice_stats">accuracy · %1$s chars/min · %2$s</string>
+    <string name="dp_practice_missed">Missed in this set</string>
+    <string name="dp_practice_again">Another set</string>
+    <string name="dp_practice_try">Try %1$s</string>
+    <string name="dp_practice_min_sec">%1$sm %2$ss</string>
+    <string name="dp_practice_sec">%1$ss</string>
 </resources>

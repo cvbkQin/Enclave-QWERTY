@@ -35,6 +35,13 @@ sealed interface Route {
     data object DoublePinyin : Route
     /** 键盘 › 按键判定（07-4，iOS TouchCalibrationView）。 */
     data object TouchCalibration : Route
+    /** 双拼方案 › 双拼练习（07-4，iOS DoublePinyinPracticeView）。 */
+    data object DoublePinyinPractice : Route
+    /** 练一组（iOS fullScreenCover）。demo：debug 截图用，直接放一组练完的。 */
+    data class DoublePinyinPracticeSession(
+        val level: cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel,
+        val demo: Boolean = false,
+    ) : Route
     data object Voice : Route
     data object Backup : Route
     data object Language : Route
@@ -61,6 +68,11 @@ fun routeNamed(name: String): Route? = when (name) {
     "Fuzzy" -> Route.Fuzzy
     "DoublePinyin" -> Route.DoublePinyin
     "TouchCalibration" -> Route.TouchCalibration
+    "DoublePinyinPractice" -> Route.DoublePinyinPractice
+    "DoublePinyinPracticeSession" -> Route.DoublePinyinPracticeSession(cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel.BASIC)
+    "DoublePinyinPracticeResults" -> if (cn.enclavekb.enclave.BuildConfig.DEBUG) {
+        Route.DoublePinyinPracticeSession(cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel.BASIC, demo = true)
+    } else null
     "Voice" -> Route.Voice
     "Backup" -> Route.Backup
     "Language" -> Route.Language
@@ -122,6 +134,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
+            Route.DoublePinyinPractice -> DoublePinyinPracticeScreen(back) { nav.push(Route.DoublePinyinPracticeSession(it)) }
+            is Route.DoublePinyinPracticeSession -> DoublePinyinPracticeSessionScreen(top.level, back, top.demo)
             Route.Voice -> VoiceScreen(back)
             Route.Backup -> BackupScreen(back)
             Route.Language -> LanguageScreen(back)

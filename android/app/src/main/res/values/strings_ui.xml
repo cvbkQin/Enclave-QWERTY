@@ -567,4 +567,35 @@
     <string name="touch_reset_title">重置手指习惯？</string>
     <string name="touch_reset_confirm">重置</string>
     <string name="touch_row_on">按手指习惯 · %1$s 个键</string>
+    <string name="dp_practice_title">双拼练习</string>
+    <string name="dp_practice_section">练习</string>
+    <string name="dp_practice_row_sub">基础 · 词组 · 短句，按错马上提示</string>
+    <string name="dp_practice_never">没练过</string>
+    <string name="dp_practice_summary">正确率 %1$s%%</string>
+    <string name="dp_practice_week">最近 7 天</string>
+    <string name="dp_practice_accuracy">正确率</string>
+    <string name="dp_practice_per_minute">字 / 分</string>
+    <string name="dp_practice_minutes">分钟</string>
+    <string name="dp_practice_weak">老按错的</string>
+    <string name="dp_practice_weak_footer">这几个键在「跟着按键变」的提示里会排在前面、字更深一点。</string>
+    <string name="dp_practice_levels">级别</string>
+    <string name="dp_practice_level_basic">基础 · 看字按键</string>
+    <string name="dp_practice_short_basic">基础</string>
+    <string name="dp_practice_words">词组</string>
+    <string name="dp_practice_sentences">短句</string>
+    <string name="dp_practice_locked" formatted="false">词组练到 60% 解锁</string>
+    <string name="dp_practice_continue">继续练「%1$s」</string>
+    <string name="dp_practice_done">%1$s · 练完了</string>
+    <string name="dp_practice_close">关闭</string>
+    <string name="dp_practice_wrong">按成了 %1$s，%2$s 在 %3$s</string>
+    <string name="dp_practice_first_ok">第一下对了，接着按 %1$s</string>
+    <string name="dp_practice_initial_ok">声母 %1$s 对了，接着按 %2$s</string>
+    <string name="dp_practice_prompt">按这个字的双拼</string>
+    <string name="dp_practice_this_set">这一组</string>
+    <string name="dp_practice_stats">正确率 · %1$s 字 / 分 · %2$s</string>
+    <string name="dp_practice_missed">这组按错的</string>
+    <string name="dp_practice_again">再来一组</string>
+    <string name="dp_practice_try">去练「%1$s」</string>
+    <string name="dp_practice_min_sec">%1$s 分 %2$s 秒</string>
+    <string name="dp_practice_sec">%1$s 秒</string>
 </resources>
