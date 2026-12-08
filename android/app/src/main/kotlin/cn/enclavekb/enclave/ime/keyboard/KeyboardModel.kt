@@ -651,6 +651,23 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         quick.perform(action, item, output::paste)?.let { showToast(platform.text(it)) }
     }
 
+    /** 长按菜单里出不出绿色的「帮回这条」（iOS ClipMenu.showsHelp）：润色接口能用，单号、链接、纯数字、邮箱这类不出。 */
+    fun showsHelpFor(item: cn.enclavekb.enclave.clipboard.ClipItem): Boolean =
+        ai?.helpReplyAvailable == true && cn.enclavekb.enclave.ai.HelpReply.suits(item.text)
+
+    /**
+     * 剪贴板长按「帮回这条」（iOS helpFromClip）：用本机存好的这一条，不读剪贴板。先过接口和同意卡（这时面板还开着），
+     * 过了再把这条挪到最前、收起面板，用当前润色风格帮回。
+     */
+    fun helpFromClip(item: cn.enclavekb.enclave.clipboard.ClipItem) {
+        quick.menu = null
+        val ai = ai ?: return
+        ai.helpFromText(item.text) {
+            quick.bump(item)
+            closePanel()
+        }
+    }
+
     /** 点「点一下粘贴」那一行。 */
     fun pasteNewClipboard() {
         platform.feedback(FeedbackKind.CHARACTER)

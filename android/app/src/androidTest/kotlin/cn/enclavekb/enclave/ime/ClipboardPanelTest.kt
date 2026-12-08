@@ -11,6 +11,9 @@ import android.view.inputmethod.InputMethodManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.rime.RimeDeployer
@@ -19,8 +22,11 @@ import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.words.KeyboardPhrase
 import cn.enclavekb.enclave.words.WordStore
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -52,6 +58,28 @@ class ClipboardPanelTest {
 
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
 
+    /** 配一个假的润色接口和假 Key（不发请求），让「帮回这条」出来（07-8 的截图测试也这么配）。 */
+    private fun aiOn(service: EnclaveImeService) {
+        AiServices.init(context)
+        runBlocking {
+            AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
+            AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
+        }
+        AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
+        ConsentStore.revoke(AiServices.store)
+        main { service.ai.reload() }
+    }
+
+    private fun aiOff(service: EnclaveImeService? = null) {
+        AiServices.init(context)
+        AiServices.secrets.set(KeyAccounts.POLISH, null)
+        runBlocking {
+            AiServices.setNow("baseURL", null)
+            AiServices.setNow("model", null)
+        }
+        service?.let { main { it.ai.dismissGate(); it.ai.reload() } }
+    }
+
     @Before
     fun setUp() {
         assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
@@ -65,6 +93,8 @@ class ClipboardPanelTest {
                 it[PrefKeys.clipboardAutoSave.key] = false
                 it.remove(PrefKeys.clipboardPanelLeftAt)
                 it.remove(PrefKeys.quickSplit)
+                // 截中文界面给 02（模拟器系统是英文，键盘跟着 App 语言走）。
+                it[PrefKeys.appLanguage] = "zh"
             }
         }
         ClipboardRecords.clear()
@@ -72,8 +102,14 @@ class ClipboardPanelTest {
 
     @After
     fun tearDown() {
+        aiOff()
         shell("cmd uimode night no")
-        runBlocking { Prefs.edit { it[PrefKeys.clipboardAutoSave.key] = false } }
+        runBlocking {
+            Prefs.edit {
+                it[PrefKeys.clipboardAutoSave.key] = false
+                it.remove(PrefKeys.appLanguage)
+            }
+        }
         ClipboardRecords.clear()
         shell("ime reset")
     }
@@ -201,6 +237,26 @@ class ClipboardPanelTest {
         }
     }
 
+    /** 「帮回这条」：没配接口时不出；配了以后先出同意卡（面板还开着），不读剪贴板。 */
+    @Test
+    fun helpFromClipAsksConsentFirst() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            copy("周五下午能来开会吗")
+            open(service)
+            val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == "周五下午能来开会吗" } }
+            assertFalse("没配接口不出", service.model.showsHelpFor(item))
+            aiOn(service)
+            assertTrue(service.model.showsHelpFor(item))
+            main { service.model.helpFromClip(item) }
+            assertNotNull("先出同意卡", service.ai.gate)
+            assertEquals("同意前面板不收", KeysPanel.QUICK, service.model.panel)
+            main { service.ai.dismissGate() }
+            aiOff(service)
+            main { service.model.closePanel() }
+        }
+    }
+
     /** 面板截图：常用语三条、剪贴板几条（最新的标「新」）、像密码的一行；浅色、深色；再截一张长按菜单。 */
     @Test
     fun screenshots() {
@@ -223,9 +279,17 @@ class ClipboardPanelTest {
             copy("这是刚复制的一段话，打开面板时存成第一条")
             open(service)
             shot("40-quick")
-            main { service.model.quick.menu = service.model.quick.clips.getOrNull(1)?.id }
+            // 长按菜单：配了润色接口才有绿色的「帮回这条」；链接不出。
+            aiOn(service)
+            main {
+                val clips = service.model.quick.clips
+                assertTrue(service.model.showsHelpFor(clips.first { it.text == "好的，周五见" }))
+                assertFalse(service.model.showsHelpFor(clips.first { it.text.startsWith("https://") }))
+                service.model.quick.menu = clips.getOrNull(1)?.id
+            }
             shot("41-quick-menu")
             main { service.model.quick.menu = null }
+            aiOff(service)
             copy("Pa55word!", sensitive = true)
             open(service)
             shot("42-quick-sensitive")
@@ -236,12 +300,14 @@ class ClipboardPanelTest {
             service = service(scenario)
             open(service)
             shot("40-quick-dark")
+            aiOn(service)
             main { service.model.quick.menu = service.model.quick.clips.getOrNull(1)?.id }
             shot("41-quick-menu-dark")
             main {
                 service.model.quick.menu = null
                 service.model.closePanel()
             }
+            aiOff(service)
         }
         WordStore.savePhrases(emptyList())
     }

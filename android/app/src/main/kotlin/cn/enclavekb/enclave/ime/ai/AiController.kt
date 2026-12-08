@@ -1017,8 +1017,21 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return text
         }
 
-    /** 帮回一次：回剪贴板里对方的那句话，用当前润色风格，识意框里的字是要求，输入框里自己打的字当「我想说的意思」。 */
-    fun startHelpReply(fromPin: Boolean = false, keepPin: Boolean = false, style: StylePreset? = null) {
+    /**
+     * 07-9：剪贴板记录长按「帮回这条」（iOS helpFromClip）：用给的这段（本机存好的那条，不读剪贴板）。
+     * 先过接口和同意（没过就出卡片，同意后再走一遍），过了先做 [before]（挪到最前、收起面板），再帮回。
+     */
+    fun helpFromText(text: String, before: () -> Unit) {
+        if (!passGate { helpFromText(text, before) }) return
+        before()
+        startHelpReply(given = text)
+    }
+
+    /**
+     * 帮回一次：回剪贴板里对方的那句话，用当前润色风格，识意框里的字是要求，输入框里自己打的字当「我想说的意思」。
+     * given：从剪贴板记录发起时给的那段（07-9），不读剪贴板，也不接着回卡上那一版。
+     */
+    fun startHelpReply(fromPin: Boolean = false, keepPin: Boolean = false, style: StylePreset? = null, given: String? = null) {
         endCelebration()
         if (isRunning) {
             stop()
@@ -1030,17 +1043,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             runHelpWait(style)
             return
         }
-        if (!passGate { startHelpReply(fromPin, keepPin, style) }) return
+        if (!passGate { startHelpReply(fromPin, keepPin, style, given) }) return
         reload()
         var message: String
         var again = false
-        val source = HelpWait.againSource(expanded, helpShowsPending, session?.currentReplySource)
+        val source = if (given == null) HelpWait.againSource(expanded, helpShowsPending, session?.currentReplySource) else null
         if (source != null) {
             message = source.message
             again = true
         } else {
-            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。
-            message = (helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
+            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。从剪贴板记录发起的用那一条（07-9）。
+            message = (given ?: helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
             if (message.isEmpty()) {
                 markHelpCopyUsed()
                 host.toast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))

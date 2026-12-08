@@ -401,6 +401,8 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val installed = items.filter { ext.isDownloaded(it.id) }
     val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
+    // 打开分组页拉一次清单（和 iOS 一样；词库首页不拉，05 隐私政策）。
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
     Page(familyName(family, ext, lang), onBack) {
         if (installed.isNotEmpty()) {
             val words = installed.filter { ext.isOn(it.id) }.sumOf { i -> ext.installed.first { it.id == i.id }.entries }

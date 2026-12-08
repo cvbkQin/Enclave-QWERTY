@@ -58,6 +58,8 @@ kb_nine_footer	英文总是用全键盘。全拼 / 双拼在选全键盘后出�
 layout_nine_short	九宫格	-	-
 layout_qwerty	全键盘（26 键）	-	-
 layout_qwerty_short	全键盘	-	-
+kb_layout_full_detail	全拼	Full pinyin	全拼
+kb_layout_double_detail	双拼 · %1$s	Double · %1$s	双拼・%1$s
 kb_typing	打法	-	-
 kb_full	全拼	-	-
 kb_double	双拼	Double	-
@@ -92,13 +94,16 @@ dp_mix	也认全拼	-	-
 dp_mix_sub	双拼时打 zhangsan 这样的全拼也能出字	-	-
 dp_mix_footer	默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。只是偶尔想打全拼，点拼写栏里的全拼就能上屏字母。	-	-
 kb_quick_punct	「，。」键	-	-
+kb_quick_punct_sub	点出逗号，上滑出句号	-	-
 kb_quick_punct_footer	「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。	-	-
 kb_left_of_space	空格左边	-	-
 kb_right_of_space	空格右边	-	-
 kb_pinyin	拼音	-	-
-kb_pinyin_display	拼音显示	-	-
 kb_pinyin_row	上方一行	Above	上の行
 kb_pinyin_side	侧边	Side	横
+kb_pinyin_row_desc	候选栏上面单独一行	A row above the candidates	候補の上に 1 行
+kb_pinyin_side_desc	九宫格在左边一列选拼音	9-key: pick pinyin in the left column	10キーは左の列でピンインを選ぶ
+kb_pinyin_display_footer	拼音显示：在键盘上长按「中/英」也能切换。	Pinyin display: you can also long-press 中/英 on the keyboard to switch.	ピンインの表示：キーボードの「中/英」を長押ししても切り替えられます。
 kb_correction_qwerty	全键盘自动纠错	-	-
 kb_correction_qwerty_sub	拼音像打错时，候选里给出改对的词；双拼也算	-	-
 kb_correction_nine	九宫格自动纠错	-	-
@@ -126,35 +131,30 @@ fuzzy_on_count	已开 %1$s 组	On: %1$s	%1$s 組オン
 fuzzy_initials	声母	-	-
 fuzzy_finals	韵母	-	-
 fuzzy_footer	例：开了 z = zh，打 zi 也会出「知」。开得越多，候选越杂，按自己的口音选几组就好。	-	-
+fuzzy_presets	快速选择	-	-
+fuzzy_preset_off	全部关闭	-	-
+fuzzy_preset_retroflex	平翘舌不分	-	-
+fuzzy_preset_nasal	前后鼻音不分	-	-
+fuzzy_preset_southern	南方口音	-	-
+fuzzy_apply	应用并重新部署词库	-	-
+fuzzy_applied	已生效，切回键盘就能用。	-	-
+fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	-	-
 # 词库
 deploy_running	正在部署…	-	-
 deploy_failed	部署失败	-	-
 deploy_needed	需要重新部署	-	-
 deploy_ready	已就绪	-	-
-deploy_copying	正在拷贝词库文件 %1$s/%2$s…	Copying dictionary files %1$s/%2$s…	辞書ファイルをコピー中 %1$s/%2$s…
-deploy_took	用时 %1$s 秒	Took %1$s s	所要 %1$s 秒
 dicts_title	词库	-	-
 dicts_deploy_footer	词库在手机上编译，开关扩展词库、下完整句模型后会自动重新部署。	The dictionary is built on your phone. It rebuilds automatically after you change extra dictionaries or download the sentence model.	辞書はスマートフォン上で作成します。追加辞書を切り替えたり文モデルをダウンロードしたりすると、自動で作り直します。
 dicts_pinyin_dict	万象拼音	-	-
 dicts_redeploy	重新部署词库	-	-
-dicts_builtin	内置词库	Built-in dictionaries	内蔵辞書
-dicts_builtin_footer	随 App 带着，也会跟着服务器更新，不用单独下载。点一下可以关掉或删除。	Comes with the app and also updates from the server; no separate download. Tap one to turn it off or remove it.	アプリに同梱され、サーバーからも更新されます。個別のダウンロードは不要です。タップするとオフにしたり削除したりできます。
 dicts_entries	%1$s 条	%1$s entries	%1$s 語
-dicts_removed_builtin	已删除的内置词库	Removed built-in dictionaries	削除した内蔵辞書
 dicts_restore	恢复	Restore	戻す
-dicts_online	在线词库	Online dictionaries	オンライン辞書
-dicts_online_footer	从飞地服务器下载，下完自动校验。	Downloaded from the Enclave server and verified automatically.	Enclave のサーバーからダウンロードし、自動で検証します。
 dicts_download_failed	词库列表读不到，请检查网络后再试。	Can't load the dictionary list. Check your connection and try again.	辞書の一覧を読み込めません。ネットワークを確認してもう一度お試しください。
 dicts_imported	导入的词库	Imported dictionaries	読み込んだ辞書
-dicts_import_footer	支持搜狗细胞词库（.scel）和 Rime 词库（.dict.yaml）。只在手机上处理，不上传。	Supports Sogou cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Processed on your phone, never uploaded.	Sogou セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応しています。スマートフォン上で処理し、アップロードしません。
 dicts_import	导入词库	Import dictionary	辞書を読み込む
 dicts_auto_update	自动更新词库	Update dictionaries automatically	辞書を自動更新
-dicts_auto_update_footer	打开 App 时每周最多检查一次，只下载有新版的词库。	Checks at most once a week when you open the app and downloads only dictionaries with a new version.	アプリを開いたときに週 1 回まで確認し、新しい版がある辞書だけをダウンロードします。
 dicts_checking	正在检查…	Checking…	確認中…
-dicts_check_none	都是最新的。	Everything is up to date.	すべて最新です。
-dicts_check_failed	检查失败，请检查网络后再试。	Check failed. Check your connection and try again.	確認できませんでした。ネットワークを確認してもう一度お試しください。
-dicts_check_updated	更新了 %1$s 个词库。	Updated %1$s dictionaries.	%1$s 個の辞書を更新しました。
-dicts_check_now	现在检查	Check now	今すぐ確認
 dicts_license_note	词库的来源和许可在「设置 › 关于飞地输入法 › 开源许可」里。	Dictionary sources and licenses are in Settings › About Enclave › Open source licenses.	辞書の出典とライセンスは「設定 › Enclave について › オープンソースライセンス」にあります。
 dicts_format_scel	细胞词库	-	-
 dicts_format_rime	Rime 词库	-	-
@@ -167,6 +167,59 @@ dicts_unavailable	暂不可用	Unavailable	利用できません
 dicts_download	下载	-	-
 dicts_update	更新	-	-
 dicts_rename	改名	Rename	名前を変更
+# 词库页两层（07-6，对照清单第 4 条）：三张卡、扩展词库两行，点进热门词库、导入的词库
+dicts_status_deploying	正在部署	-	-
+dicts_status_needed	未部署	-	-
+dicts_deployed_on	%1$s 部署	-	-
+dicts_about_size	约 %1$s	About %1$s	約 %1$s
+dicts_fuzzy_count	模糊拼音 %1$s 组	-	-
+dicts_wanxiang_license	万象拼音词库，CC BY 4.0	-	-
+dicts_english	英文词库	-	-
+dicts_builtin_note	已内置	-	-
+dicts_english_count	6 万	-	-
+dicts_english_unit	个单词 · 1.6 MB	-	-
+dicts_english_where	在 键盘 › 英文 里开关	-	-
+dicts_english_detail	英文状态下打字时补全单词（tomo → tomorrow），打完一个词接着推荐下一个。单词表来自万象拼音（CC BY 4.0），词组搭配来自 Tatoeba 例句（CC BY 2.0 FR）。	-	-
+dicts_ext_header	扩展词库 · 已开 %1$s 个，约 %2$s	Extra dictionaries · %1$s on, about %2$s	拡張辞書 · %1$s 個オン、約 %2$s
+dicts_ext_footer	扩展词库的词排在基础词库后面，不抢常用词的首选。	-	-
+dicts_hot	热门词库	-	-
+dicts_hot_sub	%1$s · 游戏、流行语、百科词库等	%1$s · games, slang, encyclopedia and more	%1$s · ゲーム、流行語、百科辞書など
+dicts_hot_on	已开 %1$s 个	-	-
+dicts_deploying_short	部署中…	-	-
+dicts_imported_sub	%1$s · 细胞词库、Rime 词库	%1$s · cell and Rime dictionaries	%1$s · セル辞書、Rime 辞書
+dicts_imported_empty_sub	细胞词库（.scel）、Rime 词库（.dict.yaml）	-	-
+dicts_imported_none	未导入	-	-
+ext_deploy_banner	正在把新词加进键盘…	-	-
+ext_deploy_left	还要%1$s	%1$s left	残り%1$s
+ext_deploy_almost	快好了	-	-
+ext_deploy_note	可以离开这页，也可以先用键盘打字；部署完新词才会出现。	-	-
+deploy_about_seconds	约 %1$s 秒	-	-
+deploy_about_minutes	约 %1$s 分钟	-	-
+dicts_auto_update_header	自动更新	-	-
+dicts_auto_update_sub	每 7 天检查一次，有新版就自动下载	-	-
+dicts_auto_update_on_footer	只更新你装着的词库，内置的也算；新词库不会自动装。下完马上自动装进键盘。	Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically. Updates go into the keyboard as soon as they're downloaded.	入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。更新はダウンロード後すぐにキーボードへ反映されます。
+dicts_auto_update_off_footer	关掉后不自动检查。有新版时那一行写「有新版本」，点一下手动更新；也可以点「检查更新」。	Nothing is checked automatically. Dictionaries with a new version say New version; tap one to update it, or tap Check Now.	自動では確認しません。新しい版がある辞書には「新しい版があります」と表示されるので、タップして手動で更新するか「今すぐ確認」をタップしてください。
+dicts_last_check	上次检查	-	-
+dicts_never_checked	还没查过	-	-
+dicts_check_button	检查更新	-	-
+dicts_up_to_date	刚刚 · 已是最新	-	-
+dicts_updated_n	更新了 %1$s 个	%1$s updated	%1$s 件更新
+dicts_check_unreachable	没连上服务器	-	-
+dicts_check_tomorrow	明天再自动试	-	-
+dicts_retry	重试	-	-
+ago_now	刚刚	-	-
+ago_minutes	%1$s 分钟前	-	-
+ago_hours	%1$s 小时前	-	-
+ago_one_day	1 天前	1 day ago	1 日前
+ago_days	%1$s 天前	%1$s days ago	%1$s 日前
+dicts_imported_header	已导入 · %1$s 个，约 %2$s	Imported · %1$s, about %2$s	読み込み済み · %1$s 個、約 %2$s
+dicts_imported_footer	点一行看详情、改名或删除。	Tap one to see details, rename or delete it.	タップで詳細・名前の変更・削除。
+dicts_imported_empty	还没有导入词库	-	-
+dicts_imported_empty_detail	可以在网上找细胞词库（.scel）或 Rime 词库（.dict.yaml），在这里导入，比如别的游戏、动漫、专业名词。	-	-
+dicts_import_file	从文件导入	-	-
+dicts_import_file_sub	支持细胞词库（.scel）和 Rime 词库（.dict.yaml），在本机转换，不上传	Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on your phone; nothing is uploaded.	セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。端末上で変換し、アップロードしません。
+dicts_import_more	列表里没有的（比如别的游戏、动漫），可以在网上找细胞词库（.scel）用这里导入。	-	-
+dict_badge_imported	导入	-	-
 dict_baike_cn	百科词库	-	-
 dict_baike_global	维基百科词库	-	-
 dict_lol	英雄联盟	-	-
@@ -189,14 +242,33 @@ grammar_footer	长句一次打对的更多，键盘内存会多用一些。	-	-
 grammar_delete	删除模型	-	-
 grammar_downloading	正在下载	-	-
 grammar_pause	暂停	-	-
-grammar_intro	万象语法模型，约 %1$s，不会自动下载。	Wanxiang grammar model, about %1$s; not downloaded automatically.	万象文法モデル、約 %1$s。自動ではダウンロードしません。
 grammar_corrupt	下载的文件不完整，请再试一次。	-	-
 grammar_network	网络断了	-	-
 grammar_line	下载线路	-	-
 grammar_line_cn	中国大陆	-	-
 grammar_line_global	非中国大陆	-	-
-grammar_resume	继续下载（%1$s / %2$s）	Resume (%1$s / %2$s)	ダウンロードを再開（%1$s / %2$s）
 grammar_download	下载	-	-
+grammar_badge_not_downloaded	未下载	-	-
+grammar_badge_paused	已暂停	-	-
+grammar_badge_failed	下载失败	-	-
+grammar_badge_installing	正在装进词库	-	-
+grammar_badge_installed	已下载	-	-
+grammar_badge_off	已关闭	-	-
+grammar_about	按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。	Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on your phone, offline.	語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。
+grammar_line_restart	换线路要从头下	-	-
+grammar_line_name_global	非中国大陆线路	-	-
+grammar_line_name_cn	中国大陆线路	-	-
+grammar_resume_button	继续下载	-	-
+grammar_retry	重试	-	-
+grammar_switch_to_cn	换到中国大陆线路下载	-	-
+grammar_switch_to_global	换到非中国大陆线路下载	-	-
+grammar_installing	还要%1$s，装好后键盘就能用上。可以离开这页，也可以先用键盘打字。	Time left: %1$s. The keyboard can use it once it's in; you can leave this page or keep typing meanwhile.	あと%1$sで、キーボードで使えるようになります。このページを離れても、先に入力していても大丈夫です。
+grammar_use	使用整句模型	-	-
+grammar_downloaded_on	%1$s下载	-	-
+grammar_off_note	关掉后模型留着，随时再打开。	The model stays on your phone; turn it back on any time.	オフにしてもモデルは残り、いつでもオンに戻せます。
+grammar_delete_confirm	删除整句模型？	-	-
+grammar_update_title	有新版本（%1$s）	-	-
+grammar_update_size	约 %1$s MB，不会自动下载	-	-
 # 常用词、常用语
 words_title	常用词	-	-
 words_add	添加常用词	Add word	単語を追加
@@ -437,7 +509,7 @@ dict_installed_count	已装 %1$s 个	%1$s installed	%1$s 個インストール�
 dict_about	约 %1$s	About %1$s	約 %1$s
 dict_edition	%1$s版	%1$s edition	%1$s版
 dict_builtin_restorable	内置词库 · 删掉后可以恢复	-	-
-dict_groups_footer	专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。\n\n「内置」随 App 带着，也会跟着服务器更新；下载的是你下的。都能开关；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以在下面「导入的词库」里从文件导入。	Specialist terms. Skip the ones you don't need; installed ones may add a few specialist words while you type.\n\nBuilt-in dictionaries come with the app and also update from the server; the others are ones you downloaded. You can turn any of them off; ones that are off don't show up as candidates, and deleted built-in ones can be restored with Restore in their group. New dictionaries are downloaded only when you tap Download, and nothing is uploaded. For anything not listed, import a file under Imported dictionaries below.	専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し出ることがあります。\n\n内蔵辞書はアプリに同梱され、サーバーからも更新されます。それ以外はダウンロードしたものです。どれもオン・オフでき、オフにすると候補に出ません。削除した内蔵辞書は元のグループで「戻す」を押すと戻ります。新しい辞書は「ダウンロード」を押したときだけダウンロードし、何もアップロードしません。一覧にないものは下の「読み込んだ辞書」でファイルから読み込めます。
+dict_groups_footer	专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。\n\n「内置」随 App 带着，也会跟着服务器更新；下载的是你下的。都能开关；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。	Specialist terms. Skip the ones you don't need; installed ones may add a few specialist words while you type.\n\nBuilt-in dictionaries come with the app and also update from the server; the others are ones you downloaded. You can turn any of them off; ones that are off don't show up as candidates, and deleted built-in ones can be restored with Restore in their group. New dictionaries are downloaded only when you tap Download, and nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.	専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し出ることがあります。\n\n内蔵辞書はアプリに同梱され、サーバーからも更新されます。それ以外はダウンロードしたものです。どれもオン・オフでき、オフにすると候補に出ません。削除した内蔵辞書は元のグループで「戻す」を押すと戻ります。新しい辞書は「ダウンロード」を押したときだけダウンロードし、何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。
 dict_groups_downloading	正在下载，下完自动校验，切回键盘就能用。	Downloading. It's verified automatically and ready when you switch back to the keyboard.	ダウンロード中です。自動で検証し、キーボードに戻ると使えます。
 dict_game_family	游戏词库	Game dictionaries	ゲーム辞書
 dict_family_dicts	%1$s 个词库	%1$s dictionaries	%1$s 個の辞書
@@ -593,6 +665,7 @@ ime_clip_new	有新复制的内容，点一下粘贴	-	-
 ime_tap_to_paste	点一下粘贴	-	-
 ime_new_badge	新	-	-
 ime_clip_paste	粘贴	-	-
+ime_clip_help	帮回这条	Help Reply to This	この内容に返信
 ime_clip_add_phrase	加到常用语	-	-
 ime_clip_copy	复制	-	-
 ime_clip_delete	删除	-	-

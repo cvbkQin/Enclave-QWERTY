@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,9 @@ import cn.enclavekb.enclave.R
 sealed interface Route {
     data object Setup : Route
     data object Dicts : Route
+    /** 词库 › 热门词库、导入的词库（iOS HotDictsView、ImportedDictsView）。 */
+    data object HotDicts : Route
+    data object ImportedDicts : Route
     data object GameDicts : Route
     data class DictFamily(val family: String) : Route
     data object Words : Route
@@ -32,7 +36,7 @@ sealed interface Route {
     data object WordsEdit : Route
     data object PhrasesEdit : Route
     data object BackupExport : Route
-    /** 剪贴板设置（07-9）；consent：一打开就弹自动保存的同意卡（CI 截图用）。 */
+    /** 剪贴板设置（07-9）：在「键盘」页签最下面一组，不是单独一页。打开它就是切到「键盘」页签、滚到那一组；consent：再弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
     /** 键盘 → 双拼方案（iOS DoublePinyinView）。 */
@@ -57,6 +61,8 @@ sealed interface Route {
 fun routeNamed(name: String): Route? = when (name) {
     "Setup" -> Route.Setup
     "Dicts" -> Route.Dicts
+    "HotDicts" -> Route.HotDicts
+    "ImportedDicts" -> Route.ImportedDicts
     "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
     "Phrases" -> Route.Phrases
@@ -129,9 +135,13 @@ private fun tabNamed(name: String?): Tab? = Tab.entries.firstOrNull { it.name ==
 /** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。link：App 开着时又收到的打开请求。 */
 @Composable
 fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
-    val nav = remember { Navigator(startRoute, tabNamed(initialTab) ?: Tab.HOME) }
+    // 07-9：剪贴板设置在「键盘」页签里，不进页面栈。
+    val clipboardStart = startRoute as? Route.Clipboard
+    val startTab = (if (clipboardStart != null) Tab.KEYBOARD else tabNamed(initialTab)) ?: Tab.HOME
+    val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
-    var tabName by rememberSaveable { mutableStateOf(tabNamed(initialTab)?.name ?: Tab.HOME.name) }
+    remember { clipboardStart?.let { clipboardGroupStart = if (it.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL } }
+    var tabName by rememberSaveable { mutableStateOf(startTab.name) }
     // 换标签：先改 nav.tab，紧接着 push 的页面进新标签的栈（首页小卡「去键盘页某一页」）。
     val selectTab: (Tab) -> Unit = { tab ->
         tabName = tab.name
@@ -152,6 +162,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
         when (top) {
             Route.Setup -> SetupScreen(back)
             Route.Dicts -> DictsScreen(back, nav::push)
+            Route.HotDicts -> HotDictsScreen(back, nav::push)
+            Route.ImportedDicts -> ImportedDictsScreen(back)
             Route.GameDicts -> GameDictsScreen(back)
             is Route.DictFamily -> DictFamilyScreen(top.family, back)
             Route.Words -> WordsScreen(back)
@@ -159,7 +171,11 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
             Route.WordsEdit -> WordsScreen(back, startEditing = true)
             Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
             Route.BackupExport -> BackupScreen(back, startExport = true)
-            is Route.Clipboard -> ClipboardScreen(back, top.consent)
+            is Route.Clipboard -> LaunchedEffect(top) {
+                clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
+                nav.stack.clear()
+                tabName = Tab.KEYBOARD.name
+            }
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
