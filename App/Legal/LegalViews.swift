@@ -403,7 +403,7 @@ struct AboutView: View {
 
 // MARK: - 开源许可（P09）
 
-/// 顶部「数据」卡片写全万象拼音 CC BY 4.0 要求的署名；下面是软件组件，点进去看版权声明和许可全文。
+/// 顶部「数据」卡片写全万象拼音 CC BY 4.0、Tatoeba CC BY 2.0 FR 要求的署名；下面是软件组件，点进去看版权声明和许可全文。
 struct LicensesView: View {
     var body: some View {
         List {
@@ -423,6 +423,27 @@ struct LicensesView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Link("creativecommons.org/licenses/by/4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                        .font(.footnote)
+                }
+                .padding(.vertical, 4)
+                // 英文下一个词联想的相邻词统计（scripts/build-english.py）。写法照万象拼音那张（05 核对 #227 时建议加）。
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("Tatoeba 英文例句", "Tatoeba English sentences", "Tatoeba 英語例文")).font(.headline)
+                    info(L("作者", "Author", "作者"), L("Tatoeba 贡献者", "Tatoeba contributors", "Tatoeba の貢献者"))
+                    info(L("来源", "Source", "出典"), "tatoeba.org")
+                    info(L("许可", "License", "ライセンス"),
+                         L("知识共享 署名 2.0 法国（CC BY 2.0 FR）", "Creative Commons Attribution 2.0 France (CC BY 2.0 FR)",
+                           "クリエイティブ・コモンズ 表示 2.0 フランス（CC BY 2.0 FR）"))
+                    info(L("改动", "Changes", "変更点"),
+                         L("只用了英文例句里相邻两个词的统计，做英文下一个词联想；没有收录例句原文。",
+                           "Only counts of adjacent word pairs in the English sentences are used, for English next-word suggestions. The sentences themselves are not included.",
+                           "英語の例文で隣り合う 2 語の統計だけを英語の次の単語の予測に使っています。例文そのものは含みません。"))
+                    Text(L("原作品按现状提供，不附带任何担保；改动由飞地输入法做出，与原作者无关。",
+                           "The original work is provided as is, without warranty of any kind. Changes were made by Enclave and are not endorsed by the original authors.",
+                           "原著作物は現状のまま提供され、いかなる保証もありません。変更は Enclave によるもので、原作者とは関係ありません。"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Link("creativecommons.org/licenses/by/2.0/fr", destination: URL(string: "https://creativecommons.org/licenses/by/2.0/fr/")!)
                         .font(.footnote)
                 }
                 .padding(.vertical, 4)
