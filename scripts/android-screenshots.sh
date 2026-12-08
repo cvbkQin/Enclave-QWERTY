@@ -132,6 +132,8 @@ for mode in light dark; do
   # 练习中的样子要飞地键盘，在仪器测试 DoublePinyinPracticeTest 里截。
   shot "$mode-57-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
   shot "$mode-58-practice-results" --es enclave.route DoublePinyinPracticeResults
+  # 词组只练会四分之一：「短句」那一行写「词组练到 60% 解锁」，没有进度条（02 复查要的）。
+  shot "$mode-59-practice-locked" --es enclave.route DoublePinyinPractice --ez enclave.demoPracticeEarly true
   # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
   sleep 3

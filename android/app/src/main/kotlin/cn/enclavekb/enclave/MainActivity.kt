@@ -76,6 +76,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
         // 只有 debug 包：截图脚本放一份假的双拼练习记录，看练习首页的统计、老按错的、进度（07-4）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoPractice", false)) cn.enclavekb.enclave.ui.seedDemoPractice(this)
+        // 同上，词组只练会四分之一，看「短句」没解锁时那一行（02 复查要的）。
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoPracticeEarly", false)) cn.enclavekb.enclave.ui.seedDemoPractice(this, wordsMastered = 100)
         // 只有 debug 包（07-11）：截图脚本放几个常用词、常用语和上屏次数。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoWords", false)) kotlinx.coroutines.runBlocking { cn.enclavekb.enclave.words.WordDemo.seed() }
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
