@@ -13,7 +13,7 @@ object DemoData {
         val saved = AiServices.savedApis
         val item = saved.all.firstOrNull { it.name == "DeepSeek" }
             ?: saved.add(SavedApi(name = "DeepSeek", baseURL = "https://api.deepseek.com/v1", model = "deepseek-flash", template = ConfigTemplate.DEEPSEEK.raw), "sk-demo-not-a-real-key")
-        applySavedApi(item, answer = false)
+        applySavedApi(item, answer = false, test = false)
         val history = AiServices.history
         if (history.load().isNotEmpty()) return
         val now = nowSeconds()
