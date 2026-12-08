@@ -33,9 +33,29 @@ class AiKeyboardScreenshotTest {
     private val context = instrumentation.targetContext
     private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
 
-    private fun shell(command: String): String {
+    private fun shell(command: String): String = bounded("shell $command") {
         val pfd = instrumentation.uiAutomation.executeShellCommand(command)
-        return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+        java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+    }
+
+    /**
+     * 等主线程、shell 最多 90 秒。#215 的 56e5dc4 在模拟器上卡住，一直等到 CI 的 45 分钟超时，什么都没留下：
+     * 现在卡住就把主线程的调用栈写进 logcat（CI 失败时会打出 EnclaveAiShot 的行），再结束测试进程，让这一步失败退出。
+     */
+    private fun <T> bounded(what: String, timeoutMs: Long = 90_000, block: () -> T): T {
+        val task = java.util.concurrent.FutureTask(block)
+        Thread(task, "EnclaveAiShot-wait").apply { isDaemon = true }.start()
+        try {
+            return task.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            val stack = android.os.Looper.getMainLooper().thread.stackTrace.joinToString("\n") { "  at $it" }
+            Log.e("EnclaveAiShot", "卡住：$what，${timeoutMs / 1000} 秒没回来。主线程：\n$stack")
+            SystemClock.sleep(2_000)
+            android.os.Process.killProcess(android.os.Process.myPid())
+            throw AssertionError("卡住：$what")
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw e.cause ?: e
+        }
     }
 
     private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
@@ -47,7 +67,7 @@ class AiKeyboardScreenshotTest {
         throw AssertionError("等不到：$what")
     }
 
-    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+    private fun main(block: () -> Unit) = bounded("main") { instrumentation.runOnMainSync(block) }
 
     @Before
     fun setUp() {
@@ -90,7 +110,7 @@ class AiKeyboardScreenshotTest {
             EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
                 if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
                     lastAsk = SystemClock.uptimeMillis()
-                    scenario.onActivity { it.showKeyboard() }
+                    bounded("showKeyboard") { scenario.onActivity { it.showKeyboard() } }
                 }
                 null
             }
@@ -102,7 +122,7 @@ class AiKeyboardScreenshotTest {
 
     private fun shot(name: String) {
         step("shot $name")
-        instrumentation.waitForIdleSync()
+        bounded("idle before $name") { instrumentation.waitForIdleSync() }
         SystemClock.sleep(900)
         shell("screencap -p $DIR/$name.png")
     }
@@ -207,7 +227,7 @@ class AiKeyboardScreenshotTest {
             // 横屏九宫格分栏（转屏，不改屏幕大小）：AI 栏、识意框、回答卡、提示卡都在按键中间那块里。
             shell("cmd uimode night no")
             SystemClock.sleep(1500)
-            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            bounded("landscape") { scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE } }
             SystemClock.sleep(2500)
             landscapeNineShots(service(scenario), "")
             shell("cmd uimode night yes")

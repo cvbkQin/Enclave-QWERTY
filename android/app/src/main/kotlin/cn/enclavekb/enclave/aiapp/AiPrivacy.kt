@@ -17,23 +17,20 @@ import cn.enclavekb.enclave.settings.PrivacyConsent
 object AiPrivacy {
     var prompt by mutableStateOf(false)
 
-    /** 「阅读并同意」：去隐私说明页（AppRoot 接到 07-10 的隐私说明页上）。 */
-    var openWelcome: () -> Unit = {}
-
     /** 同意了返回 true；没同意弹提示框，返回 false。 */
     fun allows(): Boolean = PrivacyConsent.isAgreed().also { if (!it) prompt = true }
 }
 
-/** 「用 AI 之前，先同意隐私政策」提示框（iOS 文案）。放在会调 [AiPrivacy.allows] 的页面里。 */
+/** 「用 AI 之前，先同意隐私政策」提示框（iOS 文案）。AppRoot 放一个，「阅读并同意」进隐私说明页。 */
 @Composable
-fun AiPrivacyAlert() {
+fun AiPrivacyAlert(onReadAndAgree: () -> Unit) {
     if (!AiPrivacy.prompt) return
     val close = { AiPrivacy.prompt = false }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(L("用 AI 之前，先同意隐私政策", "Agree to the Privacy Policy to use AI", "AI を使う前にプライバシーポリシーに同意してください")) },
         text = { Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。")) },
-        confirmButton = { TextButton(onClick = { close(); AiPrivacy.openWelcome() }) { Text(L("阅读并同意", "Read and Agree", "読んで同意する")) } },
+        confirmButton = { TextButton(onClick = { close(); onReadAndAgree() }) { Text(L("阅读并同意", "Read and Agree", "読んで同意する")) } },
         dismissButton = { TextButton(onClick = close) { Text(L("取消", "Cancel", "キャンセル")) } },
     )
 }

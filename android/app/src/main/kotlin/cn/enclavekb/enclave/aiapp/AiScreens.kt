@@ -122,7 +122,6 @@ fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     val settings = aiSettings()
     // 大标题上面的灰字「润色 DeepSeek · 问答 Kimi」（iOS pinnedTabTitle caption，02 对照第 15 条），两栏都显示。
     Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, caption = caption(settings), bottomBar = bottomBar) {
-        AiPrivacyAlert()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             Segmented(listOf(0, 1), segment, { if (it == 0) L("接口", "API", "API") else L("提示词", "Prompts", "プロンプト") }) { segment = it }
         }

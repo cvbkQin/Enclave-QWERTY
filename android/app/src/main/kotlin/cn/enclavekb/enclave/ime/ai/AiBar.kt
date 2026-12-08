@@ -358,7 +358,11 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                 when {
                     failed -> Icon(AiIcons.retry, null, Modifier.size(15.dp), tint = Color.White)
                     answer -> AskIconAnimated(17.dp, Color.White, time, full, logoMoving, logoBounce)
-                    helpLogo -> Icon(AiIcons.help, null, Modifier.size(17.dp).graphicsLayer { val b = logoBounce(); scaleX = b; scaleY = b }, tint = Color.White)
+                    // 帮回 logo 用共用的彩色帮回图标（iOS AIRowViews：HelpIcon(17)，执行中闪星、成功闪金）。
+                    helpLogo -> HelpIcon(
+                        17.dp, running = running && full, doneAt = successAt?.takeIf { full },
+                        modifier = Modifier.graphicsLayer { val b = logoBounce(); scaleX = b; scaleY = b },
+                    )
                     else -> PolishStarsIcon(17.dp, c.gold, time, full, logoMoving, logoBounce)
                 }
                 Spacer(Modifier.width(3.dp))
@@ -446,7 +450,11 @@ private fun HelpKey(ai: AiController, h: Float) {
             .desc(stringResource(R.string.ime_ai_reply_desc)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(AiIcons.help, null, Modifier.size(16.dp).graphicsLayer { val b = frame()?.logoScale ?: 1f; scaleX = b; scaleY = b }, tint = Color.White)
+        // 共用帮回图标的白色版（iOS HelpReplyViews：HelpIcon(white: true)，执行中闪星、成功闪金）。
+        HelpIcon(
+            16.dp, white = true, running = running && full, doneAt = successAt?.takeIf { full },
+            modifier = Modifier.graphicsLayer { val b = frame()?.logoScale ?: 1f; scaleX = b; scaleY = b },
+        )
         Spacer(Modifier.width(3.dp))
         KeyLabel(L("帮回", "Reply", "返信"), Color.White, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 7, h)
     }
@@ -663,7 +671,7 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
             DropdownRow(
                 title = L("帮回 · 用「${ai.settings.selectedStyle?.displayName ?: ""}」", "Help Reply · in \"${ai.settings.selectedStyle?.displayName ?: ""}\"", "返信アシスト・「${ai.settings.selectedStyle?.displayName ?: ""}」で"),
                 selected = false, tint = c.helpText, fill = if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent,
-                pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, icon = AiIcons.help,
+                pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, leading = { HelpIcon(16.dp) },
             ) { ai.helpRowTapped() }
             Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().height(0.5.dp).background(colors.secondary.copy(alpha = 0.25f)))
         }
@@ -680,7 +688,7 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
                 DropdownRow(
                     title = style.displayName, selected = style.id == selected, tint = accent,
                     fill = if (style.id == selected) c.selectedFill else Color.Transparent,
-                    pinned = ai.settings.isPinned(style.id), onPin = { ai.togglePin(style) }, icon = null,
+                    pinned = ai.settings.isPinned(style.id), onPin = { ai.togglePin(style) }, leading = null,
                 ) { if (answer) ai.selectAnswerStyle(style) else ai.selectStyle(style) }
             }
             // 「＋ 添加润色风格」：打开 App 的提示词页。
@@ -720,15 +728,15 @@ private fun dropdownMinHeight(ai: AiController, row: AiController.AIRow) =
 
 @Composable
 private fun DropdownRow(
-    title: String, selected: Boolean, tint: Color, fill: Color, pinned: Boolean, onPin: () -> Unit, icon: ImageVector?, onTap: () -> Unit,
+    title: String, selected: Boolean, tint: Color, fill: Color, pinned: Boolean, onPin: () -> Unit, leading: (@Composable () -> Unit)?, onTap: () -> Unit,
 ) {
     val colors = LocalKeyboardColors.current
     Row(
         Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).background(fill).clickable(onClick = onTap).padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(icon, null, Modifier.size(15.dp), tint = tint)
+        if (leading != null) {
+            leading()
             Spacer(Modifier.width(6.dp))
         } else if (selected) {
             Icon(AiIcons.check, null, Modifier.size(14.dp), tint = tint)
@@ -736,7 +744,7 @@ private fun DropdownRow(
         }
         Text(
             title, Modifier.weight(1f), fontSize = dpSp(15f), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected || icon != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (selected || leading != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Box(
             Modifier.size(36.dp).clickable(onClick = onPin).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),

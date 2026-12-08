@@ -294,7 +294,6 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
     val current = remember(tick, settings) { currentSavedApi(settings, own) }
     var consentFor by remember { mutableStateOf<String?>(null) }
     Page(if (answer) L("问答接口", "Q&A API", "質問の API") else L("润色接口", "Polish API", "整える API"), onBack) {
-        AiPrivacyAlert()
         StatusCard(settings, answer, current) {
             if (!AiPrivacy.allows()) return@StatusCard
             val (config, key) = ApiTest.current(settings, answer)
@@ -410,8 +409,10 @@ private fun EmptyConfigCard(onAdd: () -> Unit) {
                     "API の URL とキーを入れるだけ。よく使うサービスはタップで入力できます。いくつでも追加して切り替えられます。"),
                 fontSize = 13.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            // 填充的主按钮和全 App 同一个紫（Components.kt 的 PrimaryButton，#5B4BE8）；照 iOS 只有文字那么宽、42 高。
             Box(
-                Modifier.padding(top = 4.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).background(Purple).clickable(onClick = onAdd).padding(horizontal = 26.dp),
+                Modifier.padding(top = 4.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).background(cn.enclavekb.enclave.ui.EnclaveColors.purple)
+                    .clickable(onClick = onAdd).padding(horizontal = 26.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("＋ " + L("添加配置", "Add setup", "設定を追加"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
@@ -596,7 +597,6 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             TextButton(onClick = ::save, enabled = canSave) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
         },
     ) {
-        AiPrivacyAlert()
         ProviderCard(detected, trimmedURL, side)
         Group(header = L("名称", "Name", "名前")) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
