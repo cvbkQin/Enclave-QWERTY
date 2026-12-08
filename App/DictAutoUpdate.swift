@@ -114,8 +114,10 @@ final class DictAutoUpdate: ObservableObject {
         checkIfDue()
     }
 
-    /// 「检查更新」「重试」：随时能点，开关关着也能点，低数据模式下也照常下载。
+    /// 「检查更新」「重试」：随时能点，开关关着也能点，低数据模式下也照常下载。没同意隐私政策时不查（bug #56）：
+    /// 页面上的按钮先弹「先同意」，这里兜底。
     func checkNow() {
+        guard PrivacyConsent.isAgreed else { return }
         Task { await run(manual: true) }
     }
 
