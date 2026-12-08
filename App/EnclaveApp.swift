@@ -79,7 +79,7 @@ struct EnclaveApp: App {
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
-                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条）。
+                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条），同意隐私政策以前不查（bug #56）。
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
@@ -369,17 +369,22 @@ final class AppRouter: ObservableObject {
         PrivacyConsent.agree()
         privacyAgreed = true
         showsPrivacyWelcome = false
+        // 同意以后才开始自动查热门词库更新（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
     }
 
     func useBasicOnly() {
         PrivacyConsent.useBasicOnly()
         privacyAgreed = false
         showsPrivacyWelcome = false
+        DictAutoUpdate.shared.privacyChanged()
     }
 
     func revokePrivacy() {
         PrivacyConsent.revoke()
         privacyAgreed = false
+        // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
     }
 
     init() {
