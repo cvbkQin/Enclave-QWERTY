@@ -111,13 +111,27 @@ class Navigator(initial: Route?) {
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
 }
 
-/** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。 */
+/**
+ * App 已经开着时又收到的打开请求（键盘里「去配置」「添加风格」，07-8）：换到这个标签、这一页。
+ * 和冷启动的 enclave.route、enclave.tab 一样；serial 每来一次加一，同一个请求再来也会再换一次。
+ */
+data class AppLink(val route: Route?, val tab: String?, val serial: Int)
+
+/** 标签名：AI_PROMPTS 是「接口和提示词」标签的「提示词」那一栏。 */
+private fun tabNamed(name: String?): Tab? = Tab.entries.firstOrNull { it.name == (if (name == "AI_PROMPTS") Tab.AI.name else name) }
+
+/** testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。link：App 开着时又收到的打开请求。 */
 @Composable
-fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
+fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
     val nav = remember { Navigator(startRoute) }
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
-    val startTab = if (initialTab == "AI_PROMPTS") Tab.AI.name else initialTab
-    var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == startTab }?.name ?: Tab.HOME.name) }
+    var tabName by rememberSaveable { mutableStateOf(tabNamed(initialTab)?.name ?: Tab.HOME.name) }
+    androidx.compose.runtime.LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        tabNamed(l.tab)?.let { tabName = it.name }
+        nav.stack.clear()
+        l.route?.let(nav::push)
+    }
     nav.tab = Tab.valueOf(tabName)
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
     val top = nav.stack.lastOrNull()
@@ -169,12 +183,15 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             }
         }
     }
-    when (nav.tab) {
-        Tab.HOME -> HomeScreen(nav::push, { tabName = it.name }, bar)
-        Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
-        Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
-        Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
-        Tab.SETTINGS -> SettingsScreen(nav::push, bar)
+    // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
+    androidx.compose.runtime.key(link?.serial ?: 0) {
+        when (nav.tab) {
+            Tab.HOME -> HomeScreen(nav::push, { tabName = it.name }, bar)
+            Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
+            Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
+            Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
+            Tab.SETTINGS -> SettingsScreen(nav::push, bar)
+        }
     }
 }
 

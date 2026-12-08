@@ -70,9 +70,15 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
-  # 07-4：键盘 › 按键判定，放一份假的手指习惯（debug 包才认 enclave.demoTouch）；全键盘、九宫格各一张，截完换回全键盘。
-  shot "$mode-47-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
-  shot "$mode-48-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
+  # 07-8：App 已经开着（停在「设置 › 语言」）时从键盘点「去配置」：不重开 App，也要跳到 AI › 接口 › 润色接口页（照 iOS enclave://api）。
+  # 和键盘发的一样带 NEW_TASK | CLEAR_TOP | SINGLE_TOP（0x34000000），不加 -S，请求交给 onNewIntent。
+  shot "$mode-47-app-open-on-language" --es enclave.tab SETTINGS --es enclave.route Language
+  adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 07-4（编号接在 07-11 的 49–54 后面）：键盘 › 按键判定，放一份假的手指习惯（debug 包才认 enclave.demoTouch）；全键盘、九宫格各一张，截完换回全键盘。
+  shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
+  shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
   sleep 2
   # 07-4：双拼练习首页，放一份假的练习记录（debug 包才认 enclave.demoPractice）；一组练完（debug 包才有的示例，不记）。

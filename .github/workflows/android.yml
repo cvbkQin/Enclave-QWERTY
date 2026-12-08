@@ -107,6 +107,9 @@ jobs:
         run: |
           sudo apt-get install -y ninja-build >/dev/null
           bash scripts/build-sherpa-onnx-android.sh
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析一次，失败了绕过缓存再试一次。
+      - name: Resolve Gradle plugins
+        run: ./gradlew -q help || ./gradlew -q --refresh-dependencies help
       # :logic 的单元测试（纯 JVM）：纠错和 golden.json 对拍、双拼编码表对拍等。没有纠错表算失败，不跳过。
       - name: Logic unit tests (07-5)
         env:
@@ -132,6 +135,18 @@ jobs:
             echo "| --- | --- | --- |"
             unzip -v "$apk" 'lib/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
             unzip -v "$apk" 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { u += $1; c += $3 } END { printf "| assets/rime/（词库） | %d KB | %d KB |\n", u/1024, c/1024 }'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 05 写隐私政策要「发布时的权限清单」：按合并后的清单（含依赖库加的）列出手机试用包里的权限。
+      - name: Permissions in phone APK
+        continue-on-error: true
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          {
+            echo "### 手机试用包的权限（合并后的清单）"
+            echo
+            echo '```'
+            "$aapt2" dump permissions app/build/outputs/apk/release/*.apk
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:

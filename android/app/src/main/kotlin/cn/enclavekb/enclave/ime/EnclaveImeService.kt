@@ -59,6 +59,8 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -150,6 +152,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.ai = ai
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipListener)
         lifecycleScope.launch {
+            // 07-6：App 在后台重新部署时键盘照旧用旧词库；部署完（换上了新词库）双拼方案、提示跟着变。
+            // 拷贝时每个文件都发一次进度，只看开始、结束（不然主线程上一直读版本文件）。
+            RimeDeployer.state.map { if (it is RimeDeployer.State.Copying) RimeDeployer.State.Building else it }
+                .distinctUntilChanged()
+                .collect { refreshDeployed() }
+        }
+        lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
             withContext(RimeRuntime.dispatcher) { ensureSession() }
             for ((action, pressedAt, target) in keys) {
@@ -211,12 +220,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         editorInfo = info
         uiLocale = resources.configuration.locales[0].toLanguageTag()
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        model.needsDeploy = !deployer.isUsable
-        // 双拼按已部署的词库算（引擎实际用的），不按设置：设置刚改、还没重新部署时两者不一样。
-        deployer.deployedVersion.let { version ->
-            model.doublePinyin = version?.let(DoublePinyin::fromVersion)
-            model.doublePinyinMixFull = version?.let(DoublePinyin::mixesFull) ?: false
-        }
+        refreshDeployed()
         model.startInput(hostField(info), hostReturn(info), restarting)
         // 07-4：App 的双拼练习页（自己的包名 + 练习框的标记）；练习里老按错的韵母在提示里排前、写深。
         model.practiceField = info != null && info.packageName == packageName && info.privateImeOptions == DoublePinyinPracticeLink.MARKER
@@ -512,8 +516,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun toast(text: String) = model.showToast(text)
 
         override fun openApp(route: String?, tab: String?) {
+            // App 已经开着时：只带 NEW_TASK 会把 App 原样拉到前台、收不到要去哪一页。加 CLEAR_TOP | SINGLE_TOP，
+            // 请求送到开着的那个界面（MainActivity.onNewIntent）换页（07-8）。
             startActivity(
-                Intent(this@EnclaveImeService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(this@EnclaveImeService, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .apply {
                         route?.let { putExtra("enclave.route", it) }
                         tab?.let { putExtra("enclave.tab", it) }
@@ -566,6 +573,18 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         ai.hostHasText = model.hostHasText
         // 练习框里放的是这个字已经按对的键：「跟着按键变」跟着它换（iOS practiceContextPhase）。
         if (model.practiceField) model.practiceTyped = ic.getTextBeforeCursor(3, 0)?.toString().orEmpty()
+    }
+
+    /**
+     * 键盘按已部署的词库显示（主线程）：没部署过才提示「拼音未就绪」，正在部署时不提示（07-6：重新部署期间照旧用旧词库，
+     * 第一次部署编完下一个键就有拼音）。双拼按已部署的词库算（引擎实际用的），不按设置：设置刚改、还没部署完时两者不一样。
+     */
+    private fun refreshDeployed() {
+        model.needsDeploy = !deployer.isUsable && !RimeDeployer.isRunning
+        deployer.deployedVersion.let { version ->
+            model.doublePinyin = version?.let(DoublePinyin::fromVersion)
+            model.doublePinyinMixFull = version?.let(DoublePinyin::mixesFull) ?: false
+        }
     }
 
     /**
