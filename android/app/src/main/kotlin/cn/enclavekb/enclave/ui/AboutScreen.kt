@@ -3,7 +3,21 @@ package cn.enclavekb.enclave.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,24 +30,47 @@ import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.BuildConfig
 import cn.enclavekb.enclave.R
 
-/** 关于（iOS AboutView）：版本、隐私政策、开源许可、署名。 */
+/**
+ * 关于（iOS AboutView，02 对照第 11 条）：顶上图标、名字、版本；隐私政策（App 里的全文）、联系我们；
+ * 「致谢」组：万象拼音、SenseVoice、THUOCL 各一行，点进去看署名全文，最后「开源许可 N 项」。
+ * 不放备案号（05：等上国内商店前做变更备案再加）；用户协议 iOS 链的是 App Store 的标准协议，安卓没有对应的，等 05 定。
+ */
 @Composable
 fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val context = LocalContext.current
+    val licenseCount = remember { engineComponents.size + androidComponents.size + context.assets.list("licenses/voice").orEmpty().size }
     Page(stringResource(R.string.about_title), onBack) {
-        Group {
-            SettingRow(stringResource(R.string.about_version), value = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            RowDivider()
-            SettingRow(stringResource(R.string.privacy_policy), onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) })
-            RowDivider()
-            SettingRow(stringResource(R.string.about_licenses), onClick = { push(Route.Licenses) })
+        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(EnclaveColors.purple), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.size(40.dp), tint = Color.White)
+            }
+            Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.about_version_line, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+                fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Group(header = stringResource(R.string.about_attribution)) {
-            CardText(stringResource(R.string.attribution_wanxiang))
+        Group {
+            SettingRow(stringResource(R.string.privacy_policy), onClick = { push(Route.PrivacyPolicy) })
             RowDivider()
-            CardText(stringResource(R.string.attribution_sensevoice))
+            SettingRow(stringResource(R.string.about_contact), onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + PrivacyPolicyText.EMAIL))) }
+            })
+        }
+        Group(header = stringResource(R.string.about_thanks), footer = stringResource(R.string.attribution_wanxiang)) {
+            val wanxiang = stringResource(R.string.about_thanks_wanxiang)
+            val wanxiangText = stringResource(R.string.attribution_wanxiang)
+            SettingRow(wanxiang, value = "CC BY 4.0", onClick = { push(Route.LicenseText(wanxiang, "rime/LICENSE-wanxiang", wanxiangText)) })
             RowDivider()
-            CardText(stringResource(R.string.attribution_thuocl))
+            val sensevoice = stringResource(R.string.about_thanks_sensevoice)
+            val sensevoiceText = stringResource(R.string.attribution_sensevoice)
+            SettingRow(sensevoice, value = "FunASR 1.1", onClick = { push(Route.LicenseText(sensevoice, null, sensevoiceText)) })
+            RowDivider()
+            val thuocl = stringResource(R.string.about_thanks_thuocl)
+            val thuoclText = stringResource(R.string.attribution_thuocl)
+            SettingRow(thuocl, value = "MIT", onClick = { push(Route.LicenseText(thuocl, "ext_dicts/LICENSE-THUOCL.txt", thuoclText)) })
+            RowDivider()
+            SettingRow(stringResource(R.string.about_licenses), value = stringResource(R.string.about_license_count, licenseCount.toString()), onClick = { push(Route.Licenses) })
         }
     }
 }

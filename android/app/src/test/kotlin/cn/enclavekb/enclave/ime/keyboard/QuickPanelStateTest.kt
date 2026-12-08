@@ -54,6 +54,38 @@ class QuickPanelStateTest {
     private val source = Source()
     private val state = QuickPanelState(source, { _, _ -> Cancellable { } }) { source.now }
 
+    /** 长按菜单的位置（02 复查 #211）：放不下先往上挪，挪到 AI 栏顶还放不下才压行高，最矮 34。 */
+    @Test
+    fun clipMenuMovesUpBeforeShrinking() {
+        // CI 模拟器：面板高 215，AI 栏 44；菜单 5 行 40 高一共 221。
+        val up = ClipMenuPlace.of(rowTop = 40f, rowBottom = 80f, areaTop = -44f, areaBottom = 211f, rows = 5)
+        assertEquals(40f, up.rowHeight, 0.001f)
+        assertEquals(-44f, up.y, 0.001f)
+        assertTrue(up.y + 5 * 40 + 21 <= 211f)
+        // 这一条下面放得下：放在下面。
+        val below = ClipMenuPlace.of(rowTop = 0f, rowBottom = 30f, areaTop = -44f, areaBottom = 400f, rows = 5)
+        assertEquals(36f, below.y, 0.001f)
+        // 往上挪到顶也放不下：压行高，最矮 34。
+        val squeezed = ClipMenuPlace.of(rowTop = 40f, rowBottom = 80f, areaTop = -38f, areaBottom = 150f, rows = 5)
+        assertEquals(34f, squeezed.rowHeight, 0.001f)
+        assertEquals(-38f, squeezed.y, 0.001f)
+        val tight = ClipMenuPlace.of(rowTop = 40f, rowBottom = 80f, areaTop = -38f, areaBottom = 180f, rows = 5)
+        assertEquals((180f + 38f - 21f) / 5, tight.rowHeight, 0.001f)
+    }
+
+    @Test
+    fun helpReplyBumpsItemToFront() {
+        source.addClip("第一条")
+        source.now += 1000
+        source.addClip("第二条")
+        state.load()
+        assertEquals(listOf("第二条", "第一条"), state.clips.map { it.text })
+        state.menu = state.clips[1].id
+        state.bump(state.clips[1])
+        assertEquals(listOf("第一条", "第二条"), state.clips.map { it.text })
+        assertNull(state.menu)
+    }
+
     @Test
     fun openingSavesNewCopyOnce() {
         source.put("你好世界")

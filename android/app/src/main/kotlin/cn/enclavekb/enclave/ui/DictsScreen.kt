@@ -1,18 +1,22 @@
 package cn.enclavekb.enclave.ui
 
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,148 +25,203 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.ExtDictCatalog
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
-import cn.enclavekb.enclave.dicts.GrammarModel
 import cn.enclavekb.enclave.dicts.License
 import cn.enclavekb.enclave.rime.RimeDeployer
-import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 词库（iOS SettingsView 的 PinyinView + ExtDictViews + GrammarCard）：部署状态、内置词库、在线词库、导入的词库、整句模型、自动更新。
- * 装、删、开关都会自动重新部署（一会儿以后，连着改几个只部署一次）。
+ * 键盘 › 词库（iOS SettingsView 的 PinyinView，design/ext-dict EX9）：上面三张卡（万象拼音、整句模型、英文词库），
+ * 下面「扩展词库」两行概况，点进「热门词库」「导入的词库」两页（ExtDictPages.kt）管装、删、开关、导入。
+ * 这页不拉在线清单：只有打开热门词库页和它的分组页才拉（05 隐私政策，和 iOS 一样）。
  */
 @Composable
 fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val lang = AppLanguage.code(context)
     val ext by ExtDictStore.state.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
-    val prefs by Prefs.data.collectAsState()
-    val lang = AppLanguage.code(context)
-    var importDraft by remember { mutableStateOf<ExtDictStore.ImportDraft?>(null) }
-    var importFailed by remember { mutableStateOf(false) }
-    var menuFor by remember { mutableStateOf<String?>(null) }
-    var checkResult by remember { mutableStateOf<String?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val draft = withContext(Dispatchers.IO) {
-                val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                    if (c.moveToFirst()) c.getString(0) else null
-                } ?: "dict.txt"
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { ExtDictStore.readImport(name, it) }
-            }
-            if (draft == null) importFailed = true else importDraft = draft
-        }
-    }
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
-
     Page(stringResource(R.string.dicts_title), onBack) {
-        // 部署状态
-        Group(footer = stringResource(R.string.dicts_deploy_footer)) {
-            val busy = deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building
-            @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-            SettingRow(
-                stringResource(R.string.dicts_pinyin_dict),
-                subtitle = when (val d = deploy) {
-                    is RimeDeployer.State.Copying -> stringResource(R.string.deploy_copying, d.done.toString(), d.total.toString())
-                    RimeDeployer.State.Building -> stringResource(R.string.deploy_running)
-                    is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) + "：" + d.message
-                    else -> if (Deploy.deployer.isDeployed) stringResource(R.string.deploy_ready) else stringResource(R.string.deploy_needed)
-                },
-                value = Deploy.deployer.lastDeployMillis?.let { stringResource(R.string.deploy_took, (it / 1000.0).let { s -> "%.1f".format(s) }) },
-            )
-            if (busy) {
-                val copying = deploy as? RimeDeployer.State.Copying
-                if (copying != null) LinearProgressIndicator({ copying.done.toFloat() / copying.total.coerceAtLeast(1) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-                else LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-            }
-            RowDivider()
-            ActionRow(stringResource(R.string.dicts_redeploy), enabled = !busy) { Deploy.deployNow() }
-        }
-
-        // 内置和在线词库，按分类分四组（T109）
-        DictSectionGroups(ext, lang, push) { menuFor = it }
-
-        // 导入的词库
-        val imported = ext.installed.filter { it.kind == ExtDictStore.Kind.IMPORTED }
-        Group(header = stringResource(R.string.dicts_imported), footer = stringResource(R.string.dicts_import_footer)) {
-            imported.forEach { item ->
-                SettingRow(
-                    item.name, subtitle = stringResource(R.string.dict_about, wordsText(item.entries, lang)) + (item.fileName?.let { " · $it" } ?: ""),
-                    chevron = false, onClick = { menuFor = item.id },
-                ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
+        // 没同意隐私政策：不下载在线词库和整句模型，自带的和已下载的照常用（05，07-10）。
+        val prefs by Prefs.data.collectAsState()
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) {
+            Group {
+                CardText(stringResource(R.string.dicts_need_privacy))
                 RowDivider()
-            }
-            ActionRow(stringResource(R.string.dicts_import)) { pick.launch(arrayOf("*/*")) }
-        }
-
-        GrammarGroup()
-
-        Group(header = stringResource(R.string.dicts_auto_update), footer = checkResult ?: stringResource(R.string.dicts_auto_update_footer)) {
-            SwitchRow(stringResource(R.string.dicts_auto_update), prefs[PrefKeys.dictsAutoUpdate.key] ?: true) { Prefs.setBool(PrefKeys.dictsAutoUpdate, it) }
-            RowDivider()
-            val checking = stringResource(R.string.dicts_checking)
-            val none = stringResource(R.string.dicts_check_none)
-            val failed = stringResource(R.string.dicts_check_failed)
-            val updatedFmt = stringResource(R.string.dicts_check_updated)
-            ActionRow(stringResource(R.string.dicts_check_now)) {
-                checkResult = checking
-                scope.launch {
-                    val n = ExtDictStore.checkUpdates()
-                    checkResult = when {
-                        n == null -> failed
-                        n == 0 -> none
-                        else -> updatedFmt.format(n.toString())
-                    }
-                }
+                ActionRow(stringResource(R.string.privacy_read_agree)) { push(Route.Privacy) }
             }
         }
-        Note(stringResource(R.string.dicts_license_note))
+        DashCards {
+            WanxiangCard(deploy)
+            GrammarCard()
+            EnglishCard()
+        }
+        ExtDictOverview(ext, deploy, lang, push)
     }
-
-    importDraft?.let { draft ->
-        var name by remember(draft) { mutableStateOf(draft.name) }
-        AlertDialog(
-            onDismissRequest = { importDraft = null },
-            title = { Text(stringResource(R.string.dicts_import)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(if (draft.scel) R.string.dicts_format_scel else R.string.dicts_format_rime) + " · " +
-                            stringResource(R.string.dicts_entries, countText(draft.entries.size)) + " · " + sizeText(draft.size),
-                    )
-                    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.dicts_name)) }, singleLine = true)
-                }
-            },
-            confirmButton = { TextButton({ ExtDictStore.commitImport(draft, name); importDraft = null }) { Text(stringResource(R.string.dicts_add)) } },
-            dismissButton = { TextButton({ importDraft = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-    if (importFailed) {
-        AlertDialog(
-            onDismissRequest = { importFailed = false },
-            title = { Text(stringResource(R.string.dicts_import_failed)) },
-            text = { Text(stringResource(R.string.dicts_import_failed_detail)) },
-            confirmButton = { TextButton({ importFailed = false }) { Text(stringResource(R.string.action_ok)) } },
-        )
-    }
-    menuFor?.let { id -> DictMenu(id, ext, lang) { menuFor = null } }
 }
+
+/** 正在拷贝或编译。拷贝时每个文件变一次状态，界面只关心是不是在部署，用这个当 remember 的键，别每个文件都重读一遍。 */
+internal fun isBusy(state: RimeDeployer.State) = state is RimeDeployer.State.Copying || state == RimeDeployer.State.Building
+
+/** 「12月8日」「Dec 8」（iOS Loc.monthDay），跟着 App 的语言。 */
+@Composable
+internal fun monthDay(millis: Long): String {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(millis))
+}
+
+/** 「约 40 秒」「约 2 分钟」（iOS RimeDeployer.durationText）。 */
+@Composable
+internal fun durationText(seconds: Double): String =
+    if (seconds < 90) stringResource(R.string.deploy_about_seconds, maxOf(5, Math.round(seconds / 5).toInt() * 5).toString())
+    else stringResource(R.string.deploy_about_minutes, Math.round(seconds / 60).toString())
+
+// MARK: 万象拼音
+
+/** 万象拼音卡：状态（● 已就绪），说明，「12月8日 部署 · 约 85 MB · 模糊拼音 2 组」，「重新部署词库」。 */
+@Composable
+private fun WanxiangCard(deploy: RimeDeployer.State) {
+    val busy = isBusy(deploy)
+    val settings by Prefs.settings.collectAsState()
+    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
+    // 部署开始、结束，改了词库或设置时重读版本文件（拷贝时每个文件变一次状态，不跟着重读）。
+    val ext by ExtDictStore.state.collectAsState()
+    val deployed = remember(busy, ext, settings, tick) { Deploy.deployer.isDeployed }
+    val deployedAt = remember(busy, tick) { Deploy.deployer.deployedAt }
+    var size by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(busy) { size = withContext(Dispatchers.IO) { Deploy.deployer.diskSize() } }
+    val (status, color) = when {
+        busy -> stringResource(R.string.dicts_status_deploying) to DashColors.orangeText()
+        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to DashColors.redText()
+        !deployed -> stringResource(R.string.dicts_status_needed) to DashColors.orangeText()
+        else -> stringResource(R.string.deploy_ready) to DashColors.greenText()
+    }
+    val parts = listOfNotNull(
+        deployedAt?.takeIf { deployed }?.let { stringResource(R.string.dicts_deployed_on, monthDay(it)) },
+        size?.takeIf { it > 0 }?.let { stringResource(R.string.dicts_about_size, sizeText(it)) },
+        settings.fuzzyPinyin.size.takeIf { it > 0 }?.let { stringResource(R.string.dicts_fuzzy_count, it.toString()) },
+    )
+    DashCard {
+        DashCardHeader(R.drawable.ic_book, stringResource(R.string.dicts_pinyin_dict), DashColors.input)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("● $status", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = color)
+            SmallText(stringResource(R.string.dicts_deploy_footer))
+            SmallText(if (parts.isEmpty()) stringResource(R.string.dicts_wanxiang_license) else parts.joinToString(" · "))
+            (deploy as? RimeDeployer.State.Failed)?.let { SmallText(it.message, DashColors.redText()) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (busy) R.string.deploy_running else R.string.dicts_redeploy),
+                    Modifier.then(if (busy) Modifier else Modifier.clickable { Deploy.deployNow() }).padding(vertical = 6.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (busy) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+                if (busy) {
+                    Spacer(Modifier.width(8.dp))
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
+            }
+        }
+    }
+}
+
+/** 卡片里的灰色小字（iOS 13pt secondary）。 */
+@Composable
+internal fun SmallText(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+}
+
+// MARK: 英文词库
+
+/** 英文词库卡：单词表和联想数据随 App 带着，不用下载；开关只在 键盘 › 英文 一处。 */
+@Composable
+private fun EnglishCard() {
+    DashCard {
+        DashCardHeader(R.drawable.ic_abc, stringResource(R.string.dicts_english), DashColors.input, note = stringResource(R.string.dicts_builtin_note))
+        DashBigNumber(stringResource(R.string.dicts_english_count), stringResource(R.string.dicts_english_unit))
+        Text(stringResource(R.string.dicts_english_where), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SmallText(stringResource(R.string.dicts_english_detail))
+    }
+}
+
+// MARK: 扩展词库概况
+
+/** 「扩展词库 · 已开 10 个，约 27 万词」一组：两行，点进热门词库、导入的词库（iOS ExtDictOverviewSection）。 */
+@Composable
+private fun ExtDictOverview(ext: ExtDictStore.State, deploy: RimeDeployer.State, lang: String, push: (Route) -> Unit) {
+    val busy = isBusy(deploy)
+    val hot = hotRows(ext)
+    val imported = ext.installed.filter { it.kind == ExtDictStore.Kind.IMPORTED }
+    val deploying = stringResource(R.string.dicts_deploying_short)
+    Group(
+        header = stringResource(R.string.dicts_ext_header, ext.activeCount.toString(), wordsText(ext.activeEntries, lang)),
+        footer = stringResource(R.string.dicts_ext_footer),
+    ) {
+        OverviewRow(
+            R.drawable.ic_ai, MaterialTheme.colorScheme.primary, stringResource(R.string.dicts_hot),
+            subtitle = if (busy) deploying else stringResource(R.string.dicts_hot_sub, stringResource(R.string.dict_about, wordsText(hot.sumOf { it.entries }, lang))),
+            value = stringResource(R.string.dicts_hot_on, hot.count { it.on }.toString()),
+        ) { push(Route.HotDicts) }
+        HorizontalDivider(Modifier.padding(start = 64.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        OverviewRow(
+            R.drawable.ic_keyboard, DashColors.orangeText(), stringResource(R.string.dicts_imported),
+            subtitle = when {
+                busy -> deploying
+                imported.isEmpty() -> stringResource(R.string.dicts_imported_empty_sub)
+                else -> stringResource(R.string.dicts_imported_sub, stringResource(R.string.dict_about, wordsText(imported.sumOf { it.entries }, lang)))
+            },
+            value = if (imported.isEmpty()) stringResource(R.string.dicts_imported_none) else stringResource(R.string.dict_n, imported.size.toString()),
+        ) { push(Route.ImportedDicts) }
+    }
+}
+
+/** 热门词库里装着的一个（内置没删的、下载的）：词数、开没开。 */
+internal class HotRow(val entries: Int, val on: Boolean)
+
+internal fun hotRows(ext: ExtDictStore.State): List<HotRow> =
+    ext.builtins.filter { ext.builtinVisible(it.id) }.map { HotRow(ext.builtinServer[it.id]?.entries ?: it.entries, ext.isOn(it.id)) } +
+        ext.installed.filter { it.kind != ExtDictStore.Kind.IMPORTED }.map { HotRow(it.entries, ext.isOn(it.id)) }
+
+/** 概况的一行：36 的浅色图标方块、标题、灰字，右边数量和 ›。 */
+@Composable
+private fun OverviewRow(@DrawableRes icon: Int, color: Color, title: String, subtitle: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TintIcon(icon, color, 36.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            value, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Visible,
+        )
+        Icon(
+            painterResource(R.drawable.ic_chevron_right), contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.padding(start = 4.dp).size(20.dp),
+        )
+    }
+}
+
 
 @Composable
 internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismiss: () -> Unit) {
@@ -243,49 +302,3 @@ fun licenseText(license: License): String = stringResource(
         License.GOV -> R.string.license_gov
     },
 )
-
-/** 整句模型卡片（iOS GrammarCard）：下载、暂停 / 继续、线路、开关、删除。 */
-@Composable
-private fun GrammarGroup() {
-    val g by GrammarDownloader.state.collectAsState()
-    Group(header = stringResource(R.string.grammar_title), footer = stringResource(R.string.grammar_footer)) {
-        when {
-            g.installed -> {
-                SwitchRow(
-                    stringResource(R.string.grammar_title), g.enabled,
-                    subtitle = listOfNotNull(
-                        g.installedSize?.let(::sizeText),
-                        g.downloadedVersion,
-                        g.downloadedAt?.let { java.text.DateFormat.getDateInstance().format(java.util.Date(it)) },
-                    ).joinToString(" · "),
-                ) { GrammarDownloader.setEnabled(it) }
-                RowDivider()
-                ActionRow(stringResource(R.string.grammar_delete), destructive = true) { GrammarDownloader.delete() }
-            }
-            g.downloading -> {
-                SettingRow(stringResource(R.string.grammar_downloading), value = "${sizeText(g.received)} / ${sizeText(g.expected)}")
-                LinearProgressIndicator({ g.fraction }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-                ActionRow(stringResource(R.string.grammar_pause)) { GrammarDownloader.pause() }
-            }
-            else -> {
-                CardText(stringResource(R.string.grammar_intro, sizeText(GrammarModel.APPROXIMATE_SIZE)))
-                g.failure?.let {
-                    CardText(
-                        stringResource(if (it == GrammarDownloader.Failure.CORRUPT) R.string.grammar_corrupt else R.string.grammar_network),
-                        MaterialTheme.colorScheme.error,
-                    )
-                }
-                SegmentedRow(stringResource(R.string.grammar_line)) {
-                    Segmented(listOf(GrammarModel.Line.CN, GrammarModel.Line.GLOBAL), g.line, {
-                        stringResource(if (it == GrammarModel.Line.CN) R.string.grammar_line_cn else R.string.grammar_line_global)
-                    }) { GrammarDownloader.setLine(it) }
-                }
-                RowDivider()
-                ActionRow(
-                    if (g.paused) stringResource(R.string.grammar_resume, sizeText(g.received), sizeText(g.expected))
-                    else stringResource(R.string.grammar_download),
-                ) { GrammarDownloader.download() }
-            }
-        }
-    }
-}

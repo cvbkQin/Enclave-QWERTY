@@ -87,11 +87,59 @@ for mode in light dark; do
   shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
   shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
+  # 07-10（编号 70–80，接在 07-11、07-4 后面）：第一次打开的隐私说明、设置 › 隐私（同意、没同意）、隐私政策全文、关于；首次设置（没同意时两步）；
+  # 把飞地设成输入法以后：只用基础打字的首页摘要，同意后第 3 步（上面 38 放了示例接口，所以是测试连接那一屏），
+  # 示例接口测通过后的首页摘要、一切就绪、设置页。截完把输入法换回去，同意情况换成「仅基础功能」。
+  shot "$mode-70-privacy-welcome" --es enclave.route PrivacyWelcome
+  shot "$mode-71-privacy" --es enclave.route Privacy --es enclave.privacy agree
+  shot "$mode-72-privacy-policy" --es enclave.route PrivacyPolicy
+  shot "$mode-73-privacy-not-agreed" --es enclave.route Privacy --es enclave.privacy basic
+  shot "$mode-74-setup-basic" --es enclave.route SetupGuide
+  shot "$mode-75-about" --es enclave.route About
+  adb shell ime enable "$PKG/cn.enclavekb.enclave.ime.EnclaveImeService" >/dev/null 2>&1
+  adb shell ime set "$PKG/cn.enclavekb.enclave.ime.EnclaveImeService" >/dev/null 2>&1
+  shot "$mode-76-home-basic" --es enclave.tab HOME
+  shot "$mode-77-setup-ai-step" --es enclave.route Setup --es enclave.privacy agree
+  shot "$mode-78-home-summary" --es enclave.tab HOME --ez enclave.demoAi true --es enclave.privacy agree-tested
+  shot "$mode-79-setup-done" --es enclave.route Setup
+  shot "$mode-80-settings-agreed" --es enclave.tab SETTINGS
+  adb shell ime reset >/dev/null 2>&1
+  adb shell am start -W -S -n "$ACT" --es enclave.privacy basic >/dev/null
   sleep 2
   # 07-4：双拼练习首页，放一份假的练习记录（debug 包才认 enclave.demoPractice）；一组练完（debug 包才有的示例，不记）。
   # 练习中的样子要飞地键盘，在仪器测试 DoublePinyinPracticeTest 里截。
   shot "$mode-57-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
   shot "$mode-58-practice-results" --es enclave.route DoublePinyinPracticeResults
+  # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
+  adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-60-dicts-scrolled.png"
+  # 再滑到底：「导入的词库」那一行（没导入时写「未导入」）和组下面的脚注（02 复查 r8 要的）。
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-68-dicts-bottom.png"
+  shot "$mode-61-hotdicts" --es enclave.route HotDicts
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-62-hotdicts-scrolled.png"
+  shot "$mode-63-importeddicts" --es enclave.route ImportedDicts
+  # 07-6 键盘页小图卡：全键盘 + 双拼（卡下写「双拼 · 小鹤」），拼音显示选侧边，往下滑看「打法」一组的「，。」键和拼音显示卡；
+  # 再截选九宫格的样子。截完换回默认。
+  shot "$mode-64-keyboard-cards" --es enclave.tab KEYBOARD --es enclave.settings doublePinyin=flypy,pinyinDisplay=side
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 3)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-65-keyboard-cards-scrolled.png"
+  shot "$mode-66-keyboard-nine" --es enclave.tab KEYBOARD --es enclave.settings keyboardLayout=nineKey,doublePinyin=,pinyinDisplay=
+  adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout=,doublePinyin=,pinyinDisplay= >/dev/null
+  sleep 2
+  # 「按键和外观」一组第一行「按键判定 ›」（07-4 的页面，入口归 07-6）：键盘页往下滑两次。
+  adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
+  sleep 3
+  for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

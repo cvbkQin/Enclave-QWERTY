@@ -82,8 +82,18 @@ object Feedback {
         "locale" to Locale.getDefault().toLanguageTag(),
         "storefront" to "",
         "keyboard" to if (Prefs.currentSettings().keyboardLayout == KeyboardLayout.NINE_KEY) "九宫格" else "全键盘",
-        "providers" to "",
+        "providers" to providers(cn.enclavekb.enclave.ai.AiSettings(Prefs.currentSettings().json)),
     )
+
+    /** 「润色 / 问答」：服务商名（iOS FeedbackForm.providers），不写地址和 Key；没配置时为空。 */
+    fun providers(ai: cn.enclavekb.enclave.ai.AiSettings): String {
+        if (!ai.polish.isConfigured) return ""
+        fun name(c: cn.enclavekb.enclave.ai.AiConfig) =
+            if (cn.enclavekb.enclave.aiapp.AiServices.isReady) cn.enclavekb.enclave.aiapp.providerName(c) else c.providerName()
+        val polish = name(ai.polish)
+        val answer = if (ai.usesAnswerEndpoint) name(ai.answer) else polish
+        return "$polish / $answer"
+    }
 
     /** 截图压成长边 1600 的 JPEG；还超过 1.5MB 就降质量再压。 */
     fun compress(context: Context, uri: Uri): ByteArray? = runCatching {
