@@ -27,7 +27,7 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val words by WordStore.words.collectAsState()
     val phrases by WordStore.phrases.collectAsState()
     fun bool(key: PrefKeys.Bool) = prefs[key.key] ?: key.default
-    Page(stringResource(R.string.tab_keyboard), onBack = null, bottomBar = bottomBar) {
+    Page(stringResource(R.string.tab_keyboard), onBack = null, caption = keyboardCaption(settings), bottomBar = bottomBar) {
         Group(
             header = stringResource(R.string.kb_primary_language),
             footer = stringResource(
@@ -155,10 +155,10 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             RowDivider()
             SettingRow(stringResource(R.string.phrases_title), icon = R.drawable.ic_star, iconColor = Color(0xFFFF9F0A), value = countText(phrases.size), onClick = { push(Route.Phrases) })
             RowDivider()
-            ClipboardRow { push(Route.Clipboard()) }
-            RowDivider()
             VoiceRow { push(Route.Voice) }
         }
+        // 07-9：剪贴板设置照 iOS 放在键盘页最下面一组（ClipboardScreen.kt）。
+        ClipboardSettingsGroup()
     }
 }
 
@@ -182,4 +182,21 @@ fun FuzzyScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** 键盘页大标题上的灰字（iOS KeyboardSettingsView.caption）：「全键盘 · 双拼 · 中文」，只用英文时布局算全键盘。 */
+@Composable
+fun keyboardCaption(settings: cn.enclavekb.enclave.settings.EnclaveSettings): String {
+    val englishOnly = settings.inputLanguage == InputLanguage.ENGLISH_ONLY
+    val layout = if (englishOnly) KeyboardLayout.QWERTY else settings.keyboardLayout
+    val parts = mutableListOf(stringResource(if (layout == KeyboardLayout.NINE_KEY) R.string.layout_nine_short else R.string.layout_qwerty_short))
+    if (layout == KeyboardLayout.QWERTY && !englishOnly && settings.doublePinyin != null) parts += stringResource(R.string.caption_double_pinyin)
+    parts += stringResource(
+        when (settings.inputLanguage) {
+            InputLanguage.CHINESE -> R.string.lang_chinese
+            InputLanguage.ENGLISH_FIRST -> R.string.lang_english_first
+            InputLanguage.ENGLISH_ONLY -> R.string.lang_english_only
+        },
+    )
+    return parts.joinToString(" · ")
 }

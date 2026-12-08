@@ -52,7 +52,7 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val diagnostics by Diagnostics.entries.collectAsState()
     val status = ImeStatus.current()
     val language = AppLanguage.of(prefs[PrefKeys.appLanguage])
-    Page(stringResource(R.string.tab_settings), onBack = null, bottomBar = bottomBar) {
+    Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, bottomBar = bottomBar) {
         Group(header = stringResource(R.string.settings_sync)) {
             SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, onClick = { push(Route.Backup) })
         }

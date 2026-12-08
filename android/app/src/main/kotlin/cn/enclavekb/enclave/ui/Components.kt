@@ -62,6 +62,8 @@ import cn.enclavekb.enclave.R
 fun Page(
     title: String,
     onBack: (() -> Unit)?,
+    /** 大标题上面一行灰字（iOS TabTitle 的 caption，02 对照第 15 条）：首页写日期，键盘写「九宫格 · 中文」，设置写「飞地输入法 版本」。 */
+    caption: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     /** 停在顶栏下面、不跟着内容滚动的一段（游戏词库页的搜索框和分类，iOS safeAreaInset(edge: .top)）。 */
@@ -75,7 +77,22 @@ fun Page(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    if (caption == null) {
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else {
+                        Column {
+                            Text(
+                                caption,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
