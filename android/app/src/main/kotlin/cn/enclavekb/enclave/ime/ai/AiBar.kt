@@ -221,7 +221,10 @@ fun AiBar(
                 fontSize = dpSp(15f), color = if (voiceStatusOpensApp) c.warning else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else {
-            AiKeyStrip(Modifier.weight(1f), reveal = ai.helpKeyShown) { helpRight ->
+            // 帮回键弹出、输入框还空着时才滑过去让它露出来；打了字（或帮回键收起）就滑回最左，润色键露出来。
+            // 安卓 AI 栏多一颗话筒，竖屏放不下润色、问答、帮回三颗：原来一直停在右边，每打完一个词 AI 栏重新出来又滑一次，
+            // 润色键被挤到屏外，只剩问答和帮回（0.1_5 真机，用户 12-08 反馈）。
+            AiKeyStrip(Modifier.weight(1f), reveal = ai.helpKeyShown && !ai.helpFieldHasText) { helpRight ->
                 if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
                 if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
                 if (ai.helpKeyShown) Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
@@ -249,7 +252,7 @@ fun AiBar(
 
 /**
  * AI 栏中间能左右滑的一段（iOS AIKeyStrip）：哪边还有被遮住的键，哪边就渐隐（约这一段的 9%，最少 12）；
- * 滑到头那边收掉。[reveal] 变成 true 时（帮回键弹出）0.2 秒滑到让它露出来。
+ * 滑到头那边收掉。[reveal] 变成 true 时（帮回键弹出、输入框空着）0.2 秒滑到让它露出来；变回 false 时 0.2 秒滑回最左。
  * 这一段占满 AI 栏整排的高（竖屏 44，键 34，上下各留 5；横屏 38、键 32，各留 3），渐隐用的离屏层按这个高裁：
  * 执行中键下的投影（往下偏 1.75、模糊 2.75，iOS runningShadow）才露得出来，不会齐着键的上下边被切掉（02 对照 12-07）。
  */
@@ -265,6 +268,10 @@ private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable
         val target = (revealRight + pad - width).toInt().coerceIn(0, scroll.maxValue)
         if (target > scroll.value) scroll.animateScrollTo(target, androidx.compose.animation.core.tween(200))
     }
+    // 只在 reveal 变成 false 的那一下滑回去：之后手指滑到右边看固定键，不会被拉回来。
+    androidx.compose.runtime.LaunchedEffect(reveal) {
+        if (!reveal && scroll.value > 0) scroll.animateScrollTo(0, androidx.compose.animation.core.tween(200))
+    }
     val left = scroll.value > 0
     val right = scroll.value < scroll.maxValue
     val leftAlpha by androidx.compose.animation.core.animateFloatAsState(if (left) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeL")
@@ -272,7 +279,7 @@ private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable
     Row(
         modifier
             .fillMaxHeight()
-            .onGloballyPositioned { width = it.size.width }
+            .onGloballyPositioned { width = it.size.width; AiLayout.strip = AiLayout.rect(it) }
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
@@ -425,6 +432,8 @@ object AiLayout {
     val pins = HashMap<String, Rect>()
     /** AI 栏整排（竖屏是键盘整宽，横屏九宫格是中间那块）。 */
     var bar: Rect? = null
+    /** 中间能左右滑的那一段（看得见的范围）。仪器测试用它看润色键有没有被滑出去。 */
+    var strip: Rect? = null
 
     /** 键在键盘里的位置。不用 boundsInRoot：键滑出 AI 栏、被栏裁掉时它是空框，下拉框就跑到键盘顶上了（横屏九宫格的 AI 栏窄，常见）。 */
     fun rect(it: LayoutCoordinates) = Rect(it.positionInRoot(), it.size.toSize())

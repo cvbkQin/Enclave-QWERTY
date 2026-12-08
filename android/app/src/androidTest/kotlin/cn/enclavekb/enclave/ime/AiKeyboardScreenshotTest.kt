@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.ime.ai.AiController
+import cn.enclavekb.enclave.ime.ai.AiLayout
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -155,6 +156,7 @@ class AiKeyboardScreenshotTest {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
         }
+        hostShots(service, suffix)
         // 九宫格右下的识意键（AI 卡展开时）。
         main {
             service.ai.debugScene("ask")
@@ -171,6 +173,40 @@ class AiKeyboardScreenshotTest {
         }
         shell("wm size reset")
         SystemClock.sleep(1500)
+    }
+
+    /**
+     * 0.1_5 真机反馈（用户 12-08），编号用 07-8 的号段 150–169：
+     * 1. 帮回键弹出后（复制后 1 分钟内）在输入框里打了字：AI 栏滑回最左，润色键整颗露出来。
+     *    原来一直停在右边（竖屏放不下润色、问答、帮回三颗），润色键被挤出去，只剩问答和帮回。
+     * 2. 抽屉展开、正打进识意框时，点一下对方的输入框（空框，光标不动）：打字换回对方输入框。
+     *    原来只看光标变没变，光标不动就收不到，字一直打进识意框。
+     */
+    private fun hostShots(service: EnclaveImeService, suffix: String) {
+        step("host$suffix: help key, empty field")
+        main { service.ai.debugScene("help") }
+        waitFor("帮回键弹出") { service.ai.helpKeyShown.takeIf { it } }
+        shot("ai-150-help-empty$suffix")
+        step("host$suffix: type into the field")
+        main { service.currentInputConnection?.commitText("周末有空", 1) }
+        waitFor("输入框里有字") { service.ai.hostHasText.takeIf { it } }
+        shot("ai-151-help-typed$suffix")
+        val strip = waitFor("AI 栏滑动区的位置") { AiLayout.strip }
+        val polish = waitFor("润色键的位置") { AiLayout.chips[AiController.AIRow.PROMPTS] }
+        assertTrue("打了字以后润色键要整颗露出来：润色键 $polish，滑动区 $strip", polish.left >= strip.left - 1f)
+        main { service.currentInputConnection?.deleteSurroundingText(100, 100) }
+        waitFor("输入框清空") { (!service.ai.hostHasText).takeIf { it } }
+
+        step("host$suffix: tap the field while typing into the ask box")
+        main { service.ai.debugScene("ask") }
+        assertTrue("展开后在识意框里打字", service.ai.target == AiController.Target.INSTRUCTION)
+        SystemClock.sleep(1000)
+        // 点输入框上面那截（键盘展开后下面被盖住）；输入框空着，光标点了也还在 0。
+        val dm = service.resources.displayMetrics
+        shell("input tap ${dm.widthPixels / 2} ${(dm.heightPixels * 0.12).toInt()}")
+        waitFor("点了输入框以后打字回到输入框") { (service.ai.target == AiController.Target.HOST).takeIf { it } }
+        shot("ai-152-ask-host-tapped$suffix")
+        main { service.ai.debugScene("bar") }
     }
 
     /**
