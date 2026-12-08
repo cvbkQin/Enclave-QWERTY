@@ -281,8 +281,11 @@ private fun RowScope.GridCard(@DrawableRes icon: Int, title: String, color: Colo
         HomeCardHeader(icon, title, color)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             // 放不下先缩字，最小到 0.7 倍，不用省略号（iOS minimumScaleFactor(0.7)，02 复查 #224）。
+            // 高度定死成 22sp 一行的高：两卡等高靠 IntrinsicSize.Min，自动缩字的文字报的固有高度偏矮，
+            // 下面那行灰字会被切掉一半（02 复查 #235）。
+            val valueHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (22.sp * 1.36f).toDp() }
             androidx.compose.foundation.text.BasicText(
-                value, maxLines = 1, softWrap = false,
+                value, Modifier.height(valueHeight), maxLines = 1, softWrap = false,
                 style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.4.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
             )
