@@ -30,7 +30,7 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
     val settings by Prefs.settings.collectAsState()
     val words by WordStore.words.collectAsState()
     val phrases by WordStore.phrases.collectAsState()
-    Page(stringResource(R.string.app_name), onBack = null, bottomBar = bottomBar) {
+    Page(stringResource(R.string.app_name), onBack = null, caption = todayCaption(), bottomBar = bottomBar) {
         if (status.stepsLeft > 0) {
             run { Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { SetupBanner(status) { push(Route.Setup) } } }
         }
@@ -95,4 +95,13 @@ fun VoiceRow(onClick: () -> Unit) {
         value = stringResource(if (ready) R.string.voice_ready else R.string.voice_not_ready),
         onClick = onClick,
     )
+}
+
+/** 首页大标题上的日期（iOS：month().day().weekday(.wide)）：「12月8日 星期二」「Tuesday, December 8」。跟着 App 的语言。 */
+@Composable
+fun todayCaption(): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMMdEEEE")
+    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
 }

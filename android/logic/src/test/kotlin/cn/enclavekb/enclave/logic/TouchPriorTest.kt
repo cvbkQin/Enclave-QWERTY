@@ -64,7 +64,11 @@ class TouchPriorTest {
         calibration.flush()
         val again = TouchCalibration(store).apply { reload() }
         assertEquals(shift, again.shift("q:a"))
+        // App「按键判定」页：每个键学了几次、学会了几个键。
+        assertEquals(mapOf("q:a" to 40.0), again.counts)
+        assertEquals(40 to 1, again.summary)
         again.reset()
+        assertEquals(emptyMap<String, Double>(), again.counts)
         assertEquals(TouchCalibration.Shift.ZERO, again.shift("q:a"))
     }
 

@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.backup
 
+import cn.enclavekb.enclave.ai.AIHistoryEntry
 import cn.enclavekb.enclave.settings.EnclaveSettings
 import cn.enclavekb.enclave.words.CommonWord
 import cn.enclavekb.enclave.words.KeyboardPhrase
@@ -20,8 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * zip 包里 manifest.json + 每项一个文件，只有 Key 加密（keys.enc）。纯 Kotlin，读写存储在 [BackupService]。
  *
  * 学到的词（learned-words.txt）是 librime 用户词库导出的文本快照，和 iOS 同一个格式；导出、合并交给 [LearnedWords]，这里只读写文本。
- * 安卓这一轮还没有的：AI 历史和接口 Key（07-8）。
- * 从 iOS 备份里读到这几项时跳过、在结果里写明；安卓导出的文件不带这几项，iOS 恢复时照常处理其他项。
+ * AI 历史（ai-history.json）和 iOS 同一个格式（JSON 数组，时间是 1970 年起的秒）；接口 Key 加密放在 keys.enc（07-11 起安卓也导出、恢复）。
  */
 enum class BackupItem(val raw: String, val fileName: String) {
     SETTINGS("settings", "settings.json"),
@@ -30,9 +30,6 @@ enum class BackupItem(val raw: String, val fileName: String) {
     LEARNED_WORDS("learnedWords", "learned-words.txt"),
     HISTORY("history", "ai-history.json"),
     ;
-
-    /** 安卓这一版能导出、恢复的项。 */
-    val supported: Boolean get() = this != HISTORY
 
     companion object {
         fun of(raw: String) = entries.firstOrNull { it.raw == raw }
@@ -55,6 +52,8 @@ data class BackupData(
     val keys: Map<String, String> = emptyMap(),
     /** 学到的词的快照（*.userdb.txt 的文本，没打过字是空字符串）；null 是没导出（没选这一项）。 */
     val learnedWords: String? = null,
+    /** AI 历史（新的在前）；null 是没读（没选这一项、恢复时没选）。 */
+    val history: List<AIHistoryEntry>? = null,
 ) {
     val hasStyles: Boolean get() = settings.json["styles"] is JsonArray
 }
@@ -133,7 +132,7 @@ class BackupFile(val name: String, val manifest: BackupManifest, val files: Map<
 
 /** 恢复结果的一行：界面按 [kind] 和数字拼文字。 */
 data class ReportRow(val kind: Kind, val added: Int = 0, val existing: Int = 0) {
-    enum class Kind { LEARNED_WORDS, SETTINGS, POLISH_STYLES, ANSWER_STYLES, COMMON_WORDS, KEYS_RESTORED, KEYS_NOT_RESTORED, KEYS_UNSUPPORTED, HISTORY_SKIPPED }
+    enum class Kind { LEARNED_WORDS, SETTINGS, POLISH_STYLES, ANSWER_STYLES, COMMON_WORDS, HISTORY, KEYS_RESTORED, KEYS_NOT_RESTORED, KEYS_UNSUPPORTED }
 }
 
 object BackupFormat {
@@ -156,6 +155,9 @@ object BackupFormat {
     val styleKeys = listOf("styles", "selectedStyleID", "answerStyles", "selectedAnswerStyleID")
 
     private val pretty = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+    /** AI 历史的读写：和 :ai 里存文件的规则一样（缺的可选项不写，非可选的默认值要写，iOS 解码要这些键）。 */
+    private val historyJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
 
     private fun encode(element: JsonElement) = pretty.encodeToString(JsonElement.serializer(), sorted(element)).toByteArray()
 
@@ -181,7 +183,7 @@ object BackupFormat {
         val counts = sortedMapOf<String, Int>()
         val written = ArrayList<BackupItem>()
         for (item in BackupItem.entries) {
-            if (item !in items || !item.supported) continue
+            if (item !in items) continue
             when (item) {
                 BackupItem.SETTINGS -> {
                     val settings = JsonObject(data.settings.json.filterKeys { it !in styleKeys })
@@ -223,7 +225,11 @@ object BackupFormat {
                     files += item.fileName to snapshot.toByteArray()
                     counts[item.raw] = learnedCount(snapshot)
                 }
-                else -> continue
+                BackupItem.HISTORY -> {
+                    val entries = data.history ?: continue
+                    files += item.fileName to encode(historyJson.encodeToJsonElement(AIHistoryEntry.listSerializer, entries))
+                    counts[item.raw] = entries.size
+                }
             }
             written += item
         }
@@ -277,7 +283,7 @@ object BackupFormat {
     /**
      * 恢复选中的几项（iOS BackupService.restore 第 4–8 步）。先把要用的内容全部读出来、校验过，再拼新数据；
      * 内容坏了抛 DAMAGED，密码错了抛 WRONG_PASSWORD，这时 [current] 一点没动。
-     * [keyAccountsSupported]：安卓能存的 Key 账户（07-8 之前是空集合）。
+     * [keyAccountsSupported]：安卓能存的 Key 账户（润色、问答、语音；空集合表示这台机器存不了 Key）。「我的配置」的账户按恢复后的列表另算。
      */
     fun restore(
         file: BackupFile,
@@ -297,6 +303,10 @@ object BackupFormat {
         val wordsObj = if (BackupItem.COMMON_WORDS in items) json(BackupItem.COMMON_WORDS) else null
         val learned = if (BackupItem.LEARNED_WORDS in items && BackupItem.LEARNED_WORDS in file.items) {
             file.files[BackupItem.LEARNED_WORDS.fileName]!!.decodeToString()
+        } else null
+        val history = if (BackupItem.HISTORY in items && BackupItem.HISTORY in file.items) {
+            runCatching { historyJson.decodeFromString(AIHistoryEntry.listSerializer, file.files[BackupItem.HISTORY.fileName]!!.decodeToString()) }
+                .getOrElse { throw BackupException(BackupError.DAMAGED) }
         } else null
         var keys: Map<String, String>? = null
         if (keysPassword != null && file.keyCount > 0) {
@@ -352,13 +362,19 @@ object BackupFormat {
             report += ReportRow(ReportRow.Kind.COMMON_WORDS, added = result.added, existing = result.existing)
         }
 
-        if (BackupItem.HISTORY in items && BackupItem.HISTORY in file.items) report += ReportRow(ReportRow.Kind.HISTORY_SKIPPED)
+        // AI 历史：合并是按 id 加上没有的，替换是直接用备份里的；都按时间新的在前（iOS BackupMerge.history）。
+        if (history != null) {
+            val result = mergeHistory(current.history.orEmpty(), history, mode)
+            data = data.copy(history = result.entries)
+            report += ReportRow(ReportRow.Kind.HISTORY, added = result.added)
+        }
 
-        // Key：只给安卓能存的账户。
+        // Key：只给安卓能存的账户，加上恢复完以后「我的配置」里每条的 Key（iOS keyAccounts(savedAPIs:) 也是按恢复后的列表算）。
         var keysRestored: Boolean? = null
         if (file.keyCount > 0) {
             if (keys != null) {
-                val usable = keys.filterKeys { it in keyAccountsSupported }
+                val accounts = keyAccountsSupported + savedKeyAccounts(data.savedApis)
+                val usable = keys.filterKeys { it in accounts }
                 if (keyAccountsSupported.isEmpty()) {
                     report += ReportRow(ReportRow.Kind.KEYS_UNSUPPORTED, added = keys.size)
                     keysRestored = false
@@ -374,6 +390,10 @@ object BackupFormat {
         }
         return RestoreResult(data, report, keysRestored, learned)
     }
+
+    /** 「我的配置」每条的 Key 账户（apiKey.saved.<id>），和 iOS 同名。 */
+    fun savedKeyAccounts(savedApis: JsonElement?): Set<String> =
+        (savedApis as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("id")?.let { id -> "apiKey.saved.$id" } }.toSet()
 
     /** 学到的词的快照（librime 的 *.userdb.txt）里有几个词：去掉 # 开头的元数据和删掉的（c 为负）。和 iOS BackupMerge.learnedCount 一样。 */
     fun learnedCount(snapshot: String): Int = snapshot.split('\n').count { line ->
@@ -421,6 +441,15 @@ object BackupFormat {
             }
         }
         return StylesResult(Styles(list, selected), added)
+    }
+
+    data class HistoryResult(val entries: List<AIHistoryEntry>, val added: Int)
+
+    fun mergeHistory(current: List<AIHistoryEntry>, backup: List<AIHistoryEntry>, mode: MergeMode): HistoryResult {
+        if (mode == MergeMode.REPLACE) return HistoryResult(backup.sortedByDescending { it.date }, backup.size)
+        val ids = current.map { it.id }.toSet()
+        val new = backup.filter { it.id !in ids }
+        return HistoryResult((current + new).sortedByDescending { it.date }, new.size)
     }
 
     data class WordsResult(val words: List<CommonWord>, val added: Int, val existing: Int)

@@ -70,6 +70,19 @@ jobs:
               curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
             done
           done
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析，不成功就绕过缓存最多再试两次。
+      - name: Resolve Gradle plugins
+        working-directory: android
+        run: |
+          for i in 1 2 3; do
+            ./gradlew -q $([ $i -gt 1 ] && echo --refresh-dependencies) help && exit 0
+            echo "插件解析第 $i 次没成功，停掉 daemon、20 秒后再试"
+            ./gradlew -q --stop || true
+            sleep 20
+          done
+          # 三次都不行：打出解析时的网络情况，方便查是哪个仓库、什么状态码。
+          ./gradlew --info --refresh-dependencies help 2>&1 | grep -iE "plugin\.compose|status code|could not|unknownhost|timed out|refused|reset" | head -60
+          exit 1
       - name: Build test APK
         working-directory: android
         run: ./gradlew --stacktrace :voice:assembleDebugAndroidTest

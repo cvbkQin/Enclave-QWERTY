@@ -76,17 +76,29 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
-  # 07-6 词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
+  # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
+  shot "$mode-49-words-demo" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-50-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
+  shot "$mode-51-phrases-demo" --es enclave.route Phrases --ez enclave.demoWords true
+  shot "$mode-52-phrases-edit" --es enclave.route PhrasesEdit --ez enclave.demoWords true
+  shot "$mode-53-backup" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-54-backup-export" --es enclave.route BackupExport --ez enclave.demoAi true
+  # 07-4（编号接在 07-11 的 49–54 后面）：键盘 › 按键判定，放一份假的手指习惯（debug 包才认 enclave.demoTouch）；全键盘、九宫格各一张，截完换回全键盘。
+  shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
+  shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
+  adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
+  sleep 2
+  # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
   sleep 3
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
-  adb exec-out screencap -p > "$OUT/$mode-49-dicts-scrolled.png"
-  shot "$mode-50-hotdicts" --es enclave.route HotDicts
+  adb exec-out screencap -p > "$OUT/$mode-60-dicts-scrolled.png"
+  shot "$mode-61-hotdicts" --es enclave.route HotDicts
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
-  adb exec-out screencap -p > "$OUT/$mode-51-hotdicts-scrolled.png"
-  shot "$mode-52-importeddicts" --es enclave.route ImportedDicts
+  adb exec-out screencap -p > "$OUT/$mode-62-hotdicts-scrolled.png"
+  shot "$mode-63-importeddicts" --es enclave.route ImportedDicts
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
