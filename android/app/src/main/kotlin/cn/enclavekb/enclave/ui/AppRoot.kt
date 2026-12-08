@@ -33,6 +33,8 @@ sealed interface Route {
     data object Fuzzy : Route
     /** 键盘 → 双拼方案（iOS DoublePinyinView）。 */
     data object DoublePinyin : Route
+    /** 键盘 › 按键判定（07-4，iOS TouchCalibrationView）。 */
+    data object TouchCalibration : Route
     data object Voice : Route
     data object Backup : Route
     data object Language : Route
@@ -58,6 +60,7 @@ fun routeNamed(name: String): Route? = when (name) {
     "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
     "DoublePinyin" -> Route.DoublePinyin
+    "TouchCalibration" -> Route.TouchCalibration
     "Voice" -> Route.Voice
     "Backup" -> Route.Backup
     "Language" -> Route.Language
@@ -118,6 +121,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, testTools: @Composab
             is Route.Clipboard -> ClipboardScreen(back, top.consent)
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
+            Route.TouchCalibration -> TouchCalibrationScreen(back)
             Route.Voice -> VoiceScreen(back)
             Route.Backup -> BackupScreen(back)
             Route.Language -> LanguageScreen(back)

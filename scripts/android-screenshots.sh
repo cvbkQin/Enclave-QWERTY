@@ -70,6 +70,11 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
+  # 07-4：键盘 › 按键判定，放一份假的手指习惯（debug 包才认 enclave.demoTouch）；全键盘、九宫格各一张，截完换回全键盘。
+  shot "$mode-47-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
+  shot "$mode-48-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
+  adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
+  sleep 2
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

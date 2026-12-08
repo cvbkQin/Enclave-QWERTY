@@ -108,13 +108,18 @@ class TouchCalibration(private val store: KeyValueStore) {
             return all.sumOf { it.count }.toInt() to all.count { it.count >= MIN_SAMPLES }
         }
 
+    /** App「按键判定」页的格子：每个键学了多少次（键 id 同 [TouchPrior.calibrationKey]，「q:a」「9:2」）；满 [FULL_COUNT] 最深。 */
+    val counts: Map<String, Double> get() = load().mapValues { it.value.count }
+
     companion object {
+        /** 学满一个窗口，格子最深（iOS TouchCalibration.fullCount）。 */
+        const val FULL_COUNT = 150.0
         const val STORE_KEY = "touch.calibration"
         const val ENABLED_KEY = "touch.calibration.enabled"
         /** 一个键至少按这么多次才开始挪。 */
         private const val MIN_SAMPLES = 8.0
         /** 均值只按最近这么多次算，换了握法也能慢慢跟上。 */
-        const val WINDOW = 150.0
+        const val WINDOW = FULL_COUNT
         /** 最多挪这么多（键宽高的比例），免得挪到隔壁键上。 */
         private const val MAX_SHIFT = 0.3
         /** 偏得太远的那一下多半是手滑，不算。 */
