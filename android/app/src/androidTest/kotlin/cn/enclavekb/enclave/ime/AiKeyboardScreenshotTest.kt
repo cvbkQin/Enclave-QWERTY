@@ -48,9 +48,13 @@ class AiKeyboardScreenshotTest {
         try {
             return task.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (e: java.util.concurrent.TimeoutException) {
-            val stack = android.os.Looper.getMainLooper().thread.stackTrace.joinToString("\n") { "  at $it" }
-            Log.e("EnclaveAiShot", "卡住：$what，${timeoutMs / 1000} 秒没回来。主线程：\n$stack")
-            SystemClock.sleep(2_000)
+            // 隔 0.5 秒取三次主线程调用栈，看一直在转的是哪一段。
+            repeat(3) { i ->
+                val stack = android.os.Looper.getMainLooper().thread.stackTrace.joinToString("\n") { "  at $it" }
+                Log.e("EnclaveAiShot", "卡住：$what，${timeoutMs / 1000} 秒没回来。主线程（第 ${i + 1} 次）：\n$stack")
+                SystemClock.sleep(500)
+            }
+            SystemClock.sleep(1_500)
             android.os.Process.killProcess(android.os.Process.myPid())
             throw AssertionError("卡住：$what")
         } catch (e: java.util.concurrent.ExecutionException) {
@@ -277,6 +281,9 @@ class AiKeyboardScreenshotTest {
             val dm = service.resources.displayMetrics
             val x = (dm.widthPixels * 0.2).toInt()
             shell("input swipe $x ${(dm.heightPixels * 0.8).toInt()} $x ${(dm.heightPixels * 0.45).toInt()} 500")
+            // 滑完先不等主线程空下来，直接截一张（主线程卡住时也留得下画面）。
+            SystemClock.sleep(1500)
+            shell("screencap -p $DIR/ai-%02d-land-nine-%s-afterswipe%s.png".format(47 + i, scene, suffix))
             shot("ai-%02d-land-nine-%s-scrolled%s".format(47 + i, scene, suffix))
         }
         // 没同意隐私政策的提示卡（矮，不用滑）。

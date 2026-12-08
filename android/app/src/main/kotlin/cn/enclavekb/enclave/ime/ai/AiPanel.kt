@@ -146,7 +146,8 @@ fun LandscapeAiPanel(ai: AiController, model: KeyboardModel, modifier: Modifier)
         val c = aiColors()
         Box(modifier.clip(RoundedCornerShape(10.dp))) {
             Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                GateCard(ai, gate, Modifier.fillMaxWidth().heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp))
+                // 只有这一层滚：说明文字照原样排，不再自己套一层滚动。
+                GateCard(ai, gate, Modifier.fillMaxWidth().heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp), scrollNote = false)
             }
             if (scroll.value < scroll.maxValue) {
                 Box(
@@ -791,7 +792,7 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
 
 /** 提示卡：没配接口 / 第一次发给这个接口前确认（写明发到哪、发什么）。 */
 @Composable
-private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifier) {
+private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifier, scrollNote: Boolean = true) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     Column(
@@ -838,7 +839,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 }
                 GateNote(
                     stringResource(R.string.ime_ai_nokey_note),
-                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false).padding(start = 40.dp),
+                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false).padding(start = 40.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
@@ -878,7 +879,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 GateNote(
                     if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
                     else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false),
+                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.clickable { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
@@ -896,7 +897,12 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
  * 可见高度按整行算，不露半行，底下 7 渐隐到卡片底色。
  */
 @Composable
-private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier) {
+private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier, scrollable: Boolean = true) {
+    // 横屏九宫格：整张卡放在会滚的那块里，说明照原样排，不再套一层滚动。
+    if (!scrollable) {
+        Text(text, modifier.fillMaxWidth(), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
+        return
+    }
     val scroll = rememberScrollState()
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val line = (fontSize + 4f).dp
