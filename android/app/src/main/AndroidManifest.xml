@@ -35,5 +35,14 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!--
+          词库编译（07-6）：放在单独的 :deploy 进程里。librime 一个进程只能有一个实例，主进程那个一直给键盘打字用，
+          重新部署时编译在这里做，键盘照常用旧词库。不导出，只有本 App 能绑定。
+        -->
+        <service
+            android:name=".rime.DeployService"
+            android:exported="false"
+            android:process=":deploy" />
     </application>
 </manifest>

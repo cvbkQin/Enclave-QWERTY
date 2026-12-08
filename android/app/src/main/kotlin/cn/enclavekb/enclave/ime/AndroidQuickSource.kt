@@ -4,14 +4,12 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
-import android.icu.text.Transliterator
 import android.os.PersistableBundle
 import cn.enclavekb.enclave.clipboard.ClipItem
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.ime.keyboard.ClipPeek
 import cn.enclavekb.enclave.ime.keyboard.QuickSource
 import cn.enclavekb.enclave.ime.keyboard.QuickSplit
-import cn.enclavekb.enclave.logic.common.CommonWords
 import cn.enclavekb.enclave.logic.common.PhraseDisplay
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -47,11 +45,7 @@ class AndroidQuickSource(private val context: Context) : QuickSource {
         return next
     }
 
-    private fun pinyinOf(text: String): String {
-        if (!CommonWords.containsHanzi(text)) return ""
-        return runCatching { CommonWords.cleanPinyin(Transliterator.getInstance("Han-Latin; Latin-ASCII").transliterate(text.filter { CommonWords.containsHanzi(it.toString()) })) }
-            .getOrDefault("")
-    }
+    private fun pinyinOf(text: String): String = cn.enclavekb.enclave.words.Pinyin.of(text)
 
     override var phraseDisplay: PhraseDisplay
         get() = PhraseDisplay.entries.firstOrNull { it.id == Prefs.snapshot[PrefKeys.phraseDisplay] } ?: PhraseDisplay.BOTH

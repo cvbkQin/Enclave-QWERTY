@@ -39,10 +39,11 @@ import kotlinx.coroutines.launch
 
 /**
  * 备份与恢复（iOS App/Backup/BackupViews.swift，BV0–BV4）：导出成 .enclave 文件、从文件恢复，和 iOS 互通。
- * 文件存到哪由系统的「存储到」选（可以存到网盘、发给自己）。学到的词交给拼音引擎导出、合并（LearnedWords）；安卓这一版不带 AI 历史和接口 Key（见 BackupFormat）。
+ * 文件存到哪由系统的「存储到」选（可以存到网盘、发给自己）。学到的词交给拼音引擎导出、合并（LearnedWords）；
+ * AI 历史和 iOS 一样是一项；接口 Key 在导出面板里选「同时带上接口 Key」、设两次密码才带（07-11，BV2、BV3）。
  */
 @Composable
-fun BackupScreen(onBack: () -> Unit) {
+fun BackupScreen(onBack: () -> Unit, startExport: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs by Prefs.data.collectAsState()
@@ -52,6 +53,9 @@ fun BackupScreen(onBack: () -> Unit) {
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var opened by remember { mutableStateOf<BackupFile?>(null) }
+    var exporting by remember { mutableStateOf(startExport) }
+    /** 导出面板里设的密码，等系统「存储到」选好位置再用。 */
+    var exportPassword by remember { mutableStateOf<String?>(null) }
     @Suppress("UNUSED_VARIABLE") val p = prefs
     val packing = stringResource(R.string.backup_packing)
     val exported = stringResource(R.string.backup_exported)
@@ -69,7 +73,7 @@ fun BackupScreen(onBack: () -> Unit) {
         uri ?: return@rememberLauncherForActivityResult
         busy = packing
         scope.launch {
-            runCatching { BackupService.export(context, uri, items, null) }
+            runCatching { BackupService.export(context, uri, items, exportPassword) }
                 .onSuccess { done = exported }
                 .onFailure { error = (it as? BackupException)?.let { e -> errorTexts[e.error] } ?: exportFailed }
             busy = null
@@ -88,6 +92,14 @@ fun BackupScreen(onBack: () -> Unit) {
         RestoreScreen(file, errorTexts, onClose = { opened = null })
         return
     }
+    if (exporting) {
+        ExportScreen(items, words.size, onClose = { exporting = false }) { password ->
+            exportPassword = password
+            exporting = false
+            create.launch(fileName)
+        }
+        return
+    }
 
     Page(stringResource(R.string.backup_title), onBack) {
         Note(stringResource(R.string.backup_intro))
@@ -97,14 +109,12 @@ fun BackupScreen(onBack: () -> Unit) {
                 if (i > 0) RowDivider()
                 SwitchRow(
                     itemTitle(item),
-                    checked = item.supported && item in items,
-                    subtitle = when {
-                        !item.supported -> stringResource(R.string.backup_not_on_android)
-                        item == BackupItem.COMMON_WORDS -> amountText(words.size)
-                        item == BackupItem.STYLES -> amountText(styleCount)
+                    checked = item in items,
+                    subtitle = when (item) {
+                        BackupItem.COMMON_WORDS -> amountText(words.size)
+                        BackupItem.STYLES -> amountText(styleCount)
                         else -> itemDetail(item)
                     },
-                    enabled = item.supported,
                 ) { on -> items = if (on) items + item else items - item }
             }
         }
@@ -114,7 +124,7 @@ fun BackupScreen(onBack: () -> Unit) {
                 stringResource(R.string.backup_last_export, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)))
             } ?: stringResource(R.string.backup_never_exported),
         ) {
-            ActionRow(stringResource(R.string.backup_export), enabled = busy == null && items.any { it.supported }) { create.launch(fileName) }
+            ActionRow(stringResource(R.string.backup_export), enabled = busy == null) { exporting = true }
             RowDivider()
             ActionRow(stringResource(R.string.backup_restore), enabled = busy == null) { pick.launch(arrayOf("*/*")) }
             busy?.let {
@@ -132,7 +142,8 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val available = file.items
-    var items by remember { mutableStateOf(available.filter { it.supported }.toSet()) }
+    var items by remember { mutableStateOf(available.toSet()) }
+    var withKeys by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(MergeMode.MERGE) }
     var password by remember { mutableStateOf("") }
     var confirmReplace by remember { mutableStateOf(false) }
@@ -144,7 +155,7 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
     fun restore() {
         busy = true
         scope.launch {
-            runCatching { BackupService.restore(context, file, items, password.ifEmpty { null }, mode) }
+            runCatching { BackupService.restore(context, file, items, if (withKeys) password else null, mode) }
                 .onSuccess { report = it }
                 .onFailure { error = (it as? BackupException)?.let { e -> errorTexts[e.error] } ?: it.message }
             busy = false
@@ -153,6 +164,7 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
 
     report?.let { result ->
         Page(stringResource(R.string.backup_restored), onClose) {
+            if (result.keysRestored == false) Note(stringResource(R.string.backup_keys_not_restored_hint))
             Group(footer = stringResource(R.string.backup_takes_effect)) {
                 result.report.forEachIndexed { i, row ->
                     if (i > 0) RowDivider()
@@ -170,20 +182,32 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
                 if (i > 0) RowDivider()
                 SwitchRow(
                     itemTitle(item),
-                    checked = item.supported && item in items,
-                    subtitle = if (!item.supported) stringResource(R.string.backup_not_on_android)
-                    else file.count(item)?.let(::countText) ?: if (item == BackupItem.STYLES) countText(file.polishStyles + file.answerStyles) else null,
-                    enabled = item.supported,
+                    checked = item in items,
+                    subtitle = file.count(item)?.let(::countText) ?: if (item == BackupItem.STYLES) countText(file.polishStyles + file.answerStyles) else null,
                 ) { on -> items = if (on) items + item else items - item }
             }
         }
+        // 接口 Key（BV4）：一个开关，开了输导出时设的密码。
         if (file.keyCount > 0) {
-            Group(header = stringResource(R.string.backup_keys), footer = stringResource(R.string.backup_keys_android)) {
-                OutlinedTextField(
-                    password, { password = it }, Modifier.fillMaxWidth().padding(12.dp),
-                    label = { Text(stringResource(R.string.backup_password)) },
-                    visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                )
+            Group {
+                SettingRow(
+                    stringResource(R.string.backup_keys),
+                    subtitle = stringResource(R.string.backup_keys_need_password),
+                    chevron = false,
+                    onClick = { withKeys = !withKeys },
+                ) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(countText(file.keyCount), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
+                        androidx.compose.material3.Switch(checked = withKeys, onCheckedChange = { withKeys = it })
+                    }
+                }
+                if (withKeys) {
+                    OutlinedTextField(
+                        password, { password = it }, Modifier.fillMaxWidth().padding(12.dp),
+                        label = { Text(stringResource(R.string.backup_password)) },
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    )
+                }
             }
         }
         Group(footer = stringResource(if (mode == MergeMode.MERGE) R.string.backup_merge_footer else R.string.backup_replace_footer)) {
@@ -192,7 +216,7 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
             }
         }
         Group {
-            ActionRow(stringResource(R.string.backup_restore), enabled = !busy && items.isNotEmpty()) {
+            ActionRow(stringResource(R.string.backup_restore), enabled = !busy && (items.isNotEmpty() || withKeys) && (!withKeys || password.isNotEmpty())) {
                 if (mode == MergeMode.REPLACE) confirmReplace = true else restore()
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
@@ -225,6 +249,7 @@ private fun itemTitle(item: BackupItem): String = stringResource(
 private fun itemDetail(item: BackupItem): String? = when (item) {
     BackupItem.SETTINGS -> stringResource(R.string.backup_item_settings_detail)
     BackupItem.LEARNED_WORDS -> stringResource(R.string.backup_item_learned_detail)
+    BackupItem.HISTORY -> stringResource(R.string.backup_item_history_detail)
     else -> null
 }
 
@@ -240,7 +265,7 @@ private fun reportText(row: ReportRow): Pair<String, String> = when (row.kind) {
     ReportRow.Kind.KEYS_NOT_RESTORED -> stringResource(R.string.backup_keys) to stringResource(R.string.backup_not_restored)
     ReportRow.Kind.KEYS_UNSUPPORTED -> stringResource(R.string.backup_keys) to stringResource(R.string.backup_not_on_android)
     ReportRow.Kind.LEARNED_WORDS -> stringResource(R.string.backup_item_learned) to stringResource(R.string.backup_plus_words, row.added.toString())
-    ReportRow.Kind.HISTORY_SKIPPED -> stringResource(R.string.backup_item_history) to stringResource(R.string.backup_not_on_android)
+    ReportRow.Kind.HISTORY -> stringResource(R.string.backup_item_history) to stringResource(R.string.backup_plus_entries, row.added.toString())
 }
 
 @Composable
@@ -255,3 +280,75 @@ fun InfoDialog(text: String, onDismiss: () -> Unit) {
 /** 「3 个」，没有写「还没有」（和首页一样，02 意见）。 */
 @Composable
 private fun amountText(n: Int) = if (n == 0) stringResource(R.string.home_none_yet) else stringResource(R.string.amount_n, countText(n))
+
+/**
+ * 导出备份（iOS BackupExportSheet，BV2、BV3）：按「备份内容」导出的摘要；「同时带上接口 Key」开了要设两次密码，
+ * 下面提醒「密码忘了只是 Key 恢复不了」；「导出」后交给系统的「存储到」选位置。
+ */
+@Composable
+private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> Unit, onExport: (String?) -> Unit) {
+    BackHandler(onBack = onClose)
+    val keys = remember { BackupService.keySummary() }
+    var withKeys by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    val canExport = (items.isNotEmpty() || withKeys) && (!withKeys || (password.isNotEmpty() && password == confirm))
+    val styleCount = remember {
+        val json = cn.enclavekb.enclave.settings.Prefs.currentSettings().json
+        listOf("styles", "answerStyles").sumOf { (json[it] as? kotlinx.serialization.json.JsonArray)?.size ?: 0 }
+    }
+    val historyCount = remember { if (cn.enclavekb.enclave.aiapp.AiServices.isReady) cn.enclavekb.enclave.aiapp.AiServices.history.load().size else 0 }
+    val parts = BackupItem.entries.filter { it in items }.map { item ->
+        when (item) {
+            BackupItem.STYLES -> stringResource(R.string.backup_summary_styles, countText(styleCount))
+            BackupItem.COMMON_WORDS -> stringResource(R.string.backup_summary_words, countText(wordCount))
+            BackupItem.HISTORY -> stringResource(R.string.backup_summary_history, countText(historyCount))
+            else -> itemTitle(item)
+        }
+    }
+    val keyParts = listOfNotNull(
+        keys.polish?.let { stringResource(R.string.backup_key_polish, it) },
+        keys.answer?.let { stringResource(R.string.backup_key_answer, it) },
+        keys.saved.takeIf { it > 0 }?.let { stringResource(R.string.backup_key_saved, it.toString()) },
+        if (keys.voice) stringResource(R.string.backup_key_voice) else null,
+    )
+    Page(stringResource(R.string.backup_export_title), onClose) {
+        Group(header = stringResource(R.string.backup_export_by_items)) {
+            CardText(if (parts.isEmpty()) stringResource(R.string.backup_nothing_selected) else parts.joinToString(" · "), color = MaterialTheme.colorScheme.onSurface)
+        }
+        Group {
+            SwitchRow(
+                stringResource(R.string.backup_with_keys),
+                checked = withKeys,
+                subtitle = if (keys.count == 0) stringResource(R.string.backup_no_keys)
+                else stringResource(R.string.backup_keys_detail, keyParts.joinToString(" · ").ifEmpty { countText(keys.count) }),
+                enabled = keys.count > 0,
+            ) { withKeys = it }
+            if (withKeys) {
+                OutlinedTextField(
+                    password, { password = it }, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                    label = { Text(stringResource(R.string.backup_set_password)) },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                )
+                OutlinedTextField(
+                    confirm, { confirm = it }, Modifier.fillMaxWidth().padding(12.dp),
+                    label = { Text(stringResource(R.string.backup_password_again)) },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    isError = confirm.isNotEmpty() && password != confirm,
+                    supportingText = if (confirm.isNotEmpty() && password != confirm) ({ Text(stringResource(R.string.backup_password_mismatch)) }) else null,
+                )
+            }
+        }
+        if (withKeys) {
+            Text(
+                "⚠ " + stringResource(R.string.backup_forget_password),
+                Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = androidx.compose.ui.graphics.Color(0xFFD97706),
+            )
+        }
+        Group(footer = stringResource(R.string.backup_export_next)) {
+            ActionRow(stringResource(R.string.backup_export_action), enabled = canExport) { onExport(if (withKeys) password else null) }
+        }
+    }
+}

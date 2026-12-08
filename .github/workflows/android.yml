@@ -103,6 +103,9 @@ jobs:
         run: |
           sudo apt-get install -y ninja-build >/dev/null
           bash scripts/build-sherpa-onnx-android.sh
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析一次，失败了绕过缓存再试一次。
+      - name: Resolve Gradle plugins
+        run: ./gradlew -q help || ./gradlew -q --refresh-dependencies help
       # :logic 的单元测试（纯 JVM）：纠错和 golden.json 对拍、双拼编码表对拍等。没有纠错表算失败，不跳过。
       - name: Logic unit tests (07-5)
         env:

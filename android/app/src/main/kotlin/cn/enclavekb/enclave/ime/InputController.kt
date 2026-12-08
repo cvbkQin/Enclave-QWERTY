@@ -72,6 +72,8 @@ class LogicHooks(
     val predictor: () -> Predictor? = { null },
     val traditional: () -> TraditionalChinese? = { null },
     val memory: () -> CorrectionMemory? = { null },
+    /** 选了候选、要上屏之前（07-11）：记常用词上屏次数，带换行的常用语换回原文。返回真正上屏的文字。 */
+    val chosen: (String) -> String = { it },
 )
 
 /**
@@ -209,7 +211,7 @@ class InputController(
             engine.lastCorrection?.takeIf { it.text == text }?.let { recentCorrection = it }
             predictions = hooks.predictor()?.next(text) ?: emptyList()
         }
-        return output(text)
+        return output(text?.let(hooks.chosen))
     }
 
     private fun choosePrediction(index: Int): InputOutput {
