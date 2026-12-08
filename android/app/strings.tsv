@@ -931,6 +931,7 @@ privacy_clear	清除	-	-
 privacy_cleared	已清除	-	-
 # 关于（07-10，iOS AboutView）
 about_version_line	版本 %1$s（%2$s）	Version %1$s (%2$s)	バージョン %1$s（%2$s）
+about_dev_version_line	开发版 %1$s（%2$s）	Dev %1$s (%2$s)	開発版 %1$s（%2$s）
 about_contact	联系我们	-	-
 about_thanks	致谢	-	-
 about_thanks_wanxiang	万象拼音 · 拼音词库	-	-

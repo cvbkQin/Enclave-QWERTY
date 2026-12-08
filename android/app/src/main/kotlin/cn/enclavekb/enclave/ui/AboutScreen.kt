@@ -46,7 +46,8 @@ fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             }
             Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(
-                stringResource(R.string.about_version_line, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()),
+                cn.enclavekb.enclave.AppVersion.devLabel?.let { stringResource(R.string.about_dev_version_line, it, cn.enclavekb.enclave.AppVersion.build) }
+                    ?: stringResource(R.string.about_version_line, BuildConfig.VERSION_NAME, cn.enclavekb.enclave.AppVersion.build),
                 fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

@@ -899,6 +899,7 @@
     <string name="privacy_clear">Clear</string>
     <string name="privacy_cleared">Cleared</string>
     <string name="about_version_line">Version %1$s (%2$s)</string>
+    <string name="about_dev_version_line">Dev %1$s (%2$s)</string>
     <string name="about_contact">Contact Us</string>
     <string name="about_thanks">Acknowledgements</string>
     <string name="about_thanks_wanxiang">Wanxiang Pinyin · Dictionary</string>

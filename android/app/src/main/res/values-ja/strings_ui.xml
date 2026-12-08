@@ -899,6 +899,7 @@
     <string name="privacy_clear">消去</string>
     <string name="privacy_cleared">消去しました</string>
     <string name="about_version_line">バージョン %1$s（%2$s）</string>
+    <string name="about_dev_version_line">開発版 %1$s（%2$s）</string>
     <string name="about_contact">お問い合わせ</string>
     <string name="about_thanks">謝辞</string>
     <string name="about_thanks_wanxiang">万象ピンイン · 辞書</string>

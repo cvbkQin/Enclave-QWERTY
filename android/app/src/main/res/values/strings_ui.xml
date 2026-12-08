@@ -899,6 +899,7 @@
     <string name="privacy_clear">清除</string>
     <string name="privacy_cleared">已清除</string>
     <string name="about_version_line">版本 %1$s（%2$s）</string>
+    <string name="about_dev_version_line">开发版 %1$s（%2$s）</string>
     <string name="about_contact">联系我们</string>
     <string name="about_thanks">致谢</string>
     <string name="about_thanks_wanxiang">万象拼音 · 拼音词库</string>
