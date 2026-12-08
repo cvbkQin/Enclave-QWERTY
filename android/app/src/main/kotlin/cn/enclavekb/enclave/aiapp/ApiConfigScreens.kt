@@ -234,8 +234,9 @@ private fun hostOf(url: String): String = runCatching {
  * 「测试通过」是按地址 + 模型记的（test.ok.地址|模型，和 iOS 同一个键），不含 Key。以前这里不重测：之前用错 Key 测失败过的
  * 地址 + 模型，换了对的 Key 保存后仍记着「失败」，键盘就一直不出润色键，看上去像「保存要点好几次才成功」。
  * 现在先清掉旧结果（算没测过，键盘照常显示），再在后台测一次，和 iOS 一样。
+ * test = false 只给 debug 截图的示例配置用（DemoData，假 Key）：不发请求，免得后台测失败把截图开关记的「测试通过」盖掉（02 复查 #231）。
  */
-fun applySavedApi(item: SavedApi, answer: Boolean) {
+fun applySavedApi(item: SavedApi, answer: Boolean, test: Boolean = true) {
     val key = item.apiKey(AiServices.secrets)
     val config = item.config(AiServices.settings)
     AiSettings.clearTest(AiServices.store, config)
@@ -254,7 +255,7 @@ fun applySavedApi(item: SavedApi, answer: Boolean) {
         AiServices.secrets.set(KeyAccounts.POLISH, key)
     }
     ApiTest.states.remove(answer)
-    ApiTest.runInBackground(config, key, answer)
+    if (test) ApiTest.runInBackground(config, key, answer)
 }
 
 /** 正在用的是哪一条（按地址 + 模型 + Key 认）。 */
