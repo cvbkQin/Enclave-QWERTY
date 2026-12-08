@@ -113,6 +113,15 @@ enum class SearchProvider(val raw: String) {
             HUNYUAN -> L("腾讯混元", "Tencent Hunyuan", "Tencent Hunyuan")
         }
 
+    /** 运营公司（iOS SearchProvider.company）：大陆打开联网前的确认框里写问题发给谁。 */
+    val company: String
+        get() = when (this) {
+            KIMI -> "北京月之暗面科技有限公司"
+            QWEN -> "阿里云"
+            GLM -> "北京智谱华章科技股份有限公司"
+            HUNYUAN -> "深圳市腾讯计算机系统有限公司"
+        }
+
     /** 服务商自带联网（一次请求里搜完答完），不用键盘另外去搜。 */
     val builtin: Boolean get() = this != KIMI
 

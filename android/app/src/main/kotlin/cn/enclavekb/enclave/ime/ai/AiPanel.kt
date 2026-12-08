@@ -75,10 +75,18 @@ object AiPanelMetrics {
     fun gateHeight(gate: AiController.Gate) = when (gate) {
         // 没配接口卡用回答卡展开后的 5 行高（iOS cardTall：卡 110 + 识意框 30），整张放得下；
         // 同意卡字多，照 iOS 178 / 196 再留几点给安卓字体。字号调大还放不下时只滚说明文字（GateNote）。
+        // 隐私卡只有图标、标题和两行说明（iOS 76），安卓字体高一点。
+        AiController.Gate.Privacy -> 80f
         is AiController.Gate.NoKey -> TALL_PANEL
         is AiController.Gate.Consent -> if (gate.previous == null) 182f else 200f
     }
     private const val TALL_PANEL = 140f
+
+    /**
+     * 提示卡按内容定高时最多多高：竖屏卡片还多用盖住的拼音行和 AI 栏（约 80），横屏九宫格放进中间那块时也给到这么高，
+     * 说明整段放得下，这块放不下再上下滑。
+     */
+    fun gateNaturalMax(gate: AiController.Gate) = gateHeight(gate) + 80f
 }
 
 /**
@@ -120,6 +128,9 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
 /** 横屏九宫格的替换 / 插入键宽（iOS LandscapeNineMiddle 52）。 */
 private const val LANDSCAPE_RESULT_KEY = 52f
 
+/** 横屏提示卡下面还有内容时底部的渐隐高度（和联想面板一样 22）。 */
+private const val LANDSCAPE_GATE_FADE = 22f
+
 /**
  * 横屏九宫格中间那块 AI 栏下面三行那么高的一块（iOS LandscapeNineMiddle.lower，LN1 ④）：
  * 提示卡比这块高，放进去上下滑；展开时左边替换键 52 宽，右边是回答卡（不带识意框）或识意框——
@@ -129,8 +140,21 @@ private const val LANDSCAPE_RESULT_KEY = 52f
 fun LandscapeAiPanel(ai: AiController, model: KeyboardModel, modifier: Modifier) {
     val gate = ai.gate
     if (gate != null) {
-        Box(modifier.clip(RoundedCornerShape(10.dp)).verticalScroll(rememberScrollState())) {
-            GateCard(ai, gate, Modifier.fillMaxWidth().height(AiPanelMetrics.gateHeight(gate).dp))
+        // 提示卡按本来的高度放（竖屏它还多用拼音行和 AI 栏那一块，这里也给到那么高，说明整段放得下），这块放不下就上下滑；
+        // 没滑到底时底下 22 渐隐，看得出下面还有按钮（02 复查 #207）。
+        val scroll = rememberScrollState()
+        val c = aiColors()
+        Box(modifier.clip(RoundedCornerShape(10.dp))) {
+            Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                // 只有这一层滚：说明文字照原样排，不再自己套一层滚动。
+                GateCard(ai, gate, Modifier.fillMaxWidth().heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp), scrollNote = false)
+            }
+            if (scroll.value < scroll.maxValue) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(LANDSCAPE_GATE_FADE.dp)
+                        .background(Brush.verticalGradient(listOf(c.panelFill.copy(alpha = 0f), c.panelFill))),
+                )
+            }
         }
         return
     }
@@ -317,7 +341,7 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
                 ai.partialResult != null && !ai.isRunning -> PartialBody(ai)
                 ai.errorMessage != null -> ErrorBody(ai)
                 ai.searchPrompt != null -> SearchPromptBody(ai)
-                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> ResultBody(ai)
+                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> ResultBody(ai, compact)
                 else -> HintBody(ai)
             }
             ai.replaceNote?.let { note ->
@@ -354,14 +378,18 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
     }
 }
 
-/** 右边一列小图标：复制、展开 / 收起、改字。 */
+/** 右边一列小图标：复制、展开 / 收起、改字。compact（横屏）：卡片不展开，放大键透明、不能点（iOS opacity 0），位置留着。 */
 @Composable
-private fun IconColumn(ai: AiController) {
+private fun IconColumn(ai: AiController, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     Column(Modifier.width(30.dp).fillMaxHeight().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         SmallIcon(AiIcons.copy, L("复制", "Copy", "コピー"), colors.secondary) { ai.copyResult() }
-        if (ai.cardTall) SmallIcon(AiIcons.pencil, L("改字", "Edit", "編集"), colors.secondary) { ai.beginCardEdit() }
-        SmallIcon(if (ai.cardTall) AiIcons.collapse else AiIcons.expand, if (ai.cardTall) L("收起", "Collapse", "折りたたむ") else L("展开", "Expand", "展開"), colors.secondary) { ai.cardTall = !ai.cardTall }
+        if (ai.cardTall && !compact) SmallIcon(AiIcons.pencil, L("改字", "Edit", "編集"), colors.secondary) { ai.beginCardEdit() }
+        if (compact) {
+            Spacer(Modifier.size(26.dp, 20.dp))
+        } else {
+            SmallIcon(if (ai.cardTall) AiIcons.collapse else AiIcons.expand, if (ai.cardTall) L("收起", "Collapse", "折りたたむ") else L("展开", "Expand", "展開"), colors.secondary) { ai.cardTall = !ai.cardTall }
+        }
     }
 }
 
@@ -372,9 +400,12 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
-/** 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在改写…」。 */
+/**
+ * 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在改写…」。
+ * compact：横屏九宫格（iOS 横屏结果卡）：没有放大键，正文铺满卡片（108 高，标题下 3 行，行高 21），放不下在卡里上下滑。
+ */
 @Composable
-private fun ResultBody(ai: AiController) {
+private fun ResultBody(ai: AiController, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val session = ai.session
@@ -441,7 +472,9 @@ private fun ResultBody(ai: AiController) {
                 val scroll = rememberScrollState()
                 LaunchedEffect(display, ai.isRunning) { if (ai.isRunning) scroll.scrollTo(scroll.maxValue) }
                 // iOS AC3 定稿 A：收起时正文正好两整行（行高 20），最下面 7 渐隐到卡片底色，不露半截字；多的在卡片里上下滑。
-                Box(if (ai.cardTall) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
+                // 横屏（compact）像展开时一样占满卡片、上下滑，不用上下拖翻版本（翻版本用右边的 ▲▼）。
+                val fills = ai.cardTall || compact
+                Box(if (fills) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
                 Text(
                     buildAnnotatedString {
                         append(display)
@@ -453,8 +486,8 @@ private fun ResultBody(ai: AiController) {
                         .pointerInput(ai.session?.currentIndex) {
                             detectTapGestures(onDoubleTap = { ai.beginCardEdit() }, onLongPress = { ai.copyResult() })
                         }
-                        .pointerInput(ai.session?.currentIndex, ai.cardTall) {
-                            if (ai.cardTall) return@pointerInput
+                        .pointerInput(ai.session?.currentIndex, fills) {
+                            if (fills) return@pointerInput
                             var dy = 0f
                             detectDragGestures(onDragStart = { dy = 0f }, onDragEnd = {
                                 if (abs(dy) > 24.dp.toPx()) ai.showVersion(if (dy < 0) 1 else -1)
@@ -463,7 +496,7 @@ private fun ResultBody(ai: AiController) {
                                 dy += drag.y
                             }
                         },
-                    fontSize = dpSp(15f), lineHeight = dpSp(20f), color = if (faded) colors.secondary else colors.text,
+                    fontSize = dpSp(15f), lineHeight = dpSp(if (compact) 21f else 20f), color = if (faded) colors.secondary else colors.text,
                 )
                 if (scroll.value < scroll.maxValue) {
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(7.dp).background(Brush.verticalGradient(listOf(c.panelFill.copy(alpha = 0f), c.panelFill))))
@@ -473,7 +506,7 @@ private fun ResultBody(ai: AiController) {
         }
         if (!ai.isRunning && (ai.hasResult || ai.stoppedAnswer != null)) {
             Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                IconColumn(ai)
+                IconColumn(ai, compact)
             }
             session?.let { s ->
                 if (s.versions.size > 1 && ai.stoppedAnswer == null) Pager(ai, s.currentIndex, s.versions.size)
@@ -759,7 +792,7 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
 
 /** 提示卡：没配接口 / 第一次发给这个接口前确认（写明发到哪、发什么）。 */
 @Composable
-private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifier) {
+private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifier, scrollNote: Boolean = true) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     Column(
@@ -770,6 +803,32 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (gate) {
+            // 没同意隐私政策（iOS GateCard.privacy）：锁图标、标题、两行说明，没有按钮，点卡片收起。
+            AiController.Gate.Privacy -> {
+                Row(
+                    Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { ai.dismissGate() } },
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(Modifier.size(30.dp).background(colors.returnSoft, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                        Icon(AiIcons.lock, null, Modifier.size(15.dp), tint = colors.deepPurple)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            L("用 AI 之前，先同意隐私政策", "Agree to the Privacy Policy to use AI", "AI を使う前にプライバシーポリシーに同意してください"),
+                            fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            L(
+                                "打开「飞地输入法」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
+                                "Open the Enclave app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
+                                "Enclave アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。",
+                            ),
+                            fontSize = dpSp(12.5f), color = c.cardBody, lineHeight = dpSp(16.5f), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             is AiController.Gate.NoKey -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(30.dp).background(Brush.linearGradient(listOf(Color(0xFF8A7BFF), Color(0xFF5B4BE8))), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -780,7 +839,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 }
                 GateNote(
                     stringResource(R.string.ime_ai_nokey_note),
-                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false).padding(start = 40.dp),
+                    fontSize = 12.5f, color = c.cardBody, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false).padding(start = 40.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.weight(1f))
@@ -820,7 +879,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 GateNote(
                     if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
                     else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier.weight(1f, fill = false),
+                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.clickable { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
@@ -838,7 +897,12 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
  * 可见高度按整行算，不露半行，底下 7 渐隐到卡片底色。
  */
 @Composable
-private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier) {
+private fun GateNote(text: String, fontSize: Float, color: Color, fadeTo: Color, modifier: Modifier, scrollable: Boolean = true) {
+    // 横屏九宫格：整张卡放在会滚的那块里，说明照原样排，不再套一层滚动。
+    if (!scrollable) {
+        Text(text, modifier.fillMaxWidth(), fontSize = dpSp(fontSize), color = color, lineHeight = dpSp(fontSize + 4f))
+        return
+    }
     val scroll = rememberScrollState()
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val line = (fontSize + 4f).dp

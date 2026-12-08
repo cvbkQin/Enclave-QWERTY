@@ -76,6 +76,13 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 返回回到「接口和提示词」；再点底部「设置」，还停在「语言」（每个标签各记各的，iOS 一样）。
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48b-back-to-ai-tab.png"
+  adb shell input tap $((w * 9 / 10)) $((h - 50))
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48c-settings-tab-still-language.png"
   # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
   shot "$mode-49-words-demo" --es enclave.route Words --ez enclave.demoWords true
   shot "$mode-50-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true

@@ -17,6 +17,7 @@ import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.Loc
 import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.SecretStore
+import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.ui.AppLanguage
@@ -71,6 +72,10 @@ object AiServices {
             secrets = secrets,
         )
         refreshLanguage(app)
+        // 问答联网没选过：按地区定下来（iOS EnclaveApp：中国大陆默认「禁止」，其他地区默认「开」）。之后照用户选的。
+        if (settings.webSearchMode == null) {
+            setString("webSearchMode", (if (cn.enclavekb.enclave.Region.isMainland) WebSearchMode.OFF else WebSearchMode.ON).raw)
+        }
     }
 
     /** :ai 里 L() 的语言跟着 App 内语言（跟随系统时看系统）。 */
@@ -111,8 +116,12 @@ object AiServices {
     val answerKeyRaw: String? get() = secrets.get(KeyAccounts.ANSWER)?.takeIf { it.isNotBlank() }
 
     /** 问答用的 Key：单独设了问答接口用它自己的，否则和润色同一个。 */
-    /** 这一次按住说话用不用云端（选了云端、有 Key），见 [cn.enclavekb.enclave.ai.CloudVoiceSettings]。 */
-    fun cloudVoice() = if (isReady) cn.enclavekb.enclave.ai.CloudVoiceSettings.active(store, secrets) else null
+    /**
+     * 这一次按住说话用不用云端（选了云端、有 Key），见 [cn.enclavekb.enclave.ai.CloudVoiceSettings]。
+     * 没同意隐私政策时不把录音发出去，退回本机识别（05 隐私政策：同意前不主动联网）。
+     */
+    fun cloudVoice() =
+        if (isReady && cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) cn.enclavekb.enclave.ai.CloudVoiceSettings.active(store, secrets) else null
 
     fun answerKey(settings: AiSettings = this.settings): String? = if (settings.usesAnswerEndpoint) answerKeyRaw else polishKey
 
