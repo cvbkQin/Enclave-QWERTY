@@ -17,8 +17,12 @@
     <string name="test_tools_title">测试工具</string>
     <string name="setup_title">首次设置</string>
     <string name="setup_intro">只需三步。打字无需设置，AI 用你自己的接口。</string>
-    <string name="setup_step_enable">在系统设置里打开飞地输入法</string>
-    <string name="setup_step_enable_detail">在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。</string>
+    <string name="setup_step_enable">打开飞地输入法</string>
+    <string name="setup_step_enable_detail">在系统设置的「屏幕键盘」或「管理键盘」里打开「%1$s」。</string>
+    <string name="setup_step_enable_note">系统会提示输入法可能收集你输入的文字。飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。</string>
+    <string name="setup_illus_path_enable">设置 › 屏幕键盘 › 管理键盘</string>
+    <string name="setup_illus_path_default">点输入框 › 选择输入法</string>
+    <string name="setup_illus_choose">选择输入法</string>
     <string name="setup_done_enabled">已打开</string>
     <string name="setup_open_settings">打开系统设置</string>
     <string name="setup_step_default">切换到飞地输入法</string>
@@ -458,8 +462,8 @@
     <string name="feedback_title">反馈问题</string>
     <string name="feedback_bug">遇到问题</string>
     <string name="feedback_suggestion">功能建议</string>
-    <string name="feedback_bug_placeholder">遇到了什么问题？在哪个 App 里、怎么操作的？</string>
-    <string name="feedback_suggestion_placeholder">想要什么功能，或者哪里可以更好？</string>
+    <string name="feedback_bug_placeholder">说说遇到了什么：在哪个 App 里、做了什么、出了什么问题</string>
+    <string name="feedback_suggestion_placeholder">说说你希望飞地输入法多一个什么功能，用在什么时候</string>
     <string name="feedback_contact">联系方式（可不填）</string>
     <string name="feedback_contact_footer">选填。想要回复就留一个；不留也能提交。</string>
     <string name="feedback_screenshots">截图</string>
@@ -481,7 +485,7 @@
     <string name="about_version">版本</string>
     <string name="about_licenses">开源许可</string>
     <string name="about_attribution">署名</string>
-    <string name="attribution_wanxiang">拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。</string>
+    <string name="attribution_wanxiang">拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。</string>
     <string name="attribution_sensevoice">语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。</string>
     <string name="voice_attribution_short">识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」</string>
     <string name="attribution_thuocl">来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。</string>
@@ -489,6 +493,7 @@
     <string name="licenses_voice">语音识别</string>
     <string name="licenses_voice_footer">语音识别引擎 sherpa-onnx 和它用到的库、SenseVoice 模型协议的全文。</string>
     <string name="licenses_data">词库数据</string>
+    <string name="attribution_tatoeba">英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）</string>
     <string name="licenses_wanxiang">万象拼音</string>
     <string name="licenses_android">安卓组件</string>
     <string name="dict_section_common">常用</string>
@@ -876,6 +881,7 @@
     <string name="about_contact">联系我们</string>
     <string name="about_thanks">致谢</string>
     <string name="about_thanks_wanxiang">万象拼音 · 拼音词库</string>
+    <string name="about_thanks_tatoeba">Tatoeba · 英文联想</string>
     <string name="about_thanks_sensevoice">SenseVoice · 语音识别</string>
     <string name="about_thanks_thuocl">THUOCL · 扩展词库</string>
     <string name="about_license_count">%1$s 项</string>

@@ -62,13 +62,14 @@ fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             val wanxiangText = stringResource(R.string.attribution_wanxiang)
             SettingRow(wanxiang, value = "CC BY 4.0", onClick = { push(Route.LicenseText(wanxiang, "rime/LICENSE-wanxiang", wanxiangText)) })
             RowDivider()
+            // 英文联想用了 Tatoeba 例句的统计，CC BY 要署名（02 对照 07-10 第 12 条）。
+            val tatoeba = stringResource(R.string.about_thanks_tatoeba)
+            val tatoebaText = stringResource(R.string.attribution_tatoeba)
+            SettingRow(tatoeba, value = "CC BY 2.0 FR", onClick = { push(Route.LicenseText(tatoeba, null, tatoebaText)) })
+            RowDivider()
             val sensevoice = stringResource(R.string.about_thanks_sensevoice)
             val sensevoiceText = stringResource(R.string.attribution_sensevoice)
             SettingRow(sensevoice, value = "FunASR 1.1", onClick = { push(Route.LicenseText(sensevoice, null, sensevoiceText)) })
-            RowDivider()
-            val thuocl = stringResource(R.string.about_thanks_thuocl)
-            val thuoclText = stringResource(R.string.attribution_thuocl)
-            SettingRow(thuocl, value = "MIT", onClick = { push(Route.LicenseText(thuocl, "ext_dicts/LICENSE-THUOCL.txt", thuoclText)) })
             RowDivider()
             SettingRow(stringResource(R.string.about_licenses), value = stringResource(R.string.about_license_count, licenseCount.toString()), onClick = { push(Route.Licenses) })
         }
@@ -101,7 +102,10 @@ fun LicensesScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             }
         }
         Group(header = stringResource(R.string.licenses_data)) {
+            val tatoebaText = stringResource(R.string.attribution_tatoeba)
             SettingRow(stringResource(R.string.licenses_wanxiang), subtitle = "CC BY 4.0", onClick = { push(Route.LicenseText("rime_wanxiang", "rime/LICENSE-wanxiang", null)) })
+            RowDivider()
+            SettingRow("Tatoeba", subtitle = "CC BY 2.0 FR", onClick = { push(Route.LicenseText("Tatoeba", null, tatoebaText)) })
             RowDivider()
             SettingRow("THUOCL", subtitle = "MIT", onClick = { push(Route.LicenseText("THUOCL", "ext_dicts/LICENSE-THUOCL.txt", null)) })
         }

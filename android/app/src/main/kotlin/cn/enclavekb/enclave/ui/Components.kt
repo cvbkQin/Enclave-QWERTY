@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -212,8 +213,10 @@ fun SettingRow(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
+    valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: (@Composable () -> Unit)? = null,
-) {
+) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val valueMax = maxWidth * 0.6f
     Row(
         Modifier
             .fillMaxWidth()
@@ -231,17 +234,17 @@ fun SettingRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (value != null) {
-            // 值和标题平分剩下的宽度，值太长就省略，不把标题挤成一字一行。
+            // 值按自己的宽度放，最多占整行六成，超了才省略；标题拿剩下的（02 对照 07-10 第 4 条，iOS 一样）。
             Text(
                 value,
-                Modifier.padding(start = 8.dp).weight(1f),
+                Modifier.padding(start = 8.dp).widthIn(max = valueMax),
                 textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = valueColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -317,7 +320,7 @@ fun CardText(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVar
 
 /** 卡片里的按钮行（蓝紫色文字，像 iOS 列表里的按钮）。 */
 @Composable
-fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = true, bold: Boolean = false, onClick: () -> Unit) {
     Text(
         title,
         Modifier
@@ -325,6 +328,7 @@ fun ActionRow(title: String, destructive: Boolean = false, enabled: Boolean = tr
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 15.dp),
         style = MaterialTheme.typography.bodyLarge,
+        fontWeight = if (bold) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
         color = when {
             // 不能点时用次要色，要看得清（02 意见）。
             !enabled -> MaterialTheme.colorScheme.onSurfaceVariant

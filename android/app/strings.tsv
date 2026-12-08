@@ -20,8 +20,13 @@ test_tools_title	测试工具	-	-
 # 启用引导
 setup_title	首次设置	-	-
 setup_intro	只需三步。打字无需设置，AI 用你自己的接口。	-	-
-setup_step_enable	在系统设置里打开飞地输入法	Turn on Enclave in Settings	設定で Enclave をオンにする
-setup_step_enable_detail	在「屏幕键盘」或「管理键盘」里打开「%1$s」。系统会提示输入法可能收集你输入的文字：飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Turn on “%1$s” under On-screen keyboard or Manage keyboards. Android warns that keyboards can collect what you type: Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
+setup_step_enable	打开飞地输入法	Turn on Enclave	Enclave をオンにする
+setup_step_enable_detail	在系统设置的「屏幕键盘」或「管理键盘」里打开「%1$s」。	In Settings, turn on “%1$s” under On-screen keyboard or Manage keyboards.	設定の「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。
+# 插图下面的灰字（02 对照 07-10 第 2 条）
+setup_step_enable_note	系统会提示输入法可能收集你输入的文字。飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Android warns that keyboards can collect what you type. Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	キーボードが入力内容を収集できるという警告が出ます。Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
+setup_illus_path_enable	设置 › 屏幕键盘 › 管理键盘	Settings › On-screen keyboard › Manage keyboards	設定 › 画面キーボード › キーボードの管理
+setup_illus_path_default	点输入框 › 选择输入法	Tap a text field › Choose input method	入力欄をタップ › 入力方法の選択
+setup_illus_choose	选择输入法	Choose input method	入力方法の選択
 setup_done_enabled	已打开	On	オン
 setup_open_settings	打开系统设置	Open Settings	設定を開く
 setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
@@ -470,8 +475,8 @@ diag_kind_other	异常退出	Abnormal exit	異常終了
 feedback_title	反馈问题	-	-
 feedback_bug	遇到问题	-	-
 feedback_suggestion	功能建议	-	-
-feedback_bug_placeholder	遇到了什么问题？在哪个 App 里、怎么操作的？	What went wrong? In which app, and what did you do?	どんな問題がありましたか？どのアプリで、どう操作しましたか？
-feedback_suggestion_placeholder	想要什么功能，或者哪里可以更好？	What would you like added or improved?	欲しい機能や改善してほしい点は？
+feedback_bug_placeholder	说说遇到了什么：在哪个 App 里、做了什么、出了什么问题	-	-
+feedback_suggestion_placeholder	说说你希望飞地输入法多一个什么功能，用在什么时候	-	-
 feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
 feedback_contact_footer	选填。想要回复就留一个；不留也能提交。	-	-
 feedback_screenshots	截图	Screenshots	スクリーンショット
@@ -494,7 +499,8 @@ about_title	关于飞地输入法	-	-
 about_version	版本	Version	バージョン
 about_licenses	开源许可	Open source licenses	オープンソースライセンス
 about_attribution	署名	Attributions	クレジット
-attribution_wanxiang	拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。	The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0.	ピンイン辞書は amzxyz の「万象拼音」（github.com/amzxyz/rime_wanxiang）をもとに CC BY 4.0 で使用しています。Enclave は声調記号を取り除き、頻度に応じて語を削っています。任意でダウンロードできる文モデルは amzxyz の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）で、CC BY 4.0 のもと改変せずに使用しています。
+# 和 iOS OpenSource.wanxiangAttribution 同一段（含 Tatoeba 署名，05 核对）
+attribution_wanxiang	拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。	-	-
 attribution_sensevoice	语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。	Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.	音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。
 voice_attribution_short	识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」	Model: SenseVoice Small (FunAudioLLM, Tongyi Lab, Alibaba) · License and full credits in About	認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」
 attribution_thuocl	来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。	-	-
@@ -502,6 +508,7 @@ licenses_engine	拼音引擎	Pinyin engine	ピンインエンジン
 licenses_voice	语音识别	Speech recognition	音声認識
 licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseVoice 模型协议的全文。	Full texts for the sherpa-onnx speech engine, the libraries it uses, and the SenseVoice model license.	音声認識エンジン sherpa-onnx とその使用ライブラリ、SenseVoice モデル規約の全文。
 licenses_data	词库数据	Dictionary data	辞書データ
+attribution_tatoeba	英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）	English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)	英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）
 licenses_wanxiang	万象拼音	-	-
 licenses_android	安卓组件	Android components	Android コンポーネント
 # 词库分组（T109，02 意见）
@@ -905,6 +912,7 @@ about_version_line	版本 %1$s（%2$s）	Version %1$s (%2$s)	バージョン %1$
 about_contact	联系我们	-	-
 about_thanks	致谢	-	-
 about_thanks_wanxiang	万象拼音 · 拼音词库	-	-
+about_thanks_tatoeba	Tatoeba · 英文联想	Tatoeba · English suggestions	Tatoeba · 英語の予測
 about_thanks_sensevoice	SenseVoice · 语音识别	SenseVoice · Speech recognition	SenseVoice · 音声認識
 about_thanks_thuocl	THUOCL · 扩展词库	THUOCL · Extra dictionaries	THUOCL · 拡張辞書
 about_license_count	%1$s 项	%1$s	%1$s 件

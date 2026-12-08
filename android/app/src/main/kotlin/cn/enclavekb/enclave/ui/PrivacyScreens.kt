@@ -60,7 +60,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.DateFormat
 import java.util.Date
 
 // MARK: 第一次打开的隐私说明（iOS PrivacyWelcomeView，CP1、CP2）
@@ -69,12 +68,17 @@ import java.util.Date
  * 第一次打开 App 时整页显示：三行说明（iOS 的第四行讲「允许完全访问」，安卓没有，不搬）、《隐私政策》链接、「同意」和「不同意」。
  * 点「不同意」弹框，可以「同意并继续」或「仅使用基础功能」；不同意也能打字。
  */
+/** 只给 debug 包截图用（enclave.demoAskBasic）：一打开就是点了「不同意」后的提示框。 */
+@Volatile internal var demoAskBasic = false
+
 @Composable
 fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
-    var asksAgain by remember { mutableStateOf(false) }
+    var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
+    // 整页不在 Scaffold 里：包一层 Surface，没写颜色的字才跟着深浅色变（02：深色下标题黑字黑底看不见）。
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).padding(top = 56.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,8 +103,8 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             )
             Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 WelcomePoint(R.drawable.ic_phone, Color(0xFF007AFF), stringResource(R.string.privacy_point_local), stringResource(R.string.privacy_point_local_detail))
-                WelcomePoint(R.drawable.ic_ai, EnclaveColors.purple, stringResource(R.string.privacy_point_own_api), stringResource(R.string.privacy_point_own_api_detail))
-                WelcomePoint(R.drawable.ic_lock, EnclaveColors.green, stringResource(R.string.privacy_point_no_relay), stringResource(R.string.privacy_point_no_relay_detail))
+                WelcomePoint(R.drawable.ic_link, EnclaveColors.purple, stringResource(R.string.privacy_point_own_api), stringResource(R.string.privacy_point_own_api_detail))
+                WelcomePoint(R.drawable.ic_server_off, EnclaveColors.green, stringResource(R.string.privacy_point_no_relay), stringResource(R.string.privacy_point_no_relay_detail))
             }
         }
         Column(Modifier.padding(horizontal = 28.dp).padding(bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -116,6 +120,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             }
         }
     }
+    }
     if (asksAgain) {
         AlertDialog(
             onDismissRequest = { asksAgain = false },
@@ -127,13 +132,18 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
     }
 }
 
+/** 中文、日文：字和字之间插 U+2060，让「隐私政策」整块换行，不拆在两行（02，同 07-11「字⁠母」）。 */
+internal fun noBreak(text: String): String =
+    if (text.any { it.code >= 0x3000 }) text.toList().joinToString("\u2060") else text
+
 /** 「点「同意」即表示你已阅读并同意《隐私政策》」，《隐私政策》紫色可点。 */
 @Composable
 private fun PolicyLine(openPolicy: () -> Unit) {
     val purple = MaterialTheme.colorScheme.primary
     val prefix = stringResource(R.string.privacy_policy_line_prefix)
-    val link = stringResource(R.string.privacy_policy_line_link)
-    val suffix = stringResource(R.string.privacy_policy_line_suffix)
+    val link = noBreak(stringResource(R.string.privacy_policy_line_link))
+    // iOS 中文版句末没有「。」（02）。
+    val suffix = stringResource(R.string.privacy_policy_line_suffix).let { if (it == "。") "" else it }
     Text(
         buildAnnotatedString {
             append(prefix)
@@ -196,7 +206,7 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             }
         } else {
             Group(footer = stringResource(R.string.privacy_read_agree_footer)) {
-                ActionRow(stringResource(R.string.privacy_read_agree)) { welcome = true }
+                ActionRow(stringResource(R.string.privacy_read_agree), bold = true) { welcome = true }
             }
         }
         // 按接口地址的发送确认（键盘里首次发送前那张卡、测试连接后的确认框），隐私政策写了可以在这里撤回。
@@ -307,7 +317,9 @@ private fun agreedVersionText(prefs: androidx.datastore.preferences.core.Prefere
     val version = stringResource(R.string.privacy_version_n, PrivacyConsent.agreedVersion(prefs).toString())
     val at = PrivacyConsent.agreedAt(prefs) ?: return version
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    return version + " · " + DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(at))
+    // 只写月和日，同 iOS Loc.monthDay：「安卓第 1 版 · 12月8日」。
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return version + " · " + java.text.SimpleDateFormat(pattern, locale).format(Date(at))
 }
 
 // MARK: 隐私政策全文（iOS PrivacyPolicyView）
@@ -356,7 +368,7 @@ object PrivacyPolicyText {
     fun title(language: String) = when (language) {
         "en" -> "Enclave (Android) Privacy Policy"
         "ja" -> "Enclave（Android 版）プライバシーポリシー"
-        else -> "飞地输入法（安卓版）隐私政策"
+        else -> "飞地输入法（安卓版）" + noBreak("隐私政策")
     }
 
     /** 「安卓第 1 版」；生效日期发布时由 05 填进正文。 */

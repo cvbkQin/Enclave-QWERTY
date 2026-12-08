@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,25 +55,27 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
     val language = AppLanguage.of(prefs[PrefKeys.appLanguage])
     Page(stringResource(R.string.tab_settings), onBack = null, caption = stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME, bottomBar = bottomBar) {
         Group(header = stringResource(R.string.settings_sync)) {
-            SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, onClick = { push(Route.Backup) })
+            SettingRow(stringResource(R.string.backup_title), subtitle = stringResource(R.string.backup_row_sub), icon = R.drawable.ic_backup, iconColor = Color(0xFF2BB673), onClick = { push(Route.Backup) })
         }
         // 「通用」：语言、日间 / 夜间（iOS 是一行加菜单，02 对照第 6 条；菜单用安卓的下拉菜单）。
         Group(header = stringResource(R.string.settings_general), footer = stringResource(R.string.settings_appearance_footer)) {
-            SettingRow(stringResource(R.string.language_title), icon = R.drawable.ic_globe, value = languageName(language), onClick = { push(Route.Language) })
+            SettingRow(stringResource(R.string.language_title), icon = R.drawable.ic_globe, iconColor = Color(0xFF007AFF), value = languageName(language), onClick = { push(Route.Language) })
             RowDivider()
             AppearanceRow(settings.appearance)
         }
         Group(header = stringResource(R.string.settings_getting_started)) {
             SettingRow(
-                stringResource(R.string.setup_title), icon = R.drawable.ic_checklist,
+                stringResource(R.string.setup_title), icon = R.drawable.ic_checklist, iconColor = EnclaveColors.purple,
                 subtitle = stringResource(R.string.setup_row_subtitle),
                 value = if (setup.allDone) stringResource(R.string.state_done)
                 else stringResource(R.string.setup_steps_left, (setup.done.take(setup.stepCount).count { !it }).toString()),
                 onClick = { push(Route.Setup) },
+                // 还差几步用橙色，做完灰色（iOS）。
+                valueColor = if (setup.allDone) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFD97706),
             )
         }
         Group(header = stringResource(R.string.settings_feedback), footer = stringResource(R.string.settings_feedback_footer)) {
-            SettingRow(stringResource(R.string.feedback_title), icon = R.drawable.ic_mail, onClick = { push(Route.Feedback) })
+            SettingRow(stringResource(R.string.feedback_title), icon = R.drawable.ic_mail, iconColor = EnclaveColors.purple, onClick = { push(Route.Feedback) })
             RowDivider()
             SettingRow(
                 stringResource(R.string.diag_title), icon = R.drawable.ic_bug, iconColor = Color(0xFF8E8E93),
@@ -109,7 +112,7 @@ private fun AppearanceRow(current: Appearance) {
         )
     }
     androidx.compose.foundation.layout.Box {
-        SettingRow(stringResource(R.string.settings_appearance), icon = R.drawable.ic_contrast, iconColor = Color(0xFF8E8E93), value = label(current), onClick = { open = true })
+        SettingRow(stringResource(R.string.settings_appearance), icon = R.drawable.ic_contrast, iconColor = Color(0xFF007AFF), value = label(current), onClick = { open = true })
         androidx.compose.material3.DropdownMenu(open, { open = false }, offset = androidx.compose.ui.unit.DpOffset(200.dp, 0.dp)) {
             Appearance.entries.forEach { a ->
                 androidx.compose.material3.DropdownMenuItem(

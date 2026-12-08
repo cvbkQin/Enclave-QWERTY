@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -108,6 +113,9 @@ data class SetupProgress(val enabled: Boolean, val switched: Boolean, val ai: Bo
     companion object {
         val switchedOnce = PrefKeys.Bool("android.setup.switchedOnce", false)
 
+        /** 只给 debug 包截图用（enclave.demoSetup）：done 前两步算做完，enabled 只算第 1 步做完。 */
+        @Volatile var demoSetup: String? = null
+
         @Composable
         fun current(): SetupProgress {
             val status = ImeStatus.current()
@@ -117,7 +125,8 @@ data class SetupProgress(val enabled: Boolean, val switched: Boolean, val ai: Bo
             LaunchedEffect(status.isDefault) { if (status.isDefault && !once) Prefs.setBool(switchedOnce, true) }
             @Suppress("UNUSED_VARIABLE") val tests = ApiTest.states[false]
             val ai = settings.polish.isConfigured && AiServices.isReady && AiSettings.testOK(AiServices.store, settings.polish) == true
-            return SetupProgress(status.enabled, status.isDefault || once, ai, PrivacyConsent.isAgreed(prefs))
+            val demo = demoSetup
+            return SetupProgress(status.enabled || demo != null, status.isDefault || once || demo == "done", ai, PrivacyConsent.isAgreed(prefs))
         }
     }
 }
@@ -150,13 +159,26 @@ fun SetupScreen(guide: Boolean, onBack: () -> Unit, push: (Route) -> Unit) {
     }
 }
 
-/** 首页在三步没做完时整页显示这个（iOS HomeView：没设置好时首页就是欢迎设置页），按钮跟在步骤下面。 */
+/**
+ * 首页在三步没做完时整页显示这个（iOS HomeView：没设置好时首页就是欢迎设置页）。
+ * 没有日期和「首页」标题，从「设置飞地输入法」开始（上边距 40）；按钮固定在页签栏上面，不跟着内容滚（02 对照 07-10 第 1 条）。
+ */
 @Composable
 fun HomeSetup(progress: SetupProgress, push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
-    Page(stringResource(R.string.tab_home), onBack = null, caption = todayCaption(), bottomBar = bottomBar) {
-        SetupBody(progress)
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SetupButtons(progress, push, onPrivacy = { push(Route.Privacy) })
+    androidx.compose.material3.Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            Column {
+                Column(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) { SetupButtons(progress, push, onPrivacy = { push(Route.Privacy) }) }
+                bottomBar()
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(top = 24.dp)) {
+            SetupBody(progress)
         }
     }
 }
@@ -219,6 +241,8 @@ private fun StepRow(index: Int, progress: SetupProgress) {
                         },
                         fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (index < 2) SetupIllustration(index)
+                    if (index == 0) Text(stringResource(R.string.setup_step_enable_note), fontSize = 13.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (index == 2 && settings.polish.isConfigured) ConfigBox(settings)
                 }
                 SetupProgress.State.TODO -> Unit
@@ -421,5 +445,65 @@ private fun TryBlock(label: String, text: String, primary: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, fontSize = 17.sp, color = if (primary) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+// MARK: 第 1、2 步的插图（iOS WelcomeIllustration，App/WelcomeSetup.swift；控件画成安卓样子）
+
+/** 系统里要点的那个地方：顶上一行路径，下面画「管理键盘」的开关（第 1 步）或选输入法的弹窗（第 2 步），要点的那行紫框加编号。 */
+@Composable
+private fun SetupIllustration(index: Int) {
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.background),
+    ) {
+        Row(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(13.dp), tint = gray)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(if (index == 0) R.string.setup_illus_path_enable else R.string.setup_illus_path_default),
+                fontSize = 12.sp, color = gray, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        val ime = stringResource(R.string.ime_name)
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+            if (index == 0) {
+                IllustrationRow("Gboard", highlight = null) { androidx.compose.material3.Switch(true, null, Modifier.scale(0.75f)) }
+                IllustrationRow(ime, highlight = 1) { androidx.compose.material3.Switch(true, null, Modifier.scale(0.75f)) }
+            } else {
+                Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 2.dp) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        Text(stringResource(R.string.setup_illus_choose), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        IllustrationRow("Gboard", highlight = null, leading = { androidx.compose.material3.RadioButton(false, null, Modifier.scale(0.8f)) })
+                        IllustrationRow(ime, highlight = 2, leading = { androidx.compose.material3.RadioButton(true, null, Modifier.scale(0.8f)) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 插图里的一行；highlight 不为空时加 2dp 紫框，右上角一个紫色编号圆点。 */
+@Composable
+private fun IllustrationRow(title: String, highlight: Int?, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
+    val purple = EnclaveColors.purple
+    Box(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(40.dp)
+                .then(if (highlight != null) Modifier.border(2.dp, purple, RoundedCornerShape(10.dp)) else Modifier)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            Text(title, Modifier.weight(1f), fontSize = 14.sp, maxLines = 1)
+            trailing?.invoke()
+        }
+        if (highlight != null) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-6).dp).size(20.dp).clip(CircleShape).background(purple),
+                contentAlignment = Alignment.Center,
+            ) { Text(highlight.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+        }
     }
 }

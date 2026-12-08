@@ -17,8 +17,12 @@
     <string name="test_tools_title">テストツール</string>
     <string name="setup_title">初期設定</string>
     <string name="setup_intro">3 ステップだけ。入力は設定不要、AI は自分の API を使います。</string>
-    <string name="setup_step_enable">設定で Enclave をオンにする</string>
-    <string name="setup_step_enable_detail">「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。キーボードが入力内容を収集できるという警告が出ますが、Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。</string>
+    <string name="setup_step_enable">Enclave をオンにする</string>
+    <string name="setup_step_enable_detail">設定の「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。</string>
+    <string name="setup_step_enable_note">キーボードが入力内容を収集できるという警告が出ます。Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。</string>
+    <string name="setup_illus_path_enable">設定 › 画面キーボード › キーボードの管理</string>
+    <string name="setup_illus_path_default">入力欄をタップ › 入力方法の選択</string>
+    <string name="setup_illus_choose">入力方法の選択</string>
     <string name="setup_done_enabled">オン</string>
     <string name="setup_open_settings">設定を開く</string>
     <string name="setup_step_default">Enclave に切り替える</string>
@@ -458,8 +462,8 @@
     <string name="feedback_title">フィードバック</string>
     <string name="feedback_bug">問題</string>
     <string name="feedback_suggestion">要望</string>
-    <string name="feedback_bug_placeholder">どんな問題がありましたか？どのアプリで、どう操作しましたか？</string>
-    <string name="feedback_suggestion_placeholder">欲しい機能や改善してほしい点は？</string>
+    <string name="feedback_bug_placeholder">どの App で、何をして、何が起きたか</string>
+    <string name="feedback_suggestion_placeholder">Enclave にどんな機能があるとよいか、どんなときに使うか</string>
     <string name="feedback_contact">連絡先（省略可）</string>
     <string name="feedback_contact_footer">任意。返信が必要なら入力してください。なくても送信できます。</string>
     <string name="feedback_screenshots">スクリーンショット</string>
@@ -481,7 +485,7 @@
     <string name="about_version">バージョン</string>
     <string name="about_licenses">オープンソースライセンス</string>
     <string name="about_attribution">クレジット</string>
-    <string name="attribution_wanxiang">ピンイン辞書は amzxyz の「万象拼音」（github.com/amzxyz/rime_wanxiang）をもとに CC BY 4.0 で使用しています。Enclave は声調記号を取り除き、頻度に応じて語を削っています。任意でダウンロードできる文モデルは amzxyz の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）で、CC BY 4.0 のもと改変せずに使用しています。</string>
+    <string name="attribution_wanxiang">ピンイン辞書は amzxyz 氏の「万象ピンイン」（github.com/amzxyz/rime_wanxiang）を CC BY 4.0 のもとで使用しています。Enclave では声調を除き、頻度に応じて語を削っています。オプションの文章モデルは amzxyz 氏の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）を CC BY 4.0 のもとでそのまま使用しています。英単語の補完には万象ピンインの英語辞書を、英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。</string>
     <string name="attribution_sensevoice">音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。</string>
     <string name="voice_attribution_short">認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」</string>
     <string name="attribution_thuocl">THUOCL 清華大学オープン中国語辞書（github.com/thunlp/THUOCL）から、Enclave が Rime 形式に変換しました。\n\nCopyright (c) 2018 THUNLP。MIT ライセンスで公開。</string>
@@ -489,6 +493,7 @@
     <string name="licenses_voice">音声認識</string>
     <string name="licenses_voice_footer">音声認識エンジン sherpa-onnx とその使用ライブラリ、SenseVoice モデル規約の全文。</string>
     <string name="licenses_data">辞書データ</string>
+    <string name="attribution_tatoeba">英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）</string>
     <string name="licenses_wanxiang">万象ピンイン</string>
     <string name="licenses_android">Android コンポーネント</string>
     <string name="dict_section_common">よく使う辞書</string>
@@ -876,6 +881,7 @@
     <string name="about_contact">お問い合わせ</string>
     <string name="about_thanks">謝辞</string>
     <string name="about_thanks_wanxiang">万象ピンイン · 辞書</string>
+    <string name="about_thanks_tatoeba">Tatoeba · 英語の予測</string>
     <string name="about_thanks_sensevoice">SenseVoice · 音声認識</string>
     <string name="about_thanks_thuocl">THUOCL · 拡張辞書</string>
     <string name="about_license_count">%1$s 件</string>

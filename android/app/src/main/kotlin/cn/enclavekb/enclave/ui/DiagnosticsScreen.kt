@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -121,6 +123,9 @@ fun DiagnosticDetailScreen(id: String, onBack: () -> Unit, push: (Route) -> Unit
  * 附上最近的诊断记录），境外传输同意（05 定：所有安卓用户都显示，默认不勾，每次提交都要勾上），提交按钮和隐私政策那句。
  * 提交成功后整页「收到了，谢谢」。
  */
+/** 只给 debug 包截图用（enclave.demoFeedbackSent）：直接显示「收到了，谢谢」。 */
+@Volatile internal var demoFeedbackSent = false
+
 @Composable
 fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
     val context = LocalContext.current
@@ -135,7 +140,7 @@ fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
     var agreesOverseas by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var sent by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf(demoFeedbackSent) }
     var sentWithContact by remember { mutableStateOf(false) }
     val pickImages = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Feedback.MAX_IMAGES)) { uris: List<Uri> ->
         scope.launch {
@@ -156,20 +161,29 @@ fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
     }
     val canSubmit = message.isNotBlank() && !sending && agreesOverseas
     Page(stringResource(R.string.feedback_title), onBack) {
-        Group(header = stringResource(R.string.feedback_type)) {
-            SegmentedRow(null) {
-                Segmented(Feedback.Category.entries, category, {
-                    stringResource(if (it == Feedback.Category.BUG) R.string.feedback_bug else R.string.feedback_suggestion)
-                }) { category = it }
+        // 类型：分段按钮直接放在页面底色上，不包卡片、没有小标题（iOS，02 对照 07-10 第 9 条）。
+        Segmented(
+            Feedback.Category.entries, category, {
+                stringResource(if (it == Feedback.Category.BUG) R.string.feedback_bug else R.string.feedback_suggestion)
+            },
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { category = it }
+        // 说明：没有描边，字直接写在卡片里，「0 / 1000」在卡片右下角。
+        Group(header = stringResource(R.string.feedback_description)) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().heightIn(min = 140.dp)) {
+                TextField(
+                    message, { if (it.length <= Feedback.MAX_MESSAGE) message = it },
+                    Modifier.fillMaxWidth().heightIn(min = 140.dp).padding(bottom = 20.dp),
+                    enabled = !sending,
+                    colors = plainFieldColors(),
+                    placeholder = { Text(stringResource(if (category == Feedback.Category.BUG) R.string.feedback_bug_placeholder else R.string.feedback_suggestion_placeholder)) },
+                )
+                Text(
+                    "${message.length} / ${Feedback.MAX_MESSAGE}",
+                    Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        }
-        Group(header = stringResource(R.string.feedback_description), footer = "${message.length} / ${Feedback.MAX_MESSAGE}") {
-            OutlinedTextField(
-                message, { if (it.length <= Feedback.MAX_MESSAGE) message = it },
-                Modifier.fillMaxWidth().heightIn(min = 140.dp).padding(12.dp),
-                enabled = !sending,
-                placeholder = { Text(stringResource(if (category == Feedback.Category.BUG) R.string.feedback_bug_placeholder else R.string.feedback_suggestion_placeholder)) },
-            )
         }
         Group(header = stringResource(R.string.feedback_screenshots_header)) {
             androidx.compose.foundation.layout.Row(
@@ -182,11 +196,16 @@ fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
                 }
             }
         }
-        Group(header = stringResource(R.string.feedback_contact_header), footer = stringResource(R.string.feedback_contact_footer)) {
-            OutlinedTextField(
-                contact, { contact = it }, Modifier.fillMaxWidth().padding(12.dp), enabled = !sending,
-                placeholder = { Text(stringResource(R.string.feedback_contact_placeholder)) }, singleLine = true,
-            )
+        // 联系方式：一行，标题后面接输入框，没有描边。
+        Group(footer = stringResource(R.string.feedback_contact_footer)) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.feedback_contact_header), style = MaterialTheme.typography.bodyLarge)
+                TextField(
+                    contact, { contact = it }, Modifier.weight(1f), enabled = !sending, singleLine = true,
+                    colors = plainFieldColors(),
+                    placeholder = { Text(stringResource(R.string.feedback_contact_placeholder)) },
+                )
+            }
         }
         Group(header = stringResource(R.string.feedback_meta_header), footer = stringResource(R.string.feedback_meta_footer_ios)) {
             val meta = Feedback.meta()
@@ -239,6 +258,17 @@ fun FeedbackScreen(onBack: () -> Unit, push: (Route) -> Unit = {}) {
     }
 }
 
+/** 没有描边、没有底色的输入框（iOS 表单里的输入框）。 */
+@Composable
+private fun plainFieldColors() = androidx.compose.material3.TextFieldDefaults.colors(
+    focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+    disabledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+)
+
 /** 「提交即表示你同意按《隐私政策》处理以上信息。」，《隐私政策》紫色可点。 */
 @Composable
 private fun FeedbackPolicyLine(openPolicy: () -> Unit) {
@@ -262,11 +292,11 @@ private fun FeedbackPolicyLine(openPolicy: () -> Unit) {
 @Composable
 private fun ScreenshotThumb(bytes: ByteArray, onRemove: () -> Unit) {
     val bitmap = remember(bytes) { android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-    androidx.compose.foundation.layout.Box(Modifier.size(72.dp)) {
+    androidx.compose.foundation.layout.Box(Modifier.size(60.dp)) {
         if (bitmap != null) {
             androidx.compose.foundation.Image(
                 bitmap, null,
-                Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)),
+                Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             )
         }
@@ -281,13 +311,25 @@ private fun ScreenshotThumb(bytes: ByteArray, onRemove: () -> Unit) {
 
 @Composable
 private fun AddScreenshotTile(onClick: () -> Unit) {
+    // 60×60 灰色虚线框（线宽 1，虚线 4/3，半径 10），「+」和「添加」灰字（iOS，02 对照 07-10 第 9 条）。
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant
     androidx.compose.foundation.layout.Column(
-        Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.background).clickable(onClick = onClick),
+        Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawRoundRect(
+                    gray.copy(alpha = 0.6f),
+                    topLeft = androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+                )
+            },
         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_add), null, tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.feedback_add), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = gray)
+        Text(stringResource(R.string.feedback_add), fontSize = 11.sp, color = gray)
     }
 }
 
