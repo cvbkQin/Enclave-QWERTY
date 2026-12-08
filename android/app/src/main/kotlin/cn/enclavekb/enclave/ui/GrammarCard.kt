@@ -265,17 +265,9 @@ private fun UpdateBar(version: String, size: String) {
             Text(stringResource(R.string.grammar_update_title, editionText(version)), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
             SmallText(stringResource(R.string.grammar_update_size, size))
         }
-        Button({ GrammarDownloader.download() }, Modifier.padding(start = 8.dp).height(32.dp), contentPadding = ButtonDefaults.TextButtonContentPadding) {
+        Button({ GrammarDownloader.download() }, Modifier.padding(start = 8.dp).height(32.dp), contentPadding = ButtonDefaults.TextButtonContentPadding, colors = primaryButtonColors()) {
             Text(stringResource(R.string.dicts_update))
         }
-    }
-}
-
-/** 整条紫色主按钮（iOS PrimaryButtonStyle），用安卓的按钮。 */
-@Composable
-internal fun PrimaryButton(title: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().height(48.dp), enabled = enabled, shape = RoundedCornerShape(12.dp)) {
-        Text(title, fontWeight = FontWeight.SemiBold)
     }
 }
 

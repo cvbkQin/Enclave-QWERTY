@@ -275,11 +275,12 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
             }
         }
         // 主按钮「恢复」；选了「替换」先弹确认。
-        androidx.compose.material3.Button(
-            enabled = !busy && (items.isNotEmpty() || withKeys) && (!withKeys || password.isNotEmpty()),
-            onClick = { if (mode == MergeMode.REPLACE) confirmReplace = true else restore() },
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-        ) { Text(stringResource(if (busy) R.string.backup_restoring else R.string.backup_restore_short)) }
+        Box(Modifier.padding(16.dp)) {
+            PrimaryButton(
+                stringResource(if (busy) R.string.backup_restoring else R.string.backup_restore_short),
+                enabled = !busy && (items.isNotEmpty() || withKeys) && (!withKeys || password.isNotEmpty()),
+            ) { if (mode == MergeMode.REPLACE) confirmReplace = true else restore() }
+        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
     }
     if (confirmReplace) {
@@ -408,11 +409,9 @@ private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> 
             )
         }
         // 整宽的紫色主按钮，和反馈页「提交」一样；下面的脚注居中（02 复查第 4 条）。
-        androidx.compose.material3.Button(
-            enabled = canExport,
-            onClick = { onExport(if (withKeys) password else null) },
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
-        ) { Text(stringResource(R.string.backup_export_action)) }
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+            PrimaryButton(stringResource(R.string.backup_export_action), enabled = canExport) { onExport(if (withKeys) password else null) }
+        }
         Text(
             stringResource(R.string.backup_export_next),
             Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
