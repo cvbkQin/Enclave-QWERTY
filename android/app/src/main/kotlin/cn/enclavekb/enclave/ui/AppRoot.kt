@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -140,6 +141,18 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     var tabName by rememberSaveable { mutableStateOf(Tab.entries.firstOrNull { it.name == startTab }?.name ?: Tab.HOME.name) }
     nav.tab = Tab.valueOf(tabName)
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
+    // 没同意隐私政策时点了下载在线词库（02，照 iOS）。
+    val dictPrompt by cn.enclavekb.enclave.settings.PrivacyConsent.dictPrompt.collectAsState()
+    if (dictPrompt) {
+        val close = { cn.enclavekb.enclave.settings.PrivacyConsent.dictPrompt.value = false }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.dicts_privacy_alert_title)) },
+            text = { Text(stringResource(R.string.dicts_privacy_alert_message)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { close(); nav.push(Route.Privacy) }) { Text(stringResource(R.string.privacy_read_agree)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     val top = nav.stack.lastOrNull()
     if (top != null) {
         val back = nav::pop

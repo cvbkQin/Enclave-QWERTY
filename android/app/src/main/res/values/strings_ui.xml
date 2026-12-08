@@ -700,4 +700,6 @@
     <string name="feedback_thanks_plain">我们会认真看每一条。</string>
     <string name="feedback_done">完成</string>
     <string name="dicts_need_privacy">同意隐私政策后可以下载在线词库</string>
+    <string name="dicts_privacy_alert_title">下载在线词库之前，先同意隐私政策</string>
+    <string name="dicts_privacy_alert_message">同意后才能下载、更新在线词库。内置词库照常能开关。</string>
 </resources>

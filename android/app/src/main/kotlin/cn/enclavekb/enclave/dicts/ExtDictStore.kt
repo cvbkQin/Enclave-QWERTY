@@ -222,6 +222,7 @@ object ExtDictStore {
     // MARK: 下载
 
     fun download(item: ExtDictCatalog.Item) {
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return
         val url = ExtDictCatalog.resolve(item.url) ?: return
         if (jobs[item.id]?.isActive == true) return
         _state.update { it.copy(downloads = it.downloads + (item.id to 0f), error = null) }

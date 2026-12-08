@@ -129,6 +129,7 @@ fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             val failed = stringResource(R.string.dicts_check_failed)
             val updatedFmt = stringResource(R.string.dicts_check_updated)
             ActionRow(stringResource(R.string.dicts_check_now)) {
+                if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return@ActionRow
                 checkResult = checking
                 scope.launch {
                     val n = ExtDictStore.checkUpdates()

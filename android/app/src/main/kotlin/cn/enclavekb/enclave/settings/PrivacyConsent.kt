@@ -26,6 +26,12 @@ object PrivacyConsent {
     /** 点了「同意」、写完以后调一次（MainActivity 设成「马上查一次词库更新」）。 */
     @Volatile var afterAgree: (() -> Unit)? = null
 
+    /** 没同意时点了下载、更新、检查、重试在线词库：App 弹「下载在线词库之前，先同意隐私政策」（02，照 iOS）。 */
+    val dictPrompt = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /** 在线词库能不能联网下载；不能时让 App 弹提示框。 */
+    fun allowsDictDownload(): Boolean = isAgreed().also { if (!it) dictPrompt.value = true }
+
     fun agreedVersion(prefs: Preferences = Prefs.snapshot): Int = prefs[agreedVersionKey] ?: 0
 
     /** 同意的时间（毫秒）；没同意过为 null。 */
