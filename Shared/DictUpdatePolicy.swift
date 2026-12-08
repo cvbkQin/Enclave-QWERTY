@@ -8,9 +8,11 @@ enum DictUpdatePolicy {
     /// 检查失败（没网、服务器出错）不算一次检查，过 1 天再试。
     static let retryAfterFailure: TimeInterval = 86400
 
-    /// 该不该自动查一次：开关开着；上次成功检查满 7 天（从没查过也算）；上次失败的话要过 1 天。
-    static func isDue(now: Date, lastCheck: Date?, lastFailure: Date?, enabled: Bool) -> Bool {
-        guard enabled else { return false }
+    /// 该不该自动查一次：同意了隐私政策；开关开着；上次成功检查满 7 天（从没查过也算）；上次失败的话要过 1 天。
+    /// 同意前（第一次打开还没点「同意并继续」、选了「仅使用基础功能」、撤回了同意）不自动查：自动查会连 enclavekb.cn
+    /// 拉词库清单，大陆检测会判为未经同意收集（bug #56）。用户自己打开热门词库页、点「检查更新」照旧能拉。
+    static func isDue(now: Date, lastCheck: Date?, lastFailure: Date?, enabled: Bool, agreed: Bool) -> Bool {
+        guard enabled, agreed else { return false }
         if let lastFailure, now.timeIntervalSince(lastFailure) < retryAfterFailure,
            lastCheck.map({ lastFailure.isAfter($0) }) ?? true {
             return false

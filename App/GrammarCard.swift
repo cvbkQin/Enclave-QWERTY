@@ -5,6 +5,7 @@ import SwiftUI
 /// 下载线路两段选择：「非中国大陆 / 万象 GitHub」第一，「中国大陆 / 飞地服务器」第二；下载中、暂停、重试时点另一段从头下，不弹确认。
 /// 内测版自带模型的那张（只能停用）样子不变。
 struct GrammarCard: View {
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var grammar = GrammarDownloader.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @ObservedObject private var catalog = ExtDictStore.shared
@@ -19,6 +20,12 @@ struct GrammarCard: View {
                 VStack(alignment: .leading, spacing: 12) { content }
             }
         }
+    }
+
+    /// 下载、继续下载、重试、更新：没同意隐私政策时不连网（GitHub、飞地服务器两条线路都算），
+    /// 弹和热门词库一样的「先同意隐私政策」（bug #56，05 定）。已经下好的模型照常能用。
+    private func download() {
+        if router.allowsDictNetwork() { grammar.download() }
     }
 
     // MARK: 内测版自带（不变）
@@ -46,11 +53,11 @@ struct GrammarCard: View {
         case .notDownloaded:
             header(value: megabytes(grammar.expectedSize), unit: "MB", badge: .notDownloaded)
             Text(L("按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。",
-                   "Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on this iPhone, offline.",
+                   "Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on this \(DeviceName.current), offline.",
                    "語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。"))
                 .font(.system(size: 13)).foregroundStyle(.secondary)
             linePicker(showsNote: false)
-            Button(L("下载", "Download", "ダウンロード")) { grammar.download() }
+            Button(L("下载", "Download", "ダウンロード")) { download() }
                 .buttonStyle(PrimaryButtonStyle())
 
         case .downloading:
@@ -70,7 +77,7 @@ struct GrammarCard: View {
             GrammarBar(fraction: grammar.progress?.fraction ?? 0, color: Color(.systemGray))
             progressText.font(.system(size: 13)).foregroundStyle(.secondary)
             linePicker(showsNote: true)
-            Button(L("继续下载", "Resume", "再開")) { grammar.download() }
+            Button(L("继续下载", "Resume", "再開")) { download() }
                 .buttonStyle(PrimaryButtonStyle())
 
         case .retrying(let attempt, let at):
@@ -91,7 +98,7 @@ struct GrammarCard: View {
             }
             // 失败时不另外显示线路选择：换线路就用下面这个按钮，从头下。
             VStack(spacing: 8) {
-                Button(L("重试", "Retry", "再試行")) { grammar.download() }
+                Button(L("重试", "Retry", "再試行")) { download() }
                     .buttonStyle(PrimaryButtonStyle())
                 Button(grammar.line == .global
                        ? L("换到中国大陆线路下载", "Switch to Mainland China source", "中国本土から再ダウンロード")
@@ -156,7 +163,7 @@ struct GrammarCard: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Button(L("更新", "Update", "更新")) { grammar.download() }
+            Button(L("更新", "Update", "更新")) { download() }
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)

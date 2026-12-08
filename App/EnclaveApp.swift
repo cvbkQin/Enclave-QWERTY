@@ -79,7 +79,7 @@ struct EnclaveApp: App {
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
-                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条）。
+                    // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条），同意隐私政策以前不查（bug #56）。
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
@@ -315,6 +315,8 @@ final class AppRouter: ObservableObject {
     /// 隐私政策同意情况（CP1–CP5）：首次打开整页说明，设置 › 隐私里「阅读并同意」也打开它。
     @Published var privacyAgreed = PrivacyConsent.isAgreed
     @Published var showsPrivacyWelcome = PrivacyConsent.needsPrompt
+    /// 没同意隐私政策时点了下载在线词库、整句模型，检查词库更新：键盘标签弹「先同意隐私政策」（bug #56）。
+    @Published var asksPrivacyForDicts = false
     /// 首次启动引导（OB1–OB7）：隐私同意之后弹一次；首页「跟着教程设置」从选服务商开始再打开。
     @Published var setupGuide: SetupGuidePage?
     /// 教程选的服务商（TU0）。
@@ -369,17 +371,37 @@ final class AppRouter: ObservableObject {
         PrivacyConsent.agree()
         privacyAgreed = true
         showsPrivacyWelcome = false
+        // 同意以后才开始自动查热门词库更新（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
     }
 
     func useBasicOnly() {
         PrivacyConsent.useBasicOnly()
         privacyAgreed = false
         showsPrivacyWelcome = false
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 下载在线词库、整句模型，检查词库更新之前调：没同意隐私政策就弹「先同意」，不连网（bug #56）。
+    func allowsDictNetwork() -> Bool {
+        if PrivacyConsent.isAgreed { return true }
+        asksPrivacyForDicts = true
+        return false
     }
 
     func revokePrivacy() {
         PrivacyConsent.revoke()
         privacyAgreed = false
+        // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 没同意隐私政策了：正在下的在线词库取消、整句模型暂停（留着已下的部分），之后都不再连网（bug #56）。
+    private func stopDownloadsWithoutConsent() {
+        ExtDictStore.shared.cancelAllDownloads()
+        GrammarDownloader.shared.pauseIfDownloading()
     }
 
     init() {
@@ -682,15 +704,16 @@ final class AppStore: ObservableObject {
         savedAPIs = SavedAPIStore.all
     }
 
-    /// 新建配置；这一页还没有正在用的配置时直接用上它。
+    /// 新建配置；这一页还没有接口、或者列表原来是空的，直接用上它（SavedAPIStore.usesNewConfig）。
     @discardableResult
     func addConfig(_ item: SavedAPI, apiKey key: String, answer: Bool) -> SavedAPI {
-        let hadCurrent = currentSavedAPI(answer: answer) != nil
+        let listWasEmpty = savedAPIs.isEmpty
+        let configured = currentSavedAPI(answer: answer) != nil
             || (answer ? settings.usesAnswerEndpoint : settings.isConfigured)
         let saved = SavedAPIStore.add(item, apiKey: key)
         savedAPIs = SavedAPIStore.all
         scheduleSync()
-        if !hadCurrent { applySavedAPI(saved, answer: answer) }
+        if SavedAPIStore.usesNewConfig(listWasEmpty: listWasEmpty, pageConfigured: configured) { applySavedAPI(saved, answer: answer) }
         return saved
     }
 
@@ -712,9 +735,23 @@ final class AppStore: ObservableObject {
         scheduleSync()
     }
 
+    /// 删一条配置。删掉的是润色或问答正在用的那条（删完一条都对不上了）：那一页也不再用它，地址、模型、Key 清空，
+    /// 状态卡和键盘都回到「还没有配置」，点列表里别的一条再用（bug #54）。原来只删列表里的这一条，
+    /// 正在用的地址、模型、Key 还留在设置里：列表已经是「还没有接口配置」，状态卡、键盘还在用删掉的那条。
+    /// 用没用要在删之前看：删的时候这条的 Key 一起删掉，删完再比就对不上了。
     func deleteSavedAPI(_ id: UUID) {
+        let polishUsed = currentSavedAPI(answer: false) != nil
+        let answerUsed = settings.separateAnswer && currentSavedAPI(answer: true) != nil
         SavedAPIStore.delete(id)
         savedAPIs = SavedAPIStore.all
+        if polishUsed, currentSavedAPI(answer: false) == nil {
+            settings.clearEndpoint(answer: false)
+            apiKey = ""
+        }
+        if answerUsed, currentSavedAPI(answer: true) == nil {
+            settings.clearEndpoint(answer: true)
+            answerApiKey = ""
+        }
         scheduleSync()
     }
 
@@ -811,7 +848,10 @@ final class AppStore: ObservableObject {
     /// 测试失败时接口卡上的红字：认得的原因用短句（同「最近 20 次」，比如「Key 无效（401）」），
     /// 不把服务商返回的原始 JSON（里面可能带 Key 的后几位）显示出来；认不得的才用原始信息。
     static func testFailureText(_ error: Error, _ failure: String?) -> String {
-        guard let failure, failure != UsageStats.Request.Failure.other else { return error.localizedDescription }
+        guard let failure, failure != UsageStats.Request.Failure.other else {
+            // 认不得的：我们自己的错误用写好的说明，系统的只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
+            return errorText(error) { L("测试没通过（错误 \($0)）。", "Test failed (error \($0)).", "テストに失敗しました（エラー \($0)）。") }
+        }
         return UsageStats.Request(ms: 0, ok: false, at: Date(), error: failure).failureText
     }
 

@@ -9,7 +9,7 @@ struct ChatMessage: Codable, Equatable {
     static func assistant(_ text: String) -> ChatMessage { ChatMessage(role: "assistant", content: text) }
 }
 
-enum LLMError: LocalizedError {
+enum LLMError: AppError {
     case notConfigured
     case badURL(String)
     case http(Int, String)
@@ -95,8 +95,9 @@ enum LLMFailure: Equatable {
         case LLMError.http(let code, let body): return "\(provider) · HTTP \(code)\n\(body)"
         case LLMError.timeout(let firstData):
             return "\(provider) · " + (firstData ? "timeout (no data)" : "timeout (stalled)")
-        case let error as URLError: return "\(provider) · URLError \(error.code.rawValue)\n\(error.localizedDescription)"
-        default: return "\(provider)\n\(error.localizedDescription)"
+        // 系统错误只给错误码：系统的说明跟系统语言，会和 App 语言混在一起。
+        case let error as URLError: return "\(provider) · URLError \(error.code.rawValue)"
+        default: return "\(provider)\n" + errorText(error) { L("错误 \($0)", "Error \($0)", "エラー \($0)") }
         }
     }
 }

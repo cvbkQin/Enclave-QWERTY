@@ -923,7 +923,9 @@ final class PromptOptimizer: ObservableObject {
             } catch is CancellationError {
                 failure = nil
             } catch {
-                failure = error.localizedDescription
+                failure = errorText(error) {
+                    L("出错了（错误 \($0)）。再试一次。", "Something went wrong (error \($0)). Try again.", "エラーが発生しました（エラー \($0)）。もう一度お試しください。")
+                }
                 reason = UsageStats.Request.Failure.of(error)
             }
             guard let self, !Task.isCancelled else { return }

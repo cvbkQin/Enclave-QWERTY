@@ -84,6 +84,23 @@ enum Loc {
     }
 }
 
+/// 系统错误的错误码，放进提示里（「错误 -1011」「错误 NSPOSIXErrorDomain 2」）：系统给的 localizedDescription 跟系统语言，
+/// 不跟 App 里选的语言，日文界面会夹一句中文；说明用 L(...) 自己写，后面只带错误码（12-07 用户：使用上明显的问题小版本就修）。
+func errorCode(_ error: Error) -> String {
+    let ns = error as NSError
+    return ns.domain == NSURLErrorDomain ? "\(ns.code)" : "\(ns.domain) \(ns.code)"
+}
+
+/// 我们自己的错误：errorDescription 已经用 L(...) 按 App 语言写好，提示里直接用。
+protocol AppError: LocalizedError {}
+
+/// 提示里的错误说明：我们自己的错误（AppError）用它写好的说明；系统的错误不用 localizedDescription（跟系统语言），
+/// 由 what 按 App 语言写一句，带上错误码。
+func errorText(_ error: Error, _ what: (String) -> String) -> String {
+    if let own = error as? AppError, let text = own.errorDescription { return text }
+    return what(errorCode(error))
+}
+
 /// 三种语言的文字写在一起，按当前语言取一个。术语按 design/keyboard/v3/英文对照表.md。
 func L(_ zh: String, _ en: String, _ ja: String) -> String {
     switch Loc.current {

@@ -148,4 +148,36 @@ final class ProviderTests: XCTestCase {
         XCTAssertEqual(SavedAPIStore.uniqueName("DeepSeek", in: list), "DeepSeek 3")
         XCTAssertEqual(SavedAPIStore.uniqueName("Kimi", in: list), "Kimi")
     }
+
+    /// 删掉正在用的配置时这一页不再用它（bug #54）：只清这一页的地址和模型，另一页不动；问答页清了以后问答照旧走润色的接口。
+    func testClearEndpointOnlyClearsThatPage() {
+        var settings = EnclaveSettings()
+        settings.baseURL = "https://api.deepseek.com/v1"
+        settings.model = "deepseek-flash"
+        settings.separateAnswer = true
+        settings.answerBaseURL = "https://api.moonshot.cn/v1"
+        settings.answerModel = "kimi-k3"
+
+        var polishCleared = settings
+        polishCleared.clearEndpoint(answer: false)
+        XCTAssertFalse(polishCleared.isConfigured)
+        XCTAssertTrue(polishCleared.usesAnswerEndpoint)
+        XCTAssertEqual(polishCleared.answerModel, "kimi-k3")
+
+        var answerCleared = settings
+        answerCleared.clearEndpoint(answer: true)
+        XCTAssertTrue(answerCleared.isConfigured)
+        XCTAssertFalse(answerCleared.usesAnswerEndpoint)
+        XCTAssertTrue(answerCleared.separateAnswer)
+        XCTAssertEqual(answerCleared.forAnswers.model, "deepseek-flash")
+    }
+
+    /// 新存的配置什么时候直接用上（bug #54 后续）：这一页没有接口时；列表原来是空的时候（删掉唯一一条后设置里还挂着它）。
+    /// 这一页已经用着列表里的一条时不换。
+    func testNewConfigIsUsedWhenTheListWasEmpty() {
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: true, pageConfigured: false))
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: true, pageConfigured: true))
+        XCTAssertTrue(SavedAPIStore.usesNewConfig(listWasEmpty: false, pageConfigured: false))
+        XCTAssertFalse(SavedAPIStore.usesNewConfig(listWasEmpty: false, pageConfigured: true))
+    }
 }
