@@ -50,9 +50,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.StylePreset
@@ -403,13 +405,16 @@ private fun KeyLabel(
 /** 记下风格键的位置，下拉框从它下面弹出来。 */
 @Composable
 private fun RowFrame(ai: AiController, row: AiController.AIRow, h: Float, content: @Composable () -> Unit) {
-    Box(Modifier.onGloballyPositioned { AiLayout.chips[row] = it.boundsInRoot() }) { content() }
+    Box(Modifier.onGloballyPositioned { AiLayout.chips[row] = AiLayout.rect(it) }) { content() }
 }
 
 /** 位置记录（按键盘根坐标）：下拉框、取消固定的小气泡跟着键走。 */
 object AiLayout {
     val chips = HashMap<AiController.AIRow, Rect>()
     val pins = HashMap<String, Rect>()
+
+    /** 键在键盘里的位置。不用 boundsInRoot：键滑出 AI 栏、被栏裁掉时它是空框，下拉框就跑到键盘顶上了（横屏九宫格的 AI 栏窄，常见）。 */
+    fun rect(it: LayoutCoordinates) = Rect(it.positionInRoot(), it.size.toSize())
 }
 
 /** 弹出的帮回键（复制别人的话后 1 分钟内）：绿色，点了帮回；长按「取消固定」（关掉「复制后弹出帮回键」）。 */
@@ -425,7 +430,7 @@ private fun HelpKey(ai: AiController, h: Float) {
     val fade = runningFadeAlpha(running)
     Row(
         Modifier
-            .onGloballyPositioned { AiLayout.pins[AiController.HELP_KEY] = it.boundsInRoot() }
+            .onGloballyPositioned { AiLayout.pins[AiController.HELP_KEY] = AiLayout.rect(it) }
             .emptyTapShake(ai.keyShakes[AiController.HELP_KEY] ?: 0)
             .runningGlow(running, AiKeyGlow.help)
             .height(h.dp)
@@ -480,7 +485,7 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
     val fade = runningFadeAlpha(running)
     Row(
         Modifier
-            .onGloballyPositioned { AiLayout.pins[style.id] = it.boundsInRoot() }
+            .onGloballyPositioned { AiLayout.pins[style.id] = AiLayout.rect(it) }
             .emptyTapShake(ai.keyShakes[style.id] ?: 0)
             .runningGlow(running, if (answer) AiKeyGlow.ask else AiKeyGlow.polish)
             .height(h.dp)
@@ -607,8 +612,11 @@ fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
                 // 224 宽：靠右的键弹出时往左挪，不出屏。
                 val screenW = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
                 val x = with(density) { chip.left.toDp() }.coerceAtMost(screenW - 224.dp - 4.dp).coerceAtLeast(4.dp)
-                val y = with(density) { chip.bottom.toDp() } + 4.dp
-                val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(140.dp)
+                // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、标题、一条风格、「添加」、底下说明）时整个往上挪，
+                // 始终在键盘里面，不被键盘底边裁掉（02 复查 #207：横屏菜单要在键盘高度里面、能上下滑）。
+                val lowest = rootHeight.dp - dropdownMinHeight(ai, row) - 6.dp
+                val y = (with(density) { chip.bottom.toDp() } + 4.dp).coerceAtMost(lowest).coerceAtLeast(4.dp)
+                val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(dropdownMinHeight(ai, row))
                 StyleDropdown(ai, row, Modifier.offset(x = x, y = y).heightIn(max = maxH))
             }
         }
@@ -704,6 +712,10 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
 }
 
 private const val DROPDOWN_ITEM = 36f
+
+/** 下拉框最矮能缩到多高（照 iOS StyleDropdown.minimumHeight）：帮回一行（有的话，连分隔线 7）、标题 26、一条风格、「添加」、底下说明 38、上下内边距 12。 */
+private fun dropdownMinHeight(ai: AiController, row: AiController.AIRow) =
+    (26f + DROPDOWN_ITEM * 2 + 38f + 12f + if (row != AiController.AIRow.ANSWER_STYLES && ai.helpReplyAvailable) DROPDOWN_ITEM + 7f else 0f).dp
 
 @Composable
 private fun DropdownRow(
