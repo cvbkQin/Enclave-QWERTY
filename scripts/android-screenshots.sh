@@ -70,13 +70,19 @@ for mode in light dark; do
   shot "$mode-46-doublepinyin-off" --es enclave.route DoublePinyin --es enclave.settings doublePinyinHintMode=off,doublePinyinMixFull=true
   adb shell am start -W -S -n "$ACT" --es enclave.settings doublePinyin=,doublePinyinHintMode=,doublePinyinMixFull= >/dev/null
   sleep 2
+  # 07-8：App 已经开着（停在「设置 › 语言」）时从键盘点「去配置」：不重开 App，也要跳到 AI › 接口 › 润色接口页（照 iOS enclave://api）。
+  # 和键盘发的一样带 NEW_TASK | CLEAR_TOP | SINGLE_TOP（0x34000000），不加 -S，请求交给 onNewIntent。
+  shot "$mode-47-app-open-on-language" --es enclave.tab SETTINGS --es enclave.route Language
+  adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
   # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
-  shot "$mode-47-words-demo" --es enclave.route Words --ez enclave.demoWords true
-  shot "$mode-48-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
-  shot "$mode-49-phrases-demo" --es enclave.route Phrases --ez enclave.demoWords true
-  shot "$mode-50-phrases-edit" --es enclave.route PhrasesEdit --ez enclave.demoWords true
-  shot "$mode-51-backup" --es enclave.route Backup --ez enclave.demoAi true
-  shot "$mode-52-backup-export" --es enclave.route BackupExport --ez enclave.demoAi true
+  shot "$mode-49-words-demo" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-50-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
+  shot "$mode-51-phrases-demo" --es enclave.route Phrases --ez enclave.demoWords true
+  shot "$mode-52-phrases-edit" --es enclave.route PhrasesEdit --ez enclave.demoWords true
+  shot "$mode-53-backup" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-54-backup-export" --es enclave.route BackupExport --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

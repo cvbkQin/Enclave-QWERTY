@@ -52,6 +52,8 @@ import kotlinx.coroutines.runBlocking
 class MainActivity : ComponentActivity() {
     private val deployer get() = Deploy.deployer
     private var metricsText by mutableStateOf("")
+    /** App 开着时又收到的打开请求（键盘「去配置」等）。 */
+    private var link by mutableStateOf<cn.enclavekb.enclave.ui.AppLink?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         // App 里的语言跟 iOS 一样可以单独选（设置 → 语言），不跟系统走。
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
             ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null
         setContent {
             EnclaveTheme {
-                AppRoot(startRoute = start, initialTab = intent.getStringExtra(EXTRA_TAB)) { back ->
+                AppRoot(startRoute = start, initialTab = intent.getStringExtra(EXTRA_TAB), link = link) { back ->
                     Page(stringResource(R.string.test_tools_title), back) {
                         val state by RimeDeployer.state.collectAsState()
                         TestToolsScreen(
@@ -94,6 +96,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * App 已经开着时从键盘点「去配置」「添加风格」（07-8）：输入法带 CLEAR_TOP | SINGLE_TOP 打开，请求送到这里，
+     * 照 enclave.route、enclave.tab 换页。以前只把 App 拉到前台，停在原来那一页。
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
+        val tab = intent.getStringExtra(EXTRA_TAB)
+        if (route == null && tab == null) return
+        cn.enclavekb.enclave.aiapp.aiTabStartSegment = if (tab == "AI_PROMPTS") 1 else 0
+        link = cn.enclavekb.enclave.ui.AppLink(route, tab, (link?.serial ?: 0) + 1)
     }
 
     override fun onResume() {

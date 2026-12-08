@@ -502,8 +502,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun toast(text: String) = model.showToast(text)
 
         override fun openApp(route: String?, tab: String?) {
+            // App 已经开着时：只带 NEW_TASK 会把 App 原样拉到前台、收不到要去哪一页。加 CLEAR_TOP | SINGLE_TOP，
+            // 请求送到开着的那个界面（MainActivity.onNewIntent）换页（07-8）。
             startActivity(
-                Intent(this@EnclaveImeService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(this@EnclaveImeService, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .apply {
                         route?.let { putExtra("enclave.route", it) }
                         tab?.let { putExtra("enclave.tab", it) }

@@ -491,8 +491,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     private var focusedAt = 0L
 
-    /** 点了「替换」「插入」：打字回到对方输入框，回车直接发送。 */
-    private fun focusHostAfterResult() {
+    /** 点了「替换」「插入」、横屏识意框模式列的「切换」：打字回到对方输入框，回车直接发送。 */
+    fun focusHostAfterResult() {
         if (target != Target.INSTRUCTION) return
         host.finishComposition()
         aiRow = null
@@ -641,9 +641,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         host.openUrl(PRIVACY_URL)
     }
 
+    /** 「去配置」「打开 App」：到 App 的「接口和提示词」，进润色的接口页（iOS enclave://api：AI › 接口，进润色接口详情）。 */
     fun openApiSettings() {
         dismissGate()
-        host.openApp(tab = "AI")
+        host.openApp(route = "AiApi", tab = "AI")
     }
 
     /** 风格下拉最后一行「＋ 添加润色风格 / 问答风格」：收起下拉，打开 App 的「提示词」。 */
