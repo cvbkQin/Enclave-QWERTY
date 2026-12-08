@@ -47,6 +47,9 @@ sealed interface Route {
     data object WordsEdit : Route
     data object PhrasesEdit : Route
     data object BackupExport : Route
+    data object BackupExportKeys : Route
+    data object BackupRestoreKeys : Route
+    data object WordsImport : Route
     /** 剪贴板设置（07-9）：在「键盘」页签最下面一组，不是单独一页。打开它就是切到「键盘」页签、滚到那一组；consent：再弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
@@ -91,6 +94,9 @@ fun routeNamed(name: String): Route? = when (name) {
     "WordsEdit" -> Route.WordsEdit
     "PhrasesEdit" -> Route.PhrasesEdit
     "BackupExport" -> Route.BackupExport
+    "BackupExportKeys" -> Route.BackupExportKeys
+    "BackupRestoreKeys" -> Route.BackupRestoreKeys
+    "WordsImport" -> Route.WordsImport
     "Clipboard" -> Route.Clipboard()
     "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
@@ -216,7 +222,10 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             Route.Phrases -> PhrasesScreen(back)
             Route.WordsEdit -> WordsScreen(back, startEditing = true)
             Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
-            Route.BackupExport -> BackupScreen(back, startExport = true)
+            Route.BackupExport -> BackupScreen(back, BackupDemo.EXPORT)
+            Route.BackupExportKeys -> BackupScreen(back, BackupDemo.EXPORT_KEYS)
+            Route.BackupRestoreKeys -> BackupScreen(back, BackupDemo.RESTORE_KEYS)
+            Route.WordsImport -> WordsScreen(back, importDemo = true)
             is Route.Clipboard -> LaunchedEffect(top) {
                 clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
                 nav.stack.clear()

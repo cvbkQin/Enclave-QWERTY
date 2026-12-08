@@ -313,21 +313,21 @@ private fun PhraseEditor(original: KeyboardPhrase?, onClose: () -> Unit, onDelet
                     title, { title = it }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.phrases_field_title)) },
                     placeholder = { Text(stringResource(R.string.phrases_title_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.phrases_title_note)) },
+                    supportingText = { FieldNote(stringResource(R.string.phrases_title_note)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     text, { text = it }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.phrases_field_text)) },
                     placeholder = { Text(stringResource(R.string.phrases_text_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.phrases_text_note)) },
+                    supportingText = { FieldNote(stringResource(R.string.phrases_text_note)) },
                     minLines = 2, maxLines = 6,
                 )
                 OutlinedTextField(
                     shortcut, { shortcut = CommonWord.normalizeCode(it) }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.words_shortcut)) },
                     placeholder = { Text(stringResource(R.string.phrases_shortcut_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.phrases_shortcut_note)) },
+                    supportingText = { FieldNote(stringResource(R.string.phrases_shortcut_note)) },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
