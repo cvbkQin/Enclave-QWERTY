@@ -72,6 +72,14 @@ fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
 
     Page(stringResource(R.string.dicts_title), onBack) {
+        // 没同意隐私政策：不拉清单、不下载，自带的和已下载的照常用（05，07-10）。
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) {
+            Group {
+                CardText(stringResource(R.string.dicts_need_privacy))
+                RowDivider()
+                ActionRow(stringResource(R.string.privacy_read_agree)) { push(Route.Privacy) }
+            }
+        }
         // 部署状态
         Group(footer = stringResource(R.string.dicts_deploy_footer)) {
             val busy = deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building
@@ -121,6 +129,7 @@ fun DictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             val failed = stringResource(R.string.dicts_check_failed)
             val updatedFmt = stringResource(R.string.dicts_check_updated)
             ActionRow(stringResource(R.string.dicts_check_now)) {
+                if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return@ActionRow
                 checkResult = checking
                 scope.launch {
                     val n = ExtDictStore.checkUpdates()
