@@ -223,6 +223,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         refreshDeployed()
         model.startInput(hostField(info), hostReturn(info), restarting)
+        // 07-4：App 的双拼练习页（自己的包名 + 练习框的标记）；练习里老按错的韵母在提示里排前、写深。
+        model.practiceField = info != null && info.packageName == packageName && info.privateImeOptions == DoublePinyinPracticeLink.MARKER
+        model.practiceTyped = ""
+        model.doublePinyinWeakUnits = if (model.doublePinyin != null) {
+            cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeStore(cn.enclavekb.enclave.settings.DataStoreKeyValueStore).weakUnits
+        } else emptySet()
         // 07-9：无痕输入框、密码框里不记剪贴板；键盘弹出时，开了自动保存就看一眼有没有新复制的。
         model.quick.privateField = isPrivateField(info)
         model.quick.autoSave()
@@ -311,6 +317,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     /** 中文的键排进引擎队列；英文直接上屏。换方案、复位不管中英都交给引擎。 */
     private fun route(key: KeyAction) {
+        // 07-4：在 App 的双拼练习框里，字母不进拼音引擎，小写原样上屏（练习页自己判对错，iOS typeLetter 里的 practiceActive）。
+        if (key is KeyAction.Letter && model.practiceActive && ai.target == AiController.Target.HOST) {
+            currentInputConnection?.commitText(key.char.lowercaseChar().toString(), 1)
+            return
+        }
         if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
     }
 
@@ -561,6 +572,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val after = ic.getTextAfterCursor(1, 0)
         model.hostHasText = !before.isNullOrEmpty() || !after.isNullOrEmpty()
         ai.hostHasText = model.hostHasText
+        // 练习框里放的是这个字已经按对的键：「跟着按键变」跟着它换（iOS practiceContextPhase）。
+        if (model.practiceField) model.practiceTyped = ic.getTextBeforeCursor(3, 0)?.toString().orEmpty()
     }
 
     /**

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -151,7 +150,8 @@ fun TouchCalibrationRow(onClick: () -> Unit) {
 private fun CalibrationGrid(counts: Map<String, Double>, nineKey: Boolean) {
     val rows = if (nineKey) listOf((2..9).map { "9:$it" }) else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").map { r -> r.map { "q:$it" } }
     val columns = if (nineKey) 8 else 10
-    val empty = if (isSystemInDarkTheme()) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+    // 跟着 App 的深浅色（设置里可以和系统不一样）。
+    val empty = if (appIsDark()) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (row in rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

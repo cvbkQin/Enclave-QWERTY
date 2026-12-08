@@ -290,7 +290,7 @@ words_source_imported	导入	Imported	読み込み
 words_footer	打拼音或简码时，常用词排在候选第一位。点一下编辑或删除。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。	Your words come first when you type their pinyin or shortcut. Tap one to edit or delete it. For phrases you tap to enter on the keyboard, use Keyboard Phrases on Home.	ピンインや略語を入力すると、登録した語が候補の先頭に出ます。タップで編集・削除。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。
 words_empty	还没有常用词。点右上角「＋」加一个，或者从文件导入。	No words yet. Tap ＋ to add one, or import from a file.	まだ登録がありません。右上の「＋」で追加するか、ファイルから読み込みます。
 words_no_results	没有找到。	No results.	見つかりません。
-words_import	从文件导入（搜狗、百度、RIME 等）	Import from file (Sogou, Baidu, RIME…)	ファイルから読み込む（Sogou・Baidu・RIME など）
+words_import	从文件导入（搜狗、百度、RIME 等）	Import from file (Sogou, Baidu, RIME…)	ファイルから読み込む（Sogou・Baidu・RIME など）
 words_week_title	本周上屏	This week	今週の入力
 words_week_unit	次 · %1$s 个词里用到 %2$s 个	uses · %2$s of %1$s words	回・%1$s 語中 %2$s 語
 words_week_empty	打拼音时选了常用词，这里就会记下次数。	Pick one of your words while typing pinyin and it's counted here.	ピンイン入力で登録した語を選ぶと、ここに回数が記録されます。
@@ -300,7 +300,7 @@ words_word_placeholder	比如：你的邮箱或地址	e.g. your email or address
 words_pinyin_placeholder	比如 you xiang	e.g. you xiang	例：you xiang
 words_pinyin_note	根据词自动生成，可以改。英文和数字的词要自己填一个好记的拼音；只想在键盘上点着输入、不打拼音的，放到首页的「键盘常用语」	Generated from the word and editable. For English or numbers, enter pinyin that's easy to remember. To tap it on the keyboard without typing, add it to Keyboard Phrases on Home	語から自動で作成され、変更もできます。英語や数字の語は覚えやすいピンインを入れてください。入力せずキーボードでタップしたい場合は、ホームの「キーボードの定型文」へ
 words_optional	可不填	Optional	任意
-words_shortcut_note	打这几个字母也能出这个词	Type these letters to get the word too	この文字を入力しても候補に出ます
+words_shortcut_note	打这几个字⁠母也能出这个词	Type these letters to get the word too	この文字を入力しても候補に出ます
 words_preview_header	键盘里的样子	Preview	キーボードでの表示
 words_preview_empty	填好拼音或简码后在这里预览	Enter pinyin or a shortcut to preview here	ピンインか略語を入れるとここでプレビューできます
 words_preview_type	打 %1$s	Type %1$s	%1$s と入力
@@ -346,7 +346,7 @@ phrases_title_note	可不填。键盘里显示在内容上面，一眼找到是�
 phrases_text_placeholder	比如：邮箱、地址、税号	e.g. email, address, company ID	例：メールアドレス、住所
 phrases_text_note	点一下输入的就是这段；中文、英文、数字都可以	This is what gets entered when you tap it. Any text works	タップで入力されるのはこの文です。どんな文字でも可
 phrases_shortcut_placeholder	比如 gsdz	e.g. gsdz	例：gsdz
-phrases_shortcut_note	可不填。打这几个字母，这段排在候选第一	Optional. Type these letters and this text comes first in the candidates	任意。この文字を入力すると候補の先頭に出ます
+phrases_shortcut_note	可不填。打这几个字⁠母，这段排在候选第一	Optional. Type these letters and this text comes first in the candidates	任意。この文字を入力すると候補の先頭に出ます
 phrases_shortcut_preview	打简码时的样子	When you type the shortcut	略語を入力したとき
 phrases_shortcut_preview_note	候选里显示内容，不显示标题；太长的末尾省略，选中后输入完整一段。	Candidates show the text, not the title. Long text is cut off, but the whole text is entered.	候補にはタイトルでなく内容が出ます。長い場合は末尾を省略し、選ぶと全文を入力します。
 phrases_type_shortcut	打 %1$s	Type %1$s	%1$s と入力
@@ -374,7 +374,13 @@ backup_item_learned	学到的词	Learned words	学習した語
 backup_item_learned_detail	打字时记住的词和顺序	-	-
 backup_item_history	AI 历史	AI history	AI 履歴
 backup_file_header	备份文件	Backup file	バックアップファイル
-backup_last_export	上次导出：%1$s	Last export: %1$s	前回の書き出し：%1$s
+backup_file_card	本地备份文件	Backup file	バックアップファイル
+backup_export_short	导出	Export	書き出す
+backup_restore_short	恢复	Restore	復元
+backup_restore_title	从文件恢复	Restore from File	ファイルから復元
+backup_restoring	正在恢复…	Restoring…	復元しています…
+backup_wrong_password_inline	密码不对，再试一次；不恢复 Key 就关掉这一项。	Wrong password. Try again, or turn off API keys.	パスワードが違います。もう一度入力するか、API キーをオフにしてください。
+backup_last_export	上次导出 %1$s	Last export %1$s	前回の書き出し %1$s
 backup_never_exported	还没导出过	Never exported	まだ書き出していません
 backup_export	导出备份	Export backup	バックアップを書き出す
 backup_restore	从备份恢复	Restore from backup	バックアップから復元
@@ -389,16 +395,16 @@ backup_err_password	密码不对。	Wrong password.	パスワードが違いま�
 backup_err_learned	拼音词库这会儿打不开，学到的词没能读写。稍后再试一次。	-	-
 backup_restored	已恢复	Restored	復元しました
 backup_takes_effect	切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。	Takes effect when you switch back to the keyboard. A copy of your data from before the restore is kept in the app (up to three).	キーボードに戻ると反映されます。復元前のデータは最大 3 件までアプリ内に保存されます。
-backup_in_file	备份里有	In this backup	このバックアップの内容
+backup_in_file	文件里有	In this file	このファイルの内容
 backup_from	来自 %1$s · %2$s	From %1$s · %2$s	%1$s・%2$s から
-backup_keys	API Key	API keys	API キー
+backup_keys	接口 Key	API keys	API キー
 backup_password	备份密码	Backup password	バックアップのパスワード
-backup_merge	合并	Merge	統合
-backup_replace	替换	Replace	置き換え
-backup_merge_footer	合并：保留手机上已有的，加上备份里没有重复的。	Merge: keeps what's on the phone and adds what's new in the backup.	統合：スマートフォンにあるものは残し、バックアップにある新しいものを追加します。
-backup_replace_footer	替换：手机上选中的内容换成备份里的。	Replace: the selected items on the phone are replaced by the backup.	置き換え：選んだ項目をバックアップの内容に置き換えます。
-backup_replace_confirm	替换手机上的内容？	Replace what's on the phone?	スマートフォンの内容を置き換えますか？
-backup_replace_confirm_detail	选中的内容会换成备份里的。恢复前的数据会在 App 里存一份。	The selected items will be replaced by the backup. A copy of your current data is kept in the app.	選んだ項目がバックアップの内容に置き換わります。現在のデータはアプリ内に保存されます。
+backup_merge	合并到现有的	Merge	今のデータに追加
+backup_replace	替换现有的	Replace	今のデータを置き換え
+backup_merge_footer	词和风格加进来，现有的都保留；设置用备份里的。	Words and styles are added and nothing is removed. Settings come from the backup.	語とスタイルを追加し、今のものは残します。設定はバックアップのものを使います。
+backup_replace_footer	选中的几项先清空再用备份里的。恢复前会自动留一份现在的数据。	The selected items are cleared first. A copy of your current data is kept automatically.	選んだ項目を消してからバックアップで置き換えます。今のデータは自動で控えを残します。
+backup_replace_confirm	替换现有的？	Replace current data?	今のデータを置き換えますか？
+backup_replace_confirm_detail	选中的几项会先清空，再用备份里的。	The selected items will be cleared, then filled from the backup.	選んだ項目を消してから、バックアップの内容にします。
 backup_replace_action	替换	Replace	置き換える
 backup_restore_failed	恢复失败：%1$s	Restore failed: %1$s	復元できませんでした：%1$s
 backup_updated	已更新	Updated	更新しました
@@ -755,6 +761,39 @@ touch_reset	重置校准	-	-
 touch_reset_title	重置手指习惯？	-	-
 touch_reset_confirm	重置	-	-
 touch_row_on	按手指习惯 · %1$s 个键	-	-
+# 双拼练习（07-4，iOS App/DoublePinyinPracticeView.swift、Shared/DoublePinyinPractice.swift、SettingsView.swift 双拼页那一行）
+dp_practice_title	双拼练习	-	-
+dp_practice_section	练习	-	-
+dp_practice_row_sub	基础 · 词组 · 短句，按错马上提示	-	-
+dp_practice_never	没练过	-	-
+dp_practice_summary	正确率 %1$s%	-	-
+dp_practice_week	最近 7 天	-	-
+dp_practice_accuracy	正确率	-	-
+dp_practice_per_minute	字 / 分	-	-
+dp_practice_minutes	分钟	-	-
+dp_practice_weak	老按错的	-	-
+dp_practice_weak_footer	这几个键在「跟着按键变」的提示里会排在前面、字更深一点。	-	-
+dp_practice_levels	级别	-	-
+dp_practice_level_basic	基础 · 看字按键	-	-
+dp_practice_short_basic	基础	-	-
+dp_practice_words	词组	-	-
+dp_practice_sentences	短句	-	-
+dp_practice_locked	词组练到 60% 解锁	-	-
+dp_practice_continue	继续练「%1$s」	-	-
+dp_practice_done	%1$s · 练完了	-	-
+dp_practice_close	关闭	-	-
+# iOS 把键帽夹在两段字中间（日文后面还有一段），安卓写成一句、%3$s 换成键帽
+dp_practice_wrong	按成了 %1$s，%2$s 在 %3$s	That's %1$s. %2$s is on %3$s	%1$s になりました。%2$s は %3$s にあります
+dp_practice_first_ok	第一下对了，接着按 %1$s	-	-
+dp_practice_initial_ok	声母 %1$s 对了，接着按 %2$s	-	-
+dp_practice_prompt	按这个字的双拼	-	-
+dp_practice_this_set	这一组	-	-
+dp_practice_stats	正确率 · %1$s 字 / 分 · %2$s	-	-
+dp_practice_missed	这组按错的	-	-
+dp_practice_again	再来一组	-	-
+dp_practice_try	去练「%1$s」	-	-
+dp_practice_min_sec	%1$s 分 %2$s 秒	-	-
+dp_practice_sec	%1$s 秒	-	-
 # 首页摘要（07-10，iOS HomeView）
 home_summary	摘要	-	-
 home_ai_not_connected	AI 还没连上	-	-

@@ -121,6 +121,10 @@ for mode in light dark; do
   shot "$mode-101-feedback-sent" --es enclave.route Feedback --ez enclave.demoFeedbackSent true
   adb shell am start -W -S -n "$ACT" --es enclave.privacy basic >/dev/null
   sleep 2
+  # 07-4：双拼练习首页，放一份假的练习记录（debug 包才认 enclave.demoPractice）；一组练完（debug 包才有的示例，不记）。
+  # 练习中的样子要飞地键盘，在仪器测试 DoublePinyinPracticeTest 里截。
+  shot "$mode-57-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
+  shot "$mode-58-practice-results" --es enclave.route DoublePinyinPracticeResults
   # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
   sleep 3
@@ -151,6 +155,22 @@ for mode in light dark; do
   for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-67-keyboard-keys.png"
+  # 07-11 第二轮（02 复查要补的，编号从 70 起，免得和别的线程撞号）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
+  bottom() { # 名字 am start 的附加参数…：打开后往上滑两次再截
+    local name=$1; shift
+    adb shell am start -W -S -n "$ACT" "$@" >/dev/null
+    sleep 3
+    for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$name.png"
+  }
+  bottom "$mode-70-words-bottom" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-71-words-import" --es enclave.route WordsImport --ez enclave.demoWords true
+  shot "$mode-72-backup" --es enclave.route Backup --ez enclave.demoAi true
+  bottom "$mode-73-backup-bottom" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-74-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
+  shot "$mode-75-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  bottom "$mode-76-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

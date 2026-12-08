@@ -252,7 +252,7 @@ private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: Ret
                 // 开着双拼提示时所有字母键一个排法（字母贴下边），没有韵母小字的键上面空着（同 iOS）。
                 val phase = model.keyHintPhase
                 val letter = kind.letter[0]
-                DoublePinyinKeyLabel(kind.letter, scheme.hints(phase)[letter].orEmpty(), !scheme.keyFits(letter, phase), m.landscape, color)
+                DoublePinyinKeyLabel(kind.letter, scheme.hints(phase)[letter].orEmpty(), !scheme.keyFits(letter, phase), m.landscape, color, model.keyHintWeak)
             } else {
                 Text(
                     if (model.shift == cn.enclavekb.enclave.ime.ShiftState.OFF) kind.letter else kind.letter.uppercase(),
@@ -616,9 +616,11 @@ private fun MenuRow(text: String, checked: Boolean) {
  * 竖屏：一行小字 8（行高 8.6，离顶 3）、两行小一号 7.5（行高 8，离顶 2），字母 21 离底 2.5；横屏：一行 7（行高 7.5，离顶 1.5），字母 19 离底 1.5。
  */
 @Composable
-private fun DoublePinyinKeyLabel(letter: String, lines: List<String>, dimmed: Boolean, landscape: Boolean, color: Color) {
+private fun DoublePinyinKeyLabel(letter: String, lines: List<String>, dimmed: Boolean, landscape: Boolean, color: Color, weak: Set<String> = emptySet()) {
     val colors = LocalKeyboardColors.current
-    val shown = lines.take(if (landscape) 1 else 2)
+    // 练习里老按错的（iOS weak）：排在前面，粗一点、用主文字色。
+    val ordered = if (weak.isEmpty()) lines else lines.filter { it in weak } + lines.filter { it !in weak }
+    val shown = ordered.take(if (landscape) 1 else 2)
     val hintSize = if (landscape) 7f else if (shown.size >= 2) 7.5f else 8f
     val hintLine = if (landscape) 7.5f else if (shown.size >= 2) 8f else 8.6f
     val top = if (landscape) 1.5f else if (shown.size >= 2) 2f else 3f
@@ -626,14 +628,15 @@ private fun DoublePinyinKeyLabel(letter: String, lines: List<String>, dimmed: Bo
         Column(Modifier.align(Alignment.TopCenter).padding(top = top.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (line in shown) {
                 val initial = line == "zh" || line == "ch" || line == "sh"
+                val isWeak = line in weak
                 // 行高比字小（照 iOS 排得紧）：字按自己的高度量、在这一行里居中，不被行高裁掉（ing、ang 的 g）。
                 Box(Modifier.height(hintLine.dp), contentAlignment = Alignment.Center) {
                     Text(
                         line,
                         Modifier.wrapContentHeight(unbounded = true),
                         fontSize = dpSp(hintSize),
-                        fontWeight = if (initial) FontWeight.Bold else FontWeight.Medium,
-                        color = if (initial) colors.purpleText else colors.secondary,
+                        fontWeight = if (initial || isWeak) FontWeight.Bold else FontWeight.Medium,
+                        color = if (initial) colors.purpleText else if (isWeak) colors.text else colors.secondary,
                         maxLines = 1,
                     )
                 }

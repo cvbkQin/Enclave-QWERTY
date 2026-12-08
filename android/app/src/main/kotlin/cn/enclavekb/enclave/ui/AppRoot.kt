@@ -47,6 +47,9 @@ sealed interface Route {
     data object WordsEdit : Route
     data object PhrasesEdit : Route
     data object BackupExport : Route
+    data object BackupExportKeys : Route
+    data object BackupRestoreKeys : Route
+    data object WordsImport : Route
     /** 剪贴板设置（07-9）：在「键盘」页签最下面一组，不是单独一页。打开它就是切到「键盘」页签、滚到那一组；consent：再弹自动保存的同意卡（CI 截图用）。 */
     data class Clipboard(val consent: Boolean = false) : Route
     data object Fuzzy : Route
@@ -54,6 +57,13 @@ sealed interface Route {
     data object DoublePinyin : Route
     /** 键盘 › 按键判定（07-4，iOS TouchCalibrationView）。 */
     data object TouchCalibration : Route
+    /** 双拼方案 › 双拼练习（07-4，iOS DoublePinyinPracticeView）。 */
+    data object DoublePinyinPractice : Route
+    /** 练一组（iOS fullScreenCover）。demo：debug 截图用，直接放一组练完的。 */
+    data class DoublePinyinPracticeSession(
+        val level: cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel,
+        val demo: Boolean = false,
+    ) : Route
     data object Voice : Route
     data object Backup : Route
     data object Language : Route
@@ -84,11 +94,19 @@ fun routeNamed(name: String): Route? = when (name) {
     "WordsEdit" -> Route.WordsEdit
     "PhrasesEdit" -> Route.PhrasesEdit
     "BackupExport" -> Route.BackupExport
+    "BackupExportKeys" -> Route.BackupExportKeys
+    "BackupRestoreKeys" -> Route.BackupRestoreKeys
+    "WordsImport" -> Route.WordsImport
     "Clipboard" -> Route.Clipboard()
     "ClipboardConsent" -> Route.Clipboard(consent = true)
     "Fuzzy" -> Route.Fuzzy
     "DoublePinyin" -> Route.DoublePinyin
     "TouchCalibration" -> Route.TouchCalibration
+    "DoublePinyinPractice" -> Route.DoublePinyinPractice
+    "DoublePinyinPracticeSession" -> Route.DoublePinyinPracticeSession(cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel.BASIC)
+    "DoublePinyinPracticeResults" -> if (cn.enclavekb.enclave.BuildConfig.DEBUG) {
+        Route.DoublePinyinPracticeSession(cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeLevel.BASIC, demo = true)
+    } else null
     "Voice" -> Route.Voice
     "Backup" -> Route.Backup
     "Language" -> Route.Language
@@ -204,7 +222,10 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             Route.Phrases -> PhrasesScreen(back)
             Route.WordsEdit -> WordsScreen(back, startEditing = true)
             Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
-            Route.BackupExport -> BackupScreen(back, startExport = true)
+            Route.BackupExport -> BackupScreen(back, BackupDemo.EXPORT)
+            Route.BackupExportKeys -> BackupScreen(back, BackupDemo.EXPORT_KEYS)
+            Route.BackupRestoreKeys -> BackupScreen(back, BackupDemo.RESTORE_KEYS)
+            Route.WordsImport -> WordsScreen(back, importDemo = true)
             is Route.Clipboard -> LaunchedEffect(top) {
                 clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
                 nav.stack.clear()
@@ -213,6 +234,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             Route.Fuzzy -> FuzzyScreen(back)
             Route.DoublePinyin -> DoublePinyinScreen(back)
             Route.TouchCalibration -> TouchCalibrationScreen(back)
+            Route.DoublePinyinPractice -> DoublePinyinPracticeScreen(back) { nav.push(Route.DoublePinyinPracticeSession(it)) }
+            is Route.DoublePinyinPracticeSession -> DoublePinyinPracticeSessionScreen(top.level, back, top.demo)
             Route.Voice -> VoiceScreen(back)
             Route.Backup -> BackupScreen(back)
             Route.Language -> LanguageScreen(back)
