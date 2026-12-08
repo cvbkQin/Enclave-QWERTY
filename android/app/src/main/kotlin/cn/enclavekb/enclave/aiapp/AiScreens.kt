@@ -172,11 +172,18 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
         header = L("联网搜索", "Web Search", "ウェブ検索"),
         footer = provider?.let { WebSearch.consentNote(it) } ?: L("现在的问答接口不支持联网搜索（Kimi、千问、智谱、混元支持）。", "The current Q&A API can't search the web (Kimi, Qwen, Zhipu and Hunyuan can).", "現在の質問用 API はウェブ検索に対応していません（Kimi、Qwen、Zhipu、Hunyuan は対応）。"),
     ) {
+        var pendingWebMode by remember { mutableStateOf<WebSearchMode?>(null) }
         SegmentedRow(L("问题需要最新信息时", "When a question needs fresh info", "最新情報が必要なとき")) {
-            Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) {
-                AiServices.setString("webSearchMode", it.raw)
+            Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) { mode ->
+                // 中国大陆从「禁止」改成可以联网，先确认；改回「禁止」不用（iOS StylesView webSearchSection）。
+                if (cn.enclavekb.enclave.Region.isMainland && mode != WebSearchMode.OFF && (settings.webSearchMode ?: WebSearchMode.OFF) == WebSearchMode.OFF) {
+                    pendingWebMode = mode
+                } else {
+                    AiServices.setString("webSearchMode", mode.raw)
+                }
             }
         }
+        pendingWebMode?.let { mode -> WebSearchConfirm(provider, onDismiss = { pendingWebMode = null }) { AiServices.setString("webSearchMode", mode.raw) } }
         RowDivider()
         SegmentedRow(L("联网倾向", "How often to search", "検索する頻度")) {
             Segmented((0..4).toList(), settings.tendency, { "$it" }) { AiServices.setNumber("searchTendency", it) }
@@ -197,7 +204,11 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             subtitle = L("一次最多读光标前约 200 字（平时 100 字）。", "Reads up to about 200 characters before the cursor (normally 100).", "カーソル前の約 200 文字まで読みます（通常は 100 文字）。"),
         ) { AiServices.setBool("longText", it) }
         RowDivider()
-        SwitchRow(L("执行时的动画", "Animation while running", "実行中のアニメーション"), settings.polishAnimation) { AiServices.setBool("polishAnimation", it) }
+        // 02 清单第 13 条：名字、说明照 iOS KeyboardAISection；系统关了动画（开发者选项、无障碍「移除动画」）时键盘自动走简化版（AiController.fullMotion）。
+        SwitchRow(
+            L("润色时的发光动画", "Glow while polishing", "整えるときの光るアニメーション"), settings.polishAnimation,
+            subtitle = L("系统关了动画时自动关闭", "Turns off automatically when system animations are off", "システムのアニメーションがオフのときは自動でオフ"),
+        ) { AiServices.setBool("polishAnimation", it) }
     }
 }
 
@@ -563,6 +574,31 @@ private fun HistoryRow(e: AIHistoryEntry, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** 中国大陆从「禁止」改成可以联网前的确认（iOS「打开联网调用？」）：问题发给谁、谁扣费、可以随时改回。 */
+@Composable
+private fun WebSearchConfirm(provider: cn.enclavekb.enclave.ai.SearchProvider?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L("打开联网调用？", "Turn on web search?", "ウェブ検索をオンにしますか？")) },
+        text = if (provider == null) null else {
+            {
+                Text(
+                    L("需要联网时，问题会发给 ${provider.title} 的搜索服务（${provider.company}）。每次约 0.01 元，从你的 ${provider.title} 账户扣。可以随时改回「禁止」。",
+                        "When the web is needed, your question goes to ${provider.title} search (${provider.company}), billed to your ${provider.title} account. You can switch back to Off at any time.",
+                        "ウェブが必要なとき、質問は ${provider.title} の検索サービス（${provider.company}）に送られ、${provider.title} のアカウントに課金されます。いつでも「オフ」に戻せます。"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm()
+                onDismiss()
+            }) { Text(L("打开", "Turn On", "オンにする")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("取消", "Cancel", "キャンセル")) } },
+    )
 }
 
 @Composable

@@ -17,6 +17,7 @@ import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.Loc
 import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.SecretStore
+import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.ui.AppLanguage
@@ -71,6 +72,10 @@ object AiServices {
             secrets = secrets,
         )
         refreshLanguage(app)
+        // 问答联网没选过：按地区定下来（iOS EnclaveApp：中国大陆默认「禁止」，其他地区默认「开」）。之后照用户选的。
+        if (settings.webSearchMode == null) {
+            setString("webSearchMode", (if (cn.enclavekb.enclave.Region.isMainland) WebSearchMode.OFF else WebSearchMode.ON).raw)
+        }
     }
 
     /** :ai 里 L() 的语言跟着 App 内语言（跟随系统时看系统）。 */

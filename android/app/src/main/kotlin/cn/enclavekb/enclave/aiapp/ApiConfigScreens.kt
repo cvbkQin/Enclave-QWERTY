@@ -77,7 +77,6 @@ import cn.enclavekb.enclave.ui.Page
 import cn.enclavekb.enclave.ui.RowDivider
 import cn.enclavekb.enclave.ui.SwitchRow
 import java.net.URI
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -95,7 +94,7 @@ private val Red = Color(0xFFFF3B30)
 private val Orange = Color(0xFFEA580C)
 
 /** 中国大陆（按手机地区）：不列硅基流动，最下面写备案那句（iOS 大陆店面）。 */
-private val mainland: Boolean get() = Locale.getDefault().country.equals("CN", ignoreCase = true)
+private val mainland: Boolean get() = cn.enclavekb.enclave.Region.isMainland
 
 // MARK: 测试连接（接口页状态卡、「接口和提示词」的「测试连接」共用）
 
