@@ -93,6 +93,8 @@ class ClipboardPanelTest {
                 it[PrefKeys.clipboardAutoSave.key] = false
                 it.remove(PrefKeys.clipboardPanelLeftAt)
                 it.remove(PrefKeys.quickSplit)
+                // 截中文界面给 02（模拟器系统是英文，键盘跟着 App 语言走）。
+                it[PrefKeys.appLanguage] = "zh"
             }
         }
         ClipboardRecords.clear()
@@ -102,7 +104,12 @@ class ClipboardPanelTest {
     fun tearDown() {
         aiOff()
         shell("cmd uimode night no")
-        runBlocking { Prefs.edit { it[PrefKeys.clipboardAutoSave.key] = false } }
+        runBlocking {
+            Prefs.edit {
+                it[PrefKeys.clipboardAutoSave.key] = false
+                it.remove(PrefKeys.appLanguage)
+            }
+        }
         ClipboardRecords.clear()
         shell("ime reset")
     }

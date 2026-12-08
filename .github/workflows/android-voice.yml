@@ -70,6 +70,10 @@ jobs:
               curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
             done
           done
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析一次，失败了绕过缓存再试一次。
+      - name: Resolve Gradle plugins
+        working-directory: android
+        run: ./gradlew -q help || ./gradlew -q --refresh-dependencies help
       - name: Build test APK
         working-directory: android
         run: ./gradlew --stacktrace :voice:assembleDebugAndroidTest
