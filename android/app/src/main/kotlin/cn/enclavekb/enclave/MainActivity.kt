@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
 import cn.enclavekb.enclave.ime.EnclaveImeService
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.rime.RimeDeployer
@@ -42,7 +41,6 @@ import cn.enclavekb.enclave.ui.Page
 import cn.enclavekb.enclave.ui.ResumeTick
 import cn.enclavekb.enclave.ui.Route
 import cn.enclavekb.enclave.ui.routeNamed
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -65,7 +63,7 @@ class MainActivity : ComponentActivity() {
         // AI 页的文字跟着 App 语言（07-8）。
         cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
         // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
-        lifecycleScope.launch { Deploy.deployUntilCurrent() }
+        Deploy.ensureCurrent()
         ExtDictStore.autoUpdateIfDue()
         enableEdgeToEdge()
         // 只有 debug 包：截图脚本放一个示例配置和几条历史（假 Key，不发请求）。
