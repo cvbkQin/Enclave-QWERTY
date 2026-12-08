@@ -32,7 +32,7 @@
     <string name="setup_step_mic">Allow the microphone</string>
     <string name="setup_done_mic">Allowed</string>
     <string name="setup_step_try">Try it out</string>
-    <string name="setup_step_try_detail">Type nihao in the box below and press space.</string>
+    <string name="setup_step_try_detail">Type nihao in the box above and press space.</string>
     <string name="setup_try_placeholder">Type here…</string>
     <string name="setup_all_done">All set. You can type with Enclave in any app.</string>
     <string name="setup_optional">Optional</string>

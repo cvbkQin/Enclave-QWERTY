@@ -37,7 +37,7 @@ setup_pick_ime	选择输入法	Choose keyboard	キーボードを選ぶ
 setup_step_mic	允许使用麦克风	Allow the microphone	マイクを許可する
 setup_done_mic	已允许	Allowed	許可済み
 setup_step_try	试着打几个字	Try it out	試しに入力する
-setup_step_try_detail	在下面的框里打 nihao，按空格。	Type nihao in the box below and press space.	下の欄に nihao と入力してスペースを押します。
+setup_step_try_detail	在上面的框里打 nihao，按空格。	Type nihao in the box above and press space.	上の欄に nihao と入力してスペースを押します。
 setup_try_placeholder	在这里打字…	-	-
 setup_all_done	都设好了。可以在任何 App 里用飞地输入法打字。	All set. You can type with Enclave in any app.	設定完了です。どのアプリでも Enclave で入力できます。
 setup_optional	可选	Optional	任意
@@ -509,7 +509,7 @@ feedback_add_screenshot	添加截图	Add screenshot	スクリーンショット�
 feedback_remove_screenshots	移除截图	Remove screenshots	スクリーンショットを削除
 feedback_attach_diag	附上诊断记录	Attach diagnostic records	診断記録を添付
 feedback_diag_footer	只有闪退和无响应的技术信息，不含你打的字。	Technical crash and freeze info only, nothing you typed.	クラッシュと応答なしの技術情報のみで、入力した文字は含みません。
-feedback_meta_header	一起发送	Sent along	一緒に送信
+feedback_meta_header	会一起发送	-	-
 feedback_meta_footer	帮开发者判断问题出在哪个版本和机型。	Helps the developer tell which version and device the problem is on.	問題が出ているバージョンと機種の特定に使います。
 feedback_send	提交	Send	送信
 feedback_sent	已收到，谢谢反馈。	Received. Thanks for the feedback.	受け付けました。フィードバックありがとうございます。

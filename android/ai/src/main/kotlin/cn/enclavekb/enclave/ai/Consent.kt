@@ -21,6 +21,9 @@ object ConsentStore {
 
     fun consented(store: AiStore): String? = store.getString(ENDPOINT_KEY)
 
+    /** 最近一次同意的时间（Unix 秒），隐私页「AI 发送」那行写日期用。 */
+    fun consentedAt(store: AiStore): Double? = store.getString(DATE_KEY)?.toDoubleOrNull()
+
     private fun endpoints(store: AiStore): List<String> = store.getString(ENDPOINTS_KEY)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
 
     fun isConsented(store: AiStore, endpoint: String) = consented(store) == endpoint || endpoint in endpoints(store)

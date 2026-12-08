@@ -280,7 +280,12 @@ private fun RowScope.GridCard(@DrawableRes icon: Int, title: String, color: Colo
     HomeCard(Modifier.weight(1f).fillMaxHeight(), onClick = onClick) {
         HomeCardHeader(icon, title, color)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // 放不下先缩字，最小到 0.7 倍，不用省略号（iOS minimumScaleFactor(0.7)，02 复查 #224）。
+            androidx.compose.foundation.text.BasicText(
+                value, maxLines = 1, softWrap = false,
+                style = androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 15.4.sp, maxFontSize = 22.sp, stepSize = 0.5.sp),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (dot != null) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
@@ -334,25 +339,6 @@ private fun VoiceCard(onClick: () -> Unit) {
             )
         }
     }
-}
-
-/** 「词库」一行：部署状态、扩展词库个数、有没有整句模型（iOS 首页的拼音行）。 */
-@Composable
-fun DictionaryRow(onClick: () -> Unit) {
-    val deploy by RimeDeployer.state.collectAsState()
-    val ext by ExtDictStore.state.collectAsState()
-    val grammar by GrammarDownloader.state.collectAsState()
-    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val text = when {
-        deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building -> stringResource(R.string.deploy_running)
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed)
-        !Deploy.deployer.isDeployed -> stringResource(R.string.deploy_needed)
-        else -> stringResource(R.string.deploy_ready)
-    }
-    var detail = text
-    if (ext.activeCount > 0) detail += " · " + stringResource(R.string.home_ext_count, ext.activeCount.toString())
-    if (grammar.installed && grammar.enabled) detail += " · " + stringResource(R.string.home_with_grammar)
-    SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = MaterialTheme.colorScheme.tertiary, onClick = onClick, subtitle = detail)
 }
 
 @Composable

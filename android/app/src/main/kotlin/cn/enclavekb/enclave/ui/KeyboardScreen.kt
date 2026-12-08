@@ -190,7 +190,7 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
         Group(header = stringResource(R.string.kb_dicts_words)) {
             DictionaryStatusRow { push(Route.Dicts) }
             RowDivider()
-            SettingRow(stringResource(R.string.words_title), icon = R.drawable.ic_book, value = countText(words.size), onClick = { push(Route.Words) })
+            SettingRow(stringResource(R.string.words_title), icon = R.drawable.ic_book, iconColor = Color(0xFF007AFF), value = countText(words.size), onClick = { push(Route.Words) })
             RowDivider()
             SettingRow(stringResource(R.string.phrases_title), icon = R.drawable.ic_star, iconColor = Color(0xFFFF9F0A), value = countText(phrases.size), onClick = { push(Route.Phrases) })
             RowDivider()

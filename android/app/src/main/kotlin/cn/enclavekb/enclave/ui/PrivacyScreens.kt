@@ -212,7 +212,19 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
         // 按接口地址的发送确认（键盘里首次发送前那张卡、测试连接后的确认框），隐私政策写了可以在这里撤回。
         consented?.let { endpoint ->
             Group(header = stringResource(R.string.privacy_ai_sending)) {
-                SettingRow(stringResource(R.string.privacy_allowed_to), subtitle = endpoint, chevron = false)
+                // 地址后面带同意的日期，等宽小字（iOS：api.deepseek.com · 2026年12月8日）。
+                val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                val date = ConsentStore.consentedAt(AiServices.store)?.let {
+                    java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, locale).format(Date((it * 1000).toLong()))
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.privacy_allowed_to), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        listOfNotNull(endpoint, date).joinToString(" · "),
+                        fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 RowDivider()
                 ActionRow(stringResource(R.string.privacy_withdraw_address), destructive = true) {
                     ConsentStore.revoke(AiServices.store)
