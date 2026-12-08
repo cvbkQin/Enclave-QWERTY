@@ -772,6 +772,12 @@ final class ExtDictStore: NSObject, ObservableObject {
         task.resume()
     }
 
+    /// 撤回隐私政策同意、选了「仅使用基础功能」时调（bug #56）：排着的不下了，正在下的取消。
+    func cancelAllDownloads() {
+        queue.removeAll()
+        for id in Array(tasks.keys) { cancelDownload(id) }
+    }
+
     func cancelDownload(_ id: String) {
         tasks.removeValue(forKey: id)?.cancel()
         downloads[id] = nil
