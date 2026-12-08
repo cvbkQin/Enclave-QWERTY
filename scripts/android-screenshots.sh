@@ -76,6 +76,17 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 07-6 词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
+  adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-49-dicts-scrolled.png"
+  shot "$mode-50-hotdicts" --es enclave.route HotDicts
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-51-hotdicts-scrolled.png"
+  shot "$mode-52-importeddicts" --es enclave.route ImportedDicts
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

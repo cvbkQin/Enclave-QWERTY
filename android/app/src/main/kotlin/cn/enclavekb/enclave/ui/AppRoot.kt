@@ -24,6 +24,9 @@ import cn.enclavekb.enclave.R
 sealed interface Route {
     data object Setup : Route
     data object Dicts : Route
+    /** 词库 › 热门词库、导入的词库（iOS HotDictsView、ImportedDictsView）。 */
+    data object HotDicts : Route
+    data object ImportedDicts : Route
     data object GameDicts : Route
     data class DictFamily(val family: String) : Route
     data object Words : Route
@@ -51,6 +54,8 @@ sealed interface Route {
 fun routeNamed(name: String): Route? = when (name) {
     "Setup" -> Route.Setup
     "Dicts" -> Route.Dicts
+    "HotDicts" -> Route.HotDicts
+    "ImportedDicts" -> Route.ImportedDicts
     "GameDicts" -> Route.GameDicts
     "Words" -> Route.Words
     "Phrases" -> Route.Phrases
@@ -125,6 +130,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, link: AppLink? = nul
         when (top) {
             Route.Setup -> SetupScreen(back)
             Route.Dicts -> DictsScreen(back, nav::push)
+            Route.HotDicts -> HotDictsScreen(back, nav::push)
+            Route.ImportedDicts -> ImportedDictsScreen(back)
             Route.GameDicts -> GameDictsScreen(back)
             is Route.DictFamily -> DictFamilyScreen(top.family, back)
             Route.Words -> WordsScreen(back)
