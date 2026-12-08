@@ -38,6 +38,7 @@ setup_optional	可选	Optional	任意
 setup_steps_left	还差 %1$s 步	-	-
 setup_continue	继续设置	Continue setup	設定を続ける
 # 首页
+caption_double_pinyin	双拼	Double pinyin	双拼
 home_none_yet	还没有	None yet	まだありません
 home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
 home_fuzzy_on	模糊拼音 %1$s 组	-	-

@@ -34,6 +34,7 @@
     <string name="setup_optional">Optional</string>
     <string name="setup_steps_left">%1$s left</string>
     <string name="setup_continue">Continue setup</string>
+    <string name="caption_double_pinyin">Double pinyin</string>
     <string name="home_none_yet">None yet</string>
     <string name="home_fuzzy_off">Fuzzy pinyin off</string>
     <string name="home_fuzzy_on">Fuzzy pinyin: %1$s</string>
