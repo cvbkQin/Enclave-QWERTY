@@ -165,7 +165,14 @@ fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false, importDemo: B
             }
         }
         Group {
-            ActionRow(stringResource(R.string.words_import)) { pick.launch(arrayOf("text/*", "application/octet-stream")) }
+            // 前面带导入图标，照 iOS 的 Label（02 复查 r2 第 2 条）。
+            Row(
+                Modifier.fillMaxWidth().clickable { pick.launch(arrayOf("text/*", "application/octet-stream")) }.padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_import), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.words_import), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }

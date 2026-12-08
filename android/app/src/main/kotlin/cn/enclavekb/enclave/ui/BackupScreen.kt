@@ -4,7 +4,16 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,7 +28,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -130,18 +143,29 @@ fun BackupScreen(onBack: () -> Unit, demo: BackupDemo? = null) {
                 ) { on -> items = if (on) items + item else items - item }
             }
         }
-        Group(
-            header = stringResource(R.string.backup_file_header),
-            footer = BackupService.lastExport?.let {
-                stringResource(R.string.backup_last_export, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)))
-            } ?: stringResource(R.string.backup_never_exported),
-        ) {
-            ActionRow(stringResource(R.string.backup_export), enabled = busy == null) { exporting = true }
-            RowDivider()
-            ActionRow(stringResource(R.string.backup_restore), enabled = busy == null) { pick.launch(arrayOf("*/*")) }
-            busy?.let {
-                CardText(it)
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        // 「备份文件」一张卡（iOS fileCard，02 复查 r2 第 3 条）：绿色图标块、「本地备份文件」和上次导出，下面并排两颗浅紫按钮。
+        Group(header = stringResource(R.string.backup_file_header)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBlock(R.drawable.ic_archive)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(stringResource(R.string.backup_file_card), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            BackupService.lastExport?.let {
+                                stringResource(R.string.backup_last_export, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(it)))
+                            } ?: stringResource(R.string.backup_never_exported),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoftButton(stringResource(R.string.backup_export_short), R.drawable.ic_export, enabled = busy == null, modifier = Modifier.weight(1f)) { exporting = true }
+                    SoftButton(stringResource(R.string.backup_restore_short), R.drawable.ic_import, enabled = busy == null, modifier = Modifier.weight(1f)) { pick.launch(arrayOf("*/*")) }
+                }
+                busy?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -161,6 +185,7 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
     var confirmReplace by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var wrongPassword by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<BackupFormat.RestoreResult?>(null) }
     BackHandler(onBack = onClose)
 
@@ -169,7 +194,11 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
         scope.launch {
             runCatching { BackupService.restore(context, file, items, if (withKeys) password else null, mode) }
                 .onSuccess { report = it }
-                .onFailure { error = (it as? BackupException)?.let { e -> errorTexts[e.error] } ?: it.message }
+                .onFailure {
+                    // 密码不对写在「文件里有」下面（iOS 一样），不弹窗。
+                    if ((it as? BackupException)?.error == BackupError.WRONG_PASSWORD) wrongPassword = true
+                    else error = (it as? BackupException)?.let { e -> errorTexts[e.error] } ?: it.message
+                }
             busy = false
         }
     }
@@ -188,8 +217,26 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
         return
     }
 
-    Page(file.name, onClose) {
-        Group(header = stringResource(R.string.backup_in_file), footer = stringResource(R.string.backup_from, file.manifest.device, file.manifest.app)) {
+    // 从文件恢复（iOS BackupRestoreSheet，02 复查 r2 第 4 条）：文件卡、「文件里有」（含接口 Key）、合并或替换、主按钮「恢复」。
+    Page(stringResource(R.string.backup_restore_title), onClose) {
+        Group {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBlock(R.drawable.ic_doc)
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val time = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(java.util.Date((file.manifest.exportedAt * 1000).toLong()))
+                    Text(
+                        stringResource(R.string.backup_from, file.manifest.device, time),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        Group(
+            header = stringResource(R.string.backup_in_file),
+            footer = if (wrongPassword) stringResource(R.string.backup_wrong_password_inline) else null,
+        ) {
             available.forEachIndexed { i, item ->
                 if (i > 0) RowDivider()
                 SwitchRow(
@@ -198,26 +245,26 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
                     subtitle = file.count(item)?.let(::countText) ?: if (item == BackupItem.STYLES) countText(file.polishStyles + file.answerStyles) else null,
                 ) { on -> items = if (on) items + item else items - item }
             }
-        }
-        // 接口 Key（BV4）：一个开关，开了输导出时设的密码。
-        if (file.keyCount > 0) {
-            Group {
+            // 接口 Key（BV4）：一个开关，开了输导出时设的密码。
+            if (file.keyCount > 0) {
+                if (available.isNotEmpty()) RowDivider()
                 SettingRow(
                     stringResource(R.string.backup_keys),
                     subtitle = stringResource(R.string.backup_keys_need_password),
                     chevron = false,
                     onClick = { withKeys = !withKeys },
                 ) {
-                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(countText(file.keyCount), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 12.dp))
                         androidx.compose.material3.Switch(checked = withKeys, onCheckedChange = { withKeys = it })
                     }
                 }
                 if (withKeys) {
                     OutlinedTextField(
-                        password, { password = it }, Modifier.fillMaxWidth().padding(12.dp),
+                        password, { password = it; wrongPassword = false }, Modifier.fillMaxWidth().padding(12.dp),
                         label = { Text(stringResource(R.string.backup_password)) },
                         visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                        isError = wrongPassword,
                     )
                 }
             }
@@ -227,12 +274,13 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
                 Segmented(MergeMode.entries, mode, { stringResource(if (it == MergeMode.MERGE) R.string.backup_merge else R.string.backup_replace) }) { mode = it }
             }
         }
-        Group {
-            ActionRow(stringResource(R.string.backup_restore), enabled = !busy && (items.isNotEmpty() || withKeys) && (!withKeys || password.isNotEmpty())) {
-                if (mode == MergeMode.REPLACE) confirmReplace = true else restore()
-            }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
-        }
+        // 主按钮「恢复」；选了「替换」先弹确认。
+        androidx.compose.material3.Button(
+            enabled = !busy && (items.isNotEmpty() || withKeys) && (!withKeys || password.isNotEmpty()),
+            onClick = { if (mode == MergeMode.REPLACE) confirmReplace = true else restore() },
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+        ) { Text(stringResource(if (busy) R.string.backup_restoring else R.string.backup_restore_short)) }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
     }
     if (confirmReplace) {
         AlertDialog(
@@ -372,5 +420,36 @@ private fun ExportScreen(items: Set<BackupItem>, wordCount: Int, onClose: () -> 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** iOS 备份页的绿色：图标块是它的 14% 底色。 */
+private val BackupGreen = androidx.compose.ui.graphics.Color(0xFF1F9D55)
+
+@Composable
+private fun IconBlock(@androidx.annotation.DrawableRes icon: Int) {
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(BackupGreen.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), null, tint = BackupGreen, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** 浅紫按钮（iOS BackupSoftButtonStyle）：浅紫底、紫字，前面一个小图标。 */
+@Composable
+private fun SoftButton(text: String, @androidx.annotation.DrawableRes icon: Int, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+    ) {
+        Icon(painterResource(icon), null, modifier = Modifier.size(18.dp))
+        Text(text, Modifier.padding(start = 6.dp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     }
 }
