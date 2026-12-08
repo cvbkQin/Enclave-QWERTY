@@ -126,9 +126,24 @@ class AiKeyboardScreenshotTest {
 
     private fun shot(name: String) {
         step("shot $name")
-        bounded("idle before $name") { instrumentation.waitForIdleSync() }
+        settle(name)
         SystemClock.sleep(900)
         shell("screencap -p $DIR/$name.png")
+    }
+
+    /**
+     * 截图前等主线程把改动画完。执行中、成功时的动画每帧都在画（rememberFrameTime），模拟器软件渲染一帧比 16 毫秒慢时，
+     * 消息队列一直排着下一帧，waitForIdleSync 等不到空闲（035cb0f、#223 卡在 ai-45-land-nine-running-dark）。
+     * 所以最多等 5 秒空闲；等不到就记一行（带主线程在做什么），再用 runOnMainSync 确认前面的改动都处理完了，接着截。
+     * 主线程真的卡死时 runOnMainSync 也回不来，看门狗照样会抓到。
+     */
+    private fun settle(name: String) {
+        val idle = java.util.concurrent.CountDownLatch(1)
+        Thread({ instrumentation.waitForIdleSync(); idle.countDown() }, "EnclaveAiShot-idle").apply { isDaemon = true }.start()
+        if (idle.await(5, java.util.concurrent.TimeUnit.SECONDS)) return
+        val top = android.os.Looper.getMainLooper().thread.stackTrace.take(6).joinToString(" < ")
+        step("shot $name：主线程 5 秒没空下来（一直在画），不等了。主线程：$top")
+        main { }
     }
 
     private fun shots(service: EnclaveImeService, suffix: String) {
