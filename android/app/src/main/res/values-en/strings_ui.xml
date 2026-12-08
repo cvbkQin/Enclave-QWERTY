@@ -699,4 +699,5 @@
     <string name="feedback_thanks_contact">We read every one. You left a contact, so we\'ll reach out when there\'s news.</string>
     <string name="feedback_thanks_plain">We read every one.</string>
     <string name="feedback_done">Done</string>
+    <string name="dicts_need_privacy">Agree to the Privacy Policy to download online dictionaries.</string>
 </resources>

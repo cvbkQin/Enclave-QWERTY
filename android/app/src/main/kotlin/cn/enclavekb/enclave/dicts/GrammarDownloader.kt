@@ -102,6 +102,8 @@ object GrammarDownloader {
 
     fun download() {
         if (job?.isActive == true) return
+        // 没同意隐私政策前不联网（05）。
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) return
         _state.update { it.copy(downloading = true, failure = null) }
         job = scope.launch {
             val line = _state.value.line

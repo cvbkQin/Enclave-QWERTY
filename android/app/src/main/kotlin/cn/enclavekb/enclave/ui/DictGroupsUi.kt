@@ -293,6 +293,9 @@ fun GameDictsScreen(onBack: () -> Unit) {
         }
     }
     Page(stringResource(R.string.dict_game_family), onBack, pinned = pinned) {
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(cn.enclavekb.enclave.settings.Prefs.data.collectAsState().value)) {
+            Note(stringResource(R.string.dicts_need_privacy))
+        }
         if (query.isBlank()) {
             GameDictLayout.groups(entries, only).forEach { group ->
                 Group(header = platformTitle(group.platform), headerDetail = platformSummary(group, lang, ext)) {
@@ -402,6 +405,9 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
     Page(familyName(family, ext, lang), onBack) {
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(cn.enclavekb.enclave.settings.Prefs.data.collectAsState().value)) {
+            Note(stringResource(R.string.dicts_need_privacy))
+        }
         if (installed.isNotEmpty()) {
             val words = installed.filter { ext.isOn(it.id) }.sumOf { i -> ext.installed.first { it.id == i.id }.entries }
             Group(header = stringResource(R.string.dict_family_installed, installed.size.toString(), wordsText(words, lang))) {

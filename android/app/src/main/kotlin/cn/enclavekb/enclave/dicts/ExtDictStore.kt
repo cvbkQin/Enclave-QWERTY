@@ -189,6 +189,8 @@ object ExtDictStore {
     /** 带上次的 ETag，没变时用缓存的那份。请求里只有地址和默认的头，不带设备、用户编号（05 合规条件 4）。 */
     private suspend fun fetchCatalog(): ExtDictCatalog? {
         val prefs = Prefs.snapshot
+        // 没同意隐私政策前不联网（05：检测工具会在不同意的状态下把每一页点一遍），用上次的缓存。
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) return null
         return try {
             val conn = (URL(ExtDictCatalog.CATALOG_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
@@ -364,6 +366,7 @@ object ExtDictStore {
     const val ERROR_DOWNLOAD = "download"
 
     fun fetch(url: String, progress: (Long, Long) -> Unit = { _, _ -> }): ByteArray {
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) throw java.io.IOException("privacy not agreed")
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000

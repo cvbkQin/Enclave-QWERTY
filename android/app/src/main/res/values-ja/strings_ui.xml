@@ -699,4 +699,5 @@
     <string name="feedback_thanks_contact">すべて目を通します。連絡先をいただいたので、進展があればご連絡します。</string>
     <string name="feedback_thanks_plain">すべて目を通します。</string>
     <string name="feedback_done">完了</string>
+    <string name="dicts_need_privacy">プライバシーポリシーに同意すると、オンライン辞書をダウンロードできます。</string>
 </resources>
