@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
         // 只有 debug 包：截图脚本放一份假的手指习惯，看「按键判定」页的格子（07-4）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
+        // 只有 debug 包（07-11）：截图脚本放几个常用词、常用语和上屏次数。
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoWords", false)) kotlinx.coroutines.runBlocking { cn.enclavekb.enclave.words.WordDemo.seed() }
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
             ?: if (!Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.Setup else null

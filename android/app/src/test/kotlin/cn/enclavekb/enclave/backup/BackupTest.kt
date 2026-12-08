@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.backup
 
+import cn.enclavekb.enclave.ai.AIHistoryEntry
 import cn.enclavekb.enclave.settings.EnclaveSettings
 import cn.enclavekb.enclave.settings.KeyboardLayout
 import cn.enclavekb.enclave.words.CommonWord
@@ -139,14 +140,15 @@ class BackupTest {
         val ios = BackupFormat.open(repoFile("android/app/src/test/resources/backup/ios-sample.enclave").readBytes(), "x.enclave")
         val restored = BackupFormat.restore(ios, ios.items.toSet(), null, MergeMode.REPLACE, BackupData()).data
         val learned = ios.files["learned-words.txt"]!!.decodeToString()
-        val withKeys = restored.copy(keys = mapOf("apiKey" to "sk-安卓"), learnedWords = learned)
-        val bytes = BackupFormat.makeArchive(withKeys, BackupItem.defaultOn, password, "android 0.1", "Pixel 9", 1796600000.5, iterations = 1000)
+        val withKeys = restored.copy(keys = mapOf("apiKey" to "sk-安卓"), learnedWords = learned, history = listOf(historyEntry("h-1", 1796600000.0)))
+        val bytes = BackupFormat.makeArchive(withKeys, BackupItem.defaultOn + BackupItem.HISTORY, password, "android 0.1", "Pixel 9", 1796600000.5, iterations = 1000)
         // 交给 CI 里的 scripts/android-backup-fixture.py check 按 iOS 的规则检查。
         File("build/backup-roundtrip").apply { mkdirs() }.resolve("android-export.enclave").writeBytes(bytes)
 
         val file = BackupFormat.open(bytes, "android-export.enclave")
         // 学到的词：引擎导出的快照原样放进去，数出来 1 个词。
-        assertEquals(listOf(BackupItem.SETTINGS, BackupItem.STYLES, BackupItem.COMMON_WORDS, BackupItem.LEARNED_WORDS), file.items)
+        assertEquals(listOf(BackupItem.SETTINGS, BackupItem.STYLES, BackupItem.COMMON_WORDS, BackupItem.LEARNED_WORDS, BackupItem.HISTORY), file.items)
+        assertEquals(1, file.count(BackupItem.HISTORY))
         assertEquals(learned, file.files["learned-words.txt"]!!.decodeToString())
         assertEquals(1, file.count(BackupItem.LEARNED_WORDS))
         assertEquals(1, file.keyCount)
@@ -157,6 +159,7 @@ class BackupTest {
         assertEquals(restored.commonWords, again.commonWords)
         assertEquals(restored.phrases, again.phrases)
         assertEquals(restored.savedApis, again.savedApis)
+        assertEquals(withKeys.history, again.history)
         assertEquals(learned, BackupFormat.restore(file, file.items.toSet(), null, MergeMode.REPLACE, BackupData()).learnedWords)
         // 设置项里不带风格（风格单独一项）。
         val settingsJson = kotlinx.serialization.json.Json.parseToJsonElement(file.files["settings.json"]!!.decodeToString()) as JsonObject
@@ -184,6 +187,53 @@ class BackupTest {
         // 恢复时没选这一项就不交给引擎。
         val ios = BackupFormat.open(repoFile("android/app/src/test/resources/backup/ios-sample.enclave").readBytes(), "x.enclave")
         assertNull(BackupFormat.restore(ios, setOf(BackupItem.SETTINGS), null, MergeMode.MERGE, BackupData()).learnedWords)
+    }
+
+    // MARK: AI 历史、Key（07-11）
+
+    private fun historyEntry(id: String, date: Double) = AIHistoryEntry(
+        id, AIHistoryEntry.Kind.POLISH, date, "原文 $id", "",
+        listOf(AIHistoryEntry.Version(text = "结果 $id", style = "正式", at = date, use = AIHistoryEntry.Use.REPLACED)),
+    )
+
+    @Test fun historyMergeAndReplace() {
+        val current = listOf(historyEntry("a", 100.0), historyEntry("b", 50.0))
+        val backup = listOf(historyEntry("b", 50.0), historyEntry("c", 80.0))
+        // 合并：按 id 加上没有的，新的在前。
+        val merged = BackupFormat.mergeHistory(current, backup, MergeMode.MERGE)
+        assertEquals(listOf("a", "c", "b"), merged.entries.map { it.id })
+        assertEquals(1, merged.added)
+        // 替换：直接用备份里的。
+        val replaced = BackupFormat.mergeHistory(current, backup, MergeMode.REPLACE)
+        assertEquals(listOf("c", "b"), replaced.entries.map { it.id })
+        assertEquals(2, replaced.added)
+        // 文件里：iOS 要的键都在（edited 这类有默认值的也写），没有的可选项不写 null。
+        val file = BackupFormat.open(BackupFormat.makeArchive(BackupData(history = backup), setOf(BackupItem.HISTORY), null, "a", "d", 1.0), "x.enclave")
+        val json = file.files["ai-history.json"]!!.decodeToString()
+        assertTrue(json.contains("\"edited\""))
+        assertFalse(json.contains("null"))
+        val restored = BackupFormat.restore(file, setOf(BackupItem.HISTORY), null, MergeMode.MERGE, BackupData(history = current))
+        assertEquals(listOf("a", "c", "b"), restored.data.history!!.map { it.id })
+        assertEquals(ReportRow(ReportRow.Kind.HISTORY, added = 1), restored.report.single())
+    }
+
+    @Test fun keysForSavedSetupsAreRestored() {
+        val saved = JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive("ABC"), "name" to JsonPrimitive("DeepSeek")))))
+        val data = BackupData(
+            settings = EnclaveSettings(),
+            savedApis = saved,
+            keys = mapOf("apiKey" to "sk-1", "apiKey.saved.ABC" to "sk-2", "apiKey.saved.GONE" to "sk-3"),
+        )
+        val file = BackupFormat.open(BackupFormat.makeArchive(data, setOf(BackupItem.SETTINGS), password, "a", "d", 1.0, iterations = 1000), "x.enclave")
+        assertEquals(3, file.keyCount)
+        val result = BackupFormat.restore(file, setOf(BackupItem.SETTINGS), password, MergeMode.MERGE, BackupData(), setOf("apiKey", "apiKey.answer", "voice.apiKey"))
+        // 恢复后的「我的配置」里有 ABC，没有 GONE。
+        assertEquals(mapOf("apiKey" to "sk-1", "apiKey.saved.ABC" to "sk-2"), result.data.keys)
+        assertEquals(true, result.keysRestored)
+        // 没开 Key 那一项（不给密码）：其他照常恢复，Key 写「没有恢复」。
+        val noKeys = BackupFormat.restore(file, setOf(BackupItem.SETTINGS), null, MergeMode.MERGE, BackupData(), setOf("apiKey"))
+        assertEquals(false, noKeys.keysRestored)
+        assertTrue(noKeys.report.any { it.kind == ReportRow.Kind.KEYS_NOT_RESTORED })
     }
 
     @Test fun freshAndroidExportHasNoStylesOrSavedApis() {
