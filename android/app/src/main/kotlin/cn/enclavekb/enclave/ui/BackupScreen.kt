@@ -226,10 +226,14 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
                     Text(file.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val time = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
                         .format(java.util.Date((file.manifest.exportedAt * 1000).toLong()))
-                    Text(
-                        stringResource(R.string.backup_from, file.manifest.device, time),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    // 设备名太长时只截设备名，「· 时间」固定显示在后面（02 复查 r3）。按格式串里设备名的位置拆成前后两段，各语言语序都对。
+                    val (head, tail) = stringResource(R.string.backup_from, "\u0000", time).split('\u0000', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    Row {
+                        val style = MaterialTheme.typography.bodySmall
+                        val color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(head + file.manifest.device, Modifier.weight(1f, fill = false), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tail, style = style, color = color, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }
