@@ -186,6 +186,21 @@ def check(path, password=None):
         for phrase in w.get("keyboardPhrases", []):
             if not isinstance(phrase.get("text"), str):
                 fail("常用语缺 text")
+    if "ai-history.json" in files:
+        h = json.loads(files["ai-history.json"])
+        if not isinstance(h, list):
+            fail("ai-history.json 要是数组")
+        for entry in h:
+            for k, typ in (("id", str), ("kind", str), ("date", (int, float)), ("original", str), ("context", str), ("versions", list)):
+                if not isinstance(entry.get(k), typ):
+                    fail(f"AI 历史缺 {k}（iOS 的 AIHistoryEntry 每个键都要有）")
+            if entry["kind"] not in ("polish", "answer", "reply"):
+                fail(f"AI 历史类型 {entry['kind']} iOS 不认识")
+            for v in entry["versions"]:
+                if not isinstance(v.get("text"), str) or not isinstance(v.get("edited"), bool):
+                    fail("AI 历史的每一版要有 text 和 edited")
+                if any(value is None for value in v.values()):
+                    fail("AI 历史里不该写 null")
     if "keys.enc" in files:
         k = m.get("keys")
         if not k:

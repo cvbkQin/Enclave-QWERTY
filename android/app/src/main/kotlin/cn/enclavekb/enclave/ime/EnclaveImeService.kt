@@ -114,6 +114,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             predictor = { logic.predictor },
             traditional = { if (logic.settings.traditionalOutput) logic.traditional else null },
             memory = { logic.memory },
+            chosen = cn.enclavekb.enclave.words.PhraseSync::chosen,
         ),
     )
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }

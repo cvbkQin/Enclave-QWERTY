@@ -76,6 +76,18 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
+  shot "$mode-49-words-demo" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-50-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
+  shot "$mode-51-phrases-demo" --es enclave.route Phrases --ez enclave.demoWords true
+  shot "$mode-52-phrases-edit" --es enclave.route PhrasesEdit --ez enclave.demoWords true
+  shot "$mode-53-backup" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-54-backup-export" --es enclave.route BackupExport --ez enclave.demoAi true
+  # 07-4（编号接在 07-11 的 49–54 后面）：键盘 › 按键判定，放一份假的手指习惯（debug 包才认 enclave.demoTouch）；全键盘、九宫格各一张，截完换回全键盘。
+  shot "$mode-55-touch" --es enclave.route TouchCalibration --ez enclave.demoTouch true
+  shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
+  adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
+  sleep 2
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

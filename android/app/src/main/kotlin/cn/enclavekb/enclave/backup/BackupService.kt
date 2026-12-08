@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.BuildConfig
 import cn.enclavekb.enclave.Deploy
+import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.settings.EnclaveSettings
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -28,14 +30,39 @@ import kotlinx.serialization.json.intOrNull
 
 /** 备份恢复和存储之间的那一层（iOS BackupService 读写 UserDefaults、钥匙串的部分）。 */
 object BackupService {
-    /** 安卓能存的 Key 账户：07-8 做了 Keystore 之后在这里登记（[keyStore]）。 */
+    /** 安卓能存的 Key 账户（「我的配置」每条的账户另按列表算，见 [BackupFormat.savedKeyAccounts]）。 */
     interface KeyStore {
         val accounts: Set<String>
         fun get(account: String): String?
         fun set(account: String, value: String)
     }
 
-    var keyStore: KeyStore? = null
+    /** 07-8 的 Key 存在 [AiServices.secrets]（Android Keystore 加密）：润色、问答、语音，和「我的配置」每条一个。 */
+    object AiKeyStore : KeyStore {
+        override val accounts: Set<String> get() = setOf(KeyAccounts.POLISH, KeyAccounts.ANSWER, KeyAccounts.VOICE)
+        override fun get(account: String): String? = if (AiServices.isReady) AiServices.secrets.get(account) else null
+        override fun set(account: String, value: String) { if (AiServices.isReady) AiServices.secrets.set(account, value) }
+    }
+
+    var keyStore: KeyStore? = AiKeyStore
+
+    /**
+     * 现在有的 Key（导出面板「同时带上接口 Key」下面那行，iOS BackupService.keySummary）：个数和「润色 DeepSeek · 问答 Kimi · 我的配置 2 个」。
+     * 文字由界面拼（[KeySummary]），这里只给数据。
+     */
+    data class KeySummary(val count: Int, val polish: String?, val answer: String?, val saved: Int, val voice: Boolean)
+
+    fun keySummary(): KeySummary {
+        if (!AiServices.isReady) return KeySummary(0, null, null, 0, false)
+        val data = currentData()
+        val settings = AiServices.settings
+        val polish = data.keys[KeyAccounts.POLISH]?.let { settings.polish.providerName() }
+        val answer = data.keys[KeyAccounts.ANSWER]?.takeIf { settings.usesAnswerEndpoint }?.let { settings.answer.providerName() }
+        val saved = BackupFormat.savedKeyAccounts(data.savedApis).count { it in data.keys }
+        return KeySummary(data.keys.size, polish, answer, saved, KeyAccounts.VOICE in data.keys)
+    }
+
+    private fun accounts(store: KeyStore, savedApis: JsonElement?) = store.accounts + BackupFormat.savedKeyAccounts(savedApis)
 
     fun currentData(): BackupData {
         val prefs = Prefs.snapshot
@@ -49,18 +76,20 @@ object BackupService {
             if (value != null) defaults[name] = value
         }
         val store = keyStore
+        val savedApis = prefs[PrefKeys.savedApisRaw]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
         return BackupData(
             settings = Prefs.currentSettings(),
             defaults = defaults,
             commonWords = WordStore.words.value,
             phrases = WordStore.phrases.value,
-            savedApis = prefs[PrefKeys.savedApisRaw]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() },
-            keys = store?.accounts?.mapNotNull { a -> store.get(a)?.let { a to it } }?.toMap().orEmpty(),
+            savedApis = savedApis,
+            keys = store?.let { s -> accounts(s, savedApis).mapNotNull { a -> s.get(a)?.takeIf { v -> v.isNotEmpty() }?.let { v -> a to v } }.toMap() }.orEmpty(),
+            history = if (AiServices.isReady) AiServices.history.load() else null,
         )
     }
 
-    /** 恢复后写回：设置、那几个开关、常用词、常用语、Key。 */
-    suspend fun save(data: BackupData) {
+    /** 恢复后写回：设置、那几个开关、常用词、常用语、Key；恢复了 AI 历史时（[history]）写回历史。 */
+    suspend fun save(data: BackupData, history: Boolean = false) {
         Prefs.edit { prefs ->
             prefs[stringPreferencesKey(EnclaveSettings.KEY)] = data.settings.encode()
             for (name in BackupFormat.settingsDefaultsKeys) {
@@ -74,7 +103,11 @@ object BackupService {
             data.savedApis?.let { prefs[PrefKeys.savedApisRaw] = Json.encodeToString(JsonElement.serializer(), it) }
         }
         WordStore.replaceAll(data.commonWords, data.phrases)
-        keyStore?.let { store -> data.keys.forEach { (a, v) -> if (a in store.accounts) store.set(a, v) } }
+        keyStore?.let { store ->
+            val accounts = accounts(store, data.savedApis)
+            data.keys.forEach { (a, v) -> if (a in accounts) store.set(a, v) }
+        }
+        if (history && AiServices.isReady) data.history?.let(AiServices.history::replaceAll)
     }
 
     fun deviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
@@ -132,7 +165,7 @@ object BackupService {
                 val added = BackupFormat.learnedCount(merged) - (if (replace) 0 else before)
                 report = listOf(ReportRow(ReportRow.Kind.LEARNED_WORDS, added = maxOf(0, added))) + report
             }
-            save(parsed.data)
+            save(parsed.data, history = parsed.report.any { it.kind == ReportRow.Kind.HISTORY })
             BackupFormat.RestoreResult(parsed.data, report, parsed.keysRestored, parsed.learnedWords)
         }
 
