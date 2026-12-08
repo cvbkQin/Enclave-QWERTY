@@ -26,10 +26,12 @@ import cn.enclavekb.enclave.ai.RunFailed
 import cn.enclavekb.enclave.ai.SearchDeclined
 import cn.enclavekb.enclave.ai.SearchProvider
 import cn.enclavekb.enclave.ai.StylePreset
+import cn.enclavekb.enclave.ai.DailyStats
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +83,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     enum class CardTint { POLISH, ANSWER, HELP }
 
     sealed interface Gate {
+        /** 还没同意隐私政策（iOS AIGate.privacy）：不发任何请求，提示去 App 的「设置 › 隐私」同意。点卡片收起。 */
+        data object Privacy : Gate
         data class NoKey(val purpose: Purpose) : Gate
         data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose) : Gate
     }
@@ -600,6 +604,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 能不能现在发给模型；不能时弹出对应的提示卡。 */
     private fun passGate(purpose: Purpose = Purpose.POLISH, then: () -> Unit): Boolean {
+        // 没同意隐私政策前润色、问答、帮回、联网搜索都不发（照 iOS passGate，排在没配接口前面）。
+        if (!PrivacyConsent.isAgreed()) {
+            gate = Gate.Privacy
+            return false
+        }
         val config = if (purpose == Purpose.ANSWER) settings.answer else settings.polish
         if (!config.isConfigured || keyFor(purpose) == null && !isLocal(config.baseURL)) {
             gate = Gate.NoKey(purpose)
@@ -1188,7 +1197,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     record(result.config.model, false, ms, UsageStats.Failure.EMPTY, !result.answeredByAnswerApi, null, null)
                 } else {
                     val styleName = if (ask == null) style?.displayName else if (result.answeredByAnswerApi) answerStyle?.displayName else null
-                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs)
+                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs, style?.id)
+                    // 每条问答风格的本周次数（iOS 同样记，安卓的问答风格页还没显示）。
+                    if (askKind == AskMode.ANSWER) answerStyle?.id?.let { DailyStats.add(store, DailyStats.answerStyle(it)) }
                     var updated = pending
                     val redo = ask != null && !ask.forceSearch && pending.askSources?.values?.any { it.question == ask.question } == true
                     val source = when {
@@ -1268,11 +1279,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
-    private fun record(model: String, ok: Boolean, ms: Int, error: String?, mainApi: Boolean, styleName: String?, webSearchMs: Int?) {
-        UsageStats.record(
+    /** 一次执行结束：进最近 20 次，按天计数给 App 首页的 AI 卡（iOS recordPolish）。styleId：这次用的润色风格。 */
+    private fun record(model: String, ok: Boolean, ms: Int, error: String?, mainApi: Boolean, styleName: String?, webSearchMs: Int?, styleId: String? = null) {
+        UsageStats.recordRun(
             store,
             UsageStats.Request(ms = ms, ok = ok, error = if (ok) null else error ?: UsageStats.Failure.OTHER, styleName = styleName, model = model, webSearchMs = webSearchMs),
-            answer = !mainApi,
+            mainApi = mainApi,
+            styleId = styleId,
         )
     }
 
@@ -1321,6 +1334,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun retryLastRun() {
         val last = lastRun ?: return
         if (isRunning) return
+        // 上次发过之后在 App 里撤回了同意：重试也不发。
+        if (!PrivacyConsent.isAgreed()) {
+            gate = Gate.Privacy
+            return
+        }
         errorMessage = null
         clearFailure()
         runStyleOverride = last.style
@@ -1617,6 +1635,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             "noKey" -> {
                 updateExpanded(false)
                 gate = Gate.NoKey(Purpose.POLISH)
+            }
+            "privacy" -> {
+                updateExpanded(false)
+                gate = Gate.Privacy
             }
             "help" -> {
                 updateExpanded(false)

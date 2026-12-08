@@ -76,6 +76,13 @@ for mode in light dark; do
   adb shell am start -W -n "$ACT" -f 0x34000000 --es enclave.route AiApi --es enclave.tab AI >/dev/null
   sleep 3
   adb exec-out screencap -p > "$OUT/$mode-48-ai-api-from-keyboard.png"
+  # 返回回到「接口和提示词」；再点底部「设置」，还停在「语言」（每个标签各记各的，iOS 一样）。
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48b-back-to-ai-tab.png"
+  adb shell input tap $((w * 9 / 10)) $((h - 50))
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-48c-settings-tab-still-language.png"
   # 07-11：常用词、常用语放几条示例（debug 包才认 enclave.demoWords），截列表和编辑页；备份的导出面板（带示例 Key，可以开「同时带上接口 Key」）。
   shot "$mode-49-words-demo" --es enclave.route Words --ez enclave.demoWords true
   shot "$mode-50-words-edit" --es enclave.route WordsEdit --ez enclave.demoWords true
@@ -160,6 +167,22 @@ for mode in light dark; do
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
   adb exec-out screencap -p > "$OUT/$mode-91-language-scrolled.png"
+  # 07-11 第二轮（02 复查要补的，编号从 70 起，免得和别的线程撞号）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
+  bottom() { # 名字 am start 的附加参数…：打开后往上滑两次再截
+    local name=$1; shift
+    adb shell am start -W -S -n "$ACT" "$@" >/dev/null
+    sleep 3
+    for _ in 1 2; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$name.png"
+  }
+  bottom "$mode-70-words-bottom" --es enclave.route Words --ez enclave.demoWords true
+  shot "$mode-71-words-import" --es enclave.route WordsImport --ez enclave.demoWords true
+  shot "$mode-72-backup" --es enclave.route Backup --ez enclave.demoAi true
+  bottom "$mode-73-backup-bottom" --es enclave.route Backup --ez enclave.demoAi true
+  shot "$mode-74-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
+  shot "$mode-75-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  bottom "$mode-76-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

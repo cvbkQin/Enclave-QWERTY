@@ -33,9 +33,33 @@ class AiKeyboardScreenshotTest {
     private val context = instrumentation.targetContext
     private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
 
-    private fun shell(command: String): String {
+    private fun shell(command: String): String = bounded("shell $command") {
         val pfd = instrumentation.uiAutomation.executeShellCommand(command)
-        return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+        java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+    }
+
+    /**
+     * 等主线程、shell 最多 90 秒。#215 的 56e5dc4 在模拟器上卡住，一直等到 CI 的 45 分钟超时，什么都没留下：
+     * 现在卡住就把主线程的调用栈写进 logcat（CI 失败时会打出 EnclaveAiShot 的行），再结束测试进程，让这一步失败退出。
+     */
+    private fun <T> bounded(what: String, timeoutMs: Long = 90_000, block: () -> T): T {
+        val task = java.util.concurrent.FutureTask(block)
+        Thread(task, "EnclaveAiShot-wait").apply { isDaemon = true }.start()
+        try {
+            return task.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            // 隔 0.5 秒取三次主线程调用栈，看一直在转的是哪一段。
+            repeat(3) { i ->
+                val stack = android.os.Looper.getMainLooper().thread.stackTrace.joinToString("\n") { "  at $it" }
+                Log.e("EnclaveAiShot", "卡住：$what，${timeoutMs / 1000} 秒没回来。主线程（第 ${i + 1} 次）：\n$stack")
+                SystemClock.sleep(500)
+            }
+            SystemClock.sleep(1_500)
+            android.os.Process.killProcess(android.os.Process.myPid())
+            throw AssertionError("卡住：$what")
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw e.cause ?: e
+        }
     }
 
     private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
@@ -47,7 +71,7 @@ class AiKeyboardScreenshotTest {
         throw AssertionError("等不到：$what")
     }
 
-    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+    private fun main(block: () -> Unit) = bounded("main") { instrumentation.runOnMainSync(block) }
 
     @Before
     fun setUp() {
@@ -90,7 +114,7 @@ class AiKeyboardScreenshotTest {
             EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
                 if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
                     lastAsk = SystemClock.uptimeMillis()
-                    scenario.onActivity { it.showKeyboard() }
+                    bounded("showKeyboard") { scenario.onActivity { it.showKeyboard() } }
                 }
                 null
             }
@@ -102,7 +126,7 @@ class AiKeyboardScreenshotTest {
 
     private fun shot(name: String) {
         step("shot $name")
-        instrumentation.waitForIdleSync()
+        bounded("idle before $name") { instrumentation.waitForIdleSync() }
         SystemClock.sleep(900)
         shell("screencap -p $DIR/$name.png")
     }
@@ -207,7 +231,7 @@ class AiKeyboardScreenshotTest {
             // 横屏九宫格分栏（转屏，不改屏幕大小）：AI 栏、识意框、回答卡、提示卡都在按键中间那块里。
             shell("cmd uimode night no")
             SystemClock.sleep(1500)
-            scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            bounded("landscape") { scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE } }
             SystemClock.sleep(2500)
             landscapeNineShots(service(scenario), "")
             shell("cmd uimode night yes")
@@ -252,7 +276,19 @@ class AiKeyboardScreenshotTest {
         for ((i, scene) in listOf("noKey", "consent").withIndex()) {
             main { service.ai.debugScene(scene) }
             shot("ai-%02d-land-nine-%s%s".format(47 + i, scene, suffix))
+            // 提示卡比这块高：往上滑到底，按钮要能露出来点到（02 复查 #207）。从中间那块左边往上拖（避开按钮）；
+            // 起点离屏幕底边远一点：从底边往上划是系统的「回到桌面」手势，第一次 CI 就是这样把测试页划走了。
+            val dm = service.resources.displayMetrics
+            val x = (dm.widthPixels * 0.2).toInt()
+            shell("input swipe $x ${(dm.heightPixels * 0.8).toInt()} $x ${(dm.heightPixels * 0.45).toInt()} 500")
+            // 滑完先不等主线程空下来，直接截一张（主线程卡住时也留得下画面）。
+            SystemClock.sleep(1500)
+            shell("screencap -p $DIR/ai-%02d-land-nine-%s-afterswipe%s.png".format(47 + i, scene, suffix))
+            shot("ai-%02d-land-nine-%s-scrolled%s".format(47 + i, scene, suffix))
         }
+        // 没同意隐私政策的提示卡（矮，不用滑）。
+        main { service.ai.debugScene("privacy") }
+        shot("ai-49-land-nine-privacy$suffix")
         main {
             service.ai.debugScene("bar")
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
@@ -261,6 +297,7 @@ class AiKeyboardScreenshotTest {
 
     companion object {
         const val DIR = "/data/local/tmp/enclave-shots"
-        val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card")
+        // privacy（ai-12）：没同意隐私政策时的提示卡（07-8 第三轮，照 iOS GateCard.privacy）。
+        val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card", "privacy")
     }
 }

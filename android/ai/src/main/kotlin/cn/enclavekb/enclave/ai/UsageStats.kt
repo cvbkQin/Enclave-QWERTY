@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * 接口页「最近 20 次」（iOS Shared/UsageStats.swift 里不按天的那部分）：润色、问答各留最近 20 次请求。
+ * 接口页「最近 20 次」（iOS Shared/UsageStats.swift）：润色、问答各留最近 20 次请求；键盘里执行的按天计数见 [DailyStats]。
  * 只记耗时、成败、模型、风格名、联网用时，不记打的字和回答。只在手机上，不上传。
  * 键名照 iOS（stats.polishRecent / stats.answerRecent）；时间照 iOS JSONEncoder 默认，存 2001-01-01 起的秒。
  */
@@ -79,4 +79,32 @@ object UsageStats {
     }
 
     fun clear(store: AiStore, answer: Boolean) = store.putString(if (answer) ANSWER_RECENT_KEY else RECENT_KEY, null)
+
+    /**
+     * 键盘里一次执行结束（iOS recordPolish）：成功记 polish.done、耗时和这条提示词，失败记 polish.failed（按天，首页 AI 卡用）；
+     * 都进最近 20 次（mainApi：发到润色接口的；走单独问答接口的进问答那份）。点停止不算，不要调。
+     */
+    fun recordRun(store: AiStore, request: Request, mainApi: Boolean, styleId: String? = null, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        if (request.ok) {
+            DailyStats.add(
+                store,
+                buildMap {
+                    put(DailyStats.POLISH_DONE, 1)
+                    put(DailyStats.POLISH_MS, request.ms)
+                    styleId?.let { put(DailyStats.polishStyle(it), 1) }
+                },
+                today,
+            )
+        } else {
+            DailyStats.add(store, DailyStats.POLISH_FAILED, 1, today)
+        }
+        record(store, request, answer = !mainApi)
+    }
+
+    /** 隐私页「清除使用统计」（iOS clearStats）：按天的计数和润色、问答的最近 20 次。 */
+    fun clearStats(store: AiStore) {
+        DailyStats.clear(store)
+        clear(store, false)
+        clear(store, true)
+    }
 }

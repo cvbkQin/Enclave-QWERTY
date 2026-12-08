@@ -120,7 +120,8 @@ var aiTabStartSegment = 0
 fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     var segment by rememberSaveable { mutableIntStateOf(aiTabStartSegment.also { aiTabStartSegment = 0 }) }
     val settings = aiSettings()
-    Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, bottomBar = bottomBar) {
+    // 大标题上面的灰字「润色 DeepSeek · 问答 Kimi」（iOS pinnedTabTitle caption，02 对照第 15 条），两栏都显示。
+    Page(L("接口和提示词", "API & Prompts", "API とプロンプト"), onBack = null, caption = caption(settings), bottomBar = bottomBar) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             Segmented(listOf(0, 1), segment, { if (it == 0) L("接口", "API", "API") else L("提示词", "Prompts", "プロンプト") }) { segment = it }
         }
@@ -131,7 +132,6 @@ fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
 @Composable
 private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     val store = AiServices.store
-    Note(caption(settings))
     // 润色
     Group(header = L("润色", "Polish", "整える")) {
         ConfigLink(settings, answer = false, push)
@@ -172,11 +172,18 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
         header = L("联网搜索", "Web Search", "ウェブ検索"),
         footer = provider?.let { WebSearch.consentNote(it) } ?: L("现在的问答接口不支持联网搜索（Kimi、千问、智谱、混元支持）。", "The current Q&A API can't search the web (Kimi, Qwen, Zhipu and Hunyuan can).", "現在の質問用 API はウェブ検索に対応していません（Kimi、Qwen、Zhipu、Hunyuan は対応）。"),
     ) {
+        var pendingWebMode by remember { mutableStateOf<WebSearchMode?>(null) }
         SegmentedRow(L("问题需要最新信息时", "When a question needs fresh info", "最新情報が必要なとき")) {
-            Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) {
-                AiServices.setString("webSearchMode", it.raw)
+            Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) { mode ->
+                // 中国大陆从「禁止」改成可以联网，先确认；改回「禁止」不用（iOS StylesView webSearchSection）。
+                if (cn.enclavekb.enclave.Region.isMainland && mode != WebSearchMode.OFF && (settings.webSearchMode ?: WebSearchMode.OFF) == WebSearchMode.OFF) {
+                    pendingWebMode = mode
+                } else {
+                    AiServices.setString("webSearchMode", mode.raw)
+                }
             }
         }
+        pendingWebMode?.let { mode -> WebSearchConfirm(provider, onDismiss = { pendingWebMode = null }) { AiServices.setString("webSearchMode", mode.raw) } }
         RowDivider()
         SegmentedRow(L("联网倾向", "How often to search", "検索する頻度")) {
             Segmented((0..4).toList(), settings.tendency, { "$it" }) { AiServices.setNumber("searchTendency", it) }
@@ -197,11 +204,27 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             subtitle = L("一次最多读光标前约 200 字（平时 100 字）。", "Reads up to about 200 characters before the cursor (normally 100).", "カーソル前の約 200 文字まで読みます（通常は 100 文字）。"),
         ) { AiServices.setBool("longText", it) }
         RowDivider()
-        SwitchRow(L("执行时的动画", "Animation while running", "実行中のアニメーション"), settings.polishAnimation) { AiServices.setBool("polishAnimation", it) }
+        // 02 清单第 13 条：名字、说明照 iOS KeyboardAISection；系统关了动画（开发者选项、无障碍「移除动画」）时键盘自动走简化版（AiController.fullMotion）。
+        SwitchRow(
+            L("润色时的发光动画", "Glow while polishing", "整えるときの光るアニメーション"), settings.polishAnimation,
+            subtitle = L("系统关了动画时自动关闭", "Turns off automatically when system animations are off", "システムのアニメーションがオフのときは自動でオフ"),
+        ) { AiServices.setBool("polishAnimation", it) }
     }
 }
 
 private fun caption(s: AiSettings): String {
+    // 关了润色或问答：两边各写各的（iOS StylesView.caption）。
+    if (!s.polishEnabled || !s.answerEnabled) {
+        val notSet = L("未配置", "not set up", "未設定")
+        val polish = if (s.polishEnabled) L("润色 ", "Polish ", "整える ") + (if (s.polish.isConfigured) providerName(s.polish) else notSet)
+        else L("润色已关闭", "Polish off", "整えるはオフ")
+        val ask = if (!s.answerEnabled) L("问答已关闭", "Q&A off", "質問はオフ")
+        else {
+            val c = if (s.usesAnswerEndpoint) s.answer else s.polish
+            L("问答 ", "Q&A ", "質問 ") + (if (!(s.separateAnswer && !s.usesAnswerEndpoint) && c.isConfigured) providerName(c) else notSet)
+        }
+        return "$polish · $ask"
+    }
     if (!s.polish.isConfigured) return L("还没有配置接口", "No API set up yet", "API はまだ設定されていません")
     val main = providerName(s.polish)
     if (s.separateAnswer && !s.usesAnswerEndpoint) return L("润色 $main · 问答未配置", "Polish $main · Q&A not set up", "整える $main・質問は未設定")
@@ -265,6 +288,7 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
     val running = ApiTest.states[own] == ApiTest.State.Running
     var consentFor by remember { mutableStateOf<String?>(null) }
     ActionRow(L("测试连接", "Test Connection", "接続テスト") + if (running) " …" else "", enabled = configured && !running) {
+        if (!AiPrivacy.allows()) return@ActionRow
         val (config, key) = ApiTest.current(settings, answer)
         scope.launch { consentFor = ApiTest.run(config, key, own) }
     }
@@ -280,7 +304,8 @@ private fun ProbeRow(settings: AiSettings) {
     SettingRow(
         L("联网测试", "Web search test", "ウェブ検索テスト"),
         value = if (running) L("测试中…", "Testing…", "テスト中…") else result ?: L("还没测试", "Not tested", "未テスト"),
-        onClick = if (running) null else ({
+        onClick = if (running) null else (probe@{
+            if (!AiPrivacy.allows()) return@probe
             running = true
             scope.launch {
                 result = try {
@@ -419,7 +444,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { history.prune(); history.load() } }
     Page(
-        L("历史", "History", "履歴"), onBack = null, bottomBar = bottomBar,
+        L("历史", "History", "履歴"), onBack = null, caption = historyCaption(history), bottomBar = bottomBar,
         actions = {
             Box {
                 TextButton(onClick = { menu = true }) { Text("⋯", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary) }
@@ -433,7 +458,6 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
             }
         },
     ) {
-        Text(historyCaption(history), Modifier.padding(horizontal = 32.dp, vertical = 2.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp),
@@ -563,6 +587,31 @@ private fun HistoryRow(e: AIHistoryEntry, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** 中国大陆从「禁止」改成可以联网前的确认（iOS「打开联网调用？」）：问题发给谁、谁扣费、可以随时改回。 */
+@Composable
+private fun WebSearchConfirm(provider: cn.enclavekb.enclave.ai.SearchProvider?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L("打开联网调用？", "Turn on web search?", "ウェブ検索をオンにしますか？")) },
+        text = if (provider == null) null else {
+            {
+                Text(
+                    L("需要联网时，问题会发给 ${provider.title} 的搜索服务（${provider.company}）。每次约 0.01 元，从你的 ${provider.title} 账户扣。可以随时改回「禁止」。",
+                        "When the web is needed, your question goes to ${provider.title} search (${provider.company}), billed to your ${provider.title} account. You can switch back to Off at any time.",
+                        "ウェブが必要なとき、質問は ${provider.title} の検索サービス（${provider.company}）に送られ、${provider.title} のアカウントに課金されます。いつでも「オフ」に戻せます。"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm()
+                onDismiss()
+            }) { Text(L("打开", "Turn On", "オンにする")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("取消", "Cancel", "キャンセル")) } },
+    )
 }
 
 @Composable

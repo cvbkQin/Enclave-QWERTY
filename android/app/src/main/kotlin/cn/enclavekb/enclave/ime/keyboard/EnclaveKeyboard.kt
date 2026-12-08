@@ -70,7 +70,7 @@ fun EnclaveKeyboard(
                 voicePanel?.let { VoicePanel(it, Modifier.matchParentSize(), onCancelBounds = { r -> model.voiceCancelBounds = r }, onCancelTap = model::voiceCancel) }
             }
         }
-            if (ai != null) AiOverlays(ai, rootHeight)
+            if (ai != null) AiOverlays(ai, rootHeight, Modifier.matchParentSize())
         }
     }
 }

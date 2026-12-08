@@ -53,7 +53,11 @@ fun CloudVoiceSection() {
             "云端：按住说话的录音会发送到你填的服务商地址，由它识别后返回文字；用你自己的 Key，无第三方中转，飞地输入法收不到录音。没填 Key 时仍用本地识别。",
             "Cloud: your recording is sent to the provider you set, which returns the text. Uses your own key with no third-party relay; Enclave never receives your audio. Without a key, on-device recognition is used.",
             "クラウド：録音は設定したサービスに送られ、文字にして返されます。自分のキーを使い、第三者の中継はなく、Enclave が録音を受け取ることはありません。キーがない場合は端末内で認識します。",
-        ) else L("本地：录音只在这台手机上识别，不联网。", "On-device: recordings are recognized on this phone, offline.", "端末内：録音はこの端末で認識し、通信しません。"),
+        ) + (if (cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) "" else L(
+            "\n还没同意隐私政策，现在仍用本地识别。",
+            "\nYou haven't agreed to the Privacy Policy yet, so on-device recognition is used for now.",
+            "\nプライバシーポリシーにまだ同意していないため、今は端末内で認識します。",
+        )) else L("本地：录音只在这台手机上识别，不联网。", "On-device: recordings are recognized on this phone, offline.", "端末内：録音はこの端末で認識し、通信しません。"),
     ) {
         SegmentedRow(null) {
             Segmented(listOf(false, true), cloud, { if (it) L("云端", "Cloud", "クラウド") else L("本地", "On-device", "端末内") }) {

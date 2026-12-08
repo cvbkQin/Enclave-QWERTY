@@ -69,6 +69,7 @@ import cn.enclavekb.enclave.ai.ModelList
 import cn.enclavekb.enclave.ai.SavedApi
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearchProbe
+import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.ui.ActionRow
 import cn.enclavekb.enclave.ui.CardText
 import cn.enclavekb.enclave.ui.Dot
@@ -77,7 +78,6 @@ import cn.enclavekb.enclave.ui.Page
 import cn.enclavekb.enclave.ui.RowDivider
 import cn.enclavekb.enclave.ui.SwitchRow
 import java.net.URI
-import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -95,7 +95,7 @@ private val Red = Color(0xFFFF3B30)
 private val Orange = Color(0xFFEA580C)
 
 /** 中国大陆（按手机地区）：不列硅基流动，最下面写备案那句（iOS 大陆店面）。 */
-private val mainland: Boolean get() = Locale.getDefault().country.equals("CN", ignoreCase = true)
+private val mainland: Boolean get() = cn.enclavekb.enclave.Region.isMainland
 
 // MARK: 测试连接（接口页状态卡、「接口和提示词」的「测试连接」共用）
 
@@ -111,6 +111,8 @@ object ApiTest {
 
     /** 测一次：发一句很短的话，记进最近 20 次和「测试通过」。成功了返回要先同意的地址（还没同意过的话）。 */
     suspend fun run(config: AiConfig, key: String?, answer: Boolean): String? {
+        // 没同意隐私政策前不发（测试会把 Key 发到外部地址；入口处先弹 AiPrivacyAlert，iOS runTest 同样再挡一次）。
+        if (!PrivacyConsent.isAgreed()) return null
         states[answer] = State.Running
         val started = System.currentTimeMillis()
         val error = try {
@@ -145,6 +147,8 @@ object ApiTest {
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     fun runInBackground(config: AiConfig, key: String?, answer: Boolean) {
+        // 保存配置后的后台测试：没同意就不测，也不弹框（iOS applySavedAPI）。
+        if (!PrivacyConsent.isAgreed()) return
         scope.launch { run(config, key, answer)?.let { pendingConsent = it } }
     }
 
@@ -291,6 +295,7 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
     var consentFor by remember { mutableStateOf<String?>(null) }
     Page(if (answer) L("问答接口", "Q&A API", "質問の API") else L("润色接口", "Polish API", "整える API"), onBack) {
         StatusCard(settings, answer, current) {
+            if (!AiPrivacy.allows()) return@StatusCard
             val (config, key) = ApiTest.current(settings, answer)
             scope.launch { consentFor = ApiTest.run(config, key, own) }
         }
@@ -404,8 +409,10 @@ private fun EmptyConfigCard(onAdd: () -> Unit) {
                     "API の URL とキーを入れるだけ。よく使うサービスはタップで入力できます。いくつでも追加して切り替えられます。"),
                 fontSize = 13.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            // 填充的主按钮和全 App 同一个紫（Components.kt 的 PrimaryButton，#5B4BE8）；照 iOS 只有文字那么宽、42 高。
             Box(
-                Modifier.padding(top = 4.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).background(Purple).clickable(onClick = onAdd).padding(horizontal = 26.dp),
+                Modifier.padding(top = 4.dp).height(42.dp).clip(RoundedCornerShape(12.dp)).background(cn.enclavekb.enclave.ui.EnclaveColors.purple)
+                    .clickable(onClick = onAdd).padding(horizontal = 26.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("＋ " + L("添加配置", "Add setup", "設定を追加"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
@@ -543,6 +550,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     LaunchedEffect(focusUrl) { if (focusUrl) { delay(300); runCatching { urlFocus.requestFocus() }; focusUrl = false } }
 
     fun fetchModels() {
+        if (!AiPrivacy.allows()) return
         modelMenu = true
         if (detected.needsKey && key.isBlank()) {
             models = emptyList()
@@ -675,6 +683,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             }
             RowDivider()
             Row(Modifier.fillMaxWidth().clickable(enabled = canSave && !testing) {
+                if (!AiPrivacy.allows()) return@clickable
                 testing = true
                 connection = L("正在测试…", "Testing…", "テスト中…")
                 connectionOk = null
@@ -783,6 +792,7 @@ private fun ProbeRowFor(config: AiConfig, key: String?) {
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+        if (!AiPrivacy.allows()) return@clickable
         running = true
         error = null
         scope.launch {

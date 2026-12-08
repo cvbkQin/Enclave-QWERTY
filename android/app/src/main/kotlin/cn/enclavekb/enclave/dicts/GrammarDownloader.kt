@@ -9,7 +9,6 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,8 +71,8 @@ object GrammarDownloader {
         )
     }
 
-    /** 没有商店地区可看：按手机的地区判断是不是中国大陆（只决定默认线路，用户可以换）。 */
-    fun isMainland(): Boolean = Locale.getDefault().country.equals("CN", ignoreCase = true)
+    /** 没有商店地区可看：按手机的地区判断是不是中国大陆（只决定默认线路，用户可以换）。和问答联网的默认档共用 [cn.enclavekb.enclave.Region]。 */
+    fun isMainland(): Boolean = cn.enclavekb.enclave.Region.isMainland
 
     fun file(context: Context = app) = File(context.filesDir, "rime/user/${GrammarModel.FILE_NAME}")
     private fun partial() = File(app.filesDir, "rime/grammar.part")
