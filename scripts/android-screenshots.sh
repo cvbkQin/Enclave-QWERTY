@@ -88,6 +88,17 @@ for mode in light dark; do
   shot "$mode-56-touch-nine" --es enclave.route TouchCalibration --es enclave.settings keyboardLayout=nineKey
   adb shell am start -W -S -n "$ACT" --es enclave.settings keyboardLayout= >/dev/null
   sleep 2
+  # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
+  adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-60-dicts-scrolled.png"
+  shot "$mode-61-hotdicts" --es enclave.route HotDicts
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-62-hotdicts-scrolled.png"
+  shot "$mode-63-importeddicts" --es enclave.route ImportedDicts
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："

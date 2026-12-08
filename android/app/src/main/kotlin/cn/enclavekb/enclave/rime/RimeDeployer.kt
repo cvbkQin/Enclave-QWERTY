@@ -81,6 +81,20 @@ class RimeDeployer(context: Context) {
     /** 上次部署（拷贝 + 编译）用了多久。 */
     val lastDeployMillis: Long? get() = timing.takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
 
+    /** 部署大概要多久，秒（iOS RimeDeployer.expectedSeconds）：按上次实际用的时间，没部署过按一分钟。 */
+    val expectedSeconds: Double get() = maxOf(5.0, (lastDeployMillis ?: 60_000L) / 1000.0)
+
+    /** 上次换上新词库的时间（版本文件最后写的时间，换上时最后写它），没部署过 null。词库页「12月8日 部署」。 */
+    val deployedAt: Long? get() = stamp.lastModified().takeIf { it > 0 }
+
+    /**
+     * 词库占的空间，字节（iOS RimeDeployer.diskSize）：正在用的共享数据和编译结果。整句模型也放在 user 下，
+     * 它有自己的一张卡，这里不算。读文件，在后台线程调用。
+     */
+    fun diskSize(): Long = listOf(dirs.shared, dirs.user).sumOf { dir ->
+        dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".gram") }.sumOf { it.length() }
+    }
+
     /** 和部署互斥地做一件事：导出、恢复学到的词（07-6）要用部署好的共享目录，别赶上部署正在重写它。 */
     suspend fun <T> exclusive(block: suspend () -> T): T = lock.withLock { block() }
 
@@ -88,6 +102,7 @@ class RimeDeployer(context: Context) {
 
     suspend fun deploy(): Boolean = lock.withLock {
         val started = SystemClock.elapsedRealtime()
+        startedAt = started
         val options = schemaOptions
         val version = targetVersion
         val grammar = GrammarDownloader.inUse
@@ -214,6 +229,11 @@ class RimeDeployer(context: Context) {
         private val lock = Mutex()
         private val _state = MutableStateFlow<State>(State.Idle)
         val state: StateFlow<State> = _state.asStateFlow()
+
+        /** 这次部署从什么时候开始（elapsedRealtime），词库页的部署进度按它和上次用的时间估。 */
+        @Volatile
+        var startedAt = 0L
+            private set
 
         /** 正在拷贝或编译（键盘照旧用正在用的那份，不提示「拼音未就绪」）。 */
         val isRunning: Boolean get() = state.value.let { it is State.Copying || it == State.Building }
