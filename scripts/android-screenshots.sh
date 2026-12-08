@@ -83,8 +83,8 @@ for mode in light dark; do
   sleep 2
   # 07-4：双拼练习首页，放一份假的练习记录（debug 包才认 enclave.demoPractice）；一组练完（debug 包才有的示例，不记）。
   # 练习中的样子要飞地键盘，在仪器测试 DoublePinyinPracticeTest 里截。
-  shot "$mode-49-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
-  shot "$mode-50-practice-results" --es enclave.route DoublePinyinPracticeResults
+  shot "$mode-57-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
+  shot "$mode-58-practice-results" --es enclave.route DoublePinyinPracticeResults
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
