@@ -73,6 +73,10 @@ jobs:
       - name: UI strings up to date
         run: python3 ../scripts/gen-android-strings.py --check
 
+      # 07-4：双拼练习的题库从 iOS 的 DoublePinyinPracticeData.swift 抽，iOS 改了题库安卓没跟上就失败。
+      - name: Practice data up to date
+        run: python3 ../scripts/practice/gen-android-practice.py --check
+
       - name: Rime data (assets)
         run: bash ../scripts/fetch-rime-android.sh
       # :logic（07-5）的数据：纠错表从上一步的词库生成，英文词表、emoji、繁体从仓库拷。

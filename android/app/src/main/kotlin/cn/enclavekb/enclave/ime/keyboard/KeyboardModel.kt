@@ -202,6 +202,20 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var doublePinyin by mutableStateOf<DoublePinyin?>(null)
     /** 双拼词库也认全拼（iOS doublePinyinMixFull）。 */
     var doublePinyinMixFull by mutableStateOf(false)
+    /** 双拼练习里老按错的韵母（和 zh / ch / sh），服务在键盘弹出时读（iOS doublePinyinWeakUnits）：「跟着按键变」里排前、写深。 */
+    var doublePinyinWeakUnits by mutableStateOf(emptySet<String>())
+
+    /** 对方是 App 双拼练习页的练习框（07-4，iOS practiceActive 的输入框那几条）：服务在键盘弹出时按 EditorInfo 设。 */
+    var practiceField by mutableStateOf(false)
+    /** 练习框里光标前的字：练习页只放这个字已经按对的键（0 或 1 个）。服务在光标变了时读。 */
+    var practiceTyped by mutableStateOf("")
+
+    /**
+     * 正在 App 的双拼练习页里打（iOS practiceActive）：双拼、全键盘中文、对方是练习框、里面最多两个字母、没在拼。
+     * 这时字母不进拼音引擎，原样上屏，练习页看按的是哪个键；键上提示照常，「跟着按键变」看框里已经按对的键。
+     */
+    val practiceActive: Boolean
+        get() = practiceField && doublePinyin != null && chinese && !showsNineKey && !isComposing && practiceTyped.length <= 2
 
     /** 键上写双拼提示的方案（iOS keyHintScheme）：只在全键盘中文、字母页、没按 Shift、提示没关时写（全拼、九宫格、英文都不写）。 */
     val keyHintScheme: DoublePinyin?
@@ -213,9 +227,15 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     val keyHintPhase: DoublePinyin.HintPhase
         get() {
             if (doublePinyinHintMode != DoublePinyinHintMode.DYNAMIC || keyHintScheme == null) return DoublePinyin.HintPhase.All
+            // 练习时看练习框里已经按对的键：空着该按声母，有一个字母该按韵母（iOS practiceContextPhase）。
+            if (practiceActive) return DoublePinyin.hintPhase(practiceTyped.lowercase().filter { it in 'a'..'z' })
             if (!isComposing) return DoublePinyin.HintPhase.Initial
             return DoublePinyin.hintPhase(rawInput, selections.lastOrNull()?.first ?: 0)
         }
+
+    /** 键上提示里写深的韵母（iOS hintWeak）：固定档不分轻重，「跟着按键变」时老按错的排前、写深。 */
+    val keyHintWeak: Set<String>
+        get() = if (keyHintPhase == DoublePinyin.HintPhase.All) emptySet() else doublePinyinWeakUnits
 
     /** 双拼：点拼音行上的全拼，上屏全拼字母（ni hao → nihao），搜人名、填拼音时用（iOS canCommitFullPinyin，双拼调研 P1）。 */
     val canCommitFullPinyin: Boolean

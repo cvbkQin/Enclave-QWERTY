@@ -106,6 +106,10 @@ for mode in light dark; do
   adb shell ime reset >/dev/null 2>&1
   adb shell am start -W -S -n "$ACT" --es enclave.privacy basic >/dev/null
   sleep 2
+  # 07-4：双拼练习首页，放一份假的练习记录（debug 包才认 enclave.demoPractice）；一组练完（debug 包才有的示例，不记）。
+  # 练习中的样子要飞地键盘，在仪器测试 DoublePinyinPracticeTest 里截。
+  shot "$mode-57-practice" --es enclave.route DoublePinyinPractice --ez enclave.demoPractice true
+  shot "$mode-58-practice-results" --es enclave.route DoublePinyinPracticeResults
   # 07-6（07-6 的截图从 60 起编号，免得和别的线程撞号）词库页分两层：三张卡往下滑看「扩展词库」两行；热门词库页（自动更新一组 + 四组，往下滑一次）；导入的词库页（没导入过）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Dicts >/dev/null
   sleep 3
