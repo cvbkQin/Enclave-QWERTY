@@ -6,6 +6,16 @@
             android:name=".ime.ImeTestActivity"
             android:exported="false"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <!-- 只在 debug 包里：另一个进程里的输入框、Compose 输入框（快速模式贴近真机的测试，用户 12-09 04:32 反馈）。 -->
+        <activity
+            android:name=".ime.ImeHostActivity"
+            android:exported="false"
+            android:process=":host"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <activity
+            android:name=".ime.ComposeHostActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
         <!-- 只在 debug 包里：语音面板截图（07-7）。 -->
         <activity
             android:name=".ime.VoicePanelPreviewActivity"

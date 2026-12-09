@@ -1,0 +1,246 @@
+package cn.enclavekb.enclave.ime
+
+import android.content.ComponentName
+import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.ai.LLMClient
+import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
+import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.settings.PrivacyConsent
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okio.buffer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * 真机反馈（用户 12-09 04:32，0.1_9）：收起时点润色（快速模式）还是不替换输入框。
+ * AiKeyboardScreenshotTest.quickPolishReplacesField 在同一个进程的输入框里测、假模型一下子回完，测不出真机的情况。
+ * 这里照真机来：模型一段一段慢慢出字（3 秒左右），对方输入框换成
+ * ① 另一个进程里的输入框（微信、短信那样，读写输入框都走跨进程调用）；
+ * ② 同上，有字、没字切换时重新连键盘（发送键跟着有没有字变的聊天框）；
+ * ③ App 自己那种 Compose 输入框（首次设置「试一试」）；
+ * ④ 同进程的输入框，但字是用键盘拼音打的，打完马上点润色。
+ * 每种都要：点了以后收着、在生成；生成完输入框换成结果、回答卡不展开。失败时报出 AI 的状态和输入框里实际是什么。
+ */
+@RunWith(AndroidJUnit4::class)
+class QuickPolishHostTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
+
+    private fun shell(command: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
+    }
+
+    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            check()?.let { return it }
+            SystemClock.sleep(20)
+        }
+        throw AssertionError("等不到：$what")
+    }
+
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    private fun step(what: String) = Log.i(TAG, what)
+
+    @Before
+    fun setUp() {
+        assertTrue("部署失败", runBlocking { RimeDeployer(context).deploy() })
+        AiServices.init(context)
+        runBlocking {
+            AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
+            AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
+            Prefs.edit { it[PrefKeys.appLanguage] = "zh" }
+        }
+        AiServices.secrets.set(KeyAccounts.POLISH, "sk-quick-host-placeholder")
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        shell("ime enable $imeId")
+        shell("ime set $imeId")
+        shell("mkdir -p $DIR")
+    }
+
+    @After
+    fun tearDown() {
+        EnclaveImeService.active?.let { s -> main { s.ai.clientFactoryForTest = null } }
+        AiServices.secrets.set(KeyAccounts.POLISH, null)
+        runBlocking {
+            AiServices.setNow("baseURL", null)
+            AiServices.setNow("model", null)
+            Prefs.edit { it.remove(PrefKeys.appLanguage) }
+        }
+        shell("ime reset")
+    }
+
+    @Test
+    fun otherProcessField() = quickPolish("other-process", ImeHostActivity.MARKER) {
+        Intent(context, ImeHostActivity::class.java)
+    }
+
+    @Test
+    fun otherProcessFieldRestartsInput() = quickPolish("restart-input", "${ImeHostActivity.MARKER}:restart") {
+        Intent(context, ImeHostActivity::class.java).putExtra(ImeHostActivity.EXTRA_RESTART, true)
+    }
+
+    @Test
+    fun composeField() = quickPolish("compose", ComposeHostActivity.MARKER) {
+        Intent(context, ComposeHostActivity::class.java)
+    }
+
+    @Test
+    fun typedWithPinyin() = quickPolish("typed", null, typed = true) {
+        Intent(context, ImeTestActivity::class.java)
+    }
+
+    private fun quickPolish(name: String, marker: String?, typed: Boolean = false, intent: () -> Intent) {
+        val result = "文件我看过了，整体没问题，周五前我再把第三页的数字核对一遍。"
+        val store = AiServices.store
+        val endpoint = ConsentStore.endpoint("https://api.deepseek.com")!!
+        val wasAgreed = PrivacyConsent.isAgreed()
+        val wasConsented = ConsentStore.isConsented(store, endpoint)
+        runBlocking { PrivacyConsent.agree().join() }
+        waitFor("同意隐私政策") { PrivacyConsent.isAgreed().takeIf { it } }
+        ConsentStore.grant(store, endpoint)
+        step("$name: launch")
+        context.startActivity(intent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // 认准连上的是这次开的输入框（marker 写在 privateImeOptions 里；打拼音那个是 ImeTestActivity，没有 marker）。
+        val service = waitFor("飞地输入法连上 $name 的输入框") {
+            EnclaveImeService.active?.takeIf { s ->
+                val info = s.currentInputEditorInfo
+                s.isInputViewActive && info?.packageName == context.packageName && info.privateImeOptions == marker
+            }
+        }
+        try {
+            main {
+                service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+                service.ai.reload()
+                service.ai.debugScene("ask")
+                service.ai.debugScene("bar")
+                service.ai.updateInstruction("")
+                service.ai.onNewField()
+                service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = slowModel(result)) }
+            }
+            waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+            val source = if (typed) type(service) else fill(service, "那个文件我看了一下大概没啥问题，第三页的数字我周五前再核一遍")
+            step("$name: source「$source」 composing=${service.model.isComposing}")
+            var started = ""
+            main {
+                service.ai.polishKeyTapped()
+                started = "收着=${!service.ai.expanded} 生成中=${service.ai.isRunning}"
+            }
+            step("$name: tapped $started")
+            waitFor("润色结束（${state(service)}）", 30_000) { (!service.ai.isRunning).takeIf { it } }
+            runCatching { waitFor("输入框换成润色结果", 5_000) { field(service).takeIf { it == result } } }
+            val end = state(service)
+            step("$name: end $end")
+            shell("screencap -p $DIR/ai-${SHOTS[name]}-quick-$name.png")
+            assertEquals("$name：点了以后应收着、在生成（$end）", "收着=true 生成中=true", started)
+            assertEquals("$name：生成完输入框应换成结果（$end）", result, field(service))
+            assertFalse("$name：快速模式不展开回答卡（$end）", service.ai.expanded)
+        } finally {
+            main {
+                service.ai.clientFactoryForTest = null
+                service.ai.debugScene("bar")
+            }
+            if (!wasConsented) ConsentStore.revoke(store)
+            if (!wasAgreed) runBlocking { PrivacyConsent.revoke().join() }
+        }
+    }
+
+    /** 对方输入框里光标前后的字（照键盘读：走输入法连接）。 */
+    private fun field(service: EnclaveImeService): String {
+        var text = ""
+        main {
+            val ic = service.currentInputConnection
+            text = (ic?.getTextBeforeCursor(2000, 0)?.toString().orEmpty()) + (ic?.getTextAfterCursor(2000, 0)?.toString().orEmpty())
+        }
+        return text
+    }
+
+    private fun state(service: EnclaveImeService): String {
+        val ai = service.ai
+        return "展开=${ai.expanded} 生成中=${ai.isRunning} 快速=${ai.quickStatus} 替换提示=${ai.replaceNote} 用过=${ai.resultUse} " +
+            "出错=${ai.errorMessage} 提示=${ai.notice} 提示卡=${ai.gate} 结果=「${ai.session?.current}」 输入框=「${field(service)}」"
+    }
+
+    /** 把对方输入框整个换成 [text]（删光再上屏，和用户改字一样走输入法连接）。 */
+    private fun fill(service: EnclaveImeService, text: String): String {
+        main {
+            service.currentInputConnection?.deleteSurroundingText(2000, 2000)
+            service.currentInputConnection?.commitText(text, 1)
+        }
+        return waitFor("输入框里是「$text」") { field(service).takeIf { it == text } }
+    }
+
+    /** 用键盘拼音打几个词（空格上屏第一个候选），打完不等就点润色，和真机一样。 */
+    private fun type(service: EnclaveImeService): String {
+        main {
+            service.currentInputConnection?.deleteSurroundingText(2000, 2000)
+        }
+        waitFor("输入框清空") { field(service).takeIf { it.isEmpty() } }
+        for (word in listOf("nihao", "zhege", "wenjian")) {
+            word.forEach { press(service, KeyAction.Letter(it)) }
+            press(service, KeyAction.Space)
+        }
+        return waitFor("拼音上屏") { field(service).takeIf { it.isNotEmpty() } }
+    }
+
+    private fun press(service: EnclaveImeService, action: KeyAction) {
+        val before = service.metrics.count
+        main { service.onAction(UiAction.Key(action)) }
+        waitFor("按键 $action 处理完", 5_000) { (service.metrics.count > before).takeIf { it } }
+    }
+
+    /** 假模型：一段一段回 SSE（先回一段只有 role 的，和真接口一样），每段隔 [gapMs]，整句大约 3 秒出完。 */
+    private fun slowModel(result: String, gapMs: Long = 350): okhttp3.OkHttpClient = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        val events = listOf("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":\"\"}}]}\n\n") +
+            result.chunked(4).map { "data: {\"choices\":[{\"delta\":{\"content\":\"$it\"}}]}\n\n" } +
+            "data: [DONE]\n\n"
+        val source = object : okio.Source {
+            var next = 0
+            override fun read(sink: okio.Buffer, byteCount: Long): Long {
+                if (next >= events.size) return -1
+                if (next > 0) Thread.sleep(gapMs)
+                val bytes = events[next++].toByteArray()
+                sink.write(bytes)
+                return bytes.size.toLong()
+            }
+            override fun timeout() = okio.Timeout.NONE
+            override fun close() {}
+        }.buffer()
+        val body = object : okhttp3.ResponseBody() {
+            override fun contentType() = "text/event-stream".toMediaType()
+            override fun contentLength() = -1L
+            override fun source() = source
+        }
+        okhttp3.Response.Builder()
+            .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+            .header("Content-Type", "text/event-stream")
+            .body(body)
+            .build()
+    }.build()
+
+    companion object {
+        const val TAG = "EnclaveQuickHost"
+        const val DIR = "/data/local/tmp/enclave-shots"
+        // 07 的截图号段（210 以后）。
+        val SHOTS = mapOf("other-process" to 213, "restart-input" to 214, "compose" to 215, "typed" to 216)
+    }
+}

@@ -30,6 +30,8 @@ class EnclaveApplication : Application() {
         if (cn.enclavekb.enclave.voice.VoiceService.isVoiceProcess(this)) return
         // :deploy 进程（07-6）只编译词库：同样不开 DataStore、不碰诊断，主进程的东西一样都不要。
         if (cn.enclavekb.enclave.rime.DeployService.isDeployProcess(this)) return
+        // :host 进程只在 debug 包里有：仪器测试用的另一个进程里的输入框（像微信那样跨进程连键盘），什么都不用准备，也不能和主进程同时开 DataStore。
+        if (isTestHostProcess()) return
         Prefs.init(this)
         // 07-8：AI 的设置、Key、历史。
         cn.enclavekb.enclave.aiapp.AiServices.init(this)
@@ -51,6 +53,15 @@ class EnclaveApplication : Application() {
     }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private fun isTestHostProcess(): Boolean {
+        val name = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            android.app.Application.getProcessName()
+        } else {
+            runCatching { java.io.File("/proc/self/cmdline").readText().trimEnd('\u0000') }.getOrNull()
+        }
+        return name == "$packageName:host"
+    }
 }
 
 /** 词库部署的入口：装、删、开关扩展词库，下完整句模型，都走这里重新部署。 */
