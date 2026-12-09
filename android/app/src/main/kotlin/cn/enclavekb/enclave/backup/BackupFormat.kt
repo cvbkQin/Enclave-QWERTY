@@ -391,6 +391,13 @@ object BackupFormat {
         return RestoreResult(data, report, keysRestored, learned)
     }
 
+    /**
+     * 恢复了「我的配置」（restored 不为 null）以后，现在有、恢复后没了的那几条的 Key 账户：要删掉，不留没人用的 Key
+     * （iOS restore 里 `old.deleteKey()`）。
+     */
+    fun droppedSavedKeyAccounts(current: JsonElement?, restored: JsonElement?): Set<String> =
+        if (restored == null) emptySet() else savedKeyAccounts(current) - savedKeyAccounts(restored)
+
     /** 「我的配置」每条的 Key 账户（apiKey.saved.<id>），和 iOS 同名。 */
     fun savedKeyAccounts(savedApis: JsonElement?): Set<String> =
         (savedApis as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("id")?.let { id -> "apiKey.saved.$id" } }.toSet()

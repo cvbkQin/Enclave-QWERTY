@@ -34,6 +34,7 @@ object BackupService {
         val accounts: Set<String>
         fun get(account: String): String?
         fun set(account: String, value: String)
+        fun remove(account: String)
     }
 
     /** 07-8 的 Key 存在 [AiServices.secrets]（Android Keystore 加密）：润色、问答、语音，和「我的配置」每条一个。 */
@@ -41,6 +42,7 @@ object BackupService {
         override val accounts: Set<String> get() = setOf(KeyAccounts.POLISH, KeyAccounts.ANSWER, KeyAccounts.VOICE)
         override fun get(account: String): String? = if (AiServices.isReady) AiServices.secrets.get(account) else null
         override fun set(account: String, value: String) { if (AiServices.isReady) AiServices.secrets.set(account, value) }
+        override fun remove(account: String) { if (AiServices.isReady) AiServices.secrets.set(account, null) }
     }
 
     var keyStore: KeyStore? = AiKeyStore
@@ -89,6 +91,7 @@ object BackupService {
 
     /** 恢复后写回：设置、那几个开关、常用词、常用语、Key；恢复了 AI 历史时（[history]）写回历史。 */
     suspend fun save(data: BackupData, history: Boolean = false) {
+        val savedBefore = Prefs.snapshot[PrefKeys.savedApisRaw]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
         Prefs.edit { prefs ->
             prefs[stringPreferencesKey(EnclaveSettings.KEY)] = data.settings.encode()
             for (name in BackupFormat.settingsDefaultsKeys) {
@@ -105,6 +108,7 @@ object BackupService {
         keyStore?.let { store ->
             val accounts = accounts(store, data.savedApis)
             data.keys.forEach { (a, v) -> if (a in accounts) store.set(a, v) }
+            BackupFormat.droppedSavedKeyAccounts(savedBefore, data.savedApis).forEach(store::remove)
         }
         if (history && AiServices.isReady) data.history?.let(AiServices.history::replaceAll)
     }

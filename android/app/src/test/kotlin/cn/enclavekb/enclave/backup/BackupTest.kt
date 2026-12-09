@@ -236,6 +236,14 @@ class BackupTest {
         assertTrue(noKeys.report.any { it.kind == ReportRow.Kind.KEYS_NOT_RESTORED })
     }
 
+    /** 恢复了「我的配置」：现在有、恢复后没了的那几条的 Key 要删（iOS old.deleteKey()）；备份里没带「我的配置」时一个不删。 */
+    @Test fun droppedSavedSetupKeys() {
+        fun saved(vararg ids: String) = JsonArray(ids.map { JsonObject(mapOf("id" to JsonPrimitive(it))) })
+        assertEquals(setOf("apiKey.saved.B"), BackupFormat.droppedSavedKeyAccounts(saved("A", "B"), saved("A", "C")))
+        assertEquals(emptySet<String>(), BackupFormat.droppedSavedKeyAccounts(saved("A", "B"), null))
+        assertEquals(emptySet<String>(), BackupFormat.droppedSavedKeyAccounts(null, saved("A")))
+    }
+
     @Test fun freshAndroidExportHasNoStylesOrSavedApis() {
         val data = BackupData(commonWords = listOf(CommonWord("你好", "ni hao")))
         val file = BackupFormat.open(BackupFormat.makeArchive(data, BackupItem.defaultOn, null, "a", "d", 1.0), "x.enclave")

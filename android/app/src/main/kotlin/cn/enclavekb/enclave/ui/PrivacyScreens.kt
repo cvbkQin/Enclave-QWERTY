@@ -297,10 +297,14 @@ private val clearScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 private fun clearData(context: Context, target: ClearTarget) {
     when (target) {
         // 安卓现在记的使用统计是接口页的「最近 20 次」（每天的次数 07-8 加上后一起清）。
-        ClearTarget.STATS -> if (AiServices.isReady) {
-            cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = false)
-            cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = true)
-            HomeAiData.clearStats()
+        // 常用词「本周上屏」的次数也是使用统计（iOS clearStats 清的 DailyStats 里有 word.commit、word.text.*）。
+        ClearTarget.STATS -> {
+            cn.enclavekb.enclave.words.WordUsage.clear()
+            if (AiServices.isReady) {
+                cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = false)
+                cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = true)
+                HomeAiData.clearStats()
+            }
         }
         // 历史页的记录和键盘里正在用的这一轮一起清。
         ClearTarget.HISTORY -> if (AiServices.isReady) {
