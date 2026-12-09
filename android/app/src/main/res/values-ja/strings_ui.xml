@@ -750,6 +750,12 @@
     <string name="ime_dp_ziranma">自然碼</string>
     <string name="ime_dp_commit_full">ピンインをそのまま入力</string>
     <string name="ime_dp_full_tip">ピンインをタップで %1$s を入力</string>
+    <string name="ime_cand_delete">削除</string>
+    <string name="ime_cand_pin">トップに固定</string>
+    <string name="ime_cand_remove_common">よく使う言葉から削除</string>
+    <string name="ime_cand_deleted">「%1$s」を削除しました</string>
+    <string name="ime_cand_restored">「%1$s」を元の位置に戻しました</string>
+    <string name="ime_cand_undo">取り消す</string>
     <string name="touch_title">キーの判定</string>
     <string name="touch_note">位置だけ、内容は記録しない</string>
     <string name="touch_taps">回 · %1$s キー調整済み</string>

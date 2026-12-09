@@ -776,6 +776,13 @@ ime_dp_flypy	小鹤双拼	-	-
 ime_dp_ziranma	自然码	-	-
 ime_dp_commit_full	上屏全拼	-	-
 ime_dp_full_tip	点拼音，直接上屏字母 %1$s	Tap the pinyin to insert %1$s	ピンインをタップで %1$s を入力
+# 候选长按菜单和撤销条（07-4 第二批，iOS CL1–CL4）
+ime_cand_delete	删除	-	-
+ime_cand_pin	置顶	-	-
+ime_cand_remove_common	从常用词移除	-	-
+ime_cand_deleted	已删除「%1$s」	-	-
+ime_cand_restored	已恢复默认位置「%1$s」	-	-
+ime_cand_undo	撤销	-	-
 # 按键判定（07-4，iOS App/TouchCalibrationSection.swift、SettingsView.swift 键盘页那一行）
 touch_title	按键判定	-	-
 touch_note	只记落点，不记内容	-	-

@@ -259,6 +259,47 @@ class InputControllerTest {
         type("ni")
         assertFalse(controller.handle(KeyAction.ShowPredictions(listOf("3"))).isPrediction)
     }
+
+    /** 候选长按「删除」：删掉学到的词，词库自带的降回原位（restored）；3 秒内「撤销」把它重新学回来，拼写不变、不上屏（iOS CL1–CL4）。 */
+    @Test
+    fun longPressDeleteAndUndo() {
+        val fake = SegmentSession()
+        val c = InputController { fake }
+        "ni".forEach { c.handle(KeyAction.Letter(it)) }
+        c.handle(KeyAction.Candidate(2))
+        "ni".forEach { c.handle(KeyAction.Letter(it)) }
+        val learned = c.handle(KeyAction.LoadMoreCandidates)
+        assertEquals("泥", learned.candidates.first())
+        // 第几个对不上时按词找。
+        val out = c.handle(KeyAction.DeleteCandidate(5, "泥"))
+        assertEquals(listOf("泥"), fake.deleted)
+        assertEquals(DeletedCandidate("泥", "泥", "ni", restored = true), out.deleted)
+        assertEquals("你", out.candidates.first())
+        val undone = c.handle(KeyAction.RestoreCandidate("泥", "ni"))
+        assertNull(undone.commit)
+        assertEquals("ni", undone.raw)
+        assertEquals("泥", undone.candidates.first())
+        // 没学过的词删不掉：不出撤销条。
+        assertNull(c.handle(KeyAction.DeleteCandidate(2, "呢")).deleted)
+    }
+
+    /** 常用词变了（置顶、移除）：短语表重写、会话重建以后，正在拼的和分段选过的词原样输回去。 */
+    @Test
+    fun rebuildKeepsCompositionAcrossNewSession() {
+        var current = SegmentSession()
+        val c = InputController { current }
+        "nihao".forEach { c.handle(KeyAction.Letter(it)) }
+        assertEquals("2\t你", c.handle(KeyAction.Candidate(1)).selected)
+        var ran = false
+        val out = c.handle(KeyAction.Rebuild { ran = true; current = SegmentSession() })
+        assertTrue(ran)
+        assertEquals("nihao", out.raw)
+        assertEquals("2\t你", out.selected)
+        assertEquals(listOf("好", "号"), out.candidates)
+        // 没在拼时只换会话。
+        c.handle(KeyAction.Reset)
+        assertFalse(c.handle(KeyAction.Rebuild { current = SegmentSession() }).isComposing)
+    }
 }
 
 /**

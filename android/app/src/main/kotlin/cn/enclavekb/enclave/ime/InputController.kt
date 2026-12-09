@@ -27,8 +27,21 @@ sealed interface KeyAction {
     data class Number(val key: String) : KeyAction
     /** 候选栏滑到头、展开整页（07-5）：往后多取候选。 */
     data object LoadMoreCandidates : KeyAction
-    /** 候选长按「删除」（07-5）：删掉用户词库里学到的这个词。 */
-    data class DeleteCandidate(val index: Int) : KeyAction
+    /**
+     * 候选长按「删除」（07-5；07-4 接上长按菜单，iOS performCandidateMenu）：删掉用户词库里学到的这个词。
+     * word 是候选栏上显示的样子（繁体输出时是繁体），按它核对第 index 个，对不上就按它找。
+     */
+    data class DeleteCandidate(val index: Int, val word: String) : KeyAction
+    /**
+     * 删除后 3 秒内点「撤销」（iOS undoCandidateDelete）：librime 没有「加回用户词」的接口，拼写还是删的时候那串、
+     * 这个词还打得出来时，在引擎里选它一次让它重新学到（不上屏），再把拼写原样输回去。
+     */
+    data class RestoreCandidate(val word: String, val raw: String) : KeyAction
+    /**
+     * 常用词变了（07-4：候选长按「置顶」「从常用词移除」，iOS refreshCandidatesAfterPhraseChange）：
+     * 记下正在拼的，在引擎线程上跑 [before]（重写短语表、需要时重建会话），再把拼写和分段选过的词原样输回去。
+     */
+    class Rebuild(val before: () -> Unit) : KeyAction
     /**
      * 九宫格在拼音栏里选了拼音（07-5）：整段换掉原始输入，分段选过的词保留。
      * choice：算一步选择（选拼音、换切法），紧接着按删除先撤回这一步（07-4，iOS recordChoice）；退回分段选的词不算。
@@ -73,9 +86,17 @@ data class InputOutput(
     val raw: String = "",
     /** 九宫格分段选过的词：「结束位置<Tab>文字」，一行一个（07-4）。 */
     val selected: String = "",
+    /** 候选长按「删除」删掉了（07-4）：候选栏换成 3 秒的撤销条。 */
+    val deleted: DeletedCandidate? = null,
 ) {
     val isComposing: Boolean get() = preedit.isNotEmpty() || (candidates.isNotEmpty() && !isPrediction)
 }
+
+/**
+ * 长按删掉的候选（iOS CandidateUndo）。word 是引擎里的词，shown 是候选栏上的样子；raw 是删的时候的拼写，撤销时按它恢复；
+ * restored：删完词还在，是词库自带的词，只是降回了默认位置（CL4 改提示）。
+ */
+data class DeletedCandidate(val word: String, val shown: String, val raw: String, val restored: Boolean)
 
 /** 输入逻辑里键盘要的那几样（:logic），没有时（单元测试、数据没打进 APK）对应的功能不开。 */
 class LogicHooks(
@@ -258,7 +279,9 @@ class InputController(
                 val before = choiceState()
                 choose(action.index, toHost).also { recordChoice(before) }
             } else InputOutput()
-            is KeyAction.DeleteCandidate -> { engine.deleteCandidate(action.index); output() }
+            is KeyAction.DeleteCandidate -> deleteCandidate(action)
+            is KeyAction.RestoreCandidate -> { restoreCandidate(action); output() }
+            is KeyAction.Rebuild -> { rebuild(action.before); output() }
             is KeyAction.ReplaceInput -> {
                 // keep：保留前几个分段选过的词（07-4 全键盘换切法是 0，退回一个词是少一个）；-1 是都留着。
                 val kept = if (action.keep < 0) engine.selections else engine.selections.take(action.keep)
@@ -374,6 +397,38 @@ class InputController(
     }
 
     /** 标点、数字等：正在拼的先上屏首选；选了首选还剩没拼完的（分段选词），剩下的原样上屏。 */
+    // MARK: 候选长按（iOS KeyboardModel+Typing「候选长按（CL1–CL4）」）
+
+    private fun deleteCandidate(action: KeyAction.DeleteCandidate): InputOutput {
+        if (!engine.isComposing) return output()
+        val shown = engine.candidates.map(::convert)
+        val index = if (shown.getOrNull(action.index) == action.word) action.index else shown.indexOf(action.word)
+        if (index < 0) return output()
+        val word = engine.candidates[index]
+        val raw = engine.rawInput
+        if (!engine.deleteCandidate(index)) return output()
+        // 马上再取一遍候选：词还在，说明是词库自带的，只是降回了原位。
+        return output().copy(deleted = DeletedCandidate(word, action.word, raw, restored = word in engine.candidates))
+    }
+
+    private fun restoreCandidate(action: KeyAction.RestoreCandidate) {
+        if (!engine.isComposing || engine.rawInput != action.raw) return
+        val index = engine.candidates.indexOf(action.word)
+        if (index < 0) return
+        val kept = engine.selections
+        engine.select(index)
+        engine.replaceInput(action.raw, kept)
+    }
+
+    private fun rebuild(before: () -> Unit) {
+        val raw = if (engine.isComposing) engine.rawInput else ""
+        val kept = engine.selections
+        before()
+        // 会话换了的话，九宫格要给新会话换上九宫格方案。
+        syncSchema(nineKey)
+        if (raw.isNotEmpty()) engine.replaceInput(raw, kept)
+    }
+
     private fun selectFirstIfComposing(): String? {
         if (!engine.isComposing) return null
         var commit = engine.select(0).orEmpty()

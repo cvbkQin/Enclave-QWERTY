@@ -1,18 +1,22 @@
 package cn.enclavekb.enclave.ime.keyboard
 
+import cn.enclavekb.enclave.ime.DeletedCandidate
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyboardModelTest {
     private class Platform : KeyboardPlatform {
         val prefs = HashMap<String, String>()
-        override val scheduler = Scheduler { _, _ -> Cancellable { } }
+        /** 排了但不跑的定时任务（要跑的测试自己调）。 */
+        val scheduled = ArrayList<Pair<Long, () -> Unit>>()
+        override val scheduler = Scheduler { delay, block -> scheduled += delay to block; Cancellable { } }
         override fun feedback(kind: FeedbackKind) {}
         override fun getString(key: String) = prefs[key]
         override fun putString(key: String, value: String) { prefs[key] = value }
@@ -23,7 +27,11 @@ class KeyboardModelTest {
     private class Output : KeyboardOutput {
         val sent = ArrayList<KeyAction>()
         val committed = ArrayList<String>()
+        val pinned = ArrayList<String>()
+        val removed = ArrayList<String>()
         override fun send(action: KeyAction) { sent += action }
+        override fun pinCommonWord(word: String) { pinned += word }
+        override fun removeCommonWord(word: String) { removed += word }
         override fun commitText(text: String) { committed += text }
         override fun moveCursor(steps: Int) {}
         override fun switchInputMethod() {}
@@ -375,5 +383,58 @@ class KeyboardModelTest {
         model.commitPopup()
         assertTrue(model.chinese)
         assertEquals(null, model.popup)
+    }
+
+    /**
+     * 候选长按（iOS CL1–CL4）：拼音候选「删除 | 置顶」，没有汉字的只有「删除」，常用词只有「从常用词移除」，
+     * 填了简码的常用语不弹；气泡开着时点候选只关气泡；删了换成 3 秒撤销条，按键就收掉。
+     */
+    @Test
+    fun candidateLongPressMenu() {
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.commonWordTexts = setOf("飞地", "北京市朝阳区")
+        model.removableWords = setOf("飞地")
+        model.apply(InputOutput(preedit = "ni", candidates = listOf("你", "ni", "飞地", "北京市朝阳区"), raw = "ni"))
+        model.showCandidateMenu(0, 10f)
+        assertEquals(listOf(CandidateMenuAction.DELETE, CandidateMenuAction.PIN), model.candidateMenu?.actions)
+        model.showCandidateMenu(1, 10f)
+        assertEquals(listOf(CandidateMenuAction.DELETE), model.candidateMenu?.actions)
+        model.showCandidateMenu(2, 10f)
+        assertEquals(listOf(CandidateMenuAction.REMOVE_COMMON), model.candidateMenu?.actions)
+        model.dismissCandidateMenu()
+        model.showCandidateMenu(3, 10f)
+        assertNull(model.candidateMenu)
+
+        model.showCandidateMenu(0, 10f)
+        val sent = output.sent.size
+        model.selectCandidate(1)
+        assertNull(model.candidateMenu)
+        assertEquals(sent, output.sent.size)
+
+        model.showCandidateMenu(2, 10f)
+        model.performCandidateMenu(CandidateMenuAction.REMOVE_COMMON)
+        assertEquals(listOf("飞地"), output.removed)
+        model.showCandidateMenu(0, 10f)
+        model.performCandidateMenu(CandidateMenuAction.PIN)
+        assertEquals(listOf("你"), output.pinned)
+
+        model.showCandidateMenu(0, 10f)
+        model.performCandidateMenu(CandidateMenuAction.DELETE)
+        assertEquals(KeyAction.DeleteCandidate(0, "你"), output.sent.last())
+        assertNull(model.candidateMenu)
+        val deleted = DeletedCandidate("你", "你", "ni", restored = true)
+        model.apply(InputOutput(preedit = "ni", candidates = listOf("呢", "你"), raw = "ni", deleted = deleted))
+        assertEquals(deleted, model.candidateUndo)
+        model.undoCandidateDelete()
+        assertEquals(KeyAction.RestoreCandidate("你", "ni"), output.sent.last())
+        assertNull(model.candidateUndo)
+
+        // 3 秒到了收掉；没到时按键也收掉。
+        model.apply(InputOutput(preedit = "ni", candidates = listOf("呢", "你"), raw = "ni", deleted = deleted))
+        platform.scheduled.last { it.first == KeyboardModel.CANDIDATE_UNDO_MS }.second()
+        assertNull(model.candidateUndo)
+        model.apply(InputOutput(preedit = "ni", candidates = listOf("呢", "你"), raw = "ni", deleted = deleted))
+        model.perform(KeyKind.Letter("a"))
+        assertNull(model.candidateUndo)
     }
 }

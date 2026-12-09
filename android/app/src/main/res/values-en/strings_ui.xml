@@ -750,6 +750,12 @@
     <string name="ime_dp_ziranma">Ziranma</string>
     <string name="ime_dp_commit_full">Insert the full pinyin</string>
     <string name="ime_dp_full_tip">Tap the pinyin to insert %1$s</string>
+    <string name="ime_cand_delete">Delete</string>
+    <string name="ime_cand_pin">Pin</string>
+    <string name="ime_cand_remove_common">Remove from My Words</string>
+    <string name="ime_cand_deleted">Deleted “%1$s”</string>
+    <string name="ime_cand_restored">“%1$s” back to its default spot</string>
+    <string name="ime_cand_undo">Undo</string>
     <string name="touch_title">Key detection</string>
     <string name="touch_note">Tap spots only, never text</string>
     <string name="touch_taps">taps · %1$s keys adjusted</string>

@@ -71,6 +71,14 @@ data class KeyboardColors(
     /** 布局菜单、提示的底：白 / #5C5C60。 */
     val menuFill: Color,
 ) {
+    /** 长按候选的气泡（iOS candidateMenuFill / Text）：浅色模式 #2C2C2E 白字，深色模式 #F2F2F7 黑字。 */
+    val candidateMenuFill: Color get() = if (dark) Color(0xFFF2F2F7) else Color(0xFF2C2C2E)
+    val candidateMenuText: Color get() = if (dark) Color(0xFF1C1C1E) else Color.White
+    /** 撤销条上的 ✓ #34C759（iOS Brand.success）。 */
+    val success: Color get() = Color(0xFF34C759)
+    /** 候选里常用词的小圆点 #FF9F0A（iOS Brand.warning）。 */
+    val warning: Color get() = Color(0xFFFF9F0A)
+
     companion object {
         val Light = KeyboardColors(
             dark = false,

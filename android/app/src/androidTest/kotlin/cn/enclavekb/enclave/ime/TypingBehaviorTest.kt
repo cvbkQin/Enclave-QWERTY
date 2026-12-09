@@ -7,7 +7,10 @@ import android.view.inputmethod.InputMethodManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ime.keyboard.CandidateMenuAction
 import cn.enclavekb.enclave.ime.keyboard.HostField
+import cn.enclavekb.enclave.logic.common.CommonWords
+import cn.enclavekb.enclave.words.WordStore
 import cn.enclavekb.enclave.rime.RimeDeployer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -152,5 +155,36 @@ class TypingBehaviorTest {
         "hel".forEach { tap(service, KeyAction.Letter(it)) }
         SystemClock.sleep(300)
         assertEquals(emptyList<String>(), service.uiState.candidates)
+    }
+
+    /**
+     * 候选长按「置顶」：加进常用词，正在拼的不动、这个词马上排第一、标上常用词；
+     * 再长按它只有「从常用词移除」，移掉后回到原来的顺序（iOS performCandidateMenu、refreshCandidatesAfterPhraseChange）。
+     */
+    @Test
+    fun pinAndRemoveFromCandidateMenu() = launch { _, service ->
+        val model = service.model
+        "nihao".forEach { press(service, KeyAction.Letter(it)) }
+        val before = waitFor("有候选") { model.candidates.takeIf { it.size > 3 } }
+        // 两个字、拼音就是 nihao 的词（置顶后打 nihao 才排第一）。
+        val index = before.indices.drop(1).firstOrNull { i ->
+            before[i].length == 2 && CommonWords.containsHanzi(before[i]) && before[i] !in model.commonWordTexts
+        }
+        assumeTrue("候选里没有能置顶的两字词：$before", index != null)
+        val word = before[index!!]
+        instrumentation.runOnMainSync {
+            model.showCandidateMenu(index, 0f)
+            model.performCandidateMenu(CandidateMenuAction.PIN)
+        }
+        waitFor("「$word」排到第一，现在是 ${model.candidates.take(3)}") { model.candidates.firstOrNull()?.takeIf { it == word } }
+        assertEquals("nihao", model.rawInput)
+        waitFor("「$word」存进常用词") { WordStore.words.value.any { it.text == word }.takeIf { it } }
+        waitFor("「$word」标成常用词") { (word in model.commonWordTexts).takeIf { it } }
+        instrumentation.runOnMainSync { model.showCandidateMenu(0, 0f) }
+        assertEquals(listOf(CandidateMenuAction.REMOVE_COMMON), model.candidateMenu?.actions)
+        instrumentation.runOnMainSync { model.performCandidateMenu(CandidateMenuAction.REMOVE_COMMON) }
+        waitFor("「$word」移出常用词") { WordStore.words.value.none { it.text == word }.takeIf { it } }
+        waitFor("首选回到「${before[0]}」，现在是 ${model.candidates.take(3)}") { model.candidates.firstOrNull()?.takeIf { it == before[0] } }
+        assertEquals("nihao", model.rawInput)
     }
 }

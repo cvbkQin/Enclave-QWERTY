@@ -750,6 +750,12 @@
     <string name="ime_dp_ziranma">自然码</string>
     <string name="ime_dp_commit_full">上屏全拼</string>
     <string name="ime_dp_full_tip">点拼音，直接上屏字母 %1$s</string>
+    <string name="ime_cand_delete">删除</string>
+    <string name="ime_cand_pin">置顶</string>
+    <string name="ime_cand_remove_common">从常用词移除</string>
+    <string name="ime_cand_deleted">已删除「%1$s」</string>
+    <string name="ime_cand_restored">已恢复默认位置「%1$s」</string>
+    <string name="ime_cand_undo">撤销</string>
     <string name="touch_title">按键判定</string>
     <string name="touch_note">只记落点，不记内容</string>
     <string name="touch_taps">次按键 · %1$s 个键已校准</string>

@@ -71,6 +71,8 @@ fun EnclaveKeyboard(
             }
         }
             if (ai != null) AiOverlays(ai, rootHeight, Modifier.matchParentSize())
+            // 长按候选的小气泡（CL1–CL3）：往下盖在按键上，点气泡外面只关气泡。
+            CandidateMenuOverlay(model, Modifier.matchParentSize())
         }
     }
 }

@@ -106,6 +106,8 @@ class KeyboardScreenshotTest {
             if (!m.chinese) m.perform(KeyKind.ToggleChinese)
             service.onAction(UiAction.Key(KeyAction.ClearComposition))
             m.cancelPopup()
+            m.dismissCandidateMenu()
+            m.closeCandidateUndo()
             m.closePanel()
             m.setLayout(layout)
             m.setDisplay(PinyinDisplay.ROW)
@@ -127,6 +129,20 @@ class KeyboardScreenshotTest {
         shot("02-qwerty-composing$suffix")
         main { m.toggleCandidates() }
         shot("03-candidates-expanded$suffix")
+        // 07-4 候选长按（iOS CL1、CL4）：第二个词上弹「删除 | 置顶」气泡；删了以后的撤销条（不真删，直接给撤销条，免得动词库）。
+        main { m.toggleCandidates() }
+        main {
+            val bar = m.candidateBarBounds!!
+            m.showCandidateMenu(1, bar.left + bar.width * 0.3f)
+        }
+        shot("190-candidate-menu$suffix")
+        main {
+            val word = m.candidateMenu!!.word
+            m.dismissCandidateMenu()
+            m.apply(InputOutput(preedit = m.composition, candidates = m.candidates.filter { it != word }, raw = m.rawInput,
+                deleted = DeletedCandidate(word, word, m.rawInput, restored = false)))
+        }
+        shot("191-candidate-undo$suffix")
 
         reset(service)
         main { m.keyPressed(m.layout.keys.first { it.id == "g" }, false) }
