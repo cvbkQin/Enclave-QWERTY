@@ -177,17 +177,15 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
     if (showsWelcome) {
-        val context = androidx.compose.ui.platform.LocalContext.current
         val policy = nav.stack.lastOrNull() == Route.PrivacyPolicy
         if (policy) {
             BackHandler { nav.pop() }
             PrivacyPolicyScreen(nav::pop)
         } else {
             PrivacyWelcomeScreen(
-                onDone = {
-                    showsWelcome = false
-                    if (!Prefs.bool(PrefKeys.setupSeen) || !ImeStatus.of(context).enabled) nav.push(Route.SetupGuide)
-                },
+                onDone = { showsWelcome = false },
+                // 同意了才接着进首次设置（iOS showSetupGuideIfNeeded）；选「仅使用基础功能」的直接到首页，首页自己会显示没做完的两步。
+                onAgree = { if (SetupProgress.opensGuide(agreed = true, seen = Prefs.bool(PrefKeys.setupSeen), aiConfigured = aiConfigured())) nav.push(Route.SetupGuide) },
                 openPolicy = { nav.push(Route.PrivacyPolicy) },
             )
         }

@@ -113,6 +113,12 @@ data class SetupProgress(val enabled: Boolean, val switched: Boolean, val ai: Bo
     companion object {
         val switchedOnce = PrefKeys.Bool("android.setup.switchedOnce", false)
 
+        /**
+         * 打开 App（或在隐私说明点了同意）后要不要自动进首次设置（iOS AppRouter.showSetupGuideIfNeeded）：
+         * 同意了隐私政策、没看过首次设置、润色接口也没配。没同意的不弹，首页整页就是没做完的两步。
+         */
+        fun opensGuide(agreed: Boolean, seen: Boolean, aiConfigured: Boolean): Boolean = agreed && !seen && !aiConfigured
+
         /** 只给 debug 包截图用（enclave.demoSetup）：done 前两步算做完，enabled 只算第 1 步做完。 */
         @Volatile var demoSetup: String? = null
 
@@ -235,8 +241,8 @@ private fun StepRow(index: Int, progress: SetupProgress) {
                 SetupProgress.State.CURRENT -> {
                     Text(
                         when (index) {
-                            0 -> stringResource(R.string.setup_step_enable_detail, stringResource(R.string.ime_name))
-                            1 -> stringResource(R.string.setup_step_default_detail)
+                            0 -> stringResource(R.string.setup_step_enable_detail, systemImeName())
+                            1 -> stringResource(R.string.setup_step_default_detail, systemImeName())
                             else -> stringResource(R.string.setup_step_ai_detail)
                         },
                         fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -466,7 +472,7 @@ private fun SetupIllustration(index: Int) {
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        val ime = stringResource(R.string.ime_name)
+        val ime = systemImeName()
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
             if (index == 0) {
                 IllustrationRow("Gboard", highlight = null) { androidx.compose.material3.Switch(true, null, Modifier.scale(0.75f)) }
@@ -506,4 +512,26 @@ private fun IllustrationRow(title: String, highlight: Int?, leading: (@Composabl
             ) { Text(highlight.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+/** 润色接口配好了没有（iOS settings.isConfigured），不在 Compose 里用。 */
+fun aiConfigured(): Boolean = AiServices.isReady && AiServices.settings.polish.isConfigured
+
+/**
+ * 系统设置的「管理键盘」、输入法列表里飞地叫什么（iOS bug #36 的同类）：系统按手机的语言显示输入法名字，
+ * 不跟 App 里选的语言（App 选英文、手机是中文时，系统里叫「飞地输入法」，不叫「Enclave」；手机是法文时用默认的中文名）。
+ * 取系统登记的名字（InputMethodInfo.loadLabel，和系统设置用的同一个）；取不到时用不换语言的 applicationContext 读 ime_name。
+ */
+fun systemImeName(context: Context): String = runCatching {
+    context.getSystemService(InputMethodManager::class.java).inputMethodList
+        .firstOrNull { it.packageName == context.packageName }
+        ?.loadLabel(context.packageManager)?.toString()
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: context.applicationContext.getString(R.string.ime_name)
+
+/** 回到前台时重读（可能刚在系统里换了语言）。 */
+@Composable
+fun systemImeName(): String {
+    val context = LocalContext.current
+    val tick = ResumeTick.value
+    return remember(tick) { systemImeName(context) }
 }

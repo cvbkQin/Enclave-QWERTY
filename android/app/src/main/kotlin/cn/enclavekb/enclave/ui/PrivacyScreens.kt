@@ -72,7 +72,7 @@ import java.util.Date
 @Volatile internal var demoAskBasic = false
 
 @Composable
-fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
+fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: () -> Unit = {}) {
     var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
@@ -112,7 +112,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(EnclaveColors.purple)
-                    .clickable { PrivacyConsent.agree(); onDone() },
+                    .clickable { PrivacyConsent.agree(); onAgree(); onDone() },
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(R.string.privacy_agree), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.fillMaxWidth().height(48.dp).clickable { asksAgain = true }, contentAlignment = Alignment.Center) {
@@ -126,7 +126,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             onDismissRequest = { asksAgain = false },
             title = { Text(stringResource(R.string.privacy_basic_title)) },
             text = { Text(stringResource(R.string.privacy_basic_message)) },
-            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
+            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onAgree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
             dismissButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.useBasicOnly(); onDone() }) { Text(stringResource(R.string.privacy_basic_only)) } },
         )
     }
