@@ -175,7 +175,6 @@
     <string name="dicts_add">Add</string>
     <string name="dicts_import_failed">Can\'t read this file</string>
     <string name="dicts_import_failed_detail">Only .scel and .dict.yaml files with usable entries are supported.</string>
-    <string name="dicts_has_update">New version</string>
     <string name="dicts_unavailable">Unavailable</string>
     <string name="dicts_download">Download</string>
     <string name="dicts_update">Update</string>
@@ -215,7 +214,6 @@
     <string name="dicts_never_checked">Never</string>
     <string name="dicts_check_button">Check Now</string>
     <string name="dicts_up_to_date">Just now · Up to date</string>
-    <string name="dicts_updated_n">%1$s updated</string>
     <string name="dicts_downloading_n">Downloading %1$s updates</string>
     <string name="dicts_check_unreachable">Couldn\'t reach the server</string>
     <string name="dicts_check_tomorrow">Will try again tomorrow</string>
@@ -233,6 +231,20 @@
     <string name="dicts_import_file_sub">Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on your phone; nothing is uploaded.</string>
     <string name="dicts_import_more">For anything not listed (other games, anime…), find a cell dictionary (.scel) online and import it here.</string>
     <string name="dict_badge_imported">Imported</string>
+    <string name="dict_badge_builtin">Built in</string>
+    <string name="dict_badge_downloaded">Downloaded</string>
+    <string name="dict_badge_just_updated">Updated</string>
+    <string name="dict_badge_has_update">Update</string>
+    <string name="dict_badge_new">New</string>
+    <string name="dicts_recent_title">Updated automatically on %1$s: %2$s</string>
+    <string name="dicts_recent_done">Already in the keyboard · tap to see what\'s new</string>
+    <string name="dicts_recent_installing">Installing into the keyboard…</string>
+    <string name="dicts_recent_done_expanded">Already in the keyboard. This goes away when you leave the page.</string>
+    <string name="dicts_recent_installing_expanded">Installing into the keyboard… This goes away when you leave the page.</string>
+    <string name="dicts_recent_item_builtin">%1$s (built in) · %2$s</string>
+    <string name="dicts_recent_words">%1$s words</string>
+    <string name="dicts_recent_expand">Shows how many words each one gained</string>
+    <string name="dicts_recent_collapse">Collapse</string>
     <string name="dict_baike_cn">Encyclopedia</string>
     <string name="dict_baike_global">Wikipedia</string>
     <string name="dict_lol">League of Legends</string>

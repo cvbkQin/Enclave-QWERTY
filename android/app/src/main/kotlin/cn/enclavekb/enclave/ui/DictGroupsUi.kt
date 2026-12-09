@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -146,13 +147,21 @@ private fun BuiltinRow(b: ExtDictStore.Builtin, ext: ExtDictStore.State, lang: S
         builtinName(b.id),
         subtitle = listOfNotNull(prefix, stringResource(R.string.dict_about, wordsText(entries, lang)), editionText(version)).joinToString(" · "),
         chevron = false, onClick = onMenu,
+        badges = { InstalledBadges(builtin = true, justUpdated = ext.justUpdated(b.id), hasUpdate = ext.builtinUpdate(b.id) != null) },
     ) { Switch(ext.isOn(b.id), { ExtDictStore.setEnabled(b.id, it) }) }
+}
+
+/** 装着的词库名后面（iOS ExtDictRow）：「内置」或「已下载」一直有；再跟「刚更新」或者「有更新」（两个不会同时出现）。 */
+@Composable
+private fun InstalledBadges(builtin: Boolean, justUpdated: Boolean, hasUpdate: Boolean) {
+    KindBadge(builtin)
+    if (justUpdated) JustUpdatedBadge() else if (hasUpdate) HasUpdateBadge()
 }
 
 @Composable
 private fun RemovedRow(name: String, onRestore: () -> Unit) {
     SettingRow(name, subtitle = stringResource(R.string.dict_builtin_restorable), chevron = false, onClick = onRestore) {
-        Text(stringResource(R.string.dicts_restore), color = MaterialTheme.colorScheme.primary)
+        CapsuleButton(stringResource(R.string.dicts_restore), onClick = onRestore)
     }
 }
 
@@ -175,20 +184,29 @@ private fun CatalogRow(
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
+        // 「有更新」改成标签，副标题照旧写词数和版本（02 HD3，原来副标题换成「有新版本」）。
         installed != null -> SettingRow(
             name,
-            subtitle = if (ext.update(item)) stringResource(R.string.dicts_has_update)
-            else listOfNotNull(prefix, stringResource(R.string.dict_about, wordsText(installed.entries, lang)), editionText(installed.version)).joinToString(" · "),
+            subtitle = listOfNotNull(prefix, stringResource(R.string.dict_about, wordsText(installed.entries, lang)), editionText(installed.version)).joinToString(" · "),
             chevron = false, onClick = onMenu,
+            badges = { InstalledBadges(builtin = false, justUpdated = ext.justUpdated(item.id), hasUpdate = ext.update(item)) },
         ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false) {
+        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, badges = newBadge(ext, item.id)) {
             Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        else -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.download(item) }) {
-            Text(stringResource(R.string.dicts_download), color = MaterialTheme.colorScheme.primary)
+        // 「下载」浅紫胶囊（iOS CapsuleButton，02 HD3）；服务器新加、还没看过的标「新」。
+        else -> SettingRow(
+            name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.download(item) },
+            badges = newBadge(ext, item.id),
+        ) {
+            CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
         }
     }
 }
+
+/** 没下的词库：服务器新加、在热门词库页还没看过的标「新」（iOS OnlineRow isNew）。 */
+private fun newBadge(ext: ExtDictStore.State, id: String): (@Composable RowScope.() -> Unit)? =
+    if (ext.isFresh(id)) ({ NewBadge() }) else null
 
 @Composable
 private fun availableSubtitle(item: ExtDictCatalog.Item, lang: String, prefix: String? = null) = listOfNotNull(
@@ -234,6 +252,8 @@ private fun GameFamilyRow(ext: ExtDictStore.State, lang: String, onClick: () -> 
         stringResource(R.string.dict_game_family),
         subtitle = stringResource(R.string.dict_family_dicts, entries.size.toString()) + " · " + installedCount(installed) + "\n" + sample,
         onClick = onClick,
+        // 里面有「新」的，入口这一行也标「新」（02 HD3 ⑥，iOS familyRow）。
+        badges = if (entries.any { ext.isFresh(it.id) }) ({ NewBadge() }) else null,
     )
 }
 
@@ -255,7 +275,7 @@ private fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onC
         if (words > 0) stringResource(R.string.dict_about, wordsText(words, lang)) else null,
     ).joinToString(" · ")
     val third = if (family == "gongye") "\n" + stringResource(R.string.dict_gongye_source_short) else ""
-    SettingRow(familyName(family, ext, lang), subtitle = second + third, onClick = onClick)
+    SettingRow(familyName(family, ext, lang), subtitle = second + third, onClick = onClick, badges = if (items.any { ext.isFresh(it.id) }) ({ NewBadge() }) else null)
 }
 
 /** 「游戏名」词库：收了没有单独词库的游戏的名字。 */

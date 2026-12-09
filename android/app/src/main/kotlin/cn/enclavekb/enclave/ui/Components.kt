@@ -214,6 +214,11 @@ fun SettingRow(
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /**
+     * 标题后面的小标签（词库的「内置」「刚更新」「新」，iOS ExtDictRow）：标签之间、和标题都隔 6；
+     * 有标签时标题只占一行，放不下时标题末尾省略，标签一直显示全（02 词库更新标签 HD1）。
+     */
+    badges: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val valueMax = maxWidth * 0.6f
@@ -231,7 +236,14 @@ fun SettingRow(
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            if (badges != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    badges()
+                }
+            } else {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            }
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

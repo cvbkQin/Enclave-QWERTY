@@ -27,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,16 +65,24 @@ import kotlinx.coroutines.withContext
 
 // MARK: 热门词库
 
-/** 热门词库页。打开这页拉一次清单（自动更新关着也拉：用户自己打开的页面），这是除分组页外唯一拉清单的地方（05 隐私政策）。 */
+/**
+ * 热门词库页。打开这页拉一次清单（自动更新关着也拉：用户自己打开的页面），这是除分组页外唯一拉清单的地方（05 隐私政策）。
+ * stillOpen：这页离开组合时它还在不在页面栈里（点进游戏词库这些二级页、换标签、转屏不算离开）；不在了就是离开了这页，
+ * 去掉顶上的自动更新提示、「刚更新」和「新」（iOS HotDictsView.onDisappear → DictAutoUpdate.pageLeft）。
+ */
 @Composable
-fun HotDictsScreen(onBack: () -> Unit, push: (Route) -> Unit) {
+fun HotDictsScreen(onBack: () -> Unit, push: (Route) -> Unit, stillOpen: () -> Boolean = { false }) {
     val lang = AppLanguage.code(LocalContext.current)
     val ext by ExtDictStore.state.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
     var menuFor by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    val open by rememberUpdatedState(stillOpen)
+    DisposableEffect(Unit) { onDispose { if (!open()) ExtDictStore.pageLeft() } }
     Page(stringResource(R.string.dicts_hot), onBack) {
         if (isBusy(deploy)) DeployBannerGroup()
+        // 自动更新（或手动检查）下了新版：顶上一条浅绿提示，点开看每个词库多了多少词（02 HD1–HD2）。
+        ext.recent?.let { RecentUpdateBanner(it, ext, lang) }
         val prefs by Prefs.data.collectAsState()
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) Note(stringResource(R.string.dicts_need_privacy))
         AutoUpdateGroup()
@@ -142,8 +152,6 @@ private fun LastCheckRow(lastCheck: Long?) {
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.dicts_up_to_date), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
             }
-            is ExtDictStore.UpdateStatus.Updated ->
-                Text(stringResource(R.string.dicts_updated_n, s.count.toString()), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
             ExtDictStore.UpdateStatus.Failed -> {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(stringResource(R.string.dicts_check_unreachable), style = MaterialTheme.typography.bodySmall, color = DashColors.orangeText())

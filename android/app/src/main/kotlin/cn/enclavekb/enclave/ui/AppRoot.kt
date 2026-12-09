@@ -154,6 +154,9 @@ class Navigator(initial: Route?, initialTab: Tab = Tab.HOME) {
 
     fun push(route: Route) { stack.add(route) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+
+    /** 哪个标签的页面栈里还有这一页（热门词库页看自己是不是被关掉了：点进二级页、换标签都还在）。 */
+    fun contains(route: Route) = stacks.values.any { route in it }
 }
 
 /**
@@ -232,7 +235,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
             Route.PrivacyPolicy -> PrivacyPolicyScreen(back)
             Route.PrivacyWelcome -> PrivacyWelcomeScreen(onDone = back, openPolicy = { nav.push(Route.PrivacyPolicy) })
             Route.Dicts -> DictsScreen(back, nav::push)
-            Route.HotDicts -> HotDictsScreen(back, nav::push)
+            Route.HotDicts -> HotDictsScreen(back, nav::push) { nav.contains(Route.HotDicts) }
             Route.ImportedDicts -> ImportedDictsScreen(back)
             Route.GameDicts -> GameDictsScreen(back)
             is Route.DictFamily -> DictFamilyScreen(top.family, back)

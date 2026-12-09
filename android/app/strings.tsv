@@ -185,7 +185,6 @@ dicts_name	名称	Name	名前
 dicts_add	添加	Add	追加
 dicts_import_failed	读不了这个文件	Can't read this file	このファイルを読み込めません
 dicts_import_failed_detail	只支持 .scel 和 .dict.yaml，里面要有能用的词条。	Only .scel and .dict.yaml files with usable entries are supported.	使える語を含む .scel と .dict.yaml のみ対応しています。
-dicts_has_update	有新版本	New version	新しい版があります
 dicts_unavailable	暂不可用	Unavailable	利用できません
 dicts_download	下载	-	-
 dicts_update	更新	-	-
@@ -226,7 +225,6 @@ dicts_last_check	上次检查	-	-
 dicts_never_checked	还没查过	-	-
 dicts_check_button	检查更新	-	-
 dicts_up_to_date	刚刚 · 已是最新	-	-
-dicts_updated_n	更新了 %1$s 个	%1$s updated	%1$s 件更新
 dicts_downloading_n	发现 %1$s 个更新，正在下载	-	-
 dicts_check_unreachable	没连上服务器	-	-
 dicts_check_tomorrow	明天再自动试	-	-
@@ -244,6 +242,20 @@ dicts_import_file	从文件导入	-	-
 dicts_import_file_sub	支持细胞词库（.scel）和 Rime 词库（.dict.yaml），在本机转换，不上传	Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on your phone; nothing is uploaded.	セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。端末上で変換し、アップロードしません。
 dicts_import_more	列表里没有的（比如别的游戏、动漫），可以在网上找细胞词库（.scel）用这里导入。	-	-
 dict_badge_imported	导入	-	-
+dict_badge_builtin	内置	-	-
+dict_badge_downloaded	已下载	-	-
+dict_badge_just_updated	刚更新	-	-
+dict_badge_has_update	有更新	-	-
+dict_badge_new	新	-	-
+dicts_recent_title	%1$s自动更新了 %2$s	-	-
+dicts_recent_done	已经装进键盘 · 点开看多了哪些词	-	-
+dicts_recent_installing	正在装进键盘…	-	-
+dicts_recent_done_expanded	已经装进键盘。离开这页后不再显示。	-	-
+dicts_recent_installing_expanded	正在装进键盘…离开这页后不再显示。	-	-
+dicts_recent_item_builtin	%1$s（内置） · %2$s	%1$s (built in) · %2$s	%1$s（内蔵） · %2$s
+dicts_recent_words	%1$s 词	%1$s words	%1$s 語
+dicts_recent_expand	展开看每个词库多了多少词	-	-
+dicts_recent_collapse	收起	Collapse	閉じる
 dict_baike_cn	百科词库	-	-
 dict_baike_global	维基百科词库	-	-
 dict_lol	英雄联盟	-	-
