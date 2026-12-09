@@ -1,8 +1,5 @@
 package cn.enclavekb.enclave.ime.ai
 
-import androidx.compose.ui.res.stringResource
-import cn.enclavekb.enclave.R
-import cn.enclavekb.enclave.ime.keyboard.desc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +39,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AskMode
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.ModelOutput
@@ -60,9 +62,11 @@ import cn.enclavekb.enclave.ai.ResultKeyAction
 import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
 import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
+import cn.enclavekb.enclave.ime.keyboard.desc
 import cn.enclavekb.enclave.ime.keyboard.dpSp
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** 回答卡那一块的尺寸（iOS KeyboardMetrics）：竖屏紧凑版卡 70 / 110 + 识意框 30；横屏 60 / 100 + 40。 */
 object AiPanelMetrics {
@@ -251,8 +255,9 @@ private fun ResultKey(ai: AiController, modifier: Modifier) {
         else -> Brush.linearGradient(listOf(Color(0xFF0E7490), Color(0xFF2563EB)))
     }
     val fg = if (enabled) Color.White else colors.secondary
-    val used = (shown == ResultKeyAction.REPLACE && ai.resultUse == AiController.ResultUse.REPLACED) ||
-        (shown == ResultKeyAction.INSERT && ai.resultUse == AiController.ResultUse.INSERTED)
+    // 替换过又插入过，两样都算用过（iOS resultUses）。
+    val used = (shown == ResultKeyAction.REPLACE && AiController.ResultUse.REPLACED in ai.resultUses) ||
+        (shown == ResultKeyAction.INSERT && AiController.ResultUse.INSERTED in ai.resultUses)
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
@@ -281,7 +286,8 @@ private fun ResultKey(ai: AiController, modifier: Modifier) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { if (primary == ResultKeyAction.REPLACE) ai.replace() else ai.insert() }
             }
-            .semantics { contentDescription = shown.title },
+            // 读屏：用过就在后面加「已用过」（iOS ResultKey accessibilityLabel）。
+            .semantics { contentDescription = if (ai.resultUses.isEmpty()) shown.title else shown.title + L("（已用过）", " (used)", "（使用済み）") },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -684,20 +690,41 @@ private fun CardEditor(ai: AiController) {
         }
     }
     val caret = ai.cardCaret.coerceIn(0, ai.cardDraft.length)
+    val draft = ai.cardDraft
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    // 打字、删除、挪光标时让光标留在看得见的地方（iOS CardEditText scrollToCaret）：进修改时光标在末尾，长文直接滚到底。
+    // 只在光标或文字变了时滚，光标闪烁不滚，手动往上翻看不会被拉回来。等这一版文字排好版再算位置。
+    LaunchedEffect(caret, draft) {
+        val shown = draft.substring(0, caret) + "|" + draft.substring(caret)
+        val l = androidx.compose.runtime.snapshotFlow { layout }.first { it?.layoutInput?.text?.text == shown } ?: return@LaunchedEffect
+        val box = l.getBoundingBox(caret)
+        requester.bringIntoView(androidx.compose.ui.geometry.Rect(box.left, box.top - margin, box.right, box.bottom + margin))
+    }
     Text(
         buildAnnotatedString {
-            append(ai.cardDraft.substring(0, caret))
+            append(draft.substring(0, caret))
             withStyle(SpanStyle(color = if (blink) tintText(c, ai.cardTint) else Color.Transparent, fontWeight = FontWeight.Light)) { append("|") }
-            append(ai.cardDraft.substring(caret))
+            append(draft.substring(caret))
         },
         Modifier
             .fillMaxSize()
+            .onGloballyPositioned { AiLayout.cardEditor = AiLayout.screenRect(it) }
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp)
+            .bringIntoViewRequester(requester)
+            .onGloballyPositioned { coords ->
+                val l = layout ?: return@onGloballyPositioned
+                if (l.layoutInput.text.length <= caret) return@onGloballyPositioned
+                val origin = coords.positionOnScreen()
+                AiLayout.cardCaret = l.getBoundingBox(caret).translate(origin)
+                AiLayout.cardShownChar = { i -> if (i in 0 until l.layoutInput.text.length) l.getBoundingBox(i).translate(origin) else null }
+            }
             .pointerInput(Unit) {
+                // 光标在哪按点的那一刻读：原来用进修改时记下的光标，挪过光标以后点光标后面的字，落点往右偏一个字。
                 detectTapGestures(
-                    onTap = { pos -> layout?.let { l -> ai.updateCardCaret(adjust(l.getOffsetForPosition(pos), caret)) } },
-                    onDoubleTap = { pos -> layout?.let { l -> ai.selectWordInCard(adjust(l.getOffsetForPosition(pos), caret)) } },
+                    onTap = { pos -> layout?.let { l -> ai.updateCardCaret(adjust(l.getOffsetForPosition(pos), ai.cardCaret)) } },
+                    onDoubleTap = { pos -> layout?.let { l -> ai.selectWordInCard(adjust(l.getOffsetForPosition(pos), ai.cardCaret)) } },
                 )
             },
         onTextLayout = { layout = it },
@@ -772,7 +799,10 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
                             append(ai.instruction.substring(caret))
                         }
                     },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { layout = it },
+                    // 写长了照 iOS：光标在末尾（或全选）时从开头省略，光标那头总露着；光标在中间才省略后面。
+                    maxLines = 1,
+                    overflow = if (ai.askSelected || caret == ai.instruction.length) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
+                    onTextLayout = { layout = it },
                     fontSize = dpSp(15f), color = colors.text,
                 )
             }
