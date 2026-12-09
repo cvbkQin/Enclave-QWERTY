@@ -72,6 +72,8 @@ object AiServices {
             secrets = secrets,
         )
         refreshLanguage(app)
+        // 叫用户打开 App 的句子里的 App 名跟手机语言（iOS bug #58，07-4 的 SystemAppName）。
+        cn.enclavekb.enclave.ai.Loc.systemAppName = { cn.enclavekb.enclave.ime.keyboard.systemAppName(app) }
         // 问答联网没选过：按地区定下来（iOS EnclaveApp：中国大陆默认「禁止」，其他地区默认「开」）。之后照用户选的。
         if (settings.webSearchMode == null) {
             setString("webSearchMode", (if (cn.enclavekb.enclave.Region.isMainland) WebSearchMode.OFF else WebSearchMode.ON).raw)

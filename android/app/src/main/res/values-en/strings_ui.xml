@@ -700,9 +700,9 @@
     <string name="ime_voice_timeout">Recognition timed out. Try again</string>
     <string name="ime_voice_busy">Still recognizing the last one. Please wait</string>
     <string name="ime_voice_no_permission">No microphone permission</string>
-    <string name="ime_voice_no_permission_detail">Turn it on in Enclave › Voice input</string>
+    <string name="ime_voice_no_permission_detail">Turn it on in %1$s › Voice input</string>
     <string name="ime_voice_no_model">Voice model not downloaded</string>
-    <string name="ime_voice_no_model_detail">Download it in Enclave › Voice input</string>
+    <string name="ime_voice_no_model_detail">Download it in %1$s › Voice input</string>
     <string name="ime_voice_in_call">Voice input isn\'t available during a call</string>
     <string name="ime_voice_mic_busy">Another app is using the microphone</string>
     <string name="ime_voice_try_later">Try again later</string>
@@ -716,7 +716,7 @@
     <string name="ime_voice_silent_detail">Another app is using the microphone</string>
     <string name="ime_voice_unclear">Didn\'t catch that. Try again</string>
     <string name="ime_voice_model_failed">Couldn\'t load the voice model</string>
-    <string name="ime_voice_model_failed_detail">Download it again in Enclave › Voice input</string>
+    <string name="ime_voice_model_failed_detail">Download it again in %1$s › Voice input</string>
     <string name="ime_voice_cloud_failed">Cloud recognition failed</string>
     <string name="ime_voice_service_died">Voice recognition was stopped by the system</string>
     <string name="ime_voice_service_died_detail">Try again</string>

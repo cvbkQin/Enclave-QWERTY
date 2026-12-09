@@ -320,6 +320,11 @@ class AiKeyboardScreenshotTest {
             assertFalse("快速模式不展开回答卡", service.ai.expanded)
             assertEquals("替换后记成「已替换」", AiController.ResultUse.REPLACED, service.ai.resultUse)
             shot("ai-153-quick-replaced")
+            // 替换后又插入：两颗键都算用过；撤销插入只去掉插入那一样（iOS resultUses）。
+            main { service.ai.insert() }
+            assertEquals(setOf(AiController.ResultUse.REPLACED, AiController.ResultUse.INSERTED), service.ai.resultUses)
+            main { service.ai.undo() }
+            assertEquals(setOf(AiController.ResultUse.REPLACED), service.ai.resultUses)
         }
     }
 
@@ -376,6 +381,52 @@ class AiKeyboardScreenshotTest {
             waitFor("输入框换成第二版") { fieldText(scenario).takeIf { it == second } }
             waitFor("第二次润色结束") { (!service.ai.isRunning).takeIf { it } }
             assertEquals("替换后手改再润，接着这次会话往后翻", listOf(first, second), service.ai.session?.versions)
+        }
+    }
+
+    /**
+     * 行为对齐（iOS CardEditText scrollToCaret）：回答卡修改中，打字、挪光标时光标留在看得见的地方；
+     * 点字时按点的那一刻的光标换算落点（原来用进修改时的光标，挪过光标以后点后面的字，落点往右偏一个字）。
+     * 顺手截识意框写长了的样子：光标在末尾时从开头省略，光标那头露着（iOS truncationMode .head）。
+     */
+    @Test
+    fun cardEditorCaretStaysVisible() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            try {
+                main {
+                    service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+                    service.ai.reload()
+                    service.ai.debugScene("card")
+                }
+                assertTrue("进修改", service.ai.target == AiController.Target.CARD)
+                // 写长：比卡片高得多，光标在末尾。
+                main { service.ai.insert("第三页的数字我又核对了一遍，".repeat(12)) }
+                val editor = waitFor("修改中正文的位置") { AiLayout.cardEditor }
+                val end = runCatching {
+                    waitFor("光标滚到看得见的地方") { AiLayout.cardCaret?.takeIf { it.top >= editor.top - 1f && it.bottom <= editor.bottom + 1f } }
+                }.getOrNull()
+                shot("ai-154-card-caret-end")
+                assertNotNull("长文末尾的光标要滚进卡片里：光标 ${AiLayout.cardCaret}，卡片 $editor", end)
+                main { service.ai.updateCardCaret(0) }
+                waitFor("光标挪到开头也看得见") { AiLayout.cardCaret?.takeIf { it.top >= editor.top - 1f && it.bottom <= editor.bottom + 1f } }
+                // 光标在开头：显示出来的是「|」+ 正文，第 6 格是正文第 5 个字后面那个字。点它的左半边，光标落在 5。
+                SystemClock.sleep(500)
+                val box = waitFor("第 6 格的位置") { AiLayout.cardShownChar?.invoke(6) }
+                shell("input tap ${(box.left + box.width * 0.25f).toInt()} ${box.center.y.toInt()}")
+                runCatching { waitFor("点字后光标落在第 5 个字后面", timeoutMs = 5_000) { (service.ai.cardCaret == 5).takeIf { it } } }
+                assertEquals("点字的落点按当前光标换算", 5, service.ai.cardCaret)
+
+                main {
+                    service.ai.cancelCardEdit()
+                    service.ai.debugScene("ask")
+                    service.ai.updateInstruction("帮我把这段改得客气一点，再提一句周五之前一定发给对方，别忘了附上第三页的表格")
+                }
+                SystemClock.sleep(600)
+                shot("ai-155-ask-long-caret-end")
+            } finally {
+                main { service.ai.debugScene("bar") }
+            }
         }
     }
 

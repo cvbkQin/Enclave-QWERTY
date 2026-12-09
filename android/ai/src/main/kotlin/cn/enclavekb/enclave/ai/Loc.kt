@@ -20,6 +20,17 @@ object Loc {
             else -> Lang.EN
         }
     }
+
+    /**
+     * 手机桌面上的 App 名（iOS Loc.nameInSettings，bug #36、#58）：跟手机语言，不跟 App 语言。叫用户去打开 App 的句子里用它，
+     * 其余文字照旧跟 App 语言。:ai 读不到安卓资源，由 App / 键盘启动时设进来（AiServices.init）；没设时按 App 语言的默认名。
+     */
+    @Volatile
+    var systemAppName: () -> String = { L("飞地输入法", "Enclave", "Enclave") }
+
+    /** 中文句子里紧跟汉字、没加「」的 App 名（iOS nameInSettingsAfterHan）：拉丁字母开头的前面空一格。 */
+    val systemAppNameAfterHan: String
+        get() = systemAppName().let { if (it.firstOrNull()?.let { c -> c.code < 0x80 } == true) " $it" else it }
 }
 
 fun L(zh: String, en: String, ja: String): String = when (Loc.lang) {

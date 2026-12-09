@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -437,6 +438,13 @@ object AiLayout {
 
     /** 键在键盘里的位置。不用 boundsInRoot：键滑出 AI 栏、被栏裁掉时它是空框，下拉框就跑到键盘顶上了（横屏九宫格的 AI 栏窄，常见）。 */
     fun rect(it: LayoutCoordinates) = Rect(it.positionInRoot(), it.size.toSize())
+
+    /** 回答卡修改中的正文：看得见的那块、光标、显示出来的第 i 个字（含光标那一格），都是屏幕坐标。仪器测试看光标滚没滚进来、点字落在哪。 */
+    var cardEditor: Rect? = null
+    var cardCaret: Rect? = null
+    var cardShownChar: ((Int) -> Rect?)? = null
+
+    fun screenRect(it: LayoutCoordinates) = Rect(it.positionOnScreen(), it.size.toSize())
 }
 
 /** 弹出的帮回键（复制别人的话后 1 分钟内）：绿色，点了帮回；长按「取消固定」（关掉「复制后弹出帮回键」）。 */
