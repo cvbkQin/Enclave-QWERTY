@@ -43,7 +43,7 @@
     <string name="home_fuzzy_off">模糊拼音未开启</string>
     <string name="home_fuzzy_on">模糊拼音 %1$s 组</string>
     <string name="home_try_typing">试打和启用状态</string>
-    <string name="home_ext_count">扩展词库 %1$s 个</string>
+    <string name="home_ext_count">扩展 %1$s</string>
     <string name="home_with_grammar">整句模型</string>
     <string name="kb_primary_language">主要语言</string>
     <string name="kb_lang_footer_chinese">打开键盘先是拼音，按「中/英」切到英文。</string>

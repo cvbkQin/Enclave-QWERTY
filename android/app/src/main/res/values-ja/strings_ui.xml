@@ -43,7 +43,7 @@
     <string name="home_fuzzy_off">あいまいピンインはオフ</string>
     <string name="home_fuzzy_on">あいまい入力 %1$s 組</string>
     <string name="home_try_typing">試し入力と設定状況</string>
-    <string name="home_ext_count">追加辞書 %1$s 個</string>
+    <string name="home_ext_count">拡張 %1$s</string>
     <string name="home_with_grammar">文モデル</string>
     <string name="kb_primary_language">主な言語</string>
     <string name="kb_lang_footer_chinese">キーボードはピンインで開きます。「中/英」で英語に切り替えます。</string>

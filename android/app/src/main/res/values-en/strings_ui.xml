@@ -43,7 +43,7 @@
     <string name="home_fuzzy_off">Fuzzy pinyin off</string>
     <string name="home_fuzzy_on">Fuzzy pinyin: %1$s</string>
     <string name="home_try_typing">Try typing &amp; setup status</string>
-    <string name="home_ext_count">%1$s extra dictionaries</string>
+    <string name="home_ext_count">+%1$s extra</string>
     <string name="home_with_grammar">sentence model</string>
     <string name="kb_primary_language">Primary language</string>
     <string name="kb_lang_footer_chinese">The keyboard opens in pinyin. Tap 中/英 for English.</string>

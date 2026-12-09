@@ -49,7 +49,7 @@ home_none_yet	还没有	None yet	まだありません
 home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
 home_fuzzy_on	模糊拼音 %1$s 组	-	-
 home_try_typing	试打和启用状态	Try typing & setup status	試し入力と設定状況
-home_ext_count	扩展词库 %1$s 个	%1$s extra dictionaries	追加辞書 %1$s 個
+home_ext_count	扩展 %1$s	+%1$s extra	拡張 %1$s
 home_with_grammar	整句模型	sentence model	文モデル
 # 键盘
 kb_primary_language	主要语言	-	-
