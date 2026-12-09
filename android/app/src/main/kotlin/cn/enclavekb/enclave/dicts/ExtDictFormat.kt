@@ -259,6 +259,70 @@ grammar:
     }
 }
 
+/**
+ * 整句模型从头下的那一刻记下的东西（iOS `Shared/DictUpdatePolicy.swift` 的 GrammarProgress，iOS bug #52）：
+ * 清单里的 sha256、版本，下载地址，第一次回应里文件的 ETag / Last-Modified 和总大小。存进设置，跨 App 重启保留。
+ * 原来安卓每次点下载、继续都取那一刻的清单：暂停期间清单换了版本，继续以后拿新清单校验旧文件；续传也不带 If-Range，
+ * 服务器上的文件换了还接着给后半截，拼出半新半旧的文件（GitHub 线路只看文件头，会装上）。纯 Kotlin，单元测试用。
+ */
+data class GrammarStart(
+    val sha256: String? = null,
+    val version: String? = null,
+    val url: String? = null,
+    /** 续传时放进 If-Range：服务器上的文件换了就回 200 给整个新文件，不再接着给后半截。 */
+    val validator: String? = null,
+    /** 整个文件多大（第一次回应的长度），续传回 206 时和 Content-Range 里的总长比，不一样就是文件换了。 */
+    val total: Long? = null,
+) {
+    /** 开始时记下了没有（sha256、版本成对记）。 */
+    val recorded: Boolean get() = sha256 != null || version != null
+
+    /** 没记过就记下这一份清单的：这版以前下了一半的，从这次继续起算（iOS PR #153 复核小问题 4）。 */
+    fun recordingIfMissing(sha256: String?, version: String?): GrammarStart = if (recorded) this else copy(sha256 = sha256, version = version)
+
+    data class Verdict(val ok: Boolean, val version: String?)
+
+    /** 要不要算下下来的文件的 sha256（只有大陆线路校验，而且手里有能比的）。 */
+    fun needsFileSha(verifiesSha: Boolean, currentSha: String?): Boolean = verifiesSha && (startSha != null || currentSha != null)
+
+    /**
+     * 下完校验（照 iOS GrammarProgress.verdict），currentSha、currentVersion 是现在清单里的：
+     * - 和开始时记下的对上：收下，记开始时的版本（中途清单换了也不误判，iOS PR #152 复核第 12 条）。
+     * - 对不上、但和现在清单的对上：也收下，记现在清单的版本（暂停期间服务器换了模型，继续时给的是整个新文件，iOS PR #153 复核 A）。
+     * - 两份都没有、或者这条线路不校验：不校验。
+     */
+    fun verdict(verifiesSha: Boolean, fileSha: String?, currentSha: String?, currentVersion: String?): Verdict {
+        val startVersion = if (recorded) version else currentVersion
+        if (!needsFileSha(verifiesSha, currentSha)) return Verdict(true, startVersion)
+        val file = fileSha?.lowercase()
+        val started = startSha
+        if (started != null && file == started.lowercase()) return Verdict(true, startVersion)
+        if (currentSha != null && file == currentSha.lowercase()) return Verdict(true, currentVersion)
+        return Verdict(false, null)
+    }
+
+    private val startSha: String? get() = if (recorded) sha256 else null
+
+    companion object {
+        /** 续传的请求头：Range 接着下；记着文件的 ETag / Last-Modified 就带 If-Range，文件换了服务器回 200 给整个新文件。 */
+        fun resumeHeaders(offset: Long, validator: String?): Map<String, String> = buildMap {
+            put("Range", "bytes=$offset-")
+            if (!validator.isNullOrEmpty()) put("If-Range", validator)
+        }
+
+        /** If-Range 只认强 ETag（W/ 开头的不行），没有就用 Last-Modified。 */
+        fun validatorOf(etag: String?, lastModified: String?): String? =
+            etag?.takeIf { it.isNotEmpty() && !it.startsWith("W/") } ?: lastModified?.takeIf { it.isNotEmpty() }
+
+        /** 续传回 206 时，Content-Range「bytes 100-999/1000」里的总长和记下的一样吗（没记、读不出就当一样）。 */
+        fun sameFile(total: Long?, contentRange: String?): Boolean {
+            if (total == null || contentRange == null) return true
+            val reported = contentRange.substringAfterLast('/', "").trim().toLongOrNull() ?: return true
+            return reported == total
+        }
+    }
+}
+
 /** 热门词库自动更新的判断（iOS `Shared/DictUpdatePolicy.swift`）。时间都是毫秒。 */
 object DictUpdatePolicy {
     const val INTERVAL = 7 * 86_400_000L
