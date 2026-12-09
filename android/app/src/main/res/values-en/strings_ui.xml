@@ -152,6 +152,8 @@
     <string name="fuzzy_pending">Changes take effect after reinstalling the dictionary, %1$s.</string>
     <string name="deploy_running">Installing…</string>
     <string name="deploy_failed">Install failed</string>
+    <string name="deploy_error_code">Deployment failed (error %1$s). Check your free storage and deploy again.</string>
+    <string name="deploy_compile_failed">Couldn\'t build the dictionary.</string>
     <string name="deploy_needed">Needs reinstall</string>
     <string name="deploy_ready">Ready</string>
     <string name="deploy_status_running">Installing…</string>

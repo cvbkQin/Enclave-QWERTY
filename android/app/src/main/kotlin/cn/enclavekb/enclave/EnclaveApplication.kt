@@ -72,13 +72,16 @@ object Deploy {
     /** 部署到最新（App 启动时）：放在进程级的协程里，用户中途退出 App 也接着部署完。 */
     fun ensureCurrent() = scope.launch { deployUntilCurrent() }
 
-    /** 部署途中又改了（开关了词库、下完了模型）：再部署一次，最多三次。 */
+    /**
+     * 部署途中又改了（开关了词库、下完了模型）：再部署一次，最多三次。不是强制的那几次拿到锁后再看一次是不是已经最新，
+     * 排在别的部署后面的不再重复部署（[RimeDeployer.deploy] 的 onlyIfNeeded）。
+     */
     suspend fun deployUntilCurrent(force: Boolean = false) {
-        var first = force
+        var forced = force
         repeat(3) {
-            if (!first && deployer.isDeployed) return
-            first = false
-            if (!deployer.deploy()) return
+            if (!forced && deployer.isDeployed) return
+            if (!deployer.deploy(onlyIfNeeded = !forced)) return
+            forced = false
         }
     }
 }

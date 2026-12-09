@@ -43,7 +43,12 @@ class RimeDeployer(context: Context) {
         data class Copying(val done: Int, val total: Int) : State
         data object Building : State
         data class Done(val version: String, val millis: Long) : State
-        data class Failed(val message: String) : State
+        /**
+         * 部署失败（iOS RimeDeployer 的 .failed）：code 是 null 时词库编译失败（「词库编译失败。」）；
+         * 不是 null 时拷贝、换上途中出错，带错误码（「部署出错了（错误 ENOSPC 28）。检查一下手机剩余空间，再部署一次。」）。
+         * 原来把异常的原文（英文、跟系统走）直接显示出来。文字由界面按 App 语言取（[cn.enclavekb.enclave.ui.deployFailureText]）。
+         */
+        data class Failed(val code: String?) : State
     }
 
     /** APK 里带的词库版本；07-1 还没把词库放进 assets 时是 "none"。 */
@@ -98,9 +103,14 @@ class RimeDeployer(context: Context) {
     /** 和部署互斥地做一件事：导出、恢复学到的词（07-6）要用部署好的共享目录，别赶上部署正在重写它。 */
     suspend fun <T> exclusive(block: suspend () -> T): T = lock.withLock { block() }
 
-    suspend fun deployIfNeeded(): Boolean = if (isDeployed) true else deploy()
+    suspend fun deployIfNeeded(): Boolean = if (isDeployed) true else deploy(onlyIfNeeded = true)
 
-    suspend fun deploy(): Boolean = lock.withLock {
+    /**
+     * 部署。onlyIfNeeded：拿到锁以后再看一次是不是已经是最新的，是就不部署（iOS 正在部署时再要求部署直接忽略，
+     * 部署完版本变了才再部署一次）。原来排在锁后面的那次（转屏、换语言时 Activity 重建又调一次）等前一次部署完还会再部署一遍。
+     */
+    suspend fun deploy(onlyIfNeeded: Boolean = false): Boolean = lock.withLock {
+        if (onlyIfNeeded && isDeployed) return@withLock true
         val started = SystemClock.elapsedRealtime()
         startedAt = started
         val options = schemaOptions
@@ -138,7 +148,7 @@ class RimeDeployer(context: Context) {
             }
             _state.value = State.Building
             if (!compile(next) || !next.built) {
-                _state.value = State.Failed("引擎部署失败")
+                _state.value = State.Failed(null)
                 return@withLock false
             }
             val millis = SystemClock.elapsedRealtime() - started
@@ -163,11 +173,19 @@ class RimeDeployer(context: Context) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "deploy failed", e)
-            _state.value = State.Failed(e.message ?: e.toString())
+            _state.value = State.Failed(errorCode(e))
             false
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { dirs.cleanUp(run) }
         }
+    }
+
+    /** 错误码（iOS errorCode：「域 代码」）：系统调用出错（多半是空间不够）带 errno 的名字和号，比如「ENOSPC 28」；别的用异常类名。 */
+    private fun errorCode(e: Throwable): String {
+        generateSequence(e) { it.cause }.filterIsInstance<android.system.ErrnoException>().firstOrNull()?.let {
+            return "${android.system.OsConstants.errnoName(it.errno) ?: "errno"} ${it.errno}"
+        }
+        return e.javaClass.simpleName
     }
 
     /**

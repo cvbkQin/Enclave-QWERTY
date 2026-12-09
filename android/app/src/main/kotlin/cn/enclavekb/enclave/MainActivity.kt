@@ -63,11 +63,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_SETTINGS)?.let(::applyDebugSettings)
         // AI 页的文字跟着 App 语言（07-8）。
         cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
-        // 首次启动、或装了带新词库的版本（data_version.txt 变了）、或扩展词库和整句模型变了时部署。
-        Deploy.ensureCurrent()
         // 没同意隐私政策前不联网：autoUpdateIfDue 自己看同意情况；点「同意」后马上查一次（05 审核意见第九节）。
         cn.enclavekb.enclave.settings.PrivacyConsent.afterAgree = { ExtDictStore.autoUpdateIfDue() }
-        ExtDictStore.autoUpdateIfDue()
         enableEdgeToEdge()
         // 只有 debug 包：截图脚本放一个示例配置和几条历史（假 Key，不发请求）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
@@ -159,6 +156,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 打开 App、回到前台都看一次（iOS EnclaveApp 的 didBecomeActive）：首次启动、装了带新词库的版本、扩展词库和整句模型变了时部署；
+        // 热门词库满 7 天自动查一次更新。原来只在 onCreate 里做，App 留在后台过了 7 天再切回来不查。
+        Deploy.ensureCurrent()
+        ExtDictStore.autoUpdateIfDue()
         ResumeTick.value++
         refreshMetrics()
     }
@@ -181,7 +182,7 @@ class MainActivity : ComponentActivity() {
         is RimeDeployer.State.Copying -> "正在拷贝词库文件 ${state.done}/${state.total}…"
         RimeDeployer.State.Building -> "正在部署词库…"
         is RimeDeployer.State.Done -> "词库已部署（${state.version}，用时 ${state.millis} ms）"
-        is RimeDeployer.State.Failed -> "部署失败：${state.message}"
+        is RimeDeployer.State.Failed -> "部署失败：${state.code ?: "词库编译失败"}"
     }
 
     /**
