@@ -181,8 +181,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Instrumented tests on emulator
-        # 模拟器掉线（adb device offline）时别等到整个任务 90 分钟超时（#202 撞到过）；平时这一步十几分钟。
-        timeout-minutes: 45
+        # 模拟器掉线（adb device offline）时别等到整个任务 90 分钟超时（#202 撞到过）；平时这一步十几分钟，加上截图（最多 25 分钟）。
+        timeout-minutes: 55
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -203,7 +203,7 @@ jobs:
             timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
             timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
             timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
-            timeout 1200 bash ../scripts/android-screenshots.sh ../android-screenshots || true
+            timeout 1500 bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
         run: |
