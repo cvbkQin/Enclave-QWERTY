@@ -58,7 +58,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Date
 
@@ -313,16 +312,8 @@ private fun clearData(context: Context, target: ClearTarget) {
     }
 }
 
-/** 拼音学习记录是用户目录里的 *.userdb（LevelDB 文件夹），删掉后引擎下次启动重新建；先停引擎，部署期间等部署完。 */
-private suspend fun clearLearning() {
-    val deployer = cn.enclavekb.enclave.Deploy.deployer
-    deployer.exclusive {
-        withContext(cn.enclavekb.enclave.rime.RimeRuntime.dispatcher) {
-            cn.enclavekb.enclave.rime.RimeRuntime.stop()
-            deployer.paths.user.listFiles()?.filter { ".userdb" in it.name }?.forEach { it.deleteRecursively() }
-        }
-    }
-}
+/** 拼音学习记录是用户目录里的 *.userdb（LevelDB 文件夹），删掉后引擎下次启动重新建；先停引擎，部署、备份恢复期间等它们做完。 */
+private suspend fun clearLearning() = cn.enclavekb.enclave.backup.LearnedWords.clear(cn.enclavekb.enclave.Deploy.deployer)
 
 @Composable
 private fun agreedVersionText(prefs: androidx.datastore.preferences.core.Preferences): String {

@@ -56,6 +56,23 @@ object LearnedWords {
         }
     }
 
+    /**
+     * 清除学习记录（隐私页，iOS bug #30）：和导出、恢复一样先拿部署锁、在引擎线程上停掉引擎（键盘这时开着的词库随之关上，
+     * 下一个键重建会话、建空库），再删。恢复中途被杀留下的副本目录（里面是一整份学到的词）一起删，清完不留旧词。
+     */
+    suspend fun clear(deployer: RimeDeployer) = deployer.exclusive {
+        withContext(RimeRuntime.dispatcher) {
+            RimeRuntime.stop()
+            clearIn(deployer.paths)
+        }
+    }
+
+    /** 删用户目录里的 *.userdb（含换词库时留下的 .enclave.userdb.old）和副本目录（不碰引擎线程和部署锁，测试直接调）。 */
+    internal fun clearIn(paths: RimePaths) {
+        deleteNoFollow(File(paths.user.parentFile, "learned-work"))
+        paths.user.listFiles()?.filter { ".userdb" in it.name }?.forEach { deleteNoFollow(it) }
+    }
+
     /** 导出（不碰引擎线程和部署锁，测试直接调）。 */
     internal fun exportIn(paths: RimePaths): String? {
         val hadUserdb = File(paths.user, USERDB).exists()
