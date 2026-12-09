@@ -37,6 +37,19 @@ class FieldSpanTest {
         assertEquals(2, span.beforeCount)
     }
 
+    /** 替换时按 UTF-16 字符标出要换的那段：表情是 1 个码位、2 个字符。 */
+    @Test
+    fun charCountsCoverEmoji() {
+        val span = FieldSpan.of("好😀，", "再见👋", longText = false)
+        assertEquals(3, span.beforeCount)
+        assertEquals(4, span.beforeChars)
+        assertEquals(3, span.afterCount)
+        assertEquals(4, span.afterChars)
+        val written = FieldSpan.written("好😀")
+        assertEquals(3, written.beforeChars)
+        assertEquals(0, written.afterChars)
+    }
+
     @Test
     fun recentKeepsTwenty() {
         val store = MemoryAiStore()

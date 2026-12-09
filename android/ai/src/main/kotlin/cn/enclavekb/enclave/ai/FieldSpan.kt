@@ -8,6 +8,10 @@ package cn.enclavekb.enclave.ai
  */
 data class FieldSpan(val beforeCount: Int, val afterCount: Int, val text: String) {
 
+    /** 光标前、后这段各占几个 UTF-16 字符（[beforeCount]、[afterCount] 是码位，表情占 1 个码位、2 个字符）：替换时按它标出要换的那段。 */
+    val beforeChars: Int get() = text.offsetByCodePoints(0, beforeCount)
+    val afterChars: Int get() = text.length - text.offsetByCodePoints(text.length, -afterCount)
+
     /** 输入框光标前后还是读到时的样子。系统这次给的光标前文字比读的时候短，只要给的这截都对得上也算。 */
     fun matches(before: String, after: String): Boolean {
         val cps = text.codePoints().toArray()

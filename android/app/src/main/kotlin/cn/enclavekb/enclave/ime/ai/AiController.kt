@@ -50,8 +50,12 @@ interface AiHost {
     fun selectedText(): String?
     /** 写进对方输入框（有选中时替换选中）。 */
     fun commit(text: String)
-    /** 删掉光标前 before 个、后 after 个字（按码位）。 */
-    fun deleteAround(before: Int, after: Int)
+    /**
+     * 把光标前 before 个、后 after 个字（UTF-16）一下换成 text（替换、撤销、重做用；text 空就是删掉）。
+     * 要一步换掉，不能先删光再写：有的 App 输入框一变空就重新连键盘（发送键跟着有没有字变的聊天框），
+     * 写的那一下落在已经断开的连接上被丢掉，输入框就空了，结果只留在回答卡里（0.1_9 真机，用户 12-09 反馈快速模式不替换）。
+     */
+    fun replaceAround(before: Int, after: Int, text: String)
     /** 正在拼的拼音按原样上屏到原来的地方。 */
     fun finishComposition()
     val isComposing: Boolean
@@ -1501,11 +1505,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             showReplaceNote(ReplaceNote.MISMATCH)
             return
         }
-        host.deleteAround(span.beforeCount, span.afterCount)
-        val partial = host.textBefore(1).isNotEmpty() || host.textAfter(1).isNotEmpty()
-        host.commit(text)
+        val headChars = span.beforeChars
+        val tailChars = span.afterChars
+        host.replaceAround(headChars, tailChars, text)
         readSpan = FieldSpan.written(text)
-        if (partial && span.text != before + after) showReplaceNote(ReplaceNote.PARTIAL)
+        // 读到的那段外面还有字（系统只给了光标附近一段、或长文本只读了最后几句）：没读到的没动，提示一句（iOS clearField 的 partial）。
+        // 不在换完以后再读输入框：别的进程的输入框、Compose 输入框这时读到的可能还是换之前的样子。
+        if (before.length > headChars || after.length > tailChars) showReplaceNote(ReplaceNote.PARTIAL)
         recordEdit(text, span.text, ResultUse.REPLACED)
     }
 
@@ -1550,9 +1556,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         updateUndoState()
     }
 
+    /** 撤销、重做：光标前的 old 一下换成 new（同 [AiHost.replaceAround]，不先删光再写）。 */
     private fun swap(old: String, new: String) {
-        host.deleteAround(old.codePointCount(0, old.length), 0)
-        if (new.isNotEmpty()) host.commit(new)
+        host.replaceAround(old.length, 0, new)
     }
 
     private fun recordEdit(inserted: String, original: String, use: ResultUse) {

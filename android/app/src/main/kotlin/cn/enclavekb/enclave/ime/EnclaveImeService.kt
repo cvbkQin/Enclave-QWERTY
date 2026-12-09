@@ -628,9 +628,23 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             refreshHost()
         }
 
-        override fun deleteAround(before: Int, after: Int) {
+        override fun replaceAround(before: Int, after: Int, text: String) {
             lastOwnEdit = SystemClock.uptimeMillis()
-            currentInputConnection?.deleteSurroundingTextInCodePoints(before, after)
+            val ic = currentInputConnection ?: return
+            // 按绝对位置把要换的那段标成组字区，再一次上屏换掉，输入框中途不会变空（变空时重新连键盘的 App，先删再写会丢掉写的那一下）。
+            // 有选中时和原来先删再写一样：选中的也一起换掉（commitText 换选中）。
+            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+            val start = extracted?.takeIf { it.selectionStart >= 0 && it.selectionEnd >= 0 }
+                ?.let { it.startOffset + minOf(it.selectionStart, it.selectionEnd) - before }
+            val end = extracted?.let { it.startOffset + maxOf(it.selectionStart, it.selectionEnd) + after }
+            ic.beginBatchEdit()
+            if (start == null || end == null || start < 0 || !ic.setComposingRegion(start, end)) {
+                // 拿不到光标位置的输入框（少数网页、自绘的编辑框）：照原来先删再写。
+                ic.deleteSurroundingText(before, after)
+            }
+            ic.commitText(text, 1)
+            ic.endBatchEdit()
+            refreshHost()
         }
 
         override fun finishComposition() {

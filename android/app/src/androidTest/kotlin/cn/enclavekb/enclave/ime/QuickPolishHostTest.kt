@@ -35,7 +35,10 @@ import org.junit.runner.RunWith
  * ② 同上，有字、没字切换时重新连键盘（发送键跟着有没有字变的聊天框）；
  * ③ App 自己那种 Compose 输入框（首次设置「试一试」）；
  * ④ 同进程的输入框，但字是用键盘拼音打的，打完马上点润色。
- * 每种都要：点了以后收着、在生成；生成完输入框换成结果、回答卡不展开。失败时报出 AI 的状态和输入框里实际是什么。
+ * 每种都要：点了以后收着、在生成；生成完输入框换成结果、回答卡不展开；撤销回原文、重做回结果。失败时报出 AI 的状态和输入框里实际是什么。
+ *
+ * 0af29b2 上第一次跑：①③④ 都过，② 输入框最后是空的、结果只在回答卡里。原来替换是先删光再写：输入框一变空，App 重新连键盘，
+ * 写的那一下落在断开的连接上被丢掉。现在一步换掉（AiHost.replaceAround：标出组字区再上屏），② 也过。
  */
 @RunWith(AndroidJUnit4::class)
 class QuickPolishHostTest {
@@ -154,6 +157,13 @@ class QuickPolishHostTest {
             assertEquals("$name：点了以后应收着、在生成（$end）", "收着=true 生成中=true", started)
             assertEquals("$name：生成完输入框应换成结果（$end）", result, field(service))
             assertFalse("$name：快速模式不展开回答卡（$end）", service.ai.expanded)
+            // 撤销、重做也是一下换掉（原来先删光再写，变空就重连键盘的输入框里写的那一下被丢掉）。
+            main { service.ai.undo() }
+            runCatching { waitFor("撤销回原文", 5_000) { field(service).takeIf { it == source } } }
+            assertEquals("$name：撤销回到原文（${state(service)}）", source, field(service))
+            main { service.ai.redo() }
+            runCatching { waitFor("重做回结果", 5_000) { field(service).takeIf { it == result } } }
+            assertEquals("$name：重做回到结果（${state(service)}）", result, field(service))
         } finally {
             main {
                 service.ai.clientFactoryForTest = null
