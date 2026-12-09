@@ -322,8 +322,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     // MARK: 键盘弹出、收起
 
-    fun onShown() {
+    /** [restarting]：同一个输入框重新开始输入（有的 App 点一下输入框就这样），不算键盘重新弹出。 */
+    fun onShown(restarting: Boolean = false) {
         reload()
+        // 照 iOS 每次弹出（KeyboardViewController viewWillAppear）：上一个输入框停下的回答不带过来；
+        // 输入框里已经是别的文字，就丢掉上一次的会话、清空识意框（iOS dropStaleSessionOnAppear）。
+        // 原来不比：换到别的 App 打开键盘，回答卡还是上一个 App 的结果和要求。
+        if (!restarting) {
+            stoppedAnswer = null
+            if (target != Target.CARD && !isRunning && dropSession(CommandParser.parse(readField().first).content)) updateInstruction("")
+        }
         // 用户点过对方输入框（hostFocused）就留在那里：有的 App 点输入框时会重新开始输入，键盘跟着走一遍弹出，不能又抢回识意框。
         if (target == Target.HOST) target = restingTarget
     }
@@ -621,10 +629,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return (host.textBefore(FIELD_READ) + host.textAfter(FIELD_READ)).isBlank()
         }
 
+    /**
+     * 输入框里的文字和当前会话对不上时丢掉会话（iOS dropSession），返回是否丢掉了。
+     * 刚把结果替换或插入进输入框的（resultUse 不是 null），手改过也还算这次会话，再润的结果接着往后翻；
+     * 原来不看这一条，改多了就丢掉会话，历史断成两条。丢掉时存着的那份也清掉（iOS SessionStore.save(nil)），
+     * 原来只清内存，键盘进程重启后又读回上一次的会话。
+     */
     private fun dropSession(unlessBelongsTo: String): Boolean {
         val s = session ?: return false
-        if (s.continues(unlessBelongsTo)) return false
-        session = null
+        if (resultUse != null || s.continues(unlessBelongsTo)) return false
+        applySession(null)
         lastAsk = null
         return true
     }
@@ -1079,7 +1093,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         reload()
         var message: String
         var again = false
-        val source = if (given == null) HelpWait.againSource(expanded, helpShowsPending, session?.currentReplySource) else null
+        // 改卡片时点帮回：结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，不接着回卡上那条，照读剪贴板走
+        // （iOS startHelpReply 的 cardEditWillAppend，PR #153 三审小问题 1）。
+        val source = if (given == null && !cardEditWillAppend) HelpWait.againSource(expanded, helpShowsPending, session?.currentReplySource) else null
         if (source != null) {
             message = source.message
             again = true
@@ -1586,6 +1602,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val range = CardTextEditing.wordRange(cpIndex, cardDraft) ?: return
         cardCaret = cardDraft.offsetByCodePoints(0, range.last + 1)
     }
+
+    /** 现在结束改卡会不会记成新的一版（iOS cardEditWillAppend）：正在拼音，或改过的字不空、和卡上那一版不一样。 */
+    private val cardEditWillAppend: Boolean
+        get() {
+            if (target != Target.CARD) return false
+            val s = session ?: return false
+            if (host.isComposing) return true
+            return cardDraft.isNotBlank() && cardDraft != s.current
+        }
 
     /** 改完：有改动就记成新的一版（标「改过」），历史里能看到从哪一版改来。 */
     fun finishCardEdit() {

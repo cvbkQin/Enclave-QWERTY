@@ -105,5 +105,11 @@ class SavedApis(private val read: () -> String?, private val write: (String) -> 
         val listSerializer = ListSerializer(SavedApi.serializer())
 
         fun normalized(url: String): String = url.trim().trimEnd('/')
+
+        /**
+         * 新存的配置要不要直接用上（iOS SavedAPIStore.usesNewConfig）：这一页还没有接口时用上；列表原来是空的也用上（bug #54 后续）。
+         * 列表空着、设置里却还有接口，多半是删掉唯一一条配置时没清掉留下的：这时新存的这一条是唯一能选的，直接用上。
+         */
+        fun usesNewConfig(listWasEmpty: Boolean, pageConfigured: Boolean): Boolean = listWasEmpty || !pageConfigured
     }
 }

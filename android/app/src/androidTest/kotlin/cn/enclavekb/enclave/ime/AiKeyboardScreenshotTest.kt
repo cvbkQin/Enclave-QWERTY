@@ -306,11 +306,88 @@ class AiKeyboardScreenshotTest {
      */
     @Test
     fun quickPolishReplacesField() {
-        step("quick: start")
         val source = "那个文件我看了一下大概没啥问题"
         val result = "文件我看过了，整体没问题。"
+        withFakeModel(listOf(result)) { scenario, service ->
+            step("quick: start")
+            setField(scenario, service, source)
+            step("quick: tap polish")
+            main { service.ai.polishKeyTapped() }
+            waitFor("润色结束") { (!service.ai.isRunning && service.ai.hasResult).takeIf { it } }
+            // 替换是在生成收尾时做的，结果一出来输入框就该换好了；等一会儿再比，失败时报出输入框里实际是什么。
+            runCatching { waitFor("输入框换成润色结果", timeoutMs = 5_000) { fieldText(scenario).takeIf { it == result } } }
+            assertEquals("收起时润色完要直接替换输入框", result, fieldText(scenario))
+            assertFalse("快速模式不展开回答卡", service.ai.expanded)
+            assertEquals("替换后记成「已替换」", AiController.ResultUse.REPLACED, service.ai.resultUse)
+            shot("ai-153-quick-replaced")
+        }
+    }
+
+    /**
+     * 行为对齐（iOS dropStaleSessionOnAppear，KeyboardViewController viewWillAppear）：键盘弹出时，输入框里已经是别的文字，
+     * 就丢掉上一次的会话、清空识意框，存着的那份也清掉；输入框里还是这次的结果就留着。
+     * 原来安卓弹出时不比，换到别的 App 打开键盘，回答卡还是上一个 App 的结果和要求。
+     */
+    @Test
+    fun staleSessionDroppedOnShown() {
+        val result = "文件我看过了，整体没问题。"
+        withFakeModel(listOf(result)) { scenario, service ->
+            setField(scenario, service, "那个文件我看了一下大概没啥问题")
+            main { service.ai.polishKeyTapped() }
+            waitFor("输入框换成润色结果") { fieldText(scenario).takeIf { it == result } }
+            waitFor("润色结束") { (!service.ai.isRunning).takeIf { it } }
+            // 同一个输入框、还是这次的结果：换框再弹出（onNewField + onShown）也留着会话。
+            main {
+                service.ai.onNewField()
+                service.ai.updateInstruction("上一次的要求")
+                service.ai.onShown()
+            }
+            assertNotNull("输入框里还是这次的结果，会话留着", service.ai.session)
+            assertEquals("上一次的要求", service.ai.instruction)
+            // 换到别的 App：输入框里是别的字，再弹出键盘。
+            setField(scenario, service, "明天下午三点在二楼会议室开会")
+            main {
+                service.ai.onNewField()
+                service.ai.onShown()
+            }
+            assertEquals("输入框里是别的字，弹出时丢掉上一次的会话", null, service.ai.session)
+            assertEquals("识意框一起清空", "", service.ai.instruction)
+            assertEquals("存着的会话也清掉，键盘重启不再读回来", null, AiServices.loadSession())
+        }
+    }
+
+    /**
+     * 行为对齐（iOS dropSession 的 resultUse == nil，bug #45）：结果替换进输入框以后手改了很多，再点润色，
+     * 还算这次会话，新结果接着往后翻（一共两版）；原来改多了就丢掉会话，历史断成两条、上一版翻不回去。
+     */
+    @Test
+    fun polishAfterReplaceAndEditContinuesSession() {
+        val first = "文件我看过了，整体没问题。"
+        val second = "我周五前会把第三页的数字再核对一遍。"
+        withFakeModel(listOf(first, second)) { scenario, service ->
+            setField(scenario, service, "那个文件我看了一下大概没啥问题")
+            main { service.ai.polishKeyTapped() }
+            waitFor("输入框换成第一版") { fieldText(scenario).takeIf { it == first } }
+            waitFor("第一次润色结束") { (!service.ai.isRunning).takeIf { it } }
+            assertEquals(AiController.ResultUse.REPLACED, service.ai.resultUse)
+            // 手改：整句换成另一件事，和第一版对不上了。
+            setField(scenario, service, "周五前我把第三页那几个数字再核一遍")
+            main { service.ai.polishKeyTapped() }
+            waitFor("输入框换成第二版") { fieldText(scenario).takeIf { it == second } }
+            waitFor("第二次润色结束") { (!service.ai.isRunning).takeIf { it } }
+            assertEquals("替换后手改再润，接着这次会话往后翻", listOf(first, second), service.ai.session?.versions)
+        }
+    }
+
+    /**
+     * 假模型：OkHttp 拦截器按顺序回 [results] 里的下一段 SSE（用完了一直回最后一段），不发真请求。
+     * 先同意隐私政策和这个接口，从干净的状态开始（前面的测试可能留下会话和「已替换」），跑完还原。
+     */
+    private fun withFakeModel(results: List<String>, body: (ActivityScenario<ImeTestActivity>, EnclaveImeService) -> Unit) {
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
         val fakeHttp = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
-            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$result\"}}]}\n\ndata: [DONE]\n\n"
+            val text = results[minOf(calls.getAndIncrement(), results.size - 1)]
+            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$text\"}}]}\n\ndata: [DONE]\n\n"
             okhttp3.Response.Builder()
                 .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
                 .header("Content-Type", "text/event-stream")
@@ -330,21 +407,15 @@ class AiKeyboardScreenshotTest {
                 main {
                     service.model.setLayout(KeyboardLayoutSetting.QWERTY)
                     service.ai.reload()
+                    // "ask" 摆场景时把会话清空，"bar" 收起；onNewField 清掉「已替换」和撤销记录。
+                    service.ai.debugScene("ask")
                     service.ai.debugScene("bar")
+                    service.ai.updateInstruction("")
+                    service.ai.onNewField()
                     service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = fakeHttp) }
                 }
                 waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
-                main { service.currentInputConnection?.commitText(source, 1) }
-                waitFor("输入框里有字") { fieldText(scenario).takeIf { it == source } }
-                step("quick: tap polish")
-                main { service.ai.polishKeyTapped() }
-                waitFor("润色结束") { (!service.ai.isRunning && service.ai.hasResult).takeIf { it } }
-                // 替换是在生成收尾时做的，结果一出来输入框就该换好了；等一会儿再比，失败时报出输入框里实际是什么。
-                runCatching { waitFor("输入框换成润色结果", timeoutMs = 5_000) { fieldText(scenario).takeIf { it == result } } }
-                assertEquals("收起时润色完要直接替换输入框", result, fieldText(scenario))
-                assertFalse("快速模式不展开回答卡", service.ai.expanded)
-                assertEquals("替换后记成「已替换」", AiController.ResultUse.REPLACED, service.ai.resultUse)
-                shot("ai-153-quick-replaced")
+                body(scenario, service)
             } finally {
                 main {
                     service.ai.clientFactoryForTest = null
@@ -354,6 +425,15 @@ class AiKeyboardScreenshotTest {
                 if (!wasAgreed) runBlocking { PrivacyConsent.revoke().join() }
             }
         }
+    }
+
+    /** 把对方输入框里的字整个换成 [text]（照用户在输入框里改字：删光再上屏）。 */
+    private fun setField(scenario: ActivityScenario<ImeTestActivity>, service: EnclaveImeService, text: String) {
+        main {
+            service.currentInputConnection?.deleteSurroundingText(1000, 1000)
+            service.currentInputConnection?.commitText(text, 1)
+        }
+        waitFor("输入框里是「$text」") { fieldText(scenario).takeIf { it == text } }
     }
 
     private fun fieldText(scenario: ActivityScenario<ImeTestActivity>): String {
