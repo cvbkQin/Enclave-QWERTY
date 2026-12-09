@@ -209,6 +209,11 @@ jobs:
             echo '```'
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
+            # 表情面板内存（iOS bug #39，07-4 EmojiMemoryTest）：测试跑得早，上面的最后 30 行常常盖不到，单列出来。
+            echo "### 表情面板内存（#39）"
+            echo '```'
+            grep -F '表情面板内存' ../emulator-logcat.txt || echo "（logcat 里没有，EmojiMemoryTest 没跑到）"
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       # 语音面板截图（07-7）：从 logcat 的 base64 还原成 PNG 上传；base64 也留在日志里（构建产物要登录才能下）。
       - name: Voice panel screenshots
