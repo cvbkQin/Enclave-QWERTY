@@ -174,6 +174,9 @@ object AiIcons {
     val copy = icon("doc.on.doc", "M8 7.5 V5 A1.5 1.5 0 0 1 9.5 3.5 H18.5 A1.5 1.5 0 0 1 20 5 V15 A1.5 1.5 0 0 1 18.5 16.5 H16", "M4 9 A1.5 1.5 0 0 1 5.5 7.5 H14.5 A1.5 1.5 0 0 1 16 9 V19 A1.5 1.5 0 0 1 14.5 20.5 H5.5 A1.5 1.5 0 0 1 4 19 Z")
     val pencil = icon("pencil", "M15.5 4.5 L19.5 8.5 L8.5 19.5 H4.5 V15.5 Z", "M13 7 L17 11")
     val check = icon("checkmark", "M5 12.5 L10 17.5 L19 7", width = 2.2f)
+    /** 「最近 20 次」页每行左边圆点里的粗 ✓ 和 !（iOS checkmark / exclamationmark，weight .heavy）。 */
+    val checkHeavy = icon("checkmark.heavy", "M5 12.5 L10 17.5 L19 7", width = 3.6f)
+    val exclamation = icon("exclamationmark", "M12 4.5 V13.5", fills = listOf("M10.1 19 a1.9 1.9 0 1 0 3.8 0 a1.9 1.9 0 1 0 -3.8 0"), width = 3.6f)
     val lock = icon("lock", "M8 10.5 V7.5 A4 4 0 0 1 16 7.5 V10.5", "M6.5 10.5 H17.5 A1.5 1.5 0 0 1 19 12 V19 A1.5 1.5 0 0 1 17.5 20.5 H6.5 A1.5 1.5 0 0 1 5 19 V12 A1.5 1.5 0 0 1 6.5 10.5 Z", width = 2.2f)
     val pin = icon("pin", "M9 3.5 H15 L14 9 L17.5 12.5 H6.5 L10 9 Z", "M12 12.5 V20.5")
     val globe = KeyIcons.globe

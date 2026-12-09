@@ -222,6 +222,8 @@ fun SettingRow(
      * 有标签时标题只占一行，放不下时标题末尾省略，标签一直显示全（02 词库更新标签 HD1）。
      */
     badges: (@Composable RowScope.() -> Unit)? = null,
+    /** 副标题最多几行：普通设置行一行省略（07-10 照 iOS 普通行）；开关行（SwitchRow）整段折行。 */
+    subtitleMaxLines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
 ) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val valueMax = maxWidth * 0.6f
@@ -248,7 +250,7 @@ fun SettingRow(
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             }
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
             }
         }
         if (value != null) {
@@ -277,7 +279,8 @@ fun SettingRow(
 
 @Composable
 fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null) {
+    // 开关行的说明讲的是开了关了会怎样，整段折行显示（iOS 开关行说明折行显示全，02 复查 #254）；普通设置行还是一行省略。
+    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = Int.MAX_VALUE) {
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
