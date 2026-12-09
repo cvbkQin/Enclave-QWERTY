@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.aiapp
 
 import cn.enclavekb.enclave.ai.AIHistoryEntry
 import cn.enclavekb.enclave.ai.SavedApi
+import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.nowSeconds
 
 /**
@@ -29,5 +30,22 @@ object DemoData {
             AIHistoryEntry("demo-4", AIHistoryEntry.Kind.POLISH, now - 3 * 86_400, "明天的会改到下午三点了大家注意一下", "",
                 listOf(v("通知：明天的会议改到下午三点，请大家留意时间。", style = "正式"))),
         ).reversed().forEach(history::record)
+    }
+
+    /**
+     * 「最近 20 次」的示例（02 复查 #252：AI 页那一行两行加小柱、最近 20 次那页）：14 次，2 次慢（橙）、2 次失败（红），其余成功（绿）。
+     * [mixed] 为 false 时清掉，别带到后面的截图。
+     */
+    fun seedRecent(mixed: Boolean) {
+        val store = AiServices.store
+        UsageStats.clear(store, answer = false)
+        if (!mixed) return
+        val now = System.currentTimeMillis() / 1000.0 - UsageStats.REFERENCE_OFFSET
+        val runs = listOf(820 to null, 1150 to null, 940 to null, 3600 to null, 1020 to null, 15000 to UsageStats.Failure.TIMEOUT, 1300 to null,
+            880 to null, 4200 to null, 990 to null, 1100 to null, 600 to UsageStats.Failure.NETWORK, 1050 to null, 960 to null)
+        runs.forEachIndexed { i, (ms, error) ->
+            val at = now - (runs.size - i) * 600.0
+            UsageStats.record(store, UsageStats.Request(ms = ms, ok = error == null, at = at, error = error, styleName = "正式", model = "deepseek-flash"), answer = false)
+        }
     }
 }

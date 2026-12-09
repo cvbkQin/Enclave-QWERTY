@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // 只有 debug 包：截图脚本放一个示例配置和几条历史（假 Key，不发请求）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
+        // 只有 debug 包（07-8，02 复查 #252）：润色接口「最近 20 次」放一组成功、慢、失败都有的记录（mixed），截完清掉（clear）。
+        if (BuildConfig.DEBUG) intent.getStringExtra("enclave.demoRecent")?.let { cn.enclavekb.enclave.aiapp.DemoData.seedRecent(it == "mixed") }
         // 只有 debug 包：截图脚本放一份假的手指习惯，看「按键判定」页的格子（07-4）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
         // 只有 debug 包：截图脚本放一份假的双拼练习记录，看练习首页的统计、老按错的、进度（07-4）。

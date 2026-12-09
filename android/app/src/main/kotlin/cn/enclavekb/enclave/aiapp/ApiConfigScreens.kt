@@ -47,13 +47,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +91,31 @@ import kotlinx.coroutines.launch
  */
 
 private val Purple = Color(0xFF7C5CFF)
+
+/**
+ * 搜索框、API 地址框的底色（02 复查，照 iOS tertiarySystemFill）：#767680 浅色 12%、深色 24% 的中性灰，
+ * 不用 Material 默认带紫的 surfaceVariant。按 App 自己的深浅色（设置里可以和系统不一样）。
+ */
+@Composable
+internal fun fieldFill(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0x3D767680) else Color(0x1F767680)
+
+/**
+ * 搜索框里面（BasicTextField 的 decorationBox）：左边一直是矢量放大镜（20dp，次要色；02 复查：不用 🔍 emoji），
+ * 右边是输入的字，没字时是灰字提示。和 iOS 搜索框一样，打字时放大镜还在。
+ */
+@Composable
+internal fun SearchDecoration(empty: Boolean, hint: String, style: TextStyle, inner: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(cn.enclavekb.enclave.ime.ai.AiIcons.search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(6.dp))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (empty) Text(hint, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            inner()
+        }
+    }
+}
+
 private val PurpleSoft = Color(0x1F7C5CFF)
 private val Green = Color(0xFF34C759)
 private val Red = Color(0xFFFF3B30)
@@ -650,7 +676,8 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                         contentAlignment = Alignment.Center,
                     ) { Text("☰ " + L("常用 API 地址", "Common API URLs", "よく使う API の URL"), color = Purple, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
                 }
-                val fill = MaterialTheme.colorScheme.surfaceVariant
+                // iOS 同一个 tertiarySystemFill（APIConfigViews.swift:943），02 复查。
+                val fill = fieldFill()
                 BasicTextField(
                     url, { url = it; if (urlNote != null && it.text != url.text) urlNote = null },
                     Modifier.fillMaxWidth().heightIn(min = 40.dp).focusRequester(urlFocus)
@@ -863,10 +890,10 @@ fun CommonUrlSheet(current: String, onDismiss: () -> Unit, onPick: (ConfigTempla
                 Text(L("常用 API 地址", "Common API URLs", "よく使う API の URL"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text("✕", Modifier.clip(CircleShape).clickable(onClick = onDismiss).padding(8.dp), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(fieldFill()).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
                 BasicTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                     textStyle = TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface),
-                    decorationBox = { inner -> if (query.isEmpty()) Text("🔍 " + L("搜索服务商", "Search providers", "サービスを検索"), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant); inner() })
+                    decorationBox = { inner -> SearchDecoration(query.isEmpty(), L("搜索服务商", "Search providers", "サービスを検索"), TextStyle(fontSize = 16.sp), inner) })
             }
             Text(
                 L("点一行，自动填好 API 地址。同一家的中国大陆站和非中国大陆站是两个平台，在哪个站申请的 Key 就点哪一行：两边的 Key 不通用。",

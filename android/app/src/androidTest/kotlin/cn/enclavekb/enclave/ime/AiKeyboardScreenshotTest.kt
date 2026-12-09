@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -431,6 +433,87 @@ class AiKeyboardScreenshotTest {
     }
 
     /**
+     * 02 复查 #252：拼音不写进识意框、回答卡（安卓的拼音在哪个输入框都只显示在键盘顶上的拼音条），
+     * 前提是在识意框、回答卡里打字时拼音条看得见、不被 AI 那块盖住。竖屏全键盘打 nihao：拼音条在、有高度、在 AI 那块下面；
+     * 拼音没进框；按空格上屏的字进了识意框 / 卡片。截 ai-158（识意框）、ai-159（回答卡修改中）。
+     */
+    @Test
+    fun pinyinRowVisibleWhileTypingInAi() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            try {
+                main {
+                    service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+                    service.ai.reload()
+                    service.ai.debugScene("answer")
+                }
+                assertEquals("展开后打字进识意框", AiController.Target.INSTRUCTION, service.ai.target)
+                val ask = service.ai.instruction
+                typePinyin(service, "nihao")
+                assertEquals("拼音没写进识意框", ask, service.ai.instruction)
+                val askBox = waitFor("识意框的位置") { nodeOnScreen(service, setOf("识意框", "AI input box", "AI 入力欄")) }
+                val row = waitFor("拼音条") { nodeOnScreen(service, PINYIN_ROW) }
+                assertTrue("拼音条有高度：$row", row.height >= 20f)
+                assertTrue("拼音条在识意框下面、没被盖住：拼音条 $row，识意框 $askBox", row.top >= askBox.bottom - 1f)
+                shot("ai-158-ask-composing")
+                press(service, KeyAction.Space)
+                waitFor("上屏的字进了识意框") { service.ai.instruction.takeIf { it.length > ask.length } }
+
+                main { service.ai.debugScene("card") }
+                assertEquals("进修改", AiController.Target.CARD, service.ai.target)
+                val draft = service.ai.cardDraft
+                typePinyin(service, "nihao")
+                assertEquals("拼音没写进回答卡", draft, service.ai.cardDraft)
+                val editor = waitFor("修改中正文的位置") { AiLayout.cardEditor }
+                val row2 = waitFor("拼音条") { nodeOnScreen(service, PINYIN_ROW) }
+                assertTrue("拼音条有高度：$row2", row2.height >= 20f)
+                assertTrue("拼音条在回答卡下面、没被盖住：拼音条 $row2，卡片 $editor", row2.top >= editor.bottom - 1f)
+                shot("ai-159-card-composing")
+                press(service, KeyAction.Space)
+                waitFor("上屏的字进了回答卡") { service.ai.cardDraft.takeIf { it.length > draft.length } }
+            } finally {
+                main {
+                    service.model.clearComposition()
+                    service.ai.debugScene("bar")
+                }
+            }
+        }
+    }
+
+    private fun press(service: EnclaveImeService, action: KeyAction) {
+        val before = service.metrics.count
+        main { service.onAction(UiAction.Key(action)) }
+        waitFor("按键 $action 处理完", 5_000) { (service.metrics.count > before).takeIf { it } }
+    }
+
+    private fun typePinyin(service: EnclaveImeService, letters: String) {
+        letters.forEach { press(service, KeyAction.Letter(it)) }
+        waitFor("拼音 $letters 在拼") { service.model.composition.takeIf { it.isNotEmpty() } }
+    }
+
+    /** 键盘窗口里第一个内容说明是 [labels] 之一的节点，在屏幕上的位置（和 AiLayout.screenRect 一样是屏幕坐标）。 */
+    private fun nodeOnScreen(service: EnclaveImeService, labels: Set<String>): androidx.compose.ui.geometry.Rect? {
+        var found: androidx.compose.ui.geometry.Rect? = null
+        main {
+            val root = service.window?.window?.decorView ?: return@main
+            for (owner in composeRoots(root)) {
+                val node = owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).firstOrNull { n ->
+                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { it in labels } == true
+                } ?: continue
+                found = androidx.compose.ui.geometry.Rect(node.positionOnScreen, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
+                break
+            }
+        }
+        return found
+    }
+
+    private fun composeRoots(view: android.view.View): List<androidx.compose.ui.platform.ViewRootForTest> = when (view) {
+        is androidx.compose.ui.platform.ViewRootForTest -> listOf(view)
+        is android.view.ViewGroup -> (0 until view.childCount).flatMap { composeRoots(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /**
      * 假模型：OkHttp 拦截器按顺序回 [results] 里的下一段 SSE（用完了一直回最后一段），不发真请求。
      * 先同意隐私政策和这个接口，从干净的状态开始（前面的测试可能留下会话和「已替换」），跑完还原。
      */
@@ -549,6 +632,8 @@ class AiKeyboardScreenshotTest {
 
     companion object {
         const val DIR = "/data/local/tmp/enclave-shots"
+        /** 拼音条的内容说明（R.string.ime_pinyin_row，中英日）。 */
+        val PINYIN_ROW = setOf("拼音行", "Pinyin row", "ピンインの行")
         // privacy（ai-12）：没同意隐私政策时的提示卡（07-8 第三轮，照 iOS GateCard.privacy）。
         val SCENES = listOf("bar", "dropdown", "help", "ask", "polish", "answer", "running", "error", "consent", "noKey", "card", "privacy")
     }
