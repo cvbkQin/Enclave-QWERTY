@@ -89,9 +89,23 @@ fun PhrasesScreen(onBack: () -> Unit, startEditing: Boolean = false) {
         return
     }
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val undoLabel = stringResource(R.string.list_undo)
+    val deletedText = stringResource(R.string.list_deleted)
+    /** 左滑删掉一条；「撤销」时放回原来的顺序。 */
+    fun swipeDelete(phrase: KeyboardPhrase) {
+        val index = WordStore.phrases.value.indexOfFirst { it.text == phrase.text }.takeIf { it >= 0 } ?: return
+        WordStore.savePhrases(WordStore.phrases.value.filter { it.text != phrase.text })
+        scope.offerUndo(snackbar, deletedText.format(deletedName(phrase.displayTitle ?: phrase.text)), undoLabel) {
+            val now = WordStore.phrases.value
+            if (now.none { it.text == phrase.text }) WordStore.savePhrases(now.toMutableList().apply { add(minOf(index, size), phrase) })
+        }
+    }
+
     Page(stringResource(R.string.phrases_title), onBack, actions = {
         IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.phrases_add)) }
-    }) {
+    }, snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) }) {
         Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.phrases_header, phrases.size.toString()), Modifier.weight(1f),
@@ -101,7 +115,7 @@ fun PhrasesScreen(onBack: () -> Unit, startEditing: Boolean = false) {
         }
         Group(footer = stringResource(R.string.phrases_footer)) {
             if (phrases.isEmpty()) CardText(stringResource(R.string.phrases_empty))
-            ReorderableRows(phrases, display, onEdit = { editing = it }) { WordStore.savePhrases(it) }
+            ReorderableRows(phrases, display, onEdit = { editing = it }, onDelete = ::swipeDelete) { WordStore.savePhrases(it) }
             if (phrases.isNotEmpty()) RowDivider()
             ActionRow("＋ " + stringResource(R.string.phrases_add_short)) { adding = true }
         }
@@ -165,7 +179,13 @@ private fun displayName(display: PhraseDisplay) = stringResource(
  * 常用语列表，按住右边 ≡ 上下拖排顺序：拖的那行跟着手指走，越过相邻一行的一半就换位置，松手才存。
  */
 @Composable
-private fun ReorderableRows(phrases: List<KeyboardPhrase>, display: PhraseDisplay, onEdit: (KeyboardPhrase) -> Unit, onMove: (List<KeyboardPhrase>) -> Unit) {
+private fun ReorderableRows(
+    phrases: List<KeyboardPhrase>,
+    display: PhraseDisplay,
+    onEdit: (KeyboardPhrase) -> Unit,
+    onDelete: (KeyboardPhrase) -> Unit,
+    onMove: (List<KeyboardPhrase>) -> Unit,
+) {
     var order by remember { mutableStateOf<List<KeyboardPhrase>?>(null) }
     val list = order ?: phrases
     val heights = remember { mutableStateMapOf<String, Int>() }
@@ -185,6 +205,8 @@ private fun ReorderableRows(phrases: List<KeyboardPhrase>, display: PhraseDispla
                     .onSizeChanged { heights[phrase.text] = it.height },
             ) {
                 if (i > 0) RowDivider()
+                // 左滑删除（≡ 跟着整行走）；从 ≡ 上开始拖是排序，≡ 自己把手势吃掉，不算左滑。
+                SwipeToDelete({ onDelete(phrase) }) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onEdit(phrase) }.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -218,6 +240,7 @@ private fun ReorderableRows(phrases: List<KeyboardPhrase>, display: PhraseDispla
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         fontSize = 20.sp, color = Color(0xFFC7C7CC),
                     )
+                }
                 }
             }
         }

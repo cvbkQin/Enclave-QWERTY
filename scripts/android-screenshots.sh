@@ -231,6 +231,44 @@ for mode in light dark; do
   shot "$mode-114-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
   shot "$mode-115-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
   bottom "$mode-116-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  # 07-11 左滑删除（02 12-09 定稿，号段 110–129）：117、118 常用词「张伟」滑到一半、删掉后带「撤销」；119 点「撤销」后回到原位；
+  # 120、121 常用语「我在开会」同样。滑到一半用 motionevent 按住拖过去、截完拖回去再松手（弹回，不删）。
+  node_center() { # 文字开头 [last] → 写着这段字的（第一个；给 last 时最后一个）节点中心的「x y」；找不到输出空
+    adb shell rm -f /sdcard/enclave-ui.xml
+    adb shell uiautomator dump /sdcard/enclave-ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/enclave-ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1" | if [ "$2" = last ]; then tail -1; else head -1; fi \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }'
+  }
+  # 常用词页的「张伟」在「本周上屏」卡里也有一个（排在前面）：先把卡里那个滚到 1/4 屏，列表里那行就在屏幕中间偏下，取最后一个。
+  # 常用语页的「我在开会」下面「键盘里看起来」也有一个：取第一个。
+  swipe_demo() { # 文字开头 页面路由 起手的x 取first|last 半截图名 删后截图名 撤销后截图名（撤销那张可以空）
+    local text=$1 route=$2 x0=$3 pick=$4 half=$5 gone=$6 undone=$7 at y x
+    adb shell am start -W -S -n "$ACT" --es enclave.route "$route" --ez enclave.demoWords true >/dev/null
+    sleep 3
+    if [ "$pick" = last ]; then scroll_row_to "$text" $((h / 4)); else scroll_row_to "$text" $((h / 2)); fi
+    sleep 1
+    at=$(node_center "$text" "$pick"); y=${at#* }
+    [ -z "$at" ] && return 0
+    adb shell input motionevent DOWN "$x0" "$y"
+    for x in $((x0 - w / 12)) $((x0 - w / 6)) $((x0 - w / 4)) $((x0 - w * 3 / 10)); do adb shell input motionevent MOVE "$x" "$y"; done
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$half.png"
+    adb shell input motionevent MOVE "$x0" "$y"
+    adb shell input motionevent UP "$x0" "$y"
+    sleep 1
+    adb shell input swipe "$x0" "$y" $((w / 12)) "$y" 150
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$gone.png"
+    if [ -n "$undone" ]; then
+      at=$(node_center "撤销")
+      [ -n "$at" ] && adb shell input tap ${at% *} ${at#* }
+      sleep 1
+      adb exec-out screencap -p > "$OUT/$undone.png"
+    fi
+  }
+  swipe_demo "张伟" Words $((w * 5 / 6)) last "$mode-117-words-swipe" "$mode-118-words-deleted" "$mode-119-words-undone"
+  swipe_demo "我在开会" Phrases $((w * 3 / 5)) first "$mode-120-phrases-swipe" "$mode-121-phrases-deleted" ""
   # 07（12-09）：桌面图标和版本号。系统「应用信息」页顶上是图标，滑到底是版本（应显示 0.1_N）；
   # 再回桌面、从底部上滑打开应用列表，看自适应图标裁成圆形后的样子。
   adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null

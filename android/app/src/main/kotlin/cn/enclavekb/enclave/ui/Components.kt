@@ -69,6 +69,8 @@ fun Page(
     caption: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** 底部提示（左滑删除后的「撤销」）。 */
+    snackbarHost: @Composable () -> Unit = {},
     /** 停在顶栏下面、不跟着内容滚动的一段（游戏词库页的搜索框和分类，iOS safeAreaInset(edge: .top)）。 */
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -112,6 +114,7 @@ fun Page(
             )
         },
         bottomBar = bottomBar,
+        snackbarHost = snackbarHost,
     ) { padding ->
         if (pinned == null) {
             Column(

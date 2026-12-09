@@ -294,7 +294,7 @@
     <string name="words_source_all">全部</string>
     <string name="words_source_manual">手动</string>
     <string name="words_source_imported">导入</string>
-    <string name="words_footer">打拼音或简码时，常用词排在候选第一位。点一下编辑或删除。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。</string>
+    <string name="words_footer">打拼音或简码时，常用词排在候选第一位。左滑删除，点一下编辑。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。</string>
     <string name="words_empty">还没有常用词。点右上角「＋」加一个，或者从文件导入。</string>
     <string name="words_no_results">没有找到。</string>
     <string name="words_import">从文件导入（搜狗、百度、RIME 等）</string>
@@ -344,7 +344,9 @@
     <string name="phrases_field_title">标题</string>
     <string name="phrases_field_text">内容</string>
     <string name="phrases_header">常用语 %1$s</string>
-    <string name="phrases_footer">在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，点一下编辑或删除。</string>
+    <string name="phrases_footer">在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，左滑删除，点一下编辑。</string>
+    <string name="list_deleted">已删除「%1$s」</string>
+    <string name="list_undo">撤销</string>
     <string name="phrases_empty">还没有常用语。点「添加」加一条，比如邮箱、地址、公司税号。</string>
     <string name="phrases_add_short">添加</string>
     <string name="phrases_preview_header">键盘里看起来</string>
