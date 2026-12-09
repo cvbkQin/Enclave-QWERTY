@@ -149,8 +149,6 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             subtitle = L("刚复制别人的话时，问答键右边弹出「帮回」。关掉后，润色键换成帮回图标，输入框空着时点润色就是帮回。",
                 "Right after you copy someone's message, a Help Reply key pops up next to the Ask key. When off, the Polish key shows the Help Reply icon instead, and tapping it with an empty field starts Help Reply.",
                 "相手のメッセージをコピーした直後、質問キーの右に「返信」キーが出ます。オフにすると、整えるキーが返信アシストのアイコンに変わり、入力欄が空のときにタップすると返信アシストになります。"),
-            // 讲的是关掉后会怎样，整段显示不省略（iOS fixedSize(vertical: true)，02 复查 #254）。
-            subtitleMaxLines = Int.MAX_VALUE,
         ) {
             AiServices.setBool("helpAuto", it)
             AiServices.setBool("helpPinned", null)

@@ -214,7 +214,7 @@ fun SettingRow(
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    /** 副标题最多几行（默认一行省略）；讲清开关后果的整段说明传 Int.MAX_VALUE（iOS fixedSize(vertical: true)）。 */
+    /** 副标题最多几行：普通设置行一行省略（07-10 照 iOS 普通行）；开关行（SwitchRow）整段折行。 */
     subtitleMaxLines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
 ) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -263,8 +263,9 @@ fun SettingRow(
 }
 
 @Composable
-fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled: Boolean = true, subtitleMaxLines: Int = 1, onChange: (Boolean) -> Unit) {
-    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = subtitleMaxLines) {
+fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    // 开关行的说明讲的是开了关了会怎样，整段折行显示（iOS 开关行说明折行显示全，02 复查 #254）；普通设置行还是一行省略。
+    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = Int.MAX_VALUE) {
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
