@@ -292,7 +292,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
     androidx.compose.runtime.key(link?.serial ?: 0) {
         when (nav.tab) {
-            Tab.HOME -> HomeScreen(nav::push, selectTab, bar)
+            // 首页的卡去别的标签（iOS router.openKeyboard(page) / openAI）：那个标签回到第一页，再推入要去的那页。
+            Tab.HOME -> HomeScreen(nav::push, { tab, route -> selectTab(tab); nav.stack.clear(); route?.let(nav::push) }, bar)
             Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
