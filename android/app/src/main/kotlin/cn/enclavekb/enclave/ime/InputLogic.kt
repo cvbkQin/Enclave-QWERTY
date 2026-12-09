@@ -45,6 +45,11 @@ class InputLogic private constructor(private val app: Context) {
     /** 全键盘、九宫格的纠错表（APK 里没有时为 null）。只在引擎线程上用。 */
     val qwertyLM: KeyLM? by lazy { openKeyLM(KeyLM.QWERTY_FILE) }
     val nineKeyLM: KeyLM? by lazy { openKeyLM(KeyLM.NINE_KEY_FILE) }
+    /**
+     * 主线程用的一份全键盘可能性表（iOS syllableLM，和引擎线程上的分开：KeyLM 查过的会记下来，不是线程安全的）。
+     * 九宫格拼音栏给一样长的读法排序用。映射同一个文件，不多占内存。
+     */
+    val syllableLM: KeyLM? by lazy { openKeyLM(KeyLM.QWERTY_FILE) }
 
     val emoji: EmojiTable? by lazy {
         readAsset("$ASSET_DIR/emoji/zh_emoji.tsv")?.let { bytes ->

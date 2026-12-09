@@ -31,6 +31,14 @@ object PhraseSync {
         return original(text, WordStore.phrases.value)
     }
 
+    /**
+     * 候选里的这个词是不是常用词、填了简码的常用语（iOS commonWordTexts，07-4）：点错删掉后它又排到首选时，不去删它的学习记录。
+     * 在引擎线程上调用（只读 StateFlow 的值）。
+     */
+    fun isCommon(text: String): Boolean =
+        WordStore.words.value.any { it.text == text } ||
+            WordStore.phrases.value.any { it.shortcut.isNotEmpty() && LogicPhrase(text = it.text).flattened == text }
+
     /** 候选里的样子（换行、制表符写成空格）→ 常用语原文；不是这样的常用语就原样返回。 */
     fun original(text: String, phrases: List<KeyboardPhrase>): String {
         val match = phrases.firstOrNull { it.shortcut.isNotEmpty() && it.text != text && LogicPhrase(text = it.text).flattened == text }

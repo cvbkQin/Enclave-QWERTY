@@ -247,25 +247,35 @@ private fun markedKeys(text: String, bad: Set<Int>, dark: Boolean): AnnotatedStr
     }
 }
 
-/** 拼音行的一项：左右 14、最窄 44，按下时字后面浅色底。 */
+/**
+ * 拼音行的一项（iOS PinyinPressStyle）：左右 14、最窄 44；按下时字变淡（45%），后面一块浅色圆角底（四周各缩 8 / 4）。
+ * 按下马上显示（bug #25）：clickable 在横滑的行里要等约 0.1 秒才算按下，快点一下就看不到按下的样子，这里和候选栏一样按下就变。
+ */
 @Composable
 private fun PressableText(text: String, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
+    var pressed by remember { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxHeight()
             .widthIn(min = 44.dp)
-            .clickable(source, indication = null, onClick = onTap)
-            .padding(horizontal = 14.dp),
+            .pointerInput(text) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { onTap() },
+                )
+            }
+            .then(
+                if (pressed) Modifier.padding(horizontal = 8.dp, vertical = 4.dp).background(colors.pressedFill, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 0.dp)
+                else Modifier.padding(horizontal = 14.dp),
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            Modifier.background(if (pressed) colors.pressedFill else Color.Transparent, RoundedCornerShape(5.dp)),
-            fontSize = dpSp(17f), color = colors.text, maxLines = 1,
-        )
+        Text(text, fontSize = dpSp(17f), color = colors.text.copy(alpha = if (pressed) 0.45f else 1f), maxLines = 1)
     }
 }
 

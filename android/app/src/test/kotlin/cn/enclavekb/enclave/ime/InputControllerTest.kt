@@ -136,4 +136,210 @@ class InputControllerTest {
         assertEquals("你好\n世界", c.handle(KeyAction.Space).commit)
         assertEquals(listOf("你好"), seen)
     }
+
+    // MARK: 07-4 行为对齐（iOS KeyboardModel+Typing）
+
+    /** 九宫格选了拼音再删除：退回原来的数字（iOS undoLastChoice），不是删掉拼音的最后一个字母。 */
+    @Test
+    fun backspaceUndoesChosenPinyin() {
+        val fake = SegmentSession()
+        val c = InputController { fake }
+        c.handle(KeyAction.Raw('6'))
+        c.handle(KeyAction.Raw('4'))
+        assertEquals("ni", c.handle(KeyAction.ReplaceInput("ni")).raw)
+        val undone = c.handle(KeyAction.Backspace)
+        assertEquals("64", undone.raw)
+        assertTrue(undone.isComposing)
+        // 再删就照常删键。
+        assertEquals("6", c.handle(KeyAction.Backspace).raw)
+    }
+
+    /** 全键盘换了切法再删除：退回原来的切法（iOS chooseSegmentation 记一步）；退回分段选的词不算一步。 */
+    @Test
+    fun backspaceUndoesSegmentationButNotUnselect() {
+        val fake = SegmentSession()
+        val c = InputController { fake }
+        "xian".forEach { c.handle(KeyAction.Letter(it)) }
+        assertEquals("xi'an", c.handle(KeyAction.ReplaceInput("xi'an", keep = 0)).raw)
+        assertEquals("xian", c.handle(KeyAction.Backspace).raw)
+        // 选了一段词以后又打键、再删回来：先删键，删回选完的样子再撤回选词。
+        val segmented = SegmentSession()
+        val fresh = InputController { segmented }
+        "nihao".forEach { fresh.handle(KeyAction.Letter(it)) }
+        val partial = fresh.handle(KeyAction.Candidate(1))
+        assertEquals("2\t你", partial.selected)
+        fresh.handle(KeyAction.Letter('a'))
+        assertEquals("nihaoa", fresh.handle(KeyAction.Letter('a')).raw.take(6))
+        fresh.handle(KeyAction.Backspace)
+        val back = fresh.handle(KeyAction.Backspace)
+        assertEquals("nihao", back.raw)
+        assertEquals("2\t你", back.selected)
+        val undone = fresh.handle(KeyAction.Backspace)
+        assertEquals("nihao", undone.raw)
+        assertEquals("", undone.selected)
+    }
+
+    /** 点了不是首选的词马上删完（20 秒内）：它再排到首选时删掉学到的记录（iOS notePickDeleted、forgetRejectedPick）。 */
+    @Test
+    fun deletingAMisPickForgetsIt() {
+        val fake = SegmentSession()
+        var now = 1_000L
+        val c = InputController { fake }.apply { clock = { now } }
+        "ni".forEach { c.handle(KeyAction.Letter(it)) }
+        assertEquals("泥", c.handle(KeyAction.Candidate(2)).commit)
+        assertEquals(Passthrough.DELETE, c.handle(KeyAction.Backspace).passthrough)
+        now += 3_000
+        // 引擎学了「泥」，再打 ni 时它在首选：键盘把它删掉，首选回到「你」。
+        val again = c.handle(KeyAction.Letter('n')).let { c.handle(KeyAction.Letter('i')) }
+        assertEquals(listOf("泥"), fake.deleted)
+        assertEquals("你", again.candidates.first())
+    }
+
+    /** 首选、常用词、点完又打了别的、隔太久：都不算点错。 */
+    @Test
+    fun misPickNeedsAQuickDeleteOfANonFirstWord() {
+        var now = 1_000L
+        val firstFake = SegmentSession()
+        val first = InputController { firstFake }.apply { clock = { now } }
+        "ni".forEach { first.handle(KeyAction.Letter(it)) }
+        first.handle(KeyAction.Candidate(0))
+        first.handle(KeyAction.Backspace)
+        "ni".forEach { first.handle(KeyAction.Letter(it)) }
+        assertTrue(firstFake.deleted.isEmpty())
+
+        val commonFake = SegmentSession()
+        val common = InputController(hooks = LogicHooks(isCommon = { it == "泥" })) { commonFake }.apply { clock = { now } }
+        "ni".forEach { common.handle(KeyAction.Letter(it)) }
+        common.handle(KeyAction.Candidate(2))
+        common.handle(KeyAction.Backspace)
+        "ni".forEach { common.handle(KeyAction.Letter(it)) }
+        assertTrue(commonFake.deleted.isEmpty())
+
+        val lateFake = SegmentSession()
+        val late = InputController { lateFake }.apply { clock = { now } }
+        "ni".forEach { late.handle(KeyAction.Letter(it)) }
+        late.handle(KeyAction.Candidate(2))
+        now += 25_000
+        late.handle(KeyAction.Backspace)
+        "ni".forEach { late.handle(KeyAction.Letter(it)) }
+        assertTrue(lateFake.deleted.isEmpty())
+
+        val movedFake = SegmentSession()
+        val moved = InputController { movedFake }.apply { clock = { now } }
+        "ni".forEach { moved.handle(KeyAction.Letter(it)) }
+        moved.handle(KeyAction.Candidate(2))
+        moved.handle(KeyAction.CaretMoved)
+        moved.handle(KeyAction.Backspace)
+        "ni".forEach { moved.handle(KeyAction.Letter(it)) }
+        assertTrue(movedFake.deleted.isEmpty())
+    }
+
+    /** 光标挪走了：联想收起，删除是真的删字（不是只收起联想）。 */
+    @Test
+    fun caretMovedDropsPredictions() {
+        val file = File.createTempFile("predict", ".tsv").apply { writeText("你好\t啊 吗\n") }
+        val predictor = Predictor(MemoryStore()).apply { load(file) }
+        val c = InputController(hooks = LogicHooks(predictor = { predictor })) { session }
+        "nihao".forEach { c.handle(KeyAction.Letter(it)) }
+        assertTrue(c.handle(KeyAction.Space).isPrediction)
+        val moved = c.handle(KeyAction.CaretMoved)
+        assertFalse(moved.isPrediction)
+        assertTrue(moved.candidates.isEmpty())
+        assertEquals(Passthrough.DELETE, c.handle(KeyAction.Backspace).passthrough)
+        file.delete()
+    }
+
+    /** 「1+2=」的结果放进候选栏（服务算好送进来），点它上屏；正在拼时不换。 */
+    @Test
+    fun showPredictionsWhenIdle() {
+        val shown = controller.handle(KeyAction.ShowPredictions(listOf("3")))
+        assertTrue(shown.isPrediction)
+        assertEquals(listOf("3"), shown.candidates)
+        assertEquals("3", controller.handle(KeyAction.Candidate(0)).commit)
+        type("ni")
+        assertFalse(controller.handle(KeyAction.ShowPredictions(listOf("3"))).isPrediction)
+    }
+}
+
+/**
+ * 测试用的引擎会话：能分段选词（enclave_selected 照九宫格 lua 的格式）、选过的词提到首选、删掉学到的词。
+ * 字母、数字、分隔符都收；候选按「还没选的那段」查表，查不到就是那段本身。
+ */
+private class SegmentSession : RimeSession {
+    private val table = mapOf(
+        "ni" to listOf("你", "呢", "泥"),
+        "nihao" to listOf("你好", "你", "拟好"),
+        "hao" to listOf("好", "号"),
+        "xian" to listOf("先", "现"),
+        "xi'an" to listOf("西安", "西"),
+        "64" to listOf("你", "密"),
+    )
+    /** 选过（学到）的词提到首选。 */
+    private val learned = HashMap<String, String>()
+    val deleted = mutableListOf<String>()
+    private val raw = StringBuilder()
+    private val selections = mutableListOf<Pair<Int, String>>()
+    private var pendingCommit: String? = null
+
+    override val isAlive = true
+    private val selectedEnd get() = selections.lastOrNull()?.first ?: 0
+    private val rest get() = raw.substring(selectedEnd)
+
+    private fun all(): List<String> {
+        val key = rest
+        if (key.isEmpty()) return emptyList()
+        val base = table[key] ?: listOf(key)
+        val top = learned[key] ?: return base
+        return listOf(top) + (base - top)
+    }
+
+    /** 选一个词用掉几个键：整段的词用完，单字用两个（ni、64）。 */
+    private fun consumed(word: String): Int = if (word.length == 1 && rest.length > 2) 2 else rest.length
+
+    override fun processKey(keycode: Int, mask: Int): Boolean = when {
+        keycode == X11Keys.BACKSPACE && raw.isNotEmpty() -> {
+            if (rest.isEmpty() && selections.isNotEmpty()) selections.removeAt(selections.lastIndex) else raw.deleteAt(raw.length - 1)
+            true
+        }
+        keycode in 0x21..0x7e -> { raw.append(keycode.toChar()); true }
+        else -> false
+    }
+
+    override fun commit(): String? = pendingCommit.also { pendingCommit = null }
+    override fun preedit(): String? = if (raw.isEmpty()) null else selections.joinToString("") { it.second } + rest
+    override fun input(): String? = raw.toString().ifEmpty { null }
+    override fun candidates(start: Int, limit: Int): List<String> = all().drop(start).take(limit)
+
+    override fun selectCandidate(index: Int): Boolean {
+        val word = all().getOrNull(index) ?: return false
+        learned[rest] = word
+        val used = consumed(word)
+        if (used < rest.length) {
+            selections += (selectedEnd + used) to word
+            return true
+        }
+        pendingCommit = selections.joinToString("") { it.second } + word
+        raw.clear()
+        selections.clear()
+        return true
+    }
+
+    override fun deleteCandidate(index: Int): Boolean {
+        val word = all().getOrNull(index) ?: return false
+        if (learned[rest] != word) return false
+        learned.remove(rest)
+        deleted += word
+        return true
+    }
+
+    override fun clear() {
+        raw.clear()
+        selections.clear()
+    }
+
+    override fun selectSchema(schemaId: String) = true
+    override fun setOption(option: String, value: Boolean) {}
+    override fun property(name: String): String? =
+        if (name == "enclave_selected") selections.joinToString("\n") { "${it.first}\t${it.second}" } else null
+    override fun destroy() {}
 }

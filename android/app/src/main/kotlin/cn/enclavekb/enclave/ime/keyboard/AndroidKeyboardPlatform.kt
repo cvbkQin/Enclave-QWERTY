@@ -54,6 +54,9 @@ class AndroidKeyboardPlatform(private val context: Context) : KeyboardPlatform {
 
     override val quick: QuickSource by lazy { cn.enclavekb.enclave.ime.AndroidQuickSource(context) }
 
+    override fun syllableCost(syllable: String): Double? =
+        cn.enclavekb.enclave.ime.InputLogic.get(context).syllableLM?.lookup(syllable.toByteArray(Charsets.US_ASCII))?.prefix
+
     override fun getString(key: String): String? =
         if (key in SETTINGS_KEYS) Prefs.settings.value.string(key) else prefs.getString(key, null)
 
