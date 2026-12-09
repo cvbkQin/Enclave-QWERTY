@@ -59,6 +59,16 @@ enum Loc {
             ?? bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Enclave"
     }
 
+    /// 让用户去打开 App 的中文句子里、紧跟在汉字后面（没加「」）的 App 名，和主屏幕上一样跟 iPhone 的语言（bug #58）：
+    /// 系统是英文、日文时是「Enclave」，前面空一格（「打开 Enclave App」）；中文系统是「飞地输入法」，照旧紧挨着（「打开飞地输入法 App」）。
+    static var nameInSettingsAfterHan: String { spacedAfterHan(nameInSettings) }
+
+    /// 拉丁字母开头的名字前面空一格，汉字开头的不空。纯函数，单元测试用。
+    static func spacedAfterHan(_ name: String) -> String {
+        guard let first = name.first, first.isASCII else { return name }
+        return " " + name
+    }
+
     /// 日期、价格等格式化用的地区。
     static var locale: Locale {
         switch current {

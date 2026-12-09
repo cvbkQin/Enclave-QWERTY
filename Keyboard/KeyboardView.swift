@@ -555,7 +555,8 @@ struct GateCard: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.tagFill))
         Spacer(minLength: 0)
         HStack(spacing: 8) {
-            Text(L("也可以打开飞地输入法 App 按指引开启", "Or open the Enclave app for a guide", "Enclave アプリの案内からも設定できます"))
+            Text(L("也可以打开\(Loc.nameInSettingsAfterHan) App 按指引开启", "Or open the \(Loc.nameInSettings) app for a guide",
+                   "\(Loc.nameInSettings) アプリの案内からも設定できます"))
                 .font(.system(size: 12))
                 .foregroundStyle(Brand.disabledText)
                 .lineLimit(1)
@@ -707,9 +708,10 @@ struct GateCard: View {
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(L("打开「飞地输入法」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
-                       "Open the Enclave app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
-                       "Enclave アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。"))
+                // App 名写主屏幕上显示的名字，跟 iPhone 的语言（bug #58，和 #36 同一个办法）；其余跟 App 语言。
+                Text(L("打开「\(Loc.nameInSettings)」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
+                       "Open the \(Loc.nameInSettings) app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
+                       "\(Loc.nameInSettings) アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Brand.cardBody)
                     .lineLimit(2)
@@ -725,9 +727,9 @@ struct GateCard: View {
     /// 还没填 API Key 时点 ✨ /「执行」（OB9）：不发请求，引导去 App 首页跟着教程设置。点卡片或开始打字就收起。
     private var noKey: some View {
         keyCard(title: L("AI 要先填你自己的 API Key", "Add your own API key to use AI", "AI を使うには自分の API キーが必要です"),
-                detail: L("打开「飞地输入法」App，首页点「跟着教程设置」，大约 3 分钟。拼音输入不受影响。",
-                        "Open the Enclave app and tap Follow the Guide on Home. About 3 minutes. Pinyin input still works.",
-                        "Enclave アプリのホームで「ガイドで設定」をタップ。約 3 分です。ピンイン入力はそのまま使えます。"))
+                detail: L("打开「\(Loc.nameInSettings)」App，首页点「跟着教程设置」，大约 3 分钟。拼音输入不受影响。",
+                        "Open the \(Loc.nameInSettings) app and tap Follow the Guide on Home. About 3 minutes. Pinyin input still works.",
+                        "\(Loc.nameInSettings) アプリのホームで「ガイドで設定」をタップ。約 3 分です。ピンイン入力はそのまま使えます。"))
     }
 
     /// Key 还在从 iCloud 钥匙串同步过来（02 复审第二轮）：和没填 Key 同一张卡，换一句话。
