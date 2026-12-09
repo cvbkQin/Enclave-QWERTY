@@ -117,6 +117,13 @@ object PrefKeys {
     val grammarDownloadedAt = longPreferencesKey("grammar.downloadedAt")
     val grammarDownloadedVersion = stringPreferencesKey("grammar.downloadedVersion")
     val grammarLine = stringPreferencesKey("grammar.line")
+    // App/GrammarDownloader.swift 的 GrammarProgress（iOS bug #52）：从头下那一刻清单里的 sha256、版本、地址，
+    // 续传用的 ETag / Last-Modified 和文件总大小（dicts.GrammarStart）。下完、换线路、删掉时清掉；不备份。
+    val grammarStartSha = stringPreferencesKey("grammar.progress.sha256")
+    val grammarStartVersion = stringPreferencesKey("grammar.progress.version")
+    val grammarStartUrl = stringPreferencesKey("grammar.progress.url")
+    val grammarStartValidator = stringPreferencesKey("grammar.progress.validator")
+    val grammarStartTotal = longPreferencesKey("grammar.progress.total")
     // App/ExtDicts.swift
     val extDictsInstalled = stringPreferencesKey("extDicts.installed")
     val extDictsOff = stringSetPreferencesKey("extDicts.off")
