@@ -31,7 +31,8 @@ setup_illus_choose	选择输入法	Choose input method	入力方法の選択
 setup_done_enabled	已打开	On	オン
 setup_open_settings	打开系统设置	Open Settings	設定を開く
 setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
-setup_step_default_detail	在弹出的列表里选飞地输入法，以后打字默认就用它。	Pick Enclave in the list so it becomes your default keyboard.	表示された一覧で Enclave を選ぶと、以後の既定のキーボードになります。
+# %1$s：系统设置、输入法列表里飞地叫什么（跟系统语言，不跟 App 语言；iOS bug #36 的同类）
+setup_step_default_detail	在弹出的列表里选「%1$s」，以后打字默认就用它。	Pick “%1$s” in the list so it becomes your default keyboard.	表示された一覧で「%1$s」を選ぶと、以後の既定のキーボードになります。
 setup_done_default	已是默认输入法	Default keyboard	既定のキーボード
 setup_pick_ime	选择输入法	Choose keyboard	キーボードを選ぶ
 setup_step_mic	允许使用麦克风	Allow the microphone	マイクを許可する
@@ -49,7 +50,7 @@ home_none_yet	还没有	None yet	まだありません
 home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
 home_fuzzy_on	模糊拼音 %1$s 组	-	-
 home_try_typing	试打和启用状态	Try typing & setup status	試し入力と設定状況
-home_ext_count	扩展词库 %1$s 个	%1$s extra dictionaries	追加辞書 %1$s 個
+home_ext_count	扩展 %1$s	+%1$s extra	拡張 %1$s
 home_with_grammar	整句模型	sentence model	文モデル
 # 键盘
 kb_primary_language	主要语言	-	-
@@ -831,11 +832,6 @@ home_average_seconds	平均 %1$s 秒	-	-
 home_stats_empty	在键盘上点一次 ✨，这里就有数据了	-	-
 home_api	接口	-	-
 home_not_set_up	未设置	-	-
-home_connected	连接正常	-	-
-home_connection_failed	连接失败	-	-
-home_polish_failed	润色连接失败	-	-
-home_answer_failed	问答连接失败	-	-
-home_not_tested	还没测试	-	-
 home_same_as_polish	和润色用同一个	-	-
 home_not_set_up_big	还没设置	-	-
 home_add_key_hint	填好 API Key 才能用 AI	-	-

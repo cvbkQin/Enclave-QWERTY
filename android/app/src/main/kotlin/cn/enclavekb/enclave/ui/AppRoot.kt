@@ -177,17 +177,15 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
     if (showsWelcome) {
-        val context = androidx.compose.ui.platform.LocalContext.current
         val policy = nav.stack.lastOrNull() == Route.PrivacyPolicy
         if (policy) {
             BackHandler { nav.pop() }
             PrivacyPolicyScreen(nav::pop)
         } else {
             PrivacyWelcomeScreen(
-                onDone = {
-                    showsWelcome = false
-                    if (!Prefs.bool(PrefKeys.setupSeen) || !ImeStatus.of(context).enabled) nav.push(Route.SetupGuide)
-                },
+                onDone = { showsWelcome = false },
+                // 同意了才接着进首次设置（iOS showSetupGuideIfNeeded）；选「仅使用基础功能」的直接到首页，首页自己会显示没做完的两步。
+                onAgree = { if (SetupProgress.opensGuide(agreed = true, seen = Prefs.bool(PrefKeys.setupSeen), aiConfigured = aiConfigured())) nav.push(Route.SetupGuide) },
                 openPolicy = { nav.push(Route.PrivacyPolicy) },
             )
         }
@@ -292,7 +290,8 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
     androidx.compose.runtime.key(link?.serial ?: 0) {
         when (nav.tab) {
-            Tab.HOME -> HomeScreen(nav::push, selectTab, bar)
+            // 首页的卡去别的标签（iOS router.openKeyboard(page) / openAI）：那个标签回到第一页，再推入要去的那页。
+            Tab.HOME -> HomeScreen(nav::push, { tab, route -> selectTab(tab); nav.stack.clear(); route?.let(nav::push) }, bar)
             Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
             Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)

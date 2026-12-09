@@ -36,7 +36,6 @@ import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.ui.AppLanguage
 import cn.enclavekb.enclave.ui.AppRoot
 import cn.enclavekb.enclave.ui.EnclaveTheme
-import cn.enclavekb.enclave.ui.ImeStatus
 import cn.enclavekb.enclave.ui.Page
 import cn.enclavekb.enclave.ui.ResumeTick
 import cn.enclavekb.enclave.ui.Route
@@ -118,7 +117,11 @@ class MainActivity : ComponentActivity() {
         }
         val direct = start != null || intent.getStringExtra(EXTRA_TAB) != null
         val welcome = !direct && cn.enclavekb.enclave.settings.PrivacyConsent.needsPrompt()
-        val firstSetup = if (!direct && !welcome && !Prefs.bool(PrefKeys.setupSeen) && !ImeStatus.of(this).enabled) Route.SetupGuide else null
+        // 首次设置自动弹（iOS showSetupGuideIfNeeded）：同意了隐私政策、没看过、AI 也没配。没同意的首页自己显示没做完的两步。
+        val firstSetup = if (!direct && !welcome && cn.enclavekb.enclave.ui.SetupProgress.opensGuide(
+                cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(), Prefs.bool(PrefKeys.setupSeen), cn.enclavekb.enclave.ui.aiConfigured(),
+            )
+        ) Route.SetupGuide else null
         setContent {
             EnclaveTheme {
                 AppRoot(startRoute = start ?: firstSetup, initialTab = intent.getStringExtra(EXTRA_TAB), welcome = welcome, link = link) { back ->

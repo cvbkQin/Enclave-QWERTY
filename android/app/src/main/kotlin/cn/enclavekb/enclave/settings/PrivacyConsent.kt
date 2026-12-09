@@ -55,18 +55,27 @@ object PrivacyConsent {
         it[seenVersionKey] = CURRENT_VERSION
     }.apply { invokeOnCompletion { error -> if (error == null) afterAgree?.invoke() } }
 
+    /** 没同意了（撤回、仅使用基础功能）：整句模型正在下的暂停，留着已下的部分（iOS stopDownloadsWithoutConsent，bug #56）；在线词库的下载在读数据时自己停。 */
+    private fun stopDownloads() = cn.enclavekb.enclave.dicts.GrammarDownloader.pause()
+
     /** 「仅使用基础功能」：记下看过，AI 关着。 */
-    fun useBasicOnly() = Prefs.launchEdit {
-        it.remove(agreedVersionKey)
-        it.remove(agreedAtKey)
-        it.remove(reagreedKey)
-        it[seenVersionKey] = CURRENT_VERSION
+    fun useBasicOnly(): kotlinx.coroutines.Job {
+        stopDownloads()
+        return Prefs.launchEdit {
+            it.remove(agreedVersionKey)
+            it.remove(agreedAtKey)
+            it.remove(reagreedKey)
+            it[seenVersionKey] = CURRENT_VERSION
+        }
     }
 
     /** 撤回同意：只能用基础拼音，设置、常用词和接口都留着。 */
-    fun revoke() = Prefs.launchEdit {
-        it.remove(agreedVersionKey)
-        it.remove(agreedAtKey)
-        it.remove(reagreedKey)
+    fun revoke(): kotlinx.coroutines.Job {
+        stopDownloads()
+        return Prefs.launchEdit {
+            it.remove(agreedVersionKey)
+            it.remove(agreedAtKey)
+            it.remove(reagreedKey)
+        }
     }
 }

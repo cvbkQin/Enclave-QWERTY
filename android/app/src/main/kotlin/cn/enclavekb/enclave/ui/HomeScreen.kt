@@ -30,10 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.aiapp.AiRoute
 import cn.enclavekb.enclave.aiapp.AiServices
-import cn.enclavekb.enclave.aiapp.ApiTest
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.words.CommonWord
 import androidx.compose.foundation.layout.padding
@@ -64,29 +62,28 @@ import cn.enclavekb.enclave.words.WordStore
  * 2×2 的键盘 / 词库 / 常用词 / 键盘常用语，下面一张安卓才有的通栏「语音输入」卡。
  */
 @Composable
-fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Composable () -> Unit) {
+fun HomeScreen(push: (Route) -> Unit, openTab: (Tab, Route?) -> Unit, bottomBar: @Composable () -> Unit) {
     val progress = SetupProgress.current()
     if (!progress.allDone) {
         HomeSetup(progress, push, bottomBar)
         return
     }
     val settings by Prefs.settings.collectAsState()
-    val ai = cn.enclavekb.enclave.aiapp.aiSettings()
     val words by WordStore.words.collectAsState()
     val phrases by WordStore.phrases.collectAsState()
-    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val stats = remember(tick) { HomeAiData.stats() }
+    // 次数、接口状态（07-8 HomeAi）：设置存储、接口页的测试状态、回到前台，哪个变了都重算（iOS HomeView .id(refresh)）。
+    val summary by cn.enclavekb.enclave.aiapp.HomeAi.state.collectAsState()
     Page(stringResource(R.string.home_summary), onBack = null, caption = todayCaption(), bottomBar = bottomBar) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val testFailed = AiServices.isReady && ai.polish.isConfigured && AiSettings.testOK(AiServices.store, ai.polish) == false
-            if (progress.privacyAgreed && (!ai.polish.isConfigured || testFailed)) {
+            if (progress.privacyAgreed && summary.needsSetup) {
                 AiSetupCard(
                     onGuide = { push(Route.Ai(AiRoute.Editor(answer = false, id = null, commonUrls = true))) },
-                    onHaveKey = { push(Route.Ai(AiRoute.Api(answer = false))) },
+                    onHaveKey = { openTab(Tab.AI, Route.Ai(AiRoute.Api(answer = false))) },
                 )
             }
-            SummaryCard(stats)
-            ApiCard(ai) { openTab(Tab.AI) }
+            SummaryCard(summary.stats)
+            // 点了去「接口和提示词」的第一页（iOS router.openAI()）。
+            ApiCard(summary.api) { openTab(Tab.AI, null) }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val layout = when {
                     settings.inputLanguage == InputLanguage.ENGLISH_ONLY -> stringResource(R.string.lang_english_only)
@@ -95,13 +92,13 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
                 }
                 val fuzzy = if (settings.fuzzyPinyin.isEmpty()) stringResource(R.string.home_fuzzy_off)
                 else stringResource(R.string.home_fuzzy_on, settings.fuzzyPinyin.size.toString())
-                GridCard(R.drawable.ic_keyboard, stringResource(R.string.tab_keyboard), HomeBlue, layout, fuzzy) { openTab(Tab.KEYBOARD) }
+                GridCard(R.drawable.ic_keyboard, stringResource(R.string.tab_keyboard), HomeBlue, layout, fuzzy) { openTab(Tab.KEYBOARD, null) }
                 val dict = dictStatus()
                 GridCard(
                     R.drawable.ic_book, stringResource(R.string.dicts_title), HomeBlue,
                     stringResource(if (Prefs.bool(PrefKeys.predictionEnglish)) R.string.home_dict_pinyin_english else R.string.home_dict_pinyin),
                     dict.first, dict.second,
-                ) { push(Route.Dicts) }
+                ) { openTab(Tab.KEYBOARD, Route.Dicts) }
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val manual = words.count { it.source == CommonWord.SOURCE_MANUAL }
@@ -109,11 +106,11 @@ fun HomeScreen(push: (Route) -> Unit, openTab: (Tab) -> Unit, bottomBar: @Compos
                 GridCard(
                     R.drawable.ic_book_text, stringResource(R.string.words_title), HomeBlue, "${words.size}",
                     if (words.isEmpty()) stringResource(R.string.home_none_tap_to_add) else stringResource(R.string.home_words_detail, manual.toString(), imported.toString()),
-                ) { push(Route.Words) }
+                ) { openTab(Tab.KEYBOARD, Route.Words) }
                 GridCard(
                     R.drawable.ic_star, stringResource(R.string.phrases_title), HomeOrange, "${phrases.size}",
                     if (phrases.isEmpty()) stringResource(R.string.home_none_tap_to_add) else phrases.take(2).joinToString(" · ") { it.displayTitle ?: it.text.replace('\n', ' ') },
-                ) { push(Route.Phrases) }
+                ) { openTab(Tab.KEYBOARD, Route.Phrases) }
             }
             VoiceCard { push(Route.Voice) }
         }
@@ -174,7 +171,7 @@ private fun AiSetupCard(onGuide: () -> Unit, onHaveKey: () -> Unit) {
 
 /** AI 卡：今天几次、本周合计和平均耗时、7 天柱状图（今天那根实心）。 */
 @Composable
-private fun SummaryCard(stats: HomeAiData.Stats) {
+private fun SummaryCard(stats: cn.enclavekb.enclave.ai.AiStats) {
     val purple = MaterialTheme.colorScheme.primary
     HomeCard {
         HomeCardHeader(R.drawable.ic_ai, "AI", purple)
@@ -223,32 +220,33 @@ private fun weekdayLabels(): List<String> {
     return (6 downTo 0).map { ago -> format.format(java.util.Date(System.currentTimeMillis() - ago * 86_400_000L)) }
 }
 
-/** 接口卡（iOS IA1）：右上连接状态；润色、问答各一行「服务商 · 模型」；问答没单独设时写「和润色用同一个」。点了去接口和提示词。 */
+/**
+ * 接口卡（iOS IA1）：右上连接状态（正在测试橙色、连接正常绿点、失败红点，未设置和还没测试灰字）；
+ * 润色、问答各一行「服务商」加灰字（润色「模型 · 0.8 秒」，问答「可联网 · 1.4 秒」）；问答没单独设时写「和润色用同一个」。
+ * 内容都由 07-8 的 HomeApiCard 算好（和 iOS apiCard、modelStatus 一样）。
+ */
 @Composable
-private fun ApiCard(ai: AiSettings, onClick: () -> Unit) {
+private fun ApiCard(api: cn.enclavekb.enclave.ai.HomeApiCard, onClick: () -> Unit) {
     val purple = MaterialTheme.colorScheme.primary
-    val configured = ai.polish.isConfigured
-    @Suppress("UNUSED_VARIABLE") val tests = ApiTest.states.toMap()
-    val polish = HomeAiData.status(ai, answer = false)
-    val answer = HomeAiData.status(ai, answer = true)
     HomeCard(onClick = onClick) {
         HomeCardHeader(R.drawable.ic_ai, stringResource(R.string.home_api), purple) {
-            val (text, color) = when {
-                !configured -> stringResource(R.string.home_not_set_up) to HomeGray
-                polish == HomeAiData.Status.FAILED -> stringResource(if (ai.usesAnswerEndpoint) R.string.home_polish_failed else R.string.home_connection_failed) to EnclaveColors.red
-                ai.usesAnswerEndpoint && answer == HomeAiData.Status.FAILED -> stringResource(R.string.home_answer_failed) to EnclaveColors.red
-                polish == HomeAiData.Status.OK -> stringResource(R.string.home_connected) to EnclaveColors.green
-                else -> stringResource(R.string.home_not_tested) to HomeGray
+            val color = when (api.status.kind) {
+                cn.enclavekb.enclave.ai.HomeApiCard.StatusKind.TESTING -> EnclaveColors.orange
+                cn.enclavekb.enclave.ai.HomeApiCard.StatusKind.OK -> EnclaveColors.green
+                cn.enclavekb.enclave.ai.HomeApiCard.StatusKind.FAILED -> EnclaveColors.red
+                else -> null
             }
-            if (color != HomeGray) {
+            if (color != null) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+            Text(api.status.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color ?: HomeGray, maxLines = 1)
         }
-        if (configured) {
-            ApiLine(stringResource(R.string.setup_polish), cn.enclavekb.enclave.aiapp.providerName(ai.polish), ai.polish.model)
-            if (ai.usesAnswerEndpoint) ApiLine(stringResource(R.string.setup_answer), cn.enclavekb.enclave.aiapp.providerName(ai.answer), ai.answer.model)
+        val polish = api.polish
+        if (api.configured && polish != null) {
+            ApiLine(stringResource(R.string.setup_polish), polish.provider, polish.detail)
+            val answer = api.answer
+            if (answer != null) ApiLine(stringResource(R.string.setup_answer), answer.provider, answer.detail)
             else ApiLine(stringResource(R.string.setup_answer), null, stringResource(R.string.home_same_as_polish))
         } else {
             Row(verticalAlignment = Alignment.Bottom) {

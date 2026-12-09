@@ -26,7 +26,7 @@
     <string name="setup_done_enabled">On</string>
     <string name="setup_open_settings">Open Settings</string>
     <string name="setup_step_default">Switch to Enclave</string>
-    <string name="setup_step_default_detail">Pick Enclave in the list so it becomes your default keyboard.</string>
+    <string name="setup_step_default_detail">Pick “%1$s” in the list so it becomes your default keyboard.</string>
     <string name="setup_done_default">Default keyboard</string>
     <string name="setup_pick_ime">Choose keyboard</string>
     <string name="setup_step_mic">Allow the microphone</string>
@@ -43,7 +43,7 @@
     <string name="home_fuzzy_off">Fuzzy pinyin off</string>
     <string name="home_fuzzy_on">Fuzzy pinyin: %1$s</string>
     <string name="home_try_typing">Try typing &amp; setup status</string>
-    <string name="home_ext_count">%1$s extra dictionaries</string>
+    <string name="home_ext_count">+%1$s extra</string>
     <string name="home_with_grammar">sentence model</string>
     <string name="kb_primary_language">Primary language</string>
     <string name="kb_lang_footer_chinese">The keyboard opens in pinyin. Tap 中/英 for English.</string>
@@ -801,11 +801,6 @@
     <string name="home_stats_empty">Tap ✨ on the keyboard once and your stats show up here.</string>
     <string name="home_api">API</string>
     <string name="home_not_set_up">Not set up</string>
-    <string name="home_connected">Connected</string>
-    <string name="home_connection_failed">Connection failed</string>
-    <string name="home_polish_failed">Polish failed</string>
-    <string name="home_answer_failed">Q&amp;A failed</string>
-    <string name="home_not_tested">Not tested</string>
     <string name="home_same_as_polish">Same as Polish</string>
     <string name="home_not_set_up_big">Not set up</string>
     <string name="home_add_key_hint">Add an API key to use AI</string>
