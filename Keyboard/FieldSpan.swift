@@ -56,6 +56,16 @@ struct FieldSpan: Equatable {
         return beforeOK && afterOK
     }
 
+    /// AI 改过的那段还在光标前、光标没挪（撤销、重做前核对，bug #59）：光标前以 text 结尾、光标后还是改完时那样、没选中文字。
+    /// 系统给的前后文字只是光标附近一截、长短不一，给的这截都对得上就算（和 matches 一样）。
+    /// text 为空（撤销了插入再重做）只看光标后。
+    static func caretFollows(_ text: String, afterAtEdit: String, before: String, after: String, selected: String) -> Bool {
+        guard selected.isEmpty else { return false }
+        let beforeOK = text.isEmpty || before.hasSuffix(text) || (!before.isEmpty && text.hasSuffix(before))
+        let afterOK = after.hasPrefix(afterAtEdit) || (!after.isEmpty && afterAtEdit.hasPrefix(after))
+        return beforeOK && afterOK
+    }
+
     private static let sentenceEnds: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n", "\r"]
     /// 真正的输入框不会以这些标点开头，光标前那一截以它们开头就是被系统截过的。
     private static let cutMarks: Set<Character> = ["，", ",", "、", "。", "．", "；", ";", "：", ":", "！", "!", "？", "?", "」", "』", "）", ")", "”"]

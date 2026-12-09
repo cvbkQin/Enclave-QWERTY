@@ -82,4 +82,46 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertEqual(span.afterCount, 0)
         XCTAssertTrue(span.matches(before: "前面新写的", after: ""))
     }
+
+    // MARK: - 撤销、重做前核对光标（bug #59）
+
+    /// 刚替换完：光标前是 AI 写的那段，光标后没变。
+    func testUndoAllowedRightAfterEdit() {
+        XCTAssertTrue(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。", after: "", selected: ""))
+        XCTAssertTrue(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "后文", before: "前文改好的句子。", after: "后文", selected: ""))
+    }
+
+    /// 替换完又打了字：按字数删会删掉新打的字和结果的一部分，不能撤销。
+    func testUndoBlockedAfterTyping() {
+        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。再", after: "", selected: ""))
+    }
+
+    /// 点到结果中间：光标前不以结果结尾，光标后也变了。
+    func testUndoBlockedAfterCaretMoved() {
+        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的", after: "句子。", selected: ""))
+    }
+
+    /// 光标前还以结果结尾，但光标后变了（「好好」里第一个「好」是插入的，点到了最后）。
+    func testUndoBlockedWhenAfterChanged() {
+        XCTAssertFalse(FieldSpan.caretFollows("好", afterAtEdit: "好", before: "好好", after: "", selected: ""))
+    }
+
+    /// 选中了字：删除删的是选中的字。
+    func testUndoBlockedWithSelection() {
+        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。", after: "", selected: "句子。"))
+    }
+
+    /// 系统只给光标前后一截、长短不一：给的这截对得上就算。
+    func testUndoAllowedWithTruncatedContext() {
+        XCTAssertTrue(FieldSpan.caretFollows("第一段。\n第二段。", afterAtEdit: "后面还有很长的文字", before: "第二段。",
+                                             after: "后面还有", selected: ""))
+        // 光标前一个字都没给：核对不了，不撤销。
+        XCTAssertFalse(FieldSpan.caretFollows("第一段。\n", afterAtEdit: "", before: "", after: "", selected: ""))
+    }
+
+    /// 撤销了插入再重做：光标前不用核对，只看光标后。
+    func testRedoInsertChecksAfterOnly() {
+        XCTAssertTrue(FieldSpan.caretFollows("", afterAtEdit: "后文", before: "随便什么", after: "后文", selected: ""))
+        XCTAssertFalse(FieldSpan.caretFollows("", afterAtEdit: "后文", before: "随便什么", after: "别的", selected: ""))
+    }
 }
