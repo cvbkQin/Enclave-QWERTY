@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -68,7 +67,8 @@ fun SwipeToDelete(onDelete: () -> Unit, content: @Composable () -> Unit) {
     AnimatedVisibility(visible, exit = shrinkVertically(tween(COLLAPSE_MS)) + fadeOut(tween(COLLAPSE_MS))) {
         SwipeToDismissBox(
             state,
-            backgroundContent = { DeleteBackground(label) },
+            // 只在往左拖时画红底：平时也画的话，卡片圆角裁切的半透明边缘会透出一圈淡红（02 复查 r6）。
+            backgroundContent = { if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) DeleteBackground(label) },
             modifier = Modifier.semantics {
                 customActions = listOf(CustomAccessibilityAction(label) { visible = false; true })
             },
@@ -83,7 +83,7 @@ private const val COLLAPSE_MS = 200
 
 @Composable
 private fun DeleteBackground(label: String) {
-    val red = if (isSystemInDarkTheme()) Color(0xFFFF453A) else EnclaveColors.red
+    val red = if (DashColors.dark()) Color(0xFFFF453A) else EnclaveColors.red
     Row(
         Modifier.fillMaxSize().background(red).padding(end = 20.dp),
         horizontalArrangement = Arrangement.End,
