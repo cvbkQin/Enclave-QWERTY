@@ -71,11 +71,11 @@ data class KeyboardPhrase(val text: String, val title: String = "", val shortcut
 
         fun clipTitle(title: String): String {
             val trimmed = title.trim()
-            val it = java.text.BreakIterator.getCharacterInstance()
-            it.setText(trimmed)
+            val chars = java.text.BreakIterator.getCharacterInstance()
+            chars.setText(trimmed)
             var end = 0
             repeat(TITLE_LIMIT) {
-                val next = it.next()
+                val next = chars.next()
                 if (next == java.text.BreakIterator.DONE) return trimmed
                 end = next
             }
