@@ -67,6 +67,7 @@ import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.ai.LLMFailure
 import cn.enclavekb.enclave.ai.ModelList
 import cn.enclavekb.enclave.ai.SavedApi
+import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearchProbe
 import cn.enclavekb.enclave.settings.PrivacyConsent
@@ -256,6 +257,34 @@ fun applySavedApi(item: SavedApi, answer: Boolean, test: Boolean = true) {
     }
     ApiTest.states.remove(answer)
     if (test) ApiTest.runInBackground(config, key, answer)
+}
+
+/**
+ * 删一条配置（iOS deleteSavedAPI，bug #54）：删之前记下润色、问答是不是正在用列表里的某一条（删的时候 Key 一起删，删完再比就对不上）；
+ * 删完一条都对不上了，就清空那一页的地址、模型和 Key（iOS clearEndpoint），状态卡、键盘回到「还没有配置」。
+ * 原来只删列表里这一条：删掉正在用的那条以后，润色页顶上的状态卡、键盘还在用它。问答页清了以后「单独设问答接口」照旧开着。
+ */
+fun deleteSavedApi(id: String) {
+    val settings = AiServices.settings
+    val polishUsed = currentSavedApi(settings, false) != null
+    val answerUsed = settings.separateAnswer && currentSavedApi(settings, true) != null
+    AiServices.savedApis.delete(id)
+    if (polishUsed && currentSavedApi(settings, false) == null) clearEndpoint(answer = false)
+    if (answerUsed && currentSavedApi(settings, true) == null) clearEndpoint(answer = true)
+}
+
+/** 清空润色页或问答页的地址、模型和 Key（iOS EnclaveSettings.clearEndpoint）。 */
+private fun clearEndpoint(answer: Boolean) {
+    if (answer) {
+        AiServices.setString("answerBaseURL", "")
+        AiServices.setString("answerModel", "")
+        AiServices.secrets.set(KeyAccounts.ANSWER, null)
+    } else {
+        AiServices.setString("baseURL", "")
+        AiServices.setString("model", "")
+        AiServices.secrets.set(KeyAccounts.POLISH, null)
+    }
+    ApiTest.states.remove(answer)
 }
 
 /** 正在用的是哪一条（按地址 + 模型 + Key 认）。 */
@@ -578,9 +607,11 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         val item = (existing ?: SavedApi(name = finalName, baseURL = c.baseURL, model = c.model))
             .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = detected.raw, temperature = c.temperature, maxTokens = c.maxTokens)
         if (existing == null) {
+            val listWasEmpty = AiServices.savedApis.all.isEmpty()
             val hadCurrent = currentSavedApi(settings, answer && settings.separateAnswer) != null || (if (answer) settings.usesAnswerEndpoint else settings.polish.isConfigured)
             val saved = AiServices.savedApis.add(item, key.trim().ifEmpty { null })
-            if (!hadCurrent) applySavedApi(saved, answer)
+            // 列表原来是空的也直接用上（iOS SavedAPIStore.usesNewConfig，bug #54 后续）：删掉唯一一条留下的旧状态，新存的第一条不用再点一下。
+            if (SavedApis.usesNewConfig(listWasEmpty, hadCurrent)) applySavedApi(saved, answer)
         } else {
             val polishUses = currentSavedApi(settings, false)?.id == existing.id
             val answerUses = settings.separateAnswer && currentSavedApi(settings, true)?.id == existing.id
@@ -738,7 +769,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(L("删除「${existing.name}」？", "Delete “${existing.name}”?", "「${existing.name}」を削除しますか？")) },
-            confirmButton = { TextButton(onClick = { AiServices.savedApis.delete(existing.id); confirmDelete = false; onBack() }) { Text(L("删除", "Delete", "削除"), color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { TextButton(onClick = { deleteSavedApi(existing.id); confirmDelete = false; onBack() }) { Text(L("删除", "Delete", "削除"), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
         )
     }

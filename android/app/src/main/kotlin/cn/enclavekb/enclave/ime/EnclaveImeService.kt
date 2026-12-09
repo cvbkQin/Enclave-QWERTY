@@ -238,7 +238,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.syncSchema()
         AiServices.refreshLanguage(this)
         if (!restarting) ai.onNewField()
-        ai.onShown()
+        ai.onShown(restarting)
         // 07-8：键盘没显示时在别的 App 里复制的，弹出时补看一次剪贴板描述（不读内容）。
         noteCopyForHelp(onStart = true)
         refreshHost()
