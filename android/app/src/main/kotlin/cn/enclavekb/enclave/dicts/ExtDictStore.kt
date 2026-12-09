@@ -379,6 +379,8 @@ object ExtDictStore {
             val buffer = ByteArray(64 * 1024)
             var done = 0L
             while (true) {
+                // 下到一半撤回了同意、或选了「仅使用基础功能」：马上停，不再连网（iOS stopDownloadsWithoutConsent，bug #56）。
+                if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) throw java.io.IOException("privacy not agreed")
                 val n = input.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
