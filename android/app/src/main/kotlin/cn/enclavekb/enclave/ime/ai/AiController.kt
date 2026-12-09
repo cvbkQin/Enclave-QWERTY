@@ -574,6 +574,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun toggleRow(row: AIRow) {
         if (target == Target.CARD) finishCardEdit()
+        // 正在拼的拼音先上屏再开下拉框（iOS toggleRow 的 finishComposition）：原来拼音留着，选完风格回来接着拼，容易打错框。
+        host.finishComposition()
         pinMenu = null
         aiRow = if (aiRow == row) null else row
     }
@@ -1577,8 +1579,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
-    /** 卡片上的翻页：上一版、下一版。 */
+    /**
+     * 卡片上的翻页：上一版、下一版。照 iOS（KeyboardView turn、KeyboardModel showVersion）：翻页有按键反馈；
+     * 正在改卡片时先结束修改（改过的记成新的一版），再从那一版翻。原来改着卡片翻页，改的字留在修改框里、结束时接到翻到的那一版后面。
+     */
     fun showVersion(offset: Int) {
+        host.feedback()
+        if (target == Target.CARD) finishCardEdit()
         val s = session ?: return
         val index = s.currentIndex + offset
         if (index !in s.versions.indices || isRunning) return
