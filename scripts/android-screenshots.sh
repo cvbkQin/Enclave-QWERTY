@@ -48,11 +48,12 @@ for mode in light dark; do
   n=$((n + 1))
   shot "$mode-$(printf %02d $n)-gamedicts-search" --es enclave.route GameDicts --es enclave.query 三国
   # 07-8：接口和提示词、历史两个标签，接口配置页、最近 20 次。
-  shot "$mode-30-ai" --es enclave.tab AI
+  # 先清掉「最近 20 次」：浅色那轮后面首页摘要（103）放的示例记录会留到深色这轮（02 复查 #258），30、34 要拍没有记录的样子。
+  shot "$mode-30-ai" --es enclave.tab AI --es enclave.demoRecent clear
   shot "$mode-31-history" --es enclave.tab HISTORY
   shot "$mode-32-ai-api" --es enclave.route AiApi
   shot "$mode-33-ai-answer-api" --es enclave.route AiAnswerApi
-  shot "$mode-34-ai-recent" --es enclave.route AiRecent
+  shot "$mode-34-ai-recent" --es enclave.route AiRecent --es enclave.demoRecent clear
   # 07-8 第二轮：新建配置、常用 API 地址、历史记录设置；再放一个示例配置和几条历史（debug 包才认 enclave.demoAi），
   # 截「接口页配好一个配置」「历史页有记录」。
   shot "$mode-35-ai-editor-new" --es enclave.route AiEditorNew
@@ -66,10 +67,6 @@ for mode in light dark; do
   # 07-8（02 复查 #252）：「最近 20 次」有记录时两行（「12 次成功 · 平均 1.6 秒」）、右边最近 12 次的小柱；最近 20 次那页（照 iOS：统计卡、20 根大柱、按天分组；没记录的样子是 34）成功、慢、失败、联网、测试连接都有。
   # 截完清掉记录，别带到深色那轮的 30、34。
   shot "$mode-156-ai-recent-records" --es enclave.tab AI --ez enclave.demoAi true --es enclave.demoRecent mixed
-  # 02 复查 #254：「复制后弹出帮回键」的说明整段显示，往下滑一屏看全。
-  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
-  sleep 2
-  adb exec-out screencap -p > "$OUT/$mode-162-ai-help-row.png"
   shot "$mode-157-ai-recent-list" --es enclave.route AiRecent --es enclave.demoRecent mixed
   # 往下滑两次：按天分组的后半、最下面的说明和「清空记录」。
   for part in 160-ai-recent-list-scrolled 161-ai-recent-list-bottom; do
