@@ -643,7 +643,7 @@
     <string name="ime_predictions_close">予測を閉じる</string>
     <string name="ime_hide_keyboard">キーボードを閉じる</string>
     <string name="ime_hold_to_talk">押したまま話す</string>
-    <string name="ime_needs_deploy">辞書がまだインストールされていません。タップして Enclave を開き、インストールしてください</string>
+    <string name="ime_needs_deploy">辞書がまだインストールされていません。タップして %1$s を開き、インストールしてください</string>
     <string name="ime_emoji_recent">最近</string>
     <string name="ime_emoji_smileys">スマイリー</string>
     <string name="ime_emoji_gestures">ジェスチャー</string>
@@ -669,7 +669,7 @@
     <string name="ime_display_content">内容</string>
     <string name="ime_display_mode">表示：%1$s</string>
     <string name="ime_no_phrases">定⁠型⁠文はまだありません</string>
-    <string name="ime_no_phrases_hint">Enclave の キーボード › キーボードの定⁠型⁠文 で追加できます。</string>
+    <string name="ime_no_phrases_hint">%1$s の キーボード › キーボードの定⁠型⁠文 で追加できます。</string>
     <string name="ime_clear">消去</string>
     <string name="ime_clear_confirm">すべて消去？</string>
     <string name="ime_no_clips">履歴はまだありません</string>

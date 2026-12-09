@@ -643,7 +643,7 @@
     <string name="ime_predictions_close">Hide suggestions</string>
     <string name="ime_hide_keyboard">Hide keyboard</string>
     <string name="ime_hold_to_talk">Hold to talk</string>
-    <string name="ime_needs_deploy">Dictionary not installed yet. Tap to open Enclave and install it</string>
+    <string name="ime_needs_deploy">Dictionary not installed yet. Tap to open %1$s and install it</string>
     <string name="ime_emoji_recent">Recent</string>
     <string name="ime_emoji_smileys">Smileys</string>
     <string name="ime_emoji_gestures">Gestures</string>
@@ -669,7 +669,7 @@
     <string name="ime_display_content">Text</string>
     <string name="ime_display_mode">Show: %1$s</string>
     <string name="ime_no_phrases">No keyboard phrases yet</string>
-    <string name="ime_no_phrases_hint">Add them in Enclave under Keyboard › Keyboard Phrases.</string>
+    <string name="ime_no_phrases_hint">Add them in %1$s under Keyboard › Keyboard Phrases.</string>
     <string name="ime_clear">Clear</string>
     <string name="ime_clear_confirm">Clear all?</string>
     <string name="ime_no_clips">No clipboard history yet</string>

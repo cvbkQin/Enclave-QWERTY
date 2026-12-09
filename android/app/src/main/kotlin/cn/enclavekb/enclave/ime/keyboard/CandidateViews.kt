@@ -307,7 +307,7 @@ fun TopRow(
                 Modifier.fillMaxSize().clickable { model.openApp() }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(stringResource(R.string.ime_needs_deploy), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
+                Text(stringResource(R.string.ime_needs_deploy, systemAppNameInSentence()), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)

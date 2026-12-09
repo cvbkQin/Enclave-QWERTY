@@ -339,7 +339,7 @@ private fun PhraseColumn(model: KeyboardModel, fraction: Float) {
                 Spacer(Modifier.height(5.dp))
                 // 均衡断行、按词组断行：最后一行不会只剩一个「加」，日文也不会把「追加」拆开。
                 Text(
-                    stringResource(R.string.ime_no_phrases_hint),
+                    stringResource(R.string.ime_no_phrases_hint, systemAppNameInSentence()),
                     fontSize = dpSp(12f), color = colors.secondary, textAlign = TextAlign.Center, style = emptyStateText(),
                 )
             }
