@@ -214,6 +214,7 @@
     <string name="dicts_check_button">今すぐ確認</string>
     <string name="dicts_up_to_date">たった今 · 最新です</string>
     <string name="dicts_updated_n">%1$s 件更新</string>
+    <string name="dicts_downloading_n">%1$s 件の更新をダウンロード中</string>
     <string name="dicts_check_unreachable">サーバーに接続できません</string>
     <string name="dicts_check_tomorrow">明日もう一度試します</string>
     <string name="dicts_retry">再試行</string>

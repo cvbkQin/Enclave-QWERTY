@@ -214,6 +214,7 @@
     <string name="dicts_check_button">检查更新</string>
     <string name="dicts_up_to_date">刚刚 · 已是最新</string>
     <string name="dicts_updated_n">更新了 %1$s 个</string>
+    <string name="dicts_downloading_n">发现 %1$s 个更新，正在下载</string>
     <string name="dicts_check_unreachable">没连上服务器</string>
     <string name="dicts_check_tomorrow">明天再自动试</string>
     <string name="dicts_retry">重试</string>
