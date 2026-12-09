@@ -756,6 +756,12 @@
     <string name="ime_cand_deleted">「%1$s」を削除しました</string>
     <string name="ime_cand_restored">「%1$s」を元の位置に戻しました</string>
     <string name="ime_cand_undo">取り消す</string>
+    <string name="ime_corr_typo">打ち間違い %1$s → %2$s</string>
+    <string name="ime_corr_swapped">順番違い</string>
+    <string name="ime_corr_missed">1 文字抜け</string>
+    <string name="ime_corr_extra">1 文字多い</string>
+    <string name="ime_corr_other">修正</string>
+    <string name="ime_corr_dp_key">%1$s → %2$s</string>
     <string name="touch_title">キーの判定</string>
     <string name="touch_note">位置だけ、内容は記録しない</string>
     <string name="touch_taps">回 · %1$s キー調整済み</string>

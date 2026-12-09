@@ -756,6 +756,12 @@
     <string name="ime_cand_deleted">Deleted “%1$s”</string>
     <string name="ime_cand_restored">“%1$s” back to its default spot</string>
     <string name="ime_cand_undo">Undo</string>
+    <string name="ime_corr_typo">Typo %1$s → %2$s</string>
+    <string name="ime_corr_swapped">Swapped</string>
+    <string name="ime_corr_missed">Missed a letter</string>
+    <string name="ime_corr_extra">Extra letter</string>
+    <string name="ime_corr_other">Corrected</string>
+    <string name="ime_corr_dp_key">%1$s → %2$s</string>
     <string name="touch_title">Key detection</string>
     <string name="touch_note">Tap spots only, never text</string>
     <string name="touch_taps">taps · %1$s keys adjusted</string>

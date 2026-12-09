@@ -785,6 +785,13 @@ ime_cand_remove_common	从常用词移除	-	-
 ime_cand_deleted	已删除「%1$s」	-	-
 ime_cand_restored	已恢复默认位置「%1$s」	-	-
 ime_cand_undo	撤销	-	-
+# 拼音行纠正读法的说明（07-4 第三批，iOS 0.94 纠错显示）
+ime_corr_typo	按错 %1$s → %2$s	-	-
+ime_corr_swapped	按反了	-	-
+ime_corr_missed	漏打一个字母	-	-
+ime_corr_extra	多打一个字母	-	-
+ime_corr_other	纠正拼写	-	-
+ime_corr_dp_key	%1$s 改成 %2$s	-	-
 # 按键判定（07-4，iOS App/TouchCalibrationSection.swift、SettingsView.swift 键盘页那一行）
 touch_title	按键判定	-	-
 touch_note	只记落点，不记内容	-	-

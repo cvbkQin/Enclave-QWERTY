@@ -4,6 +4,7 @@ import cn.enclavekb.enclave.ime.DeletedCandidate
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
+import cn.enclavekb.enclave.logic.engine.PendingCorrection
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -269,6 +270,10 @@ class KeyboardModelTest {
         model.perform(KeyKind.Nine("'"))
         assertEquals(listOf("，", "。"), output.committed)
         assertTrue(KeyAction.Backspace in output.sent)
+        // 隔了 0.8 秒以上（iOS cyclePunctuation）：重新从「，」开始。
+        now = 1_200
+        model.perform(KeyKind.Nine("'"))
+        assertEquals(listOf("，", "。", "，"), output.committed)
     }
 
     @Test
@@ -436,5 +441,41 @@ class KeyboardModelTest {
         model.apply(InputOutput(preedit = "ni", candidates = listOf("呢", "你"), raw = "ni", deleted = deleted))
         model.perform(KeyKind.Letter("a"))
         assertNull(model.candidateUndo)
+    }
+
+    /**
+     * 拼音行上的纠正读法（iOS correctedReading，0.94 纠错显示规格）：全键盘插进切法（拼不成时排第一），改过的字母标出来；
+     * 九宫格读法对得上数字才列；双拼标出改过的键所在的整个音节，灰字写「v 改成 c」；点了按改过的串重输。
+     */
+    @Test
+    fun correctedReadingInPinyinRow() {
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.apply(InputOutput(preedit = "ni hoa", candidates = listOf("你好", "你"), raw = "nihoa",
+            correction = PendingCorrection("nihoa", "nihao", 1, "ni hao")))
+        assertEquals(CorrectedReading("ni'hao", setOf(4, 5), 1), model.correctedReading)
+        assertEquals("ni'hao", model.pinyinRowSegmentations.first())
+        assertEquals(CorrectionNote.Swapped, model.correctionNote)
+        model.chooseCorrectedReading("ni'hao")
+        assertEquals(KeyAction.ReplaceInput("ni'hao", keep = 0), output.sent.last())
+
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "64436",
+            correction = PendingCorrection("64436", "64426", 1, "ni hao")))
+        assertEquals(CorrectedReading("ni'hao", setOf(4), 1), model.correctedReading)
+        assertEquals(CorrectionNote.Typo('3', '2'), model.correctionNote)
+        // 读法拼回数字对不上：不列。
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "64436",
+            correction = PendingCorrection("64436", "64436", 1, "ni hao")))
+        assertNull(model.correctedReading)
+
+        model.setLayout(KeyboardLayoutSetting.QWERTY)
+        model.doublePinyin = DoublePinyin.FLYPY
+        model.apply(InputOutput(preedit = "ni hao", candidates = listOf("你好"), raw = "nihv",
+            correction = PendingCorrection("nihv", "nihc", 1, "ni hao")))
+        assertEquals(CorrectedReading("ni'hao", setOf(3, 4, 5), 1), model.correctedReading)
+        assertTrue(model.doublePinyinCorrection != null)
+        assertEquals(setOf(3), KeyboardModel.typedChangedKeys(model.doublePinyinCorrection!!))
+        model.chooseCorrectedReading("ni'hao")
+        assertEquals(KeyAction.ReplaceInput("nihc", keep = 0), output.sent.last())
     }
 }
