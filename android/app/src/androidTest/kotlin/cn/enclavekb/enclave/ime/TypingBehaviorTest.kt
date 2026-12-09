@@ -133,7 +133,7 @@ class TypingBehaviorTest {
         // 过了「键盘自己刚改过」的 0.5 秒再点输入框最前面。
         SystemClock.sleep(600)
         scenario.onActivity { it.editText.setSelection(0) }
-        waitFor("联想收起，现在是 ${service.uiState.candidates}", 5_000) { service.uiState.candidates.isEmpty().takeIf { it } }
+        waitFor<Boolean>("联想收起，现在是 ${service.uiState.candidates}", 5_000) { service.uiState.candidates.isEmpty().takeIf { it } }
     }
 
     /** 密码框里不给英文补全（安卓的输入法进得了密码框；iOS 的第三方键盘进不去，邮箱、网址框同 iOS）。 */
