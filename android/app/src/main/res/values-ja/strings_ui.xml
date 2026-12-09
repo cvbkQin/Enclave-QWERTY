@@ -700,9 +700,9 @@
     <string name="ime_voice_timeout">認識がタイムアウトしました。もう一度話してください</string>
     <string name="ime_voice_busy">前の音声を認識中です。少しお待ちください</string>
     <string name="ime_voice_no_permission">マイクの許可がありません</string>
-    <string name="ime_voice_no_permission_detail">Enclave アプリ › 音声入力 でオンにしてください</string>
+    <string name="ime_voice_no_permission_detail">%1$s アプリ › 音声入力 でオンにしてください</string>
     <string name="ime_voice_no_model">音声モデルがダウンロードされていません</string>
-    <string name="ime_voice_no_model_detail">Enclave アプリ › 音声入力 でダウンロードしてください</string>
+    <string name="ime_voice_no_model_detail">%1$s アプリ › 音声入力 でダウンロードしてください</string>
     <string name="ime_voice_in_call">通話中は音声入力を使えません</string>
     <string name="ime_voice_mic_busy">別のアプリがマイクを使用中です</string>
     <string name="ime_voice_try_later">しばらくしてからお試しください</string>
@@ -716,7 +716,7 @@
     <string name="ime_voice_silent_detail">別のアプリがマイクを使用中です</string>
     <string name="ime_voice_unclear">聞き取れませんでした。もう一度話してください</string>
     <string name="ime_voice_model_failed">音声モデルを読み込めませんでした</string>
-    <string name="ime_voice_model_failed_detail">Enclave アプリ › 音声入力 でダウンロードし直してください</string>
+    <string name="ime_voice_model_failed_detail">%1$s アプリ › 音声入力 でダウンロードし直してください</string>
     <string name="ime_voice_cloud_failed">クラウド認識に失敗しました</string>
     <string name="ime_voice_service_died">音声認識がシステムに中断されました</string>
     <string name="ime_voice_service_died_detail">もう一度お試しください</string>

@@ -726,9 +726,10 @@ ime_voice_cancel	✕  取消	✕  Cancel	✕  キャンセル
 ime_voice_timeout	识别超时了，再说一次	Recognition timed out. Try again	認識がタイムアウトしました。もう一度話してください
 ime_voice_busy	上一句还在识别，请稍等	Still recognizing the last one. Please wait	前の音声を認識中です。少しお待ちください
 ime_voice_no_permission	没有麦克风权限	No microphone permission	マイクの許可がありません
-ime_voice_no_permission_detail	到 飞地输入法 App › 语音输入 打开	Turn it on in Enclave › Voice input	Enclave アプリ › 音声入力 でオンにしてください
+# 下面三句的 %1$s：手机桌面上 App 叫什么（跟手机语言，不跟 App 语言；iOS bug #36、#58，填 appNameInSentence：中文句子里拉丁名字前空一格）
+ime_voice_no_permission_detail	到%1$s App › 语音输入 打开	Turn it on in %1$s › Voice input	%1$s アプリ › 音声入力 でオンにしてください
 ime_voice_no_model	还没下载语音模型	Voice model not downloaded	音声モデルがダウンロードされていません
-ime_voice_no_model_detail	到 飞地输入法 App › 语音输入 下载	Download it in Enclave › Voice input	Enclave アプリ › 音声入力 でダウンロードしてください
+ime_voice_no_model_detail	到%1$s App › 语音输入 下载	Download it in %1$s › Voice input	%1$s アプリ › 音声入力 でダウンロードしてください
 ime_voice_in_call	正在通话，暂时用不了语音输入	Voice input isn't available during a call	通話中は音声入力を使えません
 ime_voice_mic_busy	别的应用正在用麦克风	Another app is using the microphone	別のアプリがマイクを使用中です
 ime_voice_try_later	稍后再试	Try again later	しばらくしてからお試しください
@@ -742,7 +743,7 @@ ime_voice_silent	没录到声音	No sound recorded	音声が録音されませ�
 ime_voice_silent_detail	麦克风被别的应用占用了	Another app is using the microphone	別のアプリがマイクを使用中です
 ime_voice_unclear	没听清，再说一次	Didn't catch that. Try again	聞き取れませんでした。もう一度話してください
 ime_voice_model_failed	语音模型加载失败	Couldn't load the voice model	音声モデルを読み込めませんでした
-ime_voice_model_failed_detail	到 飞地输入法 App › 语音输入 重新下载	Download it again in Enclave › Voice input	Enclave アプリ › 音声入力 でダウンロードし直してください
+ime_voice_model_failed_detail	到%1$s App › 语音输入 重新下载	Download it again in %1$s › Voice input	%1$s アプリ › 音声入力 でダウンロードし直してください
 ime_voice_cloud_failed	云端识别失败	Cloud recognition failed	クラウド認識に失敗しました
 ime_voice_service_died	语音识别被系统中断了	Voice recognition was stopped by the system	音声認識がシステムに中断されました
 ime_voice_service_died_detail	再按一次试试	Try again	もう一度お試しください

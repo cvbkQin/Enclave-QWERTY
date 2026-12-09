@@ -11,6 +11,8 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.ime.keyboard.appNameInSentence
+import cn.enclavekb.enclave.ime.keyboard.systemAppName
 import cn.enclavekb.enclave.voice.LocalVoiceBackend
 import cn.enclavekb.enclave.voice.RemoteVoiceBackend
 import cn.enclavekb.enclave.voice.SenseVoiceModel
@@ -105,7 +107,7 @@ class VoiceInput(
         if (phase == Phase.RECOGNIZING) return flash(s(R.string.ime_voice_busy))
         if (phase == Phase.LISTENING) return
         if (!VoiceRecorder.hasPermission(context)) {
-            return flash(s(R.string.ime_voice_no_permission), opensApp = true, detail = s(R.string.ime_voice_no_permission_detail))
+            return flash(s(R.string.ime_voice_no_permission), opensApp = true, detail = s(R.string.ime_voice_no_permission_detail, appName()))
         }
         // 07-8：设置里选了云端、填了 Key，就用云端识别（用户自己的服务商）；否则照旧用本地模型。
         val cloud = cn.enclavekb.enclave.aiapp.AiServices.cloudVoice()
@@ -118,7 +120,7 @@ class VoiceInput(
             backendInstance = null
         }
         if (cloud == null && !SenseVoiceModel.isInstalled(context.filesDir)) {
-            return flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail))
+            return flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail, appName()))
         }
         if (inCall()) return flash(s(R.string.ime_voice_in_call))
         if (!requestFocus()) return flash(s(R.string.ime_voice_mic_busy), detail = s(R.string.ime_voice_try_later))
@@ -258,8 +260,8 @@ class VoiceInput(
             if (phase == Phase.LISTENING) stopRecording()
             end()
             when (error) {
-                VoiceError.NO_MODEL -> flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail))
-                VoiceError.MODEL_LOAD -> flash(s(R.string.ime_voice_model_failed), opensApp = true, detail = s(R.string.ime_voice_model_failed_detail))
+                VoiceError.NO_MODEL -> flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail, appName()))
+                VoiceError.MODEL_LOAD -> flash(s(R.string.ime_voice_model_failed), opensApp = true, detail = s(R.string.ime_voice_model_failed_detail, appName()))
                 VoiceError.RECOGNIZE -> (backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend)?.failureText
                     ?.let { flash(s(R.string.ime_voice_cloud_failed), opensApp = true, detail = it) } ?: flash(s(R.string.ime_voice_unclear))
                 VoiceError.SERVICE_DIED -> flash(s(R.string.ime_voice_service_died), detail = s(R.string.ime_voice_service_died_detail))
@@ -307,7 +309,10 @@ class VoiceInput(
     }
 
     /** 提示的字跟 App 的语言走（07-4 三语；输入法服务换了 getResources）。 */
-    private fun s(id: Int): String = context.getString(id)
+    private fun s(id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    /** 「到 … App › 语音输入」里的 App 名：桌面上的名字，跟手机语言（iOS bug #36、#58；07-4 的 SystemAppName）。 */
+    private fun appName(): String = appNameInSentence(systemAppName(context), context.resources.configuration.locales[0].language == "zh")
 
     private fun flash(text: String, opensApp: Boolean = false, detail: String? = null) {
         val n = VoiceNotice(text, opensApp, detail)

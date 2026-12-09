@@ -41,7 +41,14 @@ data class ChatMessage(val role: String, val content: String) {
 
 /** 请求出的错（iOS LLMError）。网络不通是 IOException，不在这里。 */
 sealed class LLMError(message: String) : Exception(message) {
-    class NotConfigured : LLMError(L("还没有配置 API，请先打开飞地输入法 App 填写。", "No API set up yet. Open the Enclave app to add one.", "API が未設定です。Enclave アプリで設定してください。"))
+    // App 名跟手机语言，和桌面上一样（iOS bug #58）。
+    class NotConfigured : LLMError(
+        L(
+            "还没有配置 API，请先打开${Loc.systemAppNameAfterHan} App 填写。",
+            "No API set up yet. Open the ${Loc.systemAppName()} app to add one.",
+            "API が未設定です。${Loc.systemAppName()} アプリで設定してください。",
+        ),
+    )
     class BadURL(val url: String) : LLMError(L("API 地址不正确：$url", "Invalid API URL: $url", "API の URL が正しくありません：$url"))
     class Http(val code: Int, val body: String) : LLMError(L("请求失败（HTTP $code）：$body", "Request failed (HTTP $code): $body", "リクエストに失敗しました（HTTP $code）：$body"))
     /** 分段超时：firstData 为 true 是连上后一直没收到数据，否则是中途断流。 */

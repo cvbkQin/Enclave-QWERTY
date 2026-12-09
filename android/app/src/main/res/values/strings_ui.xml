@@ -700,9 +700,9 @@
     <string name="ime_voice_timeout">识别超时了，再说一次</string>
     <string name="ime_voice_busy">上一句还在识别，请稍等</string>
     <string name="ime_voice_no_permission">没有麦克风权限</string>
-    <string name="ime_voice_no_permission_detail">到 飞地输入法 App › 语音输入 打开</string>
+    <string name="ime_voice_no_permission_detail">到%1$s App › 语音输入 打开</string>
     <string name="ime_voice_no_model">还没下载语音模型</string>
-    <string name="ime_voice_no_model_detail">到 飞地输入法 App › 语音输入 下载</string>
+    <string name="ime_voice_no_model_detail">到%1$s App › 语音输入 下载</string>
     <string name="ime_voice_in_call">正在通话，暂时用不了语音输入</string>
     <string name="ime_voice_mic_busy">别的应用正在用麦克风</string>
     <string name="ime_voice_try_later">稍后再试</string>
@@ -716,7 +716,7 @@
     <string name="ime_voice_silent_detail">麦克风被别的应用占用了</string>
     <string name="ime_voice_unclear">没听清，再说一次</string>
     <string name="ime_voice_model_failed">语音模型加载失败</string>
-    <string name="ime_voice_model_failed_detail">到 飞地输入法 App › 语音输入 重新下载</string>
+    <string name="ime_voice_model_failed_detail">到%1$s App › 语音输入 重新下载</string>
     <string name="ime_voice_cloud_failed">云端识别失败</string>
     <string name="ime_voice_service_died">语音识别被系统中断了</string>
     <string name="ime_voice_service_died_detail">再按一次试试</string>

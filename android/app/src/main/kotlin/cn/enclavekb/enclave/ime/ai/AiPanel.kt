@@ -64,6 +64,7 @@ import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
 import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
 import cn.enclavekb.enclave.ime.keyboard.desc
 import cn.enclavekb.enclave.ime.keyboard.dpSp
+import cn.enclavekb.enclave.ime.keyboard.systemAppName
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -849,11 +850,14 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                             fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            L(
-                                "打开「飞地输入法」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
-                                "Open the Enclave app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
-                                "Enclave アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。",
-                            ),
+                            // App 名写桌面上的名字，跟手机语言（iOS bug #58，和 #36 同一个办法）；其余跟 App 语言。
+                            systemAppName(androidx.compose.ui.platform.LocalContext.current).let { app ->
+                                L(
+                                    "打开「$app」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
+                                    "Open the $app app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
+                                    "$app アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。",
+                                )
+                            },
                             fontSize = dpSp(12.5f), color = c.cardBody, lineHeight = dpSp(16.5f), maxLines = 3, overflow = TextOverflow.Ellipsis,
                         )
                     }
