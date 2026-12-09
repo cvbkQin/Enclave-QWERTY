@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
