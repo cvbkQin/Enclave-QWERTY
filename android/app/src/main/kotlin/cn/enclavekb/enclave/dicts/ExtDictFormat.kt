@@ -291,6 +291,27 @@ object DictUpdatePolicy {
         return na.compareTo(nb).coerceIn(-1, 1)
     }
 
+    /** 查一次的结果（iOS DictAutoUpdate.Outcome）。 */
+    enum class Outcome {
+        /** 拉到了清单，要下的都下好了（或者没有要下的）。 */
+        DONE,
+        /** 流量节省模式下自动的只查不下（iOS 低数据模式）。 */
+        DEFERRED,
+        /** 前面有一项没下成，后面又碰上流量节省：照记失败，排着的手动请求照样重跑。 */
+        DEFERRED_AFTER_FAILURE,
+        /** 没拉到清单、有的没下成。 */
+        FAILED,
+    }
+
+    fun outcome(failed: Boolean, deferred: Boolean): Outcome = when {
+        failed -> if (deferred) Outcome.DEFERRED_AFTER_FAILURE else Outcome.FAILED
+        deferred -> Outcome.DEFERRED
+        else -> Outcome.DONE
+    }
+
+    /** 手动点的碰上在跑的自动检查：自动那次因为流量节省没下，手动的就再跑一次（iOS bug #50）；下完了、失败了就用它的结果。 */
+    fun rerunForManual(outcome: Outcome): Boolean = outcome == Outcome.DEFERRED || outcome == Outcome.DEFERRED_AFTER_FAILURE
+
     fun usesServerCopy(serverVersion: String?, bundledVersion: String?): Boolean {
         if (serverVersion.isNullOrEmpty()) return false
         if (bundledVersion.isNullOrEmpty()) return true

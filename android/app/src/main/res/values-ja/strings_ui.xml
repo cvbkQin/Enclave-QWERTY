@@ -26,7 +26,7 @@
     <string name="setup_done_enabled">オン</string>
     <string name="setup_open_settings">設定を開く</string>
     <string name="setup_step_default">Enclave に切り替える</string>
-    <string name="setup_step_default_detail">表示された一覧で Enclave を選ぶと、以後の既定のキーボードになります。</string>
+    <string name="setup_step_default_detail">表示された一覧で「%1$s」を選ぶと、以後の既定のキーボードになります。</string>
     <string name="setup_done_default">既定のキーボード</string>
     <string name="setup_pick_ime">キーボードを選ぶ</string>
     <string name="setup_step_mic">マイクを許可する</string>
@@ -43,7 +43,7 @@
     <string name="home_fuzzy_off">あいまいピンインはオフ</string>
     <string name="home_fuzzy_on">あいまい入力 %1$s 組</string>
     <string name="home_try_typing">試し入力と設定状況</string>
-    <string name="home_ext_count">追加辞書 %1$s 個</string>
+    <string name="home_ext_count">拡張 %1$s</string>
     <string name="home_with_grammar">文モデル</string>
     <string name="kb_primary_language">主な言語</string>
     <string name="kb_lang_footer_chinese">キーボードはピンインで開きます。「中/英」で英語に切り替えます。</string>
@@ -214,6 +214,7 @@
     <string name="dicts_check_button">今すぐ確認</string>
     <string name="dicts_up_to_date">たった今 · 最新です</string>
     <string name="dicts_updated_n">%1$s 件更新</string>
+    <string name="dicts_downloading_n">%1$s 件の更新をダウンロード中</string>
     <string name="dicts_check_unreachable">サーバーに接続できません</string>
     <string name="dicts_check_tomorrow">明日もう一度試します</string>
     <string name="dicts_retry">再試行</string>
@@ -801,11 +802,6 @@
     <string name="home_stats_empty">キーボードで ✨ を一度タップすると、ここに記録が表示されます。</string>
     <string name="home_api">API</string>
     <string name="home_not_set_up">未設定</string>
-    <string name="home_connected">接続済み</string>
-    <string name="home_connection_failed">接続失敗</string>
-    <string name="home_polish_failed">整える接続失敗</string>
-    <string name="home_answer_failed">質問接続失敗</string>
-    <string name="home_not_tested">未テスト</string>
     <string name="home_same_as_polish">整えると同じ</string>
     <string name="home_not_set_up_big">未設定</string>
     <string name="home_add_key_hint">API キーを入れると AI が使えます</string>

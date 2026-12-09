@@ -72,7 +72,7 @@ import java.util.Date
 @Volatile internal var demoAskBasic = false
 
 @Composable
-fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
+fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: () -> Unit = {}) {
     var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
@@ -112,7 +112,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(EnclaveColors.purple)
-                    .clickable { PrivacyConsent.agree(); onDone() },
+                    .clickable { PrivacyConsent.agree(); onAgree(); onDone() },
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(R.string.privacy_agree), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.fillMaxWidth().height(48.dp).clickable { asksAgain = true }, contentAlignment = Alignment.Center) {
@@ -126,7 +126,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit) {
             onDismissRequest = { asksAgain = false },
             title = { Text(stringResource(R.string.privacy_basic_title)) },
             text = { Text(stringResource(R.string.privacy_basic_message)) },
-            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
+            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onAgree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
             dismissButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.useBasicOnly(); onDone() }) { Text(stringResource(R.string.privacy_basic_only)) } },
         )
     }
@@ -297,12 +297,8 @@ private val clearScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 /** 清除本机的一类记录（iOS PrivacyView 的四个红字按钮）。 */
 private fun clearData(context: Context, target: ClearTarget) {
     when (target) {
-        // 安卓现在记的使用统计是接口页的「最近 20 次」（每天的次数 07-8 加上后一起清）。
-        ClearTarget.STATS -> if (AiServices.isReady) {
-            cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = false)
-            cn.enclavekb.enclave.ai.UsageStats.clear(AiServices.store, answer = true)
-            HomeAiData.clearStats()
-        }
+        // 首页的每天次数和接口页的「最近 20 次」一起清（iOS UsageStats.clearStats）。
+        ClearTarget.STATS -> if (AiServices.isReady) cn.enclavekb.enclave.ai.UsageStats.clearStats(AiServices.store)
         // 历史页的记录和键盘里正在用的这一轮一起清。
         ClearTarget.HISTORY -> if (AiServices.isReady) {
             AiServices.saveSession(null)
