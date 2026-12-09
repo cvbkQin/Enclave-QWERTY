@@ -66,6 +66,22 @@ data class KeyboardPhrase(val text: String, val title: String = "", val shortcut
     fun toJson() = JsonObject(mapOf("title" to JsonPrimitive(title), "text" to JsonPrimitive(text), "shortcut" to JsonPrimitive(shortcut)))
 
     companion object {
+        /** 标题最多 10 个字（iOS 的 prefix(10) 按「字」数，emoji、带声调的组合字都算一个），保存时截；不把一个 emoji 截成半个。 */
+        const val TITLE_LIMIT = 10
+
+        fun clipTitle(title: String): String {
+            val trimmed = title.trim()
+            val chars = java.text.BreakIterator.getCharacterInstance()
+            chars.setText(trimmed)
+            var end = 0
+            repeat(TITLE_LIMIT) {
+                val next = chars.next()
+                if (next == java.text.BreakIterator.DONE) return trimmed
+                end = next
+            }
+            return trimmed.substring(0, end)
+        }
+
         fun fromJson(element: JsonElement): KeyboardPhrase? {
             val o = element as? JsonObject ?: return null
             val text = o.str("text") ?: return null

@@ -57,4 +57,12 @@ class WordsTest {
         assertEquals(listOf(b, c, a), PhraseOps.move(listOf(a, b, c), 0, 2))
         assertEquals(listOf(a, b, c), PhraseOps.move(listOf(a, b, c), 0, 5))
     }
+
+    /** 常用语标题最多 10 个字，按「字」截（iOS prefix(10)）：emoji 不截成半个。 */
+    @Test fun phraseTitleClipsByCharacter() {
+        assertEquals("公司地址", KeyboardPhrase.clipTitle("  公司地址 "))
+        assertEquals("一二三四五六七八九十", KeyboardPhrase.clipTitle("一二三四五六七八九十一"))
+        val emoji = "🏠🏠🏠🏠🏠🏠🏠🏠🏠🏠🏠"
+        assertEquals("🏠".repeat(10), KeyboardPhrase.clipTitle(emoji))
+    }
 }

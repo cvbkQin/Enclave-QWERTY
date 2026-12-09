@@ -302,7 +302,7 @@ private fun PhraseEditor(original: KeyboardPhrase?, onClose: () -> Unit, onDelet
     var title by remember { mutableStateOf(original?.title.orEmpty()) }
     var text by remember { mutableStateOf(original?.text.orEmpty()) }
     var shortcut by remember { mutableStateOf(original?.shortcut.orEmpty()) }
-    val draft = KeyboardPhrase(text = text.trim(), title = title.trim().take(10), shortcut = CommonWord.normalizeCode(shortcut))
+    val draft = KeyboardPhrase(text = text.trim(), title = KeyboardPhrase.clipTitle(title), shortcut = CommonWord.normalizeCode(shortcut))
     Page(
         stringResource(if (original == null) R.string.phrases_add else R.string.phrases_edit), onClose,
         actions = { TextButton(enabled = draft.text.isNotEmpty(), onClick = { onSave(draft); onClose() }) { Text(stringResource(R.string.action_save)) } },

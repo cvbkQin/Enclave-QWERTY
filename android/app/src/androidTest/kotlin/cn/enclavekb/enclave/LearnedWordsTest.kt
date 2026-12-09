@@ -72,4 +72,48 @@ class LearnedWordsTest {
             LearnedWords.import(deployer, "", replace = true)
         }
     }
+
+    /**
+     * iOS bug #29、#30：恢复学到的词、清除学习记录时键盘正开着词库。安卓键盘和 App 同进程、共用引擎线程：
+     * 键盘打过字（会话开着用户词库）时导入，导入照样成功、键盘的旧会话失效，重建的会话用换上的词库；
+     * 清除后再打字，引擎建个空库，导出是空的。
+     */
+    @Test
+    fun importAndClearWhileKeyboardHasUserdbOpen(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val deployer = RimeDeployer(context)
+        assertTrue("部署", deployer.deployIfNeeded())
+        val b = snapshot("fei di ce shi \t飞地测试\tc=8 d=1 t=1")
+        suspend fun type(text: String): List<String> = withContext(RimeRuntime.dispatcher) {
+            assertTrue(RimeRuntime.ensureStarted(deployer.paths, deployer.deployedVersion!!))
+            val session = RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID) ?: error("建会话失败")
+            try {
+                for (key in text) session.processKey(key.code)
+                session.candidates(limit = 10)
+            } finally {
+                session.destroy()
+            }
+        }
+        try {
+            // 键盘开着：引擎起着、会话打着拼音（用户词库这时是打开的）。
+            val keyboard = withContext(RimeRuntime.dispatcher) {
+                assertTrue(RimeRuntime.ensureStarted(deployer.paths, deployer.deployedVersion!!))
+                RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID)!!.also { s -> "nihao".forEach { s.processKey(it.code) } }
+            }
+            assertNotNull("键盘开着时导入", LearnedWords.import(deployer, b, replace = true))
+            assertFalse("键盘的旧会话失效，下一个键重建", withContext(RimeRuntime.dispatcher) { keyboard.isAlive })
+            assertTrue("重建的会话用换上的词库", "飞地测试" in type("feidiceshi"))
+
+            // 键盘又开着词库时清除学习记录。
+            withContext(RimeRuntime.dispatcher) { RimeRuntime.ensureStarted(deployer.paths, deployer.deployedVersion!!) }
+            LearnedWords.clear(deployer)
+            assertFalse(java.io.File(deployer.paths.user.parentFile, "learned-work").exists())
+            type("nihao")
+            val after = LearnedWords.snapshot(deployer)
+            assertNotNull("清除后能导出（库没坏）", after)
+            assertFalse(after!!, after.contains("飞地测试"))
+        } finally {
+            LearnedWords.import(deployer, "", replace = true)
+        }
+    }
 }

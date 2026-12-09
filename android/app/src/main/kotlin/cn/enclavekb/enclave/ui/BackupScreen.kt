@@ -189,11 +189,23 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
     var report by remember { mutableStateOf<BackupFormat.RestoreResult?>(null) }
     BackHandler(onBack = onClose)
 
+    // 恢复的设置里 App 语言变了：AI 页的文字马上换，看完结果关掉时整页按新语言重建（iOS 恢复完 router.language 跟着换）。
+    var languageChanged by remember { mutableStateOf(false) }
+
     fun restore() {
         busy = true
+        val languageBefore = cn.enclavekb.enclave.settings.Prefs.snapshot[cn.enclavekb.enclave.settings.PrefKeys.appLanguage]
         scope.launch {
             runCatching { BackupService.restore(context, file, items, if (withKeys) password else null, mode) }
-                .onSuccess { report = it }
+                .onSuccess {
+                    report = it
+                    // 看写回去的那份（DataStore 的快照要等一会儿才收到新值）。
+                    val languageAfter = (it.data.defaults["appLanguage"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    if (languageAfter != languageBefore) {
+                        cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(context)
+                        languageChanged = true
+                    }
+                }
                 .onFailure {
                     // 密码不对写在「文件里有」下面（iOS 一样），不弹窗。
                     if ((it as? BackupException)?.error == BackupError.WRONG_PASSWORD) wrongPassword = true
@@ -204,7 +216,12 @@ private fun RestoreScreen(file: BackupFile, errorTexts: Map<BackupError, String>
     }
 
     report?.let { result ->
-        Page(stringResource(R.string.backup_restored), onClose) {
+        val close = {
+            onClose()
+            if (languageChanged) (context as? android.app.Activity)?.recreate()
+        }
+        BackHandler(onBack = close)
+        Page(stringResource(R.string.backup_restored), close) {
             if (result.keysRestored == false) Note(stringResource(R.string.backup_keys_not_restored_hint))
             Group(footer = stringResource(R.string.backup_takes_effect)) {
                 result.report.forEachIndexed { i, row ->
