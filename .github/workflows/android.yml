@@ -213,6 +213,11 @@ jobs:
             echo '```'
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
+            # 连按几百次的那一行（每包说明里的「引擎处理、按下到上屏中位数」）也常被挤出最后 30 行（0.1_8 就没留下），单列。
+            echo "### 连按耗时"
+            echo '```'
+            grep -E 'EnclaveMetrics: 按键 [0-9]{3,} 次' ../emulator-logcat.txt || echo "（logcat 里没有连按几百次的那一行）"
+            echo '```'
             # 表情面板内存（iOS bug #39，07-4 EmojiMemoryTest）：测试跑得早，上面的最后 30 行常常盖不到，单列出来。
             echo "### 表情面板内存（#39）"
             echo '```'
