@@ -11,7 +11,7 @@ extension KeyboardModel {
         hostCaret = currentHostCaret()
     }
 
-    private func currentHostCaret() -> HostCaret {
+    func currentHostCaret() -> HostCaret {
         HostCaret(before: proxy?.documentContextBeforeInput ?? "", after: proxy?.documentContextAfterInput ?? "",
                   selected: proxy?.selectedText ?? "")
     }

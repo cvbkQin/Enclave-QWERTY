@@ -609,8 +609,8 @@ struct PhraseColumn: View {
         VStack(spacing: 5) {
             Text(L("还没有键盘常用语", "No keyboard phrases yet", "キーボードの定型文はまだありません"))
                 .font(.system(size: 14, weight: .semibold))
-            Text(L("在飞地输入法 App 的 键盘 › 键盘常用语 里添加", "Add them in Enclave under Keyboard › Keyboard Phrases.",
-                   "Enclave の キーボード › キーボードの定型文 で追加できます。"))
+            Text(L("在\(Loc.nameInSettingsAfterHan) App 的 键盘 › 键盘常用语 里添加", "Add them in \(Loc.nameInSettings) under Keyboard › Keyboard Phrases.",
+                   "\(Loc.nameInSettings) の キーボード › キーボードの定型文 で追加できます。"))
                 .font(.system(size: 12))
                 .foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)

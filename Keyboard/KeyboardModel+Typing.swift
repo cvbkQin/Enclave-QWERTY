@@ -117,8 +117,9 @@ extension KeyboardModel {
         }
         switch target {
         case .host:
-            editProxy?.deleteBackward()
+            // 删之前核对光标还在刚点的词后面（bug #57）。
             notePickDeleted()
+            editProxy?.deleteBackward()
             updateAutoShift()
         case .instruction:
             deleteInInstruction()
@@ -197,16 +198,18 @@ extension KeyboardModel {
         let before = choiceState
         let segmented = !engine.selections.isEmpty
         let text = engine.select(index)
-        if let text { commit(outputText(expandPhrase(text))) }
+        // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
+        let shown = text.map { outputText(expandPhrase($0)) }
+        if let shown { commit(shown) }
         if let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
         syncEngine()
         recordChoice(from: before)
         // 一次点完、不是首选的词才记：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-        if let text, index > 0, !segmented, !isComposing, chineseMode, target == .host {
-            recentPick = RecentPick(word: text, left: text.count, time: Date())
+        if let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
+            recentPick = RecentPick(word: text, caret: commitCaret(shown), time: Date())
         }
-        if let text, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
-            recentCorrection = corrected
+        if let text, let shown, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
+            recentCorrection = RecentCorrection(correction: corrected, caret: commitCaret(shown))
             recentPick = nil
         }
         if let text, !isComposing, chineseMode { showPredictions(after: text) }
@@ -224,15 +227,34 @@ extension KeyboardModel {
 
     // MARK: - 撤回纠错
 
+    struct RecentCorrection {
+        let correction: CommittedCorrection
+        /// 上屏的字和那时光标后的文字：按删除时核对光标还在它后面（bug #57）。
+        let caret: CommitCaret
+    }
+
+    /// 刚上屏了 text：记下光标后的文字，之后按删除时核对光标没被挪走。
+    private func commitCaret(_ text: String) -> CommitCaret {
+        CommitCaret(text: text, after: proxy?.documentContextAfterInput ?? "")
+    }
+
+    /// 光标还停在 caret 记的那段字后面：没点输入框别处、没选字、没换输入框。
+    private func isAtCaret(_ caret: CommitCaret) -> Bool {
+        let now = currentHostCaret()
+        return caret.isAtCaret(before: now.before, after: now.after, selected: now.selected)
+    }
+
     /// 纠正的词上屏后马上按删除：删掉这几个字，恢复成原样按的拼音，和 iOS 撤销自动更正一样；
     /// 同样的输入以后不再纠（CorrectionMemory.reject）。
+    /// 光标已经被挪走（点了输入框别处、选了字、换了输入框）就不撤回，照常删一个字：
+    /// 不然会在新位置删掉几个字、再冒出拼音（bug #57，07-4 移植时发现）。
     func undoCorrection() -> Bool {
-        guard let undo = recentCorrection else { return false }
+        guard let recent = recentCorrection else { return false }
         recentCorrection = nil
-        guard target == .host, !isComposing else { return false }
-        for _ in 0..<undo.text.count { editProxy?.deleteBackward() }
-        CorrectionMemory.reject(undo.typed)
-        engine.replaceInput(undo.typed, keeping: [])
+        guard target == .host, !isComposing, isAtCaret(recent.caret) else { return false }
+        for _ in 0..<recent.caret.text.count { editProxy?.deleteBackward() }
+        CorrectionMemory.reject(recent.correction.typed)
+        engine.replaceInput(recent.correction.typed, keeping: [])
         syncEngine()
         return true
     }
@@ -241,8 +263,8 @@ extension KeyboardModel {
 
     struct RecentPick {
         let word: String
-        /// 还剩几个字没被删。
-        var left: Int
+        /// 上屏的字里还没被删的部分，和上屏时光标后的文字：每删一个字先核对光标还在它后面（bug #57）。
+        var caret: CommitCaret
         let time: Date
     }
 
@@ -253,10 +275,15 @@ extension KeyboardModel {
 
     /// 点了候选后马上退格：删完整个词（中间没打别的、没挪光标）就当是点错了。
     /// librime 选一次就把词提到第一（点错「触达」后，再打 chu da 首选就成了「触达」），记下来等它再出现时忘掉。
+    /// 按删除、删字之前调用：光标被挪走了，删的就不是这个词（bug #57）。
     func notePickDeleted() {
         guard var pick = recentPick else { return }
-        pick.left -= 1
-        guard pick.left <= 0 else {
+        guard isAtCaret(pick.caret) else {
+            recentPick = nil
+            return
+        }
+        pick.caret.text.removeLast()
+        guard pick.caret.text.isEmpty else {
             recentPick = pick
             return
         }
