@@ -125,10 +125,19 @@ object BackupService {
     private suspend fun learnedSnapshot(): String =
         LearnedWords.snapshot(Deploy.deployer) ?: throw BackupException(BackupError.LEARNED_WORDS)
 
+    /**
+     * 导出到用户在「存储到」里选好的文件。系统选完位置时已经建好一个空文件：没导出成（学到的词导不出、写不进去）就把它删掉，
+     * 不在用户的文件夹里留个 0 字节的备份（iOS 先打好包、再弹分享面板，出错时什么都不留）。
+     */
     suspend fun export(context: Context, uri: Uri, items: Set<BackupItem>, password: String?) = withContext(Dispatchers.IO) {
-        val learned = if (BackupItem.LEARNED_WORDS in items) learnedSnapshot() else null
-        val bytes = BackupFormat.makeArchive(currentData().copy(learnedWords = learned), items, password, appVersion(), deviceName(), System.currentTimeMillis() / 1000.0)
-        context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+        try {
+            val learned = if (BackupItem.LEARNED_WORDS in items) learnedSnapshot() else null
+            val bytes = BackupFormat.makeArchive(currentData().copy(learnedWords = learned), items, password, appVersion(), deviceName(), System.currentTimeMillis() / 1000.0)
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+        } catch (e: Throwable) {
+            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            throw e
+        }
         Prefs.edit {
             it[PrefKeys.backupLastExport] = System.currentTimeMillis()
             it[PrefKeys.backupItems] = items.map(BackupItem::raw).toSet()
