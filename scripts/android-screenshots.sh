@@ -236,7 +236,7 @@ for mode in light dark; do
   node_center() { # 文字开头 [last] → 写着这段字的（第一个；给 last 时最后一个）节点中心的「x y」；找不到输出空
     adb shell rm -f /sdcard/enclave-ui.xml
     adb shell uiautomator dump /sdcard/enclave-ui.xml >/dev/null 2>&1
-    adb exec-out cat /sdcard/enclave-ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1" | if [ "$2" = last ]; then tail -1; else head -1; fi \
+    adb exec-out cat /sdcard/enclave-ui.xml 2>/dev/null | tr '>' '\n' | grep -F "text=\"$1" | if [ "${2:-}" = last ]; then tail -1; else head -1; fi \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
       | awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }'
   }
