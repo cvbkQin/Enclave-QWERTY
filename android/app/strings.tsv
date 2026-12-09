@@ -224,6 +224,7 @@ dicts_never_checked	还没查过	-	-
 dicts_check_button	检查更新	-	-
 dicts_up_to_date	刚刚 · 已是最新	-	-
 dicts_updated_n	更新了 %1$s 个	%1$s updated	%1$s 件更新
+dicts_downloading_n	发现 %1$s 个更新，正在下载	-	-
 dicts_check_unreachable	没连上服务器	-	-
 dicts_check_tomorrow	明天再自动试	-	-
 dicts_retry	重试	-	-

@@ -75,11 +75,46 @@ object ExtDictStore {
             val local = installed.firstOrNull { it.id == item.id && it.kind == Kind.DOWNLOADED } ?: return false
             return DictUpdatePolicy.isNewer(item.sha256, item.version, local.sha256, local.version)
         }
+        /**
+         * 要自动更新的（iOS ExtDictStore.pendingUpdates）：下载过的（关着的也更新文件，保持关着）和内置的。导入的没有服务器版本。
+         * 内置的：删掉的不管；服务器那份要比 App 自带的新，又和现在用的那份（服务器副本比自带的新就是它，不然是自带的）不同才下。
+         * 原来安卓删掉的内置也下，已有服务器副本时也不比 App 自带的版本，App 升级后自带的更新了还会白下旧的服务器副本。
+         */
+        fun pendingUpdates(): Pending {
+            val dicts = catalog.dicts.filter { update(it) && ExtDictCatalog.resolve(it.url) != null }
+            val updates = catalog.builtinUpdates.filter { u ->
+                val bundled = builtins.firstOrNull { it.id == u.id } ?: return@filter false
+                if (u.id in removedBuiltins || ExtDictCatalog.resolve(u.url) == null) return@filter false
+                if (!DictUpdatePolicy.usesServerCopy(u.version, bundled.version)) return@filter false
+                val server = builtinServer[u.id]?.takeIf { DictUpdatePolicy.usesServerCopy(it.version, bundled.version) }
+                if (server != null) DictUpdatePolicy.isNewer(u.sha256, u.version, server.sha256, server.version)
+                else DictUpdatePolicy.isNewer(u.sha256, u.version, bundled.sha256, bundled.version)
+            }
+            return Pending(dicts, updates)
+        }
         val activeCount: Int
             get() = installed.count { it.id !in off } + builtins.count { it.id !in off && it.id !in removedBuiltins }
         val activeEntries: Int
             get() = installed.filter { it.id !in off }.sumOf { it.entries } +
                 builtins.filter { it.id !in off && it.id !in removedBuiltins }.sumOf { builtinServer[it.id]?.entries ?: it.entries }
+    }
+
+    data class Pending(val dicts: List<ExtDictCatalog.Item>, val builtins: List<ExtDictCatalog.BuiltinUpdate>) {
+        val count: Int get() = dicts.size + builtins.size
+    }
+
+    /** 「上次检查」一行的样子（iOS DictAutoUpdate.Status，DU2 ⑤）：自动的、手动的都在这里，进页面就看得到。 */
+    sealed interface UpdateStatus {
+        data object Idle : UpdateStatus
+        data object Checking : UpdateStatus
+        /** 刚查过、没有新版：绿勾「刚刚 · 已是最新」，3 秒后回到 Idle。 */
+        data object UpToDate : UpdateStatus
+        /** 「发现 N 个更新，正在下载」，done 是下完了几个。 */
+        data class Downloading(val count: Int, val done: Int) : UpdateStatus
+        /** 下完了几个：「更新了 N 个」，3 秒后回到 Idle（安卓还没有 iOS 顶上那条「自动更新了…」提示，先用这一句）。 */
+        data class Updated(val count: Int) : UpdateStatus
+        /** 「没连上服务器 / 明天再自动试」+「重试」。 */
+        data object Failed : UpdateStatus
     }
 
     const val ASSET_DIR = "ext_dicts"
@@ -89,6 +124,11 @@ object ExtDictStore {
     val state: StateFlow<State> = _state.asStateFlow()
     private lateinit var app: Context
     private val jobs = HashMap<String, Job>()
+    private val _updateStatus = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
+    val updateStatus: StateFlow<UpdateStatus> = _updateStatus.asStateFlow()
+    /** 同一时间只查一次（iOS SingleRun，bug #50）：原来自动的和手动「检查更新」会同时跑，下同一个词库、写同一个临时文件。 */
+    private val runs = SingleRun<DictUpdatePolicy.Outcome>(scope)
+    private var resetStatus: Job? = null
 
     fun init(context: Context) {
         if (::app.isInitialized) return
@@ -157,14 +197,25 @@ object ExtDictStore {
             file(id).delete()
             saveInstalled(s.installed.filter { it.id != id })
         }
+        clearOff(id)
         redeploySoon()
     }
 
+    /** 恢复删掉的内置词库：恢复后是打开的（照 iOS ExtDictStore.restore，原来删之前关着的话恢复后还关着）。 */
     fun restoreBuiltin(id: String) {
         val removed = _state.value.removedBuiltins - id
         _state.update { it.copy(removedBuiltins = removed) }
         Prefs.launchEdit { it[PrefKeys.extDictsRemovedBuiltins] = removed }
+        clearOff(id)
         redeploySoon()
+    }
+
+    /** 删掉、恢复时去掉「关着」的记录（照 iOS）。 */
+    private fun clearOff(id: String) {
+        if (id !in _state.value.off) return
+        val off = _state.value.off - id
+        _state.update { it.copy(off = off) }
+        Prefs.launchEdit { it[PrefKeys.extDictsOff] = off }
     }
 
     fun rename(id: String, name: String) {
@@ -312,42 +363,116 @@ object ExtDictStore {
         redeploySoon()
     }
 
-    // MARK: 自动更新（iOS DictAutoUpdate 的简化版：App 打开时按 7 天检查一次，下了新版就重新部署）
+    // MARK: 自动更新（iOS App/DictAutoUpdate.swift）
 
+    /**
+     * 打开 App、回到前台时调：同意了隐私政策、开着、到期了才查（DictUpdatePolicy.isDue）。
+     * 安卓没有 iOS 的系统后台刷新，只在 App 打开时查。
+     */
     fun autoUpdateIfDue() {
         val prefs = Prefs.snapshot
         val agreed = cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)
         if (!DictUpdatePolicy.isDue(System.currentTimeMillis(), prefs[PrefKeys.dictsLastCheck], prefs[PrefKeys.dictsLastFailure], Prefs.bool(PrefKeys.dictsAutoUpdate), agreed)) return
-        scope.launch { checkUpdates() }
+        scope.launch { runUpdate(manual = false) }
     }
 
-    /** 拉清单，下载已装词库和内置词库的新版。返回更新了几个；拉不到清单返回 null。 */
-    suspend fun checkUpdates(): Int? {
-        val ok = refreshCatalog()
-        val now = System.currentTimeMillis()
-        if (!ok) {
-            Prefs.edit { it[PrefKeys.dictsLastFailure] = now }
-            return null
+    /**
+     * 「检查更新」「重试」：随时能点，开关关着也能点，流量节省模式下也照常下载。没同意隐私政策时不查：
+     * 页面上的按钮先弹「先同意」（PrivacyConsent.allowsDictDownload），这里兜底。在 [scope] 里跑，离开页面也接着下完。
+     */
+    fun checkNow() {
+        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) return
+        scope.launch { runUpdate(manual = true) }
+    }
+
+    /**
+     * 查一次、有新版就下。返回 true 表示拉到了清单并且要下的都下好了（流量节省模式下自动的不下也算）。同时只跑一次（[SingleRun]）：
+     * 手动的碰上在跑的自动检查，自动那次因为流量节省没下，就等它跑完再按手动跑一次（iOS bug #50）；下完了或者失败了就用它的结果。
+     */
+    suspend fun runUpdate(manual: Boolean): Boolean {
+        val outcome = runs.run(manual, DictUpdatePolicy::rerunForManual) { perform(manual) }
+        return outcome == DictUpdatePolicy.Outcome.DONE || outcome == DictUpdatePolicy.Outcome.DEFERRED
+    }
+
+    private suspend fun perform(manual: Boolean): DictUpdatePolicy.Outcome {
+        resetStatus?.cancel()
+        _updateStatus.value = UpdateStatus.Checking
+        if (!refreshCatalog()) {
+            fail()
+            return DictUpdatePolicy.Outcome.FAILED
         }
-        val s = _state.value
-        var updated = 0
-        for (item in s.catalog.dicts) {
-            if (!s.update(item)) continue
-            val url = ExtDictCatalog.resolve(item.url) ?: continue
-            runCatching { install(item, fetch(url), keepOff = true) }.onSuccess { updated++ }
+        val pending = _state.value.pendingUpdates()
+        if (pending.count == 0) {
+            succeed()
+            showFor3s(UpdateStatus.UpToDate)
+            return DictUpdatePolicy.Outcome.DONE
         }
-        for (u in s.catalog.builtinUpdates) {
-            val bundled = s.builtins.firstOrNull { it.id == u.id } ?: continue
-            val local = s.builtinServer[u.id]
-            val newer = if (local != null) DictUpdatePolicy.isNewer(u.sha256, u.version, local.sha256, local.version)
-            else DictUpdatePolicy.usesServerCopy(u.version, bundled.version) && u.sha256?.lowercase() != bundled.sha256?.lowercase()
-            if (!newer) continue
-            val url = ExtDictCatalog.resolve(u.url) ?: continue
-            runCatching { installBuiltin(u, fetch(url)) }.onSuccess { updated++ }
+        // 流量节省：自动的不下，那几行照旧标「有新版本」，等用户手动点（iOS 低数据模式）。
+        if (!manual && dataSaverOn()) {
+            Prefs.edit { it[PrefKeys.dictsLastCheck] = System.currentTimeMillis() }
+            _updateStatus.value = UpdateStatus.Idle
+            return DictUpdatePolicy.Outcome.DEFERRED
         }
-        Prefs.edit { it[PrefKeys.dictsLastCheck] = now }
-        if (updated > 0) redeploySoon()
-        return updated
+        _updateStatus.value = UpdateStatus.Downloading(pending.count, 0)
+        var done = 0
+        var failed = false
+        // 自动的下到一半打开了流量节省：剩下的不下，按流量节省下自动的不下处理，排着的手动请求照样重跑。
+        var deferred = false
+        for (item in pending.dicts) {
+            if (!manual && dataSaverOn()) { deferred = true; break }
+            val url = ExtDictCatalog.resolve(item.url) ?: continue // pendingUpdates 已经挑掉了没地址的
+            if (runCatching { install(item, withContext(Dispatchers.IO) { fetch(url) }, keepOff = true) }.isSuccess) done++ else failed = true
+            _updateStatus.value = UpdateStatus.Downloading(pending.count, done)
+        }
+        for (update in pending.builtins) {
+            if (deferred) break
+            if (!manual && dataSaverOn()) { deferred = true; break }
+            val url = ExtDictCatalog.resolve(update.url) ?: continue
+            if (runCatching { installBuiltin(update, withContext(Dispatchers.IO) { fetch(url) }) }.isSuccess) done++ else failed = true
+            _updateStatus.value = UpdateStatus.Downloading(pending.count, done)
+        }
+        if (done > 0) redeploySoon()
+        val outcome = DictUpdatePolicy.outcome(failed = failed, deferred = deferred)
+        when (outcome) {
+            // 有一项没下成：记失败（有「重试」，1 天后再自动试）。原来记成检查成功，7 天后才再查，界面还写「已是最新」。
+            DictUpdatePolicy.Outcome.FAILED, DictUpdatePolicy.Outcome.DEFERRED_AFTER_FAILURE -> fail()
+            DictUpdatePolicy.Outcome.DEFERRED -> {
+                Prefs.edit { it[PrefKeys.dictsLastCheck] = System.currentTimeMillis() }
+                _updateStatus.value = UpdateStatus.Idle
+            }
+            DictUpdatePolicy.Outcome.DONE -> {
+                succeed()
+                showFor3s(UpdateStatus.Updated(done))
+            }
+        }
+        return outcome
+    }
+
+    private suspend fun succeed() = Prefs.edit {
+        it[PrefKeys.dictsLastCheck] = System.currentTimeMillis()
+        it.remove(PrefKeys.dictsLastFailure)
+    }
+
+    private suspend fun fail() {
+        Prefs.edit { it[PrefKeys.dictsLastFailure] = System.currentTimeMillis() }
+        _updateStatus.value = UpdateStatus.Failed
+    }
+
+    private fun showFor3s(status: UpdateStatus) {
+        _updateStatus.value = status
+        resetStatus = scope.launch {
+            delay(3_000)
+            _updateStatus.compareAndSet(status, UpdateStatus.Idle)
+        }
+    }
+
+    /**
+     * 系统的「流量节省」开着、没把飞地加进「不受限制」（iOS 低数据模式）：自动更新只查不下。
+     * 不看是不是按流量计费的网络：那要多申请一个网络状态权限，流量节省开着就当用户想省流量，手动「检查更新」照下。
+     */
+    private fun dataSaverOn(): Boolean {
+        val cm = app.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        return cm.restrictBackgroundStatus == android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
 
     // MARK: 内部

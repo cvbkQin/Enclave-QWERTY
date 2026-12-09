@@ -214,6 +214,7 @@
     <string name="dicts_check_button">Check Now</string>
     <string name="dicts_up_to_date">Just now · Up to date</string>
     <string name="dicts_updated_n">%1$s updated</string>
+    <string name="dicts_downloading_n">Downloading %1$s updates</string>
     <string name="dicts_check_unreachable">Couldn\'t reach the server</string>
     <string name="dicts_check_tomorrow">Will try again tomorrow</string>
     <string name="dicts_retry">Retry</string>

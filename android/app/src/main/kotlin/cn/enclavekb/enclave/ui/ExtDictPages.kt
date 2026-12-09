@@ -99,34 +99,17 @@ private fun AutoUpdateGroup() {
     }
 }
 
-private sealed interface CheckStatus {
-    data object Idle : CheckStatus
-    data object Checking : CheckStatus
-    data class Done(val updated: Int) : CheckStatus
-    data object Failed : CheckStatus
-}
-
 /**
- * 「上次检查」一行（iOS LastCheckRow）：平时「3 天前」+「检查更新」；检查中转圈；没有新版绿字「刚刚 · 已是最新」3 秒；
- * 更新了几个；没连上橙字两行 +「重试」。安卓检查和下载是一步做完的，没有「正在下载」那一格。
+ * 「上次检查」一行（iOS LastCheckRow）：平时「3 天前」+「检查更新」；检查中转圈；「发现 N 个更新，正在下载」带进度圈；
+ * 没有新版绿字「刚刚 · 已是最新」3 秒；没连上橙字两行 +「重试」。状态在 [ExtDictStore.updateStatus] 里，
+ * 打开 App 时的自动检查在跑，进这页也看得到（原来只有手动点的才显示）。
  */
 @Composable
 private fun LastCheckRow(lastCheck: Long?) {
-    val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<CheckStatus>(CheckStatus.Idle) }
-    LaunchedEffect(status) {
-        if (status is CheckStatus.Done) {
-            delay(3_000)
-            status = CheckStatus.Idle
-        }
-    }
+    val status by ExtDictStore.updateStatus.collectAsState()
     val check = {
         // 检查更新会顺带下载新版：没同意隐私政策时不做，弹提示框（07-10 的 allowsDictDownload）。
-        if (cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) {
-            status = CheckStatus.Checking
-            scope.launch { status = ExtDictStore.checkUpdates()?.let { CheckStatus.Done(it) } ?: CheckStatus.Failed }
-        }
-        Unit
+        if (cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) ExtDictStore.checkNow()
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -135,26 +118,33 @@ private fun LastCheckRow(lastCheck: Long?) {
         Text(stringResource(R.string.dicts_last_check), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         val secondary = MaterialTheme.colorScheme.onSurfaceVariant
         when (val s = status) {
-            CheckStatus.Idle -> {
+            ExtDictStore.UpdateStatus.Idle -> {
                 Text(lastCheck?.let { agoText(it) } ?: stringResource(R.string.dicts_never_checked), style = MaterialTheme.typography.bodyMedium, color = secondary)
                 Spacer(Modifier.width(10.dp))
                 PillButton(stringResource(R.string.dicts_check_button), check)
             }
-            CheckStatus.Checking -> {
+            ExtDictStore.UpdateStatus.Checking -> {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.dicts_checking), style = MaterialTheme.typography.bodyMedium, color = secondary)
             }
-            is CheckStatus.Done -> {
-                if (s.updated == 0) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = DashColors.greenText(), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.dicts_up_to_date), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
-                } else {
-                    Text(stringResource(R.string.dicts_updated_n, s.updated.toString()), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
-                }
+            is ExtDictStore.UpdateStatus.Downloading -> {
+                val purple = MaterialTheme.colorScheme.primary
+                Text(stringResource(R.string.dicts_downloading_n, s.count.toString()), style = MaterialTheme.typography.bodyMedium, color = purple)
+                Spacer(Modifier.width(8.dp))
+                CircularProgressIndicator(
+                    progress = { maxOf(0.08f, s.done.toFloat() / maxOf(s.count, 1)) }, modifier = Modifier.size(18.dp),
+                    color = purple, strokeWidth = 2.5.dp, trackColor = purple.copy(alpha = 0.15f),
+                )
             }
-            CheckStatus.Failed -> {
+            ExtDictStore.UpdateStatus.UpToDate -> {
+                Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = DashColors.greenText(), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.dicts_up_to_date), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
+            }
+            is ExtDictStore.UpdateStatus.Updated ->
+                Text(stringResource(R.string.dicts_updated_n, s.count.toString()), style = MaterialTheme.typography.bodyMedium, color = DashColors.greenText())
+            ExtDictStore.UpdateStatus.Failed -> {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(stringResource(R.string.dicts_check_unreachable), style = MaterialTheme.typography.bodySmall, color = DashColors.orangeText())
                     Text(stringResource(R.string.dicts_check_tomorrow), style = MaterialTheme.typography.bodySmall, color = DashColors.orangeText())
