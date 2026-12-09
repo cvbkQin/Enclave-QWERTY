@@ -99,10 +99,11 @@ class MainActivity : ComponentActivity() {
                 cn.enclavekb.enclave.ai.ConsentStore.endpoint(polish.baseURL)?.let { cn.enclavekb.enclave.ai.ConsentStore.grant(store, it) }
                 cn.enclavekb.enclave.ai.UsageStats.clear(store, answer = false)
                 val now = System.currentTimeMillis() / 1000.0 - cn.enclavekb.enclave.ai.UsageStats.REFERENCE_OFFSET
-                listOf(0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 6).forEachIndexed { i, ago ->
-                    val request = cn.enclavekb.enclave.ai.UsageStats.Request(ms = 900 + i * 70, ok = true, at = now - ago * 86_400.0 - i * 60)
-                    cn.enclavekb.enclave.ai.UsageStats.record(store, request, answer = false)
-                }
+                // 记录是按发生的先后往后加的（「最近 20 次」页、小柱都靠这个顺序，旧 → 新）：按时间先旧后新写，
+                // 原来新的先写，最近 20 次页成了旧的在上（02 复查 #258）。带上提示词和模型，和真的一样有第二行。
+                listOf(0, 0, 0, 1, 1, 3, 4, 4, 4, 4, 6).mapIndexed { i, ago ->
+                    cn.enclavekb.enclave.ai.UsageStats.Request(ms = 900 + i * 70, ok = true, at = now - ago * 86_400.0 - i * 60, styleName = "正式", model = polish.model)
+                }.sortedBy { it.at }.forEach { cn.enclavekb.enclave.ai.UsageStats.record(store, it, answer = false) }
             }
             // 同意了、示例接口还没测过（首次设置第 3 步「测试连接」那一屏）。
             "agree-untested" -> runBlocking {
