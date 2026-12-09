@@ -63,10 +63,20 @@ for mode in light dark; do
   shot "$mode-38-ai-api-configured" --es enclave.route AiApi --ez enclave.demoAi true
   shot "$mode-39-history-records" --es enclave.tab HISTORY --ez enclave.demoAi true
   shot "$mode-40-ai-configured" --es enclave.tab AI --ez enclave.demoAi true
-  # 07-8（02 复查 #252）：「最近 20 次」有记录时两行（「12 次成功 · 平均 1.5 秒」）、右边最近 12 次的小柱；最近 20 次那页成功、慢、失败都有。
+  # 07-8（02 复查 #252）：「最近 20 次」有记录时两行（「12 次成功 · 平均 1.6 秒」）、右边最近 12 次的小柱；最近 20 次那页（照 iOS：统计卡、20 根大柱、按天分组；没记录的样子是 34）成功、慢、失败、联网、测试连接都有。
   # 截完清掉记录，别带到深色那轮的 30、34。
   shot "$mode-156-ai-recent-records" --es enclave.tab AI --ez enclave.demoAi true --es enclave.demoRecent mixed
+  # 02 复查 #254：「复制后弹出帮回键」的说明整段显示，往下滑一屏看全。
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-162-ai-help-row.png"
   shot "$mode-157-ai-recent-list" --es enclave.route AiRecent --es enclave.demoRecent mixed
+  # 往下滑两次：按天分组的后半、最下面的说明和「清空记录」。
+  for part in 160-ai-recent-list-scrolled 161-ai-recent-list-bottom; do
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
+    sleep 2
+    adb exec-out screencap -p > "$OUT/$mode-$part.png"
+  done
   adb shell am start -W -S -n "$ACT" --es enclave.demoRecent clear >/dev/null
   sleep 2
   # 07-6 双拼：选上双拼后的键盘页，「双拼方案」页（小鹤 + 固定提示，往下滑两次看零声母和也认全拼；自然码 + 跟着按键变；

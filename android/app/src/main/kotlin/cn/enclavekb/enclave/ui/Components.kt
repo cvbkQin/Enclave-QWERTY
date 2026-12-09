@@ -214,6 +214,8 @@ fun SettingRow(
     chevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /** 副标题最多几行（默认一行省略）；讲清开关后果的整段说明传 Int.MAX_VALUE（iOS fixedSize(vertical: true)）。 */
+    subtitleMaxLines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
 ) = androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val valueMax = maxWidth * 0.6f
@@ -233,7 +235,7 @@ fun SettingRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
             }
         }
         if (value != null) {
@@ -261,8 +263,8 @@ fun SettingRow(
 }
 
 @Composable
-fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null) {
+fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, enabled: Boolean = true, subtitleMaxLines: Int = 1, onChange: (Boolean) -> Unit) {
+    SettingRow(title = title, subtitle = subtitle, chevron = false, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = subtitleMaxLines) {
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
 }

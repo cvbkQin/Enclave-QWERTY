@@ -43,9 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
@@ -80,8 +83,6 @@ import cn.enclavekb.enclave.ui.Segmented
 import cn.enclavekb.enclave.ui.SegmentedRow
 import cn.enclavekb.enclave.ui.SettingRow
 import cn.enclavekb.enclave.ui.SwitchRow
-import java.text.DateFormat
-import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -148,6 +149,8 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             subtitle = L("刚复制别人的话时，问答键右边弹出「帮回」。关掉后，润色键换成帮回图标，输入框空着时点润色就是帮回。",
                 "Right after you copy someone's message, a Help Reply key pops up next to the Ask key. When off, the Polish key shows the Help Reply icon instead, and tapping it with an empty field starts Help Reply.",
                 "相手のメッセージをコピーした直後、質問キーの右に「返信」キーが出ます。オフにすると、整えるキーが返信アシストのアイコンに変わり、入力欄が空のときにタップすると返信アシストになります。"),
+            // 讲的是关掉后会怎样，整段显示不省略（iOS fixedSize(vertical: true)，02 复查 #254）。
+            subtitleMaxLines = Int.MAX_VALUE,
         ) {
             AiServices.setBool("helpAuto", it)
             AiServices.setBool("helpPinned", null)
@@ -270,21 +273,29 @@ private fun recentBars(requests: List<UsageStats.Request>): @Composable () -> Un
 /** 最近几次的小柱（iOS MiniBars）：宽 3、间距 2、高 18；成功的按耗时高低（4 秒顶满，最矮 5），失败的顶满；绿 / 橙（慢）/ 红。 */
 @Composable
 private fun MiniBars(requests: List<UsageStats.Request>) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val colors = RecentColors.current()
     Row(
         Modifier.height(18.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
         for (r in requests) {
-            val color = when {
-                !r.ok -> if (dark) Color(0xFFFF6369) else Color(0xFFE5484D)
-                r.slow -> if (dark) Color(0xFFFFB340) else Color(0xFFF59E0B)
-                else -> if (dark) Color(0xFF30D158) else Color(0xFF22A45D)
-            }
             val h = if (r.ok) maxOf(5f, minOf(r.ms / 4000f, 1f) * 18f) else 18f
-            Box(Modifier.width(3.dp).height(h.dp).background(color, RoundedCornerShape(1.5.dp)))
+            Box(Modifier.width(3.dp).height(h.dp).background(colors.of(r), RoundedCornerShape(1.5.dp)))
         }
+    }
+}
+
+/** 最近几次的颜色（iOS RecentBars.green / orange / red）：成功绿、超过 3 秒橙、失败红，浅色深色各一套。按 App 自己的深浅色。 */
+private class RecentColors(val green: Color, val orange: Color, val red: Color) {
+    fun of(r: UsageStats.Request): Color = if (!r.ok) red else if (r.slow) orange else green
+
+    companion object {
+        private val light = RecentColors(Color(0xFF22A45D), Color(0xFFF59E0B), Color(0xFFE5484D))
+        private val dark = RecentColors(Color(0xFF30D158), Color(0xFFFFB340), Color(0xFFFF6369))
+
+        @Composable
+        fun current(): RecentColors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) dark else light
     }
 }
 
@@ -381,28 +392,182 @@ private fun probeText(v: WebSearchProbe.Verdict) = if (v == WebSearchProbe.Verdi
 
 @Composable
 fun RecentRequestsScreen(answer: Boolean, onBack: () -> Unit) {
-    var list by remember { mutableStateOf(UsageStats.recent(AiServices.store, answer).reversed()) }
-    val format = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-    Page(L("最近 20 次", "Last 20 Requests", "直近 20 回"), onBack) {
-        if (list.isEmpty()) Note(L("还没有请求记录。只记耗时、成败和模型，不记你打的字。", "No requests yet. Only timing, result and model are kept, never your text.", "まだ記録がありません。所要時間・結果・モデルだけを記録し、入力内容は記録しません。"))
-        else Group(footer = L("只记耗时、成败和模型，不记你打的字。", "Only timing, result and model are kept, never your text.", "所要時間・結果・モデルだけを記録し、入力内容は記録しません。")) {
-            list.forEachIndexed { i, r ->
-                if (i > 0) RowDivider()
-                SettingRow(
-                    (if (r.test == true) L("测试 · ", "Test · ", "テスト・") else "") + (r.styleName ?: r.model ?: ""),
-                    subtitle = format.format(Date(r.atMillis)) + (r.webSearchMs?.let { L(" · 联网 %.1fs".format(it / 1000.0), " · web %.1fs".format(it / 1000.0), "・検索 %.1f 秒".format(it / 1000.0)) } ?: ""),
-                    value = if (r.ok) "%.1fs".format(r.ms / 1000.0) else r.failureText,
-                    chevron = false,
-                    trailing = { Dot(if (!r.ok) Color(0xFFFF3B30) else if (r.slow) Color(0xFFFF9F0A) else Color(0xFF34C759)) },
-                )
-            }
-            RowDivider()
-            ActionRow(L("清空记录", "Clear", "記録を消去"), destructive = true) {
-                UsageStats.clear(AiServices.store, answer)
-                list = emptyList()
+    // 旧 → 新（和存的一样）；按天分组时倒过来，新的在上。
+    var list by remember { mutableStateOf(UsageStats.recent(AiServices.store, answer)) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val limit = UsageStats.RECENT_LIMIT
+    // 照 iOS RecentRequestsView（App/AIPageViews.swift:95，02 复查 #254）。
+    val title = (if (answer) L("问答", "Q&A", "質問") else L("润色", "Polish", "整える")) + " · " + L("最近 $limit 次", "Last $limit", "直近 $limit 回")
+    Page(title, onBack) {
+        // 最上面一张卡：「12/14 成功   平均 1.5 秒   最慢 4.2 秒」和 20 根大柱；没有记录时只写一句灰字。
+        Group {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (list.isEmpty()) {
+                    Text(L("还没有调用记录", "No requests yet", "まだ呼び出しはありません"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    RecentStatsText(list)
+                    RecentBars(list, 46f)
+                }
             }
         }
+        // 按天分组（今天 / 昨天 / 12 月 6 日，和历史页一样）。
+        list.asReversed().groupBy { historyDay(it.atMillis / 1000.0) }.forEach { (day, rows) ->
+            Group(header = day) {
+                rows.forEachIndexed { i, r ->
+                    if (i > 0) RowDivider()
+                    RecentRequestRow(r)
+                }
+            }
+        }
+        // 最下面：说明文字，再一行红字「清空记录」（没记录时灰、点不了），点了先确认。
+        Text(
+            L("只记时间、成功或失败、耗时、用的提示词和模型，不记你打的字和 AI 的回答（那些在「历史」里）。只存在这台手机上，润色、问答各留最近 $limit 次。",
+                "Only the time, success or failure, duration, prompt and model are kept, never what you typed or the AI's reply (those are in History). Stored only on this phone; the last $limit for Polish and for Q&A.",
+                "時刻・成否・所要時間・プロンプトとモデルだけを記録し、入力した文や AI の回答は記録しません（それは「履歴」にあります）。この端末にだけ保存し、整える・質問それぞれ直近 $limit 回です。"),
+            Modifier.padding(start = 32.dp, end = 32.dp, top = 12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Group {
+            val enabled = list.isNotEmpty()
+            Text(
+                L("清空记录", "Clear", "記録を消去"),
+                Modifier.fillMaxWidth()
+                    .then(if (enabled) Modifier.clickable { confirmClear = true } else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                color = if (enabled) Color(0xFFFF3B30) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            )
+        }
     }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(L("清空最近 $limit 次？", "Clear the last $limit?", "直近 $limit 回を消去しますか？")) },
+            text = {
+                Text(if (answer) L("问答卡的统计和小柱从零开始。", "The Q&A card's stats and bars start over.", "質問カードの統計とバーはゼロから始まります。")
+                else L("润色卡的统计和小柱从零开始。", "The Polish card's stats and bars start over.", "整えるカードの統計とバーはゼロから始まります。"))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    UsageStats.clear(AiServices.store, answer)
+                    list = emptyList()
+                    confirmClear = false
+                }) { Text(L("清空", "Clear", "消去"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
+        )
+    }
+}
+
+/** 「12/14 成功   平均 1.5 秒   最慢 4.2 秒」（iOS RecentStatsText slowest）：14sp 一行，数字粗、主文字色，其余灰。 */
+@Composable
+private fun RecentStatsText(requests: List<UsageStats.Request>) {
+    val ok = requests.filter { it.ok }
+    val primary = MaterialTheme.colorScheme.onSurface
+    val gray = MaterialTheme.colorScheme.onSurfaceVariant
+    val sec = L(" 秒", " s", " 秒")
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        fun bold(t: String) = withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = primary)) { append(t) }
+        fun plain(t: String) = withStyle(androidx.compose.ui.text.SpanStyle(color = gray)) { append(t) }
+        bold("${ok.size}")
+        plain("/${requests.size} " + L("成功", "OK", "成功"))
+        if (ok.isNotEmpty()) {
+            plain(L("   平均 ", "   avg ", "   平均 "))
+            bold("%.1f".format(ok.sumOf { it.ms }.toDouble() / ok.size / 1000))
+            plain(sec)
+            plain(L("   最慢 ", "   max ", "   最長 "))
+            bold("%.1f".format(ok.maxOf { it.ms } / 1000.0))
+            plain(sec)
+        }
+    }
+    Text(text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/**
+ * 20 根大柱（iOS RecentBars）：左旧右新，间距 4、圆角 2.5；成功的按耗时（4 秒顶满，最矮 28%），失败的顶满；
+ * 不满 20 次时左边留空。下面一行小灰字「20 次前」「最新」。
+ */
+@Composable
+private fun RecentBars(requests: List<UsageStats.Request>, height: Float) {
+    val colors = RecentColors.current()
+    val slots = UsageStats.RECENT_LIMIT
+    val shown = requests.takeLast(slots)
+    Column(
+        Modifier.semantics(mergeDescendants = true) {
+            contentDescription = L("最近 ${requests.size} 次调用", "Last ${requests.size} requests", "直近 ${requests.size} 回の呼び出し")
+        },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().height(height.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+            for (slot in 0 until slots) {
+                val r = shown.getOrNull(slot - (slots - shown.size))
+                if (r == null) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    val h = if (r.ok) maxOf(height * 0.28f, height * minOf(r.ms / 4000f, 1f)) else height
+                    Box(Modifier.weight(1f).height(h.dp).background(colors.of(r), RoundedCornerShape(2.5.dp)))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            val faint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            Text(L("$slots 次前", "$slots ago", "$slots 回前"), fontSize = 11.5.sp, color = faint, modifier = Modifier.weight(1f))
+            Text(L("最新", "Latest", "最新"), fontSize = 11.5.sp, color = faint)
+        }
+    }
+}
+
+/**
+ * 一次调用（iOS RecentRequestRow）：左边 18 的圆点（绿 ✓、较慢橙 ✓、失败红 !）；第一行时间 16sp 等宽数字，
+ * 第二行 13sp 灰字「提示词 · 模型」或失败原因；右边耗时「1.0 秒」（较慢橙色），失败是红字「失败」。
+ */
+@Composable
+private fun RecentRequestRow(r: UsageStats.Request) {
+    val colors = RecentColors.current()
+    val tabular = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(colors.of(r)), contentAlignment = Alignment.Center) {
+            Icon(if (r.ok) cn.enclavekb.enclave.ime.ai.AiIcons.checkHeavy else cn.enclavekb.enclave.ime.ai.AiIcons.exclamation, null, Modifier.size(11.dp), tint = Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(historyTime(r.atMillis / 1000.0), fontSize = 16.sp, style = tabular)
+            recentDetail(r)?.let {
+                Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        if (r.ok) {
+            Text("%.1f".format(r.ms / 1000.0) + L(" 秒", " s", " 秒"), fontSize = 16.sp, style = tabular, color = if (r.slow) colors.orange else MaterialTheme.colorScheme.onSurface)
+        } else {
+            Text(L("失败", "Failed", "失敗"), fontSize = 16.sp, color = colors.red)
+        }
+    }
+}
+
+/** 「正式 · deepseek-flash · 较慢」「联网 · 搜索 2.1 秒」「超时：太久没有回应」「测试连接 · kimi-k2」（iOS RecentRequestRow.detail）。旧数据什么都没有就不写这一行。 */
+internal fun recentDetail(r: UsageStats.Request): String? {
+    val test = L("测试连接", "Connection test", "接続テスト")
+    val parts = mutableListOf<String>()
+    if (!r.ok) {
+        parts += r.failureText
+        if (r.test == true) parts += test
+    } else {
+        if (r.test == true) parts += test
+        r.styleName?.let { parts += it }
+        r.model?.takeIf { it.isNotEmpty() }?.let { parts += it }
+        if (r.slow) parts += L("较慢", "slow", "遅め")
+        r.webSearchMs?.let { search ->
+            parts += L("联网", "web", "ウェブ")
+            parts += L("搜索 ", "search ", "検索 ") + "%.1f".format(search / 1000.0) + L(" 秒", " s", " 秒")
+        }
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
 // MARK: 提示词
