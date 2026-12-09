@@ -6,6 +6,10 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// 版本（04 定）：正式版本号和开发版标签。出开发版 0.1_N 时改 devLabel 和下面的 versionCode；正式包 devLabel 写空。
+val releaseVersion = "0.1"
+val devLabel = "0.1_7"
+
 android {
     namespace = "cn.enclavekb.enclave"
     compileSdk = 37
@@ -19,9 +23,11 @@ android {
         // 版本号和构建号只由 04 定，出包前先问 04 要号；改这几行的提交说明写「开发版 0.1_N」（12-08 04 定）。
         // 每个试用包是开发版 0.1_N：versionCode = 版本号去小数点 ×100 + N（0.1_5 → 105，0.2_1 → 201）。
         // DEV_LABEL 照 iOS 的 EnclaveDevLabel：非空时界面显示它（「0.1_5」），正式包写空，界面显示 versionName。
+        // 系统「应用信息」里显示的是 versionName，所以开发版的 versionName 也写「0.1_N」，不然每个包都显示 0.1（12-09 用户提）。
+        // 安卓的 versionName 可以带下划线（iOS 的 CFBundleShortVersionString 不行，才只放在 DEV_LABEL 里）。
         versionCode = 107
-        versionName = "0.1"
-        buildConfigField("String", "DEV_LABEL", "\"0.1_7\"")
+        versionName = devLabel.ifEmpty { releaseVersion }
+        buildConfigField("String", "DEV_LABEL", "\"$devLabel\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -155,3 +161,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
+
+// APK 文件名带上版本（enclave-0.1_8-release.apk），下载下来一眼看出是哪一包（12-09 用户提）。
+base.archivesName.set("enclave-" + devLabel.ifEmpty { releaseVersion })

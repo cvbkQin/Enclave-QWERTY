@@ -3,19 +3,16 @@ package cn.enclavekb.enclave.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -41,9 +38,7 @@ fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val licenseCount = remember { engineComponents.size + androidComponents.size + context.assets.list("licenses/voice").orEmpty().size }
     Page(stringResource(R.string.about_title), onBack) {
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(EnclaveColors.purple), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.size(40.dp), tint = Color.White)
-            }
+            AppIcon()
             Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(
                 cn.enclavekb.enclave.AppVersion.devLabel?.let { stringResource(R.string.about_dev_version_line, it, cn.enclavekb.enclave.AppVersion.build) }
@@ -156,3 +151,9 @@ fun LicenseTextScreen(route: Route.LicenseText, onBack: () -> Unit) {
 
 private fun readAsset(context: Context, path: String?): String? =
     path?.let { runCatching { context.assets.open(it).bufferedReader().use { r -> r.readText() } }.getOrNull() }
+
+/** App 里顶上那个 72dp 的图标（iOS 的 AboutIcon：72pt、圆角 18）；画法和桌面图标同一份，见 scripts/gen-android-icon.py。 */
+@Composable
+internal fun AppIcon(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.app_icon), null, modifier.size(72.dp).clip(RoundedCornerShape(18.dp)))
+}

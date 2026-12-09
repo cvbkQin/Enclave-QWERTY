@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -89,9 +90,8 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: ()
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
                 )
             }
-            Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(EnclaveColors.purple), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.size(40.dp), tint = Color.White)
-            }
+            // iOS 这里给图标加了一层淡紫的投影（PrivacyWelcome.swift：purple 25%，半径 12，下移 6）。
+            AppIcon(Modifier.shadow(10.dp, RoundedCornerShape(18.dp), ambientColor = EnclaveColors.purple, spotColor = EnclaveColors.purple))
             Text(
                 stringResource(R.string.privacy_welcome_title), Modifier.padding(top = 22.dp),
                 fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,

@@ -231,6 +231,20 @@ for mode in light dark; do
   shot "$mode-114-backup-export-keys" --es enclave.route BackupExportKeys --ez enclave.demoAi true
   shot "$mode-115-backup-restore-keys" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
   bottom "$mode-116-backup-restore-keys-bottom" --es enclave.route BackupRestoreKeys --ez enclave.demoAi true
+  # 07（12-09）：桌面图标和版本号。系统「应用信息」页顶上是图标，滑到底是版本（应显示 0.1_N）；
+  # 再回桌面、从底部上滑打开应用列表，看自适应图标裁成圆形后的样子。
+  adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$mode-210-app-info.png"
+  for _ in 1 2 3; do adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300; sleep 1; done
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-211-app-info-version.png"
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb shell input swipe $((w / 2)) $((h * 9 / 10)) $((w / 2)) $((h / 5)) 300
+  sleep 3
+  adb exec-out screencap -p > "$OUT/$mode-212-app-drawer.png"
+  adb shell input keyevent KEYCODE_HOME
 done
 adb shell cmd uimode night no
 ls -1 "$OUT" | wc -l | xargs echo "截图："
