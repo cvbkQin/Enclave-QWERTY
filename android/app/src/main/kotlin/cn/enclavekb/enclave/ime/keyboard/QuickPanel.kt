@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ime.keyboard
 import cn.enclavekb.enclave.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -73,6 +74,7 @@ interface QuickSource {
  * - 「自动保存复制的内容」开着时：键盘显示中、一发现新复制的文字就读出来存（服务在剪贴板变了、键盘弹出时调 [autoSave]）。
  * - 读不到（描述说有文字，读出来却是 null）不算看过，下次打开剪贴板一栏、点提示行还会读（iOS bug #51）。
  * - 键盘自己写进剪贴板的（复制一条记录、复制 AI 的结果）不算新复制的内容，不存（[noteOwnCopy]，iOS noteOwnCopy）。
+ * - 点帮回时读到的剪贴板存进记录、记成看过，和自动保存开没开无关（[keepHelpRead]，iOS startHelpReply）。
  * - 带「敏感」标记的（密码管理器复制的）、纯数字（验证码、手机号）不存，最上面留一行「点一下粘贴」。
  * - 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING）和密码框里不存（[privateField]），一样留一行「点一下粘贴」。
  */
@@ -110,6 +112,12 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     var autoSaveOn by mutableStateOf(false)
         private set
     /**
+     * 第几次打开面板（[load] 加一）。剪贴板一栏按它重新「露出来」：关了马上又开（同一帧里），一栏没离开过界面，
+     * 只按进出界面算的话这次打开就不读了。
+     */
+    var opened by mutableIntStateOf(0)
+        private set
+    /**
      * 读剪贴板读不到的那次复制（iOS refusedChangeCount，bug #51）：描述说有文字，读出来却是 null（有的系统能单独拒绝读剪贴板）。
      * 这一次不算看过；自动保存不再自己去读它（不然每次弹出、每次复制事件都读一遍），打开剪贴板一栏、点提示行照读。记下一次看过时清掉。
      */
@@ -134,6 +142,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         newAfter = source.panelLeftAt.takeIf { it > 0 } ?: clock()
         menu = null
         clearArmed = false
+        opened += 1
     }
 
     /** 只看描述，不读内容：有没有新复制的、是不是带敏感标记。 */
@@ -195,6 +204,20 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     fun noteOwnCopy() {
         source.peek()?.let { markSeen(it.stamp) }
         hasNew = false
+    }
+
+    /**
+     * 点帮回时读了剪贴板（iOS startHelpReply：读到的存进剪贴板记录、记成看过，自动保存开没开都一样）。
+     * 记录关着、无痕输入框、纯数字照安卓的规则不存（带敏感标记的帮回本来就不读）；都算看过，打开剪贴板一栏不再读这一次。
+     * 存的是去掉首尾空白的那段（和帮回用的一样）。
+     */
+    fun keepHelpRead(text: String) {
+        historyEnabled = source.historyEnabled
+        source.peek()?.let { markSeen(it.stamp) }
+        hasNew = false
+        sensitive = false
+        if (!historyEnabled || privateField || text.isEmpty() || ClipboardHistory.looksLikeDigits(text)) return
+        clips = source.addClip(text)
     }
 
     private fun markSensitive(stamp: Long) {

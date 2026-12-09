@@ -575,6 +575,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             clip.getItemAt(0)?.coerceToText(this@EnclaveImeService)?.toString()
         }.getOrNull()
 
+        override fun keepHelpRead(text: String) = model.quick.keepHelpRead(text)
+
         override fun selectBefore(n: Int): Boolean {
             val ic = currentInputConnection ?: return false
             val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0) ?: return false
@@ -704,7 +706,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         val d = runCatching { clipboard?.primaryClipDescription }.getOrNull() ?: return
         val stamp = d.timestamp
-        if (onStart && stamp <= lastClipStamp) return
+        // 安卓 12 起同一次复制会来两次事件（系统给文字分好类以后再通知一次，时间戳不变）：第二次不算新复制。
+        // 不挡的话，键盘自己复制（复制一条记录、复制 AI 的结果）时第一次把 ownCopyPending 消掉、第二次又把帮回键弹出来。
+        if (if (onStart) stamp <= lastClipStamp else stamp == lastClipStamp) return
         lastClipStamp = stamp
         val sensitive = android.os.Build.VERSION.SDK_INT >= 33 &&
             d.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true

@@ -227,6 +227,43 @@ class QuickPanelStateTest {
         assertEquals(listOf("第二条", "第一条"), source.items.map { it.text })
     }
 
+    /**
+     * 点帮回时读到的剪贴板（iOS startHelpReply）：自动保存关着也存进记录、记成看过，打开剪贴板一栏不再读这一次。
+     * 记录关着、无痕输入框、纯数字照安卓的规则不存，但都算看过。
+     */
+    @Test
+    fun helpReadIsSaved() {
+        source.put("  周末有空一起吃饭吗？\n")
+        state.checkClipboard()
+        assertTrue(state.hasNew)
+        state.keepHelpRead("周末有空一起吃饭吗？")
+        assertEquals(listOf("周末有空一起吃饭吗？"), source.items.map { it.text })
+        assertFalse(state.hasNew)
+        assertEquals(source.currentStamp, source.lastSeen)
+        state.load()
+        state.columnShown()
+        assertEquals("打开剪贴板一栏不再读这一次", 0, source.reads)
+        assertEquals(1, source.items.size)
+
+        source.put("482913")
+        state.keepHelpRead("482913")
+        assertEquals("纯数字不存", 1, source.items.size)
+        assertEquals(source.currentStamp, source.lastSeen)
+
+        source.put("无痕窗口里复制的")
+        state.privateField = true
+        state.keepHelpRead("无痕窗口里复制的")
+        assertEquals("无痕输入框里不存", 1, source.items.size)
+        state.privateField = false
+
+        source.enabled = false
+        source.put("记录关着时复制的")
+        state.keepHelpRead("记录关着时复制的")
+        assertEquals("记录关着不存", 1, source.items.size)
+        assertFalse(state.hasNew)
+        assertEquals(source.currentStamp, source.lastSeen)
+    }
+
     /** 剪贴板一栏收成竖条时的圆点：有新复制的才亮，开了自动保存不亮（iOS clipboardDotShown）。 */
     @Test
     fun stripDotFollowsAutoSave() {

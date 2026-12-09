@@ -61,8 +61,10 @@ interface AiHost {
     fun openApp(route: String? = null, tab: String? = null)
     fun copy(text: String)
     fun openUrl(url: String)
-    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。读到的只放内存。 */
+    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。 */
     fun readClipboard(): String? = null
+    /** 帮回用了从剪贴板读到的这段（去掉了首尾空白）：存进剪贴板记录、记成看过（07-9，iOS startHelpReply 里的 ClipboardHistory.add）。 */
+    fun keepHelpRead(text: String) {}
     /** 选中光标前刚上屏的 n 个字（UTF-16）；做不到返回 false。语音结果一键润色用。 */
     fun selectBefore(n: Int): Boolean = false
 }
@@ -1087,13 +1089,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             message = source.message
             again = true
         } else {
-            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。从剪贴板记录发起的用那一条（07-9）。
-            message = (given ?: helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
+            // 这时才读剪贴板（用户点了帮回），读到的照 iOS 存进剪贴板记录（07-9）。从剪贴板记录发起的用那一条，不读剪贴板。
+            val read = if (given == null && helpCopy?.text == null) host.readClipboard() else null
+            message = (given ?: helpCopy?.text ?: read)?.trim().orEmpty()
             if (message.isEmpty()) {
                 markHelpCopyUsed()
                 host.toast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
                 return
             }
+            if (read != null) host.keepHelpRead(message)
         }
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()

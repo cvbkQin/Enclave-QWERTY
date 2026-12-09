@@ -430,8 +430,8 @@ private fun PhraseChip(phrase: KeyboardPhrase, onTap: () -> Unit) {
 private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit) {
     val colors = LocalKeyboardColors.current
     val quick = model.quick
-    // 露出来以后才读剪贴板。
-    LaunchedEffect(Unit) { quick.columnShown() }
+    // 露出来以后才读剪贴板：进界面（打开面板、点竖条恢复）和每次打开面板（关了马上又开时这一栏没离开过界面）各读一次。
+    LaunchedEffect(quick.opened) { quick.columnShown() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT.dp).padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ime_clipboard), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)

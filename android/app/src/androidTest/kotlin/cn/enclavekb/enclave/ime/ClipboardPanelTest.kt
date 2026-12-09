@@ -341,6 +341,39 @@ class ClipboardPanelTest {
     }
 
     /**
+     * 07 补（iOS startHelpReply）：点帮回时读到的剪贴板存进剪贴板记录、记成看过，自动保存关着也存；之后打开面板不重复存。
+     * 过了发送同意卡就开始等 1.5 秒（HW1），这时取消，不发请求。
+     */
+    @Test
+    fun helpReadIsSaved() {
+        val agreed = PrivacyConsent.isAgreed()
+        aiConfig()
+        try {
+            runBlocking { PrivacyConsent.agree().join() }
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                val service = service(scenario)
+                main { service.ai.reload() }
+                copy("周末有空一起吃饭吗？")
+                SystemClock.sleep(300)
+                instrumentation.waitForIdleSync()
+                assertFalse("自动保存关着、没开面板：还没存", "周末有空一起吃饭吗？" in records())
+                main { service.ai.startHelpReply() }
+                assertTrue("先出发送同意卡：${service.ai.gate}", service.ai.gate is AiController.Gate.Consent)
+                assertFalse("同意前不读不存", "周末有空一起吃饭吗？" in records())
+                main { service.ai.acceptConsent() }
+                waitFor("帮回读到的存进记录，现在是 ${records()}", 1_500) { records().takeIf { "周末有空一起吃饭吗？" in it } }
+                main { service.ai.cancelHelpWait() }
+                assertFalse("记成看过", service.model.quick.hasNew)
+                open(service)
+                assertEquals("打开面板不重复存", listOf("周末有空一起吃饭吗？"), records())
+                main { service.model.closePanel() }
+            }
+        } finally {
+            runBlocking { if (agreed) PrivacyConsent.agree().join() else PrivacyConsent.revoke().join() }
+        }
+    }
+
+    /**
      * 照 iOS 方案 A（design/clipboard-autosave CA1）：剪贴板一栏露出来那一下才读。面板开着时再复制，自动保存关着就不读不存，
      * 关了面板再打开才存；剪贴板一栏收成竖条时不读，竖条上亮圆点，点竖条恢复后才存。截竖条圆点（172）。
      */
