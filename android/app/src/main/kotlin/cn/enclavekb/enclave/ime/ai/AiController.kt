@@ -262,7 +262,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     val canAsk: Boolean get() = instruction.isNotBlank()
     val helpWaiting: Boolean get() = helpWait?.interrupted == false
     val shownResultText: String? get() = stoppedAnswer ?: session?.current
-    val resultReady: Boolean get() = !isRunning && hasResult && stoppedAnswer == null
+    /**
+     * 替换、插入能不能用：只看有没有要写的那一版（iOS resultReady 只看 session?.current）。
+     * 不看 isRunning：收起时点润色（快速模式）是在生成收尾、isRunning 还没清的时候就替换的。原来这里带着 !isRunning，
+     * replace() 悄悄返回，键上照样放成功动效，结果却只在回答卡里（真机，用户 12-09 反馈；iOS 0.96_4 引入、0.96_8 修的同一个坑）。
+     * 回答卡上替换 / 插入键能不能点另外管（ResultKey：生成中、出错时不能点）。
+     */
+    private val resultReady: Boolean get() = hasResult || stoppedAnswer != null
 
     val cardTint: CardTint
         get() {
@@ -1210,7 +1216,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
             override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean = searchAllowed(provider, forced)
         }
-        val runner = AiRun(runSettings, polishKey, answerKey, store, listener)
+        val runner = clientFactoryForTest?.let { AiRun(runSettings, polishKey, answerKey, store, listener, clientFactory = it) }
+            ?: AiRun(runSettings, polishKey, answerKey, store, listener)
         job = scope.launch {
             try {
                 val result = runner.execute(messages, ask, reply, answerStyle)
@@ -1442,7 +1449,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun replace() {
         val text = shownResultText ?: return
-        if (!resultReady && stoppedAnswer == null) return
+        if (!resultReady) return
         val (_, isSelection) = readField()
         if (isSelection) {
             val original = host.selectedText().orEmpty()
@@ -1468,7 +1475,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun insert() {
         val text = shownResultText ?: return
-        if (isRunning) return
+        if (!resultReady) return
         host.commit(text)
         recordEdit(text, "", ResultUse.INSERTED)
     }
@@ -1602,6 +1609,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     // MARK: 截图、仪器测试用
+
+    /** 仪器测试用：换掉连模型的客户端（假模型，不发真请求）。平时是 null，照常连。 */
+    var clientFactoryForTest: ((cn.enclavekb.enclave.ai.AiConfig, String?, Boolean) -> cn.enclavekb.enclave.ai.LLMClient)? = null
 
     /** 仪器测试截图：放一个示例会话、展开、风格下拉框这类样子。不发请求。 */
     fun debugScene(scene: String) {

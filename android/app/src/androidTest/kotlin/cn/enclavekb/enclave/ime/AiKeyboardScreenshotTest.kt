@@ -7,17 +7,24 @@ import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.ai.AiLayout
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.settings.Prefs
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -290,6 +297,69 @@ class AiKeyboardScreenshotTest {
             landscapeNineShots(service(scenario), "-dark")
             shell("cmd uimode night no")
         }
+    }
+
+    /**
+     * 真机反馈（用户 12-09）：收起时点润色（快速模式），润色结果直接替换输入框，回答卡不展开。
+     * 原来 replace() 要等 isRunning 清掉才肯写，快速模式在那之前就调它，悄悄返回；键上照样放成功动效，结果却只在回答卡里
+     * （iOS 0.96_4 引入、0.96_8 修过的同一个坑）。用假模型：OkHttp 拦截器直接回一段 SSE，不发真请求。
+     */
+    @Test
+    fun quickPolishReplacesField() {
+        step("quick: start")
+        val source = "那个文件我看了一下大概没啥问题"
+        val result = "文件我看过了，整体没问题。"
+        val fakeHttp = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$result\"}}]}\n\ndata: [DONE]\n\n"
+            okhttp3.Response.Builder()
+                .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+                .header("Content-Type", "text/event-stream")
+                .body(sse.toResponseBody("text/event-stream".toMediaType()))
+                .build()
+        }.build()
+        val store = AiServices.store
+        val endpoint = ConsentStore.endpoint("https://api.deepseek.com")!!
+        val wasAgreed = PrivacyConsent.isAgreed()
+        val wasConsented = ConsentStore.isConsented(store, endpoint)
+        runBlocking { PrivacyConsent.agree().join() }
+        waitFor("同意隐私政策") { PrivacyConsent.isAgreed().takeIf { it } }
+        ConsentStore.grant(store, endpoint)
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            try {
+                main {
+                    service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+                    service.ai.reload()
+                    service.ai.debugScene("bar")
+                    service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = fakeHttp) }
+                }
+                waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+                main { service.currentInputConnection?.commitText(source, 1) }
+                waitFor("输入框里有字") { fieldText(scenario).takeIf { it == source } }
+                step("quick: tap polish")
+                main { service.ai.polishKeyTapped() }
+                waitFor("润色结束") { (!service.ai.isRunning && service.ai.hasResult).takeIf { it } }
+                // 替换是在生成收尾时做的，结果一出来输入框就该换好了；等一会儿再比，失败时报出输入框里实际是什么。
+                runCatching { waitFor("输入框换成润色结果", timeoutMs = 5_000) { fieldText(scenario).takeIf { it == result } } }
+                assertEquals("收起时润色完要直接替换输入框", result, fieldText(scenario))
+                assertFalse("快速模式不展开回答卡", service.ai.expanded)
+                assertEquals("替换后记成「已替换」", AiController.ResultUse.REPLACED, service.ai.resultUse)
+                shot("ai-153-quick-replaced")
+            } finally {
+                main {
+                    service.ai.clientFactoryForTest = null
+                    service.ai.debugScene("bar")
+                }
+                if (!wasConsented) ConsentStore.revoke(store)
+                if (!wasAgreed) runBlocking { PrivacyConsent.revoke().join() }
+            }
+        }
+    }
+
+    private fun fieldText(scenario: ActivityScenario<ImeTestActivity>): String {
+        var text = ""
+        bounded("fieldText") { scenario.onActivity { text = it.editText.text.toString() } }
+        return text
     }
 
     /**
