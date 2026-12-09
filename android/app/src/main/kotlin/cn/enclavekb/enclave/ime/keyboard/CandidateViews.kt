@@ -49,6 +49,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -302,7 +307,7 @@ fun TopRow(
                 Modifier.fillMaxSize().clickable { model.openApp() }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(stringResource(R.string.ime_needs_deploy), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
+                Text(stringResource(R.string.ime_needs_deploy, systemAppNameInSentence()), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
@@ -391,7 +396,7 @@ private fun PredictionBar(model: KeyboardModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item { Spacer(Modifier.width(3.dp)) }
-            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false) { model.selectPrediction(index) } }
+            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false, onTap = { model.selectPrediction(index) }) }
         }
         Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
         Box(
@@ -504,8 +509,17 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             if (model.candidates.size in 1..last + 5 && model.candidates.size < 200) model.loadMore()
         }
     }
-    Row(modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(
+    Row(
+        modifier.fillMaxSize().onGloballyPositioned { model.candidateBarBounds = it.boundsInRoot() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 删了候选后 3 秒内换成撤销条（CL4）；候选的滚动位置留着。
+        val undo = model.candidateUndo
+        val common = model.commonWordTexts
+        val held = model.candidateMenu?.index
+        if (undo != null) {
+            CandidateUndoBar(undo, Modifier.weight(1f).fillMaxHeight(), model::undoCandidateDelete)
+        } else LazyRow(
             Modifier.weight(1f).fillMaxHeight().desc(stringResource(R.string.ime_candidates)),
             state = list,
             verticalAlignment = Alignment.CenterVertically,
@@ -513,7 +527,13 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             item { Spacer(Modifier.width(3.dp)) }
             // 横屏全键盘固定侧边拼音：切法放在最前面一颗键里（LN2 ⑥）。
             if (model.landscape && !model.showsNineKey) item { SegmentChip(model) }
-            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = index == 0) { model.selectCandidate(index) } }
+            itemsIndexed(words) { index, word ->
+                CandidateCell(
+                    index, word, first = index == 0, common = word in common, held = held == index,
+                    onTap = { model.selectCandidate(index) },
+                    onLongPress = { midX -> model.showCandidateMenu(index, midX) },
+                )
+            }
         }
         if (showArrow) {
             Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
@@ -531,22 +551,51 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
     }
 }
 
+/**
+ * 候选栏里的一个词：按下马上变淡；按满 0.45 秒弹长按气泡（iOS CandidateStripView 的长按），松手不再算点。
+ * common：常用词、填了简码的常用语，右上角一个橙色小圆点。held：气泡开着，这个词一直是按下的样子。
+ */
 @Composable
-private fun CandidateCell(index: Int, word: String, first: Boolean, onTap: () -> Unit) {
+private fun CandidateCell(
+    index: Int,
+    word: String,
+    first: Boolean,
+    common: Boolean = false,
+    held: Boolean = false,
+    onTap: () -> Unit,
+    onLongPress: (Float) -> Unit = {},
+) {
     val colors = LocalKeyboardColors.current
     var pressed by remember { mutableStateOf(false) }
+    var centerX by remember { mutableFloatStateOf(0f) }
+    val latestTap by rememberUpdatedState(onTap)
+    val latestLongPress by rememberUpdatedState(onLongPress)
     Box(
         Modifier
             .fillMaxHeight()
+            .onGloballyPositioned { centerX = it.boundsInRoot().center.x }
             .pointerInput(index, word) {
-                detectTapGestures(
-                    onPress = {
-                        pressed = true
-                        tryAwaitRelease()
-                        pressed = false
-                    },
-                    onTap = { onTap() },
-                )
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    pressed = true
+                    var cancelled = false
+                    val up = withTimeoutOrNull(KeyboardModel.CANDIDATE_LONG_PRESS_MS) {
+                        waitForUpOrCancellation().also { if (it == null) cancelled = true }
+                    }
+                    when {
+                        up != null -> {
+                            up.consume()
+                            pressed = false
+                            latestTap()
+                        }
+                        cancelled -> pressed = false
+                        else -> {
+                            latestLongPress(centerX)
+                            waitForUpOrCancellation()?.consume()
+                            pressed = false
+                        }
+                    }
+                }
             }
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
@@ -559,15 +608,156 @@ private fun CandidateCell(index: Int, word: String, first: Boolean, onTap: () ->
                 .padding(horizontal = 7.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                word,
-                fontSize = dpSp(CandidateRows.FONT_SIZE),
-                color = colors.text.copy(alpha = if (pressed) 0.45f else 1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = (20 * 12 + 14).dp),
-            )
+            Box {
+                Text(
+                    word,
+                    fontSize = dpSp(CandidateRows.FONT_SIZE),
+                    color = colors.text.copy(alpha = if (pressed || held) 0.45f else 1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = (20 * 12 + 14).dp),
+                )
+                // 常用词的小圆点（iOS CandidateStripView）：5pt 橙点，左边贴着字的右边、顶比字高 2pt。
+                if (common) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.5.dp, y = (-2).dp)
+                            .size(5.dp)
+                            .background(colors.warning, CircleShape),
+                    )
+                }
+            }
         }
+    }
+}
+
+/** 「✓ 已删除「xx」」+ 右边「撤销」胶囊（iOS candidateUndoBar，CL4）。 */
+@Composable
+private fun CandidateUndoBar(undo: cn.enclavekb.enclave.ime.DeletedCandidate, modifier: Modifier, onUndo: () -> Unit) {
+    val colors = LocalKeyboardColors.current
+    Row(modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        KeyIcon(KeyIcons.checkmark, 13f, colors.success)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(if (undo.restored) R.string.ime_cand_restored else R.string.ime_cand_deleted, undo.shown),
+            Modifier.weight(1f),
+            fontSize = dpSp(15f),
+            color = colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+        )
+        Spacer(Modifier.width(8.dp))
+        var pressed by remember { mutableStateOf(false) }
+        Box(
+            Modifier
+                .height(28.dp)
+                .clip(CircleShape)
+                .background(colors.returnSoft)
+                .then(if (pressed) Modifier.background(colors.pressedFill) else Modifier)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = {
+                            pressed = true
+                            tryAwaitRelease()
+                            pressed = false
+                        },
+                        onTap = { onUndo() },
+                    )
+                }
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.ime_cand_undo), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.deepPurple)
+        }
+    }
+}
+
+/**
+ * 长按候选弹出的小气泡（iOS CandidateMenuBubble，CL1–CL3）：在候选栏下沿往下盖在按键上，尖角朝上指着被按的词；
+ * 38 高、圆角 10，项之间 0.5 的分隔线；两边不出键盘（各留 6）。气泡外面点一下只关气泡，不打字。
+ * 画在整个键盘最上面一层（EnclaveKeyboard），按键区画在候选栏后面，放在候选栏里会被按键盖住。
+ */
+@Composable
+fun CandidateMenuOverlay(model: KeyboardModel, modifier: Modifier = Modifier) {
+    val menu = model.candidateMenu ?: return
+    val bar = model.candidateBarBounds ?: return
+    val colors = LocalKeyboardColors.current
+    val density = LocalDensity.current
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(modifier.onGloballyPositioned { origin = it.positionInRoot() }) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { model.dismissCandidateMenu() } })
+        val arrowW = with(density) { 12.dp.toPx() }
+        val arrowH = with(density) { 6.dp.toPx() }
+        val edge = with(density) { 6.dp.toPx() }
+        val top = bar.bottom - origin.y - with(density) { 2.dp.toPx() }
+        val midX = menu.midX - origin.x
+        androidx.compose.ui.layout.Layout(
+            content = {
+                androidx.compose.foundation.Canvas(Modifier.size(12.dp, 6.dp)) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(size.width / 2, 0f)
+                        lineTo(size.width, size.height)
+                        lineTo(0f, size.height)
+                        close()
+                    }
+                    drawPath(path, colors.candidateMenuFill)
+                }
+                Row(
+                    Modifier
+                        .shadow(4.dp, RoundedCornerShape(10.dp))
+                        .background(colors.candidateMenuFill, RoundedCornerShape(10.dp)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    menu.actions.forEachIndexed { i, action ->
+                        if (i > 0) Box(Modifier.size(0.5.dp, 22.dp).background(colors.candidateMenuText.copy(alpha = 0.3f)))
+                        CandidateMenuItem(
+                            stringResource(
+                                when (action) {
+                                    CandidateMenuAction.DELETE -> R.string.ime_cand_delete
+                                    CandidateMenuAction.PIN -> R.string.ime_cand_pin
+                                    CandidateMenuAction.REMOVE_COMMON -> R.string.ime_cand_remove_common
+                                },
+                            ),
+                            colors.candidateMenuText,
+                        ) { model.performCandidateMenu(action) }
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val arrow = measurables[0].measure(loose)
+            val bubble = measurables[1].measure(loose)
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                val width = constraints.maxWidth.toFloat()
+                val x = (midX - bubble.width / 2f).coerceAtMost(width - bubble.width - edge).coerceAtLeast(edge)
+                bubble.place(x.toInt(), (top + arrowH).toInt())
+                arrow.place((midX - arrowW / 2).toInt(), top.toInt())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CandidateMenuItem(title: String, color: Color, onTap: () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .height(38.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { onTap() },
+                )
+            }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, fontSize = dpSp(15f), fontWeight = FontWeight.Medium, color = color.copy(alpha = if (pressed) 0.6f else 1f))
     }
 }
 

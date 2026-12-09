@@ -48,6 +48,8 @@ object KeyIcons {
         "face.smiling", CIRCLE, "M8 14.3 Q12 18.3 16 14.3",
         fills = listOf("M7.9 9.8 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0", "M13.7 9.8 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0"),
     )
+    /** 撤销条上的 ✓（SF checkmark）。 */
+    val checkmark = icon("checkmark", "M5 12.5 L10 17.5 L19 6.5", width = 2.6f)
     val chevronDown = icon("chevron.down", "M6 9.5 L12 15.5 L18 9.5", width = 2f)
     val chevronUp = icon("chevron.up", "M6 14.5 L12 8.5 L18 14.5", width = 2f)
     val arrowUp = icon("arrow.up", "M12 20 V4.5", "M5.5 11 L12 4.5 L18.5 11", width = 2.4f)

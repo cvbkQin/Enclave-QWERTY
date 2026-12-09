@@ -257,6 +257,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             if (writePhrases()) { session?.destroy(); session = null }
             controller.reloadConfig()
         }
+        refreshCommonTexts()
     }
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
@@ -435,6 +436,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override fun trackpadEnded() = caretMovedByTrackpad()
 
+        override fun pinCommonWord(word: String) = changeCommonWords { words, _ -> PhraseSync.pinned(word, words) }
+
+        override fun removeCommonWord(word: String) = changeCommonWords { words, shown -> words.filterNot { shown(it.text) == word } }
+
         override fun languageToggled() = refreshCaps()
 
         override fun mic(down: Boolean) = onAction(if (down) UiAction.MicDown else UiAction.MicUp)
@@ -469,7 +474,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 is KeyAction.Raw -> raw + action.char
                 KeyAction.Backspace -> raw.dropLast(1)
                 is KeyAction.ReplaceInput -> action.raw
-                KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions -> raw
+                KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
+                is KeyAction.DeleteCandidate, is KeyAction.RestoreCandidate, is KeyAction.Rebuild -> raw
                 else -> ""
             }
         }
@@ -486,7 +492,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         apply(out, target, action)
         // 换方案、复位、多取候选、光标挪了、算式结果不是按键，不算进按键耗时。
         if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates ||
-            action is KeyAction.CaretMoved || action is KeyAction.ShowPredictions
+            action is KeyAction.CaretMoved || action is KeyAction.ShowPredictions || action is KeyAction.Rebuild
         ) return
         val now = SystemClock.elapsedRealtimeNanos()
         metrics.record(engineNs, now - pressedAt)
@@ -723,10 +729,68 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
      * 常用词、常用语写成短语表（07-6），返回有没有变。只在引擎线程上调用。
      * 双拼编码按已部署的方案（引擎实际用的），不按设置：设置刚改、还没重新部署时两者不一样。
      */
-    private fun writePhrases(): Boolean = runCatching {
+    /**
+     * 在键盘里刚改过的常用词和改的时刻（引擎线程上用）：存进 DataStore 是异步的，[WordStore.words] 跟上之前
+     * （最多 10 秒），写短语表、建会话都用它，不然新建会话时会按旧的常用词把短语表写回去。
+     */
+    private var pendingWords: Pair<List<cn.enclavekb.enclave.words.CommonWord>, Long>? = null
+
+    private fun currentWords(): List<cn.enclavekb.enclave.words.CommonWord> {
+        val stored = cn.enclavekb.enclave.words.WordStore.words.value
+        val (words, at) = pendingWords ?: return stored
+        if (stored == words || SystemClock.uptimeMillis() - at > 10_000) {
+            pendingWords = null
+            return stored
+        }
+        return words
+    }
+
+    private fun writePhrases(words: List<cn.enclavekb.enclave.words.CommonWord> = currentWords()): Boolean = runCatching {
         val scheme = deployer.deployedVersion?.let(cn.enclavekb.enclave.logic.pinyin.DoublePinyin::fromVersion)
-        PhraseSync.write(deployer.paths.user, scheme)
+        PhraseSync.write(deployer.paths.user, scheme, words)
     }.getOrDefault(false)
+
+    /** 繁体输出时候选栏上是繁体（引擎线程上用：繁体转换带缓存，不能两个线程一起用）。 */
+    private fun shownText(): (String) -> String {
+        val t = if (logic.settings.traditionalOutput) logic.traditional else null
+        return { text -> t?.convert(text) ?: text }
+    }
+
+    /**
+     * 候选栏上的常用词标记和长按能不能「从常用词移除」（iOS commonWordTexts）：键盘弹出、在键盘里改了常用词时刷新，
+     * 换成候选栏上显示的样子（繁体输出时是繁体）。
+     */
+    private fun refreshCommonTexts(changed: List<cn.enclavekb.enclave.words.CommonWord>? = null) {
+        lifecycleScope.launch(RimeRuntime.dispatcher) {
+            val words = changed ?: currentWords()
+            val shown = shownText()
+            val texts = PhraseSync.commonTexts(words).mapTo(HashSet(), shown)
+            val removable = words.filterNot { it.isReadOnly }.mapTo(HashSet()) { shown(it.text) }
+            withContext(Dispatchers.Main) {
+                model.commonWordTexts = texts
+                model.removableWords = removable
+            }
+        }
+    }
+
+    /**
+     * 候选长按「置顶」「从常用词移除」（07-4，iOS performCandidateMenu）：改常用词、存起来，重写短语表，
+     * 正在拼的原样再输一遍，候选马上按新的常用词排（iOS refreshCandidatesAfterPhraseChange）。change 返回 null 是不改。
+     */
+    private fun changeCommonWords(change: (List<cn.enclavekb.enclave.words.CommonWord>, (String) -> String) -> List<cn.enclavekb.enclave.words.CommonWord>?) {
+        lifecycleScope.launch(RimeRuntime.dispatcher) {
+            val before = currentWords()
+            val words = change(before, shownText()) ?: return@launch
+            if (words != before) {
+                cn.enclavekb.enclave.words.WordStore.saveWords(words)
+                pendingWords = words to SystemClock.uptimeMillis()
+            }
+            withContext(Dispatchers.Main) {
+                refreshCommonTexts(words)
+                enqueue(KeyAction.Rebuild { if (writePhrases(words)) { session?.destroy(); session = null } })
+            }
+        }
+    }
 
     /** 纠错试打用的第二个会话（引擎线程上调用），不动用户正在打的那个。 */
     private fun createProbeSession(): RimeSession? {

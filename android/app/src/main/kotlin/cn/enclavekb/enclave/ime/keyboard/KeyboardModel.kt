@@ -13,6 +13,15 @@ import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 /** 按键反馈的种类，按键音分字符、删除、空格、回车、功能键（和系统一样）。 */
 enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
 
+/** 候选长按小气泡里的项（iOS CandidateMenu.Action）。 */
+enum class CandidateMenuAction { DELETE, PIN, REMOVE_COMMON }
+
+/**
+ * 长按候选弹出的小气泡（iOS CandidateMenu，CL1–CL3）。word 是候选栏上显示的词；
+ * midX：被按的词的中心在根布局里的横坐标（px），气泡的尖角对准它。
+ */
+data class CandidateMenu(val index: Int, val word: String, val midX: Float, val actions: List<CandidateMenuAction>)
+
 /** 盖在按键区上的面板。 */
 enum class KeysPanel { EMOJI, KAOMOJI, QUICK }
 
@@ -64,6 +73,10 @@ interface KeyboardOutput {
     fun moveCursor(steps: Int)
     fun switchInputMethod()
     fun hideKeyboard()
+    /** 候选长按「置顶」（07-4，iOS performCandidateMenu .pin）：加进常用词，排到候选最前，候选马上重排。 */
+    fun pinCommonWord(word: String) {}
+    /** 候选长按「从常用词移除」（iOS .removeCommon）。 */
+    fun removeCommonWord(word: String) {}
     /** 拖空格挪光标松手了（07-4）：光标挪走了，联想、撤回纠错不带过去，英文补全按新位置重算。 */
     fun trackpadEnded() {}
     /** 切了中英（07-4）：切到英文时句首自动按下 Shift（iOS toggleChinese 的 updateAutoShift）。 */
@@ -207,6 +220,71 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     /** 九宫格分段选过的词：（结束位置，文字）。 */
     var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
         private set
+
+    // MARK: 候选长按（iOS KeyboardModel+Typing「候选长按（CL1–CL4）」）
+
+    /** 长按候选弹出的小气泡；开着时被按的词一直是按下的样子，点别处只关气泡。 */
+    var candidateMenu by mutableStateOf<CandidateMenu?>(null)
+        private set
+    /** 删了候选后 3 秒内候选栏换成撤销条（CL4）。 */
+    var candidateUndo by mutableStateOf<cn.enclavekb.enclave.ime.DeletedCandidate?>(null)
+        private set
+    private var candidateUndoTask: Cancellable? = null
+    /**
+     * 常用词和填了简码的常用语在候选栏上的样子（iOS commonWordTexts，服务在键盘弹出、常用词变了时设）：
+     * 候选右上角标橙色小圆点，长按只给「从常用词移除」。
+     */
+    var commonWordTexts by mutableStateOf<Set<String>>(emptySet())
+    /** 其中键盘里能移除的常用词（iOS CommonWordStore 里有的；填了简码的常用语不在这里，长按不弹）。 */
+    var removableWords by mutableStateOf<Set<String>>(emptySet())
+    /** 候选栏在根布局里的位置（px），小气泡画在它下沿。 */
+    var candidateBarBounds: androidx.compose.ui.geometry.Rect? = null
+
+    /** 长按候选 0.45 秒：按词的来源给不同项。常用词只有「从常用词移除」；拼音候选「删除 | 置顶」，没有汉字的只有「删除」。 */
+    fun showCandidateMenu(index: Int, midX: Float) {
+        if (!isComposing || !chinese) return
+        val word = candidates.getOrNull(index) ?: return
+        val actions = when {
+            word in commonWordTexts -> if (word in removableWords) listOf(CandidateMenuAction.REMOVE_COMMON) else return
+            cn.enclavekb.enclave.logic.common.CommonWords.containsHanzi(word) -> listOf(CandidateMenuAction.DELETE, CandidateMenuAction.PIN)
+            else -> listOf(CandidateMenuAction.DELETE)
+        }
+        platform.feedback(FeedbackKind.CHARACTER)
+        candidateMenu = CandidateMenu(index, word, midX, actions)
+    }
+
+    fun performCandidateMenu(action: CandidateMenuAction) {
+        val menu = candidateMenu ?: return
+        candidateMenu = null
+        platform.feedback(FeedbackKind.CHARACTER)
+        when (action) {
+            CandidateMenuAction.DELETE -> {
+                closeCandidateUndo()
+                output.send(KeyAction.DeleteCandidate(menu.index, menu.word))
+            }
+            CandidateMenuAction.PIN -> output.pinCommonWord(menu.word)
+            CandidateMenuAction.REMOVE_COMMON -> output.removeCommonWord(menu.word)
+        }
+    }
+
+    fun dismissCandidateMenu() {
+        if (candidateMenu != null) candidateMenu = null
+    }
+
+    /** 撤销条上的「撤销」。 */
+    fun undoCandidateDelete() {
+        val undo = candidateUndo ?: return
+        closeCandidateUndo()
+        platform.feedback(FeedbackKind.CHARACTER)
+        output.send(KeyAction.RestoreCandidate(undo.word, undo.raw))
+    }
+
+    /** 撤销条到时间、继续打字时关掉。 */
+    fun closeCandidateUndo() {
+        candidateUndoTask?.cancel()
+        candidateUndoTask = null
+        if (candidateUndo != null) candidateUndo = null
+    }
 
     override val isComposing: Boolean get() = composition.isNotEmpty() || candidates.isNotEmpty()
 
@@ -374,6 +452,15 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (!isComposing) {
             candidatesExpanded = false
             showsFullPinyinTip = false
+            candidateMenu = null
+        }
+        out.deleted?.let { deleted ->
+            candidateUndo = deleted
+            candidateUndoTask?.cancel()
+            candidateUndoTask = platform.scheduler.schedule(CANDIDATE_UNDO_MS) {
+                candidateUndo = null
+                candidateUndoTask = null
+            }
         }
         segmentMenu = false
         noteFullPinyinTip()
@@ -404,6 +491,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         }
         popup = null
         candidatesExpanded = false
+        candidateMenu = null
+        closeCandidateUndo()
         digitsMore = false
         if (!changed && layer != KeyLayer.DIGITS) return
         val englishField = field == HostField.EMAIL || field == HostField.URL || field == HostField.PASSWORD
@@ -453,6 +542,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     /** 一个键的作用（iOS KeyboardModel.perform）。 */
     fun perform(kind: KeyKind) {
+        // 按了键（打字、删除、切换都算）：气泡、撤销条都收掉（iOS perform、feedEngine）。
+        dismissCandidateMenu()
+        closeCandidateUndo()
         if (kind !is KeyKind.Nine) punctCycle = null
         when (kind) {
             is KeyKind.Letter -> {
@@ -749,6 +841,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun selectCandidate(index: Int) {
+        // 气泡开着时点候选只关气泡。
+        if (candidateMenu != null) return dismissCandidateMenu()
         platform.feedback(FeedbackKind.CHARACTER)
         output.send(KeyAction.Candidate(index))
     }
@@ -773,11 +867,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun deleteKey() {
+        closeCandidateUndo()
         platform.feedback(FeedbackKind.DELETE)
         output.send(KeyAction.Backspace)
     }
 
     fun clearComposition() {
+        closeCandidateUndo()
         platform.feedback(FeedbackKind.FUNCTION)
         output.send(KeyAction.ClearComposition)
     }
@@ -909,6 +1005,10 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     companion object {
         const val RETURN_SWIPE = 16f
+        /** 删了候选后撤销条留多久（iOS 3 秒）。 */
+        const val CANDIDATE_UNDO_MS = 3000L
+        /** 长按候选多久弹气泡（iOS 0.45 秒）。 */
+        const val CANDIDATE_LONG_PRESS_MS = 450L
         const val PREF_LAYOUT = "keyboardLayout"
         const val PREF_DISPLAY = "pinyinDisplay"
         const val PREF_QUICK_PUNCT = "quickPunctSide"

@@ -665,7 +665,8 @@ ime_predictions	联想	-	-
 ime_predictions_close	收起联想	Hide suggestions	予測を閉じる
 ime_hide_keyboard	收起键盘	-	-
 ime_hold_to_talk	按住说话	Hold to talk	押したまま話す
-ime_needs_deploy	词库还没部署，点这里打开飞地输入法 App 部署	Dictionary not installed yet. Tap to open Enclave and install it	辞書がまだインストールされていません。タップして Enclave を開き、インストールしてください
+# %1$s：桌面上 App 叫什么（跟手机语言，不跟 App 语言；iOS bug #36 的同类，07-10 e0fc50b 的做法）
+ime_needs_deploy	词库还没部署，点这里打开%1$s App 部署	Dictionary not installed yet. Tap to open %1$s and install it	辞書がまだインストールされていません。タップして %1$s を開き、インストールしてください
 ime_emoji_recent	最近	-	-
 ime_emoji_smileys	笑脸	-	-
 ime_emoji_gestures	手势	-	-
@@ -692,7 +693,8 @@ ime_display_title	标题	-	-
 ime_display_content	内容	-	-
 ime_display_mode	显示方式：%1$s	-	-
 ime_no_phrases	还没有键盘常用语	-	定⁠型⁠文はまだありません
-ime_no_phrases_hint	在飞地输入法 App 的 键盘 › 键盘常用语 里添加	-	Enclave の キーボード › キーボードの定⁠型⁠文 で追加できます。
+# %1$s 同上。iOS 原句把 App 名写死，带 %1$s 后按中文对不上 iOS，英文照 iOS 原文自己填
+ime_no_phrases_hint	在%1$s App 的 键盘 › 键盘常用语 里添加	Add them in %1$s under Keyboard › Keyboard Phrases.	%1$s の キーボード › キーボードの定⁠型⁠文 で追加できます。
 ime_clear	清空	-	-
 ime_clear_confirm	确认清空	-	-
 ime_no_clips	还没有剪贴板记录	-	履歴はまだありません
@@ -776,6 +778,13 @@ ime_dp_flypy	小鹤双拼	-	-
 ime_dp_ziranma	自然码	-	-
 ime_dp_commit_full	上屏全拼	-	-
 ime_dp_full_tip	点拼音，直接上屏字母 %1$s	Tap the pinyin to insert %1$s	ピンインをタップで %1$s を入力
+# 候选长按菜单和撤销条（07-4 第二批，iOS CL1–CL4）
+ime_cand_delete	删除	-	-
+ime_cand_pin	置顶	-	-
+ime_cand_remove_common	从常用词移除	-	-
+ime_cand_deleted	已删除「%1$s」	-	-
+ime_cand_restored	已恢复默认位置「%1$s」	-	-
+ime_cand_undo	撤销	-	-
 # 按键判定（07-4，iOS App/TouchCalibrationSection.swift、SettingsView.swift 键盘页那一行）
 touch_title	按键判定	-	-
 touch_note	只记落点，不记内容	-	-

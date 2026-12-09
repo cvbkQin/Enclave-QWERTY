@@ -13,14 +13,31 @@ import cn.enclavekb.enclave.logic.common.KeyboardPhrase as LogicPhrase
  * 常用语带简码的排在最前。存取在 [WordStore]，这里只转换。
  */
 object PhraseSync {
-    fun entries(): List<PhraseEntry> =
-        LogicWords.phraseEntries(WordStore.words.value.map { LogicWord(it.text, it.pinyin, it.shortcut) })
+    fun entries(words: List<CommonWord> = WordStore.words.value): List<PhraseEntry> =
+        LogicWords.phraseEntries(words.map { LogicWord(it.text, it.pinyin, it.shortcut) })
 
     fun priority(): List<PhraseEntry> =
         LogicWords.phraseShortcutEntries(WordStore.phrases.value.map { LogicPhrase(it.title, it.text, it.shortcut) })
 
-    /** 返回 true 表示短语表变了，键盘要重建会话才读得到。 */
-    fun write(userDir: File, doublePinyin: DoublePinyin?): Boolean = PhraseTables.write(userDir, entries(), priority(), doublePinyin)
+    /**
+     * 返回 true 表示短语表变了，键盘要重建会话才读得到。words：刚在键盘里改过的常用词（存进 DataStore 是异步的，
+     * [WordStore.words] 还没跟上），默认读存着的。
+     */
+    fun write(userDir: File, doublePinyin: DoublePinyin?, words: List<CommonWord> = WordStore.words.value): Boolean =
+        PhraseTables.write(userDir, entries(words), priority(), doublePinyin)
+
+    /** 候选栏上标小圆点的词（iOS commonWordTexts）：常用词，加上填了简码的常用语（候选里的样子）。 */
+    fun commonTexts(words: List<CommonWord> = WordStore.words.value, phrases: List<KeyboardPhrase> = WordStore.phrases.value): Set<String> =
+        words.mapTo(HashSet()) { it.text } +
+            phrases.filter { it.shortcut.isNotEmpty() }.map { LogicPhrase(text = it.text).flattened }
+
+    /** 候选长按「置顶」（iOS performCandidateMenu .pin）：没有就加进常用词；词里没有汉字（注不出拼音）返回 null。 */
+    fun pinned(word: String, words: List<CommonWord> = WordStore.words.value): List<CommonWord>? {
+        if (words.any { it.text == word }) return words
+        val pinyin = Pinyin.of(word)
+        if (pinyin.isEmpty()) return null
+        return words + CommonWord(text = word, pinyin = pinyin)
+    }
 
     /**
      * 键盘里选了一个候选（07-11，iOS KeyboardModel.selectCandidate）：
