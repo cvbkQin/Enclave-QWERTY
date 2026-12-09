@@ -309,4 +309,71 @@ class KeyboardModelTest {
         model.commitPopup()
         assertEquals(KeyAction.Punct("。", "。"), output.sent.last())
     }
+
+    /** 数字、符号页打完空格回到字母；九宫格的数字键盘留着（iOS spaceKey，07-4）。 */
+    @Test
+    fun spaceReturnsToLettersFromNumbersAndSymbols() {
+        model.switchLayer(KeyLayer.NUMBERS)
+        model.perform(KeyKind.Space)
+        assertEquals(KeyLayer.LETTERS, model.layer)
+        assertEquals(KeyAction.Space, output.sent.last())
+        model.switchLayer(KeyLayer.SYMBOLS)
+        model.perform(KeyKind.Space)
+        assertEquals(KeyLayer.LETTERS, model.layer)
+        model.switchLayer(KeyLayer.DIGITS)
+        model.perform(KeyKind.Space)
+        assertEquals(KeyLayer.DIGITS, model.layer)
+    }
+
+    /** 九宫格拼音栏：一样长的读法按最常用的词排，长的在前、单个字母在最后（iOS rankedByLikelihood，07-4）。 */
+    @Test
+    fun nineKeyPinyinOptionsRankedByLikelihood() {
+        val costs = mapOf("hao" to 1.0, "gan" to 2.0, "ha" to 3.0)
+        val ranked = object : KeyboardPlatform by platform {
+            override fun syllableCost(syllable: String) = costs[syllable]
+        }
+        platform.prefs[KeyboardModel.PREF_LAYOUT] = "nineKey"
+        val nine = KeyboardModel(ranked, output).apply { keysWidth = 384f }
+        nine.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        nine.apply(InputOutput(preedit = "426", candidates = listOf("好"), raw = "426"))
+        val options = nine.pinyinOptions
+        assertEquals(listOf("hao", "gan", "gao", "han"), options.take(4))
+        assertEquals(listOf("ha", "ga"), options.drop(4).take(2))
+        assertEquals(listOf("g", "h", "i"), options.takeLast(3))
+    }
+
+    /** 退回分段选的词不算一步选择（删除不去撤它），选拼音算（07-4）。 */
+    @Test
+    fun unselectIsNotAChoiceStep() {
+        platform.prefs[KeyboardModel.PREF_LAYOUT] = "nineKey"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.apply(InputOutput(preedit = "你hao", candidates = listOf("好"), raw = "64426", selected = "2\t你"))
+        model.unselectLastWord()
+        assertEquals(KeyAction.ReplaceInput("64426", keep = 0, choice = false), output.sent.last())
+        model.choosePinyin("hao")
+        assertTrue((output.sent.last() as KeyAction.ReplaceInput).choice)
+    }
+
+    /** 英文不用拼音引擎，弹出时不换方案（bug #35）；切回中文才按布局换。 */
+    @Test
+    fun englishDoesNotSwitchSchema() {
+        platform.prefs[KeyboardModel.PREF_LAYOUT] = "nineKey"
+        platform.prefs[KeyboardModel.PREF_INPUT_LANGUAGE] = "englishFirst"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertFalse(model.chinese)
+        model.syncSchema()
+        assertTrue(output.sent.none { it is KeyAction.Schema })
+        model.perform(KeyKind.ToggleChinese)
+        assertEquals(KeyAction.Schema(true), output.sent.last())
+    }
+
+    /** 长按「中/英」弹出菜单、没选就松手：什么都不做（同 iOS），不当成点了一下。 */
+    @Test
+    fun layoutMenuReleasedWithoutChoiceDoesNothing() {
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        assertTrue(model.showLayoutMenu(model.layout.keys.first { it.id == "chinese" }))
+        model.commitPopup()
+        assertTrue(model.chinese)
+        assertEquals(null, model.popup)
+    }
 }

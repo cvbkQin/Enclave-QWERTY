@@ -115,6 +115,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             traditional = { if (logic.settings.traditionalOutput) logic.traditional else null },
             memory = { logic.memory },
             chosen = cn.enclavekb.enclave.words.PhraseSync::chosen,
+            isCommon = cn.enclavekb.enclave.words.PhraseSync::isCommon,
         ),
     )
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }
@@ -223,6 +224,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         refreshDeployed()
         model.startInput(hostField(info), hostReturn(info), restarting)
+        if (!restarting) lastHostCommit = ""
         // 07-4：App 的双拼练习页（自己的包名 + 练习框的标记）；练习里老按错的韵母在提示里排前、写深。
         model.practiceField = info != null && info.packageName == packageName && info.privateImeOptions == DoublePinyinPracticeLink.MARKER
         model.practiceTyped = ""
@@ -262,7 +264,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshHost()
         // 07-8：用户点了对方输入框（不是键盘自己改的）：识意框里打字换回对方输入框。
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
-            ai.hostSelectionChanged(byKeyboard = SystemClock.uptimeMillis() - lastOwnEdit < 500)
+            val byKeyboard = SystemClock.uptimeMillis() - lastOwnEdit < 500
+            ai.hostSelectionChanged(byKeyboard)
+            if (!byKeyboard && !model.trackpadActive) caretMoved()
         }
     }
 
@@ -327,6 +331,68 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /**
+     * 用户挪了光标、点了输入框别处（07-4，iOS selectionDidChange → refreshHostState）：光标前已经不是刚上屏的那段，
+     * 联想、撤回纠错、点错候选都不带过去；英文按新位置重算补全。拖空格挪光标时等松手再算（[caretMovedByTrackpad]）。
+     */
+    private fun caretMoved() {
+        if (ai.target != AiController.Target.HOST) return
+        val ic = currentInputConnection ?: return
+        if (!model.chinese) {
+            model.predictions = englishWords(ic.getTextBeforeCursor(48, 0))
+            return
+        }
+        val last = lastHostCommit
+        if (last.isEmpty()) return
+        if (ic.getTextBeforeCursor(last.length, 0)?.toString() == last) return
+        lastHostCommit = ""
+        enqueue(KeyAction.CaretMoved)
+    }
+
+    /** 拖空格挪光标松手了：拖的途中不算，松手补一次（iOS setTrackpad(false)）。 */
+    fun caretMovedByTrackpad() = caretMoved()
+
+    /** 键盘自己最后上屏到对方输入框的那段（iOS lastHostCommit）：光标前不再是它，说明光标被挪走了。 */
+    private var lastHostCommit = ""
+    /** 上一下空格的时刻（uptime 毫秒），连按两下空格出句号用。 */
+    private var lastSpaceAt = 0L
+
+    /**
+     * 空格要上屏的字（iOS spaceKey）：0.45 秒内连按两下、光标前是「字 + 空格」（前一个不是空白和标点），
+     * 把第一个空格换成句号：中文「。」，英文「. 」，和系统的「句号快捷键」一样。
+     */
+    private fun spaceOrPeriod(ic: android.view.inputmethod.InputConnection, chinese: Boolean): String {
+        val now = SystemClock.uptimeMillis()
+        val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+        if (now - lastSpaceAt < DOUBLE_SPACE_MS && before.length == 2 && before[1] == ' ' &&
+            !before[0].isWhitespace() && !isPunctuation(before[0])
+        ) {
+            ic.deleteSurroundingText(1, 0)
+            lastSpaceAt = 0
+            return if (chinese) "。" else ". "
+        }
+        lastSpaceAt = now
+        return " "
+    }
+
+    private fun isPunctuation(c: Char): Boolean = when (Character.getType(c).toByte()) {
+        Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION, Character.END_PUNCTUATION,
+        Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION, Character.OTHER_PUNCTUATION -> true
+        else -> false
+    }
+
+    /**
+     * 英文补全、联想（iOS updateEnglishSuggestions）：邮箱、网址框不给（和 iOS 一样）；密码框也不给（07-4：iOS 的第三方键盘进不了密码框，
+     * 安卓的进得去）；只在字母页给。
+     */
+    private fun englishWords(before: CharSequence?): List<String> {
+        if (model.hostField in NO_SUGGESTION_FIELDS || model.layer != KeyLayer.LETTERS) return englishSuggestions.clear()
+        return englishSuggestions.update(before)
+    }
+
+    /** 打的英文能不能记下来（下次补全排前面）：密码框、无痕输入框里不记（07-4）。 */
+    private val learnsEnglish: Boolean get() = model.hostField != cn.enclavekb.enclave.ime.keyboard.HostField.PASSWORD && !model.quick.privateField
+
     /** 中文的键排进引擎队列；英文直接上屏。换方案、复位不管中英都交给引擎。 */
     private fun route(key: KeyAction) {
         // 07-4：在 App 的双拼练习框里，字母不进拼音引擎，小写原样上屏（练习页自己判对错，iOS typeLetter 里的 practiceActive）。
@@ -334,6 +400,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             currentInputConnection?.commitText(key.char.lowercaseChar().toString(), 1)
             return
         }
+        // 选了候选：前面打的拼音键都没按错，算进手指习惯（iOS selectCandidate 的 TouchCalibration.confirm）。
+        if (key is KeyAction.Candidate && model.chinese && model.isComposing) logic.calibration.confirm()
         if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
     }
 
@@ -365,6 +433,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override fun hideKeyboard() = requestHideSelf(0)
 
+        override fun trackpadEnded() = caretMovedByTrackpad()
+
+        override fun languageToggled() = refreshCaps()
+
         override fun mic(down: Boolean) = onAction(if (down) UiAction.MicDown else UiAction.MicUp)
 
         override fun micSlide(cancel: Boolean) = onAction(UiAction.MicSlide(cancel))
@@ -376,6 +448,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     private fun send(action: KeyAction) {
         ai.clearVoiceText()
+        enqueue(action)
+    }
+
+    /** 排进引擎队列，不动 AI 栏（光标挪了、算式结果这类不是用户按的键）。 */
+    private fun enqueue(action: KeyAction) {
         queuedKeys.addLast(action)
         keys.trySend(Triple(action, SystemClock.elapsedRealtimeNanos(), ai.target))
     }
@@ -392,7 +469,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 is KeyAction.Raw -> raw + action.char
                 KeyAction.Backspace -> raw.dropLast(1)
                 is KeyAction.ReplaceInput -> action.raw
-                KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions -> raw
+                KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions -> raw
                 else -> ""
             }
         }
@@ -403,12 +480,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target = AiController.Target.HOST) {
         val (out, engineNs) = withContext(RimeRuntime.dispatcher) {
             val t0 = SystemClock.elapsedRealtimeNanos()
-            val out = controller.handle(action)
+            val out = controller.handle(action, toHost = target == AiController.Target.HOST)
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
-        apply(out, target)
-        // 换方案、复位、多取候选不是按键，不算进按键耗时。
-        if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates) return
+        apply(out, target, action)
+        // 换方案、复位、多取候选、光标挪了、算式结果不是按键，不算进按键耗时。
+        if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates ||
+            action is KeyAction.CaretMoved || action is KeyAction.ShowPredictions
+        ) return
         val now = SystemClock.elapsedRealtimeNanos()
         metrics.record(engineNs, now - pressedAt)
         if (metrics.count % 50 == 0) writeMetrics()
@@ -418,7 +497,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
     }
 
-    private fun apply(out: InputOutput, target: AiController.Target = AiController.Target.HOST) {
+    private fun apply(out: InputOutput, target: AiController.Target = AiController.Target.HOST, action: KeyAction? = null) {
         // 07-8：按下时打进识意框 / 回答卡的，结果也进那里（AI 那边已经换回对方输入框的除外）。
         if (target != AiController.Target.HOST && ai.target != AiController.Target.HOST) {
             if (out.deleteBefore > 0) ai.delete(out.deleteBefore)
@@ -434,7 +513,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         if (out.commit != null || out.deleteBefore > 0 || out.passthrough != Passthrough.NONE) lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection
         if (out.deleteBefore > 0) ic?.deleteSurroundingText(out.deleteBefore, 0)
-        out.commit?.let { ic?.commitText(it, 1) }
+        // 连按两下空格出句号（iOS spaceKey）。
+        val commit = if (action == KeyAction.Space && out.commit == " " && ic != null) spaceOrPeriod(ic, chinese = true) else out.commit
+        commit?.let { ic?.commitText(it, 1) }
+        when {
+            commit != null -> lastHostCommit = commit
+            out.deleteBefore > 0 || out.passthrough == Passthrough.ENTER -> lastHostCommit = ""
+            out.passthrough == Passthrough.DELETE -> lastHostCommit = lastHostCommit.dropLast(1)
+        }
         when (out.passthrough) {
             Passthrough.NONE -> {}
             Passthrough.DELETE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
@@ -442,6 +528,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         model.apply(out)
         if (out.commit != null || out.passthrough != Passthrough.NONE) refreshHost()
+        // 打完「1+2=」这样的算式：候选栏给出结果（iOS typeSymbol 的 QuickInput.calculate）。
+        if (action is KeyAction.Punct && (action.chinese == "=" || action.chinese == "＝") && ic != null) {
+            cn.enclavekb.enclave.logic.quick.QuickInput.calculate(ic.getTextBeforeCursor(64, 0)?.toString().orEmpty())
+                ?.let { enqueue(KeyAction.ShowPredictions(listOf(it))) }
+        }
     }
 
     private fun english(key: KeyAction) {
@@ -452,7 +543,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection ?: return
         when (key) {
-            KeyAction.Space, KeyAction.Enter, is KeyAction.Punct -> englishSuggestions.learnCurrentWord(ic.getTextBeforeCursor(48, 0))
+            KeyAction.Space, KeyAction.Enter, is KeyAction.Punct ->
+                if (learnsEnglish) englishSuggestions.learnCurrentWord(ic.getTextBeforeCursor(48, 0))
             else -> {}
         }
         // 点了补全或联想：换掉正在打的半个词，补上空格。
@@ -460,12 +552,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             val word = englishSuggestions.words.getOrNull(key.index) ?: return
             if (englishSuggestions.replaces > 0) ic.deleteSurroundingText(englishSuggestions.replaces, 0)
             ic.commitText("$word ", 1)
-            logic.english.learn(word)
+            if (learnsEnglish) logic.english.learn(word)
         }
         when (key) {
             is KeyAction.Letter -> ic.commitText(key.char.toString(), 1)
             KeyAction.Backspace -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            KeyAction.Space -> ic.commitText(" ", 1)
+            KeyAction.Space -> ic.commitText(spaceOrPeriod(ic, chinese = false), 1)
             KeyAction.Enter -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
             is KeyAction.Punct -> ic.commitText(key.english, 1)
             is KeyAction.Paste -> ic.commitText(key.text, 1)
@@ -474,7 +566,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             KeyAction.DismissPredictions -> englishSuggestions.clear()
             else -> {}
         }
-        model.predictions = if (key == KeyAction.DismissPredictions) emptyList() else englishSuggestions.update(ic.getTextBeforeCursor(48, 0))
+        model.predictions = if (key == KeyAction.DismissPredictions) emptyList() else englishWords(ic.getTextBeforeCursor(48, 0))
         refreshCaps()
         refreshHost()
     }
@@ -485,7 +577,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             val word = englishSuggestions.words.getOrNull(key.index) ?: return
             if (englishSuggestions.replaces > 0) ai.delete(englishSuggestions.replaces)
             ai.insert("$word ")
-            logic.english.learn(word)
+            if (learnsEnglish) logic.english.learn(word)
         }
         when (key) {
             is KeyAction.Letter -> ai.insert(key.char.toString())
@@ -768,6 +860,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     companion object {
         private const val TAG = "EnclaveIme"
+        /** 连按两下空格出句号：两下之间最多隔多久（iOS 0.45 秒）。 */
+        private const val DOUBLE_SPACE_MS = 450L
+        /** 不给英文补全的输入框：邮箱、网址（同 iOS），密码（07-4）。 */
+        private val NO_SUGGESTION_FIELDS = setOf(
+            cn.enclavekb.enclave.ime.keyboard.HostField.EMAIL,
+            cn.enclavekb.enclave.ime.keyboard.HostField.URL,
+            cn.enclavekb.enclave.ime.keyboard.HostField.PASSWORD,
+        )
         const val METRICS_TAG = "EnclaveMetrics"
 
         fun metricsFile(context: android.content.Context) = File(context.filesDir, "metrics/keyboard.txt")

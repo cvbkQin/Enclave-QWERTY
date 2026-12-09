@@ -46,6 +46,11 @@ interface KeyboardPlatform {
     val quick: QuickSource get() = QuickSource.None
     /** 界面文字（三语，跟 App 的语言走）：R.string 的 id。 */
     fun text(id: Int): String = id.toString()
+    /**
+     * 以这个全拼音节开头的最常用词有多常用（纠错用的可能性表 qw.eklm 的 prefix cost，越小越常用；查不到为 null）。
+     * 九宫格拼音栏一样长的读法按它排（iOS rankedByLikelihood）。主线程调用。
+     */
+    fun syllableCost(syllable: String): Double? = null
 }
 
 /** 键盘发出去的事：都交给输入法服务。 */
@@ -59,6 +64,10 @@ interface KeyboardOutput {
     fun moveCursor(steps: Int)
     fun switchInputMethod()
     fun hideKeyboard()
+    /** 拖空格挪光标松手了（07-4）：光标挪走了，联想、撤回纠错不带过去，英文补全按新位置重算。 */
+    fun trackpadEnded() {}
+    /** 切了中英（07-4）：切到英文时句首自动按下 Shift（iOS toggleChinese 的 updateAutoShift）。 */
+    fun languageToggled() {}
     fun mic(down: Boolean)
     /** 按着麦克风时手指滑进（true）或滑出（false）取消区（07-7）。 */
     fun micSlide(cancel: Boolean) {}
@@ -138,6 +147,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         // 在邮箱框里自己切了中英：之后按用户的来，不再自动切回。
         autoEnglish = false
         changeChinese(!chinese)
+        // 九宫格数字键盘上切中英：回到字母（iOS toggleChinese）。
+        if (layer == KeyLayer.DIGITS) switchLayer(KeyLayer.LETTERS)
+        output.languageToggled()
     }
 
     // MARK: 键盘状态
@@ -460,7 +472,11 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
                 lastShiftAt = now
             }
             KeyKind.Delete -> output.send(KeyAction.Backspace)
-            KeyKind.Space -> output.send(KeyAction.Space)
+            KeyKind.Space -> {
+                output.send(KeyAction.Space)
+                // 数字符号页打完空格回到字母；九宫格数字键盘和原生一样留着，方便接着打数字（iOS spaceKey）。
+                if (!isComposing && (layer == KeyLayer.NUMBERS || layer == KeyLayer.SYMBOLS)) switchLayer(KeyLayer.LETTERS)
+            }
             KeyKind.Return -> output.send(KeyAction.Enter)
             KeyKind.ToggleChinese -> toggleChinese()
             KeyKind.Globe -> output.switchInputMethod()
@@ -543,8 +559,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         platform.putString(PREF_DISPLAY, display.key)
     }
 
-    /** 中文九宫格用 enclave_t9 方案，别的用 enclave。 */
-    fun syncSchema() = output.send(KeyAction.Schema(showsNineKey))
+    /**
+     * 中文九宫格用 enclave_t9 方案，别的用 enclave。英文不用拼音引擎，不换（bug #35：英文为主时每次弹出都切一次方案，
+     * 九宫格的人再切回中文又换回来，白占引擎线程）。
+     */
+    fun syncSchema() {
+        if (chinese) output.send(KeyAction.Schema(showsNineKey))
+    }
 
     // MARK: 弹出层
 
@@ -607,10 +628,17 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             }
             is KeyPopup.Menu -> {
                 when (val hover = p.popup.hover) {
-                    0, 1 -> setLayout(LayoutMenuPopup.OPTIONS_LAYOUT[hover])
+                    0, 1 -> {
+                        // 在英文里选了拼音布局：先切回中文（iOS commitAlternate）。
+                        val target = LayoutMenuPopup.OPTIONS_LAYOUT[hover]
+                        if (target != layoutSetting) {
+                            if (!chinese) toggleChinese()
+                            setLayout(target)
+                        }
+                    }
                     2, 3 -> setDisplay(LayoutMenuPopup.OPTIONS_DISPLAY[hover - 2])
-                    // 松手时没停在菜单上：当成点了一下「中/英」。
-                    null -> perform(KeyKind.ToggleChinese)
+                    // 松手时没停在菜单上：什么都不做（同 iOS，长按就是要菜单，不再当成点了一下「中/英」）。
+                    null -> {}
                 }
             }
             null -> {}
@@ -622,7 +650,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     override fun setTrackpad(active: Boolean) {
+        val ended = trackpadActive && !active
         trackpadActive = active
+        if (ended) output.trackpadEnded()
     }
 
     override fun moveCursor(steps: Int) {
@@ -772,17 +802,34 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         return Triple(selected, open.substring(0, lastLetter + 1), rest)
     }
 
-    /** 第一个还没定的字的读法，长的在前，最后是单个字母；首选候选的读法排第一。 */
+    /**
+     * 第一个还没定的字的读法，长的在前，最后是单个字母；首选候选的读法排第一（94664 的「中」：zhong 在 xiong 前面）。
+     * 一样长的读法按它能打出的最常用词排（iOS rankedByLikelihood，0.94 方案第 6 步），查不到时按字母顺序。
+     */
     val pinyinOptions: List<String>
         get() {
             if (!showsNineKey || !isComposing) return emptyList()
             val (_, fixed, rest) = pinyinSplit()
-            val options = PinyinSyllables.options(rest.takeWhile { it.isDigit() }).toMutableList()
+            val options = rankedByLikelihood(PinyinSyllables.options(rest.takeWhile { it.isDigit() })).toMutableList()
             val top = firstOpenSyllable(fixed)
             val index = top?.let(options::indexOf) ?: -1
             if (index > 0) options.add(0, options.removeAt(index))
             return options
         }
+
+    /** 一样长的音节按「以它开头的最常用词」排，长的仍在前、单个字母仍在最后；分数一样时保持原来的字母顺序（稳定排序）。 */
+    private fun rankedByLikelihood(options: List<String>): List<String> {
+        val result = ArrayList<String>(options.size)
+        var start = 0
+        // 一段一段排：连着的一样长的读法为一段，段与段的先后不动。
+        while (start < options.size) {
+            var end = start
+            while (end < options.size && options[end].length == options[start].length) end++
+            result += options.subList(start, end).sortedBy { platform.syllableCost(it) ?: Double.POSITIVE_INFINITY }
+            start = end
+        }
+        return result
+    }
 
     private fun firstOpenSyllable(fixed: String): String? {
         val spelling = composition.dropWhile { it.code > 127 }
@@ -839,7 +886,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     fun unselectLastWord() {
         platform.feedback(FeedbackKind.CHARACTER)
         val kept = selections.dropLast(1)
-        output.send(KeyAction.ReplaceInput(rawInput, keep = kept.size))
+        output.send(KeyAction.ReplaceInput(rawInput, keep = kept.size, choice = false))
     }
 
     private var toastTask: Cancellable? = null

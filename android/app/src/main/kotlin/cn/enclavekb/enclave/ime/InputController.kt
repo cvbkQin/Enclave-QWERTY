@@ -4,6 +4,7 @@ import cn.enclavekb.enclave.engine.RimeSession
 import cn.enclavekb.enclave.logic.correction.CorrectionMemory
 import cn.enclavekb.enclave.logic.engine.CommittedCorrection
 import cn.enclavekb.enclave.logic.engine.ComposingEngine
+import cn.enclavekb.enclave.logic.engine.InputSelection
 import cn.enclavekb.enclave.logic.engine.PendingCorrection
 import cn.enclavekb.enclave.logic.predict.Predictor
 import cn.enclavekb.enclave.logic.text.TraditionalChinese
@@ -28,8 +29,11 @@ sealed interface KeyAction {
     data object LoadMoreCandidates : KeyAction
     /** 候选长按「删除」（07-5）：删掉用户词库里学到的这个词。 */
     data class DeleteCandidate(val index: Int) : KeyAction
-    /** 九宫格在拼音栏里选了拼音（07-5）：整段换掉原始输入，分段选过的词保留。 */
-    data class ReplaceInput(val raw: String, val keep: Int = -1) : KeyAction
+    /**
+     * 九宫格在拼音栏里选了拼音（07-5）：整段换掉原始输入，分段选过的词保留。
+     * choice：算一步选择（选拼音、换切法），紧接着按删除先撤回这一步（07-4，iOS recordChoice）；退回分段选的词不算。
+     */
+    data class ReplaceInput(val raw: String, val keep: Int = -1, val choice: Boolean = true) : KeyAction
     /** 收起联想（07-5）。 */
     data object DismissPredictions : KeyAction
     /** 九宫格：数字、分词符、选定的拼音字母原样交给引擎（07-4）。 */
@@ -40,6 +44,13 @@ sealed interface KeyAction {
     data object ClearComposition : KeyAction
     /** 粘贴剪贴板、点常用语（07-9）：正在拼的先上屏首选，再原样上屏这段文字（不转繁体）。 */
     data class Paste(val text: String) : KeyAction
+    /**
+     * 光标被挪走了（07-4，iOS moveCursor、refreshHostState）：刚上屏的纠正词、刚点的候选不再「马上删就撤回 / 当点错」，
+     * 联想也不带过去（不然新位置上第一下删除只是收起联想，看着像删不动）。正在拼的不动。
+     */
+    data object CaretMoved : KeyAction
+    /** 候选栏换成这几个联想词（07-4：打完「1+2=」给出算式的结果，iOS typeSymbol 的 QuickInput.calculate）。正在拼时不换。 */
+    data class ShowPredictions(val words: List<String>) : KeyAction
 }
 
 /** 编辑框要做、但引擎不管的事。 */
@@ -74,6 +85,8 @@ class LogicHooks(
     val memory: () -> CorrectionMemory? = { null },
     /** 选了候选、要上屏之前（07-11）：记常用词上屏次数，带换行的常用语换回原文。返回真正上屏的文字。 */
     val chosen: (String) -> String = { it },
+    /** 是常用词或填了简码的常用语（iOS commonWordTexts）：点错删掉后不去动它（07-4）。 */
+    val isCommon: (String) -> Boolean = { false },
 )
 
 /**
@@ -92,6 +105,10 @@ class InputController(
     companion object {
         const val NINE_KEY_SCHEMA = "enclave_t9"
         const val QWERTY_SCHEMA = "enclave"
+        /** 点了候选多久之内删完算点错（iOS 20 秒）。 */
+        const val PICK_UNDO_MS = 20_000L
+        /** 点错的词多久之内又排到首选就忘掉（iOS 两分钟）。 */
+        const val REJECT_FORGET_MS = 120_000L
     }
 
     /** 现在是九宫格方案（07-4）。纠错试打的会话也按这个选方案。 */
@@ -117,6 +134,25 @@ class InputController(
     /** 刚上屏的纠正词：紧接着按删除就撤回成原样的拼音。 */
     private var recentCorrection: CommittedCorrection? = null
 
+    /** 组字时的一个状态：原始输入和分段选过的词（iOS ChoiceState）。 */
+    private data class ChoiceState(val raw: String, val selections: List<InputSelection>)
+    private class ChoiceStep(val before: ChoiceState, val after: ChoiceState)
+
+    /**
+     * 组字中选过的几步（选拼音、换切法、分段选词）：删除先撤回最后一步，按选之前的原始输入重打（07-4，iOS choiceSteps）。
+     * Rime 自己的退格在分段选词后又打过键时会直接删掉前面的键、不取消选词；全键盘会把拼写退成「ni haoshijie」。
+     */
+    private val choiceSteps = ArrayList<ChoiceStep>()
+
+    /** 刚点的、不是首选的词（iOS RecentPick）：紧接着把它删完，就当是点错了。left：还剩几个字没删。 */
+    private class Pick(val word: String, var left: Int, val at: Long)
+    private var recentPick: Pick? = null
+    /** 点错删掉的词（iOS RejectedPick）：两分钟内它又排到首选，就把学到的记录删掉，回到原来的位置。 */
+    private var rejectedPick: Pair<String, Long>? = null
+
+    /** 毫秒时钟，测试里换成假的。 */
+    var clock: () -> Long = { System.currentTimeMillis() }
+
     /** 键盘弹出时（引擎线程上）按设置刷新纠错、emoji 这些。 */
     fun reloadConfig() {
         engine.config = hooks.config().copy(nineKey = nineKey)
@@ -138,14 +174,29 @@ class InputController(
         }
     }
 
-    fun handle(action: KeyAction): InputOutput {
+    /** toHost：打进对方输入框（不是识意框、回答卡）；点错候选马上删只在对方输入框里算（iOS target == .host）。 */
+    fun handle(action: KeyAction, toHost: Boolean = true): InputOutput {
+        val out = process(action, toHost)
+        // 上屏了、清空了：之前选的几步都不用撤了（iOS syncEngine）。
+        if (!engine.isComposing) choiceSteps.clear()
+        return out
+    }
+
+    private fun process(action: KeyAction, toHost: Boolean): InputOutput {
         syncSchema(if (action is KeyAction.Schema) action.nineKey else nineKey)
         if (action is KeyAction.Schema) return output()
         val undo = recentCorrection
         recentCorrection = null
+        val pick = recentPick
+        recentPick = null
         when (action) {
             KeyAction.LoadMoreCandidates -> { engine.loadMoreCandidates(); return output() }
             KeyAction.DismissPredictions -> { predictions = emptyList(); return output() }
+            KeyAction.CaretMoved -> { predictions = emptyList(); return output() }
+            is KeyAction.ShowPredictions -> {
+                if (!engine.isComposing) predictions = action.words
+                return output()
+            }
             else -> {}
         }
         // 纠正的词刚上屏、紧接着按删除：撤回（在收起联想之前）。
@@ -156,7 +207,12 @@ class InputController(
         // 有联想时：删除只收起联想；空格（开了「空格连续联想」）上屏第一个联想词；点候选是点联想词。
         if (predictions.isNotEmpty() && !engine.isComposing) {
             when {
-                action == KeyAction.Backspace -> { predictions = emptyList(); return output() }
+                action == KeyAction.Backspace -> {
+                    predictions = emptyList()
+                    // 只是收起联想、没删字：刚点的候选还算「马上删」（iOS 这一下不经过 commit）。
+                    recentPick = pick
+                    return output()
+                }
                 action == KeyAction.Space && hooks.predictor()?.spaceChains == true -> return choosePrediction(0)
                 action is KeyAction.Candidate -> return choosePrediction(action.index)
             }
@@ -173,9 +229,20 @@ class InputController(
                 }
                 output(commit)
             }
-            KeyAction.Backspace -> if (engine.backspace()) output() else InputOutput(passthrough = Passthrough.DELETE)
+            KeyAction.Backspace -> when {
+                // 刚选了拼音、换了切法、分段选了词：先撤回这一步（iOS undoLastChoice）。
+                undoLastChoice() -> output()
+                engine.backspace() -> output()
+                else -> {
+                    if (toHost) pick?.let(::notePickDeleted)
+                    InputOutput(passthrough = Passthrough.DELETE)
+                }
+            }
             KeyAction.Space ->
-                if (engine.isComposing) choose(0) else InputOutput(commit = " ")
+                if (engine.isComposing) {
+                    val before = choiceState()
+                    choose(0, toHost).also { recordChoice(before) }
+                } else InputOutput(commit = " ")
             KeyAction.Enter ->
                 // 拼着的时候回车：拼音字母原样上屏（和系统拼音一样）。
                 if (engine.isComposing) output(engine.commitComposition()) else InputOutput(passthrough = Passthrough.ENTER)
@@ -187,17 +254,23 @@ class InputController(
                 } else {
                     output(selectFirstIfComposing().orEmpty() + action.key)
                 }
-            is KeyAction.Candidate -> if (engine.isComposing) choose(action.index) else InputOutput()
+            is KeyAction.Candidate -> if (engine.isComposing) {
+                val before = choiceState()
+                choose(action.index, toHost).also { recordChoice(before) }
+            } else InputOutput()
             is KeyAction.DeleteCandidate -> { engine.deleteCandidate(action.index); output() }
             is KeyAction.ReplaceInput -> {
                 // keep：保留前几个分段选过的词（07-4 全键盘换切法是 0，退回一个词是少一个）；-1 是都留着。
                 val kept = if (action.keep < 0) engine.selections else engine.selections.take(action.keep)
+                val before = if (action.choice) choiceState() else null
                 engine.replaceInput(action.raw, kept)
+                recordChoice(before)
                 output()
             }
             KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
             KeyAction.Reset -> { engine.reset(); InputOutput() }
-            KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, is KeyAction.Schema -> output()
+            KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
+            is KeyAction.Schema -> output()
             is KeyAction.Raw -> output(engine.input(action.char.toString()))
             KeyAction.ClearComposition -> { engine.reset(); output() }
             is KeyAction.Paste -> output(selectFirstIfComposing()).let { it.copy(commit = it.commit.orEmpty() + action.text) }
@@ -205,13 +278,93 @@ class InputController(
     }
 
     /** 选候选：上屏后整段打完了就接着联想；选的是纠正词就记下，紧接着按删除可以撤回。 */
-    private fun choose(index: Int): InputOutput {
+    private fun choose(index: Int, toHost: Boolean = true): InputOutput {
+        val segmented = engine.selections.isNotEmpty()
         val text = engine.select(index)
+        val committed = text?.let(hooks.chosen)
         if (text != null && !engine.isComposing) {
-            engine.lastCorrection?.takeIf { it.text == text }?.let { recentCorrection = it }
+            val correction = engine.lastCorrection?.takeIf { it.text == text }
+            correction?.let { recentCorrection = it }
+            // 一次点完、不是首选的词才记（iOS selectCandidate）：首选本来就排第一，分段选的上屏的是几段拼起来的字。
+            if (index > 0 && !segmented && correction == null && toHost && committed != null) {
+                recentPick = Pick(text, graphemes(convert(committed)), clock())
+            }
             predictions = hooks.predictor()?.next(text) ?: emptyList()
         }
-        return output(text?.let(hooks.chosen))
+        return output(committed)
+    }
+
+    // MARK: 退格撤回上一步（iOS KeyboardModel+Typing「退格撤回上一步」）
+
+    private fun choiceState(): ChoiceState? =
+        if (engine.isComposing) ChoiceState(engine.rawInput, engine.selections) else null
+
+    /** 选完还在组字（选的是拼音或词的一段）就记一步。 */
+    private fun recordChoice(before: ChoiceState?) {
+        val after = choiceState() ?: return
+        if (before == null || after == before) return
+        choiceSteps += ChoiceStep(before, after)
+    }
+
+    /**
+     * 状态正好停在最后一步选完的样子才撤回；之后打了键，先照常删键，删回那个样子再撤回。
+     * 已经删到这一步之前（或者 Rime 自己取消了选词）的步子不用再撤。
+     */
+    private fun undoLastChoice(): Boolean {
+        if (choiceSteps.isEmpty()) return false
+        val current = choiceState() ?: run {
+            choiceSteps.clear()
+            return false
+        }
+        while (choiceSteps.isNotEmpty()) {
+            val after = choiceSteps.last().after
+            val within = current.raw.startsWith(after.raw) &&
+                current.selections.size >= after.selections.size &&
+                current.selections.subList(0, after.selections.size) == after.selections
+            if (within) break
+            choiceSteps.removeAt(choiceSteps.lastIndex)
+        }
+        val last = choiceSteps.lastOrNull() ?: return false
+        if (last.after != current) return false
+        choiceSteps.removeAt(choiceSteps.lastIndex)
+        engine.replaceInput(last.before.raw, last.before.selections)
+        return true
+    }
+
+    // MARK: 点错的候选（iOS notePickDeleted、forgetRejectedPick）
+
+    /** 对方输入框里删了一个字：刚点的词删完了（中间没打别的），20 秒内的就当是点错了。 */
+    private fun notePickDeleted(pick: Pick) {
+        pick.left -= 1
+        if (pick.left > 0) {
+            recentPick = pick
+            return
+        }
+        if (clock() - pick.at < PICK_UNDO_MS) rejectedPick = pick.word to clock()
+    }
+
+    /**
+     * 点错删掉的词又排到了首选：librime 选一次就把它提到第一，删掉学到的记录，词库自带的词回到原来的位置（和长按候选「删除」一样）。
+     * 两分钟内没再打出来就算了；常用词不动。
+     */
+    private fun forgetRejectedPick() {
+        val (word, at) = rejectedPick ?: return
+        if (clock() - at >= REJECT_FORGET_MS) {
+            rejectedPick = null
+            return
+        }
+        if (engine.candidates.firstOrNull() != word || hooks.isCommon(word)) return
+        rejectedPick = null
+        engine.deleteCandidate(0)
+    }
+
+    /** 删几下才删完：一个字（含 emoji、组合字符）删一下。 */
+    private fun graphemes(text: String): Int {
+        val it = java.text.BreakIterator.getCharacterInstance()
+        it.setText(text)
+        var count = 0
+        while (it.next() != java.text.BreakIterator.DONE) count++
+        return count
     }
 
     private fun choosePrediction(index: Int): InputOutput {
@@ -241,6 +394,7 @@ class InputController(
         val t = hooks.traditional()
         fun c(s: String) = t?.convert(s) ?: s
         if (engine.isComposing) {
+            forgetRejectedPick()
             return InputOutput(
                 commit = commit?.let(::c),
                 preedit = engine.composition,
