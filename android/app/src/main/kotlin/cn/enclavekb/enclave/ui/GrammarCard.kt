@@ -138,7 +138,7 @@ fun GrammarCard() {
                         downloadedText(prefs[PrefKeys.grammarDownloadedLine], g.downloadedAt)?.let { SmallText(it) }
                         SmallText(stringResource(if (g.enabled) R.string.grammar_footer else R.string.grammar_off_note))
                     }
-                    failedDeploy?.let { SmallText(it.message, DashColors.redText()) }
+                    failedDeploy?.let { SmallText(deployFailureText(it), DashColors.redText()) }
                     g.failure?.let { SmallText(failureText(it), DashColors.redText()) }
                     Text(
                         stringResource(R.string.grammar_delete),

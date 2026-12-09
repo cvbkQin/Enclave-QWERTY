@@ -92,7 +92,7 @@ fun FuzzyScreen(onBack: () -> Unit) {
             }
             val failed = deploy as? RimeDeployer.State.Failed
             val (status, color) = when {
-                failed != null -> failed.message to DashColors.redText()
+                failed != null -> deployFailureText(failed) to DashColors.redText()
                 !busy && unchanged && deployed -> stringResource(R.string.fuzzy_applied) to DashColors.greenText()
                 else -> stringResource(R.string.fuzzy_pending, durationText(Deploy.deployer.expectedSeconds)) to MaterialTheme.colorScheme.onSurfaceVariant
             }

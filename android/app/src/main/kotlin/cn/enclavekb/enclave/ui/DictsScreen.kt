@@ -124,7 +124,7 @@ private fun WanxiangCard(deploy: RimeDeployer.State) {
             Text("● $status", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = color)
             SmallText(stringResource(R.string.dicts_deploy_footer))
             SmallText(if (parts.isEmpty()) stringResource(R.string.dicts_wanxiang_license) else parts.joinToString(" · "))
-            (deploy as? RimeDeployer.State.Failed)?.let { SmallText(it.message, DashColors.redText()) }
+            (deploy as? RimeDeployer.State.Failed)?.let { SmallText(deployFailureText(it), DashColors.redText()) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(if (busy) R.string.deploy_running else R.string.dicts_redeploy),

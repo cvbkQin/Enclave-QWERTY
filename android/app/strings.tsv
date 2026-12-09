@@ -161,6 +161,8 @@ fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	-	-
 # 词库
 deploy_running	正在部署…	-	-
 deploy_failed	部署失败	-	-
+deploy_error_code	部署出错了（错误 %1$s）。检查一下手机剩余空间，再部署一次。	-	-
+deploy_compile_failed	词库编译失败。	-	-
 deploy_needed	需要重新部署	-	-
 deploy_ready	已就绪	-	-
 # 键盘页「词库」一行右边的状态（iOS KeyboardSettingsView.pinyinStatus 写「部署中…」，按钮上还是「正在部署…」）

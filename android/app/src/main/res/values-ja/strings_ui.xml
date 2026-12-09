@@ -152,6 +152,8 @@
     <string name="fuzzy_pending">変更は辞書の再インストール後に反映されます（%1$s）。</string>
     <string name="deploy_running">インストール中…</string>
     <string name="deploy_failed">インストール失敗</string>
+    <string name="deploy_error_code">デプロイに失敗しました（エラー %1$s）。空き容量を確認して、もう一度デプロイしてください。</string>
+    <string name="deploy_compile_failed">辞書の作成に失敗しました。</string>
     <string name="deploy_needed">再インストールが必要</string>
     <string name="deploy_ready">準備完了</string>
     <string name="deploy_status_running">インストール中…</string>
