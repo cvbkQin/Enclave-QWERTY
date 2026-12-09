@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import cn.enclavekb.enclave.clipboard.ClipboardHistory
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import cn.enclavekb.enclave.ui.AppLanguage
 import android.content.res.Resources
@@ -55,11 +56,14 @@ import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.rime.RimeRuntime
 import cn.enclavekb.enclave.words.PhraseSync
+import cn.enclavekb.enclave.words.WordStore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -158,6 +162,17 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             RimeDeployer.state.map { if (it is RimeDeployer.State.Copying) RimeDeployer.State.Building else it }
                 .distinctUntilChanged()
                 .collect { refreshDeployed() }
+        }
+        lifecycleScope.launch {
+            // 07-9：键盘开着时常用词、常用语变了（剪贴板长按「加到常用语」），马上重写短语表，接着打拼音就能打出来
+            // （iOS refreshCandidatesAfterPhraseChange）。正在拼的不打断，等下次弹出时照旧重写。键盘没显示时不管（弹出时会写）。
+            combine(WordStore.words, WordStore.phrases) { _, _ -> }.drop(1).collect {
+                if (!isInputViewActive) return@collect
+                withContext(RimeRuntime.dispatcher) {
+                    if (controller.engine.isComposing) return@withContext
+                    if (writePhrases()) { session?.destroy(); session = null }
+                }
+            }
         }
         lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
@@ -543,6 +558,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override fun copy(text: String) {
             runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Enclave", text)) }
+            // 07-9：键盘自己写的（复制 AI 的结果）不算新复制的内容，自动保存、打开剪贴板一栏都不存它（iOS noteOwnCopy）。
+            model.quick.noteOwnCopy()
         }
 
         override fun openUrl(url: String) {
@@ -658,23 +675,20 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     /**
-     * 剪贴板变了（07-9）：只在键盘显示时管。面板开着就当剪贴板一栏露着，有新复制的存成第一条；
-     * 没开面板时只有开了「自动保存复制的内容」才读。
+     * 剪贴板变了（07-9）：只在键盘显示时管。只有开了「自动保存复制的内容」才读、才存。
+     * 面板开着时只看描述（竖条圆点、提示行），不读：照 iOS 方案 A，剪贴板一栏露出来那一下（打开面板、点竖条恢复）才读，
+     * 收成竖条时不读（design/clipboard-autosave CA1 ④；原来面板开着就读、竖条收着也读，12-09 对齐 iOS 改掉）。
      */
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (!isInputViewActive) return@OnPrimaryClipChangedListener
         val quick = model.quick
-        if (model.panel == KeysPanel.QUICK) {
-            quick.checkClipboard()
-            quick.columnShown()
-        } else {
-            quick.autoSave()
-        }
+        if (model.panel == KeysPanel.QUICK) quick.checkClipboard()
+        quick.autoSave()
         // 07-8 帮回：只看剪贴板描述（时间、类型），不读内容（点帮回时才读）；帮回自动弹出关着时什么都不看。
         noteCopyForHelp(onStart = false)
     }
 
-    /** 上次看过的剪贴板描述时间（ClipDescription.timestamp，开机后的毫秒）。 */
+    /** 上次看过的剪贴板描述时间（ClipDescription.timestamp）。 */
     private var lastClipStamp = 0L
 
     /**
@@ -695,7 +709,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val sensitive = android.os.Build.VERSION.SDK_INT >= 33 &&
             d.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
         if (sensitive || !d.hasMimeType("text/*")) return
-        ai.clipboardChanged(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - stamp))
+        ai.clipboardChanged(ClipboardHistory.copiedAt(stamp, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
     }
 
     /** 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING，比如浏览器的无痕窗口）和密码框：不记剪贴板（07-9）。 */

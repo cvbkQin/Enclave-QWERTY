@@ -19,6 +19,19 @@ class ClipboardHistoryTest {
         assertEquals(3_000, items[0].time)
     }
 
+    /** 复制时间（帮回键 1 分钟从这里算）：ClipDescription.timestamp 是墙上时间，原来当成开机后的毫秒，算到几十年以后。 */
+    @Test
+    fun copiedAtUsesWallClock() {
+        val now = 1_765_000_000_000L
+        val elapsed = 5 * hour
+        assertEquals(now - 3_000, ClipboardHistory.copiedAt(now - 3_000, now, elapsed))
+        // 比现在还晚（改过时钟）、拿不到：按现在算。
+        assertEquals(now, ClipboardHistory.copiedAt(now + 60_000, now, elapsed))
+        assertEquals(now, ClipboardHistory.copiedAt(0, now, elapsed))
+        // 老系统按开机后的毫秒记：照旧换算。
+        assertEquals(now - 2_000, ClipboardHistory.copiedAt(elapsed - 2_000, now, elapsed))
+    }
+
     @Test
     fun limitAndLifetime() {
         var items = emptyList<ClipItem>()

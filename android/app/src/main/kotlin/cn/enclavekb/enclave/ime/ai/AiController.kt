@@ -1021,6 +1021,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
+    /**
+     * 键盘自己写了剪贴板（复制结果、复制一条剪贴板记录）：接下来的复制事件不算新复制的；剪贴板里已经不是对方那句话，
+     * 待回的复制也算用过，帮回键收起（iOS noteOwnCopy；07-9 对齐时补上，原来复制一条剪贴板记录会弹出帮回键）。
+     */
+    fun noteOwnCopy() {
+        ownCopyPending = true
+        markHelpCopyUsed()
+    }
+
     private fun markHelpCopyUsed() {
         helpCopy = helpCopy?.copy(used = true)
     }
@@ -1476,7 +1485,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun copyResult() {
         val text = shownResultText ?: return
         markAskUsed()
-        ownCopyPending = true
+        noteOwnCopy()
         host.copy(text)
         copied = true
         scope.launch {

@@ -668,6 +668,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun clipAction(action: QuickPanelState.ClipAction, item: cn.enclavekb.enclave.clipboard.ClipItem) {
+        // 复制一条记录是键盘自己写的剪贴板：不是待回的复制，帮回键不弹（iOS performClipAction .copy 里的 noteOwnCopy）。
+        if (action == QuickPanelState.ClipAction.COPY) ai?.noteOwnCopy()
         quick.perform(action, item, output::paste)?.let { showToast(platform.text(it)) }
     }
 

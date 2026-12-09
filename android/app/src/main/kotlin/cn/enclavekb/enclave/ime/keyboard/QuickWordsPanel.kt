@@ -138,7 +138,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                     )
                     Box(Modifier.width(right.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.CLIPBOARD) {
-                            Strip(stringResource(R.string.ime_clipboard), dot = quick.hasNew) {
+                            Strip(stringResource(R.string.ime_clipboard), dot = quick.dotShown) {
                                 quick.changeSplit(QuickSplit.STANDARD)
                             }
                         } else {
@@ -197,7 +197,10 @@ internal data class ClipMenuPlace(val y: Float, val rowHeight: Float, val areaTo
     }
 }
 
-/** 收起那一栏：竖排写栏名；点一下两栏恢复各 1/2。剪贴板收起时有新复制的内容，右上角一个 7 dp 主色圆点。 */
+/**
+ * 收起那一栏：竖排写栏名；点一下两栏恢复各 1/2。剪贴板收起时不读剪贴板，有新复制的内容（只看描述）右上角一个 7 dp 主色圆点，
+ * 点开恢复后才读；开了自动保存不亮（iOS clipboardDotShown）。
+ */
 @Composable
 private fun Strip(title: String, dot: Boolean = false, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
