@@ -54,6 +54,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,10 +90,13 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
             return@Box
         }
+        val nine = model.showsNineKey
+        // 纠正读法（0.94 纠错显示规格）：九宫格放在最前、后面一道竖线；全键盘插在切法里（拼不成排第一，拼得成排第二）。
+        val reading = model.correctedReading
         val options = when {
-            model.showsNineKey && !model.pinyinSide -> model.pinyinOptions
-            model.showsNineKey -> emptyList()
-            else -> model.pinyinSegmentations
+            nine && !model.pinyinSide -> model.pinyinOptions
+            nine -> emptyList()
+            else -> model.pinyinRowSegmentations
         }
         LazyRow(
             Modifier.fillMaxSize().desc(stringResource(R.string.ime_pinyin_row)),
@@ -106,11 +111,20 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
                     maxLines = 1,
                 )
             }
+            if (nine && !model.pinyinSide && reading != null) {
+                item { Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(colors.toggleInactive)) }
+                item { PressableText(reading.text, reading.marked) { model.chooseCorrectedReading(reading.text) } }
+            }
             if (options.isNotEmpty()) {
                 item { Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(colors.toggleInactive)) }
             }
             items(options) { syllable ->
-                PressableText(syllable, onTap = { if (model.showsNineKey) model.choosePinyin(syllable) else model.chooseSegmentation(syllable) })
+                when {
+                    !nine && reading != null && syllable == reading.text ->
+                        PressableText(syllable, reading.marked) { model.chooseCorrectedReading(syllable) }
+                    nine -> PressableText(syllable) { model.choosePinyin(syllable) }
+                    else -> PressableText(syllable) { model.chooseSegmentation(syllable) }
+                }
             }
             item { Spacer(Modifier.width(36.dp)) }
         }
@@ -127,7 +141,10 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
 private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
     val colors = LocalKeyboardColors.current
     val raw = model.rawInput
-    val bad = DoublePinyinMarks(model, scheme).bad
+    // 首选换成了纠正后的词（SP9）：全拼写纠正后的、改过的音节浅紫底；按键里换掉的键浅紫底，后面灰字「v 改成 c」。不再标红。
+    val corrected = model.doublePinyinCorrection
+    val reading = if (corrected != null) model.correctedReading else null
+    val bad = if (reading != null) emptySet() else DoublePinyinMarks(model, scheme).bad
     val hint = Color(0xFF8E8E93)
     Row(
         Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -150,18 +167,26 @@ private fun DoublePinyinRow(model: KeyboardModel, scheme: DoublePinyin) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            DoublePinyinReading(model, scheme, 17f, foreground)
+            if (reading != null) MarkedText(reading.text.replace('\'', ' '), reading.marked, 17f, foreground)
+            else DoublePinyinReading(model, scheme, 17f, foreground)
             KeyIcon(KeyIcons.arrowUp, 11f, hint)
         }
         // 第一次的提示条显示时，按键小块先让位（02 对照 12-07：320 宽整句放得下）。
         if (raw.isNotEmpty() && !model.showsFullPinyinTip) {
             Text(
-                markedKeys(raw, bad, colors.dark),
+                if (corrected != null && reading != null) fixedKeys(raw, KeyboardModel.typedChangedKeys(corrected), colors) else markedKeys(raw, bad, colors.dark),
                 Modifier
                     .background(colors.pressedKey.copy(alpha = 0.5f), RoundedCornerShape(5.dp))
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 fontSize = dpSp(12f), fontFamily = FontFamily.Monospace, color = colors.secondary, maxLines = 1,
             )
+            if (reading != null) {
+                model.correctionNote?.let { note ->
+                    val text = if (note is CorrectionNote.Typo) stringResource(R.string.ime_corr_dp_key, note.typed.toString(), note.fixed.toString())
+                    else correctionNoteText(note)
+                    Text(text, fontSize = dpSp(12f), color = hint, maxLines = 1)
+                }
+            }
         }
         Spacer(Modifier.weight(1f))
         if (model.showsFullPinyinTip) {
@@ -241,6 +266,24 @@ private fun FullPinyinTip(text: String, onTap: () -> Unit) {
     }
 }
 
+/** 纠正读法右边的灰字（iOS correctionNote）。 */
+@Composable
+private fun correctionNoteText(note: CorrectionNote): String = when (note) {
+    is CorrectionNote.Typo -> stringResource(R.string.ime_corr_typo, note.typed.toString(), note.fixed.toString())
+    CorrectionNote.Swapped -> stringResource(R.string.ime_corr_swapped)
+    CorrectionNote.Missed -> stringResource(R.string.ime_corr_missed)
+    CorrectionNote.Extra -> stringResource(R.string.ime_corr_extra)
+    CorrectionNote.Other -> stringResource(R.string.ime_corr_other)
+}
+
+/** 一串按键，纠错换过的键主色字浅紫底（SP9）。 */
+private fun fixedKeys(text: String, fixed: Set<Int>, colors: KeyboardColors): AnnotatedString = buildAnnotatedString {
+    val style = SpanStyle(color = colors.purpleText, background = colors.softPurpleFill)
+    text.forEachIndexed { index, char ->
+        if (index in fixed) withStyle(style) { append(char) } else append(char)
+    }
+}
+
 /** 一串按键，bad 里的位置红字浅红底（拼不成音节的键对，SP6 ③）。 */
 private fun markedKeys(text: String, bad: Set<Int>, dark: Boolean): AnnotatedString = buildAnnotatedString {
     val style = SpanStyle(
@@ -257,9 +300,10 @@ private fun markedKeys(text: String, bad: Set<Int>, dark: Boolean): AnnotatedStr
  * 按下马上显示（bug #25）：clickable 在横滑的行里要等约 0.1 秒才算按下，快点一下就看不到按下的样子，这里和候选栏一样按下就变。
  */
 @Composable
-private fun PressableText(text: String, onTap: () -> Unit) {
+private fun PressableText(text: String, marked: Set<Int> = emptySet(), onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
     var pressed by remember { mutableStateOf(false) }
+    val latestTap by rememberUpdatedState(onTap)
     Box(
         Modifier
             .fillMaxHeight()
@@ -271,7 +315,7 @@ private fun PressableText(text: String, onTap: () -> Unit) {
                         tryAwaitRelease()
                         pressed = false
                     },
-                    onTap = { onTap() },
+                    onTap = { latestTap() },
                 )
             }
             .then(
@@ -280,7 +324,53 @@ private fun PressableText(text: String, onTap: () -> Unit) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = dpSp(17f), color = colors.text.copy(alpha = if (pressed) 0.45f else 1f), maxLines = 1)
+        MarkedText(text, marked, 17f, colors.text, Modifier.alpha(if (pressed) 0.45f else 1f))
+    }
+}
+
+/**
+ * 纠正读法的字（iOS PinyinRow.label、SidePinyinLabel）：改过的字母连成几段，每段主色字、浅紫底（圆角 4，底往两边各出 1，字距不变）。
+ * 没有改过的字母时就是一段普通的字。
+ */
+@Composable
+private fun MarkedText(
+    text: String,
+    marked: Set<Int>,
+    fontSize: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    weight: FontWeight = FontWeight.Normal,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val colors = LocalKeyboardColors.current
+    if (marked.isEmpty()) {
+        Text(text, modifier, fontSize = dpSp(fontSize), fontWeight = weight, color = color, maxLines = 1, overflow = overflow)
+        return
+    }
+    val runs = ArrayList<Pair<String, Boolean>>()
+    text.forEachIndexed { offset, char ->
+        val isMarked = offset in marked
+        if (runs.isNotEmpty() && runs.last().second == isMarked) runs[runs.lastIndex] = (runs.last().first + char) to isMarked
+        else runs += char.toString() to isMarked
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        for ((run, isMarked) in runs) {
+            Text(
+                run,
+                if (isMarked) {
+                    Modifier.drawBehind {
+                        val out = 1.dp.toPx()
+                        drawRoundRect(
+                            colors.softPurpleFill,
+                            topLeft = androidx.compose.ui.geometry.Offset(-out, 0f),
+                            size = androidx.compose.ui.geometry.Size(size.width + out * 2, size.height),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                        )
+                    }
+                } else Modifier,
+                fontSize = dpSp(fontSize), fontWeight = weight, color = if (isMarked) colors.purpleText else color, maxLines = 1,
+            )
+        }
     }
 }
 
@@ -324,7 +414,7 @@ fun TopRow(
 @Composable
 private fun SegmentChip(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
-    val canChoose = model.pinyinSegmentations.isNotEmpty()
+    val canChoose = model.pinyinSegmentations.isNotEmpty() || model.correctedReading != null
     Row(
         Modifier
             .padding(end = 6.dp)
@@ -356,8 +446,10 @@ private fun SegmentChip(model: KeyboardModel) {
 @Composable
 fun SegmentMenu(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
-    val options = model.pinyinSegmentations
+    val options = model.pinyinRowSegmentations
     if (options.isEmpty()) return
+    val reading = model.correctedReading
+    val current = model.pinyinSegmentations.firstOrNull()
     Column(
         Modifier
             .padding(start = 3.dp, top = 2.dp)
@@ -372,11 +464,19 @@ fun SegmentMenu(model: KeyboardModel) {
                 Modifier
                     .fillMaxWidth()
                     .height(34.dp)
-                    .clickable { model.chooseSegmentation(option) }
+                    .clickable { if (option == reading?.text) model.chooseCorrectedReading(option) else model.chooseSegmentation(option) }
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(option, fontSize = dpSp(16f), color = if (i == 0) colors.purpleText else colors.text, maxLines = 1)
+                if (option == reading?.text) {
+                    // 纠正读法：改过的字母浅紫底，右边灰字写改了哪个字母（iOS PinyinKeyPopover「纠正」）。
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MarkedText(option, reading.marked, 16f, colors.text)
+                        model.correctionNote?.let { Text(correctionNoteText(it), fontSize = dpSp(12f), color = colors.secondary, maxLines = 1) }
+                    }
+                } else {
+                    Text(option, fontSize = dpSp(16f), color = if (option == current) colors.purpleText else colors.text, maxLines = 1)
+                }
             }
         }
     }
@@ -839,12 +939,16 @@ private fun GridSideKey(modifier: Modifier, description: String, repeat: Boolean
     ) { content() }
 }
 
-/** 九宫格侧边拼音列（iOS SidePinyinColumn）：分段选过的词（点了退回）、第一个没定的字的读法和单个字母，每项高 38，第一项浅紫底。 */
+/**
+ * 九宫格侧边拼音列（iOS SidePinyinColumn、sidePinyinItems）：分段选过的词（点了退回）、纠正读法、第一个没定的字的读法和单个字母，
+ * 每项高 38；最前面那项（不是选过的词时）浅紫底主色字；选过的词、纠正读法下面各一道细线。
+ */
 @Composable
 fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
     val colors = LocalKeyboardColors.current
     val m = model.metrics
     val words = model.selectedWords
+    val reading = model.correctedReading
     val options = model.pinyinOptions
     Box(
         Modifier
@@ -862,8 +966,18 @@ fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
                     Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(1.dp).background(colors.sideDivider))
                 }
             }
+            if (reading != null) {
+                item {
+                    val first = words.isEmpty()
+                    SideItem(reading.text, m.pinyinCellHeight, emphasized = first, fill = if (first) colors.softPurpleFill else Color.Transparent, marked = reading.marked) {
+                        model.chooseCorrectedReading(reading.text)
+                    }
+                    Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(1.dp).background(colors.sideDivider))
+                }
+            }
             itemsIndexed(options) { index, syllable ->
-                SideItem(syllable, m.pinyinCellHeight, emphasized = index == 0, fill = if (index == 0) colors.softPurpleFill else Color.Transparent) {
+                val first = index == 0 && words.isEmpty() && reading == null
+                SideItem(syllable, m.pinyinCellHeight, emphasized = first, fill = if (first) colors.softPurpleFill else Color.Transparent) {
                     model.choosePinyin(syllable)
                 }
             }
@@ -872,7 +986,7 @@ fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
 }
 
 @Composable
-private fun SideItem(text: String, height: Float, emphasized: Boolean, fill: Color, onTap: () -> Unit) {
+private fun SideItem(text: String, height: Float, emphasized: Boolean, fill: Color, marked: Set<Int> = emptySet(), onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
     Box(
         Modifier
@@ -883,10 +997,9 @@ private fun SideItem(text: String, height: Float, emphasized: Boolean, fill: Col
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text, fontSize = dpSp(17f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (emphasized) colors.purpleText else colors.text,
+        MarkedText(
+            text, marked, 17f, if (emphasized) colors.purpleText else colors.text,
+            weight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal, overflow = TextOverflow.Ellipsis,
         )
     }
 }

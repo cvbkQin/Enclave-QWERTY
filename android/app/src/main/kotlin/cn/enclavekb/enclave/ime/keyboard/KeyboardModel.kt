@@ -13,6 +13,22 @@ import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 /** 按键反馈的种类，按键音分字符、删除、空格、回车、功能键（和系统一样）。 */
 enum class FeedbackKind { CHARACTER, DELETE, SPACE, RETURN, FUNCTION }
 
+/**
+ * 拼音行上纠错层给出的读法（iOS CorrectedReading，0.94 纠错显示规格）：text 是「jin'tian」，
+ * marked 是改过的字母在 text 里的位置（浅紫底），place 和候选里一样（1 首选、2 第二）。
+ */
+data class CorrectedReading(val text: String, val marked: Set<Int>, val place: Int)
+
+/** 纠正读法右边的灰字说的是哪种改法（iOS correctionNote、doublePinyinCorrectionNote），文字由界面按语言给。 */
+sealed interface CorrectionNote {
+    /** 换了一个键：按错 u → o（双拼写「v 改成 c」）。 */
+    data class Typo(val typed: Char, val fixed: Char) : CorrectionNote
+    data object Swapped : CorrectionNote
+    data object Missed : CorrectionNote
+    data object Extra : CorrectionNote
+    data object Other : CorrectionNote
+}
+
 /** 候选长按小气泡里的项（iOS CandidateMenu.Action）。 */
 enum class CandidateMenuAction { DELETE, PIN, REMOVE_COMMON }
 
@@ -219,6 +235,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var segmentMenu by mutableStateOf(false)
     /** 九宫格分段选过的词：（结束位置，文字）。 */
     var selections by mutableStateOf<List<Pair<Int, String>>>(emptyList())
+        private set
+    /** 纠错层在候选里插了纠正的词时的拼写（iOS engine.pendingCorrection），拼音行列出它的读法。 */
+    var correction by mutableStateOf<cn.enclavekb.enclave.logic.engine.PendingCorrection?>(null)
         private set
 
     // MARK: 候选长按（iOS KeyboardModel+Typing「候选长按（CL1–CL4）」）
@@ -444,6 +463,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         candidates = if (out.isPrediction) emptyList() else out.candidates
         predictions = if (out.isPrediction) out.candidates else emptyList()
         rawInput = out.raw
+        correction = out.correction
         selections = out.selected.split('\n').mapNotNull { line ->
             val parts = line.split('\t', limit = 2)
             val end = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
@@ -968,7 +988,111 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun toggleSegmentMenu() {
         platform.feedback(FeedbackKind.CHARACTER)
-        segmentMenu = !segmentMenu && pinyinSegmentations.isNotEmpty()
+        segmentMenu = !segmentMenu && (pinyinSegmentations.isNotEmpty() || correctedReading != null)
+    }
+
+    // MARK: 纠错读法（iOS KeyboardModel+Typing correctedReading、SidePinyin correctionNote）
+
+    /** 拼音行上的纠正读法。九宫格拿不到完整拼写、全键盘拼写对不上改过的键时不列。 */
+    val correctedReading: CorrectedReading?
+        get() {
+            val correction = correction ?: return null
+            if (!isComposing) return null
+            val spelled = correction.reading.lowercase().split(' ', '\'').filter { it.isNotEmpty() }.joinToString("'")
+            val letters = spelled.filter { it != '\'' }
+            // 双拼按的是键对：读法是改过的键对拼出的全拼（ni'hui），改过的键所在的音节整个标出来（SP9）。
+            val scheme = doublePinyin
+            if (!showsNineKey && scheme != null) return doublePinyinCorrectedReading(correction, spelled, scheme)
+            val text = when {
+                showsNineKey -> {
+                    if (letters.isEmpty() || !letters.all { it in 'a'..'z' } || PinyinSyllables.digits(letters) != correction.corrected) return null
+                    spelled
+                }
+                letters == correction.corrected -> spelled
+                else -> PinyinSyllables.segmentations(correction.corrected, limit = 1).firstOrNull() ?: correction.corrected
+            }
+            val changed = changedKeys(correction)
+            val marked = HashSet<Int>()
+            var key = 0
+            text.forEachIndexed { offset, char ->
+                if (char == '\'') return@forEachIndexed
+                if (key in changed) marked += offset
+                key++
+            }
+            return CorrectedReading(text, marked, correction.place)
+        }
+
+    private fun doublePinyinCorrectedReading(correction: cn.enclavekb.enclave.logic.engine.PendingCorrection, spelled: String, scheme: DoublePinyin): CorrectedReading {
+        val groups = DoublePinyin.pairs(correction.corrected)
+        var syllables = spelled.split('\'')
+        if (syllables.size != groups.size) {
+            syllables = groups.map { group ->
+                scheme.readings[group.keys] ?: DoublePinyin.retroflexKeys.entries.firstOrNull { it.value.toString() == group.keys }?.key ?: group.keys
+            }
+        }
+        val changed = changedKeys(correction)
+        val marked = HashSet<Int>()
+        var offset = 0
+        syllables.forEachIndexed { index, syllable ->
+            if (index > 0) offset += 1
+            val group = groups.getOrNull(index)
+            if (group != null && (maxOf(group.start, changed.first) < minOf(group.end, changed.last + 1) ||
+                    (changed.isEmpty() && changed.first in group.start until group.end))
+            ) {
+                marked += offset until offset + syllable.length
+            }
+            offset += syllable.length
+        }
+        return CorrectedReading(syllables.joinToString("'"), marked, correction.place)
+    }
+
+    /** 全键盘拼音行、横屏切法列表的各项：原样的切法，加上纠正读法（拼不成时排第一，拼得成时排第二）。 */
+    val pinyinRowSegmentations: List<String>
+        get() {
+            val options = pinyinSegmentations.toMutableList()
+            val reading = correctedReading ?: return options
+            options.remove(reading.text)
+            options.add(if (reading.place == 1) 0 else minOf(1, options.size), reading.text)
+            return options
+        }
+
+    /** 纠正读法右边的灰字：改了哪个字母（「按错 u → o」「按反了」「漏打一个字母」）。 */
+    val correctionNote: CorrectionNote?
+        get() {
+            val correction = correction ?: return null
+            val typed = correction.typed
+            val fixed = correction.corrected
+            return when {
+                typed.length == fixed.length -> {
+                    val diffs = typed.indices.filter { typed[it] != fixed[it] }
+                    when (diffs.size) {
+                        1 -> CorrectionNote.Typo(typed[diffs[0]], fixed[diffs[0]])
+                        2 -> CorrectionNote.Swapped
+                        else -> CorrectionNote.Other
+                    }
+                }
+                typed.length < fixed.length -> CorrectionNote.Missed
+                else -> CorrectionNote.Extra
+            }
+        }
+
+    /**
+     * 双拼的拼音行要不要换成纠正后的读法（iOS PinyinRow.doublePinyinBody）：首选就是纠正的词、没分段选过、
+     * 纠正的就是现在按的这串键。
+     */
+    val doublePinyinCorrection: cn.enclavekb.enclave.logic.engine.PendingCorrection?
+        get() {
+            val c = correction ?: return null
+            if (showsNineKey || doublePinyin == null || selections.isNotEmpty()) return null
+            return c.takeIf { it.place == 1 && it.typed == rawInput }
+        }
+
+    /** 点了纠正读法：按改过的串重输，候选换成按它出（记一步，按删除能退回）。双拼列的是全拼读法，重输用改过的键对。 */
+    fun chooseCorrectedReading(reading: String) {
+        segmentMenu = false
+        platform.feedback(FeedbackKind.CHARACTER)
+        val input = if (!showsNineKey && doublePinyin != null) correction?.corrected ?: reading else reading
+        output.send(KeyAction.ReplaceInput(input, keep = 0))
     }
 
     /** 全键盘点了一种切法：按这种切法重输。 */
@@ -1004,6 +1128,26 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     private fun now() = clock()
 
     companion object {
+        /** 改过的键在改过的串里的位置：去掉和原样相同的开头、结尾，剩下的就是按反、换掉、补进的字母（多打删掉的没法标）。 */
+        fun changedKeys(correction: cn.enclavekb.enclave.logic.engine.PendingCorrection): IntRange {
+            val typed = correction.typed
+            val fixed = correction.corrected
+            var head = 0
+            while (head < minOf(typed.length, fixed.length) && typed[head] == fixed[head]) head++
+            var tail = 0
+            while (tail < minOf(typed.length, fixed.length) - head && typed[typed.length - 1 - tail] == fixed[fixed.length - 1 - tail]) tail++
+            return head until maxOf(head, fixed.length - tail)
+        }
+
+        /** 纠正时原样按的键里被换掉、按反、多按的那几个（SP9，双拼按键小块里标浅紫）。 */
+        fun typedChangedKeys(correction: cn.enclavekb.enclave.logic.engine.PendingCorrection): Set<Int> {
+            val typed = correction.typed.length
+            val fixed = correction.corrected.length
+            val range = changedKeys(correction)
+            val upper = minOf(typed, maxOf(range.first, typed - (fixed - (range.last + 1))))
+            return (range.first until maxOf(range.first, upper)).toSet()
+        }
+
         const val RETURN_SWIPE = 16f
         /** 删了候选后撤销条留多久（iOS 3 秒）。 */
         const val CANDIDATE_UNDO_MS = 3000L
@@ -1019,6 +1163,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         const val PREF_RECENT_EMOJI = "keyboard.recentEmoji"
         const val PREF_RECENT_KAOMOJI = "keyboard.recentKaomoji"
         private const val DOUBLE_TAP = 350L
-        private const val PUNCT_CYCLE = 1000L
+        /** 九宫格「'」连点换标点的间隔（iOS cyclePunctuation 0.8 秒）。 */
+        private const val PUNCT_CYCLE = 800L
     }
 }

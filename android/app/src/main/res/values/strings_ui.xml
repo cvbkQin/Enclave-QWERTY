@@ -758,6 +758,12 @@
     <string name="ime_cand_deleted">已删除「%1$s」</string>
     <string name="ime_cand_restored">已恢复默认位置「%1$s」</string>
     <string name="ime_cand_undo">撤销</string>
+    <string name="ime_corr_typo">按错 %1$s → %2$s</string>
+    <string name="ime_corr_swapped">按反了</string>
+    <string name="ime_corr_missed">漏打一个字母</string>
+    <string name="ime_corr_extra">多打一个字母</string>
+    <string name="ime_corr_other">纠正拼写</string>
+    <string name="ime_corr_dp_key">%1$s 改成 %2$s</string>
     <string name="touch_title">按键判定</string>
     <string name="touch_note">只记落点，不记内容</string>
     <string name="touch_taps">次按键 · %1$s 个键已校准</string>
