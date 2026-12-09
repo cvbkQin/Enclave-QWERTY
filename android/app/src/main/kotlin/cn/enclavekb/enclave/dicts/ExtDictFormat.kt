@@ -381,4 +381,10 @@ object DictUpdatePolicy {
         if (bundledVersion.isNullOrEmpty()) return true
         return compare(serverVersion, bundledVersion) > 0
     }
+
+    /**
+     * 服务器新加的词库（标「新」，iOS DictUpdatePolicy.newIDs）：清单里有、以前没看到过的。seen 是 null 表示还没看过热门词库页，
+     * 第一次不标（不会一下子全标「新」）；离开热门词库页时把清单里的都记成看过。
+     */
+    fun newIds(catalog: Collection<String>, seen: Set<String>?): Set<String> = if (seen == null) emptySet() else catalog.toSet() - seen
 }

@@ -76,6 +76,11 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoPracticeEarly", false)) cn.enclavekb.enclave.ui.seedDemoPractice(this, wordsMastered = 100)
         // 只有 debug 包（07-11）：截图脚本放几个常用词、常用语和上屏次数。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoWords", false)) kotlinx.coroutines.runBlocking { cn.enclavekb.enclave.words.WordDemo.seed() }
+        // 只有 debug 包（07-6）：截图脚本放一条假的「自动更新了…」和几个「新」「有更新」（02 词库更新标签），只在内存里；expanded 是提示展开着。
+        if (BuildConfig.DEBUG) intent.getStringExtra("enclave.demoDictUpdate")?.let {
+            cn.enclavekb.enclave.ui.demoRecentExpanded = it == "expanded"
+            ExtDictStore.seedDemoUpdates()
+        }
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
         // 截图脚本直接开某一页、某个标签时不先弹隐私说明（07-10）；debug 包可以用 enclave.privacy 先设好同意情况。

@@ -67,6 +67,10 @@ object ExtDictStore {
         /** id → 已下载的字节比例（0–1）。 */
         val downloads: Map<String, Float> = emptyMap(),
         val error: String? = null,
+        /** 自动更新（或手动检查）刚换过的：热门词库页顶上的提示、「刚更新」，离开热门词库页时清掉（iOS DictAutoUpdate.recent）。 */
+        val recent: RecentUpdate? = null,
+        /** 看过的在线词库；null 是还没看过热门词库页（iOS DictAutoUpdate.seenIDs）。 */
+        val seen: Set<String>? = null,
     ) {
         fun isOn(id: String) = id !in off
         fun builtinVisible(id: String) = id !in removedBuiltins
@@ -75,6 +79,27 @@ object ExtDictStore {
             val local = installed.firstOrNull { it.id == item.id && it.kind == Kind.DOWNLOADED } ?: return false
             return DictUpdatePolicy.isNewer(item.sha256, item.version, local.sha256, local.version)
         }
+
+        /** 这次自动更新换过（「刚更新」）。 */
+        fun justUpdated(id: String) = recent?.items?.any { it.id == id } == true
+
+        /** 服务器新加、在热门词库页还没看过、也没下过（「新」，iOS HotDictsView.fresh）。 */
+        fun isFresh(id: String) = seen != null && id !in seen && !isDownloaded(id) && catalog.dicts.any { it.id == id }
+
+        /**
+         * 内置词库在服务器上的新版（iOS ExtDictStore.builtinUpdate）：删掉的不管；服务器那份要比 App 自带的新，
+         * 又和现在用的那份（服务器副本比自带的新就是它，不然是自带的）不同。
+         */
+        fun builtinUpdate(id: String): ExtDictCatalog.BuiltinUpdate? {
+            val u = catalog.builtinUpdates.firstOrNull { it.id == id } ?: return null
+            val bundled = builtins.firstOrNull { it.id == u.id } ?: return null
+            if (u.id in removedBuiltins || ExtDictCatalog.resolve(u.url) == null) return null
+            if (!DictUpdatePolicy.usesServerCopy(u.version, bundled.version)) return null
+            val server = builtinServer[u.id]?.takeIf { DictUpdatePolicy.usesServerCopy(it.version, bundled.version) }
+            val newer = if (server != null) DictUpdatePolicy.isNewer(u.sha256, u.version, server.sha256, server.version)
+            else DictUpdatePolicy.isNewer(u.sha256, u.version, bundled.sha256, bundled.version)
+            return u.takeIf { newer }
+        }
         /**
          * 要自动更新的（iOS ExtDictStore.pendingUpdates）：下载过的（关着的也更新文件，保持关着）和内置的。导入的没有服务器版本。
          * 内置的：删掉的不管；服务器那份要比 App 自带的新，又和现在用的那份（服务器副本比自带的新就是它，不然是自带的）不同才下。
@@ -82,14 +107,7 @@ object ExtDictStore {
          */
         fun pendingUpdates(): Pending {
             val dicts = catalog.dicts.filter { update(it) && ExtDictCatalog.resolve(it.url) != null }
-            val updates = catalog.builtinUpdates.filter { u ->
-                val bundled = builtins.firstOrNull { it.id == u.id } ?: return@filter false
-                if (u.id in removedBuiltins || ExtDictCatalog.resolve(u.url) == null) return@filter false
-                if (!DictUpdatePolicy.usesServerCopy(u.version, bundled.version)) return@filter false
-                val server = builtinServer[u.id]?.takeIf { DictUpdatePolicy.usesServerCopy(it.version, bundled.version) }
-                if (server != null) DictUpdatePolicy.isNewer(u.sha256, u.version, server.sha256, server.version)
-                else DictUpdatePolicy.isNewer(u.sha256, u.version, bundled.sha256, bundled.version)
-            }
+            val updates = catalog.builtinUpdates.filter { u -> builtinUpdate(u.id) === u }
             return Pending(dicts, updates)
         }
         val activeCount: Int
@@ -111,8 +129,6 @@ object ExtDictStore {
         data object UpToDate : UpdateStatus
         /** 「发现 N 个更新，正在下载」，done 是下完了几个。 */
         data class Downloading(val count: Int, val done: Int) : UpdateStatus
-        /** 下完了几个：「更新了 N 个」，3 秒后回到 Idle（安卓还没有 iOS 顶上那条「自动更新了…」提示，先用这一句）。 */
-        data class Updated(val count: Int) : UpdateStatus
         /** 「没连上服务器 / 明天再自动试」+「重试」。 */
         data object Failed : UpdateStatus
     }
@@ -141,7 +157,48 @@ object ExtDictStore {
             removedBuiltins = prefs[PrefKeys.extDictsRemovedBuiltins].orEmpty(),
             builtinServer = decodeInstalled(prefs[PrefKeys.extDictsBuiltinServer]).associateBy { it.id },
             catalog = prefs[PrefKeys.extDictsCatalog]?.let(ExtDictCatalog::parse) ?: ExtDictCatalog.fallback,
+            recent = RecentUpdate.decode(prefs[PrefKeys.dictsRecentUpdate]),
+            seen = prefs[PrefKeys.dictsSeenCatalog],
         )
+    }
+
+    /**
+     * 只给 debug 截图用（02 词库更新标签 HD1–HD3）：只在内存里放一条「自动更新了…」（常用组前两个内置 + 一个下载的），
+     * 一个装着但有新版的（「已下载」「有更新」），两个常用组的和一个游戏的标「新」；不写进设置，截图脚本每张都重开 App。
+     */
+    fun seedDemoUpdates() {
+        _state.update { s ->
+            val now = System.currentTimeMillis()
+            val builtins = s.builtins.filter { s.builtinVisible(it.id) && DictSection.ofBuiltin(it.id) == DictSection.COMMON }.take(2)
+            val common = s.catalog.dicts.filter { it.section == DictSection.COMMON && it.familyId == null && !it.url.isNullOrEmpty() && !s.isDownloaded(it.id) }
+            val updated = common.getOrNull(0)
+            val stale = common.getOrNull(1)
+            val fake = listOfNotNull(
+                updated?.let { Installed(it.id, Kind.DOWNLOADED, it.name.zh, it.entries, it.size, it.version, it.license, null, now, it.sha256?.lowercase()) },
+                stale?.let { Installed(it.id, Kind.DOWNLOADED, it.name.zh, it.entries, it.size, "2026-01-01", it.license, null, now, "demo") },
+            )
+            val items = builtins.mapIndexed { i, b -> RecentUpdate.Item(b.id, b.id, b.version, if (i == 0) 120 else 86, builtin = true) } +
+                listOfNotNull(updated?.let { RecentUpdate.Item(it.id, it.name.zh, it.version, 1203, builtin = false) })
+            val unseen = common.drop(2).take(2).map { it.id } + s.catalog.dicts.filter { it.familyId == "game" }.take(1).map { it.id }
+            s.copy(
+                installed = s.installed + fake,
+                recent = RecentUpdate(now, items).takeIf { items.isNotEmpty() },
+                seen = s.catalog.dicts.map { it.id }.toSet() - unseen.toSet(),
+            )
+        }
+    }
+
+    /**
+     * 离开热门词库页（iOS DictAutoUpdate.pageLeft）：去掉顶上的提示和「刚更新」，把清单里的在线词库都记成看过（「新」去掉）。
+     * 点进游戏词库这些二级页再回来不算离开。
+     */
+    fun pageLeft() {
+        val seen = (_state.value.seen ?: emptySet()) + _state.value.catalog.dicts.map { it.id }
+        _state.update { it.copy(recent = null, seen = seen) }
+        Prefs.launchEdit {
+            it.remove(PrefKeys.dictsRecentUpdate)
+            it[PrefKeys.dictsSeenCatalog] = seen
+        }
     }
 
     fun folder(context: Context = app) = File(context.filesDir, "rime/ext_dicts")
@@ -416,20 +473,32 @@ object ExtDictStore {
         _updateStatus.value = UpdateStatus.Downloading(pending.count, 0)
         var done = 0
         var failed = false
+        // 下好的记进顶上的提示（iOS Recent.Item）：多了多少词是新的减旧的。
+        val updated = ArrayList<RecentUpdate.Item>()
         // 自动的下到一半打开了流量节省：剩下的不下，按流量节省下自动的不下处理，排着的手动请求照样重跑。
         var deferred = false
         for (item in pending.dicts) {
             if (!manual && dataSaverOn()) { deferred = true; break }
             val url = ExtDictCatalog.resolve(item.url) ?: continue // pendingUpdates 已经挑掉了没地址的
-            if (runCatching { install(item, withContext(Dispatchers.IO) { fetch(url) }, keepOff = true) }.isSuccess) done++ else failed = true
+            runCatching { install(item, withContext(Dispatchers.IO) { fetch(url) }, keepOff = true) }
+                .onSuccess { (old, new) -> done++; updated += RecentUpdate.Item(item.id, item.name.zh, item.version, new - (old ?: new), builtin = false) }
+                .onFailure { failed = true }
             _updateStatus.value = UpdateStatus.Downloading(pending.count, done)
         }
         for (update in pending.builtins) {
             if (deferred) break
             if (!manual && dataSaverOn()) { deferred = true; break }
             val url = ExtDictCatalog.resolve(update.url) ?: continue
-            if (runCatching { installBuiltin(update, withContext(Dispatchers.IO) { fetch(url) }) }.isSuccess) done++ else failed = true
+            runCatching { installBuiltin(update, withContext(Dispatchers.IO) { fetch(url) }) }
+                .onSuccess { (old, new) -> done++; updated += RecentUpdate.Item(update.id, update.id, update.version, new - (old ?: new), builtin = true) }
+                .onFailure { failed = true }
             _updateStatus.value = UpdateStatus.Downloading(pending.count, done)
+        }
+        if (updated.isNotEmpty()) {
+            // 同一天又更新了几个：并进同一条提示（iOS）。
+            val recent = RecentUpdate.merge(_state.value.recent, updated, System.currentTimeMillis())
+            _state.update { it.copy(recent = recent) }
+            recent?.encode()?.let { text -> Prefs.edit { it[PrefKeys.dictsRecentUpdate] = text } }
         }
         if (done > 0) redeploySoon()
         val outcome = DictUpdatePolicy.outcome(failed = failed, deferred = deferred)
@@ -440,9 +509,10 @@ object ExtDictStore {
                 Prefs.edit { it[PrefKeys.dictsLastCheck] = System.currentTimeMillis() }
                 _updateStatus.value = UpdateStatus.Idle
             }
+            // 下了新版的：顶上出提示（iOS 这时回到平常的样子，不再另写「更新了 N 个」）。
             DictUpdatePolicy.Outcome.DONE -> {
                 succeed()
-                showFor3s(UpdateStatus.Updated(done))
+                _updateStatus.value = UpdateStatus.Idle
             }
         }
         return outcome

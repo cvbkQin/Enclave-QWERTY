@@ -92,4 +92,33 @@ class PendingUpdatesTest {
         )
         assertEquals(emptyList<String>() to listOf("baike"), ids(s.pendingUpdates()))
     }
+
+    /** 内置词库的「有更新」（iOS builtinUpdate）和自动更新挑的是同一个条件。 */
+    @Test fun builtinHasUpdateMatchesPending() {
+        assertEquals("baike", state(updates = listOf(update("baike", "2026-12-01", "bbb"))).builtinUpdate("baike")?.id)
+        assertEquals(null, state(updates = listOf(update("baike", "2026-12-01", "bbb")), removed = setOf("baike")).builtinUpdate("baike"))
+        assertEquals(null, state().builtinUpdate("baike"))
+    }
+
+    /**
+     * 「新」（02 HD3 ⑤，iOS HotDictsView.fresh）：清单里有、热门词库页还没看过、也没下过的。还没看过这页（seen 是 null）时一个都不标；
+     * 「刚更新」：这次自动更新换过的。
+     */
+    @Test fun freshAndJustUpdated() {
+        val catalog = listOf(item("food", "2026-12-01", "a"), item("medical", "2026-12-01", "b"), item("law", "2026-12-01", "c"))
+        val first = state(dicts = catalog)
+        assertEquals(false, first.isFresh("food"))
+        val s = first.copy(seen = setOf("law"), installed = listOf(installed("medical", ExtDictStore.Kind.DOWNLOADED, "2026-11-01", "old")))
+        assertEquals(true, s.isFresh("food"))
+        assertEquals(false, s.isFresh("medical")) // 下过了
+        assertEquals(false, s.isFresh("law")) // 看过了
+        assertEquals(false, s.isFresh("gone")) // 清单里没有
+        assertEquals(setOf("food", "medical"), DictUpdatePolicy.newIds(catalog.map { it.id }, setOf("law")))
+        assertEquals(emptySet<String>(), DictUpdatePolicy.newIds(catalog.map { it.id }, null))
+
+        val recent = RecentUpdate(0, listOf(RecentUpdate.Item("medical", "医学", "2026-12-01", 3, false)))
+        assertEquals(true, s.copy(recent = recent).justUpdated("medical"))
+        assertEquals(false, s.copy(recent = recent).justUpdated("law"))
+        assertEquals(false, s.justUpdated("medical"))
+    }
 }

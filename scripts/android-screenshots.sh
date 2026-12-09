@@ -215,6 +215,17 @@ for mode in light dark; do
   adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 400
   sleep 2
   adb exec-out screencap -p > "$OUT/$mode-131-language-scrolled.png"
+  # 热门词库的自动更新提示和小标签（02 定稿 design/android-对齐/词库更新标签 HD1–HD3）：debug 包认 enclave.demoDictUpdate，
+  # 只在内存里放一条假的「自动更新了…」、一个「有更新」、几个「新」。136：提示收着、「刚更新」的行；137：提示展开；
+  # 138、139：往下滑看「已下载」「有更新」「新」「内置」和「下载」胶囊、游戏词库入口的「新」。
+  shot "$mode-136-hotdicts-recent" --es enclave.route HotDicts --es enclave.demoDictUpdate on
+  shot "$mode-137-hotdicts-recent-expanded" --es enclave.route HotDicts --es enclave.demoDictUpdate expanded
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 1500
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-138-hotdicts-badges.png"
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 1500
+  sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-139-hotdicts-badges-more.png"
   # 07-11 第二轮（02 复查要补的，编号用 07-11 的号段 110–129）：常用词页、备份页拉到底；导入预览（示例文件）；导出面板开着 Key、两次密码不一样；恢复带 Key 的文件输密码。
   bottom() { # 名字 am start 的附加参数…：打开后往上滑两次再截
     local name=$1; shift

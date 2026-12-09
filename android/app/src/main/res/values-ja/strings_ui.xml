@@ -175,7 +175,6 @@
     <string name="dicts_add">追加</string>
     <string name="dicts_import_failed">このファイルを読み込めません</string>
     <string name="dicts_import_failed_detail">使える語を含む .scel と .dict.yaml のみ対応しています。</string>
-    <string name="dicts_has_update">新しい版があります</string>
     <string name="dicts_unavailable">利用できません</string>
     <string name="dicts_download">ダウンロード</string>
     <string name="dicts_update">更新</string>
@@ -215,7 +214,6 @@
     <string name="dicts_never_checked">未確認</string>
     <string name="dicts_check_button">今すぐ確認</string>
     <string name="dicts_up_to_date">たった今 · 最新です</string>
-    <string name="dicts_updated_n">%1$s 件更新</string>
     <string name="dicts_downloading_n">%1$s 件の更新をダウンロード中</string>
     <string name="dicts_check_unreachable">サーバーに接続できません</string>
     <string name="dicts_check_tomorrow">明日もう一度試します</string>
@@ -233,6 +231,20 @@
     <string name="dicts_import_file_sub">セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。端末上で変換し、アップロードしません。</string>
     <string name="dicts_import_more">一覧にないもの（ほかのゲームやアニメなど）は、ネットでセル辞書（.scel）を探してここから読み込めます。</string>
     <string name="dict_badge_imported">読み込み</string>
+    <string name="dict_badge_builtin">内蔵</string>
+    <string name="dict_badge_downloaded">ダウンロード済み</string>
+    <string name="dict_badge_just_updated">更新済み</string>
+    <string name="dict_badge_has_update">更新あり</string>
+    <string name="dict_badge_new">新</string>
+    <string name="dicts_recent_title">%1$sに自動更新：%2$s</string>
+    <string name="dicts_recent_done">キーボードに追加済み · タップで追加された語を表示</string>
+    <string name="dicts_recent_installing">キーボードに追加中…</string>
+    <string name="dicts_recent_done_expanded">キーボードに追加済みです。このページを離れると消えます。</string>
+    <string name="dicts_recent_installing_expanded">キーボードに追加中…このページを離れると消えます。</string>
+    <string name="dicts_recent_item_builtin">%1$s（内蔵） · %2$s</string>
+    <string name="dicts_recent_words">%1$s 語</string>
+    <string name="dicts_recent_expand">辞書ごとの追加語数を表示</string>
+    <string name="dicts_recent_collapse">閉じる</string>
     <string name="dict_baike_cn">百科辞書</string>
     <string name="dict_baike_global">ウィキペディア辞書</string>
     <string name="dict_lol">リーグ・オブ・レジェンド</string>

@@ -135,6 +135,10 @@ object PrefKeys {
     val dictsAutoUpdate = Bool("dicts.autoUpdate", true)
     val dictsLastCheck = longPreferencesKey("dicts.lastCheck")
     val dictsLastFailure = longPreferencesKey("dicts.lastFailure")
+    // App/DictAutoUpdate.swift 的 recent、seenIDs：页面顶上「自动更新了…」提示和「刚更新」（JSON，dicts.RecentUpdate），
+    // 看过的在线词库（没看过的标「新」；没有这个键表示还没看过热门词库页，第一次不标）。不备份。
+    val dictsRecentUpdate = stringPreferencesKey("dicts.recentUpdate")
+    val dictsSeenCatalog = stringSetPreferencesKey("dicts.seenCatalog")
     // App/Backup/Backup.swift
     val backupItems = stringSetPreferencesKey("backup.items")
     val backupLastExport = longPreferencesKey("backup.lastExport")

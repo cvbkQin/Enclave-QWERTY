@@ -175,7 +175,6 @@
     <string name="dicts_add">添加</string>
     <string name="dicts_import_failed">读不了这个文件</string>
     <string name="dicts_import_failed_detail">只支持 .scel 和 .dict.yaml，里面要有能用的词条。</string>
-    <string name="dicts_has_update">有新版本</string>
     <string name="dicts_unavailable">暂不可用</string>
     <string name="dicts_download">下载</string>
     <string name="dicts_update">更新</string>
@@ -215,7 +214,6 @@
     <string name="dicts_never_checked">还没查过</string>
     <string name="dicts_check_button">检查更新</string>
     <string name="dicts_up_to_date">刚刚 · 已是最新</string>
-    <string name="dicts_updated_n">更新了 %1$s 个</string>
     <string name="dicts_downloading_n">发现 %1$s 个更新，正在下载</string>
     <string name="dicts_check_unreachable">没连上服务器</string>
     <string name="dicts_check_tomorrow">明天再自动试</string>
@@ -233,6 +231,20 @@
     <string name="dicts_import_file_sub">支持细胞词库（.scel）和 Rime 词库（.dict.yaml），在本机转换，不上传</string>
     <string name="dicts_import_more">列表里没有的（比如别的游戏、动漫），可以在网上找细胞词库（.scel）用这里导入。</string>
     <string name="dict_badge_imported">导入</string>
+    <string name="dict_badge_builtin">内置</string>
+    <string name="dict_badge_downloaded">已下载</string>
+    <string name="dict_badge_just_updated">刚更新</string>
+    <string name="dict_badge_has_update">有更新</string>
+    <string name="dict_badge_new">新</string>
+    <string name="dicts_recent_title">%1$s自动更新了 %2$s</string>
+    <string name="dicts_recent_done">已经装进键盘 · 点开看多了哪些词</string>
+    <string name="dicts_recent_installing">正在装进键盘…</string>
+    <string name="dicts_recent_done_expanded">已经装进键盘。离开这页后不再显示。</string>
+    <string name="dicts_recent_installing_expanded">正在装进键盘…离开这页后不再显示。</string>
+    <string name="dicts_recent_item_builtin">%1$s（内置） · %2$s</string>
+    <string name="dicts_recent_words">%1$s 词</string>
+    <string name="dicts_recent_expand">展开看每个词库多了多少词</string>
+    <string name="dicts_recent_collapse">收起</string>
     <string name="dict_baike_cn">百科词库</string>
     <string name="dict_baike_global">维基百科词库</string>
     <string name="dict_lol">英雄联盟</string>
