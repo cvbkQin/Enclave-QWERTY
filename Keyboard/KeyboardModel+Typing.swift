@@ -572,6 +572,7 @@ extension KeyboardModel {
     }
 
     func refreshHostState() {
+        refreshUndoState()
         let hasText = proxy?.hasText ?? false
         var returnKey = proxy?.returnKeyType ?? .default
         #if DEBUG
