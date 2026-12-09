@@ -150,6 +150,8 @@ object AiIcons {
 
     private const val STAR = "M12 2.5 C12.8 8 16 11.2 21.5 12 C16 12.8 12.8 16 12 21.5 C11.2 16 8 12.8 2.5 12 C8 11.2 11.2 8 12 2.5 Z"
     val sparkle = icon("sparkle", fills = listOf(STAR))
+    /** 搜索框里的放大镜（iOS magnifyingglass；02 复查：不用 🔍 emoji）。 */
+    val search = icon("magnifyingglass", "M10.5 3.5 a7 7 0 1 0 0 14 a7 7 0 1 0 0 -14", "M15.6 15.6 L20.5 20.5", width = 2f)
     val sparkles = icon(
         "sparkles",
         fills = listOf(

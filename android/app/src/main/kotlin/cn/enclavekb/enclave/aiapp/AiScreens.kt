@@ -2,23 +2,21 @@ package cn.enclavekb.enclave.aiapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -41,12 +39,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AIHistoryEntry
@@ -236,14 +237,55 @@ private fun caption(s: AiSettings): String {
 @Composable
 private fun RecentRow(answer: Boolean, push: (AiRoute) -> Unit) {
     val recent = remember { UsageStats.recent(AiServices.store, answer) }
-    val ok = recent.count { it.ok }
-    val median = recent.filter { it.ok }.map { it.ms }.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
+    val ok = recent.filter { it.ok }
+    // 照 iOS recentRow（StylesView.swift:344，02 复查第 3 条）：两行，下面灰字「19 次成功 · 平均 1.0 秒」或「还没有调用记录」，右边最近 12 次的小柱。
+    val average = if (ok.isEmpty()) null else ok.sumOf { it.ms }.toDouble() / ok.size / 1000
+    var detail = if (recent.isEmpty()) L("还没有调用记录", "No requests yet", "まだ呼び出しはありません")
+    else L("${ok.size} 次成功", "${ok.size} OK", "${ok.size} 回成功")
+    if (average != null) {
+        val a = "%.1f".format(average)
+        detail += " · " + L("平均 $a 秒", "avg $a s", "平均 $a 秒")
+    }
     SettingRow(
         L("最近 20 次", "Last 20 requests", "直近 20 回"),
-        value = if (recent.isEmpty()) L("还没有", "None yet", "まだありません")
-        else L("成功 $ok / ${recent.size}", "$ok / ${recent.size} OK", "成功 $ok / ${recent.size}") + (median?.let { " · %.1fs".format(it / 1000.0) } ?: ""),
+        subtitle = detail,
         onClick = { push(AiRoute.Recent(answer)) },
+        // 有记录时右边是小柱再加 ›（SettingRow 放了 trailing 就不画 ›，这里自己画，和别的行一样）。
+        trailing = if (recent.isEmpty()) null else recentBars(recent.takeLast(12)),
     )
+}
+
+private fun recentBars(requests: List<UsageStats.Request>): @Composable () -> Unit = {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MiniBars(requests)
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.padding(start = 4.dp).size(20.dp),
+        )
+    }
+}
+
+/** 最近几次的小柱（iOS MiniBars）：宽 3、间距 2、高 18；成功的按耗时高低（4 秒顶满，最矮 5），失败的顶满；绿 / 橙（慢）/ 红。 */
+@Composable
+private fun MiniBars(requests: List<UsageStats.Request>) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    Row(
+        Modifier.height(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        for (r in requests) {
+            val color = when {
+                !r.ok -> if (dark) Color(0xFFFF6369) else Color(0xFFE5484D)
+                r.slow -> if (dark) Color(0xFFFFB340) else Color(0xFFF59E0B)
+                else -> if (dark) Color(0xFF30D158) else Color(0xFF22A45D)
+            }
+            val h = if (r.ok) maxOf(5f, minOf(r.ms / 4000f, 1f) * 18f) else 18f
+            Box(Modifier.width(3.dp).height(h.dp).background(color, RoundedCornerShape(1.5.dp)))
+        }
+    }
 }
 
 /**
@@ -287,11 +329,25 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
     val configured = (if (own) settings.answer else settings.polish).isConfigured
     val running = ApiTest.states[own] == ApiTest.State.Running
     var consentFor by remember { mutableStateOf<String?>(null) }
-    ActionRow(L("测试连接", "Test Connection", "接続テスト") + if (running) " …" else "", enabled = configured && !running) {
-        if (!AiPrivacy.allows()) return@ActionRow
-        val (config, key) = ApiTest.current(settings, answer)
-        scope.launch { consentFor = ApiTest.run(config, key, own) }
-    }
+    // 没配置时灰字、点不了（iOS testRow .disabled；02 复查第 2 条）：灰度照新建配置页里的「测试连接」，比 ActionRow 默认的次要色更淡，
+    // 一眼看出点不了。测试中照旧用 ActionRow 的次要色。
+    val enabled = configured && !running
+    Text(
+        L("测试连接", "Test Connection", "接続テスト") + if (running) " …" else "",
+        Modifier.fillMaxWidth()
+            .then(if (enabled) Modifier.clickable {
+                if (!AiPrivacy.allows()) return@clickable
+                val (config, key) = ApiTest.current(settings, answer)
+                scope.launch { consentFor = ApiTest.run(config, key, own) }
+            } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        style = MaterialTheme.typography.bodyLarge,
+        color = when {
+            enabled -> MaterialTheme.colorScheme.primary
+            !configured -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
     consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
@@ -460,15 +516,14 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     ) {
         Box(
             Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp),
+                .background(fieldFill()).padding(horizontal = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             androidx.compose.foundation.text.BasicTextField(
                 query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 decorationBox = { inner ->
-                    if (query.isEmpty()) Text("🔍 " + L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    inner()
+                    SearchDecoration(query.isEmpty(), L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), MaterialTheme.typography.bodyLarge, inner)
                 },
             )
         }
