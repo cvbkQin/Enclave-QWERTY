@@ -134,10 +134,23 @@ fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false, importDemo: B
             (text.isEmpty() || w.text.lowercase().contains(text) || (code.isNotEmpty() && w.codes.any { it.contains(code) }))
     }
     val sources = listOf<String?>(null, CommonWord.SOURCE_MANUAL, CommonWord.SOURCE_IMPORTED)
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val undoLabel = stringResource(R.string.list_undo)
+    val deletedText = stringResource(R.string.list_deleted)
+    /** 左滑删掉一个词；「撤销」时连同拼音、简码、来源放回原来的位置。 */
+    fun swipeDelete(word: CommonWord) {
+        val index = WordStore.words.value.indexOfFirst { it.id == word.id }.takeIf { it >= 0 } ?: return
+        WordStore.saveWords(WordStore.words.value.filter { it.id != word.id })
+        scope.offerUndo(snackbar, deletedText.format(deletedName(word.text)), undoLabel) {
+            val now = WordStore.words.value
+            if (now.none { it.id == word.id }) WordStore.saveWords(now.toMutableList().apply { add(minOf(index, size), word) })
+        }
+    }
 
     Page(
         stringResource(R.string.words_title), onBack,
         actions = { IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.words_add)) } },
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         pinned = {
             OutlinedTextField(
                 search, { search = it },
@@ -160,8 +173,12 @@ fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false, importDemo: B
                 CardText(stringResource(if (words.isEmpty()) R.string.words_empty else R.string.words_no_results))
             }
             shown.forEachIndexed { i, word ->
-                if (i > 0) RowDivider()
-                WordRow(word, weekCounts[word.text] ?: 0) { editing = word }
+                androidx.compose.runtime.key(word.id) {
+                    if (i > 0) RowDivider()
+                    SwipeToDelete({ swipeDelete(word) }) {
+                        WordRow(word, weekCounts[word.text] ?: 0) { editing = word }
+                    }
+                }
             }
         }
         Group {

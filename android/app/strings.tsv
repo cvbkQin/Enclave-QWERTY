@@ -318,7 +318,7 @@ words_search	搜索词或拼音	Search words or pinyin	語またはピンイン�
 words_source_all	全部	All	すべて
 words_source_manual	手动	Added	手動
 words_source_imported	导入	Imported	読み込み
-words_footer	打拼音或简码时，常用词排在候选第一位。点一下编辑或删除。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。	Your words come first when you type their pinyin or shortcut. Tap one to edit or delete it. For phrases you tap to enter on the keyboard, use Keyboard Phrases on Home.	ピンインや略語を入力すると、登録した語が候補の先頭に出ます。タップで編集・削除。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。
+words_footer	打拼音或简码时，常用词排在候选第一位。左滑删除，点一下编辑。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。	Your words come first when you type their pinyin or shortcut. Swipe left to delete, tap to edit. For phrases you tap to enter on the keyboard, use Keyboard Phrases on Home.	ピンインや略語を入力すると、登録した語が候補の先頭に出ます。左にスワイプで削除、タップで編集。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。
 words_empty	还没有常用词。点右上角「＋」加一个，或者从文件导入。	No words yet. Tap ＋ to add one, or import from a file.	まだ登録がありません。右上の「＋」で追加するか、ファイルから読み込みます。
 words_no_results	没有找到。	No results.	見つかりません。
 words_import	从文件导入（搜狗、百度、RIME 等）	Import from file (Sogou, Baidu, RIME…)	ファイルから読み込む（Sogou・Baidu・RIME など）
@@ -368,7 +368,10 @@ phrases_edit	编辑常用语	Edit phrase	定型文を編集
 phrases_field_title	标题	Title	タイトル
 phrases_field_text	内容	Text	内容
 phrases_header	常用语 %1$s	Phrases %1$s	定型文 %1$s
-phrases_footer	在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，点一下编辑或删除。	Open 常用 / 剪贴板 on the keyboard: these are in the left column. Tap one to enter it. Drag ≡ to reorder, tap to edit or delete.	キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、タップで編集・削除。
+phrases_footer	在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，左滑删除，点一下编辑。	Open 常用 / 剪贴板 on the keyboard: these are in the left column. Tap one to enter it. Drag ≡ to reorder, swipe left to delete, tap to edit.	キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、左にスワイプで削除、タップで編集。
+# 常用词、常用语左滑删除（07-11，02 12-09 定稿）：删掉后底部的提示和「撤销」。
+list_deleted	已删除「%1$s」	Deleted "%1$s"	「%1$s」を削除しました
+list_undo	撤销	Undo	元に戻す
 phrases_empty	还没有常用语。点「添加」加一条，比如邮箱、地址、公司税号。	No phrases yet. Tap Add for things like your email, address or company ID.	まだありません。「追加」でメールアドレスや住所などを入れてください。
 phrases_add_short	添加	Add	追加
 phrases_preview_header	键盘里看起来	On the keyboard	キーボードでの表示

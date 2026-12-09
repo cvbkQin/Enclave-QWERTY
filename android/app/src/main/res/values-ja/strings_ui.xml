@@ -306,7 +306,7 @@
     <string name="words_source_all">すべて</string>
     <string name="words_source_manual">手動</string>
     <string name="words_source_imported">読み込み</string>
-    <string name="words_footer">ピンインや略語を入力すると、登録した語が候補の先頭に出ます。タップで編集・削除。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。</string>
+    <string name="words_footer">ピンインや略語を入力すると、登録した語が候補の先頭に出ます。左にスワイプで削除、タップで編集。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。</string>
     <string name="words_empty">まだ登録がありません。右上の「＋」で追加するか、ファイルから読み込みます。</string>
     <string name="words_no_results">見つかりません。</string>
     <string name="words_import">ファイルから読み込む（Sogou・Baidu・RIME など）</string>
@@ -356,7 +356,9 @@
     <string name="phrases_field_title">タイトル</string>
     <string name="phrases_field_text">内容</string>
     <string name="phrases_header">定型文 %1$s</string>
-    <string name="phrases_footer">キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、タップで編集・削除。</string>
+    <string name="phrases_footer">キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、左にスワイプで削除、タップで編集。</string>
+    <string name="list_deleted">「%1$s」を削除しました</string>
+    <string name="list_undo">元に戻す</string>
     <string name="phrases_empty">まだありません。「追加」でメールアドレスや住所などを入れてください。</string>
     <string name="phrases_add_short">追加</string>
     <string name="phrases_preview_header">キーボードでの表示</string>
