@@ -61,8 +61,10 @@ interface AiHost {
     fun openApp(route: String? = null, tab: String? = null)
     fun copy(text: String)
     fun openUrl(url: String)
-    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。读到的只放内存。 */
+    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。 */
     fun readClipboard(): String? = null
+    /** 帮回用了从剪贴板读到的这段（去掉了首尾空白）：存进剪贴板记录、记成看过（07-9，iOS startHelpReply 里的 ClipboardHistory.add）。 */
+    fun keepHelpRead(text: String) {}
     /** 选中光标前刚上屏的 n 个字（UTF-16）；做不到返回 false。语音结果一键润色用。 */
     fun selectBefore(n: Int): Boolean = false
 }
@@ -1047,6 +1049,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
+    /**
+     * 键盘自己写了剪贴板（复制结果、复制一条剪贴板记录）：接下来的复制事件不算新复制的；剪贴板里已经不是对方那句话，
+     * 待回的复制也算用过，帮回键收起（iOS noteOwnCopy；07-9 对齐时补上，原来复制一条剪贴板记录会弹出帮回键）。
+     */
+    fun noteOwnCopy() {
+        ownCopyPending = true
+        markHelpCopyUsed()
+    }
+
     private fun markHelpCopyUsed() {
         helpCopy = helpCopy?.copy(used = true)
     }
@@ -1106,13 +1117,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             message = source.message
             again = true
         } else {
-            // 这时才读剪贴板（用户点了帮回）；读到的只在内存里用这一次。从剪贴板记录发起的用那一条（07-9）。
-            message = (given ?: helpCopy?.text ?: host.readClipboard())?.trim().orEmpty()
+            // 这时才读剪贴板（用户点了帮回），读到的照 iOS 存进剪贴板记录（07-9）。从剪贴板记录发起的用那一条，不读剪贴板。
+            val read = if (given == null && helpCopy?.text == null) host.readClipboard() else null
+            message = (given ?: helpCopy?.text ?: read)?.trim().orEmpty()
             if (message.isEmpty()) {
                 markHelpCopyUsed()
                 host.toast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
                 return
             }
+            if (read != null) host.keepHelpRead(message)
         }
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
@@ -1506,7 +1519,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun copyResult() {
         val text = shownResultText ?: return
         markAskUsed()
-        ownCopyPending = true
+        noteOwnCopy()
         host.copy(text)
         copied = true
         scope.launch {

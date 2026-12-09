@@ -75,24 +75,28 @@ class AndroidQuickSource(private val context: Context) : QuickSource {
             }
         }
 
-    /** 只看描述（不读内容）：有没有文字、时间戳、敏感标记。 */
-    override fun peek(): ClipPeek? {
+    /**
+     * 只看描述（不读内容）：有没有文字、时间戳、敏感标记。
+     * 有的系统（厂商的剪贴板权限）读剪贴板时会抛异常：当作没有，不让复制事件把键盘弄崩（07-9 对齐 iOS bug #51 时补上）。
+     */
+    override fun peek(): ClipPeek? = runCatching {
         val cm = clipboard ?: return null
         if (!cm.hasPrimaryClip()) return null
         val description = cm.primaryClipDescription ?: return null
         if (!hasText(description)) return null
-        return ClipPeek(stamp(description), isSensitive(description.extras))
-    }
+        ClipPeek(stamp(description), isSensitive(description.extras))
+    }.getOrNull()
 
-    override fun readText(): String? {
+    /** 读不到（系统拒绝、抛异常、刚被清掉）时是 null：这一次不算看过（iOS bug #51）。空剪贴板读出来是 ""。 */
+    override fun readText(): String? = runCatching {
         val clip = clipboard?.primaryClip ?: return null
         if (clip.itemCount == 0) return null
-        return clip.getItemAt(0).coerceToText(context)?.toString()
-    }
+        clip.getItemAt(0).coerceToText(context)?.toString()
+    }.getOrNull()
 
     override fun copy(text: String): ClipPeek? {
         val cm = clipboard ?: return null
-        cm.setPrimaryClip(ClipData.newPlainText("Enclave", text))
+        runCatching { cm.setPrimaryClip(ClipData.newPlainText("Enclave", text)) }
         return peek()
     }
 

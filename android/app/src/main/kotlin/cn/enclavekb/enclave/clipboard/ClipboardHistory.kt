@@ -77,6 +77,21 @@ object ClipboardHistory {
         return trimmed.all { it.isDigit() || it == ' ' || it == '-' || it == '+' }
     }
 
+    /** 比这个小的时间戳不是墙上时间（2001 年以前），是老系统按开机后的毫秒记的。 */
+    private const val WALL_CLOCK_FLOOR = 1_000_000_000_000L
+
+    /**
+     * 这次复制是什么时候（帮回键 1 分钟从这里算）。ClipDescription.timestamp 是复制那一刻的 System.currentTimeMillis()
+     * （安卓 8 起，AOSP「Update ClipDescription.getTimeStamp to use currentTimeMillis timebase」）。
+     * 原来当成开机后的毫秒（elapsedRealtime）换算，算出来的复制时间在几十年以后，复制别人的话帮回键一直不亮
+     * （07-9 对齐 iOS bug #49「帮回键不弹出」时查出）。拿不到（0）、比现在还晚（改过时钟）按现在算；万一是开机后的毫秒，照旧换算。
+     */
+    fun copiedAt(stamp: Long, now: Long, elapsedRealtime: Long): Long = when {
+        stamp <= 0 -> now
+        stamp < WALL_CLOCK_FLOOR -> now - (elapsedRealtime - stamp).coerceAtLeast(0)
+        else -> minOf(stamp, now)
+    }
+
     /** 列表右上角的时间：刚刚 / N 分钟前 / N 小时前（键盘里只用中文，和键盘别处一样）。 */
     fun age(time: Long, now: Long): String {
         val seconds = maxOf(0L, now - time) / 1000

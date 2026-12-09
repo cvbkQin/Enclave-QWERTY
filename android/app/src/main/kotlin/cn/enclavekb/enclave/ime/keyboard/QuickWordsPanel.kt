@@ -138,7 +138,7 @@ fun QuickWordsPanel(model: KeyboardModel) {
                     )
                     Box(Modifier.width(right.dp).fillMaxHeight()) {
                         if (dragSplit == null && QuickSplit.collapsedSide(split) == QuickSplit.Side.CLIPBOARD) {
-                            Strip(stringResource(R.string.ime_clipboard), dot = quick.hasNew) {
+                            Strip(stringResource(R.string.ime_clipboard), dot = quick.dotShown) {
                                 quick.changeSplit(QuickSplit.STANDARD)
                             }
                         } else {
@@ -197,7 +197,10 @@ internal data class ClipMenuPlace(val y: Float, val rowHeight: Float, val areaTo
     }
 }
 
-/** 收起那一栏：竖排写栏名；点一下两栏恢复各 1/2。剪贴板收起时有新复制的内容，右上角一个 7 dp 主色圆点。 */
+/**
+ * 收起那一栏：竖排写栏名；点一下两栏恢复各 1/2。剪贴板收起时不读剪贴板，有新复制的内容（只看描述）右上角一个 7 dp 主色圆点，
+ * 点开恢复后才读；开了自动保存不亮（iOS clipboardDotShown）。
+ */
 @Composable
 private fun Strip(title: String, dot: Boolean = false, onTap: () -> Unit) {
     val colors = LocalKeyboardColors.current
@@ -427,8 +430,8 @@ private fun PhraseChip(phrase: KeyboardPhrase, onTap: () -> Unit) {
 private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit) {
     val colors = LocalKeyboardColors.current
     val quick = model.quick
-    // 露出来以后才读剪贴板。
-    LaunchedEffect(Unit) { quick.columnShown() }
+    // 露出来以后才读剪贴板：进界面（打开面板、点竖条恢复）和每次打开面板（关了马上又开时这一栏没离开过界面）各读一次。
+    LaunchedEffect(quick.opened) { quick.columnShown() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(HEADER_HEIGHT.dp).padding(start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ime_clipboard), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1)

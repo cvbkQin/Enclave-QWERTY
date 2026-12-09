@@ -16,6 +16,8 @@ import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.ime.keyboard.KeysPanel
+import cn.enclavekb.enclave.ime.keyboard.QuickPanelState
+import cn.enclavekb.enclave.ime.keyboard.QuickSplit
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -60,15 +62,20 @@ class ClipboardPanelTest {
 
     private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
 
-    /** 配一个假的润色接口和假 Key（不发请求），让「帮回这条」出来（07-8 的截图测试也这么配）。 */
-    private fun aiOn(service: EnclaveImeService) {
+    /** 配一个假的润色接口和假 Key（不发请求），让「帮回这条」出来（07-8 的截图测试也这么配）。键盘弹出时会重读。 */
+    private fun aiConfig() {
         AiServices.init(context)
         runBlocking {
             AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
             AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
+            AiServices.setNow("polishEnabled", null)
         }
         AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
         ConsentStore.revoke(AiServices.store)
+    }
+
+    private fun aiOn(service: EnclaveImeService) {
+        aiConfig()
         main { service.ai.reload() }
     }
 
@@ -78,8 +85,30 @@ class ClipboardPanelTest {
         runBlocking {
             AiServices.setNow("baseURL", null)
             AiServices.setNow("model", null)
+            AiServices.setNow("polishEnabled", null)
         }
         service?.let { main { it.ai.dismissGate(); it.ai.reload() } }
+    }
+
+    /** 按一个键，等它处理完（耗时记了一笔）再返回（同 PinyinTypingTest）。 */
+    private fun press(service: EnclaveImeService, action: KeyAction) {
+        val before = service.metrics.count
+        main { service.onAction(UiAction.Key(action)) }
+        waitFor("按键 $action 处理完", 5_000) { (service.metrics.count > before).takeIf { it } }
+    }
+
+    private fun candidates(service: EnclaveImeService): List<String> {
+        var list = emptyList<String>()
+        main { list = service.uiState.candidates }
+        return list
+    }
+
+    /** 打一串拼音，取候选，再删掉（不上屏）。 */
+    private fun candidatesFor(service: EnclaveImeService, pinyin: String): List<String> {
+        pinyin.forEach { press(service, KeyAction.Letter(it)) }
+        val list = candidates(service)
+        repeat(pinyin.length) { press(service, KeyAction.Backspace) }
+        return list
     }
 
     @Before
@@ -286,6 +315,179 @@ class ClipboardPanelTest {
             }
         } finally {
             runBlocking { if (agreed) PrivacyConsent.agree().join() else PrivacyConsent.revoke().join() }
+        }
+    }
+
+    /**
+     * iOS bug #49：键盘弹出后约 1 秒内复制的，iOS 原来既不自动保存、帮回键也不弹（每秒轮询的第一跳只记数）。
+     * 安卓收的是复制事件（OnPrimaryClipChangedListener），没有这一秒：开着自动保存，键盘一弹出就复制，马上存下来，帮回键也亮。
+     */
+    @Test
+    fun copyRightAfterShowIsSavedAndPending() {
+        aiConfig()
+        runBlocking { Prefs.edit { it[PrefKeys.clipboardAutoSave.key] = true } }
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            // 不等稳下来：一认出键盘弹出就复制。
+            val service = waitFor("飞地输入法弹出") { EnclaveImeService.active?.takeIf { it.isInputViewActive } }
+            val sinceShown = SystemClock.uptimeMillis() - service.inputViewStartedAt
+            copy("弹出后马上复制的一句")
+            val copiedAt = SystemClock.uptimeMillis()
+            waitFor("自动保存（弹出 $sinceShown 毫秒后复制），现在是 ${records()}", 1_500) {
+                records().takeIf { "弹出后马上复制的一句" in it }
+            }
+            waitFor("帮回键亮", 1_500) { service.ai.helpShowsPending.takeIf { it } }
+            android.util.Log.i("ClipboardPanelTest", "弹出 $sinceShown ms 后复制，${SystemClock.uptimeMillis() - copiedAt} ms 内存下、帮回键亮")
+        }
+    }
+
+    /**
+     * 07 补（iOS startHelpReply）：点帮回时读到的剪贴板存进剪贴板记录、记成看过，自动保存关着也存；之后打开面板不重复存。
+     * 过了发送同意卡就开始等 1.5 秒（HW1），这时取消，不发请求。
+     */
+    @Test
+    fun helpReadIsSaved() {
+        val agreed = PrivacyConsent.isAgreed()
+        aiConfig()
+        try {
+            runBlocking { PrivacyConsent.agree().join() }
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                val service = service(scenario)
+                main { service.ai.reload() }
+                copy("周末有空一起吃饭吗？")
+                SystemClock.sleep(300)
+                instrumentation.waitForIdleSync()
+                assertFalse("自动保存关着、没开面板：还没存", "周末有空一起吃饭吗？" in records())
+                main { service.ai.startHelpReply() }
+                assertTrue("先出发送同意卡：${service.ai.gate}", service.ai.gate is AiController.Gate.Consent)
+                assertFalse("同意前不读不存", "周末有空一起吃饭吗？" in records())
+                main { service.ai.acceptConsent() }
+                waitFor("帮回读到的存进记录，现在是 ${records()}", 1_500) { records().takeIf { "周末有空一起吃饭吗？" in it } }
+                main { service.ai.cancelHelpWait() }
+                assertFalse("记成看过", service.model.quick.hasNew)
+                open(service)
+                assertEquals("打开面板不重复存", listOf("周末有空一起吃饭吗？"), records())
+                main { service.model.closePanel() }
+            }
+        } finally {
+            runBlocking { if (agreed) PrivacyConsent.agree().join() else PrivacyConsent.revoke().join() }
+        }
+    }
+
+    /**
+     * 照 iOS 方案 A（design/clipboard-autosave CA1）：剪贴板一栏露出来那一下才读。面板开着时再复制，自动保存关着就不读不存，
+     * 关了面板再打开才存；剪贴板一栏收成竖条时不读，竖条上亮圆点，点竖条恢复后才存。截竖条圆点（172）。
+     */
+    @Test
+    fun clipboardReadOnlyWhenColumnShows() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            open(service)
+            copy("面板开着时复制的")
+            SystemClock.sleep(500)
+            instrumentation.waitForIdleSync()
+            assertFalse("面板开着、自动保存关着：不读不存，现在是 ${records()}", "面板开着时复制的" in records())
+            assertTrue("看得出有新复制的", service.model.quick.hasNew)
+            open(service)
+            waitFor("关了再打开面板才存，现在是 ${records()}") { records().takeIf { "面板开着时复制的" in it } }
+
+            // 剪贴板一栏收成竖条（分割线拖到最右），面板不关。
+            main { service.model.quick.changeSplit(1f) }
+            instrumentation.waitForIdleSync()
+            copy("竖条收着时复制的")
+            SystemClock.sleep(500)
+            instrumentation.waitForIdleSync()
+            assertFalse("竖条收着不读：${records()}", "竖条收着时复制的" in records())
+            assertTrue("竖条上亮圆点", service.model.quick.dotShown)
+            shot("172-quick-strip-dot")
+            main { service.model.quick.changeSplit(QuickSplit.STANDARD) }
+            waitFor("点竖条恢复后才存，现在是 ${records()}") { records().takeIf { "竖条收着时复制的" in it } }
+            main { service.model.closePanel() }
+        }
+    }
+
+    /** 长按「复制」一条记录是键盘自己写的剪贴板：开着自动保存也不挪到最前，帮回键不弹（iOS noteOwnCopy）。 */
+    @Test
+    fun copyingRecordIsNotNewCopy() {
+        aiConfig()
+        runBlocking { Prefs.edit { it[PrefKeys.clipboardAutoSave.key] = true } }
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            copy("第一条记录")
+            waitFor("存下第一条") { records().takeIf { "第一条记录" in it } }
+            copy("第二条记录")
+            waitFor("存下第二条") { records().takeIf { it.firstOrNull() == "第二条记录" } }
+            waitFor("对方的话复制过来，帮回键亮") { service.ai.helpShowsPending.takeIf { it } }
+            open(service)
+            val first = service.model.quick.clips.first { it.text == "第一条记录" }
+            main { service.model.clipAction(QuickPanelState.ClipAction.COPY, first) }
+            SystemClock.sleep(800)
+            instrumentation.waitForIdleSync()
+            assertEquals("复制一条记录不挪到最前", listOf("第二条记录", "第一条记录"), records())
+            assertFalse("剪贴板里换成键盘自己写的，帮回键收起", service.ai.helpShowsPending)
+            main { service.model.closePanel() }
+        }
+    }
+
+    /** iOS bug #34：App 里关掉润色，回到键盘：长按菜单里没有「帮回这条」，也不再为帮回去看复制。截关掉后的菜单（173）。 */
+    @Test
+    fun polishOffHidesHelpFromClip() {
+        aiConfig()
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            var service = service(scenario)
+            main { service.ai.reload() }
+            copy("周六一起吃饭吗")
+            open(service)
+            val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == "周六一起吃饭吗" } }
+            assertTrue("润色开着：有「帮回这条」", service.model.showsHelpFor(item))
+            main { service.model.closePanel() }
+
+            // App 里关掉润色（同一个进程，设置页写的就是这个值），回到键盘（重新开始输入时重读设置）。
+            runBlocking { AiServices.setNow("polishEnabled", JsonPrimitive(false)) }
+            restart(scenario, InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_UNSPECIFIED)
+            service = service(scenario)
+            copy("周日呢")
+            open(service)
+            val again = waitFor("记录里有新的一条") { service.model.quick.clips.firstOrNull { it.text == "周日呢" } }
+            assertFalse("关掉润色后不出「帮回这条」", service.model.showsHelpFor(again))
+            assertFalse("不再为帮回去看复制", service.ai.wantsCopyEvents)
+            assertFalse("帮回键不亮", service.ai.helpShowsPending)
+            main { service.model.quick.menu = again.id }
+            shot("173-quick-menu-polish-off")
+            main {
+                service.model.quick.menu = null
+                service.model.closePanel()
+            }
+        }
+    }
+
+    /**
+     * 长按「加到常用语」后不收键盘，接着打这句的拼音就能打出来（iOS refreshCandidatesAfterPhraseChange）。
+     * 原来要收起键盘再弹出才重写短语表。用一串平时打不出来的字（滇羲铎，dianxiduo）。
+     */
+    @Test
+    fun addToPhrasesTypesRightAway() {
+        val text = "滇羲铎"
+        try {
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                val service = service(scenario)
+                assertFalse("加之前打不出来", text in candidatesFor(service, "dianxiduo"))
+                copy(text)
+                open(service)
+                val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == text } }
+                main { service.model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
+                waitFor("存进常用词") { WordStore.words.value.firstOrNull { it.text == text } }
+                waitFor("放进常用语") { WordStore.phrases.value.firstOrNull { it.text == text } }
+                main { service.model.closePanel() }
+                // 短语表在引擎线程上重写，等它写完再打。
+                SystemClock.sleep(1_500)
+                instrumentation.waitForIdleSync()
+                val list = candidatesFor(service, "dianxiduo")
+                assertTrue("不收键盘接着打就有，现在是 $list", text in list)
+            }
+        } finally {
+            WordStore.saveWords(WordStore.words.value.filter { it.text != text })
+            WordStore.savePhrases(WordStore.phrases.value.filter { it.text != text })
+            waitFor("删掉测试加的词") { true.takeIf { WordStore.words.value.none { it.text == text } && WordStore.phrases.value.none { it.text == text } } }
         }
     }
 

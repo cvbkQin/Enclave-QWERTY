@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ime.keyboard
 import cn.enclavekb.enclave.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,7 +40,7 @@ interface QuickSource {
     var lastSeen: Long?
     /** 系统剪贴板里有文字时给出这次复制的描述；没有文字（空、图片）时为 null。 */
     fun peek(): ClipPeek?
-    /** 读出剪贴板里的文字（这时才读内容）。 */
+    /** 读出剪贴板里的文字（这时才读内容）。读不到（系统拒绝、读的时候出错、刚被清掉）时为 null，空剪贴板是 ""。 */
     fun readText(): String?
     /** 写进系统剪贴板，返回写完后的那次复制。 */
     fun copy(text: String): ClipPeek?
@@ -68,8 +69,12 @@ interface QuickSource {
 /**
  * 「常用 / 剪贴板」面板的状态和逻辑（iOS KeyboardModel+Clipboard.swift）。
  *
- * - 剪贴板一栏露出来时（打开面板、点竖条恢复）才读剪贴板：有新复制的文字就存成第一条，不粘贴。
+ * - 剪贴板一栏露出来那一下（打开面板、点竖条恢复）才读剪贴板：有新复制的文字就存成第一条，不粘贴。面板开着时又复制了、
+ *   剪贴板一栏收成竖条时，只看描述（[checkClipboard]，竖条上亮圆点），不读（iOS 方案 A，design/clipboard-autosave CA1 ④）。
  * - 「自动保存复制的内容」开着时：键盘显示中、一发现新复制的文字就读出来存（服务在剪贴板变了、键盘弹出时调 [autoSave]）。
+ * - 读不到（描述说有文字，读出来却是 null）不算看过，下次打开剪贴板一栏、点提示行还会读（iOS bug #51）。
+ * - 键盘自己写进剪贴板的（复制一条记录、复制 AI 的结果）不算新复制的内容，不存（[noteOwnCopy]，iOS noteOwnCopy）。
+ * - 点帮回时读到的剪贴板存进记录、记成看过，和自动保存开没开无关（[keepHelpRead]，iOS startHelpReply）。
  * - 带「敏感」标记的（密码管理器复制的）、纯数字（验证码、手机号）不存，最上面留一行「点一下粘贴」。
  * - 无痕输入框（IME_FLAG_NO_PERSONALIZED_LEARNING）和密码框里不存（[privateField]），一样留一行「点一下粘贴」。
  */
@@ -103,13 +108,31 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     var showing = false
     var historyEnabled by mutableStateOf(true)
         private set
+    /** 「自动保存复制的内容」开着（竖条圆点要看它）。 */
+    var autoSaveOn by mutableStateOf(false)
+        private set
+    /**
+     * 第几次打开面板（[load] 加一）。剪贴板一栏按它重新「露出来」：关了马上又开（同一帧里），一栏没离开过界面，
+     * 只按进出界面算的话这次打开就不读了。
+     */
+    var opened by mutableIntStateOf(0)
+        private set
+    /**
+     * 读剪贴板读不到的那次复制（iOS refusedChangeCount，bug #51）：描述说有文字，读出来却是 null（有的系统能单独拒绝读剪贴板）。
+     * 这一次不算看过；自动保存不再自己去读它（不然每次弹出、每次复制事件都读一遍），打开剪贴板一栏、点提示行照读。记下一次看过时清掉。
+     */
+    private var refusedStamp: Long? = null
 
     /** 最上面那一行「点一下粘贴」：像密码或验证码、记录关着、无痕输入框。 */
     val showsPrompt: Boolean get() = hasNew && (sensitive || !historyEnabled || privateField)
 
+    /** 剪贴板一栏收成竖条时，竖条右上角的圆点：有新复制的内容。开了自动保存就不亮（新复制的已经存下来了，iOS clipboardDotShown）。 */
+    val dotShown: Boolean get() = hasNew && !autoSaveOn
+
     /** 打开面板时读一次：常用语、剪贴板记录、显示方式、两栏比例。 */
     fun load() {
         historyEnabled = source.historyEnabled
+        autoSaveOn = source.autoSaveActive
         checkClipboard()
         clips = source.clips()
         phrases = source.phrases()
@@ -119,6 +142,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         newAfter = source.panelLeftAt.takeIf { it > 0 } ?: clock()
         menu = null
         clearArmed = false
+        opened += 1
     }
 
     /** 只看描述，不读内容：有没有新复制的、是不是带敏感标记。 */
@@ -131,12 +155,15 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     }
 
     /** 剪贴板一栏露出来了：记录开着、有新复制的文字就读出来存成第一条，不粘贴。 */
-    fun columnShown() = capture()
+    fun columnShown() = capture(auto = false)
 
     /** 自动保存（服务在键盘弹出、剪贴板变了时调）。返回存了没有。 */
-    fun autoSave(): Boolean = source.autoSaveActive && capture()
+    fun autoSave(): Boolean {
+        autoSaveOn = source.autoSaveActive
+        return autoSaveOn && capture(auto = true)
+    }
 
-    private fun capture(): Boolean {
+    private fun capture(auto: Boolean): Boolean {
         historyEnabled = source.historyEnabled
         val peek = source.peek()
         if (peek == null) {
@@ -149,14 +176,48 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         if (peek.sensitive) { markSensitive(peek.stamp); return false }
         // 同一次复制已经认出是验证码：不再读。
         if (sensitiveStamp == peek.stamp) return false
+        // 自动保存读过这一次、读不到：不再自己读（bug #51）。
+        if (auto && refusedStamp == peek.stamp) return false
         val text = source.readText()
-        if (text != null && ClipboardHistory.looksLikeDigits(text)) { markSensitive(peek.stamp); return false }
-        source.lastSeen = peek.stamp
-        hasNew = false
+        if (text == null) {
+            // 读不到：不记成看过，打开剪贴板一栏、点提示行还会再读（原来记成看过，这一次复制就漏存了）。
+            refusedStamp = peek.stamp
+            return false
+        }
+        if (ClipboardHistory.looksLikeDigits(text)) { markSensitive(peek.stamp); return false }
+        markSeen(peek.stamp)
         sensitive = false
-        if (text.isNullOrEmpty()) return false
+        // 空字符串（别的 App 清空了剪贴板）算看过，没什么可存的。
+        if (text.isEmpty()) return false
         clips = source.addClip(text)
         return true
+    }
+
+    /** 看过了这一次复制（存过、粘贴过、自己写进去的）。 */
+    private fun markSeen(stamp: Long) {
+        source.lastSeen = stamp
+        refusedStamp = null
+        hasNew = false
+    }
+
+    /** 键盘自己写了剪贴板（复制一条记录、复制 AI 的结果）：不算新复制的内容，自动保存、打开剪贴板一栏都不存它（iOS noteOwnCopy）。 */
+    fun noteOwnCopy() {
+        source.peek()?.let { markSeen(it.stamp) }
+        hasNew = false
+    }
+
+    /**
+     * 点帮回时读了剪贴板（iOS startHelpReply：读到的存进剪贴板记录、记成看过，自动保存开没开都一样）。
+     * 记录关着、无痕输入框、纯数字照安卓的规则不存（带敏感标记的帮回本来就不读）；都算看过，打开剪贴板一栏不再读这一次。
+     * 存的是去掉首尾空白的那段（和帮回用的一样）。
+     */
+    fun keepHelpRead(text: String) {
+        historyEnabled = source.historyEnabled
+        source.peek()?.let { markSeen(it.stamp) }
+        hasNew = false
+        sensitive = false
+        if (!historyEnabled || privateField || text.isEmpty() || ClipboardHistory.looksLikeDigits(text)) return
+        clips = source.addClip(text)
     }
 
     private fun markSensitive(stamp: Long) {
@@ -168,7 +229,12 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     fun pasteNew(commit: (String) -> Unit) {
         val peek = source.peek()
         val text = source.readText()
-        peek?.let { source.lastSeen = it.stamp }
+        if (peek != null && text == null) {
+            // 读不到（bug #51）：不粘贴，这一行留着、不算看过。
+            refusedStamp = peek.stamp
+            return
+        }
+        peek?.let { markSeen(it.stamp) }
         hasNew = false
         val save = !sensitive && historyEnabled && !privateField
         sensitive = false
@@ -190,7 +256,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
             }
             ClipAction.COPY -> {
                 // 自己写进去的不算「新复制的内容」。
-                source.copy(item.text)?.let { source.lastSeen = it.stamp }
+                source.copy(item.text)?.let { markSeen(it.stamp) }
                 hasNew = false
                 R.string.ime_copied
             }
