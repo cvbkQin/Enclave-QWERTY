@@ -54,13 +54,18 @@ struct KeyboardView: View {
             // 拼音显示在侧边（F12）时没有这一行，拼音在九宫格左列 / 全键盘候选栏左边的拼音键里。
             // iPad 选了 9 键、切到英文全键盘时也没有这一行（PK19：和 9 键同高，高度里不算拼音行）。
             if !model.pinyinSide && !padNine && !model.padNineEnglish {
-                ZStack {
+                // 拼音行压在候选栏上面一点：点击区往下伸 touchExtra（只伸点击区，显示和占的高度都不变），
+                // 点在拼音和候选中间偏上的地方算拼音。分栏（横屏九宫格）时下面不是候选栏，不伸。
+                let extra = split ? 0 : KeyboardMetrics.pinyinRowTouchExtra
+                ZStack(alignment: .top) {
                     if model.pinyinRowShown {
-                        PinyinRow(model: model)
+                        PinyinRow(model: model, touchExtra: extra)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: KeyboardMetrics.pinyinRowHeight)
+                .frame(height: KeyboardMetrics.pinyinRowHeight + extra, alignment: .top)
+                .padding(.bottom, -extra)
+                .zIndex(1.5)
             }
             if !split && !padNine {
                 ZStack {
