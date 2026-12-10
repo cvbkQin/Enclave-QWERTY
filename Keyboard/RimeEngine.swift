@@ -283,9 +283,9 @@ final class RimeEngine: InputEngine {
 
     func commitComposition() -> String? {
         guard session != 0 else { return nil }
-        // 九宫格的原始输入是数字，回车时上屏拼写栏里的拼音。
+        // 九宫格的原始输入是数字：上屏输入框里显示的那串（按了的键一个一个字母），不是首选补全出来的整拼（bug #60）。
         let raw = schema == RimeStore.nineKeySchemaID
-            ? composition.filter { $0 != " " && $0 != "'" }
+            ? NineKeySpelling.committed(composition: composition, raw: rawInput, from: selections.last?.end ?? 0)
             : takeString(enclave_rime_get_input(session))
         enclave_rime_clear(session)
         remainder = nil
