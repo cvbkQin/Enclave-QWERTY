@@ -144,6 +144,9 @@ enum KeyboardMetrics {
     /// 竖屏收着时总高 36 + 44 + 216 = 296。
     /// iPad 28（16:01 重定）。
     static var pinyinRowHeight: CGFloat { pad != nil ? 28 : (landscape ? 28 : 36) }
+    /// 拼音行的点击区往下伸进候选栏多少（只伸点击区，显示不变）：伸到拼音字和候选字两个中心的中线，点在哪边就算离哪边近的
+    /// （iPad、横屏 28 高的拼音行最难点中，伸得也最多）。iPhone 竖屏 2，横屏 2.5，iPad 4。
+    static var pinyinRowTouchExtra: CGFloat { max(0, (topRow - pinyinRowHeight) / 4) }
 
     /// AI 栏：展开键、✨ 润色、风格菜单、撤销重做，收起和展开都是这一行，紧贴按键上方。
     /// 横屏 38：键 32 居中，上面再加 boardTop 4，键盘上边到 AI 栏 7、AI 栏到第一行键 6（LN2）。
