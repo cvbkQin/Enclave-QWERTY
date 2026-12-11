@@ -87,10 +87,10 @@ fun Page(
                 title = {
                     if (androidOnly) {
                         // 标题太长时省略标题，角标一直显示全。
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row {
+                            Text(title, Modifier.weight(1f, fill = false).alignByBaseline(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.width(5.dp))
-                            AndroidOnlyMark(large = true)
+                            AndroidOnlyMark(LocalTextStyle.current.fontSize, large = true)
                         }
                     } else if (caption == null) {
                         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -254,10 +254,14 @@ fun SettingRow(
         Column(Modifier.weight(1f)) {
             if (badges != null || androidOnly) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        title,
+                        Modifier.weight(1f, fill = false).then(if (androidOnly) Modifier.alignByBaseline() else Modifier),
+                        style = MaterialTheme.typography.bodyLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                     if (androidOnly) {
                         Spacer(Modifier.width(4.dp))
-                        AndroidOnlyMark()
+                        AndroidOnlyMark(MaterialTheme.typography.bodyLarge.fontSize)
                     }
                     if (badges != null) {
                         Spacer(Modifier.width(6.dp))

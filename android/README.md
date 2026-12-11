@@ -39,7 +39,7 @@ cd android
 
 安卓独有、或只能在安卓上做的功能（iOS 没有、或 iOS 做不了，比如语音输入），App 里的入口都加一个经典的绿色安卓机器人的头做小角标（12-11 用户定，02 设计 `design/android-对齐/安卓独有角标/` 末尾「定版」一节）。整个 App 只用 `ui/AndroidOnlyMark.kt` 这一个组件，不另画：
 
-- 设置行：`SettingRow(androidOnly = true)`；首页卡片这类标题：紧跟标题放 `AndroidOnlyMark`，放在 `verticalAlignment = Alignment.CenterVertically` 的 Row 里，和标题上下居中。
+- 设置行：`SettingRow(androidOnly = true)`；首页卡片这类标题：同一个 Row 里紧跟标题放 `AndroidOnlyMark(标题字号)`，标题加 `Modifier.alignByBaseline()`，头就和标题的字上下居中。
 - 整页是安卓独有的：`Page(androidOnly = true)`，介绍文字下面加 `AndroidOnlyNote("安卓版独有：原因")`；页里的各行不再一行行标。
 - 共用页面里只有某一行是安卓独有的，就在那一行标。
 - 键盘上一律不标。

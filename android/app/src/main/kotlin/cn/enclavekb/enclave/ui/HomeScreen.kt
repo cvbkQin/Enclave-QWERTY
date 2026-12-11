@@ -145,10 +145,10 @@ private fun HomeCardHeader(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(16.dp), tint = color)
         Spacer(Modifier.width(6.dp))
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color)
+        Text(title, if (androidOnly) Modifier.alignByBaseline() else Modifier, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color)
         if (androidOnly) {
             Spacer(Modifier.width(4.dp))
-            AndroidOnlyMark()
+            AndroidOnlyMark(15.sp)
         }
         Spacer(Modifier.weight(1f))
         trailing()
