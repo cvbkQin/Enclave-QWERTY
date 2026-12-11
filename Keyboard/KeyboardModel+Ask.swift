@@ -11,7 +11,7 @@ extension KeyboardModel {
         hostCaret = currentHostCaret()
     }
 
-    private func currentHostCaret() -> HostCaret {
+    func currentHostCaret() -> HostCaret {
         HostCaret(before: proxy?.documentContextBeforeInput ?? "", after: proxy?.documentContextAfterInput ?? "",
                   selected: proxy?.selectedText ?? "")
     }
@@ -23,6 +23,8 @@ extension KeyboardModel {
     func hostSelectionChanged() {
         let previous = hostCaret
         hostCaret = currentHostCaret()
+        // 又打了字、挪了光标：AI 写的那段不在光标前了，撤销变灰（bug #59）。
+        refreshUndoState()
         guard aiExpanded, target == .instruction, previous != nil,
               Date().timeIntervalSince(lastProxyUse) > 0.5, Date().timeIntervalSince(askFocusedAt) > 0.8
         else { return }

@@ -117,8 +117,9 @@ extension KeyboardModel {
         }
         switch target {
         case .host:
-            editProxy?.deleteBackward()
+            // 删之前核对光标还在刚点的词后面（bug #57）。
             notePickDeleted()
+            editProxy?.deleteBackward()
             updateAutoShift()
         case .instruction:
             deleteInInstruction()
@@ -197,16 +198,18 @@ extension KeyboardModel {
         let before = choiceState
         let segmented = !engine.selections.isEmpty
         let text = engine.select(index)
-        if let text { commit(outputText(expandPhrase(text))) }
+        // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
+        let shown = text.map { outputText(expandPhrase($0)) }
+        if let shown { commit(shown) }
         if let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
         syncEngine()
         recordChoice(from: before)
         // 一次点完、不是首选的词才记：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-        if let text, index > 0, !segmented, !isComposing, chineseMode, target == .host {
-            recentPick = RecentPick(word: text, left: text.count, time: Date())
+        if let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
+            recentPick = RecentPick(word: text, caret: commitCaret(shown), time: Date())
         }
-        if let text, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
-            recentCorrection = corrected
+        if let text, let shown, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
+            recentCorrection = RecentCorrection(correction: corrected, caret: commitCaret(shown))
             recentPick = nil
         }
         if let text, !isComposing, chineseMode { showPredictions(after: text) }
@@ -224,15 +227,34 @@ extension KeyboardModel {
 
     // MARK: - 撤回纠错
 
+    struct RecentCorrection {
+        let correction: CommittedCorrection
+        /// 上屏的字和那时光标后的文字：按删除时核对光标还在它后面（bug #57）。
+        let caret: CommitCaret
+    }
+
+    /// 刚上屏了 text：记下光标后的文字，之后按删除时核对光标没被挪走。
+    private func commitCaret(_ text: String) -> CommitCaret {
+        CommitCaret(text: text, after: proxy?.documentContextAfterInput ?? "")
+    }
+
+    /// 光标还停在 caret 记的那段字后面：没点输入框别处、没选字、没换输入框。
+    private func isAtCaret(_ caret: CommitCaret) -> Bool {
+        let now = currentHostCaret()
+        return caret.isAtCaret(before: now.before, after: now.after, selected: now.selected)
+    }
+
     /// 纠正的词上屏后马上按删除：删掉这几个字，恢复成原样按的拼音，和 iOS 撤销自动更正一样；
     /// 同样的输入以后不再纠（CorrectionMemory.reject）。
+    /// 光标已经被挪走（点了输入框别处、选了字、换了输入框）就不撤回，照常删一个字：
+    /// 不然会在新位置删掉几个字、再冒出拼音（bug #57，07-4 移植时发现）。
     func undoCorrection() -> Bool {
-        guard let undo = recentCorrection else { return false }
+        guard let recent = recentCorrection else { return false }
         recentCorrection = nil
-        guard target == .host, !isComposing else { return false }
-        for _ in 0..<undo.text.count { editProxy?.deleteBackward() }
-        CorrectionMemory.reject(undo.typed)
-        engine.replaceInput(undo.typed, keeping: [])
+        guard target == .host, !isComposing, isAtCaret(recent.caret) else { return false }
+        for _ in 0..<recent.caret.text.count { editProxy?.deleteBackward() }
+        CorrectionMemory.reject(recent.correction.typed)
+        engine.replaceInput(recent.correction.typed, keeping: [])
         syncEngine()
         return true
     }
@@ -241,8 +263,8 @@ extension KeyboardModel {
 
     struct RecentPick {
         let word: String
-        /// 还剩几个字没被删。
-        var left: Int
+        /// 上屏的字里还没被删的部分，和上屏时光标后的文字：每删一个字先核对光标还在它后面（bug #57）。
+        var caret: CommitCaret
         let time: Date
     }
 
@@ -253,10 +275,15 @@ extension KeyboardModel {
 
     /// 点了候选后马上退格：删完整个词（中间没打别的、没挪光标）就当是点错了。
     /// librime 选一次就把词提到第一（点错「触达」后，再打 chu da 首选就成了「触达」），记下来等它再出现时忘掉。
+    /// 按删除、删字之前调用：光标被挪走了，删的就不是这个词（bug #57）。
     func notePickDeleted() {
         guard var pick = recentPick else { return }
-        pick.left -= 1
-        guard pick.left <= 0 else {
+        guard isAtCaret(pick.caret) else {
+            recentPick = nil
+            return
+        }
+        pick.caret.text.removeLast()
+        guard pick.caret.text.isEmpty else {
             recentPick = pick
             return
         }
@@ -545,6 +572,7 @@ extension KeyboardModel {
     }
 
     func refreshHostState() {
+        refreshUndoState()
         let hasText = proxy?.hasText ?? false
         var returnKey = proxy?.returnKeyType ?? .default
         #if DEBUG
@@ -1343,8 +1371,7 @@ extension KeyboardModel {
         } else if target == .host && isComposing {
             let previous = hasMarkedText ? lastMarkedText : ""
             // 九宫格：输入框里只写按了的键（一个键一个字母），不写首选补全出来的字母（按一下 4 显示 g，不是 gao），和系统九宫格一样。
-            let marked = showsNineKey ? Self.nineKeyTyped(composition: composition, raw: engine.rawInput,
-                                                           from: engine.selections.last?.end ?? 0) : composition
+            let marked = showsNineKey ? nineKeyTypedSpelling : composition
             editProxy?.setMarkedText(marked, selectedRange: NSRange(location: (marked as NSString).length, length: 0))
             hasMarkedText = true
             lastMarkedText = marked
@@ -1378,48 +1405,9 @@ extension KeyboardModel {
         }
     }
 
-    /// 九宫格的拼写（首选词的整拼，比如按了 4 是「gao」）截成真正按了的键：每个数字键配一个字母，补全出来的字母不要。
-    /// 分段选过的字（汉字）原样留着，它们用掉的键从 from（最后一个分段的结束位置）往后算；选过的拼音（raw 里的字母）照抄。
-    /// 纯函数，单元测试用。
-    static func nineKeyTyped(composition: String, raw: String, from: Int) -> String {
-        let keys = Array(raw.lowercased())
-        var p = min(max(from, 0), keys.count)
-        var out = ""
-        func digit(of letter: Character) -> Character? {
-            switch letter {
-            case "a"..."c": return "2"
-            case "d"..."f": return "3"
-            case "g"..."i": return "4"
-            case "j"..."l": return "5"
-            case "m"..."o": return "6"
-            case "p"..."s": return "7"
-            case "t"..."v": return "8"
-            case "w"..."z": return "9"
-            default: return nil
-            }
-        }
-        for c in composition {
-            if c.isASCII, c.isLetter {
-                let lower = Character(c.lowercased())
-                guard p < keys.count else { continue }
-                if keys[p] == "'" { p += 1 }
-                guard p < keys.count else { continue }
-                if keys[p] == lower || (keys[p].isNumber && digit(of: lower) == keys[p]) {
-                    out.append(c)
-                    p += 1
-                }
-                // 不对上就是补全出来的字母：不写，等下一个音节。
-            } else if c == " " || c == "'" {
-                if p < keys.count, keys[p] == "'" { p += 1 }
-                if p < keys.count, let last = out.last, last != " ", last != "'" { out.append(c) }
-            } else {
-                out.append(c)
-            }
-        }
-        // 对不上的键（拼写和按键不一致，不该出现）：别把按了的吞掉，退回原来的拼写。
-        let typedLetters = keys[min(max(from, 0), keys.count)...].filter { $0 != "'" }.count
-        let shownLetters = out.filter { $0.isASCII && $0.isLetter }.count
-        return shownLetters == typedLetters ? out.trimmingCharacters(in: .whitespaces) : composition
+    /// 九宫格输入框里显示的拼写：按了的键一个一个字母，分段选过的字原样（见 NineKeySpelling）。回车、切中英、收起键盘时上屏的也是它（bug #60）。
+    var nineKeyTypedSpelling: String {
+        NineKeySpelling.typed(composition: composition, raw: engine.rawInput, from: engine.selections.last?.end ?? 0)
     }
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。

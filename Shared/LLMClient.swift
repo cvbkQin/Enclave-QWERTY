@@ -9,7 +9,7 @@ struct ChatMessage: Codable, Equatable {
     static func assistant(_ text: String) -> ChatMessage { ChatMessage(role: "assistant", content: text) }
 }
 
-enum LLMError: LocalizedError {
+enum LLMError: AppError {
     case notConfigured
     case badURL(String)
     case http(Int, String)
@@ -18,7 +18,10 @@ enum LLMError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return L("还没有配置 API，请先打开飞地输入法 App 填写。", "No API set up yet. Open the Enclave app to add one.", "API が未設定です。Enclave アプリで設定してください。")
+        case .notConfigured:
+            // App 名跟 iPhone 的语言，和主屏幕上一样（bug #58）。
+            return L("还没有配置 API，请先打开\(Loc.nameInSettingsAfterHan) App 填写。", "No API set up yet. Open the \(Loc.nameInSettings) app to add one.",
+                     "API が未設定です。\(Loc.nameInSettings) アプリで設定してください。")
         case .badURL(let url): return L("API 地址不正确：\(url)", "Invalid API URL: \(url)", "API の URL が正しくありません：\(url)")
         case .http(let code, let body): return L("请求失败（HTTP \(code)）：\(body)", "Request failed (HTTP \(code)): \(body)", "リクエストに失敗しました（HTTP \(code)）：\(body)")
         case .timeout(let firstData):
@@ -95,8 +98,9 @@ enum LLMFailure: Equatable {
         case LLMError.http(let code, let body): return "\(provider) · HTTP \(code)\n\(body)"
         case LLMError.timeout(let firstData):
             return "\(provider) · " + (firstData ? "timeout (no data)" : "timeout (stalled)")
-        case let error as URLError: return "\(provider) · URLError \(error.code.rawValue)\n\(error.localizedDescription)"
-        default: return "\(provider)\n\(error.localizedDescription)"
+        // 系统错误只给错误码：系统的说明跟系统语言，会和 App 语言混在一起。
+        case let error as URLError: return "\(provider) · URLError \(error.code.rawValue)"
+        default: return "\(provider)\n" + errorText(error) { L("错误 \($0)", "Error \($0)", "エラー \($0)") }
         }
     }
 }

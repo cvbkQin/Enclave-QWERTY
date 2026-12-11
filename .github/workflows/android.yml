@@ -1,0 +1,162 @@
+name: Android
+
+# 安卓版（android/）：编拼音引擎（librime，按脚本哈希缓存）、准备词库数据、编 APK、跑单元测试，
+# 再在 x86_64 模拟器上跑仪器测试：引擎部署词库后 nihao → 你好（07-1），键盘里打 nihao + 空格上屏「你好」并记按键耗时（07-2）。
+# APK 作为构建产物上传，可以下载装到手机上。只在改到安卓相关的文件时跑，iOS 的改动不触发。
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - android/**
+      - Shared/Rime/**
+      - Configs/Rime/**
+      - scripts/build-dict.py
+      - scripts/fetch-rime.sh
+      - scripts/*android*
+      - .github/workflows/android.yml
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 编 APK 和跑模拟器放在同一个 job：模拟器测试要用同一份引擎静态库和词库，不用再编一遍。
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # librime 的静态库和 :engine 的 JNI 必须用同一个 NDK，版本写在 android/gradle.properties。
+      - name: Install NDK
+        run: |
+          ndk=$(sed -n 's/^enclave\.ndkVersion=//p' gradle.properties)
+          echo "NDK_VERSION=$ndk" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          command -v ninja || sudo apt-get install -y ninja-build
+
+      # 编完马上存缓存（不等整个 job 成功），后面的步骤失败了下次也不用重编。
+      - name: Restore librime
+        id: librime
+        uses: actions/cache/restore@v5
+        with:
+          path: android/engine/prebuilt
+          key: librime-android-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-librime-android.sh') }}
+      - name: Build librime (NDK)
+        if: steps.librime.outputs.cache-hit != 'true'
+        run: |
+          start=$(date +%s)
+          bash ../scripts/build-librime-android.sh
+          echo "### librime 冷编用时：$(( $(date +%s) - start )) 秒" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save librime
+        if: steps.librime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: android/engine/prebuilt
+          key: ${{ steps.librime.outputs.cache-primary-key }}
+
+      - name: Rime data (assets)
+        run: bash ../scripts/fetch-rime-android.sh
+
+      - uses: gradle/actions/setup-gradle@v5
+      # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
+      - name: Dev signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEV_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_DEV_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::notice::没配 ANDROID_DEV_KEYSTORE，APK 用临时 debug 签名，装到手机上不能覆盖之前的版本"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dev.jks"
+          echo "ENCLAVE_DEV_KEYSTORE=$RUNNER_TEMP/dev.jks" >> "$GITHUB_ENV"
+          echo "ENCLAVE_DEV_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      # sherpa-onnx 从源码编（关 TTS，不带 GPL 的 espeak-ng），结果按脚本哈希缓存；冷编一次十几分钟。
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/enclave-sherpa-onnx
+          key: sherpa-onnx-android-${{ hashFiles('scripts/build-sherpa-onnx-android.sh') }}
+      - name: sherpa-onnx libs (voice, 07-3)
+        working-directory: .
+        run: |
+          sudo apt-get install -y ninja-build >/dev/null
+          bash scripts/build-sherpa-onnx-android.sh
+      - name: Build debug APK and run unit tests
+        run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
+      - name: Sizes
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk)
+          {
+            echo "### APK 大小：debug（arm64 + x86_64）$(du -k "$apk" | cut -f1) KB，手机试用包（release，arm64）$(du -k app/build/outputs/apk/release/*.apk | cut -f1) KB"
+            echo
+            echo "| 文件 | 解压后 | APK 里（压缩） |"
+            echo "| --- | --- | --- |"
+            unzip -v "$apk" 'lib/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
+            unzip -v "$apk" 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { u += $1; c += $3 } END { printf "| assets/rime/（词库） | %d KB | %d KB |\n", u/1024, c/1024 }'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: enclave-android-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+      # 给手机装的包：不可调试、只带 arm64-v8a，比 debug 包小、打字更接近正式版。
+      - uses: actions/upload-artifact@v5
+        with:
+          name: enclave-android-phone-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: android
+          script: |
+            adb logcat -c
+            # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
+            adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+      - name: Timing summary
+        if: always()
+        run: |
+          [ -f ../emulator-logcat.txt ] || exit 0
+          {
+            echo "### 模拟器（x86_64，API 34）：部署和按键耗时"
+            echo '```'
+            grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 失败时把测试结果和相关日志直接打进日志里（构建产物要登录才能下，看日志最快）。
+      - name: Test failures
+        if: failure()
+        run: |
+          for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
+            [ -f "$f" ] && { echo "== $f"; grep -A30 -E '<failure|<error' "$f" | head -80; }
+          done
+          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
+          exit 0
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: emulator-test-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/androidTests/
+            emulator-logcat.txt
+          retention-days: 14

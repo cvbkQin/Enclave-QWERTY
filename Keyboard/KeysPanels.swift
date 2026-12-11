@@ -609,8 +609,8 @@ struct PhraseColumn: View {
         VStack(spacing: 5) {
             Text(L("还没有键盘常用语", "No keyboard phrases yet", "キーボードの定型文はまだありません"))
                 .font(.system(size: 14, weight: .semibold))
-            Text(L("在飞地输入法 App 的 键盘 › 键盘常用语 里添加", "Add them in Enclave under Keyboard › Keyboard Phrases.",
-                   "Enclave の キーボード › キーボードの定型文 で追加できます。"))
+            Text(L("在\(Loc.nameInSettingsAfterHan) App 的 键盘 › 键盘常用语 里添加", "Add them in \(Loc.nameInSettings) under Keyboard › Keyboard Phrases.",
+                   "\(Loc.nameInSettings) の キーボード › キーボードの定型文 で追加できます。"))
                 .font(.system(size: 12))
                 .foregroundStyle(Color.secondary)
                 .multilineTextAlignment(.center)
@@ -628,6 +628,11 @@ struct PhraseColumn: View {
 /// （拼不成排第一、拼得成排第二）；九宫格放在最前，后面一道细竖线再接第一个字的读法。
 struct PinyinRow: View {
     @ObservedObject var model: KeyboardModel
+    /// 点击区往下多伸的高度（KeyboardView 里这一行压在候选栏上面这么多）：拼音选项的点击区伸进去，字和细线还在原来的位置。
+    var touchExtra: CGFloat = 0
+    /// 拼音选项一行有多宽、选项加起来多宽：最后一项右边的空白点了也算最后一项。
+    @State private var rowWidth: CGFloat = 0
+    @State private var itemsWidth: CGFloat = 0
 
     var body: some View {
         if !model.showsNineKey, let scheme = model.doublePinyin {
@@ -662,6 +667,10 @@ struct PinyinRow: View {
                 .lineLimit(1)
             }
             .buttonStyle(FullPinyinKeyStyle())
+            // 浅键帽 28 高，点击区上下伸满拼音行、再往下伸进候选栏 touchExtra，左右各伸半条间距。
+            .contentShape(ExpandedHitShape(top: max(0, KeyboardMetrics.pinyinRowHeight - 28) / 2,
+                                           bottom: max(0, KeyboardMetrics.pinyinRowHeight - 28) / 2 + touchExtra,
+                                           horizontal: 5))
             .disabled(!model.canCommitFullPinyin)
             .accessibilityHint(L("上屏全拼", "Insert the full pinyin", "ピンインをそのまま入力"))
             if !raw.isEmpty {
@@ -697,6 +706,7 @@ struct PinyinRow: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) { bottomLine }
+        .padding(.bottom, touchExtra)
     }
 
     /// 全拼：平时就是引擎的拼写；有拼不成的键对、又没分段选过时，按键对自己拼（拼得成的换成全拼，拼不成的照写按键标红：ni bz）。
@@ -766,37 +776,68 @@ struct PinyinRow: View {
     private var optionsBody: some View {
         let nine = model.showsNineKey
         let reading = model.correctedReading
+        let options = nine ? model.pinyinOptions : model.pinyinRowSegmentations
+        func choose(_ syllable: String) {
+            if !nine, let reading, syllable == reading.text {
+                model.chooseCorrectedReading(syllable)
+            } else if nine {
+                model.choosePinyin(syllable)
+            } else {
+                model.chooseSegmentation(syllable)
+            }
+        }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 0) {
-                // 输入框不认标记文字（NM1）：整串拼音放在最左边，后面一道竖线再接平时的拼音选项。
-                if let pinyin = model.offFieldPinyin {
-                    OffFieldPinyinText(text: pinyin)
-                        .padding(.horizontal, 10)
-                        .frame(maxHeight: .infinity)
-                    Rectangle().fill(Self.dividerColor).frame(width: 1, height: 18).padding(.horizontal, 2)
-                }
-                if nine, let reading {
-                    item(reading.text, marked: reading.marked) { model.chooseCorrectedReading(reading.text) }
-                    Rectangle().fill(Self.dividerColor).frame(width: 1, height: 18).padding(.horizontal, 2)
-                }
-                ForEach(nine ? model.pinyinOptions : model.pinyinRowSegmentations, id: \.self) { syllable in
-                    if !nine, let reading, syllable == reading.text {
-                        item(syllable, marked: reading.marked) { model.chooseCorrectedReading(syllable) }
-                    } else {
-                        item(syllable, marked: []) { nine ? model.choosePinyin(syllable) : model.chooseSegmentation(syllable) }
+                HStack(spacing: 0) {
+                    // 输入框不认标记文字（NM1）：整串拼音放在最左边，后面一道竖线再接平时的拼音选项。
+                    if let pinyin = model.offFieldPinyin {
+                        OffFieldPinyinText(text: pinyin)
+                            .padding(.horizontal, 10)
+                            .frame(maxHeight: .infinity)
+                            .padding(.bottom, touchExtra)
+                        divider
+                    }
+                    if nine, let reading {
+                        item(reading.text, marked: reading.marked) { model.chooseCorrectedReading(reading.text) }
+                        divider
+                    }
+                    ForEach(options, id: \.self) { syllable in
+                        if !nine, let reading, syllable == reading.text {
+                            item(syllable, marked: reading.marked) { choose(syllable) }
+                        } else {
+                            item(syllable, marked: []) { choose(syllable) }
+                        }
                     }
                 }
+                .background(GeometryReader { Color.clear.preference(key: PinyinItemsWidthKey.self, value: $0.size.width) })
+                // 最后一项右边的空白：点了算最后一项（离它最近）。至少 36 宽，就是原来右边留的那一截（滚到头时最后一项不压在渐隐下面）。
+                Color.clear
+                    .frame(width: max(36, rowWidth - itemsWidth - 4))
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if let last = options.last { choose(last) } }
             }
             .padding(.leading, 4)
-            .padding(.trailing, 36)
             .background(ImmediateTouches())
         }
+        // 选项一屏放得下时不让它左右弹：点的时候手指稍微一滑，不会变成拖动、把这一下吞掉。
+        .scrollBouncesOnlyWhenNeeded()
+        .background(GeometryReader { Color.clear.preference(key: PinyinRowWidthKey.self, value: $0.size.width) })
+        .onPreferenceChange(PinyinItemsWidthKey.self) { itemsWidth = $0 }
+        .onPreferenceChange(PinyinRowWidthKey.self) { rowWidth = $0 }
         .hidingScrollEdgeEffect()
         .mask(HStack(spacing: 0) {
             Color.black
             LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36)
         })
-        .overlay(alignment: .bottom) { bottomLine }
+        .overlay(alignment: .bottom) { bottomLine.padding(.bottom, touchExtra) }
+    }
+
+    /// 拼音选项之间的竖线，和字一样在拼音行里居中（不算往下伸的那截）。
+    private var divider: some View {
+        Rectangle().fill(Self.dividerColor).frame(width: 1, height: 18).padding(.horizontal, 2)
+            .frame(maxHeight: .infinity)
+            .padding(.bottom, touchExtra)
     }
 }
 
@@ -804,12 +845,14 @@ extension PinyinRow {
     private func item(_ text: String, marked: Set<Int>, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             // 每项左右 14、最窄 44（单字母 h、g、i 也好点中），点击区占满整行高。
+            // 字在拼音行里居中；点击区再往下伸 touchExtra（压在候选栏上面那一截）。
             label(text, marked: marked)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 44, maxHeight: .infinity)
+                .padding(.bottom, touchExtra)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PinyinPressStyle())
+        .buttonStyle(PinyinPressStyle(touchExtra: touchExtra))
     }
 
     /// 改过的字母连成几段，每段主色字、浅紫底（圆角 4，底往两边各出 1，字距不变）。
@@ -1297,6 +1340,9 @@ struct ClipMenu: View {
 /// 拼音行一项按下：字变淡（和候选栏按下一样 45%），后面一块圆角 6 的浅色底（比字左右各宽 6，上下离行边 4）。
 /// 以前用 KeyPressStyle（只调亮度），浅色模式下黑字调暗看不出来，点了不知道点到没有（11-13 真机录屏）。
 private struct PinyinPressStyle: ButtonStyle {
+    /// 点击区往下伸的那截不画按下的底色，底色还在拼音行里。
+    var touchExtra: CGFloat = 0
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.45 : 1)
@@ -1306,12 +1352,47 @@ private struct PinyinPressStyle: ButtonStyle {
                         .fill(PinyinRow.pressedFill)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
+                        .padding(.bottom, touchExtra)
                 }
             }
     }
 }
 
 /// 把外面那层滚动视图的「按住一会儿才算按下」关掉（和候选栏 CandidateStripView 一样），快点一下也马上显示按下的样子；左右滑照样能滚。
+/// 点击区比显示的大：四边往外伸（只管点击，不画）。
+struct ExpandedHitShape: Shape {
+    var top: CGFloat = 0
+    var bottom: CGFloat = 0
+    var horizontal: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - horizontal, y: rect.minY - top,
+                    width: rect.width + horizontal * 2, height: rect.height + top + bottom))
+    }
+}
+
+private struct PinyinItemsWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+private struct PinyinRowWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+private extension View {
+    /// 内容一屏放得下时不左右弹（iOS 16.4 起；更早的系统照旧）。
+    @ViewBuilder
+    func scrollBouncesOnlyWhenNeeded() -> some View {
+        if #available(iOS 16.4, *) {
+            scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        } else {
+            self
+        }
+    }
+}
+
 private struct ImmediateTouches: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView { Probe() }
     func updateUIView(_ uiView: UIView, context: Context) {}

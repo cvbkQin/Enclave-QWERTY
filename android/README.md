@@ -1,0 +1,34 @@
+# 飞地输入法 安卓版
+
+安卓移植（线程 07）。方案见项目文件 `research/android/README.md` 和「飞地输入法安卓版移植方案（07）」文档。
+
+## 模块
+
+| 模块 | 内容 |
+| --- | --- |
+| `:app` | 主 App（启用引导、词库部署、设置）和输入法服务 `EnclaveImeService`。P1 再把输入法拆成 `:ime` |
+| `:engine` | 拼音引擎：librime 1.16.1 + lua、octagram、predict 插件（NDK 编译），JNI 复用 iOS 的 `Shared/Rime/EnclaveRime.c`；对外接口 `RimeEngine` |
+| `:voice` | 语音输入：本地识别（sherpa-onnx + SenseVoice）和用户自己配 Key 的云端识别；对外接口 `SpeechRecognizer` |
+
+## 编译
+
+CI（`.github/workflows/android.yml`）在 ubuntu 上编 APK，产物在 Actions 运行页的 Artifacts 里下载。
+
+本地：装 Android Studio（带 SDK），装 `android/gradle.properties` 里 `enclave.ndkVersion` 那个版本的 NDK，然后
+
+```bash
+bash scripts/build-librime-android.sh     # 拼音引擎静态库 → android/engine/prebuilt/（第一次 10–30 分钟）
+bash scripts/fetch-rime-android.sh        # 词库数据 → android/app/src/main/assets/rime/
+cd android
+./gradlew assembleDebug
+./gradlew connectedDebugAndroidTest       # 连着模拟器或手机：部署词库，nihao → 你好
+```
+
+## 拼音引擎（:engine）
+
+- `scripts/build-librime-android.sh`：librime 1.16.1 + librime-lua、octagram、predict（版本跟 iOS 的 `scripts/build-librime.sh` 一样，lua 钉在一个提交上），依赖 leveldb、marisa-trie、yaml-cpp、opencc（不要它的词典数据）、Boost（只要头文件），都编成静态库。`--host` 给本机 Linux 编一份，用来快速验证脚本。
+- `engine/src/main/cpp/`：`libenclave_rime.so` = 上面的静态库 + iOS 同一份 `Shared/Rime/EnclaveRime.c` + JNI。`compat/CoreFoundation/` 代替 iOS 上读版本号的那几行，共用的 `.c` 一行不改。
+- `LibrimeEngine`（实现 `RimeEngine`）：一个进程只建一个，所有调用放在同一个引擎线程上。
+- 词库：`assets/rime/` 由 `scripts/fetch-rime-android.sh` 生成，带 `data_version.txt`；主 App 的 `RimeDeployer` 拷到私有目录并部署，`RimeRuntime.engineFactory` 用的就是 `LibrimeEngine`。
+
+版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk 37.2、targetSdk 36、minSdk 26（Android 8.0）。

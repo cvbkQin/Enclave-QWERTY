@@ -12,6 +12,8 @@ import SwiftUI
 struct StyleKey: View {
     @ObservedObject var model: KeyboardModel
     let row: KeyboardModel.AIRow
+    /// 至少这么宽：iPad 9 键功能键那一列要和别的键一样宽（竖屏 86、横屏 94）；nil 按内容宽（iPhone AI 栏）。
+    var minWidth: CGFloat? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var answer: Bool { row == .answerStyles }
@@ -27,12 +29,12 @@ struct StyleKey: View {
         // 「复制后弹出帮回键」关着、有待回的复制（T96 图 ⑤⑥）：只把 ✨ 换成彩色帮回 logo，底色、字都不变。
         let helpLogo = !answer && model.polishKeyHelpLogo
         let title = Self.title(model, answer: answer)
-        let layout = Self.layout(title: title)
+        let layout = Self.layout(title: title, minWidth: minWidth)
         ZStack(alignment: .leading) {
             KeySuccessClock(since: running ? nil : success, reduced: !fullMotion) { fx in
                 Self.face(answer: answer, title: title, open: open, running: running, glowing: fullMotion,
                           fx: fx, failed: failed, faded: !answer && (model.aiBlocked || model.aiQuotaUsed), helpLogo: helpLogo,
-                          doneAt: success)
+                          doneAt: success, minWidth: minWidth)
             }
             .overlay {
                 // 执行中文字周围闪 7 颗小星（对齐清单第 63 条）；减弱动态效果、关了发光动画时不放。
@@ -104,10 +106,13 @@ struct StyleKey: View {
     }
 
     /// 按内容宽（AK4，v309 收紧）：左内边 9、图标 16、间距 3、名字 14pt、竖线左边 5、竖线 1、⌄ 区 24。
-    static func layout(title: String) -> Layout {
+    /// minWidth 比内容宽时（iPad 9 键横屏那一列 94）：多出来的加在竖线左边，图标和名字在左边那段里居中，⌄ 区宽度不变。
+    static func layout(title: String, minWidth: CGFloat? = nil) -> Layout {
         let textWidth = keyTextWidth(title)
-        let dividerX = 9 + 16 + 3 + textWidth + 5
-        return Layout(iconX: 17, textX: 28, textWidth: textWidth, dividerX: dividerX,
+        let natural = 9 + 16 + 3 + textWidth + 5
+        let extra = max((minWidth ?? 0) - (natural + 1 + chevronZone), 0)
+        let dividerX = natural + extra
+        return Layout(iconX: 17 + extra / 2, textX: 28 + extra / 2, textWidth: textWidth, dividerX: dividerX,
                       chevronX: dividerX + 1 + chevronZone / 2 - 1, width: dividerX + 1 + chevronZone)
     }
 
@@ -115,9 +120,9 @@ struct StyleKey: View {
     /// 执行中 logo 动、键下同色投影（不再换成白色方块）；fx 是成功动效这一刻的样子；failed：红底「↻ 重试」。
     static func face(answer: Bool, title: String, open: Bool = false, running: Bool = false, glowing: Bool = false,
                      fx: KeySuccessFrame? = nil, failed: Bool = false, faded: Bool = false, helpLogo: Bool = false,
-                     doneAt: Date? = nil) -> some View {
+                     doneAt: Date? = nil, minWidth: CGFloat? = nil) -> some View {
         let h = KeyboardMetrics.chipHeight
-        let layout = Self.layout(title: title)
+        let layout = Self.layout(title: title, minWidth: minWidth)
         let animating = running || fx?.logoAnimating == true
         let bounce = fx?.logoScale ?? 1
         return ZStack(alignment: .topLeading) {

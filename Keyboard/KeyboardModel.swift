@@ -250,7 +250,7 @@ final class KeyboardModel: ObservableObject {
     /// 九宫格选过的拼音、分段选过的词，按先后排；退格先撤回最后一步（见 undoLastChoice）。
     var choiceSteps: [ChoiceStep] = []
     /// 刚选了纠正的词上屏；紧接着按删除就撤回成原样的拼音（见 undoCorrection）。
-    var recentCorrection: CommittedCorrection?
+    var recentCorrection: RecentCorrection?
     /// 刚从候选里点了不是首选的词上屏；接着被退格整个删掉，就当是点错了（见 notePickDeleted）。
     var recentPick: RecentPick?
     /// 点错又删掉的词：引擎已经学到了它，再打同样的拼音时会排第一，那时把这次学的忘掉。
@@ -1799,26 +1799,35 @@ final class KeyboardModel: ObservableObject {
 
     func undo() {
         endCoach()
-        guard let edit = undoStack.popLast(), let proxy = editProxy else { return }
+        // 点的时候再核对一次光标还在 AI 写的那段后面：按钮还没来得及灰掉就点了，也不会删错（bug #59）。
+        guard let edit = undoStack.last, caretFollows(edit.inserted, edit), let proxy = editProxy else {
+            updateUndoState()
+            return
+        }
+        undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.original) }
         redoStack.append(edit)
         markSessionUsed(nil)
         resultUse = nil
         resultUses.remove(edit.use)
-        updateUndoState()
+        updateUndoState(verify: false)
     }
 
     func redo() {
         endCoach()
-        guard let edit = redoStack.popLast(), let proxy = editProxy else { return }
+        guard let edit = redoStack.last, caretFollows(edit.original, edit), let proxy = editProxy else {
+            updateUndoState()
+            return
+        }
+        redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted) }
         undoStack.append(edit)
         markSessionUsed(edit.use)
         resultUse = edit.use
         resultUses.insert(edit.use)
-        updateUndoState()
+        updateUndoState(verify: false)
     }
 
     /// 删掉光标前的 old，再写入 new。
@@ -1895,9 +1904,10 @@ final class KeyboardModel: ObservableObject {
         resultUse = use
         resultUses.insert(use)
         resultStale = false
-        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use))
+        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use,
+                                   afterAtEdit: proxy?.documentContextAfterInput ?? ""))
         redoStack.removeAll()
-        updateUndoState()
+        updateUndoState(verify: false)
         focusHostAfterResult()
     }
 
@@ -1909,16 +1919,34 @@ final class KeyboardModel: ObservableObject {
         SessionStore.save(session)
     }
 
-    private func updateUndoState() {
-        canUndo = !undoStack.isEmpty
-        canRedo = !redoStack.isEmpty
+    /// 撤销、重做只在光标还停在 AI 改的那段后面时能点（bug #59）：改完以后又打了字、点了别处、选了字，按记下的字数删会删错地方，
+    /// 这时按钮变灰；光标挪回原处又能点。刚改完时信自己（verify: false，系统给的光标前后文字有时慢一拍），
+    /// 之后对方输入框一变、松开按键就核对一次（refreshUndoState），点的时候再核对一次。
+    private func updateUndoState(verify: Bool = true) {
+        let undo = undoStack.last.map { !verify || caretFollows($0.inserted, $0) } ?? false
+        let redo = redoStack.last.map { !verify || caretFollows($0.original, $0) } ?? false
+        if undo != canUndo { canUndo = undo }
+        if redo != canRedo { canRedo = redo }
+    }
+
+    /// 对方输入框变了、松开了按键：核对撤销、重做还能不能点。没撤销记录时不读输入框。
+    func refreshUndoState() {
+        guard !undoStack.isEmpty || !redoStack.isEmpty else { return }
+        updateUndoState()
+    }
+
+    /// 光标前是 text、光标后还是改完时那样、没选中文字。
+    private func caretFollows(_ text: String, _ edit: FieldEdit) -> Bool {
+        guard let afterAtEdit = edit.afterAtEdit else { return true }
+        return FieldSpan.caretFollows(text, afterAtEdit: afterAtEdit, before: proxy?.documentContextBeforeInput ?? "",
+                                      after: proxy?.documentContextAfterInput ?? "", selected: proxy?.selectedText ?? "")
     }
 
     #if DEBUG
     /// 模拟器截图用：让撤销、重做都可点。
     func loadDebugUndo() {
-        undoStack = [FieldEdit(inserted: "", original: "", use: .replaced)]
-        redoStack = [FieldEdit(inserted: "", original: "", use: .replaced)]
+        undoStack = [FieldEdit(inserted: "", original: "", use: .replaced, afterAtEdit: nil)]
+        redoStack = [FieldEdit(inserted: "", original: "", use: .replaced, afterAtEdit: nil)]
         updateUndoState()
     }
     #endif
@@ -1980,6 +2008,8 @@ private struct FieldEdit {
     var inserted: String
     var original: String
     var use: KeyboardModel.ResultUse
+    /// 改完时光标后的文字，撤销、重做前核对光标没挪（bug #59）；nil 不核对（截图用的假记录）。
+    var afterAtEdit: String?
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。

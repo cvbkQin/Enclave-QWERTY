@@ -59,6 +59,16 @@ enum Loc {
             ?? bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Enclave"
     }
 
+    /// 让用户去打开 App 的中文句子里、紧跟在汉字后面（没加「」）的 App 名，和主屏幕上一样跟 iPhone 的语言（bug #58）：
+    /// 系统是英文、日文时是「Enclave」，前面空一格（「打开 Enclave App」）；中文系统是「飞地输入法」，照旧紧挨着（「打开飞地输入法 App」）。
+    static var nameInSettingsAfterHan: String { spacedAfterHan(nameInSettings) }
+
+    /// 拉丁字母开头的名字前面空一格，汉字开头的不空。纯函数，单元测试用。
+    static func spacedAfterHan(_ name: String) -> String {
+        guard let first = name.first, first.isASCII else { return name }
+        return " " + name
+    }
+
     /// 日期、价格等格式化用的地区。
     static var locale: Locale {
         switch current {
@@ -82,6 +92,23 @@ enum Loc {
         formatter.dateStyle = .long
         return formatter.string(from: date)
     }
+}
+
+/// 系统错误的错误码，放进提示里（「错误 -1011」「错误 NSPOSIXErrorDomain 2」）：系统给的 localizedDescription 跟系统语言，
+/// 不跟 App 里选的语言，日文界面会夹一句中文；说明用 L(...) 自己写，后面只带错误码（12-07 用户：使用上明显的问题小版本就修）。
+func errorCode(_ error: Error) -> String {
+    let ns = error as NSError
+    return ns.domain == NSURLErrorDomain ? "\(ns.code)" : "\(ns.domain) \(ns.code)"
+}
+
+/// 我们自己的错误：errorDescription 已经用 L(...) 按 App 语言写好，提示里直接用。
+protocol AppError: LocalizedError {}
+
+/// 提示里的错误说明：我们自己的错误（AppError）用它写好的说明；系统的错误不用 localizedDescription（跟系统语言），
+/// 由 what 按 App 语言写一句，带上错误码。
+func errorText(_ error: Error, _ what: (String) -> String) -> String {
+    if let own = error as? AppError, let text = own.errorDescription { return text }
+    return what(errorCode(error))
 }
 
 /// 三种语言的文字写在一起，按当前语言取一个。术语按 design/keyboard/v3/英文对照表.md。
