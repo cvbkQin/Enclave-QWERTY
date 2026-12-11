@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  安卓独有功能的角标：只用经典安卓机器人的头（12-11，T127，H 版，和整个机器人 F 版用 debug 开关比较）。
+  取自同一个 ic_android（Google 的 Material Design Icons 3.0.2，Apache-2.0）里头和眼睛那两段路径，没改形状：
+  原路径里头那段是相对坐标起笔（m-4.97-5.84，接在右胳膊后面），这里换成同一点的绝对坐标 M15.53 2.16；
+  只留头（原来 24×24 里的 x 6–18、y 0–7），颜色用经典黄绿 #A4C639，眼睛挖空透出底色。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="7dp"
+    android:viewportWidth="12"
+    android:viewportHeight="7">
+    <group android:translateX="-6">
+        <path
+            android:fillColor="#A4C639"
+            android:pathData="M15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 1.23 12.95 1 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 5.01 6 7h12c0-1.99-.97-3.75-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z" />
+    </group>
+</vector>

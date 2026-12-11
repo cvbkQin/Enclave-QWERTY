@@ -196,8 +196,10 @@ fun VoiceScreen(onBack: () -> Unit) {
         }
     }
     val megabytes = (SenseVoiceModel.totalSize / 1_000_000).toString()
-    Page(stringResource(R.string.voice_title), onBack) {
+    // 整页是安卓独有的：顶栏标题带大号的安卓独有角标，介绍下面一行说为什么；页里的各行不再一行行标（02 AB3）。
+    Page(stringResource(R.string.voice_title), onBack, androidOnly = true) {
         Note(stringResource(R.string.voice_intro, megabytes))
+        AndroidOnlyNote(stringResource(R.string.android_only_voice))
         Group(footer = status) {
             SettingRow(
                 stringResource(R.string.voice_mic),

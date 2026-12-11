@@ -134,11 +134,22 @@ private fun HomeCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = nul
 
 /** 卡片头：彩色小图标 + 半粗标题，同一颜色；右边可放一段。 */
 @Composable
-private fun HomeCardHeader(@DrawableRes icon: Int, title: String, color: Color, trailing: @Composable RowScope.() -> Unit = {}) {
+private fun HomeCardHeader(
+    @DrawableRes icon: Int,
+    title: String,
+    color: Color,
+    /** 安卓独有功能的卡片：标题后面隔 4 放安卓独有角标，顶端对齐（02 AB1）。 */
+    androidOnly: Boolean = false,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(16.dp), tint = color)
         Spacer(Modifier.width(6.dp))
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color)
+        if (androidOnly) {
+            Spacer(Modifier.width(4.dp))
+            AndroidOnlyMark(Modifier.align(Alignment.Top))
+        }
         Spacer(Modifier.weight(1f))
         trailing()
     }
@@ -326,7 +337,8 @@ private fun VoiceCard(onClick: () -> Unit) {
     val cloud = remember(tick) { AiServices.cloudVoice() != null }
     val ready = cloud || SenseVoiceModel.isInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
     HomeCard(onClick = onClick) {
-        HomeCardHeader(R.drawable.ic_mic, stringResource(R.string.voice_title), EnclaveColors.green) {
+        // 语音输入是安卓独有的（iOS 的键盘扩展用不了麦克风），标安卓独有角标（12-11 用户定，02 AB1）。
+        HomeCardHeader(R.drawable.ic_mic, stringResource(R.string.voice_title), EnclaveColors.green, androidOnly = true) {
             Text(stringResource(if (cloud) R.string.home_voice_cloud else R.string.home_voice_local), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,6 +362,7 @@ fun VoiceRow(onClick: () -> Unit) {
     SettingRow(
         stringResource(R.string.voice_title), icon = R.drawable.ic_mic, iconColor = Color(0xFF34C759),
         value = stringResource(if (ready) R.string.voice_ready else R.string.voice_not_ready),
+        androidOnly = true,
         onClick = onClick,
     )
 }

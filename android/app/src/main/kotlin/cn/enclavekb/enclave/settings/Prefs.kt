@@ -86,6 +86,8 @@ object PrefKeys {
         val name: String get() = key.name
     }
 
+    // 安卓独有角标试验（12-11，T127）：true 只用机器人的头（H），false 整个机器人（F）。测试工具里切换，定了以后删掉。安卓自己的，iOS 没有。
+    val androidMarkHead = Bool("debug.androidMarkHead", false)
     // Shared/Predictor.swift
     val prediction = Bool("prediction.enabled", true)
     val predictionEnglish = Bool("prediction.english", true)

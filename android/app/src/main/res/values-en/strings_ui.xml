@@ -579,6 +579,8 @@
     <string name="dict_download_rest">Download the other %1$s (about %2$s)</string>
     <string name="dict_download_rest_note">Just get the categories you\'ll actually use.</string>
     <string name="amount_n">%1$s</string>
+    <string name="android_only">Android only</string>
+    <string name="android_only_voice">Android only: keyboards on iPhone can\'t use the microphone.</string>
     <string name="voice_intro">Hold the mic key on the keyboard and speak; when you let go, it\'s turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model (SenseVoice), about %1$s MB.</string>
     <string name="voice_mic">Microphone</string>
     <string name="voice_mic_allowed">Allowed</string>

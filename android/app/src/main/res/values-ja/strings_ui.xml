@@ -579,6 +579,8 @@
     <string name="dict_download_rest">残り %1$s 個をダウンロード（約 %2$s）</string>
     <string name="dict_download_rest_note">使う分類だけダウンロードすれば十分です。</string>
     <string name="amount_n">%1$s 個</string>
+    <string name="android_only">Android 版のみ</string>
+    <string name="android_only_voice">Android 版のみ：iPhone のキーボードはマイクを使えません。</string>
     <string name="voice_intro">キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に約 %1$s MB の認識モデル（SenseVoice）をダウンロードしてください。</string>
     <string name="voice_mic">マイク</string>
     <string name="voice_mic_allowed">許可済み</string>

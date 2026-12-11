@@ -579,6 +579,8 @@
     <string name="dict_download_rest">下载其余 %1$s 个（约 %2$s）</string>
     <string name="dict_download_rest_note">只下你用得到的那几类就行。</string>
     <string name="amount_n">%1$s 个</string>
+    <string name="android_only">安卓版独有</string>
+    <string name="android_only_voice">安卓版独有：iPhone 的键盘用不了麦克风。</string>
     <string name="voice_intro">在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载约 %1$s MB 的识别模型（SenseVoice）。</string>
     <string name="voice_mic">麦克风</string>
     <string name="voice_mic_allowed">已允许</string>

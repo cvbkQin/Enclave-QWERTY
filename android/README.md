@@ -34,3 +34,14 @@ cd android
 - 词库：`assets/rime/` 由 `scripts/fetch-rime-android.sh` 生成，带 `data_version.txt`；主 App 的 `RimeDeployer` 拷到私有目录并部署，`RimeRuntime.engineFactory` 用的就是 `LibrimeEngine`。
 
 版本：AGP 9.5、Kotlin 2.5、Gradle 9.6、compileSdk 37.2、targetSdk 36、minSdk 26（Android 8.0）。
+
+## 安卓独有功能的角标
+
+安卓独有、或只能在安卓上做的功能（iOS 没有、或 iOS 做不了，比如语音输入），App 里的入口都加一个经典的绿色安卓机器人小角标（12-11 用户定，02 设计 `design/android-对齐/安卓独有角标/`；整个机器人和只有头两版还在比，测试工具里切换）。整个 App 只用 `ui/AndroidOnlyMark.kt` 这一个组件，不另画：
+
+- 设置行：`SettingRow(androidOnly = true)`；首页卡片这类标题：紧跟标题放 `AndroidOnlyMark`，顶端对齐。
+- 整页是安卓独有的：`Page(androidOnly = true)`，介绍文字下面加 `AndroidOnlyNote("安卓版独有：原因")`；页里的各行不再一行行标。
+- 共用页面里只有某一行是安卓独有的，就在那一行标。
+- 键盘上一律不标。
+
+现有的清单在项目文件 `research/android/安卓独有功能-清单.md`；新加安卓独有功能时在清单里补一行。

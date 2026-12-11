@@ -599,6 +599,9 @@ dict_family_installed	已装 · %1$s 个，约 %2$s	Installed · %1$s, about %2$
 dict_download_rest	下载其余 %1$s 个（约 %2$s）	Download the other %1$s (about %2$s)	残り %1$s 個をダウンロード（約 %2$s）
 dict_download_rest_note	只下你用得到的那几类就行。	-	-
 amount_n	%1$s 个	%1$s	%1$s 個
+# 安卓独有功能的「A」角标（12-11 用户定，02 安卓独有角标）：角标的读屏文字；整页安卓独有时介绍下面那一行
+android_only	安卓版独有	Android only	Android 版のみ
+android_only_voice	安卓版独有：iPhone 的键盘用不了麦克风。	Android only: keyboards on iPhone can't use the microphone.	Android 版のみ：iPhone のキーボードはマイクを使えません。
 # 语音输入页（02 意见：分组列表）
 voice_intro	在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载约 %1$s MB 的识别模型（SenseVoice）。	Hold the mic key on the keyboard and speak; when you let go, it's turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model (SenseVoice), about %1$s MB.	キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に約 %1$s MB の認識モデル（SenseVoice）をダウンロードしてください。
 voice_mic	麦克风	Microphone	マイク

@@ -73,6 +73,8 @@ fun Page(
     snackbarHost: @Composable () -> Unit = {},
     /** 停在顶栏下面、不跟着内容滚动的一段（游戏词库页的搜索框和分类，iOS safeAreaInset(edge: .top)）。 */
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
+    /** 整页是安卓独有的功能：顶栏标题后面隔 5 放大号的安卓独有角标（[AndroidOnlyMark]）。 */
+    androidOnly: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -83,7 +85,14 @@ fun Page(
         topBar = {
             TopAppBar(
                 title = {
-                    if (caption == null) {
+                    if (androidOnly) {
+                        // 标题太长时省略标题，角标一直显示全。
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.width(5.dp))
+                            AndroidOnlyMark(Modifier.align(Alignment.Top), large = true)
+                        }
+                    } else if (caption == null) {
                         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     } else {
                         Column {
@@ -222,6 +231,8 @@ fun SettingRow(
      * 有标签时标题只占一行，放不下时标题末尾省略，标签一直显示全（02 词库更新标签 HD1）。
      */
     badges: (@Composable RowScope.() -> Unit)? = null,
+    /** 安卓独有功能的入口：标题后面隔 4 放安卓独有角标（[AndroidOnlyMark]，顶端对齐，像上标），排在别的标签前面。 */
+    androidOnly: Boolean = false,
     /** 副标题最多几行：普通设置行一行省略（07-10 照 iOS 普通行）；开关行（SwitchRow）整段折行。 */
     subtitleMaxLines: Int = 1,
     trailing: (@Composable () -> Unit)? = null,
@@ -241,10 +252,17 @@ fun SettingRow(
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            if (badges != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (badges != null || androidOnly) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    badges()
+                    if (androidOnly) {
+                        Spacer(Modifier.width(4.dp))
+                        AndroidOnlyMark(Modifier.align(Alignment.Top))
+                    }
+                    if (badges != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { badges() }
+                    }
                 }
             } else {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
