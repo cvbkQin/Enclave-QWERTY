@@ -211,23 +211,18 @@ for mode in light dark; do
   scroll_row_to "词库和常用词" $((h / 4))
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-135-keyboard-dicts-words.png"
-  # 07（12-11，T127）：安卓独有角标的两版试验，整个机器人（217–219）和只有头（220–222）：
-  # 首页摘要滑到底的语音卡片、键盘页「词库和常用词」一组的「语音输入」行、语音输入页顶部。截完换回整个机器人。
-  for mark in robot head; do
-    if [ "$mark" = robot ]; then base=217; else base=220; fi
-    adb shell am start -W -S -n "$ACT" --es enclave.androidMark "$mark" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true >/dev/null
-    sleep 3
-    adb shell input swipe $((w / 2)) $((h / 2)) $((w / 2)) $((h / 8)) 400; sleep 2
-    adb exec-out screencap -p > "$OUT/$mode-$base-mark-$mark-home.png"
-    adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
-    sleep 3
-    scroll_row_to "词库和常用词" $((h / 4))
-    sleep 1
-    adb exec-out screencap -p > "$OUT/$mode-$((base + 1))-mark-$mark-keyboard.png"
-    shot "$mode-$((base + 2))-mark-$mark-voice" --es enclave.route Voice
-  done
-  adb shell am start -W -S -n "$ACT" --es enclave.androidMark robot >/dev/null
-  sleep 2
+  # 07（12-11，T127）：安卓独有角标（定版只用机器人的头，和标题上下居中）：
+  # 217 首页摘要滑到底的语音卡片、218 键盘页「词库和常用词」一组的「语音输入」行、219 语音输入页顶部。
+  adb shell am start -W -S -n "$ACT" --es enclave.tab HOME --es enclave.demoSetup done --ez enclave.demoAi true >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h / 2)) $((w / 2)) $((h / 8)) 400; sleep 2
+  adb exec-out screencap -p > "$OUT/$mode-217-mark-home.png"
+  adb shell am start -W -S -n "$ACT" --es enclave.tab KEYBOARD >/dev/null
+  sleep 3
+  scroll_row_to "词库和常用词" $((h / 4))
+  sleep 1
+  adb exec-out screencap -p > "$OUT/$mode-218-mark-keyboard.png"
+  shot "$mode-219-mark-voice" --es enclave.route Voice
   # 模糊拼音页滑到底：「应用并重新部署词库」按钮和状态行（02 复查 r9）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Fuzzy >/dev/null
   sleep 3

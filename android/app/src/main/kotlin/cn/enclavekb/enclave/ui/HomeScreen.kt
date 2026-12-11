@@ -138,7 +138,7 @@ private fun HomeCardHeader(
     @DrawableRes icon: Int,
     title: String,
     color: Color,
-    /** 安卓独有功能的卡片：标题后面隔 4 放安卓独有角标，顶端对齐（02 AB1）。 */
+    /** 安卓独有功能的卡片：标题后面隔 4 放安卓独有角标，和标题上下居中（02 定版）。 */
     androidOnly: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -148,7 +148,7 @@ private fun HomeCardHeader(
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color)
         if (androidOnly) {
             Spacer(Modifier.width(4.dp))
-            AndroidOnlyMark(Modifier.align(Alignment.Top))
+            AndroidOnlyMark()
         }
         Spacer(Modifier.weight(1f))
         trailing()

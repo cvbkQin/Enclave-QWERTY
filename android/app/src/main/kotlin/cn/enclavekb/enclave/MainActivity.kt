@@ -10,11 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -28,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,10 +61,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // 只有 debug 包：截图脚本先改几项设置再开页面（双拼方案页要先选上双拼）。
         if (BuildConfig.DEBUG) intent.getStringExtra(EXTRA_SETTINGS)?.let(::applyDebugSettings)
-        // 只有 debug 包（12-11，T127）：截图脚本切安卓独有角标的两版，robot 整个机器人、head 只有头。
-        if (BuildConfig.DEBUG) intent.getStringExtra("enclave.androidMark")?.let { mark ->
-            runBlocking { Prefs.edit { it[PrefKeys.androidMarkHead.key] = mark == "head" } }
-        }
         // AI 页的文字跟着 App 语言（07-8）。
         cn.enclavekb.enclave.aiapp.AiServices.refreshLanguage(this)
         // 没同意隐私政策前不联网：autoUpdateIfDue 自己看同意情况；点「同意」后马上查一次（05 审核意见第九节）。
@@ -271,18 +263,6 @@ private fun TestToolsScreen(
         Text("按键耗时", style = MaterialTheme.typography.titleMedium)
         Text(metrics)
         OutlinedButton(onClick = onRefreshMetrics, modifier = Modifier.fillMaxWidth()) { Text("刷新耗时") }
-        // 安卓独有角标试验（12-11，T127）：整个机器人和只有头两版，在手机上比一比，定了以后删掉。
-        Text("安卓独有角标", style = MaterialTheme.typography.titleMedium)
-        val prefs by Prefs.data.collectAsState()
-        val head = prefs[PrefKeys.androidMarkHead.key] ?: PrefKeys.androidMarkHead.default
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("语音输入", style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.width(4.dp))
-            cn.enclavekb.enclave.ui.AndroidOnlyMark(Modifier.align(Alignment.Top))
-        }
-        cn.enclavekb.enclave.ui.Segmented(listOf(false, true), head, { if (it) "只有头" else "整个机器人" }) {
-            Prefs.setBool(PrefKeys.androidMarkHead, it)
-        }
         VoiceSetupSection()
     }
 }
