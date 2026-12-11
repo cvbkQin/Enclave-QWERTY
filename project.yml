@@ -228,6 +228,7 @@ targets:
       - path: Shared
         excludes: ["Rime/*.c", "Rime/*.h"]
       - path: Keyboard/FieldSpan.swift
+      - path: Keyboard/TrackpadCursor.swift
       - path: App/Provider.swift
       - path: App/StorefrontRegion.swift
       - path: App/SingleRun.swift
