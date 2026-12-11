@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         google()
+        // Google 托管的 Maven Central 镜像排在 Maven Central 前面：CI 上直连 Maven Central 时常 429 限流，插件解析失败（12-09、12-11 两次）。
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -10,6 +12,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Google 托管的 Maven Central 镜像排在 Maven Central 前面：CI 上直连 Maven Central 时常 429 限流，插件解析失败（12-09、12-11 两次）。
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
