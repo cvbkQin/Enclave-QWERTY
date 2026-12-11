@@ -13,7 +13,14 @@ on:
       - scripts/build-dict.py
       - scripts/fetch-rime.sh
       - scripts/*android*
+      - scripts/correction/**
+      - Tests/Correction/**
+      - Tests/DoublePinyin/**
+      - Keyboard/English/**
+      - Keyboard/Emoji/**
+      - Shared/Traditional/**
       - .github/workflows/android.yml
+      - Keyboard/Emoji/**
 
 concurrency:
   group: android-${{ github.ref }}
@@ -23,7 +30,7 @@ jobs:
   # 编 APK 和跑模拟器放在同一个 job：模拟器测试要用同一份引擎静态库和词库，不用再编一遍。
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 100
     defaults:
       run:
         working-directory: android
@@ -62,8 +69,19 @@ jobs:
           path: android/engine/prebuilt
           key: ${{ steps.librime.outputs.cache-primary-key }}
 
+      # 07-6：主 App 的三语文字由 strings.tsv 生成，改了表没重新生成就失败。
+      - name: UI strings up to date
+        run: python3 ../scripts/gen-android-strings.py --check
+
+      # 07-4：双拼练习的题库从 iOS 的 DoublePinyinPracticeData.swift 抽，iOS 改了题库安卓没跟上就失败。
+      - name: Practice data up to date
+        run: python3 ../scripts/practice/gen-android-practice.py --check
+
       - name: Rime data (assets)
         run: bash ../scripts/fetch-rime-android.sh
+      # :logic（07-5）的数据：纠错表从上一步的词库生成，英文词表、emoji、繁体从仓库拷。
+      - name: Logic data (assets)
+        run: bash ../scripts/fetch-logic-android.sh
 
       - uses: gradle/actions/setup-gradle@v5
       # 固定的开发版签名（见 android/app/build.gradle.kts）。Secret 没配或拿不到（例如别人 fork 来的 PR）就跳过。
@@ -89,8 +107,35 @@ jobs:
         run: |
           sudo apt-get install -y ninja-build >/dev/null
           bash scripts/build-sherpa-onnx-android.sh
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析，不成功就绕过缓存最多再试两次（NDK 下载断了也在这里重试）。
+      - name: Resolve Gradle plugins
+        run: |
+          for i in 1 2 3; do
+            ./gradlew -q $([ $i -gt 1 ] && echo --refresh-dependencies) help && exit 0
+            echo "插件解析第 $i 次没成功，停掉 daemon、$((i * 60)) 秒后再试（Maven Central 429 限流要多等一会）"
+            ./gradlew -q --stop || true
+            # AGP 自动装 NDK 时下载断了，会留下没有 source.properties 的半截目录，后面每次都报 CXX1101：删掉重装。
+            for d in "$ANDROID_HOME"/ndk/*/; do [ -f "$d/source.properties" ] || { echo "删掉装了一半的 $d"; rm -rf "$d"; }; done
+            sleep $((i * 60))
+          done
+          # 三次都不行：打出解析时的网络情况，方便查是哪个仓库、什么状态码。
+          ./gradlew --info --refresh-dependencies help 2>&1 | grep -iE "plugin\.compose|status code|could not|unknownhost|timed out|refused|reset" | head -60
+          exit 1
+      # :logic 的单元测试（纯 JVM）：纠错和 golden.json 对拍、双拼编码表对拍等。没有纠错表算失败，不跳过。
+      - name: Logic unit tests (07-5)
+        env:
+          ENCLAVE_REQUIRE_KEYLM: "1"
+        run: ./gradlew --stacktrace :logic:test
+      # :ai 的单元测试（纯 JVM，07-8）：录好的流式回应、提示词、历史文件格式、接口配置。
+      - name: AI unit tests (07-8)
+        run: ./gradlew --stacktrace :ai:test
       - name: Build debug APK and run unit tests
         run: ./gradlew --stacktrace assembleDebug assembleRelease testDebugUnitTest assembleDebugAndroidTest
+      # 07-6：单元测试里安卓导出的 .enclave，按 iOS 的解码规则再读一遍（互通）。
+      - name: Backup readable by iOS rules
+        run: |
+          python3 -c 'import cryptography' 2>/dev/null || pip install --break-system-packages -q cryptography
+          python3 ../scripts/android-backup-fixture.py check app/build/backup-roundtrip/android-export.enclave "飞地 2026"
       - name: Sizes
         run: |
           apk=$(ls app/build/outputs/apk/debug/*.apk)
@@ -102,15 +147,31 @@ jobs:
             unzip -v "$apk" 'lib/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { printf "| %s | %d KB | %d KB |\n", $8, $1/1024, $3/1024 }'
             unzip -v "$apk" 'assets/rime/*' | awk '$1 ~ /^[0-9]+$/ && NF >= 8 { u += $1; c += $3 } END { printf "| assets/rime/（词库） | %d KB | %d KB |\n", u/1024, c/1024 }'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 05 写隐私政策要「发布时的权限清单」：按合并后的清单（含依赖库加的）列出手机试用包里的权限。
+      - name: Permissions in phone APK
+        continue-on-error: true
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          {
+            echo "### 手机试用包的权限（合并后的清单）"
+            echo
+            echo '```'
+            "$aapt2" dump permissions app/build/outputs/apk/release/*.apk
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 产物名带上版本（enclave-android-phone-0.1_8-<提交>），下载的 zip 一眼看出是哪一包（12-09 用户提）。
+      - name: Version label
+        id: ver
+        run: echo "label=$(sed -n 's/^val devLabel = "\(.*\)"$/\1/p' app/build.gradle.kts | grep . || sed -n 's/^val releaseVersion = "\(.*\)"$/\1/p' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v5
         with:
-          name: enclave-android-debug-${{ github.sha }}
+          name: enclave-android-debug-${{ steps.ver.outputs.label }}-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
       # 给手机装的包：不可调试、只带 arm64-v8a，比 debug 包小、打字更接近正式版。
       - uses: actions/upload-artifact@v5
         with:
-          name: enclave-android-phone-${{ github.sha }}
+          name: enclave-android-phone-${{ steps.ver.outputs.label }}-${{ github.sha }}
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
@@ -120,6 +181,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Instrumented tests on emulator
+        # 模拟器掉线（adb device offline）时别等到整个任务 90 分钟超时（#202 撞到过）；平时这一步：开模拟器 2 分钟、仪器测试 18 分钟左右，加上截图（最多 30 分钟，200 多张两种颜色 12-09 已要 20 分钟以上）。
+        timeout-minutes: 65
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -130,9 +193,17 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
+            # 语音面板截图（07-7）用 base64 打在 logcat 里，缓冲区放大免得被冲掉。
+            adb logcat -G 16M || true
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。
-            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (adb logcat -d > ../emulator-logcat.txt; exit 1)
-            adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+            # 测试期间把 logcat 和内存实时存到主机上：模拟器整个退出时（#202）事后拿不到 logcat，失败时打出来。
+            bash ../scripts/ci-emulator-watch.sh start
+            # 收尾的 adb 都限时：模拟器掉线时 adb 会一直「waiting for device」。
+            ./gradlew --stacktrace :app:connectedDebugAndroidTest || (bash ../scripts/ci-emulator-watch.sh dump; timeout 60 adb logcat -d > ../emulator-logcat.txt; timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots; exit 1)
+            timeout 120 adb pull /data/local/tmp/enclave-shots ../keyboard-screenshots || true
+            timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
+            timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
+            timeout 1800 bash ../scripts/android-screenshots.sh ../android-screenshots || true
       - name: Timing summary
         if: always()
         run: |
@@ -142,7 +213,44 @@ jobs:
             echo '```'
             grep -E 'EnclaveRimeTest|EnclaveMetrics|EnclaveIme|EnclaveDeploy' ../emulator-logcat.txt | tail -30
             echo '```'
+            # 连按几百次的那一行（每包说明里的「引擎处理、按下到上屏中位数」）也常被挤出最后 30 行（0.1_8 就没留下），单列。
+            echo "### 连按耗时"
+            echo '```'
+            grep -E 'EnclaveMetrics: 按键 [0-9]{3,} 次' ../emulator-logcat.txt || echo "（logcat 里没有连按几百次的那一行）"
+            echo '```'
+            # 表情面板内存（iOS bug #39，07-4 EmojiMemoryTest）：测试跑得早，上面的最后 30 行常常盖不到，单列出来。
+            echo "### 表情面板内存（#39）"
+            echo '```'
+            grep -F '表情面板内存' ../emulator-logcat.txt || echo "（logcat 里没有，EmojiMemoryTest 没跑到）"
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # 语音面板截图（07-7）：从 logcat 的 base64 还原成 PNG 上传；base64 也留在日志里（构建产物要登录才能下）。
+      - name: Voice panel screenshots
+        if: always()
+        working-directory: .
+        run: |
+          [ -s voice-shots.txt ] || exit 0
+          mkdir -p voice-shots
+          python3 - <<'PY'
+          import base64, collections, re
+          parts = collections.defaultdict(dict)
+          for line in open("voice-shots.txt", encoding="utf-8", errors="ignore"):
+              m = re.search(r"EnclaveShot: (\S+) (\d+) (\S+)$", line.strip())
+              if m:
+                  parts[m.group(1)][int(m.group(2))] = m.group(3)
+          for name, chunks in parts.items():
+              data = "".join(chunks[i] for i in sorted(chunks))
+              open(f"voice-shots/{name}.png", "wb").write(base64.b64decode(data))
+              print("SHOT", name, data)
+          PY
+          ls -l voice-shots
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: voice-panel-screenshots-${{ github.sha }}
+          path: voice-shots/
+          if-no-files-found: ignore
+          retention-days: 14
       # 失败时把测试结果和相关日志直接打进日志里（构建产物要登录才能下，看日志最快）。
       - name: Test failures
         if: failure()
@@ -150,8 +258,43 @@ jobs:
           for f in app/build/outputs/androidTest-results/connected/debug/*.xml app/build/outputs/androidTest-results/connected/*/*.xml; do
             [ -f "$f" ] && { echo "== $f"; grep -A30 -E '<failure|<error' "$f" | head -80; }
           done
-          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | tail -150
+          [ -f ../emulator-logcat.txt ] && grep -E 'AndroidRuntime|TestRunner|Enclave|rime|librime|linker|DEBUG' ../emulator-logcat.txt | grep -v 'EnclaveShot' | tail -200
           exit 0
+      # 07-6：截图也以 base64 打进日志（折叠起来），没法下载构建产物的地方（云端会话）也能取到，贴进 PR。
+      - name: Screenshots in log
+        if: always()
+        run: |
+          [ -d android-screenshots ] || exit 0
+          echo "::group::screenshots base64"
+          tar -C android-screenshots -czf - . | base64 -w 0 | sed 's/^/ENCLAVE-SHOTS:/'
+          echo
+          echo "::endgroup::"
+        working-directory: .
+      # 07-6：主 App 每一页的截图（浅色、深色）。
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-screenshots-${{ github.sha }}
+          path: android-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
+      # 07-4：键盘各页、各面板的模拟器截图（浅色、深色、横屏），给 02 和用户看样式。
+      # 截图也按 base64 打进日志（构建产物要登录才能下；云端会话只能读日志）。
+      - name: Keyboard screenshots (base64)
+        if: always()
+        working-directory: .
+        run: |
+          [ -d keyboard-screenshots ] || exit 0
+          echo "==SHOTS-BEGIN=="
+          tar czf - keyboard-screenshots | base64 -w 3000
+          echo "==SHOTS-END=="
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: keyboard-screenshots-${{ github.sha }}
+          path: keyboard-screenshots/
+          if-no-files-found: ignore
+          retention-days: 30
       - uses: actions/upload-artifact@v5
         if: always()
         with:

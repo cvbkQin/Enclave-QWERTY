@@ -1,0 +1,1005 @@
+# 安卓主 App 界面文字（07-6）。四列用制表符分隔：键名、中文、English、日本語。
+# 英文、日文写「-」：按中文去 iOS 的 L() 里找同一句的译文（iOS 有的句子都照 iOS，改中文时 iOS 那边也要有同一句）。
+# 插值写 %1$s、%2$s。改完运行 python3 scripts/gen-android-strings.py，生成 res/values*/strings_ui.xml。
+# 键名别和依赖库的字符串重名（比如 Compose 的 state_off）：库有 values-zh-rCN，中文手机上会盖掉这里的中文（StringNameClashTest 查）。
+# 通用
+tab_home	首页	Home	ホーム
+tab_ai	接口和提示词	API & Prompts	API とプロンプト
+# 屏宽不到 360 时底部标签用短名（02，07-8 第三轮）；页面标题不变
+tab_ai_short	接口	API	API
+tab_history	历史	History	履歴
+tab_keyboard	键盘	-	-
+tab_settings	设置	-	-
+ui_back	返回	Back	戻る
+action_save	保存	Save	保存
+action_delete	删除	-	-
+action_cancel	取消	-	-
+action_ok	好	OK	OK
+value_off	未开启	-	-
+state_done	已完成	-	-
+test_tools_title	测试工具	-	-
+# 启用引导
+setup_title	首次设置	-	-
+setup_intro	只需三步。打字无需设置，AI 用你自己的接口。	-	-
+setup_step_enable	打开飞地输入法	Turn on Enclave	Enclave をオンにする
+setup_step_enable_detail	在系统设置的「屏幕键盘」或「管理键盘」里打开「%1$s」。	In Settings, turn on “%1$s” under On-screen keyboard or Manage keyboards.	設定の「画面キーボード」または「キーボードの管理」で「%1$s」をオンにします。
+# 插图下面的灰字（02 对照 07-10 第 2 条）
+setup_step_enable_note	系统会提示输入法可能收集你输入的文字。飞地输入法打字只在手机上处理，只有你主动用 AI 时，才把要处理的文字发到你自己填的接口。	Android warns that keyboards can collect what you type. Enclave handles typing on your phone, and only sends text to the API you set up when you use AI.	キーボードが入力内容を収集できるという警告が出ます。Enclave は入力をスマートフォン上で処理し、AI を使ったときだけ、自分で設定した API に文章を送ります。
+setup_illus_path_enable	设置 › 屏幕键盘 › 管理键盘	Settings › On-screen keyboard › Manage keyboards	設定 › 画面キーボード › キーボードの管理
+setup_illus_path_default	点输入框 › 选择输入法	Tap a text field › Choose input method	入力欄をタップ › 入力方法の選択
+setup_illus_choose	选择输入法	Choose input method	入力方法の選択
+setup_done_enabled	已打开	On	オン
+setup_open_settings	打开系统设置	Open Settings	設定を開く
+setup_step_default	切换到飞地输入法	Switch to Enclave	Enclave に切り替える
+# %1$s：系统设置、输入法列表里飞地叫什么（跟系统语言，不跟 App 语言；iOS bug #36 的同类）
+setup_step_default_detail	在弹出的列表里选「%1$s」，以后打字默认就用它。	Pick “%1$s” in the list so it becomes your default keyboard.	表示された一覧で「%1$s」を選ぶと、以後の既定のキーボードになります。
+setup_done_default	已是默认输入法	Default keyboard	既定のキーボード
+setup_pick_ime	选择输入法	Choose keyboard	キーボードを選ぶ
+setup_step_mic	允许使用麦克风	Allow the microphone	マイクを許可する
+setup_done_mic	已允许	Allowed	許可済み
+setup_step_try	试着打几个字	Try it out	試しに入力する
+setup_step_try_detail	在上面的框里打 nihao，按空格。	Type nihao in the box above and press space.	上の欄に nihao と入力してスペースを押します。
+setup_try_placeholder	在这里打字…	-	-
+setup_all_done	都设好了。可以在任何 App 里用飞地输入法打字。	All set. You can type with Enclave in any app.	設定完了です。どのアプリでも Enclave で入力できます。
+setup_optional	可选	Optional	任意
+setup_steps_left	还差 %1$s 步	-	-
+setup_continue	继续设置	Continue setup	設定を続ける
+# 首页
+caption_double_pinyin	双拼	Double pinyin	双拼
+home_none_yet	还没有	None yet	まだありません
+home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
+home_fuzzy_on	模糊拼音 %1$s 组	-	-
+home_try_typing	试打和启用状态	Try typing & setup status	試し入力と設定状況
+home_ext_count	扩展 %1$s	+%1$s extra	拡張 %1$s
+home_with_grammar	整句模型	sentence model	文モデル
+# 键盘
+kb_primary_language	主要语言	-	-
+kb_lang_footer_chinese	打开键盘先是拼音，按「中/英」切到英文。	-	-
+kb_lang_footer_english_first	打开键盘先是英文，按「中/英」切到拼音。	-	-
+kb_lang_footer_english_only	只有英文全键盘，不打拼音。「中/英」键换成逗号，长按出 ' ? !	-	-
+lang_chinese	中文	Chinese	中国語
+lang_english_first	英文优先	English first	英語優先
+lang_english_only	只用英文	English only	英語のみ
+kb_chinese_layout	中文布局	-	-
+kb_nine_footer	英文总是用全键盘。全拼 / 双拼在选全键盘后出现。	-	-
+layout_nine_short	九宫格	-	-
+layout_qwerty	全键盘（26 键）	-	-
+layout_qwerty_short	全键盘	-	-
+kb_layout_full_detail	全拼	Full pinyin	全拼
+kb_layout_double_detail	双拼 · %1$s	Double · %1$s	双拼・%1$s
+kb_typing	打法	-	-
+kb_full	全拼	-	-
+kb_double	双拼	Double	-
+kb_double_scheme	双拼方案	-	-
+dp_flypy	小鹤	-	-
+dp_ziranma	自然码	-	-
+dp_flypy_title	小鹤双拼	-	-
+kb_typing_footer_double	双拼只对全键盘生效，九宫格照旧打全拼。方案、键上提示、预览都在「双拼方案」里。	-	-
+kb_typing_footer_full	全拼「你好」打 nihao。双拼每个字只按两个键（%1$s里打 %2$s），选双拼后可以挑方案。九宫格照旧打全拼。	-	-
+dp_off_note	现在打的是全拼。回上一页把「打法」换成双拼，这里才有设置。	You're typing full pinyin. Go back and set Typing to Double to see these settings.	いまは全拼で入力しています。前のページで「入力方式」を双拼にすると、ここで設定できます。
+dp_scheme_header	方案	-	-
+dp_scheme_footer	换方案会重新部署词库，几秒钟。	-	-
+dp_hints	键上提示	-	-
+dp_hint_off	关	-	-
+dp_hint_fixed	固定	-	-
+dp_hint_dynamic	跟着按键变	-	-
+dp_hint_footer_off	键上不写字，和全拼一样。	-	-
+dp_hint_footer_fixed	每个键上一直写着它的韵母和 zh / ch / sh，熟练以后可以关掉。	-	-
+dp_hint_footer_dynamic	该按声母时只写 zh / ch / sh；按完声母，每个键只写能和它拼上的韵母，拼不上的键变淡。	-	-
+dp_preview	键盘里看起来	-	-
+dp_preview_footer	拼写栏照旧显示完整拼音（ni hao），旁边灰色小字是你按的键。不想用双拼：回上一页把「打法」换回全拼。	-	-
+dp_preview_description	%1$s键盘预览	-	-
+dp_preview_space	空格	-	-
+dp_preview_go	执行	-	-
+dp_zero_title	零声母（没有声母的字）	-	-
+dp_zero_sub	按两下：第一下按韵母的首字母，第二下照常按韵母	-	-
+dp_zero_alternates	也可以按「首字母 + 韵母键」：%1$s。	Also works as first letter + final key: %1$s.	「先頭の文字 + 韻母のキー」でも OK：%1$s。
+dp_zero_v	j、q、x、y 后面的 ü 可以按 v：%1$s。	After j, q, x, y, ü can be typed as v: %1$s.	j・q・x・y のあとの ü は v でも OK：%1$s。
+dp_list_separator	、	,	、
+dp_share_keymap	分享键位图	-	-
+dp_share_footer	一张竖图，带整张键位和零声母，可以存到文件、打印或发给别人对照。	A tall image with the full layout and the no-initial syllables. Save it, print it, or send it.	キー配置と声母のない音節をまとめた縦長の画像です。保存したり、印刷したり、送ったりできます。
+dp_keymap_file	%1$s键位图	-	-
+dp_poster_title	%1$s 键位图	-	-
+dp_poster_subtitle	每个字按两下：第一下声母，第二下韵母。紫色是 zh / ch / sh，灰字是这个键的韵母。	-	-
+dp_poster_remember	记住这几条	-	-
+dp_poster_b1	b p m f d t n l g k h j q x r z c s y w 这些声母就按本键。	-	-
+dp_poster_b2	单个韵母按两下（%1$s）；ang、eng 按首字母 + 韵母键（%2$s）。	Single vowels twice (%1$s); ang, eng as first letter + final key (%2$s).	単母音は 2 回（%1$s）。ang・eng は先頭の文字 + 韻母のキー（%2$s）。
+dp_poster_b4	j q x y 后面的 ü 可以按 v（%1$s）。	After j q x y, ü can be v (%1$s).	j q x y のあとの ü は v でも OK（%1$s）。
+dp_poster_b5	例：你好 = %1$s，双拼 = %2$s。	e.g. 你好 = %1$s, 双拼 = %2$s.	例：你好 = %1$s、双拼 = %2$s。
+dp_poster_footer_left	飞地输入法 · 双拼	-	-
+dp_poster_footer_right	设置 › 键盘 › 双拼方案	-	-
+dp_input	输入	-	-
+dp_mix	也认全拼	-	-
+dp_mix_sub	双拼时打 zhangsan 这样的全拼也能出字	-	-
+dp_mix_footer	默认关。三个字母以上的全拼常和双拼撞车（比如 shi 会被当成「sang + i」），开了以后候选可能变乱。只是偶尔想打全拼，点拼写栏里的全拼就能上屏字母。	-	-
+kb_quick_punct	「，。」键	-	-
+kb_quick_punct_sub	点出逗号，上滑出句号	-	-
+kb_quick_punct_footer	「，。」键只对全键盘生效；九宫格本来就有「，。?!」键。	-	-
+kb_left_of_space	空格左边	-	-
+kb_right_of_space	空格右边	-	-
+kb_pinyin	拼音	-	-
+kb_pinyin_row	上方一行	Above	上の行
+kb_pinyin_side	侧边	Side	横
+kb_pinyin_row_desc	候选栏上面单独一行	A row above the candidates	候補の上に 1 行
+kb_pinyin_side_desc	九宫格在左边一列选拼音	9-key: pick pinyin in the left column	10キーは左の列でピンインを選ぶ
+kb_pinyin_display_footer	拼音显示：在键盘上长按「中/英」也能切换。	Pinyin display: you can also long-press 中/英 on the keyboard to switch.	ピンインの表示：キーボードの「中/英」を長押ししても切り替えられます。
+kb_correction_qwerty	全键盘自动纠错	-	-
+kb_correction_qwerty_sub	拼音像打错时，候选里给出改对的词；双拼也算	-	-
+kb_correction_nine	九宫格自动纠错	-	-
+kb_correction_nine_sub	按错相邻的键时，候选里给出改对的词	Suggests the corrected word when you hit a neighboring key	隣のキーを押し間違えたとき、修正した語を候補に出します
+kb_prediction	联想	-	-
+kb_prediction_sub	上屏后接着推荐下一个词	-	-
+kb_space_chain	空格连续联想	-	-
+kb_space_chain_sub	有联想时按空格上屏第一个词，一直按就一直往下接	-	-
+kb_emoji	表情	-	-
+kb_emoji_sub	候选里带上相关的表情	Shows related emoji among the candidates	候補に関連する絵文字を表示します
+kb_traditional	繁体输出	-	-
+kb_traditional_sub	候选和上屏都是繁体字，例：输入法 → 輸入法	-	-
+kb_english	英文	English	英語
+kb_english_suggestions	单词补全和联想	-	-
+kb_english_suggestions_sub	打字时补全单词，打完一个词接着推荐下一个	-	-
+kb_auto_cap	句首自动大写	-	-
+kb_auto_cap_sub	句子开头的第一个字母自动大写	-	-
+kb_keys	按键和外观	-	-
+kb_haptics	按键震动	-	-
+kb_sound	按键声音	-	-
+kb_sound_sub	跟着系统的触摸提示音设置	Follows the system touch sound setting	システムのタッチ操作音の設定に従います
+kb_dicts_words	词库和常用词	-	-
+fuzzy_title	模糊拼音	-	-
+fuzzy_on_count	已开 %1$s 组	On: %1$s	%1$s 組オン
+fuzzy_initials	声母	-	-
+fuzzy_finals	韵母	-	-
+fuzzy_footer	例：开了 z = zh，打 zi 也会出「知」。开得越多，候选越杂，按自己的口音选几组就好。	-	-
+fuzzy_presets	快速选择	-	-
+fuzzy_preset_off	全部关闭	-	-
+fuzzy_preset_retroflex	平翘舌不分	-	-
+fuzzy_preset_nasal	前后鼻音不分	-	-
+fuzzy_preset_southern	南方口音	-	-
+fuzzy_apply	应用并重新部署词库	-	-
+fuzzy_applied	已生效，切回键盘就能用。	-	-
+fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	-	-
+# 词库
+deploy_running	正在部署…	-	-
+deploy_failed	部署失败	-	-
+deploy_error_code	部署出错了（错误 %1$s）。检查一下手机剩余空间，再部署一次。	-	-
+deploy_compile_failed	词库编译失败。	-	-
+deploy_needed	需要重新部署	-	-
+deploy_ready	已就绪	-	-
+# 键盘页「词库」一行右边的状态（iOS KeyboardSettingsView.pinyinStatus 写「部署中…」，按钮上还是「正在部署…」）
+deploy_status_running	部署中…	-	-
+dicts_title	词库	-	-
+dicts_deploy_footer	词库在手机上编译，开关扩展词库、下完整句模型后会自动重新部署。	The dictionary is built on your phone. It rebuilds automatically after you change extra dictionaries or download the sentence model.	辞書はスマートフォン上で作成します。追加辞書を切り替えたり文モデルをダウンロードしたりすると、自動で作り直します。
+dicts_pinyin_dict	万象拼音	-	-
+dicts_redeploy	重新部署词库	-	-
+dicts_entries	%1$s 条	%1$s entries	%1$s 語
+dicts_restore	恢复	Restore	戻す
+dicts_download_failed	词库列表读不到，请检查网络后再试。	Can't load the dictionary list. Check your connection and try again.	辞書の一覧を読み込めません。ネットワークを確認してもう一度お試しください。
+dicts_imported	导入的词库	Imported dictionaries	読み込んだ辞書
+dicts_import	导入词库	Import dictionary	辞書を読み込む
+dicts_auto_update	自动更新词库	Update dictionaries automatically	辞書を自動更新
+dicts_checking	正在检查…	Checking…	確認中…
+dicts_license_note	词库的来源和许可在「设置 › 关于飞地输入法 › 开源许可」里。	Dictionary sources and licenses are in Settings › About Enclave › Open source licenses.	辞書の出典とライセンスは「設定 › Enclave について › オープンソースライセンス」にあります。
+dicts_format_scel	细胞词库	-	-
+dicts_format_rime	Rime 词库	-	-
+dicts_name	名称	Name	名前
+dicts_add	添加	Add	追加
+dicts_import_failed	读不了这个文件	Can't read this file	このファイルを読み込めません
+dicts_import_failed_detail	只支持 .scel 和 .dict.yaml，里面要有能用的词条。	Only .scel and .dict.yaml files with usable entries are supported.	使える語を含む .scel と .dict.yaml のみ対応しています。
+dicts_unavailable	暂不可用	Unavailable	利用できません
+dicts_download	下载	-	-
+dicts_update	更新	-	-
+dicts_rename	改名	Rename	名前を変更
+# 词库页两层（07-6，对照清单第 4 条）：三张卡、扩展词库两行，点进热门词库、导入的词库
+dicts_status_deploying	正在部署	-	-
+dicts_status_needed	未部署	-	-
+dicts_deployed_on	%1$s 部署	-	-
+dicts_about_size	约 %1$s	About %1$s	約 %1$s
+dicts_fuzzy_count	模糊拼音 %1$s 组	-	-
+dicts_wanxiang_license	万象拼音词库，CC BY 4.0	-	-
+dicts_english	英文词库	-	-
+dicts_builtin_note	已内置	-	-
+dicts_english_count	6 万	-	-
+dicts_english_unit	个单词 · 1.6 MB	-	-
+dicts_english_where	在 键盘 › 英文 里开关	-	-
+dicts_english_detail	英文状态下打字时补全单词（tomo → tomorrow），打完一个词接着推荐下一个。单词表来自万象拼音（CC BY 4.0），词组搭配来自 Tatoeba 例句（CC BY 2.0 FR）。	-	-
+dicts_ext_header	扩展词库 · 已开 %1$s 个，约 %2$s	Extra dictionaries · %1$s on, about %2$s	拡張辞書 · %1$s 個オン、約 %2$s
+dicts_ext_footer	扩展词库的词排在基础词库后面，不抢常用词的首选。	-	-
+dicts_hot	热门词库	-	-
+dicts_hot_sub	%1$s · 游戏、流行语、百科词库等	%1$s · games, slang, encyclopedia and more	%1$s · ゲーム、流行語、百科辞書など
+dicts_hot_on	已开 %1$s 个	-	-
+dicts_deploying_short	部署中…	-	-
+dicts_imported_sub	%1$s · 细胞词库、Rime 词库	%1$s · cell and Rime dictionaries	%1$s · セル辞書、Rime 辞書
+dicts_imported_empty_sub	细胞词库（.scel）、Rime 词库（.dict.yaml）	-	-
+dicts_imported_none	未导入	-	-
+ext_deploy_banner	正在把新词加进键盘…	-	-
+ext_deploy_left	还要%1$s	%1$s left	残り%1$s
+ext_deploy_almost	快好了	-	-
+ext_deploy_note	可以离开这页，也可以先用键盘打字；部署完新词才会出现。	-	-
+deploy_about_seconds	约 %1$s 秒	-	-
+deploy_about_minutes	约 %1$s 分钟	-	-
+dicts_auto_update_header	自动更新	-	-
+dicts_auto_update_sub	每 7 天检查一次，有新版就自动下载	-	-
+dicts_auto_update_on_footer	只更新你装着的词库，内置的也算；新词库不会自动装。下完马上自动装进键盘。	Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically. Updates go into the keyboard as soon as they're downloaded.	入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。更新はダウンロード後すぐにキーボードへ反映されます。
+dicts_auto_update_off_footer	关掉后不自动检查。有新版时那一行写「有新版本」，点一下手动更新；也可以点「检查更新」。	Nothing is checked automatically. Dictionaries with a new version say New version; tap one to update it, or tap Check Now.	自動では確認しません。新しい版がある辞書には「新しい版があります」と表示されるので、タップして手動で更新するか「今すぐ確認」をタップしてください。
+dicts_last_check	上次检查	-	-
+dicts_never_checked	还没查过	-	-
+dicts_check_button	检查更新	-	-
+dicts_up_to_date	刚刚 · 已是最新	-	-
+dicts_downloading_n	发现 %1$s 个更新，正在下载	-	-
+dicts_check_unreachable	没连上服务器	-	-
+dicts_check_tomorrow	明天再自动试	-	-
+dicts_retry	重试	-	-
+ago_now	刚刚	-	-
+ago_minutes	%1$s 分钟前	-	-
+ago_hours	%1$s 小时前	-	-
+ago_one_day	1 天前	1 day ago	1 日前
+ago_days	%1$s 天前	%1$s days ago	%1$s 日前
+dicts_imported_header	已导入 · %1$s 个，约 %2$s	Imported · %1$s, about %2$s	読み込み済み · %1$s 個、約 %2$s
+dicts_imported_footer	点一行看详情、改名或删除。	Tap one to see details, rename or delete it.	タップで詳細・名前の変更・削除。
+dicts_imported_empty	还没有导入词库	-	-
+dicts_imported_empty_detail	可以在网上找细胞词库（.scel）或 Rime 词库（.dict.yaml），在这里导入，比如别的游戏、动漫、专业名词。	-	-
+dicts_import_file	从文件导入	-	-
+dicts_import_file_sub	支持细胞词库（.scel）和 Rime 词库（.dict.yaml），在本机转换，不上传	Cell dictionaries (.scel) and Rime dictionaries (.dict.yaml). Converted on your phone; nothing is uploaded.	セル辞書（.scel）と Rime 辞書（.dict.yaml）に対応。端末上で変換し、アップロードしません。
+dicts_import_more	列表里没有的（比如别的游戏、动漫），可以在网上找细胞词库（.scel）用这里导入。	-	-
+dict_badge_imported	导入	-	-
+dict_badge_builtin	内置	-	-
+dict_badge_downloaded	已下载	-	-
+dict_badge_just_updated	刚更新	-	-
+dict_badge_has_update	有更新	-	-
+dict_badge_new	新	-	-
+dicts_recent_title	%1$s自动更新了 %2$s	-	-
+dicts_recent_done	已经装进键盘 · 点开看多了哪些词	-	-
+dicts_recent_installing	正在装进键盘…	-	-
+dicts_recent_done_expanded	已经装进键盘。离开这页后不再显示。	-	-
+dicts_recent_installing_expanded	正在装进键盘…离开这页后不再显示。	-	-
+dicts_recent_item_builtin	%1$s（内置） · %2$s	%1$s (built in) · %2$s	%1$s（内蔵） · %2$s
+dicts_recent_words	%1$s 词	%1$s words	%1$s 語
+dicts_recent_expand	展开看每个词库多了多少词	-	-
+dicts_recent_collapse	收起	Collapse	閉じる
+dict_baike_cn	百科词库	-	-
+dict_baike_global	维基百科词库	-	-
+dict_lol	英雄联盟	-	-
+dict_wzry	王者荣耀	-	-
+dict_genshin	原神	-	-
+dict_hpjy	和平精英	-	-
+dict_meme	网络流行语	-	-
+dict_chengyu	成语	-	-
+dict_diming	地名	-	-
+dict_caijing	财经	-	-
+dict_lvyou	景点、机场、地标	-	-
+license_own	飞地输入法整理	Compiled by Enclave	Enclave 編集
+license_thuocl	THUOCL 清华大学开放中文词库 · MIT	-	-
+license_wiki	维基百科 · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0
+license_wikidata	Wikidata · CC0	Wikidata · CC0	Wikidata · CC0
+license_osm	OpenStreetMap · ODbL	OpenStreetMap · ODbL	OpenStreetMap · ODbL
+license_gov	政府公开数据	Government open data	政府公開データ
+grammar_title	整句模型	-	-
+grammar_footer	长句一次打对的更多，键盘内存会多用一些。	-	-
+grammar_delete	删除模型	-	-
+grammar_downloading	正在下载	-	-
+grammar_pause	暂停	-	-
+grammar_corrupt	下载的文件不完整，请再试一次。	-	-
+grammar_network	网络断了	-	-
+grammar_line	下载线路	-	-
+grammar_line_cn	中国大陆	-	-
+grammar_line_global	非中国大陆	-	-
+grammar_download	下载	-	-
+grammar_badge_not_downloaded	未下载	-	-
+grammar_badge_paused	已暂停	-	-
+grammar_badge_failed	下载失败	-	-
+grammar_badge_installing	正在装进词库	-	-
+grammar_badge_installed	已下载	-	-
+grammar_badge_off	已关闭	-	-
+grammar_about	按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。	Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on your phone, offline.	語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。
+grammar_line_restart	换线路要从头下	-	-
+grammar_line_name_global	非中国大陆线路	-	-
+grammar_line_name_cn	中国大陆线路	-	-
+grammar_resume_button	继续下载	-	-
+grammar_retry	重试	-	-
+grammar_switch_to_cn	换到中国大陆线路下载	-	-
+grammar_switch_to_global	换到非中国大陆线路下载	-	-
+grammar_installing	还要%1$s，装好后键盘就能用上。可以离开这页，也可以先用键盘打字。	Time left: %1$s. The keyboard can use it once it's in; you can leave this page or keep typing meanwhile.	あと%1$sで、キーボードで使えるようになります。このページを離れても、先に入力していても大丈夫です。
+grammar_use	使用整句模型	-	-
+grammar_downloaded_on	%1$s下载	-	-
+grammar_off_note	关掉后模型留着，随时再打开。	The model stays on your phone; turn it back on any time.	オフにしてもモデルは残り、いつでもオンに戻せます。
+grammar_delete_confirm	删除整句模型？	-	-
+grammar_update_title	有新版本（%1$s）	-	-
+grammar_update_size	约 %1$s MB，不会自动下载	-	-
+# 常用词、常用语
+words_title	常用词	-	-
+words_add	添加常用词	Add word	単語を追加
+words_intro	人名、地名、专有名词：加进来以后，打拼音或缩写就能在候选里直接找到。	Names, places and terms: add them and they show up in the candidates when you type their pinyin or shortcut.	人名・地名・固有名詞を追加すると、ピンインや略語を入力したときに候補に出ます。
+words_count	%1$s 个	%1$s words	%1$s 語
+words_edit	编辑常用词	Edit word	単語を編集
+words_word	词	Word	単語
+words_pinyin	拼音	Pinyin	ピンイン
+words_shortcut	简码	Shortcut	略語
+words_search	搜索词或拼音	Search words or pinyin	語またはピンインを検索
+words_source_all	全部	All	すべて
+words_source_manual	手动	Added	手動
+words_source_imported	导入	Imported	読み込み
+words_footer	打拼音或简码时，常用词排在候选第一位。左滑删除，点一下编辑。想在键盘上直接点着输入的词句，放到首页的「键盘常用语」。	Your words come first when you type their pinyin or shortcut. Swipe left to delete, tap to edit. For phrases you tap to enter on the keyboard, use Keyboard Phrases on Home.	ピンインや略語を入力すると、登録した語が候補の先頭に出ます。左にスワイプで削除、タップで編集。キーボードでタップして入力する語句は、ホームの「キーボードの定型文」に入れてください。
+words_empty	还没有常用词。点右上角「＋」加一个，或者从文件导入。	No words yet. Tap ＋ to add one, or import from a file.	まだ登録がありません。右上の「＋」で追加するか、ファイルから読み込みます。
+words_no_results	没有找到。	No results.	見つかりません。
+words_import	从文件导入（搜狗、百度、RIME 等）	Import from file (Sogou, Baidu, RIME…)	ファイルから読み込む（Sogou・Baidu・RIME など）
+words_week_title	本周上屏	This week	今週の入力
+words_week_unit	次 · %1$s 个词里用到 %2$s 个	uses · %2$s of %1$s words	回・%1$s 語中 %2$s 語
+words_week_empty	打拼音时选了常用词，这里就会记下次数。	Pick one of your words while typing pinyin and it's counted here.	ピンイン入力で登録した語を選ぶと、ここに回数が記録されます。
+words_times	%1$s 次	%1$s×	%1$s 回
+words_shortcut_tag	简码 %1$s	Shortcut %1$s	略語 %1$s
+words_word_placeholder	比如：你的邮箱或地址	e.g. your email or address	例：メールアドレスや住所
+words_pinyin_placeholder	比如 you xiang	e.g. you xiang	例：you xiang
+words_pinyin_note	根据词自动生成，可以改。英文和数字的词要自己填一个好记的拼音；只想在键盘上点着输入、不打拼音的，放到首页的「键盘常用语」	Generated from the word and editable. For English or numbers, enter pinyin that's easy to remember. To tap it on the keyboard without typing, add it to Keyboard Phrases on Home	語から自動で作成され、変更もできます。英語や数字の語は覚えやすいピンインを入れてください。入力せずキーボードでタップしたい場合は、ホームの「キーボードの定型文」へ
+words_optional	可不填	Optional	任意
+words_shortcut_note	打这几个字⁠母也能出这个词	Type these letters to get the word too	この文字を入力しても候補に出ます
+words_preview_header	键盘里的样子	Preview	キーボードでの表示
+words_preview_empty	填好拼音或简码后在这里预览	Enter pinyin or a shortcut to preview here	ピンインか略語を入れるとここでプレビューできます
+words_preview_type	打 %1$s	Type %1$s	%1$s と入力
+words_preview_type_both	打 %1$s 或 %2$s	Type %1$s or %2$s	%1$s または %2$s と入力
+words_preview_your_word	你的词	Your word	あなたの語
+words_delete	删除这个词	Delete this word	この語を削除
+words_import_unreadable	读不了这个文件。	Can't read this file.	このファイルを読み込めません。
+words_import_not_text	文件不是文本，或者编码认不出来。	The file isn't text, or its encoding isn't recognized.	テキストファイルでないか、文字コードを判別できません。
+words_import_title	导入预览	Import preview	読み込みのプレビュー
+words_import_detected	识别为：%1$s	Detected: %1$s	判別結果：%1$s
+words_import_in_file	文件里	In file	ファイル内
+words_import_new	可导入	New	読み込み可
+words_import_existing	已经有了	Already added	登録済み
+words_import_bad	读不出	Unreadable	読めない行
+words_import_preview	预览	Preview	プレビュー
+words_import_more	还有 %1$s 条	%1$s more	ほか %1$s 件
+words_import_bad_note	%1$s 条读不出的多半是空行，或者没有汉字也没有拼音的行。	The %1$s unreadable lines are usually blank or have neither Chinese nor pinyin.	読めなかった %1$s 行は、たいてい空行か、漢字もピンインもない行です。
+words_import_existing_words	已经有的词	Existing words	登録済みの語
+words_import_skip	跳过	Skip	スキップ
+words_import_replace	覆盖	Replace	上書き
+words_import_formats	支持 .txt：搜狗、百度、QQ 拼音、RIME（词 拼音 权重）、每行一个词。	Supports .txt from Sogou, Baidu, QQ Pinyin, RIME (word pinyin weight), or one word per line.	対応形式（.txt）：Sogou、Baidu、QQ ピンイン、RIME（語 ピンイン 重み）、1 行 1 語。
+words_import_action	导入 %1$s 个词	Import %1$s words	%1$s 語を読み込む
+words_format_baidu	百度格式（词(拼|音) 词频）	Baidu format	Baidu 形式
+words_format_sogou	搜狗格式（'拼'音 词）	Sogou format	Sogou 形式
+words_format_rime	RIME 格式（词 拼音 权重）	RIME format	RIME 形式
+words_format_per_line	每行一个词（拼音自动生成）	One word per line (pinyin added automatically)	1 行に 1 語（ピンインは自動）
+words_format_pinyin_word	拼音 词	Pinyin + word	ピンイン + 語
+words_format_mixed	多种格式（每行分别识别）	Mixed formats (each line detected)	複数の形式（行ごとに判別）
+words_format_unknown	没认出格式	Unknown format	形式を判別できません
+phrases_title	键盘常用语	-	-
+phrases_add	添加常用语	Add phrase	定型文を追加
+phrases_intro	地址、邮箱、常回的话：在键盘的常用语面板里点一下就输入。	Addresses, emails, frequent replies: tap one in the keyboard's phrases panel to enter it.	住所、メール、よく使う返事など。キーボードの定型文パネルでタップすると入力されます。
+phrases_edit	编辑常用语	Edit phrase	定型文を編集
+phrases_field_title	标题	Title	タイトル
+phrases_field_text	内容	Text	内容
+phrases_header	常用语 %1$s	Phrases %1$s	定型文 %1$s
+phrases_footer	在键盘上打开「常用 / 剪贴板」，左栏就是这些，点一下就输入。按住 ≡ 拖动排顺序，左滑删除，点一下编辑。	Open 常用 / 剪贴板 on the keyboard: these are in the left column. Tap one to enter it. Drag ≡ to reorder, swipe left to delete, tap to edit.	キーボードで「常用 / 剪贴板」を開くと左の列にこれらが並び、タップで入力できます。≡ をドラッグで並べ替え、左にスワイプで削除、タップで編集。
+# 常用词、常用语左滑删除（07-11，02 12-09 定稿）：删掉后底部的提示和「撤销」。
+list_deleted	已删除「%1$s」	Deleted "%1$s"	「%1$s」を削除しました
+list_undo	撤销	Undo	元に戻す
+phrases_empty	还没有常用语。点「添加」加一条，比如邮箱、地址、公司税号。	No phrases yet. Tap Add for things like your email, address or company ID.	まだありません。「追加」でメールアドレスや住所などを入れてください。
+phrases_add_short	添加	Add	追加
+phrases_preview_header	键盘里看起来	On the keyboard	キーボードでの表示
+phrases_title_placeholder	比如：公司地址	e.g. Office address	例：会社の住所
+phrases_title_note	可不填。键盘里显示在内容上面，一眼找到是哪条；最多 10 个字	Optional. Shown above the text on the keyboard so you can find it fast. Up to 10 characters	任意。キーボードで内容の上に表示され、すぐ見つけられます。10 文字まで
+phrases_text_placeholder	比如：邮箱、地址、税号	e.g. email, address, company ID	例：メールアドレス、住所
+phrases_text_note	点一下输入的就是这段；中文、英文、数字都可以	This is what gets entered when you tap it. Any text works	タップで入力されるのはこの文です。どんな文字でも可
+phrases_shortcut_placeholder	比如 gsdz	e.g. gsdz	例：gsdz
+phrases_shortcut_note	可不填。打这几个字⁠母，这段排在候选第一	Optional. Type these letters and this text comes first in the candidates	任意。この文字を入力すると候補の先頭に出ます
+phrases_shortcut_preview	打简码时的样子	When you type the shortcut	略語を入力したとき
+phrases_shortcut_preview_note	候选里显示内容，不显示标题；太长的末尾省略，选中后输入完整一段。	Candidates show the text, not the title. Long text is cut off, but the whole text is entered.	候補にはタイトルでなく内容が出ます。長い場合は末尾を省略し、選ぶと全文を入力します。
+phrases_type_shortcut	打 %1$s	Type %1$s	%1$s と入力
+phrases_your_text	这段内容	Your text	この内容
+phrases_delete	删除这条常用语	Delete this phrase	この定型文を削除
+# 语音
+voice_title	语音输入	Voice input	音声入力
+voice_ready	可以用	Ready	使用可能
+voice_not_ready	还没设置	Not set up	未設定
+voice_mic_purpose	按住键盘上的麦克风键说话时才录音，在手机上识别，录音不上传。	Recording happens only while you hold the mic key on the keyboard. Speech is recognized on your phone and never uploaded.	キーボードのマイクキーを押している間だけ録音します。認識はスマートフォン上で行い、録音はアップロードしません。
+voice_allow_mic	允许使用麦克风	Allow microphone	マイクを許可
+voice_model_name	模型：%1$s	Model: %1$s	モデル：%1$s
+# 备份
+backup_title	备份与恢复	Backup & Restore	バックアップと復元
+backup_row_sub	导出 .enclave 文件，和 iPhone 版互通	Export a .enclave file; works with the iPhone app	.enclave ファイルに書き出し、iPhone 版と共通
+backup_intro	把设置和常用词存成一个 .enclave 文件，换手机或在 iPhone 和安卓之间搬家时用。文件只存在你选的位置，不上传。	Save your settings and words to a .enclave file for a new phone, or to move between iPhone and Android. The file stays where you put it and is never uploaded.	設定と単語を .enclave ファイルに保存します。機種変更や iPhone と Android の間の移行に使えます。ファイルは保存した場所にだけ残り、アップロードしません。
+backup_items_header	备份内容	What to back up	バックアップする内容
+backup_items_footer	接口 Key 和剪贴板记录不会自动带上。导出文件时可以选择带上 Key，要设一个密码。	API keys and clipboard history aren't included automatically. When exporting you can add keys with a password.	API キーとクリップボード履歴は自動では含まれません。書き出すときにパスワードを設定してキーを含められます。
+backup_not_on_android	安卓版暂不支持	Not on Android yet	Android 版は未対応
+backup_item_settings	设置	-	-
+backup_item_settings_detail	键盘、模糊拼音、双拼、外观等	Keyboard, fuzzy pinyin, double pinyin, appearance and more	キーボード、あいまいピンイン、双拼、外観など
+backup_item_styles	风格	Styles	スタイル
+backup_item_words	常用词	-	-
+backup_item_learned	学到的词	Learned words	学習した語
+backup_item_learned_detail	打字时记住的词和顺序	-	-
+backup_item_history	AI 历史	AI history	AI 履歴
+backup_file_header	备份文件	Backup file	バックアップファイル
+backup_file_card	本地备份文件	Backup file	バックアップファイル
+backup_export_short	导出	Export	書き出す
+backup_restore_short	恢复	Restore	復元
+backup_restore_title	从文件恢复	Restore from File	ファイルから復元
+backup_restoring	正在恢复…	Restoring…	復元しています…
+backup_wrong_password_inline	密码不对，再试一次；不恢复 Key 就关掉这一项。	Wrong password. Try again, or turn off API keys.	パスワードが違います。もう一度入力するか、API キーをオフにしてください。
+backup_last_export	上次导出 %1$s	Last export %1$s	前回の書き出し %1$s
+backup_never_exported	还没导出过	Never exported	まだ書き出していません
+backup_export	导出备份	Export backup	バックアップを書き出す
+backup_restore	从备份恢复	Restore from backup	バックアップから復元
+backup_packing	正在打包…	Packing…	まとめています…
+backup_exported	已导出	Exported	書き出しました
+backup_export_failed	导出失败，请换个位置再试。	Export failed. Try another location.	書き出せませんでした。別の場所でお試しください。
+backup_file_prefix	飞地输入法备份	Enclave Backup	Enclave バックアップ
+backup_err_not_backup	这不是飞地输入法的备份文件。	This isn't an Enclave backup file.	Enclave のバックアップファイルではありません。
+backup_err_too_new	这个备份来自更新版本的飞地输入法，请先更新 App。	This backup is from a newer version of Enclave. Update the app first.	新しい版の Enclave で作ったバックアップです。先にアプリを更新してください。
+backup_err_damaged	备份文件损坏了，读不出来。	The backup file is damaged and can't be read.	バックアップファイルが壊れていて読み込めません。
+backup_err_password	密码不对。	Wrong password.	パスワードが違います。
+backup_err_learned	拼音词库这会儿打不开，学到的词没能读写。稍后再试一次。	-	-
+backup_restored	已恢复	Restored	復元しました
+backup_takes_effect	切回键盘就生效。恢复前的数据存了一份在 App 里，最多留三份。	Takes effect when you switch back to the keyboard. A copy of your data from before the restore is kept in the app (up to three).	キーボードに戻ると反映されます。復元前のデータは最大 3 件までアプリ内に保存されます。
+backup_in_file	文件里有	In this file	このファイルの内容
+backup_from	来自 %1$s · %2$s	From %1$s · %2$s	%1$s・%2$s から
+backup_keys	接口 Key	API keys	API キー
+backup_password	备份密码	Backup password	バックアップのパスワード
+backup_merge	合并到现有的	Merge	今のデータに追加
+backup_replace	替换现有的	Replace	今のデータを置き換え
+backup_merge_footer	词和风格加进来，现有的都保留；设置用备份里的。	Words and styles are added and nothing is removed. Settings come from the backup.	語とスタイルを追加し、今のものは残します。設定はバックアップのものを使います。
+backup_replace_footer	选中的几项先清空再用备份里的。恢复前会自动留一份现在的数据。	The selected items are cleared first. A copy of your current data is kept automatically.	選んだ項目を消してからバックアップで置き換えます。今のデータは自動で控えを残します。
+backup_replace_confirm	替换现有的？	Replace current data?	今のデータを置き換えますか？
+backup_replace_confirm_detail	选中的几项会先清空，再用备份里的。	The selected items will be cleared, then filled from the backup.	選んだ項目を消してから、バックアップの内容にします。
+backup_replace_action	替换	Replace	置き換える
+backup_restore_failed	恢复失败：%1$s	Restore failed: %1$s	復元できませんでした：%1$s
+backup_updated	已更新	Updated	更新しました
+backup_polish_styles	润色风格	Polish styles	整えるスタイル
+backup_answer_styles	回答风格	Answer styles	回答スタイル
+backup_plus_items	新增 %1$s 个	%1$s added	%1$s 件追加
+backup_plus_words	新增 %1$s 个	%1$s added	%1$s 語追加
+backup_plus_words_existing	新增 %1$s 个，%2$s 个已有	%1$s added, %2$s already there	%1$s 語追加、%2$s 語は既存
+backup_keys_restored	恢复了 %1$s 个	%1$s restored	%1$s 件復元
+backup_not_restored	没有恢复	Not restored	復元していません
+backup_item_history_detail	原文和结果都在里面	Includes your text and the results	原文と結果を含みます
+backup_plus_entries	新增 %1$s 条	%1$s added	%1$s 件追加
+backup_keys_need_password	要输入导出时设的密码	Needs the password set when exporting	書き出し時のパスワードが必要です
+backup_keys_not_restored_hint	Key 没有恢复：去「接口和提示词 › 接口」重新填，或用带 Key 的备份再恢复一次。	Keys weren't restored. Enter them again under API & Prompts › API, or restore again with the password.	キーは復元されていません。「API とプロンプト › API」で入力し直すか、パスワード付きでもう一度復元してください。
+backup_summary_styles	润色和问答风格 %1$s 条	%1$s styles	スタイル %1$s 件
+backup_summary_words	常用词 %1$s	%1$s words	ユーザ辞書 %1$s
+backup_summary_history	AI 历史 %1$s 条	%1$s history items	AI 履歴 %1$s 件
+backup_key_polish	润色 %1$s	Polish %1$s	整える %1$s
+backup_key_answer	问答 %1$s	Answer %1$s	回答 %1$s
+backup_key_saved	我的配置 %1$s 个	%1$s saved	保存した設定 %1$s 件
+backup_key_voice	语音	Voice	音声
+backup_export_title	导出备份	Export Backup	バックアップを書き出す
+backup_export_by_items	按「备份内容」导出	Exports what's included	「バックアップする内容」を書き出します
+backup_nothing_selected	什么都没选	Nothing selected	何も選ばれていません
+backup_with_keys	同时带上接口 Key	Include API keys	API キーも含める
+backup_no_keys	还没有填过 Key	No keys yet	キーはまだありません
+backup_keys_detail	%1$s，要设一个密码	%1$s. Needs a password	%1$s。パスワードが必要です
+backup_set_password	设一个密码	Set a password	パスワードを設定
+backup_password_again	再输一次密码	Enter it again	もう一度入力
+backup_password_mismatch	两次输入的密码不一样	The passwords don't match	パスワードが一致しません
+backup_forget_password	密码忘了只是 Key 恢复不了，其他内容照常恢复。	If you forget the password, only the keys can't be restored.	パスワードを忘れても復元できないのはキーだけです。
+backup_export_next	下一步选存到哪里，比如「下载」或网盘	Next, choose where to save it, like Downloads or a cloud drive	次に保存先を選びます（例：ダウンロードやクラウドドライブ）
+backup_export_action	导出	Export	書き出す
+# 设置
+settings_sync	同步	-	-
+settings_general	通用	-	-
+settings_appearance	日间 / 夜间	-	-
+settings_appearance_footer	只改飞地输入法 App。键盘跟着正在打字的 App 变深浅，和系统键盘一样。	-	-
+appearance_system	跟随系统	System	システム
+appearance_light	日间	Light	ライト
+appearance_dark	夜间	Dark	ダーク
+settings_getting_started	上手	-	-
+settings_feedback	反馈	-	-
+settings_feedback_footer	闪退和无响应的记录只存在手机上。	Crash and freeze records stay on your phone.	クラッシュと応答なしの記録はスマートフォンにだけ保存します。
+settings_test_tools	测试工具	-	-
+settings_test_tools_footer	只在开发版显示。	Shown only in development builds.	開発版でのみ表示されます。
+settings_test_tools_sub	试打、按键耗时、重新部署	Test typing, key timing, redeploy	試し入力・キーの所要時間・再作成
+settings_test_badge	测试	-	-
+language_title	语言	-	-
+language_system	跟随系统	System	システム
+language_footer	只改飞地输入法 App 里的文字。	Changes the text in the Enclave app only.	Enclave アプリ内の表示だけを変更します。
+language_changes	会改哪些	-	-
+language_changes_ui	App 界面、键盘里的 AI 文字	-	-
+language_changes_ui_value	跟这里一致	-	-
+language_changes_pinyin	拼音按键	-	-
+language_changes_pinyin_value	一直是中文	-	-
+language_changes_polish	润色结果	-	-
+language_changes_polish_value	不受影响	-	-
+privacy_policy	隐私政策	Privacy Policy	プライバシーポリシー
+# 诊断、反馈
+diag_title	诊断记录	Diagnostics	診断記録
+diag_none	没有	None	なし
+diag_intro	App 和键盘闪退、无响应时记一条，只存在手机上。提交反馈时可以附上，帮开发者找问题。	A record is saved when the app or keyboard crashes or freezes. Records stay on your phone; you can attach them to feedback to help find the problem.	アプリやキーボードがクラッシュしたり応答しなくなったりすると記録します。記録はスマートフォンにだけ保存し、フィードバックに添付して原因調査に役立てられます。
+diag_empty	还没有记录。	No records yet.	まだ記録はありません。
+diag_clear_all	清空记录	-	-
+diag_clear_confirm	清空所有诊断记录？	Clear all diagnostic records?	診断記録をすべて消去しますか？
+diag_clear	清空	-	-
+diag_detail	详情	Details	詳細
+diag_kind	类型	Type	種類
+diag_time	时间	Time	時刻
+diag_version	版本	Version	バージョン
+diag_device	设备	Device	デバイス
+diag_kind_crash	闪退	Crash	クラッシュ
+diag_kind_native	闪退（引擎）	Crash (engine)	クラッシュ（エンジン）
+diag_kind_anr	无响应	Not responding	応答なし
+diag_kind_other	异常退出	Abnormal exit	異常終了
+feedback_title	反馈问题	-	-
+feedback_bug	遇到问题	-	-
+feedback_suggestion	功能建议	-	-
+feedback_bug_placeholder	说说遇到了什么：在哪个 App 里、做了什么、出了什么问题	-	-
+feedback_suggestion_placeholder	说说你希望飞地输入法多一个什么功能，用在什么时候	-	-
+feedback_contact	联系方式（可不填）	Contact (optional)	連絡先（省略可）
+feedback_contact_footer	选填。想要回复就留一个；不留也能提交。	-	-
+feedback_screenshots	截图	Screenshots	スクリーンショット
+feedback_screenshots_footer	最多 3 张，会压缩后再发。	Up to 3, compressed before sending.	最大 3 枚。圧縮してから送信します。
+feedback_add_screenshot	添加截图	Add screenshot	スクリーンショットを追加
+feedback_remove_screenshots	移除截图	Remove screenshots	スクリーンショットを削除
+feedback_attach_diag	附上诊断记录	Attach diagnostic records	診断記録を添付
+feedback_diag_footer	只有闪退和无响应的技术信息，不含你打的字。	Technical crash and freeze info only, nothing you typed.	クラッシュと応答なしの技術情報のみで、入力した文字は含みません。
+feedback_meta_header	会一起发送	-	-
+feedback_meta_footer	帮开发者判断问题出在哪个版本和机型。	Helps the developer tell which version and device the problem is on.	問題が出ているバージョンと機種の特定に使います。
+feedback_send	提交	Send	送信
+feedback_sent	已收到，谢谢反馈。	Received. Thanks for the feedback.	受け付けました。フィードバックありがとうございます。
+feedback_err_invalid	内容不完整，请检查后再提交。	Something is missing. Check and send again.	内容が不完全です。確認してもう一度送信してください。
+feedback_err_too_large	内容太大了，少附几张截图再试。	Too large. Attach fewer screenshots and try again.	サイズが大きすぎます。スクリーンショットを減らしてお試しください。
+feedback_err_rate	提交得太频繁，请稍后再试。	Too many submissions. Try again later.	送信が多すぎます。しばらくしてからお試しください。
+feedback_err_server	服务器出错了，请稍后再试。	Server error. Try again later.	サーバーエラーです。しばらくしてからお試しください。
+feedback_err_network	连不上服务器，请检查网络后再试。	Can't reach the server. Check your connection and try again.	サーバーに接続できません。ネットワークを確認してお試しください。
+# 关于
+about_title	关于飞地输入法	-	-
+about_version	版本	Version	バージョン
+about_licenses	开源许可	Open source licenses	オープンソースライセンス
+about_attribution	署名	Attributions	クレジット
+# 和 iOS OpenSource.wanxiangAttribution 同一段（含 Tatoeba 署名，05 核对）
+attribution_wanxiang	拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 贡献者的 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可（creativecommons.org/licenses/by/2.0/fr）使用，只用了统计结果，没有收录例句原文。	-	-
+attribution_sensevoice	语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。	Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.	音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。
+voice_attribution_short	识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」	Model: SenseVoice Small (FunAudioLLM, Tongyi Lab, Alibaba) · License and full credits in About	認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」
+attribution_thuocl	来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。	-	-
+licenses_engine	拼音引擎	Pinyin engine	ピンインエンジン
+licenses_voice	语音识别	Speech recognition	音声認識
+licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseVoice 模型协议的全文。	Full texts for the sherpa-onnx speech engine, the libraries it uses, and the SenseVoice model license.	音声認識エンジン sherpa-onnx とその使用ライブラリ、SenseVoice モデル規約の全文。
+licenses_data	词库数据	Dictionary data	辞書データ
+attribution_tatoeba	英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）	English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)	英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）
+licenses_wanxiang	万象拼音	-	-
+licenses_android	安卓组件	Android components	Android コンポーネント
+# 词库分组（T109，02 意见）
+dict_section_common	常用	-	-
+dict_section_pop	明星和热梗	-	-
+dict_section_game	游戏	Games	ゲーム
+dict_section_industry	行业词库	-	-
+dict_none_installed	还没装	-	-
+dict_section_summary	已装 %1$s 个，约 %2$s	%1$s installed, about %2$s	%1$s 個インストール済み、約 %2$s
+dict_installed_count	已装 %1$s 个	%1$s installed	%1$s 個インストール済み
+dict_about	约 %1$s	About %1$s	約 %1$s
+dict_edition	%1$s版	%1$s edition	%1$s版
+dict_builtin_restorable	内置词库 · 删掉后可以恢复	-	-
+dict_groups_footer	专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。\n\n「内置」随 App 带着，也会跟着服务器更新；下载的是你下的。都能开关；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。	Specialist terms. Skip the ones you don't need; installed ones may add a few specialist words while you type.\n\nBuilt-in dictionaries come with the app and also update from the server; the others are ones you downloaded. You can turn any of them off; ones that are off don't show up as candidates, and deleted built-in ones can be restored with Restore in their group. New dictionaries are downloaded only when you tap Download, and nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.	専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し出ることがあります。\n\n内蔵辞書はアプリに同梱され、サーバーからも更新されます。それ以外はダウンロードしたものです。どれもオン・オフでき、オフにすると候補に出ません。削除した内蔵辞書は元のグループで「戻す」を押すと戻ります。新しい辞書は「ダウンロード」を押したときだけダウンロードし、何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。
+dict_groups_downloading	正在下载，下完自动校验，切回键盘就能用。	Downloading. It's verified automatically and ready when you switch back to the keyboard.	ダウンロード中です。自動で検証し、キーボードに戻ると使えます。
+dict_game_family	游戏词库	Game dictionaries	ゲーム辞書
+dict_family_dicts	%1$s 个词库	%1$s dictionaries	%1$s 個の辞書
+dict_family_categories	%1$s 个分类	%1$s categories	%1$s 分類
+dict_and_more	等	and more	など
+dict_family_gongye	工业品	Industrial	工業製品
+dict_gongye_source_short	名称整理自政府公开目录	Names compiled from public government catalogs	政府の公開目録から名称を整理
+dict_gongye_source	名称整理自国家统计局《统计用产品分类目录》（2010）。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与国家统计局无关，词条不代表其官方解释。	Names compiled from the National Bureau of Statistics' Statistical Classification of Products (2010). Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by the National Bureau of Statistics.	名称は中国国家統計局『統計用製品分類目録』（2010）から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。国家統計局とは関係がなく、公式の解釈を示すものではありません。
+dict_game_search	搜索游戏，如「原神」「LOL」	-	-
+dict_clear	清除	-	-
+dict_all	全部	-	-
+dict_all_n	全部 %1$s 个	All %1$s	すべて %1$s 個
+dict_n	%1$s 个	%1$s	%1$s 個
+dict_game_with_dict	有词库	-	-
+dict_game_name_only	只收了游戏名	-	-
+dict_game_title_hint	装上「%1$s」就能打出这个名字	Install “%1$s” to type this name	「%1$s」を入れるとこの名前を入力できます
+dict_gamenames	游戏名	Game titles	ゲームタイトル
+dict_game_not_found	没有这个游戏。可以回到「导入的词库」从文件导入。	No such game. You can import a file under Imported dictionaries.	このゲームはありません。「読み込んだ辞書」でファイルから読み込めます。
+dict_game_footer	只收角色、装备、技能、地图这些名字，不含图片和介绍。名字由飞地输入法按各游戏的官方简体中文叫法整理，权利归各游戏厂商所有，词库与厂商无关。没有单独词库的游戏，名字在「游戏名」里，搜索能找到。删掉的内置回到「热门」，点「恢复」。	Names only — characters, gear, skills and maps; no images or descriptions. Compiled by Enclave from each game's official Simplified Chinese names. Names belong to their publishers; these dictionaries are not affiliated with them. Games without their own dictionary are listed in “Game Titles” and show up in search. Deleted built-in dictionaries go back to “Popular”; tap “Restore”.	キャラクター、装備、スキル、マップの名前だけを収録し、画像や説明は含みません。名前は各ゲームの公式簡体字中国語の表記をもとに Enclave が整理したもので、権利は各ゲーム会社に帰属します。ゲーム会社とは関係ありません。専用の辞書がないゲームの名前は「ゲーム名」に入っていて、検索で見つかります。削除した内蔵辞書は「人気」に戻り、「戻す」で元に戻せます。
+game_hot	热门	-	-
+game_general	通用	General	共通
+game_general_detail	不分平台	Any platform	プラットフォーム共通
+game_mobile	手机	-	-
+game_pc	电脑	-	-
+game_steam	Steam	Steam	Steam
+game_console	主机	-	-
+game_console_detail	任天堂、PlayStation	Nintendo, PlayStation	任天堂、PlayStation
+game_retro	小游戏和怀旧	-	-
+dict_available	可以下载	-	-
+dict_family_installed	已装 · %1$s 个，约 %2$s	Installed · %1$s, about %2$s	インストール済み · %1$s 個、約 %2$s
+dict_download_rest	下载其余 %1$s 个（约 %2$s）	Download the other %1$s (about %2$s)	残り %1$s 個をダウンロード（約 %2$s）
+dict_download_rest_note	只下你用得到的那几类就行。	-	-
+amount_n	%1$s 个	%1$s	%1$s 個
+# 安卓独有功能的「A」角标（12-11 用户定，02 安卓独有角标）：角标的读屏文字；整页安卓独有时介绍下面那一行
+android_only	安卓版独有	Android only	Android 版のみ
+android_only_voice	安卓版独有：iPhone 的键盘用不了麦克风。	Android only: keyboards on iPhone can't use the microphone.	Android 版のみ：iPhone のキーボードはマイクを使えません。
+# 语音输入页（02 意见：分组列表）
+voice_intro	在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载约 %1$s MB 的识别模型（SenseVoice）。	Hold the mic key on the keyboard and speak; when you let go, it's turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model (SenseVoice), about %1$s MB.	キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に約 %1$s MB の認識モデル（SenseVoice）をダウンロードしてください。
+voice_mic	麦克风	Microphone	マイク
+voice_mic_allowed	已允许	Allowed	許可済み
+voice_mic_not_allowed	未允许	Not allowed	未許可
+voice_model	识别模型	Speech model	認識モデル
+voice_model_none	未安装	Not installed	未インストール
+voice_model_installed	已安装 · %1$s	Installed · %1$s	インストール済み · %1$s
+voice_download	下载模型	Download model	モデルをダウンロード
+voice_import	从手机导入	Import from phone	スマホから読み込む
+voice_import_steps	从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。	Import from phone: open hf-mirror.com/csukuangfj/%1$s/tree/main in a browser (outside mainland China use huggingface.co, same path), download model.int8.onnx and tokens.txt, put them on the phone, then tap Import from phone and select both. No need to rename them; the app recognizes them by checksum.	スマホから読み込む：ブラウザやパソコンで hf-mirror.com/csukuangfj/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、model.int8.onnx と tokens.txt をダウンロードしてスマートフォンに入れ、「スマホから読み込む」で 2 つ一緒に選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。
+voice_delete	删除模型	-	-
+voice_importing	正在导入并校验…	Importing and verifying…	読み込んで検証しています…
+voice_import_done	导入完成	Import complete	読み込み完了
+voice_import_wrong	选的文件不是这个模型（校验对不上）。	These files aren't this model (verification failed).	選んだファイルはこのモデルではありません（検証が一致しません）。
+voice_import_partial	还缺：%1$s	Still missing: %1$s	まだ足りません：%1$s
+voice_downloading	正在下载…	Downloading…	ダウンロード中…
+voice_download_done	下载完成	Download complete	ダウンロード完了
+voice_download_failed	下载没完成：%1$s\n已下的部分会保留，再点「下载模型」接着下。一直下不了的话，可以换个网络（比如 Wi-Fi），或者用电脑下载后点「从手机导入」（做法见下面）。	Download didn't finish: %1$s\nWhat's downloaded is kept; tap Download model to resume. If it keeps failing, try another network (such as Wi-Fi), or download on a computer and use Import from phone (steps below).	ダウンロードが完了しませんでした：%1$s\nダウンロード済みの部分は残ります。「モデルをダウンロード」でもう一度押すと続きから。うまくいかない場合は別のネットワーク（Wi-Fi など）を試すか、パソコンでダウンロードして「スマホから読み込む」を使ってください（手順は下）。
+voice_downloading_mb	正在下载：%1$s / %2$s MB	Downloading: %1$s / %2$s MB	ダウンロード中：%1$s / %2$s MB
+voice_download_paused	下载已暂停，再点「下载模型」会接着下	Download paused. Tap Download model to resume.	ダウンロードを一時停止しました。「モデルをダウンロード」で続きから再開します
+voice_no_space	%1$s。清理一些空间后再点「下载模型」	%1$s. Free up some space, then tap Download model.	%1$s。空き容量を増やしてから「モデルをダウンロード」を押してください
+# 剪贴板（07-9，iOS App/ClipboardSettings.swift、AutoSaveConsentCard.swift）
+clip_title	剪贴板	-	-
+clip_history	剪贴板记录	-	-
+clip_history_sub	在键盘「常用 › 剪贴板」里留下你复制过的文字	-	-
+clip_auto_save	自动保存复制的内容	-	-
+clip_new	新	-	-
+clip_auto_save_sub	键盘显示时，新复制的文字自动存进记录，不用点开剪贴板	-	-
+clip_auto_save_needs_history	要先打开上面的「剪贴板记录」	-	-
+clip_limit	最多保存条数	-	-
+clip_limit_sub	超过就删掉最早的	-	-
+clip_limit_off	剪贴板记录关着	-	-
+clip_clear	清除剪贴板记录	-	-
+clip_count	%1$s 条	-	-
+clip_clear_title	清除剪贴板记录？	-	-
+clip_clear_message	键盘「常用 › 剪贴板」里的记录会全部删除。	-	-
+clip_clear_button	清除	-	-
+clip_shrink_title	改成最多 %1$s 条？	-	-
+clip_shrink_message	现在有 %1$s 条记录，最早的 %2$s 条会被删掉。	-	-
+clip_shrink_button	改成 %1$s 条	-	-
+clip_footer_on	点开键盘「常用 › 剪贴板」时才读剪贴板；点「帮回」时也会读取你复制的那段，同样存进记录。新复制的文字存成第一条，不会自动粘贴。带「敏感」标记的内容（比如密码管理器复制的密码）、纯数字（如验证码）不保存，无痕输入框和密码框里也不记录。记录只存在本机，最多 %1$s 条，24 小时后自动删除，不备份、不同步。关掉后不再记录，已有的一起删掉。	The clipboard is read only when you open Phrases › Clipboard on the keyboard, or when you tap Reply, which reads what you copied and saves it here too. Newly copied text is saved as the first item and isn't pasted automatically. Text marked as sensitive (like passwords from a password manager) and digit-only text (like codes) aren't saved, and nothing is recorded in incognito or password fields. History stays on this phone, up to %1$s items, deleted after 24 hours, never backed up or synced. Turning it off stops recording and deletes what's there.	キーボードの「定型文 › クリップボード」を開いたとき、または「返信」をタップしたときだけクリップボードを読みます（返信で読み取った内容も履歴に保存します）。新しくコピーしたテキストは先頭に保存され、自動では貼り付けません。「機密」の印が付いた内容（パスワード管理アプリのパスワードなど）や数字だけのテキスト（確認コードなど）は保存せず、シークレット入力欄やパスワード欄でも記録しません。履歴はこのスマートフォンにだけ最大 %1$s 件保存され、24 時間後に自動で削除されます。バックアップや同期はしません。オフにすると記録をやめ、今ある履歴も削除します。
+clip_footer_auto	键盘显示时，一发现新复制的文字就读取并保存。键盘收起时不读：收起期间复制了好几次，只存得到最后一次。带「敏感」标记的内容、纯数字（如验证码）不保存，无痕输入框和密码框里也不记录。记录只存在本机，最多 %1$s 条，24 小时后自动删除，不备份、不同步。	While the keyboard is showing, newly copied text is read and saved right away. Nothing is read while the keyboard is hidden: if you copy several times then, only the last one is saved. Text marked as sensitive and digit-only text (like codes) aren't saved, and nothing is recorded in incognito or password fields. History stays on this phone, up to %1$s items, deleted after 24 hours, never backed up or synced.	キーボード表示中は、新しくコピーしたテキストをすぐに読み取って保存します。キーボードが隠れている間は読みません。その間に何度かコピーしても、保存されるのは最後の 1 件だけです。「機密」の印が付いた内容や数字だけのテキスト（確認コードなど）は保存せず、シークレット入力欄やパスワード欄でも記録しません。履歴はこのスマートフォンにだけ最大 %1$s 件保存され、24 時間後に自動で削除されます。バックアップや同期はしません。
+clip_footer_off	剪贴板记录已关闭：键盘里照样可以粘贴，但不保存，也不自动保存。打开后从下次点开剪贴板开始记录，最多 %1$s 条，24 小时后自动删除。	-	-
+clip_consent_title	打开自动保存？	-	-
+clip_consent_sub	键盘显示时，自动读取你新复制的文字，存进剪贴板记录。	-	-
+clip_consent_row_read	只在键盘显示时读取，键盘收起时不读	Reads only while the keyboard is showing, never while it's hidden	キーボード表示中だけ読み取り、隠れている間は読みません
+clip_consent_row_skip	密码管理器复制的密码、纯数字（如验证码）不保存	-	-
+clip_consent_row_local	只存在这台手机上，24 小时后删除，不上传	Kept only on this phone, deleted after 24 hours, never uploaded	このスマートフォンにだけ保存し、24 時間後に削除します。アップロードはしません
+clip_consent_row_off	随时可以在这里关掉	-	-
+clip_consent_on	开启	-	-
+# 键盘（07-4 三语）：键面上的字照 iOS 不翻（空格、发送、重输、分词、返回这些），只翻无障碍说明、面板、提示
+ime_keys_area	按键区	Keys	キー
+ime_key_shift	大小写	Shift	シフト
+ime_key_delete	退格	Delete	削除
+ime_key_space	空格	Space	スペース
+ime_key_return	回车	Return	改行
+ime_key_toggle	中英切换	Chinese/English	中国語/英語
+ime_key_globe	切换输入法	Next keyboard	次のキーボード
+ime_key_emoticon	颜文字	-	-
+ime_key_emoji	表情	-	-
+ime_key_quick_words	常用语	-	-
+ime_key_more	更多	More	その他
+ime_key_back	返回	-	-
+ime_key_enter_ai	识意	-	-
+ime_menu_chinese_layout	拼音布局	-	-
+ime_menu_nine_key	九宫格	-	-
+ime_menu_qwerty	全键盘	-	-
+ime_menu_pinyin_display	拼音显示	-	-
+ime_menu_pinyin_row	上方一行	-	-
+ime_menu_pinyin_side	侧边	-	-
+ime_pinyin_row	拼音行	Pinyin row	ピンインの行
+ime_pinyin_column	拼音列	Pinyin column	ピンインの列
+ime_segmentation	切法	-	-
+ime_segmentation_list	切法列表	Ways to split	区切り方の一覧
+ime_candidates	候选栏	Candidates	候補
+ime_candidates_expand	展开候选	Show all candidates	候補をすべて表示
+ime_candidates_page	整页候选	All candidates	すべての候補
+ime_clear_composition	重输	-	-
+ime_predictions	联想	-	-
+ime_predictions_close	收起联想	Hide suggestions	予測を閉じる
+ime_hide_keyboard	收起键盘	-	-
+ime_hold_to_talk	按住说话	Hold to talk	押したまま話す
+# %1$s：桌面上 App 叫什么（跟手机语言，不跟 App 语言；iOS bug #36 的同类，07-10 e0fc50b 的做法）
+ime_needs_deploy	词库还没部署，点这里打开%1$s App 部署	Dictionary not installed yet. Tap to open %1$s and install it	辞書がまだインストールされていません。タップして %1$s を開き、インストールしてください
+ime_emoji_recent	最近	-	-
+ime_emoji_smileys	笑脸	-	-
+ime_emoji_gestures	手势	-	-
+ime_emoji_animals	动物	-	-
+ime_emoji_food	食物	-	-
+ime_emoji_activities	活动	-	-
+ime_emoji_travel	出行	-	-
+ime_emoji_objects	物品	-	-
+ime_emoji_symbols	符号	-	-
+ime_emoji_flags	旗帜	-	-
+ime_kaomoji_happy	开心	-	-
+ime_kaomoji_sad	难过	-	-
+ime_kaomoji_angry	生气	-	-
+ime_kaomoji_shy	害羞	-	-
+ime_kaomoji_speechless	无语	-	-
+# 键盘：常用语和剪贴板面板
+ime_phrases	常用语	-	-
+ime_clipboard	剪贴板	-	-
+ime_split_bubble	常用 %1$s · 剪贴板 %2$s	-	-
+ime_strip_restore	%1$s，点一下恢复两栏各一半	%1$s, tap to restore both columns	%1$s、タップで 2 列に戻す
+ime_divider	分割线	-	-
+ime_display_both	标题和内容	-	-
+ime_display_title	标题	-	-
+ime_display_content	内容	-	-
+ime_display_mode	显示方式：%1$s	-	-
+ime_no_phrases	还没有键盘常用语	-	定⁠型⁠文はまだありません
+# %1$s 同上。iOS 原句把 App 名写死，带 %1$s 后按中文对不上 iOS，英文照 iOS 原文自己填
+ime_no_phrases_hint	在%1$s App 的 键盘 › 键盘常用语 里添加	Add them in %1$s under Keyboard › Keyboard Phrases.	%1$s の キーボード › キーボードの定⁠型⁠文 で追加できます。
+ime_clear	清空	-	-
+ime_clear_confirm	确认清空	-	-
+ime_no_clips	还没有剪贴板记录	-	履歴はまだありません
+ime_no_clips_hint	在别的 App 复制文字，再点开这里就会存下来	-	-
+ime_clips_off	剪贴板记录已关闭：粘贴后不保存（App › 键盘 里可以打开）	-	-
+ime_clip_sensitive	密码或验证码，不存记录	-	-
+ime_clip_private	无痕输入框，不存记录	Incognito field, not saved	シークレット入力欄は保存しません
+ime_clip_new	有新复制的内容，点一下粘贴	-	-
+ime_tap_to_paste	点一下粘贴	-	-
+ime_new_badge	新	-	-
+ime_clip_paste	粘贴	-	-
+ime_clip_help	帮回这条	Help Reply to This	この内容に返信
+ime_clip_add_phrase	加到常用语	-	-
+ime_clip_copy	复制	-	-
+ime_clip_delete	删除	-	-
+ime_added_to_phrases	★ 已加到常用语，可在 App 里改拼音和简码	-	-
+ime_copied	已复制	-	-
+# 键盘：语音输入
+ime_voice_panel	语音输入面板	Voice input	音声入力
+ime_voice_cancel_armed	松开手指，取消输入	Release to cancel	指を離すとキャンセル
+ime_voice_recognizing	识别中…	Recognizing…	認識中…
+ime_voice_loading	正在准备语音模型，可以先说	Preparing the voice model. You can start talking	音声モデルを準備中です。話し始めてかまいません
+ime_voice_listening	正在听…	Listening…	聞いています…
+ime_voice_seconds_left	还能说 %1$s 秒	%1$s s left	残り %1$s 秒
+ime_voice_hint	松开识别 · 滑到 ✕ 再松开就取消	Release to transcribe · Slide to ✕ to cancel	離すと認識 · ✕ までスライドして離すとキャンセル
+ime_voice_speak	请说话	Start talking	話してください
+ime_voice_cancel_desc	取消语音输入	Cancel voice input	音声入力をキャンセル
+ime_voice_cancel	✕  取消	✕  Cancel	✕  キャンセル
+ime_voice_timeout	识别超时了，再说一次	Recognition timed out. Try again	認識がタイムアウトしました。もう一度話してください
+ime_voice_busy	上一句还在识别，请稍等	Still recognizing the last one. Please wait	前の音声を認識中です。少しお待ちください
+ime_voice_no_permission	没有麦克风权限	No microphone permission	マイクの許可がありません
+# 下面三句的 %1$s：手机桌面上 App 叫什么（跟手机语言，不跟 App 语言；iOS bug #36、#58，填 appNameInSentence：中文句子里拉丁名字前空一格）
+ime_voice_no_permission_detail	到%1$s App › 语音输入 打开	Turn it on in %1$s › Voice input	%1$s アプリ › 音声入力 でオンにしてください
+ime_voice_no_model	还没下载语音模型	Voice model not downloaded	音声モデルがダウンロードされていません
+ime_voice_no_model_detail	到%1$s App › 语音输入 下载	Download it in %1$s › Voice input	%1$s アプリ › 音声入力 でダウンロードしてください
+ime_voice_in_call	正在通话，暂时用不了语音输入	Voice input isn't available during a call	通話中は音声入力を使えません
+ime_voice_mic_busy	别的应用正在用麦克风	Another app is using the microphone	別のアプリがマイクを使用中です
+ime_voice_try_later	稍后再试	Try again later	しばらくしてからお試しください
+ime_voice_mic_failed	麦克风打不开	Can't open the microphone	マイクを開けません
+ime_voice_mic_failed_detail	可能被别的应用占用，稍后再试	Another app may be using it. Try again later	別のアプリが使用中かもしれません。しばらくしてからお試しください
+ime_voice_cancelled	已取消	Cancelled	キャンセルしました
+ime_voice_too_short	说话时间太短	Too short	短すぎます
+ime_voice_limit	已经说了 %1$s 秒	Reached the %1$s-second limit	%1$s 秒の上限に達しました
+ime_voice_interrupted	录音被打断了	Recording was interrupted	録音が中断されました
+ime_voice_silent	没录到声音	No sound recorded	音声が録音されませんでした
+ime_voice_silent_detail	麦克风被别的应用占用了	Another app is using the microphone	別のアプリがマイクを使用中です
+ime_voice_unclear	没听清，再说一次	Didn't catch that. Try again	聞き取れませんでした。もう一度話してください
+ime_voice_model_failed	语音模型加载失败	Couldn't load the voice model	音声モデルを読み込めませんでした
+ime_voice_model_failed_detail	到%1$s App › 语音输入 重新下载	Download it again in %1$s › Voice input	%1$s アプリ › 音声入力 でダウンロードし直してください
+ime_voice_cloud_failed	云端识别失败	Cloud recognition failed	クラウド認識に失敗しました
+ime_voice_service_died	语音识别被系统中断了	Voice recognition was stopped by the system	音声認識がシステムに中断されました
+ime_voice_service_died_detail	再按一次试试	Try again	もう一度お試しください
+# 键盘：AI（07-8 第二轮新加的字；别的 AI 字还在 ime/ai 的 L() 里）
+ime_ai_nokey_title	AI 要先填你自己的 API Key	-	-
+ime_ai_nokey_note	在 App 的「接口和提示词」里填服务商的地址、模型和你自己的 API Key。拼音输入不受影响。	Add the provider URL, model and your own API key under API & Prompts in the app. Pinyin input still works.	アプリの「API とプロンプト」でサービスの URL、モデル、自分の API キーを入力してください。ピンイン入力はそのまま使えます。
+ime_ai_hint_copied	刚复制了一句话。点「帮回」写回复；想怎么回可以先写在下面，也可以留空	-	-
+ime_ai_hint_empty	点润色键，按当前风格改输入框里的话；点「问答」，回答下面写的问题。结果出现在这里	-	-
+ime_ai_ask_placeholder	问个问题，或说说这段话想怎么改	-	-
+ime_ai_ask_tap	点这里输入	-	-
+ime_ai_editing	正在修改 AI 结果	-	-
+ime_ai_edit_cancel	取消修改	Cancel	キャンセル
+ime_ai_edit_done	完成修改	Done	完了
+ime_ai_polish_styles_title	润色风格 · 点图钉固定到 AI 栏	Polish style · Tap the pin to add to the AI bar	整えるスタイル · ピンで AI バーに固定
+ime_ai_answer_styles_title	问答风格 · 点图钉固定到 AI 栏	Answer style · Tap the pin to add to the AI bar	回答スタイル · ピンで AI バーに固定
+ime_ai_add_polish_style	添加润色风格	-	-
+ime_ai_add_answer_style	添加问答风格	-	-
+ime_ai_pinned_count	已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消	-	-
+ime_ai_pin_limit	最多固定 %1$s 个，先点实心图钉取消一个	-	-
+ime_ai_blocked	先配置 AI 接口	Set up AI first	先に AI を設定
+ime_ai_ask_desc	AI 问答	AI Ask	AI に質問
+ime_ai_polish_desc	AI 润色	AI Polish	AI で整える
+ime_ai_answer_styles	问答风格	-	-
+ime_ai_polish_styles	润色风格	-	-
+ime_ai_reply_desc	AI 帮回	-	-
+ime_ai_polish_voice	润色刚说的这段	Polish what you just said	今話した部分を整える
+ime_ai_unpin	取消固定	-	-
+ime_ai_pin	固定	Pin	固定
+ime_ai_input_box	识意框	AI input box	AI 入力欄
+ime_ai_editing_short	正在修改	Editing	編集中
+# 键盘：双拼提示和全拼（07-4，照 iOS 0.98 KeysPanels.swift PinyinRow.doublePinyinBody）
+ime_dp_flypy	小鹤双拼	-	-
+ime_dp_ziranma	自然码	-	-
+ime_dp_commit_full	上屏全拼	-	-
+ime_dp_full_tip	点拼音，直接上屏字母 %1$s	Tap the pinyin to insert %1$s	ピンインをタップで %1$s を入力
+# 候选长按菜单和撤销条（07-4 第二批，iOS CL1–CL4）
+ime_cand_delete	删除	-	-
+ime_cand_pin	置顶	-	-
+ime_cand_remove_common	从常用词移除	-	-
+ime_cand_deleted	已删除「%1$s」	-	-
+ime_cand_restored	已恢复默认位置「%1$s」	-	-
+ime_cand_undo	撤销	-	-
+# 拼音行纠正读法的说明（07-4 第三批，iOS 0.94 纠错显示）
+ime_corr_typo	按错 %1$s → %2$s	-	-
+ime_corr_swapped	按反了	-	-
+ime_corr_missed	漏打一个字母	-	-
+ime_corr_extra	多打一个字母	-	-
+ime_corr_other	纠正拼写	-	-
+ime_corr_dp_key	%1$s 改成 %2$s	-	-
+# 按键判定（07-4，iOS App/TouchCalibrationSection.swift、SettingsView.swift 键盘页那一行）
+touch_title	按键判定	-	-
+touch_note	只记落点，不记内容	-	-
+touch_taps	次按键 · %1$s 个键已校准	-	-
+# iOS 写 iPhone，安卓写手机
+touch_footer	颜色越深学得越多。删掉的那下不算，数据不离开手机。	Darker means more learned. Taps you delete don't count, and nothing leaves this phone.	色が濃いほどよく学習しています。削除した入力は数えず、データは端末の外に出ません。
+touch_toggle	按手指习惯校准	-	-
+touch_reset	重置校准	-	-
+touch_reset_title	重置手指习惯？	-	-
+touch_reset_confirm	重置	-	-
+touch_row_on	按手指习惯 · %1$s 个键	-	-
+# 双拼练习（07-4，iOS App/DoublePinyinPracticeView.swift、Shared/DoublePinyinPractice.swift、SettingsView.swift 双拼页那一行）
+dp_practice_title	双拼练习	-	-
+dp_practice_section	练习	-	-
+dp_practice_row_sub	基础 · 词组 · 短句，按错马上提示	-	-
+dp_practice_never	没练过	-	-
+dp_practice_summary	正确率 %1$s%	-	-
+dp_practice_week	最近 7 天	-	-
+dp_practice_accuracy	正确率	-	-
+dp_practice_per_minute	字 / 分	-	-
+dp_practice_minutes	分钟	-	-
+dp_practice_weak	老按错的	-	-
+dp_practice_weak_footer	这几个键在「跟着按键变」的提示里会排在前面、字更深一点。	-	-
+dp_practice_levels	级别	-	-
+dp_practice_level_basic	基础 · 看字按键	-	-
+dp_practice_short_basic	基础	-	-
+dp_practice_words	词组	-	-
+dp_practice_sentences	短句	-	-
+dp_practice_locked	词组练到 60% 解锁	-	-
+dp_practice_continue	继续练「%1$s」	-	-
+dp_practice_done	%1$s · 练完了	-	-
+dp_practice_close	关闭	-	-
+# iOS 把键帽夹在两段字中间（日文后面还有一段），安卓写成一句、%3$s 换成键帽
+dp_practice_wrong	按成了 %1$s，%2$s 在 %3$s	That's %1$s. %2$s is on %3$s	%1$s になりました。%2$s は %3$s にあります
+dp_practice_first_ok	第一下对了，接着按 %1$s	-	-
+dp_practice_initial_ok	声母 %1$s 对了，接着按 %2$s	-	-
+dp_practice_prompt	按这个字的双拼	-	-
+dp_practice_this_set	这一组	-	-
+dp_practice_stats	正确率 · %1$s 字 / 分 · %2$s	-	-
+dp_practice_missed	这组按错的	-	-
+dp_practice_again	再来一组	-	-
+dp_practice_try	去练「%1$s」	-	-
+dp_practice_min_sec	%1$s 分 %2$s 秒	-	-
+dp_practice_sec	%1$s 秒	-	-
+# 首页摘要（07-10，iOS HomeView）
+home_summary	摘要	-	-
+home_ai_not_connected	AI 还没连上	-	-
+home_ai_card_title	填一个你自己的 API Key，就能用 AI 润色	Add your own API key to use AI	自分の API キーを入れると AI が使えます
+home_ai_card_minutes	选一家服务商，填上 Key 就能用	Pick a provider and enter your key	サービスを選んでキーを入れるだけ
+home_ai_card_guide	选择服务商	-	-
+home_ai_card_have_key	已有 Key	-	-
+home_times_today	次 · 今天	-	-
+home_week_count	本周 %1$s 次	-	-
+home_average_seconds	平均 %1$s 秒	-	-
+home_stats_empty	在键盘上点一次 ✨，这里就有数据了	-	-
+home_api	接口	-	-
+home_not_set_up	未设置	-	-
+home_same_as_polish	和润色用同一个	-	-
+home_not_set_up_big	还没设置	-	-
+home_add_key_hint	填好 API Key 才能用 AI	-	-
+home_dict_pinyin_english	拼音 · 英文	-	-
+home_dict_pinyin	拼音	-	-
+home_none_tap_to_add	还没有，点进去添加	-	-
+home_words_detail	手动 %1$s · 导入 %2$s	-	-
+home_voice_local	本地	Local	ローカル
+home_voice_cloud	云端	Cloud	クラウド
+# 首次设置三步和一切就绪（07-10，iOS WelcomeSetup.swift）
+setup_heading	设置飞地输入法	-	-
+setup_row_subtitle	输入法、切换、AI	Keyboard, switching, AI	キーボード、切り替え、AI
+setup_progress_kept	进度会保留，随时回来继续。	-	-
+setup_step_ai	连接 AI	-	-
+setup_step_ai_detail	选一家服务商，填上 API Key 后测试连接。润色和问答共用这一个。	Pick a provider, enter your API key, then test the connection. Polish and Q&A share it.	サービスを選び、API キーを入れて接続をテストします。整えると質問で共用します。
+setup_done_switched	已切换	Switched	切り替え済み
+setup_config_url	地址	-	-
+setup_config_model	模型	-	-
+setup_config_no_key	（不需要）	-	-
+setup_testing	正在测试…	-	-
+setup_test_ok	连接正常 · %1$s 秒	Connected · %1$s s	接続 OK · %1$s 秒
+setup_test_failed_last	上次测试失败	-	-
+setup_agree_privacy_first	先阅读并同意隐私政策	-	-
+setup_testing_short	测试中…	-	-
+setup_test_connection	测试连接	-	-
+setup_change_api	改地址和模型	-	-
+setup_choose_provider	选择服务商	-	-
+setup_have_key	已有 Key 或自有模型	-	-
+setup_skip	暂时跳过，只用打字	-	-
+setup_all_set	一切就绪	-	-
+setup_all_set_detail	在任何 App 中切换到飞地输入法，即可使用。	-	-
+setup_polish	润色	-	-
+setup_answer	问答	-	-
+setup_same_as_polish	与润色相同	-	-
+setup_try_polish	试试润色	-	-
+setup_try_polish_sample	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看	那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看
+setup_original	原文	-	-
+setup_polished	润色后	-	-
+setup_seconds	%1$s 秒	%1$s s	%1$s 秒
+setup_polishing	正在润色…	-	-
+setup_polish_this	润色这句	-	-
+setup_try_again	再试一次	-	-
+setup_try_failed_empty	没试成功：连上了，但模型没有返回内容。	-	-
+setup_try_failed_prefix	没试成功：	-	-
+setup_try_failed_suffix	，%1$s，键盘里也一样。	. %1$s. The keyboard works the same way.	。%1$s。キーボードでも同じです。
+setup_start_using	开始使用	-	-
+# 隐私（07-10，iOS PrivacyWelcome.swift、LegalViews.swift 的 PrivacyView；安卓没有「允许完全访问」，云端语音也算进 AI 一侧）
+privacy_title	隐私	-	-
+privacy_welcome_title	欢迎使用飞地输入法	-	-
+privacy_welcome_subtitle	开始之前，先说清楚你的文字去了哪里	-	-
+privacy_welcome_updated	隐私说明有更新，请再看一遍	The privacy notice has been updated. Please review it again.	プライバシーの説明を更新しました。もう一度ご確認ください。
+privacy_point_local	打字只在手机上	Typing stays on your phone	入力はスマートフォンの中だけ
+privacy_point_local_detail	打字和候选全部在手机上完成，不联网。	Typing and candidates are all handled on your phone, offline.	入力も候補もすべてスマートフォン上で処理し、通信しません。
+privacy_point_own_api	AI 只连你自己的接口	-	-
+privacy_point_own_api_detail	只有你主动用 AI 时，选中的文字才会发到你自己填写的模型接口。	-	-
+privacy_point_no_relay	无第三方中转	-	-
+privacy_point_no_relay_detail	AI 请求直接发给你选的服务商，开发者不收集你输入的任何内容。	-	-
+privacy_policy_line_prefix	点「同意」即表示你已阅读并同意	By tapping Agree, you accept the	「同意する」をタップすると、
+privacy_policy_line_link	《隐私政策》	Privacy Policy	プライバシーポリシー
+privacy_policy_line_suffix	。	.	に同意したことになります。
+privacy_agree	同意	-	-
+privacy_disagree	不同意	-	-
+privacy_basic_title	不同意也能打字	-	-
+privacy_basic_message	不同意也可以使用基础拼音输入，AI 功能和云端语音识别不可用。之后可以随时在「设置 › 隐私」里同意。	Without agreeing you can still use basic pinyin input, but AI features and cloud speech recognition are off. You can agree any time in Settings › Privacy.	同意しなくても基本のピンイン入力は使えますが、AI 機能とクラウド音声認識は使えません。あとから「設定 › プライバシー」でいつでも同意できます。
+privacy_agree_continue	同意并继续	-	-
+privacy_basic_only	仅使用基础功能	-	-
+privacy_policy_offline_footer	完整文本放在 App 里，不联网也能看。	-	-
+privacy_consent_header	隐私政策同意情况	-	-
+privacy_status	状态	-	-
+privacy_agreed	已同意	-	-
+privacy_not_agreed	未同意	Not agreed	未同意
+privacy_not_agreed_basic	未同意 · 仅基础功能	-	-
+privacy_agreed_version	同意的版本	-	-
+privacy_version_n	安卓第 %1$s 版	Android version %1$s	Android 第 %1$s 版
+privacy_revoke	撤回同意	-	-
+privacy_revoke_footer	撤回后只能用基础拼音输入，AI 和云端语音识别关闭；设置、常用词和接口都留着，重新同意就能接着用。	After withdrawing, only basic pinyin input works; AI and cloud speech recognition are off. Your settings, words and API stay, so you can pick up again by agreeing.	撤回すると基本のピンイン入力だけになり、AI とクラウド音声認識はオフになります。設定・単語・API はそのまま残り、再び同意すれば続けて使えます。
+privacy_revoke_confirm_title	撤回同意？	-	-
+privacy_revoke_confirm_message	AI 和云端语音识别会关闭，拼音输入不受影响。	AI and cloud speech recognition turn off. Pinyin input keeps working.	AI とクラウド音声認識はオフになります。ピンイン入力はそのまま使えます。
+privacy_read_agree	阅读并同意	-	-
+privacy_read_agree_footer	同意后可以使用 AI 润色。	-	-
+privacy_ai_sending	AI 发送	-	-
+privacy_allowed_to	已同意发送到	-	-
+privacy_withdraw_address	撤回这个地址	-	-
+privacy_local_data	本地数据	Data on this phone	このスマートフォンのデータ
+privacy_local_data_footer	这些记录只存在这台手机上，不上传。卸载 App 会清除全部数据。	These records stay on this phone and are never uploaded. Uninstalling the app removes all data.	これらの記録はこのスマートフォンにだけ保存され、送信されません。アプリをアンインストールするとすべて消えます。
+privacy_clear_stats	清除使用统计	-	-
+privacy_clear_history	清除 AI 历史	-	-
+privacy_clear_learning	清除拼音学习记录	-	-
+privacy_clear_clipboard	清除剪贴板记录	-	-
+privacy_clear_stats_confirm	清除使用统计？首页的次数和图表会从零开始。	-	-
+privacy_clear_history_confirm	清除 AI 历史？历史页的记录和键盘里正在用的这一轮都会删除。	-	-
+privacy_clear_learning_confirm	清除拼音学习记录？候选会回到默认的顺序。	-	-
+privacy_clear_clipboard_confirm	清除剪贴板记录？键盘里保存的剪贴板记录会全部删除。	Clear clipboard history? All clipboard records saved by the keyboard will be deleted.	クリップボード履歴を消去しますか？キーボードに保存されたクリップボードの記録がすべて削除されます。
+privacy_clear	清除	-	-
+privacy_cleared	已清除	-	-
+# 关于（07-10，iOS AboutView）
+about_version_line	版本 %1$s（%2$s）	Version %1$s (%2$s)	バージョン %1$s（%2$s）
+about_dev_version_line	开发版 %1$s（%2$s）	Dev %1$s (%2$s)	開発版 %1$s（%2$s）
+about_contact	联系我们	-	-
+about_thanks	致谢	-	-
+about_thanks_wanxiang	万象拼音 · 拼音词库	-	-
+about_thanks_tatoeba	Tatoeba · 英文联想	Tatoeba · English suggestions	Tatoeba · 英語の予測
+about_thanks_sensevoice	SenseVoice · 语音识别	SenseVoice · Speech recognition	SenseVoice · 音声認識
+about_thanks_thuocl	THUOCL · 扩展词库	THUOCL · Extra dictionaries	THUOCL · 拡張辞書
+about_license_count	%1$s 项	%1$s	%1$s 件
+# 反馈（07-10，iOS FeedbackForm.swift 的顺序和文字）
+feedback_type	类型	-	-
+feedback_description	说明	-	-
+feedback_screenshots_header	截图（选填，最多 3 张）	-	-
+feedback_add	添加	-	-
+feedback_remove_screenshot	删除截图	-	-
+feedback_contact_header	联系方式	-	-
+feedback_contact_placeholder	邮箱或微信，选填	-	-
+feedback_meta_version	版本	-	-
+feedback_meta_device	机型	-	-
+feedback_meta_keyboard	键盘	-	-
+feedback_meta_providers	润色 / 问答	-	-
+feedback_attach_recent	附上最近的诊断记录	-	-
+feedback_attach_detail	%1$s 条 · 闪退和卡顿记录，不含你输入的文字	-	-
+feedback_meta_footer_ios	用来排查问题。不会发送 API Key、接口地址，也不包含你输入过的任何文字。	-	-
+feedback_overseas	我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。	-	-
+feedback_sending	正在提交…	-	-
+feedback_send_again	重新提交	-	-
+feedback_policy_prefix	提交即表示你同意按	By sending, you agree that this is handled under the	送信すると、
+feedback_policy_suffix	处理以上信息。	-	-
+feedback_thanks	收到了，谢谢	-	-
+feedback_thanks_contact	我们会认真看每一条。你留了联系方式，有进展会联系你。	-	-
+feedback_thanks_plain	我们会认真看每一条。	-	-
+feedback_done	完成	-	-
+dicts_need_privacy	同意隐私政策后可以下载在线词库	Agree to the Privacy Policy to download online dictionaries.	プライバシーポリシーに同意すると、オンライン辞書をダウンロードできます。
+# 02 定的文字；03 把 iOS 改好合进来后，英文、日文改成「-」从 iOS 取
+dicts_privacy_alert_title	下载在线词库之前，先同意隐私政策	Agree to the Privacy Policy to download dictionaries	オンライン辞書をダウンロードする前にプライバシーポリシーに同意してください
+dicts_privacy_alert_message	同意后才能下载、更新在线词库。内置词库照常能开关。	Agree first to download or update online dictionaries. Built-in dictionaries still work.	同意するとオンライン辞書のダウンロードと更新ができます。内蔵辞書はそのまま使えます。

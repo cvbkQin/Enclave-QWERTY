@@ -30,11 +30,13 @@ SHERPA_SHA256="e94bdc0fdb901fa22b8ae277fd8ce2caecb8ce1164c2acd6e4465e9bdc484fb1"
 ORT_SOURCE="${ORT_SOURCE:-microsoft}"
 if [[ "$ORT_SOURCE" == microsoft ]]; then
   ORT_VERSION="1.28.0"
-  ORT_URL="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
+  ORT_PATH="com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
+  # 第二个是 Google 的 Maven Central 镜像，Maven Central 限流时用。
+  ORT_URLS=("https://repo1.maven.org/maven2/$ORT_PATH" "https://maven-central.storage-download.googleapis.com/maven2/$ORT_PATH")
   ORT_SHA256="f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"
 else
   ORT_VERSION="1.28.2"
-  ORT_URL="https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$ORT_VERSION/onnxruntime-android-$ORT_VERSION.zip"
+  ORT_URLS=("https://github.com/csukuangfj/onnxruntime-libs/releases/download/v$ORT_VERSION/onnxruntime-android-$ORT_VERSION.zip")
   ORT_SHA256="01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d"
 fi
 
@@ -77,16 +79,33 @@ ANDROID_NDK="${ANDROID_NDK:-${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}}"
 [[ -d "$ANDROID_NDK" ]] || { echo "要设置 ANDROID_NDK（NDK 目录）" >&2; exit 1; }
 command -v cmake >/dev/null && command -v ninja >/dev/null || { echo "要装 cmake 和 ninja" >&2; exit 1; }
 
-fetch() { # url sha256 dest
-  curl -fL --retry 4 --retry-delay 5 -o "$3" "$1"
-  local got; got="$(sha256sum "$3" | cut -d' ' -f1)"
-  [[ "$got" == "$2" ]] || { echo "$1 的 sha256 不对：期望 $2，实际 $got" >&2; exit 1; }
+# 下载并核对 sha256。依次试给的每个地址；都没下成就等一会再来一轮，最多 4 轮。
+# Maven Central 在 CI 上偶尔回 429 限流，连着几次 5 秒重试都挂（12-09 #251），所以轮与轮之间等 1、2、3 分钟。
+# 备用地址只是同一个文件的镜像，下完照样核对 sha256，内容不对直接停。
+fetch() { # sha256 dest url...
+  local sha="$1" dest="$2"; shift 2
+  local round url got
+  for round in 1 2 3 4; do
+    for url in "$@"; do
+      if curl -fL --retry 2 --retry-delay 10 -o "$dest" "$url"; then
+        got="$(sha256sum "$dest" | cut -d' ' -f1)"
+        [[ "$got" == "$sha" ]] && return 0
+        echo "$url 的 sha256 不对：期望 $sha，实际 $got" >&2; exit 1
+      fi
+      echo "下载 $url 没成功" >&2
+    done
+    if (( round < 4 )); then
+      echo "第 $round 轮都没下成，$((round * 60)) 秒后再试" >&2
+      sleep $((round * 60))
+    fi
+  done
+  echo "下载失败：$*" >&2; exit 1
 }
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-fetch "$SHERPA_URL" "$SHERPA_SHA256" "$WORK/sherpa.tar.gz"
-fetch "$ORT_URL" "$ORT_SHA256" "$WORK/ort.aar"
+fetch "$SHERPA_SHA256" "$WORK/sherpa.tar.gz" "$SHERPA_URL"
+fetch "$ORT_SHA256" "$WORK/ort.aar" "${ORT_URLS[@]}"
 mkdir -p "$WORK/src" "$WORK/ort"
 tar xzf "$WORK/sherpa.tar.gz" -C "$WORK/src" --strip-components=1
 (cd "$WORK/ort" && unzip -q "$WORK/ort.aar")
@@ -101,7 +120,7 @@ STAGE="$WORK/out"
 INFO="$WORK/BUILD-INFO.txt"
 {
   echo "sherpa-onnx $SHERPA_VERSION（$SHERPA_URL，sha256 $SHERPA_SHA256）"
-  echo "ONNX Runtime $ORT_VERSION，来源 $ORT_SOURCE（$ORT_URL，sha256 $ORT_SHA256）"
+  echo "ONNX Runtime $ORT_VERSION，来源 $ORT_SOURCE（${ORT_URLS[0]}，sha256 $ORT_SHA256）"
   echo "选项：TTS=OFF，说话人分离=OFF，websocket=OFF，C API=OFF，只编 JNI"
   echo "NDK：$ANDROID_NDK"
 } > "$INFO"

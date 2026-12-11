@@ -1,9 +1,14 @@
+import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
 }
+
+// 版本（04 定）：正式版本号和开发版标签。出开发版 0.1_N 时改 devLabel 和下面的 versionCode；正式包 devLabel 写空。
+val releaseVersion = "0.1"
+val devLabel = "0.1_14"
 
 android {
     namespace = "cn.enclavekb.enclave"
@@ -15,9 +20,15 @@ android {
         applicationId = "cn.enclavekb.enclave"
         minSdk = 26
         targetSdk = 36
-        // 版本号由 04 定，P0 技术验证阶段先固定。
-        versionCode = 1
-        versionName = "0.1-android-p0"
+        // 版本号和构建号只由 04 定：安卓试用包按顺序加 1（0.1_9 → 109，0.1_10 → 110），不用再要号，出包后报构建提交给 04（12-09 04 定）；
+        // 改这几行的提交说明写「开发版 0.1_N」（12-08 04 定）。
+        // 每个试用包是开发版 0.1_N：versionCode = 版本号去小数点 ×100 + N（0.1_5 → 105，0.2_1 → 201）。
+        // DEV_LABEL 照 iOS 的 EnclaveDevLabel：非空时界面显示它（「0.1_5」），正式包写空，界面显示 versionName。
+        // 系统「应用信息」里显示的是 versionName，所以开发版的 versionName 也写「0.1_N」，不然每个包都显示 0.1（12-09 用户提）。
+        // 安卓的 versionName 可以带下划线（iOS 的 CFBundleShortVersionString 不行，才只放在 DEV_LABEL 里）。
+        versionCode = 114
+        versionName = devLabel.ifEmpty { releaseVersion }
+        buildConfigField("String", "DEV_LABEL", "\"$devLabel\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -61,6 +72,40 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // 纠错表（assets/logic/keylm/*.eklm，07-5）不压缩：键盘直接映射 APK 里的这一段，不读进内存。
+    androidResources {
+        noCompress += "eklm"
+    }
+}
+
+// 07-6：仓库里和 iOS 共用的文件打进 assets：内置扩展词库（Configs/ExtDicts → ext_dicts/），
+// 语音的第三方许可（android/voice/licenses → licenses/voice/，关于页逐个列出，05 要求）。
+abstract class SharedAssets : DefaultTask() {
+    @get:InputDirectory abstract val extDicts: DirectoryProperty
+    @get:InputDirectory abstract val voiceLicenses: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+    @get:Inject abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun run() {
+        fs.sync {
+            into(output)
+            from(extDicts) { into("ext_dicts") }
+            from(voiceLicenses) { into("licenses/voice") }
+        }
+    }
+}
+
+val sharedAssets = tasks.register<SharedAssets>("enclaveSharedAssets") {
+    extDicts.set(rootProject.layout.projectDirectory.dir("../Configs/ExtDicts"))
+    voiceLicenses.set(rootProject.layout.projectDirectory.dir("voice/licenses"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets, SharedAssets::output)
+    }
 }
 
 kotlin {
@@ -69,9 +114,38 @@ kotlin {
     }
 }
 
+// 键盘的表情表和 iOS 共用仓库里同一份（Keyboard/Emoji/emoji_panel.tsv），编译时拷进 assets/keyboard/（07-4）。
+abstract class CopyKeyboardAssets : DefaultTask() {
+    @get:InputFile
+    abstract val emoji: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = output.get().asFile.resolve("keyboard")
+        dir.mkdirs()
+        emoji.get().asFile.copyTo(dir.resolve("emoji_panel.tsv"), overwrite = true)
+    }
+}
+
+val copyKeyboardAssets = tasks.register<CopyKeyboardAssets>("copyKeyboardAssets") {
+    emoji.set(rootProject.file("../Keyboard/Emoji/emoji_panel.tsv"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyKeyboardAssets, CopyKeyboardAssets::output)
+    }
+}
+
 dependencies {
     implementation(project(":engine"))
     implementation(project(":voice"))
+    implementation(project(":logic"))
+    // AI 栏、问答、帮回、云端语音的请求和数据（07-8，纯 Kotlin）。
+    implementation(project(":ai"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -81,8 +155,13 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
+
+// APK 文件名带上版本（enclave-0.1_8-release.apk），下载下来一眼看出是哪一包（12-09 用户提）。
+base.archivesName.set("enclave-" + devLabel.ifEmpty { releaseVersion })
