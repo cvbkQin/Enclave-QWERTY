@@ -237,8 +237,11 @@ final class KeyTouchView: UIView {
                 if steps != 0 { model.queueCursorMove(steps) }
                 continue
             }
+            // 换页键（123、#@¥）按下就换了页，新页面上手指底下可能正好是个符号：九宫格 #@¥ 的位置在数字符号页上
+            // 压着「-」「/」。手指还在原来那颗键的范围里，只是点的时候手指轻微一动，不算滑过去；
+            // 不然点一下 #@¥ 就打出「/」又跳回九宫格（第 62 条）。滑出这颗键才算从换页键滑到符号上。
             let isLayerSlide: Bool = {
-                if case .layer = state.key.kind { return true }
+                if case .layer = state.key.kind { return !state.key.frame.contains(point) }
                 return state.slidFromLayer
             }()
             guard (state.key.kind.typesCharacter && !state.fired) || isLayerSlide,
