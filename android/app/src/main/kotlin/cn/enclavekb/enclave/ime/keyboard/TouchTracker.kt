@@ -64,9 +64,8 @@ class TouchTracker(
         var fired = false
         var timer: Cancellable? = null
         var repeats = 0
-        var trackpadX: Float? = null
-        var trackpadLastX = 0f
-        var trackpadLastTime = 0L
+        /** 长按或左右划空格变成触控板后，手指移动换成光标移动（iOS bug #61，[TrackpadCursor]）。 */
+        var trackpad: TrackpadCursor? = null
         var slidFromLayer = false
         var popup = false
         // 07-8：最后的位置（回车键划动用）。
@@ -117,7 +116,8 @@ class TouchTracker(
             }
             KeyKind.Space -> {
                 state.timer = scheduler.schedule(TRACKPAD_DELAY) {
-                    if (!state.fired && state in tracking.values && !host.isComposing) startTrackpad(state, state.startX, timeMs + TRACKPAD_DELAY)
+                    // 从手指现在的位置起算：按住时手指微微挪过，不该一变成触控板就跳一个字。
+                    if (!state.fired && state in tracking.values && !host.isComposing) startTrackpad(state, state.lastX, timeMs + TRACKPAD_DELAY)
                 }
             }
             KeyKind.ToggleChinese -> {
@@ -156,21 +156,16 @@ class TouchTracker(
             state.timer?.cancel()
             startTrackpad(state, state.startX, timeMs)
         }
-        state.trackpadX?.let { lastX ->
-            // 慢慢划每 10 dp 一个字，好对准；划得快每个字只要 4 dp。
-            var speed = 0f
-            if (timeMs > state.trackpadLastTime) speed = abs(x - state.trackpadLastX) / ((timeMs - state.trackpadLastTime) / 1000f)
-            state.trackpadLastX = x
-            state.trackpadLastTime = timeMs
-            val width = max(TRACKPAD_SLOW - speed / 120f, TRACKPAD_FAST)
-            val steps = ((x - lastX) / width).toInt()
-            if (steps != 0) {
-                host.moveCursor(steps)
-                state.trackpadX = lastX + steps * width
-            }
+        state.trackpad?.let { cursor ->
+            // 慢慢划每 10 dp 一个字，好对准；划得快每个字只要 4 dp（见 TrackpadCursor）。
+            val steps = cursor.move(x, timeMs / 1000.0)
+            if (steps != 0) host.moveCursor(steps)
             return
         }
-        val layerSlide = state.key.kind is KeyKind.Layer || state.slidFromLayer
+        // 换页键（123、#@¥、返回）按下就换了页，新页面上手指底下可能正好是个符号：九宫格 #@¥ 的位置在符号页上
+        // 压着「-」「/」。手指还在原来那颗键的范围里，只是点的时候轻微一动，不算滑过去；不然点一下 #@¥ 就打出「/」
+        // 又跳回九宫格（12-11 用户录屏，iOS bug #62 同一处）。滑出这颗键才算从换页键滑到符号上。
+        val layerSlide = (state.key.kind is KeyKind.Layer && !state.key.frame.contains(x, y)) || state.slidFromLayer
         if (!((state.key.kind.typesCharacter && !state.fired) || layerSlide)) return
         if (host.layout.isOverlay(x, y)) return
         val next = keyAt(x, y) ?: return
@@ -194,7 +189,7 @@ class TouchTracker(
         state.timer?.cancel()
         when {
             state.popup -> host.commitPopup()
-            state.trackpadX != null -> host.setTrackpad(false)
+            state.trackpad != null -> host.setTrackpad(false)
             !state.fired && state.key.kind == KeyKind.Return &&
                 host.returnSwipe(state.lastX - state.startX, state.lastY - state.startY) -> {}
             !state.fired -> {
@@ -208,7 +203,7 @@ class TouchTracker(
     fun cancel(pointer: Long) {
         val state = tracking.remove(pointer) ?: return
         state.timer?.cancel()
-        if (state.trackpadX != null) host.setTrackpad(false)
+        if (state.trackpad != null) host.setTrackpad(false)
         if (state.popup) host.cancelPopup()
         host.keyReleased(state.key.id)
     }
@@ -224,9 +219,7 @@ class TouchTracker(
 
     private fun startTrackpad(state: Tracking, x: Float, timeMs: Long) {
         state.fired = true
-        state.trackpadX = x
-        state.trackpadLastX = x
-        state.trackpadLastTime = timeMs
+        state.trackpad = TrackpadCursor(x, timeMs / 1000.0)
         host.setTrackpad(true)
     }
 
@@ -254,8 +247,6 @@ class TouchTracker(
         const val DELETE_DELAY = 450L
         const val TRACKPAD_DELAY = 350L
         const val TRACKPAD_SLIDE = 16f
-        const val TRACKPAD_SLOW = 10f
-        const val TRACKPAD_FAST = 4f
         const val FLICK_MIN = 24f
         const val FLICK_RATIO = 0.4f
     }
