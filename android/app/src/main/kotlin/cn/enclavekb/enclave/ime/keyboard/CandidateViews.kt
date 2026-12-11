@@ -104,7 +104,8 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
         ) {
             item {
                 Text(
-                    model.composition,
+                    // 九宫格只写按了的键，和回车上屏的一样（iOS bug #60）。
+                    model.shownPinyin,
                     Modifier.padding(start = 10.dp, end = 10.dp),
                     fontSize = dpSp(17f),
                     color = colors.text,

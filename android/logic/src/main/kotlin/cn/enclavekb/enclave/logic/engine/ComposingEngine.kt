@@ -204,7 +204,11 @@ class ComposingEngine(
         return deleted
     }
 
-    /** 放弃候选，把拼写原样上屏（回车键）。九宫格上屏拼写栏里的拼音。 */
+    /**
+     * 放弃候选，把拼写原样上屏（回车键，切中英、收起键盘时也走这里）。
+     * 九宫格的原始输入是数字：上屏拼音行显示的那串（按了的键一个一个字母，[NineKeySpelling]），
+     * 不是首选补全出来的整拼（iOS bug #60：划出 G 或按一下 4 再确认，上屏 g，不是 gao）。
+     */
     fun commitComposition(): String? {
         vDigits?.let {
             reset()
@@ -212,7 +216,11 @@ class ComposingEngine(
         }
         val s = live() ?: return null
         if (!isComposing) return null
-        val raw = if (config.nineKey) engineComposition.filter { it != ' ' && it != '\'' } else s.input()
+        val raw = if (config.nineKey) {
+            NineKeySpelling.committed(engineComposition, s.input() ?: "", selections.lastOrNull()?.end ?: 0)
+        } else {
+            s.input()
+        }
         s.clear()
         remainder = null
         refresh(s)

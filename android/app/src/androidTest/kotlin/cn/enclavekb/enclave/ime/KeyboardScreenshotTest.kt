@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ime
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
+import android.util.Log
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -411,6 +412,39 @@ class KeyboardScreenshotTest {
                 return t
             }
             waitFor("上屏「你好」，现在是「${text()}」", 5_000) { text().takeIf { it == "你好" } }
+            reset(service)
+        }
+    }
+
+    /**
+     * 九宫格划出字母、按一下数字键再按「确认」：上屏的是拼音行显示的那个字母，不是首选的整拼（iOS bug #60，划出 G 确认上屏成 gao）；
+     * 按全了的键上屏整拼。显示什么上屏什么。
+     */
+    @Test
+    fun nineKeyEnterCommitsTypedKeys() {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service()
+            fun text(): String {
+                var t = ""
+                scenario.onActivity { t = it.editText.text.toString() }
+                return t
+            }
+            for (keys in listOf("g", "4", "p", "426")) {
+                reset(service, KeyboardLayoutSetting.NINE_KEY)
+                scenario.onActivity { it.editText.setText("") }
+                instrumentation.waitForIdleSync()
+                keys.forEach { press(service, KeyAction.Raw(it)) }
+                val shown = service.model.shownPinyin
+                Log.i("EnclaveNineEnter", "按 $keys：拼写 ${service.model.composition}，拼音行 $shown")
+                // 只按了一个键就是一个字母（划出的就是它自己）；按全了是整拼，三个字母。
+                when (keys) {
+                    "g", "4" -> assertEquals("按 $keys 拼音行", "g", shown)
+                    "p" -> assertEquals("按 $keys 拼音行", "p", shown)
+                    else -> assertEquals("按 $keys 拼音行是整拼「$shown」", 3, shown.length)
+                }
+                press(service, KeyAction.Enter)
+                waitFor("按 $keys 再确认上屏「$shown」，现在是「${text()}」", 5_000) { text().takeIf { it == shown } }
+            }
             reset(service)
         }
     }

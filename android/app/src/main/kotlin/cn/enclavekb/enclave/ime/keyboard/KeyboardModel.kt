@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
+import cn.enclavekb.enclave.logic.engine.NineKeySpelling
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 
@@ -352,6 +353,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     /** 点了上屏的全拼：拼写去掉空格和分隔符（分段选过的字原样带上）。 */
     val fullPinyinText: String get() = composition.filter { it != ' ' && it != '\'' }
+
+    /**
+     * 拼音行最左边的整串拼音：九宫格只写按了的键（按一下 4 是 g，不是 gao；划出 G 就是 g），回车、切中英、收起键盘时上屏的也是它，
+     * 显示什么上屏什么（iOS bug #60，NineKeySpelling；上屏在 ComposingEngine.commitComposition）。全键盘就是引擎的拼写。
+     */
+    val shownPinyin: String
+        get() = if (showsNineKey) NineKeySpelling.typed(composition, rawInput, selections.lastOrNull()?.first ?: 0) else composition
 
     /** 双拼下第一次组字时说一次全拼能点（iOS showsFullPinyinTip，SP6 ①）。 */
     var showsFullPinyinTip by mutableStateOf(false)

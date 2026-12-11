@@ -242,6 +242,26 @@ class KeyboardModelTest {
         assertEquals(KeyAction.ReplaceInput("64'hao"), output.sent.last())
     }
 
+    /**
+     * 九宫格拼音行最左边只写按了的键，和回车上屏的一样（iOS bug #60）：按一下 4、划出 G 都是 g，不是首选的整拼 gao；
+     * 按全了是整拼；分段选过的字原样留着。全键盘照旧是引擎的拼写。
+     */
+    @Test
+    fun nineKeyPinyinRowShowsTypedKeys() {
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.apply(InputOutput(preedit = "gao", candidates = listOf("高"), raw = "4"))
+        assertEquals("g", model.shownPinyin)
+        model.apply(InputOutput(preedit = "gao", candidates = listOf("高"), raw = "g"))
+        assertEquals("g", model.shownPinyin)
+        model.apply(InputOutput(preedit = "gao", candidates = listOf("高"), raw = "426"))
+        assertEquals("gao", model.shownPinyin)
+        model.apply(InputOutput(preedit = "你 hao", candidates = listOf("好"), raw = "644", selected = "2\t你"))
+        assertEquals("你 h", model.shownPinyin)
+        model.setLayout(KeyboardLayoutSetting.QWERTY)
+        model.apply(InputOutput(preedit = "gao", candidates = listOf("高"), raw = "g"))
+        assertEquals("gao", model.shownPinyin)
+    }
+
     @Test
     fun shiftOnceThenOffAndDoubleTapLocks() {
         var now = 0L
