@@ -436,10 +436,10 @@ class KeyboardScreenshotTest {
                 keys.forEach { press(service, KeyAction.Raw(it)) }
                 val shown = service.model.shownPinyin
                 Log.i("EnclaveNineEnter", "按 $keys：拼写 ${service.model.composition}，拼音行 $shown")
-                // 只按了一个键就是一个字母（划出的就是它自己）；按全了是整拼，三个字母。
+                // 划出的字母就是它自己；按一下数字键是这个键上的一个字母（哪个看首选的拼写，真引擎按一下 4 是 h）；按全了是整拼，三个字母。
                 when (keys) {
-                    "g", "4" -> assertEquals("按 $keys 拼音行", "g", shown)
-                    "p" -> assertEquals("按 $keys 拼音行", "p", shown)
+                    "g", "p" -> assertEquals("按 $keys 拼音行", keys, shown)
+                    "4" -> assertTrue("按 4 拼音行「$shown」应该是 g、h、i 里的一个", shown.length == 1 && shown[0] in "ghi")
                     else -> assertEquals("按 $keys 拼音行是整拼「$shown」", 3, shown.length)
                 }
                 press(service, KeyAction.Enter)
