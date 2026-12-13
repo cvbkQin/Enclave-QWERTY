@@ -96,7 +96,10 @@ enum class AppLanguage(val raw: String) {
                 SYSTEM -> system
             }
             if (locale == system) return base
-            val config = Configuration(base.resources.configuration)
+            // 只覆盖语言，别的跟系统走（第 63 条）。原来拿整份配置的副本去覆盖，深浅色、横竖屏也一起钉在了换皮这一刻：
+            // 系统之后切深浅色、转屏，这份资源不跟。输入法的键盘窗口第一次取到的就是这份，一直缓存着，
+            // 系统深色时启动、收着键盘切到浅色，再弹出来还是深色。
+            val config = Configuration()
             config.setLocale(locale)
             return base.createConfigurationContext(config)
         }
