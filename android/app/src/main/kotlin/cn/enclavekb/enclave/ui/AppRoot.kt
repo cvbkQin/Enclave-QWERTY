@@ -7,10 +7,12 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -215,9 +217,11 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
     val slide = rememberSlide()
     // 隐私说明看完进 App（多半接着是首次设置）：和进下一页一样。
+    // 最底下垫一层页面底色：转场里两页都半透明时露出来的是它。窗口主题是浅色（App 的深浅色可以和系统不一样，窗口跟不了），
+    // 不垫的话深色下每次换页、换标签都闪一下白（12-13 深色录屏，约 0.1 秒）。
     AnimatedContent(
         showsWelcome,
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         transitionSpec = { Motion.forward(slide) },
         label = "welcome",
     ) { welcomeShown ->
