@@ -184,15 +184,15 @@ class AiKeyboardScreenshotTest {
         }
         shot("ai-20-nine-enter$suffix")
         // T129 回车识意（EA1、EA2）：按住弹十字（中间、润色、问答）；识意框空着是浅色；全键盘只画中段，十字里选哪个写哪个。
-        enterCrossShots(service, "nine", 211, suffix)
+        enterCrossShots(service, "nine", 220, suffix)
         main { service.ai.updateInstruction("") }
-        shot("ai-214-enter-nine-empty$suffix")
+        shot("ai-223-enter-nine-empty$suffix")
         main {
             service.ai.debugScene("ask")
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
         }
-        shot("ai-215-enter-qwerty$suffix")
-        enterCrossShots(service, "qwerty", 216, suffix)
+        shot("ai-224-enter-qwerty$suffix")
+        enterCrossShots(service, "qwerty", 225, suffix)
         main { service.model.setLayout(KeyboardLayoutSetting.QWERTY) }
         // 07-8 第三轮：同意卡、没配接口卡在 360 宽也截一张（模拟器是 320 宽），看说明能不能整段放下。
         shell("wm size 360x720")

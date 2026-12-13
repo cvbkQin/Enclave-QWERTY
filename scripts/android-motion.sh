@@ -10,9 +10,16 @@ mkdir -p "$OUT/raw"
 adb install -r -g "$(ls app/build/outputs/apk/debug/*.apk | head -1)" >/dev/null
 adb install -r -g "$(ls app/build/outputs/apk/androidTest/debug/*.apk | head -1)" >/dev/null
 adb shell rm -rf /data/local/tmp/enclave-motion
-adb shell am instrument -w -e class cn.enclavekb.enclave.ime.MotionRecordingTest -e enclave.motion true \
-  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tail -30
-adb logcat -d -s EnclaveMotion:I | tail -80
+# 浅色、深色各起一次（先切好深浅色再启动，键盘一出来就是那个颜色；同一个进程中途切深色，键盘跟不上或弹不出来）。
+for mode in light dark; do
+  adb shell cmd uimode night "$([ "$mode" = dark ] && echo yes || echo no)"
+  sleep 2
+  adb logcat -c
+  adb shell am instrument -w -e class cn.enclavekb.enclave.ime.MotionRecordingTest -e enclave.motion true -e enclave.motion.mode "$mode" \
+    "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tail -30
+  adb logcat -d -s EnclaveMotion:I | tail -120
+done
+adb shell cmd uimode night no
 adb pull /data/local/tmp/enclave-motion/. "$OUT/raw" >/dev/null || true
 
 python3 - "$OUT" <<'PY'

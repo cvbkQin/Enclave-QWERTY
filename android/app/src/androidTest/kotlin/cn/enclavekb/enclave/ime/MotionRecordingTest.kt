@@ -131,8 +131,9 @@ class MotionRecordingTest {
 
     /** 按住回车：等十字出来，拖到上格、回中间、拖到左格，再拖出十字松手（取消，什么都不做）。[k] 是回车键帽（屏幕坐标）。 */
     private fun enterCrossTour(k: Rect) {
+        // 按在键的上半截：全键盘的回车在最下一排，按在中间往上拖，模拟器把它当成了从底边上划回桌面（第四次录屏进了最近任务）。
         val x = k.center.x
-        val y = k.center.y
+        val y = k.top + k.height * 0.3f
         val cell = 46 * density
         val upY = k.top - 7 * density - cell / 2
         val leftX = k.left - 6 * density - minOf(k.width, 120 * density) / 2
@@ -274,15 +275,22 @@ class MotionRecordingTest {
     @Test
     fun record() {
         assumeTrue("只在要录屏时跑", InstrumentationRegistry.getArguments().getString("enclave.motion") == "true")
+        // 浅色、深色各跑一遍（脚本先切好深浅色再启动，进程一起来就是那个颜色）：同一个进程里中途切深色，
+        // 键盘收着时切的键盘没跟上（第三次录屏），开着时切的键盘再也弹不出来（第四次录屏，等不到飞地输入法弹出）。
+        val mode = InstrumentationRegistry.getArguments().getString("enclave.motion.mode") ?: "light"
         assertSetUp()
         try {
-            keyboardClips()
-            for (mode in listOf("light", "dark")) {
-                shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
-                SystemClock.sleep(1500)
-                appClips(mode)
+            shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
+            SystemClock.sleep(1500)
+            keyboardClips(mode)
+            appClips(mode)
+            if (mode == "dark") {
+                try {
+                    nightSwitchedWhileHidden()
+                } catch (e: Throwable) {
+                    step("切浅色后弹出：$e")
+                }
             }
-            nightSwitchedWhileHidden()
         } finally {
             for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 0")
             shell("cmd uimode night no")
@@ -337,17 +345,10 @@ class MotionRecordingTest {
     // MARK: 键盘里的几段
 
     /**
-     * 键盘的几段：同一个输入框里先录浅色再录深色，键盘开着时切深浅色（和截图测试一样）。
-     * 第三次录屏时每段换一个输入框、键盘收着时切深色，键盘还是浅色（见 [nightSwitchedWhileHidden]）。
+     * 键盘的几段（[mode] 是这一轮的深浅色）。
      */
-    private fun keyboardClips() {
-        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
-            for (mode in listOf("light", "dark")) {
-                shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
-                SystemClock.sleep(1500)
-                keyboardClips(scenario, mode)
-            }
-        }
+    private fun keyboardClips(mode: String) {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario -> keyboardClips(scenario, mode) }
     }
 
     private fun night(res: android.content.res.Resources?) = when (res?.configuration?.uiMode?.and(android.content.res.Configuration.UI_MODE_NIGHT_MASK)) {
@@ -572,11 +573,12 @@ class MotionRecordingTest {
                 SystemClock.sleep(900)
                 rec("EA2-swipe-$mode", 2600) {
                     val k = key(service, "识意", "Smart Ask")
-                    touch(MotionEvent.ACTION_DOWN, k.center.x, k.center.y)
+                    val y = k.top + k.height * 0.3f
+                    touch(MotionEvent.ACTION_DOWN, k.center.x, y)
                     SystemClock.sleep(60)
-                    drag(k.center.x, k.center.y, 0f, -40 * density, 160)
+                    drag(k.center.x, y, 0f, -40 * density, 160)
                     SystemClock.sleep(120)
-                    touch(MotionEvent.ACTION_UP, k.center.x, k.center.y - 40 * density)
+                    touch(MotionEvent.ACTION_UP, k.center.x, y - 40 * density)
                 }
                 main { service.model.setLayout(KeyboardLayoutSetting.QWERTY) }
             } finally {
