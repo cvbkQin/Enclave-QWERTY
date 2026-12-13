@@ -67,7 +67,8 @@ class DarkModeSwitchTest {
     /** 换成飞地输入法，并且让输入法服务在现在的深浅色下新建（07 是先切深色再启动的）。 */
     private fun startImeFresh() {
         shell("ime reset")
-        runCatching { waitFor("旧的输入法服务销毁", 5_000) { (EnclaveImeService.active == null).takeIf { it } } }
+        val gone = runCatching { waitFor("旧的输入法服务销毁", 5_000) { (EnclaveImeService.active == null).takeIf { it } } }.isSuccess
+        if (!gone) Log.i(TAG, "旧的输入法服务 5 秒内没销毁，接着用它")
         shell("ime enable $imeId")
         shell("ime set $imeId")
     }
@@ -99,13 +100,28 @@ class DarkModeSwitchTest {
         return text
     }
 
-    /** 等键盘画成深色或浅色；等不到就带上诊断失败。 */
+    /**
+     * 键盘弹出后稳下来再看。新建的键盘界面先按服务自己的配置画，接着窗口重新布局，系统再把键盘窗口的配置发过来，
+     * 可能又换回旧的（07 是弹出 1.5 秒后截的图）；只看一眼对的就算过，测不出来（这个测试第一次推上去就是这样）。
+     * 两处都要对：键盘窗口的配置（07 日志里停在深色的那个）和键盘最后画的。
+     */
     private fun expectKeyboard(service: EnclaveImeService, dark: Boolean, step: String) {
-        val ok = runCatching {
+        SystemClock.sleep(1_500)
+        instrumentation.waitForIdleSync()
+        val settled = runCatching {
             waitFor("键盘画成${if (dark) "深色" else "浅色"}", 5_000) { (service.composedDark == dark).takeIf { it } }
         }.isSuccess
+        SystemClock.sleep(1_000)
+        instrumentation.waitForIdleSync()
+        var windowDark: Boolean? = null
+        instrumentation.runOnMainSync {
+            windowDark = service.window.window?.decorView?.let { isNight(it.resources.configuration) }
+        }
         val diagnosis = diagnose(service)
-        assertTrue("$step：键盘应是${if (dark) "深色" else "浅色"}。$diagnosis", ok)
+        assertTrue(
+            "$step：键盘应是${if (dark) "深色" else "浅色"}。$diagnosis",
+            settled && service.composedDark == dark && windowDark == dark,
+        )
     }
 
     @Before
