@@ -302,6 +302,14 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     val polishKeyHelpLogo: Boolean get() = helpShowsPending && !settings.helpAuto
     val polishKeyHelps: Boolean get() = polishKeyHelpLogo && !helpFieldHasText
 
+    /** 弹出了帮回键、输入框空（iOS helpReplyHint，T96 图 ③）：识意框灰字写「想怎么回？可以留空」。 */
+    val helpReplyHint: Boolean
+        get() = expanded && helpReplyAvailable && settings.helpAuto && helpShowsPending && !helpFieldHasText && !isRunning && target != Target.CARD
+
+    /** 卡上是帮回写的一版、不在生成中（iOS helpAgainHint，HR1 第 1 条）：灰字写「补充要求，再点「帮回」重写」。 */
+    val helpAgainHint: Boolean
+        get() = expanded && session?.currentIsReply == true && !isRunning
+
     /** 问答键右边弹出的帮回键：有待回的复制时弹出；这颗键发起的帮回还没完时先不收。 */
     val helpKeyShown: Boolean
         get() {

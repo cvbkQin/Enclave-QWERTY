@@ -71,6 +71,7 @@ import cn.enclavekb.enclave.ime.keyboard.KeyIcons
 import cn.enclavekb.enclave.ime.keyboard.KeyboardModel
 import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
 import cn.enclavekb.enclave.ime.keyboard.dpSp
+import kotlinx.coroutines.flow.first
 
 /** AI 的配色（iOS Brand、NebulaFill、HelpStyle 里 AI 栏和回答卡用到的，浅色 / 深色）。 */
 data class AiColors(
@@ -233,16 +234,15 @@ fun AiBar(
             // 帮回键弹出、输入框还空着时才滑过去让它露出来；打了字（或帮回键收起）就滑回最左，润色键露出来。
             // 安卓 AI 栏多一颗话筒，竖屏放不下润色、问答、帮回三颗：原来一直停在右边，每打完一个词 AI 栏重新出来又滑一次，
             // 润色键被挤到屏外，只剩问答和帮回（0.1_5 真机，用户 12-08 反馈）。
-            AiKeyStrip(Modifier.weight(1f), reveal = ai.helpKeyShown && !ai.helpFieldHasText) { helpRight ->
+            val revealHelp = ai.helpKeyShown && !ai.helpFieldHasText
+            AiKeyStrip(Modifier.weight(1f), reveal = revealHelp) { strip ->
                 if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
                 if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
-                // 帮回键弹出、收回（B1，iOS HelpKeyPop）：从 0.6 倍放大、淡入 spring(0.42, 0.72)，后面的键 spring(0.42, 0.8) 让位；
-                // 收回缩到 0.8、0.2 秒淡出，后面的键 spring(0.4, 0.9) 补位。系统关了动画时 Compose 直接跳到头。
+                // 帮回键弹出、收回（B1，iOS HelpKeyPop）：后面的键 spring(0.42, 0.8) 让位，键从 0.6 倍放大、淡入 spring(0.42, 0.72)
+                // （[HelpKeyPop]，在屏外时先滑过去再弹）；收回缩到 0.8、0.2 秒淡出，后面的键 spring(0.4, 0.9) 补位。系统关了动画时直接跳到头。
                 androidx.compose.animation.AnimatedVisibility(
                     visible = ai.helpKeyShown,
-                    enter = androidx.compose.animation.scaleIn(swiftSpring(0.42f, 0.72f), initialScale = 0.6f) +
-                        androidx.compose.animation.fadeIn(swiftSpring(0.42f, 0.72f)) +
-                        androidx.compose.animation.expandHorizontally(
+                    enter = androidx.compose.animation.expandHorizontally(
                             swiftSpring(0.42f, 0.8f, androidx.compose.ui.unit.IntSize(1, 1)), expandFrom = Alignment.Start, clip = false,
                         ),
                     exit = androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseIn), targetScale = 0.8f) +
@@ -251,8 +251,7 @@ fun AiBar(
                             swiftSpring(0.4f, 0.9f, androidx.compose.ui.unit.IntSize(1, 1)), shrinkTowards = Alignment.Start, clip = false,
                         ),
                 ) {
-                    // 帮回键整颗的右边（在滑动区内容里的位置）：AnimatedVisibility 还在撑开时它已经是整宽，滑动区一次滑到位。
-                    Box(Modifier.onGloballyPositioned { helpRight(it) }) { HelpKey(ai, h) }
+                    HelpKeyPop(ai, h, strip, revealHelp)
                 }
                 ai.voiceText?.let { VoicePolishKey(ai, h) }
                 val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
@@ -286,18 +285,15 @@ fun AiBar(
 private fun AiKeyStrip(
     modifier: Modifier,
     reveal: Boolean,
-    content: @Composable androidx.compose.foundation.layout.RowScope.(helpRight: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit) -> Unit,
+    content: @Composable androidx.compose.foundation.layout.RowScope.(strip: StripReveal) -> Unit,
 ) {
     val scroll = rememberScrollState()
-    // 滑动区里内容（整排键，跟着滑）的坐标：帮回键的位置按它算。帮回键包在 AnimatedVisibility 里，positionInParent 量的是到动画层的距离（T128 录屏查出来，不会往右滑）。
-    val inner = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val density = LocalDensity.current
-    var width by remember { mutableStateOf(0) }
-    var revealRight by remember { mutableStateOf(0f) }
-    androidx.compose.runtime.LaunchedEffect(reveal, revealRight, width) {
-        if (!reveal || width == 0 || revealRight <= 0f) return@LaunchedEffect
-        val pad = with(density) { 8.dp.toPx() }
-        val target = (revealRight + pad - width).toInt().coerceIn(0, scroll.maxValue)
+    val strip = remember(scroll) { StripReveal(scroll, with(density) { 8.dp.toPx() }) }
+    // 帮回键弹出来以后（弹出前它自己先滑，见 [HelpKeyPop]）：输入框清空、位置变了时再滑到它露出来。
+    androidx.compose.runtime.LaunchedEffect(reveal, strip.right, strip.width, strip.popped) {
+        if (!reveal || !strip.popped || strip.width == 0 || strip.right <= 0f) return@LaunchedEffect
+        val target = strip.target().coerceIn(0, scroll.maxValue)
         if (target > scroll.value) scroll.animateScrollTo(target, androidx.compose.animation.core.tween(200))
     }
     // 只在 reveal 变成 false 的那一下滑回去：之后手指滑到右边看固定键，不会被拉回来。
@@ -317,7 +313,7 @@ private fun AiKeyStrip(
     Row(
         modifier
             .fillMaxHeight()
-            .onGloballyPositioned { width = it.size.width; AiLayout.strip = AiLayout.rect(it) }
+            .onGloballyPositioned { strip.width = it.size.width; AiLayout.strip = AiLayout.rect(it) }
             .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
@@ -333,15 +329,85 @@ private fun AiKeyStrip(
                 )
             }
             .horizontalScroll(scroll)
-            .onGloballyPositioned { inner[0] = it },
+            .onGloballyPositioned { strip.inner = it },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        content { key ->
-            val row = inner[0]
-            if (row != null && row.isAttached && key.isAttached) revealRight = row.localPositionOf(key, androidx.compose.ui.geometry.Offset.Zero).x + key.size.width
+        content(strip)
+    }
+}
+
+/**
+ * AI 栏滑动区和帮回键之间传话：帮回键的位置；弹出前先滑到它露出来。
+ * 位置按滑动区里内容（整排键，跟着滑）的坐标算：帮回键包在 AnimatedVisibility 里，positionInParent 量的是到动画层的距离。
+ */
+@androidx.compose.runtime.Stable
+private class StripReveal(val scroll: androidx.compose.foundation.ScrollState, private val pad: Float) {
+    var width by mutableStateOf(0)
+    /** 帮回键右边在滑动区内容里的位置（px）；0 是还没量到。 */
+    var right by mutableStateOf(0f)
+    /** 帮回键已经开始弹：之后输入框清空等再要露出它，由滑动区自己滑。 */
+    var popped by mutableStateOf(false)
+    var inner: LayoutCoordinates? = null
+
+    /** 帮回键整颗的位置（AnimatedVisibility 还在撑开时它已经是整宽，滑一次就到位）。 */
+    fun report(key: LayoutCoordinates) {
+        val row = inner
+        if (row != null && row.isAttached && key.isAttached) right = row.localPositionOf(key, androidx.compose.ui.geometry.Offset.Zero).x + key.size.width
+    }
+
+    fun target(): Int = (right + pad - width).toInt()
+
+    /** 帮回键要弹在看不见的地方：等量到位置、那块地方撑开（各最多 0.6 秒），0.2 秒滑过去；已经露着就不滑。 */
+    suspend fun revealHelp() {
+        kotlinx.coroutines.withTimeoutOrNull(600) {
+            androidx.compose.runtime.snapshotFlow { right > 0f && width > 0 }.first { it }
+        } ?: return
+        val target = target()
+        if (target <= scroll.value) return
+        kotlinx.coroutines.withTimeoutOrNull(600) { androidx.compose.runtime.snapshotFlow { scroll.maxValue }.first { it >= target } }
+        scroll.animateScrollTo(target.coerceAtMost(scroll.maxValue), androidx.compose.animation.core.tween(200))
+    }
+}
+
+/**
+ * 帮回键弹出（B1，iOS HelpKeyPop）：从 0.6 倍放大、淡入 spring(0.42, 0.72)，弹出后 0.32 秒 logo 跳一下。
+ * 窄屏上（安卓 AI 栏多一颗话筒）帮回键常弹在 AI 栏外面：先 0.2 秒滑到它露出来，再弹（02 复查录屏 r1 第 1 条：原来边滑边弹，
+ * 弹的那一下在屏外，看到的是键滑进来）。不用滑时马上弹。系统关了动画：直接出来，不弹不跳。
+ */
+@Composable
+private fun HelpKeyPop(ai: AiController, h: Float, strip: StripReveal, revealWanted: Boolean) {
+    val animate = remember { systemAnimationsOn() }
+    val pop = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
+    var popping by remember { mutableStateOf(!animate) }
+    val wanted by androidx.compose.runtime.rememberUpdatedState(revealWanted)
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (animate) {
+            if (wanted) strip.revealHelp()
+            popping = true
+            strip.popped = true
+            pop.animateTo(1f, swiftSpring(0.42f, 0.72f))
+        } else {
+            strip.popped = true
         }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            strip.popped = false
+            strip.right = 0f
+        }
+    }
+    Box(
+        Modifier
+            .onGloballyPositioned { strip.report(it) }
+            .graphicsLayer {
+                val p = pop.value
+                val s = 0.6f + 0.4f * p
+                scaleX = s
+                scaleY = s
+                alpha = p.coerceIn(0f, 1f)
+            },
+    ) { HelpKey(ai, h) { popping } }
 }
 
 /** 抽屉键：36 宽胶囊；展开时浅紫底紫描边；收着时有没看过的新结果，图标变紫、右上角紫点。 */
@@ -518,7 +584,7 @@ object AiLayout {
 
 /** 弹出的帮回键（复制别人的话后 1 分钟内）：绿色，点了帮回；长按「取消固定」（关掉「复制后弹出帮回键」）。 */
 @Composable
-private fun HelpKey(ai: AiController, h: Float) {
+private fun HelpKey(ai: AiController, h: Float, popped: () -> Boolean = { true }) {
     val running = ai.isRunning && ai.lastRunPin == AiController.HELP_KEY
     // 快速模式失败：红底「↻ 重试」，点它重来（A4，iOS HelpPopKey failed）。
     val failed = !running && ai.quickStatus == AiController.QuickStatus.FAILED && ai.lastRunPin == AiController.HELP_KEY
@@ -532,6 +598,7 @@ private fun HelpKey(ai: AiController, h: Float) {
     val popBounce = remember { androidx.compose.animation.core.Animatable(1f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (!systemAnimationsOn()) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { popped() }.first { it }
         kotlinx.coroutines.delay(320)
         popBounce.animateTo(1.12f, androidx.compose.animation.core.tween(140, easing = androidx.compose.animation.core.EaseOut))
         popBounce.animateTo(1f, androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.EaseInOut))

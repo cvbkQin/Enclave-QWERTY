@@ -633,9 +633,34 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
 }
 
 /**
- * 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在改写…」。
+ * 正文：出结果后上面一行「AI 改写 · 正式」/「AI 回答 · 直击要害」（AI 生成标识）；生成中是「AI 正在润色…」这类（[runningTitle]）。
  * compact：横屏九宫格（iOS 横屏结果卡）：没有放大键，正文铺满卡片（108 高，标题下 3 行，行高 21），放不下在卡里上下滑。
  */
+/**
+ * 生成中卡头那行（iOS KeyboardView runningTitle）：帮回、润色各一句；问答、改写看模型第一行判断出的类型，
+ * 还没判断出来是「AI 正在理解…」；回车里的识意写「识意 · 判断中 / 判断为回答 / 判断为改写」。颜色跟 cardTint。
+ */
+private fun runningTitle(ai: AiController): String {
+    if (ai.replyRunning) return L("AI 正在帮回…", "AI is writing a reply…", "AI が返信を作成しています…")
+    if (!ai.askRunning) return L("AI 正在润色…", "AI is polishing…", "AI が整えています…")
+    if (ai.askSearching) {
+        val name = ai.settings.answerSearch?.title.orEmpty()
+        return L("正在用 $name 联网搜索…", "Searching the web with $name…", "$name でウェブを検索しています…")
+    }
+    if (ai.askAuto) {
+        return when (ai.askKind) {
+            AskMode.ANSWER -> L("识意 · 判断为回答", "Smart Ask · Answering", "意図を読む・回答")
+            AskMode.REWRITE -> L("识意 · 判断为改写", "Smart Ask · Rewriting", "意図を読む・書き換え")
+            else -> L("识意 · 判断中", "Smart Ask · Deciding…", "意図を読む・判断中")
+        }
+    }
+    return when (ai.askKind) {
+        AskMode.ANSWER -> L("AI 正在回答…", "AI is answering…", "AI が回答しています…")
+        AskMode.REWRITE -> L("AI 正在改写…", "AI is rewriting…", "AI が書き換えています…")
+        else -> L("AI 正在理解…", "AI is reading…", "AI が考えています…")
+    }
+}
+
 @Composable
 private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? = null) {
     val colors = LocalKeyboardColors.current
@@ -653,13 +678,7 @@ private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? =
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp)) {
             val header = when {
-                ai.isRunning -> when {
-                    ai.askSearching -> L("正在联网搜索…", "Searching the web…", "ウェブを検索中…")
-                    ai.replyRunning -> L("AI 正在帮回…", "AI is replying…", "AI が返信を作成中…")
-                    ai.askRunning && ai.askKind == AskMode.ANSWER -> L("AI 正在回答…", "AI is answering…", "AI が回答中…")
-                    ai.askRunning && ai.askAuto && ai.askKind == null -> L("AI 正在理解你的意思…", "AI is reading your request…", "AI が意図を読み取り中…")
-                    else -> L("AI 正在改写…", "AI is rewriting…", "AI が書き換え中…")
-                }
+                ai.isRunning -> runningTitle(ai)
                 ai.stoppedAnswer != null -> L("AI 回答 · 已停止", "AI answer · Stopped", "AI の回答・停止")
                 session != null -> {
                     val style = session.versionInfo?.get(session.currentIndex.toString())?.style
@@ -974,8 +993,12 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
                     if (active) Box(Modifier.size(2.dp, 17.dp).background(if (blink) c.askActiveLine else Color.Transparent))
                     Spacer(Modifier.width(2.dp))
                     Text(
+                        // 帮回时按情况换说法（iOS AIRowViews placeholder，HW1、T96、HR1）。
                         when {
-                            ai.helpWait != null || ai.session?.currentIsReply == true -> L("补充要求，再点「帮回」重写", "Add a request, then tap Reply again", "指示を足して「返信」で書き直し")
+                            ai.helpWait?.interrupted == true -> L("想怎么回？写好点「帮回」", "How should it reply? Tap Reply when ready", "どう返す？書けたら「返信」")
+                            ai.helpWait != null -> L("先说要求？点这里，不点就自动回", "Add a request first? Tap here, or wait", "指示を書くならタップ。待つと自動で返信。")
+                            ai.helpReplyHint -> L("想怎么回？可以留空", "How to reply? Can be left blank", "どう返す？空欄でも OK")
+                            ai.helpAgainHint -> L("补充要求，再点「帮回」重写", "Add a request, then tap Reply again", "指示を書いて、もう一度「返信」")
                             else -> stringResource(R.string.ime_ai_ask_placeholder)
                         },
                         Modifier.weight(1f, fill = false),

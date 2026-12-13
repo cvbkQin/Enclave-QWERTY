@@ -28,7 +28,9 @@ import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.buffer
+import okio.source
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -201,16 +203,44 @@ class MotionRecordingTest {
 
     private val calls = java.util.concurrent.atomic.AtomicInteger(0)
     private var replies = listOf("文件我看过了，整体没问题，就是第三页有个数字好像不太对，麻烦你再核对一下。")
-    private var delayMs = 1800L
+    private var delayMs = 1200L
+    /** 回复分两段到：前一半先到，隔这么久再到后一半（录屏里看得见「AI 正在回答…」这类生成中、已经判断出类型的样子）。 */
+    private val gapMs = 1000L
+
+    /** 一段一段吐字节，段和段之间停 [gapMs]（假的流式回复）。 */
+    private class PartsStream(private val parts: List<ByteArray>, private val gapMs: Long) : java.io.InputStream() {
+        private var part = 0
+        private var pos = 0
+
+        override fun read(): Int {
+            val one = ByteArray(1)
+            return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            while (part < parts.size && pos >= parts[part].size) {
+                part += 1
+                pos = 0
+                if (part < parts.size) SystemClock.sleep(gapMs)
+            }
+            if (part >= parts.size) return -1
+            val n = minOf(len, parts[part].size - pos)
+            System.arraycopy(parts[part], pos, b, off, n)
+            pos += n
+            return n
+        }
+    }
 
     private val fakeHttp = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
         SystemClock.sleep(delayMs)
         val text = replies[minOf(calls.getAndIncrement(), replies.size - 1)]
-        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$text\"}}]}\n\ndata: [DONE]\n\n"
+        fun event(s: String) = "data: {\"choices\":[{\"delta\":{\"content\":\"$s\"}}]}\n\n"
+        val half = text.length / 2
+        val parts = listOf(event(text.take(half)), event(text.drop(half)) + "data: [DONE]\n\n").map { it.toByteArray() }
         okhttp3.Response.Builder()
             .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
             .header("Content-Type", "text/event-stream")
-            .body(sse.toResponseBody("text/event-stream".toMediaType()))
+            .body(PartsStream(parts, gapMs).source().buffer().asResponseBody("text/event-stream".toMediaType(), -1))
             .build()
     }.build()
 
@@ -405,7 +435,7 @@ class MotionRecordingTest {
                     SystemClock.sleep(2600)
                     tap(key(service, "AI 帮回", "AI Reply"))
                 }
-                delayMs = 1800
+                delayMs = 1200
                 // B3 系统关了动画：卡头「1.5 秒后自动回」，走满时卡边绿色淡入淡出。
                 reset(scenario, service, "")
                 main { service.ai.debugScene("help") }
@@ -416,6 +446,36 @@ class MotionRecordingTest {
                 shell("settings put global animator_duration_scale 1")
                 SystemClock.sleep(800)
                 service = service(scenario)
+
+                // A3 帮回键绿圈：点帮回、点识意框停下、写要求，键外一圈绿 0.2 秒淡入。
+                reset(scenario, service, "")
+                main { service.ai.debugScene("help") }
+                SystemClock.sleep(1500)
+                rec("A3-ring-$mode", 1500) {
+                    tap(key(service, "AI 帮回", "AI Reply"))
+                    SystemClock.sleep(700)
+                    main { service.ai.focusAsk() }
+                    SystemClock.sleep(900)
+                    main { service.ai.updateInstruction("语气热情一点") }
+                }
+                // 帮回键收回：复制的那句用掉了（这里用「自己复制」），缩到 0.8、淡出，后面的键补位。
+                reset(scenario, service, "")
+                main { service.ai.debugScene("help") }
+                SystemClock.sleep(1800)
+                rec("B1-retract-$mode", 1200) { main { service.ai.noteOwnCopy() } }
+                // B2「复制后弹出帮回键」关着：刚复制别人的话，润色键的 ✨ 换成帮回 logo（交叉淡化 0.25 秒加缩放），用掉了换回来。
+                runBlocking { AiServices.setNow("helpAuto", JsonPrimitive(false)) }
+                main { service.ai.reload() }
+                reset(scenario, service, "")
+                SystemClock.sleep(600)
+                rec("B2-logo-$mode", 1200) {
+                    main { service.ai.debugScene("help") }
+                    SystemClock.sleep(1800)
+                    main { service.ai.noteOwnCopy() }
+                }
+                runBlocking { AiServices.setNow("helpAuto", JsonPrimitive(true)) }
+                main { service.ai.reload() }
+                SystemClock.sleep(400)
 
                 // A1 按下：润色、问答、▭、撤销、回答卡小按钮各按住 0.5 秒（不松在键上，不触发）。
                 reset(scenario, service)

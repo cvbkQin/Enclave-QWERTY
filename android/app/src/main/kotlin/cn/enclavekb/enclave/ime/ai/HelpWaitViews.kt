@@ -323,13 +323,13 @@ fun HelpWaitCardBody(ai: AiController, wait: HelpWait) {
         Row(Modifier.height(14.dp), verticalAlignment = Alignment.CenterVertically) {
             ReplyBadge()
             Spacer(Modifier.width(5.dp))
+            // 标题占掉右边小字以外的地方（按内容宽，放不下才截）；原来标题和空白各分一半，「AI 帮回 · 润色」被截成「AI 帮回 · …」（02 复查录屏 r1 第 4 条）。
             Text(
-                if (style != null) "$head · $style" else head, Modifier.weight(1f, fill = false),
+                if (style != null) "$head · $style" else head, Modifier.weight(1f),
                 fontSize = dpSp(12f), fontWeight = FontWeight.Bold, color = c.helpText, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (!wait.interrupted && !ai.fullMotion) {
                 Spacer(Modifier.width(6.dp))
-                Spacer(Modifier.weight(1f))
                 Text(L("1.5 秒后自动回", "Replies in 1.5 s", "1.5 秒後に自動で返信"), fontSize = dpSp(12f), color = colors.secondary, maxLines = 1)
             }
         }
