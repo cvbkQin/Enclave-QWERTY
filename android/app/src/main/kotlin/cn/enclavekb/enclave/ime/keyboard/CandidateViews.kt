@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -646,7 +647,13 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
                     .desc(stringResource(R.string.ime_candidates_expand)),
                 contentAlignment = Alignment.Center,
             ) {
-                KeyIcon(if (model.candidatesExpanded) KeyIcons.chevronUp else KeyIcons.chevronDown, 20f, colors.text)
+                // 展开、收起是同一个箭头转半圈，不换图（iOS），和整页候选同一个弹簧。
+                val turn by androidx.compose.animation.core.animateFloatAsState(
+                    if (model.candidatesExpanded) 180f else 0f,
+                    if (model.candidatesAnimated) cn.enclavekb.enclave.ime.ai.swiftSpring(0.26f, 0.92f) else androidx.compose.animation.core.snap(),
+                    label = "chevron",
+                )
+                Box(Modifier.graphicsLayer { rotationZ = turn }) { KeyIcon(KeyIcons.chevronDown, 20f, colors.text) }
             }
         }
     }

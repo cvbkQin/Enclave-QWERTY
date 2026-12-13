@@ -25,6 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,17 +67,58 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
         SideEffect { model.keysWidth = width }
         val state = model.layoutState
         val layout = remember(state, width) { KeyLayout.build(state, width) }
+        // 整页候选展开、收起（C1，iOS spring(0.26, 0.92) + CandidateReveal）：从候选栏下面往下拉开（往下 18 落位、淡入、从上往下露出来），
+        // 收起往上卷回；按键页同时淡出淡入。动画中途再点立刻反过来。只有点 ∨ 才动画，选了词自动收起时直接换。
+        val expanded = model.candidatesExpanded && !model.landscapeSplit
+        val reveal = androidx.compose.animation.core.animateFloatAsState(
+            if (expanded) 1f else 0f,
+            if (model.candidatesAnimated) cn.enclavekb.enclave.ime.ai.swiftSpring(0.26f, 0.92f) else androidx.compose.animation.core.snap(),
+            label = "candidates",
+        )
+        val showsKeys by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value < 1f } }
+        val showsGrid by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value > 0f } }
         when {
             model.panel == KeysPanel.QUICK -> QuickWordsPanel(model)
             model.panel != null -> SymbolPanel(model)
-            model.candidatesExpanded && !model.landscapeSplit -> {
-                val column = if (model.pinyinSide && model.showsNineKey) layout.pinyinColumn else null
-                CandidateGrid(model, leading = column?.maxX ?: 0f)
-                column?.let { SidePinyinColumn(model, it.copy(height = it.height / 3 * 4)) }
-            }
             else -> {
+                // 拼音列不跟着卷：按键页那份和整页候选那份同一刻换掉，开收途中不会叠出两列。
+                val gridColumn = if (model.pinyinSide && model.showsNineKey) layout.pinyinColumn else null
+                if (showsKeys || !expanded) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - reveal.value }) {
+                    KeysPage(model, layout, width, keysDescription, ai, interactive = !expanded, showsColumn = !expanded)
+                }
+                if (showsGrid || expanded) {
+                    Box(Modifier.fillMaxSize().candidateReveal { reveal.value }) {
+                        CandidateGrid(model, leading = gridColumn?.maxX ?: 0f)
+                    }
+                }
+                if (expanded) gridColumn?.let { SidePinyinColumn(model, it.copy(height = it.height / 3 * 4)) }
+            }
+        }
+        model.toastOverlay()
+    }
+}
+
+/** 从上往下露出来（iOS CandidateReveal）：往上偏 18×(1−p)、透明度 min(1, 1.6p)，只露出上面 h×p + 18×(1−p) 那么高。 */
+private fun Modifier.candidateReveal(progress: () -> Float): Modifier =
+    graphicsLayer {
+        val p = progress()
+        translationY = -18.dp.toPx() * (1 - p)
+        alpha = minOf(1f, p * 1.6f)
+    }.drawWithContent {
+        val p = progress()
+        val h = size.height * p + 18.dp.toPx() * (1 - p)
+        clipRect(bottom = h) { this@drawWithContent.drawContent() }
+    }
+
+/** 按键页：键帽、触摸层、九宫格侧边列、横屏中间那块、气泡和长按弹出。interactive 为 false 时（整页候选正在拉开）不接触摸。 */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.KeysPage(
+    model: KeyboardModel, layout: KeyLayoutResult, width: Float, keysDescription: String,
+    ai: cn.enclavekb.enclave.ime.ai.AiController?, interactive: Boolean, showsColumn: Boolean,
+) {
+            run {
                 for (key in layout.keys) KeyCapCell(model, key)
-                Box(
+                if (interactive) Box(
                     Modifier
                         .fillMaxSize()
                         .semantics { contentDescription = keysDescription }
@@ -105,7 +150,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
                             }
                         },
                 )
-                layout.pinyinColumn?.let { SidePinyinColumn(model, it) }
+                if (showsColumn) layout.pinyinColumn?.let { SidePinyinColumn(model, it) }
                 layout.operatorColumn?.let { OperatorColumn(model, it) }
                 layout.middle?.let { LandscapeMiddle(model, it, ai) }
                 if (!model.nineGrid) KeyBubbles(model, layout, width)
@@ -117,11 +162,24 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
                 }
                 if (model.segmentMenu) SegmentMenu(model)
             }
-        }
-        val detail = model.toastDetail
-        if (model.toast != null && detail != null) {
-            TwoLineToast(model.toast!!, detail)
-        } else model.toast?.let { text ->
+}
+
+/** 键盘上的小提示（按键区上面居中）。 */
+@Composable
+private fun KeyboardModel.toastOverlay() {
+        val model = this
+        // 淡入 0.15 秒 easeOut、淡出 0.25 秒 easeIn（C2，iOS keysToast）。淡出时还写着刚才那句。
+        val last = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<String, String?>?>(null) }
+        model.toast?.let { last.value = it to model.toastDetail }
+        androidx.compose.animation.AnimatedVisibility(
+            model.toast != null,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.EaseOut)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.EaseIn)),
+        ) {
+        val (shownText, detail) = last.value ?: return@AnimatedVisibility
+        if (detail != null) {
+            TwoLineToast(shownText, detail)
+        } else shownText.let { text ->
             Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.TopCenter) {
                 Text(
                     text,
@@ -133,6 +191,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
                     fontWeight = FontWeight.SemiBold,
                 )
             }
+        }
         }
     }
 }

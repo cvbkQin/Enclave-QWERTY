@@ -43,7 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -131,18 +136,72 @@ fun AiTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     }
 }
 
+/** 开关关掉时收起来的几行（iOS 列表里的行跟着开关出现、消失）：撑开、淡入，收起、淡出，约 0.35 秒。 */
+@Composable
+private fun Drawer(open: Boolean, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        open,
+        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(350, easing = androidx.compose.animation.core.EaseInOut)) +
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(350, easing = androidx.compose.animation.core.EaseInOut)),
+        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(350, easing = androidx.compose.animation.core.EaseInOut)) +
+            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(350, easing = androidx.compose.animation.core.EaseInOut)),
+    ) {
+        Column(content = content)
+    }
+}
+
+/** 关着时这一块变淡到 38%、变灰、点不了；0.45 秒 easeInOut 过去（iOS opacity 0.38 + saturation 0）。 */
+@Composable
+private fun Modifier.offWhen(off: Boolean): Modifier {
+    val k = androidx.compose.animation.core.animateFloatAsState(
+        if (off) 1f else 0f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.EaseInOut), label = "off",
+    )
+    return this
+        .then(
+            if (off) Modifier.pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            } else Modifier,
+        )
+        .graphicsLayer { alpha = 1f - 0.62f * k.value }
+        .drawWithContent {
+            val s = 1f - k.value
+            if (s >= 1f) {
+                drawContent()
+                return@drawWithContent
+            }
+            val matrix = androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(s) }
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(
+                    androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size),
+                    androidx.compose.ui.graphics.Paint().apply { colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(matrix) },
+                )
+                drawContent()
+                canvas.restore()
+            }
+        }
+        .semantics { if (off) disabled() }
+}
+
 @Composable
 private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     val store = AiServices.store
-    // 润色
-    Group(header = L("润色", "Polish", "整える")) {
-        ConfigLink(settings, answer = false, push)
-        RowDivider()
-        RecentRow(answer = false, push)
-        RowDivider()
-        TestRow(settings, answer = false)
-        RowDivider()
+    // 润色。「在键盘上显示润色键」关掉时这一组只剩这一行，上下几行收起来（C3，iOS apiSection，QB、QD、QE 抽屉）。
+    Group(
+        header = L("润色", "Polish", "整える"),
+        footer = if (settings.polishEnabled) null else L("键盘上不显示润色键和帮回。", "The Polish key and Help Reply are hidden on the keyboard.", "キーボードに整えるキーと返信アシストを表示しません。"),
+    ) {
+        Drawer(settings.polishEnabled) {
+            ConfigLink(settings, answer = false, push)
+            RowDivider()
+            RecentRow(answer = false, push)
+            RowDivider()
+            TestRow(settings, answer = false)
+            RowDivider()
+        }
         SwitchRow(L("在键盘上显示润色键", "Show Polish on the keyboard", "キーボードに「整える」を表示"), settings.polishEnabled) { AiServices.setBool("polishEnabled", it) }
+        Drawer(settings.polishEnabled) {
         RowDivider()
         SwitchRow(
             L("复制后弹出帮回键", "Show Help Reply key after copying", "コピー後に返信アシストキーを表示"), settings.helpAuto,
@@ -153,27 +212,35 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             AiServices.setBool("helpAuto", it)
             AiServices.setBool("helpPinned", null)
         }
+        }
     }
     // 问答
-    Group(header = L("问答", "Q&A", "質問")) {
-        SwitchRow(L("和润色用同一个配置", "Same setup as Polish", "整えると同じ設定"), !settings.separateAnswer) { AiServices.setBool("separateAnswer", !it) }
-        if (settings.separateAnswer) {
+    Group(
+        header = L("问答", "Q&A", "質問"),
+        footer = if (settings.answerEnabled) null else L("键盘上不显示问答键。", "The Ask key is hidden on the keyboard.", "キーボードに質問キーを表示しません。"),
+    ) {
+        Drawer(settings.answerEnabled) {
+            SwitchRow(L("和润色用同一个配置", "Same setup as Polish", "整えると同じ設定"), !settings.separateAnswer) { AiServices.setBool("separateAnswer", !it) }
+            if (settings.separateAnswer) {
+                RowDivider()
+                ConfigLink(settings, answer = true, push)
+                RowDivider()
+                RecentRow(answer = true, push)
+                RowDivider()
+                TestRow(settings, answer = true)
+            }
             RowDivider()
-            ConfigLink(settings, answer = true, push)
-            RowDivider()
-            RecentRow(answer = true, push)
-            RowDivider()
-            TestRow(settings, answer = true)
         }
-        RowDivider()
         SwitchRow(L("在键盘上显示问答键", "Show Ask on the keyboard", "キーボードに「質問」を表示"), settings.answerEnabled) { AiServices.setBool("answerEnabled", it) }
     }
-    // 联网搜索
+    // 联网搜索。问答关着时整组变淡到 38%、变灰、点不了，0.45 秒 easeInOut（C3，iOS webSearchSection）。
     val provider = settings.answerSearch
     Group(
         header = L("联网搜索", "Web Search", "ウェブ検索"),
-        footer = provider?.let { WebSearch.consentNote(it) } ?: L("现在的问答接口不支持联网搜索（Kimi、千问、智谱、混元支持）。", "The current Q&A API can't search the web (Kimi, Qwen, Zhipu and Hunyuan can).", "現在の質問用 API はウェブ検索に対応していません（Kimi、Qwen、Zhipu、Hunyuan は対応）。"),
+        footer = if (!settings.answerEnabled) L("问答已关闭：上面的联网设置先不生效，打开后照旧。", "Q&A is off: these web settings don't apply until you turn it back on.", "質問はオフです。上のウェブ設定はオンに戻すまで効きません。")
+        else provider?.let { WebSearch.consentNote(it) } ?: L("现在的问答接口不支持联网搜索（Kimi、千问、智谱、混元支持）。", "The current Q&A API can't search the web (Kimi, Qwen, Zhipu and Hunyuan can).", "現在の質問用 API はウェブ検索に対応していません（Kimi、Qwen、Zhipu、Hunyuan は対応）。"),
     ) {
+      Column(Modifier.offWhen(!settings.answerEnabled)) {
         var pendingWebMode by remember { mutableStateOf<WebSearchMode?>(null) }
         SegmentedRow(L("问题需要最新信息时", "When a question needs fresh info", "最新情報が必要なとき")) {
             Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) { mode ->
@@ -194,10 +261,19 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
             RowDivider()
             ProbeRow(settings)
         }
+      }
     }
     // 键盘里的 AI
     Group(header = L("键盘里的 AI", "AI on the Keyboard", "キーボードの AI")) {
-        SegmentedRow(L("回答卡左边的键", "Key next to the result", "結果の横のキー")) {
+        // 右边灰字照 iOS resultKeySummary：「替换 · 上滑插入」（滑动方式固定滚轮·上滑，P1-4a）。
+        SegmentedRow(null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(L("回答卡左边的键", "Key next to the result", "結果の横のキー"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    "${settings.resultKeyPrimary.title} · ${L("上滑", "up: ", "上へ")}${settings.resultKeyPrimary.other.title}",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Segmented(ResultKeyAction.entries.toList(), settings.resultKeyPrimary, { it.title }) { AiServices.setString("resultKeyPrimary", it.raw) }
         }
         RowDivider()

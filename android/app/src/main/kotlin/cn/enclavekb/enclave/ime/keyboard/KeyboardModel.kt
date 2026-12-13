@@ -196,6 +196,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
     var candidatesExpanded by mutableStateOf(false)
         private set
+    /** 这次展开、收起是点 ∨ 来的：整页候选拉开、卷回带动画（C1）；选了词、换了输入时自动收起不动画（iOS 同）。 */
+    var candidatesAnimated by mutableStateOf(false)
+        private set
     var trackpadActive by mutableStateOf(false)
         private set
     var popup by mutableStateOf<KeyPopup?>(null)
@@ -478,6 +481,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             end to parts.getOrElse(1) { "" }
         }
         if (!isComposing) {
+            candidatesAnimated = false
             candidatesExpanded = false
             showsFullPinyinTip = false
             candidateMenu = null
@@ -518,6 +522,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             quick.showing = false
         }
         popup = null
+        candidatesAnimated = false
         candidatesExpanded = false
         candidateMenu = null
         closeCandidateUndo()
@@ -892,6 +897,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun toggleCandidates() {
+        candidatesAnimated = true
         candidatesExpanded = !candidatesExpanded
         if (candidatesExpanded) loadMore()
     }

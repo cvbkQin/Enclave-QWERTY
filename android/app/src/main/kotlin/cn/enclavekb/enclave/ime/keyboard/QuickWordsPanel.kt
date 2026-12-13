@@ -474,7 +474,16 @@ private fun ClipboardColumn(model: KeyboardModel, onRow: (String, Rect) -> Unit)
             FadingScroll(Modifier.weight(1f)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (quick.showsPrompt) PromptRow(model)
-                    for (item in quick.clips) ClipRow(model, item, onRow)
+                    // 打开面板以后新复制的一条加进来：0.25 秒 easeOut 撑开、淡入（C2，iOS withAnimation(.easeOut(0.25))）；打开时已有的不动。
+                    val known = androidx.compose.runtime.remember { quick.clips.map { it.id }.toHashSet() }
+                    for (item in quick.clips) androidx.compose.runtime.key(item.id) {
+                        val state = androidx.compose.runtime.remember { androidx.compose.animation.core.MutableTransitionState(item.id in known).apply { targetState = true } }
+                        androidx.compose.animation.AnimatedVisibility(
+                            state,
+                            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.EaseOut)) +
+                                androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.EaseOut)),
+                        ) { ClipRow(model, item, onRow) }
+                    }
                 }
             }
         }

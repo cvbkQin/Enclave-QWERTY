@@ -244,12 +244,12 @@ fun AiBar(
                     enter = androidx.compose.animation.scaleIn(swiftSpring(0.42f, 0.72f), initialScale = 0.6f) +
                         androidx.compose.animation.fadeIn(swiftSpring(0.42f, 0.72f)) +
                         androidx.compose.animation.expandHorizontally(
-                            swiftSpring(0.42f, 0.8f, androidx.compose.ui.unit.IntSize.VisibilityThreshold), expandFrom = Alignment.Start, clip = false,
+                            swiftSpring(0.42f, 0.8f, androidx.compose.ui.unit.IntSize(1, 1)), expandFrom = Alignment.Start, clip = false,
                         ),
                     exit = androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseIn), targetScale = 0.8f) +
                         androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseIn)) +
                         androidx.compose.animation.shrinkHorizontally(
-                            swiftSpring(0.4f, 0.9f, androidx.compose.ui.unit.IntSize.VisibilityThreshold), shrinkTowards = Alignment.Start, clip = false,
+                            swiftSpring(0.4f, 0.9f, androidx.compose.ui.unit.IntSize(1, 1)), shrinkTowards = Alignment.Start, clip = false,
                         ),
                 ) {
                     Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
