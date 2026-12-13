@@ -41,6 +41,7 @@ import cn.enclavekb.enclave.settings.Prefs
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.ai.AiHost
 import cn.enclavekb.enclave.engine.RimeSession
@@ -206,11 +207,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     cn.enclavekb.enclave.ai.Loc.lang
                 }
                 // 换了语言（07-4 的界面语言或 :ai 的 Loc）：整块重组，字都重新取。
+                val dark = isSystemInDarkTheme()
+                SideEffect { composedDark = dark }
                 key(uiLocale, lang) {
                 EnclaveKeyboard(
                     model,
                     voice.notice?.text,
-                    isSystemInDarkTheme(),
+                    dark,
                     voicePanel = voice.panel,
                     voiceStatusOpensApp = voice.notice?.opensApp == true,
                     ai = ai,
@@ -947,6 +950,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     @VisibleForTesting
     var isInputViewActive = false
+        private set
+
+    /** 键盘界面最近一次画的是不是深色（仪器测试看切深浅色后键盘跟没跟上，第 63 条）。 */
+    @VisibleForTesting
+    @Volatile
+    var composedDark: Boolean? = null
         private set
 
     /** 最近一次 onStartInputView 的时刻（uptime 毫秒）。键盘刚弹出时系统可能紧接着再调一次，仪器测试等它稳下来再操作。 */
