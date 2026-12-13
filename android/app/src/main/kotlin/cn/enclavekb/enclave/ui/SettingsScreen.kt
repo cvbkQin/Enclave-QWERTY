@@ -163,6 +163,9 @@ fun LanguageScreen(onBack: () -> Unit) {
  */
 internal var demoVoiceDownloaded: Long? = null
 
+/** 模型大小按 MB 四舍五入：「约 176 MB」和「正在下载：73 / 176 MB」用同一个数。 */
+private fun megabytes(bytes: Long) = Math.round(bytes / 1e6).toString()
+
 /** 只给 debug 截图用，见 MainActivity 的 enclave.demoVoice。占位文件是稀疏文件，不真占空间；键盘这时用不了本地语音，截完要 none。 */
 internal fun seedDemoVoice(context: android.content.Context, mode: String) {
     val filesDir = context.filesDir
@@ -221,7 +224,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                 val total = chosen.totalSize
                 downloadingModel = chosen
                 progress = done.toFloat() / total
-                status = downloadingMb.format((done / 1_000_000).toString(), (total / 1_000_000).toString())
+                status = downloadingMb.format((done / 1_000_000).toString(), megabytes(total))
             }
         }
     }
@@ -282,7 +285,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                     value = when {
                         rowProgress != null -> "${(rowProgress * 100).toInt()}%"
                         m in installedModels -> stringResource(R.string.voice_model_downloaded)
-                        else -> stringResource(R.string.voice_model_size, Math.round(m.totalSize / 1e6).toString())
+                        else -> stringResource(R.string.voice_model_size, megabytes(m.totalSize))
                     },
                     chevron = false,
                     onClick = { choose(m) },
@@ -314,7 +317,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                                     installer.download { _, done, total ->
                                         if (total > 0) {
                                             progress = done.toFloat() / total
-                                            status = downloadingMb.format((done / 1_000_000).toString(), (total / 1_000_000).toString())
+                                            status = downloadingMb.format((done / 1_000_000).toString(), megabytes(total))
                                         }
                                     }
                                 }
