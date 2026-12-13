@@ -23,6 +23,8 @@ class ModelDownloadTest {
                 m.files.all { spec ->
                     val conn = (URL(base + spec.name).openConnection() as HttpURLConnection).apply {
                         requestMethod = "HEAD"
+                        // 和 ModelInstaller 一样要原样的字节：X-ASR 的 tokens.txt 不是 LFS 文件，默认 gzip 传，Content-Length 就没了。
+                        setRequestProperty("Accept-Encoding", "identity")
                         connectTimeout = 15_000
                         readTimeout = 15_000
                     }

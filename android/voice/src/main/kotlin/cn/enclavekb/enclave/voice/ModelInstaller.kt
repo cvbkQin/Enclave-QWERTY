@@ -97,6 +97,8 @@ class ModelInstaller(private val filesDir: File, val model: VoiceModel) {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
+            // 要原样的字节：Hugging Face 上不走 LFS 的小文件（X-ASR 的 tokens.txt）默认 gzip 传，gzip 下续传的 Range 对不上原文件。
+            setRequestProperty("Accept-Encoding", "identity")
             if (offset > 0) setRequestProperty("Range", "bytes=$offset-")
         }
         try {

@@ -19,6 +19,17 @@ adb logcat -c
 
 (cd "$ROOT/android" && ./gradlew --stacktrace :voice:connectedDebugAndroidTest)
 rc=$?
+# 哪个测试没过、断言说了什么，直接打在日志里（测试报告在 artifact 里，不下载看不到）。
+if [[ $rc -ne 0 ]]; then
+  python3 - "$ROOT/android/voice/build/outputs/androidTest-results/connected" <<'PY'
+import glob, sys, xml.etree.ElementTree as ET
+for f in glob.glob(sys.argv[1] + "/**/*.xml", recursive=True):
+    for case in ET.parse(f).getroot().iter("testcase"):
+        for bad in list(case.findall("failure")) + list(case.findall("error")):
+            print(f"没过：{case.get('classname')}.{case.get('name')}")
+            print("\n".join((bad.text or bad.get("message") or "").splitlines()[:8]))
+PY
+fi
 
 adb logcat -d > "$ROOT/voice-logcat.txt"
 adb logcat -d -s EnclaveVoiceBench:I | sed -n 's/.*EnclaveVoiceBench: //p' > "$ROOT/voice-bench.txt"
