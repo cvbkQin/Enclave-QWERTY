@@ -1764,6 +1764,18 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                         .noteCurrent(settings.selectedStyle?.displayName, "DeepSeek", EditSession.Source.POLISH),
                 )
             }
+            // 两版润色结果，停在第二版（录屏 B5 翻版本，T128）。
+            "versions" -> {
+                updateExpanded(true)
+                updateInstruction("")
+                applySession(
+                    EditSession(EditSession.Mode.POLISH, "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看")
+                        .append("文件我看过了，整体没问题，就是第三页有个数字好像不太对，麻烦你再核对一下。")
+                        .noteCurrent(settings.selectedStyle?.displayName, "DeepSeek", EditSession.Source.POLISH)
+                        .append("文件看过了，大体没问题。第三页有个数字可能不对，辛苦再核一下。")
+                        .noteCurrent(settings.selectedStyle?.displayName, "DeepSeek", EditSession.Source.POLISH),
+                )
+            }
             "running" -> {
                 updateExpanded(true)
                 isRunning = true

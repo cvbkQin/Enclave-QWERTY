@@ -30,7 +30,8 @@ jobs:
   # 编 APK 和跑模拟器放在同一个 job：模拟器测试要用同一份引擎静态库和词库，不用再编一遍。
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    # 带「[录屏]」的提交多录十来分钟（T128）。
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: android
@@ -175,6 +176,15 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
+      # T128：提交说明里带「[录屏]」时，测试和截图之后再录一组动画（mp4，浅色、深色），也打进日志（云端会话下不了构建产物）。
+      - name: Motion recording requested?
+        id: motion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="${{ github.event.pull_request.head.sha || github.sha }}"
+          msg=$(gh api "repos/${{ github.repository }}/commits/$sha" --jq .commit.message 2>/dev/null || true)
+          case "$msg" in *"[录屏]"*) echo "on=1" >> "$GITHUB_OUTPUT"; echo "这次录屏";; *) echo "不录屏";; esac
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -182,7 +192,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Instrumented tests on emulator
         # 模拟器掉线（adb device offline）时别等到整个任务 90 分钟超时（#202 撞到过）；平时这一步：开模拟器 2 分钟、仪器测试 18 分钟左右，加上截图（最多 30 分钟，200 多张两种颜色 12-09 已要 20 分钟以上）。
-        timeout-minutes: 65
+        timeout-minutes: ${{ steps.motion.outputs.on == '1' && 85 || 65 }}
+        env:
+          ENCLAVE_MOTION: ${{ steps.motion.outputs.on }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -204,6 +216,7 @@ jobs:
             timeout 60 adb logcat -d -s EnclaveRimeTest:I EnclaveMetrics:I EnclaveIme:I EnclaveDeploy:I > ../emulator-logcat.txt
             timeout 60 adb logcat -d -s EnclaveShot:I > ../voice-shots.txt || true
             timeout 1800 bash ../scripts/android-screenshots.sh ../android-screenshots || true
+            [ "$ENCLAVE_MOTION" != 1 ] || timeout 1200 bash ../scripts/android-motion.sh ../android-motion || true
       - name: Timing summary
         if: always()
         run: |
@@ -270,6 +283,23 @@ jobs:
           echo
           echo "::endgroup::"
         working-directory: .
+      - name: Motion recordings in log
+        if: always()
+        run: |
+          [ -d android-motion ] || exit 0
+          ls -l android-motion
+          echo "::group::motion base64"
+          tar -C android-motion -czf - . | base64 -w 0 | sed 's/^/ENCLAVE-MOTION:/'
+          echo
+          echo "::endgroup::"
+        working-directory: .
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-motion-${{ github.sha }}
+          path: android-motion/
+          if-no-files-found: ignore
+          retention-days: 30
       # 07-6：主 App 每一页的截图（浅色、深色）。
       - uses: actions/upload-artifact@v5
         if: always()

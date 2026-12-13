@@ -1,0 +1,481 @@
+package cn.enclavekb.enclave.ime
+
+import android.content.ComponentName
+import android.content.Intent
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.MainActivity
+import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.KeyAccounts
+import cn.enclavekb.enclave.ai.LLMClient
+import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
+import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.settings.PrivacyConsent
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * T128 录屏：AI 栏、回答卡、帮回等待条、候选栏、App 换页和 AI 页开关的动画，每段一个 mp4（浅色、深色），给 02 对 iOS。
+ * 只在 CI 提交说明带「[录屏]」时跑（scripts/android-motion.sh 传 enclave.motion=true），平时的仪器测试里直接跳过。
+ * 录屏时把系统动画临时打开（三项缩放 1），录完关回去。手势用 UiAutomation 注入触摸，节奏和真手一样（shell input 一条要 0.3 秒）。
+ * 不发真请求：假接口、假 Key，OkHttp 拦截器等一会儿再回一段 SSE（让「执行中」看得见）。文件名是 清单编号-内容-light|dark，脚本再换成中文。
+ */
+@RunWith(AndroidJUnit4::class)
+class MotionRecordingTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val imeId = ComponentName(context, EnclaveImeService::class.java).flattenToShortString()
+    private val density get() = context.resources.displayMetrics.density
+
+    private fun shell(command: String): String {
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+    }
+
+    private fun step(what: String) = Log.i(TAG, what)
+
+    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            check()?.let { return it }
+            SystemClock.sleep(20)
+        }
+        throw AssertionError("等不到：$what")
+    }
+
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    // MARK: 录屏
+
+    private var size = ""
+
+    /** 录一段：先录 0.6 秒静止画面，做 [block]，再录 [tailMs] 看动画收尾。 */
+    private fun rec(name: String, tailMs: Long = 1200, block: () -> Unit) {
+        step("rec $name")
+        shell("rm -f $DIR/$name.mp4")
+        val pfd = instrumentation.uiAutomation.executeShellCommand("screenrecord $size--bit-rate 1500000 --time-limit 60 $DIR/$name.mp4")
+        SystemClock.sleep(900)
+        try {
+            block()
+            SystemClock.sleep(tailMs)
+        } finally {
+            shell("pkill -INT screenrecord")
+            val deadline = SystemClock.uptimeMillis() + 8_000
+            while (SystemClock.uptimeMillis() < deadline && shell("pidof screenrecord").isNotBlank()) SystemClock.sleep(100)
+            pfd.close()
+            step("rec $name done: " + shell("ls -l $DIR/$name.mp4").trim())
+        }
+    }
+
+    // MARK: 注入触摸（屏幕坐标）
+
+    private var downAt = 0L
+
+    private fun touch(action: Int, x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        if (action == MotionEvent.ACTION_DOWN) downAt = now
+        val event = MotionEvent.obtain(downAt, now, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+        instrumentation.uiAutomation.injectInputEvent(event, true)
+        event.recycle()
+    }
+
+    private fun tap(r: Rect) {
+        touch(MotionEvent.ACTION_DOWN, r.center.x, r.center.y)
+        SystemClock.sleep(70)
+        touch(MotionEvent.ACTION_UP, r.center.x, r.center.y)
+    }
+
+    /** 按住 [ms] 再往上拖出去松手：只看按下的样子，不触发点按。 */
+    private fun hold(r: Rect, ms: Long = 500) {
+        touch(MotionEvent.ACTION_DOWN, r.center.x, r.center.y)
+        SystemClock.sleep(ms)
+        val out = r.top - 260 * density
+        for (i in 1..6) {
+            touch(MotionEvent.ACTION_MOVE, r.center.x, r.center.y + (out - r.center.y) * i / 6)
+            SystemClock.sleep(8)
+        }
+        touch(MotionEvent.ACTION_UP, r.center.x, out)
+    }
+
+    /** 从 (x, y) 跟手拖 [dy] 像素，用 [ms] 毫秒，每 16 毫秒一个点。 */
+    private fun drag(x: Float, y: Float, dx: Float, dy: Float, ms: Long) {
+        val steps = (ms / 16).coerceAtLeast(1)
+        for (i in 1..steps) {
+            val t = i.toFloat() / steps
+            touch(MotionEvent.ACTION_MOVE, x + dx * t, y + dy * t)
+            SystemClock.sleep(16)
+        }
+    }
+
+    // MARK: 找节点（键盘窗口、App 窗口里的 Compose 语义树，屏幕坐标）
+
+    private fun composeRoots(view: android.view.View): List<androidx.compose.ui.platform.ViewRootForTest> = when (view) {
+        is androidx.compose.ui.platform.ViewRootForTest -> listOf(view)
+        is android.view.ViewGroup -> (0 until view.childCount).flatMap { composeRoots(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun find(root: () -> android.view.View?, what: String, match: (SemanticsNode) -> Boolean): Rect = waitFor(what, 8_000) {
+        var found: Rect? = null
+        main {
+            val view = root() ?: return@main
+            for (owner in composeRoots(view)) {
+                val node = owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).firstOrNull(match) ?: continue
+                found = Rect(node.positionOnScreen, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
+                    .takeIf { it.width > 0 && it.height > 0 }
+                if (found != null) break
+            }
+        }
+        found
+    }
+
+    private fun desc(node: SemanticsNode, prefixes: Set<String>) =
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> prefixes.any { d.startsWith(it) } } == true
+
+    private fun text(node: SemanticsNode, value: String) =
+        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == value } == true
+
+    private fun key(service: EnclaveImeService, vararg labels: String) =
+        find({ service.window?.window?.decorView }, labels.first()) { desc(it, labels.toSet()) }
+
+    // MARK: 假模型
+
+    private val calls = java.util.concurrent.atomic.AtomicInteger(0)
+    private var replies = listOf("文件我看过了，整体没问题，就是第三页有个数字好像不太对，麻烦你再核对一下。")
+    private var delayMs = 1800L
+
+    private val fakeHttp = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        SystemClock.sleep(delayMs)
+        val text = replies[minOf(calls.getAndIncrement(), replies.size - 1)]
+        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$text\"}}]}\n\ndata: [DONE]\n\n"
+        okhttp3.Response.Builder()
+            .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+            .header("Content-Type", "text/event-stream")
+            .body(sse.toResponseBody("text/event-stream".toMediaType()))
+            .build()
+    }.build()
+
+    private fun service(scenario: ActivityScenario<ImeTestActivity>): EnclaveImeService {
+        var lastAsk = SystemClock.uptimeMillis()
+        return waitFor("飞地输入法弹出") {
+            EnclaveImeService.active?.takeIf { it.isInputViewActive } ?: run {
+                if (SystemClock.uptimeMillis() - lastAsk > 2_000) {
+                    lastAsk = SystemClock.uptimeMillis()
+                    scenario.onActivity { it.showKeyboard() }
+                }
+                null
+            }
+        }
+    }
+
+    /** 每段之前回到干净的收起状态，输入框里放一句话。 */
+    private fun reset(scenario: ActivityScenario<ImeTestActivity>, service: EnclaveImeService, field: String = "那个文件我看了一下大概没啥问题就是第三页有个数好像不太对你再看看") {
+        main {
+            service.ai.debugScene("ask")
+            service.ai.debugScene("bar")
+            service.ai.updateInstruction("")
+            service.ai.onNewField()
+            service.currentInputConnection?.deleteSurroundingText(1000, 1000)
+            service.currentInputConnection?.commitText(field, 1)
+        }
+        calls.set(0)
+        SystemClock.sleep(600)
+    }
+
+    @Test
+    fun record() {
+        assumeTrue("只在要录屏时跑", InstrumentationRegistry.getArguments().getString("enclave.motion") == "true")
+        assertSetUp()
+        try {
+            for (mode in listOf("light", "dark")) {
+                shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
+                SystemClock.sleep(1500)
+                keyboardClips(mode)
+                appClips(mode)
+            }
+        } finally {
+            for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 0")
+            shell("cmd uimode night no")
+            shell("ime reset")
+            AiServices.secrets.set(KeyAccounts.POLISH, null)
+            runBlocking {
+                for (k in listOf("baseURL", "model", "helpAuto")) AiServices.setNow(k, null)
+                Prefs.edit { it.remove(PrefKeys.appLanguage) }
+            }
+        }
+    }
+
+    private fun assertSetUp() {
+        step("setUp")
+        check(runBlocking { RimeDeployer(context).deploy() }) { "部署失败" }
+        AiServices.init(context)
+        runBlocking {
+            AiServices.setNow("baseURL", JsonPrimitive("https://api.deepseek.com"))
+            AiServices.setNow("model", JsonPrimitive("deepseek-chat"))
+            AiServices.setNow("helpAuto", JsonPrimitive(true))
+            Prefs.edit { it[PrefKeys.appLanguage] = "zh" }
+            PrivacyConsent.agree().join()
+        }
+        AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
+        ConsentStore.grant(AiServices.store, ConsentStore.endpoint("https://api.deepseek.com")!!)
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        shell("ime enable $imeId")
+        shell("ime set $imeId")
+        shell("mkdir -p $DIR")
+        for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 1")
+        // 录一半大小，文件小一半（日志里要放 base64）。
+        Regex("(\\d+)x(\\d+)").findAll(shell("wm size")).lastOrNull()?.let {
+            val (w, h) = it.destructured
+            size = "--size ${w.toInt() / 2 / 2 * 2}x${h.toInt() / 2 / 2 * 2} "
+        }
+        SystemClock.sleep(1000)
+    }
+
+    // MARK: 键盘里的几段
+
+    private fun keyboardClips(mode: String) {
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            var service = service(scenario)
+            main {
+                service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+                service.ai.reload()
+                service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = fakeHttp) }
+            }
+            waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+            try {
+                // 润色：收起时点（快速模式，键上执行中、绿勾、扫光，结果直接换掉输入框）。
+                reset(scenario, service)
+                rec("polish-quick-$mode", 2600) { tap(key(service, "AI 润色", "AI Polish")) }
+                // 润色：展开后点（回答卡里出结果）。
+                reset(scenario, service)
+                rec("polish-card-$mode", 2600) {
+                    tap(key(service, "展开结果", "Show result"))
+                    SystemClock.sleep(700)
+                    tap(key(service, "AI 润色", "AI Polish"))
+                }
+                // 问答：识意框里有问题，点问答键。
+                reset(scenario, service)
+                replies = listOf("意思差不多。「看看」更随意；「看一下」稍客气，像请对方花点时间。")
+                main { service.ai.debugScene("ask") }
+                SystemClock.sleep(500)
+                rec("ask-run-$mode", 2600) { tap(key(service, "AI 问答", "AI Ask")) }
+                replies = listOf("好呀，周六中午怎么样？")
+
+                // B1 帮回键弹出；B3 走满自动回（接着执行到成功）。
+                reset(scenario, service, "")
+                rec("B1-B3-help-pop-full-$mode", 3000) {
+                    main { service.ai.debugScene("help") }
+                    SystemClock.sleep(1500)
+                    tap(key(service, "AI 帮回", "AI Reply"))
+                }
+                // B3 点识意框停下。
+                reset(scenario, service, "")
+                main { service.ai.debugScene("help") }
+                SystemClock.sleep(1200)
+                rec("B3-stop-$mode", 1800) {
+                    tap(key(service, "AI 帮回", "AI Reply"))
+                    SystemClock.sleep(700)
+                    tap(key(service, "识意框", "AI input box"))
+                }
+                // 帮回执行中点停：走满后在执行中再点一下帮回键。
+                reset(scenario, service, "")
+                main { service.ai.debugScene("help") }
+                SystemClock.sleep(1200)
+                delayMs = 4000
+                rec("help-stop-$mode", 1500) {
+                    tap(key(service, "AI 帮回", "AI Reply"))
+                    SystemClock.sleep(2600)
+                    tap(key(service, "AI 帮回", "AI Reply"))
+                }
+                delayMs = 1800
+                // B3 系统关了动画：卡头「1.5 秒后自动回」，走满时卡边绿色淡入淡出。
+                reset(scenario, service, "")
+                main { service.ai.debugScene("help") }
+                SystemClock.sleep(1200)
+                shell("settings put global animator_duration_scale 0")
+                SystemClock.sleep(800)
+                rec("B3-reduced-$mode", 2600) { tap(key(service, "AI 帮回", "AI Reply")) }
+                shell("settings put global animator_duration_scale 1")
+                SystemClock.sleep(800)
+                service = service(scenario)
+
+                // A1 按下：润色、问答、▭、撤销、回答卡小按钮各按住 0.5 秒（不松在键上，不触发）。
+                reset(scenario, service)
+                main {
+                    service.ai.debugScene("polish")
+                    service.ai.replace()
+                }
+                SystemClock.sleep(800)
+                rec("A1-press-$mode", 600) {
+                    for (label in listOf(arrayOf("AI 润色", "AI Polish"), arrayOf("AI 问答", "AI Ask"), arrayOf("收起结果", "Hide result"), arrayOf("撤销", "Undo"), arrayOf("复制", "Copy"))) {
+                        hold(key(service, *label))
+                        SystemClock.sleep(500)
+                    }
+                }
+                // A10 滚轮上滑：按住、往上转过去（过 16 换、轻震）、停一下、松手执行、回弹。另录慢放 ×4。
+                for ((suffix, scale) in listOf("" to 1, "-slow4" to 4)) {
+                    if (scale != 1 && mode == "dark") continue
+                    reset(scenario, service)
+                    main { service.ai.debugScene("polish") }
+                    shell("settings put global animator_duration_scale $scale")
+                    SystemClock.sleep(800)
+                    val k = key(service, "替换", "Replace")
+                    rec("A10-wheel$suffix-$mode", 1500L * scale) {
+                        touch(MotionEvent.ACTION_DOWN, k.center.x, k.center.y)
+                        SystemClock.sleep(300L * scale)
+                        drag(k.center.x, k.center.y, 0f, -44 * density, 450L * scale)
+                        SystemClock.sleep(500L * scale)
+                        touch(MotionEvent.ACTION_UP, k.center.x, k.center.y - 44 * density)
+                    }
+                    shell("settings put global animator_duration_scale 1")
+                }
+                // B5 翻版本（上一版、下一版，0.2 秒 easeOut）。
+                reset(scenario, service)
+                main { service.ai.debugScene("versions") }
+                SystemClock.sleep(800)
+                rec("B5-versions-$mode") {
+                    main { service.ai.showVersion(-1) }
+                    SystemClock.sleep(1000)
+                    main { service.ai.showVersion(1) }
+                }
+                // B6 回答卡 2 行 ↔ 4 行（卡上 ⤢）。
+                rec("B6-rows-$mode") {
+                    tap(key(service, "展开", "Expand"))
+                    SystemClock.sleep(1000)
+                    tap(key(service, "收起", "Collapse"))
+                }
+                // B7 卡里的小提示：「已复制」、替换后的提示。
+                rec("B7-notes-$mode", 2500) {
+                    tap(key(service, "复制", "Copy"))
+                    SystemClock.sleep(1800)
+                    main { service.ai.replace() }
+                }
+                // C1 候选栏 ∨ 展开、收起，动画中途再点立刻反过来。
+                reset(scenario, service, "")
+                for (c in "nihao") {
+                    main { service.onAction(UiAction.Key(KeyAction.Letter(c))) }
+                    SystemClock.sleep(60)
+                }
+                waitFor("拼音在拼") { service.model.composition.takeIf { it.isNotEmpty() } }
+                SystemClock.sleep(600)
+                rec("C1-candidates-$mode") {
+                    val chevron = key(service, "展开候选", "Show all candidates")
+                    tap(chevron)
+                    SystemClock.sleep(1000)
+                    tap(chevron)
+                    SystemClock.sleep(1000)
+                    main { service.model.toggleCandidates() }
+                    SystemClock.sleep(110)
+                    main { service.model.toggleCandidates() }
+                }
+                main { service.onAction(UiAction.Key(KeyAction.Reset)) }
+                // C2 键盘上的小提示（淡入 0.15、淡出 0.25）。
+                rec("C2-toast-$mode", 600) {
+                    main { service.model.showToast("已复制") }
+                    SystemClock.sleep(2500)
+                }
+            } finally {
+                main {
+                    service.ai.clientFactoryForTest = null
+                    service.ai.debugScene("bar")
+                }
+            }
+        }
+    }
+
+    // MARK: App 里的几段
+
+    private fun appClips(mode: String) {
+        val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "SETTINGS")
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            var activity: MainActivity? = null
+            scenario.onActivity { activity = it }
+            val root = { activity?.window?.decorView }
+            SystemClock.sleep(1500)
+            val dm = context.resources.displayMetrics
+            // 换页：进一页、返回；底部三个标签切换；返回手势跟手（拖一半松开不返回，再拖到底返回）。
+            rec("T128-transitions-$mode", 1200) {
+                tap(find(root, "语言") { text(it, "语言") })
+                SystemClock.sleep(1300)
+                instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+                SystemClock.sleep(1300)
+                tap(find(root, "键盘标签") { text(it, "键盘") })
+                SystemClock.sleep(1000)
+                tap(find(root, "首页标签") { text(it, "首页") })
+                SystemClock.sleep(1000)
+                tap(find(root, "设置标签") { text(it, "设置") })
+                SystemClock.sleep(1000)
+                tap(find(root, "语言") { text(it, "语言") })
+                SystemClock.sleep(1300)
+                // 从左边缘往右拖（返回手势），拖到 30% 停一下、拖回去松开（取消）；再拖到 60% 松开（返回）。
+                val y = dm.heightPixels * 0.5f
+                touch(MotionEvent.ACTION_DOWN, 2f, y)
+                drag(2f, y, dm.widthPixels * 0.3f, 0f, 500)
+                SystemClock.sleep(500)
+                drag(2f + dm.widthPixels * 0.3f, y, -dm.widthPixels * 0.29f, 0f, 400)
+                touch(MotionEvent.ACTION_UP, 2f + dm.widthPixels * 0.01f, y)
+                SystemClock.sleep(1000)
+                touch(MotionEvent.ACTION_DOWN, 2f, y)
+                drag(2f, y, dm.widthPixels * 0.6f, 0f, 600)
+                touch(MotionEvent.ACTION_UP, 2f + dm.widthPixels * 0.6f, y)
+            }
+        }
+        // C3 AI 页：关掉、打开「在键盘上显示润色键」「在键盘上显示问答键」，下面几行收起、联网一组变淡。
+        val ai = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "AI")
+        ActivityScenario.launch<MainActivity>(ai).use { scenario ->
+            var activity: MainActivity? = null
+            scenario.onActivity { activity = it }
+            val root = { activity?.window?.decorView }
+            SystemClock.sleep(1500)
+            val dm = context.resources.displayMetrics
+            val switchX = dm.widthPixels - 44 * density
+            rec("C3-ai-page-$mode", 1200) {
+                val polish = find(root, "润色开关") { text(it, "在键盘上显示润色键") }
+                tap(Rect(switchX - 1, polish.center.y - 1, switchX + 1, polish.center.y + 1))
+                SystemClock.sleep(1400)
+                tap(Rect(switchX - 1, polish.center.y - 1, switchX + 1, polish.center.y + 1))
+                SystemClock.sleep(1400)
+                var answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
+                if (answer.center.y > dm.heightPixels * 0.7f) {
+                    // 往上滑，让问答开关停在 35% 高。
+                    val x = dm.widthPixels * 0.5f
+                    val from = dm.heightPixels * 0.75f
+                    val dy = -(answer.center.y - dm.heightPixels * 0.35f)
+                    touch(MotionEvent.ACTION_DOWN, x, from)
+                    drag(x, from, 0f, dy, 500)
+                    SystemClock.sleep(300)
+                    touch(MotionEvent.ACTION_UP, x, from + dy)
+                    SystemClock.sleep(800)
+                    answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
+                }
+                tap(Rect(switchX - 1, answer.center.y - 1, switchX + 1, answer.center.y + 1))
+                SystemClock.sleep(1400)
+                tap(Rect(switchX - 1, answer.center.y - 1, switchX + 1, answer.center.y + 1))
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "EnclaveMotion"
+        const val DIR = "/data/local/tmp/enclave-motion"
+    }
+}

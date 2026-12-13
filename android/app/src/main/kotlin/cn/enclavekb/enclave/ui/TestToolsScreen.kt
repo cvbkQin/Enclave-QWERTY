@@ -87,7 +87,7 @@ private fun TypingSpeedCard() {
         if (stats == null) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DashBigNumber("0", L("个按键", "keys", "キー"))
-                Note(L(
+                ToolNote(L(
                     "用飞地输入法打几个拼音，收起键盘回到这页就有数据了。",
                     "Type some pinyin with the Enclave keyboard, hide it and come back here to see your stats.",
                     "Enclave キーボードでピンインを入力し、キーボードを閉じてこのページに戻ると記録が表示されます。",
@@ -185,7 +185,7 @@ private fun SmallStat(value: String, label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun Note(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+private fun ToolNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(text, style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), color = color)
 }
 
@@ -208,7 +208,7 @@ private fun TryTypingCard(onOpenImeSettings: () -> Unit, onPickIme: () -> Unit) 
         } else {
             val orange = DashColors.orangeText()
             StatusBadge(L("没在用飞地输入法", "Not using Enclave", "Enclave を使っていません"), orange, orange.copy(alpha = 0.14f))
-            Note(L(
+            ToolNote(L(
                 "先在「输入法设置」里打开飞地，再点「切换输入法」选它。",
                 "Turn on Enclave in Keyboard settings, then tap Switch keyboard and pick it.",
                 "「キーボード設定」で Enclave をオンにしてから、「キーボードを切り替え」で選びます。",
@@ -269,7 +269,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
             }
             is RimeDeployer.State.Failed -> {
                 StatusBadge(stringResource(R.string.deploy_failed), DashColors.redText(), Color(0xFFFF3B30).copy(alpha = 0.12f))
-                Note(deployFailureText(s))
+                ToolNote(deployFailureText(s))
             }
             else -> if (version == null) {
                 StatusBadge(L("还没部署", "Not installed", "未インストール"), gray, DashColors.grayFill())
@@ -281,7 +281,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
                     )
                     millis?.let {
                         val seconds = "%.1f".format(it / 1000.0)
-                        Note(L("用时 $seconds 秒", "Took $seconds s", "所要 $seconds 秒"))
+                        ToolNote(L("用时 $seconds 秒", "Took $seconds s", "所要 $seconds 秒"))
                     }
                 }
             }
@@ -302,7 +302,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
                 color = gray,
             )
         }
-        Note(
+        ToolNote(
             L(
                 "改模糊拼音、双拼、扩展词库后会自己重新部署，这里只在出问题时手动用。",
                 "Changing fuzzy pinyin, Shuangpin or extra dictionaries reinstalls automatically. Use this only when something goes wrong.",
