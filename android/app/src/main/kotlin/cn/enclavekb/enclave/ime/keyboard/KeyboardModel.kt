@@ -203,6 +203,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
     var popup by mutableStateOf<KeyPopup?>(null)
         private set
+    /** 回答卡里按住回车弹出的识意十字（EA2）。 */
+    var enterCross by mutableStateOf<EnterCrossPopup?>(null)
+        private set
     /** 按键区宽（dp），布局和弹出层用。 */
     var keysWidth by mutableStateOf(0f)
     /** 按键区顶上的小提示。 */
@@ -522,6 +525,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             quick.showing = false
         }
         popup = null
+        enterCross = null
         candidatesAnimated = false
         candidatesExpanded = false
         candidateMenu = null
@@ -660,15 +664,46 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     override fun returnToLetters() = switchLayer(KeyLayer.LETTERS)
 
-    /** 07-8：回车键是识意时，往上划是润色、往左划是问答（过 16 dp，看哪个方向多）。 */
-    override fun returnSwipe(dx: Float, dy: Float): Boolean {
-        val ai = ai ?: return false
-        if (ai.enterAI == null) return false
-        return when {
-            -dy > RETURN_SWIPE && -dy >= kotlin.math.abs(dx) -> { ai.enterSwipe(up = true); true }
-            -dx > RETURN_SWIPE && -dx > kotlin.math.abs(dy) -> { ai.enterSwipe(up = false); true }
-            else -> false
+    // MARK: 回车的识意十字（第 70 条，EA2）
+
+    override fun showEnterCross(key: KeySpec, originX: Float, originY: Float): Boolean {
+        val enter = ai?.enterAI ?: return false
+        if (enter.running || enter.empty) return false
+        val m = metrics
+        enterCross = EnterCrossPopup(key, keysWidth, enter.polish, enter.ask, originX, originY, sidePadding = m.sidePadding, topLimit = -m.topRow)
+        platform.feedback(FeedbackKind.SPACE)
+        return true
+    }
+
+    override fun moveEnterCross(x: Float, y: Float) {
+        val cross = enterCross ?: return
+        val choice = cross.choice(x, y)
+        if (choice == cross.selected) return
+        enterCross = cross.copy(selected = choice)
+        // 进格时轻震一下（同九宫格十字）。
+        if (choice != null) platform.feedback(FeedbackKind.SPACE)
+    }
+
+    override fun commitEnterCross() {
+        val cross = enterCross ?: return
+        enterCross = null
+        val ai = ai ?: return
+        when (cross.selected) {
+            EnterCrossPopup.Choice.POLISH -> ai.polishKeyTapped()
+            EnterCrossPopup.Choice.ASK -> ai.askKeyTapped()
+            EnterCrossPopup.Choice.AUTO -> ai.enterAskTapped()
+            null -> {}
         }
+    }
+
+    override fun cancelEnterCross() {
+        enterCross = null
+    }
+
+    /** 截图用：直接摆出十字，选中 [choice]。 */
+    fun debugEnterCross(choice: EnterCrossPopup.Choice?) {
+        val key = layout.keys.firstOrNull { it.kind == KeyKind.Return } ?: return
+        if (showEnterCross(key, key.cap.midX, key.cap.midY)) enterCross = enterCross?.copy(selected = choice)
     }
 
     fun setLayout(setting: KeyboardLayoutSetting) {
@@ -1164,7 +1199,6 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             return (range.first until maxOf(range.first, upper)).toSet()
         }
 
-        const val RETURN_SWIPE = 16f
         /** 删了候选后撤销条留多久（iOS 3 秒）。 */
         const val CANDIDATE_UNDO_MS = 3000L
         /** 长按候选多久弹气泡（iOS 0.45 秒）。 */

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# T128 录屏（07）：在 CI 模拟器上跑 MotionRecordingTest，每个动画录一段 mp4（浅色、深色），文件名换成清单编号 + 中文，给 02 对 iOS。
+# T128、T129 录屏（07）：在 CI 模拟器上跑 MotionRecordingTest，每个动画录一段 mp4（浅色、深色），文件名换成清单编号 + 中文，给 02 对 iOS。
 # 只在提交说明带「[录屏]」时由 android.yml 调用（测试和截图之后）。用法（在 android/ 下）：bash ../scripts/android-motion.sh [输出目录]
 set -uo pipefail
 
@@ -35,7 +35,10 @@ names = {
     "C1-candidates": "C1-候选展开收起",
     "C2-toast": "C2-键盘提示",
     "C3-ai-page": "C3-AI页开关",
-    "T128-transitions": "转场-进页返回切标签返回手势",
+    "T128-transitions": "转场-进页返回切标签",
+    "EA2-cross-nine": "EA2-九宫格按住回车十字",
+    "EA2-cross-qwerty": "EA2-全键盘按住回车十字",
+    "EA2-swipe": "EA2-回车上划直接润色",
 }
 for f in sorted((out / "raw").glob("*.mp4")):
     stem, mode = f.stem.rsplit("-", 1)
@@ -45,5 +48,9 @@ for f in sorted((out / "raw").glob("*.mp4")):
         print(name, f"{(out / name).stat().st_size // 1024} KB")
     else:
         print("空文件：", f.name)
+# 诊断截图（键盘收着时切深浅色）原样放出来。
+for f in sorted((out / "raw").glob("*.png")):
+    f.rename(out / f.name)
+    print(f.name)
 PY
 rmdir "$OUT/raw" 2>/dev/null || ls -l "$OUT/raw"

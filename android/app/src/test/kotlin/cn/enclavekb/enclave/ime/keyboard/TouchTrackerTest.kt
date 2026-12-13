@@ -54,6 +54,19 @@ class TouchTrackerTest {
         override fun setTrackpad(active: Boolean) { events += "trackpad $active" }
         override fun moveCursor(steps: Int) { cursor += steps }
         override fun returnToLetters() { state = state.copy(layer = KeyLayer.LETTERS); layout = KeyLayout.build(state, 400f); fired += "letters" }
+
+        /** 回车是识意（回答卡展开、识意框有字）。 */
+        var enterAI = false
+        var cross: EnterCrossPopup? = null
+        override fun showEnterCross(key: KeySpec, originX: Float, originY: Float): Boolean {
+            if (!enterAI) return false
+            cross = EnterCrossPopup(key, 400f, polish = true, ask = true, originX = originX, originY = originY)
+            events += "cross"
+            return true
+        }
+        override fun moveEnterCross(x: Float, y: Float) { cross = cross?.let { it.copy(selected = it.choice(x, y)) } }
+        override fun commitEnterCross() { fired += "enter:" + cross?.selected; cross = null }
+        override fun cancelEnterCross() { cross = null; events += "cross cancel" }
     }
 
     private fun center(host: Host, id: String) = host.layout.keys.first { it.id == id }.cap.let { it.midX to it.midY }
@@ -212,5 +225,88 @@ class TouchTrackerTest {
         assertTrue("挪了 ${host.cursor}", host.cursor >= 2)
         t.up(1)
         assertTrue(host.fired.isEmpty())
+    }
+
+    // MARK: 回车的识意十字（EA2）
+
+    /** 不是识意时：回车拖一下照样是回车，按住也不弹东西。 */
+    @Test
+    fun returnWithoutEnterAIStaysReturn() {
+        val host = Host()
+        val s = FakeScheduler()
+        val t = TouchTracker(host, s)
+        val (x, y) = center(host, "return")
+        t.down(1, x, y, 0)
+        t.move(1, x, y - 30, 50)
+        s.advance(TouchTracker.ENTER_CROSS_DELAY)
+        t.up(1)
+        assertEquals(listOf("return"), host.fired)
+        assertTrue(host.cross == null)
+    }
+
+    /** 按住 0.3 秒弹十字，不动松手是识意（中间）。 */
+    @Test
+    fun holdReturnShowsCrossAndCommitsAuto() {
+        val host = Host().apply { enterAI = true }
+        val s = FakeScheduler()
+        val t = TouchTracker(host, s)
+        val (x, y) = center(host, "return")
+        t.down(1, x, y, 0)
+        s.advance(TouchTracker.ENTER_CROSS_DELAY - 1)
+        assertTrue(host.cross == null)
+        s.advance(1)
+        assertEquals(EnterCrossPopup.Choice.AUTO, host.cross?.selected)
+        t.up(1)
+        assertEquals(listOf("enter:AUTO"), host.fired)
+    }
+
+    /** 往上拖过 16 马上弹十字并选中润色，松手润色；不再当回车。 */
+    @Test
+    fun dragUpFromReturnPicksPolish() {
+        val host = Host().apply { enterAI = true }
+        val t = TouchTracker(host, FakeScheduler())
+        val (x, y) = center(host, "return")
+        t.down(1, x, y, 0)
+        t.move(1, x, y - 10, 20)
+        assertTrue(host.cross == null)
+        t.move(1, x, y - 24, 40)
+        assertEquals(EnterCrossPopup.Choice.POLISH, host.cross?.selected)
+        t.up(1)
+        assertEquals(listOf("enter:POLISH"), host.fired)
+    }
+
+    /** 往左拖选问答；拖回中间又是识意。 */
+    @Test
+    fun dragLeftPicksAskAndBackToCenter() {
+        val host = Host().apply { enterAI = true }
+        val t = TouchTracker(host, FakeScheduler())
+        val (x, y) = center(host, "return")
+        t.down(1, x, y, 0)
+        t.move(1, x - 30, y, 20)
+        assertEquals(EnterCrossPopup.Choice.ASK, host.cross?.selected)
+        t.move(1, x + 2, y, 40)
+        assertEquals(EnterCrossPopup.Choice.AUTO, host.cross?.selected)
+        t.up(1)
+        assertEquals(listOf("enter:AUTO"), host.fired)
+    }
+
+    /** 滑出十字松手什么都不做；触摸被系统取消时十字收掉。 */
+    @Test
+    fun outsideCrossCancels() {
+        val host = Host().apply { enterAI = true }
+        val t = TouchTracker(host, FakeScheduler())
+        val (x, y) = center(host, "return")
+        t.down(1, x, y, 0)
+        t.move(1, x, y - 300, 20)
+        assertEquals(null, host.cross?.selected)
+        t.up(1)
+        assertEquals(listOf("enter:null"), host.fired)
+
+        t.down(2, x, y, 100)
+        t.move(2, x, y - 24, 120)
+        t.cancel(2)
+        assertTrue(host.cross == null)
+        assertTrue(host.events.contains("cross cancel"))
+        assertEquals(listOf("enter:null"), host.fired)
     }
 }

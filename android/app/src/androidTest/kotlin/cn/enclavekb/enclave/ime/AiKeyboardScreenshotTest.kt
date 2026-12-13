@@ -15,6 +15,7 @@ import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.ai.AiLayout
+import cn.enclavekb.enclave.ime.keyboard.EnterCrossPopup
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -156,6 +157,16 @@ class AiKeyboardScreenshotTest {
         main { }
     }
 
+    /** 回车的识意十字：选中间、润色、问答各一张（ai-[first]…[first]+2），截完收掉。 */
+    private fun enterCrossShots(service: EnclaveImeService, layout: String, first: Int, suffix: String) {
+        val choices = listOf("cross" to EnterCrossPopup.Choice.AUTO, "polish" to EnterCrossPopup.Choice.POLISH, "ask" to EnterCrossPopup.Choice.ASK)
+        for ((i, pair) in choices.withIndex()) {
+            main { service.model.debugEnterCross(pair.second) }
+            shot("ai-${first + i}-enter-$layout-${pair.first}$suffix")
+        }
+        main { service.model.cancelEnterCross() }
+    }
+
     private fun shots(service: EnclaveImeService, suffix: String) {
         main {
             service.model.setLayout(KeyboardLayoutSetting.QWERTY)
@@ -172,6 +183,16 @@ class AiKeyboardScreenshotTest {
             service.model.setLayout(KeyboardLayoutSetting.NINE_KEY)
         }
         shot("ai-20-nine-enter$suffix")
+        // T129 回车识意（EA1、EA2）：按住弹十字（中间、润色、问答）；识意框空着是浅色；全键盘只画中段，十字里选哪个写哪个。
+        enterCrossShots(service, "nine", 211, suffix)
+        main { service.ai.updateInstruction("") }
+        shot("ai-214-enter-nine-empty$suffix")
+        main {
+            service.ai.debugScene("ask")
+            service.model.setLayout(KeyboardLayoutSetting.QWERTY)
+        }
+        shot("ai-215-enter-qwerty$suffix")
+        enterCrossShots(service, "qwerty", 216, suffix)
         main { service.model.setLayout(KeyboardLayoutSetting.QWERTY) }
         // 07-8 第三轮：同意卡、没配接口卡在 360 宽也截一张（模拟器是 320 宽），看说明能不能整段放下。
         shell("wm size 360x720")

@@ -127,6 +127,29 @@ class MotionRecordingTest {
         }
     }
 
+    /** 按住回车：等十字出来，拖到上格、回中间、拖到左格，再拖出十字松手（取消，什么都不做）。[k] 是回车键帽（屏幕坐标）。 */
+    private fun enterCrossTour(k: Rect) {
+        val x = k.center.x
+        val y = k.center.y
+        val cell = 46 * density
+        val upY = k.top - 7 * density - cell / 2
+        val leftX = k.left - 6 * density - minOf(k.width, 120 * density) / 2
+        val leftY = k.bottom - cell / 2
+        touch(MotionEvent.ACTION_DOWN, x, y)
+        SystemClock.sleep(700)
+        drag(x, y, 0f, upY - y, 400)
+        SystemClock.sleep(700)
+        drag(x, upY, 0f, y - upY, 300)
+        SystemClock.sleep(500)
+        drag(x, y, leftX - x, leftY - y, 400)
+        SystemClock.sleep(700)
+        val outX = leftX - 40 * density
+        val outY = leftY - 160 * density
+        drag(leftX, leftY, outX - leftX, outY - leftY, 400)
+        SystemClock.sleep(500)
+        touch(MotionEvent.ACTION_UP, outX, outY)
+    }
+
     // MARK: 找节点（键盘窗口、App 窗口里的 Compose 语义树，屏幕坐标）
 
     private fun composeRoots(view: android.view.View): List<androidx.compose.ui.platform.ViewRootForTest> = when (view) {
@@ -223,12 +246,13 @@ class MotionRecordingTest {
         assumeTrue("只在要录屏时跑", InstrumentationRegistry.getArguments().getString("enclave.motion") == "true")
         assertSetUp()
         try {
+            keyboardClips()
             for (mode in listOf("light", "dark")) {
                 shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
                 SystemClock.sleep(1500)
-                keyboardClips(mode)
                 appClips(mode)
             }
+            nightSwitchedWhileHidden()
         } finally {
             for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 0")
             shell("cmd uimode night no")
@@ -282,9 +306,52 @@ class MotionRecordingTest {
 
     // MARK: 键盘里的几段
 
-    private fun keyboardClips(mode: String) {
+    /**
+     * 键盘的几段：同一个输入框里先录浅色再录深色，键盘开着时切深浅色（和截图测试一样）。
+     * 第三次录屏时每段换一个输入框、键盘收着时切深色，键盘还是浅色（见 [nightSwitchedWhileHidden]）。
+     */
+    private fun keyboardClips() {
         ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            for (mode in listOf("light", "dark")) {
+                shell("cmd uimode night " + if (mode == "dark") "yes" else "no")
+                SystemClock.sleep(1500)
+                keyboardClips(scenario, mode)
+            }
+        }
+    }
+
+    private fun night(res: android.content.res.Resources?) = when (res?.configuration?.uiMode?.and(android.content.res.Configuration.UI_MODE_NIGHT_MASK)) {
+        null -> "?"
+        android.content.res.Configuration.UI_MODE_NIGHT_YES -> "dark"
+        else -> "light"
+    }
+
+    private fun logNight(service: EnclaveImeService, what: String) {
+        var view: String? = null
+        main { view = night(service.window?.window?.decorView?.resources) }
+        step("$what: service=${night(service.resources)} base=${night(service.baseContext.resources)} app=${night(service.applicationContext.resources)} view=$view")
+    }
+
+    /**
+     * 键盘收着时系统切深浅色，再弹出来键盘跟不跟（用户真实场景：傍晚自动切深色）。只记下来、截一张图，不判对错。
+     * 进来时是深色、键盘上一次是深色；切成浅色后在新的输入框里弹键盘。
+     */
+    private fun nightSwitchedWhileHidden() {
+        shell("cmd uimode night no")
+        SystemClock.sleep(2000)
+        ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+            val service = service(scenario)
+            main { service.ai.debugScene("bar") }
+            SystemClock.sleep(1500)
+            logNight(service, "切浅色后弹出")
+            shell("screencap -p $DIR/diag-night-switched-while-hidden.png")
+        }
+    }
+
+    private fun keyboardClips(scenario: ActivityScenario<ImeTestActivity>, mode: String) {
+        run {
             var service = service(scenario)
+            logNight(service, "night $mode")
             main {
                 service.model.setLayout(KeyboardLayoutSetting.QWERTY)
                 service.ai.reload()
@@ -425,6 +492,33 @@ class MotionRecordingTest {
                     main { service.model.showToast("已复制") }
                     SystemClock.sleep(2500)
                 }
+                // T129 EA1 / EA2 回车识意（回答卡展开、识意框有字）：九宫格按住回车弹十字，拖到上格（润色）、回中间、
+                // 拖到左格（问答）、拖出十字松手（取消）；再录一段往上一划直接润色到出结果；全键盘也按住拖一遍。
+                for (layout in listOf(KeyboardLayoutSetting.NINE_KEY, KeyboardLayoutSetting.QWERTY)) {
+                    val tag = if (layout == KeyboardLayoutSetting.NINE_KEY) "nine" else "qwerty"
+                    reset(scenario, service)
+                    main {
+                        service.model.setLayout(layout)
+                        service.ai.debugScene("ask")
+                    }
+                    SystemClock.sleep(900)
+                    rec("EA2-cross-$tag-$mode", 900) { enterCrossTour(key(service, "识意", "Smart Ask")) }
+                }
+                reset(scenario, service)
+                main {
+                    service.model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+                    service.ai.debugScene("ask")
+                }
+                SystemClock.sleep(900)
+                rec("EA2-swipe-$mode", 2600) {
+                    val k = key(service, "识意", "Smart Ask")
+                    touch(MotionEvent.ACTION_DOWN, k.center.x, k.center.y)
+                    SystemClock.sleep(60)
+                    drag(k.center.x, k.center.y, 0f, -40 * density, 160)
+                    SystemClock.sleep(120)
+                    touch(MotionEvent.ACTION_UP, k.center.x, k.center.y - 40 * density)
+                }
+                main { service.model.setLayout(KeyboardLayoutSetting.QWERTY) }
             } finally {
                 main {
                     service.ai.clientFactoryForTest = null
@@ -437,27 +531,14 @@ class MotionRecordingTest {
     // MARK: App 里的几段
 
     private fun appClips(mode: String) {
-        // 返回手势要全面屏手势导航：录这一段前换过去，录完换回原来的。
-        val nav = Regex("\\[x\\] (com\\.android\\.internal\\.systemui\\.navbar\\.\\w+)").find(shell("cmd overlay list android"))?.groupValues?.get(1)
-        step("navbar before: $nav")
-        shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural")
-        SystemClock.sleep(2000)
-        try {
-            appClipsGestural(mode)
-        } finally {
-            if (nav != null && !nav.endsWith("gestural")) shell("cmd overlay enable-exclusive --category $nav")
-        }
-    }
-
-    private fun appClipsGestural(mode: String) {
         val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "SETTINGS")
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             var activity: MainActivity? = null
             scenario.onActivity { activity = it }
             val root = { activity?.window?.decorView }
             SystemClock.sleep(1500)
-            val dm = context.resources.displayMetrics
-            // 换页：进一页、返回；底部三个标签切换；返回手势跟手（拖一半松开不返回，再拖到底返回）。
+            // 换页：进一页、返回；底部三个标签切换，再进一页、返回。
+            // （边缘返回手势 CI 模拟器不认 input swipe 注入的，第三次录屏没有反应；返回手势和返回键走同一个动画。）
             rec("T128-transitions-$mode", 1200) {
                 tap(find(root, "语言") { text(it, "语言") })
                 SystemClock.sleep(1300)
@@ -471,12 +552,7 @@ class MotionRecordingTest {
                 SystemClock.sleep(1000)
                 tap(find(root, "语言") { text(it, "语言") })
                 SystemClock.sleep(1300)
-                // 返回手势（全面屏手势导航，从左边缘往右拖）：注入的触摸系统不认作返回手势，用 shell input swipe。
-                // 先拖一小段松开（不到返回的距离，页面跟着动一下又回来），再慢慢拖过一半松开（返回）。
-                val y = (dm.heightPixels * 0.5f).toInt()
-                shell("input swipe 1 $y ${(dm.widthPixels * 0.1f).toInt()} $y 700")
-                SystemClock.sleep(1200)
-                shell("input swipe 1 $y ${(dm.widthPixels * 0.65f).toInt()} $y 1200")
+                instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
             }
         }
         // C3 AI 页：关掉、打开「在键盘上显示润色键」「在键盘上显示问答键」，下面几行收起、联网一组变淡。
@@ -493,27 +569,15 @@ class MotionRecordingTest {
                 val row = find(root, title) { text(it, title) }
                 tap(Rect(switchX - 1, row.center.y - 1, switchX + 1, row.center.y + 1))
             }
+            // 先关润色（润色那组收起，问答那行才露在屏幕上），再关、开问答，最后开润色。
             rec("C3-ai-page-$mode", 1200) {
                 toggle("在键盘上显示润色键")
                 SystemClock.sleep(1400)
+                toggle("在键盘上显示问答键")
+                SystemClock.sleep(1400)
+                toggle("在键盘上显示问答键")
+                SystemClock.sleep(1400)
                 toggle("在键盘上显示润色键")
-                SystemClock.sleep(1400)
-                var answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
-                if (answer.center.y > dm.heightPixels * 0.7f) {
-                    // 往上滑，让问答开关停在 35% 高。
-                    val x = dm.widthPixels * 0.5f
-                    val from = dm.heightPixels * 0.75f
-                    val dy = -(answer.center.y - dm.heightPixels * 0.35f)
-                    touch(MotionEvent.ACTION_DOWN, x, from)
-                    drag(x, from, 0f, dy, 500)
-                    SystemClock.sleep(300)
-                    touch(MotionEvent.ACTION_UP, x, from + dy)
-                    SystemClock.sleep(800)
-                    answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
-                }
-                toggle("在键盘上显示问答键")
-                SystemClock.sleep(1400)
-                toggle("在键盘上显示问答键")
             }
         }
         // 万一点错了行：几个开关都回到默认（下一轮深色要用润色键）。

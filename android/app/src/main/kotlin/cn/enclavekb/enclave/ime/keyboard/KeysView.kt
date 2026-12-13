@@ -160,6 +160,7 @@ private fun androidx.compose.foundation.layout.BoxScope.KeysPage(
                     is KeyPopup.Menu -> LayoutMenuView(popup.popup)
                     null -> {}
                 }
+                model.enterCross?.let { cross -> ai?.enterAI?.let { cn.enclavekb.enclave.ime.ai.EnterCrossView(cross, it) } }
                 if (model.segmentMenu) SegmentMenu(model)
             }
 }
@@ -229,12 +230,13 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     if (enterAi != null) {
         val enterAiDescription = stringResource(R.string.ime_key_enter_ai)
         cn.enclavekb.enclave.ime.ai.EnterAiFace(
-            enterAi, model.nineGrid,
+            enterAi,
             Modifier
                 .offset(key.visual.x.dp, key.visual.y.dp)
                 .size(key.visual.width.dp, key.visual.height.dp)
                 .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
                 .semantics { contentDescription = enterAiDescription },
+            pressed = pressed,
         )
         return
     }

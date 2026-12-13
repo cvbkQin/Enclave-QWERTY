@@ -35,8 +35,15 @@ interface TouchHost {
     fun moveCursor(steps: Int)
     /** 从 123 滑到符号上打完，回到字母页。 */
     fun returnToLetters()
-    /** 07-8：回车键按下后划了 (dx, dy) 松手。是识意时往上、往左划另有作用，返回 true 就不再当回车。 */
-    fun returnSwipe(dx: Float, dy: Float): Boolean = false
+    /**
+     * 回答卡里回车是识意时（第 70 条，EA2）：按住 0.3 秒或拖过 16 弹出「上润色、左问答」的十字，先选中中间。
+     * 不是识意、执行中、识意框空着返回 false，照常当回车。
+     */
+    fun showEnterCross(key: KeySpec, originX: Float, originY: Float): Boolean = false
+    fun moveEnterCross(x: Float, y: Float) {}
+    /** 松手执行选中的那个；滑出十字松手是取消。 */
+    fun commitEnterCross() {}
+    fun cancelEnterCross() {}
 }
 
 /**
@@ -53,7 +60,7 @@ interface KeyTouchListener {
  * 按键的触摸手感（iOS Keyboard/KeyTouchView.swift）：
  * 多指连打（新手指按下时先打出上一个没松开的字符键）、手指滑到别的键上跟着换、Shift 和 123 按下就生效、
  * 从 123 滑到符号上松手直接打出来、删除键长按连删并加速、空格长按或左右滑移动光标、字符键长按弹备选、
- * 九宫格按住往外划出十字、长按「中/英」出布局菜单。
+ * 九宫格按住往外划出十字、长按「中/英」出布局菜单、回答卡里按住或拖动回车出识意十字。
  */
 class TouchTracker(
     private val host: TouchHost,
@@ -68,9 +75,10 @@ class TouchTracker(
         var trackpad: TrackpadCursor? = null
         var slidFromLayer = false
         var popup = false
-        // 07-8：最后的位置（回车键划动用）。
+        /** 回车的识意十字弹出来了（EA2）。 */
+        var enterCross = false
+        // 最后的位置（空格变触控板时从这里起算）。
         var lastX = startX
-        var lastY = startY
     }
 
     private val tracking = LinkedHashMap<Long, Tracking>()
@@ -120,6 +128,14 @@ class TouchTracker(
                     if (!state.fired && state in tracking.values && !host.isComposing) startTrackpad(state, state.lastX, timeMs + TRACKPAD_DELAY)
                 }
             }
+            KeyKind.Return -> {
+                state.timer = scheduler.schedule(ENTER_CROSS_DELAY) {
+                    if (!state.fired && state in tracking.values && host.showEnterCross(state.key, state.startX, state.startY)) {
+                        state.enterCross = true
+                        state.fired = true
+                    }
+                }
+            }
             KeyKind.ToggleChinese -> {
                 state.timer = scheduler.schedule(LONG_PRESS) {
                     if (!state.fired && state in tracking.values && host.showLayoutMenu(state.key)) {
@@ -135,9 +151,23 @@ class TouchTracker(
     fun move(pointer: Long, x: Float, y: Float, timeMs: Long) {
         val state = tracking[pointer] ?: return
         state.lastX = x
-        state.lastY = y
         if (state.popup) {
             host.movePopup(x, y)
+            return
+        }
+        if (state.enterCross) {
+            host.moveEnterCross(x, y)
+            return
+        }
+        // 回答卡里的回车（识意）：拖过 16 马上弹十字，手指在哪选哪。
+        if (!state.fired && state.key.kind == KeyKind.Return &&
+            hypot(x - state.startX, y - state.startY) > ENTER_CROSS_DISTANCE &&
+            host.showEnterCross(state.key, state.startX, state.startY)
+        ) {
+            state.timer?.cancel()
+            state.enterCross = true
+            state.fired = true
+            host.moveEnterCross(x, y)
             return
         }
         // 九宫格：按住往上下左右划，十字马上出来并选中那个方向。
@@ -189,9 +219,8 @@ class TouchTracker(
         state.timer?.cancel()
         when {
             state.popup -> host.commitPopup()
+            state.enterCross -> host.commitEnterCross()
             state.trackpad != null -> host.setTrackpad(false)
-            !state.fired && state.key.kind == KeyKind.Return &&
-                host.returnSwipe(state.lastX - state.startX, state.lastY - state.startY) -> {}
             !state.fired -> {
                 fire(state)
                 if (state.slidFromLayer) host.returnToLetters()
@@ -205,6 +234,7 @@ class TouchTracker(
         state.timer?.cancel()
         if (state.trackpad != null) host.setTrackpad(false)
         if (state.popup) host.cancelPopup()
+        if (state.enterCross) host.cancelEnterCross()
         host.keyReleased(state.key.id)
     }
 
@@ -244,6 +274,8 @@ class TouchTracker(
 
     companion object {
         const val LONG_PRESS = 400L
+        const val ENTER_CROSS_DELAY = 300L
+        const val ENTER_CROSS_DISTANCE = 16f
         const val DELETE_DELAY = 450L
         const val TRACKPAD_DELAY = 350L
         const val TRACKPAD_SLIDE = 16f

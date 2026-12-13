@@ -999,13 +999,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         askTapped(null)
     }
 
-    /** 回车键往上划 = 润色，往左划 = 问答（只在识意时）。 */
-    fun enterSwipe(up: Boolean) {
-        val ai = enterAI ?: return
-        if (ai.running) return
-        if (up && ai.polish) polishKeyTapped() else if (!up && ai.ask) askKeyTapped()
-    }
-
     // MARK: 固定的风格键
 
     fun pinTapped(style: StylePreset, answer: Boolean) {

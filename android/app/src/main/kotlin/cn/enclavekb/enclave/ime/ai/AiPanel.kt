@@ -1166,34 +1166,3 @@ fun GateButton(title: String, primary: Boolean, action: () -> Unit) {
     }
 }
 
-/** 回车键里的识意（第 70 条）：渐变底「识意」，右上小字「↑润色 ←问答」；空着时浅灰。 */
-@Composable
-fun EnterAiFace(ai: AiController.EnterAI, nineKey: Boolean, modifier: Modifier = Modifier) {
-    val colors = LocalKeyboardColors.current
-    Box(
-        modifier
-            .clip(RoundedCornerShape(8.5.dp))
-            .background(if (ai.empty) Brush.linearGradient(listOf(colors.key, colors.key)) else AiColors.enterGradient),
-        contentAlignment = Alignment.Center,
-    ) {
-        val fg = if (ai.empty) colors.secondary else Color.White
-        if (ai.running) {
-            // 和 AI 栏的键同一个停止图标（iOS AIStopIcon）：高光沿边绕圈，关了「执行时的动画」停在上边。
-            StopIndicator(running = true, moving = ai.moving, tint = fg)
-        } else if (nineKey) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (ai.polish) Text("↑ " + L("润色", "Polish", "整える"), fontSize = dpSp(11f), color = fg.copy(alpha = 0.85f))
-                Text(L("识意", "AI", "AI"), fontSize = dpSp(17f), fontWeight = FontWeight.SemiBold, color = fg)
-                if (ai.ask) Text("← " + L("问答", "Ask", "質問"), fontSize = dpSp(11f), color = fg.copy(alpha = 0.85f))
-            }
-        } else {
-            Text(L("识意", "AI", "AI"), fontSize = dpSp(16f), fontWeight = FontWeight.SemiBold, color = fg)
-            if (!ai.empty) {
-                Text(
-                    listOfNotNull(if (ai.polish) "↑" else null, if (ai.ask) "←" else null).joinToString(" "),
-                    Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 1.dp), fontSize = dpSp(9.5f), color = fg.copy(alpha = 0.8f),
-                )
-            }
-        }
-    }
-}
