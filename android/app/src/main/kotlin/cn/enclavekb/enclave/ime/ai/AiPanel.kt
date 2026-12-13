@@ -1,8 +1,10 @@
 package cn.enclavekb.enclave.ime.ai
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -31,18 +33,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -52,7 +62,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AskMode
 import cn.enclavekb.enclave.ai.L
@@ -66,8 +78,10 @@ import cn.enclavekb.enclave.ime.keyboard.desc
 import cn.enclavekb.enclave.ime.keyboard.dpSp
 import cn.enclavekb.enclave.ime.keyboard.systemAppName
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** 回答卡那一块的尺寸（iOS KeyboardMetrics）：竖屏紧凑版卡 70 / 110 + 识意框 30；横屏 60 / 100 + 40。 */
 object AiPanelMetrics {
@@ -116,11 +130,16 @@ fun AiPanelArea(ai: AiController, model: KeyboardModel, covered: Float = 0f) {
     }
     if (!ai.expanded) return
     val editing = ai.target == AiController.Target.CARD
+    // 2 行 ↔ 4 行（⤢）时高度 0.2 秒 easeOut 跟着变（B6，iOS）。
+    val height by androidx.compose.animation.core.animateFloatAsState(
+        AiPanelMetrics.panelHeight(model.landscape, ai.cardTall || ai.aiBlocked),
+        androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseOut), label = "cardHeight",
+    )
     Row(
         Modifier
             .padding(start = inset.dp, end = inset.dp, top = AiPanelMetrics.PANEL_TOP.dp)
             .fillMaxWidth()
-            .height(AiPanelMetrics.panelHeight(model.landscape, ai.cardTall || ai.aiBlocked).dp),
+            .height(height.dp),
     ) {
         if (!editing) {
             ResultKey(ai, Modifier.width(AiPanelMetrics.RESULT_KEY_WIDTH.dp).fillMaxHeight())
@@ -214,8 +233,9 @@ private fun LandscapeModeColumn(ai: AiController, ask: Boolean) {
         }
         val switchDesc = if (ask) L("回到结果", "Back to result", "結果に戻る") else L("换成识意框", "Switch to Ask", "たずねる欄に切り替え")
         Column(
-            Modifier.weight(1f).fillMaxWidth().clip(tag).background(c.askInactiveFill)
-                .clickable { if (ask) ai.focusHostAfterResult() else ai.focusAsk() }
+            Modifier.weight(1f).fillMaxWidth().clip(tag)
+                .dimClick { if (ask) ai.focusHostAfterResult() else ai.focusAsk() }
+                .background(c.askInactiveFill)
                 .semantics { contentDescription = switchDesc },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
@@ -239,77 +259,248 @@ private fun tintText(c: AiColors, tint: AiController.CardTint) = when (tint) {
 }
 
 /**
- * 替换 / 插入键（iOS ResultKey 的「弹出」方式）：主功能（设置里选，默认替换）在中间，点了就是它；
- * 往下划过 16 dp 换成另一个，松手执行。生成中、出错时变淡不能点；改卡片时没有这颗键（AI 栏换成「完成修改」）。
+ * 替换 / 插入键（A5–A8、A10，照 iOS ResultKey 的滚轮·上滑；iOS P1-4a 起滑动方式和方向不能设，一律上滑）：
+ * 宽 36（横屏九宫格 52），和卡片一样高，圆角 12。图标在上、字横排在下，卡片展开时一起放大。
+ * 主功能（App 里选，默认替换）在正中，点一下就是它；另一个在下面露半截，按住往上滑像拨号盘一样跟着转，
+ * 过 16dp 换过去、底色变、白描边加阴影、轻震，松手执行，再带一点过冲转回原位。没滑够 16dp 松手是取消。
+ * 替换按这一版是谁写的上色（润色紫、问答天蓝、帮回绿），插入一直青蓝；还没有结果时灰底。生成中、出错时 45% 变淡不能点。
+ * 用过的那个字的右下角加小绿圈勾；按住滑动时图标也换成勾，滑过去松手只轻震、不再执行。
  */
 @Composable
 private fun ResultKey(ai: AiController, modifier: Modifier) {
     val colors = LocalKeyboardColors.current
     val primary = ai.settings.resultKeyPrimary
-    var swapped by remember { mutableStateOf(false) }
-    val shown = if (swapped) primary.other else primary
+    val other = primary.other
+    val tall = ai.cardTall
     val blocked = ai.isRunning || ai.searchPrompt != null || ai.errorMessage != null || ai.partialResult != null
     val enabled = ai.hasResult && !blocked || ai.stoppedAnswer != null && !ai.isRunning
-    val fill = when {
-        !enabled -> Brush.linearGradient(listOf(colors.key, colors.key))
-        shown == ResultKeyAction.REPLACE -> Brush.linearGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)))
-        else -> Brush.linearGradient(listOf(Color(0xFF0E7490), Color(0xFF2563EB)))
+    val empty = !ai.hasResult && !ai.isRunning
+    val scope = rememberCoroutineScope()
+    // 滚轮往上滚了多远（dp），0 是原位；滚满一格是 step。
+    val roll = remember { Animatable(0f) }
+    var switched by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf(false) }
+    var moved by remember { mutableStateOf(false) }
+    // 「图标 + 字」整块高：收起 13 + 1 + 12.5，展开 17 + 3 + 15；两个功能中心隔一格：收起 +8，展开 +16；细线在两块中间。
+    val block = if (tall) 35f else 26.5f
+    val step = block + if (tall) 16f else 8f
+    val dividerGap = block / 2 + if (tall) 7f else 4f
+    val shown = if (switched) other else primary
+    val shape = RoundedCornerShape(12.dp)
+    val dark = colors.dark
+    fun used(action: ResultKeyAction) =
+        (if (action == ResultKeyAction.REPLACE) AiController.ResultUse.REPLACED else AiController.ResultUse.INSERTED) in ai.resultUses
+    fun perform(action: ResultKeyAction) {
+        if (!enabled) return
+        if (used(action)) {
+            ai.keyFeedback()
+            return
+        }
+        if (action == ResultKeyAction.REPLACE) ai.replace() else ai.insert()
     }
-    val fg = if (enabled) Color.White else colors.secondary
-    // 替换过又插入过，两样都算用过（iOS resultUses）。
-    val used = (shown == ResultKeyAction.REPLACE && AiController.ResultUse.REPLACED in ai.resultUses) ||
-        (shown == ResultKeyAction.INSERT && AiController.ResultUse.INSERTED in ai.resultUses)
+    fun fill(action: ResultKeyAction): Brush = when {
+        empty -> SolidColor(if (dark) Color(0xFF3D3D3D) else Color(0xFFE5E5EA))
+        action == ResultKeyAction.INSERT -> Brush.linearGradient(listOf(Color(0xFF0E7490), Color(0xFF2563EB)))
+        else -> Brush.linearGradient(
+            when (ai.cardTint) {
+                AiController.CardTint.ANSWER -> listOf(Color(0xFF0284C7), Color(0xFF38BDF8))
+                AiController.CardTint.HELP -> listOf(Color(0xFF22C08A), Color(0xFF0E9F6E))
+                AiController.CardTint.POLISH -> listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))
+            },
+        )
+    }
+    val fg = if (empty) Color(0xFF8E8E93) else Color.White
+    val swiping = pressed && moved
+    val label = run {
+        val base = L("${primary.title}，按住上滑${other.title}", "${primary.title}. Hold and slide up to ${other.title.lowercase()}", "${primary.title}。長押しで上にスライドすると${other.title}")
+        if (ai.resultUses.isEmpty()) base else base + L("（已用过）", " (used)", "（使用済み）")
+    }
     Box(
         modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(fill)
-            .pointerInput(enabled, primary) {
+            .graphicsLayer {
+                // 按下没滑：缩到 0.96（A8）。生成中、还没结果：45%。
+                val k = if (pressed && !moved && !switched) 0.96f else 1f
+                scaleX = k
+                scaleY = k
+                alpha = if (!enabled) 0.45f else 1f
+            }
+            .liftShadow(switched, 12.dp)
+            .clip(shape)
+            .background(fill(shown))
+            .pointerInput(enabled, primary, tall) {
                 if (!enabled) return@pointerInput
-                var dy = 0f
-                detectDragGestures(
-                    onDragStart = { dy = 0f },
-                    onDragEnd = {
-                        val action = if (swapped) primary.other else null
-                        swapped = false
-                        action?.let { if (it == ResultKeyAction.REPLACE) ai.replace() else ai.insert() }
-                    },
-                    onDragCancel = { swapped = false },
-                ) { change, drag ->
-                    change.consume()
-                    dy += drag.y
-                    val next = dy > 16.dp.toPx()
-                    if (next != swapped) {
-                        swapped = next
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    pressed = true
+                    moved = false
+                    val slop = 8.dp.toPx()
+                    val flick = 16.dp.toPx()
+                    var ended = false
+                    // 跟手：弹簧还在走时接着往新目标走（不断开），停着时直接跟。
+                    fun follow(target: Float, spring: androidx.compose.animation.core.AnimationSpec<Float>?) {
+                        scope.launch { if (spring != null || roll.isRunning) roll.animateTo(target, spring ?: swiftSpring(0.22f, 0.75f)) else roll.snapTo(target) }
+                    }
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                ended = true
+                                break
+                            }
+                            change.consume()
+                            val d = change.position - down.position
+                            if (!moved && d.getDistance() > slop) moved = true
+                            val pull = -d.y
+                            if (pull > flick) {
+                                // 滚满一格；再往上拖有阻尼（最多再多 8）。
+                                val target = step + minOf((pull - flick) / density * 0.25f, 8f)
+                                if (!switched) {
+                                    switched = true
+                                    ai.keyFeedback()
+                                    follow(target, swiftSpring(0.22f, 0.75f))
+                                } else {
+                                    follow(target, null)
+                                }
+                            } else {
+                                // 没过 16 跟着手指；往反方向几乎拖不动。
+                                val target = (if (pull >= 0) minOf(pull, flick) else pull * 0.12f) / density
+                                if (switched) {
+                                    switched = false
+                                    follow(target, swiftSpring(0.22f, 0.8f))
+                                } else {
+                                    follow(target, null)
+                                }
+                            }
+                        }
+                    } finally {
+                        val tapped = !moved
+                        val chosen = if (switched) other else if (tapped) primary else null
+                        pressed = false
+                        moved = false
+                        switched = false
+                        if (ended) chosen?.let(::perform)
+                        // 松手后带一点过冲转回原位。
+                        scope.launch { roll.animateTo(0f, swiftSpring(0.5f, 0.62f)) }
                     }
                 }
             }
-            .pointerInput(enabled, primary) {
-                if (!enabled) return@pointerInput
-                detectTapGestures { if (primary == ResultKeyAction.REPLACE) ai.replace() else ai.insert() }
-            }
-            // 读屏：用过就在后面加「已用过」（iOS ResultKey accessibilityLabel）。
-            .semantics { contentDescription = if (ai.resultUses.isEmpty()) shown.title else shown.title + L("（已用过）", " (used)", "（使用済み）") },
+            .semantics {
+                contentDescription = label
+                customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(other.title) { perform(other); true })
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(if (shown == ResultKeyAction.REPLACE) AiIcons.replace else AiIcons.insert, null, Modifier.size(if (ai.cardTall) 17.dp else 14.dp), tint = fg)
-            Spacer(Modifier.height(3.dp))
-            shown.title.forEach { ch ->
-                Text(ch.toString(), fontSize = dpSp(if (ai.cardTall) 12.5f else 11f), fontWeight = FontWeight.SemiBold, color = fg, lineHeight = dpSp(13f))
-            }
-            if (used) {
-                Spacer(Modifier.height(2.dp))
-                Box(Modifier.size(12.dp).background(Color(0xFF22C55E), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(AiIcons.check, null, Modifier.size(9.dp), tint = Color.White)
-                }
-            }
-            if (!swapped && enabled) {
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.size(18.dp, 1.dp).background(Color.White.copy(alpha = 0.5f)))
+        // 滚轮：上下两头渐隐（10% → 32% 处全显 → 68% → 10%），露在下面的只看得出半截。
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.1f), 0.32f to Color.Black, 0.68f to Color.Black, 1f to Color.Black.copy(alpha = 0.1f),
+                        ),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            // 另一个在主功能下面（上滑：往上推上来），滚动时整块往上挪。
+            WheelFace(primary, used(primary), swiping, tall, fg, step) { -roll.value }
+            Box(
+                Modifier
+                    .offset { IntOffset(0, ((dividerGap - roll.value) * density).roundToInt()) }
+                    .size(22.dp, 1.dp)
+                    .background(Color.White.copy(alpha = 0.5f)),
+            )
+            WheelFace(other, used(other), swiping, tall, fg, step) { step - roll.value }
+        }
+        if (switched) Box(Modifier.matchParentSize().border(2.dp, Color.White, shape))
+    }
+}
+
+/** 滚轮上的一个功能：离正中越远越淡、越虚（在边上时 55%、模糊 0.9）。[y] 是离正中多远（dp），只在画的时候读。 */
+@Composable
+private fun WheelFace(action: ResultKeyAction, used: Boolean, swiping: Boolean, large: Boolean, color: Color, step: Float, y: () -> Float) {
+    Box(
+        Modifier
+            .offset { IntOffset(0, (y() * density).roundToInt()) }
+            .graphicsLayer {
+                val distance = minOf(abs(y()) / step, 1f)
+                alpha = 1f - 0.45f * distance
+                val blur = 0.9f * distance * density
+                renderEffect = if (blur > 0.05f) androidx.compose.ui.graphics.BlurEffect(blur, blur) else null
+            },
+    ) {
+        ResultFace(action, color, large, tick = used, iconTick = used && swiping)
+    }
+}
+
+/**
+ * 图标在上、字在下（A5）：收起图标 13、字 10.5 粗（行高 12.5）、间距 1；展开图标 17、字 13（行高 15）、间距 3。太长就缩小（到 0.55）。
+ * tick：字的右下角小绿圈勾（收起 6、展开 7），圆心对准字框右下角。iconTick：图标也换成勾。
+ */
+@Composable
+private fun ResultFace(action: ResultKeyAction, color: Color, large: Boolean, tick: Boolean, iconTick: Boolean) {
+    val icon = if (large) 17.dp else 13.dp
+    Column(
+        Modifier.padding(horizontal = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (large) 3.dp else 1.dp),
+    ) {
+        Box(Modifier.height(icon), contentAlignment = Alignment.Center) {
+            if (iconTick) UsedTick(Modifier.size(icon))
+            else Icon(if (action == ResultKeyAction.REPLACE) AiIcons.replace else AiIcons.insert, null, Modifier.size(icon), tint = color)
+        }
+        Box(Modifier.height(if (large) 15.dp else 12.5.dp), contentAlignment = Alignment.Center) {
+            val size = if (large) 13f else 10.5f
+            androidx.compose.foundation.text.BasicText(
+                action.title, maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(fontSize = dpSp(size), fontWeight = FontWeight.Bold, color = color),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = dpSp(size * 0.55f), maxFontSize = dpSp(size), stepSize = 0.5.sp),
+            )
+            if (tick) {
+                val t = if (large) 7.dp else 6.dp
+                // 收起：圆右边超出字框 2.5、底边低 1.5；展开：右边超出 2、底边低 2。
+                UsedTick(Modifier.align(Alignment.BottomEnd).offset(x = if (large) 2.dp else 2.5.dp, y = if (large) 2.dp else 1.5.dp).size(t))
             }
         }
     }
 }
+
+/** 用过的小绿圈勾（iOS UsedTick）：圆 #34C759，白勾 M6.8 12.4 l3.6 3.6 6.8-7.2，线粗 3.4（24 网格）。 */
+@Composable
+private fun UsedTick(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val k = size.minDimension / 24f
+        drawCircle(Color(0xFF34C759))
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(6.8f * k, 12.4f * k)
+            lineTo(10.4f * k, 16f * k)
+            lineTo(17.2f * k, 8.8f * k)
+        }
+        drawPath(path, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(3.4f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** 滚过去时键的阴影（黑 18%、模糊 6、往下 2）。放在 clip 前面。 */
+private fun Modifier.liftShadow(on: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier =
+    if (!on || android.os.Build.VERSION.SDK_INT < 28) this else drawBehind {
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint().apply {
+                isAntiAlias = true
+                color = android.graphics.Color.argb(46, 0, 0, 0)
+                maskFilter = android.graphics.BlurMaskFilter(6.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+            }
+            val r = corner.toPx()
+            val dy = 2.dp.toPx()
+            canvas.nativeCanvas.drawRoundRect(0f, dy, size.width, size.height + dy, r, r, paint)
+        }
+    }
 
 /**
  * 回答卡（上半格）+ 识意框（下半格）。
@@ -333,35 +524,69 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
     val flowing = ai.isRunning && ai.searchPrompt == null && ai.fullMotion
     val time = rememberFrameTime(flowing)
     val ring = FlowRing.of(tint)
+    // 帮回等待条走满时整张卡闪一下（B3）。
+    val flashTime = rememberFrameTime(ai.helpWaitFlashing)
     Column(
         modifier
             .then(if (flowing) Modifier.flowHalo(time, ring, 12.dp) else Modifier)
+            .helpWaitFlash(ai, flashTime, 12.dp, c.dark)
             .clip(shape)
             .background(c.panelFill)
             .then(if (flowing) Modifier.flowingCard(time, ring, 12.dp) else Modifier.border(if (editing || ai.isRunning) 1.5.dp else 1.dp, border, shape)),
     ) {
         val body: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
-            when {
+            // 帮回等待条的绿色笔刷画在上半格后面（B3）。
+            HelpWaitBrush(ai, Modifier.matchParentSize())
+            // 等待条走满（或再点帮回）时卡头 0.2 秒换成「AI 正在帮回…」、原话虚掉，不是一下跳过去（iOS 二之三第 4 条）。
+            val waiting = !ai.aiBlocked && !editing && ai.helpWait != null
+            val lastWait = remember { mutableStateOf(ai.helpWait) }
+            ai.helpWait?.let { lastWait.value = it }
+            androidx.compose.animation.Crossfade(
+                waiting, Modifier.fillMaxSize(),
+                androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseOut), label = "helpWait",
+            ) { w ->
+            if (w) {
+                lastWait.value?.let { HelpWaitCardBody(ai, it) }
+            } else when {
                 ai.aiBlocked -> Checklist(ai)
                 editing -> CardEditor(ai)
-                ai.helpWait != null -> HelpWaitBody(ai)
                 ai.partialResult != null && !ai.isRunning -> PartialBody(ai)
                 ai.errorMessage != null -> ErrorBody(ai)
                 ai.searchPrompt != null -> SearchPromptBody(ai)
-                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> ResultBody(ai, compact)
+                ai.isRunning || ai.hasResult || ai.stoppedAnswer != null -> {
+                    // 翻版本时 0.2 秒 easeOut 交叉淡化（B5，iOS turn）：各自画自己那一版的字。
+                    androidx.compose.animation.Crossfade(
+                        targetState = ai.session?.currentIndex?.takeIf { !ai.isRunning && ai.stoppedAnswer == null },
+                        animationSpec = androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseOut),
+                        label = "version",
+                    ) { index -> ResultBody(ai, compact, index) }
+                }
                 else -> HintBody(ai)
             }
-            ai.replaceNote?.let { note ->
+            }
+            // 卡里的小提示淡入 0.15 秒、淡出 0.25 秒（B7，iOS .transition(.opacity)）。淡出时还写着刚才那句。
+            val lastNote = remember { mutableStateOf(ai.replaceNote) }
+            ai.replaceNote?.let { lastNote.value = it }
+            androidx.compose.animation.AnimatedVisibility(
+                ai.replaceNote != null, Modifier.align(Alignment.BottomCenter),
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250)),
+            ) {
+                val note = lastNote.value ?: return@AnimatedVisibility
                 Text(
                     if (note == AiController.ReplaceNote.PARTIAL) L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
                     else L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください"),
-                    Modifier.align(Alignment.BottomCenter).padding(6.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    Modifier.padding(6.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
                     fontSize = dpSp(12f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
                 )
             }
-            if (ai.copied) {
+            androidx.compose.animation.AnimatedVisibility(
+                ai.copied, Modifier.align(Alignment.Center),
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250)),
+            ) {
                 Row(
-                    Modifier.align(Alignment.Center).background(colors.purple, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    Modifier.background(colors.purple, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(AiIcons.check, null, Modifier.size(12.dp), tint = Color.White)
@@ -402,7 +627,7 @@ private fun IconColumn(ai: AiController, compact: Boolean = false) {
 
 @Composable
 private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, action: () -> Unit) {
-    Box(Modifier.size(26.dp, 20.dp).clickable(onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(26.dp, 20.dp).dimClick(onClick = action).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(15.dp), tint = tint)
     }
 }
@@ -412,7 +637,7 @@ private fun SmallIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
  * compact：横屏九宫格（iOS 横屏结果卡）：没有放大键，正文铺满卡片（108 高，标题下 3 行，行高 21），放不下在卡里上下滑。
  */
 @Composable
-private fun ResultBody(ai: AiController, compact: Boolean = false) {
+private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? = null) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val session = ai.session
@@ -423,7 +648,7 @@ private fun ResultBody(ai: AiController, compact: Boolean = false) {
             val cleaned = ModelOutput.clean(ai.streamingText)
             if (ai.askRunning) Prompts.splitAsk(cleaned, final = false, fallback = ai.askKind == AskMode.ANSWER)?.body ?: "" else cleaned
         }
-        else -> ai.shownResultText.orEmpty()
+        else -> (index?.let { ai.session?.versions?.getOrNull(it) } ?: ai.shownResultText).orEmpty()
     }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp)) {
@@ -467,7 +692,7 @@ private fun ResultBody(ai: AiController, compact: Boolean = false) {
                     Spacer(Modifier.weight(1f))
                     Text(
                         L("取消", "Cancel", "キャンセル"),
-                        Modifier.clip(RoundedCornerShape(50)).background(c.tagFill).clickable { ai.stop() }.padding(horizontal = 10.dp, vertical = 1.dp),
+                        Modifier.clip(RoundedCornerShape(50)).dimClick { ai.stop() }.background(c.tagFill).padding(horizontal = 10.dp, vertical = 1.dp),
                         fontSize = dpSp(12.5f), fontWeight = FontWeight.SemiBold, color = colors.text,
                     )
                 }
@@ -527,11 +752,11 @@ private fun ResultBody(ai: AiController, compact: Boolean = false) {
 private fun Pager(ai: AiController, index: Int, count: Int) {
     val colors = LocalKeyboardColors.current
     Column(Modifier.width(26.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.size(26.dp, 20.dp).clickable(enabled = index > 0) { ai.showVersion(-1) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(26.dp, 20.dp).dimClick(enabled = index > 0) { ai.showVersion(-1) }, contentAlignment = Alignment.Center) {
             Icon(cn.enclavekb.enclave.ime.keyboard.KeyIcons.chevronUp, null, Modifier.size(12.dp), tint = if (index > 0) colors.text else colors.secondary.copy(alpha = 0.3f))
         }
         Text("${index + 1}/$count", fontSize = dpSp(10.5f), color = colors.secondary, maxLines = 1)
-        Box(Modifier.size(26.dp, 20.dp).clickable(enabled = index < count - 1) { ai.showVersion(1) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(26.dp, 20.dp).dimClick(enabled = index < count - 1) { ai.showVersion(1) }, contentAlignment = Alignment.Center) {
             Icon(cn.enclavekb.enclave.ime.keyboard.KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = if (index < count - 1) colors.text else colors.secondary.copy(alpha = 0.3f))
         }
     }
@@ -578,16 +803,21 @@ private fun ErrorBody(ai: AiController) {
             if (ai.failureDetail != null) {
                 Text(
                     L("详情", "Details", "詳細"),
-                    Modifier.clickable { ai.failureDetailShown = !ai.failureDetailShown }.padding(horizontal = 6.dp),
+                    Modifier.dimClick { ai.failureDetailShown = !ai.failureDetailShown }.padding(horizontal = 6.dp),
                     fontSize = dpSp(12f), color = c.purpleText,
                 )
             }
         }
-        if (ai.failureDetailShown && ai.failureDetail != null) {
-            Text(ai.failureDetail!!, Modifier.weight(1f).verticalScroll(rememberScrollState()), fontSize = dpSp(11.5f), fontFamily = FontFamily.Monospace, color = c.cardBody)
-        } else {
-            Text(failure?.note(ai.failureProvider) ?: "", fontSize = dpSp(12.5f), color = c.cardBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.weight(1f))
+        // 详情展开、收起 0.2 秒淡入淡出（B7，iOS）。
+        androidx.compose.animation.Crossfade(
+            ai.failureDetailShown && ai.failureDetail != null, Modifier.weight(1f).fillMaxWidth(),
+            androidx.compose.animation.core.tween(200), label = "failureDetail",
+        ) { detail ->
+            if (detail) {
+                Text(ai.failureDetail.orEmpty(), Modifier.fillMaxSize().verticalScroll(rememberScrollState()), fontSize = dpSp(11.5f), fontFamily = FontFamily.Monospace, color = c.cardBody)
+            } else {
+                Text(failure?.note(ai.failureProvider) ?: "", Modifier.fillMaxWidth(), fontSize = dpSp(12.5f), color = c.cardBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
@@ -641,38 +871,6 @@ private fun SearchPromptBody(ai: AiController) {
                 GateButton(L("允许", "Allow", "許可"), primary = true) { ai.resolveSearchPrompt(true) }
             }
         }
-    }
-}
-
-/** 帮回开始前等 1.5 秒：卡上是要回的那句话，底下一条绿色进度；点识意框就停下，等写要求。 */
-@Composable
-private fun HelpWaitBody(ai: AiController) {
-    val colors = LocalKeyboardColors.current
-    val c = aiColors()
-    val wait = ai.helpWait ?: return
-    var progress by remember(wait.startedAt) { mutableStateOf(0f) }
-    LaunchedEffect(wait.startedAt, wait.interrupted) {
-        while (!wait.interrupted) {
-            progress = cn.enclavekb.enclave.ai.HelpWait.progress((System.currentTimeMillis() - wait.startedAt) / 1000.0).toFloat()
-            if (progress >= 1f) break
-            delay(16)
-        }
-    }
-    Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp, top = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(AiIcons.help, null, Modifier.size(12.dp), tint = c.helpText)
-            Spacer(Modifier.width(4.dp))
-            Text(
-                if (wait.interrupted) L("写好要求，再点「帮回」或回车", "Write your request, then tap Reply or return", "指示を書いて「返信」か改行キーを押してください")
-                else L("马上帮回…点下面的框可以先写要求", "Replying… tap the box below to add a request", "まもなく返信…下の欄で指示を追加できます"),
-                fontSize = dpSp(12f), fontWeight = FontWeight.Bold, color = c.helpText, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text("「${wait.message}」", Modifier.weight(1f).padding(top = 2.dp), fontSize = dpSp(14.5f), color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.fillMaxWidth().height(3.dp).background(c.skeleton, RoundedCornerShape(50))) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(if (wait.interrupted) colors.secondary else c.helpRing, RoundedCornerShape(50)))
-        }
-        Spacer(Modifier.height(5.dp))
     }
 }
 
@@ -812,7 +1010,7 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
         if (ai.canForceSearch) {
             Text(
                 L("使用联网查询", "Search the web", "ウェブで調べる"),
-                Modifier.clip(RoundedCornerShape(50)).background(c.tagFill).clickable { ai.forceWebSearch() }.padding(horizontal = 9.dp, vertical = 3.dp),
+                Modifier.clip(RoundedCornerShape(50)).dimClick { ai.forceWebSearch() }.background(c.tagFill).padding(horizontal = 9.dp, vertical = 3.dp),
                 fontSize = dpSp(12f), fontWeight = FontWeight.SemiBold, color = c.answerText, maxLines = 1,
             )
         } else if (s?.currentSearchedBy != null && s.currentIsAnswer && !ai.isRunning) {
@@ -916,7 +1114,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                     fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.clickable { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
+                    Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.dimClick { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
                     Spacer(Modifier.weight(1f))
                     GateButton(L("取消", "Cancel", "キャンセル"), primary = false) { ai.dismissGate() }
                     GateButton(if (answer) L("同意并提问", "Agree and Ask", "同意して質問") else L("同意并润色", "Agree and Polish", "同意して整える"), primary = true) { ai.acceptConsent() }
@@ -959,8 +1157,8 @@ fun GateButton(title: String, primary: Boolean, action: () -> Unit) {
         Modifier
             .height(30.dp)
             .clip(RoundedCornerShape(50))
+            .dimClick(onClick = action)
             .background(if (primary) colors.purple else c.tagFill)
-            .clickable(onClick = action)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {

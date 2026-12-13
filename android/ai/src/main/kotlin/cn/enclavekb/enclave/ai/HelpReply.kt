@@ -134,6 +134,10 @@ data class CubicBezier(val x1: Double, val y1: Double, val x2: Double, val y2: D
 
     companion object {
         val BRUSH = CubicBezier(0.3, 0.45, 0.6, 0.92)
+        /** 打断后往回收 70。 */
+        val RETRACT = CubicBezier(0.3, 0.0, 0.2, 1.0)
+        /** 到位时整卡闪光退下去。 */
+        val FLASH_OUT = CubicBezier(0.2, 0.7, 0.3, 1.0)
         val EASE_IN_OUT = CubicBezier(0.42, 0.0, 0.58, 1.0)
     }
 }

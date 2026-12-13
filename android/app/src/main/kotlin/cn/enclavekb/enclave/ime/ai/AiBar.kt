@@ -5,7 +5,6 @@ import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ime.keyboard.desc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -127,6 +126,9 @@ data class AiColors(
             CardKind.HELP -> Brush.linearGradient(listOf(Color(0xFF22C08A), Color(0xFF0E9F6E)))
         }
 
+        /** 快速模式失败的键底：左上 #F05A5A 到右下 #DC2626（A4，iOS AIKeyFX.failFill）。 */
+        val failFill = Brush.linearGradient(listOf(Color(0xFFF05A5A), Color(0xFFDC2626)))
+
         /** 回车键里的识意：#8B5CF6 → #EC4899。 */
         val enterGradient = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFFEC4899)))
     }
@@ -184,6 +186,8 @@ object AiIcons {
     val collapse = icon("arrow.down.right.and.arrow.up.left", "M13.5 4.5 V10.5 H19.5", "M20 4 L13.5 10.5", "M10.5 19.5 V13.5 H4.5", "M4 20 L10.5 13.5")
     val stop = icon("stop.fill", fills = listOf("M7 7 H17 V17 H7 Z"))
     val retry = icon("arrow.clockwise", "M19 12 A7 7 0 1 1 16.5 6.6", "M17 3 V7 H13")
+    /** 失败键上的 ↻（iOS arrow.clockwise 13pt bold）。 */
+    val retryBold = icon("arrow.clockwise.bold", "M19 12 A7 7 0 1 1 16.5 6.6", "M17 3 V7 H13", width = 2.8f)
     val replace = icon("arrow.left.arrow.right", "M7 7.5 H19 M15 3.5 L19 7.5 L15 11.5", "M17 16.5 H5 M9 12.5 L5 16.5 L9 20.5")
     /** 插头（接口页「还没有接口配置」，iOS powerplug）。 */
     val plug = icon("powerplug", "M9 3.5 V7.5", "M15 3.5 V7.5", "M6.5 7.5 H17.5 V11 A5.5 5.5 0 0 1 6.5 11 Z", "M12 16.5 V20.5")
@@ -223,7 +227,7 @@ fun AiBar(
         if (voiceStatus != null) {
             Text(
                 voiceStatus,
-                Modifier.weight(1f).clickable(enabled = voiceStatusOpensApp) { model.openApp() }.padding(horizontal = 6.dp),
+                Modifier.weight(1f).dimClick(enabled = voiceStatusOpensApp) { model.openApp() }.padding(horizontal = 6.dp),
                 fontSize = dpSp(15f), color = if (voiceStatusOpensApp) c.warning else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else {
@@ -233,7 +237,23 @@ fun AiBar(
             AiKeyStrip(Modifier.weight(1f), reveal = ai.helpKeyShown && !ai.helpFieldHasText) { helpRight ->
                 if (ai.showsPolishKey) StyleKey(ai, answer = false, h)
                 if (ai.showsAnswerKey) StyleKey(ai, answer = true, h)
-                if (ai.helpKeyShown) Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
+                // 帮回键弹出、收回（B1，iOS HelpKeyPop）：从 0.6 倍放大、淡入 spring(0.42, 0.72)，后面的键 spring(0.42, 0.8) 让位；
+                // 收回缩到 0.8、0.2 秒淡出，后面的键 spring(0.4, 0.9) 补位。系统关了动画时 Compose 直接跳到头。
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = ai.helpKeyShown,
+                    enter = androidx.compose.animation.scaleIn(swiftSpring(0.42f, 0.72f), initialScale = 0.6f) +
+                        androidx.compose.animation.fadeIn(swiftSpring(0.42f, 0.72f)) +
+                        androidx.compose.animation.expandHorizontally(
+                            swiftSpring(0.42f, 0.8f, androidx.compose.ui.unit.IntSize.VisibilityThreshold), expandFrom = Alignment.Start, clip = false,
+                        ),
+                    exit = androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseIn), targetScale = 0.8f) +
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseIn)) +
+                        androidx.compose.animation.shrinkHorizontally(
+                            swiftSpring(0.4f, 0.9f, androidx.compose.ui.unit.IntSize.VisibilityThreshold), shrinkTowards = Alignment.Start, clip = false,
+                        ),
+                ) {
+                    Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
+                }
                 ai.voiceText?.let { VoicePolishKey(ai, h) }
                 val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
                 if (pins.isNotEmpty()) {
@@ -243,7 +263,7 @@ fun AiBar(
                 if (ai.aiBlocked) {
                     Text(
                         stringResource(R.string.ime_ai_blocked),
-                        Modifier.clickable { ai.togglePanel() }.padding(horizontal = 4.dp),
+                        Modifier.dimClick { ai.togglePanel() }.padding(horizontal = 4.dp),
                         fontSize = dpSp(13f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -280,8 +300,14 @@ private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable
     }
     val left = scroll.value > 0
     val right = scroll.value < scroll.maxValue
-    val leftAlpha by androidx.compose.animation.core.animateFloatAsState(if (left) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeL")
-    val rightAlpha by androidx.compose.animation.core.animateFloatAsState(if (right) 1f else 0f, androidx.compose.animation.core.tween(150), label = "fadeR")
+    // 两头渐隐只在手指滑的时候 0.15 秒动画（B9，iOS AIKeyStrip animateFade）；键变多变少（冷启动、帮回键弹出）时直接换。
+    var lastMax by remember { mutableStateOf(scroll.maxValue) }
+    val fadeSpec: androidx.compose.animation.core.AnimationSpec<Float> =
+        if (scroll.maxValue == lastMax) androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.EaseOut)
+        else androidx.compose.animation.core.snap()
+    androidx.compose.runtime.SideEffect { lastMax = scroll.maxValue }
+    val leftAlpha by androidx.compose.animation.core.animateFloatAsState(if (left) 1f else 0f, fadeSpec, label = "fadeL")
+    val rightAlpha by androidx.compose.animation.core.animateFloatAsState(if (right) 1f else 0f, fadeSpec, label = "fadeR")
     Row(
         modifier
             .fillMaxHeight()
@@ -318,9 +344,9 @@ private fun PanelToggle(ai: AiController, h: Float) {
         Modifier
             .size(36.dp, h.dp)
             .clip(CircleShape)
+            .dimClick { ai.togglePanel() }
             .background(if (open) c.toggleOpenFill else colors.key, RoundedCornerShape(50))
             .border(if (open) 1.5.dp else 0.dp, if (open) c.toggleOpenStroke else Color.Transparent, RoundedCornerShape(50))
-            .clickable { ai.togglePanel() }
             .semantics { contentDescription = if (open) L("收起结果", "Hide result", "結果を隠す") else L("展开结果", "Show result", "結果を表示") },
         contentAlignment = Alignment.Center,
     ) {
@@ -344,7 +370,9 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
     val successAt = ai.keySuccess?.takeIf { it.key == keyName }?.at
     val helpLogo = !answer && ai.polishKeyHelpLogo
     val title = if (answer) L("问答", "Ask", "質問") else ai.settings.selectedStyle?.displayName ?: L("润色", "Polish", "整える")
-    val fill = if (failed) SolidColor(Color(0xFFE5484D)) else AiColors.nebula(if (answer) CardKind.ANSWER else CardKind.POLISH)
+    val fill = if (failed) AiColors.failFill else AiColors.nebula(if (answer) CardKind.ANSWER else CardKind.POLISH)
+    // AI 用不了（没配接口）时润色键的底变淡到 35%，字和图标不变（A9，iOS StyleKey faded）。
+    val faded = !answer && !failed && ai.aiBlocked
     // 执行中、成功时的动效（07-8，照 iOS 0.98 AIRowViews）：logo 动、文字周围闪小星、停止图标高光绕圈、键下同色投影；
     // 成功时白光一闪、绿勾一笔画出、斜向扫光。关了「执行时的动画」走简化版。
     val full = ai.fullMotion
@@ -361,7 +389,7 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                 .runningGlow(running, if (answer) AiKeyGlow.ask else AiKeyGlow.polish)
                 .height(h.dp)
                 .clip(RoundedCornerShape(50))
-                .background(fill)
+                .background(fill, alpha = if (faded) 0.35f else 1f)
                 .successFlash(frame)
                 .border(if (open) 1.5.dp else 0.dp, if (open) (if (answer) c.answerBorder else c.rewriteRing) else Color.Transparent, RoundedCornerShape(50)),
             verticalAlignment = Alignment.CenterVertically,
@@ -369,22 +397,19 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
             Row(
                 Modifier
                     .fillMaxHeight()
-                    .clickable { if (answer) ai.askKeyTapped() else ai.polishKeyTapped() }
-                    .padding(start = 9.dp, end = 5.dp)
+                    // 按下不变色（A1，iOS 点按区是几乎透明的底）。
+                    .plainClick { if (answer) ai.askKeyTapped() else ai.polishKeyTapped() }
+                    // 左内边 9、图标 16（17 的图标居中放）、间距 3（iOS StyleKey.layout：名字从 28 开始）。
+                    .padding(start = 8.5.dp, end = 5.dp)
                     .desc(if (answer) stringResource(R.string.ime_ai_ask_desc) else stringResource(R.string.ime_ai_polish_desc)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
-                    failed -> Icon(AiIcons.retry, null, Modifier.size(15.dp), tint = Color.White)
+                    failed -> Box(Modifier.size(17.dp), contentAlignment = Alignment.Center) { Icon(AiIcons.retryBold, null, Modifier.size(13.dp), tint = Color.White) }
                     answer -> AskIconAnimated(17.dp, Color.White, time, full, logoMoving, logoBounce)
-                    // 帮回 logo 用共用的彩色帮回图标（iOS AIRowViews：HelpIcon(17)，执行中闪星、成功闪金）。
-                    helpLogo -> HelpIcon(
-                        17.dp, running = running && full, doneAt = successAt?.takeIf { full },
-                        modifier = Modifier.graphicsLayer { val b = logoBounce(); scaleX = b; scaleY = b },
-                    )
-                    else -> PolishStarsIcon(17.dp, c.gold, time, full, logoMoving, logoBounce)
+                    else -> PolishOrHelpLogo(helpLogo, running, successAt, full, time, logoMoving, logoBounce)
                 }
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(2.5.dp))
                 KeyLabel(
                     if (failed) L("重试", "Retry", "再試行") else title, Color.White, dpSp(14f),
                     running, fade, frame, full, time, runStart, successAt, seed = if (answer) 2 else 1, h,
@@ -395,11 +420,40 @@ private fun StyleKey(ai: AiController, answer: Boolean, h: Float) {
                 Modifier
                     .fillMaxHeight()
                     .width(24.dp)
-                    .clickable { ai.toggleRow(row) }
+                    .plainClick { ai.toggleRow(row) }
                     .desc(if (answer) stringResource(R.string.ime_ai_answer_styles) else stringResource(R.string.ime_ai_polish_styles)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(if (open) KeyIcons.chevronUp else KeyIcons.chevronDown, null, Modifier.size(12.dp), tint = Color.White)
+            }
+        }
+    }
+}
+
+/**
+ * 润色键左边的图标：平时金色 ✨，「复制后弹出帮回键」关着、刚复制别人的话时换成彩色帮回 logo（iOS AIRowViews：HelpIcon(17)，执行中闪星、成功闪金）。
+ * 两个之间交叉淡化 0.25 秒，同时 0.6 ↔ 1 缩放（B2，iOS easeInOut 0.25；关了「执行时的动画」只淡化，linear）。
+ */
+@Composable
+private fun PolishOrHelpLogo(
+    helpLogo: Boolean, running: Boolean, successAt: Long?, full: Boolean, time: androidx.compose.runtime.LongState,
+    logoMoving: () -> Boolean, logoBounce: () -> Float,
+) {
+    val c = aiColors()
+    val t by androidx.compose.animation.core.animateFloatAsState(
+        if (helpLogo) 1f else 0f,
+        androidx.compose.animation.core.tween(250, easing = if (full) androidx.compose.animation.core.EaseInOut else androidx.compose.animation.core.LinearEasing),
+        label = "helpLogo",
+    )
+    Box(Modifier.size(17.dp).graphicsLayer { val b = logoBounce(); scaleX = b; scaleY = b }, contentAlignment = Alignment.Center) {
+        if (t < 1f) {
+            Box(Modifier.graphicsLayer { alpha = 1f - t; val k = if (full) 1f - 0.4f * t else 1f; scaleX = k; scaleY = k }) {
+                PolishStarsIcon(17.dp, c.gold, time, full, { logoMoving() && !helpLogo })
+            }
+        }
+        if (t > 0f) {
+            Box(Modifier.graphicsLayer { alpha = t; val k = if (full) 0.6f + 0.4f * t else 1f; scaleX = k; scaleY = k }) {
+                HelpIcon(17.dp, running = running && helpLogo && full, doneAt = successAt?.takeIf { full && helpLogo })
             }
         }
     }
@@ -455,38 +509,56 @@ object AiLayout {
 /** 弹出的帮回键（复制别人的话后 1 分钟内）：绿色，点了帮回；长按「取消固定」（关掉「复制后弹出帮回键」）。 */
 @Composable
 private fun HelpKey(ai: AiController, h: Float) {
-    val c = aiColors()
     val running = ai.isRunning && ai.lastRunPin == AiController.HELP_KEY
+    // 快速模式失败：红底「↻ 重试」，点它重来（A4，iOS HelpPopKey failed）。
+    val failed = !running && ai.quickStatus == AiController.QuickStatus.FAILED && ai.lastRunPin == AiController.HELP_KEY
     val successAt = ai.keySuccess?.takeIf { it.key == AiController.HELP_KEY }?.at
     val full = ai.fullMotion
     val time = rememberFrameTime(running || successAt != null)
     val runStart = remember(running) { System.currentTimeMillis() }
     val frame = { successFrame(if (running) null else successAt, time.longValue, reduced = !full) }
     val fade = runningFadeAlpha(running)
+    // 弹出后 0.32 秒 logo 轻轻一跳（1 → 1.12 → 1，B1，iOS HelpPopKey.popLogo）；系统关了动画不跳。
+    val popBounce = remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!systemAnimationsOn()) return@LaunchedEffect
+        kotlinx.coroutines.delay(320)
+        popBounce.animateTo(1.12f, androidx.compose.animation.core.tween(140, easing = androidx.compose.animation.core.EaseOut))
+        popBounce.animateTo(1f, androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.EaseInOut))
+    }
+    // 识意框里有还没用过的要求：键外一圈绿 + 柔光，0.2 秒淡入淡出（A3）。
+    val ring by androidx.compose.animation.core.animateFloatAsState(
+        if (ai.helpKeyRing) 1f else 0f, androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.EaseOut), label = "helpRing",
+    )
     Row(
         Modifier
             .onGloballyPositioned { AiLayout.pins[AiController.HELP_KEY] = AiLayout.rect(it) }
             .emptyTapShake(ai.keyShakes[AiController.HELP_KEY] ?: 0)
             .runningGlow(running, AiKeyGlow.help)
+            .helpRing { ring }
             .height(h.dp)
             .clip(RoundedCornerShape(50))
-            .background(AiColors.nebula(CardKind.HELP))
+            .background(if (failed) AiColors.failFill else AiColors.nebula(CardKind.HELP))
             .successFlash(frame)
-            .border(if (ai.helpKeyRing) 2.dp else 0.dp, if (ai.helpKeyRing) c.helpRing else Color.Transparent, RoundedCornerShape(50))
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { ai.helpKeyTapped() }, onLongPress = { ai.pinMenu = AiController.HELP_KEY })
             }
-            .padding(horizontal = 10.dp)
+            // 和润色键一样：左内边 9、图标 16（17 的 logo 居中放）、间距 3、名字 14；没有 ⌄，右内边 12（A2）。
+            .padding(start = 8.5.dp, end = 12.dp)
             .desc(stringResource(R.string.ime_ai_reply_desc)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 共用帮回图标的白色版（iOS HelpReplyViews：HelpIcon(white: true)，执行中闪星、成功闪金）。
-        HelpIcon(
-            16.dp, white = true, running = running && full, doneAt = successAt?.takeIf { full },
-            modifier = Modifier.graphicsLayer { val b = frame()?.logoScale ?: 1f; scaleX = b; scaleY = b },
-        )
-        Spacer(Modifier.width(3.dp))
-        KeyLabel(L("帮回", "Reply", "返信"), Color.White, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 7, h)
+        if (failed) {
+            Box(Modifier.size(17.dp), contentAlignment = Alignment.Center) { Icon(AiIcons.retryBold, null, Modifier.size(13.dp), tint = Color.White) }
+        } else {
+            // 共用帮回图标的白色版（iOS HelpReplyViews：HelpIcon(white: true)，执行中闪星、成功闪金）。
+            HelpIcon(
+                17.dp, white = true, running = running && full, doneAt = successAt?.takeIf { full },
+                modifier = Modifier.graphicsLayer { val b = (frame()?.logoScale ?: 1f) * popBounce.value; scaleX = b; scaleY = b },
+            )
+        }
+        Spacer(Modifier.width(2.5.dp))
+        KeyLabel(if (failed) L("重试", "Retry", "再試行") else L("帮回", "Reply", "返信"), Color.White, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 7, h)
     }
 }
 
@@ -498,7 +570,7 @@ private fun VoicePolishKey(ai: AiController, h: Float) {
             .height(h.dp)
             .clip(RoundedCornerShape(50))
             .background(AiColors.nebula(CardKind.POLISH))
-            .clickable { ai.polishVoice() }
+            .plainClick { ai.polishVoice() }
             .padding(horizontal = 10.dp)
             .desc(stringResource(R.string.ime_ai_polish_voice)),
         verticalAlignment = Alignment.CenterVertically,
@@ -515,6 +587,8 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
     val colors = LocalKeyboardColors.current
     val c = aiColors()
     val running = ai.isRunning && ai.lastRunPin == style.id
+    // 快速模式失败（只有改写类会走快速模式）：红底白字「重试」，宽度不变（A4，iOS PinnedStyleKey failed）。
+    val failed = !answer && !running && ai.quickStatus == AiController.QuickStatus.FAILED && ai.lastRunPin == style.id
     val successAt = ai.keySuccess?.takeIf { it.key == style.id }?.at
     val tint = if (answer) c.answerText else c.purpleText
     val full = ai.fullMotion
@@ -529,7 +603,7 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
             .runningGlow(running, if (answer) AiKeyGlow.ask else AiKeyGlow.polish)
             .height(h.dp)
             .clip(RoundedCornerShape(50))
-            .background(colors.key)
+            .background(if (failed) AiColors.failFill else SolidColor(colors.key))
             .successFlash(frame)
             .pointerInput(style.id) {
                 detectTapGestures(onTap = { ai.pinTapped(style, answer) }, onLongPress = { ai.pinMenu = style.id })
@@ -538,7 +612,13 @@ private fun PinnedKey(ai: AiController, style: StylePreset, answer: Boolean, h: 
             .semantics { contentDescription = style.displayName },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        KeyLabel(style.displayName, tint, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 3 + kotlin.math.abs(style.id.hashCode() % 61), h)
+        Box(contentAlignment = Alignment.Center) {
+            // 失败时名字留着占宽（透明），「重试」叠在正中。
+            Box(Modifier.graphicsLayer { alpha = if (failed) 0f else 1f }) {
+                KeyLabel(style.displayName, tint, dpSp(14f), running, fade, frame, full, time, runStart, successAt, seed = 3 + kotlin.math.abs(style.id.hashCode() % 61), h)
+            }
+            if (failed) Text(L("重试", "Retry", "再試行"), fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+        }
     }
 }
 
@@ -563,7 +643,7 @@ private fun Half(icon: ImageVector, enabled: Boolean, leading: Boolean, label: S
         Modifier
             .width(31.5.dp)
             .fillMaxHeight()
-            .clickable(enabled = enabled, onClick = action)
+            .dimClick(enabled = enabled, onClick = action)
             .padding(start = if (leading) 9.dp else 0.dp, end = if (leading) 0.dp else 9.dp)
             .semantics { contentDescription = label },
         contentAlignment = if (leading) Alignment.CenterStart else Alignment.CenterEnd,
@@ -602,13 +682,13 @@ fun CardEditBar(ai: AiController, model: KeyboardModel, modifier: Modifier = Mod
         }
         Spacer(Modifier.weight(0.001f))
         Box(
-            Modifier.size(84.dp, h.dp).clip(RoundedCornerShape(50)).background(colors.key).clickable { ai.cancelCardEdit() },
+            Modifier.size(84.dp, h.dp).clip(RoundedCornerShape(50)).dimClick { ai.cancelCardEdit() }.background(colors.key),
             contentAlignment = Alignment.Center,
         ) { ShrinkText(stringResource(R.string.ime_ai_edit_cancel), 14f, FontWeight.SemiBold, colors.text) }
         Row(
             Modifier.size(104.dp, h.dp).clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED))))
-                .clickable { ai.finishCardEdit() },
+                .dimClick { ai.finishCardEdit() }
+                .background(Brush.horizontalGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)))),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(AiIcons.check, null, Modifier.size(13.dp), tint = Color.White)
@@ -736,7 +816,7 @@ private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: M
             }
             // 「＋ 添加润色风格」：打开 App 的提示词页。
             Row(
-                Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).clickable { ai.openPrompts() }.padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).dimClick { ai.openPrompts() }.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -775,7 +855,7 @@ private fun DropdownRow(
 ) {
     val colors = LocalKeyboardColors.current
     Row(
-        Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).background(fill).clickable(onClick = onTap).padding(start = 10.dp),
+        Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).dimClick(onClick = onTap).background(fill).padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
@@ -790,7 +870,7 @@ private fun DropdownRow(
             color = if (selected || leading != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Box(
-            Modifier.size(36.dp).clickable(onClick = onPin).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),
+            Modifier.size(36.dp).dimClick(onClick = onPin).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))
@@ -805,11 +885,12 @@ private fun UnpinBubble(ai: AiController, id: String, modifier: Modifier) {
     Row(
         modifier
             .shadow(8.dp, RoundedCornerShape(10.dp))
-            .background(c.dropdownFill, RoundedCornerShape(10.dp))
-            .clickable {
+            .clip(RoundedCornerShape(10.dp))
+            .dimClick {
                 if (id == AiController.HELP_KEY) ai.toggleHelpPopup()
                 else (ai.settings.styles + ai.settings.answerStyles).firstOrNull { it.id == id }?.let(ai::togglePin)
             }
+            .background(c.dropdownFill)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

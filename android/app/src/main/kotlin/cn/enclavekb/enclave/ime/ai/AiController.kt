@@ -228,6 +228,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     var helpCopy by mutableStateOf<HelpCopy?>(null)
         private set
     var helpWait by mutableStateOf<HelpWait?>(null)
+    /** 等待条走满的那一刻（B3，iOS helpWaitLanded）：笔刷提亮后淡掉、整张卡闪一下。 */
+    var helpWaitLanded by mutableStateOf<Long?>(null)
+    /** 走满后 0.45 秒内：画整卡闪光和绿边。 */
+    var helpWaitFlashing by mutableStateOf(false)
+    /** 笔刷还要画（走满、打断后还要淡出一会儿）。 */
+    var helpWaitBrushOn by mutableStateOf(false)
         private set
     var replaceNote by mutableStateOf<ReplaceNote?>(null)
         private set
@@ -1148,19 +1154,52 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         errorMessage = null
         clearFailure()
         helpTimer?.cancel()
+        helpWaitLanded = null
+        helpWaitFlashing = false
         val wait = HelpWait(message, System.currentTimeMillis())
         helpWait = wait
+        helpWaitBrushOn = true
         helpTimer = scope.launch {
             delay(HelpWait.DURATION_MS)
-            if (helpWait?.startedAt == wait.startedAt && helpWait?.interrupted == false) runHelpWait()
+            if (helpWait?.startedAt == wait.startedAt && helpWait?.interrupted == false) landHelpWait(wait)
         }
     }
 
-    fun runHelpWait(style: StylePreset? = null) {
+    /**
+     * 1.5 秒走满（iOS landHelpWait，二之三）：整张卡闪一下、笔刷提亮后淡掉，卡边绿色淡成生成中的流光，同一刻开始帮回。
+     * 先让闪光那一帧画出来，下一帧再发请求。
+     */
+    private fun landHelpWait(wait: HelpWait) {
+        val now = System.currentTimeMillis()
+        helpWaitLanded = now
+        helpWaitFlashing = true
+        scope.launch {
+            delay(450)
+            if (helpWaitLanded == now) helpWaitFlashing = false
+        }
+        scope.launch {
+            delay(500)
+            if (helpWaitLanded == now && helpWait == null) {
+                helpWaitBrushOn = false
+                helpWaitLanded = null
+            }
+        }
+        scope.launch {
+            delay(16)
+            if (helpWait?.startedAt == wait.startedAt) runHelpWait(landed = true)
+        }
+    }
+
+    fun runHelpWait(style: StylePreset? = null, landed: Boolean = false) {
         val wait = helpWait ?: return
         helpTimer?.cancel()
         helpTimer = null
         helpWait = null
+        if (!landed) {
+            helpWaitBrushOn = false
+            helpWaitLanded = null
+            helpWaitFlashing = false
+        }
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         runHelpReply(wait.message, style)
@@ -1171,7 +1210,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (wait.interrupted) return
         helpTimer?.cancel()
         helpTimer = null
-        helpWait = wait.copy(interruptedAt = System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        helpWait = wait.copy(interruptedAt = now)
+        // 笔刷顿住、变灰往回收、淡掉（约 0.8 秒），之后不再画。
+        scope.launch {
+            delay(900)
+            if (helpWait?.interruptedAt == now) helpWaitBrushOn = false
+        }
     }
 
     fun cancelHelpWait() {
@@ -1179,6 +1224,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         helpTimer?.cancel()
         helpTimer = null
         helpWait = null
+        helpWaitBrushOn = false
+        helpWaitLanded = null
+        helpWaitFlashing = false
     }
 
     private fun runHelpReply(message: String, override: StylePreset?) {
@@ -1521,6 +1569,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         host.commit(text)
         recordEdit(text, "", ResultUse.INSERTED)
     }
+
+    /** 键盘按键的轻震（iOS keyFeedback(for: .space)）：替换键滚过去、点了用过的功能。 */
+    fun keyFeedback() = host.feedback()
 
     fun copyResult() {
         val text = shownResultText ?: return
