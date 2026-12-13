@@ -18,8 +18,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -47,44 +45,61 @@ internal object Motion {
     private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     /** 进下一页。[slide]：滑动的距离（30dp 换成的像素）。 */
-    fun forward(slide: Int): ContentTransform =
-        (slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide } +
-            fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing))) togetherWith
-            (slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
-                fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing))) using null
+    fun forward(slide: Int): ContentTransform = transform(
+        slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide } +
+            fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing)),
+        slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
+            fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing)),
+    )
 
     /** 返回：进下一页反过来。 */
-    fun backward(slide: Int): ContentTransform =
-        (slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
-            fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing))) togetherWith
-            (slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide } +
-                fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing))) using null
+    fun backward(slide: Int): ContentTransform = transform(
+        slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
+            fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing)),
+        slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide } +
+            fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing)),
+    )
 
     /** 返回手势：下面那页垫在底下，当前页在上面往右、缩小、淡出（淡出放在后面，手指刚动时还看得清）。 */
-    fun gestureBack(slide: Int): ContentTransform =
-        ((slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
-            fadeIn(tween(AXIS, easing = LinearOutSlowInEasing), initialAlpha = 0.4f)) togetherWith
-            (slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide * 2 } +
-                scaleOut(tween(AXIS, easing = FastOutSlowInEasing), targetScale = 0.9f) +
-                fadeOut(tween(AXIS, easing = FastOutLinearInEasing)))).apply { targetContentZIndex = -1f } using null
+    fun gestureBack(slide: Int): ContentTransform = transform(
+        slideInHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { -slide } +
+            fadeIn(tween(AXIS, easing = LinearOutSlowInEasing), initialAlpha = 0.4f),
+        slideOutHorizontally(tween(AXIS, easing = FastOutSlowInEasing)) { slide * 2 } +
+            scaleOut(tween(AXIS, easing = FastOutSlowInEasing), targetScale = 0.9f) +
+            fadeOut(tween(AXIS, easing = FastOutLinearInEasing)),
+        zIndex = -1f,
+    )
 
     /** 换底部标签。 */
-    fun fadeThrough(): ContentTransform =
-        (fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing)) +
-            scaleIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing), initialScale = 0.92f)) togetherWith
-            fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing)) using null
+    fun fadeThrough(): ContentTransform = transform(
+        fadeIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing)) +
+            scaleIn(tween(FADE_IN, delayMillis = FADE_OUT, easing = LinearOutSlowInEasing), initialScale = 0.92f),
+        fadeOut(tween(FADE_OUT, easing = FastOutLinearInEasing)),
+    )
 
-    /** 盖上来：升起六分之一屏高、淡入；下面那页一直留着，等升完再拿掉。 */
-    fun sheetUp(): ContentTransform =
-        (slideInVertically(tween(350, easing = EmphasizedDecelerate)) { it / 6 } +
-            fadeIn(tween(200, easing = LinearOutSlowInEasing))) togetherWith
-            ExitTransition.KeepUntilTransitionsFinished using null
+    /**
+     * 盖上来：升起六分之一屏高、淡入；下面那页一直留着，等升完再拿掉。
+     * 「留着」用一个看不出来的淡出（到 0.999）撑满 350ms：Compose 的 KeepUntilTransitionsFinished 不对外。
+     */
+    fun sheetUp(): ContentTransform = transform(
+        slideInVertically(tween(SHEET_IN, easing = EmphasizedDecelerate)) { it / 6 } +
+            fadeIn(tween(200, easing = LinearOutSlowInEasing)),
+        fadeOut(tween(SHEET_IN), targetAlpha = 0.999f),
+    )
 
     /** 关掉盖上来的页：下面那页马上露出来，盖着的降下去、淡出。 */
-    fun sheetDown(): ContentTransform =
-        (EnterTransition.None togetherWith
-            (slideOutVertically(tween(250, easing = EmphasizedAccelerate)) { it / 6 } +
-                fadeOut(tween(200, easing = FastOutLinearInEasing)))).apply { targetContentZIndex = -1f } using null
+    fun sheetDown(): ContentTransform = transform(
+        EnterTransition.None,
+        slideOutVertically(tween(250, easing = EmphasizedAccelerate)) { it / 6 } +
+            fadeOut(tween(200, easing = FastOutLinearInEasing)),
+        zIndex = -1f,
+    )
+
+    private const val SHEET_IN = 350
+
+    /** 不带大小动画（页面都是满屏，换页时不用量大小）。 */
+    private fun transform(enter: EnterTransition, exit: ExitTransition, zIndex: Float = 0f) =
+        ContentTransform(enter, exit, zIndex, sizeTransform = null)
 }
 
 /** 30dp 换成像素：左右滑动的距离。 */
