@@ -70,22 +70,16 @@ jobs:
               curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
             done
           done
-          # T130：X-ASR 的 sherpa-onnx 转换版在 Hugging Face / hf-mirror 上有没有逐个文件能下的仓库（GitHub Release 只有 tar.bz2）。
+          # T130：X-ASR 的 sherpa-onnx 转换版（sherpa-onnx 作者的 csukuangfj2 账号）在 Hugging Face / hf-mirror 上的文件、大小、sha256。
+          X=csukuangfj2/sherpa-onnx-x-asr-zipformer-transducer-zh-en-punct-int8-2026-06-03
           for host in https://huggingface.co https://hf-mirror.com; do
-            for q in "author=csukuangfj&search=x-asr" "search=x-asr" "search=X-ASR-zh-en"; do
-              echo "== $host/api/models?$q"
-              curl -sL -m 30 "$host/api/models?$q&limit=50" | python3 -c 'import json,sys; [print(m.get("id")) for m in json.load(sys.stdin)]' || echo "fail"
+            echo "== $host/api/models/$X/tree/main"
+            curl -sL -m 30 "$host/api/models/$X/tree/main?recursive=true" \
+              | python3 -c 'import json,sys; [print(f.get("path"), f.get("size"), (f.get("lfs") or {}).get("oid", f.get("oid"))) for f in json.load(sys.stdin)]' || echo "fail"
+            for f in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.onnx joiner-epoch-99-avg-1.int8.onnx tokens.txt; do
+              curl -sIL -m 30 -o /dev/null -w "%{http_code} $host/$X/resolve/main/$f\n" "$host/$X/resolve/main/$f" || echo "fail $f"
             done
           done
-          X=sherpa-onnx-x-asr-zipformer-transducer-zh-en-punct-int8-2026-06-03
-          for base in "https://huggingface.co/csukuangfj/$X/resolve/main" "https://hf-mirror.com/csukuangfj/$X/resolve/main" \
-                      "https://huggingface.co/k2-fsa/$X/resolve/main" "https://huggingface.co/GilgameshWind/X-ASR-zh-en/resolve/main" \
-                      "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$X.tar.bz2#"; do
-            for f in encoder-epoch-99-avg-1.int8.onnx tokens.txt; do
-              curl -sIL -m 30 -o /dev/null -w "%{http_code} $base/$f\n" "${base%#}$([ "${base: -1}" = "#" ] || echo "/$f")" || echo "fail $base/$f"
-            done
-          done
-          curl -sL -m 30 "https://huggingface.co/api/models/GilgameshWind/X-ASR-zh-en/tree/main?recursive=true" | head -c 3000; echo
       # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析，不成功就绕过缓存最多再试两次（NDK 下载断了也在这里重试）。
       - name: Resolve Gradle plugins
         working-directory: android
