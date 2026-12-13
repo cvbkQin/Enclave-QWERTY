@@ -308,6 +308,21 @@ for mode in light dark; do
   }
   swipe_demo "张伟" Words $((w * 5 / 6)) last "$mode-117-words-swipe" "$mode-118-words-deleted" "$mode-119-words-undone"
   swipe_demo "我在开会" Phrases $((w * 3 / 5)) first "$mode-120-phrases-swipe" "$mode-121-phrases-deleted" ""
+  # 07 T128 测试工具页（02 12-13 定稿）：223 有按键耗时（示例数据）、224 清空后没数据、225 滑到底点「重新部署」拍部署中。
+  # 拍完等部署做完（最多 3 分钟）再往下，免得下一个 am start -S 把部署进程杀在一半。
+  shot "$mode-223-test-tools" --es enclave.route TestTools --es enclave.demoMetrics data
+  shot "$mode-224-test-tools-empty" --es enclave.route TestTools --es enclave.demoMetrics clear
+  adb shell am start -W -S -n "$ACT" --es enclave.route TestTools --es enclave.demoMetrics data >/dev/null
+  sleep 3
+  adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
+  sleep 1
+  at=$(node_center "重新部署")
+  if [ -n "$at" ]; then
+    adb shell input tap ${at% *} ${at#* }
+    sleep 1
+    adb exec-out screencap -p > "$OUT/$mode-225-test-tools-deploying.png"
+    for _ in $(seq 1 36); do [ -n "$(node_center "已部署")" ] && break; sleep 5; done
+  fi
   # 07（12-09）：桌面图标和版本号。系统「应用信息」页顶上是图标，滑到底是版本（应显示 0.1_N）；
   # 再回桌面、从底部上滑打开应用列表，看自适应图标裁成圆形后的样子。
   adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" >/dev/null

@@ -469,7 +469,7 @@
     <string name="settings_feedback_footer">闪退和无响应的记录只存在手机上。</string>
     <string name="settings_test_tools">测试工具</string>
     <string name="settings_test_tools_footer">只在开发版显示。</string>
-    <string name="settings_test_tools_sub">试打、按键耗时、重新部署</string>
+    <string name="settings_test_tools_sub">打字速度、试打、重新部署</string>
     <string name="settings_test_badge">测试</string>
     <string name="language_title">语言</string>
     <string name="language_system">跟随系统</string>

@@ -469,7 +469,7 @@
     <string name="settings_feedback_footer">クラッシュと応答なしの記録はスマートフォンにだけ保存します。</string>
     <string name="settings_test_tools">テストツール</string>
     <string name="settings_test_tools_footer">開発版でのみ表示されます。</string>
-    <string name="settings_test_tools_sub">試し入力・キーの所要時間・再作成</string>
+    <string name="settings_test_tools_sub">入力の速さ・試し入力・再作成</string>
     <string name="settings_test_badge">テスト</string>
     <string name="language_title">言語</string>
     <string name="language_system">システム</string>

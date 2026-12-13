@@ -968,6 +968,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         fun metricsFile(context: android.content.Context) = File(context.filesDir, "metrics/keyboard.txt")
 
+        /** 测试工具「清空记录」：App 和键盘在同一个进程，键盘开着时内存里的记录也清掉，不然收起键盘又写回去。 */
+        fun clearMetrics(context: android.content.Context) {
+            active?.metrics?.clear()
+            metricsFile(context).delete()
+        }
+
         /** 现在的输入法服务实例（同一进程里只有一个），仪器测试用。 */
         @VisibleForTesting
         @Volatile

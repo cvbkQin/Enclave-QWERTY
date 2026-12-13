@@ -485,7 +485,7 @@ settings_feedback	反馈	-	-
 settings_feedback_footer	闪退和无响应的记录只存在手机上。	Crash and freeze records stay on your phone.	クラッシュと応答なしの記録はスマートフォンにだけ保存します。
 settings_test_tools	测试工具	-	-
 settings_test_tools_footer	只在开发版显示。	Shown only in development builds.	開発版でのみ表示されます。
-settings_test_tools_sub	试打、按键耗时、重新部署	Test typing, key timing, redeploy	試し入力・キーの所要時間・再作成
+settings_test_tools_sub	打字速度、试打、重新部署	Typing speed, test typing, redeploy	入力の速さ・試し入力・再作成
 settings_test_badge	测试	-	-
 language_title	语言	-	-
 language_system	跟随系统	System	システム

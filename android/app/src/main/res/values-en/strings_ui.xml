@@ -469,7 +469,7 @@
     <string name="settings_feedback_footer">Crash and freeze records stay on your phone.</string>
     <string name="settings_test_tools">Test tools</string>
     <string name="settings_test_tools_footer">Shown only in development builds.</string>
-    <string name="settings_test_tools_sub">Test typing, key timing, redeploy</string>
+    <string name="settings_test_tools_sub">Typing speed, test typing, redeploy</string>
     <string name="settings_test_badge">Test</string>
     <string name="language_title">Language</string>
     <string name="language_system">System</string>

@@ -8,29 +8,13 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.ime.EnclaveImeService
+import cn.enclavekb.enclave.ime.KeyMetrics
 import cn.enclavekb.enclave.dicts.ExtDictStore
-import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.ui.AppLanguage
@@ -44,11 +28,9 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * 主 App（07-6）：首页、键盘、设置三个标签页，照 iOS 0.98 的设置 App；第一次打开、输入法还没启用时先进启用引导。
- * P0 的部署、试打、按键耗时那一页留作「测试工具」（设置 → 诊断里进），07 和 CI 还在用。
+ * 「测试工具」页（设置页最下面，只在开发版有）是 ui/TestToolsScreen.kt：打字速度、试打、词库部署三张卡（T128）。
  */
 class MainActivity : ComponentActivity() {
-    private val deployer get() = Deploy.deployer
-    private var metricsText by mutableStateOf("")
     /** App 开着时又收到的打开请求（键盘「去配置」等）。 */
     private var link by mutableStateOf<cn.enclavekb.enclave.ui.AppLink?>(null)
 
@@ -70,6 +52,14 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoAi", false)) cn.enclavekb.enclave.aiapp.DemoData.seedAi()
         // 只有 debug 包（07-8，02 复查 #252）：润色接口「最近 20 次」放一组成功、慢、失败都有的记录（mixed），截完清掉（clear）。
         if (BuildConfig.DEBUG) intent.getStringExtra("enclave.demoRecent")?.let { cn.enclavekb.enclave.aiapp.DemoData.seedRecent(it == "mixed") }
+        // 只有 debug 包（T128）：测试工具页截图放一份示例按键耗时（data），或清空（clear）拍没数据的样子。
+        if (BuildConfig.DEBUG) when (intent.getStringExtra("enclave.demoMetrics")) {
+            "data" -> KeyMetrics.Summary(
+                count = 327, engineMedianMs = 6.2, engineP95Ms = 11.0, totalMedianMs = 18.3, totalP95Ms = 31.0,
+                engineReadyMs = 412.0, firstCandidatesMs = 530.0, totalP90Ms = 27.0, totalMaxMs = 64.0,
+            ).write(EnclaveImeService.metricsFile(this))
+            "clear" -> EnclaveImeService.clearMetrics(this)
+        }
         // 只有 debug 包：截图脚本放一份假的手指习惯，看「按键判定」页的格子（07-4）。
         if (BuildConfig.DEBUG && intent.getBooleanExtra("enclave.demoTouch", false)) cn.enclavekb.enclave.ui.seedDemoTouchCalibration()
         // 只有 debug 包：截图脚本放一份假的双拼练习记录，看练习首页的统计、老按错的、进度（07-4）。
@@ -131,14 +121,8 @@ class MainActivity : ComponentActivity() {
             EnclaveTheme {
                 AppRoot(startRoute = start ?: firstSetup, initialTab = intent.getStringExtra(EXTRA_TAB), welcome = welcome, link = link) { back ->
                     Page(stringResource(R.string.test_tools_title), back) {
-                        val state by RimeDeployer.state.collectAsState()
-                        TestToolsScreen(
-                            deploy = deployText(state),
-                            deploying = state is RimeDeployer.State.Copying || state is RimeDeployer.State.Building,
-                            progress = (state as? RimeDeployer.State.Copying)?.let { it.done.toFloat() / it.total.coerceAtLeast(1) },
-                            metrics = metricsText,
+                        cn.enclavekb.enclave.ui.TestToolsScreen(
                             onRedeploy = { Deploy.deployNow() },
-                            onRefreshMetrics = ::refreshMetrics,
                             onOpenImeSettings = { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                             onPickIme = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },
                         )
@@ -169,28 +153,12 @@ class MainActivity : ComponentActivity() {
         Deploy.ensureCurrent()
         ExtDictStore.autoUpdateIfDue()
         ResumeTick.value++
-        refreshMetrics()
     }
 
     // 系统的输入法选择框关掉时不走 onResume，靠焦点变化刷新「是否默认输入法」。
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) ResumeTick.value++
-    }
-
-    private fun refreshMetrics() {
-        val file = EnclaveImeService.metricsFile(this)
-        metricsText = if (file.exists()) file.readText().trim() else "还没有数据：切到飞地输入法打几个字，收起键盘后回来看。"
-    }
-
-    private fun deployText(state: RimeDeployer.State): String = when (state) {
-        RimeDeployer.State.Idle ->
-            if (deployer.isDeployed) "词库已部署（${deployer.deployedVersion}${deployer.lastDeployMillis?.let { "，用时 $it ms" } ?: ""}）"
-            else "词库还没部署"
-        is RimeDeployer.State.Copying -> "正在拷贝词库文件 ${state.done}/${state.total}…"
-        RimeDeployer.State.Building -> "正在部署词库…"
-        is RimeDeployer.State.Done -> "词库已部署（${state.version}，用时 ${state.millis} ms）"
-        is RimeDeployer.State.Failed -> "部署失败：${state.code ?: "词库编译失败"}"
     }
 
     /**
@@ -223,46 +191,5 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TestToolsScreen(
-    deploy: String,
-    deploying: Boolean,
-    progress: Float?,
-    metrics: String,
-    onRedeploy: () -> Unit,
-    onRefreshMetrics: () -> Unit,
-    onOpenImeSettings: () -> Unit,
-    onPickIme: () -> Unit,
-) {
-    var text by remember { mutableStateOf("") }
-    Column(
-        Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(deploy)
-        if (deploying) {
-            if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            else LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-        OutlinedButton(
-            onClick = onRedeploy, enabled = !deploying, modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        ) { Text("重新部署") }
-        Text("1. 在系统设置里打开「飞地输入法」。\n2. 切换到飞地输入法。\n3. 在下面的框里试着打字。")
-        Button(onClick = onOpenImeSettings, modifier = Modifier.fillMaxWidth()) { Text("打开输入法设置") }
-        Button(onClick = onPickIme, modifier = Modifier.fillMaxWidth()) { Text("切换输入法") }
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("试打") },
-        )
-        Text("按键耗时", style = MaterialTheme.typography.titleMedium)
-        Text(metrics)
-        OutlinedButton(onClick = onRefreshMetrics, modifier = Modifier.fillMaxWidth()) { Text("刷新耗时") }
-        VoiceSetupSection()
     }
 }

@@ -24,6 +24,24 @@ class KeyMetricsTest {
     }
 
     @Test
+    fun p90MaxAndFileRoundTrip() {
+        val m = KeyMetrics()
+        (1L..100L).shuffled().forEach { m.record(it * 100_000L, it * 1_000_000L) }
+        m.engineReadyNs = 250_000_000L
+        val s = m.summary()
+        assertEquals(90.0, s.totalP90Ms, 1e-9)
+        assertEquals(100.0, s.totalMaxMs, 1e-9)
+        val back = KeyMetrics.Summary.decode(s.encode())
+        assertEquals(s, back)
+        assertEquals(null, back!!.firstCandidatesMs)
+        // 老版本存的是一行文字：读不懂就当没有数据。
+        assertEquals(null, KeyMetrics.Summary.decode(s.format()))
+        m.clear()
+        assertEquals(0, m.count)
+        assertEquals(null, m.engineReadyNs)
+    }
+
+    @Test
     fun x11Keys() {
         assertEquals(0x61, X11Keys.letter('a'))
         assertEquals(0x7a, X11Keys.letter('z'))

@@ -239,7 +239,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                             }
                             progress = null
                             installed = SenseVoiceModel.isInstalled(filesDir)
-                            // 暂停、空间不够、别的错各给一句（照 07-7 的 VoiceSetupSection）。
+                            // 暂停、空间不够、别的错各给一句（照 07-7 原来测试工具页里的语音设置）。
                             status = result.fold({ downloadDone }, { e ->
                                 when (e) {
                                     is ModelInstaller.CancelledException -> downloadPaused
