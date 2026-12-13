@@ -267,6 +267,19 @@ class MotionRecordingTest {
         SystemClock.sleep(2500)
     }
 
+    /**
+     * 让本进程的 ValueAnimator 认到「系统动画开着」（AiController.fullMotion 看它）：进程起来时读过一次缩放（那时 CI 是 0），
+     * 之后只在有窗口会话时收到改动通知；setUp 改成 1 时还没有窗口，就一直是 0（第二次录屏里执行中没有流光、帮回没有笔刷）。
+     * 键盘窗口出来以后再改一次。
+     */
+    private fun kickAnimatorScale() {
+        shell("settings put global animator_duration_scale 0.5")
+        SystemClock.sleep(400)
+        shell("settings put global animator_duration_scale 1")
+        waitFor("系统动画开着", 5_000) { android.animation.ValueAnimator.areAnimatorsEnabled().takeIf { it } }
+        SystemClock.sleep(300)
+    }
+
     // MARK: 键盘里的几段
 
     private fun keyboardClips(mode: String) {
@@ -278,6 +291,7 @@ class MotionRecordingTest {
                 service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = fakeHttp) }
             }
             waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
+            kickAnimatorScale()
             try {
                 // 润色：收起时点（快速模式，键上执行中、绿勾、扫光，结果直接换掉输入框）。
                 reset(scenario, service)
@@ -457,17 +471,12 @@ class MotionRecordingTest {
                 SystemClock.sleep(1000)
                 tap(find(root, "语言") { text(it, "语言") })
                 SystemClock.sleep(1300)
-                // 从左边缘往右拖（返回手势），拖到 30% 停一下、拖回去松开（取消）；再拖到 60% 松开（返回）。
-                val y = dm.heightPixels * 0.5f
-                touch(MotionEvent.ACTION_DOWN, 2f, y)
-                drag(2f, y, dm.widthPixels * 0.3f, 0f, 500)
-                SystemClock.sleep(500)
-                drag(2f + dm.widthPixels * 0.3f, y, -dm.widthPixels * 0.29f, 0f, 400)
-                touch(MotionEvent.ACTION_UP, 2f + dm.widthPixels * 0.01f, y)
-                SystemClock.sleep(1000)
-                touch(MotionEvent.ACTION_DOWN, 2f, y)
-                drag(2f, y, dm.widthPixels * 0.6f, 0f, 600)
-                touch(MotionEvent.ACTION_UP, 2f + dm.widthPixels * 0.6f, y)
+                // 返回手势（全面屏手势导航，从左边缘往右拖）：注入的触摸系统不认作返回手势，用 shell input swipe。
+                // 先拖一小段松开（不到返回的距离，页面跟着动一下又回来），再慢慢拖过一半松开（返回）。
+                val y = (dm.heightPixels * 0.5f).toInt()
+                shell("input swipe 1 $y ${(dm.widthPixels * 0.1f).toInt()} $y 700")
+                SystemClock.sleep(1200)
+                shell("input swipe 1 $y ${(dm.widthPixels * 0.65f).toInt()} $y 1200")
             }
         }
         // C3 AI 页：关掉、打开「在键盘上显示润色键」「在键盘上显示问答键」，下面几行收起、联网一组变淡。
@@ -479,11 +488,15 @@ class MotionRecordingTest {
             SystemClock.sleep(1500)
             val dm = context.resources.displayMetrics
             val switchX = dm.widthPixels - 44 * density
+            // 开关在行的右边；开关前后上面几行收起、展开，行会挪：每次点之前重新找。
+            fun toggle(title: String) {
+                val row = find(root, title) { text(it, title) }
+                tap(Rect(switchX - 1, row.center.y - 1, switchX + 1, row.center.y + 1))
+            }
             rec("C3-ai-page-$mode", 1200) {
-                val polish = find(root, "润色开关") { text(it, "在键盘上显示润色键") }
-                tap(Rect(switchX - 1, polish.center.y - 1, switchX + 1, polish.center.y + 1))
+                toggle("在键盘上显示润色键")
                 SystemClock.sleep(1400)
-                tap(Rect(switchX - 1, polish.center.y - 1, switchX + 1, polish.center.y + 1))
+                toggle("在键盘上显示润色键")
                 SystemClock.sleep(1400)
                 var answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
                 if (answer.center.y > dm.heightPixels * 0.7f) {
@@ -498,11 +511,13 @@ class MotionRecordingTest {
                     SystemClock.sleep(800)
                     answer = find(root, "问答开关") { text(it, "在键盘上显示问答键") }
                 }
-                tap(Rect(switchX - 1, answer.center.y - 1, switchX + 1, answer.center.y + 1))
+                toggle("在键盘上显示问答键")
                 SystemClock.sleep(1400)
-                tap(Rect(switchX - 1, answer.center.y - 1, switchX + 1, answer.center.y + 1))
+                toggle("在键盘上显示问答键")
             }
         }
+        // 万一点错了行：几个开关都回到默认（下一轮深色要用润色键）。
+        runBlocking { for (k in listOf("polishEnabled", "answerEnabled", "separateAnswer")) AiServices.setNow(k, null) }
     }
 
     companion object {
