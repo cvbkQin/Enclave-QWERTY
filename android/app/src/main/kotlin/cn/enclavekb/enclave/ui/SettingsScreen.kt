@@ -15,6 +15,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import cn.enclavekb.enclave.BuildConfig
 import androidx.compose.runtime.rememberCoroutineScope
 import cn.enclavekb.enclave.voice.ModelInstaller
 import cn.enclavekb.enclave.voice.VoiceRecorder
@@ -39,7 +45,7 @@ import cn.enclavekb.enclave.diag.Diagnostics
 import cn.enclavekb.enclave.settings.Appearance
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
-import cn.enclavekb.enclave.voice.SenseVoiceModel
+import cn.enclavekb.enclave.voice.VoiceModel
 
 const val PRIVACY_URL = "https://enclavekb.cn/privacy"
 
@@ -152,8 +158,32 @@ fun LanguageScreen(onBack: () -> Unit) {
 }
 
 /**
- * 语音输入（02 意见改成分组列表）：麦克风、识别模型两行，下面下载 / 导入；导入步骤写在按钮下面灰字。
- * 下载、导入、校验用 07-3 的 ModelInstaller。模型署名照 05 要求放在这一页（一行，全文在「关于」）。
+ * 只给 debug 截图用（scripts/android-screenshots.sh 的 enclave.demoVoice=downloading）：进语音页时假装打勾的模型正下到这么多字节，
+ * 拍「正在下载」那张（02 T130 图 B）。不真的下载。
+ */
+internal var demoVoiceDownloaded: Long? = null
+
+/** 只给 debug 截图用，见 MainActivity 的 enclave.demoVoice。占位文件是稀疏文件，不真占空间；键盘这时用不了本地语音，截完要 none。 */
+internal fun seedDemoVoice(context: android.content.Context, mode: String) {
+    val filesDir = context.filesDir
+    VoiceModel.entries.forEach { it.dir(filesDir).deleteRecursively() }
+    VoiceModel.choose(filesDir, VoiceModel.XASR)
+    demoVoiceDownloaded = if (mode == "downloading") 73_000_000L else null
+    val fake = when (mode) {
+        "sensevoice" -> listOf(VoiceModel.SENSE_VOICE)
+        "installed" -> VoiceModel.entries
+        else -> emptyList()
+    }
+    for (m in fake) {
+        m.dir(filesDir).mkdirs()
+        m.files.forEach { f -> java.io.RandomAccessFile(m.file(filesDir, f.name), "rw").use { it.setLength(f.size) } }
+    }
+}
+
+/**
+ * 语音输入（02 意见改成分组列表）：麦克风一行；「识别模型」一组两行打勾（T130，02 12-13 定稿，design/android-对齐/识别模型/）；
+ * 下面下载 / 导入（对打勾的那个），导入步骤写在按钮下面灰字。下载、导入、校验用 07-3 的 ModelInstaller。
+ * 模型署名照 05 要求放在这一页（跟着打勾的模型，一行；全文在「关于」）。
  */
 @Composable
 fun VoiceScreen(onBack: () -> Unit) {
@@ -162,11 +192,17 @@ fun VoiceScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
     var hasMic by remember(tick) { mutableStateOf(VoiceRecorder.hasPermission(context)) }
-    var installed by remember { mutableStateOf(SenseVoiceModel.isInstalled(filesDir)) }
+    // T130：打勾的模型（默认 X-ASR）存在 voice/model-choice.txt，键盘那边（:voice 进程）也读它；按钮、导入说明、删除都对打勾的那个。
+    var chosen by remember { mutableStateOf(VoiceModel.chosen(filesDir)) }
+    fun scanInstalled() = VoiceModel.entries.filter { it.isInstalled(filesDir) }.toSet()
+    var installedModels by remember { mutableStateOf(scanInstalled()) }
+    val installed = chosen in installedModels
+    // 正在下的那个模型和进度（下的时候改勾，进度条还跟着原来那行）。
+    var downloadingModel by remember { mutableStateOf<VoiceModel?>(null) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
-    val installer = remember { ModelInstaller(filesDir) }
-    DisposableEffect(Unit) { onDispose { installer.cancelled = true } }
+    val installers = remember { VoiceModel.entries.associateWith { ModelInstaller(filesDir, it) } }
+    DisposableEffect(Unit) { onDispose { installers.values.forEach { it.cancelled = true } } }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hasMic = it }
     val importing = stringResource(R.string.voice_importing)
     val importDone = stringResource(R.string.voice_import_done)
@@ -178,45 +214,88 @@ fun VoiceScreen(onBack: () -> Unit) {
     val downloadingMb = stringResource(R.string.voice_downloading_mb)
     val downloadPaused = stringResource(R.string.voice_download_paused)
     val noSpace = stringResource(R.string.voice_no_space)
+    val separator = stringResource(R.string.dp_list_separator).let { if (it == ",") ", " else it }
+    if (BuildConfig.DEBUG) {
+        LaunchedEffect(Unit) {
+            demoVoiceDownloaded?.let { done ->
+                val total = chosen.totalSize
+                downloadingModel = chosen
+                progress = done.toFloat() / total
+                status = downloadingMb.format((done / 1_000_000).toString(), (total / 1_000_000).toString())
+            }
+        }
+    }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        val model = chosen
+        val installer = installers.getValue(model)
         scope.launch {
             status = importing
             val names = withContext(Dispatchers.IO) {
                 uris.mapNotNull { uri -> runCatching { installer.import(uri.toString()) { context.contentResolver.openInputStream(uri)!! } }.getOrNull() }
             }
-            installed = SenseVoiceModel.isInstalled(filesDir)
+            installedModels = scanInstalled()
             status = when {
-                installed -> importDone
+                model.isInstalled(filesDir) -> importDone
                 names.isEmpty() -> importWrong
                 else -> importPartial.format(
-                    SenseVoiceModel.files.map { it.name }.filterNot { java.io.File(SenseVoiceModel.dir(filesDir), it).isFile }.joinToString("、"),
+                    model.files.map { it.name }.filterNot { model.file(filesDir, it).isFile }.joinToString(separator),
                 )
             }
         }
     }
-    val megabytes = (SenseVoiceModel.totalSize / 1_000_000).toString()
+    fun choose(m: VoiceModel) {
+        if (m == chosen) return
+        VoiceModel.choose(filesDir, m)
+        chosen = m
+        // 上一个模型的「下载完成」「导入完成」这类话不带到新勾的这个；正在下的照样显示。
+        if (downloadingModel == null) status = null
+    }
+    // 打勾的没下、另一个下了：组脚点名键盘先用哪个（和 VoiceModel.active() 的规则一样）。
+    val fallback = VoiceModel.entries.firstOrNull { it != chosen && it in installedModels }
+        ?.takeIf { !installed }
+        ?.let { stringResource(R.string.voice_model_fallback, chosen.title, it.title) }
     // 整页是安卓独有的：顶栏标题带大号的安卓独有角标，介绍下面一行说为什么；页里的各行不再一行行标（02 AB3）。
     Page(stringResource(R.string.voice_title), onBack, androidOnly = true) {
-        Note(stringResource(R.string.voice_intro, megabytes))
+        Note(stringResource(R.string.voice_intro))
         AndroidOnlyNote(stringResource(R.string.android_only_voice))
-        Group(footer = status) {
+        Group {
             SettingRow(
                 stringResource(R.string.voice_mic),
                 value = stringResource(if (hasMic) R.string.voice_mic_allowed else R.string.voice_mic_not_allowed),
                 chevron = !hasMic,
                 onClick = if (hasMic) null else ({ askMic.launch(Manifest.permission.RECORD_AUDIO) }),
             )
-            RowDivider()
-            SettingRow(
-                stringResource(R.string.voice_model),
-                value = when {
-                    progress != null -> "${((progress ?: 0f) * 100).toInt()}%"
-                    installed -> stringResource(R.string.voice_model_installed, sizeText(SenseVoiceModel.totalSize))
-                    else -> stringResource(R.string.voice_model_none)
-                },
-            )
-            progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) }
+        }
+        Group(header = stringResource(R.string.voice_model), footer = status ?: fallback) {
+            VoiceModel.entries.forEachIndexed { i, m ->
+                if (i > 0) RowDivider()
+                val rowProgress = progress?.takeIf { downloadingModel == m }
+                SettingRow(
+                    m.title,
+                    subtitle = stringResource(
+                        when (m) {
+                            VoiceModel.XASR -> R.string.voice_model_xasr_desc
+                            VoiceModel.SENSE_VOICE -> R.string.voice_model_sensevoice_desc
+                        },
+                    ),
+                    value = when {
+                        rowProgress != null -> "${(rowProgress * 100).toInt()}%"
+                        m in installedModels -> stringResource(R.string.voice_model_downloaded)
+                        else -> stringResource(R.string.voice_model_size, Math.round(m.totalSize / 1e6).toString())
+                    },
+                    chevron = false,
+                    onClick = { choose(m) },
+                ) {
+                    // 没勾的行也留 24dp 的勾位，两行的值右边对齐（02 图上第 3 条）。
+                    Box(Modifier.size(24.dp)) {
+                        if (m == chosen) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                rowProgress?.let { p ->
+                    LinearProgressIndicator({ p }, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
+                }
+            }
         }
         if (!installed) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -224,7 +303,10 @@ fun VoiceScreen(onBack: () -> Unit) {
                     enabled = progress == null,
                     modifier = Modifier.weight(1f),
                     onClick = {
+                        val model = chosen
+                        val installer = installers.getValue(model)
                         scope.launch {
+                            downloadingModel = model
                             progress = 0f
                             status = downloading
                             val result = withContext(Dispatchers.IO) {
@@ -238,7 +320,8 @@ fun VoiceScreen(onBack: () -> Unit) {
                                 }
                             }
                             progress = null
-                            installed = SenseVoiceModel.isInstalled(filesDir)
+                            downloadingModel = null
+                            installedModels = scanInstalled()
                             // 暂停、空间不够、别的错各给一句（照 07-7 原来测试工具页里的语音设置）。
                             status = result.fold({ downloadDone }, { e ->
                                 when (e) {
@@ -254,19 +337,32 @@ fun VoiceScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.voice_import))
                 }
             }
-            Note(stringResource(R.string.voice_import_steps, SenseVoiceModel.NAME), small = true)
+            Note(
+                stringResource(
+                    R.string.voice_import_steps,
+                    chosen.repo,
+                    chosen.files.joinToString(separator) { it.name },
+                    chosen.files.size.toString(),
+                ),
+                small = true,
+            )
         } else {
             Group {
                 ActionRow(stringResource(R.string.voice_delete), destructive = true) {
-                    installer.delete()
-                    installed = false
+                    installers.getValue(chosen).delete()
+                    installedModels = scanInstalled()
                     status = null
+                    // 删了打勾的、另一个下好了：自动改勾另一个，免得删完还要回来改（02 图上第 4 条）。
+                    VoiceModel.entries.firstOrNull { it != chosen && it in installedModels }?.let { choose(it) }
                 }
             }
         }
         // 07-8：本地还是云端（用户自己的 Key）。
         cn.enclavekb.enclave.aiapp.CloudVoiceSection()
-        // 05 定的一行（12-07）：下载页留模型名和作者，完整署名和许可全文在「关于」。
-        Note(stringResource(R.string.voice_attribution_short), small = true)
+        // 05 定的一行（12-07；X-ASR 的 12-13，05 审核意见第 12 节）：下载页留模型名和作者，完整署名和许可全文在「关于」。
+        Note(
+            stringResource(if (chosen == VoiceModel.XASR) R.string.voice_attribution_short_xasr else R.string.voice_attribution_short),
+            small = true,
+        )
     }
 }

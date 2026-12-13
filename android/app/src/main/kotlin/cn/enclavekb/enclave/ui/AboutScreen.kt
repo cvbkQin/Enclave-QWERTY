@@ -63,6 +63,11 @@ fun AboutScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             val tatoebaText = stringResource(R.string.attribution_tatoeba)
             SettingRow(tatoeba, value = "CC BY 2.0 FR", onClick = { push(Route.LicenseText(tatoeba, null, tatoebaText)) })
             RowDivider()
+            // T130：默认本地语音换成 X-ASR（Apache-2.0），署名照 05 审核意见第 12 节；SenseVoice 留作备选，署名照旧。
+            val xasr = stringResource(R.string.about_thanks_xasr)
+            val xasrText = stringResource(R.string.attribution_xasr)
+            SettingRow(xasr, value = "Apache-2.0", onClick = { push(Route.LicenseText(xasr, "licenses/voice/x-asr-LICENSE.txt", xasrText)) })
+            RowDivider()
             val sensevoice = stringResource(R.string.about_thanks_sensevoice)
             val sensevoiceText = stringResource(R.string.attribution_sensevoice)
             SettingRow(sensevoice, value = "FunASR 1.1", onClick = { push(Route.LicenseText(sensevoice, null, sensevoiceText)) })

@@ -15,7 +15,7 @@ import cn.enclavekb.enclave.ime.keyboard.appNameInSentence
 import cn.enclavekb.enclave.ime.keyboard.systemAppName
 import cn.enclavekb.enclave.voice.LocalVoiceBackend
 import cn.enclavekb.enclave.voice.RemoteVoiceBackend
-import cn.enclavekb.enclave.voice.SenseVoiceModel
+import cn.enclavekb.enclave.voice.VoiceModel
 import cn.enclavekb.enclave.voice.VoiceBackend
 import cn.enclavekb.enclave.voice.VoiceError
 import cn.enclavekb.enclave.voice.VoiceRecorder
@@ -119,7 +119,7 @@ class VoiceInput(
             current.close()
             backendInstance = null
         }
-        if (cloud == null && !SenseVoiceModel.isInstalled(context.filesDir)) {
+        if (cloud == null && !VoiceModel.anyInstalled(context.filesDir)) {
             return flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail, appName()))
         }
         if (inCall()) return flash(s(R.string.ime_voice_in_call))

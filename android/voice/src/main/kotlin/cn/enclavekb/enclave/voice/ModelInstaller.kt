@@ -8,11 +8,11 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * 下载或导入 SenseVoice 模型：边写边算 sha256，对上了才改名成正式文件；没对上删掉重来。
+ * 下载或导入一个本地识别模型（[VoiceModel]）：边写边算 sha256，对上了才改名成正式文件；没对上删掉重来。
  * 下载支持断点续传（.part 文件 + Range），换网或退出后再点下载接着下。
  * 所有方法都会阻塞，要在后台线程调用。
  */
-class ModelInstaller(private val filesDir: File) {
+class ModelInstaller(private val filesDir: File, val model: VoiceModel) {
     /** done、total 是字节数，total 是所有文件加起来。 */
     fun interface Progress {
         fun onProgress(file: String, done: Long, total: Long)
@@ -22,10 +22,10 @@ class ModelInstaller(private val filesDir: File) {
 
     fun download(progress: Progress) {
         cancelled = false
-        val dir = SenseVoiceModel.dir(filesDir).apply { mkdirs() }
+        val dir = model.dir(filesDir).apply { mkdirs() }
         checkSpace(dir)
         var before = 0L
-        for (spec in SenseVoiceModel.files) {
+        for (spec in model.files) {
             val target = File(dir, spec.name)
             if (target.isFile && target.length() == spec.size) {
                 before += spec.size
@@ -35,10 +35,10 @@ class ModelInstaller(private val filesDir: File) {
             var lastError: Exception? = null
             rounds@ for (round in 0 until RETRY_DELAYS_MS.size + 1) {
                 if (round > 0) sleepUnlessCancelled(RETRY_DELAYS_MS[round - 1])
-                for (base in SenseVoiceModel.baseUrls) {
+                for (base in model.baseUrls) {
                     try {
                         downloadOne(URL(base + spec.name), spec, target) { done ->
-                            progress.onProgress(spec.name, before + done, SenseVoiceModel.totalSize)
+                            progress.onProgress(spec.name, before + done, model.totalSize)
                         }
                         lastError = null
                         break@rounds
@@ -56,8 +56,8 @@ class ModelInstaller(private val filesDir: File) {
 
     /** 还要下载的字节数（已下好的文件和 .part 里已下的部分不算）。 */
     fun remainingBytes(): Long {
-        val dir = SenseVoiceModel.dir(filesDir)
-        return SenseVoiceModel.files.sumOf { spec ->
+        val dir = model.dir(filesDir)
+        return model.files.sumOf { spec ->
             val target = File(dir, spec.name)
             if (target.isFile && target.length() == spec.size) 0L
             else spec.size - File(dir, spec.name + ".part").let { if (it.isFile) it.length().coerceAtMost(spec.size) else 0L }
@@ -81,7 +81,7 @@ class ModelInstaller(private val filesDir: File) {
         }
     }
 
-    private fun downloadOne(url: URL, spec: SenseVoiceModel.ModelFile, target: File, onBytes: (Long) -> Unit) {
+    private fun downloadOne(url: URL, spec: VoiceModel.ModelFile, target: File, onBytes: (Long) -> Unit) {
         val part = File(target.path + ".part")
         var offset = if (part.isFile) part.length() else 0L
         if (spec.size in 1..<offset) { part.delete(); offset = 0 }
@@ -134,7 +134,7 @@ class ModelInstaller(private val filesDir: File) {
      * 返回认出来的文件名；不认识的文件忽略。
      */
     fun import(name: String, open: () -> InputStream): String? {
-        val dir = SenseVoiceModel.dir(filesDir).apply { mkdirs() }
+        val dir = model.dir(filesDir).apply { mkdirs() }
         val tmp = File(dir, "import-${System.nanoTime()}.part")
         val digest = MessageDigest.getInstance("SHA-256")
         try {
@@ -150,7 +150,7 @@ class ModelInstaller(private val filesDir: File) {
                 }
             }
             val hex = digest.digest().toHex()
-            val spec = SenseVoiceModel.files.firstOrNull { it.sha256 == hex } ?: return null
+            val spec = model.files.firstOrNull { it.sha256 == hex } ?: return null
             val target = File(dir, spec.name)
             target.delete()
             if (!tmp.renameTo(target)) throw IOException("改名失败：$name")
@@ -161,10 +161,10 @@ class ModelInstaller(private val filesDir: File) {
     }
 
     fun delete() {
-        SenseVoiceModel.dir(filesDir).deleteRecursively()
+        model.dir(filesDir).deleteRecursively()
     }
 
-    private fun finish(part: File, target: File, spec: SenseVoiceModel.ModelFile, digest: MessageDigest) {
+    private fun finish(part: File, target: File, spec: VoiceModel.ModelFile, digest: MessageDigest) {
         val hex = digest.digest().toHex()
         if (hex != spec.sha256) {
             part.delete()

@@ -32,14 +32,16 @@ class VoiceBackendTest {
         private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
         private val context: Context get() = instrumentation.targetContext
 
+        /** T130：默认模型 X-ASR 装上、选上（键盘实际用的就是它）。SenseVoice 在 [g_switchModel] 里用。 */
         @BeforeClass @JvmStatic
         fun installModel() {
-            if (SenseVoiceModel.isInstalled(context.filesDir)) return
-            val installer = ModelInstaller(context.filesDir)
-            for (spec in SenseVoiceModel.files) {
-                installer.import(spec.name) { SenseVoiceRecognizerTest.shellRead("/data/local/tmp/sensevoice/${spec.name}") }
+            VoiceModel.choose(context.filesDir, VoiceModel.XASR)
+            if (VoiceModel.XASR.isInstalled(context.filesDir)) return
+            val installer = ModelInstaller(context.filesDir, VoiceModel.XASR)
+            for (spec in VoiceModel.XASR.files) {
+                installer.import(spec.name) { SenseVoiceRecognizerTest.shellRead("${XAsrRecognizerTest.PUSHED}/${spec.name}") }
             }
-            assertTrue(SenseVoiceModel.isInstalled(context.filesDir))
+            assertTrue(VoiceModel.XASR.isInstalled(context.filesDir))
         }
 
         private var remote: RemoteVoiceBackend? = null
@@ -180,8 +182,8 @@ class VoiceBackendTest {
         val text = run.text!!
         // 长录音（超过 12 秒）用分段结果；分段时 zh.wav 的「开饭」会识别成「开放」（上下文短），只核对其余部分。
         assertTrue("识别结果：$text", text.contains("时间早上9点至下午5点") && text.contains("tribal", ignoreCase = true))
-        // ITN：数字写成阿拉伯数字。
-        assertTrue("识别结果：$text", text.contains("9点") && text.contains("50"))
+        // 中文带单位的数字写成阿拉伯数字（X-ASR 的英文数字照说的写，「fifty」）。
+        assertTrue("识别结果：$text", text.contains("9点") && (text.contains("50") || text.contains("fifty", ignoreCase = true)))
         assertEquals(0L, run.loadMillis) // 上一个测试已经加载过
     }
 
@@ -234,5 +236,46 @@ class VoiceBackendTest {
         reportRun("local_novad_long", run)
         // 只做对照，不断言：12-07 CI 上整段 20 秒（中间有停顿）一次识别会漏字、串字，正是要分段的原因。
         backend.close()
+    }
+
+    @Test
+    fun g_switchModel() {
+        // T130：主 App 里换了模型，下一次说话就换成新选的；选的没装时先用装了的那个。
+        val dir = context.filesDir
+        if (!VoiceModel.SENSE_VOICE.isInstalled(dir)) {
+            val installer = ModelInstaller(dir, VoiceModel.SENSE_VOICE)
+            for (spec in VoiceModel.SENSE_VOICE.files) {
+                installer.import(spec.name) { SenseVoiceRecognizerTest.shellRead("/data/local/tmp/sensevoice/${spec.name}") }
+            }
+        }
+        val backend = LocalVoiceBackend(context)
+        val (zh, _) = wav("zh.wav")
+        try {
+            assertEquals(VoiceModel.XASR, VoiceModel.active(dir))
+            speak(backend, concat(zh, silence(1f)))
+            assertEquals(VoiceModel.XASR, backend.loadedModel)
+
+            VoiceModel.choose(dir, VoiceModel.SENSE_VOICE)
+            val run = speak(backend, concat(zh, silence(1f)))
+            assertEquals(VoiceModel.SENSE_VOICE, backend.loadedModel)
+            assertTrue("识别结果：${run.text}", run.text!!.contains("开饭时间"))
+            report("switch_to_sensevoice_load_ms", run.loadMillis)
+
+            // 选了 X-ASR 但它被删了：先用装着的 SenseVoice。
+            VoiceModel.choose(dir, VoiceModel.XASR)
+            val keep = VoiceModel.XASR.dir(dir).let { File(it.parentFile, it.name + ".moved") }
+            assertTrue(VoiceModel.XASR.dir(dir).renameTo(keep))
+            try {
+                assertEquals(VoiceModel.SENSE_VOICE, VoiceModel.active(dir))
+            } finally {
+                assertTrue(keep.renameTo(VoiceModel.XASR.dir(dir)))
+            }
+            assertEquals(VoiceModel.XASR, VoiceModel.active(dir))
+            speak(backend, concat(zh, silence(1f)))
+            assertEquals(VoiceModel.XASR, backend.loadedModel)
+        } finally {
+            VoiceModel.choose(dir, VoiceModel.XASR)
+            backend.close()
+        }
     }
 }

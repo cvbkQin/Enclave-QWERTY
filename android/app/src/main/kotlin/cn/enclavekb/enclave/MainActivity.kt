@@ -73,6 +73,9 @@ class MainActivity : ComponentActivity() {
             cn.enclavekb.enclave.ui.demoRecentExpanded = it == "expanded"
             ExtDictStore.seedDemoUpdates()
         }
+        // 只有 debug 包（T130）：语音页「识别模型」四种样子（02 图 A–D）：none 都没下、downloading 正在下 X-ASR、
+        // sensevoice 只下了 SenseVoice、installed 两个都下了；勾都是 X-ASR。模型文件是按大小占位的空文件，截完用 none 删掉。
+        if (BuildConfig.DEBUG) intent.getStringExtra("enclave.demoVoice")?.let { cn.enclavekb.enclave.ui.seedDemoVoice(this, it) }
         intent.getStringExtra(EXTRA_QUERY)?.let { cn.enclavekb.enclave.ui.gameDictsStartQuery = it }
         val start: Route? = intent.getStringExtra(EXTRA_ROUTE)?.let(::routeNamed)
         // 截图脚本直接开某一页、某个标签时不先弹隐私说明（07-10）；debug 包可以用 enclave.privacy 先设好同意情况。

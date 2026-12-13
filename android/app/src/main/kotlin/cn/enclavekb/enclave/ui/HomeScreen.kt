@@ -52,7 +52,7 @@ import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
 import cn.enclavekb.enclave.settings.Prefs
-import cn.enclavekb.enclave.voice.SenseVoiceModel
+import cn.enclavekb.enclave.voice.VoiceModel
 import cn.enclavekb.enclave.voice.VoiceRecorder
 import cn.enclavekb.enclave.words.WordStore
 
@@ -335,7 +335,7 @@ private fun VoiceCard(onClick: () -> Unit) {
     val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
     val cloud = remember(tick) { AiServices.cloudVoice() != null }
-    val ready = cloud || SenseVoiceModel.isInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
+    val ready = cloud || VoiceModel.anyInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
     HomeCard(onClick = onClick) {
         // 语音输入是安卓独有的（iOS 的键盘扩展用不了麦克风），标安卓独有角标（12-11 用户定，02 AB1）。
         HomeCardHeader(R.drawable.ic_mic, stringResource(R.string.voice_title), EnclaveColors.green, androidOnly = true) {
@@ -358,7 +358,7 @@ private fun VoiceCard(onClick: () -> Unit) {
 fun VoiceRow(onClick: () -> Unit) {
     val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val ready = SenseVoiceModel.isInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
+    val ready = VoiceModel.anyInstalled(context.filesDir) && VoiceRecorder.hasPermission(context)
     SettingRow(
         stringResource(R.string.voice_title), icon = R.drawable.ic_mic, iconColor = Color(0xFF34C759),
         value = stringResource(if (ready) R.string.voice_ready else R.string.voice_not_ready),

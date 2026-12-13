@@ -544,12 +544,14 @@ about_licenses	开源许可	Open source licenses	オープンソースライセ�
 about_attribution	署名	Attributions	クレジット
 # 和 iOS OpenSource.wanxiangAttribution 同一段（含 Tatoeba 署名，05 核对）
 attribution_wanxiang	拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 贡献者的 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可（creativecommons.org/licenses/by/2.0/fr）使用，只用了统计结果，没有收录例句原文。	-	-
+attribution_xasr	语音识别模型：X-ASR zh-en，作者：Gilgamesh-J 及 X-ASR 项目贡献者（https://github.com/Gilgamesh-J/X-ASR ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按 Apache License 2.0 使用。	Speech recognition model: X-ASR zh-en by Gilgamesh-J and the X-ASR contributors (https://github.com/Gilgamesh-J/X-ASR). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the Apache License 2.0.	音声認識モデル：X-ASR zh-en（作者：Gilgamesh-J と X-ASR プロジェクトの貢献者、https://github.com/Gilgamesh-J/X-ASR ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、Apache License 2.0 に基づいて使用しています。
 attribution_sensevoice	语音识别模型：SenseVoice Small，作者：阿里巴巴通义实验室 FunAudioLLM 团队（https://github.com/FunAudioLLM/SenseVoice ）。本应用使用的是 sherpa-onnx 项目（k2-fsa）转换的 ONNX int8 版本，按《FunASR 模型开源协议》1.1 使用。	Speech recognition model: SenseVoice Small by the FunAudioLLM team, Tongyi Lab, Alibaba Group (https://github.com/FunAudioLLM/SenseVoice). This app uses the ONNX int8 version converted by the sherpa-onnx project (k2-fsa), under the FunASR Model Open Source License Agreement v1.1.	音声認識モデル：SenseVoice Small（作者：Alibaba Group 通義実験室 FunAudioLLM チーム、https://github.com/FunAudioLLM/SenseVoice ）。本アプリは sherpa-onnx プロジェクト（k2-fsa）が変換した ONNX int8 版を、FunASR Model Open Source License Agreement v1.1 に基づいて使用しています。
 voice_attribution_short	识别模型：SenseVoice Small（阿里巴巴通义实验室 FunAudioLLM）· 许可和完整署名见「关于」	Model: SenseVoice Small (FunAudioLLM, Tongyi Lab, Alibaba) · License and full credits in About	認識モデル：SenseVoice Small（Alibaba 通義実験室 FunAudioLLM）· ライセンスと詳細は「情報」
+voice_attribution_short_xasr	识别模型：X-ASR zh-en（Gilgamesh-J）· 许可和完整署名见「关于」	Model: X-ASR zh-en (Gilgamesh-J) · License and full credits in About	認識モデル：X-ASR zh-en（Gilgamesh-J）· ライセンスと詳細は「情報」
 attribution_thuocl	来自 THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），飞地输入法转换为 Rime 格式。\n\nCopyright (c) 2018 THUNLP。以 MIT 许可发布。	-	-
 licenses_engine	拼音引擎	Pinyin engine	ピンインエンジン
 licenses_voice	语音识别	Speech recognition	音声認識
-licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、SenseVoice 模型协议的全文。	Full texts for the sherpa-onnx speech engine, the libraries it uses, and the SenseVoice model license.	音声認識エンジン sherpa-onnx とその使用ライブラリ、SenseVoice モデル規約の全文。
+licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、X-ASR 和 SenseVoice 模型许可的全文。	Full texts for the sherpa-onnx speech engine, the libraries it uses, and the X-ASR and SenseVoice model licenses.	音声認識エンジン sherpa-onnx とその使用ライブラリ、X-ASR と SenseVoice のモデルライセンスの全文。
 licenses_data	词库数据	Dictionary data	辞書データ
 attribution_tatoeba	英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）	English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)	英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）
 licenses_wanxiang	万象拼音	-	-
@@ -603,16 +605,19 @@ amount_n	%1$s 个	%1$s	%1$s 個
 android_only	安卓版独有	Android only	Android 版のみ
 android_only_voice	安卓版独有：iPhone 的键盘用不了麦克风。	Android only: keyboards on iPhone can't use the microphone.	Android 版のみ：iPhone のキーボードはマイクを使えません。
 # 语音输入页（02 意见：分组列表）
-voice_intro	在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载约 %1$s MB 的识别模型（SenseVoice）。	Hold the mic key on the keyboard and speak; when you let go, it's turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model (SenseVoice), about %1$s MB.	キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に約 %1$s MB の認識モデル（SenseVoice）をダウンロードしてください。
+voice_intro	在键盘上按住麦克风键说话，松开后在手机上识别成文字，录音不出手机、不连我们的服务器。需要先下载下面选的识别模型。	Hold the mic key on the keyboard and speak; when you let go, it's turned into text on your phone. Recordings never leave the phone or reach our servers. First download the speech model selected below.	キーボードのマイクキーを押しながら話し、離すとスマートフォン上で文字にします。録音はスマートフォンから出ず、私たちのサーバーにも送りません。先に下で選んだ認識モデルをダウンロードしてください。
 voice_mic	麦克风	Microphone	マイク
 voice_mic_allowed	已允许	Allowed	許可済み
 voice_mic_not_allowed	未允许	Not allowed	未許可
 voice_model	识别模型	Speech model	認識モデル
-voice_model_none	未安装	Not installed	未インストール
-voice_model_installed	已安装 · %1$s	Installed · %1$s	インストール済み · %1$s
+voice_model_xasr_desc	中英文，混着说也准	Chinese and English, even mixed	中国語と英語、混ぜて話しても正確
+voice_model_sensevoice_desc	还认粤语、日语、韩语	Also Cantonese, Japanese and Korean	広東語・日本語・韓国語にも対応
+voice_model_size	约 %1$s MB	About %1$s MB	約 %1$s MB
+voice_model_downloaded	已下载	Downloaded	ダウンロード済み
+voice_model_fallback	%1$s 还没下载，键盘先用已下载的 %2$s。	%1$s isn't downloaded yet. The keyboard uses the downloaded %2$s for now.	%1$s はまだダウンロードされていません。キーボードはダウンロード済みの %2$s を使います。
 voice_download	下载模型	Download model	モデルをダウンロード
 voice_import	从手机导入	Import from phone	スマホから読み込む
-voice_import_steps	从手机导入：用浏览器或电脑打开 hf-mirror.com/csukuangfj/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 model.int8.onnx 和 tokens.txt 两个文件，放到手机上，点「从手机导入」两个一起选。文件名不用改，App 会按校验值认文件。	Import from phone: open hf-mirror.com/csukuangfj/%1$s/tree/main in a browser (outside mainland China use huggingface.co, same path), download model.int8.onnx and tokens.txt, put them on the phone, then tap Import from phone and select both. No need to rename them; the app recognizes them by checksum.	スマホから読み込む：ブラウザやパソコンで hf-mirror.com/csukuangfj/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、model.int8.onnx と tokens.txt をダウンロードしてスマートフォンに入れ、「スマホから読み込む」で 2 つ一緒に選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。
+voice_import_steps	从手机导入：用浏览器或电脑打开 hf-mirror.com/%1$s/tree/main（国外网络用 huggingface.co，路径相同），下载 %2$s 这 %3$s 个文件，放到手机上，点「从手机导入」一起选。文件名不用改，App 会按校验值认文件。	Import from phone: open hf-mirror.com/%1$s/tree/main in a browser (outside mainland China use huggingface.co, same path), download these %3$s files: %2$s. Put them on the phone, then tap Import from phone and select them all. No need to rename them; the app recognizes them by checksum.	スマホから読み込む：ブラウザやパソコンで hf-mirror.com/%1$s/tree/main を開き（中国本土以外は huggingface.co、パスは同じ）、%2$s の %3$s 個のファイルをダウンロードしてスマートフォンに入れ、「スマホから読み込む」でまとめて選びます。ファイル名は変えなくて大丈夫です。チェックサムで判別します。
 voice_delete	删除模型	-	-
 voice_importing	正在导入并校验…	Importing and verifying…	読み込んで検証しています…
 voice_import_done	导入完成	Import complete	読み込み完了
@@ -972,6 +977,7 @@ about_contact	联系我们	-	-
 about_thanks	致谢	-	-
 about_thanks_wanxiang	万象拼音 · 拼音词库	-	-
 about_thanks_tatoeba	Tatoeba · 英文联想	Tatoeba · English suggestions	Tatoeba · 英語の予測
+about_thanks_xasr	X-ASR · 语音识别	X-ASR · Speech recognition	X-ASR · 音声認識
 about_thanks_sensevoice	SenseVoice · 语音识别	SenseVoice · Speech recognition	SenseVoice · 音声認識
 about_thanks_thuocl	THUOCL · 扩展词库	THUOCL · Extra dictionaries	THUOCL · 拡張辞書
 about_license_count	%1$s 项	%1$s	%1$s 件

@@ -21,7 +21,7 @@ class LocalVoiceBackend(
     private val handler = Handler(thread.looper)
 
     // 以下只在引擎线程上读写。
-    private var recognizer: SenseVoiceRecognizer? = null
+    private var recognizer: LocalRecognizer? = null
     private var detector: SpeechDetector? = null
     private var core: VoiceSessionCore? = null
     private var session = 0
@@ -35,8 +35,12 @@ class LocalVoiceBackend(
     @Volatile var isLoaded = false
         private set
 
+    /** 内存里是哪个模型（测试用，T130）。 */
+    @Volatile var loadedModel: VoiceModel? = null
+        private set
+
     override fun preload() = post {
-        if (SenseVoiceModel.isInstalled(appContext.filesDir)) ensureLoaded()
+        if (VoiceModel.anyInstalled(appContext.filesDir)) ensureLoaded()
         scheduleRelease()
     }
 
@@ -47,11 +51,11 @@ class LocalVoiceBackend(
         core = null
         startedAt = SystemClock.elapsedRealtime()
         firstTextAt = 0
-        if (!SenseVoiceModel.isInstalled(appContext.filesDir)) {
+        if (!VoiceModel.anyInstalled(appContext.filesDir)) {
             listener.onError(session, VoiceError.NO_MODEL)
             return@post
         }
-        val wasLoaded = recognizer != null
+        val wasLoaded = recognizer?.model == VoiceModel.active(appContext.filesDir)
         val t0 = SystemClock.elapsedRealtime()
         val r = ensureLoaded()
         if (r == null) {
@@ -127,18 +131,26 @@ class LocalVoiceBackend(
         scheduleRelease()
     }
 
-    private fun ensureLoaded(): SenseVoiceRecognizer? {
-        recognizer?.let { return it }
+    /**
+     * 加载现在该用的模型（[VoiceModel.active]）。主 App 里换了模型（T130），下次开始说话时换掉内存里的旧模型。
+     */
+    private fun ensureLoaded(): LocalRecognizer? {
+        val want = VoiceModel.active(appContext.filesDir) ?: return null
+        recognizer?.let {
+            if (it.model == want) return it
+            releaseModel("switch to ${want.id}")
+        }
         val r = try {
-            SenseVoiceRecognizer(appContext.filesDir)
+            want.load(appContext.filesDir)
         } catch (e: Throwable) {
             // 模型文件坏了会抛异常；内存不够可能是 OutOfMemoryError。
             Log.e(TAG, "模型加载失败", e)
             return null
         }
-        Log.i(TAG, "model loaded in ${r.loadMillis}ms, rss=${VoiceStats.procStatusKb("VmRSS")}KB")
+        Log.i(TAG, "model ${want.id} loaded in ${r.loadMillis}ms, rss=${VoiceStats.procStatusKb("VmRSS")}KB")
         recognizer = r
         isLoaded = true
+        loadedModel = want
         if (useVad && detector == null) {
             detector = try {
                 SileroVadDetector(appContext.assets)
@@ -165,6 +177,7 @@ class LocalVoiceBackend(
         detector?.release()
         detector = null
         isLoaded = false
+        loadedModel = null
         Log.i(TAG, "model released ($why), rss=${VoiceStats.procStatusKb("VmRSS")}KB")
     }
 

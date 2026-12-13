@@ -223,6 +223,19 @@ for mode in light dark; do
   sleep 1
   adb exec-out screencap -p > "$OUT/$mode-218-mark-keyboard.png"
   shot "$mode-219-mark-voice" --es enclave.route Voice
+  # 07 T130 语音页「识别模型」（02 12-13 定稿，design/android-对齐/识别模型/）：226 A 新装都没下、228 B 正在下 X-ASR、
+  # 230 C 老用户只下了 SenseVoice、232 D 打勾的已下载；单号是顶上，双号（+1）滑到底（按钮、识别方式、署名）。
+  # 模型文件是 debug 包放的占位空文件，截完用 none 删掉。
+  vn=226
+  for state in none:new downloading:downloading sensevoice:upgrade installed:installed; do
+    shot "$mode-$vn-voice-model-${state#*:}" --es enclave.route Voice --es enclave.demoVoice "${state%%:*}"
+    adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 8)) 400
+    sleep 2
+    adb exec-out screencap -p > "$OUT/$mode-$((vn + 1))-voice-model-${state#*:}-bottom.png"
+    vn=$((vn + 2))
+  done
+  adb shell am start -W -S -n "$ACT" --es enclave.demoVoice none >/dev/null
+  sleep 2
   # 模糊拼音页滑到底：「应用并重新部署词库」按钮和状态行（02 复查 r9）。
   adb shell am start -W -S -n "$ACT" --es enclave.route Fuzzy >/dev/null
   sleep 3

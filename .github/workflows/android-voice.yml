@@ -1,7 +1,8 @@
 name: Android voice
 
-# 安卓版本地语音识别（07-3）：在 x86_64 模拟器上加载 SenseVoice 模型，识别模型包自带的 test_wavs，
-# 测量模型加载时间、识别耗时、内存，结果写进运行摘要。模型（200 多 MB）按版本缓存，不进仓库也不进 APK。
+# 安卓版本地语音识别（07-3）：在 x86_64 模拟器上加载本地识别模型，识别模型包自带的 test_wavs，
+# 测量模型加载时间、识别耗时、内存，结果写进运行摘要。模型（各 200 MB 上下）按版本缓存，不进仓库也不进 APK。
+# T130 起默认模型是 X-ASR zh-en（sherpa-onnx 转换版），SenseVoice 留作备选，两个都测，还测两者之间的切换。
 on:
   workflow_dispatch:
   pull_request:
@@ -20,6 +21,7 @@ concurrency:
 
 env:
   MODEL: sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+  XASR: sherpa-onnx-x-asr-zipformer-transducer-zh-en-punct-int8-2026-06-03
 
 jobs:
   emulator:
@@ -59,6 +61,22 @@ jobs:
           done
           sha256sum model.int8.onnx tokens.txt test_wavs/*
           stat -c '%s %n' model.int8.onnx tokens.txt
+      # T130：X-ASR 的四个文件 + test_wavs，和 App 一样从 Hugging Face 的 csukuangfj2 仓库逐个文件下（见 VoiceModel.kt）。
+      # 不用 sherpa-onnx GitHub Release 上的整包：那是另一次导出，encoder、decoder 的 sha256 和 Hugging Face 上的不同。
+      - uses: actions/cache@v5
+        with:
+          path: ~/xasr
+          key: xasr-hf-${{ env.XASR }}-v1
+      - name: Download X-ASR model and test wavs
+        run: |
+          mkdir -p ~/xasr/test_wavs
+          cd ~/xasr
+          for f in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.onnx joiner-epoch-99-avg-1.int8.onnx tokens.txt \
+                   test_wavs/0.wav test_wavs/1.wav test_wavs/2.wav test_wavs/3.wav test_wavs/4.wav; do
+            [ -s "$f" ] || curl -fL --retry 4 -o "$f" "https://huggingface.co/csukuangfj2/$XASR/resolve/main/$f"
+          done
+          sha256sum *.onnx tokens.txt test_wavs/*
+          stat -c '%s %n' *.onnx tokens.txt
       - name: Probe download sources
         continue-on-error: true
         run: |
@@ -68,16 +86,6 @@ jobs:
                       "https://www.modelscope.cn/models/pengzhendong/$MODEL/resolve/master"; do
             for f in model.int8.onnx tokens.txt; do
               curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
-            done
-          done
-          # T130：X-ASR 的 sherpa-onnx 转换版（sherpa-onnx 作者的 csukuangfj2 账号）在 Hugging Face / hf-mirror 上的文件、大小、sha256。
-          X=csukuangfj2/sherpa-onnx-x-asr-zipformer-transducer-zh-en-punct-int8-2026-06-03
-          for host in https://huggingface.co https://hf-mirror.com; do
-            echo "== $host/api/models/$X/tree/main"
-            curl -sL -m 30 "$host/api/models/$X/tree/main?recursive=true" \
-              | python3 -c 'import json,sys; [print(f.get("path"), f.get("size"), (f.get("lfs") or {}).get("oid", f.get("oid"))) for f in json.load(sys.stdin)]' || echo "fail"
-            for f in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.onnx joiner-epoch-99-avg-1.int8.onnx tokens.txt; do
-              curl -sIL -m 30 -o /dev/null -w "%{http_code} $host/$X/resolve/main/$f\n" "$host/$X/resolve/main/$f" || echo "fail $f"
             done
           done
       # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析，不成功就绕过缓存最多再试两次（NDK 下载断了也在这里重试）。
