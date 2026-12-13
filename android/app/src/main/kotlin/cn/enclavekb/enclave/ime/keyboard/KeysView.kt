@@ -181,15 +181,25 @@ private fun KeyboardModel.toastOverlay() {
         if (detail != null) {
             TwoLineToast(shownText, detail)
         } else shownText.let { text ->
-            Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.TopCenter) {
-                Text(
+            // 照 iOS KeysToast：高 32 的胶囊，左右内边距 14、外边距 12，13.5 半粗，一行放不下最小缩到 0.8；
+            // 底色和字跟长按候选的气泡一样分深浅色（candidateMenuFill / Text）：浅色 #2C2C2E 底白字，深色 #F2F2F7 底 #1C1C1E 字。
+            // 以前一律黑底白字，深色下压在深色按键上几乎看不出（02 复查 r2，C2）。
+            val colors = LocalKeyboardColors.current
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) {
+                androidx.compose.foundation.text.BasicText(
                     text,
                     Modifier
-                        .background(Color.Black.copy(alpha = 0.78f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = Color.White,
-                    fontSize = dpSp(13f),
-                    fontWeight = FontWeight.SemiBold,
+                        .shadow(6.dp, androidx.compose.foundation.shape.CircleShape)
+                        .background(colors.candidateMenuFill, androidx.compose.foundation.shape.CircleShape)
+                        .height(32.dp)
+                        .padding(horizontal = 14.dp)
+                        .wrapContentHeight(),
+                    style = androidx.compose.ui.text.TextStyle(color = colors.candidateMenuText, fontSize = dpSp(13.5f), fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = dpSp(13.5f * 0.8f), maxFontSize = dpSp(13.5f), stepSize = dpSp(0.5f),
+                    ),
                 )
             }
         }
@@ -202,12 +212,13 @@ private fun KeyboardModel.toastOverlay() {
  */
 @Composable
 private fun TwoLineToast(title: String, detail: String) {
-    val dark = LocalKeyboardColors.current.dark
-    val fill = if (dark) Color(0xFFF2F2F7) else Color(0xFF2C2C2E)
-    val ink = if (dark) Color(0xFF1C1C1E) else Color.White
+    val colors = LocalKeyboardColors.current
+    val fill = colors.candidateMenuFill
+    val ink = colors.candidateMenuText
     Box(Modifier.fillMaxWidth().padding(top = 4.dp, start = 12.dp, end = 12.dp), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
+                .shadow(6.dp, RoundedCornerShape(16.dp))
                 .background(fill, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
