@@ -66,17 +66,18 @@ class MotionRecordingTest {
 
     // MARK: 录屏
 
-    private var size = ""
-
     /** 录一段：先录 0.6 秒静止画面，做 [block]，再录 [tailMs] 看动画收尾。 */
     private fun rec(name: String, tailMs: Long = 1200, block: () -> Unit) {
         step("rec $name")
         shell("rm -f $DIR/$name.mp4")
-        val pfd = instrumentation.uiAutomation.executeShellCommand("screenrecord $size--bit-rate 1500000 --time-limit 60 $DIR/$name.mp4")
+        val pfd = instrumentation.uiAutomation.executeShellCommand("screenrecord --bit-rate 2000000 --time-limit 60 $DIR/$name.mp4")
         SystemClock.sleep(900)
         try {
             block()
             SystemClock.sleep(tailMs)
+        } catch (e: Throwable) {
+            // 一段出错不影响后面几段：记下来接着录。
+            step("rec $name failed: $e")
         } finally {
             shell("pkill -INT screenrecord")
             val deadline = SystemClock.uptimeMillis() + 8_000
@@ -134,28 +135,44 @@ class MotionRecordingTest {
         else -> emptyList()
     }
 
-    private fun find(root: () -> android.view.View?, what: String, match: (SemanticsNode) -> Boolean): Rect = waitFor(what, 8_000) {
+    /** [last]：有几个时取最下面那个（底部标签栏的「键盘」「设置」）。 */
+    private fun find(root: () -> android.view.View?, what: String, timeoutMs: Long = 8_000, last: Boolean = false, match: (SemanticsNode) -> Boolean): Rect = waitFor(what, timeoutMs) {
         var found: Rect? = null
         main {
             val view = root() ?: return@main
-            for (owner in composeRoots(view)) {
-                val node = owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).firstOrNull(match) ?: continue
-                found = Rect(node.positionOnScreen, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
-                    .takeIf { it.width > 0 && it.height > 0 }
-                if (found != null) break
-            }
+            // 只要露在屏幕上的（滑动区里滑出去的键也在语义树里）。
+            val screenW = view.rootView.width.toFloat()
+            val screenH = context.resources.displayMetrics.heightPixels.toFloat()
+            val shown = composeRoots(view).asSequence()
+                .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).asSequence() }
+                .filter(match)
+                .map { Rect(it.positionOnScreen, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+                .filter { it.width > 0 && it.height > 0 && it.center.x in 0f..screenW && it.center.y in 0f..screenH }
+                .toList()
+            found = if (last) shown.maxByOrNull { it.center.y } else shown.firstOrNull()
         }
         found
     }
 
-    private fun desc(node: SemanticsNode, prefixes: Set<String>) =
-        node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> prefixes.any { d.startsWith(it) } } == true
+    /** 内容说明等于 [labels] 之一；以「*」结尾的按开头比（替换键的说明是「替换，按住上滑插入」）。 */
+    private fun desc(node: SemanticsNode, labels: Set<String>) =
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d ->
+            labels.any { if (it.endsWith("*")) d.startsWith(it.dropLast(1)) else d == it }
+        } == true
 
     private fun text(node: SemanticsNode, value: String) =
         node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == value } == true
 
     private fun key(service: EnclaveImeService, vararg labels: String) =
         find({ service.window?.window?.decorView }, labels.first()) { desc(it, labels.toSet()) }
+
+    /** 找不到（这个样子下没有这颗键）时是 null，不报错。 */
+    private fun tryKey(service: EnclaveImeService, vararg labels: String): Rect? = try {
+        find({ service.window?.window?.decorView }, labels.first(), 2_000) { desc(it, labels.toSet()) }
+    } catch (_: AssertionError) {
+        step("没有 ${labels.first()}")
+        null
+    }
 
     // MARK: 假模型
 
@@ -215,6 +232,8 @@ class MotionRecordingTest {
         } finally {
             for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 0")
             shell("cmd uimode night no")
+            shell("wm size reset")
+            shell("wm density reset")
             shell("ime reset")
             AiServices.secrets.set(KeyAccounts.POLISH, null)
             runBlocking {
@@ -242,12 +261,10 @@ class MotionRecordingTest {
         shell("ime set $imeId")
         shell("mkdir -p $DIR")
         for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $s 1")
-        // 录一半大小，文件小一半（日志里要放 base64）。
-        Regex("(\\d+)x(\\d+)").findAll(shell("wm size")).lastOrNull()?.let {
-            val (w, h) = it.destructured
-            size = "--size ${w.toInt() / 2 / 2 * 2}x${h.toInt() / 2 / 2 * 2} "
-        }
-        SystemClock.sleep(1000)
+        // CI 模拟器是 320×640、密度 1，录出来太糊：临时放大到 1.5 倍（版面的 dp 不变），录完还原。
+        shell("wm size 480x960")
+        shell("wm density 240")
+        SystemClock.sleep(2500)
     }
 
     // MARK: 键盘里的几段
@@ -282,7 +299,7 @@ class MotionRecordingTest {
 
                 // B1 帮回键弹出；B3 走满自动回（接着执行到成功）。
                 reset(scenario, service, "")
-                rec("B1-B3-help-pop-full-$mode", 3000) {
+                rec("B1-B3-help-pop-full-$mode", 5000) {
                     main { service.ai.debugScene("help") }
                     SystemClock.sleep(1500)
                     tap(key(service, "AI 帮回", "AI Reply"))
@@ -294,7 +311,8 @@ class MotionRecordingTest {
                 rec("B3-stop-$mode", 1800) {
                     tap(key(service, "AI 帮回", "AI Reply"))
                     SystemClock.sleep(700)
-                    tap(key(service, "识意框", "AI input box"))
+                    // 等待条出来时识意框可能被盖住：找不到就直接走点识意框的那条路。
+                    tryKey(service, "识意框", "AI input box")?.let(::tap) ?: main { service.ai.focusAsk() }
                 }
                 // 帮回执行中点停：走满后在执行中再点一下帮回键。
                 reset(scenario, service, "")
@@ -327,7 +345,7 @@ class MotionRecordingTest {
                 SystemClock.sleep(800)
                 rec("A1-press-$mode", 600) {
                     for (label in listOf(arrayOf("AI 润色", "AI Polish"), arrayOf("AI 问答", "AI Ask"), arrayOf("收起结果", "Hide result"), arrayOf("撤销", "Undo"), arrayOf("复制", "Copy"))) {
-                        hold(key(service, *label))
+                        tryKey(service, *label)?.let { hold(it) }
                         SystemClock.sleep(500)
                     }
                 }
@@ -338,8 +356,8 @@ class MotionRecordingTest {
                     main { service.ai.debugScene("polish") }
                     shell("settings put global animator_duration_scale $scale")
                     SystemClock.sleep(800)
-                    val k = key(service, "替换", "Replace")
                     rec("A10-wheel$suffix-$mode", 1500L * scale) {
+                        val k = key(service, "替换*", "Replace*")
                         touch(MotionEvent.ACTION_DOWN, k.center.x, k.center.y)
                         SystemClock.sleep(300L * scale)
                         drag(k.center.x, k.center.y, 0f, -44 * density, 450L * scale)
@@ -405,6 +423,19 @@ class MotionRecordingTest {
     // MARK: App 里的几段
 
     private fun appClips(mode: String) {
+        // 返回手势要全面屏手势导航：录这一段前换过去，录完换回原来的。
+        val nav = Regex("\\[x\\] (com\\.android\\.internal\\.systemui\\.navbar\\.\\w+)").find(shell("cmd overlay list android"))?.groupValues?.get(1)
+        step("navbar before: $nav")
+        shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural")
+        SystemClock.sleep(2000)
+        try {
+            appClipsGestural(mode)
+        } finally {
+            if (nav != null && !nav.endsWith("gestural")) shell("cmd overlay enable-exclusive --category $nav")
+        }
+    }
+
+    private fun appClipsGestural(mode: String) {
         val intent = Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "SETTINGS")
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             var activity: MainActivity? = null
@@ -418,11 +449,11 @@ class MotionRecordingTest {
                 SystemClock.sleep(1300)
                 instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
                 SystemClock.sleep(1300)
-                tap(find(root, "键盘标签") { text(it, "键盘") })
+                tap(find(root, "键盘标签", last = true) { text(it, "键盘") })
                 SystemClock.sleep(1000)
-                tap(find(root, "首页标签") { text(it, "首页") })
+                tap(find(root, "首页标签", last = true) { text(it, "首页") })
                 SystemClock.sleep(1000)
-                tap(find(root, "设置标签") { text(it, "设置") })
+                tap(find(root, "设置标签", last = true) { text(it, "设置") })
                 SystemClock.sleep(1000)
                 tap(find(root, "语言") { text(it, "语言") })
                 SystemClock.sleep(1300)

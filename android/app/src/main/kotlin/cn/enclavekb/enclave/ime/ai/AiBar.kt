@@ -52,7 +52,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.draw.drawWithContent
@@ -252,7 +251,8 @@ fun AiBar(
                             swiftSpring(0.4f, 0.9f, androidx.compose.ui.unit.IntSize(1, 1)), shrinkTowards = Alignment.Start, clip = false,
                         ),
                 ) {
-                    Box(Modifier.onGloballyPositioned { helpRight(it.positionInParent().x + it.size.width) }) { HelpKey(ai, h) }
+                    // 帮回键整颗的右边（在滑动区内容里的位置）：AnimatedVisibility 还在撑开时它已经是整宽，滑动区一次滑到位。
+                    Box(Modifier.onGloballyPositioned { helpRight(it) }) { HelpKey(ai, h) }
                 }
                 ai.voiceText?.let { VoicePolishKey(ai, h) }
                 val pins = ai.settings.pinnedStyles.filter { (_, answer) -> if (answer) ai.showsAnswerKey else ai.showsPolishKey }
@@ -283,8 +283,14 @@ fun AiBar(
  * 执行中键下的投影（往下偏 1.75、模糊 2.75，iOS runningShadow）才露得出来，不会齐着键的上下边被切掉（02 对照 12-07）。
  */
 @Composable
-private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable androidx.compose.foundation.layout.RowScope.(helpRight: (Float) -> Unit) -> Unit) {
+private fun AiKeyStrip(
+    modifier: Modifier,
+    reveal: Boolean,
+    content: @Composable androidx.compose.foundation.layout.RowScope.(helpRight: (androidx.compose.ui.layout.LayoutCoordinates) -> Unit) -> Unit,
+) {
     val scroll = rememberScrollState()
+    // 滑动区里内容（整排键，跟着滑）的坐标：帮回键的位置按它算。帮回键包在 AnimatedVisibility 里，positionInParent 量的是到动画层的距离（T128 录屏查出来，不会往右滑）。
+    val inner = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val density = LocalDensity.current
     var width by remember { mutableStateOf(0) }
     var revealRight by remember { mutableStateOf(0f) }
@@ -326,11 +332,15 @@ private fun AiKeyStrip(modifier: Modifier, reveal: Boolean, content: @Composable
                     size = androidx.compose.ui.geometry.Size(fade, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                 )
             }
-            .horizontalScroll(scroll),
+            .horizontalScroll(scroll)
+            .onGloballyPositioned { inner[0] = it },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        content { revealRight = it }
+        content { key ->
+            val row = inner[0]
+            if (row != null && row.isAttached && key.isAttached) revealRight = row.localPositionOf(key, androidx.compose.ui.geometry.Offset.Zero).x + key.size.width
+        }
     }
 }
 
