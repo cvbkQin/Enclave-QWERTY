@@ -1,25 +1,44 @@
 package cn.enclavekb.enclave.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -148,6 +167,9 @@ class Navigator(initial: Route?, initialTab: Tab = Tab.HOME) {
     /** 现在这个标签的页面栈。 */
     val stack: androidx.compose.runtime.snapshots.SnapshotStateList<Route> get() = stacks.getValue(tab)
 
+    /** 某个标签的页面栈。 */
+    fun stackOf(tab: Tab): List<Route> = stacks.getValue(tab)
+
     init {
         initial?.let { stacks.getValue(initialTab).add(it) }
     }
@@ -168,9 +190,21 @@ data class AppLink(val route: Route?, val tab: String?, val serial: Int)
 /** 标签名：AI_PROMPTS 是「接口和提示词」标签的「提示词」那一栏。 */
 private fun tabNamed(name: String?): Tab? = Tab.entries.firstOrNull { it.name == (if (name == "AI_PROMPTS") Tab.AI.name else name) }
 
+/** 一屏：某个标签的首页（depth 0、route null），或这个标签页面栈里的第 depth 页。转场、留滚动位置都按它算。 */
+private data class Screen(val tab: Tab, val depth: Int, val route: Route?) {
+    val isRoot: Boolean get() = route == null
+
+    /** 留滚动位置用的键：同一个标签、同一层、同一页。 */
+    val key: String get() = if (route == null) "root/${tab.name}" else "page/${tab.name}/$depth/${route.javaClass.name}/${route.hashCode()}"
+}
+
+/** 整屏盖上来的页（iOS fullScreenCover）：从下面升上来，不是从右边滑进来。 */
+private val Route.isSheet: Boolean get() = this is Route.DoublePinyinPracticeSession
+
 /**
  * testTools：P0 的试打和按键耗时页（保留给测试用，从「设置」最下面进）。link：App 开着时又收到的打开请求。
  * welcome：没看过隐私说明时先整页显示它（iOS PrivacyWelcomeView），同意或选了基础功能以后，首次设置没做完的进首次设置。
+ * 换页都有转场（[Motion]，T128）。
  */
 @Composable
 fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = false, link: AppLink? = null, testTools: @Composable (onBack: () -> Unit) -> Unit) {
@@ -179,21 +213,53 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     val startTab = (if (clipboardStart != null) Tab.KEYBOARD else tabNamed(initialTab)) ?: Tab.HOME
     val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
-    if (showsWelcome) {
-        val policy = nav.stack.lastOrNull() == Route.PrivacyPolicy
-        if (policy) {
-            BackHandler { nav.pop() }
-            PrivacyPolicyScreen(nav::pop)
+    val slide = rememberSlide()
+    // 隐私说明看完进 App（多半接着是首次设置）：和进下一页一样。
+    AnimatedContent(
+        showsWelcome,
+        Modifier.fillMaxSize(),
+        transitionSpec = { Motion.forward(slide) },
+        label = "welcome",
+    ) { welcomeShown ->
+        if (welcomeShown) WelcomeFlow(nav) { showsWelcome = false }
+        else MainFlow(nav, startTab, initialTab, clipboardStart, link, testTools)
+    }
+}
+
+/** 第一次打开的隐私说明（iOS PrivacyWelcomeView），可以点进隐私政策全文。 */
+@Composable
+private fun WelcomeFlow(nav: Navigator, onDone: () -> Unit) {
+    val slide = rememberSlide()
+    val policy = nav.stack.lastOrNull() == Route.PrivacyPolicy
+    BackHandler(enabled = policy) { nav.pop() }
+    AnimatedContent(
+        policy,
+        Modifier.fillMaxSize(),
+        transitionSpec = { (if (targetState) Motion.forward(slide) else Motion.backward(slide)) },
+        label = "welcome-policy",
+    ) { showsPolicy ->
+        if (showsPolicy) {
+            PrivacyPolicyScreen { if (nav.stack.lastOrNull() == Route.PrivacyPolicy) nav.pop() }
         } else {
             PrivacyWelcomeScreen(
-                onDone = { showsWelcome = false },
+                onDone = onDone,
                 // 同意了才接着进首次设置（iOS showSetupGuideIfNeeded）；选「仅使用基础功能」的直接到首页，首页自己会显示没做完的两步。
                 onAgree = { if (SetupProgress.opensGuide(agreed = true, seen = Prefs.bool(PrefKeys.setupSeen), aiConfigured = aiConfigured())) nav.push(Route.SetupGuide) },
-                openPolicy = { nav.push(Route.PrivacyPolicy) },
+                openPolicy = { if (nav.stack.lastOrNull() != Route.PrivacyPolicy) nav.push(Route.PrivacyPolicy) },
             )
         }
-        return
     }
+}
+
+@Composable
+private fun MainFlow(
+    nav: Navigator,
+    startTab: Tab,
+    initialTab: String?,
+    clipboardStart: Route.Clipboard?,
+    link: AppLink?,
+    testTools: @Composable (onBack: () -> Unit) -> Unit,
+) {
     remember { if (initialTab == "AI_PROMPTS") cn.enclavekb.enclave.aiapp.aiTabStartSegment = 1 }
     remember { clipboardStart?.let { clipboardGroupStart = if (it.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL } }
     var tabName by rememberSaveable { mutableStateOf(startTab.name) }
@@ -202,7 +268,7 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
         tabName = tab.name
         nav.tab = tab
     }
-    androidx.compose.runtime.LaunchedEffect(link) {
+    LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
         // 只清要去的那个标签的栈：别的标签停在哪一页还停在哪一页。
         tabNamed(l.tab)?.let(selectTab)
@@ -210,7 +276,6 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
         l.route?.let(nav::push)
     }
     nav.tab = Tab.valueOf(tabName)
-    BackHandler(enabled = nav.stack.isNotEmpty()) { nav.pop() }
     // 没同意隐私政策时点了下载在线词库（02，照 iOS）。
     val dictPrompt by cn.enclavekb.enclave.settings.PrivacyConsent.dictPrompt.collectAsState()
     if (dictPrompt) {
@@ -225,81 +290,216 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     }
     // 没同意隐私政策时点了测试连接、拉取模型、联网测试（07-8，iOS needsPrivacy）：「阅读并同意」进隐私说明页，同意后返回原来那页。
     cn.enclavekb.enclave.aiapp.AiPrivacyAlert { nav.push(Route.PrivacyWelcome) }
+
+    // 打开剪贴板设置：换到「键盘」页签、滚到那一组，它自己不是一页。
     val top = nav.stack.lastOrNull()
-    if (top != null) {
-        val back = nav::pop
-        when (top) {
-            Route.Setup -> SetupScreen(guide = false, back, nav::push)
-            Route.SetupGuide -> SetupScreen(guide = true, back, nav::push)
-            Route.Privacy -> PrivacyScreen(back, nav::push)
-            Route.PrivacyPolicy -> PrivacyPolicyScreen(back)
-            Route.PrivacyWelcome -> PrivacyWelcomeScreen(onDone = back, openPolicy = { nav.push(Route.PrivacyPolicy) })
-            Route.Dicts -> DictsScreen(back, nav::push)
-            Route.HotDicts -> HotDictsScreen(back, nav::push) { nav.contains(Route.HotDicts) }
-            Route.ImportedDicts -> ImportedDictsScreen(back)
-            Route.GameDicts -> GameDictsScreen(back)
-            is Route.DictFamily -> DictFamilyScreen(top.family, back)
-            Route.Words -> WordsScreen(back)
-            Route.Phrases -> PhrasesScreen(back)
-            Route.WordsEdit -> WordsScreen(back, startEditing = true)
-            Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
-            Route.BackupExport -> BackupScreen(back, BackupDemo.EXPORT)
-            Route.BackupExportKeys -> BackupScreen(back, BackupDemo.EXPORT_KEYS)
-            Route.BackupRestoreKeys -> BackupScreen(back, BackupDemo.RESTORE_KEYS)
-            Route.WordsImport -> WordsScreen(back, importDemo = true)
-            is Route.Clipboard -> LaunchedEffect(top) {
-                clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
-                nav.stack.clear()
-                tabName = Tab.KEYBOARD.name
-            }
-            Route.Fuzzy -> FuzzyScreen(back)
-            Route.DoublePinyin -> DoublePinyinScreen(back, nav::push)
-            Route.TouchCalibration -> TouchCalibrationScreen(back)
-            Route.DoublePinyinPractice -> DoublePinyinPracticeScreen(back) { nav.push(Route.DoublePinyinPracticeSession(it)) }
-            is Route.DoublePinyinPracticeSession -> DoublePinyinPracticeSessionScreen(top.level, back, top.demo)
-            Route.Voice -> VoiceScreen(back)
-            Route.Backup -> BackupScreen(back)
-            Route.Language -> LanguageScreen(back)
-            Route.Diagnostics -> DiagnosticsScreen(back, nav::push)
-            is Route.DiagnosticDetail -> DiagnosticDetailScreen(top.id, back, nav::push)
-            Route.Feedback -> FeedbackScreen(back, nav::push)
-            Route.About -> AboutScreen(back, nav::push)
-            Route.Licenses -> LicensesScreen(back, nav::push)
-            is Route.LicenseText -> LicenseTextScreen(top, back)
-            Route.TestTools -> testTools(back)
-            is Route.Ai -> AiPage(top.route, back) { nav.push(Route.Ai(it)) }
-        }
-        return
-    }
-    val bar = @Composable {
-        NavigationBar {
-            Tab.entries.forEach { tab ->
-                NavigationBarItem(
-                    selected = nav.tab == tab,
-                    onClick = { selectTab(tab) },
-                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                    // 「接口和提示词」不折行：放不下就缩字，最小 10（02 对照第 9 条）。
-                    label = {
-                        androidx.compose.foundation.text.BasicText(
-                            stringResource(if (tab == Tab.AI && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) R.string.tab_ai_short else tab.title), maxLines = 1, softWrap = false,
-                            style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current),
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp),
-                        )
-                    },
-                )
-            }
+    if (top is Route.Clipboard) {
+        LaunchedEffect(top) {
+            clipboardGroupStart = if (top.consent) ClipboardStart.CONSENT else ClipboardStart.SCROLL
+            nav.stack.clear()
+            tabName = Tab.KEYBOARD.name
         }
     }
-    // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
-    androidx.compose.runtime.key(link?.serial ?: 0) {
-        when (nav.tab) {
-            // 首页的卡去别的标签（iOS router.openKeyboard(page) / openAI）：那个标签回到第一页，再推入要去的那页。
-            Tab.HOME -> HomeScreen(nav::push, { tab, route -> selectTab(tab); nav.stack.clear(); route?.let(nav::push) }, bar)
-            Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ nav.push(Route.Ai(it)) }, bar)
-            Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ nav.push(Route.Ai(it)) }, bar)
-            Tab.KEYBOARD -> KeyboardScreen(nav::push, bar)
-            Tab.SETTINGS -> SettingsScreen(nav::push, bar)
+    val pages = nav.stack.filter { it !is Route.Clipboard }
+    val screen = Screen(nav.tab, pages.size, pages.lastOrNull())
+    /** 返回以后是哪一屏：标签首页上没有（交给系统，退出 App）。 */
+    val below = if (pages.isEmpty()) null else Screen(nav.tab, pages.size - 1, pages.getOrNull(pages.size - 2))
+
+    val current by rememberUpdatedState(screen)
+    val belowNow by rememberUpdatedState(below)
+    val seekable = remember { SeekableTransitionState(screen) }
+    val transition = rememberTransition(seekable, label = "page")
+    /** 这次返回是跟着手势走的（预测性返回）：转场用 [Motion.gestureBack]。 */
+    var gesture by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(screen) {
+        seekable.animateTo(screen)
+        gesture = false
+    }
+    // 返回：返回键、返回手势都走这里（盖上来的编辑页自己的返回在它们自己里面，先收到）。
+    // 安卓 14 起的返回手势一路报进度：页面跟着手指走，松手接着放完再出栈，手指退回去就放回去。
+    PredictiveBackHandler(enabled = below != null) { events ->
+        val from = current
+        val to = belowNow
+        // 进度一定要收完（PredictiveBackHandler 的要求），哪怕没有下面那屏。
+        if (to == null) {
+            events.collect {}
+            return@PredictiveBackHandler
         }
+        try {
+            events.collect { event ->
+                gesture = true
+                seekable.seekTo(event.progress, targetState = to)
+            }
+            if (current == from) nav.pop()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            // 手指退回去了：放回原来那页。
+            scope.launch {
+                seekable.animateTo(from)
+                if (seekable.currentState != current || seekable.targetState != current) seekable.snapTo(current)
+                gesture = false
+            }
+            throw e
+        }
+    }
+
+    // 页面的滚动位置、填了一半的字（rememberSaveable 的）：进下一页再回来、换标签再换回来都还在；出了栈的页丢掉。
+    val holder = rememberSaveableStateHolder()
+    val provided = remember { mutableSetOf<String>() }
+    SideEffect {
+        val live = Tab.entries.flatMapTo(mutableSetOf()) { t ->
+            nav.stackOf(t).filter { it !is Route.Clipboard }.mapIndexed { i, r -> Screen(t, i + 1, r).key }
+        }
+        provided.removeAll { key -> (key.startsWith("page/") && key !in live).also { gone -> if (gone) holder.removeState(key) } }
+    }
+    val slide = rememberSlide()
+    transition.AnimatedContent(
+        Modifier.fillMaxSize(),
+        transitionSpec = {
+            val from = initialState
+            val to = targetState
+            when {
+                from.tab != to.tab -> Motion.fadeThrough()
+                to.depth > from.depth -> if (to.route?.isSheet == true) Motion.sheetUp() else Motion.forward(slide)
+                to.depth < from.depth -> when {
+                    from.route?.isSheet == true -> Motion.sheetDown()
+                    gesture -> Motion.gestureBack(slide)
+                    else -> Motion.backward(slide)
+                }
+                // 同一层换了一页（键盘里「去配置」直接换到另一页）。
+                else -> Motion.fadeThrough()
+            }
+        },
+        // 四个标签首页之间换是首页里面自己淡出淡入（页签栏不动），这里当成同一屏。
+        contentKey = { if (it.isRoot) "root" else it.key },
+    ) { shown ->
+        // 正在退场、或返回手势里垫在底下的那屏不接受点按：连点两下不会推进去两页，退场途中点返回不会多退一页。
+        val active = { shown == current }
+        val back = { if (active()) nav.pop() }
+        val push: (Route) -> Unit = { if (active()) nav.push(it) }
+        if (shown.isRoot) {
+            TabRoots(shown.tab, holder, link?.serial ?: 0, push, onSelectTab = { if (active()) selectTab(it) }) { tab, route ->
+                // 首页的卡去别的标签（iOS router.openKeyboard(page) / openAI）：那个标签回到第一页，再推入要去的那页。
+                if (active()) {
+                    selectTab(tab)
+                    nav.stack.clear()
+                    route?.let(nav::push)
+                }
+            }
+        } else {
+            val key = shown.key
+            provided += key
+            holder.SaveableStateProvider(key) {
+                PageContent(shown.route!!, back, push, { nav.contains(Route.HotDicts) }, testTools)
+            }
+        }
+    }
+}
+
+/** 底部五个标签的首页：换标签时内容淡出淡入，页签栏一直在下面不动。 */
+@Composable
+private fun TabRoots(
+    tab: Tab,
+    holder: androidx.compose.runtime.saveable.SaveableStateHolder,
+    linkSerial: Int,
+    push: (Route) -> Unit,
+    onSelectTab: (Tab) -> Unit,
+    openTab: (Tab, Route?) -> Unit,
+) {
+    var barHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    // 标签页自己的 Scaffold 底下放一块和页签栏一样高的空位，真的页签栏盖在上面，换标签时不跟着淡出淡入。
+    val barSpace = @Composable {
+        Box(Modifier.heightIn(min = with(density) { barHeight.toDp() }).clearAndSetSemantics {}) {
+            NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {}
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            tab,
+            Modifier.fillMaxSize(),
+            transitionSpec = { Motion.fadeThrough() },
+            label = "tab",
+        ) { shown ->
+            // 收到打开请求时标签页重新来过：「接口和提示词」照请求停在接口或提示词那一栏（aiTabStartSegment）。
+            holder.SaveableStateProvider("root/${shown.name}/$linkSerial") {
+                when (shown) {
+                    Tab.HOME -> HomeScreen(push, openTab, barSpace)
+                    Tab.AI -> cn.enclavekb.enclave.aiapp.AiTabScreen({ push(Route.Ai(it)) }, barSpace)
+                    Tab.HISTORY -> cn.enclavekb.enclave.aiapp.HistoryTabScreen({ push(Route.Ai(it)) }, barSpace)
+                    Tab.KEYBOARD -> KeyboardScreen(push, barSpace)
+                    Tab.SETTINGS -> SettingsScreen(push, barSpace)
+                }
+            }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }) {
+            NavigationBar {
+                Tab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { onSelectTab(item) },
+                        icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                        // 「接口和提示词」不折行：放不下就缩字，最小 10（02 对照第 9 条）。
+                        label = {
+                            androidx.compose.foundation.text.BasicText(
+                                stringResource(if (item == Tab.AI && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) R.string.tab_ai_short else item.title), maxLines = 1, softWrap = false,
+                                style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(color = androidx.compose.material3.LocalContentColor.current),
+                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 页面栈里的一页。 */
+@Composable
+private fun PageContent(
+    route: Route,
+    back: () -> Unit,
+    push: (Route) -> Unit,
+    hotDictsOpen: () -> Boolean,
+    testTools: @Composable (onBack: () -> Unit) -> Unit,
+) {
+    when (route) {
+        Route.Setup -> SetupScreen(guide = false, back, push)
+        Route.SetupGuide -> SetupScreen(guide = true, back, push)
+        Route.Privacy -> PrivacyScreen(back, push)
+        Route.PrivacyPolicy -> PrivacyPolicyScreen(back)
+        Route.PrivacyWelcome -> PrivacyWelcomeScreen(onDone = back, openPolicy = { push(Route.PrivacyPolicy) })
+        Route.Dicts -> DictsScreen(back, push)
+        Route.HotDicts -> HotDictsScreen(back, push, hotDictsOpen)
+        Route.ImportedDicts -> ImportedDictsScreen(back)
+        Route.GameDicts -> GameDictsScreen(back)
+        is Route.DictFamily -> DictFamilyScreen(route.family, back)
+        Route.Words -> WordsScreen(back)
+        Route.Phrases -> PhrasesScreen(back)
+        Route.WordsEdit -> WordsScreen(back, startEditing = true)
+        Route.PhrasesEdit -> PhrasesScreen(back, startEditing = true)
+        Route.BackupExport -> BackupScreen(back, BackupDemo.EXPORT)
+        Route.BackupExportKeys -> BackupScreen(back, BackupDemo.EXPORT_KEYS)
+        Route.BackupRestoreKeys -> BackupScreen(back, BackupDemo.RESTORE_KEYS)
+        Route.WordsImport -> WordsScreen(back, importDemo = true)
+        // 不进页面栈，MainFlow 换到「键盘」页签。
+        is Route.Clipboard -> Unit
+        Route.Fuzzy -> FuzzyScreen(back)
+        Route.DoublePinyin -> DoublePinyinScreen(back, push)
+        Route.TouchCalibration -> TouchCalibrationScreen(back)
+        Route.DoublePinyinPractice -> DoublePinyinPracticeScreen(back) { push(Route.DoublePinyinPracticeSession(it)) }
+        is Route.DoublePinyinPracticeSession -> DoublePinyinPracticeSessionScreen(route.level, back, route.demo)
+        Route.Voice -> VoiceScreen(back)
+        Route.Backup -> BackupScreen(back)
+        Route.Language -> LanguageScreen(back)
+        Route.Diagnostics -> DiagnosticsScreen(back, push)
+        is Route.DiagnosticDetail -> DiagnosticDetailScreen(route.id, back, push)
+        Route.Feedback -> FeedbackScreen(back, push)
+        Route.About -> AboutScreen(back, push)
+        Route.Licenses -> LicensesScreen(back, push)
+        is Route.LicenseText -> LicenseTextScreen(route, back)
+        Route.TestTools -> testTools(back)
+        is Route.Ai -> AiPage(route.route, back) { push(Route.Ai(it)) }
     }
 }
 

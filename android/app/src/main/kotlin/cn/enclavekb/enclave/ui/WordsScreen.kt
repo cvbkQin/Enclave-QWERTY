@@ -95,100 +95,102 @@ fun WordsScreen(onBack: () -> Unit, startEditing: Boolean = false, importDemo: B
         }
     }
 
-    preview?.let { p ->
-        ImportPreviewScreen(p, words, onClose = { preview = null }) { imported, overwrite ->
-            val list = words.toMutableList()
-            for (word in imported) {
-                val index = list.indexOfFirst { it.text == word.text }
-                if (index >= 0) {
-                    if (overwrite) list[index] = list[index].copy(pinyin = word.pinyin)
-                } else {
-                    list += word
+    // 导入预览、添加和编辑：从下面升上来盖住列表（iOS sheet，T128），关掉后列表滚到哪还在哪。
+    val sheet: WordsSheet? = preview?.let { WordsSheet.Import(it) } ?: if (adding || editing != null) WordsSheet.Edit(editing) else null
+    SheetHost(sheet, base = {
+        @Suppress("UNUSED_VARIABLE") val p = prefs
+        val weekCounts = words.map { it.text }.distinct().associateWith { WordUsage.week(WordUsage.wordKey(it)) }
+        val weekTotal = WordUsage.week(WordUsage.COMMIT)
+        val text = search.trim().lowercase()
+        val code = CommonWords.normalizeCode(text)
+        val shown = words.filter { w ->
+            (filter == null || w.source == filter) &&
+                (text.isEmpty() || w.text.lowercase().contains(text) || (code.isNotEmpty() && w.codes.any { it.contains(code) }))
+        }
+        val sources = listOf<String?>(null, CommonWord.SOURCE_MANUAL, CommonWord.SOURCE_IMPORTED)
+        val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+        val undoLabel = stringResource(R.string.list_undo)
+        val deletedText = stringResource(R.string.list_deleted)
+        /** 左滑删掉一个词；「撤销」时连同拼音、简码、来源放回原来的位置。 */
+        fun swipeDelete(word: CommonWord) {
+            val index = WordStore.words.value.indexOfFirst { it.id == word.id }.takeIf { it >= 0 } ?: return
+            WordStore.saveWords(WordStore.words.value.filter { it.id != word.id })
+            scope.offerUndo(snackbar, deletedText.format(deletedName(word.text)), undoLabel) {
+                val now = WordStore.words.value
+                if (now.none { it.id == word.id }) WordStore.saveWords(now.toMutableList().apply { add(minOf(index, size), word) })
+            }
+        }
+
+        Page(
+            stringResource(R.string.words_title), onBack,
+            actions = { IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.words_add)) } },
+            snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
+            pinned = {
+                OutlinedTextField(
+                    search, { search = it },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    placeholder = { Text(stringResource(R.string.words_search)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                )
+                Segmented(
+                    sources, filter,
+                    { s -> "${sourceTitle(s)} ${words.count { s == null || it.source == s }}" },
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                ) { filter = it }
+            },
+        ) {
+            if (text.isEmpty()) WeekCard(weekCounts, weekTotal, words.size)
+            Group(footer = stringResource(R.string.words_footer)) {
+                if (shown.isEmpty()) {
+                    CardText(stringResource(if (words.isEmpty()) R.string.words_empty else R.string.words_no_results))
                 }
-            }
-            WordStore.saveWords(list)
-            preview = null
-        }
-        return
-    }
-    if (adding || editing != null) {
-        val original = editing
-        WordEditor(
-            original,
-            onClose = { adding = false; editing = null },
-            onDelete = original?.let { w -> { WordStore.saveWords(words.filter { it.id != w.id }) } },
-        ) { word ->
-            // 新加的排最前（iOS model.save 插在 0）。
-            WordStore.saveWords(if (original == null) listOf(word) + words else words.map { if (it.id == word.id) word else it })
-        }
-        return
-    }
-
-    @Suppress("UNUSED_VARIABLE") val p = prefs
-    val weekCounts = words.map { it.text }.distinct().associateWith { WordUsage.week(WordUsage.wordKey(it)) }
-    val weekTotal = WordUsage.week(WordUsage.COMMIT)
-    val text = search.trim().lowercase()
-    val code = CommonWords.normalizeCode(text)
-    val shown = words.filter { w ->
-        (filter == null || w.source == filter) &&
-            (text.isEmpty() || w.text.lowercase().contains(text) || (code.isNotEmpty() && w.codes.any { it.contains(code) }))
-    }
-    val sources = listOf<String?>(null, CommonWord.SOURCE_MANUAL, CommonWord.SOURCE_IMPORTED)
-    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
-    val undoLabel = stringResource(R.string.list_undo)
-    val deletedText = stringResource(R.string.list_deleted)
-    /** 左滑删掉一个词；「撤销」时连同拼音、简码、来源放回原来的位置。 */
-    fun swipeDelete(word: CommonWord) {
-        val index = WordStore.words.value.indexOfFirst { it.id == word.id }.takeIf { it >= 0 } ?: return
-        WordStore.saveWords(WordStore.words.value.filter { it.id != word.id })
-        scope.offerUndo(snackbar, deletedText.format(deletedName(word.text)), undoLabel) {
-            val now = WordStore.words.value
-            if (now.none { it.id == word.id }) WordStore.saveWords(now.toMutableList().apply { add(minOf(index, size), word) })
-        }
-    }
-
-    Page(
-        stringResource(R.string.words_title), onBack,
-        actions = { IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.words_add)) } },
-        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
-        pinned = {
-            OutlinedTextField(
-                search, { search = it },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                placeholder = { Text(stringResource(R.string.words_search)) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-            )
-            Segmented(
-                sources, filter,
-                { s -> "${sourceTitle(s)} ${words.count { s == null || it.source == s }}" },
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            ) { filter = it }
-        },
-    ) {
-        if (text.isEmpty()) WeekCard(weekCounts, weekTotal, words.size)
-        Group(footer = stringResource(R.string.words_footer)) {
-            if (shown.isEmpty()) {
-                CardText(stringResource(if (words.isEmpty()) R.string.words_empty else R.string.words_no_results))
-            }
-            shown.forEachIndexed { i, word ->
-                androidx.compose.runtime.key(word.id) {
-                    if (i > 0) RowDivider()
-                    SwipeToDelete({ swipeDelete(word) }) {
-                        WordRow(word, weekCounts[word.text] ?: 0) { editing = word }
+                shown.forEachIndexed { i, word ->
+                    androidx.compose.runtime.key(word.id) {
+                        if (i > 0) RowDivider()
+                        SwipeToDelete({ swipeDelete(word) }) {
+                            WordRow(word, weekCounts[word.text] ?: 0) { editing = word }
+                        }
                     }
                 }
             }
+            Group {
+                // 前面带导入图标，照 iOS 的 Label（02 复查 r2 第 2 条）。
+                Row(
+                    Modifier.fillMaxWidth().clickable { pick.launch(arrayOf("text/*", "application/octet-stream")) }.padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(R.drawable.ic_import), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(stringResource(R.string.words_import), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
-        Group {
-            // 前面带导入图标，照 iOS 的 Label（02 复查 r2 第 2 条）。
-            Row(
-                Modifier.fillMaxWidth().clickable { pick.launch(arrayOf("text/*", "application/octet-stream")) }.padding(horizontal = 16.dp, vertical = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(R.drawable.ic_import), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.words_import), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+    }) { shown ->
+        when (shown) {
+            is WordsSheet.Import -> ImportPreviewScreen(shown.preview, words, onClose = { preview = null }) { imported, overwrite ->
+                val list = words.toMutableList()
+                for (word in imported) {
+                    val index = list.indexOfFirst { it.text == word.text }
+                    if (index >= 0) {
+                        if (overwrite) list[index] = list[index].copy(pinyin = word.pinyin)
+                    } else {
+                        list += word
+                    }
+                }
+                WordStore.saveWords(list)
+                preview = null
+            }
+            is WordsSheet.Edit -> {
+                val original = shown.original
+                WordEditor(
+                    original,
+                    onClose = { adding = false; editing = null },
+                    onDelete = original?.let { w -> { WordStore.saveWords(words.filter { it.id != w.id }) } },
+                ) { word ->
+                    // 新加的排最前（iOS model.save 插在 0）。
+                    WordStore.saveWords(if (original == null) listOf(word) + words else words.map { if (it.id == word.id) word else it })
+                }
             }
         }
     }
@@ -291,6 +293,13 @@ private fun SourceTag(source: String, modifier: Modifier = Modifier) {
         modifier.background(bg, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
         fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1,
     )
+}
+
+/** 盖在常用词列表上面的一页。 */
+private sealed interface WordsSheet {
+    data class Import(val preview: ImportPreview) : WordsSheet
+    /** [original] 是 null 时是添加。 */
+    data class Edit(val original: CommonWord?) : WordsSheet
 }
 
 // MARK: - 添加、编辑（W3）

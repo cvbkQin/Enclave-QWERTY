@@ -77,8 +77,47 @@ fun PhrasesScreen(onBack: () -> Unit, startEditing: Boolean = false) {
     }
     var adding by remember { mutableStateOf(false) }
 
-    if (adding || editing != null) {
-        val original = editing
+    // 添加和编辑：从下面升上来盖住列表（iOS sheet，T128），关掉后列表滚到哪还在哪。
+    val sheet: PhraseSheet? = if (adding || editing != null) PhraseSheet(editing) else null
+    SheetHost(sheet, base = {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+        val undoLabel = stringResource(R.string.list_undo)
+        val deletedText = stringResource(R.string.list_deleted)
+        /** 左滑删掉一条；「撤销」时放回原来的顺序。 */
+        fun swipeDelete(phrase: KeyboardPhrase) {
+            val index = WordStore.phrases.value.indexOfFirst { it.text == phrase.text }.takeIf { it >= 0 } ?: return
+            WordStore.savePhrases(WordStore.phrases.value.filter { it.text != phrase.text })
+            scope.offerUndo(snackbar, deletedText.format(deletedName(phrase.displayTitle ?: phrase.text)), undoLabel) {
+                val now = WordStore.phrases.value
+                if (now.none { it.text == phrase.text }) WordStore.savePhrases(now.toMutableList().apply { add(minOf(index, size), phrase) })
+            }
+        }
+
+        Page(stringResource(R.string.phrases_title), onBack, actions = {
+            IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.phrases_add)) }
+        }, snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) }) {
+            Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.phrases_header, phrases.size.toString()), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (phrases.isNotEmpty()) DisplayToggle(display) { Prefs.launchEdit { p -> p[PrefKeys.phraseDisplay] = display.next.id } }
+            }
+            Group(footer = stringResource(R.string.phrases_footer)) {
+                if (phrases.isEmpty()) CardText(stringResource(R.string.phrases_empty))
+                ReorderableRows(phrases, display, onEdit = { editing = it }, onDelete = ::swipeDelete) { WordStore.savePhrases(it) }
+                if (phrases.isNotEmpty()) RowDivider()
+                ActionRow("＋ " + stringResource(R.string.phrases_add_short)) { adding = true }
+            }
+            if (phrases.isNotEmpty()) {
+                Group(header = stringResource(R.string.phrases_preview_header)) {
+                    KeyboardColumnPreview(phrases, display)
+                }
+            }
+        }
+    }) { shown ->
+        val original = shown.original
         PhraseEditor(
             original,
             onClose = { adding = false; editing = null },
@@ -86,46 +125,11 @@ fun PhrasesScreen(onBack: () -> Unit, startEditing: Boolean = false) {
         ) { phrase ->
             WordStore.savePhrases(if (original == null) PhraseOps.add(phrases, phrase) else PhraseOps.replace(phrases, original, phrase))
         }
-        return
-    }
-
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
-    val undoLabel = stringResource(R.string.list_undo)
-    val deletedText = stringResource(R.string.list_deleted)
-    /** 左滑删掉一条；「撤销」时放回原来的顺序。 */
-    fun swipeDelete(phrase: KeyboardPhrase) {
-        val index = WordStore.phrases.value.indexOfFirst { it.text == phrase.text }.takeIf { it >= 0 } ?: return
-        WordStore.savePhrases(WordStore.phrases.value.filter { it.text != phrase.text })
-        scope.offerUndo(snackbar, deletedText.format(deletedName(phrase.displayTitle ?: phrase.text)), undoLabel) {
-            val now = WordStore.phrases.value
-            if (now.none { it.text == phrase.text }) WordStore.savePhrases(now.toMutableList().apply { add(minOf(index, size), phrase) })
-        }
-    }
-
-    Page(stringResource(R.string.phrases_title), onBack, actions = {
-        IconButton(onClick = { adding = true }) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.phrases_add)) }
-    }, snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) }) {
-        Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.phrases_header, phrases.size.toString()), Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (phrases.isNotEmpty()) DisplayToggle(display) { Prefs.launchEdit { p -> p[PrefKeys.phraseDisplay] = display.next.id } }
-        }
-        Group(footer = stringResource(R.string.phrases_footer)) {
-            if (phrases.isEmpty()) CardText(stringResource(R.string.phrases_empty))
-            ReorderableRows(phrases, display, onEdit = { editing = it }, onDelete = ::swipeDelete) { WordStore.savePhrases(it) }
-            if (phrases.isNotEmpty()) RowDivider()
-            ActionRow("＋ " + stringResource(R.string.phrases_add_short)) { adding = true }
-        }
-        if (phrases.isNotEmpty()) {
-            Group(header = stringResource(R.string.phrases_preview_header)) {
-                KeyboardColumnPreview(phrases, display)
-            }
-        }
     }
 }
+
+/** 盖在常用语列表上面的编辑页；[original] 是 null 时是添加。 */
+private data class PhraseSheet(val original: KeyboardPhrase?)
 
 /** 加、改常用语的规则（iOS KeyboardPhrasesModel）。 */
 object PhraseOps {
