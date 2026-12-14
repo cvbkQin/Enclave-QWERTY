@@ -106,6 +106,9 @@ struct EditSession: Codable, Equatable {
         usedTimes = times
     }
 
+    /// 正在显示的这版替换或插入进过输入框（存在会话里，键盘重新弹出也在；撤销了就不算）。
+    var currentUsed: Bool { usedVersions?[String(currentIndex)] != nil }
+
     /// 正在显示的回答是联网查过的：哪一家。
     var currentSearchedBy: String? { searchedVersions?[String(currentIndex)] }
 

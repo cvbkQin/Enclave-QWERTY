@@ -80,6 +80,13 @@ extension KeyboardModel {
     /// 识意框里有话才能执行。
     var canAsk: Bool { !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    /// 回答卡上这一版还「活着」，识意框写的要求接着改它（0.99 复审 #275 T2–T4、T7）：有结果、不在生成中，
+    /// 没变灰（输入框没换成别的话；这一版没替换、插入过，键盘重新弹出也算，撤销了不算），卡上不是「已停止」的回答、出错信息。
+    var cardResultLive: Bool {
+        guard let session, session.current != nil, !isRunning else { return false }
+        return !resultStale && resultUse == nil && !session.currentUsed && stoppedAnswer == nil && errorMessage == nil
+    }
+
     /// ✨ 现在显示的方式：手动选过、框里的字没改就是那一种，否则自动（nil）。
     var askButtonMode: AskMode? { askChoice != nil && instruction == askChoiceText ? askChoice : nil }
 
@@ -107,9 +114,16 @@ extension KeyboardModel {
         guard checkCanAsk() else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
-        // 卡片上是手改过的一版就拿它当原文，否则读输入框此刻的内容；输入框空就不带上下文。
+        // 卡片上是手改过的一版就拿它当原文，否则读输入框此刻的内容。
+        // 输入框空、卡上的结果还「活着」（cardResultLive：识意「帮我写」出来的、问答的回答，没变灰、没用过）：拿它当原文，
+        // 跟着写「再短一点」改的是它。原来不带上下文，模型把要求本身写了出来（0.99 复审 #275 T7，和 bug #65 同一个根因）。
+        // 都没有就不带上下文。
         let edited = session?.currentIsEdited == true ? session?.current : nil
-        let context = contextOverride ?? edited ?? CommandParser.parse(readField(remember: true).text).content
+        let context = contextOverride ?? edited ?? { () -> String in
+            let field = CommandParser.parse(readField(remember: true).text).content
+            guard field.isEmpty, cardResultLive, let current = session?.current else { return field }
+            return current
+        }()
         if edited == nil { dropSession(unlessItBelongsTo: context) }
         let pending = session ?? (context.isEmpty
             ? EditSession(mode: .write, original: question)
@@ -203,9 +217,10 @@ extension KeyboardModel {
         if let auto = askAutoFill, extra == auto { extra = "" }
         // 帮回加要求（HR1 第 3 条，cvbk 12:41 选「也当帮回重写」）：卡上是帮回写的一版、或帮回停下来等要求，
         // 识意框又写了要求：点润色也当帮回，回同一句、照要求写，执行动效在被点的这颗润色键上。没写要求照旧只润字。
-        if !extra.isEmpty, helpWait != nil || session?.currentIsReply == true {
+        // 卡上这一版要「活着」、回的是这一版的原话（规则见 HelpWait.requestRewritesReply，0.99 复审 #275 T1–T5）。
+        if !extra.isEmpty, helpWait != nil || requestRewritesReply {
             let style = runStyleOverride
-            startHelpReply(keepPin: true, style: style)
+            startHelpReply(keepPin: true, style: style, onCard: true)
             return
         }
         let parsed = CommandParser.parse(readField().text)
@@ -342,8 +357,8 @@ extension KeyboardModel {
         endCelebration()
         if isRunning { stop(); return }
         // 帮回等着、或停下来写好了要求：识意框里的回车就是「帮回」（HW1 ④）。
+        // 转去帮回的两条路 lastRunPin 照发起时的不清：从弹出的帮回键发起的，执行动效留在那颗键上，键也不收（0.99 复审 #275 T9）。
         if helpWait != nil {
-            lastRunPin = nil
             runHelpWait()
             return
         }
@@ -351,14 +366,14 @@ extension KeyboardModel {
             showKeysToast(L("先在框里写下要求或问题", "Type a request or question in the box first.", "先に欄に依頼か質問を書いてください"))
             return
         }
-        lastRunPin = nil
         if aiRow != nil { aiRow = nil }
         // 卡上是帮回写的一版、识意框写了要求（bug #65）：照要求重写这条回复、回同一句，和写了要求点润色一样（HR1 第 3 条）；
-        // 原来走识意自己判断，输入框是空的，就把要求本身当原文改写成了「AI 改写」。
-        if askRewritesReply {
-            startHelpReply()
+        // 原来走识意自己判断，输入框是空的，就把要求本身当原文改写成了「AI 改写」。什么时候算见 HelpWait.requestRewritesReply。
+        if requestRewritesReply {
+            startHelpReply(keepPin: true, onCard: true)
             return
         }
+        lastRunPin = nil
         askTapped(nil)
     }
 

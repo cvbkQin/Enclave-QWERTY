@@ -212,7 +212,9 @@ extension KeyboardModel {
     /// - 卡上是帮回写的一版、又没有新的待回复制（HR1）：回这一版记下的原话，不读剪贴板，系统横幅不再闪。
     /// - 开新的一句、识意框空着（HW1）：先等 1.5 秒，等的时候点识意框就停下，写好要求再点帮回；再点帮回键马上回。
     /// keepPin：从润色键转过来的（写了要求点润色），执行动效留在被点的那颗键上。
-    func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil) {
+    /// onCard：写了要求点识意、点润色，接着改卡上这一版：有新的待回复制也回这一版的原话（0.99 复审 #275 T1）。
+    func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil,
+                        onCard: Bool = false) {
         endCelebration()
         if isRunning { stop(); return }
         if !keepPin { lastRunPin = fromPin ? Self.helpPinID : nil }
@@ -222,7 +224,9 @@ extension KeyboardModel {
             runHelpWait(style: style)
             return
         }
-        guard passGate(then: { [weak self] in self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style) }) else { return }
+        guard passGate(then: { [weak self] in
+            self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style, onCard: onCard)
+        }) else { return }
         reload()
         // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
         // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
@@ -231,7 +235,8 @@ extension KeyboardModel {
         var changeCount: Int?
         var again = false
         if given == nil, !cardEditAppends,
-           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource,
+                                             onCard: onCard) {
             message = source.message
             again = true
         } else if given == nil {
@@ -265,7 +270,7 @@ extension KeyboardModel {
             beginHelpWait(message: message, changeCount: changeCount, fromPin: fromPin)
             return
         }
-        runHelpReply(message: message, changeCount: changeCount, style: style)
+        runHelpReply(message: message, changeCount: changeCount, style: style, again: again)
     }
 
     /// 识意框里的要求（回答卡展开时才算；点「问答」自动填进去的问题不算）。
@@ -276,10 +281,10 @@ extension KeyboardModel {
         return text
     }
 
-    /// 点识意「确认」、识意回车也当帮回重写（bug #65）：卡上是帮回写的一版、识意框写了要求。
-    var askRewritesReply: Bool {
-        HelpWait.askRewritesReply(currentIsReply: session?.currentIsReply == true, request: helpRequest,
-                                  cardEditAppends: cardEditWillAppend)
+    /// 识意框写了要求，点识意「确认」、识意回车、点润色当帮回重写卡上这条回复（HR1 第 3 条、bug #65，规则见 HelpWait）。
+    var requestRewritesReply: Bool {
+        HelpWait.requestRewritesReply(currentIsReply: session?.currentIsReply == true, live: cardResultLive,
+                                      available: helpReplyAvailable, request: helpRequest, cardEditAppends: cardEditWillAppend)
     }
 
     /// 识意框灰字「补充要求，再点「帮回」重写」（HR1 第 1 条）：回答卡展开、卡上是帮回写的一版、不在生成中。
@@ -402,9 +407,11 @@ extension KeyboardModel {
     }
 
     /// 真正发出去：输入框里自己打的字当「我想说的意思」，识意框的字（加上输入框里的「// 要求」）当要求。
-    private func runHelpReply(message: String, changeCount: Int?, style override: StylePreset?) {
+    /// again：重写卡上这一版（回同一句）：不按输入框的字丢会话，输入框里新打的字当「我想说的意思」，结果接在这一条后面，
+    /// ▲ 能翻回第 1 版（HR1 验收）。原来另开一条会话（0.99 复审 #275 T8）。
+    private func runHelpReply(message: String, changeCount: Int?, style override: StylePreset?, again: Bool = false) {
         let parsed = CommandParser.parse(readField(remember: true).text)
-        dropSession(unlessItBelongsTo: parsed.content)
+        if !again { dropSession(unlessItBelongsTo: parsed.content) }
         // 输入框里自己打的字当「我想说的意思」；是上一版结果（替换进去的回复、润色结果）就不算。
         var meaning = parsed.content
         if let session, resultUse != nil || session.versions.contains(where: {
