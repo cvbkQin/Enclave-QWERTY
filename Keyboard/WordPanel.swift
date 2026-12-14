@@ -50,9 +50,11 @@ enum WordPanelExit: Equatable {
     case close, insert, copy
 
     /// 先做的那一步做多久再开始收起（飞走 0.12 秒后、放大 0.10 秒后）。
+    /// 点 × 也等 0.03 秒：点的那一下先把按键放回来（透明、不带动画），开始收时按键再往回淡；
+    /// 两步要分在两次提交里，否则放回来的按键也跟着那次动画淡入，叠成两层淡入，回来得慢。
     var lead: TimeInterval {
         switch self {
-        case .close: return 0
+        case .close: return 0.03
         case .insert: return 0.12
         case .copy: return 0.10
         }
@@ -68,8 +70,10 @@ enum WordPanelMotion {
     static let fade = Animation.linear(duration: 0.15)
     /// 打开：按键 0.12 秒淡出、缩到 0.94 倍（锚点上边中间）。
     static let keysOut = Animation.easeOut(duration: 0.12)
-    /// 收起：按键从 0.94 倍、透明回到原样 0.18 秒，比面板晚 0.06 秒开始，两者叠着走，不出现空白。
-    static let keysBack = Animation.easeOut(duration: 0.18).delay(0.06)
+    /// 收起：按键从 0.94 倍、透明回到原样 0.18 秒，和内容淡出同时开始（比面板卷回去早 0.04 秒，先在面板底下淡），
+    /// 面板卷到哪、露出来的按键已经回来大半，两者叠着走，不出现空白。02 稿是比面板晚 0.06 秒，
+    /// 模拟器上面板卷得快，离开最下排后空了约 0.08 秒，所以提前（0.99 复审 AH1 复查）。
+    static let keysBack = Animation.easeOut(duration: 0.18)
     static let keysScale: CGFloat = 0.94
     /// 打开：提示行、底栏晚 0.10 秒淡入 0.15 秒。
     static let chromeIn = Animation.linear(duration: 0.15).delay(0.10)

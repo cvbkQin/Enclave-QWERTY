@@ -2376,7 +2376,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 收起分词面板（02 大爆炸过渡）：插入时选中的词先往上飞走、复制时先放大一下（exit.lead 之后再收）；
-    /// 收起时提示行、底栏、词块 0.12 秒淡掉，0.04 秒后面板往上卷回去，按键从 0.94 倍、透明回来（再晚 0.06 秒，和面板叠着走）。
+    /// 收起时提示行、底栏、词块 0.12 秒淡掉，按键同时在面板底下从 0.94 倍、透明往回淡，0.04 秒后面板往上卷回去（两者叠着走，不露空）。
     /// 收起中面板不接触摸。减弱动态效果时只交叉淡入淡出 0.15 秒，布局直接到位。
     func closeWordPanel(_ exit: WordPanelExit = .close) {
         guard keysPanel == .words, wordPanelLeaving == nil, !wordPanelCollapsing else { return }
@@ -2389,10 +2389,11 @@ final class KeyboardModel: ObservableObject {
             return
         }
         wordPanelLeaving = exit
+        // 按键先放回来（透明、0.94 倍，压在面板底下）：这一下不带动画，和下面开始往回淡分在两次提交里（exit.lead 至少 0.03 秒）。
+        wordKeysParked = false
         DispatchQueue.main.asyncAfter(deadline: .now() + exit.lead) { [weak self] in
             guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words else { return }
-            // 按键先放回来（透明、0.94 倍），内容开始淡。
-            self.wordKeysParked = false
+            // 内容开始淡，按键在面板底下往回淡（KeysView keysMotion）。
             self.wordPanelCollapsing = true
             // 内容先淡 0.04 秒面板再卷（02 原型也这样错开），也让这两批改动一定分在两次提交里：收起中的面板不再跟着状态变。
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { [weak self] in

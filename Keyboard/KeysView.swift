@@ -6,12 +6,12 @@ struct KeysView: View {
     @ObservedObject var model: KeyboardModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 按键让开、回来的节奏：打开分词面板时淡出缩小；走 closeWordPanel 收起时晚 0.06 秒回来；
+    /// 按键让开、回来的节奏：打开分词面板时淡出缩小；走 closeWordPanel 收起时一开始收就在面板底下往回淡（keysBack）；
     /// 别的地方直接关掉面板的（没走收起过渡）按键直接回来。减弱动态效果时只淡入淡出 0.15 秒。
     private var keysMotion: Animation? {
+        if model.wordPanelCollapsing { return reduceMotion ? WordPanelMotion.fade : WordPanelMotion.keysBack }
         if model.keysPanel == .words { return reduceMotion ? WordPanelMotion.fade : WordPanelMotion.keysOut }
-        guard model.wordPanelCollapsing else { return nil }
-        return reduceMotion ? WordPanelMotion.fade : WordPanelMotion.keysBack
+        return nil
     }
 
     var body: some View {
@@ -21,6 +21,8 @@ struct KeysView: View {
                                                size: CGSize(width: geo.size.width, height: max(geo.size.height - model.wordPanelExtra, 0)))
             let context = model.keyCapContext
             let words = model.keysPanel == .words
+            // 按键让开的那段：面板打开到开始收起（收起一开始按键就往回淡，见 keysMotion）。
+            let keysAway = words && !model.wordPanelCollapsing
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     if let panel = model.keysPanel, panel != .words {
@@ -106,10 +108,12 @@ struct KeysView: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 // 大爆炸（分词面板）开收（02 定稿，design/bigbang-anim/说明.md）：打开时按键 0.12 秒淡出、缩到 0.94 倍（锚点上边中间），
-                // 收起时从 0.94 倍、透明回来，比面板卷回去晚 0.06 秒，两者叠着走。面板完全打开后按键不再画（wordKeysParked）。
-                .opacity(words ? 0 : 1)
-                .scaleEffect(words && !reduceMotion ? WordPanelMotion.keysScale : 1, anchor: .top)
-                .animation(keysMotion, value: words)
+                // 收起时从 0.94 倍、透明回来：一开始收（内容开始淡）就在还盖着的面板底下往回淡，面板卷到哪、露出来的按键已经有了，
+                // 两者叠着走、不露空（照 02 稿晚 0.06 秒才回来，模拟器上面板离开最下排后空了约 0.08 秒，0.99 复审 AH1 复查）。
+                // 面板完全打开后按键不再画（wordKeysParked）。
+                .opacity(keysAway ? 0 : 1)
+                .scaleEffect(keysAway && !reduceMotion ? WordPanelMotion.keysScale : 1, anchor: .top)
+                .animation(keysMotion, value: keysAway)
                 // 4 行卡打开面板时按键区往上长 wordPanelExtra（bug #66）：按键往下挪同样多，留在原地淡出、收起时原地回来，
                 // 不跟着按键区顶边上下滑、收起时底下不露空（0.99 复审 #291 AH1）。挂在 .animation 外面，和按键区变高走同一个动画。
                 .offset(y: model.wordPanelExtra)
