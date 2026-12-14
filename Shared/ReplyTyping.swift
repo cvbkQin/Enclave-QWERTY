@@ -66,7 +66,8 @@ struct ReplyTyping: Equatable {
     /// 回来时只丢在别的框里打的、删的，离开前在帮回那个框里打了还没比到的留着。
     var away: Away?
     /// 帮回时框是空的、打的字还没比到整个框就是空的（AC1）：可能已经发出去了（只在内存里，0.99 复审 #286 AD1）。
-    /// 在的时候框还是空的也不算在帮回里，真配上打的字才清掉；键盘收起、退后台时直接离开（弹出时空框和空串摘要分不出来）。
+    /// 在的时候框还是空的也不算在帮回里；只有框里出现了发送前打的那些字（系统慢一拍）才清掉，别的都离开（#287 AE1）。
+    /// 键盘收起、退后台时直接离开（弹出时空框和空串摘要分不出来）。
     var maybeSent = false
 
     struct Away: Equatable {
@@ -98,7 +99,8 @@ struct ReplyTyping: Equatable {
     mutating func park(unchecked: Bool = false) {
         guard !left else { return }
         // 可能已经发出去了（AD1）：不存空串的摘要，弹出时空框会和它对上、又认回帮回里。
-        if maybeSent {
+        // 认过的是空框、打的字（回车不算）还没比到就收起了（#287 复审：发出后 0.15 秒内又打拼音、再退出，没比成）也一样。
+        if maybeSent || (seen?.isBlank == true && Self.visibleCount(typed) > 0) {
             leave()
             return
         }
@@ -160,8 +162,12 @@ struct ReplyTyping: Equatable {
             // 对方的发送键（AB4），也可能只是系统慢一拍。这一下不算在帮回里，但不离开、打的字也留着（AC1：原来按清空判、离开，
             // 空框里打第一个字、按回车都会永久离开）。真发出去了的，接着写下一句时跳过的字比删的多，说不准；系统慢的下一次就配上了。
             if cleared, field.isBlank, Self.visibleCount(typed) > deleted { maybeSent = true }
-            // 可能已经发出去了：框还是空的（之后打了字说不准、又删掉了也一样）不算在帮回里（AD1）。
-            if maybeSent { return false }
+            // 可能已经发出去了：框还是空的不算在帮回里（AD1）。空框里删不动，删的字数照 AA5 不留着（AE1：原来在这里提前返回、
+            // 没清零，之后重打的字靠它跳过发送前打的那些，又认回帮回里）；发送前打的字留着，系统慢一拍的下一次就是它们。
+            if maybeSent {
+                deleted = 0
+                return false
+            }
             // 打了又删回去（或删了又打回一样的），光标前没字时按了退格（删不动）：这一截都过去了，删的字数不留着
             // （AA5：留着的话之后「自己删光了」很容易就够数）。只删了字、框里还没变的是系统慢一拍（AB3：原来也清掉，
             // 下一次读到整框空了就当成对方清空、离开），打的比删的多的也是，都留着下次配。
@@ -169,6 +175,21 @@ struct ReplyTyping: Equatable {
                 typed = ""
                 deleted = 0
             }
+            return true
+        }
+        // 可能已经发出去了（AE1）：只有框里出现的正好是发送前打的那些字（从头按顺序、不跳过，回车不算）才是系统慢一拍，
+        // 接着认。打了别的字、要靠删的字数跳过的、说不准的，都是发出去以后写的下一句，离开（原来按说不准算、不记死，
+        // 「打了又删、重打」凑够删的字数就又认回帮回里）。
+        if maybeSent {
+            let change = Self.difference(from: seen.text, to: field.text)
+            guard !field.isBlank, change.removed == 0, let rest = Self.consume(change.inserted, from: typed, skipping: 0) else {
+                leave()
+                return false
+            }
+            self.seen = field
+            typed = rest
+            deleted = 0
+            maybeSent = false
             return true
         }
         switch Self.judge(seen: seen, field: field, typed: typed, deleted: deleted, known: known, cleared: cleared) {
@@ -193,7 +214,8 @@ struct ReplyTyping: Equatable {
     /// 只认和认过的一模一样的（原来那截、这一轮认过的整段，AC4：原来按子串比，搜索框里打的一两个字在认过的段里出现过就算），
     /// 在那边打的字不拿来配；说不准，不记死。
     mutating func recognizes(_ field: Field) -> Bool {
-        guard !left, let seen else { return false }
+        // 可能已经发出去了：认过的段也不认（AE1）。
+        guard !left, !maybeSent, let seen else { return false }
         dropAwayTyping(resume: false)
         return field == seen || known.components(separatedBy: Self.separator).contains(field.text)
     }
@@ -287,15 +309,9 @@ struct ReplyTyping: Equatable {
             if deleted > 0 { return .continues(rest: "", viewMoved: !o.isEmpty) }
             return seen.isBlank ? .continues(rest: typed, viewMoved: false) : .unsure
         }
-        let old = Array(o), new = Array(n)
-        var head = 0
-        while head < old.count, head < new.count, old[head] == new[head] { head += 1 }
-        var tail = 0
-        while tail < old.count - head, tail < new.count - head, old[old.count - 1 - tail] == new[new.count - 1 - tail] { tail += 1 }
-        let inserted = String(new[head..<(new.count - tail)])
-        let removed = old.count - head - tail
+        let (head, tail, inserted, removed) = difference(from: o, to: n)
         // 原来那截整个不见了，又不是本键盘删的：系统换了一截给（挪了光标、换段、长输入框挤掉了前面），也可能换了聊天。
-        let viewMoved = head == 0 && tail == 0 && !old.isEmpty && removed > deleted
+        let viewMoved = head == 0 && tail == 0 && !o.isEmpty && removed > deleted
         if inserted.isEmpty {
             // 只少了字：本键盘删的（退格、删选中的字）。
             if removed <= deleted { return .continues(rest: typed, viewMoved: false) }
@@ -344,6 +360,16 @@ struct ReplyTyping: Equatable {
         // 多出来的是自己打的、少了的却说不清（AA2），或者要跳过的比删的多（AA5）：也说不准。
         if viewMoved || typedHere != nil || consume(inserted, from: typed) != nil { return .unsure }
         return .other
+    }
+
+    /// 从 old 变成 new：前面、后面一样的各有几个字，中间多出来的一段，少了几个原来的字。
+    static func difference(from old: String, to new: String) -> (head: Int, tail: Int, inserted: String, removed: Int) {
+        let old = Array(old), new = Array(new)
+        var head = 0
+        while head < old.count, head < new.count, old[head] == new[head] { head += 1 }
+        var tail = 0
+        while tail < old.count - head, tail < new.count - head, old[old.count - 1 - tail] == new[new.count - 1 - tail] { tail += 1 }
+        return (head, tail, String(new[head..<(new.count - tail)]), old.count - head - tail)
     }
 
     /// text 能不能由 typed 按顺序挑出来（中间跳过的是删掉的字，最多跳过 budget 个，回车不算）：

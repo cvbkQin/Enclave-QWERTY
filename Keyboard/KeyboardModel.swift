@@ -1814,7 +1814,8 @@ final class KeyboardModel: ObservableObject {
         // （原来第一次比较就从这里接着认、还记下它的编号，在这个框里打的字被当成回原来那条的意思）。回到原来的框也只会灰。
         if !replyTypingParked, document == nil, hostDocumentLive != nil { typing.fieldConfirmed = false }
         Self.replyTyping = typing
-        replyTypingVerdict = true
+        // 不在请求时那个框里的，卡先灰着（AE2：原来先亮，第一次比较碰上正在打拼音、读不到框，就照这个亮着）。
+        replyTypingVerdict = !elsewhere
         // 弹出时还在后台读密钥：那是上一条记号的事，读完回来不再接着做（AB5）。
         replyTypingAwaitingKey = false
         appearToken &+= 1
@@ -1875,9 +1876,25 @@ final class KeyboardModel: ObservableObject {
 
     /// 拿现在的框比一次。系统这一次没给编号、框里有字，而帮回时那个框有编号（键盘开着时换到了不给编号的框，搜索框之类）：
     /// 只认和认过的一模一样的，这期间打的字不拿来配（AB2：原来拿帮回时那个框的起点去配，搜索框里打的字被当成意思）。
+    /// 帮回那个框不给编号、这一次却给了编号（AE2）：多半是换到了给编号的框，不比（说不准），也不收这个编号；回到不给编号的框再接着比。
+    /// 可能已经发出去了（AD1）第一次认出来时，盘上那份马上写成离开：键盘进程被系统杀掉的话，弹出时不会拿开始那一刻的空串摘要
+    /// 对上空框（AE1 复审顺手）。内存里的照常，系统慢一拍、配上了还接着认，下次收起、退后台时写回。
     private func compareReplyTyping(_ typing: inout ReplyTyping, field: ReplyTyping.Field) -> Bool {
+        if replyTypingFieldUnknown(typing) { return false }
         if typing.document != nil, hostDocumentLive == nil, !field.isBlank { return typing.recognizes(field) }
-        return typing.check(field, cleared: hostCleared)
+        let wasSent = typing.maybeSent
+        let ok = typing.check(field, cleared: hostCleared)
+        if typing.maybeSent, !wasSent {
+            var gone = typing
+            gone.leave()
+            ReplyTyping.update(gone)
+        }
+        return ok
+    }
+
+    /// 帮回那个框不给编号、这一次系统给了编号（AE2）。
+    private func replyTypingFieldUnknown(_ typing: ReplyTyping) -> Bool {
+        typing.document == nil && hostDocumentLive != nil
     }
 
     /// 记号还管着卡上这一版（同一个会话、同一版帮回）。打字路上也调：先比便宜的。
@@ -1918,11 +1935,13 @@ final class KeyboardModel: ObservableObject {
         if let now = hostDocumentLive, typing.document != now, typing.document != nil {
             typing.leave()
             ok = false
+        } else if replyTypingFieldUnknown(typing) {
+            // 帮回那个框不给编号、这一次有编号（AE2）：说不准，不比、不收编号（原来比上了就记下它的编号，
+            // 换到同样是空框、给编号的框也认成原来那个，之后在那边打的字都算意思）。正在打拼音时也不照上一次的。
+            ok = false
         } else {
             // 正在打拼音、选中了字：等上屏、松开了再比，先照上一次的。
             if let field { ok = compareReplyTyping(&typing, field: field) } else { ok = replyTypingVerdict }
-            // 认得是原来那个框、这一下也还在帮回里（AA1）才记下它的编号：认不出的框不收。
-            if ok, typing.document == nil, let now = hostDocumentLive { typing.document = now }
         }
         replyTypingVerdict = ok
         Self.replyTyping = typing

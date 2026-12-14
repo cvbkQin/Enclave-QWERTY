@@ -2,7 +2,7 @@ import CryptoKit
 import XCTest
 
 /// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
-/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4、#286 AD1）：
+/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4、#286 AD1、#287 AE1）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -171,12 +171,13 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertTrue(t.left)
         XCTAssertNil(t.digest)
 
-        // 键盘开着：打一个字（说不准）、再删掉，框又是空的：也不算。
+        // 键盘开着：接着打的是下一句，离开（AE1：原来说不准、不记死）。
         var open = typing(seen: "")
         open.noteTyped("好的")
         XCTAssertFalse(open.check("", cleared: true))
         open.noteTyped("下")
         XCTAssertFalse(open.check("下"))
+        XCTAssertTrue(open.left)
         open.noteDeleted(1)
         XCTAssertFalse(open.check("", cleared: true))
         XCTAssertFalse(open.check(""))
@@ -190,6 +191,84 @@ final class ReplyTypingTests: XCTestCase {
         slow.park()
         XCTAssertFalse(slow.left)
         XCTAssertEqual(slow.digest, ReplyTyping.digest("好"))
+    }
+
+    /// AE1：可能已发出以后，「打了又删、重打」凑够删的字数也不认回帮回里；空框里按退格（删不动）不留删的字数。
+    /// 只有框里出现的正好是发送前打的那些字（系统慢一拍）才接着认。认过的段也不认。
+    func testMaybeSentOnlyClearedByLag() {
+        // 打「明天」、删两下、重打「后天见」：原来「明天」说不准，删的 2 个字又刚好跳过「好的」，认回帮回里。现在打「明天」就离开。
+        var retype = typing(seen: "")
+        retype.noteTyped("好的")
+        XCTAssertFalse(retype.check("", cleared: true))
+        retype.noteTyped("明天")
+        XCTAssertFalse(retype.check("明天"))
+        retype.noteDeleted(2)
+        XCTAssertFalse(retype.check("", cleared: true))
+        retype.noteTyped("后天见")
+        XCTAssertFalse(retype.check("后天见"))
+        XCTAssertTrue(retype.left)
+
+        // 发出后在空框里按两下退格，再打「明」：删不动的 2 个字不留。
+        var backspace = typing(seen: "")
+        backspace.noteTyped("好的")
+        XCTAssertFalse(backspace.check("", cleared: true))
+        backspace.noteDeleted(2)
+        XCTAssertFalse(backspace.check("", cleared: true))
+        XCTAssertEqual(backspace.deleted, 0)
+        XCTAssertEqual(backspace.typed, "好的")
+        backspace.noteTyped("明")
+        XCTAssertFalse(backspace.check("明"))
+        XCTAssertTrue(backspace.left)
+
+        // 中间没比到：退格两下、打「明」一起来，也不拿删的字数跳过。
+        var together = typing(seen: "")
+        together.noteTyped("好的")
+        XCTAssertFalse(together.check("", cleared: true))
+        together.noteDeleted(2)
+        together.noteTyped("明")
+        XCTAssertFalse(together.check("明"))
+        XCTAssertTrue(together.left)
+
+        // 系统慢一拍：框里出现的是发送前打的字（可以只出来一部分，后面接着打的留着下次配）。
+        var slow = typing(seen: "")
+        slow.noteTyped("好的")
+        XCTAssertFalse(slow.check("", cleared: true))
+        slow.noteTyped("吧")
+        XCTAssertTrue(slow.check("好的"))
+        XCTAssertFalse(slow.maybeSent)
+        XCTAssertEqual(slow.typed, "吧")
+        XCTAssertTrue(slow.check("好的吧"))
+        XCTAssertFalse(slow.left)
+
+        // 认过的段也不认：键盘开着时换到不给编号的框，打了和认过的一段一样的字。
+        var known = typing(seen: "")
+        known.known = "\u{1F}改到周五"
+        known.noteTyped("好的")
+        XCTAssertFalse(known.check("", cleared: true))
+        XCTAssertFalse(known.recognizes("改到周五"))
+    }
+
+    /// #287 复审顺手：认过的是空框、打的字（回车不算）还没比到就收起了：弹出时空框和空串摘要分不出来，离开。
+    /// 只有回车、或者都比到了的照常存摘要。
+    func testParkBlankWithUncheckedTyping() {
+        var t = typing(seen: "")
+        t.noteTyped("好的")
+        t.park(unchecked: true)
+        XCTAssertTrue(t.left)
+        XCTAssertNil(t.digest)
+
+        var enter = typing(seen: "")
+        enter.noteTyped("\n")
+        enter.park(unchecked: true)
+        XCTAssertFalse(enter.left)
+        XCTAssertEqual(enter.digest, ReplyTyping.digest(""))
+
+        var checked = typing(seen: "")
+        checked.noteTyped("好的")
+        XCTAssertTrue(checked.check("好的"))
+        checked.park()
+        XCTAssertFalse(checked.left)
+        XCTAssertEqual(checked.digest, ReplyTyping.digest("好的"))
     }
 
     /// AB1：回车后接着打的字：换段后系统只给新的一段、单行框回车什么都不加，都还在帮回里（回车不算跳过的字）。
