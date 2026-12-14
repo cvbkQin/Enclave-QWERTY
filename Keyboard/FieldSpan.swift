@@ -16,8 +16,12 @@ struct FieldSpan: Equatable {
     /// 这段后面是什么（读的时候系统给的光标后去掉这段的部分）。替换前核对光标后用：
     /// 读的时候光标在末尾，现在光标后也要没有字（0.99 审查 B2 同类）；长文本光标在句中，光标后也要还是那些字（0.99 复审 N15）。
     let afterEdge: Around.Edge
+    /// 这段前面是什么。写进去的一段、选中的字记下来（0.99 复审 S1）：替换前核对光标前以「这段前面的字 + 这段」结尾，
+    /// 光标停在同样几个字的另一处后面就对不上。读输入框得到的一段不核对（.unknown），它本身就从句首或输入框开头起。
+    let beforeEdge: Around.Edge
 
     init(before: String, after: String, longText: Bool) {
+        beforeEdge = .unknown
         let (limit, lookahead) = Self.limits(longText: longText)
         // 系统对很长的输入框只给光标前一截，这一截可能从半句话开始。以标点开头的肯定是被截过的（真正的输入框不会以「，」开头）：
         // 跳到第一个句末之后再读，别把半句话交给 AI、替换时又把它删掉。找不到句末就跳过开头的标点。
@@ -44,11 +48,13 @@ struct FieldSpan: Equatable {
         afterEdge = .known(after)
     }
 
-    /// 刚写进去的一段（替换、撤销、重做之后光标正好在它末尾）：下次替换就删它。after：写之前读到的这段后面是什么。
-    init(written text: String, after: Around.Edge = .unknown) {
+    /// 刚写进去的一段（替换、撤销、重做之后光标正好在它末尾）或选中的字：下次替换就删它。
+    /// before、after：写之前（选中时）读到的这段前面、后面是什么。
+    init(written text: String, before: Around.Edge = .unknown, after: Around.Edge = .unknown) {
         beforeCount = text.count
         afterCount = 0
         self.text = text
+        beforeEdge = before
         afterEdge = after
     }
 
@@ -56,10 +62,13 @@ struct FieldSpan: Equatable {
     /// 系统这次给的光标前文字比读的时候短（只给了一截），像是真截断（见 ends）才算。
     /// 原来读的时候光标在末尾也不核对光标后，「好的好的」读完点到两个中间，光标前的「好的」按给短了算也对得上，
     /// 替换时删的是前一个「好的」（0.99 审查 B2 同类）。
-    func matches(before: String, after: String) -> Bool {
+    /// 记了这段前面是什么（beforeEdge）就照撤销的核对法看光标前（precedes）：「好的，好的」选中第一个「好的」改写，
+    /// 取消选中点到句末再替换，原来换掉的是第二个（0.99 复审 S1）。
+    /// typed：记下这段以后又经键盘打过字（净字数不为 0），见 precedes。
+    func matches(before: String, after: String, typed: Bool = false) -> Bool {
         let head = String(text.prefix(beforeCount))
         let tail = String(text.suffix(afterCount))
-        guard Self.ends(before, with: head) else { return false }
+        guard Self.precedes(before, head, beforeEdge, typed: typed) else { return false }
         if after.hasPrefix(tail) { return Self.follows(String(after.dropFirst(afterCount)), afterEdge) }
         // 系统这次给的光标后比这段的后半截还短：像是真截断（见 starts），给的这截对得上就算，再往后的看不到。
         return Self.starts(after, with: tail)
@@ -129,12 +138,16 @@ struct FieldSpan: Equatable {
     /// 没选中文字。系统给的前后文字只是光标附近一截、长短不一，给的这截都对得上就算（和 matches 一样）。
     /// 那段在输入框末尾（插入、替换最常见）时光标后要一个字都没有，在开头时光标前要正好是 text：原来光标后是空的就等于不核对，
     /// 「好的」后面插入「好的」、光标点到两个中间也能撤销；撤销了插入再重做（text 为空）光标挪到哪都能点（0.99 审查 B2）。
-    static func caretFollows(_ text: String, around: Around, before: String, after: String, selected: String) -> Bool {
-        selected.isEmpty && precedes(before, text, around.before) && follows(after, around.after)
+    static func caretFollows(_ text: String, around: Around, before: String, after: String, selected: String,
+                             typed: Bool = false) -> Bool {
+        selected.isEmpty && precedes(before, text, around.before, typed: typed) && follows(after, around.after)
     }
 
     /// 光标前以 text 结尾，再往前是 edge。
-    static func precedes(_ before: String, _ text: String, _ edge: Around.Edge) -> Bool {
+    /// typed：改完（读完）以后又经键盘打过字、删过字，净字数不为 0（含回车）。这时光标前是 text 不一定是 AI 写的那段，
+    /// 可能是另起一段又打了一遍：系统只给本段时光标前正好就是 text，给全文时中间又隔着别的段，单看系统给的字分不出来（0.99 复审 S2）。
+    /// 所以只有记下了那段前面的字（.text）、能对上时才算；stop、不知道的一律不算（方向安全：撤销灰、替换报「对不上」）。
+    static func precedes(_ before: String, _ text: String, _ edge: Around.Edge, typed: Bool = false) -> Bool {
         switch edge {
         case .text(let expected) where expected.isEmpty:
             // 在输入框开头：光标前就是 text（系统给短了的话是它的后半截）。
@@ -142,6 +155,7 @@ struct FieldSpan: Equatable {
         case .text(let expected):
             return ends(before, with: expected + text)
         case .stop:
+            if typed { return false }
             // 系统给的那截到 text 开头为止：text 前面要么没有字，要么是换行（本段开头）。
             if before.count <= text.count { return before == text || ends(before, with: text) }
             guard before.hasSuffix(text) else { return false }
@@ -151,7 +165,7 @@ struct FieldSpan: Equatable {
             while lead.last?.isNewline == true { lead = lead.dropLast() }
             return text.isEmpty || !lead.hasSuffix(text)
         case .unknown:
-            return ends(before, with: text)
+            return !typed && ends(before, with: text)
         }
     }
 
@@ -190,11 +204,13 @@ struct FieldSpan: Equatable {
         return startsSentence(chars, at: after.count) || chars[after.count].isNewline
     }
 
-    /// chars 里 index 处是不是一句的开头：前一个字是句末、换行，或者前面是英文「. 」「! 」「? 」（0.99 复审 Q8）。
+    /// chars 里 index 处是不是一句的开头：前一个字是句末、换行，或者前面是英文「. 」「! 」「? 」（0.99 复审 Q8），
+    /// 或者正好截在英文句号和后面的空格之间（「.|␣」，0.99 复审 S10）。
     private static func startsSentence(_ chars: [Character], at index: Int) -> Bool {
         guard index > 0, index <= chars.count else { return true }
         let previous = chars[index - 1]
         if sentenceEnds.contains(previous) || previous.isNewline { return true }
+        if latinEnds.contains(previous), index < chars.count, chars[index] == " " { return true }
         return previous == " " && index >= 2 && latinEnds.contains(chars[index - 2])
     }
 

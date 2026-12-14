@@ -120,6 +120,7 @@ extension KeyboardModel {
             // 删之前核对光标还在刚点的词后面（bug #57）。
             notePickDeleted()
             editProxy?.deleteBackward()
+            noteHostTyped(-1)
             updateAutoShift()
         case .instruction:
             deleteInInstruction()
@@ -139,6 +140,7 @@ extension KeyboardModel {
            let before = proxy?.documentContextBeforeInput, before.hasSuffix(" "),
            let previous = before.dropLast().last, !previous.isWhitespace, !previous.isPunctuation {
             editProxy?.deleteBackward()
+            noteHostTyped(-1)
             commit(chineseMode ? "。" : ". ")
             lastSpaceTime = .distantPast
         } else {
@@ -157,7 +159,9 @@ extension KeyboardModel {
             return
         }
         switch target {
-        case .host: editProxy?.insertText("\n")
+        case .host:
+            editProxy?.insertText("\n")
+            noteHostTyped(1)
         case .instruction:
             if enterAI != nil { enterAskTapped() } else { commit("\n") }
         case .card:
@@ -253,6 +257,7 @@ extension KeyboardModel {
         recentCorrection = nil
         guard target == .host, !isComposing, isAtCaret(recent.caret) else { return false }
         for _ in 0..<recent.caret.text.count { editProxy?.deleteBackward() }
+        noteHostTyped(-recent.caret.text.count)
         CorrectionMemory.reject(recent.correction.typed)
         engine.replaceInput(recent.correction.typed, keeping: [])
         syncEngine()
@@ -759,6 +764,7 @@ extension KeyboardModel {
            let last = proxy?.documentContextBeforeInput?.last.map(String.init),
            let index = marks.firstIndex(of: last) {
             editProxy?.deleteBackward()
+            noteHostTyped(-1)
             commit(marks[(index + 1) % marks.count])
         } else {
             commit(marks[0])
@@ -1338,6 +1344,7 @@ extension KeyboardModel {
                 clearMarkedText()
                 editProxy?.insertText(text)
             }
+            noteHostTyped(text.count)
             updateAutoShift()
         case .instruction:
             insertInInstruction(text)
@@ -1688,6 +1695,7 @@ extension KeyboardModel {
     func selectEnglishSuggestion(_ index: Int) {
         let word = predictions[index]
         for _ in 0..<predictionReplaces { editProxy?.deleteBackward() }
+        noteHostTyped(-predictionReplaces)
         commit(word + " ")
         EnglishPredictor.learn(word)
         DailyStats.add("prediction.tapped")
