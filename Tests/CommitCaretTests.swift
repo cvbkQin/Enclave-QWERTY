@@ -54,12 +54,28 @@ final class CommitCaretTests: XCTestCase {
         XCTAssertFalse(caret.isAtCaret(before: "你好", after: "", selected: ""))
     }
 
-    /// 0.99 审查清单 23：系统给的光标后文字长短不一（长文本、连删时慢一拍），给的这截对得上就算，和 FieldSpan 一样。
-    func testAfterWindowLengthVaries() {
+    /// 0.99 三审 R4（给长了）：「好好」光标在中间，上屏「好」→「好好|好」；点到第一个「好」后面 →「好|好好」。
+    /// 光标后「好好」以上屏时的「好」开头，放宽的话认成原处、在新位置删字。
+    func testRepeatedWordLongerAfterNotAccepted() {
+        let caret = CommitCaret(text: "好", after: "好")
+        XCTAssertFalse(caret.isAtCaret(before: "好", after: "好好", selected: ""))
+        XCTAssertTrue(caret.isAtCaret(before: "好好", after: "好", selected: ""))
+    }
+
+    /// 0.99 三审 R4（给短了）：开头上屏「好」→「好|好好」；点到第二个「好」后面 →「好好|好」。
+    /// 光标后「好」是上屏时「好好」的前半截，放宽的话也认成原处。
+    func testRepeatedWordShorterAfterNotAccepted() {
+        let caret = CommitCaret(text: "好", after: "好好")
+        XCTAssertFalse(caret.isAtCaret(before: "好好", after: "好", selected: ""))
+        XCTAssertTrue(caret.isAtCaret(before: "好", after: "好好", selected: ""))
+    }
+
+    /// 系统给的光标后长短不一：退成普通删除（安全的方向），清单 23 按这个结案。
+    func testAfterMustMatchExactly() {
         let caret = CommitCaret(text: "你好", after: "，再见。后面")
-        XCTAssertTrue(caret.isAtCaret(before: "我说你好", after: "，再见。后面还有很多字", selected: ""))
-        XCTAssertTrue(caret.isAtCaret(before: "我说你好", after: "，再见", selected: ""))
-        XCTAssertFalse(caret.isAtCaret(before: "我说你好", after: "别的", selected: ""))
+        XCTAssertFalse(caret.isAtCaret(before: "我说你好", after: "，再见。后面还有很多字", selected: ""))
+        XCTAssertFalse(caret.isAtCaret(before: "我说你好", after: "，再见", selected: ""))
+        XCTAssertTrue(caret.isAtCaret(before: "我说你好", after: "，再见。后面", selected: ""))
     }
 
     /// 0.99 复审 R2：输入框里有「好」、光标在开头，上屏「好好」→「好好|好」，再点到第一个「好」后面 →「好|好好」。
