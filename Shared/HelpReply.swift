@@ -103,6 +103,8 @@ struct HelpCopy: Codable, Equatable {
     /// own：这一份是飞地自己写进剪贴板的（App 历史页复制结果、原文等，见 OwnCopy）：不算别人发来的新一句，帮回不认它。
     static func observe(_ stored: HelpCopy?, count: Int, hasStrings: Bool, now: Date = Date(), lookedAt: Date?,
                         own: Bool = false) -> HelpCopy {
+        // 剪贴板编号比存着的小：手机重启过（编号从小数重新计），存着的那份是上次开机的，作废（0.99 复审 #280 Z14）。
+        let stored = stored.flatMap { $0.count > count ? nil : $0 }
         if var stored, stored.count == count {
             if !hasStrings || own { stored.used = true }
             return stored
@@ -113,9 +115,10 @@ struct HelpCopy: Codable, Equatable {
 
     /// 帮回写好了、记「这份复制用过」时，存着的是不是比它新的一份（0.99 复审 #279 Y9）：生成期间又复制了别的话，
     /// 原来对不上就整份换成「旧的那份用过」，新复制的那份被当成又一次新复制、帮回键弹出；贴进识意框记过用过的也丢了。
-    /// changeCount 只增不减，存着的编号更大就是更新的那份，不去碰它。
-    static func keepsNewer(_ stored: HelpCopy?, than count: Int) -> Bool {
-        guard let stored else { return false }
+    /// changeCount 开机以后只增不减，存着的编号更大就是更新的那份，不去碰它。current：剪贴板现在的编号，比存着的还小是手机重启过，
+    /// 存着的是上次开机的那份，不算更新的（Z14：原来重启后一直当它更新，帮回过的复制再也记不成用过）。
+    static func keepsNewer(_ stored: HelpCopy?, than count: Int, current: Int) -> Bool {
+        guard let stored, stored.count <= current else { return false }
         return stored.count > count
     }
 }
@@ -136,5 +139,14 @@ enum OwnCopy {
         if changeCount != count { changeCount = count }
     }
 
-    static func isOwn(_ count: Int) -> Bool { changeCount == count }
+    /// count：剪贴板现在的编号。比记着的小是手机重启过（编号从小数重新计），记着的是上次开机的，作废（0.99 复审 #280 Z14：
+    /// 不然重启后剪贴板编号走到这个数时，别人发来的那句会被当成自己复制的）。
+    static func isOwn(_ count: Int) -> Bool {
+        guard let own = changeCount else { return false }
+        if count < own {
+            SharedStorage.defaults.removeObject(forKey: key)
+            return false
+        }
+        return own == count
+    }
 }

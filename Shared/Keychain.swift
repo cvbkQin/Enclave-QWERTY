@@ -74,6 +74,23 @@ enum Keychain {
         SecItemDelete(baseQuery(account, synced: synced) as CFDictionary)
     }
 
+    // MARK: 只在本机的一份（不是 API Key）
+
+    /// 帮回摘要的密钥（ReplyTypingKey，0.99 复审 #280 Z6）：只读写本机版（AfterFirstUnlockThisDeviceOnly），不进 iCloud 钥匙串，
+    /// 不管同步开关。readable 为 false 是现在读不了（开机后还没解锁过等），和「没有」分开。
+    static func localItem(_ account: String) -> (value: String?, readable: Bool) {
+        lookup(account, synced: false)
+    }
+
+    @discardableResult
+    static func setLocalItem(_ value: String, for account: String) -> Bool {
+        write(value, account: account, synced: false)
+    }
+
+    static func removeLocalItem(_ account: String) {
+        delete(account, synced: false)
+    }
+
     /// 关着同步时只读本机版。开着时读和本机配的指纹对得上的那份（见上面「配对」）：先看同步版，再看本机版；
     /// 都对不上（别的设备换了 Key、新地址还没同步过来）就当没有。要分清「没有」和「等同步」用 isPending。
     static func get(_ account: String) -> String? {
