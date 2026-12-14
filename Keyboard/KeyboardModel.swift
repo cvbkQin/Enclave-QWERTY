@@ -496,7 +496,19 @@ final class KeyboardModel: ObservableObject {
     var freeEditTall: Bool { !landscape && cardExpanded }
 
     /// 分词面板开着时结果卡固定 2 行，关掉后回到原来的 2 行或 4 行（cardExpanded 不动）。
-    var cardTall: Bool { !landscape && keysPanel != .words && (cardExpanded || aiBlocked || target == .card || failureDetailShown) }
+    var cardTall: Bool { keysPanel != .words && cardTallBeforeWords }
+
+    /// 不算分词面板时结果卡是不是 4 行。
+    private var cardTallBeforeWords: Bool { !landscape && (cardExpanded || aiBlocked || target == .card || failureDetailShown) }
+
+    /// 分词面板开着时面板（按键区）多出来的高：结果卡从 4 行缩成 2 行让出来的那块，键盘总高不变；卡本来就是 2 行的不加
+    /// （bug #66：原来一律加 40、又没给面板，键盘往上长，回答卡上面空出一截，对方 App 的输入栏跟着往上跳）。
+    var wordPanelExtra: CGFloat {
+        guard keysPanel == .words, aiExpanded, gate == nil, target != .card, !landscapeSplit else { return 0 }
+        let aiLabel = showsAILabel
+        return KeyboardMetrics.panelCardHeight(tall: cardTallBeforeWords, freeEdit: false, aiLabel: aiLabel)
+            - KeyboardMetrics.panelCardHeight(tall: false, freeEdit: false, aiLabel: aiLabel)
+    }
 
     /// 横屏（LN1、LN2）：控制器按屏幕方向设，尺寸见 KeyboardMetrics.landscape。
     @Published private(set) var landscape = false
@@ -547,7 +559,7 @@ final class KeyboardModel: ObservableObject {
         syncPadMetrics()
         return KeyboardMetrics.height(expanded: aiExpanded, cardExpanded: target == .card ? freeEditTall : cardTall, rowOpen: false, gate: gate,
                                reminder: showsTrialReminder, aiLabel: showsAILabel,
-                               freeEdit: target == .card, wordPanel: keysPanel == .words, pinyinRow: !pinyinSide && !padNineEnglish,
+                               freeEdit: target == .card, keysExtra: wordPanelExtra, pinyinRow: !pinyinSide && !padNineEnglish,
                                split: landscapeSplit, padNine: padNine)
     }
 

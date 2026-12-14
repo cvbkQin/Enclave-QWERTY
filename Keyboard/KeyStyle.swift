@@ -225,8 +225,8 @@ enum KeyboardMetrics {
     static var askBoxHeight: CGFloat { compactCard ? 30 : 40 }
     /// 自由编辑（FE3）：整块（含识意框）变成编辑框，高 = 整块高（2 行时 100），键盘总高不跳。
     static var freeEditExtra: CGFloat { askBoxHeight }
-    /// 分词面板打开时比按键区高 40（BB 修订：266→306），结果卡同时固定 2 行。
-    static let wordPanelExtra: CGFloat = 40
+    // 分词面板打开时结果卡固定 2 行（BB 修订），卡从 4 行缩成 2 行让出来的高给面板，键盘总高不变，见 KeyboardModel.wordPanelExtra
+    // （bug #66：原来不管卡几行都加 40，按键区又固定高，这 40 成了回答卡上面一截空白，对方 App 跟着往上跳）。
 
     /// 回答卡整块的高（不含上边距）：iPhone 是卡片加下半格识意框（自由编辑时识意框那块也给编辑框）；
     /// iPad（PK7、PK15，16:01）识意框在卡片右边，不另占一条：收起 80、展开 120，自由编辑也一样。
@@ -236,7 +236,7 @@ enum KeyboardMetrics {
     }
 
     static func height(expanded: Bool, cardExpanded: Bool, rowOpen: Bool, gate: KeyboardModel.AIGate? = nil,
-                       reminder: Bool = false, aiLabel: Bool = false, freeEdit: Bool = false, wordPanel: Bool = false,
+                       reminder: Bool = false, aiLabel: Bool = false, freeEdit: Bool = false, keysExtra: CGFloat = 0,
                        pinyinRow: Bool = true, split: Bool = false, padNine: Bool = false) -> CGFloat {
         // 横屏九宫格（LN1）：AI 栏、候选、结果卡、提示卡都在按键中间那块里，键盘一直是按键这么高。
         if split { return boardTop + keysHeight + (reminder ? panelTop + trialReminderHeight : 0) }
@@ -244,7 +244,7 @@ enum KeyboardMetrics {
         // 回答卡、提示卡照 26 键放在键盘上面（PK15），键盘往上长。
         // 拼音显示在侧边（F12）时不留拼音行。
         let rows = padNine ? 0 : (pinyinRow ? pinyinRowHeight : 0) + topRow
-        var height = boardTop + rows + keysHeight + (wordPanel ? wordPanelExtra : 0)
+        var height = boardTop + rows + keysHeight + keysExtra
         if let gate { return height + panelTop + gateHeight(gate) }
         if reminder { height += panelTop + trialReminderHeight }
         if expanded {

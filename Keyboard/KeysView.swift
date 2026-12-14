@@ -92,7 +92,8 @@ struct KeysView: View {
                 }
             }
         }
-        .frame(height: KeyboardMetrics.keysHeight)
+        // 分词面板开着、结果卡从 4 行缩成 2 行时，让出来的高给面板（bug #66）。
+        .frame(height: KeyboardMetrics.keysHeight + model.wordPanelExtra)
         // 「★ 已加到常用语…」「只能粘贴文字」这类小提示：盖在按键区顶上，不挡手指。
         .overlay(alignment: .top) {
             if let toast = model.keysToast {
