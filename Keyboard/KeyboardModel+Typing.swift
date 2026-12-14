@@ -1434,8 +1434,15 @@ extension KeyboardModel {
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。
     func noteHostDocument(_ id: UUID?) {
-        // 键盘开着时从不给编号的框（搜索框之类）回到帮回时那个框：那边打的字不算这个框的（0.99 复审 #283 AB2）。
-        if let id, hostDocumentLive == nil, id == Self.replyTyping?.document { Self.replyTyping?.forgetTyping() }
+        // 键盘开着时从帮回那个框换到不给编号的框（搜索框之类）、又回来：在那边打的字不算这个框的，
+        // 离开前在这个框里打了还没比到的留着（0.99 复审 #283 AB2、#284 AC3）。
+        if let document = Self.replyTyping?.document {
+            if id == nil, hostDocumentLive == document {
+                Self.replyTyping?.leftField()
+            } else if id == document, hostDocumentLive == nil {
+                Self.replyTyping?.dropAwayTyping(resume: true)
+            }
+        }
         hostDocumentLive = id
         guard let id, id != hostDocumentID, !isComposing else { return }
         hostDocumentID = id
