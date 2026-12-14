@@ -48,9 +48,7 @@ struct BackupView: View {
 
     @State private var items = BackupPrefs.items
     @State private var counts = BackupCounts.current()
-    @State private var exporting = false
     @State private var picking = false
-    @State private var opened: OpenedBackup?
     @State private var openError: String?
     @State private var lastExport = BackupPrefs.lastExport
     /// 拼音词库这会儿打不开（键盘还占着、还没部署）：数量显示「—」，脚注说一句。
@@ -131,14 +129,11 @@ struct BackupView: View {
         .onAppear { counts.polishStyles = store.settings.styles.count; counts.answerStyles = store.settings.answerStyles.count }
         .onChange(of: router.openedBackup) { _ in openPending() }
         .onAppear { openPending() }
-        .sheet(isPresented: $exporting) {
-            BackupExportSheet(items: items, counts: counts) { lastExport = BackupPrefs.lastExport }
-        }
-        .sheet(item: $opened) { box in
-            BackupRestoreSheet(file: box.file) {
-                counts = BackupCounts.current()
-                Task { await refreshLearned() }
-            }
+        // 导出、恢复面板挂在 RootView 上（见 BackupSheet）：导出、恢复完了这里再读一次。
+        .onChange(of: router.backupRevision) { _ in
+            lastExport = BackupPrefs.lastExport
+            counts = BackupCounts.current()
+            Task { await refreshLearned() }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [BackupService.contentType, .data]) { result in
             guard case .success(let url) = result else { return }
@@ -175,7 +170,7 @@ struct BackupView: View {
                 }
             }
             HStack(spacing: 10) {
-                Button { exporting = true } label: {
+                Button { router.backupSheet = BackupSheet(kind: .export(items: items, counts: counts)) } label: {
                     Label(L("导出", "Export", "書き出す"), systemImage: "square.and.arrow.up")
                 }
                 Button { picking = true } label: {
@@ -259,7 +254,7 @@ struct BackupView: View {
             case .success(let file):
                 // 文件选择器刚收起，稍等再弹恢复面板。
                 try? await Task.sleep(nanoseconds: 350_000_000)
-                opened = OpenedBackup(file: file)
+                router.backupSheet = BackupSheet(kind: .restore(file))
             case .failure(let error):
                 openError = errorText(error) {
                     L("没能打开这个文件（错误 \($0)）。", "Couldn't open this file (error \($0)).", "このファイルを開けませんでした（エラー \($0)）。")
@@ -269,9 +264,31 @@ struct BackupView: View {
     }
 }
 
-private struct OpenedBackup: Identifiable {
+/// 同步与备份页弹的导出、恢复面板。挂在整个 App（RootView）上，不挂在备份页上：iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），
+/// 挂在备份页上的面板跟着关掉，设的密码、从「文件」打开的备份都没了（0.99 复审 Q2）。
+struct BackupSheet: Identifiable {
+    enum Kind {
+        case export(items: Set<BackupItem>, counts: BackupCounts)
+        case restore(BackupFile)
+    }
+
     let id = UUID()
-    let file: BackupFile
+    let kind: Kind
+}
+
+/// RootView 上弹的面板内容；导出、恢复完了让备份页再读一次（router.backupRevision）。
+struct BackupSheetContent: View {
+    let sheet: BackupSheet
+    @EnvironmentObject private var router: AppRouter
+
+    var body: some View {
+        switch sheet.kind {
+        case .export(let items, let counts):
+            BackupExportSheet(items: items, counts: counts) { router.backupRevision += 1 }
+        case .restore(let file):
+            BackupRestoreSheet(file: file) { router.backupRevision += 1 }
+        }
+    }
 }
 
 /// 备份内容一行：标题、灰色说明，右边数量。

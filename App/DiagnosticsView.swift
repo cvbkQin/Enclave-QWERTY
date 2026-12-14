@@ -148,7 +148,7 @@ struct DiagnosticsView: View {
                 }
             }
             Section {
-                NavigationLink { FeedbackFormView(entries: entries) } label: {
+                NavigationLink { FeedbackFormView(entries: entries, draft: .diagnostics) } label: {
                     Label(L("反馈问题", "Send feedback", "フィードバック"), systemImage: "envelope")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
@@ -234,7 +234,7 @@ private struct DiagnosticDetailView: View {
                        "iOS（MetricKit）が生成した、アプリの動作情報のみです。入力内容は含みません。"))
             }
             Section {
-                NavigationLink { FeedbackFormView(entries: [entry]) } label: {
+                NavigationLink { FeedbackFormView(entries: [entry], draft: .diagnostics) } label: {
                     Label(L("反馈这一条", "Report this record", "この記録をフィードバック"), systemImage: "envelope")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity)
