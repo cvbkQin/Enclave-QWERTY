@@ -2,7 +2,7 @@ import CryptoKit
 import XCTest
 
 /// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
-/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4）：
+/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4、#286 AD1）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -158,6 +158,38 @@ final class ReplyTypingTests: XCTestCase {
         undone.noteDeleted(1)
         XCTAssertTrue(undone.check("", cleared: true))
         XCTAssertFalse(undone.left)
+    }
+
+    /// AD1：帮回时框是空的、打完马上发送（可能已发出）：之后框还是空的也不算在帮回里，收起键盘直接离开（不存空串的摘要，
+    /// 弹出时空框会和它对上）；真配上打的字才接着认。
+    func testMaybeSentStaysOut() {
+        var t = typing(seen: "")
+        t.noteTyped("好的")
+        XCTAssertFalse(t.check("", cleared: true))
+        XCTAssertTrue(t.maybeSent)
+        t.park()
+        XCTAssertTrue(t.left)
+        XCTAssertNil(t.digest)
+
+        // 键盘开着：打一个字（说不准）、再删掉，框又是空的：也不算。
+        var open = typing(seen: "")
+        open.noteTyped("好的")
+        XCTAssertFalse(open.check("", cleared: true))
+        open.noteTyped("下")
+        XCTAssertFalse(open.check("下"))
+        open.noteDeleted(1)
+        XCTAssertFalse(open.check("", cleared: true))
+        XCTAssertFalse(open.check(""))
+
+        // 只是系统慢一拍：配上了就接着认，收起时照常存摘要。
+        var slow = typing(seen: "")
+        slow.noteTyped("好")
+        XCTAssertFalse(slow.check("", cleared: true))
+        XCTAssertTrue(slow.check("好"))
+        XCTAssertFalse(slow.maybeSent)
+        slow.park()
+        XCTAssertFalse(slow.left)
+        XCTAssertEqual(slow.digest, ReplyTyping.digest("好"))
     }
 
     /// AB1：回车后接着打的字：换段后系统只给新的一段、单行框回车什么都不加，都还在帮回里（回车不算跳过的字）。
