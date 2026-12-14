@@ -119,4 +119,76 @@ final class DictUpdatePolicyTests: XCTestCase {
         let saved = GrammarProgress(received: 5, expected: 10, line: .cn, sha256: "aaa", version: "v1")
         XCTAssertEqual(try JSONDecoder().decode(GrammarProgress.self, from: JSONEncoder().encode(saved)), saved)
     }
+
+    // MARK: 整句模型续传数据（0.98_1 之后小问题 f）
+
+    private func settle(_ hasData: Bool, started: Bool, error: Error) -> GrammarResume.Settle {
+        GrammarResume.settle(hasData: hasData, started: started, keepUnstarted: GrammarResume.keepsUnstarted(after: error))
+    }
+
+    /// 收到过回应 / 没有 × 交回数据 / 没交回 × 断网 / 取消 / 别的错。
+    func testResumeDataRules() {
+        let offline = URLError(.notConnectedToInternet), cancelled = URLError(.cancelled)
+        let other = URLError(.cannotDecodeContentData), file = CocoaError(.fileReadNoSuchFile)
+        let errors: [Error] = [offline, cancelled, other, file]
+        // 交回了数据：不管别的，存它。
+        for error in errors {
+            XCTAssertEqual(settle(true, started: true, error: error), .store)
+            XCTAssertEqual(settle(true, started: false, error: error), .store)
+        }
+        // 没交回、收到过回应：旧数据已经被这个任务用掉，清掉。
+        for error in errors {
+            XCTAssertEqual(settle(false, started: true, error: error), .clear)
+        }
+        // 没交回、还没回应：断网、取消的留着旧数据接着续；别的错（包括不是 URLError 的）清掉，下次从头下。
+        XCTAssertEqual(settle(false, started: false, error: offline), .keep)
+        XCTAssertEqual(settle(false, started: false, error: cancelled), .keep)
+        XCTAssertEqual(settle(false, started: false, error: other), .clear)
+        XCTAssertEqual(settle(false, started: false, error: file), .clear)
+        // 我们自己暂停：一律当成「还没回应就留着」。
+        XCTAssertEqual(GrammarResume.settle(hasData: false, started: false, keepUnstarted: true), .keep)
+        XCTAssertEqual(GrammarResume.settle(hasData: false, started: true, keepUnstarted: true), .clear)
+    }
+
+    /// 断网类：-997、证书类、临时拿不到也算；解码、文件类、不是 URLError 的不算（#159 收尾 2）。
+    func testNetworkErrors() {
+        let codes: [URLError.Code] = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .backgroundSessionWasDisconnected,
+                                      .secureConnectionFailed, .serverCertificateUntrusted, .cannotLoadFromNetwork, .resourceUnavailable]
+        for code in codes {
+            XCTAssertTrue(GrammarResume.isNetworkError(URLError(code)), "\(code)")
+        }
+        XCTAssertFalse(GrammarResume.isNetworkError(URLError(.cancelled)))
+        XCTAssertFalse(GrammarResume.isNetworkError(URLError(.cannotDecodeContentData)))
+        XCTAssertFalse(GrammarResume.isNetworkError(CocoaError(.fileReadNoSuchFile)))
+        // 系统交回来的是 NSError（NSURLErrorDomain）：一样认得出。
+        XCTAssertTrue(GrammarResume.isNetworkError(NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)))
+    }
+
+    /// 自动重试：URLError 试满 3 次为止；不是 URLError 的只在续传任务还没回应时再试一次（从头下）。
+    func testRetryRules() {
+        let file = CocoaError(.fileReadCorruptFile)
+        XCTAssertTrue(GrammarResume.shouldRetry(after: URLError(.timedOut), retries: 0, maxRetries: 3, fromResume: false, started: true))
+        XCTAssertTrue(GrammarResume.shouldRetry(after: URLError(.badServerResponse), retries: 2, maxRetries: 3, fromResume: false, started: true))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: URLError(.timedOut), retries: 3, maxRetries: 3, fromResume: false, started: false))
+        XCTAssertTrue(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: true, started: false))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: true, started: true))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: false, started: false))
+    }
+
+    /// 任务的线路：没记的（0.97 建的）重开上报和接管都当成是这条线路的（小问题 d）。
+    func testTaskLineMatching() {
+        XCTAssertTrue(GrammarResume.taskMatches("cn", line: .cn))
+        XCTAssertFalse(GrammarResume.taskMatches("global", line: .cn))
+        XCTAssertTrue(GrammarResume.taskMatches(nil, line: .cn))
+        XCTAssertTrue(GrammarResume.taskMatches(nil, line: .global))
+    }
+
+    /// 回前台排的卡住检查：按时执行的算；中途又切走、挂起过才执行的（超过 4.5 秒）不算（小问题 b）。
+    func testStallCheckExpires() {
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + GrammarResume.stallCheckDelay))
+        XCTAssertTrue(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 4.4))
+        XCTAssertFalse(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 5))
+        XCTAssertFalse(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 3600))
+    }
 }

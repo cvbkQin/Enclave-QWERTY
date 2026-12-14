@@ -143,3 +143,67 @@ struct GrammarProgress: Codable, Equatable {
 
     private var startSHA: String? { recorded ? sha256 : nil }
 }
+
+/// 整句模型续传数据、自动重试、接管任务的规则（GrammarDownloader 用）。#159 几轮来回改的都是这些，挪到这里补单测
+/// （Tests/DictUpdatePolicyTests.swift），以后改不会回退（0.98_1 之后小问题 f）。
+enum GrammarResume {
+    /// 任务结束时续传数据怎么办。
+    enum Settle: Equatable {
+        /// 存这次交回的。
+        case store
+        /// 清掉，下一次从头下。
+        case clear
+        /// 留着原来的。
+        case keep
+    }
+
+    /// 任务结束时怎么处理续传数据（#159 三看定的规则，不管 iOS 实际怎么表现都安全）：
+    /// - 交回了数据：存它。
+    /// - 没交回、任务收到过服务器回应：旧的续传数据 D1 已经被它用掉，清掉。
+    /// - 没交回、还没收到回应：keepUnstarted 时（取消的：我们自己暂停、前台重建、被系统取消；断网类错误）留着 D1，
+    ///   接着能从 45% 续；别的错误（包括不是 URLError 的）清掉 D1，下一次从头下。D1 坏了（临时文件被系统清掉、
+    ///   数据解不开）时，拿它建的任务一开始就出这种错，最多白试一次就自己恢复，不会一直拿同一份坏数据失败。
+    static func settle(hasData: Bool, started: Bool, keepUnstarted: Bool) -> Settle {
+        if hasData { return .store }
+        return started || !keepUnstarted ? .clear : .keep
+    }
+
+    /// 出了这个错、还没收到回应时，旧的续传数据留不留：取消的和断网类的留。
+    static func keepsUnstarted(after error: Error) -> Bool {
+        (error as? URLError)?.code == .cancelled || isNetworkError(error)
+    }
+
+    /// 断网类错误：换个时间、换个网络就可能好，不说明续传数据坏了。
+    /// 后台下载服务重启（-997）、酒店机场 Wi-Fi 的登录页（证书不对）、临时拿不到资源也算：续传数据没坏，不该清掉从 0 重下；
+    /// 续传数据真坏了时报的是文件类错误，不会被这几种误留（#159 收尾 2）。
+    static func isNetworkError(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+                .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed, .callIsActive,
+                .backgroundSessionWasDisconnected, .secureConnectionFailed, .serverCertificateHasBadDate,
+                .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+                .cannotLoadFromNetwork, .resourceUnavailable].contains(code)
+    }
+
+    /// 出错以后要不要自动再试：没试满 maxRetries 次，而且是网络类的错（URLError），或者是拿续传数据建的任务还没收到回应
+    /// 就出了别的错（续传数据已经清掉，这次从头下，#159 三看 1）。
+    static func shouldRetry(after error: Error, retries: Int, maxRetries: Int, fromResume: Bool, started: Bool) -> Bool {
+        retries < maxRetries && (error is URLError || (fromResume && !started))
+    }
+
+    /// 任务是不是这条线路的（taskDescription 记着线路）。没记的是 0.97 建的，当成是：重开时报上来的续传数据照收，
+    /// 接管也照接管，两处用同一个判断（#159 收尾 4，0.98_1 之后小问题 d）。
+    static func taskMatches(_ description: String?, line: GrammarLine) -> Bool {
+        description.map { $0 == line.rawValue } ?? true
+    }
+
+    /// 回到前台后等几秒再看任务卡没卡住（让挂起期间积压的回调送到，#159 复审 2）。
+    static let stallCheckDelay: TimeInterval = 3
+    /// 排好的检查超过这么久才执行，就是 App 中途又切到后台、挂起过：那次不算，下次回到前台会重新排
+    /// （不然回来时积压的回调还没送到，正在下的任务会被白白暂停再续传一次，0.98_1 之后小问题 b）。
+    static let stallCheckExpiry: TimeInterval = 4.5
+
+    static func stallCheckIsFresh(scheduledAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(scheduledAt) <= stallCheckExpiry
+    }
+}
