@@ -169,6 +169,13 @@ struct RootView: View {
                     .environmentObject(store)
                     .environment(\.locale, Loc.locale)
             }
+            // 同步与备份的导出、恢复面板（见 BackupSheet）：挂在这里，改窗口宽度时设置标签整页重建也不关（0.99 复审 Q2）。
+            .sheet(item: $router.backupSheet) { sheet in
+                BackupSheetContent(sheet: sheet)
+                    .environmentObject(router)
+                    .environmentObject(store)
+                    .environment(\.locale, Loc.locale)
+            }
             .onAppear {
                 // 之前已经同意过隐私政策、但还没走过引导的（老用户没配接口）。
                 if !router.showsPrivacyWelcome { router.showSetupGuideIfNeeded(configured: store.settings.isConfigured) }
@@ -276,6 +283,10 @@ final class AppRouter: ObservableObject {
 
     /// 在「文件」等处点开的 .enclave 备份文件：备份页读到后弹恢复面板。
     @Published var openedBackup: URL?
+    /// 同步与备份页弹着的导出、恢复面板（RootView 上弹，见 BackupSheet）。
+    @Published var backupSheet: BackupSheet?
+    /// 导出、恢复完了加一：备份页看到了再读一次上次导出时间和各项数量。
+    @Published var backupRevision = 0
 
     /// 键盘标签里的二级页：模糊拼音、词库、常用词、键盘常用语、按键判定。
     enum KeyboardPage: String, Hashable { case fuzzy, doublePinyin, doublePinyinPractice, pinyin, commonWords, keyboardWords, touch }
@@ -318,11 +329,12 @@ final class AppRouter: ObservableObject {
         didSet { Loc.setting = language }
     }
     /// 关掉的页面清掉它放在视图外面的草稿：iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），意见反馈、打字板写了一半的
-    /// 放在视图外面才不丢（0.99 三审 N17）；页面还在路径里就留着，关了才清，下次进来和原来一样是空的。
+    /// 放在视图外面才不丢（0.99 三审 N17、复审 Q2）；页面还在路径里就留着，关了才清，下次进来和原来一样是空的。
     @Published var settingsPath: [SettingsPage] = [] {
         didSet {
             markScreen()
             if !settingsPath.contains(.feedback) { FeedbackDraft.settings.clear() }
+            if !settingsPath.contains(.diagnostics) { FeedbackDraft.diagnostics.clear() }
             if !settingsPath.contains(.scratchPad) { ScratchPadDraft.shared.clear() }
         }
     }

@@ -115,9 +115,11 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertFalse(follows("改好的句子。", .init(before: "前文", after: ""), before: "前文改好的句子。", after: "", selected: "句子。"))
     }
 
-    /// 系统只给光标前后一截、长短不一：给的这截对得上就算。
+    /// 系统只给光标前后一截、长短不一：给的这截对得上、又像真截断（够长，或截在句末、换行）就算。
     func testUndoAllowedWithTruncatedContext() {
-        XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有很长的文字"), before: "第二段。", after: "后面还有"))
+        XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有。很长的文字"), before: "第二段。", after: "后面还有。"))
+        // 光标后截在半句中间、又不够长：像是挪了光标，不算（0.99 复审 Q4）。
+        XCTAssertFalse(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有很长的文字"), before: "第二段。", after: "后面还有"))
         XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有"), before: "很早以前写的开头。第一段。\n第二段。",
                               after: "后面还有很长的文字"))
         // 光标前一个字都没给：核对不了，不撤销。
@@ -277,5 +279,45 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertFalse(FieldSpan(written: "新写的", after: .text("")).matches(before: "前面新写的", after: "后"))
         XCTAssertTrue(FieldSpan(written: "新写的", after: .text("")).matches(before: "前面新写的", after: ""))
         XCTAssertTrue(FieldSpan(written: "新写的").matches(before: "前面新写的", after: "后"))
+    }
+
+    // MARK: - 0.99 复审 PR #271（Q1、Q3、Q4、Q8）
+
+    /// Q1：选中「明天」让 AI 改写，之后点到句末取消选中再替换：光标前不以「明天」结尾，对不上，不替换整句。
+    /// 光标还停在原来选中的那段后面才替换。
+    func testSelectionSpanNeedsCaretAfterIt() {
+        let span = FieldSpan(written: "明天")
+        XCTAssertFalse(span.matches(before: "我们明天去公园", after: ""))
+        XCTAssertTrue(span.matches(before: "我们明天", after: "去公园"))
+    }
+
+    /// Q3：短输入框整段替换后，另起一段又打了一模一样的 AI 结果，光标停在新打的后面：撤销不能亮。
+    func testUndoNotAcceptedAfterSameTextOnNewLine() {
+        let around = FieldSpan.Around(before: .stop, after: .text(""))
+        XCTAssertFalse(follows("改好的", around, before: "改好的\n改好的", after: ""))
+        XCTAssertFalse(follows("改好的", around, before: "改好的\n\n改好的", after: ""))
+        // 上一段不是同样的字（系统只给本段，替换后给多了）：照旧能撤销。
+        XCTAssertTrue(follows("改好的", around, before: "前一段。\n改好的", after: ""))
+    }
+
+    /// Q4：「哈哈|哈哈」插入、撤销后光标右挪一格到「哈哈哈|哈」：光标后「哈」是「哈哈」的前半截，原来按给短了算，重做亮着、插错位置。
+    func testRedoNotAcceptedAfterCaretMovedRight() {
+        let around = FieldSpan.Around(before: "哈哈", after: "哈哈")
+        XCTAssertFalse(follows("", around, before: "哈哈哈", after: "哈"))
+        XCTAssertTrue(follows("", around, before: "哈哈", after: "哈哈"))
+        // 替换前核对也一样：光标后给短了要像真截断。
+        let span = FieldSpan(before: "哈哈", after: "哈哈", longText: false)
+        XCTAssertFalse(span.matches(before: "哈哈哈", after: "哈"))
+        XCTAssertTrue(FieldSpan.starts("第一句。", with: "第一句。第二句"))
+        XCTAssertTrue(FieldSpan.starts("第一句", with: "第一句\n第二句"))
+        XCTAssertFalse(FieldSpan.starts("第一", with: "第一句。第二句"))
+    }
+
+    /// Q8：英文「. 」后面截断、全角「．」后面截断都算句末。
+    func testLatinSentenceEndCountsAsCut() {
+        XCTAssertTrue(FieldSpan.ends("World is big.", with: "Hello there. World is big."))
+        XCTAssertTrue(FieldSpan.ends("第二句", with: "第一句．第二句"))
+        XCTAssertFalse(FieldSpan.ends("orld is big.", with: "Hello there. World is big."))
+        XCTAssertTrue(FieldSpan.starts("Hello there. ", with: "Hello there. World is big."))
     }
 }

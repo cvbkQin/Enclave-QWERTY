@@ -38,6 +38,12 @@ struct PromptsSplitView: View {
             selectDefault()
         }
         .onChange(of: router.promptHandoff) { _ in takeHandoff() }
+        // 拉窄时这个标签没了：刚新建、什么都没填的那条去掉，不留在列表里（0.99 复审 Q6）。切到别的标签不算。
+        .onDisappear {
+            guard !router.wideLayout, let added else { return }
+            self.added = nil
+            NewPromptCleanup.dropIfBlank(added.id, answer: added.answer, settings: &store.settings)
+        }
         .onChange(of: selection) { _ in dropAddedIfLeft() }
         .onChange(of: store.settings.styles.map(\.id)) { _ in keepSelectionValid() }
         .onChange(of: store.settings.answerStyles.map(\.id)) { _ in keepSelectionValid() }

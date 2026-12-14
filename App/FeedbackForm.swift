@@ -135,8 +135,8 @@ struct FeedbackForm {
 }
 
 /// 表单页（FB3–FB8）。entries：内测版从「诊断与反馈」进来时可以附上的诊断记录（从某条记录进来时只有那一条）。
-/// draft：填的内容放哪。设置里的「意见反馈」传 FeedbackDraft.settings：iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），
-/// 写了一半的不丢（0.99 三审 N17）；不传（从诊断记录进来）时跟着这一页。
+/// draft：填的内容放哪。设置里的「意见反馈」传 FeedbackDraft.settings、诊断与反馈里的传 FeedbackDraft.diagnostics：
+/// iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），写了一半的不丢（0.99 三审 N17、复审 Q2）；不传时跟着这一页。
 struct FeedbackFormView: View {
     var entries: [CrashLog.Entry]
     var draft: FeedbackDraft?
@@ -157,6 +157,9 @@ struct FeedbackFormView: View {
 final class FeedbackDraft: ObservableObject {
     /// 设置里的「意见反馈」那一页用的：页面关了（settingsPath 里没有 .feedback 了）才清掉，下次进来和原来一样是空的。
     static let settings = FeedbackDraft()
+    /// 内测版「诊断与反馈」里的「反馈问题」「反馈这一条」用的：离开诊断与反馈（settingsPath 里没有 .diagnostics 了）才清。
+    /// 这两个入口推进去的表单不在 settingsPath 里，iPad 改窗口宽度时会关掉，再点进来写的还在（0.99 复审 Q2）。
+    static let diagnostics = FeedbackDraft()
 
     @Published var category: FeedbackAPI.Category = .bug
     @Published var message = ""
@@ -214,6 +217,8 @@ private struct FeedbackFormPage: View {
         }
         .navigationTitle(L("反馈问题", "Send Feedback", "フィードバック"))
         .navigationBarTitleDisplayMode(.inline)
+        // 发出去了、离开这一页：草稿清掉，下次进来是空表单，不是「收到了」（诊断与反馈的入口不在 settingsPath 里，关页面不会清，0.99 复审 Q2）。
+        .onDisappear { if draft.sent { draft.clear() } }
         .sheet(isPresented: $showsPolicy) { NavigationStack { PrivacyPolicyView() } }
     }
 

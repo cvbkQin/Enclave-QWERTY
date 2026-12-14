@@ -61,8 +61,8 @@ struct FieldSpan: Equatable {
         let tail = String(text.suffix(afterCount))
         guard Self.ends(before, with: head) else { return false }
         if after.hasPrefix(tail) { return Self.follows(String(after.dropFirst(afterCount)), afterEdge) }
-        // 系统这次给的光标后比这段的后半截还短：给的这截对得上就算，再往后的看不到。
-        return !after.isEmpty && tail.hasPrefix(after)
+        // 系统这次给的光标后比这段的后半截还短：像是真截断（见 starts），给的这截对得上就算，再往后的看不到。
+        return Self.starts(after, with: tail)
     }
 
     /// AI 改的那段前后的字，撤销、重做前核对光标还停在那段后面（bug #59）。
@@ -144,20 +144,25 @@ struct FieldSpan: Equatable {
         case .stop:
             // 系统给的那截到 text 开头为止：text 前面要么没有字，要么是换行（本段开头）。
             if before.count <= text.count { return before == text || ends(before, with: text) }
-            return before.hasSuffix(text) && before.dropLast(text.count).last?.isNewline == true
+            guard before.hasSuffix(text) else { return false }
+            var lead = before.dropLast(text.count)
+            guard lead.last?.isNewline == true else { return false }
+            // 换行前面又是一模一样的 text：是改完以后另起一段又打了一遍，光标停在新打的那段后面，撤销会删掉新打的（0.99 复审 Q3）。
+            while lead.last?.isNewline == true { lead = lead.dropLast() }
+            return text.isEmpty || !lead.hasSuffix(text)
         case .unknown:
             return ends(before, with: text)
         }
     }
 
-    /// 光标后接着是 edge：系统给长了、给短了都算，但在末尾时光标后要一个字都没有；到那截为止（stop）时光标后没有字或者以换行开头；
+    /// 光标后接着是 edge：系统给长了算，给短了像真截断才算（见 starts），但在末尾时光标后要一个字都没有；到那截为止（stop）时光标后没有字或者以换行开头；
     /// 不知道时不核对。
     static func follows(_ after: String, _ edge: Around.Edge) -> Bool {
         switch edge {
         case .text(let expected) where expected.isEmpty:
             return after.isEmpty
         case .text(let expected):
-            return after.hasPrefix(expected) || (!after.isEmpty && expected.hasPrefix(after))
+            return starts(after, with: expected)
         case .stop:
             return after.first.map(\.isNewline) ?? true
         case .unknown:
@@ -171,11 +176,31 @@ struct FieldSpan: Equatable {
         if before.hasSuffix(head) { return true }
         guard !before.isEmpty, head.hasSuffix(before) else { return false }
         if before.count >= Around.keep { return true }
-        guard let cut = head.dropLast(before.count).last else { return true }
-        return sentenceEnds.contains(cut)
+        let chars = Array(head)
+        return startsSentence(chars, at: chars.count - before.count)
     }
 
-    private static let sentenceEnds: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n", "\r"]
+    /// 光标后以 tail 开头。系统给的光标后比 tail 还短时，和 ends 一样要像真截断才算：给的够长（40 字以上），
+    /// 或者正好截在一个句末、换行处。原来给短了一律算，「哈哈|哈哈」插入、撤销后光标右挪一格到「哈哈哈|哈」，重做也亮着（0.99 复审 Q4）。
+    static func starts(_ after: String, with tail: String) -> Bool {
+        if after.hasPrefix(tail) { return true }
+        guard !after.isEmpty, tail.hasPrefix(after) else { return false }
+        if after.count >= Around.keep { return true }
+        let chars = Array(tail)
+        return startsSentence(chars, at: after.count) || chars[after.count].isNewline
+    }
+
+    /// chars 里 index 处是不是一句的开头：前一个字是句末、换行，或者前面是英文「. 」「! 」「? 」（0.99 复审 Q8）。
+    private static func startsSentence(_ chars: [Character], at index: Int) -> Bool {
+        guard index > 0, index <= chars.count else { return true }
+        let previous = chars[index - 1]
+        if sentenceEnds.contains(previous) || previous.isNewline { return true }
+        return previous == " " && index >= 2 && latinEnds.contains(chars[index - 2])
+    }
+
+    private static let latinEnds: Set<Character> = [".", "!", "?"]
+
+    private static let sentenceEnds: Set<Character> = ["。", "．", "！", "？", "!", "?", "；", ";", "…", "\n", "\r"]
     /// 真正的输入框不会以这些标点开头，光标前那一截以它们开头就是被系统截过的。
     private static let cutMarks: Set<Character> = ["，", ",", "、", "。", "．", "；", ";", "：", ":", "！", "!", "？", "?", "」", "』", "）", ")", "”"]
     private static let clauseEnds: Set<Character> = ["，", ",", "、", "：", ":"]
