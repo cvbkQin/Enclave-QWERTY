@@ -1,7 +1,8 @@
 import CryptoKit
 import XCTest
 
-/// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10）：
+/// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
+/// #282 AA1–AA3、AA5–AA7、AA9）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -118,9 +119,56 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertFalse(next.left)
     }
 
-    /// X5：选中几个字后打字，多出来的就是打的字。
+    /// AA2：没比到对方清空那一下就接着写了下一句，句尾和原来的一样（「？」）：少了的字不是本键盘删的，说不准，不当成意思。
+    func testSentThenSameEndingIsUnsure() {
+        var t = typing(seen: "改到周五？")
+        t.noteTyped("那周六呢？")
+        XCTAssertFalse(t.check("那周六呢？"))
+        XCTAssertFalse(t.left)
+    }
+
+    /// AA5：帮回时框是空的，打完「好的」马上点对方的发送键（没比到「好的」），接着写下一句：跳过的「好的」不是删掉的，不当成意思。
+    func testSentBeforeCheckedFromBlank() {
+        var t = typing(seen: "")
+        t.noteTyped("好的")
+        XCTAssertTrue(t.check("", cleared: true))
+        t.noteTyped("下一句")
+        XCTAssertFalse(t.check("下一句"))
+    }
+
+    /// AA5、AA6：整个框空了算自己删光的，要删的字盖住原来的字和后来打的字；光标不在末尾时全选删除也算。
+    func testClearedBySelfNeedsAllDeleted() {
+        var short = typing(seen: "好")
+        short.noteTyped("的")
+        short.noteDeleted(1)
+        XCTAssertFalse(short.check("", cleared: true))
+        XCTAssertFalse(short.left)
+
+        var all = typing(seen: "好")
+        all.noteTyped("的")
+        all.noteDeleted(2)
+        XCTAssertTrue(all.check("", cleared: true))
+
+        // 打了又删回去：删的字数不留着，之后对方清空了框照样离开。
+        var undone = typing(seen: "好")
+        undone.noteTyped("x")
+        undone.noteDeleted(1)
+        XCTAssertTrue(undone.check("好"))
+        XCTAssertEqual(undone.deleted, 0)
+        XCTAssertFalse(undone.check("", cleared: true))
+        XCTAssertTrue(undone.left)
+
+        // AA6：光标在中间，全选后用键盘删除。
+        var middle = typing(seen: ReplyTyping.Field(before: "改到", after: "周五"))
+        middle.noteDeleted(4)
+        XCTAssertTrue(middle.check("", cleared: true))
+        XCTAssertFalse(middle.left)
+    }
+
+    /// X5：选中几个字后打字，多出来的就是打的字（选中的字数记成删的，Z3）。
     func testReplacingSelectionKeepsReply() {
         var t = typing(seen: "我明天去")
+        t.noteDeleted(1)
         t.noteTyped("后")
         XCTAssertTrue(t.check("我后天去"))
         XCTAssertEqual(t.typed, "")
@@ -286,6 +334,78 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertFalse(checked.pending)
     }
 
+    /// AA1：存盘读回来的、弹出时认不出是不是原来那个框（这一次没有编号）、框是空的：之后比的时候也不拿空框去对空串的摘要
+    /// （换了聊天的空框和帮回时的空框一样），也不收这个框。还是原来那个框（编号一样）照常认；框里有字、对上了也认。
+    func testUnconfirmedBlankFieldNotAdopted() throws {
+        var blank = typing(seen: "")
+        blank.park()
+        let stored = try JSONDecoder().decode(ReplyTyping.self, from: JSONEncoder().encode(blank))
+        XCTAssertFalse(stored.fieldConfirmed)
+
+        var other = stored
+        XCTAssertFalse(other.reappear(field: "", document: nil))
+        XCTAssertFalse(other.check(""))
+        XCTAssertFalse(other.check("那周六呢"))
+        XCTAssertNil(other.seen)
+        XCTAssertFalse(other.left)
+
+        var busy = stored
+        XCTAssertFalse(busy.reappear(field: nil, document: nil))
+        XCTAssertFalse(busy.check(""))
+
+        var same = stored
+        XCTAssertTrue(same.reappear(field: "", document: doc))
+        XCTAssertTrue(same.fieldConfirmed)
+
+        var text = typing(seen: "改到周五")
+        text.park()
+        var textStored = try JSONDecoder().decode(ReplyTyping.self, from: JSONEncoder().encode(text))
+        XCTAssertFalse(textStored.reappear(field: nil, document: nil))
+        XCTAssertTrue(textStored.check("改到周五"))
+        XCTAssertTrue(textStored.fieldConfirmed)
+    }
+
+    /// AA3：收起时没比成（pending），弹出那一下正在打拼音、选着字（看不到框）：留到第一次看到字的时候，还是原来那个框就接着认。
+    func testPendingWaitsForField() throws {
+        var t = typing(seen: "改到")
+        t.noteTyped("周五")
+        t.park(unchecked: true)
+        let stored = try JSONDecoder().decode(ReplyTyping.self, from: JSONEncoder().encode(t))
+
+        var same = stored
+        XCTAssertTrue(same.reappear(field: nil, document: doc))
+        XCTAssertTrue(same.pending)
+        XCTAssertTrue(same.check("改到周五晚上"))
+        XCTAssertFalse(same.pending)
+        XCTAssertEqual(same.seen, "改到周五晚上")
+
+        // 认不出是不是原来那个框：不收。
+        var unknown = stored
+        XCTAssertFalse(unknown.reappear(field: nil, document: nil))
+        XCTAssertFalse(unknown.check("改到周五晚上"))
+        XCTAssertTrue(unknown.pending)
+    }
+
+    /// AA7：帮回结果在键盘收起以后才回来（起点记成 nil）：弹出时还是原来那个框就从那里接着认；认不出的框不当起点，换了框离开。
+    func testResultWhileParked() throws {
+        let stored = try JSONDecoder().decode(ReplyTyping.self, from: JSONEncoder().encode(typing(seen: nil)))
+        XCTAssertNil(stored.digest)
+
+        var same = stored
+        XCTAssertTrue(same.reappear(field: "改到周五", document: doc))
+        XCTAssertEqual(same.seen, "改到周五")
+
+        var other = stored
+        XCTAssertFalse(other.reappear(field: "别的聊天", document: nil))
+        XCTAssertFalse(other.check("别的聊天"))
+        XCTAssertNil(other.seen)
+        XCTAssertFalse(other.left)
+
+        var moved = stored
+        XCTAssertFalse(moved.reappear(field: "别的聊天", document: UUID()))
+        XCTAssertTrue(moved.left)
+    }
+
     /// Z4：弹出时系统没给编号，也照样严格比：对得上才接着认（之后照常比），对不上说不准、原来的编号留着。
     func testReappearWithoutDocument() {
         var parked = typing(seen: "改到周五")
@@ -394,10 +514,27 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "replyTyping.v1"))
     }
 
+    /// AA9：盘上没有帮回的记号（重装后第一次打开）时删掉钥匙串里留下的密钥；有记号时不删。
+    func testKeyRemovedWhenUnused() {
+        ReplyTyping.save(nil)
+        ReplyTyping.save(typing(seen: "改到周五"))
+        let kept = ReplyTyping.digest("好的")
+        ReplyTypingKey.removeIfUnused()
+        XCTAssertEqual(ReplyTyping.digest("好的"), kept)
+        SharedStorage.defaults.removeObject(forKey: ReplyTyping.key)
+        ReplyTypingKey.removeIfUnused()
+        XCTAssertNotEqual(ReplyTyping.digest("好的"), kept)
+        XCTAssertTrue(ReplyTypingKey.isLoaded)
+    }
+
     func testConsume() {
         XCTAssertEqual(ReplyTyping.consume("改到周六", from: "改到周五周六"), "")
         XCTAssertEqual(ReplyTyping.consume("哈", from: "哈哈"), "哈")
         XCTAssertNil(ReplyTyping.consume("晚上", from: "改到周五"))
+        // AA5：跳过的字最多是删掉的那么多。
+        XCTAssertEqual(ReplyTyping.consume("改到周六", from: "改到周五周六", skipping: 2), "")
+        XCTAssertNil(ReplyTyping.consume("改到周六", from: "改到周五周六", skipping: 1))
+        XCTAssertNil(ReplyTyping.consume("下一句", from: "好的下一句", skipping: 0))
     }
 
     func testBelongsToSession() {

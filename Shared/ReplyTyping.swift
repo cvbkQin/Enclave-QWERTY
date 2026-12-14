@@ -58,6 +58,10 @@ struct ReplyTyping: Equatable {
     /// 经本键盘粘贴、分词插入、换了输入框、看到了别的字、出了不是帮回的一版：离开帮回，到下一次帮回出结果为止。
     /// 离开时字和摘要都清掉。
     var left = false
+    /// 认得现在这个框就是帮回时那个（只在内存里）：这个键盘里刚记的是；从存盘读回来的要弹出时编号一样、
+    /// 或者框里有字又正好对得上才是（0.99 复审 #282 AA1：原来认不出的空框，下一次比的时候拿空串的摘要就对上了，
+    /// B 聊天里打的字被当成回 A 的意思）。认不出时空框不认、也不收存盘的标记（pending）。
+    var fieldConfirmed = true
 
     init(startedAt: Date?, historyID: String?, index: Int, document: UUID?, seen: Field?, changeCount: Int?) {
         self.startedAt = startedAt
@@ -114,23 +118,34 @@ struct ReplyTyping: Equatable {
     mutating func check(_ field: Field, cleared: Bool = false) -> Bool {
         guard !left else { return false }
         guard let seen else {
+            // 收起时没比成（pending）：认得是原来那个框、框里有字，就从这里接着认（Z5、AA3：弹出那一下正在打拼音、选着字的，
+            // 留到第一次看到字的时候）。
+            if pending, fieldConfirmed, !field.isBlank { return adopt(field) }
             // 存盘读回来的：要和收起时认过的一样（Y4）。对方 App 把整个框清空了算离开（Y12）；别的对不上说不准，
             // 不记死，之后对上了还接着认（Z5：原来收起时说不准、没比成的，弹出必定对不上，就永久离开了）。
+            // 认不出是不是原来那个框时，空框不认（AA1：换了聊天的空框和帮回时的空框摘要一样）。
             if let digest {
-                guard Self.digest(field.text) == digest else {
-                    if cleared, field.isBlank { leave() }
+                guard fieldConfirmed || !field.isBlank, Self.digest(field.text) == digest else {
+                    if cleared, field.isBlank, fieldConfirmed { leave() }
                     return false
                 }
                 self.digest = nil
+            } else if !fieldConfirmed {
+                // 存盘读回来的、收起前还没看到过框（AA7）：认不出是不是原来那个框，不拿这个框当起点。
+                return false
             }
-            // 帮回这一版出来时看不到（打拼音、选中了字）：第一次看到的就算起点，之前打的字都在里面了。
-            self.seen = field
-            pending = false
-            typed = ""
-            deleted = 0
+            // 帮回这一版出来时看不到（打拼音、选中了字、键盘已经收起了）：第一次看到的就算起点，之前打的字都在里面了。
+            return adopt(field)
+        }
+        if field == seen {
+            // 打了又删回去（或删了又打回一样的、在空框里按了退格）：这一截都过去了，删的字数不留着
+            // （AA5：留着的话之后「自己删光了」很容易就够数）。打的比删的多、框里还没变的是系统慢一拍，留着下次配。
+            if deleted > 0, typed.count <= deleted {
+                typed = ""
+                deleted = 0
+            }
             return true
         }
-        if field == seen { return true }
         switch Self.judge(seen: seen, field: field, typed: typed, deleted: deleted, known: known, cleared: cleared) {
         case .continues(let rest, let viewMoved):
             if viewMoved { remember(seen.text) }
@@ -148,6 +163,17 @@ struct ReplyTyping: Equatable {
         }
     }
 
+    /// 从这一截接着认：之前打的字、删的字都在里面了。
+    private mutating func adopt(_ field: Field) -> Bool {
+        seen = field
+        digest = nil
+        pending = false
+        fieldConfirmed = true
+        typed = ""
+        deleted = 0
+        return true
+    }
+
     /// 键盘重新弹出（系统多半新建了键盘，也可能隔了很久、换了 App）。
     /// 还是原来那个框（documentIdentifier 一样）就照常比。认不出是不是原来那个框的（编号换了，或者这一次没有编号，Z4），
     /// 框里得有字，并且正好是上次认过的（或者是上次认过的再加上后来打的），才接着算：空框、字变少了可能是换了聊天，
@@ -155,6 +181,7 @@ struct ReplyTyping: Equatable {
     mutating func reappear(field: Field?, document: UUID?, cleared: Bool = false) -> Bool {
         guard !left else { return false }
         let sameField = document != nil && self.document == document
+        fieldConfirmed = sameField
         if !sameField {
             guard let field, !field.isBlank, matchesExactly(field) else {
                 if document != nil, self.document != nil { leave() }
@@ -162,15 +189,9 @@ struct ReplyTyping: Equatable {
             }
             // 对上了就认这个框：没有编号的也认，之后照常比，不再当成「收起那一下」一直不比（Z4）。
             self.document = document
-        } else if pending, let field, !field.isBlank {
-            // 收起时没比成（Z5）：还是原来那个框、框里有字，从这里接着认。
-            seen = field
-            digest = nil
-            pending = false
-            typed = ""
-            deleted = 0
-            return true
+            fieldConfirmed = true
         }
+        // 收起时没比成（Z5）：还是原来那个框、框里有字，从这里接着认；这一下看不到字的，留到 check 第一次看到（AA3）。
         guard let field else { return true }
         return check(field, cleared: cleared)
     }
@@ -201,9 +222,12 @@ struct ReplyTyping: Equatable {
         let o = seen.text, n = field.text
         if field.isBlank {
             if cleared {
-                // 整个框都没字了：本键盘把字删光了才还在帮回里；不然是对方 App 发送后清空了（Y12），
-                // 按键盘回车发送也是这样（打过回车，Z2）。之后在这个框写的是下一句，不是回这条的「意思」。
-                return seen.after.isEmpty && deleted >= seen.before.count ? .continues(rest: "", viewMoved: false) : .other
+                // 整个框都没字了：本键盘把原来的字和后来打的字都删光了，才还在帮回里（AA5：原来不管后来打的，
+                // 帮回时框是空的、打完「好的」马上点对方的发送键，下一句也被当成意思；AA6：光标不在末尾时全选删除，
+                // 原来要求光标后没字，被当成对方清空）。一个字都没删是对方 App 发送后清空了（Y12），按键盘回车发送也是这样
+                // （Z2），之后在这个框写的是下一句，不是回这条的「意思」。删过一些、又不够数的说不准。
+                if deleted >= seen.text.count + typed.count { return .continues(rest: "", viewMoved: false) }
+                return deleted > 0 ? .unsure : .other
             }
             // 框里别处还有字，只是光标前后这一截是空的：打了回车（换段后系统只给新的一段）、删到了段首。
             if typed.contains("\n") { return .continues(rest: afterNewline(typed), viewMoved: !o.isEmpty) }
@@ -230,10 +254,13 @@ struct ReplyTyping: Equatable {
         }
         // 多出来的是这期间打的字（打字、选中后打字），中间删掉的字跳过（退格重打、标点连按、双空格句号、英文补全，Z1）。
         // 按顺序配：typed 是按顺序打的，先上屏的先出现（Y5）；系统慢一拍时剩下的下一次再配。
-        // 原来那截整个不见了、又没打过回车：多半是对方 App 发送清空了、接着打的是下一句（Z2），不在这里认。
-        if !(viewMoved && !typed.contains("\n")), let rest = consume(inserted, from: typed) {
-            return .continues(rest: rest, viewMoved: viewMoved)
-        }
+        // 少了的字要是本键盘删的（删选中的字、选中后打字都按选中的字数记）或者打过回车：不然多半是对方 App 发送清空了、
+        // 接着打的是下一句（Z2；AA2：原来只拦首尾一个字都不同的，句尾「？」「吧」一样就放过了），不在这里认，下面都不认时说不准。
+        // 中间跳过的字得是删掉的（删的字数减去这一次少了的原来的字）：没删过字却跳过了一截，是那一截发出去被清空了，
+        // 接着打的是下一句（AA5：帮回时框是空的，打完「好的」马上点对方的发送键，没比到「好的」）。
+        let typedHere = consume(inserted, from: typed, skipping: max(0, deleted - removed))
+        let removalExplained = removed <= deleted || typed.contains("\n")
+        if removalExplained, let rest = typedHere { return .continues(rest: rest, viewMoved: viewMoved) }
         // 系统只给一截，往后打时前面被挤掉了（长输入框，X6）：field = 原来光标前那截挤掉前面几个字 + typed + 光标后原来的字。
         // 原来的字一个都不剩的不算（和发送清空后打下一句分不开）。
         if !typed.isEmpty, let range = n.range(of: typed, options: .backwards) {
@@ -257,15 +284,19 @@ struct ReplyTyping: Equatable {
         // 挪光标回到这一轮认过的一段（系统换成了给那一段）。
         if known.contains(n) { return .continues(rest: typed, viewMoved: true) }
         // 整截换了：挪光标到了帮回前就有的另一段，或者换了聊天。说不准，先不算，也不记死（Y6、Z1）。
-        if viewMoved { return .unsure }
+        // 多出来的是自己打的、少了的却说不清（AA2），或者要跳过的比删的多（AA5）：也说不准。
+        if viewMoved || typedHere != nil || consume(inserted, from: typed) != nil { return .unsure }
         return .other
     }
 
-    /// text 能不能由 typed 按顺序挑出来（中间跳过的是删掉的字）：能就返回 typed 里最后一个配上的字之后剩下的。
-    static func consume(_ text: String, from typed: String) -> String? {
+    /// text 能不能由 typed 按顺序挑出来（中间跳过的是删掉的字，最多跳过 budget 个）：能就返回 typed 里最后一个配上的字之后剩下的。
+    static func consume(_ text: String, from typed: String, skipping budget: Int = .max) -> String? {
         var index = typed.startIndex
+        var skipped = 0
         for character in text {
             guard let found = typed[index...].firstIndex(of: character) else { return nil }
+            skipped += typed.distance(from: index, to: found)
+            if skipped > budget { return nil }
             index = typed.index(after: found)
         }
         return String(typed[index...])
@@ -302,8 +333,19 @@ enum ReplyTypingKey {
     /// 这个进程里用的那把。钥匙串读不了、写不进（开机后还没解锁过、单元测试没有钥匙串）时也只在这个进程里用：
     /// 键盘进程换了以后摘要对不上，按「说不准」算（Z5），不会当成对上了。
     private static var cached: SymmetricKey?
+    /// 键盘弹出时在后台先读好（AA11），和主线程分开用，加锁。
+    private static let lock = NSLock()
+
+    /// 这个进程已经读过钥匙串了（算摘要不用再等钥匙串）。
+    static var isLoaded: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cached != nil
+    }
 
     static func current() -> SymmetricKey {
+        lock.lock()
+        defer { lock.unlock() }
         if let cached { return cached }
         let stored = Keychain.localItem(account)
         if let value = stored.value, let data = Data(base64Encoded: value), data.count == 32 {
@@ -319,8 +361,17 @@ enum ReplyTypingKey {
     }
 
     static func remove() {
+        lock.lock()
+        defer { lock.unlock() }
         cached = nil
         Keychain.removeLocalItem(account)
+    }
+
+    /// App 启动时：盘上没有帮回的记号，钥匙串里留着的密钥就没用了（卸载 App 不删钥匙串，重装后第一次打开时删掉，
+    /// 0.99 复审 #282 AA9）。
+    static func removeIfUnused() {
+        guard !ReplyTyping.stored else { return }
+        remove()
     }
 }
 
@@ -340,6 +391,8 @@ extension ReplyTyping: Codable {
         pending = try c.decodeIfPresent(Bool.self, forKey: .pending) ?? false
         changeCount = try c.decodeIfPresent(Int.self, forKey: .changeCount)
         left = try c.decode(Bool.self, forKey: .left)
+        // 存盘读回来的：要等弹出时认出是原来那个框（AA1）。
+        fieldConfirmed = false
     }
 
     func encode(to encoder: Encoder) throws {

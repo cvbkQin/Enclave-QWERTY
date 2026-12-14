@@ -440,7 +440,7 @@ struct ICloudSyncSections: View {
                     Text(detail)
                         .font(.caption2.monospaced())
                         .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                        .ownCopySelectable()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if model.paused {

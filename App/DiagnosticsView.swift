@@ -227,7 +227,7 @@ private struct DiagnosticDetailView: View {
             Section {
                 Text(entry.summary)
                     .font(.system(size: 12, design: .monospaced))
-                    .textSelection(.enabled)
+                    .ownCopySelectable()
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text(L("技术信息", "Technical info", "技術情報"))

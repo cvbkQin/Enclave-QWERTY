@@ -879,7 +879,7 @@ private struct HistoryStepRow: View {
                         (tagText + Text(text))
                             .font(.system(size: step.secondary ? 14.5 : 15.5))
                             .foregroundStyle(step.secondary ? .secondary : .primary)
-                            .textSelection(.enabled)
+                            .ownCopySelectable()
                             .frame(maxWidth: .infinity, alignment: .leading)
                         HistoryCopyButton(text: text)
                     }

@@ -881,7 +881,7 @@ struct PromptOptimizedSection: View {
         Section {
             Text(result.prompt)
                 .font(.body)
-                .textSelection(.enabled)
+                .ownCopySelectable()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppColor.chipSelectedFill))
