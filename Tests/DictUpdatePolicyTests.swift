@@ -183,14 +183,26 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertTrue(GrammarResume.taskMatches(nil, line: .global))
     }
 
-    /// 暂停那一刻回的状态：404、500 这类按 HTTP 失败报；200、206、还没回应的照常暂停（小问题 g、0.99 复审 N1）。
+    /// 暂停那一刻回的状态：404、500 这类按 HTTP 失败报；200、206、跳转、还没回应的照常暂停（小问题 g、0.99 复审 N1、#270 复审 P7）。
     func testPausedHTTPFailure() {
         XCTAssertTrue(GrammarResume.isHTTPFailure(status: 404))
         XCTAssertTrue(GrammarResume.isHTTPFailure(status: 500))
         XCTAssertTrue(GrammarResume.isHTTPFailure(status: 416))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 400))
         XCTAssertFalse(GrammarResume.isHTTPFailure(status: 200))
         XCTAssertFalse(GrammarResume.isHTTPFailure(status: 206))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 302))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 304))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 100))
         XCTAssertFalse(GrammarResume.isHTTPFailure(status: nil))
+    }
+
+    /// 回前台排的卡住检查：中途没进过后台的算，进过的（不管隔了多久）不算（0.99 复审 N4、#270 复审 P6）。
+    func testStallCheckSkipsAfterBackground() {
+        XCTAssertTrue(GrammarResume.stallCheckValid(scheduledEntries: 0, currentEntries: 0))
+        XCTAssertTrue(GrammarResume.stallCheckValid(scheduledEntries: 3, currentEntries: 3))
+        XCTAssertFalse(GrammarResume.stallCheckValid(scheduledEntries: 3, currentEntries: 4))
+        XCTAssertFalse(GrammarResume.stallCheckValid(scheduledEntries: 0, currentEntries: 2))
     }
 
     /// 0.99 审查 B1：自动更新下到一半撤回了同意。撤回时 privacyChanged 也取消了这次，两样都对时按撤回同意停（不算失败）。

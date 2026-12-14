@@ -276,7 +276,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + GrammarResume.stallCheckDelay) { [weak self] in
             // 排完马上又切走、挂起过才执行的那次不算：积压的回调可能还没送到，下次回到前台会重新排（0.98_1 之后小问题 b）。
             // 按进后台的次数比，不按过了几秒：挂起不久就回来、主线程忙得慢了一点都不会判错（0.99 复审 N4）。
-            guard let self, self.backgroundEntries == entries, self.launchedInBackground, self.task === task, case .downloading = self.state,
+            guard let self, GrammarResume.stallCheckValid(scheduledEntries: entries, currentEntries: self.backgroundEntries),
+                  self.launchedInBackground, self.task === task, case .downloading = self.state,
                   task.state == .running, task.countOfBytesReceived == before,
                   UIApplication.shared.applicationState != .background else { return }
             // 不走人点的 download()：自动重试次数、404 重试标记、错误提示都照旧（#159 复审 C）。
