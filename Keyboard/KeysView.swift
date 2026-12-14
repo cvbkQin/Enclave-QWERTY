@@ -107,7 +107,7 @@ struct KeysView: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                // 大爆炸（分词面板）开收（02 定稿，design/bigbang-anim/说明.md）：打开时按键 0.12 秒淡出、缩到 0.94 倍（锚点上边中间），
+                // 大爆炸（分词面板）开收（02 定稿，design/bigbang-anim/说明.md）：打开时按键 0.22 秒 easeIn 淡出、缩到 0.94 倍（锚点上边中间），
                 // 收起时从 0.94 倍、透明回来：一开始收（内容开始淡）就在还盖着的面板底下往回淡，面板卷到哪、露出来的按键已经有了，
                 // 两者叠着走、不露空（照 02 稿晚 0.06 秒才回来，模拟器上面板离开最下排后空了约 0.08 秒，0.99 复审 AH1 复查）。
                 // 面板完全打开后按键不再画（wordKeysParked）。

@@ -2340,7 +2340,7 @@ final class KeyboardModel: ObservableObject {
             }
         }
         // 按键淡完就不再画（原来面板开着时也不画按键）。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + WordPanelMotion.keysOutDuration + 0.03) { [weak self] in
             guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words,
                   self.wordPanelLeaving == nil, !self.wordPanelCollapsing else { return }
             self.wordKeysParked = true
