@@ -2,7 +2,7 @@ import CryptoKit
 import XCTest
 
 /// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
-/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8）：
+/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -127,19 +127,31 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertFalse(t.left)
     }
 
-    /// AA5、AB4：帮回时框是空的，打完「好的」马上点对方的发送键（没比到「好的」）：框空了、打的字没删，是发出去了，离开。
-    /// 没比到清空那一下就写了下一句：跳过的「好的」不是删掉的，也不当成意思。打了又删光的还在帮回里。
+    /// AA5、AB4、AC1：帮回时框是空的，打的字还没比到整个框就是空的：这一下不算在帮回里，但不离开、打的字留着
+    /// （可能是打完「好的」马上点了对方的发送键，也可能只是系统慢一拍）。真发出去了的，接着写下一句不当成意思；
+    /// 系统慢的下一次就配上。空框里按回车（单行框什么都不加）、打了又删光的都还在帮回里。
     func testSentBeforeCheckedFromBlank() {
-        var t = typing(seen: "")
-        t.noteTyped("好的")
-        XCTAssertFalse(t.check("", cleared: true))
-        XCTAssertTrue(t.left)
+        var sent = typing(seen: "")
+        sent.noteTyped("好的")
+        XCTAssertFalse(sent.check("", cleared: true))
+        XCTAssertFalse(sent.left)
+        XCTAssertEqual(sent.typed, "好的")
+        sent.noteTyped("下")
+        XCTAssertFalse(sent.check("下"))
+        sent.noteTyped("一句")
+        XCTAssertFalse(sent.check("下一句"))
 
-        var next = typing(seen: "")
-        next.noteTyped("好的")
-        next.noteTyped("下一句")
-        XCTAssertFalse(next.check("下一句"))
-        XCTAssertFalse(next.left)
+        var slow = typing(seen: "")
+        slow.noteTyped("好")
+        XCTAssertFalse(slow.check("", cleared: true))
+        XCTAssertTrue(slow.check("好"))
+        XCTAssertFalse(slow.left)
+
+        var enter = typing(seen: "")
+        enter.noteTyped("\n")
+        XCTAssertTrue(enter.check("", cleared: true))
+        enter.noteTyped("好")
+        XCTAssertTrue(enter.check("好"))
 
         var undone = typing(seen: "")
         undone.noteTyped("好")
@@ -182,18 +194,30 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertEqual(start.deleted, 0)
     }
 
-    /// AB2：键盘开着时换到不给编号的框（搜索框）打字：只认和认过的一模一样的，打的字不拿来配、清掉，不记死；
-    /// 回到原来那个框接着认。
-    func testUnidentifiedFieldOnlyMatchesSeen() {
+    /// AB2、AC3、AC4：键盘开着时换到不给编号的框（搜索框）打字：只认和认过的一模一样的（认过的段整段比），在那边打的字、
+    /// 删的字不拿来配；回到原来那个框时只丢那边打的，离开前在原来那个框里打了还没比到的留着。
+    func testUnidentifiedField() {
         var t = typing(seen: "改到周五")
+        t.noteTyped("晚")
+        t.leftField()
         t.noteTyped("周六")
-        XCTAssertFalse(t.recognizes("周六"))
-        XCTAssertEqual(t.typed, "")
+        t.noteDeleted(1)
+        XCTAssertFalse(t.recognizes("周"))
+        XCTAssertEqual(t.typed, "晚")
+        XCTAssertEqual(t.deleted, 0)
         XCTAssertFalse(t.left)
         XCTAssertTrue(t.recognizes("改到周五"))
-        XCTAssertTrue(t.check("改到周五"))
-        t.noteTyped("晚上")
-        XCTAssertTrue(t.check("改到周五晚上"))
+        t.noteTyped("呢")
+        t.dropAwayTyping(resume: true)
+        XCTAssertNil(t.away)
+        XCTAssertEqual(t.typed, "晚")
+        XCTAssertTrue(t.check("改到周五晚"))
+
+        // 认过的段整段比：只是其中几个字的不算。
+        var paragraphs = typing(seen: "第二段")
+        paragraphs.known = "\u{1F}第一段"
+        XCTAssertTrue(paragraphs.recognizes("第一段"))
+        XCTAssertFalse(paragraphs.recognizes("一段"))
     }
 
     /// AA5、AA6：整个框空了算自己删光的，要删的字盖住原来的字和后来打的字；光标不在末尾时全选删除也算。
@@ -217,6 +241,12 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertEqual(undone.deleted, 0)
         XCTAssertFalse(undone.check("", cleared: true))
         XCTAssertTrue(undone.left)
+
+        // AC1：单行框里删光了原来的字、按了回车（什么都不加）：回车不用删。
+        var enter = typing(seen: "好")
+        enter.noteDeleted(1)
+        enter.noteTyped("\n")
+        XCTAssertTrue(enter.check("", cleared: true))
 
         // AA6：光标在中间，全选后用键盘删除。
         var middle = typing(seen: ReplyTyping.Field(before: "改到", after: "周五"))

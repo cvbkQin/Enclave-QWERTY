@@ -1223,7 +1223,9 @@ final class KeyboardModel: ObservableObject {
         if replyRunning != (reply != nil) { replyRunning = reply != nil }
         if askKind != nil { askKind = nil }
         let started = Date()
-        let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
+        // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
+        // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
+        let requestDocument = hostDocumentLive
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
         let tendency = settings.tendency
@@ -1446,7 +1448,7 @@ final class KeyboardModel: ObservableObject {
                     self.resultUses = []
                     self.resultStale = false
                     // 帮回这一版出来了：从这一刻起在这个键盘上打的字算「我想说的意思」（U3）。
-                    self.markReplyTyping(updated, reply: reply != nil, copyCount: reply?.changeCount)
+                    self.markReplyTyping(updated, reply: reply != nil, copyCount: reply?.changeCount, document: requestDocument)
                     SessionStore.save(updated)
                     // 帮回过一次，这份复制就算用过：识意框的按钮收起，润色键变回紫色、logo 变回 ✨。
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
@@ -1790,7 +1792,8 @@ final class KeyboardModel: ObservableObject {
     /// copyCount：回新复制的一句时那份复制的编号。剪贴板的起点按请求发出时算（0.99 复审 #279 Y7）：回新复制的一句是那份复制；
     /// 回同一句（中间没有新复制才会回同一句）接着上一版帮回的起点。原来按结果出来那一刻记，等待、生成期间复制的话被当成旧的，
     /// 之后回车、润色还改回旧消息的那条（回错人）。
-    func markReplyTyping(_ session: EditSession, reply: Bool, copyCount: Int? = nil) {
+    /// document：请求发出时对方输入框的编号（这一次系统真给的，AC2）。
+    func markReplyTyping(_ session: EditSession, reply: Bool, copyCount: Int? = nil, document: UUID? = nil) {
         guard reply else {
             // 出的不是帮回（识意改写、问答）：不再记字，记号留着、记成离开（0.99 复审 #280 Z9：原来整条删掉，
             // ▲ 翻回帮回那一版时剪贴板的起点没了，又复制了别的话也认不出，⌄「帮回」仍回旧消息）。
@@ -1800,9 +1803,11 @@ final class KeyboardModel: ObservableObject {
             return
         }
         let previous = Self.replyTyping.flatMap { $0.belongs(to: session) ? $0.changeCount : nil }
-        // 键盘已经收起了才出结果（AA7）：这时读到的是收起后的空前后文，不拿它当起点，弹出时第一次看到的算。
+        // 键盘已经收起了才出结果（AA7）：这时读到的是收起后的空前后文，不拿它当起点，弹出时第一次看到的算；
+        // 键盘开着、却已经不在请求时那个框里的也一样。
+        let elsewhere = replyTypingParked || hostDocumentLive != document
         let typing = ReplyTyping(startedAt: session.startedAt, historyID: session.historyID, index: session.currentIndex,
-                                 document: hostDocumentID, seen: replyTypingParked ? nil : hostField(),
+                                 document: document, seen: elsewhere ? nil : hostField(),
                                  changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
         Self.replyTyping = typing
         replyTypingVerdict = true
@@ -1909,7 +1914,7 @@ final class KeyboardModel: ObservableObject {
             // 正在打拼音、选中了字：等上屏、松开了再比，先照上一次的。
             if let field { ok = compareReplyTyping(&typing, field: field) } else { ok = replyTypingVerdict }
             // 认得是原来那个框、这一下也还在帮回里（AA1）才记下它的编号：认不出的框不收。
-            if ok, typing.document == nil, let now = hostDocumentID { typing.document = now }
+            if ok, typing.document == nil, let now = hostDocumentLive { typing.document = now }
         }
         replyTypingVerdict = ok
         Self.replyTyping = typing

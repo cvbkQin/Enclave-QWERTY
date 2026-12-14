@@ -62,6 +62,14 @@ struct ReplyTyping: Equatable {
     /// 或者框里有字又正好对得上才是（0.99 复审 #282 AA1：原来认不出的空框，下一次比的时候拿空串的摘要就对上了，
     /// B 聊天里打的字被当成回 A 的意思）。认不出时空框不认、也不收存盘的标记（pending）。
     var fieldConfirmed = true
+    /// 键盘开着时离开帮回那个框（换到不给编号的框）那一刻打过、删过多少（只在内存里，0.99 复审 #284 AC3）：
+    /// 回来时只丢在别的框里打的、删的，离开前在帮回那个框里打了还没比到的留着。
+    var away: Away?
+
+    struct Away: Equatable {
+        var typed: Int
+        var deleted: Int
+    }
 
     init(startedAt: Date?, historyID: String?, index: Int, document: UUID?, seen: Field?, changeCount: Int?) {
         self.startedAt = startedAt
@@ -96,6 +104,7 @@ struct ReplyTyping: Equatable {
         typed = ""
         deleted = 0
         known = ""
+        away = nil
     }
 
     /// 经本键盘打进输入框的字。还没有认过的起点（seen 是 nil）时不用记：第一次看到的就是起点（X7），
@@ -137,9 +146,11 @@ struct ReplyTyping: Equatable {
             // 帮回这一版出来时看不到（打拼音、选中了字、键盘已经收起了）：第一次看到的就算起点，之前打的字都在里面了。
             return adopt(field)
         }
-        // 帮回时框是空的、打的字还没比到，整个框就空了（AB4：打完「好的」马上点了对方的发送键）：不走这里，按清空判。
-        let sentUnseen = cleared && field.isBlank && !typed.isEmpty && deleted < typed.count
-        if field == seen, !sentUnseen {
+        if field == seen {
+            // 帮回时框是空的、打的字（回车不算：单行框回车什么都不加）还没比到，整个框就是空的：可能是打完「好的」马上点了
+            // 对方的发送键（AB4），也可能只是系统慢一拍。这一下不算在帮回里，但不离开、打的字也留着（AC1：原来按清空判、离开，
+            // 空框里打第一个字、按回车都会永久离开）。真发出去了的，接着写下一句时跳过的字比删的多，说不准；系统慢的下一次就配上了。
+            if cleared, field.isBlank, Self.visibleCount(typed) > deleted { return false }
             // 打了又删回去（或删了又打回一样的），光标前没字时按了退格（删不动）：这一截都过去了，删的字数不留着
             // （AA5：留着的话之后「自己删光了」很容易就够数）。只删了字、框里还没变的是系统慢一拍（AB3：原来也清掉，
             // 下一次读到整框空了就当成对方清空、离开），打的比删的多的也是，都留着下次配。
@@ -167,18 +178,27 @@ struct ReplyTyping: Equatable {
     }
 
     /// 键盘开着时系统这一次没给编号、框里有字，而帮回时那个框有编号：多半是换到了不给编号的框（搜索框之类，AB2）。
-    /// 只认和认过的一模一样的（原来那截、这一轮认过的段），这期间打的字不拿来配、清掉；说不准，不记死。
+    /// 只认和认过的一模一样的（原来那截、这一轮认过的整段，AC4：原来按子串比，搜索框里打的一两个字在认过的段里出现过就算），
+    /// 在那边打的字不拿来配；说不准，不记死。
     mutating func recognizes(_ field: Field) -> Bool {
         guard !left, let seen else { return false }
-        if field == seen || known.contains(field.text) { return true }
-        forgetTyping()
-        return false
+        dropAwayTyping(resume: false)
+        return field == seen || known.components(separatedBy: Self.separator).contains(field.text)
     }
 
-    /// 这期间打的字、删的字不算帮回那个框的（在别的框里打的，AB2）。
-    mutating func forgetTyping() {
-        typed = ""
-        deleted = 0
+    /// 键盘开着时换到了不给编号的框：记下这时打过、删过多少（AC3）。
+    mutating func leftField() {
+        guard !left, away == nil else { return }
+        away = Away(typed: typed.count, deleted: deleted)
+    }
+
+    /// 在别的框里打的字、删的字不算帮回那个框的：退回到离开那一刻（AB2、AC3：原来整个清掉，离开前在帮回那个框里打了
+    /// 还没比到的几个字也丢了，回来后解释不了、离开）。resume：回到了帮回那个框。
+    mutating func dropAwayTyping(resume: Bool) {
+        guard let away else { return }
+        if typed.count > away.typed { typed = String(typed.prefix(away.typed)) }
+        if deleted > away.deleted { deleted = away.deleted }
+        if resume { self.away = nil }
     }
 
     /// 从这一截接着认：之前打的字、删的字都在里面了。
@@ -189,6 +209,7 @@ struct ReplyTyping: Equatable {
         fieldConfirmed = true
         typed = ""
         deleted = 0
+        away = nil
         return true
     }
 
@@ -245,7 +266,7 @@ struct ReplyTyping: Equatable {
                 // 原来要求光标后没字，被当成对方清空）。一个字都没删是对方 App 发送后清空了（Y12），按键盘回车发送也是这样
                 // （Z2），之后在这个框写的是下一句，不是回这条的「意思」。删过一些、又不够数的说不准。
                 // 原来是空框的：打的字没删光就是发出去了（AB4），离开。
-                if deleted >= seen.text.count + typed.count { return .continues(rest: "", viewMoved: false) }
+                if deleted >= seen.text.count + visibleCount(typed) { return .continues(rest: "", viewMoved: false) }
                 return deleted > 0 && !seen.isBlank ? .unsure : .other
             }
             // 框里别处还有字，只是光标前后这一截是空的：打了回车（换段后系统只给新的一段）、删到了段首。
@@ -319,11 +340,16 @@ struct ReplyTyping: Equatable {
         var skipped = 0
         for character in text {
             guard let found = typed[index...].firstIndex(of: character) else { return nil }
-            skipped += typed[index..<found].reduce(0) { $1 == "\n" ? $0 : $0 + 1 }
+            skipped += visibleCount(String(typed[index..<found]))
             if skipped > budget { return nil }
             index = typed.index(after: found)
         }
         return String(typed[index...])
+    }
+
+    /// 打的字里不是回车的有几个（单行框回车什么都不加，AC1）。
+    static func visibleCount(_ typed: String) -> Int {
+        typed.reduce(0) { $1 == "\n" ? $0 : $0 + 1 }
     }
 
     /// 最后一个回车之后打的字（回车之前的已经在上一段里了）。

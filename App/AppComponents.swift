@@ -217,8 +217,12 @@ enum AppClipboard {
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { countWhenActive = UIPasteboard.general.changeCount }
             },
+            // 退后台、锁屏时按下的时间也清掉（AC5）：CACurrentMediaTime 在睡眠时不走，醒来后旧的按下还像是刚按的。
             center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { countWhenActive = nil }
+                MainActor.assumeIsolated {
+                    countWhenActive = nil
+                    lastTouch = nil
+                }
             },
         ]
     }
