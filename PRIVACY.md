@@ -2,8 +2,8 @@
 
 # 飞地输入法隐私政策
 
-生效日期：2026 年 11 月 19 日  
-版本：6
+生效日期：2026 年 12 月 14 日  
+版本：7
 
 ## 引言
 
@@ -77,7 +77,7 @@
 
 ### （六）使用统计
 
-为了在 App 首页向您展示使用情况，本应用按天记录 AI 使用次数、常用词上屏次数等计数，**只保存在您的设备上，保留 30 天，不上传**。计数不包含您输入的具体内容。
+为了在 App 中向您展示使用情况，本应用按天记录 AI 的使用次数、耗时和所用风格，联想词的显示和选用次数等打字计数，以及您保存的常用词各自被选用的次数（按词记录，会记下对应的常用词本身）；另外保存最近 20 次 AI 请求的耗时、成功与否、风格名和模型名。这些记录**只保存在您的设备上，按天的计数保留 30 天，不上传、不同步**；除您自己保存的常用词外，不包含您输入的任何内容。您可以在“设置 › 隐私”中点“清除使用统计”删除。
 
 ### （七）反馈
 
@@ -94,9 +94,9 @@
 3. 剪贴板记录：您在键盘中点开剪贴板时读取到的文字，以及您开启“自动保存复制的内容”后键盘读取到的文字，默认最多 20 条（可设为 10、20、50 或 100 条）；
 4. 拼音输入学习记录；
 5. 您的提示词、常用词、键盘、接口及语言设置；
-6. 试用开始日期、购买状态、当日 AI 使用次数和按天使用统计；
+6. 试用开始日期、购买状态、当日 AI 使用次数和使用统计（见第二条第（六）项）；
 7. 您同意本政策的版本和时间；
-8. 帮回进行中的状态：为了在键盘收起再弹出后，仍能接着判断您在帮回后打的字，本应用会在本机供 App 和键盘共用的存储区（App Group）中暂存本次帮回的状态，包括开始时间、对应的 AI 历史记录编号、系统给输入框的随机编号、剪贴板变更计数，以及输入框文字经 SHA-256 单向计算得到的摘要（无法还原出文字）。您打的字本身只在键盘运行时的内存中使用，键盘收起即清除，不写入存储。这些状态不上传、不经 iCloud 同步、不进入本应用的备份文件；离开帮回（例如粘贴、换输入框、发送后输入框被清空）时删除摘要，本次帮回结束、开始新一次帮回、清除 AI 历史记录、撤回对本政策的同意或选择“仅使用基础功能”时整条删除。
+8. 帮回进行中的状态：为了在键盘收起再弹出后，仍能接着判断您在帮回后打的字，本应用会在本机供 App 和键盘共用的存储区（App Group）中暂存本次帮回的状态，包括开始时间、对应的 AI 历史记录编号、帮回结果的版本序号、系统给输入框的随机编号、剪贴板变更计数、是否已离开帮回等状态标记，以及输入框中光标前后文字的单向摘要（用一个只保存在本机钥匙串、不随 iCloud 钥匙串同步的随机密钥计算，没有这个密钥无法由摘要推出文字）。这些状态不包含文字本身：您打的字在键盘运行时只保存在内存中，键盘收起即清除；点击帮回时作为“您想表达的意思”发送的文字，会和生成的回复一起存入 AI 历史记录（见第 2 项）。这些状态不上传、不经 iCloud 同步、不进入本应用的备份文件；离开帮回（例如粘贴、换输入框、发送后输入框被清空）时删除摘要，本次帮回结束、开始新一次帮回、清除 AI 历史记录、撤回对本政策的同意或选择“仅使用基础功能”时整条删除，密钥也一并删除。
 
 AI 历史记录仅保存在本机，不会上传。您可以在“历史”页右上角的 ⋯ 菜单中关闭记录、设置保留时长或清空历史；在“设置 › 隐私”中可以清除 AI 历史记录和拼音输入学习记录。
 
@@ -180,8 +180,8 @@ ICP 备案号：皖ICP备2026038401号-1A
 
 # Enclave Privacy Policy
 
-Effective date: November 19, 2026  
-Version 6
+Effective date: December 14, 2026  
+Version 7
 
 ## Introduction
 
@@ -243,6 +243,10 @@ When web search is Off, or you decline it in the answer box, your question goes 
 
 The App offers a 14-day free trial (a free item, "14-day Trial", on the App Store; it starts only when you tap "Start 14-day free trial"). Before you start the trial, or after it ends, AI features can be used a limited number of times per day for free, or unlocked with a one-time purchase on the App Store. Payment is handled by Apple, and we never receive your payment details. The App uses Apple's interfaces to read your trial and purchase records for the App, to calculate the trial and confirm the purchase. Daily usage counts are stored only on your device.
 
+### Usage Statistics
+
+To show you how you use the App, the App records daily counts of AI use (with how long it took and which style was used), typing counts such as how often suggestions are shown and picked, and how many times each of your saved words was picked (counted per word, so the saved word itself is stored). It also keeps the time taken, success or failure, style name and model name of your last 20 AI requests. These records **stay only on your device: daily counts are kept for 30 days, and nothing is uploaded or synced**. Apart from your own saved words, they contain nothing you type. You can delete them under Settings › Privacy › "Clear Usage Stats".
+
 ### Feedback
 
 **Only when you fill in and submit the form on the Send Feedback page**, the App sends the following over an encrypted connection (HTTPS) to our server in mainland China (enclavekb.cn): your feedback and its category; the contact details you choose to add, so we can reply; any screenshots you choose to attach (up to 3); the App version, device model, OS version, interface language and App Store region; and, if you choose to attach them, the diagnostic records on your device (crash and hang records, which never include what you type).
@@ -258,8 +262,8 @@ The following is stored on your device and never leaves it, except as described 
 - your clipboard history: text read when you open the clipboard in the keyboard, and text the keyboard reads after you turn on "Auto-Save Copied Text", up to 20 items by default (you can set 10, 20, 50 or 100);
 - your pinyin input learning data;
 - your style, keyboard, endpoint and language settings;
-- the trial start date, purchase status and today's AI usage count;
-- the state of a Help Reply in progress: so that the keyboard can keep working out what you type after Help Reply even after it is hidden and shown again, the App keeps the state of the current Help Reply in storage on your device shared by the App and the keyboard (an App Group): when it started, the matching AI history entry number, the random identifier the system gives the text field, the clipboard change count, and a one-way SHA-256 digest of the text in the text field (the text cannot be recovered from it). What you type is used only in the keyboard's memory while it is running, cleared when the keyboard is hidden, and never written to storage. This state is never uploaded, synced through iCloud or included in the App's backup files. The digest is deleted when you leave Help Reply (for example by pasting, switching text fields, or when the text field is cleared after sending), and the whole entry is deleted when that Help Reply ends, when you start a new one, when you clear your AI history, when you withdraw your consent to this Privacy Policy, or when you choose "Basic Features Only".
+- the trial start date, purchase status, today's AI usage count and usage statistics (see "Usage Statistics" above);
+- the state of a Help Reply in progress: so that the keyboard can keep working out what you type after Help Reply even after it is hidden and shown again, the App keeps the state of the current Help Reply in storage on your device shared by the App and the keyboard (an App Group): when it started, the matching AI history entry number, the version number of the Help Reply result, the random identifier the system gives the text field, the clipboard change count, status flags such as whether you have left Help Reply, and a one-way digest of the text around the cursor in the text field (computed with a random key kept only in this device's Keychain and not synced through iCloud Keychain; without that key the text cannot be worked out from the digest). This state does not contain the text itself: what you type is kept only in the keyboard's memory while it is running and cleared when the keyboard is hidden; the text sent as "what you want to say" when you tap Help Reply is saved in your AI history together with the reply. This state is never uploaded, synced through iCloud or included in the App's backup files. The digest is deleted when you leave Help Reply (for example by pasting, switching text fields, or when the text field is cleared after sending), and the whole entry is deleted when that Help Reply ends, when you start a new one, when you clear your AI history, when you withdraw your consent to this Privacy Policy, or when you choose "Basic Features Only", and the key is deleted with it.
 
 Your AI history stays on your device and is never uploaded. From the ⋯ menu at the top right of the History tab you can turn history off, choose how long it is kept, or clear it; under Settings › Privacy you can clear the AI history and the input learning data.
 
@@ -332,8 +336,8 @@ We will respond within 15 business days.
 
 # Enclave プライバシーポリシー
 
-施行日：2026 年 11 月 19 日  
-バージョン：6
+施行日：2026 年 12 月 14 日  
+バージョン：7
 
 ## はじめに
 
@@ -395,6 +399,10 @@ Enclave（以下「本アプリ」）は Gengyun Qin（以下「当方」）が�
 
 本アプリには 14 日間の無料体験があります（App Store の 0 円の項目「14 日間無料体験」で、「14 日間の無料体験を始める」をタップしたときに始まります）。体験を始める前や終了後も、AI 機能は 1 日に一定回数まで無料で使えます。App Store での買い切り購入で回数制限がなくなります。支払いは Apple が処理し、当方がお支払い情報を受け取ることはありません。無料体験の期間計算と購入の確認のため、本アプリは Apple の仕組みを通じて本アプリでの無料体験と購入の履歴を読み取ります。1 日の使用回数はお客様の端末にのみ記録されます。
 
+### 利用統計
+
+アプリ内で利用状況を表示するため、本アプリは AI の使用回数（所要時間と使ったスタイルを含む）、候補の表示・選択回数などの入力の回数、保存した単語ごとの選択回数（単語ごとに記録するため、その単語自体も記録されます）を日ごとに記録し、直近 20 回の AI リクエストの所要時間・成否・スタイル名・モデル名も保存します。これらは**端末内にのみ保存し、日ごとの回数は 30 日間保持し、送信も同期もしません**。お客様が保存した単語を除き、入力した内容は含みません。「設定 › プライバシー」の「利用統計を消去」で削除できます。
+
 ### フィードバック
 
 **「フィードバック」画面でお客様が入力して送信した場合に限り**、本アプリは暗号化された通信（HTTPS）で、中国本土にある当方のサーバー（enclavekb.cn）へ次の情報を送信します：フィードバックの内容と種類、返信用に任意で入力された連絡先、添付を選んだスクリーンショット（最大 3 枚）、アプリのバージョン・端末の機種・OS のバージョン・表示言語・App Store の地域、および添付を選んだ場合は端末内の診断記録（クラッシュやフリーズの記録で、入力した文字は含みません）。
@@ -410,8 +418,8 @@ Enclave（以下「本アプリ」）は Gengyun Qin（以下「当方」）が�
 - クリップボード履歴（キーボードでクリップボードを開いたときに読み取った文字と、「コピーした内容を自動保存」をオンにした後にキーボードが読み取った文字。初期設定で最大 20 件。10・20・50・100 件から選べます）
 - ピンイン入力の学習データ
 - 文体、キーボード、API、言語の設定
-- 無料体験の開始日、購入状況、当日の AI 使用回数
-- 返信アシスト中の状態（キーボードを閉じて再び開いた後も、返信アシストの後に入力した文字を引き続き判断できるよう、アプリとキーボードが共用する端末内の保存領域（App Group）に、その返信アシストの状態を一時的に保存します。内容は、開始時刻、対応する AI 履歴の番号、システムが入力欄に付けるランダムな識別子、クリップボードの変更回数、入力欄の文字から SHA-256 で一方向に計算した要約値（文字を復元することはできません）です。入力した文字そのものはキーボードの実行中にメモリ上でのみ使い、キーボードを閉じると消去され、保存はしません。この状態は送信せず、iCloud で同期せず、本アプリのバックアップファイルにも含めません。返信アシストを離れたとき（貼り付けた、入力欄を切り替えた、送信後に入力欄が空になったなど）に要約値を削除し、その返信アシストが終わったとき、新しい返信アシストを始めたとき、AI の履歴を消去したとき、本ポリシーへの同意を撤回したとき、または「基本機能のみ使う」を選んだときに全体を削除します）
+- 無料体験の開始日、購入状況、当日の AI 使用回数、利用統計（上記「利用統計」を参照）
+- 返信アシスト中の状態（キーボードを閉じて再び開いた後も、返信アシストの後に入力した文字を引き続き判断できるよう、アプリとキーボードが共用する端末内の保存領域（App Group）に、その返信アシストの状態を一時的に保存します。内容は、開始時刻、対応する AI 履歴の番号、返信アシストの結果の版番号、システムが入力欄に付けるランダムな識別子、クリップボードの変更回数、返信アシストを離れたかどうかなどの状態の印、入力欄のカーソル前後の文字から一方向に計算した要約値です（要約値は、この端末のキーチェーンにのみ保存され iCloud キーチェーンで同期されないランダムな鍵で計算するため、その鍵がなければ要約値から文字を割り出すことはできません）。この状態に文字そのものは含まれません。入力した文字はキーボードの実行中にメモリ上でのみ保持し、キーボードを閉じると消去します。返信アシストをタップしたときに「伝えたい内容」として送った文字は、作成された返信と一緒に AI の履歴に保存されます。この状態は送信せず、iCloud で同期せず、本アプリのバックアップファイルにも含めません。返信アシストを離れたとき（貼り付けた、入力欄を切り替えた、送信後に入力欄が空になったなど）に要約値を削除し、その返信アシストが終わったとき、新しい返信アシストを始めたとき、AI の履歴を消去したとき、本ポリシーへの同意を撤回したとき、または「基本機能のみ使う」を選んだときに全体を削除し、鍵も一緒に削除します）
 
 AI の履歴は端末内にのみ保存され、送信されることはありません。「履歴」タブ右上の ⋯ メニューで、記録をオフにする、保存期間を選ぶ、履歴を消去することができます。AI の履歴と入力の学習データは「設定 › プライバシー」でも消去できます。
 
