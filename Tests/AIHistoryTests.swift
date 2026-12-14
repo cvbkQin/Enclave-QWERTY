@@ -179,6 +179,38 @@ final class AIHistoryTests: XCTestCase {
         XCTAssertFalse(english.continues(in: "Are you free for lunch on Friday?"))
     }
 
+    /// 0.99 复审 #276 U5：帮回重写时输入框里留着的「我想说的意思」算这次会话的字（只认整段一样）。
+    func testReplyMeaningBelongsToSession() {
+        var session = EditSession(mode: .polish, original: "")
+        session.append("好的，周四见")
+        session.markReply(EditSession.ReplySource(message: "周四能来吗", request: nil, meaning: nil))
+        session.append("周五可以吗？周四我有事")
+        session.markReply(EditSession.ReplySource(message: "周四能来吗", request: nil, meaning: "改到周五"))
+        XCTAssertTrue(session.belongs(to: "改到周五"))
+        XCTAssertTrue(session.continues(in: " 改到周五\n"))
+        XCTAssertTrue(session.belongs(to: "改到周五 // 客气点"))
+        XCTAssertFalse(session.belongs(to: "我们改到周五晚上吧"))
+        XCTAssertFalse(session.continues(in: "下周再说"))
+    }
+
+    /// 0.99 复审 #276 U6：用卡上的复制图标复制过的版本记在会话里，翻到别的版本不算。
+    func testCopiedVersion() throws {
+        var session = EditSession(mode: .polish, original: "原文")
+        session.append("第一版")
+        session.append("第二版")
+        XCTAssertFalse(session.currentCopied)
+        session.markCurrentCopied()
+        session.markCurrentCopied()
+        XCTAssertTrue(session.currentCopied)
+        XCTAssertEqual(session.copiedVersions, ["1"])
+        session.currentIndex = 0
+        XCTAssertFalse(session.currentCopied)
+        let decoded = try JSONDecoder().decode(EditSession.self, from: JSONEncoder().encode(session))
+        XCTAssertEqual(decoded.copiedVersions, ["1"])
+        XCTAssertNil(try JSONDecoder().decode(EditSession.self, from: Data(
+            #"{"mode":"polish","original":"原话","versions":["一版"],"currentIndex":0,"conversation":[]}"#.utf8)).copiedVersions)
+    }
+
     func testPruned() throws {
         let now = Date()
         func entry(daysAgo: Double) throws -> AIHistoryEntry {

@@ -81,10 +81,21 @@ extension KeyboardModel {
     var canAsk: Bool { !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// 回答卡上这一版还「活着」，识意框写的要求接着改它（0.99 复审 #275 T2–T4、T7）：有结果、不在生成中，
-    /// 没变灰（输入框没换成别的话；这一版没替换、插入过，键盘重新弹出也算，撤销了不算），卡上不是「已停止」的回答、出错信息。
-    var cardResultLive: Bool {
+    /// 没变灰（输入框没换成别的话）、没用过（currentResultUsed），卡上不是「已停止」的回答、出错信息。
+    var cardResultLive: Bool { cardResultIsLive(allowingFailedReply: false) }
+
+    /// allowingFailedReply：帮回（或帮回卡上的识意）刚出错，卡上还是那条回复，也算（0.99 复审 #276 U4，见 requestRewritesReply）。
+    func cardResultIsLive(allowingFailedReply: Bool) -> Bool {
         guard let session, session.current != nil, !isRunning else { return false }
-        return !resultStale && resultUse == nil && !session.currentUsed && stoppedAnswer == nil && errorMessage == nil
+        let failed = errorMessage != nil && !(allowingFailedReply && replyFailed)
+        return !resultStale && !currentResultUsed && stoppedAnswer == nil && !failed
+    }
+
+    /// 卡上这一版用过了：替换、插入过（键盘重新弹出也算，撤销了不算），或用卡上的复制图标复制过（0.99 复审 #276 U6：
+    /// 多半是拿去别处粘贴发出去了，原来不算，之后在别的聊天里识意仍转帮回去改这条旧回复）。
+    var currentResultUsed: Bool {
+        guard let session else { return false }
+        return resultUse != nil || session.currentUsed || session.currentCopied
     }
 
     /// ✨ 现在显示的方式：手动选过、框里的字没改就是那一种，否则自动（nil）。
@@ -92,13 +103,15 @@ extension KeyboardModel {
 
     /// 识意展开时的 ✨：mode 为 nil 让模型自己判断，改写 / 问答是按住滑出来选的（或上次手动选的）。
     /// contextOverride：收着时点「问答」，问的就是输入框里的话，不再把它当上下文带一遍（传 ""）。
-    func askTapped(_ mode: AskMode?, contextOverride: String? = nil) {
+    /// onReply：卡上是还「活着」的帮回版（requestRewritesReply）：带上这条回复判断，是要求就转帮回重写、回同一句，
+    /// 是问题就回答（0.99 复审 #275 T6，用户 12-14 定）。原来一律当改回复的要求，问「无印良品周末几点关门？」出来一条新回复。
+    func askTapped(_ mode: AskMode?, contextOverride: String? = nil, onReply: Bool = false) {
         guard !isRunning, canAsk else { return }
         let answerStyle = runAnswerStyleOverride
         let keys: KeyUse = mode == .rewrite ? .polish : (mode == .answer ? .answer : .either)
         guard passGate(keys: keys, then: { [weak self] in
             self?.runAnswerStyleOverride = answerStyle
-            self?.askTapped(mode, contextOverride: contextOverride)
+            self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
             self?.runAnswerStyleOverride = nil
         }) else { return }
         #if DEBUG
@@ -111,6 +124,8 @@ extension KeyboardModel {
         if askChoice != mode { askChoice = mode }
         askChoiceText = instruction
         reload()
+        // 先看卡上这一版「活着」没有：checkCanAsk 会清掉出错信息，帮回出错的卡就成了「活着」（0.99 复审 #276 U4）。
+        let live = cardResultLive
         guard checkCanAsk() else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -119,9 +134,16 @@ extension KeyboardModel {
         // 跟着写「再短一点」改的是它。原来不带上下文，模型把要求本身写了出来（0.99 复审 #275 T7，和 bug #65 同一个根因）。
         // 都没有就不带上下文。
         let edited = session?.currentIsEdited == true ? session?.current : nil
-        let context = contextOverride ?? edited ?? { () -> String in
+        // 帮回卡上的识意（T6）：原文是这条回复；判成改写时转帮回的请求现在就建好（回同一句，输入框里新打的字当「我想说的意思」）。
+        let replySource = onReply && contextOverride == nil ? session?.currentReplySource : nil
+        let followUp = replySource.map { source -> ReplyFollowUp in
+            let plan = helpReplyPlan(message: source.message, changeCount: nil, style: nil,
+                                     field: CommandParser.parse(readField(remember: true).text))
+            return ReplyFollowUp(messages: plan.messages, reply: plan.reply)
+        }
+        let context = contextOverride ?? (followUp != nil ? session?.current : nil) ?? edited ?? { () -> String in
             let field = CommandParser.parse(readField(remember: true).text).content
-            guard field.isEmpty, cardResultLive, let current = session?.current else { return field }
+            guard field.isEmpty, live, let current = session?.current else { return field }
             return current
         }()
         if edited == nil { dropSession(unlessItBelongsTo: context) }
@@ -132,20 +154,21 @@ extension KeyboardModel {
         if mode != .rewrite {
             guard passAnswerConsent(then: { [weak self] in
                 self?.runAnswerStyleOverride = answerStyle
-                self?.askTapped(mode, contextOverride: contextOverride)
+                self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
                 self?.runAnswerStyleOverride = nil
             }) else { return }
         }
         let request = AskRequest(question: question, forced: mode,
                                  fallbackAnswer: mode.map { $0 == .answer } ?? context.isEmpty,
-                                 context: context, search: search)
+                                 context: context, search: search, replyFollowUp: mode == .answer ? nil : followUp)
         let messages = Prompts.ask(question, context: context, forceAnswer: mode.map { $0 == .answer }, search: search != nil,
                                    answerStyle: answerStyle ?? settings.selectedAnswerStyle, tendency: settings.tendency)
 
         // 抽屉先不展开：收起时按快速模式开始，判断是问答再展开（askDecided）。
         if !aiExpanded { beginQuickMode(source: readField().text) }
         askAuto = mode == nil
-        start(from: .ask) { run(messages, pending: pending, ask: request) }
+        // 帮回卡上的识意：执行动效照帮回的算，在帮回原来发起的键上（弹出的帮回键或润色键，02 定的 T9），判成问答也不挪。
+        start(from: request.replyFollowUp != nil ? .polish : .ask) { run(messages, pending: pending, ask: request) }
         if !isRunning {
             quickSource = nil
             clearQuickStatus()
@@ -224,8 +247,9 @@ extension KeyboardModel {
             return
         }
         let parsed = CommandParser.parse(readField().text)
-        // 卡上是手改过的一版、帮回写的一版（还没放进输入框）：润色它。
-        if parsed.content.isEmpty, parsed.instruction.isEmpty, session?.currentIsEdited != true, session?.currentIsReply != true {
+        // 卡上是手改过的一版、帮回写的一版（还没放进输入框，也没复制过，0.99 复审 #276 U7）：润色它。
+        let cardReply = session?.currentIsReply == true && !currentResultUsed
+        if parsed.content.isEmpty, parsed.instruction.isEmpty, session?.currentIsEdited != true, !cardReply {
             showKeysToast(L("输入框里没有要改的话，想问问题请点「问答」", "Nothing to edit in the text field. To ask a question, tap Ask.",
                             "入力欄に直す文章がありません。質問するときは「質問」をタップ"))
             return
@@ -357,8 +381,10 @@ extension KeyboardModel {
         endCelebration()
         if isRunning { stop(); return }
         // 帮回等着、或停下来写好了要求：识意框里的回车就是「帮回」（HW1 ④）。
-        // 转去帮回的两条路 lastRunPin 照发起时的不清：从弹出的帮回键发起的，执行动效留在那颗键上，键也不收（0.99 复审 #275 T9）。
+        // 接着帮回的两条路：从弹出的帮回键发起的，执行动效留在那颗键上，键也不收（0.99 复审 #275 T9）；
+        // 别的固定键不留（0.99 复审 #276 U9：上次从「正式」转的帮回，这次用的是当前选的风格，动效却落在「正式」上）。
         if helpWait != nil {
+            if lastRunPin != Self.helpPinID { lastRunPin = nil }
             runHelpWait()
             return
         }
@@ -367,10 +393,12 @@ extension KeyboardModel {
             return
         }
         if aiRow != nil { aiRow = nil }
-        // 卡上是帮回写的一版、识意框写了要求（bug #65）：照要求重写这条回复、回同一句，和写了要求点润色一样（HR1 第 3 条）；
-        // 原来走识意自己判断，输入框是空的，就把要求本身当原文改写成了「AI 改写」。什么时候算见 HelpWait.requestRewritesReply。
+        // 卡上是帮回写的一版、识意框写了话（bug #65、T6）：识意带上这条回复判断，是要求就照要求重写、回同一句（HR1 第 3 条），
+        // 是问题就回答。原来不带这条回复，输入框是空的，就把要求本身当原文改写成了「AI 改写」（bug #65）；
+        // 后来一律当要求，问题也写成了新回复（T6）。什么时候算见 HelpWait.requestRewritesReply。
         if requestRewritesReply {
-            startHelpReply(keepPin: true, onCard: true)
+            if lastRunPin != Self.helpPinID { lastRunPin = nil }
+            askTapped(nil, onReply: true)
             return
         }
         lastRunPin = nil

@@ -151,9 +151,21 @@ struct FieldSpan: Equatable {
         switch edge {
         case .text(let expected) where expected.isEmpty:
             // 在输入框开头：光标前就是 text（系统给短了的话是它的后半截）。
+            // 改完又打过字：光标前正好是 text 也可能是另起一段新打的（系统只给本段），不算（0.99 复审 #276 U2）。
+            if typed { return false }
             return before == text || (before.count < text.count && ends(before, with: text))
         case .text(let expected):
-            return ends(before, with: expected + text)
+            // 光标前露出了 text 前面的一点（expected 的后半截）：照 expected 核对。改完又打过字的要原样看到「expected + text」，
+            // 不再容忍截短（0.99 复审 #276 U2）。
+            if before.count > text.count {
+                return typed ? before.hasSuffix(expected + text) : ends(before, with: expected + text)
+            }
+            // 系统给的不比 text 长：看不到 text 前面是不是 expected。正好是 text（截在 text 开头）、截在 text 的句中或句末，
+            // 都分不出是系统截短了还是光标停在同样几个字的另一处，不算（「好的。好的」选中第二个改写，点到第一个后面再替换，
+            // 原来截在句末也对得上，U1）。只认截在 text 里面的换行后（text 有好几段、系统只给本段）或给得够长（40 字以上）。
+            guard !typed, !before.isEmpty, before.count < text.count, text.hasSuffix(before) else { return false }
+            let chars = Array(text)
+            return before.count >= Around.keep || chars[chars.count - before.count - 1].isNewline
         case .stop:
             if typed { return false }
             // 系统给的那截到 text 开头为止：text 前面要么没有字，要么是换行（本段开头）。
