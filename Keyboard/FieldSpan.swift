@@ -65,10 +65,11 @@ struct FieldSpan: Equatable {
     /// 记了这段前面是什么（beforeEdge）就照撤销的核对法看光标前（precedes）：「好的，好的」选中第一个「好的」改写，
     /// 取消选中点到句末再替换，原来换掉的是第二个（0.99 复审 S1）。
     /// typed：记下这段以后又经键盘打过字（净字数不为 0），见 precedes。
+    /// 光标后核对不了的（选中得到的段，afterEdge 不知道）照严的核对光标前，见 precedes 的 strict（0.99 复审 #277 W3）。
     func matches(before: String, after: String, typed: Bool = false) -> Bool {
         let head = String(text.prefix(beforeCount))
         let tail = String(text.suffix(afterCount))
-        guard Self.precedes(before, head, beforeEdge, typed: typed) else { return false }
+        guard Self.precedes(before, head, beforeEdge, typed: typed, strict: afterEdge == .unknown) else { return false }
         if after.hasPrefix(tail) { return Self.follows(String(after.dropFirst(afterCount)), afterEdge) }
         // 系统这次给的光标后比这段的后半截还短：像是真截断（见 starts），给的这截对得上就算，再往后的看不到。
         return Self.starts(after, with: tail)
@@ -147,25 +148,24 @@ struct FieldSpan: Equatable {
     /// typed：改完（读完）以后又经键盘打过字、删过字，净字数不为 0（含回车）。这时光标前是 text 不一定是 AI 写的那段，
     /// 可能是另起一段又打了一遍：系统只给本段时光标前正好就是 text，给全文时中间又隔着别的段，单看系统给的字分不出来（0.99 复审 S2）。
     /// 所以只有记下了那段前面的字（.text）、能对上时才算；stop、不知道的一律不算（方向安全：撤销灰、替换报「对不上」）。
-    static func precedes(_ before: String, _ text: String, _ edge: Around.Edge, typed: Bool = false) -> Bool {
+    /// strict：光标后核对不了（选中得到的段）。记下的前面的字要原样露出来，不容忍截短（0.99 复审 #276 U1、#277 W3）：
+    /// 「好的。好的。好的」选中第 3 个改写，取消选中点到第 2 个后面，光标前「好的。好的」像是把「好的。好的。好的」从句末截短了，
+    /// 截在句末、换行后都分不出是系统截短还是光标停在另一处。撤销、重做能核对光标后，照旧容忍截短（#277 W4：系统前后两次给的长短
+    /// 不一样，文末插入后、新一段开头插入后马上撤销，严了会变灰）。
+    static func precedes(_ before: String, _ text: String, _ edge: Around.Edge, typed: Bool = false,
+                         strict: Bool = false) -> Bool {
         switch edge {
         case .text(let expected) where expected.isEmpty:
             // 在输入框开头：光标前就是 text（系统给短了的话是它的后半截）。
             // 改完又打过字：光标前正好是 text 也可能是另起一段新打的（系统只给本段），不算（0.99 复审 #276 U2）。
             if typed { return false }
+            if strict { return before == text }
             return before == text || (before.count < text.count && ends(before, with: text))
         case .text(let expected):
-            // 光标前露出了 text 前面的一点（expected 的后半截）：照 expected 核对。改完又打过字的要原样看到「expected + text」，
-            // 不再容忍截短（0.99 复审 #276 U2）。
-            if before.count > text.count {
-                return typed ? before.hasSuffix(expected + text) : ends(before, with: expected + text)
-            }
-            // 系统给的不比 text 长：看不到 text 前面是不是 expected。正好是 text（截在 text 开头）、截在 text 的句中或句末，
-            // 都分不出是系统截短了还是光标停在同样几个字的另一处，不算（「好的。好的」选中第二个改写，点到第一个后面再替换，
-            // 原来截在句末也对得上，U1）。只认截在 text 里面的换行后（text 有好几段、系统只给本段）或给得够长（40 字以上）。
-            guard !typed, !before.isEmpty, before.count < text.count, text.hasSuffix(before) else { return false }
-            let chars = Array(text)
-            return before.count >= Around.keep || chars[chars.count - before.count - 1].isNewline
+            // 光标前要露出 text 前面的字（expected）：照它核对。改完又打过字、光标后核对不了的要原样看到「expected + text」，
+            // 不容忍截短（0.99 复审 #276 U2、#277 W3）。
+            if typed || strict { return before.hasSuffix(expected + text) }
+            return ends(before, with: expected + text)
         case .stop:
             if typed { return false }
             // 系统给的那截到 text 开头为止：text 前面要么没有字，要么是换行（本段开头）。

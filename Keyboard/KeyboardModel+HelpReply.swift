@@ -285,9 +285,10 @@ extension KeyboardModel {
     /// 点润色是帮回重写；识意带上这条回复自己判断，是要求就转帮回重写，是问题就回答（0.99 复审 #275 T6，用户 12-14 定）。
     /// 帮回刚出错、卡上还是那条回复也算（0.99 复审 #276 U4）：原来出错卡不算「活着」，回车进了识意，
     /// 识意又先清掉出错信息、拿这条回复当原文改写，卡变紫、没了「回」，后面的要求都不再走帮回。
+    /// 又复制了别的话（帮回键重新亮起）就离开帮回（用户 12-14 定 U3：除非有新的复制）；复制了贴进识意框当要求的不算（见 notePastedAsRequest）。
     var requestRewritesReply: Bool {
         HelpWait.requestRewritesReply(currentIsReply: session?.currentIsReply == true,
-                                      live: cardResultIsLive(allowingFailedReply: true),
+                                      live: cardResultIsLive(allowingFailedRun: true), pending: helpShowsPending,
                                       available: helpReplyAvailable, request: helpRequest, cardEditAppends: cardEditWillAppend)
     }
 
@@ -416,7 +417,7 @@ extension KeyboardModel {
     private func runHelpReply(message: String, changeCount: Int?, style override: StylePreset?, again: Bool = false) {
         let parsed = CommandParser.parse(readField(remember: true).text)
         if !again { dropSession(unlessItBelongsTo: parsed.content) }
-        let (messages, reply) = helpReplyPlan(message: message, changeCount: changeCount, style: override, field: parsed)
+        let (messages, reply) = helpReplyPlan(message: message, changeCount: changeCount, style: override, field: parsed, again: again)
         let pending = session ?? EditSession(mode: .polish, original: parsed.content)
         if askSelected { askSelected = false }
         // 结果出在回答卡上（HW1 第 1 条：原来收着时结果直接进输入框的做法不用了）。
@@ -431,8 +432,9 @@ extension KeyboardModel {
 extension KeyboardModel {
     /// 帮回要发的请求：输入框里自己打的字当「我想说的意思」，识意框的字（加上输入框里的「// 要求」）当要求。
     /// 帮回和「帮回卡上识意判成改写、转帮回」（0.99 复审 #275 T6）共用。
+    /// again：接着卡上这一版重写、回同一句（出错后回车还接着它，见 failedOnCard）。
     func helpReplyPlan(message: String, changeCount: Int?, style override: StylePreset?,
-                       field parsed: CommandParser.Command) -> (messages: [ChatMessage], reply: ReplyRequest) {
+                       field parsed: CommandParser.Command, again: Bool) -> (messages: [ChatMessage], reply: ReplyRequest) {
         // 输入框里自己打的字当「我想说的意思」；是上一版结果（替换进去的回复、润色结果）就不算。
         var meaning = parsed.content
         if let session, resultUse != nil || session.versions.contains(where: {
@@ -446,7 +448,7 @@ extension KeyboardModel {
         let messages = HelpReply.messages(message: message, style: style, meaning: meaning, request: request)
         let reply = ReplyRequest(source: EditSession.ReplySource(message: message, request: request.isEmpty ? nil : request,
                                                                  meaning: meaning.isEmpty ? nil : meaning),
-                                 changeCount: changeCount)
+                                 changeCount: changeCount, again: again)
         return (messages, reply)
     }
 }

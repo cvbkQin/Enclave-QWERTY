@@ -24,9 +24,9 @@ final class HelpWaitTests: XCTestCase {
 
     /// bug #65：卡上是帮回写的一版、识意框写了要求，点识意「确认」或识意回车也是帮回重写，不再改写要求本身。
     func testRequestOnHelpReplyRewritesTheReply() {
-        func rewrites(reply: Bool = true, live: Bool = true, available: Bool = true, request: String = "晚上5点去",
-                      cardEditAppends: Bool = false) -> Bool {
-            HelpWait.requestRewritesReply(currentIsReply: reply, live: live, available: available, request: request,
+        func rewrites(reply: Bool = true, live: Bool = true, pending: Bool = false, available: Bool = true,
+                      request: String = "晚上5点去", cardEditAppends: Bool = false) -> Bool {
+            HelpWait.requestRewritesReply(currentIsReply: reply, live: live, pending: pending, available: available, request: request,
                                           cardEditAppends: cardEditAppends)
         }
         XCTAssertTrue(rewrites())
@@ -40,6 +40,8 @@ final class HelpWaitTests: XCTestCase {
         XCTAssertFalse(rewrites(live: false))
         // T5：润色关了、用不了（帮回走润色接口，bug #34）：不经帮回绕过去。
         XCTAssertFalse(rewrites(available: false))
+        // 用户 12-14 定 U3：又复制了对方的新一句（帮回键重新亮起），离开帮回。
+        XCTAssertFalse(rewrites(pending: true))
     }
 
     /// 0.99 复审 #275 T1：写了要求点识意、点润色接着改卡上这一版：有新的待回复制也回这一版的原话，不读剪贴板。

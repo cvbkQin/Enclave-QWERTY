@@ -391,6 +391,30 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertFalse(FieldSpan.caretFollows("改好的", around: known, before: "文。改好的", after: "", selected: "", typed: true))
     }
 
+    /// 0.99 复审 #277 W3：选中得到的段（光标后核对不了）要原样看到「前面的字 + 那段」，截在句末、换行后都不算。
+    func testSelectionSpanNeedsWholeTextBefore() {
+        let third = FieldSpan(written: "好的", before: .knownBefore("好的。好的。"))
+        XCTAssertFalse(third.matches(before: "好的。好的", after: "。好的"))
+        XCTAssertTrue(third.matches(before: "好的。好的。好的", after: ""))
+        let lines = FieldSpan(written: "收到", before: .knownBefore("收到\n收到\n"))
+        XCTAssertFalse(lines.matches(before: "收到\n收到", after: "\n收到"))
+        XCTAssertTrue(lines.matches(before: "收到\n收到\n收到", after: ""))
+        // 选中的是输入框开头那段：光标前要正好是它，截在它里面的换行后也不算。
+        let start = FieldSpan(written: "收到\n收到", before: .text(""))
+        XCTAssertFalse(start.matches(before: "收到", after: "\n收到"))
+        XCTAssertTrue(start.matches(before: "收到\n收到", after: ""))
+    }
+
+    /// 0.99 复审 #277 W4：撤销、重做能核对光标后，系统这次只给本句、本段时照旧容忍截短。
+    func testUndoStillToleratesTruncatedBefore() {
+        let sentence = FieldSpan.Around(before: "前一句。", after: "")
+        XCTAssertTrue(follows("插入的。", sentence, before: "插入的。", after: ""))
+        let paragraph = FieldSpan.Around(before: "上一段\n", after: "")
+        XCTAssertTrue(follows("新一段", paragraph, before: "新一段", after: ""))
+        // 改完又打过字照旧要原样看到（U2）。
+        XCTAssertFalse(FieldSpan.caretFollows("新一段", around: paragraph, before: "新一段", after: "", selected: "", typed: true))
+    }
+
     /// S10：截在英文句号和后面的空格之间（「.|␣」）也算句末。
     func testCutBetweenPeriodAndSpaceCountsAsSentenceEnd() {
         XCTAssertTrue(FieldSpan.ends(" World is big.", with: "Hello there. World is big."))

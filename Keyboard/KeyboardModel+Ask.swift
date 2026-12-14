@@ -81,14 +81,15 @@ extension KeyboardModel {
     var canAsk: Bool { !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// 回答卡上这一版还「活着」，识意框写的要求接着改它（0.99 复审 #275 T2–T4、T7）：有结果、不在生成中，
-    /// 没变灰（输入框没换成别的话）、没用过（currentResultUsed），卡上不是「已停止」的回答、出错信息。
-    var cardResultLive: Bool { cardResultIsLive(allowingFailedReply: false) }
+    /// 没变灰（输入框没换成别的话，cardMatchesField）、没用过（currentResultUsed），卡上不是「已停止」的回答、出错信息。
+    var cardResultLive: Bool { cardResultIsLive(allowingFailedRun: false) }
 
-    /// allowingFailedReply：帮回（或帮回卡上的识意）刚出错，卡上还是那条回复，也算（0.99 复审 #276 U4，见 requestRewritesReply）。
-    func cardResultIsLive(allowingFailedReply: Bool) -> Bool {
+    /// allowingFailedRun：刚出错的那一次是接着卡上这一版做的，也算（0.99 复审 #276 U4、#277 W2，见 failedOnCard）。
+    /// 变灰没变灰现读输入框，不等系统发文字变动的通知（resultStale 有时慢一拍，同样的操作有时转帮回、有时不转，#276 U3）。
+    func cardResultIsLive(allowingFailedRun: Bool) -> Bool {
         guard let session, session.current != nil, !isRunning else { return false }
-        let failed = errorMessage != nil && !(allowingFailedReply && replyFailed)
-        return !resultStale && !currentResultUsed && stoppedAnswer == nil && !failed
+        let failed = errorMessage != nil && !(allowingFailedRun && failedOnCard)
+        return !currentResultUsed && stoppedAnswer == nil && !failed && cardMatchesField(session)
     }
 
     /// 卡上这一版用过了：替换、插入过（键盘重新弹出也算，撤销了不算），或用卡上的复制图标复制过（0.99 复审 #276 U6：
@@ -125,7 +126,8 @@ extension KeyboardModel {
         askChoiceText = instruction
         reload()
         // 先看卡上这一版「活着」没有：checkCanAsk 会清掉出错信息，帮回出错的卡就成了「活着」（0.99 复审 #276 U4）。
-        let live = cardResultLive
+        // 出错的那一次是接着卡上这一版做的，照样接着它（#277 W2，用户定 U8：卡上的内容没用过，新写的一句都是基于它的要求）。
+        let live = cardResultIsLive(allowingFailedRun: true)
         guard checkCanAsk() else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -138,7 +140,7 @@ extension KeyboardModel {
         let replySource = onReply && contextOverride == nil ? session?.currentReplySource : nil
         let followUp = replySource.map { source -> ReplyFollowUp in
             let plan = helpReplyPlan(message: source.message, changeCount: nil, style: nil,
-                                     field: CommandParser.parse(readField(remember: true).text))
+                                     field: CommandParser.parse(readField(remember: true).text), again: true)
             return ReplyFollowUp(messages: plan.messages, reply: plan.reply)
         }
         let context = contextOverride ?? (followUp != nil ? session?.current : nil) ?? edited ?? { () -> String in
@@ -150,8 +152,11 @@ extension KeyboardModel {
         let pending = session ?? (context.isEmpty
             ? EditSession(mode: .write, original: question)
             : EditSession(mode: .polish, original: context))
-        let search = mode != .rewrite ? settings.answerSearch : nil
-        if mode != .rewrite {
+        // 帮回卡上的识意多半是改回复（0.99 复审 #277 W10）：单独设的问答接口还没同意过，不先弹问答接口的确认卡
+        //（原来写「短一点」回车先弹，关掉就什么都不发生），判成问答就用润色模型答、不联网。
+        let answerOnPolish = followUp != nil && mode == nil && answerConsentNeeded
+        let search = mode != .rewrite && !answerOnPolish ? settings.answerSearch : nil
+        if mode != .rewrite, !answerOnPolish {
             guard passAnswerConsent(then: { [weak self] in
                 self?.runAnswerStyleOverride = answerStyle
                 self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
@@ -160,7 +165,8 @@ extension KeyboardModel {
         }
         let request = AskRequest(question: question, forced: mode,
                                  fallbackAnswer: mode.map { $0 == .answer } ?? context.isEmpty,
-                                 context: context, search: search, replyFollowUp: mode == .answer ? nil : followUp)
+                                 context: context, search: search, replyFollowUp: mode == .answer ? nil : followUp,
+                                 answerOnPolish: answerOnPolish)
         let messages = Prompts.ask(question, context: context, forceAnswer: mode.map { $0 == .answer }, search: search != nil,
                                    answerStyle: answerStyle ?? settings.selectedAnswerStyle, tendency: settings.tendency)
 
