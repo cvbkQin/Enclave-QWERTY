@@ -163,20 +163,50 @@ final class FieldSpanTests: XCTestCase {
     func testAroundKeepsNearbyText() {
         let long = String(repeating: "长", count: 100)
         let around = FieldSpan.Around(before: "开头" + long, after: long + "结尾")
-        XCTAssertEqual(around.before, String(repeating: "长", count: FieldSpan.Around.keep))
-        XCTAssertEqual(around.after, String(repeating: "长", count: FieldSpan.Around.keep))
-        XCTAssertNil(FieldSpan.Around(before: nil, after: "").before)
+        XCTAssertEqual(around.before, .text(String(repeating: "长", count: FieldSpan.Around.keep)))
+        XCTAssertEqual(around.after, .text(String(repeating: "长", count: FieldSpan.Around.keep)))
+        XCTAssertEqual(FieldSpan.Around(before: nil, after: "").before, .unknown)
     }
 
     // MARK: - 替换前读那段前后（0.99 审查 B3）
 
-    /// 系统给的光标前后那截被整段读掉：不知道是不是到了输入框开头、末尾（系统常常只给到本段），都记成不知道（0.99 复审 R1）。
-    func testAroundOfWholeWindowIsUnknown() {
+    /// 系统给的光标前后那截被整段读掉：不知道是不是到了输入框开头、末尾（系统常常只给到本段），记成「到这里为止」（0.99 复审 R1、N18）。
+    func testAroundOfWholeWindowStops() {
         let span = FieldSpan(before: "前面的字。要改的一句", after: "光标后", longText: false)
         let around = span.around(before: "前面的字。要改的一句", after: "光标后")
-        XCTAssertEqual(around, FieldSpan.Around(before: nil, after: nil))
+        XCTAssertEqual(around, FieldSpan.Around(before: .stop, after: .stop))
         XCTAssertTrue(follows("改好的", around, before: "改好的", after: ""))
         XCTAssertFalse(follows("改好的", around, before: "改好的再打", after: ""))
+    }
+
+    /// 0.99 复审 N18：短输入框整段替换后，用户在别处又打出一模一样的 AI 结果，光标停在那里：撤销不能亮。
+    func testWholeFieldReplaceNotFollowedElsewhere() {
+        let around = FieldSpan.Around(before: .stop, after: .stop)
+        XCTAssertFalse(follows("改好的", around, before: "改好的。又打了改好的", after: ""))
+        XCTAssertFalse(follows("改好的", around, before: "改好的", after: "后面又打的"))
+        // 隔着换行（系统只给本段）照样能撤销。
+        XCTAssertTrue(follows("改好的", around, before: "上一段。\n改好的", after: "\n下一段"))
+    }
+
+    /// 0.99 复审 N12：在「哈哈|哈哈」插入后撤销，光标挪到「哈|哈哈哈」：光标前「哈」是「哈哈」的后半截，原来按给短了算，重做亮着、插错位置。
+    func testRedoNotAcceptedBetweenRepeatedChars() {
+        let around = FieldSpan.Around(before: "哈哈", after: "哈哈")
+        XCTAssertFalse(follows("", around, before: "哈", after: "哈哈哈"))
+        XCTAssertTrue(follows("", around, before: "哈哈", after: "哈哈"))
+        // 给短了但够长，或者从句末、换行后开始，照旧算。
+        let long = String(repeating: "长", count: FieldSpan.Around.keep)
+        XCTAssertTrue(FieldSpan.ends(long, with: "开头。" + long))
+        XCTAssertTrue(FieldSpan.ends("第二句", with: "第一句。第二句"))
+        XCTAssertFalse(FieldSpan.ends("二句", with: "第一句。第二句"))
+    }
+
+    /// 0.99 复审 N15：长文本光标在句中，读完以后光标后变了（挪了光标）：替换前核对对不上。
+    func testLongTextMatchesChecksAfter() throws {
+        let text = try fixture("长文本测试-2000字")
+        let span = FieldSpan(before: text, after: "后文。", longText: false)
+        XCTAssertTrue(span.matches(before: text, after: "后文。"))
+        XCTAssertTrue(span.matches(before: text, after: "后文。还有更多"))
+        XCTAssertFalse(span.matches(before: text, after: "别的字"))
     }
 
     /// 0.99 复审 R1：多段文字，系统只给本段（光标前「第一」、光标后「段。」，后面其实还有「\n第二段。」）。
@@ -185,11 +215,11 @@ final class FieldSpanTests: XCTestCase {
         let span = FieldSpan(before: "第一", after: "段。", longText: false)
         XCTAssertTrue(span.matches(before: "第一", after: "段。"))
         let around = span.around(before: "第一", after: "段。")
-        XCTAssertNil(around.before)
-        XCTAssertNil(around.after)
+        XCTAssertEqual(around.before, .stop)
+        XCTAssertEqual(around.after, .stop)
         XCTAssertTrue(follows("改好的一段。", around, before: "前一段。\n改好的一段。", after: "\n第二段。"))
         XCTAssertTrue(follows("改好的一段。", around, before: "改好的一段。", after: ""))
-        let written = FieldSpan(written: "改好的一段。", atEnd: around.after == "")
+        let written = FieldSpan(written: "改好的一段。", after: around.after)
         XCTAssertTrue(written.matches(before: "改好的一段。", after: "\n第二段。"))
     }
 
@@ -199,8 +229,8 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertEqual(span.around(before: "", after: ""), FieldSpan.Around(before: "", after: ""))
         let end = FieldSpan(before: "整段。", after: "", longText: false)
         let around = end.around(before: "整段。", after: "")
-        XCTAssertNil(around.before)
-        XCTAssertEqual(around.after, "")
+        XCTAssertEqual(around.before, .stop)
+        XCTAssertEqual(around.after, .text(""))
         XCTAssertFalse(follows("改好。", around, before: "改好。", after: "后来打的"))
     }
 
@@ -212,8 +242,8 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertEqual(span.afterCount, 0)
         let around = span.around(before: text, after: "后文。")
         let kept = String(text.dropLast(span.beforeCount))
-        XCTAssertEqual(around.before, String(kept.suffix(FieldSpan.Around.keep)))
-        XCTAssertEqual(around.after, "后文。")
+        XCTAssertEqual(around.before, .text(String(kept.suffix(FieldSpan.Around.keep))))
+        XCTAssertEqual(around.after, .text("后文。"))
         XCTAssertTrue(follows("新句子。", around, before: kept + "新句子。", after: "后文。"))
         XCTAssertFalse(follows("新句子。", around, before: kept + "新句子。后文。", after: ""))
     }
@@ -223,8 +253,8 @@ final class FieldSpanTests: XCTestCase {
         let span = FieldSpan(before: "前面的字。要改的一句", after: "", longText: false)
         XCTAssertTrue(span.matches(before: "要改的一句", after: ""))
         let around = span.around(before: "要改的一句", after: "")
-        XCTAssertNil(around.before)
-        XCTAssertEqual(around.after, "")
+        XCTAssertEqual(around.before, .unknown)
+        XCTAssertEqual(around.after, .text(""))
         XCTAssertTrue(follows("改好的", around, before: "随便什么改好的", after: ""))
         XCTAssertFalse(follows("改好的", around, before: "改好的再打", after: ""))
     }
@@ -236,13 +266,16 @@ final class FieldSpanTests: XCTestCase {
         let span = FieldSpan(before: "好的好的", after: "", longText: false)
         XCTAssertFalse(span.matches(before: "好的", after: "好的"))
         XCTAssertTrue(span.matches(before: "好的好的", after: ""))
-        XCTAssertTrue(span.matches(before: "的好的", after: ""))
+        // 系统给短了、又不是从句末开始：像是挪到了重复字中间，不算（0.99 复审 N12）。
+        XCTAssertFalse(span.matches(before: "的好的", after: ""))
+        let sentence = FieldSpan(before: "第一句。好的好的", after: "", longText: false)
+        XCTAssertTrue(sentence.matches(before: "好的好的", after: ""))
     }
 
     /// 写进去时在末尾的那段，下次替换照样要光标在末尾；不知道的照旧不核对光标后。
     func testWrittenSpanAtEnd() {
-        XCTAssertFalse(FieldSpan(written: "新写的", atEnd: true).matches(before: "前面新写的", after: "后"))
-        XCTAssertTrue(FieldSpan(written: "新写的", atEnd: true).matches(before: "前面新写的", after: ""))
+        XCTAssertFalse(FieldSpan(written: "新写的", after: .text("")).matches(before: "前面新写的", after: "后"))
+        XCTAssertTrue(FieldSpan(written: "新写的", after: .text("")).matches(before: "前面新写的", after: ""))
         XCTAssertTrue(FieldSpan(written: "新写的").matches(before: "前面新写的", after: "后"))
     }
 }

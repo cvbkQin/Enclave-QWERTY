@@ -1351,10 +1351,10 @@ final class KeyboardModel: ObservableObject {
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
                     var replaced = false
                     if let source = self.quickSource {
-                        let unchanged = self.readField().text == source
-                        if unchanged { self.replace() }
-                        replaced = unchanged
-                        self.endQuickMode(unchanged ? .replaced : .changed)
+                        // 读到的没变也可能替换不了（光标前后和发出去时对不上）：按没替换算，展开面板给人看「对不上」，
+                        // 不再同时放「已替换」的动效（0.99 复审 N14）。
+                        replaced = self.readField().text == source && self.replace()
+                        self.endQuickMode(replaced ? .replaced : .changed)
                     }
                     self.celebrate(replaced: replaced)
                 }
@@ -1768,27 +1768,29 @@ final class KeyboardModel: ObservableObject {
                   longText: settings.longText)
     }
 
-    /// 用当前版本替换输入框内容（有选中时只替换选中部分）。
-    func replace() {
+    /// 用当前版本替换输入框内容（有选中时只替换选中部分）。返回替换了没有。
+    @discardableResult
+    func replace() -> Bool {
         endCoach()
-        guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
+        guard resultReady, let text = shownResultText, let proxy = editProxy else { return false }
         let field = readField()
         if field.isSelection {
             // 选中那段前后的字，写之前读（0.99 审查 B3）。
             let around = currentAround(proxy)
             proxy.insertText(text)
-            readSpan = FieldSpan(written: text, atEnd: around.after == "")
+            readSpan = FieldSpan(written: text, after: around.after)
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
-            return
+            return true
         }
         guard let cleared = clearField(proxy) else {
             showReplaceNote(.mismatch)
-            return
+            return false
         }
         proxy.insertText(text)
-        readSpan = FieldSpan(written: text, atEnd: cleared.around.after == "")
+        readSpan = FieldSpan(written: text, after: cleared.around.after)
         if cleared.partial { showReplaceNote(.partial) }
         recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around)
+        return true
     }
 
     /// 在光标处插入当前版本。
@@ -1816,7 +1818,7 @@ final class KeyboardModel: ObservableObject {
         }
         undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, atEnd: edit.around?.after == "") }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, after: edit.around?.after ?? .unknown) }
         redoStack.append(edit)
         markSessionUsed(nil)
         resultUse = nil
@@ -1832,7 +1834,7 @@ final class KeyboardModel: ObservableObject {
         }
         redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, atEnd: edit.around?.after == "") }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, after: edit.around?.after ?? .unknown) }
         undoStack.append(edit)
         markSessionUsed(edit.use)
         resultUse = edit.use

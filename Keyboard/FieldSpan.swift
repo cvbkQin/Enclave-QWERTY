@@ -13,11 +13,11 @@ struct FieldSpan: Equatable {
     let beforeCount: Int
     let afterCount: Int
     let text: String
-    /// 读的时候光标后一个字都没有（光标在输入框末尾）。替换前核对时光标后也要是空的（0.99 审查 B2 同类）。
-    let atEnd: Bool
+    /// 这段后面是什么（读的时候系统给的光标后去掉这段的部分）。替换前核对光标后用：
+    /// 读的时候光标在末尾，现在光标后也要没有字（0.99 审查 B2 同类）；长文本光标在句中，光标后也要还是那些字（0.99 复审 N15）。
+    let afterEdge: Around.Edge
 
     init(before: String, after: String, longText: Bool) {
-        atEnd = after.isEmpty
         let (limit, lookahead) = Self.limits(longText: longText)
         // 系统对很长的输入框只给光标前一截，这一截可能从半句话开始。以标点开头的肯定是被截过的（真正的输入框不会以「，」开头）：
         // 跳到第一个句末之后再读，别把半句话交给 AI、替换时又把它删掉。找不到句末就跳过开头的标点。
@@ -33,6 +33,7 @@ struct FieldSpan: Equatable {
             beforeCount = before.count
             afterCount = after.count
             text = before + after
+            afterEdge = after.isEmpty ? .text("") : .stop
             return
         }
         let chars = Array(before)
@@ -40,26 +41,28 @@ struct FieldSpan: Equatable {
         beforeCount = chars.count - start
         afterCount = 0
         text = String(chars[start...])
+        afterEdge = .known(after)
     }
 
-    /// 刚写进去的一段（替换、撤销、重做之后光标正好在它末尾）：下次替换就删它。atEnd：写完时光标后没有字（不知道就当有）。
-    init(written text: String, atEnd: Bool = false) {
+    /// 刚写进去的一段（替换、撤销、重做之后光标正好在它末尾）：下次替换就删它。after：写之前读到的这段后面是什么。
+    init(written text: String, after: Around.Edge = .unknown) {
         beforeCount = text.count
         afterCount = 0
         self.text = text
-        self.atEnd = atEnd
+        afterEdge = after
     }
 
-    /// 输入框光标前后还是读到时的样子：光标前以这段的前半截结尾、光标后以后半截开头。
-    /// 系统这次给的光标前文字比读的时候短（只给了一截），只要给的这截都对得上也算。
-    /// 读的时候光标在末尾，现在光标后也要没有字：原来光标后不核对，「好的好的」读完点到两个中间，光标前的「好的」
-    /// 按给短了算也对得上，替换时删的是前一个「好的」（0.99 审查 B2 同类）。
+    /// 输入框光标前后还是读到时的样子：光标前以这段的前半截结尾、光标后以后半截开头、再往后还是这段后面的字。
+    /// 系统这次给的光标前文字比读的时候短（只给了一截），像是真截断（见 ends）才算。
+    /// 原来读的时候光标在末尾也不核对光标后，「好的好的」读完点到两个中间，光标前的「好的」按给短了算也对得上，
+    /// 替换时删的是前一个「好的」（0.99 审查 B2 同类）。
     func matches(before: String, after: String) -> Bool {
         let head = String(text.prefix(beforeCount))
         let tail = String(text.suffix(afterCount))
-        let beforeOK = before.hasSuffix(head) || (!before.isEmpty && head.hasSuffix(before))
-        let afterOK = atEnd ? after.isEmpty : after.hasPrefix(tail) || (!after.isEmpty && tail.hasPrefix(after))
-        return beforeOK && afterOK
+        guard Self.ends(before, with: head) else { return false }
+        if after.hasPrefix(tail) { return Self.follows(String(after.dropFirst(afterCount)), afterEdge) }
+        // 系统这次给的光标后比这段的后半截还短：给的这截对得上就算，再往后的看不到。
+        return !after.isEmpty && tail.hasPrefix(after)
     }
 
     /// AI 改的那段前后的字，撤销、重做前核对光标还停在那段后面（bug #59）。
@@ -68,53 +71,108 @@ struct FieldSpan: Equatable {
         /// 留多少字核对就够了。
         static let keep = 40
 
-        /// 那段前面的字（系统给的那截的最后 40 字）。""：那段在输入框开头（系统给的光标前本来就是空的）。
-        /// nil：不知道，只核对光标前以那段结尾。
-        var before: String?
-        /// 那段后面的字（前 40 字）。""：那段在输入框末尾（系统给的光标后本来就是空的）。nil：不知道，不核对光标后。
-        var after: String?
+        /// 那段一边是什么。
+        enum Edge: Equatable {
+            /// 系统给的那边的字（前面留最后 40 字、后面留前 40 字）。空的：到了输入框开头、末尾（系统给的本来就是空的）。
+            case text(String)
+            /// 系统给的那截正好到那段为止（被那段整个读掉了）：可能是输入框开头、末尾，也可能只是本段的头尾（系统常常只给到本段）。
+            /// 核对时那边要么没有字，要么隔着换行（0.99 复审 R1、N18）。
+            case stop
+            /// 不知道（系统这次给的比那段还短）：只核对那段本身。
+            case unknown
 
+            /// 光标后读到的字：留前 40 字。
+            static func known(_ after: String) -> Edge { .text(String(after.prefix(Around.keep))) }
+            /// 光标前读到的字：留最后 40 字。
+            static func knownBefore(_ before: String) -> Edge { .text(String(before.suffix(Around.keep))) }
+        }
+
+        var before: Edge
+        var after: Edge
+
+        init(before: Edge, after: Edge) {
+            self.before = before
+            self.after = after
+        }
+
+        /// 系统给的光标前后（插入、选中替换时读的，没被读掉）；nil 是不知道。
         init(before: String?, after: String?) {
-            self.before = before.map { String($0.suffix(Self.keep)) }
-            self.after = after.map { String($0.prefix(Self.keep)) }
+            self.before = before.map(Edge.knownBefore) ?? .unknown
+            self.after = after.map(Edge.known) ?? .unknown
         }
     }
 
     /// 删这段、写进 AI 结果之前，这段前后是什么（照改之前读到的算，0.99 审查 B3）。before、after 是这次核对 matches 用的那两截。
-    /// 系统只给光标附近一截（常常只到本段为止）：那截被这段整个读掉了，不等于到了输入框开头、末尾，记成不知道（nil）。
-    /// 原来记成开头、末尾，多段文字里替换完撤销一直灰着、再换一版替换报「对不上」（0.99 复审 R1）。
-    /// 系统给的那截本来就是空的，才算开头、末尾。给短了（matches 的容忍）也是不知道。
+    /// 系统只给光标附近一截（常常只到本段为止）：那截被这段整个读掉了，不等于到了输入框开头、末尾，记成 stop（0.99 复审 R1、N18）；
+    /// 系统给的那截本来就是空的，才算开头、末尾。给短了（matches 的容忍）是不知道。
     func around(before: String, after: String) -> Around {
         let head = String(text.prefix(beforeCount))
         let tail = String(text.suffix(afterCount))
-        let restBefore = before.hasSuffix(head) ? String(before.dropLast(beforeCount)) : nil
-        let restAfter = after.hasPrefix(tail) ? String(after.dropFirst(afterCount)) : nil
-        return Around(before: restBefore?.isEmpty == true && !before.isEmpty ? nil : restBefore,
-                      after: restAfter?.isEmpty == true && !after.isEmpty ? nil : restAfter)
+        let beforeEdge: Around.Edge
+        if before.hasSuffix(head) {
+            let rest = String(before.dropLast(beforeCount))
+            beforeEdge = rest.isEmpty && !before.isEmpty ? .stop : .knownBefore(rest)
+        } else {
+            beforeEdge = .unknown
+        }
+        let afterEdge: Around.Edge
+        if after.hasPrefix(tail) {
+            let rest = String(after.dropFirst(afterCount))
+            afterEdge = rest.isEmpty && !after.isEmpty ? .stop : .known(rest)
+        } else {
+            afterEdge = .unknown
+        }
+        return Around(before: beforeEdge, after: afterEdge)
     }
 
     /// AI 改过的那段还在光标前、光标没挪（撤销、重做前核对，bug #59）：光标前以「那段前面的字 + text」结尾、光标后还是那段后面的字、
     /// 没选中文字。系统给的前后文字只是光标附近一截、长短不一，给的这截都对得上就算（和 matches 一样）。
     /// 那段在输入框末尾（插入、替换最常见）时光标后要一个字都没有，在开头时光标前要正好是 text：原来光标后是空的就等于不核对，
     /// 「好的」后面插入「好的」、光标点到两个中间也能撤销；撤销了插入再重做（text 为空）光标挪到哪都能点（0.99 审查 B2）。
-    /// 不知道那段后面是什么（nil）时不核对光标后。
     static func caretFollows(_ text: String, around: Around, before: String, after: String, selected: String) -> Bool {
-        guard selected.isEmpty else { return false }
-        let beforeOK: Bool
-        if around.before == "" {
-            beforeOK = before == text || (!before.isEmpty && text.hasSuffix(before))
-        } else {
-            let head = (around.before ?? "") + text
-            beforeOK = before.hasSuffix(head) || (!before.isEmpty && head.hasSuffix(before))
-        }
-        let afterOK = around.after.map { Self.follows(after, $0) } ?? true
-        return beforeOK && afterOK
+        selected.isEmpty && precedes(before, text, around.before) && follows(after, around.after)
     }
 
-    /// 光标后还是 expected：系统给长了、给短了都算，但 expected 是空的（在末尾）时光标后要一个字都没有。
-    static func follows(_ after: String, _ expected: String) -> Bool {
-        if expected.isEmpty { return after.isEmpty }
-        return after.hasPrefix(expected) || (!after.isEmpty && expected.hasPrefix(after))
+    /// 光标前以 text 结尾，再往前是 edge。
+    static func precedes(_ before: String, _ text: String, _ edge: Around.Edge) -> Bool {
+        switch edge {
+        case .text(let expected) where expected.isEmpty:
+            // 在输入框开头：光标前就是 text（系统给短了的话是它的后半截）。
+            return before == text || (before.count < text.count && ends(before, with: text))
+        case .text(let expected):
+            return ends(before, with: expected + text)
+        case .stop:
+            // 系统给的那截到 text 开头为止：text 前面要么没有字，要么是换行（本段开头）。
+            if before.count <= text.count { return before == text || ends(before, with: text) }
+            return before.hasSuffix(text) && before.dropLast(text.count).last?.isNewline == true
+        case .unknown:
+            return ends(before, with: text)
+        }
+    }
+
+    /// 光标后接着是 edge：系统给长了、给短了都算，但在末尾时光标后要一个字都没有；到那截为止（stop）时光标后没有字或者以换行开头；
+    /// 不知道时不核对。
+    static func follows(_ after: String, _ edge: Around.Edge) -> Bool {
+        switch edge {
+        case .text(let expected) where expected.isEmpty:
+            return after.isEmpty
+        case .text(let expected):
+            return after.hasPrefix(expected) || (!after.isEmpty && expected.hasPrefix(after))
+        case .stop:
+            return after.first.map(\.isNewline) ?? true
+        case .unknown:
+            return true
+        }
+    }
+
+    /// 光标前以 head 结尾。系统给的光标前比 head 还短时，要像真截断才算：给的够长（40 字以上），或者正好从 head 里一个句末、换行后面开始
+    /// （系统常常只给到本段、本句）。原来给短了一律算，撤销插入后光标挪到「哈哈哈」这类重复字中间，重做也亮着（0.99 复审 N12）。
+    static func ends(_ before: String, with head: String) -> Bool {
+        if before.hasSuffix(head) { return true }
+        guard !before.isEmpty, head.hasSuffix(before) else { return false }
+        if before.count >= Around.keep { return true }
+        guard let cut = head.dropLast(before.count).last else { return true }
+        return sentenceEnds.contains(cut)
     }
 
     private static let sentenceEnds: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n", "\r"]
