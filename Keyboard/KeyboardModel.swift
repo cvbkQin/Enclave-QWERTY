@@ -1774,9 +1774,11 @@ final class KeyboardModel: ObservableObject {
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
         let field = readField()
         if field.isSelection {
+            // 选中那段前后的字，写之前读（0.99 审查 B3）。
+            let around = currentAround(proxy)
             proxy.insertText(text)
-            readSpan = FieldSpan(written: text)
-            recordEdit(inserted: text, original: field.text, use: .replaced)
+            readSpan = FieldSpan(written: text, atEnd: around.after.isEmpty)
+            recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
             return
         }
         guard let cleared = clearField(proxy) else {
@@ -1784,17 +1786,25 @@ final class KeyboardModel: ObservableObject {
             return
         }
         proxy.insertText(text)
-        readSpan = FieldSpan(written: text)
+        readSpan = FieldSpan(written: text, atEnd: cleared.around.after.isEmpty)
         if cleared.partial { showReplaceNote(.partial) }
-        recordEdit(inserted: text, original: cleared.removed, use: .replaced)
+        recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around)
     }
 
     /// 在光标处插入当前版本。
     func insert() {
         endCoach()
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
+        // 写之前读光标前后（0.99 审查 B3）；选中了字时 insertText 会把它盖掉，记成原来的字，撤销时放回去。
+        let around = currentAround(proxy)
+        let selected = proxy.selectedText ?? ""
         proxy.insertText(text)
-        recordEdit(inserted: text, original: "", use: .inserted)
+        recordEdit(inserted: text, original: selected, use: .inserted, around: around)
+    }
+
+    /// 光标（选中的字）前后系统给的那两截，记下来撤销、重做时核对。
+    private func currentAround(_ proxy: UITextDocumentProxy) -> FieldSpan.Around {
+        FieldSpan.Around(before: proxy.documentContextBeforeInput ?? "", after: proxy.documentContextAfterInput ?? "")
     }
 
     func undo() {
@@ -1806,7 +1816,7 @@ final class KeyboardModel: ObservableObject {
         }
         undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, atEnd: edit.around?.after.isEmpty ?? false) }
         redoStack.append(edit)
         markSessionUsed(nil)
         resultUse = nil
@@ -1822,7 +1832,7 @@ final class KeyboardModel: ObservableObject {
         }
         redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, atEnd: edit.around?.after.isEmpty ?? false) }
         undoStack.append(edit)
         markSessionUsed(edit.use)
         resultUse = edit.use
@@ -1898,14 +1908,15 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
-    private func recordEdit(inserted: String, original: String, use: ResultUse) {
+    /// around：改的那段前后的字，改之前读的。原来改完马上读光标后的字，系统有时慢一拍，读到的还带着刚删掉的后半句，
+    /// 之后撤销、重做一直灰着（0.99 审查 B3）。
+    private func recordEdit(inserted: String, original: String, use: ResultUse, around: FieldSpan.Around) {
         markAskUsed()
         markSessionUsed(use)
         resultUse = use
         resultUses.insert(use)
         resultStale = false
-        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use,
-                                   afterAtEdit: proxy?.documentContextAfterInput ?? ""))
+        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around))
         redoStack.removeAll()
         updateUndoState(verify: false)
         focusHostAfterResult()
@@ -1935,18 +1946,18 @@ final class KeyboardModel: ObservableObject {
         updateUndoState()
     }
 
-    /// 光标前是 text、光标后还是改完时那样、没选中文字。
+    /// 光标前是「那段前面的字 + text」、光标后还是那段后面的字、没选中文字。
     private func caretFollows(_ text: String, _ edit: FieldEdit) -> Bool {
-        guard let afterAtEdit = edit.afterAtEdit else { return true }
-        return FieldSpan.caretFollows(text, afterAtEdit: afterAtEdit, before: proxy?.documentContextBeforeInput ?? "",
+        guard let around = edit.around else { return true }
+        return FieldSpan.caretFollows(text, around: around, before: proxy?.documentContextBeforeInput ?? "",
                                       after: proxy?.documentContextAfterInput ?? "", selected: proxy?.selectedText ?? "")
     }
 
     #if DEBUG
     /// 模拟器截图用：让撤销、重做都可点。
     func loadDebugUndo() {
-        undoStack = [FieldEdit(inserted: "", original: "", use: .replaced, afterAtEdit: nil)]
-        redoStack = [FieldEdit(inserted: "", original: "", use: .replaced, afterAtEdit: nil)]
+        undoStack = [FieldEdit(inserted: "", original: "", use: .replaced, around: nil)]
+        redoStack = [FieldEdit(inserted: "", original: "", use: .replaced, around: nil)]
         updateUndoState()
     }
     #endif
@@ -1954,20 +1965,22 @@ final class KeyboardModel: ObservableObject {
     /// iOS 没有「全选删除」接口：把光标移到末尾，再逐字删除。
     /// 删掉发给 AI 的那段（readSpan），先核对光标前后还是它；对不上返回 nil。返回删完后两边是否还有字：系统对长文本只给光标附近的一段，
     /// 默认又只读光标前 100 字左右；没读到的部分不能跟着删，不然润色只看了一段、却把整段换掉，前后的字就丢了。
-    private func clearField(_ proxy: UITextDocumentProxy) -> (removed: String, partial: Bool)? {
+    /// around：删之前这段前后的字（撤销、重做核对用，0.99 审查 B3）。
+    private func clearField(_ proxy: UITextDocumentProxy) -> (removed: String, partial: Bool, around: FieldSpan.Around)? {
         let before = proxy.documentContextBeforeInput ?? ""
         let after = proxy.documentContextAfterInput ?? ""
         // 照发给 AI 时读到的那段删，不在这时重算：系统每次给的光标前文字长短不一，重算出来的起点会在句子间跳。
         let span = readSpan.flatMap { $0.matches(before: before, after: after) ? $0 : nil }
-            ?? (readSpan == nil ? fieldSpan(proxy) : nil)
+            ?? (readSpan == nil ? FieldSpan(before: before, after: after, longText: settings.longText) : nil)
         guard let span else { return nil }
+        let around = span.around(before: before, after: after)
         if span.afterCount > 0 {
             proxy.adjustTextPosition(byCharacterOffset: span.afterCount)
         }
         for _ in 0..<(span.beforeCount + span.afterCount) { proxy.deleteBackward() }
         let restBefore = proxy.documentContextBeforeInput ?? ""
         let restAfter = proxy.documentContextAfterInput ?? ""
-        return (span.text, !restBefore.isEmpty || !restAfter.isEmpty)
+        return (span.text, !restBefore.isEmpty || !restAfter.isEmpty, around)
     }
 
     /// partial：系统对长文本只给光标附近的一段，没读到的没动。mismatch：读完之后输入框被改过（光标挪了、又打了字），
@@ -2008,8 +2021,8 @@ private struct FieldEdit {
     var inserted: String
     var original: String
     var use: KeyboardModel.ResultUse
-    /// 改完时光标后的文字，撤销、重做前核对光标没挪（bug #59）；nil 不核对（截图用的假记录）。
-    var afterAtEdit: String?
+    /// 改的那段前后的字（改之前读的），撤销、重做前核对光标没挪（bug #59）；nil 不核对（截图用的假记录）。
+    var around: FieldSpan.Around?
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。

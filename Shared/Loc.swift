@@ -47,7 +47,9 @@ enum Loc {
     /// 取 Bundle.main 的显示名（各语言的 InfoPlist.strings），按系统挑本地化的办法挑（iPhone 的语言顺序对我们带的几种语言），
     /// 和系统设置里显示的一样，不跟 App 里选的语言。带用户去系统设置的文字和插图里，App 名、键盘名都用它；
     /// 路径里其他的词（设置、通用、键盘……）照旧用 L()（02 定，design/fix/系统设置里的键盘名.md）。
-    static var nameInSettings: String {
+    /// 只算一次：键盘每次重画都要用，原来每次都挑本地化、从磁盘读 InfoPlist.strings（0.99 审查清单 25）。
+    /// 改 iPhone 语言时系统会结束 App 和键盘进程，下次打开重新算。
+    static let nameInSettings: String = {
         let bundle = Bundle.main
         let localization = Bundle.preferredLocalizations(from: bundle.localizations, forPreferences: Locale.preferredLanguages).first
         if let localization,
@@ -57,7 +59,7 @@ enum Loc {
         }
         return bundle.localizedInfoDictionary?["CFBundleDisplayName"] as? String
             ?? bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Enclave"
-    }
+    }()
 
     /// 让用户去打开 App 的中文句子里、紧跟在汉字后面（没加「」）的 App 名，和主屏幕上一样跟 iPhone 的语言（bug #58）：
     /// 系统是英文、日文时是「Enclave」，前面空一格（「打开 Enclave App」）；中文系统是「飞地输入法」，照旧紧挨着（「打开飞地输入法 App」）。

@@ -21,6 +21,21 @@ enum DictUpdatePolicy {
         return now.timeIntervalSince(lastCheck) >= interval
     }
 
+    /// 自动更新下到一半，下一个词库之前看一次（0.99 审查 B1）。
+    enum Step: Equatable {
+        case go
+        /// 撤回了隐私同意：停下，不再连网，不算失败（不记失败、不显示「没连上服务器」）。
+        case stopWithoutConsent
+        /// 被取消了（后台刷新时间到了）：停下，算失败，1 天后再试。
+        case cancelled
+    }
+
+    /// 先看同意：撤回同意时 DictAutoUpdate.privacyChanged 也会取消正在跑的那次，两样都对时按撤回同意算。
+    static func step(agreed: Bool, cancelled: Bool) -> Step {
+        if !agreed { return .stopWithoutConsent }
+        return cancelled ? .cancelled : .go
+    }
+
     /// 服务器上的这一份是不是新的：两边都有 sha256 就看 sha256 变没变；老记录没有 sha256 的按版本字符串比。
     /// 版本是「2026-11-26」，同一天第二次改写成「2026-11-26.2」，按字符串比大小也是新的在后。
     static func isNewer(remoteSHA: String?, remoteVersion: String, localSHA: String?, localVersion: String) -> Bool {

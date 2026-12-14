@@ -119,4 +119,12 @@ final class DictUpdatePolicyTests: XCTestCase {
         let saved = GrammarProgress(received: 5, expected: 10, line: .cn, sha256: "aaa", version: "v1")
         XCTAssertEqual(try JSONDecoder().decode(GrammarProgress.self, from: JSONEncoder().encode(saved)), saved)
     }
+
+    /// 0.99 审查 B1：自动更新下到一半撤回了同意。撤回时 privacyChanged 也取消了这次，两样都对时按撤回同意停（不算失败）。
+    func testStepStopsOnRevokedConsent() {
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: false, cancelled: true), .stopWithoutConsent)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: false, cancelled: false), .stopWithoutConsent)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: true, cancelled: true), .cancelled)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: true, cancelled: false), .go)
+    }
 }

@@ -189,14 +189,12 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 点另一条线路：记住；正在下、暂停、重试、失败时丢掉旧进度，马上从新线路从头下（两边的续传数据不通用）。
     func switchLine(to newLine: GrammarLine) {
         guard newLine != line else { return }
+        let busy = switchRestarts
+        // 要从头下、又没同意隐私政策：什么都不动（GrammarCard 先弹「先同意」）。原来先清掉续传数据、再被 start() 拦下，
+        // 已经下的两百多 MB 无声丢掉（0.99 审查清单 27）。
+        if busy, !PrivacyConsent.isAgreed { return }
         chosenLine = newLine
         UserDefaults.standard.set(newLine.rawValue, forKey: Self.lineKey)
-        let busy: Bool
-        switch state {
-        case .downloading, .retrying, .failed: busy = true
-        case .idle: busy = progress != nil
-        case .installing: busy = false
-        }
         guard busy else { return }
         let old = task
         task = nil
@@ -213,6 +211,16 @@ final class GrammarDownloader: NSObject, ObservableObject {
         retries = 0
         retriedAfter404 = false
         start()
+    }
+
+    /// 换线路要不要从头下（下载中、重试中、失败了、暂停着有进度）：要的话会连网，没同意隐私政策时先请用户同意。
+    /// 还没开始下、已经装好的，换线路只是改个选择。
+    var switchRestarts: Bool {
+        switch state {
+        case .downloading, .retrying, .failed: return true
+        case .idle: return progress != nil
+        case .installing: return false
+        }
     }
 
     /// 服务器清单里的地址（以后换 CDN 不用发新版），拉不到清单时用 App 里带的。

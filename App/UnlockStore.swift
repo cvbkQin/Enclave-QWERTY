@@ -13,7 +13,15 @@ final class UnlockStore: ObservableObject {
     @Published private(set) var trialProduct: Product?
     @Published private(set) var purchasing = false
     /// 购买或恢复之后给用户的一句话；用户在系统弹窗里取消时不提示。
-    @Published var message: Message?
+    @Published var message: Message? {
+        didSet { messageProduct = nil }
+    }
+    /// 报错提示是哪个商品的（买断、试用）：后来到的交易只收掉同一个商品的提示，试用的交易不收买断的报错（0.99 审查清单 22）。
+    /// nil：恢复购买这种不分商品的，哪个交易到了都收。设 message 时清掉，购买、试用报错后再记上。
+    private var messageProduct: String?
+    /// 这次买断、试用开始以后，Transaction.updates 收到的交易（商品 id）：reply() 等本机记录的时候交易到了，
+    /// updates 那边先收了提示，reply 回来别再把「还没确认购买结果」设上去（0.99 审查清单 22）。
+    private var arrived: Set<String> = []
 
     enum Message: Identifiable, Equatable {
         /// unavailable：连上了 App Store，但没给这个商品（App Store Connect 里没配好，开发版、沙盒里常见）。
@@ -29,10 +37,11 @@ final class UnlockStore: ObservableObject {
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result {
+                    if transaction.revocationDate == nil { self?.arrived.insert(transaction.productID) }
                     await transaction.finish()
                     await self?.refresh()
                     // bug #55：付完款断网时先报了错，交易后来才到。解锁页已经原地变成新状态，还开着的报错收掉。
-                    if transaction.revocationDate == nil { self?.dismissPurchaseError() }
+                    if transaction.revocationDate == nil { self?.dismissPurchaseError(product: transaction.productID) }
                 }
             }
         }
@@ -105,6 +114,7 @@ final class UnlockStore: ObservableObject {
         guard !purchasing else { return }
         purchasing = true
         defer { purchasing = false }
+        arrived.remove(AIAccess.trialProductID)
         do {
             if trialProduct == nil {
                 trialProduct = try await Product.products(for: [AIAccess.trialProductID]).first
@@ -118,7 +128,7 @@ final class UnlockStore: ObservableObject {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(Self.unverifiedText(error))
+                showError(.failed(Self.unverifiedText(error)), product: AIAccess.trialProductID)
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -136,6 +146,7 @@ final class UnlockStore: ObservableObject {
         guard !purchasing else { return }
         purchasing = true
         defer { purchasing = false }
+        arrived.remove(AIAccess.productID)
         let product: Product
         do {
             if self.product == nil { self.product = try await Product.products(for: [AIAccess.productID]).first }
@@ -147,7 +158,7 @@ final class UnlockStore: ObservableObject {
             product = loaded
         } catch {
             // 读商品就失败了，还没弹购买确认：确实没扣款。
-            message = Self.isOffline(error) ? .offline : .failed(Self.purchaseFailedText(error))
+            showError(Self.isOffline(error) ? .offline : .failed(Self.purchaseFailedText(error)), product: AIAccess.productID)
             return
         }
         do {
@@ -156,7 +167,7 @@ final class UnlockStore: ObservableObject {
                 await transaction.finish()
                 await refresh()
             case .success(.unverified(_, let error)):
-                message = .failed(Self.unverifiedText(error))
+                showError(.failed(Self.unverifiedText(error)), product: AIAccess.productID)
             case .pending:
                 message = .pending
             case .userCancelled:
@@ -172,15 +183,23 @@ final class UnlockStore: ObservableObject {
 
     /// 买断、试用的 purchase() 报错后：App Store 里已经有记录就当成功（更新解锁页，不提示）；
     /// 没有时按能不能确定没扣款给提示（bug #55）。
+    /// 等本机记录（owns）的时候交易到了：updates 那边已经更新了解锁页、收过提示，也当成已经有记录（0.99 审查清单 22）。
     private func reply(to error: Error, product id: String, mayHaveCharged: Bool) async {
         let owned = await Self.owns(id)
         if owned { await refresh() }
-        switch AIAccess.purchaseErrorReply(offline: Self.isOffline(error), mayHaveCharged: mayHaveCharged, owned: owned) {
+        switch AIAccess.purchaseErrorReply(offline: Self.isOffline(error), mayHaveCharged: mayHaveCharged,
+                                           owned: owned || arrived.contains(id)) {
         case .owned: break
-        case .offline: message = .offline
-        case .unconfirmed: message = .unconfirmed
-        case .failed: message = .failed(Self.purchaseFailedText(error))
+        case .offline: showError(.offline, product: id)
+        case .unconfirmed: showError(.unconfirmed, product: id)
+        case .failed: showError(.failed(Self.purchaseFailedText(error)), product: id)
         }
+    }
+
+    /// 购买、试用报错：记下是哪个商品的，后来到的交易只收同一个商品的。
+    private func showError(_ error: Message, product id: String) {
+        message = error
+        messageProduct = id
     }
 
     /// 本机 StoreKit 已经有这个商品的有效记录（没退款）。只读本机记录，断网时也不会等。
@@ -190,7 +209,9 @@ final class UnlockStore: ObservableObject {
     }
 
     /// 交易后来才到时调用：购买、试用、恢复报的错已经过时了，收掉；其他提示（等家长批准等）不动。
-    private func dismissPurchaseError() {
+    /// 别的商品的报错不收：试用开始了，买断「还没确认购买结果」照旧留着（0.99 审查清单 22）。
+    private func dismissPurchaseError(product id: String) {
+        guard messageProduct == nil || messageProduct == id else { return }
         switch message {
         case .offline, .unconfirmed, .failed: message = nil
         default: break

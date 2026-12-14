@@ -85,43 +85,138 @@ final class FieldSpanTests: XCTestCase {
 
     // MARK: - 撤销、重做前核对光标（bug #59）
 
+    private func follows(_ text: String, _ around: FieldSpan.Around, before: String, after: String, selected: String = "") -> Bool {
+        FieldSpan.caretFollows(text, around: around, before: before, after: after, selected: selected)
+    }
+
     /// 刚替换完：光标前是 AI 写的那段，光标后没变。
     func testUndoAllowedRightAfterEdit() {
-        XCTAssertTrue(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。", after: "", selected: ""))
-        XCTAssertTrue(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "后文", before: "前文改好的句子。", after: "后文", selected: ""))
+        XCTAssertTrue(follows("改好的句子。", .init(before: "前文", after: ""), before: "前文改好的句子。", after: ""))
+        XCTAssertTrue(follows("改好的句子。", .init(before: "前文", after: "后文"), before: "前文改好的句子。", after: "后文"))
     }
 
     /// 替换完又打了字：按字数删会删掉新打的字和结果的一部分，不能撤销。
     func testUndoBlockedAfterTyping() {
-        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。再", after: "", selected: ""))
+        XCTAssertFalse(follows("改好的句子。", .init(before: "前文", after: ""), before: "前文改好的句子。再", after: ""))
     }
 
     /// 点到结果中间：光标前不以结果结尾，光标后也变了。
     func testUndoBlockedAfterCaretMoved() {
-        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的", after: "句子。", selected: ""))
+        XCTAssertFalse(follows("改好的句子。", .init(before: "前文", after: ""), before: "前文改好的", after: "句子。"))
     }
 
     /// 光标前还以结果结尾，但光标后变了（「好好」里第一个「好」是插入的，点到了最后）。
     func testUndoBlockedWhenAfterChanged() {
-        XCTAssertFalse(FieldSpan.caretFollows("好", afterAtEdit: "好", before: "好好", after: "", selected: ""))
+        XCTAssertFalse(follows("好", .init(before: "", after: "好"), before: "好好", after: ""))
     }
 
     /// 选中了字：删除删的是选中的字。
     func testUndoBlockedWithSelection() {
-        XCTAssertFalse(FieldSpan.caretFollows("改好的句子。", afterAtEdit: "", before: "前文改好的句子。", after: "", selected: "句子。"))
+        XCTAssertFalse(follows("改好的句子。", .init(before: "前文", after: ""), before: "前文改好的句子。", after: "", selected: "句子。"))
     }
 
     /// 系统只给光标前后一截、长短不一：给的这截对得上就算。
     func testUndoAllowedWithTruncatedContext() {
-        XCTAssertTrue(FieldSpan.caretFollows("第一段。\n第二段。", afterAtEdit: "后面还有很长的文字", before: "第二段。",
-                                             after: "后面还有", selected: ""))
+        XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有很长的文字"), before: "第二段。", after: "后面还有"))
+        XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: "后面还有"), before: "很早以前写的开头。第一段。\n第二段。",
+                              after: "后面还有很长的文字"))
         // 光标前一个字都没给：核对不了，不撤销。
-        XCTAssertFalse(FieldSpan.caretFollows("第一段。\n", afterAtEdit: "", before: "", after: "", selected: ""))
+        XCTAssertFalse(follows("第一段。\n", .init(before: "开头", after: ""), before: "", after: ""))
+        XCTAssertFalse(follows("第一段。\n", .init(before: "", after: ""), before: "", after: ""))
     }
 
-    /// 撤销了插入再重做：光标前不用核对，只看光标后。
-    func testRedoInsertChecksAfterOnly() {
-        XCTAssertTrue(FieldSpan.caretFollows("", afterAtEdit: "后文", before: "随便什么", after: "后文", selected: ""))
-        XCTAssertFalse(FieldSpan.caretFollows("", afterAtEdit: "后文", before: "随便什么", after: "别的", selected: ""))
+    /// 0.99 审查 B2：「好的」后面插入「好的」（在末尾，光标后没有字），光标点到两个「好的」中间：
+    /// 原来光标后是空的就不核对，撤销亮着，删的是用户原来的「好的」。
+    func testUndoBlockedBetweenSameWordsAtEnd() {
+        let around = FieldSpan.Around(before: "好的", after: "")
+        XCTAssertFalse(follows("好的", around, before: "好的", after: "好的"))
+        XCTAssertTrue(follows("好的", around, before: "好的好的", after: ""))
+        // 「你好你好」：上屏位置前面也是同样的字。
+        XCTAssertFalse(follows("你好", .init(before: "你好", after: ""), before: "你好", after: "你好"))
+    }
+
+    /// 0.99 审查 B2：撤销了插入（text 为空）再重做，原来光标挪到哪都亮着，点了把 AI 的字插到新位置。
+    func testRedoInsertNeedsSamePlace() {
+        let around = FieldSpan.Around(before: "前文", after: "")
+        XCTAssertTrue(follows("", around, before: "前文", after: ""))
+        // 点到中间。
+        XCTAssertFalse(follows("", around, before: "前", after: "文"))
+        // 撤销后又在末尾打了字。
+        XCTAssertFalse(follows("", around, before: "前文再打", after: ""))
+        // 在句中插入的，光标后照旧要对得上。
+        XCTAssertTrue(follows("", .init(before: "前文", after: "后文"), before: "前文", after: "后文"))
+        XCTAssertFalse(follows("", .init(before: "前文", after: "后文"), before: "随便什么", after: "后文"))
+        XCTAssertFalse(follows("", .init(before: "前文", after: "后文"), before: "前文", after: "别的"))
+    }
+
+    /// 空输入框插入、撤销后：光标前后都要还是空的，打了字就不重做。
+    func testRedoInEmptyField() {
+        let around = FieldSpan.Around(before: "", after: "")
+        XCTAssertTrue(follows("", around, before: "", after: ""))
+        XCTAssertFalse(follows("", around, before: "随便", after: ""))
+        // 撤销前：插入的就是全部。
+        XCTAssertTrue(follows("插入的", around, before: "插入的", after: ""))
+        XCTAssertFalse(follows("插入的", around, before: "新打的插入的", after: ""))
+    }
+
+    /// 只留前后 40 字核对。
+    func testAroundKeepsNearbyText() {
+        let long = String(repeating: "长", count: 100)
+        let around = FieldSpan.Around(before: "开头" + long, after: long + "结尾")
+        XCTAssertEqual(around.before, String(repeating: "长", count: FieldSpan.Around.keep))
+        XCTAssertEqual(around.after, String(repeating: "长", count: FieldSpan.Around.keep))
+        XCTAssertNil(FieldSpan.Around(before: nil, after: "").before)
+    }
+
+    // MARK: - 替换前读那段前后（0.99 审查 B3）
+
+    /// 短文本整段读：那段前后都没有字（输入框开头、末尾），撤销要光标前正好是写进去的字、光标后没有字。
+    func testAroundOfWholeField() {
+        let span = FieldSpan(before: "前面的字。要改的一句", after: "光标后", longText: false)
+        let around = span.around(before: "前面的字。要改的一句", after: "光标后")
+        XCTAssertEqual(around, FieldSpan.Around(before: "", after: ""))
+        XCTAssertTrue(follows("改好的", around, before: "改好的", after: ""))
+    }
+
+    /// 长文本光标在句中：只读光标前几句整句，那段前面、光标后的字都记下（用改之前读到的，不在改完后再读）。
+    /// 改完以后光标挪到「后文。」后面：光标后对不上，撤销灰掉。
+    func testAroundOfLongFieldMidText() throws {
+        let text = try fixture("长文本测试-2000字")
+        let span = FieldSpan(before: text, after: "后文。", longText: false)
+        XCTAssertEqual(span.afterCount, 0)
+        let around = span.around(before: text, after: "后文。")
+        let kept = String(text.dropLast(span.beforeCount))
+        XCTAssertEqual(around.before, String(kept.suffix(FieldSpan.Around.keep)))
+        XCTAssertEqual(around.after, "后文。")
+        XCTAssertTrue(follows("新句子。", around, before: kept + "新句子。", after: "后文。"))
+        XCTAssertFalse(follows("新句子。", around, before: kept + "新句子。后文。", after: ""))
+    }
+
+    /// 系统这次给的光标前比那段还短（matches 的容忍）：不知道那段前面是什么，只核对光标前是写进去的字。
+    func testAroundWithTruncatedBefore() {
+        let span = FieldSpan(before: "前面的字。要改的一句", after: "", longText: false)
+        XCTAssertTrue(span.matches(before: "要改的一句", after: ""))
+        let around = span.around(before: "要改的一句", after: "")
+        XCTAssertNil(around.before)
+        XCTAssertEqual(around.after, "")
+        XCTAssertTrue(follows("改好的", around, before: "随便什么改好的", after: ""))
+        XCTAssertFalse(follows("改好的", around, before: "改好的再打", after: ""))
+    }
+
+    // MARK: - 替换前核对：读的时候光标在末尾（0.99 审查 B2 同类）
+
+    /// 「好的好的」读完，光标点到两个中间：光标前的「好的」按系统给短了也对得上，原来光标后不核对，替换时删错。
+    func testMatchesNeedsEndWhenReadAtEnd() {
+        let span = FieldSpan(before: "好的好的", after: "", longText: false)
+        XCTAssertFalse(span.matches(before: "好的", after: "好的"))
+        XCTAssertTrue(span.matches(before: "好的好的", after: ""))
+        XCTAssertTrue(span.matches(before: "的好的", after: ""))
+    }
+
+    /// 写进去时在末尾的那段，下次替换照样要光标在末尾；不知道的照旧不核对光标后。
+    func testWrittenSpanAtEnd() {
+        XCTAssertFalse(FieldSpan(written: "新写的", atEnd: true).matches(before: "前面新写的", after: "后"))
+        XCTAssertTrue(FieldSpan(written: "新写的", atEnd: true).matches(before: "前面新写的", after: ""))
+        XCTAssertTrue(FieldSpan(written: "新写的").matches(before: "前面新写的", after: "后"))
     }
 }
