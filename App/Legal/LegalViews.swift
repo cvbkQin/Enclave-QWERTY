@@ -537,7 +537,7 @@ private struct LicenseText: View {
                 }
                 Text(component.license.text(copyright: component.copyright))
                     .font(.system(size: 12.5, design: .monospaced))
-                    .textSelection(.enabled)
+                    .ownCopySelectable()
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

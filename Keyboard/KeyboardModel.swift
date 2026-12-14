@@ -46,6 +46,10 @@ final class KeyboardModel: ObservableObject {
     private var replyTypingParked = false
     /// 上一次实际比出来的结论：这一下比不了（收起那一下、正在打拼音）时照它，不当成一直在帮回里（0.99 复审 #280 Z4）。
     private var replyTypingVerdict = true
+    /// 弹出时摘要要用的密钥还没从钥匙串读进来，正在后台读（AA11）：这期间不比，读好了再接着弹出时的那一步。
+    private var replyTypingAwaitingKey = false
+    /// 每弹出一次加一：后台读完密钥回来时，键盘已经收起又弹出过就不接着做了。
+    private var appearToken = 0
     /// 经键盘改了输入框以后，排着稍后重算卡的灰亮（0.15 秒内只排一次，X11）。
     private var cardLookQueued = false
     /// 键盘里要去 App 某一页时（出错卡「去设置」、隐私政策、添加风格、联网「去开启」）：顶上提示 5 秒，写明去 App 的哪一页。
@@ -1796,8 +1800,9 @@ final class KeyboardModel: ObservableObject {
             return
         }
         let previous = Self.replyTyping.flatMap { $0.belongs(to: session) ? $0.changeCount : nil }
+        // 键盘已经收起了才出结果（AA7）：这时读到的是收起后的空前后文，不拿它当起点，弹出时第一次看到的算。
         let typing = ReplyTyping(startedAt: session.startedAt, historyID: session.historyID, index: session.currentIndex,
-                                 document: hostDocumentID, seen: hostField(),
+                                 document: hostDocumentID, seen: replyTypingParked ? nil : hostField(),
                                  changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
         Self.replyTyping = typing
         replyTypingVerdict = true
@@ -1810,8 +1815,8 @@ final class KeyboardModel: ObservableObject {
     func storeReplyTyping(park: Bool) {
         guard var typing = Self.replyTyping else { return }
         var unchecked = false
-        if !typing.left, !replyTypingParked, replyTypingApplies(typing), replyTypingUnused {
-            if !replyTypingHidingNotice(typing), let field = hostField() {
+        if !typing.left, !replyTypingParked, !replyTypingAwaitingKey, replyTypingApplies(typing), replyTypingUnused {
+            if let field = hostField(), !replyTypingHidingNotice(typing, field: field) {
                 replyTypingVerdict = typing.check(field, cleared: hostCleared)
             } else {
                 unchecked = true
@@ -1847,8 +1852,10 @@ final class KeyboardModel: ObservableObject {
     private var hostCleared: Bool { proxy.map { !$0.hasText } ?? false }
 
     /// 系统这一次给的是不是键盘收起那一下：编号原来有、这一次是 nil，前后文是空的（Y4）。
-    private func replyTypingHidingNotice(_ typing: ReplyTyping) -> Bool {
-        typing.document != nil && hostDocumentLive == nil
+    /// 编号是 nil、框里却有字的不是：键盘开着时换到了不给编号的框（搜索框之类），照常比（AA4：原来一律不比，
+    /// 照上一次的结论一直算在帮回里）。
+    private func replyTypingHidingNotice(_ typing: ReplyTyping, field: ReplyTyping.Field) -> Bool {
+        typing.document != nil && hostDocumentLive == nil && field.isBlank
     }
 
     /// 记号还管着卡上这一版（同一个会话、同一版帮回）。打字路上也调：先比便宜的。
@@ -1858,9 +1865,15 @@ final class KeyboardModel: ObservableObject {
         return session.currentIsReply
     }
 
-    /// 卡上这一版没替换、插入进去（AI 写进去的字不是「别的内容」，撤销以后还接着认，Y3）。
+    /// 卡上这一版没替换、插入、复制过（AI 写进去的字不是「别的内容」，撤销以后还接着认，Y3；复制过算用过，W5、AA12）。
     private var replyTypingUnused: Bool {
-        resultUse == nil && session?.currentUsed != true
+        !currentResultUsed
+    }
+
+    /// 还在记帮回后打的字（记号管着卡上这一版、没离开）。打字路上先看它：离开以后不再读选中的字、发送键（AA13）。
+    var replyTypingRecords: Bool {
+        guard let typing = Self.replyTyping, !typing.left else { return false }
+        return replyTypingApplies(typing)
     }
 
     /// 还在认帮回后打的字：记号管着卡上这一版、没离开、这一版没用过。打字路上也调。
@@ -1872,17 +1885,21 @@ final class KeyboardModel: ObservableObject {
     /// 卡上是帮回写的一版，输入框里的字都是这一版出来以后在这个键盘上打的（还在帮回里）。
     var fieldContinuesReply: Bool {
         guard var typing = Self.replyTyping, !typing.left, replyTypingApplies(typing), replyTypingUnused else { return false }
-        // 键盘收起了、系统给的是收起那一下的空前后文：不比，照上一次比出来的（Y4、Z4）。
-        if replyTypingParked || replyTypingHidingNotice(typing) { return replyTypingVerdict }
+        // 键盘收起了、弹出时还在读密钥：不比，照上一次比出来的（Y4、Z4、AA11）。
+        if replyTypingParked || replyTypingAwaitingKey { return replyTypingVerdict }
+        let field = hostField()
+        // 系统给的是收起那一下的空前后文：不比（Y4）。
+        if let field, replyTypingHidingNotice(typing, field: field) { return replyTypingVerdict }
         let ok: Bool
         // 键盘开着时换了对方的输入框（X8）。重新弹出时换没换框在 dropStaleSessionOnAppear 里认（ReplyTyping.reappear）。
         if let now = hostDocumentID, typing.document != now, typing.document != nil {
             typing.leave()
             ok = false
         } else {
-            if typing.document == nil, let now = hostDocumentID { typing.document = now }
             // 正在打拼音、选中了字：等上屏、松开了再比，先照上一次的。
-            if let field = hostField() { ok = typing.check(field, cleared: hostCleared) } else { ok = replyTypingVerdict }
+            if let field { ok = typing.check(field, cleared: hostCleared) } else { ok = replyTypingVerdict }
+            // 认得是原来那个框、这一下也还在帮回里（AA1）才记下它的编号：认不出的框不收。
+            if ok, typing.document == nil, let now = hostDocumentID { typing.document = now }
         }
         replyTypingVerdict = ok
         Self.replyTyping = typing
@@ -1935,9 +1952,16 @@ final class KeyboardModel: ObservableObject {
     /// 刚把结果替换或插入进输入框的，手改过也还算这次会话，再润的结果接着往后翻。
     /// 没用替换、插入键（复制过去、改了几个字）但还是从这一段轻改出来的也算（EditSession.continues），历史接在同一条。
     /// 帮回后在这个键盘上打的字（U3）也算这次会话。
+    /// keepingUnsureReply：弹出时还是帮回时那个框、只是说不准（Z5、AA3）：会话和记号留着、卡变灰，对上了接着认。
+    /// 原来这里一律把会话和记号删掉，「说不准、不记死」走不到。
     @discardableResult
-    func dropSession(unlessItBelongsTo fieldText: String) -> Bool {
+    func dropSession(unlessItBelongsTo fieldText: String, keepingUnsureReply: Bool = false) -> Bool {
         guard let session, resultUse == nil, !session.continues(in: fieldText), !fieldContinuesReply else { return false }
+        if keepingUnsureReply, let typing = Self.replyTyping, !typing.left, typing.fieldConfirmed, replyTypingApplies(typing),
+           replyTypingUnused {
+            if !resultStale { resultStale = true }
+            return false
+        }
         self.session = nil
         SessionStore.save(nil)
         return true
@@ -1954,17 +1978,49 @@ final class KeyboardModel: ObservableObject {
         // 这一次没有编号也照样比（Z4：原来当成「收起那一下」不比，这个框一直不给编号就一直算在帮回里）。
         Self.replyTyping = ReplyTyping.load()
         replyTypingVerdict = true
-        if var typing = Self.replyTyping {
+        replyTypingAwaitingKey = false
+        appearToken &+= 1
+        if let typing = Self.replyTyping {
             if !(session.map { typing.belongs(to: $0) } ?? false) {
                 Self.replyTyping = nil
                 ReplyTyping.save(nil)
             } else if !typing.left, replyTypingApplies(typing), replyTypingUnused {
-                replyTypingVerdict = typing.reappear(field: hostField(), document: document, cleared: hostCleared)
-                Self.replyTyping = typing
-                if typing.left { persistReplyTyping(typing) }
+                // 要拿摘要比、这个键盘进程还没读过密钥：钥匙串放到后台读，不压在弹出路上（AA11），读好了再比、再决定丢不丢会话。
+                if typing.digest != nil, !ReplyTypingKey.isLoaded {
+                    replyTypingAwaitingKey = true
+                    let token = appearToken
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        _ = ReplyTypingKey.current()
+                        DispatchQueue.main.async { [weak self] in self?.finishAppearAfterKey(token: token, document: document) }
+                    }
+                    return
+                }
+                reappearReplyTyping(document: document)
             }
         }
-        if dropSession(unlessItBelongsTo: CommandParser.parse(readField().text).content) {
+        dropStaleSessionAfterAppear()
+    }
+
+    /// 弹出时帮回后打的字接着认：拿现在的输入框和收起时存的比（ReplyTyping.reappear）。
+    private func reappearReplyTyping(document: UUID?) {
+        guard var typing = Self.replyTyping, !typing.left, replyTypingApplies(typing), replyTypingUnused else { return }
+        replyTypingVerdict = typing.reappear(field: hostField(), document: document, cleared: hostCleared)
+        Self.replyTyping = typing
+        if typing.left { persistReplyTyping(typing) }
+    }
+
+    /// 后台读好密钥回来：还是这一次弹出、键盘没收起，就接着比、再决定丢不丢会话。
+    private func finishAppearAfterKey(token: Int, document: UUID?) {
+        guard token == appearToken, replyTypingAwaitingKey else { return }
+        replyTypingAwaitingKey = false
+        guard !replyTypingParked else { return }
+        reappearReplyTyping(document: document)
+        dropStaleSessionAfterAppear()
+    }
+
+    /// 输入框里已经是别的文字：丢掉会话、清掉要求。同一个框说不准的留着（AA3）。
+    private func dropStaleSessionAfterAppear() {
+        if dropSession(unlessItBelongsTo: CommandParser.parse(readField().text).content, keepingUnsureReply: true) {
             setInstruction("")
         }
     }

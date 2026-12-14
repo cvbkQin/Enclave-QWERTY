@@ -191,15 +191,64 @@ enum AppClipboard {
     }
 
     private static var observer: NSObjectProtocol?
+    private static var activity: [NSObjectProtocol] = []
+    /// 开着文字选择、正显示着的正文有几处（ownCopySelectable）。
+    private static var selectableShown = 0
+    /// 这一次回到前台时剪贴板的编号：之前（在别的 App、退后台时）复制的不算飞地复制的。nil：现在不在前台。
+    private static var countWhenActive: Int?
 
-    /// App 开着时剪贴板的变化都是在飞地里复制的：历史详情的正文开了文字选择，用系统菜单「拷贝」不经过 copy，
-    /// 原来不记，回聊天后帮回键会弹、帮回会离开（0.99 复审 #280 Z13）。系统只把本 App 里的变化通知给本 App，
-    /// 只读编号、不读内容，不会弹「粘贴自…」。App 启动时调一次。
+    /// 历史详情等处的正文开了文字选择，用系统菜单「拷贝」不经过 copy，原来不记，回聊天后帮回键会弹、帮回会离开（0.99 复审 #280 Z13）。
+    /// 只在这样的正文显示着、App 在前台、整屏显示（iPad 没分屏、没开台前调度的小窗）时，把剪贴板变化记成飞地复制的
+    /// （AA8：原来 App 开着时的变化都算，iPad 分屏另一边复制的、回前台时补发的通知，别人那句会被当成自己复制的，帮回键不弹、回错人）。
+    /// 只读编号、不读内容，不会弹「粘贴自…」。App 启动时调一次（只记前后台）。
     static func observeOwnCopies() {
+        guard activity.isEmpty else { return }
+        let center = NotificationCenter.default
+        activity = [
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { countWhenActive = UIPasteboard.general.changeCount }
+            },
+            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { countWhenActive = nil }
+            },
+        ]
+    }
+
+    static func selectableAppeared() {
+        selectableShown += 1
         guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(forName: UIPasteboard.changedNotification, object: nil, queue: .main) { note in
             guard (note.object as? UIPasteboard)?.name == UIPasteboard.Name.general else { return }
-            OwnCopy.note(UIPasteboard.general.changeCount)
+            MainActor.assumeIsolated {
+                guard selectableShown > 0, UIApplication.shared.applicationState == .active, let start = countWhenActive,
+                      showsFullScreen else { return }
+                let count = UIPasteboard.general.changeCount
+                if count != start { OwnCopy.note(count) }
+            }
         }
+    }
+
+    static func selectableDisappeared() {
+        selectableShown = max(0, selectableShown - 1)
+        guard selectableShown == 0, let observer else { return }
+        NotificationCenter.default.removeObserver(observer)
+        self.observer = nil
+    }
+
+    /// App 占满整个屏幕：iPad 分屏、侧拉、台前调度的小窗里，旁边 App 的复制分不出来，不记。
+    @MainActor private static var showsFullScreen: Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard scenes.count == 1, let scene = scenes.first,
+              let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first else { return false }
+        return window.bounds.size == scene.screen.bounds.size
+    }
+}
+
+extension View {
+    /// 开文字选择的正文（都是飞地自己显示的字）：用系统菜单「拷贝」的也记成飞地自己复制的（AppClipboard，Z13、AA8）。
+    func ownCopySelectable() -> some View {
+        textSelection(.enabled)
+            .onAppear { AppClipboard.selectableAppeared() }
+            .onDisappear { AppClipboard.selectableDisappeared() }
     }
 }
