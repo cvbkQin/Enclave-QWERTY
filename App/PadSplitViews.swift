@@ -10,17 +10,23 @@ import SwiftUI
 struct PromptsSplitView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
-    @State private var selection: Selection?
-    /// 「＋」刚加的那条：什么都没填就换到别的，去掉它（NewPromptCleanup）。
-    @State private var added: Selection?
     @State private var choosesNewKind = false
     /// 竖屏也两栏并排（PA4 ⑧），不把左栏收成浮层。
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var windowWidth: CGFloat = 1180
 
-    struct Selection: Hashable {
-        let id: UUID
-        let answer: Bool
+    typealias Selection = AppRouter.PromptSelection
+
+    /// 右边正在编辑的那条。放在 router 里（0.99 复审 S5、S7）：先切到别的标签再拉窄，这个标签没了也收不到 onDisappear，
+    /// 由 RootView 拉窄时统一收拾（见 RootView.leaveWidePrompts）。
+    private var selection: Selection? {
+        get { router.promptSelection }
+        nonmutating set { router.promptSelection = newValue }
+    }
+    /// 「＋」刚加的那条：什么都没填就换到别的、拉窄，去掉它（NewPromptCleanup）。
+    private var added: Selection? {
+        get { router.promptAdded }
+        nonmutating set { router.promptAdded = newValue }
     }
 
     var body: some View {
@@ -38,12 +44,8 @@ struct PromptsSplitView: View {
             selectDefault()
         }
         .onChange(of: router.promptHandoff) { _ in takeHandoff() }
-        // 拉窄时这个标签没了：刚新建、什么都没填的那条去掉，不留在列表里（0.99 复审 Q6）。切到别的标签不算。
-        .onDisappear {
-            guard !router.wideLayout, let added else { return }
-            self.added = nil
-            NewPromptCleanup.dropIfBlank(added.id, answer: added.answer, settings: &store.settings)
-        }
+        // 拉窄时这个标签没了：刚新建、什么都没填的那条去掉、「AI 优化」取消，在 RootView 拉窄时统一做（0.99 复审 Q6、S5、S7）。
+        // 左边换了一条（含这条被删）时原来那条的「AI 优化」取消，见 AppRouter.promptSelection。
         .onChange(of: selection) { _ in dropAddedIfLeft() }
         .onChange(of: store.settings.styles.map(\.id)) { _ in keepSelectionValid() }
         .onChange(of: store.settings.answerStyles.map(\.id)) { _ in keepSelectionValid() }
