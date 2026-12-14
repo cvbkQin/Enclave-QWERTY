@@ -119,8 +119,11 @@ extension KeyboardModel {
         case .host:
             // 删之前核对光标还在刚点的词后面（bug #57）。
             notePickDeleted()
+            // 删选中的字：帮回后打的字按选中的字数记删了几个（0.99 复审 #280 Z3）。
+            let selected = Self.replyTyping != nil ? (proxy?.selectedText?.count ?? 0) : 0
             editProxy?.deleteBackward()
             noteHostTyped(-1)
+            if selected > 1 { noteReplyDeleted(selected - 1) }
             updateAutoShift()
         case .instruction:
             deleteInInstruction()
@@ -160,9 +163,11 @@ extension KeyboardModel {
         }
         switch target {
         case .host:
+            // 对方是发送键（聊天 App 回车就发出去）：这一句发出去了，之后在这个框写的是下一句，离开帮回（0.99 复审 #280 Z2）。
+            let sends = Self.replyTyping != nil && proxy?.returnKeyType == .send
             editProxy?.insertText("\n")
             noteHostTyped(1)
-            if Self.replyTyping != nil { noteReplyTyped("\n") }
+            if sends { leaveReplyTyping() } else if Self.replyTyping != nil { noteReplyTyped("\n") }
         case .instruction:
             if enterAI != nil { enterAskTapped() } else { commit("\n") }
         case .card:
@@ -1332,6 +1337,10 @@ extension KeyboardModel {
         switch target {
         case .host:
             lastHostCommit = text
+            // 选中了字再打：选中的那几个字换掉了，帮回后打的字按删了这么多记（0.99 复审 #280 Z3）。
+            if !hasMarkedText, Self.replyTyping != nil, let selected = proxy?.selectedText, !selected.isEmpty {
+                noteReplyDeleted(selected.count)
+            }
             // 有组字时把标记区直接换成要上屏的字再 unmark，不 insertText：
             // 闲鱼等 Flutter 输入框里，insertText 和空的 setMarkedText 都不会替换标记区，拼音会当正文留下、字还会丢（「hao de好的」，
             // 11-11 闲鱼录屏：选「你好」后框里只剩「ni」）；非空的 setMarkedText 各家都会老实替换（打拼音时一直靠它更新），unmark 后就是正文。
@@ -1381,6 +1390,10 @@ extension KeyboardModel {
             let previous = hasMarkedText ? lastMarkedText : ""
             // 九宫格：输入框里只写按了的键（一个键一个字母），不写首选补全出来的字母（按一下 4 显示 g，不是 gao），和系统九宫格一样。
             let marked = showsNineKey ? nineKeyTypedSpelling : composition
+            // 选中了字再打拼音：第一个字母就把选中的字换掉了，帮回后打的字按删了这么多记（0.99 复审 #280 Z3）。
+            if !hasMarkedText, Self.replyTyping != nil, let selected = proxy?.selectedText, !selected.isEmpty {
+                noteReplyDeleted(selected.count)
+            }
             editProxy?.setMarkedText(marked, selectedRange: NSRange(location: (marked as NSString).length, length: 0))
             hasMarkedText = true
             lastMarkedText = marked

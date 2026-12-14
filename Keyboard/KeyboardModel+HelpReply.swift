@@ -139,7 +139,7 @@ extension KeyboardModel {
     /// 帮回写好了：这份复制算用过。存着的已经是更新的一份（生成期间又复制了别的话）就不碰它（0.99 复审 #279 Y9）。
     func markHelpCopyUsed(count: Int) {
         let stored = Self.storedCopy
-        if HelpCopy.keepsNewer(stored, than: count) { return }
+        if HelpCopy.keepsNewer(stored, than: count, current: UIPasteboard.general.changeCount) { return }
         guard var copy = stored, copy.count == count else {
             Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
             setHelpPending(false)

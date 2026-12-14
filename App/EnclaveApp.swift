@@ -13,6 +13,8 @@ struct EnclaveApp: App {
         CrashLog.shared.start(source: "app")
         // 上次备份 / 恢复做到一半被杀时留下的词库副本，启动时清掉（后台做）。
         LearnedWords.cleanUpLeftovers()
+        // App 里复制的（包括系统菜单「拷贝」）都记成飞地自己复制的，回聊天不触发帮回（0.99 复审 #280 Z13）。
+        AppClipboard.observeOwnCopies()
         #if DEBUG
         // 模拟器截图用：-keyboardDebug "expanded,nine,compose:nihao" 让键盘直接显示某个状态。
         let args = ProcessInfo.processInfo.arguments

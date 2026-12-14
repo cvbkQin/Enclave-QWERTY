@@ -189,4 +189,17 @@ enum AppClipboard {
         UIPasteboard.general.string = text
         OwnCopy.note(UIPasteboard.general.changeCount)
     }
+
+    private static var observer: NSObjectProtocol?
+
+    /// App 开着时剪贴板的变化都是在飞地里复制的：历史详情的正文开了文字选择，用系统菜单「拷贝」不经过 copy，
+    /// 原来不记，回聊天后帮回键会弹、帮回会离开（0.99 复审 #280 Z13）。系统只把本 App 里的变化通知给本 App，
+    /// 只读编号、不读内容，不会弹「粘贴自…」。App 启动时调一次。
+    static func observeOwnCopies() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(forName: UIPasteboard.changedNotification, object: nil, queue: .main) { note in
+            guard (note.object as? UIPasteboard)?.name == UIPasteboard.Name.general else { return }
+            OwnCopy.note(UIPasteboard.general.changeCount)
+        }
+    }
 }

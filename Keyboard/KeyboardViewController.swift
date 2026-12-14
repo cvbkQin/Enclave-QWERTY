@@ -60,6 +60,8 @@ final class KeyboardViewController: UIInputViewController {
                 // 真机上回前台不一定再走 viewDidAppear，这里也清一次。
                 DispatchQueue.main.async {
                     guard let self else { return }
+                    // 退到后台时可能在 App 里清除了 AI 历史、撤回了同意：帮回后打的字的记号盘上没了，内存里的也丢掉（0.99 复审 #280 Z7）。
+                    self.model.reloadReplyTypingIfCleared()
                     self.clearStaleMarkedText()
                     // 收起时（viewWillDisappear）停了剪贴板轮询，同一个控制器又显示出来、没走 viewDidAppear 的话，这里补上（PR #151 复审第 5 条）。
                     // 不用补时照旧看一眼剪贴板（帮回键）。
