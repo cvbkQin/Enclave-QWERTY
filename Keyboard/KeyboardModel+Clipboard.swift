@@ -183,6 +183,7 @@ extension KeyboardModel {
             if read == .noText { showKeysToast(L("只能粘贴文字", "Only text can be pasted", "貼り付けられるのはテキストだけです")) }
             return
         }
+        notePastedAsRequest(text, count: count)
         commit(text)
         ClipboardHistory.lastChangeCount = count
         clipboardHasNew = false
@@ -193,7 +194,19 @@ extension KeyboardModel {
     /// 点列表里的一条：插入到光标处，面板不关（方便连续粘贴）。
     func pasteClip(_ item: ClipItem) {
         clipMenu = nil
+        notePastedAsRequest(item.text, count: nil)
         commit(item.text)
+    }
+
+    /// 把刚复制的字贴进识意框当要求（0.99 复审 #276 U3 的例外，T1 那种：复制了「晚上5点 万象城见」贴进识意框）：
+    /// 这份复制不算「新的复制」，帮回卡上接着帮回，帮回键也不为它弹出。count：读剪贴板时的 changeCount；
+    /// 从列表里贴的没有，就看它是不是剪贴板里最新的那份（已经读进记录、排在第一条）。
+    private func notePastedAsRequest(_ text: String, count: Int?) {
+        guard target == .instruction, helpPending else { return }
+        if let count { return markHelpCopyUsed(count: count) }
+        let current = UIPasteboard.general.changeCount
+        guard ClipboardHistory.lastChangeCount == current, clipItems.first?.text == text else { return }
+        markHelpCopyUsed(count: current)
     }
 
     enum ClipAction { case paste, addToPhrases, copy, delete }
@@ -202,6 +215,7 @@ extension KeyboardModel {
         clipMenu = nil
         switch action {
         case .paste:
+            notePastedAsRequest(item.text, count: nil)
             commit(item.text)
         case .addToPhrases:
             // 存进常用词（拼音按词自动生成，英文、数字没有拼音就空着，用户可以在 App 里补），也放到键盘常用语。

@@ -39,9 +39,11 @@ struct HelpWait: Equatable {
     /// 不算的照常识意、润色（0.99 复审 #275）：卡变灰了（输入框换成了别的话、这一版替换插入过甚至发出去了，T2、T4），
     /// 卡上是「已停止」的回答、出错信息（T3），润色关了、用不了（帮回走润色接口，bug #34，T5），
     /// 正在改卡、改完会记成新的一版（那一版不是帮回写的）。想问问题点「问答」。
-    static func requestRewritesReply(currentIsReply: Bool, live: Bool, available: Bool, request: String,
+    /// 又复制了对方的新一句（pending，帮回键重新亮起）也不算（用户 12-14 定 U3：只要还是基于帮回的这句话，就还维持在帮回这里，
+    /// 除非有新的复制，或者识别到别的内容）。
+    static func requestRewritesReply(currentIsReply: Bool, live: Bool, pending: Bool = false, available: Bool, request: String,
                                      cardEditAppends: Bool) -> Bool {
-        currentIsReply && live && available && !cardEditAppends
+        currentIsReply && live && !pending && available && !cardEditAppends
             && !request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 

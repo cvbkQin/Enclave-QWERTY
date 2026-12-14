@@ -130,6 +130,8 @@ struct EditSession: Codable, Equatable {
         editedVersions?.removeAll { $0 == currentIndex }
         searchedVersions = (searchedVersions ?? [:]).merging([String(currentIndex): provider]) { $1 }
         replySources?[String(currentIndex)] = nil
+        // 换成了新的回答：复制的是原来那段，不算用过（0.99 复审 #277 W12）。
+        copiedVersions?.removeAll { $0 == String(currentIndex) }
     }
 
     mutating func markSearched(by provider: String) {
