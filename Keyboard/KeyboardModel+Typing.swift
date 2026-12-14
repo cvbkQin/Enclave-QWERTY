@@ -1436,10 +1436,17 @@ extension KeyboardModel {
     func noteHostDocument(_ id: UUID?) {
         // 键盘开着时从帮回那个框换到不给编号的框（搜索框之类）、又回来：在那边打的字不算这个框的，
         // 离开前在这个框里打了还没比到的留着（0.99 复审 #283 AB2、#284 AC3）。
-        if let document = Self.replyTyping?.document {
-            if id == nil, hostDocumentLive == document {
+        // 帮回那个框不给编号的，反过来：换到给编号的框、又回来（#287 AE2）。
+        if let typing = Self.replyTyping {
+            if let document = typing.document {
+                if id == nil, hostDocumentLive == document {
+                    Self.replyTyping?.leftField()
+                } else if id == document, hostDocumentLive == nil {
+                    Self.replyTyping?.dropAwayTyping(resume: true)
+                }
+            } else if id != nil, hostDocumentLive == nil {
                 Self.replyTyping?.leftField()
-            } else if id == document, hostDocumentLive == nil {
+            } else if id == nil, hostDocumentLive != nil {
                 Self.replyTyping?.dropAwayTyping(resume: true)
             }
         }
