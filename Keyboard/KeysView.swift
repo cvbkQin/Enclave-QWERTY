@@ -4,95 +4,125 @@ import CoreText
 /// 按键区：画出按键，上面盖一层 UIKit 触摸层处理手感。
 struct KeysView: View {
     @ObservedObject var model: KeyboardModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// 按键让开、回来的节奏：打开分词面板时淡出缩小；走 closeWordPanel 收起时晚 0.06 秒回来；
+    /// 别的地方直接关掉面板的（没走收起过渡）按键直接回来。减弱动态效果时只淡入淡出 0.15 秒。
+    private var keysMotion: Animation? {
+        if model.keysPanel == .words { return reduceMotion ? WordPanelMotion.fade : WordPanelMotion.keysOut }
+        guard model.wordPanelCollapsing else { return nil }
+        return reduceMotion ? WordPanelMotion.fade : WordPanelMotion.keysBack
+    }
 
     var body: some View {
         GeometryReader { geo in
-            let layout = KeyLayout.cachedBuild(model.layoutState, size: geo.size)
+            // 分词面板开着时按键区高了 wordPanelExtra（bug #66）：淡出中的按键还按原来的高排，不被拉长。
+            let layout = KeyLayout.cachedBuild(model.layoutState,
+                                               size: CGSize(width: geo.size.width, height: max(geo.size.height - model.wordPanelExtra, 0)))
             let context = model.keyCapContext
+            let words = model.keysPanel == .words
             ZStack(alignment: .topLeading) {
-                if let panel = model.keysPanel {
-                    Group {
-                        switch panel {
-                        case .quickWords: QuickWordsPanel(model: model)
-                        case .words: WordPanel(model: model).opacity(model.wordPanelFading ? 0 : 1)
-                        case .emoji, .kaomoji: SymbolPanel(model: model)
+                ZStack(alignment: .topLeading) {
+                    if let panel = model.keysPanel, panel != .words {
+                        Group {
+                            switch panel {
+                            case .quickWords: QuickWordsPanel(model: model)
+                            case .emoji, .kaomoji: SymbolPanel(model: model)
+                            case .words: EmptyView()
+                            }
+                        }
+                        .frame(width: geo.size.width, height: geo.size.height)
+                    } else if model.candidatesExpanded {
+                        // 拼音在上方一行时那一行展开时也留着，整页候选铺满按键区；
+                        // 在侧边（F12）时九宫格左边的拼音列保持住、拉长到 4 行，候选铺在中间三列。
+                        let column = model.pinyinSide && model.showsNineKey ? layout.pinyinColumn : nil
+                        // 和系统键盘一样：从候选栏下面往下拉开，收起时往上卷回去（见 CandidateReveal）。
+                        CandidateGrid(model: model, leading: column?.maxX ?? 0)
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .transition(.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1)))
+                        // 拼音列不跟着卷：按键页那份和这份同一刻换掉，开收途中不会叠出两列。
+                        if let column {
+                            SidePinyinColumn(model: model, frame: CGRect(x: column.minX, y: column.minY,
+                                                                         width: column.width, height: column.height / 3 * 4))
+                                .transition(.identity)
+                        }
+                    } else if !(words && model.wordKeysParked) {
+                        ForEach(layout.keys) { key in
+                            KeyCapCell(presses: model.keyPresses, context: context, key: key)
+                                .frame(width: key.visual.width, height: key.visual.height)
+                                .offset(x: key.visual.minX, y: key.visual.minY)
+                                // 帮回键的外圈画在键外，压在旁边键上面。zIndex 1 会把它抬到下面的触摸层上面，
+                                // 键帽自己就接住了点按（0.96_5、0.96_6 点帮回没反应），所以这颗键帽不接触摸，点按还交给触摸层。
+                                .zIndex(key.kind == .emoticon ? 1 : 0)
+                                .allowsHitTesting(key.kind != .emoticon)
+                        }
+                        KeyTouchLayer(model: model, layout: layout)
+                            .frame(width: geo.size.width, height: geo.size.height)
+                        if let column = layout.pinyinColumn {
+                            SidePinyinColumn(model: model, frame: column)
+                                .transition(.identity)
+                        }
+                        if let column = layout.operatorColumn {
+                            OperatorColumn(model: model, frame: column)
+                        }
+                        // 横屏九宫格中间那块（LN1）：AI 栏 + 联想 / 候选 / 结果卡。放在长按十字下面，十字伸过来时盖得住。
+                        if let middle = layout.middle {
+                            LandscapeNineMiddle(model: model)
+                                .frame(width: middle.width, height: middle.height)
+                                .offset(x: middle.minX, y: middle.minY)
+                        }
+                        // iPad 全宽 9 键（PK3、PK4）：功能键一列和中间的联想 / 候选。
+                        if let rect = layout.padFunctions {
+                            PadNineFunctions(model: model, nineOnLeft: model.settings.nineKeySide == .left)
+                                .frame(width: rect.width, height: rect.height)
+                                .offset(x: rect.minX, y: rect.minY)
+                        }
+                        if let rect = layout.padMiddle {
+                            PadNineMiddle(model: model)
+                                .frame(width: rect.width, height: rect.height)
+                                .offset(x: rect.minX, y: rect.minY)
+                        }
+                        // 字符键按下时的放大气泡（九宫格和系统一样不显示；弹出长按备选、「，。」键往上划出十字时也不显示）。
+                        // iPad 全宽键盘也和原生一样不显示，按下的键变灰。
+                        if !model.nineGrid && model.pad == nil {
+                            KeyPopupLayer(presses: model.keyPresses, keys: layout.keys, hiddenKey: model.alternates?.key.id ?? model.cross?.key.id,
+                                          uppercase: model.shift != .off, containerWidth: geo.size.width)
+                                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                                .allowsHitTesting(false)
+                        }
+                        if let popup = model.alternates {
+                            AlternatesView(popup: popup)
+                        }
+                        if let popup = model.cross {
+                            CrossView(model: model, popup: popup)
+                        }
+                        if let popup = model.enterCross, let ai = context.returnLook.ai {
+                            EnterCrossView(popup: popup, ai: ai)
+                        }
+                        if let menu = model.layoutMenu {
+                            LayoutMenuView(menu: menu)
                         }
                     }
-                    .frame(width: geo.size.width, height: geo.size.height)
-                } else if model.candidatesExpanded {
-                    // 拼音在上方一行时那一行展开时也留着，整页候选铺满按键区；
-                    // 在侧边（F12）时九宫格左边的拼音列保持住、拉长到 4 行，候选铺在中间三列。
-                    let column = model.pinyinSide && model.showsNineKey ? layout.pinyinColumn : nil
-                    // 和系统键盘一样：从候选栏下面往下拉开，收起时往上卷回去（见 CandidateReveal）。
-                    CandidateGrid(model: model, leading: column?.maxX ?? 0)
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                // 大爆炸（分词面板）开收（02 定稿，design/bigbang-anim/说明.md）：打开时按键 0.12 秒淡出、缩到 0.94 倍（锚点上边中间），
+                // 收起时从 0.94 倍、透明回来，比面板卷回去晚 0.06 秒，两者叠着走。面板完全打开后按键不再画（wordKeysParked）。
+                .opacity(words ? 0 : 1)
+                .scaleEffect(words && !reduceMotion ? WordPanelMotion.keysScale : 1, anchor: .top)
+                .animation(keysMotion, value: words)
+                .allowsHitTesting(!words)
+                if words {
+                    // 面板底和边框像展开整页候选那样从上往下拉开、往上卷回去（CandidateReveal，动画在 openWordPanel、closeWordPanel）。
+                    WordPanel(model: model)
                         .frame(width: geo.size.width, height: geo.size.height)
-                        .transition(.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1)))
-                    // 拼音列不跟着卷：按键页那份和这份同一刻换掉，开收途中不会叠出两列。
-                    if let column {
-                        SidePinyinColumn(model: model, frame: CGRect(x: column.minX, y: column.minY,
-                                                                     width: column.width, height: column.height / 3 * 4))
-                            .transition(.identity)
-                    }
-                } else {
-                    ForEach(layout.keys) { key in
-                        KeyCapCell(presses: model.keyPresses, context: context, key: key)
-                            .frame(width: key.visual.width, height: key.visual.height)
-                            .offset(x: key.visual.minX, y: key.visual.minY)
-                            // 帮回键的外圈画在键外，压在旁边键上面。zIndex 1 会把它抬到下面的触摸层上面，
-                            // 键帽自己就接住了点按（0.96_5、0.96_6 点帮回没反应），所以这颗键帽不接触摸，点按还交给触摸层。
-                            .zIndex(key.kind == .emoticon ? 1 : 0)
-                            .allowsHitTesting(key.kind != .emoticon)
-                    }
-                    KeyTouchLayer(model: model, layout: layout)
-                        .frame(width: geo.size.width, height: geo.size.height)
-                    if let column = layout.pinyinColumn {
-                        SidePinyinColumn(model: model, frame: column)
-                            .transition(.identity)
-                    }
-                    if let column = layout.operatorColumn {
-                        OperatorColumn(model: model, frame: column)
-                    }
-                    // 横屏九宫格中间那块（LN1）：AI 栏 + 联想 / 候选 / 结果卡。放在长按十字下面，十字伸过来时盖得住。
-                    if let middle = layout.middle {
-                        LandscapeNineMiddle(model: model)
-                            .frame(width: middle.width, height: middle.height)
-                            .offset(x: middle.minX, y: middle.minY)
-                    }
-                    // iPad 全宽 9 键（PK3、PK4）：功能键一列和中间的联想 / 候选。
-                    if let rect = layout.padFunctions {
-                        PadNineFunctions(model: model, nineOnLeft: model.settings.nineKeySide == .left)
-                            .frame(width: rect.width, height: rect.height)
-                            .offset(x: rect.minX, y: rect.minY)
-                    }
-                    if let rect = layout.padMiddle {
-                        PadNineMiddle(model: model)
-                            .frame(width: rect.width, height: rect.height)
-                            .offset(x: rect.minX, y: rect.minY)
-                    }
-                    // 字符键按下时的放大气泡（九宫格和系统一样不显示；弹出长按备选、「，。」键往上划出十字时也不显示）。
-                    // iPad 全宽键盘也和原生一样不显示，按下的键变灰。
-                    if !model.nineGrid && model.pad == nil {
-                        KeyPopupLayer(presses: model.keyPresses, keys: layout.keys, hiddenKey: model.alternates?.key.id ?? model.cross?.key.id,
-                                      uppercase: model.shift != .off, containerWidth: geo.size.width)
-                            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                            .allowsHitTesting(false)
-                    }
-                    if let popup = model.alternates {
-                        AlternatesView(popup: popup)
-                    }
-                    if let popup = model.cross {
-                        CrossView(model: model, popup: popup)
-                    }
-                    if let popup = model.enterCross, let ai = context.returnLook.ai {
-                        EnterCrossView(popup: popup, ai: ai)
-                    }
-                    if let menu = model.layoutMenu {
-                        LayoutMenuView(menu: menu)
-                    }
+                        .transition(reduceMotion ? AnyTransition.opacity
+                                    : AnyTransition.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1)))
+                        .allowsHitTesting(model.wordPanelLeaving == nil && !model.wordPanelCollapsing)
                 }
             }
         }
-        .frame(height: KeyboardMetrics.keysHeight)
+        // 分词面板开着、结果卡从 4 行缩成 2 行时，让出来的高给面板（bug #66）。
+        .frame(height: KeyboardMetrics.keysHeight + model.wordPanelExtra)
         // 「★ 已加到常用语…」「只能粘贴文字」这类小提示：盖在按键区顶上，不挡手指。
         .overlay(alignment: .top) {
             if let toast = model.keysToast {
