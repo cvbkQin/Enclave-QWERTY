@@ -360,6 +360,37 @@ final class FieldSpanTests: XCTestCase {
         XCTAssertFalse(span.matches(before: "改好的", after: "", typed: true))
     }
 
+    // MARK: - 0.99 复审 PR #276（U1、U2）
+
+    /// U1：「好的。好的」「好的\n好的」选中第二个「好的」改写，取消选中、点到第一个后面再替换：系统给的光标前正好是「好的」，
+    /// 看不到前面是不是「好的。」，不算对上。光标回到第二个后面、系统给的带上前文才替换。
+    func testSelectionSpanNeedsTextBeforeVisible() {
+        let period = FieldSpan(written: "好的", before: .knownBefore("好的。"))
+        XCTAssertFalse(period.matches(before: "好的", after: "。好的"))
+        XCTAssertTrue(period.matches(before: "好的。好的", after: ""))
+        let newline = FieldSpan(written: "好的", before: .knownBefore("好的\n"))
+        XCTAssertFalse(newline.matches(before: "好的", after: "\n好的"))
+        XCTAssertTrue(newline.matches(before: "好的\n好的", after: ""))
+        // 截在 text 的句末也不算；截在 text 里面的换行后（系统只给本段）照旧算。
+        let multi = FieldSpan(written: "第一段。第二句。", before: .knownBefore("开头。"))
+        XCTAssertFalse(multi.matches(before: "第二句。", after: ""))
+        XCTAssertTrue(follows("第一段。\n第二段。", .init(before: "开头。", after: ""), before: "第二段。", after: ""))
+    }
+
+    /// U2：插入（前面记的是具体的字，或输入框开头）以后回车再打一遍同样的字，系统只给本段：撤销不能亮。
+    /// 改完又打过字时要原样看到「前面的字 + 那段」。
+    func testUndoAfterRetypingWithKnownTextBefore() {
+        let start = FieldSpan.Around(before: "", after: "")
+        XCTAssertFalse(FieldSpan.caretFollows("改好的", around: start, before: "改好的", after: "", selected: "", typed: true))
+        XCTAssertTrue(FieldSpan.caretFollows("改好的", around: start, before: "改好的", after: "", selected: "", typed: false))
+        let known = FieldSpan.Around(before: "前文。", after: "")
+        XCTAssertFalse(FieldSpan.caretFollows("改好的", around: known, before: "改好的", after: "", selected: "", typed: true))
+        XCTAssertFalse(FieldSpan.caretFollows("改好的", around: known, before: "前文。改好的\n改好的", after: "", selected: "", typed: true))
+        XCTAssertTrue(FieldSpan.caretFollows("改好的", around: known, before: "很早的。前文。改好的", after: "", selected: "", typed: true))
+        // 打过字时不再容忍截短：系统只给了「文。改好的」也不算。
+        XCTAssertFalse(FieldSpan.caretFollows("改好的", around: known, before: "文。改好的", after: "", selected: "", typed: true))
+    }
+
     /// S10：截在英文句号和后面的空格之间（「.|␣」）也算句末。
     func testCutBetweenPeriodAndSpaceCountsAsSentenceEnd() {
         XCTAssertTrue(FieldSpan.ends(" World is big.", with: "Hello there. World is big."))
