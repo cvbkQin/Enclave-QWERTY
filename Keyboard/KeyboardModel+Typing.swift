@@ -1421,6 +1421,7 @@ extension KeyboardModel {
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。
     func noteHostDocument(_ id: UUID?) {
+        hostDocumentLive = id
         guard let id, id != hostDocumentID, !isComposing else { return }
         hostDocumentID = id
         if inlinePinyinOff { inlinePinyinOff = false }

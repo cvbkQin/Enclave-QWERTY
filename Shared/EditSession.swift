@@ -258,12 +258,14 @@ enum SessionStore {
     }
 
     /// 存一份正在用的会话；同时把这一轮更新进历史记录（关着记录时不写）。
+    /// nil：会话没了（键盘丢掉会话、清除 AI 历史）：帮回后打的字的记号一起删（0.99 复审 #279 Y1）。
     static func save(_ session: EditSession?) {
         if let session, let data = try? JSONEncoder().encode(session) {
             SharedStorage.defaults.set(data, forKey: key)
             AIHistory.record(session)
         } else {
             SharedStorage.defaults.removeObject(forKey: key)
+            ReplyTyping.save(nil)
         }
     }
 }
