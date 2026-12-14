@@ -212,13 +212,14 @@ enum GrammarResume {
         description.map { $0 == line.rawValue } ?? true
     }
 
-    /// 回到前台后等几秒再看任务卡没卡住（让挂起期间积压的回调送到，#159 复审 2）。
+    /// 回到前台后等几秒再看任务卡没卡住（让挂起期间积压的回调送到，#159 复审 2）。中途又进过后台的那次不算
+    /// （GrammarDownloader 按进后台的次数比，0.98_1 之后小问题 b、0.99 复审 N4）。
     static let stallCheckDelay: TimeInterval = 3
-    /// 排好的检查超过这么久才执行，就是 App 中途又切到后台、挂起过：那次不算，下次回到前台会重新排
-    /// （不然回来时积压的回调还没送到，正在下的任务会被白白暂停再续传一次，0.98_1 之后小问题 b）。
-    static let stallCheckExpiry: TimeInterval = 4.5
 
-    static func stallCheckIsFresh(scheduledAt: Date, now: Date) -> Bool {
-        now.timeIntervalSince(scheduledAt) <= stallCheckExpiry
+    /// 暂停那一刻服务器回的是不是 200、206 以外的状态（404 这类）：是的话按 HTTP 失败报，不停在续不上的「已暂停」
+    /// （下完了走 didFinishDownloadingTo，0.98_1 之后小问题 g；响应头到了、正文还没到就被取消的走 didCompleteWithError，0.99 复审 N1）。
+    /// 还没收到回应的（nil）不算。
+    static func isHTTPFailure(status: Int?) -> Bool {
+        status.map { ![200, 206].contains($0) } ?? false
     }
 }

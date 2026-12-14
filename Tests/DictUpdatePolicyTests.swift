@@ -183,13 +183,14 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertTrue(GrammarResume.taskMatches(nil, line: .global))
     }
 
-    /// 回前台排的卡住检查：按时执行的算；中途又切走、挂起过才执行的（超过 4.5 秒）不算（小问题 b）。
-    func testStallCheckExpires() {
-        let at = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertTrue(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + GrammarResume.stallCheckDelay))
-        XCTAssertTrue(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 4.4))
-        XCTAssertFalse(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 5))
-        XCTAssertFalse(GrammarResume.stallCheckIsFresh(scheduledAt: at, now: at + 3600))
+    /// 暂停那一刻回的状态：404、500 这类按 HTTP 失败报；200、206、还没回应的照常暂停（小问题 g、0.99 复审 N1）。
+    func testPausedHTTPFailure() {
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 404))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 500))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 416))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 200))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 206))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: nil))
     }
 
     /// 0.99 审查 B1：自动更新下到一半撤回了同意。撤回时 privacyChanged 也取消了这次，两样都对时按撤回同意停（不算失败）。
