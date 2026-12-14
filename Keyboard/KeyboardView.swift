@@ -1406,12 +1406,19 @@ struct ResultCard: View {
             } else if model.cardTall || !model.isRunning {
                 // 展开的四行和收起的两行都能上下滚着看全文（收起时翻版本靠右边的 ▲▼）。
                 // 紧凑版（T104）多留 7pt 空白在最下面，滚到底时最后一行不被渐隐盖住。
+                // 长按打开大爆炸时正文后面闪的那层底比正文往左、往上各多出一点（flashBleed）：滚动区往外扩这么多、正文往里缩回来，
+                // 正文位置不变，闪的底不被滚动区切掉。
                 ScrollView {
                     text.frame(maxWidth: .infinity, alignment: .leading)
+                        .background { wordFlash }
+                        .padding(.leading, Self.flashBleed.leading)
+                        .padding(.top, Self.flashBleed.top)
                         .padding(.bottom, KeyboardMetrics.compactCard ? Self.bottomFade : 0)
                 }
                 .hidingScrollEdgeEffect()
                 .mask(fadeMask)
+                .padding(.leading, -Self.flashBleed.leading)
+                .padding(.top, -Self.flashBleed.top)
             } else {
                 // 两行高、生成中：第一行是「AI 正在…」，正文只露最新的一行；紧凑版（T104）露最新的两行。
                 text.lineLimit(KeyboardMetrics.compactCard ? 2 : 1).truncationMode(.head)
@@ -1428,6 +1435,20 @@ struct ResultCard: View {
 
     /// 紧凑版（T104）正文最下面渐隐成卡片底色的高度。
     private static let bottomFade: CGFloat = 7
+
+    /// 长按成立、打开大爆炸（02 定稿，design/bigbang-anim/说明.md）：正文后面垫一层圆角 6 的功能色底
+    /// （问答天蓝、帮回绿、润色和改写紫，跟 cardTint），透明度 0 → 22% → 0（0.1 秒升、0.25 秒落），说明词是从这里拆出来的。
+    /// 比正文往左宽 4、上下各高 2（右边贴着滚动区的边，不往外伸）。减弱动态效果时不闪（openWordPanel 不置 wordFlash）。
+    private var wordFlash: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(resultRing.opacity(WordPanelMotion.flashOpacity))
+            .padding(EdgeInsets(top: -Self.flashBleed.top, leading: -Self.flashBleed.leading, bottom: -Self.flashBleed.top, trailing: 0))
+            .opacity(model.wordFlash ? 1 : 0)
+            .animation(model.wordFlash ? WordPanelMotion.flashUp : WordPanelMotion.flashDown, value: model.wordFlash)
+            .allowsHitTesting(false)
+    }
+
+    private static let flashBleed = (leading: CGFloat(4), top: CGFloat(2))
 
     /// 紧凑版正文底下 7pt 渐隐；横屏、iPad 不渐隐（底下本来就留 8 的边）。
     private var fadeMask: some View {

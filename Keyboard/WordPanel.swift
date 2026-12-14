@@ -44,6 +44,44 @@ struct WordToken: Identifiable, Equatable {
     }
 }
 
+/// 分词面板怎么收起（02 大爆炸过渡，design/bigbang-anim/说明.md）：点 × 直接收；点「插入」选中的词先往上飞走；
+/// 点「复制」选中的词先放大一下。「插入/复制后关闭」关着时面板不收，不走这里。
+enum WordPanelExit: Equatable {
+    case close, insert, copy
+
+    /// 先做的那一步做多久再开始收起（飞走 0.12 秒后、放大 0.10 秒后）。
+    var lead: TimeInterval {
+        switch self {
+        case .close: return 0
+        case .insert: return 0.12
+        case .copy: return 0.10
+        }
+    }
+}
+
+/// 大爆炸（分词面板）开收的节奏（02 定稿，cvbk 12-14「交付」；润色、问答、帮回、识意的结果卡都一样）。
+/// 整套 0.35 秒内，打开后马上能点词。系统开了「减弱动态效果」：面板和按键只交叉淡入淡出 0.15 秒。
+enum WordPanelMotion {
+    /// 面板底和边框从上往下拉开、往上卷回去：和点候选栏箭头展开整页候选一样（CandidateReveal）。
+    static let reveal = Animation.spring(response: 0.26, dampingFraction: 0.92)
+    /// 减弱动态效果时面板、按键的交叉淡入淡出。
+    static let fade = Animation.linear(duration: 0.15)
+    /// 打开：按键 0.12 秒淡出、缩到 0.94 倍（锚点上边中间）。
+    static let keysOut = Animation.easeOut(duration: 0.12)
+    /// 收起：按键从 0.94 倍、透明回到原样 0.18 秒，比面板晚 0.06 秒开始，两者叠着走，不出现空白。
+    static let keysBack = Animation.easeOut(duration: 0.18).delay(0.06)
+    static let keysScale: CGFloat = 0.94
+    /// 打开：提示行、底栏晚 0.10 秒淡入 0.15 秒。
+    static let chromeIn = Animation.linear(duration: 0.15).delay(0.10)
+    /// 收起：提示行、底栏、词块 0.12 秒淡出。
+    static let contentOut: TimeInterval = 0.12
+    /// 长按成立时结果卡正文后面闪一下功能色底：0 → 22% → 0，0.1 秒升、0.25 秒落。
+    static let flashUp = Animation.easeOut(duration: 0.1)
+    static let flashDown = Animation.easeOut(duration: 0.25)
+    static let flashPeak: TimeInterval = 0.1
+    static let flashOpacity = 0.22
+}
+
 /// 长按结果卡打开的分词面板（BB1–BB5）：盖住按键区，直角框里是提示行、词块、底栏。
 /// 词块区是 UIKit 自己滚动（WordGridView），划选和点选也在那边判定，SwiftUI 这里只管选了哪些。
 struct WordPanel: View {
@@ -55,17 +93,38 @@ struct WordPanel: View {
     /// 开关关着时插入、复制后左上角的「已插入 / 已复制 N 个」，1.5 秒后换回提示。
     @State private var doneNote: String?
     @State private var doneToken = 0
+    /// 提示行、底栏：打开动画时晚 0.10 秒淡入（02 大爆炸过渡），减弱动态效果时一开始就在。
+    @State private var chromeShown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(model: KeyboardModel) {
+        _model = ObservedObject(wrappedValue: model)
+        _chromeShown = State(initialValue: !model.wordPanelPopIn)
+    }
+
+    /// 收起时提示行、底栏淡掉（减弱动态效果时整块面板一起淡，不另外淡）。
+    private var chromeOpacity: Double {
+        chromeShown && !(model.wordPanelCollapsing && !reduceMotion) ? 1 : 0
+    }
 
     var body: some View {
         VStack(spacing: 8) {
             hintRow
-            WordGrid(tokens: tokens, selected: $selected, haptics: model.settings.keyHaptics && model.hasFullAccess)
+                .opacity(chromeOpacity)
+                .animation(.linear(duration: WordPanelMotion.contentOut), value: model.wordPanelCollapsing)
+            WordGrid(tokens: tokens, selected: $selected, haptics: model.settings.keyHaptics && model.hasFullAccess,
+                     popIn: model.wordPanelPopIn, leaving: model.wordPanelLeaving, collapsing: model.wordPanelCollapsing)
             bottomBar
+                .opacity(chromeOpacity)
+                .animation(.linear(duration: WordPanelMotion.contentOut), value: model.wordPanelCollapsing)
         }
         .padding(8)
         .background(Rectangle().fill(Brand.wordPanelFill))
         .overlay(Rectangle().strokeBorder(Brand.wordPanelStroke, lineWidth: 1))
-        .onAppear { tokens = WordToken.split(model.wordPanelText) }
+        .onAppear {
+            tokens = WordToken.split(model.wordPanelText)
+            if !chromeShown { withAnimation(WordPanelMotion.chromeIn) { chromeShown = true } }
+        }
     }
 
     private var hintRow: some View {
@@ -200,10 +259,17 @@ private struct WordGrid: UIViewRepresentable {
     let tokens: [WordToken]
     @Binding var selected: Set<Int>
     let haptics: Bool
+    /// 打开时词块一个接一个蹦出来（02 大爆炸过渡）；只在建视图时看一次。
+    var popIn = false
+    /// 正在收：插入飞走、复制放大（各播一次）。
+    var leaving: WordPanelExit?
+    /// 开始收起：词块淡掉。
+    var collapsing = false
 
     func makeUIView(context: Context) -> WordGridView {
         let view = WordGridView()
         view.onChange = { selected = $0 }
+        view.popIn = popIn
         return view
     }
 
@@ -211,6 +277,7 @@ private struct WordGrid: UIViewRepresentable {
         view.onChange = { selected = $0 }
         view.haptics = haptics
         view.update(tokens: tokens, selected: selected)
+        view.leave(leaving, collapsing: collapsing)
     }
 }
 
@@ -221,6 +288,11 @@ private struct WordGrid: UIViewRepresentable {
 final class WordGridView: UIScrollView {
     var onChange: ((Set<Int>) -> Void)?
     var haptics = false
+    /// 第一次排好词块时让它们蹦出来（02 大爆炸过渡），播一次就清掉。
+    var popIn = false
+    /// 收起时已经播过的：插入飞走 / 复制放大、词块淡掉，各播一次。
+    private var playedExit: WordPanelExit?
+    private var fadedOut = false
 
     private var tokens: [WordToken] = []
     private var selected: Set<Int> = []
@@ -322,11 +394,92 @@ final class WordGridView: UIScrollView {
             return CGRect(x: x, y: y, width: width, height: Self.chipHeight)
         }
         for (index, chip) in chips.enumerated() {
-            chip.frame = frames[index]
+            // 用 bounds + center 摆：蹦出来、飞走时词块带着 transform，这时设 frame 会算错。
+            let frame = frames[index]
+            chip.bounds = CGRect(origin: .zero, size: frame.size)
+            chip.center = CGPoint(x: frame.midX, y: frame.midY)
             style(index, animated: false)
         }
         contentSize = CGSize(width: bounds.width, height: (frames.last?.maxY ?? 0) + Self.fadeBottom)
         if contentSize.height > bounds.height { flashScrollIndicators() }
+        if popIn, !chips.isEmpty, bounds.width > 0, bounds.height > 0 {
+            popIn = false
+            playPopIn()
+        }
+    }
+
+    // MARK: 开收过渡（02 大爆炸，design/bigbang-anim/说明.md）
+
+    /// 打开：词块按阅读顺序一个接一个从上方 14pt、0.5 倍、透明蹦到原位，带一点回弹；每个晚 12ms，词多时压缩，
+    /// 最后一个最多晚 0.16 秒开始。只动第一屏能看到的，下面的直接放好。动画中就能点、能划。
+    private func playPopIn() {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let visible = chips.indices.filter { frames[$0].minY < bounds.height }
+        let step = min(0.012, 0.16 / Double(max(visible.count - 1, 1)))
+        let start = CGAffineTransform(translationX: 0, y: -14).scaledBy(x: 0.5, y: 0.5)
+        for (order, index) in visible.enumerated() {
+            let chip = chips[index]
+            chip.alpha = 0
+            chip.transform = start
+            UIView.animate(withDuration: 0.3, delay: 0.06 + Double(order) * step, usingSpringWithDamping: 0.68,
+                           initialSpringVelocity: 0, options: [.allowUserInteraction]) {
+                chip.alpha = 1
+                chip.transform = .identity
+            }
+        }
+    }
+
+    /// 收起：leaving 是先做的那一步（插入：选中的往上飞 28pt、淡掉 0.18 秒，没选的 0.12 秒淡掉；
+    /// 复制：选中的放大到 1.08 再回来 0.16 秒），collapsing 时词块 0.12 秒淡掉（插入时已经飞走、淡掉了）。
+    /// 减弱动态效果时都不做，整块面板一起淡。
+    func leave(_ exit: WordPanelExit?, collapsing: Bool) {
+        guard let exit else {
+            playedExit = nil
+            fadedOut = false
+            return
+        }
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        if playedExit == nil {
+            playedExit = exit
+            stopAutoScroll()
+            sweep = nil
+            setPressed(nil)
+            switch exit {
+            case .insert:
+                for (index, chip) in chips.enumerated() {
+                    if selected.contains(index) {
+                        UIView.animate(withDuration: 0.18, delay: 0, options: [.curveEaseIn, .beginFromCurrentState]) {
+                            chip.transform = CGAffineTransform(translationX: 0, y: -28)
+                            chip.alpha = 0
+                        }
+                    } else {
+                        UIView.animate(withDuration: 0.12, delay: 0, options: [.curveLinear, .beginFromCurrentState]) {
+                            chip.alpha = 0
+                        }
+                    }
+                }
+            case .copy:
+                for index in selected where index < chips.count {
+                    let chip = chips[index]
+                    UIView.animateKeyframes(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState]) {
+                        UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 0.5) {
+                            chip.transform = CGAffineTransform(scaleX: 1.08, y: 1.08)
+                        }
+                        UIView.addKeyframe(withRelativeStartTime: 0.5, relativeDuration: 0.5) {
+                            chip.transform = .identity
+                        }
+                    }
+                }
+            case .close:
+                break
+            }
+        }
+        if collapsing, !fadedOut, exit != .insert {
+            fadedOut = true
+            UIView.animate(withDuration: WordPanelMotion.contentOut, delay: 0, options: [.curveLinear, .beginFromCurrentState]) {
+                for chip in self.chips { chip.alpha = 0 }
+            }
+        }
     }
 
     private func style(_ index: Int, animated: Bool) {
