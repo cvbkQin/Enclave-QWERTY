@@ -158,7 +158,7 @@ struct GameDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         // iPad 宽屏：列表和搜索框最宽 640 居中（和别的设置页一样）；分类一排可以比列表宽，
         // 整页放得下就一行排开、不用滑（iPad 交接说明第 103 条），放不下才和 iPhone 一样滑动。
-        .padReadable(router.wideLayout)
+        .padReadableKeepingState(router.wideLayout)
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)

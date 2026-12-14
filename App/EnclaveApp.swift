@@ -239,6 +239,10 @@ final class AppRouter: ObservableObject {
         } else if !wide, tab == .prompts {
             aiSegment = .prompts
             tab = .ai
+        } else if !wide, tab == .ai {
+            // 宽屏停在「接口」标签：变窄后照旧是「接口」分段。原来 aiSegment 还是变宽前的「提示词」，
+            // 窄变宽、点「接口」、再变窄就跳到提示词（0.99 三审 N20）。
+            aiSegment = .api
         }
         if !wide, let id = historySelection {
             // 窄屏时详情在一列里往里推一页。
@@ -299,12 +303,29 @@ final class AppRouter: ObservableObject {
     enum PromptKind: Hashable { case polish, answer }
     @Published var promptKind: PromptKind = .polish
 
+    /// iPad 变宽时，窄屏「提示词」分段里正打开着的那条风格：交给宽屏「提示词」标签，右边直接选中它接着编辑（0.99 三审 N16，02 定）。
+    /// added：是刚点「＋」新建的那条，宽屏那边照样当成刚加的，没填就换到别的时去掉。
+    struct PromptHandoff: Equatable {
+        let id: UUID
+        let answer: Bool
+        let added: Bool
+    }
+    @Published var promptHandoff: PromptHandoff?
+
     @Published var tab: Tab = .home { didSet { markScreen() } }
     /// 界面语言，改了马上存进 App Group，整个界面按新语言重画（导航位置保留）。
     @Published var language = Loc.setting {
         didSet { Loc.setting = language }
     }
-    @Published var settingsPath: [SettingsPage] = [] { didSet { markScreen() } }
+    /// 关掉的页面清掉它放在视图外面的草稿：iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），意见反馈、打字板写了一半的
+    /// 放在视图外面才不丢（0.99 三审 N17）；页面还在路径里就留着，关了才清，下次进来和原来一样是空的。
+    @Published var settingsPath: [SettingsPage] = [] {
+        didSet {
+            markScreen()
+            if !settingsPath.contains(.feedback) { FeedbackDraft.settings.clear() }
+            if !settingsPath.contains(.scratchPad) { ScratchPadDraft.shared.clear() }
+        }
+    }
     /// AI 标签切到「问答」并滚到「联网搜索」（键盘「去开启」）。AI 页处理完清掉。
     @Published var showsAnswerWebSearch = false
     @Published var keyboardPath = NavigationPath() { didSet { markScreen() } }
