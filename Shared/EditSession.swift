@@ -32,6 +32,9 @@ struct EditSession: Codable, Equatable {
     var usedVersions: [String: String]?
     /// 替换 / 插入的时间（版本序号 → ），历史详情时间线最后一步。0.95_7 起记。
     var usedTimes: [String: Date]?
+    /// 用卡上的复制图标复制过的版本序号（0.99 复审 #276 U6）：自己粘贴发出去也算用过，之后识意、润色不再接着改它。
+    /// 不进历史（历史只标替换、插入）。旧数据里没有。
+    var copiedVersions: [String]?
 
     struct VersionInfo: Codable, Equatable {
         var style: String?
@@ -109,6 +112,14 @@ struct EditSession: Codable, Equatable {
     /// 正在显示的这版替换或插入进过输入框（存在会话里，键盘重新弹出也在；撤销了就不算）。
     var currentUsed: Bool { usedVersions?[String(currentIndex)] != nil }
 
+    /// 正在显示的这版用复制图标复制过。
+    var currentCopied: Bool { copiedVersions?.contains(String(currentIndex)) ?? false }
+
+    mutating func markCurrentCopied() {
+        guard !currentCopied else { return }
+        copiedVersions = (copiedVersions ?? []) + [String(currentIndex)]
+    }
+
     /// 正在显示的回答是联网查过的：哪一家。
     var currentSearchedBy: String? { searchedVersions?[String(currentIndex)] }
 
@@ -173,6 +184,12 @@ struct EditSession: Codable, Equatable {
     func belongs(to fieldText: String) -> Bool {
         let text = fieldText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return true }
+        // 帮回时输入框里打的「我想说的意思」（0.99 复审 #276 U5）：帮回重写时不丢会话，输入框里留着这几个字；
+        // 原来点一下输入框卡就变灰，键盘收起再弹出会话被丢、▲ 翻不回。只认整段一样（几个字的意思太短，包含就算会误认别的话）。
+        if let meanings = replySources?.values.compactMap(\.meaning), !meanings.isEmpty {
+            let content = CommandParser.parse(text).content
+            if meanings.contains(where: { $0 == text || $0 == content }) { return true }
+        }
         return ([original] + versions).contains { piece in
             let piece = piece.trimmingCharacters(in: .whitespacesAndNewlines)
             return !piece.isEmpty && text.contains(piece)

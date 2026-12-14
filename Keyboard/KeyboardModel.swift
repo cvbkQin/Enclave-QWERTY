@@ -679,8 +679,9 @@ final class KeyboardModel: ObservableObject {
         // 卡片上显示的是手改过的一版：拿它当原文；否则读输入框此刻的内容。
         if let session, session.currentIsEdited, let edited = session.current {
             parsed.content = edited
-        } else if parsed.content.isEmpty, let session, session.currentIsReply, let reply = session.current {
-            // 帮回写的一版还没放进输入框：✨ 润色就润这条回复（新一版接在后面）。
+        } else if parsed.content.isEmpty, let session, session.currentIsReply, !currentResultUsed, let reply = session.current {
+            // 帮回写的一版还没放进输入框：✨ 润色就润这条回复（新一版接在后面）。替换、插入、复制过的（多半已经发出去了）不算：
+            // 之后写「帮我写一条请假消息」点润色是帮我写，不是改那条旧回复（0.99 复审 #276 U7）。
             parsed.content = reply
         } else {
             dropSession(unlessItBelongsTo: parsed.content)
@@ -1120,6 +1121,20 @@ final class KeyboardModel: ObservableObject {
         var search: SearchProvider?
         /// 「使用联网查询」：第一轮直接联网，结果替换正在显示的回答；搜索失败时保留原来的回答。
         var forceSearch = false
+        /// 帮回卡上的识意（0.99 复审 #275 T6）：判成改写就不用识意写的这一版，停下来转帮回，照要求重写这条回复、回同一句。
+        var replyFollowUp: ReplyFollowUp?
+    }
+
+    /// 识意判成改写后转帮回要发的请求（建好在点识意那一刻，和直接帮回重写一样）。
+    struct ReplyFollowUp {
+        var messages: [ChatMessage]
+        var reply: ReplyRequest
+    }
+
+    /// 上一次是帮回（或帮回卡上的识意）、出错了：卡上还是那条回复（0.99 复审 #276 U4）。
+    var replyFailed: Bool {
+        guard errorMessage != nil, let last = lastRun else { return false }
+        return last.reply != nil || last.ask?.replyFollowUp != nil
     }
 
     /// polish：这是一次 ✨ 润色（不是帮我写、按要求改）。接在帮我写的会话后面时，历史里这一版标「润」，不进帮我写的多轮对话。
@@ -1153,6 +1168,9 @@ final class KeyboardModel: ObservableObject {
         let handOffKey = answerKey
         isRunning = true
         clearFailure()
+        // 上一次的出错卡让位（出错卡排在生成中前面）：帮回不经过 checkCanAsk / checkCanCallModel，出错后再帮回（点帮回键、
+        // 写了要求点润色或回车），出错卡一直盖着，生成完也不消失（0.99 复审 #276 U4 一起查出）。
+        if errorMessage != nil { errorMessage = nil }
         lastRun = (messages, pending, ask, reply, runOrigin ?? .polish, polish)
         streamingText = ""
         stoppedAnswer = nil
@@ -1168,12 +1186,14 @@ final class KeyboardModel: ObservableObject {
         // 最后是问答接口回答的（单独设了问答接口）：不进接口页的小曲线，那里只看主接口。
         let separateAnswer = settings.usesAnswerEndpoint
         var answeredByAnswerAPI = ask?.forced == .answer && separateAnswer
+        // 帮回卡上的识意判成改写、转了帮回（T6）：历史和「最近 20 次」按帮回记风格。
+        var handedToReply = false
         // 「最近 20 次」页每一行：提示词（问答写问答风格）、模型、失败原因、联网搜索用时。
         var webSearchMs: Int?
         func record(ok: Bool, error: String? = nil) {
             UsageStats.recordPolish(ms: Int(Date().timeIntervalSince(started) * 1000), ok: ok, styleID: styleID,
                                     mainAPI: !answeredByAnswerAPI,
-                                    styleName: ask == nil ? styleName : (answeredByAnswerAPI ? answerStyle?.displayName : nil),
+                                    styleName: ask == nil || handedToReply ? styleName : (answeredByAnswerAPI ? answerStyle?.displayName : nil),
                                     model: client.settings.model, error: error, webSearchMs: webSearchMs)
         }
         runToken &+= 1
@@ -1182,6 +1202,9 @@ final class KeyboardModel: ObservableObject {
             var raw = ""
             var shownAt = Date.distantPast
             var messages = messages
+            // 帮回卡上的识意判成改写（T6）：这一次接着当帮回跑，ask 换成 nil、reply 换成转过去的那条。
+            var ask = ask
+            var reply = reply
             // 模型第一行写「联网」时停下这一轮，按三档决定联不联网，再问一次（只联网一次）。
             var maySearch = ask?.search != nil
             // 点了「使用联网查询」：第一轮不问模型，直接去搜。
@@ -1199,6 +1222,7 @@ final class KeyboardModel: ObservableObject {
                     raw = ""
                     var wantsSearch = false
                     var handOff = false
+                    var toReply = false
                     // 每一轮请求都重新等：8 秒还没出字就标「响应较慢」。
                     let slowWatch = Task {
                         try await Task.sleep(nanoseconds: 8_000_000_000)
@@ -1231,6 +1255,8 @@ final class KeyboardModel: ObservableObject {
                             // 等第一行写出「改写 / 问答」再显示正文。
                             guard let split = Prompts.splitAsk(text, final: false, fallback: ask.fallbackAnswer || answerLocked) else { continue }
                             let kind = decide(split)
+                            // 帮回卡上的识意判成改写（T6）：识意写的这一版不要，停下转帮回。
+                            if kind == .rewrite, ask.replyFollowUp != nil { toReply = true; break }
                             self.askDecided(kind)
                             // 快模型判断是问答：停下，交给问答模型重新回答。
                             if kind == .answer && mayHandOff { handOff = true; break }
@@ -1246,6 +1272,23 @@ final class KeyboardModel: ObservableObject {
                     }
                     if maySearch, !wantsSearch, Prompts.searchProbe(ModelOutput.clean(raw), final: true) == .search {
                         wantsSearch = true
+                    }
+                    // 一下子写完了、流里没判断出来：按写完的再判断一次。
+                    if !toReply, !wantsSearch, !handOff, let ask, ask.replyFollowUp != nil, !ModelOutput.clean(raw).isEmpty,
+                       let split = Prompts.splitAsk(ModelOutput.clean(raw), final: true, fallback: ask.fallbackAnswer || answerLocked),
+                       decide(split) == .rewrite {
+                        toReply = true
+                    }
+                    // 转帮回（T6）：同一个润色接口接着发帮回的请求，不另算一次；不联网、不换问答模型。
+                    if toReply, let followUp = ask?.replyFollowUp {
+                        ask = nil
+                        reply = followUp.reply
+                        messages = followUp.messages
+                        maySearch = false
+                        mayHandOff = false
+                        handedToReply = true
+                        self?.handOverToReply()
+                        continue
                     }
                     // 换问答模型重问也算一次问答；内置 Key 的问答次数用完就留着润色模型这一版。
                     if handOff, let ask, let answerClient, BuiltinAPI.take(.answer, key: handOffKey) {
@@ -1410,6 +1453,14 @@ final class KeyboardModel: ObservableObject {
     /// 「使用联网查询」搜不到东西：原来的回答保留，卡片提示「联网搜索失败」。
     struct ForcedSearchFailed: Error {}
 
+    /// 帮回卡上的识意判成改写、转帮回（T6）：生成中的小字从「识意 · 判断中」换成「AI 正在帮回…」，卡变绿。
+    private func handOverToReply() {
+        askRunning = false
+        if !replyRunning { replyRunning = true }
+        if askKind != nil { askKind = nil }
+        streamingText = ""
+    }
+
     func clearFailure() {
         failure = nil
         failureDetail = nil
@@ -1444,7 +1495,10 @@ final class KeyboardModel: ObservableObject {
         if isRunning {
             // 问答键发起的：已经出来的字留在回答卡上（PS6）。
             let shown = ModelOutput.clean(streamingText)
-            if runOrigin == .ask, askKind != .rewrite, !shown.isEmpty { stoppedAnswer = shown }
+            // 帮回卡上的识意从润色键那边算（T9、T6）：判成问答了也留；转了帮回的不留。
+            if !replyRunning, askKind == .answer || (runOrigin == .ask && askKind != .rewrite), !shown.isEmpty {
+                stoppedAnswer = shown
+            }
             UIAccessibility.post(notification: .announcement, argument: L("已停止", "Stopped", "停止しました"))
         }
         task?.cancel()
@@ -1920,6 +1974,12 @@ final class KeyboardModel: ObservableObject {
         guard let text = stoppedAnswer ?? (hasResult ? session?.current : nil)
         else { return }
         markAskUsed()
+        // 复制卡上这一版也算用过（多半是拿去别处粘贴发出去）：之后识意、润色不再接着改它（0.99 复审 #276 U6）。
+        if stoppedAnswer == nil, var session, !session.currentCopied {
+            session.markCurrentCopied()
+            self.session = session
+            SessionStore.save(session)
+        }
         UIPasteboard.general.string = text
         noteOwnCopy()
         keyFeedback(for: .space)

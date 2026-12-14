@@ -140,15 +140,18 @@ struct FeedbackForm {
 struct FeedbackFormView: View {
     var entries: [CrashLog.Entry]
     var draft: FeedbackDraft?
+    /// 从哪个入口进来的（内测版「反馈问题」是 all，「反馈这一条」是那条记录的 id；设置里的意见反馈是空的）。
+    var entry: String
     @StateObject private var ownDraft = FeedbackDraft()
 
-    init(entries: [CrashLog.Entry] = [], draft: FeedbackDraft? = nil) {
+    init(entries: [CrashLog.Entry] = [], draft: FeedbackDraft? = nil, entry: String = "") {
         self.entries = entries
         self.draft = draft
+        self.entry = entry
     }
 
     var body: some View {
-        FeedbackFormPage(entries: entries, draft: draft ?? ownDraft)
+        FeedbackFormPage(entries: entries, draft: draft ?? ownDraft, entry: entry)
     }
 }
 
@@ -177,15 +180,16 @@ final class FeedbackDraft: ObservableObject {
 
     /// 每清一次加一：提交到一半关了页面，提交完的结果不写进下一次打开的表单。
     private(set) var round = 0
-    /// 这份草稿是给哪几条诊断记录写的（内测版「反馈问题」是全部，「反馈这一条」是那一条；设置里的意见反馈没有）。
-    private var entryIDs: [String] = []
+    /// 这份草稿是从哪个入口写的（内测版「反馈问题」是 all，「反馈这一条」是那条记录的 id；设置里的意见反馈是空的）。
+    private var entry = ""
 
-    /// 打开表单：换了入口（诊断记录不一样了）就清掉重来（0.99 复审 S9）。原来「反馈问题」和每条记录的「反馈这一条」共用一份，
+    /// 打开表单：换了入口就清掉重来（0.99 复审 S9）。原来「反馈问题」和每条记录的「反馈这一条」共用一份，
     /// 在记录 A 写了一半返回、打开记录 B 的「反馈这一条」，预填着 A 的说明、截图和已打开的「附上诊断记录」开关（合规要求默认关）。
-    func use(for ids: [String]) {
-        guard ids != entryIDs else { return }
+    /// 记入口，不记带了哪些记录：「反馈问题」带的是全部记录，新到一条、旧的过期，同一个入口写了一半的不能清（0.99 复审 #276 U10）。
+    func use(for entry: String) {
+        guard entry != self.entry else { return }
         clear()
-        entryIDs = ids
+        self.entry = entry
     }
 
     /// 发出去了、表单已经不在眼前（回到诊断与反馈、记录详情那一页）：清掉，下次进来是空表单，不是「收到了」。
@@ -215,6 +219,7 @@ final class FeedbackDraft: ObservableObject {
 private struct FeedbackFormPage: View {
     var entries: [CrashLog.Entry]
     @ObservedObject var draft: FeedbackDraft
+    var entry: String
 
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -235,7 +240,7 @@ private struct FeedbackFormPage: View {
         .navigationBarTitleDisplayMode(.inline)
         // 不在这里 onDisappear 时清发出去的草稿：切一下标签、iPad 改窗口宽度也会 onDisappear，「收到了」变回空表单，
         // 用户以为没发出去再发一次（0.99 复审 S6）。设置里的由 settingsPath 清，诊断与反馈的回到上一页时清（clearIfSent）。
-        .onAppear { draft.use(for: entries.map(\.id)) }
+        .onAppear { draft.use(for: entry) }
         .sheet(isPresented: $showsPolicy) { NavigationStack { PrivacyPolicyView() } }
     }
 
