@@ -69,6 +69,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始）；
     /// App 重开时接管的任务，只有 id 对上 UserDefaults 里记着的 grammar.backgroundTaskID（被收回前在后台建的）才算。留到任务结束（暂停、下完、出错、换线路）才清：中途也可能被系统停下（比如从 Wi-Fi 换到蜂窝网）。回到前台 3 秒里一个字节都没多，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3，收尾 3）。
     private var launchedInBackground = false
+    /// App 进后台的次数：回前台排的卡住检查执行时次数变了（中途又切走过），那次不算（0.99 复审 N4）。
+    private var backgroundEntries = 0
+    private var backgroundObserver: NSObjectProtocol?
     /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
     private enum CancelReason { case pause, discard }
     /// 我们自己取消掉的任务、原因和取消那一刻的进度（暂停那一刻刚好下完时拿它校验：这期间可能已经按新清单从头开始，
@@ -126,6 +129,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
         // 以前手填过地址的：升级后回到默认线路（用户 11-26 定）。
         SharedStorage.defaults.removeObject(forKey: GrammarModel.legacyDownloadURLKey)
         progress = Self.loadProgress()  // 读出来的不用再写回
+        backgroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                                                    object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            MainActor.assumeIsolated { self.backgroundEntries += 1 }
+        }
         savedReceived = progress?.received ?? 0
         // 上次 App 被收回时还在下：找回那个任务接着显示进度。
         session.getAllTasks { tasks in
@@ -259,16 +267,16 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// （有续传数据走续传，没有就从头下，大陆线路会先拉清单）。点了下载马上切走时，清单在后台才回来，任务是在后台建的，
     /// 系统可能等连上 Wi-Fi 才开始下（0.98 复审 #154 小问题 2）。
     /// 不只看那一刻的字节数（App 挂起期间计数不一定跟上，夜里已经下完的任务可能读到 0）：等几秒，让积压的回调送到；
-    /// 这 3 秒里一个字节都没多、任务还在跑，才算卡住（#159 复审 2）；排完以后 App 又切走过的那次不算。不再要求服务器没回应：下到一半被系统停下的
+    /// 这 3 秒里一个字节都没多、任务还在跑，才算卡住（#159 复审 2）；排完以后 App 又进过后台的那次不算。不再要求服务器没回应：下到一半被系统停下的
     /// （比如从 Wi-Fi 换到蜂窝网）也重建，代价是一次续传（#159 收尾 3）。
     func resumeInForegroundIfStalled() {
         guard launchedInBackground, let task, case .downloading = state else { return }
         let before = task.countOfBytesReceived
-        let scheduled = Date()
+        let entries = backgroundEntries
         DispatchQueue.main.asyncAfter(deadline: .now() + GrammarResume.stallCheckDelay) { [weak self] in
             // 排完马上又切走、挂起过才执行的那次不算：积压的回调可能还没送到，下次回到前台会重新排（0.98_1 之后小问题 b）。
-            guard GrammarResume.stallCheckIsFresh(scheduledAt: scheduled, now: Date()),
-                  let self, self.launchedInBackground, self.task === task, case .downloading = self.state,
+            // 按进后台的次数比，不按过了几秒：挂起不久就回来、主线程忙得慢了一点都不会判错（0.99 复审 N4）。
+            guard let self, self.backgroundEntries == entries, self.launchedInBackground, self.task === task, case .downloading = self.state,
                   task.state == .running, task.countOfBytesReceived == before,
                   UIApplication.shared.applicationState != .background else { return }
             // 不走人点的 download()：自动重试次数、404 重试标记、错误提示都照旧（#159 复审 C）。
@@ -527,6 +535,16 @@ final class GrammarDownloader: NSObject, ObservableObject {
         state = .failed(message)
     }
 
+    /// 暂停那一刻服务器回了 404 这类（GrammarResume.isHTTPFailure）、人也没再点继续：清掉进度和续传数据、报 HTTP 失败
+    /// （人已经暂停了，不自动重下），不停在一个续不上的「已暂停」。暂停以后又点了继续的，新任务自己会碰到、照常处理。返回处理了没有。
+    private func failPausedIfHTTPFailure(_ status: Int?) -> Bool {
+        guard GrammarResume.isHTTPFailure(status: status), let status, task == nil, state == .idle else { return false }
+        resumeData = nil
+        setProgress(nil)
+        fail(Self.httpFailure(status))
+        return true
+    }
+
     /// 服务器回了 200、206 以外的状态。
     static func httpFailure(_ status: Int) -> String {
         L("下载失败（HTTP \(status)）。可以重试，或者换一条线路。",
@@ -595,14 +613,8 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             if let cancelled = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
                 let status = (downloadTask.response as? HTTPURLResponse)?.statusCode
                 let ok = status.map { [200, 206].contains($0) } ?? false
-                // 暂停那一刻刚好回了 404 这类：和没暂停时 HTTP 失败一样（清掉进度、报失败；人已经暂停了，不自动重下），
-                // 不停在一个续不上的「已暂停」（0.98_1 之后小问题 g）。暂停以后又点了继续的，新任务自己会碰到、照常处理。
-                if cancelled.reason == .pause, let status, !ok, task == nil, state == .idle {
-                    resumeData = nil
-                    setProgress(nil)
-                    fail(Self.httpFailure(status))
-                    return
-                }
+                // 暂停那一刻刚好回了 404 这类：和没暂停时 HTTP 失败一样（0.98_1 之后小问题 g）。
+                if cancelled.reason == .pause, failPausedIfHTTPFailure(status) { return }
                 guard cancelled.reason == .pause, ok else { return }
                 if let other = task, other !== downloadTask {
                     cancelledTasks[other.taskIdentifier] = (.discard, nil)
@@ -656,6 +668,8 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
                 // 内存里）：看任务的线路是不是现在进度的线路。不是的（换了线路 App 马上被收回）交回的是旧线路的数据，不收
                 // （#159 再看 3）；是的（被划掉、系统取消、被收回期间超时断线、暂停回调没回来 App 就被收回）按
                 // settleResumeData 的规则收（#159 三看 2，收尾 1）。
+                // 暂停时响应头已经到了、是 404 这类，正文还没到就被取消（0.99 复审 N1）：和下完了的那种一样报失败。
+                if reason == .pause, failPausedIfHTTPFailure((task.response as? HTTPURLResponse)?.statusCode) { return }
                 if self.task == nil, state == .idle, let progress {
                     if reason == .pause {
                         if let data { resumeData = data }

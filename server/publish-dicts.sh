@@ -27,7 +27,8 @@
 # 不带 sha 的 wanxiang-lts-zh-hans.gram 过渡以后不再动：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着
 # 过渡前清单的手机（那份清单的 sha256 就是这个文件的）。线上清单还指着它时，第一次只能用同一个模型发（脚本会停下说明）。
 # 不带 --grammar 时 global 线路的检查在第 0 步做；带 --grammar 时在第 2 步按新清单做（见 GRAMMAR_PY）。
-# 退出码：0 发布好了（或 --dry-run 通过）；1 停下了、什么都没改或没传完；2 参数不对；3 发布做完了、这次拿的发布锁却没放掉。
+# 退出码：0 发布好了（或 --dry-run 通过）；2 参数不对；120 发布做完了、这次拿的发布锁却没放掉（不用 3：rsync 自己会返回 3，
+# 0.99 复审 N8）；别的非 0 是停下了、什么都没改或没传完（1，或者出错那条命令自己的退出码），锁没放掉时照样打出提示。
 #
 # 服务器上要能 sudo（文件放在 /var/www/enclavekb/ 下，属主 root）。请求里不带任何设备、用户编号（App 那边）。
 set -euo pipefail
@@ -84,35 +85,44 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
 LOCK=/var/lib/enclavekb/publish.lock
 # 用户@主机 只留字母数字和 @._: -：引号之类会弄断服务器上的命令，留下没有 owner 的锁（#161 小问题 2）。
 me="$(printf '%s@%s' "$(id -un)" "$(hostname)" | tr -cd 'A-Za-z0-9@._: -') pid "
-lock_owner="$me$$ $(date '+%F %T')"
+# 最后记上脚本名：判断旧锁时看那个进程是不是它（改了名的副本也认得出，0.99 复审 N7）。
+script_name=$(basename "$0" | tr -cd 'A-Za-z0-9._-')
+lock_owner="$me$$ $(date '+%F %T') $script_name"
 # 服务器上跑的每一步都带这个记号（见 remote）。Ctrl-C、关终端时本机的 ssh 断了，服务器上那条命令没有终端、收不到 HUP，
 # 可能还在跑：放锁前先等它跑完，不然别人能在它跑完之前拿到锁（#161 小问题 14）。
 STEP=enclave-publish-step
 # pgrep 用 [e]nclave-publish-step：放锁那条命令自己的命令行里没有连着的记号，不会找到自己。
 STEP_RE="[${STEP:0:1}]${STEP:1}"
+# 最后一行 exit \$?：带出那条命令自己的成败（不带 set -e 的命令失败时也不当成功，0.99 复审 N3），又不让 bash 把最后
+# 一条命令直接 exec 掉（那样命令行里就没有记号了）。
 remote() {
   ssh "$host" ": $STEP
 $1
-true"
+exit \$?"
 }
 locked=0
 lock_confirmed=0
-# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、这次被打断的命令 30 秒还没跑完（13）、连不上或断了（255）分开说。
+# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、这次被打断的命令 30 秒还没跑完（13）、锁已经不在了（14）、连不上或断了
+# （255）分开说。锁不在了：没确认拿到的（拿锁那一步就没建成）不用说；确认拿到的是中途被人删了（0.99 复审 N5）。
+# 读 owner 和看锁在不在之间锁被放掉，也按「不在了」算，不报空 owner（N10）。
 # 不加 BatchMode：用密码登录的人前面每一步都输了密码，放锁也要能输；连不上最多等 10 秒，连上以后断了 10 秒左右也会放弃，
 # 不卡住退出（#160 再看 a、b、d，#161 复审 1）。这次确认拿到的锁没放掉时返回 1（#161 小问题 15）。
 release_lock() {
   [ "$locked" = 1 ] || return 0
   local rc=0 who
   ssh -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$host" "sudo true || exit 11
-    sudo test -d $LOCK || exit 0
     owner=\$(sudo cat $LOCK/owner 2>/dev/null)
+    sudo test -d $LOCK || exit 14
     [ \"\$owner\" = '$lock_owner' ] || { printf '%s' \"\$owner\"; exit 10; }
     for i in \$(seq 30); do pgrep -u \"\$(id -un)\" -f '$STEP_RE' > /dev/null || break; sleep 1; done
     pgrep -u \"\$(id -un)\" -f '$STEP_RE' > /dev/null && exit 13
     sudo rm -rf $LOCK" > "$tmp/lock-owner" 2> "$tmp/lock-err" || rc=$?
   [ "$rc" = 0 ] && return 0
+  [ "$rc" = 14 ] && [ "$lock_confirmed" = 0 ] && return 0
   [ -s "$tmp/lock-err" ] && sed 's/^/  ssh：/' "$tmp/lock-err" >&2
-  if [ "$rc" = 10 ]; then
+  if [ "$rc" = 14 ]; then
+    echo "这次拿的发布锁 $LOCK 中途被删掉了（现在没有锁）。这次发布期间可能有别人也在发布：核对一下线上清单。" >&2
+  elif [ "$rc" = 10 ]; then
     if [ -s "$tmp/lock-owner" ]; then
       who="现在是「$(cat "$tmp/lock-owner")」的"
     elif [ "$lock_confirmed" = 0 ]; then
@@ -133,7 +143,7 @@ release_lock() {
     echo "  ssh $host sudo cat $LOCK/owner" >&2
     echo "是「$lock_owner」（这次的）才删：ssh $host sudo rm -rf $LOCK" >&2
   elif [ "$rc" = 13 ]; then
-    echo "服务器上这次发布被打断的命令 30 秒了还没跑完，没放发布锁 $LOCK。等它跑完（ssh $host "pgrep -af '$STEP_RE'" 什么都不列）再删：ssh $host sudo rm -rf $LOCK" >&2
+    echo "服务器上这次发布被打断的命令 30 秒了还没跑完，没放发布锁 $LOCK。等它跑完（ssh $host \"pgrep -af '$STEP_RE'\" 什么都不列）再删：ssh $host sudo rm -rf $LOCK" >&2
   elif [ "$rc" = 255 ]; then
     # 远端的 rm 可能已经做了、回来的路上断的（#161 小问题 5）。
     echo "放锁时连接断了（退出码 255），不确定服务器上这次拿的发布锁 $LOCK 放没放掉。连得上以后先看还在不在、是谁的：" >&2
@@ -147,13 +157,22 @@ release_lock() {
 }
 on_exit() {
   local status=$?
-  # 发布成功了、这次确认拿到的锁却没放掉：退出码 3，别当成一切正常（#161 小问题 15）。
-  if ! release_lock && [ "$status" = 0 ]; then status=3; fi
+  # 放锁时可能要等服务器上被打断的命令（最多 30 秒）：先说一声，别让人以为卡住了再按 Ctrl-C 把放锁也打断（0.99 复审 N6）。
+  trap '' INT
+  if [ "$locked" = 1 ] && [ "$status" != 0 ]; then
+    echo "放服务器上的发布锁（这次在服务器上的命令要是还在跑，先等它跑完，最多 30 秒）……" >&2
+  fi
+  # 发布成功了、这次确认拿到的锁却没放掉：退出码 120，别当成一切正常（#161 小问题 15，N8）。
+  if ! release_lock && [ "$status" = 0 ]; then status=120; fi
   restore_local_grammar
   rm -rf "$tmp"
   exit "$status"
 }
 trap on_exit EXIT
+# Ctrl-C、关终端、kill：照常走 on_exit 放锁。
+trap 'exit 130' INT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
 
 if [ "$dry_run" = 0 ]; then
   echo "== 拿服务器上的发布锁"
@@ -162,22 +181,31 @@ if [ "$dry_run" = 0 ]; then
   # 远端第一行先回一句 connected：没收到就是根本没连上（登录失败、连不上），锁没动，退出时不再去放（#161 小问题 4）。
   # 12：锁没建（sudo 出错、建上层目录失败、两次都没建成、写 owner 失败后删掉了），退出时也不去放。
   # 10：别人的锁，顺便把 owner 打出来，不再连第二次去读（第二次连不上会当成「没有 owner」，#161 小问题 6、9）。
+  # 先读 owner 再看锁还在不在：读的时候锁刚好被放掉，就再拿一次，不报空 owner（0.99 复审 N10）。
   locked=1
   rc=0
   ssh "$host" "echo connected
     sudo mkdir -p $(dirname $LOCK) || exit 12
-    take() { sudo mkdir $LOCK 2>/dev/null && return 0; sudo test -d $LOCK || return 1; printf 'owner:'; sudo cat $LOCK/owner 2>/dev/null; echo; exit 10; }
+    take() {
+      sudo mkdir $LOCK 2>/dev/null && return 0
+      o=\$(sudo cat $LOCK/owner 2>/dev/null)
+      sudo test -d $LOCK || return 1
+      printf 'owner:%s\n' \"\$o\"
+      exit 10
+    }
     take || take || exit 12
     echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK && exit 12; exit 11; }" > "$tmp/take" || rc=$?
   if [ "$rc" = 10 ]; then
     locked=0
     owner=$(sed -n 's/^owner://p' "$tmp/take")
     # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。进程号可能被别的
-    # 程序复用了，所以还要看它是不是 publish-dicts.sh（#161 小问题 13）。两台电脑的用户名、主机名可能一样（都叫
-    # localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
+    # 程序复用了，所以还要看它是不是锁里记的那个脚本（#161 小问题 13）；老格式的锁没记脚本名（最后一项是时间），
+    # 按 publish-dicts.sh 看（N7）。两台电脑的用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
     pid=${owner#"$me"}; pid=${pid%% *}
+    owner_script=${owner##* }
+    case "$owner_script" in *:*|"") owner_script=publish-dicts.sh ;; esac
     if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] \
-       && ! { kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | grep -q publish-dicts.sh; }; then
+       && ! { kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | grep -qF -- "$owner_script"; }; then
       echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个发布已经不在跑了）。" >&2
       echo "确认别的电脑上没有发布在跑（主机名、用户名可能一样）以后删：ssh $host sudo rm -rf $LOCK" >&2
       exit 1

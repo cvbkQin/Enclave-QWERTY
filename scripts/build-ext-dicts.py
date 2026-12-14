@@ -881,7 +881,9 @@ UNVERSIONED_GRAMMAR = "wanxiang-lts-zh-hans.gram"
 
 
 def url_file_name(url):
-    return url.split("?")[0].rsplit("/", 1)[1]
+    """地址里的文件名：按 URL 解码以后的路径取，和 publish-dicts.sh 一样（%2E 这类转义不会把同一个文件判成两个，0.99 复审 N11）。"""
+    from urllib.parse import unquote, urlsplit
+    return unquote(urlsplit(url).path).rsplit("/", 1)[-1]
 
 
 def previous_grammar(out, online_catalog=None):
