@@ -1807,9 +1807,12 @@ final class KeyboardModel: ObservableObject {
         // 键盘已经收起了才出结果（AA7）：这时读到的是收起后的空前后文，不拿它当起点，弹出时第一次看到的算；
         // 键盘开着、却已经不在请求时那个框里的也一样。
         let elsewhere = replyTypingParked || hostDocumentLive != document
-        let typing = ReplyTyping(startedAt: session.startedAt, historyID: session.historyID, index: session.currentIndex,
+        var typing = ReplyTyping(startedAt: session.startedAt, historyID: session.historyID, index: session.currentIndex,
                                  document: document, seen: elsewhere ? nil : hostField(),
                                  changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
+        // 请求时那个框不给编号、结果出来时键盘开着在一个给编号的框里（AD3）：认不出哪个是原来的框，不拿现在这个当起点
+        // （原来第一次比较就从这里接着认、还记下它的编号，在这个框里打的字被当成回原来那条的意思）。回到原来的框也只会灰。
+        if !replyTypingParked, document == nil, hostDocumentLive != nil { typing.fieldConfirmed = false }
         Self.replyTyping = typing
         replyTypingVerdict = true
         // 弹出时还在后台读密钥：那是上一条记号的事，读完回来不再接着做（AB5）。
@@ -1834,6 +1837,9 @@ final class KeyboardModel: ObservableObject {
         if park {
             typing.park(unchecked: unchecked)
             replyTypingParked = true
+        } else if typing.maybeSent {
+            // 退后台时也一样：可能已经发出去了，不存空串的摘要，离开（AD1）。
+            typing.leave()
         }
         Self.replyTyping = typing
         persistReplyTyping(typing)
@@ -1908,7 +1914,8 @@ final class KeyboardModel: ObservableObject {
         if let field, replyTypingHidingNotice(typing, field: field) { return replyTypingVerdict }
         let ok: Bool
         // 键盘开着时换了对方的输入框（X8）。重新弹出时换没换框在 dropStaleSessionOnAppear 里认（ReplyTyping.reappear）。
-        if let now = hostDocumentID, typing.document != now, typing.document != nil {
+        // 拿这一次系统真给的编号比（AD2：记号的编号也是这样取的，AC2；粘着的编号在组字时不跟着换框）。
+        if let now = hostDocumentLive, typing.document != now, typing.document != nil {
             typing.leave()
             ok = false
         } else {

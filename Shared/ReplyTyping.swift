@@ -65,6 +65,9 @@ struct ReplyTyping: Equatable {
     /// 键盘开着时离开帮回那个框（换到不给编号的框）那一刻打过、删过多少（只在内存里，0.99 复审 #284 AC3）：
     /// 回来时只丢在别的框里打的、删的，离开前在帮回那个框里打了还没比到的留着。
     var away: Away?
+    /// 帮回时框是空的、打的字还没比到整个框就是空的（AC1）：可能已经发出去了（只在内存里，0.99 复审 #286 AD1）。
+    /// 在的时候框还是空的也不算在帮回里，真配上打的字才清掉；键盘收起、退后台时直接离开（弹出时空框和空串摘要分不出来）。
+    var maybeSent = false
 
     struct Away: Equatable {
         var typed: Int
@@ -94,6 +97,11 @@ struct ReplyTyping: Equatable {
     /// 键盘收起：内存里的字换成摘要，下次弹出拿输入框和它比。unchecked：收起前这一下没比成（见 pending）。
     mutating func park(unchecked: Bool = false) {
         guard !left else { return }
+        // 可能已经发出去了（AD1）：不存空串的摘要，弹出时空框会和它对上、又认回帮回里。
+        if maybeSent {
+            leave()
+            return
+        }
         if unchecked, seen != nil, !typed.isEmpty || deleted > 0 { pending = true }
         if let seen { digest = Self.digest(seen.text) }
         forgetText()
@@ -105,6 +113,7 @@ struct ReplyTyping: Equatable {
         deleted = 0
         known = ""
         away = nil
+        maybeSent = false
     }
 
     /// 经本键盘打进输入框的字。还没有认过的起点（seen 是 nil）时不用记：第一次看到的就是起点（X7），
@@ -150,7 +159,9 @@ struct ReplyTyping: Equatable {
             // 帮回时框是空的、打的字（回车不算：单行框回车什么都不加）还没比到，整个框就是空的：可能是打完「好的」马上点了
             // 对方的发送键（AB4），也可能只是系统慢一拍。这一下不算在帮回里，但不离开、打的字也留着（AC1：原来按清空判、离开，
             // 空框里打第一个字、按回车都会永久离开）。真发出去了的，接着写下一句时跳过的字比删的多，说不准；系统慢的下一次就配上了。
-            if cleared, field.isBlank, Self.visibleCount(typed) > deleted { return false }
+            if cleared, field.isBlank, Self.visibleCount(typed) > deleted { maybeSent = true }
+            // 可能已经发出去了：框还是空的（之后打了字说不准、又删掉了也一样）不算在帮回里（AD1）。
+            if maybeSent { return false }
             // 打了又删回去（或删了又打回一样的），光标前没字时按了退格（删不动）：这一截都过去了，删的字数不留着
             // （AA5：留着的话之后「自己删光了」很容易就够数）。只删了字、框里还没变的是系统慢一拍（AB3：原来也清掉，
             // 下一次读到整框空了就当成对方清空、离开），打的比删的多的也是，都留着下次配。
@@ -166,6 +177,7 @@ struct ReplyTyping: Equatable {
             self.seen = field
             typed = rest
             deleted = 0
+            maybeSent = false
             return true
         case .unsure:
             typed = ""
@@ -210,6 +222,7 @@ struct ReplyTyping: Equatable {
         typed = ""
         deleted = 0
         away = nil
+        maybeSent = false
         return true
     }
 
