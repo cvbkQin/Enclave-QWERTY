@@ -1226,6 +1226,7 @@ final class KeyboardModel: ObservableObject {
         // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
         // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
         let requestDocument = hostDocumentLive
+        let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
         let tendency = settings.tendency
