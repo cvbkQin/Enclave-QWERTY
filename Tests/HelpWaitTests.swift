@@ -22,6 +22,17 @@ final class HelpWaitTests: XCTestCase {
         XCTAssertFalse(HelpWait.waitsBeforeReply(again: true, request: ""))
     }
 
+    /// bug #65：卡上是帮回写的一版、识意框写了要求，点识意「确认」或识意回车也是帮回重写，不再改写要求本身。
+    func testAskOnHelpReplyRewritesTheReply() {
+        XCTAssertTrue(HelpWait.askRewritesReply(currentIsReply: true, request: "晚上5点去", cardEditAppends: false))
+        // 没写要求（空白也算没写）：照常识意（框里没话本来也点不了）。
+        XCTAssertFalse(HelpWait.askRewritesReply(currentIsReply: true, request: " \n", cardEditAppends: false))
+        // 卡上是润色、改写、问答的一版：照常识意。
+        XCTAssertFalse(HelpWait.askRewritesReply(currentIsReply: false, request: "晚上5点去", cardEditAppends: false))
+        // 正在改卡、改完会记成新的一版（不是帮回写的）：照常识意，改的是手改的那一版。
+        XCTAssertFalse(HelpWait.askRewritesReply(currentIsReply: true, request: "晚上5点去", cardEditAppends: true))
+    }
+
     /// 二之三第 1 条：1.5 秒，0.75 秒走到 68%，1.125 秒 90%，1.5 秒刚好碰到右边，之后不再走。
     func testBrushSlowsNearTheEndAndLandsAtOneAndAHalfSeconds() {
         XCTAssertEqual(HelpWait.duration, 1.5)

@@ -276,6 +276,12 @@ extension KeyboardModel {
         return text
     }
 
+    /// 点识意「确认」、识意回车也当帮回重写（bug #65）：卡上是帮回写的一版、识意框写了要求。
+    var askRewritesReply: Bool {
+        HelpWait.askRewritesReply(currentIsReply: session?.currentIsReply == true, request: helpRequest,
+                                  cardEditAppends: cardEditWillAppend)
+    }
+
     /// 识意框灰字「补充要求，再点「帮回」重写」（HR1 第 1 条）：回答卡展开、卡上是帮回写的一版、不在生成中。
     var helpAgainHint: Bool {
         aiExpanded && session?.currentIsReply == true && !isRunning
