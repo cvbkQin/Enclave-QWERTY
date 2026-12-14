@@ -130,8 +130,11 @@ struct EditSession: Codable, Equatable {
         editedVersions?.removeAll { $0 == currentIndex }
         searchedVersions = (searchedVersions ?? [:]).merging([String(currentIndex): provider]) { $1 }
         replySources?[String(currentIndex)] = nil
-        // 换成了新的回答：复制的是原来那段，不算用过（0.99 复审 #277 W12）。
+        // 换成了新的回答：复制、替换、插入的都是原来那段，不算用过（0.99 复审 #277 W12、#278 X9）。
+        // 原来替换 / 插入的记录还留着，卡上看着是新的，识意追问却不带它，历史也标「已插入」。
         copiedVersions?.removeAll { $0 == String(currentIndex) }
+        usedVersions?[String(currentIndex)] = nil
+        usedTimes?[String(currentIndex)] = nil
     }
 
     mutating func markSearched(by provider: String) {

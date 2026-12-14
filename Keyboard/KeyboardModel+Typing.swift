@@ -162,6 +162,7 @@ extension KeyboardModel {
         case .host:
             editProxy?.insertText("\n")
             noteHostTyped(1)
+            if Self.replyTyping != nil { noteReplyTyped("\n") }
         case .instruction:
             if enterAI != nil { enterAskTapped() } else { commit("\n") }
         case .card:
@@ -1345,6 +1346,7 @@ extension KeyboardModel {
                 editProxy?.insertText(text)
             }
             noteHostTyped(text.count)
+            if Self.replyTyping != nil { noteReplyTyped(text) }
             updateAutoShift()
         case .instruction:
             insertInInstruction(text)

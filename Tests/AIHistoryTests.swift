@@ -211,6 +211,20 @@ final class AIHistoryTests: XCTestCase {
             #"{"mode":"polish","original":"原话","versions":["一版"],"currentIndex":0,"conversation":[]}"#.utf8)).copiedVersions)
     }
 
+    /// 0.99 复审 #277 W12、#278 X9：联网换出来的新回答，原来那段复制、替换、插入过都不算它用过。
+    func testSearchedAnswerIsNotUsed() {
+        var session = EditSession(mode: .polish, original: "无印良品周末几点关门？")
+        session.append("一般晚上 9 点")
+        session.markCurrentUsed("inserted")
+        session.markCurrentCopied()
+        XCTAssertTrue(session.currentUsed)
+        session.replaceCurrentAnswer("周末营业到晚上 10 点", searchedBy: "Kimi")
+        XCTAssertFalse(session.currentUsed)
+        XCTAssertFalse(session.currentCopied)
+        XCTAssertNil(session.usedTimes?["0"])
+        XCTAssertEqual(session.currentSearchedBy, "Kimi")
+    }
+
     func testPruned() throws {
         let now = Date()
         func entry(daysAgo: Double) throws -> AIHistoryEntry {
