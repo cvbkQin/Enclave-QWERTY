@@ -11,6 +11,11 @@ final class KeyboardModel: ObservableObject {
             if stoppedAnswer != nil, session?.currentIndex != oldValue?.currentIndex || session?.versions.count != oldValue?.versions.count {
                 stoppedAnswer = nil
             }
+            // 会话没了、换成别的一轮：帮回后打的字的记号连存盘一起删（0.99 复审 #279 Y1）。
+            if let typing = Self.replyTyping, !(session.map { typing.belongs(to: $0) } ?? false) {
+                Self.replyTyping = nil
+                ReplyTyping.save(nil)
+            }
         }
     }
     @Published private(set) var streamingText = ""
@@ -34,10 +39,12 @@ final class KeyboardModel: ObservableObject {
     /// 经键盘打进对方输入框的净字数（上屏加、退格减，回车也算），只用来比较「记下以后又打过字没有」（0.99 复审 S2）。
     /// AI 替换、插入、撤销、重做自己写的字不算。
     private(set) var hostTyped = 0
-    /// 帮回这一版出来以后输入框里的字（U3，见 ReplyTyping）。放在实例外面：键盘收起再弹出，系统多半新建 model，
-    /// 记号还要在（0.99 复审 #278 X1）；键盘进程被系统回收过的，第一次用到时从收起时存的那份读回来。
-    static var replyTyping: ReplyTyping? = ReplyTyping.load()
-    /// 经键盘改了输入框以后，排着稍后重算卡的灰亮（连按只排一次，X11）。
+    /// 帮回这一版出来以后输入框里的字（U3，见 ReplyTyping）。字只在键盘显示着时放在内存里；收起时存一份（只有摘要），
+    /// 弹出时读回来（0.99 复审 #278 X1、#279 Y1）。
+    static var replyTyping: ReplyTyping?
+    /// 键盘收起了（viewWillDisappear 以后、下一次弹出以前）：系统这时再发的文字变动不比（Y4）。
+    private var replyTypingParked = false
+    /// 经键盘改了输入框以后，排着稍后重算卡的灰亮（0.15 秒内只排一次，X11）。
     private var cardLookQueued = false
     /// 键盘里要去 App 某一页时（出错卡「去设置」、隐私政策、添加风格、联网「去开启」）：顶上提示 5 秒，写明去 App 的哪一页。
     /// 键盘扩展不能打开别的 App（审核指南 4.4.1），也不能调私有接口去拉起（2.5.1），见 05 上架风险报告高 1。
@@ -187,6 +194,8 @@ final class KeyboardModel: ObservableObject {
         didSet {
             if aiExpanded != oldValue { markScreen() }
             if aiExpanded { unseenResult = false }
+            // 收着时经键盘打的字不重算卡的灰亮（queueCardLook），展开时补算一次（0.99 复审 #279 Y10）。
+            if aiExpanded, !oldValue { refreshCardLook() }
             if aiExpanded != oldValue {
                 hostFocused = false
                 askFocusedAt = Date()
@@ -343,6 +352,9 @@ final class KeyboardModel: ObservableObject {
     @Published var inlinePinyinOff = false
     /// 现在是对方哪个输入框（documentIdentifier）：换了框就把「这个框不认标记文字」的记号清掉。
     var hostDocumentID: UUID?
+    /// 系统这一次通知时给的 documentIdentifier（可能是 nil）：键盘收起那一下系统会再通知一次，这时它是 nil、前后文是空的，
+    /// 帮回后打的字不按它比（0.99 复审 #279 Y4）。
+    var hostDocumentLive: UUID?
     var lastSpaceTime = Date.distantPast
     var lastPunctuationTap = Date.distantPast
     lazy var haptic = UIImpactFeedbackGenerator(style: .light)
@@ -1428,7 +1440,7 @@ final class KeyboardModel: ObservableObject {
                     self.resultUses = []
                     self.resultStale = false
                     // 帮回这一版出来了：从这一刻起在这个键盘上打的字算「我想说的意思」（U3）。
-                    self.markReplyTyping(reply != nil ? updated : nil)
+                    self.markReplyTyping(reply != nil ? updated : nil, copyCount: reply?.changeCount)
                     SessionStore.save(updated)
                     // 帮回过一次，这份复制就算用过：识意框的按钮收起，润色键变回紫色、logo 变回 ✨。
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
@@ -1769,20 +1781,34 @@ final class KeyboardModel: ObservableObject {
     /// （用户：只要还是基于帮回的这句话，就还维持在帮回这里，除非有新的复制，或者识别到别的内容）。
     /// 粘贴进来的、换了聊天、AI 替换插入进去的都不算（「别的内容」）。原来（T2）一律当别的话，卡变灰，要求改的是这几个字。
     /// 怎么认见 ReplyTyping（比内容，不数按键）。session：刚出的帮回这一版所在的会话；nil 是不再记（出的不是帮回）。
-    func markReplyTyping(_ session: EditSession?) {
+    /// copyCount：回新复制的一句时那份复制的编号。剪贴板的起点按请求发出时算（0.99 复审 #279 Y7）：回新复制的一句是那份复制；
+    /// 回同一句（中间没有新复制才会回同一句）接着上一版帮回的起点。原来按结果出来那一刻记，等待、生成期间复制的话被当成旧的，
+    /// 之后回车、润色还改回旧消息的那条（回错人）。
+    func markReplyTyping(_ session: EditSession?, copyCount: Int? = nil) {
         if let session {
-            Self.replyTyping = ReplyTyping(startedAt: session.startedAt, original: session.original, index: session.currentIndex,
+            let previous = Self.replyTyping.flatMap { $0.belongs(to: session) ? $0.changeCount : nil }
+            Self.replyTyping = ReplyTyping(startedAt: session.startedAt, historyID: session.historyID, index: session.currentIndex,
                                            document: hostDocumentID, seen: hostFieldText(),
-                                           changeCount: UIPasteboard.general.changeCount)
+                                           changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
         } else {
             Self.replyTyping = nil
         }
         ReplyTyping.save(Self.replyTyping)
     }
 
-    /// 键盘收起、退后台时存一份：键盘进程被系统回收了，下次弹出还接着认（X1）。
-    static func saveReplyTyping() {
-        ReplyTyping.save(replyTyping)
+    /// 键盘收起（park）、退后台时：先按现在的输入框认一次（这时和输入框还连着），存一份（只有摘要，见 ReplyTyping）。
+    /// 收起时内存里的字也清掉，下次弹出从存的那份接着认（X1、Y1、Y4）。
+    func storeReplyTyping(park: Bool) {
+        guard var typing = Self.replyTyping else { return }
+        if !typing.left, !replyTypingParked, replyTypingApplies(typing), replyTypingReadable(typing), let field = hostFieldText() {
+            _ = typing.check(field)
+        }
+        ReplyTyping.save(typing)
+        if park {
+            typing.park()
+            replyTypingParked = true
+        }
+        Self.replyTyping = typing
     }
 
     /// 对方输入框里光标前后两截拼起来；正在打拼音、选中了字时不算（nil：标记区、选中的字各家给法不一样）。
@@ -1792,48 +1818,73 @@ final class KeyboardModel: ObservableObject {
         return (proxy.documentContextBeforeInput ?? "") + (proxy.documentContextAfterInput ?? "")
     }
 
-    /// 记号还管着卡上这一版（同一个会话、同一版帮回）。
+    /// 记号还管着卡上这一版（同一个会话、同一版帮回）。打字路上也调：先比便宜的。
     private func replyTypingApplies(_ typing: ReplyTyping) -> Bool {
-        guard let session, session.currentIsReply else { return false }
-        return typing.startedAt == session.startedAt && typing.original == session.original && typing.index == session.currentIndex
+        guard let session, typing.index == session.currentIndex, typing.startedAt == session.startedAt,
+              typing.historyID == session.historyID else { return false }
+        return session.currentIsReply
+    }
+
+    /// 现在的输入框能拿来比：卡上这一版没替换、插入进去（AI 写进去的字不是「别的内容」，撤销以后还接着认，Y3），
+    /// 系统给的不是收起那一下的空前后文（documentIdentifier 原来有、这一次是 nil，Y4）。
+    private func replyTypingReadable(_ typing: ReplyTyping) -> Bool {
+        if resultUse != nil || session?.currentUsed == true { return false }
+        if typing.document != nil, hostDocumentLive == nil { return false }
+        return true
     }
 
     /// 卡上是帮回写的一版，输入框里的字都是这一版出来以后在这个键盘上打的（还在帮回里）。
     var fieldContinuesReply: Bool {
         guard var typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) else { return false }
+        // 替换、插入过：卡上这一版用过了，不在帮回里；不比，撤销以后还接着认（Y3）。
+        if resultUse != nil || session?.currentUsed == true { return false }
+        // 键盘收起了、系统给的是收起那一下的空前后文：不比，照上一次的（Y4）。
+        if replyTypingParked || !replyTypingReadable(typing) { return true }
         // 键盘开着时换了对方的输入框（X8）。重新弹出时换没换框在 dropStaleSessionOnAppear 里认（ReplyTyping.reappear）。
-        if let now = hostDocumentID, typing.document != now {
-            if typing.document == nil {
-                typing.document = now
-            } else {
-                typing.left = true
-                Self.replyTyping = typing
-                return false
-            }
+        var ok = true
+        if let now = hostDocumentID, typing.document != now, typing.document != nil {
+            typing.leave()
+            ok = false
+        } else {
+            if typing.document == nil, let now = hostDocumentID { typing.document = now }
+            // 正在打拼音、选中了字：字没变或是这里打的，等上屏、松开了再比。
+            ok = hostFieldText().map { typing.check($0) } ?? true
         }
-        // 正在打拼音、选中了字：字没变或是这里打的，等上屏、松开了再比。
-        let ok = hostFieldText().map { typing.check($0) } ?? true
+        let leaving = typing.left
         Self.replyTyping = typing
+        // 离开帮回：存盘的那份也马上清掉摘要（Y1）。
+        if leaving { ReplyTyping.save(typing) }
         return ok
     }
 
-    /// 经本键盘打进对方输入框的字（上屏、回车）：帮回后打的算「意思」。打字路上只做一次判空和拼接。
+    /// 经本键盘打进对方输入框的字（上屏、回车）：帮回后打的算「意思」。只在记号还管着卡上这一版时记（Y1）。
     func noteReplyTyped(_ text: String) {
-        guard Self.replyTyping?.left == false else { return }
-        Self.replyTyping?.typed += text
+        guard let typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) else { return }
+        Self.replyTyping?.noteTyped(text)
+        if Self.replyTyping?.left == true { ReplyTyping.save(Self.replyTyping) }
     }
 
-    /// 经本键盘粘贴、分词插入进对方输入框：是「别的内容」，离开帮回（X4）。
+    /// 经本键盘删了 count 个字（只记个数）。
+    private func noteReplyDeleted(_ count: Int) {
+        guard let typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) else { return }
+        Self.replyTyping?.noteDeleted(count)
+    }
+
+    /// 经本键盘粘贴、分词插入进对方输入框：是「别的内容」，离开帮回（X4），存盘的那份也清掉摘要。
     func leaveReplyTyping() {
         guard Self.replyTyping?.left == false else { return }
-        Self.replyTyping?.left = true
+        Self.replyTyping?.leave()
+        ReplyTyping.save(Self.replyTyping)
     }
 
     /// 帮回这一版出来以后又复制了别的话（剪贴板 changeCount 变了，不是自己复制、也不是贴进识意框的）：离开帮回（X2）。
     /// 原来只看帮回键的待回复制（60 秒内、开关开着才有），过了 60 秒、键盘关着时复制的都还接着回旧消息。
+    /// 认法和帮回键对齐（0.99 复审 #279 Y11）：飞地自己复制的（App 历史页里复制的也算，OwnCopy）、没有文字的（图片之类）、
+    /// 系统看出是链接或纯数字的（验证码、单号）都不算；不看 60 秒，隔多久复制的都算。
     var copiedSinceReply: Bool {
-        guard let typing = Self.replyTyping, replyTypingApplies(typing), let count = typing.changeCount else { return false }
-        return UIPasteboard.general.changeCount != count
+        guard let typing = Self.replyTyping, replyTypingApplies(typing), let start = typing.changeCount else { return false }
+        let count = UIPasteboard.general.changeCount
+        return count != start && clipboardLooksNew(count)
     }
 
     /// 自己复制的、贴进识意框当要求的：不算又复制了别的话，记号跟上。
@@ -1858,11 +1909,21 @@ final class KeyboardModel: ObservableObject {
     /// 键盘出现时：输入框里已经是别的文字，就清掉上一次的结果和要求。document：这次弹出时对方输入框的 documentIdentifier。
     func dropStaleSessionOnAppear(document: UUID?) {
         hostDocumentID = document
+        hostDocumentLive = document
+        replyTypingParked = false
         session = SessionStore.load()
-        // 帮回后打的字：收起前那个框里的字接着认；认不出是不是原来那个框、框里又对不上的，离开帮回（X1、X8）。
-        if var typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) {
-            _ = typing.reappear(field: hostFieldText(), document: document)
-            Self.replyTyping = typing
+        // 帮回后打的字：从收起时存的那份接着认（只有摘要）。不是这个会话的整条删；收起前那个框里的字对得上才接着认，
+        // 认不出是不是原来那个框、框里又对不上的，离开帮回（X1、X8、Y1、Y4）。
+        Self.replyTyping = ReplyTyping.load()
+        if var typing = Self.replyTyping {
+            if !(session.map { typing.belongs(to: $0) } ?? false) {
+                Self.replyTyping = nil
+                ReplyTyping.save(nil)
+            } else if !typing.left, replyTypingApplies(typing), replyTypingReadable(typing) {
+                _ = typing.reappear(field: hostFieldText(), document: document)
+                Self.replyTyping = typing
+                if typing.left { ReplyTyping.save(typing) }
+            }
         }
         if dropSession(unlessItBelongsTo: CommandParser.parse(readField().text).content) {
             setInstruction("")
@@ -2032,6 +2093,7 @@ final class KeyboardModel: ObservableObject {
         resultUse = nil
         resultUses.remove(edit.use)
         updateUndoState(verify: false)
+        queueCardLook()
     }
 
     func redo() {
@@ -2050,6 +2112,7 @@ final class KeyboardModel: ObservableObject {
         resultUse = edit.use
         resultUses.insert(edit.use)
         updateUndoState(verify: false)
+        queueCardLook()
     }
 
     /// 删掉光标前的 old，再写入 new。
@@ -2143,6 +2206,7 @@ final class KeyboardModel: ObservableObject {
         redoStack.removeAll()
         updateUndoState(verify: false)
         focusHostAfterResult()
+        queueCardLook()
     }
 
     /// 历史页标「已替换」「已插入」：记在会话里正在显示的这一版上；撤销时去掉。
@@ -2180,18 +2244,23 @@ final class KeyboardModel: ObservableObject {
     /// 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（0.99 复审 S2）。
     func noteHostTyped(_ count: Int) {
         hostTyped &+= count
+        if count < 0, Self.replyTyping != nil { noteReplyDeleted(-count) }
         queueCardLook()
     }
 
-    /// 经键盘改了输入框（打字、删字、回车、插入）：稍后按现在的输入框重算卡的灰亮。系统不一定为键盘自己写的字发文字变动，
-    /// 原来卡的样子只在系统通知时更新，和回车、润色现读输入框走的路可能不一致（0.99 复审 #278 X11）。
-    /// 卡上没有结果时不排；连着打字 0.15 秒内只算一次，不压在按键上。
-    private func queueCardLook() {
-        guard !cardLookQueued, session?.current != nil else { return }
+    /// 经键盘改了输入框（打字、删字、回车、分词插入，AI 的替换、插入、撤销、重做）：稍后按现在的输入框重算卡的灰亮。
+    /// 系统不一定为键盘自己写的字发文字变动，原来卡的样子只在系统通知时更新，和回车、润色现读输入框走的路可能不一致
+    /// （0.99 复审 #278 X11、#279 Y8：撤销以后卡看着亮，回车却不走帮回）。
+    /// 只在看得到卡（回答卡展开着）、重算可能改样子时读输入框（#279 Y10）：卡上这一版用过了（替换、插入、复制过）一直是灰的，
+    /// 不是帮回版、已经灰了的也不再读，那两种等系统通知；展开时补算一次（aiExpanded）。0.15 秒内只排一次，不压在按键上。
+    func queueCardLook() {
+        guard !cardLookQueued, aiExpanded, session?.current != nil else { return }
         cardLookQueued = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             guard let self else { return }
             self.cardLookQueued = false
+            guard self.aiExpanded, let session = self.session, !self.currentResultUsed,
+                  session.currentIsReply || !self.resultStale else { return }
             self.refreshCardLook()
         }
     }

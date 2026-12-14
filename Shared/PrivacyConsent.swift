@@ -48,6 +48,8 @@ enum PrivacyConsent {
     static func revoke() {
         SharedStorage.defaults.removeObject(forKey: agreedVersionKey)
         SharedStorage.defaults.removeObject(forKey: agreedDateKey)
+        // 帮回后打的字的记号（0.99 复审 #279 Y1）：撤回同意时删掉。
+        ReplyTyping.save(nil)
     }
 
     #if DEBUG

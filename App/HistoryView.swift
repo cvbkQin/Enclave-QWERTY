@@ -292,10 +292,10 @@ struct HistoryListView: View {
                                 Button(L("删除", "Delete", "削除"), role: .destructive) { store.delete(entry.id) }
                             }
                             .contextMenu {
-                                Button { UIPasteboard.general.string = entry.shown } label: {
+                                Button { AppClipboard.copy(entry.shown) } label: {
                                     Label(L("复制结果", "Copy Result", "結果をコピー"), systemImage: "doc.on.doc")
                                 }
-                                Button { UIPasteboard.general.string = entry.original } label: {
+                                Button { AppClipboard.copy(entry.original) } label: {
                                     Label(L("复制原文", "Copy Original", "元の文をコピー"), systemImage: "text.quote")
                                 }
                                 Button(role: .destructive) { store.delete(entry.id) } label: {
@@ -640,7 +640,7 @@ struct HistoryDetailView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
-                            Button { UIPasteboard.general.string = entry.shown } label: {
+                            Button { AppClipboard.copy(entry.shown) } label: {
                                 Label(L("复制用过的那版", "Copy the Version Used", "使った版をコピー"), systemImage: "doc.on.doc")
                             }
                             Button(role: .destructive) { confirmsDelete = true } label: {
@@ -923,7 +923,7 @@ private struct HistoryCopyButton: View {
 
     var body: some View {
         Button {
-            UIPasteboard.general.string = text
+            AppClipboard.copy(text)
             copied = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
         } label: {

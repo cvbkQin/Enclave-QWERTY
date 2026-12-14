@@ -100,12 +100,41 @@ struct HelpCopy: Codable, Equatable {
 
     /// 看一眼剪贴板：还是同一份就照旧；换了新内容，复制时间记成键盘上次看剪贴板的时间（lookedAt，没有就当很久以前）。
     /// 第一次用（没有记录）：剪贴板里原来的内容不算新复制。
-    static func observe(_ stored: HelpCopy?, count: Int, hasStrings: Bool, now: Date = Date(), lookedAt: Date?) -> HelpCopy {
+    /// own：这一份是飞地自己写进剪贴板的（App 历史页复制结果、原文等，见 OwnCopy）：不算别人发来的新一句，帮回不认它。
+    static func observe(_ stored: HelpCopy?, count: Int, hasStrings: Bool, now: Date = Date(), lookedAt: Date?,
+                        own: Bool = false) -> HelpCopy {
         if var stored, stored.count == count {
-            if !hasStrings { stored.used = true }
+            if !hasStrings || own { stored.used = true }
             return stored
         }
         let since = lookedAt.map { min($0, now) } ?? .distantPast
-        return HelpCopy(count: count, seen: since, used: stored == nil || !hasStrings, suits: nil)
+        return HelpCopy(count: count, seen: since, used: stored == nil || !hasStrings || own, suits: nil)
     }
+
+    /// 帮回写好了、记「这份复制用过」时，存着的是不是比它新的一份（0.99 复审 #279 Y9）：生成期间又复制了别的话，
+    /// 原来对不上就整份换成「旧的那份用过」，新复制的那份被当成又一次新复制、帮回键弹出；贴进识意框记过用过的也丢了。
+    /// changeCount 只增不减，存着的编号更大就是更新的那份，不去碰它。
+    static func keepsNewer(_ stored: HelpCopy?, than count: Int) -> Bool {
+        guard let stored else { return false }
+        return stored.count > count
+    }
+}
+
+/// 飞地自己往剪贴板写的那一份（键盘里复制结果、分词复制、App 历史页复制结果和原文、复制配置）的 changeCount，
+/// 存在共享容器里，键盘和 App 都写（用户 12-14：复制帮回的内容多半是拿去别处粘贴，不会接着帮回，不做帮回的识别）。
+/// 帮回键、「又复制了别的话」（KeyboardModel.copiedSinceReply）都不认它。只记最近一份：之后别的 App 再复制，编号就变了。
+enum OwnCopy {
+    private static let key = "clipboard.ownChangeCount"
+
+    static var changeCount: Int? {
+        get { SharedStorage.defaults.object(forKey: key) as? Int }
+        set { SharedStorage.defaults.set(newValue, forKey: key) }
+    }
+
+    /// 刚往剪贴板写完：count 传写完后的 UIPasteboard.general.changeCount。
+    static func note(_ count: Int) {
+        if changeCount != count { changeCount = count }
+    }
+
+    static func isOwn(_ count: Int) -> Bool { changeCount == count }
 }

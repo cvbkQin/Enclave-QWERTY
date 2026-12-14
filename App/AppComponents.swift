@@ -120,7 +120,7 @@ struct SharedConfigBanner: View {
                 .foregroundStyle(.secondary)
             Button(copied ? L("已复制", "Copied", "コピーしました") : L("复制配置", "Copy settings", "設定をコピー")) {
                 if let string = SettingsStore.exportString() {
-                    UIPasteboard.general.string = string
+                    AppClipboard.copy(string)
                     copied = true
                 }
             }
@@ -179,5 +179,14 @@ extension View {
                 }
             }
         }
+    }
+}
+
+/// App 里往剪贴板写字（历史页复制结果、原文，复制配置、弹出记录）：记成飞地自己复制的（OwnCopy），
+/// 键盘的帮回键、帮回后「又复制了别的话」都不把它当成别人发来的新一句（用户 12-14：复制帮回的内容不会接着帮回，不做帮回识别）。
+enum AppClipboard {
+    static func copy(_ text: String) {
+        UIPasteboard.general.string = text
+        OwnCopy.note(UIPasteboard.general.changeCount)
     }
 }

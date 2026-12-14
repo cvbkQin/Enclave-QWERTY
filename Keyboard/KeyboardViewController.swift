@@ -50,8 +50,8 @@ final class KeyboardViewController: UIInputViewController {
         NotificationCenter.default.publisher(for: .NSExtensionHostWillResignActive)
             .sink { [weak self] _ in
                 self?.hostInactive = true
-                // 退后台后键盘进程可能被回收：帮回后打的字的记号存一份（0.99 复审 #278 X1）。
-                KeyboardModel.saveReplyTyping()
+                // 退后台后键盘进程可能被回收：帮回后打的字的记号存一份（只有摘要，0.99 复审 #278 X1、#279 Y1）。
+                self?.model.storeReplyTyping(park: false)
             }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: .NSExtensionHostDidBecomeActive)
@@ -690,8 +690,8 @@ final class KeyboardViewController: UIInputViewController {
         PopupLog.lastCleanupDone = nil
         PopupLog.lastTeardownDone = nil
         clearMarkedTextOnHide()
-        // 收起后键盘进程可能被回收：帮回后打的字的记号存一份，下次弹出接着认（0.99 复审 #278 X1）。
-        KeyboardModel.saveReplyTyping()
+        // 收起：帮回后打的字趁还连着输入框认一次、存一份（只有摘要），内存里的字清掉，下次弹出接着认（0.99 复审 #278 X1、#279 Y1、Y4）。
+        model.storeReplyTyping(park: true)
         // 剪贴板轮询现在就停（PR #151 复核第 3 条）：原来等 viewDidDisappear 或 0.4 秒后的补做才停，
         // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
         // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。

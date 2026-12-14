@@ -236,10 +236,12 @@ enum AIHistory {
         queue.sync { write(Array(entries.sorted { $0.date > $1.date }.prefix(maxEntries))) }
     }
 
+    /// 清空历史（历史页 ⋯、设置 › 隐私）：帮回后打的字的记号一起删（0.99 复审 #279 Y1）。
     static func clear() {
         queue.sync {
             if let url = fileURL { try? FileManager.default.removeItem(at: url) }
         }
+        ReplyTyping.save(nil)
     }
 
     /// 打开历史页时按保留时间删一次过期的。
