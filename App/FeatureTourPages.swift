@@ -205,60 +205,84 @@ private struct TourWelcomePage: View {
     var body: some View {
         GeometryReader { proxy in
             // 一屏放下，不滚动：矮屏（SE）章节只留章名和步数，卡片收矮。
+            // 按高度挑的版式还放不下时（iPad 竖屏的居中表单窗口，「跳过演示」被裁掉、点不到，AC6），
+            // 先退到矮屏的版式；再放不下才让上面那段能滑，「开始」「跳过演示」一直在底部看得到。
             let compact = proxy.size.height < 640
-            VStack(spacing: 0) {
-                VStack(spacing: 6) {
-                    Text(L("认识飞地输入法", "Meet Enclave", "Enclave を知る"))
-                        .font(.system(size: 22, weight: .bold))
-                    Text(L("跟着指引点一遍，约 3 分钟，全程不联网。", "Follow along for about 3 minutes. Nothing goes online.", "ガイドに沿って約 3 分。通信は一切しません。"))
-                        .font(.system(size: 15)).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
+            ViewThatFits(in: .vertical) {
+                if !compact { page(compact: false) }
+                page(compact: true)
+                VStack(spacing: 0) {
+                    ScrollView { content(compact: true).padding(.bottom, 8) }
+                    buttons
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, compact ? 12 : 24)
-                .tourEntrance(0, shown)
-                VStack(alignment: .leading, spacing: 6) {
-                    TourGroupNote(text: L("选择你习惯的键盘", "Choose your keyboard", "使い慣れたキーボードを選ぶ"))
-                    HStack(spacing: 12) {
-                        ForEach([KeyboardLayout.nineKey, .qwerty]) { layout in
-                            LayoutCard(layout: layout, selected: store.settings.keyboardLayout == layout,
-                                       detail: layout == .qwerty ? Text(store.settings.doublePinyin?.shortTitle ?? L("全拼", "Full pinyin", "全拼")) : nil,
-                                       illustrationHeight: compact ? 50 : 64) {
-                                KeyboardDebug.layoutChangedByUser()
-                                store.settings.keyboardLayout = layout
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    TourGroupNote(text: L("演示和输入法都用这个布局，可在 键盘 › 中文布局 更改。",
-                                          "The tour and the keyboard both use this layout. Change it under Keyboard › Chinese layout.",
-                                          "デモとキーボードの両方でこの配列を使います。キーボード › 中国語の配列 で変更できます。"))
-                }
-                .padding(.top, compact ? 14 : 22)
-                .tourEntrance(1, shown)
-                VStack(alignment: .leading, spacing: 6) {
-                    TourGroupNote(text: L("5 个章节 · 14 步", "5 chapters · 14 steps", "5 章 · 14 ステップ"))
-                    TourGroup {
-                        ForEach(TourChapter.allCases) { chapter in
-                            if chapter != .polish { TourRowDivider() }
-                            TourChapterRow(chapter: chapter, compact: compact) {
-                                Text(stepsLabel(chapter.stepCount)).font(.system(size: 15)).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .padding(.top, compact ? 14 : 22)
-                .tourEntrance(2, shown)
-                Spacer(minLength: 8)
-                TourButtons(primary: L("开始", "Start", "はじめる"), action: {
-                    model.start(layout: store.settings.keyboardLayout, chapter: nil)
-                }, secondary: L("跳过演示", "Skip Tour", "デモをスキップ"), secondaryAction: onSkip)
-                    .tourEntrance(3, shown)
             }
             .frame(maxWidth: PadWidth.content)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
         .onAppear { DispatchQueue.main.async { shown = true } }
+    }
+
+    private func page(compact: Bool) -> some View {
+        VStack(spacing: 0) {
+            content(compact: compact)
+            Spacer(minLength: 8)
+            buttons
+        }
+    }
+
+    /// 标题、选键盘、章节（按钮上面那一段）。
+    private func content(compact: Bool) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text(L("认识飞地输入法", "Meet Enclave", "Enclave を知る"))
+                    .font(.system(size: 22, weight: .bold))
+                Text(L("跟着指引点一遍，约 3 分钟，全程不联网。", "Follow along for about 3 minutes. Nothing goes online.", "ガイドに沿って約 3 分。通信は一切しません。"))
+                    .font(.system(size: 15)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, compact ? 12 : 24)
+            .tourEntrance(0, shown)
+            VStack(alignment: .leading, spacing: 6) {
+                TourGroupNote(text: L("选择你习惯的键盘", "Choose your keyboard", "使い慣れたキーボードを選ぶ"))
+                HStack(spacing: 12) {
+                    ForEach([KeyboardLayout.nineKey, .qwerty]) { layout in
+                        LayoutCard(layout: layout, selected: store.settings.keyboardLayout == layout,
+                                   detail: layout == .qwerty ? Text(store.settings.doublePinyin?.shortTitle ?? L("全拼", "Full pinyin", "全拼")) : nil,
+                                   illustrationHeight: compact ? 50 : 64) {
+                            KeyboardDebug.layoutChangedByUser()
+                            store.settings.keyboardLayout = layout
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                TourGroupNote(text: L("演示和输入法都用这个布局，可在 键盘 › 中文布局 更改。",
+                                      "The tour and the keyboard both use this layout. Change it under Keyboard › Chinese layout.",
+                                      "デモとキーボードの両方でこの配列を使います。キーボード › 中国語の配列 で変更できます。"))
+            }
+            .padding(.top, compact ? 14 : 22)
+            .tourEntrance(1, shown)
+            VStack(alignment: .leading, spacing: 6) {
+                TourGroupNote(text: L("5 个章节 · 14 步", "5 chapters · 14 steps", "5 章 · 14 ステップ"))
+                TourGroup {
+                    ForEach(TourChapter.allCases) { chapter in
+                        if chapter != .polish { TourRowDivider() }
+                        TourChapterRow(chapter: chapter, compact: compact) {
+                            Text(stepsLabel(chapter.stepCount)).font(.system(size: 15)).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(.top, compact ? 14 : 22)
+            .tourEntrance(2, shown)
+        }
+    }
+
+    private var buttons: some View {
+        TourButtons(primary: L("开始", "Start", "はじめる"), action: {
+            model.start(layout: store.settings.keyboardLayout, chapter: nil)
+        }, secondary: L("跳过演示", "Skip Tour", "デモをスキップ"), secondaryAction: onSkip)
+            .tourEntrance(3, shown)
     }
 }
 
@@ -860,86 +884,111 @@ private struct TourFinishedPage: View {
 
     var body: some View {
         GeometryReader { proxy in
+            // 和演示首页一样（AC6）：按高度挑的版式放不下时先退到矮屏版式，再放不下才让上面那段能滑，按钮一直在底部。
             let compact = proxy.size.height < 640
-            let setUp = WelcomeSetup.Progress(store: store).allDone(privacyAgreed: router.privacyAgreed)
-            VStack(spacing: 0) {
-                VStack(spacing: 10) {
-                    ZStack {
-                        Circle().fill(TourUI.green)
-                        TourCheckShape()
-                            .trim(from: 0, to: checkDrawn ? 1 : 0)
-                            .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
-                            .padding(compact ? 18 : 21)
-                    }
-                    .frame(width: compact ? 56 : 64, height: compact ? 56 : 64)
-                    .scaleEffect(shown || reduceMotion ? 1 : 0.4)
-                    .opacity(shown ? 1 : 0)
-                    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.62), value: shown)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.36), value: checkDrawn)
-                    Text(L("演示完成", "Tour Complete", "デモ完了"))
-                        .font(.system(size: 22, weight: .bold))
-                        .tourEntrance(1, shown)
-                    Text(setUp
-                         ? L("设置都已完成，在任何 App 中切换到飞地输入法即可使用。", "Setup is complete. Switch to Enclave in any app to use it.", "設定は完了しています。どの App でも Enclave に切り替えて使えます。")
-                         : L("还差三步：添加输入法、开启完全访问、连接 AI。打字现在就能用。",
-                             "Three steps to go: add the keyboard, turn on Full Access and connect AI. Typing works right now.",
-                             "あと 3 ステップ：キーボードの追加、フルアクセスのオン、AI の接続。入力はすぐに使えます。"))
-                        .font(.system(size: 15)).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 24)
-                        .tourEntrance(2, shown)
+            ViewThatFits(in: .vertical) {
+                if !compact { page(compact: false) }
+                page(compact: true)
+                VStack(spacing: 0) {
+                    ScrollView { content(compact: true).padding(.bottom, 8) }
+                    buttons
                 }
-                .padding(.top, compact ? 16 : 32)
-                VStack(alignment: .leading, spacing: 6) {
-                    TourGroupNote(text: L("已看完", "Completed", "見終わった章"))
-                    TourGroup {
-                        ForEach(TourChapter.allCases) { chapter in
-                            let checked = chapter.rawValue < rowsChecked
-                            if chapter != .polish { TourRowDivider() }
-                            TourChapterRow(chapter: chapter, compact: compact) {
-                                TourCheckShape()
-                                    .trim(from: 0, to: checked ? 1 : 0)
-                                    .stroke(TourUI.green, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-                                    .frame(width: 14, height: 11)
-                                    .scaleEffect(checked ? 1 : 0.8)
-                                    .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.45), value: checked)
-                            }
-                            .opacity(chapter.rawValue < rowsChecked || reduceMotion && shown ? 1 : 0)
-                            .offset(y: chapter.rawValue < rowsChecked || reduceMotion ? 0 : 12)
-                            .animation(reduceMotion ? .easeInOut(duration: 0.2) : TourUI.ease(0.45), value: rowsChecked)
-                        }
-                    }
-                    TourGroupNote(text: L("想重温某一章，可前往 设置 › 功能演示。", "To revisit a chapter, go to Settings › Feature Tour.", "章を見直すには、設定 › 機能デモ へ。"))
-                }
-                .padding(.top, compact ? 16 : 28)
-                .tourEntrance(3, shown)
-                Spacer(minLength: 8)
-                TourButtons(primary: L("开始设置", "Start Setup", "設定をはじめる"), action: onSetup,
-                            secondary: L("稍后", "Later", "あとで"), secondaryAction: onLater)
-                    .tourEntrance(4, shown)
             }
             .frame(maxWidth: PadWidth.content)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
         }
-        .onAppear {
-            DispatchQueue.main.async { shown = true }
-            Task { @MainActor in
-                if reduceMotion {
-                    checkDrawn = true
-                    rowsChecked = TourChapter.allCases.count
-                    return
+        .onAppear(perform: play)
+    }
+
+    private func page(compact: Bool) -> some View {
+        VStack(spacing: 0) {
+            content(compact: compact)
+            Spacer(minLength: 8)
+            buttons
+        }
+    }
+
+    /// 勾、标题、说明、看完的章节（按钮上面那一段）。
+    private func content(compact: Bool) -> some View {
+        let setUp = WelcomeSetup.Progress(store: store).allDone(privacyAgreed: router.privacyAgreed)
+        return VStack(spacing: 0) {
+            VStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(TourUI.green)
+                    TourCheckShape()
+                        .trim(from: 0, to: checkDrawn ? 1 : 0)
+                        .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                        .padding(compact ? 18 : 21)
                 }
-                try? await Task.sleep(nanoseconds: 300_000_000)
-                checkDrawn = true
-                try? await Task.sleep(nanoseconds: 300_000_000)
-                for count in 1...TourChapter.allCases.count {
-                    rowsChecked = count
-                    try? await Task.sleep(nanoseconds: 120_000_000)
-                }
-                try? await Task.sleep(nanoseconds: 260_000_000)
-                TourModel.haptic()
+                .frame(width: compact ? 56 : 64, height: compact ? 56 : 64)
+                .scaleEffect(shown || reduceMotion ? 1 : 0.4)
+                .opacity(shown ? 1 : 0)
+                .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.62), value: shown)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.36), value: checkDrawn)
+                Text(L("演示完成", "Tour Complete", "デモ完了"))
+                    .font(.system(size: 22, weight: .bold))
+                    .tourEntrance(1, shown)
+                Text(setUp
+                     ? L("设置都已完成，在任何 App 中切换到飞地输入法即可使用。", "Setup is complete. Switch to Enclave in any app to use it.", "設定は完了しています。どの App でも Enclave に切り替えて使えます。")
+                     : L("还差三步：添加输入法、开启完全访问、连接 AI。打字现在就能用。",
+                         "Three steps to go: add the keyboard, turn on Full Access and connect AI. Typing works right now.",
+                         "あと 3 ステップ：キーボードの追加、フルアクセスのオン、AI の接続。入力はすぐに使えます。"))
+                    .font(.system(size: 15)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
+                    .tourEntrance(2, shown)
             }
+            .padding(.top, compact ? 16 : 32)
+            VStack(alignment: .leading, spacing: 6) {
+                TourGroupNote(text: L("已看完", "Completed", "見終わった章"))
+                TourGroup {
+                    ForEach(TourChapter.allCases) { chapter in
+                        let checked = chapter.rawValue < rowsChecked
+                        if chapter != .polish { TourRowDivider() }
+                        TourChapterRow(chapter: chapter, compact: compact) {
+                            TourCheckShape()
+                                .trim(from: 0, to: checked ? 1 : 0)
+                                .stroke(TourUI.green, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                                .frame(width: 14, height: 11)
+                                .scaleEffect(checked ? 1 : 0.8)
+                                .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.45), value: checked)
+                        }
+                        .opacity(chapter.rawValue < rowsChecked || reduceMotion && shown ? 1 : 0)
+                        .offset(y: chapter.rawValue < rowsChecked || reduceMotion ? 0 : 12)
+                        .animation(reduceMotion ? .easeInOut(duration: 0.2) : TourUI.ease(0.45), value: rowsChecked)
+                    }
+                }
+                TourGroupNote(text: L("想重温某一章，可前往 设置 › 功能演示。", "To revisit a chapter, go to Settings › Feature Tour.", "章を見直すには、設定 › 機能デモ へ。"))
+            }
+            .padding(.top, compact ? 16 : 28)
+            .tourEntrance(3, shown)
+        }
+    }
+
+    private var buttons: some View {
+        TourButtons(primary: L("开始设置", "Start Setup", "設定をはじめる"), action: onSetup,
+                    secondary: L("稍后", "Later", "あとで"), secondaryAction: onLater)
+            .tourEntrance(4, shown)
+    }
+
+    private func play() {
+        DispatchQueue.main.async { shown = true }
+        Task { @MainActor in
+            if reduceMotion {
+                checkDrawn = true
+                rowsChecked = TourChapter.allCases.count
+                return
+            }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            checkDrawn = true
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            for count in 1...TourChapter.allCases.count {
+                rowsChecked = count
+                try? await Task.sleep(nanoseconds: 120_000_000)
+            }
+            try? await Task.sleep(nanoseconds: 260_000_000)
+            TourModel.haptic()
         }
     }
 }
