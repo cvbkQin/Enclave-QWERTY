@@ -186,7 +186,7 @@ extension View {
 
 /// 表单窗口和整屏两个都挂上，只让其中一个弹：不用 if / else 换着挂。padCover 挂在整个 App（RootView）上，
 /// 原来宽窄一换（分屏、台前调度改窗口宽度）整个 App 换了一棵视图，各页的 @State 全丢，编辑到一半的接口配置也丢了（0.99 复审 R3）。
-/// 弹着的时候改窗口宽度也不换样子（shownWide 记的是弹出时的）。
+/// 弹着的时候改窗口宽度也不换样子（shownWide 记的是弹出时的）；整屏弹着拉宽了，内容最宽 640 居中，不铺满（0.99 三审 N21，02 定）。
 private struct PadCoverFlag<Cover: View>: ViewModifier {
     @Binding var isPresented: Bool
     let wide: Bool
@@ -200,8 +200,9 @@ private struct PadCoverFlag<Cover: View>: ViewModifier {
             .sheet(isPresented: Binding(get: { asSheet && isPresented }, set: { isPresented = $0 }), onDismiss: onDismiss) {
                 cover().interactiveDismissDisabled()
             }
-            .fullScreenCover(isPresented: Binding(get: { !asSheet && isPresented }, set: { isPresented = $0 }),
-                             onDismiss: onDismiss, content: cover)
+            .fullScreenCover(isPresented: Binding(get: { !asSheet && isPresented }, set: { isPresented = $0 }), onDismiss: onDismiss) {
+                cover().padReadableKeepingState(wide)
+            }
             .onAppear { if isPresented { shownWide = wide } }
             .onChange(of: isPresented) { shownWide = $0 ? wide : nil }
     }
@@ -220,7 +221,9 @@ private struct PadCoverItem<Item: Identifiable, Cover: View>: ViewModifier {
             .sheet(item: Binding(get: { asSheet ? item : nil }, set: { item = $0 }), onDismiss: onDismiss) { item in
                 cover(item).interactiveDismissDisabled()
             }
-            .fullScreenCover(item: Binding(get: { asSheet ? nil : item }, set: { item = $0 }), onDismiss: onDismiss, content: cover)
+            .fullScreenCover(item: Binding(get: { asSheet ? nil : item }, set: { item = $0 }), onDismiss: onDismiss) { item in
+                cover(item).padReadableKeepingState(wide)
+            }
             .onAppear { if item != nil { shownWide = wide } }
             .onChange(of: item != nil) { shownWide = $0 ? wide : nil }
     }

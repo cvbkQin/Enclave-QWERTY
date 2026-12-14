@@ -33,7 +33,11 @@ struct PromptsSplitView: View {
         .navigationSplitViewStyle(.balanced)
         .readWidth($windowWidth)
         .tint(DashColor.ai)
-        .onAppear(perform: selectDefault)
+        .onAppear {
+            takeHandoff()
+            selectDefault()
+        }
+        .onChange(of: router.promptHandoff) { _ in takeHandoff() }
         .onChange(of: selection) { _ in dropAddedIfLeft() }
         .onChange(of: store.settings.styles.map(\.id)) { _ in keepSelectionValid() }
         .onChange(of: store.settings.answerStyles.map(\.id)) { _ in keepSelectionValid() }
@@ -135,6 +139,19 @@ struct PromptsSplitView: View {
         let new = Selection(id: style.id, answer: answer)
         selection = new
         added = new
+    }
+
+    /// 变宽前窄屏正在编辑的那条：右边直接选中它；是刚新建的就记成 added，没填就换到别的照样去掉（0.99 三审 N16，02 定）。
+    private func takeHandoff() {
+        guard let handoff = router.promptHandoff else { return }
+        router.promptHandoff = nil
+        let handed = Selection(id: handoff.id, answer: handoff.answer)
+        guard styleBinding(handed) != nil else { return }
+        if let old = added, old != handed {
+            NewPromptCleanup.dropIfBlank(old.id, answer: old.answer, settings: &store.settings)
+        }
+        added = handoff.added ? handed : nil
+        selection = handed
     }
 
     private func dropAddedIfLeft() {

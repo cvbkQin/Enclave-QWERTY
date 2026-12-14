@@ -53,6 +53,8 @@ struct AIView: View {
     /// 打开这一条的编辑页：「＋ 新建」之后、截图用（-promptsDebug）。
     @State private var debugEditing: UUID?
     @State private var editingAnswerStyle: UUID?
+    /// 「＋」刚加的那条（还开着编辑页）：变宽交给「提示词」标签时告诉它是新建的（0.99 三审 N16）。
+    @State private var addedStyle: UUID?
     /// 右上「＋」：先问加润色风格还是问答风格。
     @State private var choosesNewKind = false
 
@@ -168,10 +170,15 @@ struct AIView: View {
         } message: {
             Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。"))
         }
+        // iPad 变宽：开着的风格编辑页交给「提示词」标签，这边的编辑页清掉（0.99 三审 N16，02 定）。
+        .onChange(of: router.wideLayout) { wide in
+            if wide { handOffEditingStyle() }
+        }
         // 「＋ 新建」后没改名也没填内容就返回：这条空的不留。
         .navigationDestination(isPresented: Binding(get: { debugEditing != nil }, set: { if !$0 {
             NewPromptCleanup.dropIfBlank(debugEditing, answer: false, settings: &store.settings)
             debugEditing = nil
+            addedStyle = nil
         } })) {
             if let index = store.settings.styles.firstIndex(where: { $0.id == debugEditing }) {
                 StyleEditor(style: $store.settings.styles[index], settings: $store.settings)
@@ -180,6 +187,7 @@ struct AIView: View {
         .navigationDestination(isPresented: Binding(get: { editingAnswerStyle != nil }, set: { if !$0 {
             NewPromptCleanup.dropIfBlank(editingAnswerStyle, answer: true, settings: &store.settings)
             editingAnswerStyle = nil
+            addedStyle = nil
         } })) {
             if let index = store.settings.answerStyles.firstIndex(where: { $0.id == editingAnswerStyle }) {
                 AnswerStyleEditor(style: $store.settings.answerStyles[index], settings: $store.settings)
@@ -200,11 +208,25 @@ struct AIView: View {
             let style = StylePreset(name: NewPromptCleanup.answerName, prompt: "")
             store.settings.answerStyles.append(style)
             editingAnswerStyle = style.id
+            addedStyle = style.id
         } else {
             let style = StylePreset(name: NewPromptCleanup.polishName, prompt: "")
             store.settings.styles.append(style)
             debugEditing = style.id
+            addedStyle = style.id
         }
+    }
+
+    /// iPad 变宽（分屏、台前调度拉宽）时窄屏的风格编辑页开着：交给「提示词」标签右边接着编辑，这边的清掉。
+    /// 原来留在「接口」标签里，「提示词」标签右边是默认风格；新建的空风格也一直留在列表里（0.99 三审 N16，02 定）。
+    /// 先清 id 再清页面：返回时那段「空的去掉」不会再跑，空的交给「提示词」标签管。
+    private func handOffEditingStyle() {
+        let editing = debugEditing.map { (id: $0, answer: false) } ?? editingAnswerStyle.map { (id: $0, answer: true) }
+        guard let editing else { return }
+        router.promptHandoff = AppRouter.PromptHandoff(id: editing.id, answer: editing.answer, added: editing.id == addedStyle)
+        debugEditing = nil
+        editingAnswerStyle = nil
+        addedStyle = nil
     }
 
     /// 键盘「去开启」：切到问答页，滚到「联网搜索」。

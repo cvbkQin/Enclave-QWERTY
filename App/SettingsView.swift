@@ -179,7 +179,7 @@ struct SettingsView: View {
         case .privacyPolicy: PrivacyPolicyView()
         case .licenses: LicensesView()
         case .diagnostics: DiagnosticsView()
-        case .feedback: FeedbackFormView()
+        case .feedback: FeedbackFormView(draft: .settings)
         case .backup: BackupView()
         case .tour: TourChaptersView()
         }
@@ -874,7 +874,7 @@ struct KeyboardTab: View {
                         case .touch: TouchCalibrationView()
                         }
                     }
-                    .padReadable(router.wideLayout)
+                    .padReadableKeepingState(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictGroupPage.self) { group in
                     Group {
@@ -883,18 +883,18 @@ struct KeyboardTab: View {
                         case .imported: ImportedDictsView()
                         }
                     }
-                    .padReadable(router.wideLayout)
+                    .padReadableKeepingState(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
                     if page.family == "game" {
                         // 游戏词库自己限宽：分类一排在 iPad 上可以比列表宽（iPad 交接说明第 103 条）。
                         GameDictsView()
                     } else {
-                        FamilyDictsView(family: page.family).padReadable(router.wideLayout)
+                        FamilyDictsView(family: page.family).padReadableKeepingState(router.wideLayout)
                     }
                 }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
-                    ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
+                    ExtDictDetailView(id: page.id).padReadableKeepingState(router.wideLayout)
                 }
         }
         // 没同意隐私政策时点了下载、更新在线词库和整句模型，检查更新（bug #56）：和接口页「用 AI 之前，先同意隐私政策」一样的提示（02 对过文字）。
