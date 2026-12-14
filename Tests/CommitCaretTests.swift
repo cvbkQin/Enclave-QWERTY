@@ -62,10 +62,17 @@ final class CommitCaretTests: XCTestCase {
         XCTAssertFalse(caret.isAtCaret(before: "我说你好", after: "别的", selected: ""))
     }
 
-    /// 系统给的光标前比上屏的字还短：给的这截是它的后半截就算。
-    func testShortBeforeWindow() {
+    /// 0.99 复审 R2：输入框里有「好」、光标在开头，上屏「好好」→「好好|好」，再点到第一个「好」后面 →「好|好好」。
+    /// 光标前「好」是「好好」的后半截、光标后「好好」以「好」开头：光标前放宽的话会认成还在原处，撤回纠错在新位置删字。
+    func testTappedNearStartWithRepeatedWord() {
+        let caret = CommitCaret(text: "好好", after: "好")
+        XCTAssertFalse(caret.isAtCaret(before: "好", after: "好好", selected: ""))
+        XCTAssertTrue(caret.isAtCaret(before: "好好", after: "好", selected: ""))
+    }
+
+    /// 光标前要以上屏的字结尾，系统给得比它还短也不算。
+    func testShortBeforeWindowNotAccepted() {
         let caret = CommitCaret(text: "一整句很长的话", after: "")
-        XCTAssertTrue(caret.isAtCaret(before: "长的话", after: "", selected: ""))
-        XCTAssertFalse(caret.isAtCaret(before: "别的话", after: "", selected: ""))
+        XCTAssertFalse(caret.isAtCaret(before: "长的话", after: "", selected: ""))
     }
 }

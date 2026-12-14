@@ -170,12 +170,38 @@ final class FieldSpanTests: XCTestCase {
 
     // MARK: - 替换前读那段前后（0.99 审查 B3）
 
-    /// 短文本整段读：那段前后都没有字（输入框开头、末尾），撤销要光标前正好是写进去的字、光标后没有字。
-    func testAroundOfWholeField() {
+    /// 系统给的光标前后那截被整段读掉：不知道是不是到了输入框开头、末尾（系统常常只给到本段），都记成不知道（0.99 复审 R1）。
+    func testAroundOfWholeWindowIsUnknown() {
         let span = FieldSpan(before: "前面的字。要改的一句", after: "光标后", longText: false)
         let around = span.around(before: "前面的字。要改的一句", after: "光标后")
-        XCTAssertEqual(around, FieldSpan.Around(before: "", after: ""))
+        XCTAssertEqual(around, FieldSpan.Around(before: nil, after: nil))
         XCTAssertTrue(follows("改好的", around, before: "改好的", after: ""))
+        XCTAssertFalse(follows("改好的", around, before: "改好的再打", after: ""))
+    }
+
+    /// 0.99 复审 R1：多段文字，系统只给本段（光标前「第一」、光标后「段。」，后面其实还有「\n第二段。」）。
+    /// 替换完系统给多了（带上第二段）：撤销照样能点，下一次替换照样对得上。
+    func testAroundInMultiParagraphField() {
+        let span = FieldSpan(before: "第一", after: "段。", longText: false)
+        XCTAssertTrue(span.matches(before: "第一", after: "段。"))
+        let around = span.around(before: "第一", after: "段。")
+        XCTAssertNil(around.before)
+        XCTAssertNil(around.after)
+        XCTAssertTrue(follows("改好的一段。", around, before: "前一段。\n改好的一段。", after: "\n第二段。"))
+        XCTAssertTrue(follows("改好的一段。", around, before: "改好的一段。", after: ""))
+        let written = FieldSpan(written: "改好的一段。", atEnd: around.after == "")
+        XCTAssertTrue(written.matches(before: "改好的一段。", after: "\n第二段。"))
+    }
+
+    /// 系统给的光标前后本来就是空的：才算输入框开头、末尾。
+    func testAroundAtRealEdges() {
+        let span = FieldSpan(before: "", after: "", longText: false)
+        XCTAssertEqual(span.around(before: "", after: ""), FieldSpan.Around(before: "", after: ""))
+        let end = FieldSpan(before: "整段。", after: "", longText: false)
+        let around = end.around(before: "整段。", after: "")
+        XCTAssertNil(around.before)
+        XCTAssertEqual(around.after, "")
+        XCTAssertFalse(follows("改好。", around, before: "改好。", after: "后来打的"))
     }
 
     /// 长文本光标在句中：只读光标前几句整句，那段前面、光标后的字都记下（用改之前读到的，不在改完后再读）。
