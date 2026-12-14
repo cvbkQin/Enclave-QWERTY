@@ -353,6 +353,12 @@ extension KeyboardModel {
         }
         lastRunPin = nil
         if aiRow != nil { aiRow = nil }
+        // 卡上是帮回写的一版、识意框写了要求（bug #65）：照要求重写这条回复、回同一句，和写了要求点润色一样（HR1 第 3 条）；
+        // 原来走识意自己判断，输入框是空的，就把要求本身当原文改写成了「AI 改写」。
+        if askRewritesReply {
+            startHelpReply()
+            return
+        }
         askTapped(nil)
     }
 

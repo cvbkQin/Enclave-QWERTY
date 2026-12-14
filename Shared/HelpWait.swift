@@ -30,6 +30,14 @@ struct HelpWait: Equatable {
         return current
     }
 
+    /// 点识意（识意框右边的「确认」、识意回车）要不要当帮回重写（bug #65，cvbk 12-14「对上面的帮回提要求，保持在帮回的模式下继续修改」）：
+    /// 卡上是帮回写的一版、识意框写了要求，就照要求重写这条回复，回同一句，不再让模型自己判断改写还是问答
+    /// （输入框常常是空的，原来就把要求本身当原文改写了）。正在改卡、改完会记成新的一版的不算：那一版不是帮回写的，照常识意。
+    /// 想问问题点「问答」。
+    static func askRewritesReply(currentIsReply: Bool, request: String, cardEditAppends: Bool) -> Bool {
+        currentIsReply && !cardEditAppends && !request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// 要不要先等（HW1 第 1 条）：开新的一句、识意框空着才等；再点帮回重写、识意框已经有要求都马上回。
     static func waitsBeforeReply(again: Bool, request: String) -> Bool {
         !again && request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
