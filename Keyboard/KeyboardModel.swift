@@ -1839,8 +1839,16 @@ final class KeyboardModel: ObservableObject {
             typing.park(unchecked: unchecked)
             replyTypingParked = true
         } else {
-            // 退后台时也一样：可能已经发出去了，不存空串的摘要，离开（AD1、AF1）。
-            typing.leaveIfMaybeSent()
+            // 退后台时也一样：可能已经发出去了，不存空串的摘要（AD1、AF1）。但只把盘上那份写成离开，内存里的不动（#289 AG1）：
+            // 拉下控制中心、通知中心、来电、多任务切换也走这里，键盘还开着，回来接着打还要跟着帮回（原来内存里的也离开了）。
+            // 键盘进程被回收的话，弹出时读的是盘上那份；没被回收，下次收起、退后台时照内存里的写回。
+            var stored = typing
+            stored.leaveIfMaybeSent()
+            if stored.left, !typing.left {
+                Self.replyTyping = typing
+                if !ReplyTyping.update(stored) { Self.replyTyping = nil }
+                return
+            }
         }
         Self.replyTyping = typing
         persistReplyTyping(typing)
@@ -1877,18 +1885,14 @@ final class KeyboardModel: ObservableObject {
     /// 拿现在的框比一次。系统这一次没给编号、框里有字，而帮回时那个框有编号（键盘开着时换到了不给编号的框，搜索框之类）：
     /// 只认和认过的一模一样的，这期间打的字不拿来配（AB2：原来拿帮回时那个框的起点去配，搜索框里打的字被当成意思）。
     /// 帮回那个框不给编号、这一次却给了编号（AE2）：多半是换到了给编号的框，不比（说不准），也不收这个编号，在那边打的、删的不算；
-    /// 回到不给编号的框再接着比。框里有字、正好是认过的那截，又没有在那边打、删的字：是同一个框后来才给编号，收下（AF2：原来比上了
-    /// 就收，AE2 一律不收，同一个框弹出时没给编号、之后才给的就一直灰）。
+    /// 回到不给编号的框再接着比。同一个框后来才给编号的也不收，这一次弹出期间灰着（#289 AG2：按内容分不出是不是换了框，
+    /// 没编号的聊天里留着「好的」、到给编号的聊天里也打「好的」，摘要就对上了；真机上也没见过后来才给编号的）。
     /// 可能已经发出去了（AD1）第一次认出来时，盘上那份马上写成离开：键盘进程被系统杀掉的话，弹出时不会拿开始那一刻的空串摘要
     /// 对上空框（AE1 复审顺手）。内存里的照常，系统慢一拍、配上了还接着认，那时再写回（#288 复审顺手）。
     private func compareReplyTyping(_ typing: inout ReplyTyping, field: ReplyTyping.Field) -> Bool {
         if replyTypingFieldUnknown(typing) {
-            guard typing.acceptsLateDocument(field) else {
-                typing.dropAwayTyping(resume: false)
-                return false
-            }
-            typing.document = hostDocumentLive
-            typing.dropAwayTyping(resume: true)
+            typing.dropAwayTyping(resume: false)
+            return false
         }
         if typing.document != nil, hostDocumentLive == nil, !field.isBlank { return typing.recognizes(field) }
         let wasSent = typing.maybeSent

@@ -2,7 +2,7 @@ import CryptoKit
 import XCTest
 
 /// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
-/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4、#286 AD1、#287 AE1、#288 AF1、AF2）：
+/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8、#284 AC1、AC3、AC4、#286 AD1、#287 AE1、#288 AF1、#289 AG1）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -289,59 +289,19 @@ final class ReplyTypingTests: XCTestCase {
         undone.park(unchecked: true)
         XCTAssertFalse(undone.left)
 
-        // 退后台：打的字没比到，离开；比到了的不离开。
+        // 退后台：打的字没比到，盘上那份离开；键盘还开着（控制中心、来电），内存里的照常接着认（AG1）。比到了的不离开。
         var background = typing(seen: "")
         background.noteTyped("好的")
-        background.leaveIfMaybeSent()
-        XCTAssertTrue(background.left)
+        var stored = background
+        stored.leaveIfMaybeSent()
+        XCTAssertTrue(stored.left)
+        XCTAssertFalse(background.left)
+        XCTAssertTrue(background.check("好的"))
         var matched = typing(seen: "")
         matched.noteTyped("好的")
         XCTAssertTrue(matched.check("好的"))
         matched.leaveIfMaybeSent()
         XCTAssertFalse(matched.left)
-    }
-
-    /// AE2、AF2：帮回框不给编号、键盘开着时这一次给了编号：框里有字、正好是认过的那截（或认过的再加上给编号前打的），
-    /// 又没有给编号以后打、删的字，才算同一个框后来才给编号；空框、换过去以后打了字、对不上的都不收。
-    func testLateDocument() throws {
-        var same = typing(seen: "改到周五")
-        same.document = nil
-        same.leftField()
-        XCTAssertTrue(same.acceptsLateDocument("改到周五"))
-        XCTAssertFalse(same.acceptsLateDocument("别的聊天"))
-
-        // 打了字以后系统才给编号：给编号前打的还没比到，也算。
-        var typedFirst = typing(seen: "改到周五")
-        typedFirst.document = nil
-        typedFirst.noteTyped("晚")
-        typedFirst.leftField()
-        XCTAssertTrue(typedFirst.acceptsLateDocument("改到周五晚"))
-
-        // 给了编号以后打、删的字：可能是换到了别的框，不收。
-        var typedAfter = typing(seen: "改到周五")
-        typedAfter.document = nil
-        typedAfter.leftField()
-        typedAfter.noteTyped("晚")
-        XCTAssertFalse(typedAfter.acceptsLateDocument("改到周五晚"))
-        var deletedAfter = typing(seen: "改到周五")
-        deletedAfter.document = nil
-        deletedAfter.leftField()
-        deletedAfter.noteDeleted(1)
-        XCTAssertFalse(deletedAfter.acceptsLateDocument("改到周五"))
-
-        // 两个空框（AE2）。
-        var blank = typing(seen: "")
-        blank.document = nil
-        blank.leftField()
-        XCTAssertFalse(blank.acceptsLateDocument(""))
-
-        // 收起再弹出时没给编号、对上了摘要（Z4），之后才给编号。
-        var parked = typing(seen: "改到周五")
-        parked.document = nil
-        parked.park()
-        let stored = try JSONDecoder().decode(ReplyTyping.self, from: JSONEncoder().encode(parked))
-        XCTAssertTrue(stored.acceptsLateDocument("改到周五"))
-        XCTAssertFalse(stored.acceptsLateDocument(""))
     }
 
     /// AB1：回车后接着打的字：换段后系统只给新的一段、单行框回车什么都不加，都还在帮回里（回车不算跳过的字）。

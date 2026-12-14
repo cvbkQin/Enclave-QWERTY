@@ -241,15 +241,6 @@ struct ReplyTyping: Equatable {
         if resume { self.away = nil }
     }
 
-    /// 帮回那个框不给编号、键盘开着时系统这一次给了编号（AE2、#288 AF2）：同一个框先不给、后给的，框里有字、正好是认过的
-    /// （和弹出时一样严，matchesExactly），又没有在给了编号以后打、删的字（away），才算原来那个框，收下这个编号。
-    /// 两个空框编号不同的（AE2）、换过去以后打了字的都不收。
-    func acceptsLateDocument(_ field: Field) -> Bool {
-        guard !left, !field.isBlank else { return false }
-        if let away, typed.count > away.typed || deleted > away.deleted { return false }
-        return matchesExactly(field)
-    }
-
     /// 从这一截接着认：之前打的字、删的字都在里面了。
     private mutating func adopt(_ field: Field) -> Bool {
         seen = field
