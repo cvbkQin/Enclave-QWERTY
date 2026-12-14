@@ -98,15 +98,21 @@ struct ReplyTyping: Equatable {
     /// 键盘收起：内存里的字换成摘要，下次弹出拿输入框和它比。unchecked：收起前这一下没比成（见 pending）。
     mutating func park(unchecked: Bool = false) {
         guard !left else { return }
-        // 可能已经发出去了（AD1）：不存空串的摘要，弹出时空框会和它对上、又认回帮回里。
-        // 认过的是空框、打的字（回车不算）还没比到就收起了（#287 复审：发出后 0.15 秒内又打拼音、再退出，没比成）也一样。
-        if maybeSent || (seen?.isBlank == true && Self.visibleCount(typed) > 0) {
-            leave()
-            return
-        }
+        leaveIfMaybeSent()
+        if left { return }
         if unchecked, seen != nil, !typed.isEmpty || deleted > 0 { pending = true }
         if let seen { digest = Self.digest(seen.text) }
         forgetText()
+    }
+
+    /// 键盘收起、退后台时：可能已经发出去了（AD1），或者认过的是空框、打的字（回车不算）比删的多却还没比到
+    /// （#287 复审：发出后 0.15 秒内又打拼音、再退出，没比成），离开：不存空串的摘要，弹出时空框会和它对上、又认回帮回里。
+    /// 在别的框里打的、删的不算，先退回到离开那一刻；和 check 一样拿删的字数比（#288 AF1：原来别的框里搜一下再收起也离开，
+    /// 打一个字又删掉的收起时离开、比的时候却接着认；退后台没有这一条）。
+    mutating func leaveIfMaybeSent() {
+        guard !left else { return }
+        dropAwayTyping(resume: false)
+        if maybeSent || (seen?.isBlank == true && Self.visibleCount(typed) > deleted) { leave() }
     }
 
     private mutating func forgetText() {
@@ -233,6 +239,15 @@ struct ReplyTyping: Equatable {
         if typed.count > away.typed { typed = String(typed.prefix(away.typed)) }
         if deleted > away.deleted { deleted = away.deleted }
         if resume { self.away = nil }
+    }
+
+    /// 帮回那个框不给编号、键盘开着时系统这一次给了编号（AE2、#288 AF2）：同一个框先不给、后给的，框里有字、正好是认过的
+    /// （和弹出时一样严，matchesExactly），又没有在给了编号以后打、删的字（away），才算原来那个框，收下这个编号。
+    /// 两个空框编号不同的（AE2）、换过去以后打了字的都不收。
+    func acceptsLateDocument(_ field: Field) -> Bool {
+        guard !left, !field.isBlank else { return false }
+        if let away, typed.count > away.typed || deleted > away.deleted { return false }
+        return matchesExactly(field)
     }
 
     /// 从这一截接着认：之前打的字、删的字都在里面了。
