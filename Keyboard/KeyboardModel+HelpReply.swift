@@ -62,7 +62,9 @@ extension KeyboardModel {
         let board = UIPasteboard.general
         let stored = Self.storedCopy
         let now = Date()
-        let copy = HelpCopy.observe(stored, count: board.changeCount, hasStrings: board.hasStrings, now: now, lookedAt: Self.previousLook())
+        let count = board.changeCount
+        let copy = HelpCopy.observe(stored, count: count, hasStrings: board.hasStrings, now: now, lookedAt: Self.previousLook(),
+                                    own: OwnCopy.isOwn(count))
         noteClipboardLook(now: now)
         if copy != stored { Self.storedCopy = copy }
         if copy.suits == nil, !copy.used, Date() < copy.expires {
@@ -126,9 +128,19 @@ extension KeyboardModel {
         if helpPending != value { helpPending = value }
     }
 
-    /// 帮回写好了：这份复制算用过。
+    /// 剪贴板里编号 count 的这一份像不像别人发来的新一句（帮回后「又复制了别的话」用，和帮回键的认法对齐，0.99 复审 #279 Y11）：
+    /// 飞地自己复制的不算；帮回键看过的照它的结论（用过的、链接或纯数字不算，还没看出来的算）；没看过的（帮回键关着）有文字就算。
+    func clipboardLooksNew(_ count: Int) -> Bool {
+        guard !OwnCopy.isOwn(count) else { return false }
+        if let copy = Self.storedCopy, copy.count == count { return !copy.used && copy.suits != false }
+        return UIPasteboard.general.hasStrings
+    }
+
+    /// 帮回写好了：这份复制算用过。存着的已经是更新的一份（生成期间又复制了别的话）就不碰它（0.99 复审 #279 Y9）。
     func markHelpCopyUsed(count: Int) {
-        guard var copy = Self.storedCopy, copy.count == count else {
+        let stored = Self.storedCopy
+        if HelpCopy.keepsNewer(stored, than: count) { return }
+        guard var copy = stored, copy.count == count else {
             Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
             setHelpPending(false)
             return
@@ -139,8 +151,10 @@ extension KeyboardModel {
     }
 
     /// 键盘自己写了剪贴板（复制结果、分词复制、复制一条记录）：不算新复制的内容，也不是待回的复制。
+    /// 记进 OwnCopy：别的 App 里的键盘、帮回后「又复制了别的话」的判断也都认得它是自己复制的（用户 12-14：复制帮回内容不做帮回识别）。
     func noteOwnCopy() {
         let count = UIPasteboard.general.changeCount
+        OwnCopy.note(count)
         ClipboardHistory.lastChangeCount = count
         if clipboardHasNew { clipboardHasNew = false }
         Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
@@ -235,8 +249,10 @@ extension KeyboardModel {
         var message = given?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var changeCount: Int?
         var again = false
+        // 又复制了别的话不回卡上的旧消息：帮回键亮着，或帮回这一版出来以后剪贴板换过（帮回键关着、过了 60 秒也算，0.99 复审 #279 Y2）。
         if given == nil, !cardEditAppends,
-           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource,
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending || copiedSinceReply,
+                                             current: session?.currentReplySource,
                                              onCard: onCard) {
             message = source.message
             again = true

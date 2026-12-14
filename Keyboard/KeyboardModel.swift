@@ -37,7 +37,7 @@ final class KeyboardModel: ObservableObject {
     /// 帮回这一版出来以后输入框里的字（U3，见 ReplyTyping）。放在实例外面：键盘收起再弹出，系统多半新建 model，
     /// 记号还要在（0.99 复审 #278 X1）；键盘进程被系统回收过的，第一次用到时从收起时存的那份读回来。
     static var replyTyping: ReplyTyping? = ReplyTyping.load()
-    /// 经键盘改了输入框以后，排着稍后重算卡的灰亮（连按只排一次，X11）。
+    /// 经键盘改了输入框以后，排着稍后重算卡的灰亮（0.15 秒内只排一次，X11）。
     private var cardLookQueued = false
     /// 键盘里要去 App 某一页时（出错卡「去设置」、隐私政策、添加风格、联网「去开启」）：顶上提示 5 秒，写明去 App 的哪一页。
     /// 键盘扩展不能打开别的 App（审核指南 4.4.1），也不能调私有接口去拉起（2.5.1），见 05 上架风险报告高 1。
@@ -187,6 +187,8 @@ final class KeyboardModel: ObservableObject {
         didSet {
             if aiExpanded != oldValue { markScreen() }
             if aiExpanded { unseenResult = false }
+            // 收着时经键盘打的字不重算卡的灰亮（queueCardLook），展开时补算一次（0.99 复审 #279 Y10）。
+            if aiExpanded, !oldValue { refreshCardLook() }
             if aiExpanded != oldValue {
                 hostFocused = false
                 askFocusedAt = Date()
@@ -1428,7 +1430,7 @@ final class KeyboardModel: ObservableObject {
                     self.resultUses = []
                     self.resultStale = false
                     // 帮回这一版出来了：从这一刻起在这个键盘上打的字算「我想说的意思」（U3）。
-                    self.markReplyTyping(reply != nil ? updated : nil)
+                    self.markReplyTyping(reply != nil ? updated : nil, copyCount: reply?.changeCount)
                     SessionStore.save(updated)
                     // 帮回过一次，这份复制就算用过：识意框的按钮收起，润色键变回紫色、logo 变回 ✨。
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
@@ -1769,11 +1771,17 @@ final class KeyboardModel: ObservableObject {
     /// （用户：只要还是基于帮回的这句话，就还维持在帮回这里，除非有新的复制，或者识别到别的内容）。
     /// 粘贴进来的、换了聊天、AI 替换插入进去的都不算（「别的内容」）。原来（T2）一律当别的话，卡变灰，要求改的是这几个字。
     /// 怎么认见 ReplyTyping（比内容，不数按键）。session：刚出的帮回这一版所在的会话；nil 是不再记（出的不是帮回）。
-    func markReplyTyping(_ session: EditSession?) {
+    /// copyCount：回新复制的一句时那份复制的编号。剪贴板的起点按请求发出时算（0.99 复审 #279 Y7）：回新复制的一句是那份复制；
+    /// 回同一句（中间没有新复制才会回同一句）接着上一版帮回的起点。原来按结果出来那一刻记，等待、生成期间复制的话被当成旧的，
+    /// 之后回车、润色还改回旧消息的那条（回错人）。
+    func markReplyTyping(_ session: EditSession?, copyCount: Int? = nil) {
         if let session {
+            let previous = Self.replyTyping.flatMap {
+                $0.startedAt == session.startedAt && $0.original == session.original ? $0.changeCount : nil
+            }
             Self.replyTyping = ReplyTyping(startedAt: session.startedAt, original: session.original, index: session.currentIndex,
                                            document: hostDocumentID, seen: hostFieldText(),
-                                           changeCount: UIPasteboard.general.changeCount)
+                                           changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
         } else {
             Self.replyTyping = nil
         }
@@ -1831,9 +1839,12 @@ final class KeyboardModel: ObservableObject {
 
     /// 帮回这一版出来以后又复制了别的话（剪贴板 changeCount 变了，不是自己复制、也不是贴进识意框的）：离开帮回（X2）。
     /// 原来只看帮回键的待回复制（60 秒内、开关开着才有），过了 60 秒、键盘关着时复制的都还接着回旧消息。
+    /// 认法和帮回键对齐（0.99 复审 #279 Y11）：飞地自己复制的（App 历史页里复制的也算，OwnCopy）、没有文字的（图片之类）、
+    /// 系统看出是链接或纯数字的（验证码、单号）都不算；不看 60 秒，隔多久复制的都算。
     var copiedSinceReply: Bool {
-        guard let typing = Self.replyTyping, replyTypingApplies(typing), let count = typing.changeCount else { return false }
-        return UIPasteboard.general.changeCount != count
+        guard let typing = Self.replyTyping, replyTypingApplies(typing), let start = typing.changeCount else { return false }
+        let count = UIPasteboard.general.changeCount
+        return count != start && clipboardLooksNew(count)
     }
 
     /// 自己复制的、贴进识意框当要求的：不算又复制了别的话，记号跟上。
@@ -2032,6 +2043,7 @@ final class KeyboardModel: ObservableObject {
         resultUse = nil
         resultUses.remove(edit.use)
         updateUndoState(verify: false)
+        queueCardLook()
     }
 
     func redo() {
@@ -2050,6 +2062,7 @@ final class KeyboardModel: ObservableObject {
         resultUse = edit.use
         resultUses.insert(edit.use)
         updateUndoState(verify: false)
+        queueCardLook()
     }
 
     /// 删掉光标前的 old，再写入 new。
@@ -2143,6 +2156,7 @@ final class KeyboardModel: ObservableObject {
         redoStack.removeAll()
         updateUndoState(verify: false)
         focusHostAfterResult()
+        queueCardLook()
     }
 
     /// 历史页标「已替换」「已插入」：记在会话里正在显示的这一版上；撤销时去掉。
@@ -2183,15 +2197,19 @@ final class KeyboardModel: ObservableObject {
         queueCardLook()
     }
 
-    /// 经键盘改了输入框（打字、删字、回车、插入）：稍后按现在的输入框重算卡的灰亮。系统不一定为键盘自己写的字发文字变动，
-    /// 原来卡的样子只在系统通知时更新，和回车、润色现读输入框走的路可能不一致（0.99 复审 #278 X11）。
-    /// 卡上没有结果时不排；连着打字 0.15 秒内只算一次，不压在按键上。
-    private func queueCardLook() {
-        guard !cardLookQueued, session?.current != nil else { return }
+    /// 经键盘改了输入框（打字、删字、回车、分词插入，AI 的替换、插入、撤销、重做）：稍后按现在的输入框重算卡的灰亮。
+    /// 系统不一定为键盘自己写的字发文字变动，原来卡的样子只在系统通知时更新，和回车、润色现读输入框走的路可能不一致
+    /// （0.99 复审 #278 X11、#279 Y8：撤销以后卡看着亮，回车却不走帮回）。
+    /// 只在看得到卡（回答卡展开着）、重算可能改样子时读输入框（#279 Y10）：卡上这一版用过了（替换、插入、复制过）一直是灰的，
+    /// 不是帮回版、已经灰了的也不再读，那两种等系统通知；展开时补算一次（aiExpanded）。0.15 秒内只排一次，不压在按键上。
+    func queueCardLook() {
+        guard !cardLookQueued, aiExpanded, session?.current != nil else { return }
         cardLookQueued = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             guard let self else { return }
             self.cardLookQueued = false
+            guard self.aiExpanded, let session = self.session, !self.currentResultUsed,
+                  session.currentIsReply || !self.resultStale else { return }
             self.refreshCardLook()
         }
     }

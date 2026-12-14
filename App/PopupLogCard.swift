@@ -41,7 +41,7 @@ struct PopupLogCard: View {
             }
             HStack(spacing: 16) {
                 Button(copied ? "已复制" : "复制全部") {
-                    UIPasteboard.general.string = PopupLog.report(recent: recent, kept: kept)
+                    AppClipboard.copy(PopupLog.report(recent: recent, kept: kept))
                     copied = true
                 }
                 .disabled(recent.isEmpty && kept.isEmpty)

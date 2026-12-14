@@ -1017,7 +1017,9 @@ struct ResultCard: View {
         if model.isRunning { return .running }
         if model.stoppedAnswer != nil { return .fresh }
         if model.session?.current != nil {
-            return model.resultUse != nil || model.resultStale ? .faded : .fresh
+            // 用过了就变灰：替换、插入过（键盘重新弹出也算），用卡上的复制图标复制过也算（用户 12-14 定 W5：复制了多半是拿去别处粘贴）。
+            // 和识意、润色怎么接着走（currentResultUsed）一致，原来复制过、重新弹出后卡还是亮的，看着还能接着改。
+            return model.currentResultUsed || model.resultStale ? .faded : .fresh
         }
         return .hint(model.notice)
     }
