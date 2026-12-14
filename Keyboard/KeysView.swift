@@ -110,13 +110,18 @@ struct KeysView: View {
                 .opacity(words ? 0 : 1)
                 .scaleEffect(words && !reduceMotion ? WordPanelMotion.keysScale : 1, anchor: .top)
                 .animation(keysMotion, value: words)
+                // 4 行卡打开面板时按键区往上长 wordPanelExtra（bug #66）：按键往下挪同样多，留在原地淡出、收起时原地回来，
+                // 不跟着按键区顶边上下滑、收起时底下不露空（0.99 复审 #291 AH1）。挂在 .animation 外面，和按键区变高走同一个动画。
+                .offset(y: model.wordPanelExtra)
                 .allowsHitTesting(!words)
                 if words {
-                    // 面板底和边框像展开整页候选那样从上往下拉开、往上卷回去（CandidateReveal，动画在 openWordPanel、closeWordPanel）。
+                    // 面板底和边框像展开整页候选那样从上往下拉开、往上卷回去（CandidateReveal）。动画挂在过渡上：
+                    // 减弱动态效果时 openWordPanel、closeWordPanel 不带动画（布局直接到位），面板照样淡入淡出。
                     WordPanel(model: model)
                         .frame(width: geo.size.width, height: geo.size.height)
-                        .transition(reduceMotion ? AnyTransition.opacity
-                                    : AnyTransition.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1)))
+                        .transition(reduceMotion ? AnyTransition.opacity.animation(WordPanelMotion.fade)
+                                    : AnyTransition.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1))
+                                        .animation(WordPanelMotion.reveal))
                         .allowsHitTesting(model.wordPanelLeaving == nil && !model.wordPanelCollapsing)
                 }
             }
