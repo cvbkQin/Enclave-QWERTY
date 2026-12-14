@@ -25,17 +25,24 @@ struct HelpWait: Equatable {
 
     /// 再点帮回回哪句（HR1 第 2 条）：回答卡展开、卡上是帮回写的一版、又没有新的待回复制时，用这一版记下的原话，不读剪贴板；
     /// 中间又复制了别的话（帮回键重新亮起），或者卡收着（看不到这一版），就是 nil，照常读剪贴板。
-    static func againSource(expanded: Bool, pending: Bool, current: EditSession.ReplySource?) -> EditSession.ReplySource? {
-        guard expanded, !pending else { return nil }
+    /// onCard：写了要求点识意、点润色，接着改卡上这一版（见 requestRewritesReply）：有新的待回复制也回这一版的原话。
+    /// 原来读剪贴板，回的是新复制的那段（0.99 复审 #275 T1：复制了「晚上5点 万象城见」贴进识意框当要求，回的是它）。
+    static func againSource(expanded: Bool, pending: Bool, current: EditSession.ReplySource?,
+                            onCard: Bool = false) -> EditSession.ReplySource? {
+        guard expanded, onCard || !pending else { return nil }
         return current
     }
 
-    /// 点识意（识意框右边的「确认」、识意回车）要不要当帮回重写（bug #65，cvbk 12-14「对上面的帮回提要求，保持在帮回的模式下继续修改」）：
-    /// 卡上是帮回写的一版、识意框写了要求，就照要求重写这条回复，回同一句，不再让模型自己判断改写还是问答
-    /// （输入框常常是空的，原来就把要求本身当原文改写了）。正在改卡、改完会记成新的一版的不算：那一版不是帮回写的，照常识意。
-    /// 想问问题点「问答」。
-    static func askRewritesReply(currentIsReply: Bool, request: String, cardEditAppends: Bool) -> Bool {
-        currentIsReply && !cardEditAppends && !request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    /// 识意框写了要求，点识意（识意框右边的「确认」、识意回车）、点润色要不要当帮回重写这条回复、回同一句
+    /// （HR1 第 3 条；bug #65，cvbk 12-14「对上面的帮回提要求，保持在帮回的模式下继续修改」）：
+    /// 卡上是帮回写的一版、这一版还「活着」（live，见 KeyboardModel.cardResultLive）、帮回能用、写了要求才算。
+    /// 不算的照常识意、润色（0.99 复审 #275）：卡变灰了（输入框换成了别的话、这一版替换插入过甚至发出去了，T2、T4），
+    /// 卡上是「已停止」的回答、出错信息（T3），润色关了、用不了（帮回走润色接口，bug #34，T5），
+    /// 正在改卡、改完会记成新的一版（那一版不是帮回写的）。想问问题点「问答」。
+    static func requestRewritesReply(currentIsReply: Bool, live: Bool, available: Bool, request: String,
+                                     cardEditAppends: Bool) -> Bool {
+        currentIsReply && live && available && !cardEditAppends
+            && !request.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// 要不要先等（HW1 第 1 条）：开新的一句、识意框空着才等；再点帮回重写、识意框已经有要求都马上回。

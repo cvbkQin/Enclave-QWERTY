@@ -27,8 +27,13 @@ final class KeyboardModel: ObservableObject {
     /// 替换后卡片底部的一行提示：只替换了读到的一段 / 输入框改过了没替换。4 秒后消失。
     @Published private(set) var replaceNote: ReplaceNote?
     enum ReplaceNote { case partial, mismatch }
-    /// 发给 AI 的那段输入框文字在哪（不是选中时）。替换照它删，不在按替换时重算。
-    private var readSpan: FieldSpan?
+    /// 发给 AI 的那段输入框文字在哪（选中时是选中的字）。替换照它删，不在按替换时重算。
+    private var readSpan: FieldSpan? { didSet { readSpanTyped = hostTyped } }
+    /// 记下 readSpan 那一刻的 hostTyped：之后又打过字，替换前核对从严（0.99 复审 S2，见 FieldSpan.precedes）。
+    private var readSpanTyped = 0
+    /// 经键盘打进对方输入框的净字数（上屏加、退格减，回车也算），只用来比较「记下以后又打过字没有」（0.99 复审 S2）。
+    /// AI 替换、插入、撤销、重做自己写的字不算。
+    private(set) var hostTyped = 0
     /// 键盘里要去 App 某一页时（出错卡「去设置」、隐私政策、添加风格、联网「去开启」）：顶上提示 5 秒，写明去 App 的哪一页。
     /// 键盘扩展不能打开别的 App（审核指南 4.4.1），也不能调私有接口去拉起（2.5.1），见 05 上架风险报告高 1。
     @Published private(set) var appHint: AppPlace?
@@ -1761,7 +1766,8 @@ final class KeyboardModel: ObservableObject {
             // 记下读的是选中的那段：之后取消了选中再点「替换」，光标要还停在那段后面才替换，对不上报「对不上」。
             // 原来记成没读过，替换时在光标处现算一段，选中改写的结果把整段换掉（0.99 复审 Q1）。
             // 光标后不核对：有的 App 选中时把选中的字也算进光标后（0.99 复审 Q7、N13）。
-            if remember { readSpan = FieldSpan(written: selected) }
+            // 选中的字前面是什么也记下（0.99 复审 S1）：光标停在同样几个字的另一处后面，对不上。
+            if remember { readSpan = FieldSpan(written: selected, before: currentAround(proxy).before) }
             return (selected, true)
         }
         let span = fieldSpan(proxy)
@@ -1786,7 +1792,7 @@ final class KeyboardModel: ObservableObject {
             let around = currentAround(proxy)
             proxy.insertText(text)
             // 光标后不核对：有的 App 选中时把选中的字也算进光标后，记下来换一版再替换一直对不上（0.99 复审 Q7，等 N13 真机确认）。
-            readSpan = FieldSpan(written: text)
+            readSpan = FieldSpan(written: text, before: around.before)
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
             return true
         }
@@ -1795,7 +1801,7 @@ final class KeyboardModel: ObservableObject {
             return false
         }
         proxy.insertText(text)
-        readSpan = FieldSpan(written: text, after: cleared.around.after)
+        readSpan = FieldSpan(written: text, before: cleared.around.before, after: cleared.around.after)
         if cleared.partial { showReplaceNote(.partial) }
         recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around, spanAfter: cleared.around.after)
         return true
@@ -1826,8 +1832,10 @@ final class KeyboardModel: ObservableObject {
         }
         undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, after: edit.spanAfter) }
-        redoStack.append(edit)
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
+        var moved = edit
+        moved.typedAt = hostTyped
+        redoStack.append(moved)
         markSessionUsed(nil)
         resultUse = nil
         resultUses.remove(edit.use)
@@ -1842,8 +1850,10 @@ final class KeyboardModel: ObservableObject {
         }
         redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, after: edit.spanAfter) }
-        undoStack.append(edit)
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
+        var moved = edit
+        moved.typedAt = hostTyped
+        undoStack.append(moved)
         markSessionUsed(edit.use)
         resultUse = edit.use
         resultUses.insert(edit.use)
@@ -1871,6 +1881,7 @@ final class KeyboardModel: ObservableObject {
         guard !text.isEmpty, let proxy = editProxy else { return }
         markAskUsed()
         proxy.insertText(text)
+        noteHostTyped(text.count)
         keyFeedback(for: .space)
         if close { closeWordPanel() }
     }
@@ -1928,7 +1939,8 @@ final class KeyboardModel: ObservableObject {
         resultUse = use
         resultUses.insert(use)
         resultStale = false
-        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around, spanAfter: spanAfter))
+        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around, spanAfter: spanAfter,
+                                   typedAt: hostTyped))
         redoStack.removeAll()
         updateUndoState(verify: false)
         focusHostAfterResult()
@@ -1958,11 +1970,17 @@ final class KeyboardModel: ObservableObject {
         updateUndoState()
     }
 
-    /// 光标前是「那段前面的字 + text」、光标后还是那段后面的字、没选中文字。
+    /// 光标前是「那段前面的字 + text」、光标后还是那段后面的字、没选中文字。改完以后又打过字的从严（0.99 复审 S2）。
     private func caretFollows(_ text: String, _ edit: FieldEdit) -> Bool {
         guard let around = edit.around else { return true }
         return FieldSpan.caretFollows(text, around: around, before: proxy?.documentContextBeforeInput ?? "",
-                                      after: proxy?.documentContextAfterInput ?? "", selected: proxy?.selectedText ?? "")
+                                      after: proxy?.documentContextAfterInput ?? "", selected: proxy?.selectedText ?? "",
+                                      typed: hostTyped != edit.typedAt)
+    }
+
+    /// 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（0.99 复审 S2）。
+    func noteHostTyped(_ count: Int) {
+        hostTyped &+= count
     }
 
     #if DEBUG
@@ -1982,7 +2000,7 @@ final class KeyboardModel: ObservableObject {
         let before = proxy.documentContextBeforeInput ?? ""
         let after = proxy.documentContextAfterInput ?? ""
         // 照发给 AI 时读到的那段删，不在这时重算：系统每次给的光标前文字长短不一，重算出来的起点会在句子间跳。
-        let span = readSpan.flatMap { $0.matches(before: before, after: after) ? $0 : nil }
+        let span = readSpan.flatMap { $0.matches(before: before, after: after, typed: hostTyped != readSpanTyped) ? $0 : nil }
             ?? (readSpan == nil ? FieldSpan(before: before, after: after, longText: settings.longText) : nil)
         guard let span else { return nil }
         let around = span.around(before: before, after: after)
@@ -2037,6 +2055,8 @@ private struct FieldEdit {
     var around: FieldSpan.Around?
     /// 撤销、重做写回去的那段后面是什么，下一次替换照它核对光标后。替换选中的字时是不知道：有的 App 选中时把选中的字也算进光标后（0.99 复审 Q7）。
     var spanAfter: FieldSpan.Around.Edge = .unknown
+    /// 这条记下（或撤销、重做挪过去）那一刻的 hostTyped：之后又打过字，核对从严（0.99 复审 S2）。
+    var typedAt = 0
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。

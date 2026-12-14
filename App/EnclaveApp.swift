@@ -153,25 +153,22 @@ struct RootView: View {
             // 打开「自动保存复制的内容」的确认卡（CA4，每次从关拨到开都弹）：屏幕中间，盖住整个 App 包括标签栏。
             .overlay { AutoSaveConsentHost() }
             .onAppear { router.setWideLayout(wide) }
-            .onChange(of: wide) { router.setWideLayout($0) }
+            .onChange(of: wide) {
+                if !$0 { leaveWidePrompts() }
+                router.setWideLayout($0)
+            }
             // 首次打开先看隐私说明（CP1），不能下滑关掉。iPad 宽屏时是居中的表单窗口（PA4 ⑦）。
             .padCover(isPresented: $router.showsPrivacyWelcome, wide: wide, onDismiss: {
                 router.showSetupGuideIfNeeded(configured: store.settings.isConfigured)
+                router.coversClosed += 1
             }) {
                 PrivacyWelcomeView()
                     .environmentObject(router)
                     .environment(\.locale, Loc.locale)
             }
             // 连上 AI 接口的引导（OB1–OB7）。
-            .padCover(item: $router.setupGuide, wide: wide) { start in
+            .padCover(item: $router.setupGuide, wide: wide, onDismiss: { router.coversClosed += 1 }) { start in
                 SetupGuideView(start: start)
-                    .environmentObject(router)
-                    .environmentObject(store)
-                    .environment(\.locale, Loc.locale)
-            }
-            // 同步与备份的导出、恢复面板（见 BackupSheet）：挂在这里，改窗口宽度时设置标签整页重建也不关（0.99 复审 Q2）。
-            .sheet(item: $router.backupSheet) { sheet in
-                BackupSheetContent(sheet: sheet)
                     .environmentObject(router)
                     .environmentObject(store)
                     .environment(\.locale, Loc.locale)
@@ -182,9 +179,32 @@ struct RootView: View {
             }
             // 语言变了整棵视图按新语言重画；页面路径存在 router 里，不会回到首页。
             .id(router.language)
+            // 同步与备份的导出、恢复面板（见 BackupSheet）：挂在这里，改窗口宽度时设置标签整页重建也不关（0.99 复审 Q2）。
+            // 挂在 .id 外面：恢复的备份界面语言和本机不同时，恢复完 router.language 变了、整棵视图重建，面板不跟着收、
+            // 也不会又弹一个空的恢复表单（0.99 复审 S3）。
+            .sheet(item: $router.backupSheet) { sheet in
+                BackupSheetContent(sheet: sheet)
+                    .environmentObject(router)
+                    .environmentObject(store)
+                    .environment(\.locale, Loc.locale)
+            }
+            // 整个 App 重建，窄屏开着的风格编辑页没了：它们的「AI 优化」取消；宽屏右边那条选中的放在 router 里，留着（0.99 复审 S5）。
+            .onChange(of: router.language) { _ in
+                PromptOptimizer.closeAll(except: router.wideLayout ? router.promptSelection?.id : nil)
+            }
             .environment(\.locale, Loc.locale)
             .onAppear { applyAppearance(store.settings.appearance) }
             .onChange(of: store.settings.appearance) { applyAppearance($0) }
+    }
+
+    /// 拉窄时宽屏「提示词」标签没了（0.99 复审 S5、S7）：右边那条的「AI 优化」没人接手，取消（promptSelection 清掉时做）；
+    /// 「＋」刚加、什么都没填的那条去掉。放在这里不放在那个标签的 onDisappear：先切到别的标签再拉窄，它不会再收到 onDisappear。
+    private func leaveWidePrompts() {
+        router.promptSelection = nil
+        if let added = router.promptAdded {
+            router.promptAdded = nil
+            NewPromptCleanup.dropIfBlank(added.id, answer: added.answer, settings: &store.settings)
+        }
     }
 
     /// 日间 / 夜间设在窗口上，弹出的页面和系统控件跟着一起变；选回「跟随系统」也能马上还原。
@@ -287,6 +307,10 @@ final class AppRouter: ObservableObject {
     @Published var backupSheet: BackupSheet?
     /// 导出、恢复完了加一：备份页看到了再读一次上次导出时间和各项数量。
     @Published var backupRevision = 0
+    /// 隐私说明、引导弹着时盖住整个 App，恢复面板弹不出来：点开的 .enclave 先留在 openedBackup（0.99 复审 S8）。
+    var coversApp: Bool { showsPrivacyWelcome || setupGuide != nil }
+    /// 隐私说明、引导关掉一次加一：备份页看到了再弹等着的恢复面板。
+    @Published var coversClosed = 0
 
     /// 键盘标签里的二级页：模糊拼音、词库、常用词、键盘常用语、按键判定。
     enum KeyboardPage: String, Hashable { case fuzzy, doublePinyin, doublePinyinPractice, pinyin, commonWords, keyboardWords, touch }
@@ -322,6 +346,19 @@ final class AppRouter: ObservableObject {
         let added: Bool
     }
     @Published var promptHandoff: PromptHandoff?
+
+    /// iPad 宽屏「提示词」标签左边选中的一条（右边是它的编辑页）。
+    struct PromptSelection: Hashable {
+        let id: UUID
+        let answer: Bool
+    }
+    /// 宽屏「提示词」标签右边正在编辑的那条、「＋」刚加的那条：放在视图外面（0.99 复审 S5、S7），先切到别的标签再拉窄，
+    /// 那个标签没了也收不到 onDisappear，由 RootView 拉窄时统一收拾。换了一条（含这条被删、拉窄清掉）就是原来那条的编辑页关了：
+    /// 它的「AI 优化」取消，下次打开不冒旧结果（0.99 复审 S5）。
+    @Published var promptSelection: PromptSelection? {
+        didSet { if oldValue?.id != promptSelection?.id { PromptOptimizer.close(oldValue?.id) } }
+    }
+    var promptAdded: PromptSelection?
 
     @Published var tab: Tab = .home { didSet { markScreen() } }
     /// 界面语言，改了马上存进 App Group，整个界面按新语言重画（导航位置保留）。

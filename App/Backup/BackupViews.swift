@@ -129,6 +129,8 @@ struct BackupView: View {
         .onAppear { counts.polishStyles = store.settings.styles.count; counts.answerStyles = store.settings.answerStyles.count }
         .onChange(of: router.openedBackup) { _ in openPending() }
         .onAppear { openPending() }
+        // 隐私说明、引导关掉了：等着的 .enclave 这时再弹恢复（0.99 复审 S8）。
+        .onChange(of: router.coversClosed) { _ in openPending() }
         // 导出、恢复面板挂在 RootView 上（见 BackupSheet）：导出、恢复完了这里再读一次。
         .onChange(of: router.backupRevision) { _ in
             lastExport = BackupPrefs.lastExport
@@ -226,8 +228,10 @@ struct BackupView: View {
     }
 
     /// 在「文件」或别的 App 里点开 .enclave，跳到这页直接弹恢复。
+    /// 隐私说明、引导弹着时先不读（0.99 复审 S8）：新装还没过隐私说明就从「文件」点开，面板被它们盖住弹不出来，
+    /// 之后什么时候弹说不准。文件留在 openedBackup，它们关掉（coversClosed）再弹。
     private func openPending() {
-        guard let url = router.openedBackup else { return }
+        guard let url = router.openedBackup, !router.coversApp else { return }
         router.openedBackup = nil
         load(url, scoped: false, removeAfter: true)
     }

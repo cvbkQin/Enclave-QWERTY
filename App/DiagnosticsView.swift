@@ -176,6 +176,8 @@ struct DiagnosticsView: View {
         .navigationTitle(L("诊断与反馈", "Diagnostics & feedback", "診断とフィードバック"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { entries = CrashLog.entries() }
+        // 回到这一页：推进去的反馈表单已经关了，发出去的清掉，下次进来是空表单（见 FeedbackDraft.clearIfSent）。
+        .onAppear { FeedbackDraft.diagnostics.clearIfSent() }
         .confirmationDialog(L("清除全部记录？", "Clear all records?", "すべての記録を消去しますか？"), isPresented: $confirmClear, titleVisibility: .visible) {
             Button(L("清除", "Clear", "消去"), role: .destructive) {
                 CrashLog.clear()
@@ -243,6 +245,7 @@ private struct DiagnosticDetailView: View {
         }
         .navigationTitle(L("记录详情", "Record", "記録の詳細"))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { FeedbackDraft.diagnostics.clearIfSent() }
     }
 }
 
