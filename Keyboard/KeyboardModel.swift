@@ -1777,7 +1777,7 @@ final class KeyboardModel: ObservableObject {
             // 选中那段前后的字，写之前读（0.99 审查 B3）。
             let around = currentAround(proxy)
             proxy.insertText(text)
-            readSpan = FieldSpan(written: text, atEnd: around.after.isEmpty)
+            readSpan = FieldSpan(written: text, atEnd: around.after == "")
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
             return
         }
@@ -1786,7 +1786,7 @@ final class KeyboardModel: ObservableObject {
             return
         }
         proxy.insertText(text)
-        readSpan = FieldSpan(written: text, atEnd: cleared.around.after.isEmpty)
+        readSpan = FieldSpan(written: text, atEnd: cleared.around.after == "")
         if cleared.partial { showReplaceNote(.partial) }
         recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around)
     }
@@ -1816,7 +1816,7 @@ final class KeyboardModel: ObservableObject {
         }
         undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, atEnd: edit.around?.after.isEmpty ?? false) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, atEnd: edit.around?.after == "") }
         redoStack.append(edit)
         markSessionUsed(nil)
         resultUse = nil
@@ -1832,7 +1832,7 @@ final class KeyboardModel: ObservableObject {
         }
         redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, atEnd: edit.around?.after.isEmpty ?? false) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, atEnd: edit.around?.after == "") }
         undoStack.append(edit)
         markSessionUsed(edit.use)
         resultUse = edit.use

@@ -67,6 +67,14 @@ extension View {
         }
     }
 
+    /// 和 padReadable 一样，但宽窄切换时视图结构不变（不用 if / else），里面页面的 @State 留着：
+    /// 窄屏时最宽不限、底色透明，和不加一样（0.99 复审 R3）。
+    func padReadableKeepingState(_ enabled: Bool, maxWidth: CGFloat = PadWidth.content) -> some View {
+        self.frame(maxWidth: enabled ? maxWidth : .infinity)
+            .frame(maxWidth: .infinity)
+            .background(Color(.systemGroupedBackground).opacity(enabled ? 1 : 0).ignoresSafeArea())
+    }
+
     /// iPadOS 18 起标签栏照系统 iPad 的样子（sidebarAdaptable）：标签在顶上居中，左上角按钮可以换成侧边栏（PA1 ③）。
     @ViewBuilder
     func padTabStyle() -> some View {
@@ -176,20 +184,26 @@ extension View {
     }
 }
 
+/// 表单窗口和整屏两个都挂上，只让其中一个弹：不用 if / else 换着挂。padCover 挂在整个 App（RootView）上，
+/// 原来宽窄一换（分屏、台前调度改窗口宽度）整个 App 换了一棵视图，各页的 @State 全丢，编辑到一半的接口配置也丢了（0.99 复审 R3）。
+/// 弹着的时候改窗口宽度也不换样子（shownWide 记的是弹出时的）。
 private struct PadCoverFlag<Cover: View>: ViewModifier {
     @Binding var isPresented: Bool
     let wide: Bool
     let onDismiss: (() -> Void)?
     let cover: () -> Cover
+    @State private var shownWide: Bool?
 
     func body(content: Content) -> some View {
-        if wide {
-            content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
+        let asSheet = shownWide ?? wide
+        content
+            .sheet(isPresented: Binding(get: { asSheet && isPresented }, set: { isPresented = $0 }), onDismiss: onDismiss) {
                 cover().interactiveDismissDisabled()
             }
-        } else {
-            content.fullScreenCover(isPresented: $isPresented, onDismiss: onDismiss, content: cover)
-        }
+            .fullScreenCover(isPresented: Binding(get: { !asSheet && isPresented }, set: { isPresented = $0 }),
+                             onDismiss: onDismiss, content: cover)
+            .onAppear { if isPresented { shownWide = wide } }
+            .onChange(of: isPresented) { shownWide = $0 ? wide : nil }
     }
 }
 
@@ -198,14 +212,16 @@ private struct PadCoverItem<Item: Identifiable, Cover: View>: ViewModifier {
     let wide: Bool
     let onDismiss: (() -> Void)?
     let cover: (Item) -> Cover
+    @State private var shownWide: Bool?
 
     func body(content: Content) -> some View {
-        if wide {
-            content.sheet(item: $item, onDismiss: onDismiss) { item in
+        let asSheet = shownWide ?? wide
+        content
+            .sheet(item: Binding(get: { asSheet ? item : nil }, set: { item = $0 }), onDismiss: onDismiss) { item in
                 cover(item).interactiveDismissDisabled()
             }
-        } else {
-            content.fullScreenCover(item: $item, onDismiss: onDismiss, content: cover)
-        }
+            .fullScreenCover(item: Binding(get: { asSheet ? nil : item }, set: { item = $0 }), onDismiss: onDismiss, content: cover)
+            .onAppear { if item != nil { shownWide = wide } }
+            .onChange(of: item != nil) { shownWide = $0 ? wide : nil }
     }
 }

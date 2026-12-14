@@ -68,30 +68,36 @@ struct FieldSpan: Equatable {
         /// 留多少字核对就够了。
         static let keep = 40
 
-        /// 那段前面的字（系统给的那截的最后 40 字）。""：那段在输入框开头。nil：不知道（系统这次给的比那段还短），只核对光标前是那段。
+        /// 那段前面的字（系统给的那截的最后 40 字）。""：那段在输入框开头（系统给的光标前本来就是空的）。
+        /// nil：不知道，只核对光标前以那段结尾。
         var before: String?
-        /// 那段后面的字（前 40 字）。""：那段在输入框末尾。
-        var after: String
+        /// 那段后面的字（前 40 字）。""：那段在输入框末尾（系统给的光标后本来就是空的）。nil：不知道，不核对光标后。
+        var after: String?
 
-        init(before: String?, after: String) {
+        init(before: String?, after: String?) {
             self.before = before.map { String($0.suffix(Self.keep)) }
-            self.after = String(after.prefix(Self.keep))
+            self.after = after.map { String($0.prefix(Self.keep)) }
         }
     }
 
     /// 删这段、写进 AI 结果之前，这段前后是什么（照改之前读到的算，0.99 审查 B3）。before、after 是这次核对 matches 用的那两截。
-    /// 光标前给短了（matches 的容忍）就不知道这段前面是什么；光标后给短了按末尾算，宁可之后撤销灰着，也不删错。
+    /// 系统只给光标附近一截（常常只到本段为止）：那截被这段整个读掉了，不等于到了输入框开头、末尾，记成不知道（nil）。
+    /// 原来记成开头、末尾，多段文字里替换完撤销一直灰着、再换一版替换报「对不上」（0.99 复审 R1）。
+    /// 系统给的那截本来就是空的，才算开头、末尾。给短了（matches 的容忍）也是不知道。
     func around(before: String, after: String) -> Around {
         let head = String(text.prefix(beforeCount))
         let tail = String(text.suffix(afterCount))
-        return Around(before: before.hasSuffix(head) ? String(before.dropLast(beforeCount)) : nil,
-                      after: after.hasPrefix(tail) ? String(after.dropFirst(afterCount)) : "")
+        let restBefore = before.hasSuffix(head) ? String(before.dropLast(beforeCount)) : nil
+        let restAfter = after.hasPrefix(tail) ? String(after.dropFirst(afterCount)) : nil
+        return Around(before: restBefore?.isEmpty == true && !before.isEmpty ? nil : restBefore,
+                      after: restAfter?.isEmpty == true && !after.isEmpty ? nil : restAfter)
     }
 
     /// AI 改过的那段还在光标前、光标没挪（撤销、重做前核对，bug #59）：光标前以「那段前面的字 + text」结尾、光标后还是那段后面的字、
     /// 没选中文字。系统给的前后文字只是光标附近一截、长短不一，给的这截都对得上就算（和 matches 一样）。
     /// 那段在输入框末尾（插入、替换最常见）时光标后要一个字都没有，在开头时光标前要正好是 text：原来光标后是空的就等于不核对，
     /// 「好的」后面插入「好的」、光标点到两个中间也能撤销；撤销了插入再重做（text 为空）光标挪到哪都能点（0.99 审查 B2）。
+    /// 不知道那段后面是什么（nil）时不核对光标后。
     static func caretFollows(_ text: String, around: Around, before: String, after: String, selected: String) -> Bool {
         guard selected.isEmpty else { return false }
         let beforeOK: Bool
@@ -101,7 +107,8 @@ struct FieldSpan: Equatable {
             let head = (around.before ?? "") + text
             beforeOK = before.hasSuffix(head) || (!before.isEmpty && head.hasSuffix(before))
         }
-        return beforeOK && Self.follows(after, around.after)
+        let afterOK = around.after.map { Self.follows(after, $0) } ?? true
+        return beforeOK && afterOK
     }
 
     /// 光标后还是 expected：系统给长了、给短了都算，但 expected 是空的（在末尾）时光标后要一个字都没有。

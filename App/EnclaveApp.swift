@@ -193,18 +193,16 @@ struct RootView: View {
                 .tabItem { Label(L("首页", "Home", "ホーム"), systemImage: "house") }
                 .tag(AppRouter.Tab.home)
             // 顺序（R0，11-22）：首页 / 接口和提示词 / 历史 / 键盘 / 设置，常用的放左边，键盘设置装好后很少再动。
+            // iPad 宽屏：接口、提示词各一个标签（11-22 cvbk「ipad空间足够，接口和提示词可以做成2个页面」）。
+            // 「接口」标签宽窄都是同一个 AITab，只换参数：原来放在 if / else 两支里，分屏、台前调度改窗口宽度时整页重建，
+            // 编辑到一半的接口配置丢了（0.99 复审 R3，清单第 24 条）。宽屏多出来的「提示词」标签单独按条件加。
+            AITab(segment: router.wideLayout ? .api : nil)
+                .tabItem { Label(router.wideLayout ? L("接口", "API", "API") : AppRouter.aiTabTitle, systemImage: "text.bubble") }
+                .tag(AppRouter.Tab.ai)
             if router.wideLayout {
-                // iPad 宽屏：接口、提示词各一个标签（11-22 cvbk「ipad空间足够，接口和提示词可以做成2个页面」）。
-                AITab(segment: .api)
-                    .tabItem { Label(L("接口", "API", "API"), systemImage: "text.bubble") }
-                    .tag(AppRouter.Tab.ai)
                 PromptsSplitView()
                     .tabItem { Label(L("提示词", "Prompts", "プロンプト"), systemImage: "text.quote") }
                     .tag(AppRouter.Tab.prompts)
-            } else {
-                AITab()
-                    .tabItem { Label(AppRouter.aiTabTitle, systemImage: "text.bubble") }
-                    .tag(AppRouter.Tab.ai)
             }
             HistoryTab()
                 .tabItem { Label(L("历史", "History", "履歴"), systemImage: "clock") }

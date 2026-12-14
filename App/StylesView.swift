@@ -20,8 +20,9 @@ struct AITab: View {
                         case .recent(let answer): RecentRequestsView(answer: answer)
                         }
                     }
-                    // 子页面内容照 iPhone，iPad 宽屏时最宽 640 居中。
-                    .padReadable(router.wideLayout)
+                    // 子页面内容照 iPhone，iPad 宽屏时最宽 640 居中。宽窄切换时不换视图结构（padReadable 是 if / else），
+                    // 不然打开着的接口配置页整页重建，编辑到一半的丢了（0.99 复审 R3）。
+                    .padReadableKeepingState(router.wideLayout)
                 }
         }
     }
