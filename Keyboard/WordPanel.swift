@@ -70,8 +70,9 @@ enum WordPanelMotion {
     static let fade = Animation.linear(duration: 0.15)
     /// 打开：按键 0.22 秒淡出、缩到 0.94 倍（锚点上边中间），easeIn 慢起步：面板从上往下拉开，盖到之前下面几排还看得见，
     /// 空格那排不露底色（原来 0.12 秒 easeOut，按键淡完面板还没拉到最下排，空了约 0.1 秒；02 12-15 改）。
-    static let keysOutDuration: TimeInterval = 0.22
-    static let keysOut = Animation.easeIn(duration: keysOutDuration)
+    static let keysOut = Animation.easeIn(duration: 0.22)
+    /// 打开后多久不再画按键（openWordPanel）：比淡出长出一截，留出建面板那一帧的延迟。
+    static let keysParkDelay: TimeInterval = 0.5
     /// 收起：按键从 0.94 倍、透明回到原样 0.18 秒，和内容淡出同时开始（比面板卷回去早 0.04 秒，先在面板底下淡），
     /// 面板卷到哪、露出来的按键已经回来大半，两者叠着走，不出现空白。02 稿是比面板晚 0.06 秒，
     /// 模拟器上面板卷得快，离开最下排后空了约 0.08 秒，所以提前（0.99 复审 AH1 复查）。
