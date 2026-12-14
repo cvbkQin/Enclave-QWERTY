@@ -1838,9 +1838,9 @@ final class KeyboardModel: ObservableObject {
         if park {
             typing.park(unchecked: unchecked)
             replyTypingParked = true
-        } else if typing.maybeSent {
-            // 退后台时也一样：可能已经发出去了，不存空串的摘要，离开（AD1）。
-            typing.leave()
+        } else {
+            // 退后台时也一样：可能已经发出去了，不存空串的摘要，离开（AD1、AF1）。
+            typing.leaveIfMaybeSent()
         }
         Self.replyTyping = typing
         persistReplyTyping(typing)
@@ -1876,11 +1876,20 @@ final class KeyboardModel: ObservableObject {
 
     /// 拿现在的框比一次。系统这一次没给编号、框里有字，而帮回时那个框有编号（键盘开着时换到了不给编号的框，搜索框之类）：
     /// 只认和认过的一模一样的，这期间打的字不拿来配（AB2：原来拿帮回时那个框的起点去配，搜索框里打的字被当成意思）。
-    /// 帮回那个框不给编号、这一次却给了编号（AE2）：多半是换到了给编号的框，不比（说不准），也不收这个编号；回到不给编号的框再接着比。
+    /// 帮回那个框不给编号、这一次却给了编号（AE2）：多半是换到了给编号的框，不比（说不准），也不收这个编号，在那边打的、删的不算；
+    /// 回到不给编号的框再接着比。框里有字、正好是认过的那截，又没有在那边打、删的字：是同一个框后来才给编号，收下（AF2：原来比上了
+    /// 就收，AE2 一律不收，同一个框弹出时没给编号、之后才给的就一直灰）。
     /// 可能已经发出去了（AD1）第一次认出来时，盘上那份马上写成离开：键盘进程被系统杀掉的话，弹出时不会拿开始那一刻的空串摘要
-    /// 对上空框（AE1 复审顺手）。内存里的照常，系统慢一拍、配上了还接着认，下次收起、退后台时写回。
+    /// 对上空框（AE1 复审顺手）。内存里的照常，系统慢一拍、配上了还接着认，那时再写回（#288 复审顺手）。
     private func compareReplyTyping(_ typing: inout ReplyTyping, field: ReplyTyping.Field) -> Bool {
-        if replyTypingFieldUnknown(typing) { return false }
+        if replyTypingFieldUnknown(typing) {
+            guard typing.acceptsLateDocument(field) else {
+                typing.dropAwayTyping(resume: false)
+                return false
+            }
+            typing.document = hostDocumentLive
+            typing.dropAwayTyping(resume: true)
+        }
         if typing.document != nil, hostDocumentLive == nil, !field.isBlank { return typing.recognizes(field) }
         let wasSent = typing.maybeSent
         let ok = typing.check(field, cleared: hostCleared)
@@ -1888,6 +1897,8 @@ final class KeyboardModel: ObservableObject {
             var gone = typing
             gone.leave()
             ReplyTyping.update(gone)
+        } else if wasSent, !typing.maybeSent, !typing.left {
+            ReplyTyping.update(typing)
         }
         return ok
     }
@@ -1935,13 +1946,15 @@ final class KeyboardModel: ObservableObject {
         if let now = hostDocumentLive, typing.document != now, typing.document != nil {
             typing.leave()
             ok = false
+        } else if let field {
+            ok = compareReplyTyping(&typing, field: field)
         } else if replyTypingFieldUnknown(typing) {
-            // 帮回那个框不给编号、这一次有编号（AE2）：说不准，不比、不收编号（原来比上了就记下它的编号，
-            // 换到同样是空框、给编号的框也认成原来那个，之后在那边打的字都算意思）。正在打拼音时也不照上一次的。
+            // 帮回那个框不给编号、这一次有编号（AE2）：正在打拼音时也不照上一次的（原来先亮着的话，第一次比较碰上打拼音就绕过去了）。
+            typing.dropAwayTyping(resume: false)
             ok = false
         } else {
             // 正在打拼音、选中了字：等上屏、松开了再比，先照上一次的。
-            if let field { ok = compareReplyTyping(&typing, field: field) } else { ok = replyTypingVerdict }
+            ok = replyTypingVerdict
         }
         replyTypingVerdict = ok
         Self.replyTyping = typing
