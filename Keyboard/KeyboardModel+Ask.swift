@@ -85,10 +85,12 @@ extension KeyboardModel {
     var cardResultLive: Bool { cardResultIsLive(allowingFailedRun: false) }
 
     /// allowingFailedRun：刚出错的那一次是接着卡上这一版做的，也算（0.99 复审 #276 U4、#277 W2，见 failedOnCard）。
+    /// anyFailedRun：出错的那一次只要是在卡上这一版的时候做的就算，回新复制的一句出错也算（#278 X3，见 failedOnCurrentVersion），
+    /// 只给识意拿上下文用；转不转帮回（requestRewritesReply）还按 failedOnCard。
     /// 变灰没变灰现读输入框，不等系统发文字变动的通知（resultStale 有时慢一拍，同样的操作有时转帮回、有时不转，#276 U3）。
-    func cardResultIsLive(allowingFailedRun: Bool) -> Bool {
+    func cardResultIsLive(allowingFailedRun: Bool, anyFailedRun: Bool = false) -> Bool {
         guard let session, session.current != nil, !isRunning else { return false }
-        let failed = errorMessage != nil && !(allowingFailedRun && failedOnCard)
+        let failed = errorMessage != nil && !(allowingFailedRun && (anyFailedRun ? failedOnCurrentVersion : failedOnCard))
         return !currentResultUsed && stoppedAnswer == nil && !failed && cardMatchesField(session)
     }
 
@@ -126,8 +128,9 @@ extension KeyboardModel {
         askChoiceText = instruction
         reload()
         // 先看卡上这一版「活着」没有：checkCanAsk 会清掉出错信息，帮回出错的卡就成了「活着」（0.99 复审 #276 U4）。
-        // 出错的那一次是接着卡上这一版做的，照样接着它（#277 W2，用户定 U8：卡上的内容没用过，新写的一句都是基于它的要求）。
-        let live = cardResultIsLive(allowingFailedRun: true)
+        // 出错的那一次是接着卡上这一版做的，照样接着它（#277 W2，用户定 U8：卡上的内容没用过，新写的一句都是基于它的要求）；
+        // 回新复制的一句出错了也拿卡上这一版当上下文（#278 X3），只是不转帮回（onReply 由 requestRewritesReply 定）。
+        let live = cardResultIsLive(allowingFailedRun: true, anyFailedRun: true)
         guard checkCanAsk() else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)

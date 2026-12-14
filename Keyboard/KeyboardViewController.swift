@@ -48,7 +48,11 @@ final class KeyboardViewController: UIInputViewController {
             .store(in: &cancellables)
         // 对方要退后台了：这之后（包括随后的 viewDidDisappear）清输入框里下划线拼音那一下会被丢掉，见 releaseEngine。
         NotificationCenter.default.publisher(for: .NSExtensionHostWillResignActive)
-            .sink { [weak self] _ in self?.hostInactive = true }
+            .sink { [weak self] _ in
+                self?.hostInactive = true
+                // 退后台后键盘进程可能被回收：帮回后打的字的记号存一份（0.99 复审 #278 X1）。
+                KeyboardModel.saveReplyTyping()
+            }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: .NSExtensionHostDidBecomeActive)
             .sink { [weak self] _ in
@@ -487,10 +491,10 @@ final class KeyboardViewController: UIInputViewController {
         // 先定下有没有地球键，免得键盘滑出来的途中按键再换一次排法。
         updateGlobeKey()
         updateOrientation()
-        model.dropStaleSessionOnAppear()
+        // 顺带记下现在是对方哪个输入框（帮回后打的字要认是不是原来那个框）。
+        model.dropStaleSessionOnAppear(document: hostDocumentID)
         // 换了输入框重新试标记文字（上一个框不认，不代表这个也不认）。
         model.inlinePinyinOff = false
-        model.hostDocumentID = hostDocumentID
         model.stoppedAnswer = nil
         // 上一个框留下的联想不带到这个框。
         model.dismissPredictions()
@@ -686,6 +690,8 @@ final class KeyboardViewController: UIInputViewController {
         PopupLog.lastCleanupDone = nil
         PopupLog.lastTeardownDone = nil
         clearMarkedTextOnHide()
+        // 收起后键盘进程可能被回收：帮回后打的字的记号存一份，下次弹出接着认（0.99 复审 #278 X1）。
+        KeyboardModel.saveReplyTyping()
         // 剪贴板轮询现在就停（PR #151 复核第 3 条）：原来等 viewDidDisappear 或 0.4 秒后的补做才停，
         // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
         // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。

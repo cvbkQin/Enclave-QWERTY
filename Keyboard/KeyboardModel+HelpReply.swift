@@ -145,6 +145,7 @@ extension KeyboardModel {
         if clipboardHasNew { clipboardHasNew = false }
         Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
         setHelpPending(false)
+        noteOwnClipboardChange()
     }
 
     // MARK: 润色键、弹出的帮回键（T96）
@@ -288,7 +289,7 @@ extension KeyboardModel {
     /// 又复制了别的话（帮回键重新亮起）就离开帮回（用户 12-14 定 U3：除非有新的复制）；复制了贴进识意框当要求的不算（见 notePastedAsRequest）。
     var requestRewritesReply: Bool {
         HelpWait.requestRewritesReply(currentIsReply: session?.currentIsReply == true,
-                                      live: cardResultIsLive(allowingFailedRun: true), pending: helpShowsPending,
+                                      live: cardResultIsLive(allowingFailedRun: true), pending: helpShowsPending || copiedSinceReply,
                                       available: helpReplyAvailable, request: helpRequest, cardEditAppends: cardEditWillAppend)
     }
 
