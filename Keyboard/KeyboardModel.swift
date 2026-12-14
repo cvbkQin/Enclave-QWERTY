@@ -1350,13 +1350,17 @@ final class KeyboardModel: ObservableObject {
                     // 帮回过一次，这份复制就算用过：识意框的按钮收起，润色键变回紫色、logo 变回 ✨。
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
                     var replaced = false
+                    var mismatched = false
                     if let source = self.quickSource {
                         // 读到的没变也可能替换不了（光标前后和发出去时对不上）：按没替换算，展开面板给人看「对不上」，
                         // 不再同时放「已替换」的动效（0.99 复审 N14）。
-                        replaced = self.readField().text == source && self.replace()
+                        let unchanged = self.readField().text == source
+                        replaced = unchanged && self.replace()
+                        mismatched = unchanged && !replaced
                         self.endQuickMode(replaced ? .replaced : .changed)
                     }
-                    self.celebrate(replaced: replaced)
+                    // 替换不了时 ✨ 键上也不放成功动效，只留面板上的「对不上」（0.99 复审 Q10）。
+                    if !mismatched { self.celebrate(replaced: replaced) }
                 }
             } catch is CancellationError {
                 // 点「使用联网查询」后又拒绝了联网：什么都不改，原来的回答留着。
@@ -1754,7 +1758,10 @@ final class KeyboardModel: ObservableObject {
     func readField(remember: Bool = false) -> (text: String, isSelection: Bool) {
         guard let proxy else { return ("", false) }
         if let selected = proxy.selectedText, !selected.isEmpty {
-            if remember { readSpan = nil }
+            // 记下读的是选中的那段：之后取消了选中再点「替换」，光标要还停在那段后面才替换，对不上报「对不上」。
+            // 原来记成没读过，替换时在光标处现算一段，选中改写的结果把整段换掉（0.99 复审 Q1）。
+            // 光标后不核对：有的 App 选中时把选中的字也算进光标后（0.99 复审 Q7、N13）。
+            if remember { readSpan = FieldSpan(written: selected) }
             return (selected, true)
         }
         let span = fieldSpan(proxy)
@@ -1778,7 +1785,8 @@ final class KeyboardModel: ObservableObject {
             // 选中那段前后的字，写之前读（0.99 审查 B3）。
             let around = currentAround(proxy)
             proxy.insertText(text)
-            readSpan = FieldSpan(written: text, after: around.after)
+            // 光标后不核对：有的 App 选中时把选中的字也算进光标后，记下来换一版再替换一直对不上（0.99 复审 Q7，等 N13 真机确认）。
+            readSpan = FieldSpan(written: text)
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
             return true
         }
@@ -1789,7 +1797,7 @@ final class KeyboardModel: ObservableObject {
         proxy.insertText(text)
         readSpan = FieldSpan(written: text, after: cleared.around.after)
         if cleared.partial { showReplaceNote(.partial) }
-        recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around)
+        recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around, spanAfter: cleared.around.after)
         return true
     }
 
@@ -1818,7 +1826,7 @@ final class KeyboardModel: ObservableObject {
         }
         undoStack.removeLast()
         swap(edit.inserted, for: edit.original, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, after: edit.around?.after ?? .unknown) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, after: edit.spanAfter) }
         redoStack.append(edit)
         markSessionUsed(nil)
         resultUse = nil
@@ -1834,7 +1842,7 @@ final class KeyboardModel: ObservableObject {
         }
         redoStack.removeLast()
         swap(edit.original, for: edit.inserted, in: proxy)
-        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, after: edit.around?.after ?? .unknown) }
+        if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, after: edit.spanAfter) }
         undoStack.append(edit)
         markSessionUsed(edit.use)
         resultUse = edit.use
@@ -1912,13 +1920,15 @@ final class KeyboardModel: ObservableObject {
 
     /// around：改的那段前后的字，改之前读的。原来改完马上读光标后的字，系统有时慢一拍，读到的还带着刚删掉的后半句，
     /// 之后撤销、重做一直灰着（0.99 审查 B3）。
-    private func recordEdit(inserted: String, original: String, use: ResultUse, around: FieldSpan.Around) {
+    /// spanAfter：撤销、重做写回去之后，下一次替换核对这段后面用的（见 FieldEdit.spanAfter）。
+    private func recordEdit(inserted: String, original: String, use: ResultUse, around: FieldSpan.Around,
+                            spanAfter: FieldSpan.Around.Edge = .unknown) {
         markAskUsed()
         markSessionUsed(use)
         resultUse = use
         resultUses.insert(use)
         resultStale = false
-        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around))
+        undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around, spanAfter: spanAfter))
         redoStack.removeAll()
         updateUndoState(verify: false)
         focusHostAfterResult()
@@ -2025,6 +2035,8 @@ private struct FieldEdit {
     var use: KeyboardModel.ResultUse
     /// 改的那段前后的字（改之前读的），撤销、重做前核对光标没挪（bug #59）；nil 不核对（截图用的假记录）。
     var around: FieldSpan.Around?
+    /// 撤销、重做写回去的那段后面是什么，下一次替换照它核对光标后。替换选中的字时是不知道：有的 App 选中时把选中的字也算进光标后（0.99 复审 Q7）。
+    var spanAfter: FieldSpan.Around.Edge = .unknown
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。
