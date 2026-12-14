@@ -2313,43 +2313,46 @@ final class KeyboardModel: ObservableObject {
 
     /// 长按结果卡：打开分词面板，拆当前版本。
     /// 过渡（02 大爆炸，润色、问答、帮回、识意的结果卡都一样）：卡片正文闪一下功能色底，按键淡出缩小，
-    /// 面板像展开整页候选那样从上往下拉开，词块一个接一个蹦到位（WordGridView）。减弱动态效果时只交叉淡入淡出。
+    /// 面板像展开整页候选那样从上往下拉开，词块一个接一个蹦到位（WordGridView）。
+    /// 减弱动态效果时只交叉淡入淡出：布局（4 行卡缩成 2 行、按键区变高）直接到位，淡入淡出挂在面板的过渡和按键那层上（KeysView）。
     func openWordPanel() {
         guard hasResult, keysPanel != .words, let text = shownResultText, !text.isEmpty else { return }
-        endCoach()
-        wordPanelText = text
         keyFeedback(for: .space)
         wordPanelGeneration += 1
         let generation = wordPanelGeneration
         let reduced = UIAccessibility.isReduceMotionEnabled
-        wordPanelLeaving = nil
-        wordPanelCollapsing = false
-        wordKeysParked = false
         wordPanelPopIn = !reduced
+        // 一次改完：同一批改动里有的带动画、有的不带，可能被合成一次提交，面板拉开的动画就没了（0.99 复审 #291）。
+        // 闪底有自己的动画（ResultCard 里 .animation），不跟着 reveal 走。
+        let open = {
+            self.endCoach()
+            self.wordPanelText = text
+            self.wordPanelLeaving = nil
+            self.wordPanelCollapsing = false
+            self.wordKeysParked = false
+            if !reduced { self.wordFlash = true }
+            self.openPanel(.words)
+        }
+        if reduced { open() } else { withAnimation(WordPanelMotion.reveal, open) }
         if !reduced {
-            wordFlash = true
             DispatchQueue.main.asyncAfter(deadline: .now() + WordPanelMotion.flashPeak) { [weak self] in
                 self?.wordFlash = false
             }
         }
-        // 上面这些先画出来，下一轮再带动画打开：同一轮里没动画的改动会把面板的拉开动画吞掉。
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.wordPanelGeneration == generation, self.keysPanel != .words else { return }
-            withAnimation(reduced ? WordPanelMotion.fade : WordPanelMotion.reveal) { self.openPanel(.words) }
-            // 按键淡完就不再画（原来面板开着时也不画按键）。
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-                guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words,
-                      self.wordPanelLeaving == nil, !self.wordPanelCollapsing else { return }
-                self.wordKeysParked = true
-                self.wordPanelPopIn = false
-            }
+        // 按键淡完就不再画（原来面板开着时也不画按键）。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words,
+                  self.wordPanelLeaving == nil, !self.wordPanelCollapsing else { return }
+            self.wordKeysParked = true
+            self.wordPanelPopIn = false
         }
     }
 
     /// 分词面板的「插入」：直接把字放进输入框，面板淡出。不动结果卡左边的键（不出用过的小绿勾动画）。
     /// close：「插入/复制后关闭」开着时插完关面板，关着时面板留着（BT2）。
+    /// 收起中（飞走、卷回去）不再插：VoiceOver 很快连点两次「插入」时不插两遍。
     func insertWords(_ text: String, close: Bool = true) {
-        guard !text.isEmpty, let proxy = editProxy else { return }
+        guard !text.isEmpty, wordPanelLeaving == nil, !wordPanelCollapsing, let proxy = editProxy else { return }
         markAskUsed()
         proxy.insertText(text)
         noteHostTyped(text.count)
@@ -2360,7 +2363,7 @@ final class KeyboardModel: ObservableObject {
 
     /// 分词面板的「复制」：复制选中的词，右边复制图标照旧提示一下，面板淡出。
     func copyWords(_ text: String, close: Bool = true) {
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty, wordPanelLeaving == nil, !wordPanelCollapsing else { return }
         markAskUsed()
         UIPasteboard.general.string = text
         noteOwnCopy()
@@ -2373,21 +2376,28 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 收起分词面板（02 大爆炸过渡）：插入时选中的词先往上飞走、复制时先放大一下（exit.lead 之后再收）；
-    /// 收起时提示行、底栏、词块 0.12 秒淡掉，面板往上卷回去，按键从 0.94 倍、透明回来（晚 0.06 秒，和面板叠着走）。
-    /// 收起中面板不接触摸。减弱动态效果时只交叉淡入淡出 0.15 秒。
+    /// 收起时提示行、底栏、词块 0.12 秒淡掉，0.04 秒后面板往上卷回去，按键从 0.94 倍、透明回来（再晚 0.06 秒，和面板叠着走）。
+    /// 收起中面板不接触摸。减弱动态效果时只交叉淡入淡出 0.15 秒，布局直接到位。
     func closeWordPanel(_ exit: WordPanelExit = .close) {
         guard keysPanel == .words, wordPanelLeaving == nil, !wordPanelCollapsing else { return }
         let generation = wordPanelGeneration
-        let reduced = UIAccessibility.isReduceMotionEnabled
+        if UIAccessibility.isReduceMotionEnabled {
+            // 按键那层照 wordPanelCollapsing 淡回来，面板的淡出挂在它的过渡上。
+            wordKeysParked = false
+            wordPanelCollapsing = true
+            closePanel()
+            return
+        }
         wordPanelLeaving = exit
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduced ? 0 : exit.lead)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + exit.lead) { [weak self] in
             guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words else { return }
-            // 按键先放回来（透明、0.94 倍），内容开始淡；下一轮再卷回去：收起中的面板不再跟着状态变。
+            // 按键先放回来（透明、0.94 倍），内容开始淡。
             self.wordKeysParked = false
             self.wordPanelCollapsing = true
-            DispatchQueue.main.async { [weak self] in
+            // 内容先淡 0.04 秒面板再卷（02 原型也这样错开），也让这两批改动一定分在两次提交里：收起中的面板不再跟着状态变。
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { [weak self] in
                 guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words else { return }
-                withAnimation(reduced ? WordPanelMotion.fade : WordPanelMotion.reveal) { self.closePanel() }
+                withAnimation(WordPanelMotion.reveal) { self.closePanel() }
             }
         }
     }
