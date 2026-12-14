@@ -1358,7 +1358,6 @@ private struct PinyinPressStyle: ButtonStyle {
     }
 }
 
-/// 把外面那层滚动视图的「按住一会儿才算按下」关掉（和候选栏 CandidateStripView 一样），快点一下也马上显示按下的样子；左右滑照样能滚。
 /// 点击区比显示的大：四边往外伸（只管点击，不画）。
 struct ExpandedHitShape: Shape {
     var top: CGFloat = 0
@@ -1393,6 +1392,7 @@ private extension View {
     }
 }
 
+/// 把外面那层滚动视图的「按住一会儿才算按下」关掉（和候选栏 CandidateStripView 一样），快点一下也马上显示按下的样子；左右滑照样能滚。
 private struct ImmediateTouches: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView { Probe() }
     func updateUIView(_ uiView: UIView, context: Context) {}

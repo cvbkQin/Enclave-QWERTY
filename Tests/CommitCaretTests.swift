@@ -53,4 +53,19 @@ final class CommitCaretTests: XCTestCase {
         let caret = CommitCaret(text: "", after: "")
         XCTAssertFalse(caret.isAtCaret(before: "你好", after: "", selected: ""))
     }
+
+    /// 0.99 审查清单 23：系统给的光标后文字长短不一（长文本、连删时慢一拍），给的这截对得上就算，和 FieldSpan 一样。
+    func testAfterWindowLengthVaries() {
+        let caret = CommitCaret(text: "你好", after: "，再见。后面")
+        XCTAssertTrue(caret.isAtCaret(before: "我说你好", after: "，再见。后面还有很多字", selected: ""))
+        XCTAssertTrue(caret.isAtCaret(before: "我说你好", after: "，再见", selected: ""))
+        XCTAssertFalse(caret.isAtCaret(before: "我说你好", after: "别的", selected: ""))
+    }
+
+    /// 系统给的光标前比上屏的字还短：给的这截是它的后半截就算。
+    func testShortBeforeWindow() {
+        let caret = CommitCaret(text: "一整句很长的话", after: "")
+        XCTAssertTrue(caret.isAtCaret(before: "长的话", after: "", selected: ""))
+        XCTAssertFalse(caret.isAtCaret(before: "别的话", after: "", selected: ""))
+    }
 }

@@ -396,6 +396,9 @@ struct ModelSettingsView: View {
     @State private var sheet: ConfigSheet?
     /// iPad 推入的那一页：退回去的动画里 sheet 已经是 nil，靠它把页面留到动画放完，不闪成空白。
     @State private var pushedEditor: ConfigSheet?
+    /// 编辑页打开时是推入（iPad 宽屏）还是弹出，打开时记下：编辑到一半改了窗口宽度（分屏、台前调度）也不换，
+    /// 原来按当时的宽窄重算，弹出的收起、改推入（或反过来），填到一半的丢了（0.99 审查清单 24）。nil：没打开。
+    @State private var editorPushed: Bool?
     /// 开着 Key 同步时左滑删方案：先确认（B11），其他设备上的方案和 Key 也会删。
     @State private var deleting: SavedAPI?
     /// 配置页里点了教程：弹层收起后再打开教程（哪一家、哪一边）。
@@ -477,25 +480,34 @@ struct ModelSettingsView: View {
         } message: { _ in
             Text(SyncedDeleteText.message)
         }
-        .sheet(item: router.wideLayout ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
+        .sheet(item: pushesEditor ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
             NavigationStack { configEditor(which) }
                 .environmentObject(store)
                 .environmentObject(router)
         }
-        .navigationDestination(isPresented: Binding(get: { router.wideLayout && sheet != nil },
+        .navigationDestination(isPresented: Binding(get: { pushesEditor && sheet != nil },
                                                     set: { if !$0 { sheet = nil } })) {
             if let which = sheet ?? pushedEditor {
                 configEditor(which).padReadable()
             }
         }
         .onChange(of: sheet?.id) { _ in
-            if let sheet { pushedEditor = sheet }
+            if let sheet {
+                pushedEditor = sheet
+                if editorPushed == nil { editorPushed = router.wideLayout }
+                return
+            }
+            let pushed = pushesEditor
+            editorPushed = nil
             // 推入的那一页退回来以后再开教程（弹出时在 onDismiss 里开）。
-            if sheet == nil && router.wideLayout { openPendingTutorial() }
+            if pushed { openPendingTutorial() }
         }
         .onAppear(perform: takeNewConfigRequest)
         .onChange(of: router.newConfig) { _ in takeNewConfigRequest() }
     }
+
+    /// 编辑页推入还是弹出：打开着的照打开时的，没打开的照现在的宽窄。
+    private var pushesEditor: Bool { editorPushed ?? router.wideLayout }
 
     @ViewBuilder
     private func configEditor(_ which: ConfigSheet) -> some View {

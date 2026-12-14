@@ -28,6 +28,14 @@ struct GrammarCard: View {
         if router.allowsDictNetwork() { grammar.download() }
     }
 
+    /// 换线路：要从头下的（下载中、暂停、失败）和「下载」一样，没同意时先弹「先同意」，进度、续传数据都不动；
+    /// 还没开始下的只是换个选择，不连网（0.99 审查清单 27）。
+    private func switchLine(to line: GrammarLine) {
+        guard line != grammar.line else { return }
+        if grammar.switchRestarts, !router.allowsDictNetwork() { return }
+        grammar.switchLine(to: line)
+    }
+
     // MARK: 内测版自带（不变）
 
     @ViewBuilder
@@ -103,7 +111,7 @@ struct GrammarCard: View {
                 Button(grammar.line == .global
                        ? L("换到中国大陆线路下载", "Switch to Mainland China source", "中国本土から再ダウンロード")
                        : L("换到非中国大陆线路下载", "Switch to outside-Mainland source", "中国本土以外から再ダウンロード")) {
-                    grammar.switchLine(to: grammar.line.other)
+                    switchLine(to: grammar.line.other)
                 }
                 .buttonStyle(SoftPurpleButtonStyle())
             }
@@ -213,7 +221,7 @@ struct GrammarCard: View {
     private func linePicker(showsNote: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L("下载线路", "Download source", "ダウンロード元")).font(.system(size: 13)).foregroundStyle(.secondary)
-            LinePicker(selection: grammar.line) { grammar.switchLine(to: $0) }
+            LinePicker(selection: grammar.line) { switchLine(to: $0) }
             if showsNote {
                 Text(L("换线路要从头下", "Switching starts over", "切り替えると最初から"))
                     .font(.system(size: 12)).foregroundStyle(.secondary)

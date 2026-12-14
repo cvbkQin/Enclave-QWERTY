@@ -638,7 +638,7 @@ struct GateCard: View {
                                 "AI has \(uses) free uses a day, reset at midnight. Typing, pinyin and My Words keep working as usual.",
                                 "AI は 1 日 \(uses) 回まで無料で使えます（0 時にリセット）。入力・ピンイン・ユーザ辞書はそのまま使えます。")) {
             padPathBox(label: L("详细说明", "Details", "詳しくは")) {
-                Text(L("打开飞地输入法", "Open Enclave", "Enclave を開く")).foregroundColor(Brand.cardBody)
+                Text(L("打开\(Loc.nameInSettingsAfterHan)", "Open \(Loc.nameInSettings)", "\(Loc.nameInSettings) を開く")).foregroundColor(Brand.cardBody)
                     + Text(" › ").foregroundColor(Brand.pathSeparator)
                     + Text(L("设置", "Settings", "設定")).foregroundColor(Brand.cardBody)
                     + Text(" › ").foregroundColor(Brand.pathSeparator)
@@ -793,7 +793,7 @@ struct GateCard: View {
             .fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 3) {
             Text(L("详细说明", "Details", "詳しくは")).font(.system(size: 11.5)).foregroundStyle(Brand.disabledText)
-            (Text(L("打开飞地输入法", "Open Enclave", "Enclave を開く")).foregroundColor(Brand.cardBody)
+            (Text(L("打开\(Loc.nameInSettingsAfterHan)", "Open \(Loc.nameInSettings)", "\(Loc.nameInSettings) を開く")).foregroundColor(Brand.cardBody)
                 + Text(" › ").foregroundColor(Brand.pathSeparator)
                 + Text(L("设置", "Settings", "設定")).foregroundColor(Brand.cardBody)
                 + Text(" › ").foregroundColor(Brand.pathSeparator)
