@@ -137,10 +137,13 @@ struct ReplyTyping: Equatable {
             // 帮回这一版出来时看不到（打拼音、选中了字、键盘已经收起了）：第一次看到的就算起点，之前打的字都在里面了。
             return adopt(field)
         }
-        if field == seen {
-            // 打了又删回去（或删了又打回一样的、在空框里按了退格）：这一截都过去了，删的字数不留着
-            // （AA5：留着的话之后「自己删光了」很容易就够数）。打的比删的多、框里还没变的是系统慢一拍，留着下次配。
-            if deleted > 0, typed.count <= deleted {
+        // 帮回时框是空的、打的字还没比到，整个框就空了（AB4：打完「好的」马上点了对方的发送键）：不走这里，按清空判。
+        let sentUnseen = cleared && field.isBlank && !typed.isEmpty && deleted < typed.count
+        if field == seen, !sentUnseen {
+            // 打了又删回去（或删了又打回一样的），光标前没字时按了退格（删不动）：这一截都过去了，删的字数不留着
+            // （AA5：留着的话之后「自己删光了」很容易就够数）。只删了字、框里还没变的是系统慢一拍（AB3：原来也清掉，
+            // 下一次读到整框空了就当成对方清空、离开），打的比删的多的也是，都留着下次配。
+            if deleted > 0, typed.count == deleted || (seen.before.isEmpty && typed.count < deleted) {
                 typed = ""
                 deleted = 0
             }
@@ -161,6 +164,21 @@ struct ReplyTyping: Equatable {
             leave()
             return false
         }
+    }
+
+    /// 键盘开着时系统这一次没给编号、框里有字，而帮回时那个框有编号：多半是换到了不给编号的框（搜索框之类，AB2）。
+    /// 只认和认过的一模一样的（原来那截、这一轮认过的段），这期间打的字不拿来配、清掉；说不准，不记死。
+    mutating func recognizes(_ field: Field) -> Bool {
+        guard !left, let seen else { return false }
+        if field == seen || known.contains(field.text) { return true }
+        forgetTyping()
+        return false
+    }
+
+    /// 这期间打的字、删的字不算帮回那个框的（在别的框里打的，AB2）。
+    mutating func forgetTyping() {
+        typed = ""
+        deleted = 0
     }
 
     /// 从这一截接着认：之前打的字、删的字都在里面了。
@@ -226,8 +244,9 @@ struct ReplyTyping: Equatable {
                 // 帮回时框是空的、打完「好的」马上点对方的发送键，下一句也被当成意思；AA6：光标不在末尾时全选删除，
                 // 原来要求光标后没字，被当成对方清空）。一个字都没删是对方 App 发送后清空了（Y12），按键盘回车发送也是这样
                 // （Z2），之后在这个框写的是下一句，不是回这条的「意思」。删过一些、又不够数的说不准。
+                // 原来是空框的：打的字没删光就是发出去了（AB4），离开。
                 if deleted >= seen.text.count + typed.count { return .continues(rest: "", viewMoved: false) }
-                return deleted > 0 ? .unsure : .other
+                return deleted > 0 && !seen.isBlank ? .unsure : .other
             }
             // 框里别处还有字，只是光标前后这一截是空的：打了回车（换段后系统只给新的一段）、删到了段首。
             if typed.contains("\n") { return .continues(rest: afterNewline(typed), viewMoved: !o.isEmpty) }
@@ -258,7 +277,11 @@ struct ReplyTyping: Equatable {
         // 接着打的是下一句（Z2；AA2：原来只拦首尾一个字都不同的，句尾「？」「吧」一样就放过了），不在这里认，下面都不认时说不准。
         // 中间跳过的字得是删掉的（删的字数减去这一次少了的原来的字）：没删过字却跳过了一截，是那一截发出去被清空了，
         // 接着打的是下一句（AA5：帮回时框是空的，打完「好的」马上点对方的发送键，没比到「好的」）。
-        let typedHere = consume(inserted, from: typed, skipping: max(0, deleted - removed))
+        // 回车不算跳过（单行框回车什么都不加），打过回车的也拿最后一段去配（换段后系统只给新的一段，AB1：原来回车后
+        // 接着打的字配不上，单行框里说不准、下一个字就离开了）。
+        let budget = max(0, deleted - removed)
+        let typedHere = consume(inserted, from: typed, skipping: budget)
+            ?? (typed.contains("\n") ? consume(inserted, from: afterNewline(typed), skipping: budget) : nil)
         let removalExplained = removed <= deleted || typed.contains("\n")
         if removalExplained, let rest = typedHere { return .continues(rest: rest, viewMoved: viewMoved) }
         // 系统只给一截，往后打时前面被挤掉了（长输入框，X6）：field = 原来光标前那截挤掉前面几个字 + typed + 光标后原来的字。
@@ -289,13 +312,14 @@ struct ReplyTyping: Equatable {
         return .other
     }
 
-    /// text 能不能由 typed 按顺序挑出来（中间跳过的是删掉的字，最多跳过 budget 个）：能就返回 typed 里最后一个配上的字之后剩下的。
+    /// text 能不能由 typed 按顺序挑出来（中间跳过的是删掉的字，最多跳过 budget 个，回车不算）：
+    /// 能就返回 typed 里最后一个配上的字之后剩下的。
     static func consume(_ text: String, from typed: String, skipping budget: Int = .max) -> String? {
         var index = typed.startIndex
         var skipped = 0
         for character in text {
             guard let found = typed[index...].firstIndex(of: character) else { return nil }
-            skipped += typed.distance(from: index, to: found)
+            skipped += typed[index..<found].reduce(0) { $1 == "\n" ? $0 : $0 + 1 }
             if skipped > budget { return nil }
             index = typed.index(after: found)
         }
@@ -343,35 +367,57 @@ enum ReplyTypingKey {
         return cached != nil
     }
 
+    /// 删一次加一：在锁外读钥匙串的这段时间里被删过（新一次帮回换钥匙），读到的作废、重读。
+    private static var generation = 0
+
     static func current() -> SymmetricKey {
-        lock.lock()
-        defer { lock.unlock() }
-        if let cached { return cached }
-        let stored = Keychain.localItem(account)
-        if let value = stored.value, let data = Data(base64Encoded: value), data.count == 32 {
-            let key = SymmetricKey(data: data)
+        while true {
+            lock.lock()
+            if let cached {
+                lock.unlock()
+                return cached
+            }
+            let started = generation
+            lock.unlock()
+            // 钥匙串在锁外读（AB6）：后台正在读的时候，主线程问 isLoaded 不用等它。
+            let stored = Keychain.localItem(account)
+            var key = SymmetricKey(size: .bits256)
+            var write = false
+            if let value = stored.value, let data = Data(base64Encoded: value), data.count == 32 {
+                key = SymmetricKey(data: data)
+            } else {
+                // 读不了的时候不写：钥匙串里可能有一把，现在只是读不到，写了会把它换掉。
+                write = stored.readable
+            }
+            lock.lock()
+            defer { lock.unlock() }
+            guard generation == started else { continue }
+            if let cached { return cached }
+            if write { Keychain.setLocalItem(key.withUnsafeBytes { Data($0) }.base64EncodedString(), for: account) }
             cached = key
             return key
         }
-        let fresh = SymmetricKey(size: .bits256)
-        // 读不了的时候不写：钥匙串里可能有一把，现在只是读不到，写了会把它换掉。
-        if stored.readable { Keychain.setLocalItem(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: account) }
-        cached = fresh
-        return fresh
     }
 
     static func remove() {
         lock.lock()
         defer { lock.unlock() }
+        generation &+= 1
         cached = nil
         Keychain.removeLocalItem(account)
     }
 
-    /// App 启动时：盘上没有帮回的记号，钥匙串里留着的密钥就没用了（卸载 App 不删钥匙串，重装后第一次打开时删掉，
-    /// 0.99 复审 #282 AA9）。
+    /// App Group 里的标记：查过钥匙串里有没有留下的密钥了。
+    static let checkedKey = "replyTyping.keyChecked"
+
+    /// 卸载 App 不删钥匙串：重装后第一次打开 App 时，盘上没有帮回的记号，留下的密钥就没用了，删掉（0.99 复审 #282 AA9）。
+    /// 只做一次（AB8：每次启动都做的话，iPad 分屏时 App 刚看到「没有记号」，键盘那边新一次帮回写了钥匙和记号，
+    /// 又被 App 删掉）。重装后 App Group 是新的，标记也没了；同意隐私政策要先打开 App，这之前键盘出不了帮回。
     static func removeIfUnused() {
-        guard !ReplyTyping.stored else { return }
-        remove()
+        let defaults = SharedStorage.defaults
+        guard !defaults.bool(forKey: checkedKey) else { return }
+        if !ReplyTyping.stored { remove() }
+        defaults.set(true, forKey: checkedKey)
     }
 }
 

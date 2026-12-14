@@ -2,7 +2,7 @@ import CryptoKit
 import XCTest
 
 /// 帮回后在输入框里打的字算不算「我想说的意思」（0.99 复审 #276 U3、#278 X1、X4–X8、#279 Y1、Y3–Y6、Y12、#280 Z1–Z7、Z10、
-/// #282 AA1–AA3、AA5–AA7、AA9）：
+/// #282 AA1–AA3、AA5–AA7、AA9、#283 AB1–AB4、AB8）：
 /// 比内容，不数按键。
 final class ReplyTypingTests: XCTestCase {
     private let doc = UUID()
@@ -127,13 +127,73 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertFalse(t.left)
     }
 
-    /// AA5：帮回时框是空的，打完「好的」马上点对方的发送键（没比到「好的」），接着写下一句：跳过的「好的」不是删掉的，不当成意思。
+    /// AA5、AB4：帮回时框是空的，打完「好的」马上点对方的发送键（没比到「好的」）：框空了、打的字没删，是发出去了，离开。
+    /// 没比到清空那一下就写了下一句：跳过的「好的」不是删掉的，也不当成意思。打了又删光的还在帮回里。
     func testSentBeforeCheckedFromBlank() {
         var t = typing(seen: "")
         t.noteTyped("好的")
+        XCTAssertFalse(t.check("", cleared: true))
+        XCTAssertTrue(t.left)
+
+        var next = typing(seen: "")
+        next.noteTyped("好的")
+        next.noteTyped("下一句")
+        XCTAssertFalse(next.check("下一句"))
+        XCTAssertFalse(next.left)
+
+        var undone = typing(seen: "")
+        undone.noteTyped("好")
+        undone.noteDeleted(1)
+        XCTAssertTrue(undone.check("", cleared: true))
+        XCTAssertFalse(undone.left)
+    }
+
+    /// AB1：回车后接着打的字：换段后系统只给新的一段、单行框回车什么都不加，都还在帮回里（回车不算跳过的字）。
+    func testTypingAfterReturn() {
+        var paragraph = typing(seen: "好")
+        paragraph.noteTyped("\n嗯")
+        XCTAssertTrue(paragraph.check("嗯"))
+        XCTAssertFalse(paragraph.left)
+
+        var single = typing(seen: "好")
+        single.noteTyped("\n的")
+        XCTAssertTrue(single.check("好的"))
+        single.noteTyped("呀")
+        XCTAssertTrue(single.check("好的呀"))
+
+        // 回车前打的在上一段里、看不到了：拿最后一段配。
+        var earlier = typing(seen: "好")
+        earlier.noteTyped("的\n嗯")
+        XCTAssertTrue(earlier.check("嗯"))
+    }
+
+    /// AB3：只删了字、系统慢一拍框里还没变：删的字数留着，下一次读到整框空了还算自己删光的。光标前没字时按退格（删不动）不留。
+    func testDeleteLagKeepsCount() {
+        var t = typing(seen: "好的")
+        t.noteDeleted(2)
+        XCTAssertTrue(t.check("好的"))
+        XCTAssertEqual(t.deleted, 2)
         XCTAssertTrue(t.check("", cleared: true))
-        t.noteTyped("下一句")
-        XCTAssertFalse(t.check("下一句"))
+        XCTAssertFalse(t.left)
+
+        var start = typing(seen: ReplyTyping.Field(before: "", after: "好的"))
+        start.noteDeleted(1)
+        XCTAssertTrue(start.check(ReplyTyping.Field(before: "", after: "好的")))
+        XCTAssertEqual(start.deleted, 0)
+    }
+
+    /// AB2：键盘开着时换到不给编号的框（搜索框）打字：只认和认过的一模一样的，打的字不拿来配、清掉，不记死；
+    /// 回到原来那个框接着认。
+    func testUnidentifiedFieldOnlyMatchesSeen() {
+        var t = typing(seen: "改到周五")
+        t.noteTyped("周六")
+        XCTAssertFalse(t.recognizes("周六"))
+        XCTAssertEqual(t.typed, "")
+        XCTAssertFalse(t.left)
+        XCTAssertTrue(t.recognizes("改到周五"))
+        XCTAssertTrue(t.check("改到周五"))
+        t.noteTyped("晚上")
+        XCTAssertTrue(t.check("改到周五晚上"))
     }
 
     /// AA5、AA6：整个框空了算自己删光的，要删的字盖住原来的字和后来打的字；光标不在末尾时全选删除也算。
@@ -514,14 +574,24 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "replyTyping.v1"))
     }
 
-    /// AA9：盘上没有帮回的记号（重装后第一次打开）时删掉钥匙串里留下的密钥；有记号时不删。
+    /// AA9、AB8：重装后第一次打开 App（App Group 里没有「查过」的标记）时，盘上没有帮回的记号就删掉钥匙串里留下的密钥；
+    /// 有记号时不删；只查一次（之后键盘新一次帮回刚写的钥匙不会被 App 删掉）。
     func testKeyRemovedWhenUnused() {
+        let defaults = SharedStorage.defaults
+        defaults.removeObject(forKey: ReplyTypingKey.checkedKey)
+        defer { defaults.removeObject(forKey: ReplyTypingKey.checkedKey) }
         ReplyTyping.save(nil)
         ReplyTyping.save(typing(seen: "改到周五"))
         let kept = ReplyTyping.digest("好的")
         ReplyTypingKey.removeIfUnused()
         XCTAssertEqual(ReplyTyping.digest("好的"), kept)
-        SharedStorage.defaults.removeObject(forKey: ReplyTyping.key)
+        XCTAssertTrue(defaults.bool(forKey: ReplyTypingKey.checkedKey))
+
+        defaults.removeObject(forKey: ReplyTyping.key)
+        ReplyTypingKey.removeIfUnused()
+        XCTAssertEqual(ReplyTyping.digest("好的"), kept)
+
+        defaults.removeObject(forKey: ReplyTypingKey.checkedKey)
         ReplyTypingKey.removeIfUnused()
         XCTAssertNotEqual(ReplyTyping.digest("好的"), kept)
         XCTAssertTrue(ReplyTypingKey.isLoaded)
@@ -535,6 +605,8 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertEqual(ReplyTyping.consume("改到周六", from: "改到周五周六", skipping: 2), "")
         XCTAssertNil(ReplyTyping.consume("改到周六", from: "改到周五周六", skipping: 1))
         XCTAssertNil(ReplyTyping.consume("下一句", from: "好的下一句", skipping: 0))
+        // AB1：回车不算跳过的字。
+        XCTAssertEqual(ReplyTyping.consume("嗯", from: "\n嗯", skipping: 0), "")
     }
 
     func testBelongsToSession() {

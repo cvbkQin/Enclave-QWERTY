@@ -1806,6 +1806,9 @@ final class KeyboardModel: ObservableObject {
                                  changeCount: copyCount ?? previous ?? UIPasteboard.general.changeCount)
         Self.replyTyping = typing
         replyTypingVerdict = true
+        // 弹出时还在后台读密钥：那是上一条记号的事，读完回来不再接着做（AB5）。
+        replyTypingAwaitingKey = false
+        appearToken &+= 1
         ReplyTyping.start(typing)
     }
 
@@ -1817,7 +1820,7 @@ final class KeyboardModel: ObservableObject {
         var unchecked = false
         if !typing.left, !replyTypingParked, !replyTypingAwaitingKey, replyTypingApplies(typing), replyTypingUnused {
             if let field = hostField(), !replyTypingHidingNotice(typing, field: field) {
-                replyTypingVerdict = typing.check(field, cleared: hostCleared)
+                replyTypingVerdict = compareReplyTyping(&typing, field: field)
             } else {
                 unchecked = true
             }
@@ -1856,6 +1859,13 @@ final class KeyboardModel: ObservableObject {
     /// 照上一次的结论一直算在帮回里）。
     private func replyTypingHidingNotice(_ typing: ReplyTyping, field: ReplyTyping.Field) -> Bool {
         typing.document != nil && hostDocumentLive == nil && field.isBlank
+    }
+
+    /// 拿现在的框比一次。系统这一次没给编号、框里有字，而帮回时那个框有编号（键盘开着时换到了不给编号的框，搜索框之类）：
+    /// 只认和认过的一模一样的，这期间打的字不拿来配（AB2：原来拿帮回时那个框的起点去配，搜索框里打的字被当成意思）。
+    private func compareReplyTyping(_ typing: inout ReplyTyping, field: ReplyTyping.Field) -> Bool {
+        if typing.document != nil, hostDocumentLive == nil, !field.isBlank { return typing.recognizes(field) }
+        return typing.check(field, cleared: hostCleared)
     }
 
     /// 记号还管着卡上这一版（同一个会话、同一版帮回）。打字路上也调：先比便宜的。
@@ -1897,7 +1907,7 @@ final class KeyboardModel: ObservableObject {
             ok = false
         } else {
             // 正在打拼音、选中了字：等上屏、松开了再比，先照上一次的。
-            if let field { ok = typing.check(field, cleared: hostCleared) } else { ok = replyTypingVerdict }
+            if let field { ok = compareReplyTyping(&typing, field: field) } else { ok = replyTypingVerdict }
             // 认得是原来那个框、这一下也还在帮回里（AA1）才记下它的编号：认不出的框不收。
             if ok, typing.document == nil, let now = hostDocumentID { typing.document = now }
         }
@@ -1912,6 +1922,11 @@ final class KeyboardModel: ObservableObject {
     /// 卡上这一版替换、插入过时也记（撤销以后接着认，Y3）。
     func noteReplyTyped(_ text: String) {
         guard let typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) else { return }
+        // 弹出时还在后台读密钥（AA11）：这时打的字记不下（还没有起点），记一笔，读好后还是原来那个框就从那里接着认（AB5）。
+        if replyTypingAwaitingKey {
+            Self.replyTyping?.pending = true
+            return
+        }
         Self.replyTyping?.noteTyped(text)
         if let typing = Self.replyTyping, typing.left { persistReplyTyping(typing) }
     }
@@ -1919,6 +1934,10 @@ final class KeyboardModel: ObservableObject {
     /// 经本键盘删了 count 个字（只记个数；删选中的字、选中后打字按选中的字数算，Z3）。
     func noteReplyDeleted(_ count: Int) {
         guard let typing = Self.replyTyping, !typing.left, replyTypingApplies(typing) else { return }
+        if replyTypingAwaitingKey {
+            Self.replyTyping?.pending = true
+            return
+        }
         Self.replyTyping?.noteDeleted(count)
     }
 
@@ -1989,9 +2008,10 @@ final class KeyboardModel: ObservableObject {
                 if typing.digest != nil, !ReplyTypingKey.isLoaded {
                     replyTypingAwaitingKey = true
                     let token = appearToken
-                    DispatchQueue.global(qos: .userInitiated).async {
+                    // 外层也不留 self（AB7）：读的时候键盘被释放了，KeyboardModel 不会在后台线程上析构。
+                    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                         _ = ReplyTypingKey.current()
-                        DispatchQueue.main.async { [weak self] in self?.finishAppearAfterKey(token: token, document: document) }
+                        DispatchQueue.main.async { self?.finishAppearAfterKey(token: token, document: document) }
                     }
                     return
                 }
