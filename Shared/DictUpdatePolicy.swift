@@ -216,10 +216,16 @@ enum GrammarResume {
     /// （GrammarDownloader 按进后台的次数比，0.98_1 之后小问题 b、0.99 复审 N4）。
     static let stallCheckDelay: TimeInterval = 3
 
+    /// 排好的卡住检查还算不算：排的时候和执行的时候，App 进后台的次数一样才算（中途又切走、挂起过的那次不算，
+    /// 下次回到前台会重新排；不按过了几秒，挂起不久就回来、主线程忙得慢了一点都不会判错，0.99 复审 N4、#270 复审 P6）。
+    static func stallCheckValid(scheduledEntries: Int, currentEntries: Int) -> Bool {
+        scheduledEntries == currentEntries
+    }
+
     /// 暂停那一刻服务器回的是不是 200、206 以外的状态（404 这类）：是的话按 HTTP 失败报，不停在续不上的「已暂停」
     /// （下完了走 didFinishDownloadingTo，0.98_1 之后小问题 g；响应头到了、正文还没到就被取消的走 didCompleteWithError，0.99 复审 N1）。
-    /// 还没收到回应的（nil）不算。
+    /// 只算 400 以上：还没收到回应的（nil）、跳转（global 线路开头有 302，暂停时 task.response 可能还是它）不算（#270 复审 P7）。
     static func isHTTPFailure(status: Int?) -> Bool {
-        status.map { ![200, 206].contains($0) } ?? false
+        status.map { $0 >= 400 } ?? false
     }
 }

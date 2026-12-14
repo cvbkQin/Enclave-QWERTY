@@ -27,7 +27,7 @@
 # 不带 sha 的 wanxiang-lts-zh-hans.gram 过渡以后不再动：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着
 # 过渡前清单的手机（那份清单的 sha256 就是这个文件的）。线上清单还指着它时，第一次只能用同一个模型发（脚本会停下说明）。
 # 不带 --grammar 时 global 线路的检查在第 0 步做；带 --grammar 时在第 2 步按新清单做（见 GRAMMAR_PY）。
-# 退出码：0 发布好了（或 --dry-run 通过）；2 参数不对；120 发布做完了、这次拿的发布锁却没放掉（不用 3：rsync 自己会返回 3，
+# 退出码：0 发布好了（或 --dry-run 通过）；64 参数不对（不用 2：rsync、bash 语法错也会返回 2，#270 复审 P4）；120 发布做完了、这次拿的发布锁却没放掉（不用 3：rsync 自己会返回 3，
 # 0.99 复审 N8）；别的非 0 是停下了、什么都没改或没传完（1，或者出错那条命令自己的退出码），锁没放掉时照样打出提示。
 #
 # 服务器上要能 sudo（文件放在 /var/www/enclavekb/ 下，属主 root）。请求里不带任何设备、用户编号（App 那边）。
@@ -53,18 +53,18 @@ while [ $# -gt 0 ]; do
     --grammar) grammar=$2; shift 2 ;;
     --grammar-global-url) grammar_global_url=$2; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
-    -*) echo "不认识的选项：$1" >&2; exit 2 ;;
+    -*) echo "不认识的选项：$1" >&2; exit 64 ;;
     *) host=$1; shift ;;
   esac
 done
 
 if [ -z "$blocklist" ] || [ ! -f "$blocklist" ]; then
   echo "要给 --blocklist（项目文件 compliance/blocklist/敏感词表.txt）。没过敏感词表不能发布。" >&2
-  exit 2
+  exit 64
 fi
 if [ -z "$host" ] && [ "$dry_run" = 0 ]; then
   echo "要给 ssh 主机（比如 ubuntu@enclavekb.cn），或者加 --dry-run 只检查。" >&2
-  exit 2
+  exit 64
 fi
 
 tmp=$(mktemp -d)
@@ -157,10 +157,14 @@ release_lock() {
 }
 on_exit() {
   local status=$?
-  # 放锁时可能要等服务器上被打断的命令（最多 30 秒）：先说一声，别让人以为卡住了再按 Ctrl-C 把放锁也打断（0.99 复审 N6）。
-  trap '' INT
-  if [ "$locked" = 1 ] && [ "$status" != 0 ]; then
-    echo "放服务器上的发布锁（这次在服务器上的命令要是还在跑，先等它跑完，最多 30 秒）……" >&2
+  # 放锁这一路什么都不能把它打断（#270 复审 P1、P2）：关了终端、`| tee` 时 Ctrl-C 把 tee 也杀了，往 stderr 写会出错，
+  # set -e 下这里会直接退出、锁留在服务器上；再按 Ctrl-C、关终端、kill 也不打断（ssh 继承忽略）。
+  set +e
+  trap '' INT HUP TERM PIPE
+  # 被打断（Ctrl-C、关终端、kill）或者连接断了：服务器上的命令可能还在跑，放锁前要等它（最多 30 秒），先说一声，
+  # 别让人以为卡住了（0.99 复审 N6）。本地检查没通过这类停下不说（服务器上没东西在跑，#270 复审 P8）。
+  if [ "$locked" = 1 ]; then
+    case "$status" in 129|130|143|255) echo "放服务器上的发布锁（这次在服务器上的命令要是还在跑，先等它跑完，最多 30 秒）……" >&2 || true ;; esac
   fi
   # 发布成功了、这次确认拿到的锁却没放掉：退出码 120，别当成一切正常（#161 小问题 15，N8）。
   if ! release_lock && [ "$status" = 0 ]; then status=120; fi
@@ -200,12 +204,13 @@ if [ "$dry_run" = 0 ]; then
     owner=$(sed -n 's/^owner://p' "$tmp/take")
     # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。进程号可能被别的
     # 程序复用了，所以还要看它是不是锁里记的那个脚本（#161 小问题 13）；老格式的锁没记脚本名（最后一项是时间），
-    # 按 publish-dicts.sh 看（N7）。两台电脑的用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
+    # 按 publish-dicts.sh 看（N7）。ps 看到的命令行按记名字时同样的规则过滤再比：名字带空格的副本（Finder 复制出来的
+    # 「publish-dicts copy.sh」）记下的名字没有空格（#270 复审 P3）。两台电脑的用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
     pid=${owner#"$me"}; pid=${pid%% *}
     owner_script=${owner##* }
     case "$owner_script" in *:*|"") owner_script=publish-dicts.sh ;; esac
     if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] \
-       && ! { kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | grep -qF -- "$owner_script"; }; then
+       && ! { kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | tr -cd 'A-Za-z0-9._-' | grep -qF -- "$owner_script"; }; then
       echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个发布已经不在跑了）。" >&2
       echo "确认别的电脑上没有发布在跑（主机名、用户名可能一样）以后删：ssh $host sudo rm -rf $LOCK" >&2
       exit 1
