@@ -7,13 +7,21 @@ import UIKit
 /// 模拟器（iOS 27.2）上让键盘自己打、打字时不停刷新页面、从列表弹出，原来的框都复现不了，以真机为准。
 /// 这里就是一个普通 UITextField：框里的字变了才同步到绑定；外面改了绑定才写回框里，正在打拼音（有标记文字）时一律不写，
 /// 写回会把还没选字的拼音当正文落下。样式照 Form 里的 TextField：正文字号跟着系统字号变、无边框、光标用 App 紫。
+/// 历史页的搜索框也换成了它（bug #69）：原来的 SwiftUI 框绑在 HistorySearch.shared 上、每打一个字整个列表跟着刷新，
+/// iPad 模拟器上 9 键、26 键打 ni 都成了 nni；同样写法的游戏词库搜索框没事。
 struct PinyinSafeTextField: UIViewRepresentable {
     let placeholder: String
     @Binding var text: String
+    /// 回车键上的字，默认「完成」；搜索框用 .search。
+    var returnKey: UIReturnKeyType = .done
+    /// 搜索框这类：不自动大写、不自动纠错（同 SwiftUI 的 .textInputAutocapitalization(.never) 和 .autocorrectionDisabled()）。
+    var plain = false
 
-    init(_ placeholder: String, text: Binding<String>) {
+    init(_ placeholder: String, text: Binding<String>, returnKey: UIReturnKeyType = .done, plain: Bool = false) {
         self.placeholder = placeholder
         _text = text
+        self.returnKey = returnKey
+        self.plain = plain
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -25,8 +33,12 @@ struct PinyinSafeTextField: UIViewRepresentable {
         field.tintColor = UIColor(AppColor.purple)
         field.placeholder = placeholder
         field.text = text
-        // 和 App 里别的单行框一样（根视图 .submitLabel(.done)）：回车键写「完成」。
-        field.returnKeyType = .done
+        // 和 App 里别的单行框一样（根视图 .submitLabel(.done)）：回车键默认写「完成」。
+        field.returnKeyType = returnKey
+        if plain {
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+        }
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         // 横向撑满这一行，不按字数撑宽。
