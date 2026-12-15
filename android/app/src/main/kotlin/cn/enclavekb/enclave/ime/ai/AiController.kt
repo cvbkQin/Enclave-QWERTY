@@ -944,31 +944,43 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         runAsk()
     }
 
+    /**
+     * 点问答键、固定的问答风格键（iOS runAsk）。展开着、识意框里写了问题：回答它。
+     * 收着，或者展开着但识意框空着：把输入框里的话当问题回答，这句同时填进识意框（输入框不动）；输入框也空才把光标放进识意框、提示先写问题。
+     * 原来展开着、识意框空着只提示先写问题，回答卡开着时点问答不认输入框里的话，收着时点却认（iOS bug #72，PR #301 同步）。
+     */
     private fun runAsk() {
         aiRow = null
-        if (!expanded) {
-            if (target == Target.CARD) finishCardEdit()
-            host.finishComposition()
-            val text = CommandParser.parse(readField().first).content
-            updateExpanded(true)
-            if (text.isEmpty()) {
-                focusAsk()
-                host.toast(L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
+        val wasExpanded = expanded
+        if (wasExpanded) {
+            if (canAsk) {
+                askTapped(AskMode.ANSWER)
                 return
             }
-            updateInstruction(text)
-            askSelected = false
-            askAutoFill = text.trim()
-            askTapped(AskMode.ANSWER, contextOverride = "")
-            return
+            // 正在识意框里拼问题、还没上屏：不拿输入框里的话，等写完。
+            if (target == Target.INSTRUCTION && host.isComposing) {
+                focusAsk()
+                host.toast(askFirstHint)
+                return
+            }
         }
-        if (!canAsk) {
+        if (target == Target.CARD) finishCardEdit()
+        host.finishComposition()
+        val text = CommandParser.parse(readField().first).content
+        if (!wasExpanded) updateExpanded(true)
+        if (text.isEmpty()) {
             focusAsk()
-            host.toast(L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.", "下の欄に質問を書いてから「質問」をタップ"))
+            host.toast(if (wasExpanded) askFirstHint else L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
             return
         }
-        askTapped(AskMode.ANSWER)
+        updateInstruction(text)
+        askSelected = false
+        askAutoFill = text.trim()
+        askTapped(AskMode.ANSWER, contextOverride = "")
     }
+
+    private val askFirstHint: String
+        get() = L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.", "下の欄に質問を書いてから「質問」をタップ")
 
     /** 识意：mode 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
     fun askTapped(mode: AskMode?, contextOverride: String? = null) {

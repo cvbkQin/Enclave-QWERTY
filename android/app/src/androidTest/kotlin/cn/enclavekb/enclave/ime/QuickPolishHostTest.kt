@@ -113,6 +113,15 @@ class QuickPolishHostTest {
     }
 
     /**
+     * 最后一个词还在拼（没选候选）就点润色：拼音先按原样上屏，AI 读到的带着它，润完照常替换，撤销回到带拼音字母的原文（iOS finishComposition）。
+     * 原来拼音排进按键队列异步上屏，AI 读输入框时还没上屏：少读一段，收尾时输入框又多出这段，快速模式不替换，结果只留在回答卡里。
+     */
+    @Test
+    fun composingPinyinCommittedBeforePolish() = quickPolish("typed-composing", null, typed = true, composing = true) {
+        Intent(context, ImeTestActivity::class.java)
+    }
+
+    /**
      * T131（iOS bug #59、0.99 复审 S2）：替换完又用键盘打了字，撤销变灰，点了也不动输入框；原来按字数删，删掉新打的字和结果的后半截。
      * 把新打的字删掉（净字数回到 0、光标回到结果后面）又能撤销，撤销、重做照常。
      */
@@ -152,6 +161,7 @@ class QuickPolishHostTest {
         name: String,
         marker: String?,
         typed: Boolean = false,
+        composing: Boolean = false,
         afterReplace: ((EnclaveImeService, String) -> Unit)? = null,
         intent: () -> Intent,
     ) {
@@ -183,7 +193,7 @@ class QuickPolishHostTest {
                 service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = slowModel(result)) }
             }
             waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
-            val source = if (typed) type(service) else fill(service, "那个文件我看了一下大概没啥问题，第三页的数字我周五前再核一遍")
+            val source = if (typed) type(service, composing) else fill(service, "那个文件我看了一下大概没啥问题，第三页的数字我周五前再核一遍")
             step("$name: source「$source」 composing=${service.model.isComposing}")
             var started = ""
             main {
@@ -242,17 +252,24 @@ class QuickPolishHostTest {
         return waitFor("输入框里是「$text」") { field(service).takeIf { it == text } }
     }
 
-    /** 用键盘拼音打几个词（空格上屏第一个候选），打完不等就点润色，和真机一样。 */
-    private fun type(service: EnclaveImeService): String {
+    /**
+     * 用键盘拼音打几个词（空格上屏第一个候选），打完不等就点润色，和真机一样。
+     * composing：最后一个词只打拼音不选，点润色时按原样上屏；返回的原文是上屏以后的样子（带拼音字母）。
+     */
+    private fun type(service: EnclaveImeService, composing: Boolean = false): String {
         main {
             service.currentInputConnection?.deleteSurroundingText(2000, 2000)
         }
         waitFor("输入框清空") { field(service).takeIf { it.isEmpty() } }
-        for (word in listOf("nihao", "zhege", "wenjian")) {
+        val words = listOf("nihao", "zhege", "wenjian")
+        for ((i, word) in words.withIndex()) {
             word.forEach { press(service, KeyAction.Letter(it)) }
-            press(service, KeyAction.Space)
+            if (!composing || i < words.lastIndex) press(service, KeyAction.Space)
         }
-        return waitFor("拼音上屏") { field(service).takeIf { it.isNotEmpty() } }
+        val shown = waitFor("拼音上屏") { field(service).takeIf { it.isNotEmpty() } }
+        if (!composing) return shown
+        assertTrue("最后一个词还在拼", service.model.isComposing)
+        return shown + words.last()
     }
 
     private fun press(service: EnclaveImeService, action: KeyAction) {
@@ -294,6 +311,8 @@ class QuickPolishHostTest {
         const val TAG = "EnclaveQuickHost"
         const val DIR = "/data/local/tmp/enclave-shots"
         // 07 的截图号段（210 以后）。
-        val SHOTS = mapOf("other-process" to 213, "restart-input" to 214, "compose" to 215, "typed" to 216, "typed-undo" to 234)
+        val SHOTS = mapOf(
+            "other-process" to 213, "restart-input" to 214, "compose" to 215, "typed" to 216, "typed-undo" to 234, "typed-composing" to 235,
+        )
     }
 }

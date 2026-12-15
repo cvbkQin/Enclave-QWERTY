@@ -62,6 +62,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -692,8 +693,22 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             refreshHost()
         }
 
+        /**
+         * 拼音按原样上屏要当场生效（iOS finishComposition 是同步的）：AI 紧接着就读对方输入框、识意框、卡片里的字，
+         * 原来排进按键队列，读的时候拼音还没上屏，润色、问答少读一段，替换时输入框又多出这段、报「对不上」，快速模式不替换；
+         * 改卡片时拼音还会落到换过去的识意框、对方输入框里。没有排着的键时在这里跑完；还有键在路上（刚按下就点了 AI）照旧排队，按顺序上屏。
+         */
         override fun finishComposition() {
-            if (model.chinese && model.isComposing) send(KeyAction.CommitRaw)
+            if (!model.chinese || !model.isComposing) return
+            if (queuedKeys.isNotEmpty()) {
+                send(KeyAction.CommitRaw)
+                return
+            }
+            val target = ai.target
+            val out = runBlocking(RimeRuntime.dispatcher) {
+                controller.handle(KeyAction.CommitRaw, toHost = target == AiController.Target.HOST)
+            }
+            apply(out, target, KeyAction.CommitRaw)
         }
 
         override val isComposing: Boolean get() = model.isComposing

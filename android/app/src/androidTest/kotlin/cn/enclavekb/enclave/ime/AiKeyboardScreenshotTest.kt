@@ -352,6 +352,38 @@ class AiKeyboardScreenshotTest {
     }
 
     /**
+     * iOS bug #72（PR #301 同步）：回答卡开着、识意框空着点「问答」，把输入框里的话当问题回答，这句填进识意框，输入框不动。
+     * 原来只提示「先在下面的框里写问题」，收着时点却认输入框里的话。输入框也空时照旧把光标放进识意框、不发请求。
+     */
+    @Test
+    fun askWithEmptyBoxUsesField() {
+        val question = "上海有什么好吃的"
+        withFakeModel(listOf("生煎和小笼包。")) { scenario, service ->
+            setField(scenario, service, question)
+            main {
+                service.ai.updateExpanded(true)
+                service.ai.updateInstruction("")
+                service.ai.askKeyTapped()
+            }
+            waitFor("问答结束（展开=${service.ai.expanded} 识意框=「${service.ai.instruction}」 提示卡=${service.ai.gate}）") {
+                (!service.ai.isRunning && service.ai.hasResult).takeIf { it }
+            }
+            assertEquals("识意框填上输入框里的话", question, service.ai.instruction)
+            assertEquals("输入框不动", question, fieldText(scenario))
+            assertTrue("回答卡还开着", service.ai.expanded)
+
+            // 输入框、识意框都空：光标进识意框，不发请求。
+            setField(scenario, service, "")
+            main {
+                service.ai.updateInstruction("")
+                service.ai.askKeyTapped()
+            }
+            assertFalse("都空时不发请求", service.ai.isRunning)
+            assertEquals("都空时光标进识意框", AiController.Target.INSTRUCTION, service.ai.target)
+        }
+    }
+
+    /**
      * 行为对齐（iOS dropStaleSessionOnAppear，KeyboardViewController viewWillAppear）：键盘弹出时，输入框里已经是别的文字，
      * 就丢掉上一次的会话、清空识意框，存着的那份也清掉；输入框里还是这次的结果就留着。
      * 原来安卓弹出时不比，换到别的 App 打开键盘，回答卡还是上一个 App 的结果和要求。
