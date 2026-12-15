@@ -13,6 +13,10 @@ enum DeviceName {
 enum PadWidth {
     static let content: CGFloat = 640
     static let unlock: CGFloat = 560
+    /// 两栏右边那一栏最窄多少（和 iPhone 差不多宽）。不设的话系统按约 450 算：窗口约 778 以下放不下「330 + 450」，
+    /// 左栏就变成浮层盖住右边、或者整个收起来（06 0.99 iPad 核对第 5 条：窗口 772 时盖住右边编辑区）。
+    /// 不缩左栏：缩到 250 时「首次设置」「功能演示」会挤成两行。
+    static let detailMin: CGFloat = 320
     /// 一长串设置排成两列要的最小宽度：11 寸横屏的内容区约 1180，竖屏 820 时一列。
     static let twoColumns: CGFloat = 960
     /// 两栏左边那一栏（PA4 ⑧：11 寸竖屏 330；PA2 横屏约 400）：跟着窗口宽，330～420。
@@ -40,6 +44,10 @@ private struct SelectedPromptKey: EnvironmentKey {
     static let defaultValue: UUID? = nil
 }
 
+private struct PadListInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
 extension EnvironmentValues {
     /// 这一页在 iPad 两栏里（左边列表、右边内容）：列表点一行换右边，不往里推一页。
     var padSplit: Bool {
@@ -52,26 +60,34 @@ extension EnvironmentValues {
         get { self[SelectedPromptKey.self] }
         set { self[SelectedPromptKey.self] = newValue }
     }
+
+    /// 列表页留白每边少给了多少（见 PadReadableWidth）：钉在列表上下的条不是列表行，要自己补回来（padListBar）。
+    var padListInset: CGFloat {
+        get { self[PadListInsetKey.self] }
+        set { self[PadListInsetKey.self] = newValue }
+    }
 }
 
 extension View {
     /// 宽屏时内容最宽 maxWidth、居中，两边露出分组页的底色。窄屏（iPhone）不变。
+    /// list：这一页是不是 List / Form，不是的（ScrollView 的页面）要传 false，见 PadReadableWidth。
     @ViewBuilder
-    func padReadable(_ enabled: Bool = true, maxWidth: CGFloat = PadWidth.content) -> some View {
+    func padReadable(_ enabled: Bool = true, maxWidth: CGFloat = PadWidth.content, list: Bool = true) -> some View {
         if enabled {
-            self.frame(maxWidth: maxWidth)
-                .frame(maxWidth: .infinity)
+            modifier(PadReadableWidth(limited: true, maxWidth: maxWidth, list: list))
                 .background(Color(.systemGroupedBackground).ignoresSafeArea())
         } else {
             self
         }
     }
 
+    /// 列表页里钉在上下的条（常用词的分段、解锁页的购买栏）：内容和原来一样宽，加在底色前面，底色照样铺到头。
+    func padListBar() -> some View { modifier(PadListBar()) }
+
     /// 和 padReadable 一样，但宽窄切换时视图结构不变（不用 if / else），里面页面的 @State 留着：
     /// 窄屏时最宽不限、底色透明，和不加一样（0.99 复审 R3）。
-    func padReadableKeepingState(_ enabled: Bool, maxWidth: CGFloat = PadWidth.content) -> some View {
-        self.frame(maxWidth: enabled ? maxWidth : .infinity)
-            .frame(maxWidth: .infinity)
+    func padReadableKeepingState(_ enabled: Bool, maxWidth: CGFloat = PadWidth.content, list: Bool = true) -> some View {
+        modifier(PadReadableWidth(limited: enabled, maxWidth: maxWidth, list: list))
             .background(Color(.systemGroupedBackground).opacity(enabled ? 1 : 0).ignoresSafeArea())
     }
 
@@ -84,6 +100,59 @@ extension View {
                 .defaultAdaptableTabBarPlacement(.tabBar)
         } else {
             self
+        }
+    }
+}
+
+private struct PadListBar: ViewModifier {
+    @Environment(\.padListInset) private var inset
+
+    func body(content: Content) -> some View { content.padding(.horizontal, inset) }
+}
+
+/// 内容最宽 maxWidth 居中（padReadable、padReadableKeepingState 用）。
+/// iOS 27 起列表本身铺满，两边多出来的宽度当成左右安全区留白：原来把列表框成 640 宽，往下滑时系统画在列表顶上的模糊条
+/// 也只有中间 640 一截（13 寸热门词库页窗口 1032、模糊条 640，06 0.99 iPad 核对第 7 条）；铺满后两边空白处也能滑。
+/// 用安全区不用 contentMargins：contentMargins 不算两栏右边的左侧安全区（左栏底下），还会传给页面里的输入框。
+/// 分组列表（List、Form）两边有安全区时，系统把分组和边的距离从 8 放大到 20（iPadOS 27 量的），分组比原来窄 24（624 → 600），
+/// 所以列表页留白每边少给 12，和原来逐像素一样；不是列表的页面（list: false）系统不加边距，照实留白，内容还是 maxWidth。
+/// iOS 26 照原来框宽度：有安全区时边距反而从 20 缩到 16、卡片里的字也跟着移 4（26.5 量的），做不到和原来逐像素一样。
+/// 换 iPadOS 大版本时要再量一次。
+private struct PadReadableWidth: ViewModifier {
+    let limited: Bool
+    let maxWidth: CGFloat
+    let list: Bool
+    @State private var width: CGFloat = 0
+
+    /// 分组列表有左右安全区时多出来的边距：20 − 8。
+    private static let listMarginGrowth: CGFloat = 12
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            let gap = limited ? max((width - maxWidth) / 2, 0) : 0
+            let inset = list ? Self.listMarginGrowth : 0
+            // 两边多出来的不到 12（宽 640～664）时没法少给 12，和原来一样框住，模糊条每边最多短 12。
+            let fills = gap > inset
+            content
+                .environment(\.padListInset, fills ? inset : 0)
+                .safeAreaPadding(.horizontal, fills ? gap - inset : 0)
+                .padding(.horizontal, fills ? 0 : gap)
+                .frame(maxWidth: .infinity)
+                .readWidth($width)
+        } else {
+            content
+                .frame(maxWidth: limited ? maxWidth : .infinity)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+extension AppRouter.SettingsPage {
+    /// 这一页是不是 List / Form（padReadable 的 list）：这几页是 ScrollView，系统不给它们加分组列表的边距。
+    var isList: Bool {
+        switch self {
+        case .setup, .scratchPad, .testTools, .privacyPolicy: return false
+        default: return true
         }
     }
 }
@@ -201,7 +270,7 @@ private struct PadCoverFlag<Cover: View>: ViewModifier {
                 cover().interactiveDismissDisabled()
             }
             .fullScreenCover(isPresented: Binding(get: { !asSheet && isPresented }, set: { isPresented = $0 }), onDismiss: onDismiss) {
-                cover().padReadableKeepingState(wide)
+                cover().padReadableKeepingState(wide, list: false)
             }
             .onAppear { if isPresented { shownWide = wide } }
             .onChange(of: isPresented) { shownWide = $0 ? wide : nil }
@@ -222,7 +291,7 @@ private struct PadCoverItem<Item: Identifiable, Cover: View>: ViewModifier {
                 cover(item).interactiveDismissDisabled()
             }
             .fullScreenCover(item: Binding(get: { asSheet ? nil : item }, set: { item = $0 }), onDismiss: onDismiss) { item in
-                cover(item).padReadableKeepingState(wide)
+                cover(item).padReadableKeepingState(wide, list: false)
             }
             .onAppear { if item != nil { shownWide = wide } }
             .onChange(of: item != nil) { shownWide = $0 ? wide : nil }

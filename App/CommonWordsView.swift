@@ -146,6 +146,7 @@ struct CommonWordsView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
                 .padding(.bottom, 6)
+                .padListBar()
                 .background(Color(.systemGroupedBackground))
         }
         .environment(\.defaultMinListHeaderHeight, 6)
