@@ -278,7 +278,8 @@ extension KeyboardModel {
     }
 
     /// 点问答键的名字（AK1、AK2、AK4）。
-    /// 展开时：回答识意框里的问题；框是空的就把光标放进框里、提示先写问题。
+    /// 展开时：回答识意框里的问题；框是空的就和收着时一样，把输入框里的话当问题（bug #72：原来框空就只提示先写问题，
+    /// 回答卡开着时点问答不认输入框里的话，收着时点却认）；输入框也空才把光标放进框里、提示先写问题。
     /// 收着时：回答卡展开，把输入框里的话当问题回答，这句同时填进识意框（输入框不动）；输入框也空就只展开、光标进识意框。
     func askKeyTapped() {
         endCelebration()
@@ -289,30 +290,44 @@ extension KeyboardModel {
 
     private func runAsk() {
         if aiRow != nil { aiRow = nil }
-        if !aiExpanded {
-            if target == .card { finishCardEdit() }
-            finishComposition()
-            let text = CommandParser.parse(readField().text).content
-            setAIExpanded(true)
-            guard !text.isEmpty else {
-                focusAsk()
-                showKeysToast(L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
+        let expanded = aiExpanded
+        if expanded {
+            // 识意框里写了问题：回答它。
+            if canAsk {
+                coachTapped(.ask)
+                askTapped(.answer)
                 return
             }
-            setInstruction(text)
-            askAutoFill = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            coachTapped(.ask)
-            askTapped(.answer, contextOverride: "")
-            return
+            // 正在识意框里拼问题、还没上屏：不拿输入框里的话，等写完。
+            if target == .instruction, isComposing {
+                focusAsk()
+                showAskFirstToast()
+                return
+            }
         }
-        guard canAsk else {
+        // 收着，或者展开着但识意框空着（bug #72）：把输入框里的话当问题回答，这句同时填进识意框（输入框不动）。
+        if target == .card { finishCardEdit() }
+        finishComposition()
+        let text = CommandParser.parse(readField().text).content
+        if !expanded { setAIExpanded(true) }
+        guard !text.isEmpty else {
             focusAsk()
-            showKeysToast(L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.",
-                            "下の欄に質問を書いてから「質問」をタップ"))
+            if expanded {
+                showAskFirstToast()
+            } else {
+                showKeysToast(L("写下想问的问题，再点「问答」", "Type your question, then tap Ask.", "質問を書いてから「質問」をタップ"))
+            }
             return
         }
+        setInstruction(text)
+        askAutoFill = text.trimmingCharacters(in: .whitespacesAndNewlines)
         coachTapped(.ask)
-        askTapped(.answer)
+        askTapped(.answer, contextOverride: "")
+    }
+
+    private func showAskFirstToast() {
+        showKeysToast(L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.",
+                        "下の欄に質問を書いてから「質問」をタップ"))
     }
 
     /// 点 AI 栏上固定的风格键（AK5）：按这个风格执行一次，不改润色键 / 问答键当前选的风格。生成中点了是停止。
