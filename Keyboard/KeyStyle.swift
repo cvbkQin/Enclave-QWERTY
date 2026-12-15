@@ -23,7 +23,7 @@ struct PadMetrics: Equatable {
     /// 9 键模式下的全宽英文（PK19）：13 寸也照 11 寸排 4 行（不要数字行），键高、总高和 11 寸一样。
     var fourRows = false
 
-    /// 最下面一排：键高 50 以上的矮 15%（竖屏 43、横屏 49；9 键 56 / 62 → 48 / 53；9 键压扁后横屏 50 → 43，竖屏 44 不再矮）。
+    /// 最下面一排：键高 50 以上的矮 15%（竖屏 43、横屏 49；9 键 56 / 62 → 48 / 53）。
     var bottomKeyHeight: CGFloat { bottomOverride ?? (keyHeight >= 50 ? (keyHeight * 0.85).rounded() : keyHeight) }
     var functionFontSize: CGFloat { (fontSize * 0.72).rounded() }
     /// 按 13 寸原生排（多一排数字，标点各有自己的键）。
@@ -33,15 +33,6 @@ struct PadMetrics: Equatable {
     var keysHeight: CGFloat { keysHeight(rows: rows) }
     /// 全宽 9 键（PK3）一直是 4 排，13 寸也是。
     func keysHeight(rows: Int) -> CGFloat { top + bottom + CGFloat(rows - 1) * (keyHeight + gap) + bottomKeyHeight }
-
-    /// 9 键开着回答卡时按键压扁（PK15，11-22 cvbk「底下这里可以压缩么」；16:01 重定）：每排横屏 50、竖屏 44，字小一号。
-    /// 按键区竖屏 212、横屏 229，加上卡片收起 88 是 300 / 317（交接.md）。
-    var compressed: PadMetrics {
-        var metrics = self
-        metrics.keyHeight = landscape ? 50 : 44
-        metrics.fontSize -= 1
-        return metrics
-    }
 
     /// 全宽 9 键（PK3、PK19，11-23 加高）：键高竖屏 56、横屏 62，最下面一排 48 / 53，键距、上下边不变；
     /// 键盘竖屏 252、横屏 275，和 9 键模式下切过去的英文一样高。11、13 寸一样。
@@ -78,17 +69,16 @@ enum KeyboardMetrics {
     /// iPad 全宽键盘（PK1、PK2）：控制器按键盘宽和屏幕设，浮动键盘和 iPhone 为 nil。有值时 landscape 一直是 false
     /// （iPhone 横屏那套扁按键、九宫格分左中右不用在 iPad 上）。
     static var padBase: PadMetrics?
-    /// iPad 全宽 9 键（PK3、PK4）：没有整行顶栏和拼音行，按键 4 排；开着回答卡时按键压扁（PK15）。
-    /// KeyboardModel.syncPadMetrics 按键盘状态设。
+    /// iPad 全宽 9 键（PK3、PK4）：没有整行顶栏和拼音行，按键 4 排。开着回答卡时按键照原高，卡片从上面长出来、键盘往上长
+    /// （PK15，12-15 cvbk 选「不压扁，键盘往上长」，原来压扁成竖屏 44、横屏 50）。KeyboardModel.syncPadMetrics 按键盘状态设。
     static var padNine = false
-    static var padCompressed = false
     /// 9 键模式下切到英文（PK19）：全宽 26 键压矮到和 9 键一样高，不留拼音行。
     static var padNineEnglish = false
-    /// 现在按键用的尺寸：26 键就是 padBase；9 键是加高的那份，开着回答卡时是压扁的那份；9 键模式下的英文是压矮的那份。
+    /// 现在按键用的尺寸：26 键就是 padBase；9 键是加高的那份（开不开回答卡都一样）；9 键模式下的英文是压矮的那份。
     /// 各尺寸按这一份算。
     static var pad: PadMetrics? {
         guard let padBase else { return nil }
-        if padNine { return padCompressed ? padBase.compressed : padBase.nine }
+        if padNine { return padBase.nine }
         if padNineEnglish { return padBase.nineEnglish }
         return padBase
     }
