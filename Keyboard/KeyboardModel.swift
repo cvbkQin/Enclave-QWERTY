@@ -586,13 +586,9 @@ final class KeyboardModel: ObservableObject {
         pad != nil && settings.keyboardLayout == .nineKey && !chineseMode && settings.inputLanguage != .englishOnly
     }
 
-    /// 9 键开着回答卡时按键压扁（PK15）。
-    var padNineCompressed: Bool { padNine && aiExpanded }
-
-    /// 把 9 键、压扁这两样同步到 KeyboardMetrics（尺寸都从那里读）。算高度、排按键、画键盘之前各调一次。
+    /// 把 9 键、9 键模式下的英文这两样同步到 KeyboardMetrics（尺寸都从那里读）。算高度、排按键、画键盘之前各调一次。
     func syncPadMetrics() {
         KeyboardMetrics.padNine = padNine
-        KeyboardMetrics.padCompressed = padNineCompressed
         KeyboardMetrics.padNineEnglish = padNineEnglish
     }
 
