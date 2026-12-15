@@ -196,6 +196,8 @@ struct KeyboardView: View {
             }
         }
         .coordinateSpace(name: "keyboard")
+        // 识意框的长按菜单（bug #73，AF1）：盖在整个键盘最上面。
+        .overlayPreferenceValue(AskMenuSourceKey.self) { source in askMenu(source) }
         .onPreferenceChange(PinFrameKey.self) { frames in
             if frames != pinFrames { pinFrames = frames }
         }
@@ -239,6 +241,24 @@ struct KeyboardView: View {
             Brand.keyboardBack
         }
         .ignoresSafeArea()
+    }
+
+    /// 识意框的长按菜单（bug #73，design/ask-field-edit AF1）：「全选 / 粘贴」或「剪切 / 拷贝 / 粘贴」，和修改结果时的 CardEditMenu（ES1）
+    /// 是同一个气泡。弹在识意框下面，箭头对着光标或选中那段的中间（AskMenuPlacement）。画在整个键盘最上面：
+    /// iPhone 盖在拼音行、AI 栏上，iPad 盖在卡片下沿和按键上，横屏九宫格放不下就贴着那一行字下面。
+    private func askMenu(_ source: AskMenuSource?) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let source, model.askEditing, !model.askMenuItems.isEmpty {
+                let items = model.askMenuItems
+                GeometryReader { geo in
+                    let placed = AskMenuPlacement.frame(source, width: CardEditMenu.width(items), keyboard: geo.size)
+                    CardEditMenu(items: items, arrowX: placed.arrowX) { model.performAskMenu($0) }
+                        .offset(x: placed.frame.minX, y: placed.frame.minY)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: model.askMenu)
     }
 
     /// 两颗风格键在键盘里的位置，下拉框从它下面弹出。

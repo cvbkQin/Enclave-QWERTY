@@ -57,13 +57,21 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var appHint: AppPlace?
     private var appHintTimer: DispatchWorkItem?
     /// 结果卡片展开到五行。
-    @Published var cardExpanded = false { didSet { heightMayChange?() } }
+    @Published var cardExpanded = false {
+        didSet {
+            if cardExpanded != oldValue, askMenu != nil { askMenu = nil }
+            heightMayChange?()
+        }
+    }
     /// AI 栏上方展开的一行：「润色 ▴」的提示词标签，或「识意 ▾」的输入框（QA2、QA14）。两者互斥。
     /// AI 栏两颗风格键点开的一排：改写风格、问答风格（MG5）。展开时换掉识意框，收起时浮在 AI 栏上面。
     enum AIRow { case prompts, answerStyles }
     @Published var aiRow: AIRow? { didSet { if aiRow != oldValue { heightMayChange?() } } }
     /// 「识意」框重新展开时整段全选：直接打字就覆盖，删除键清空。
-    @Published var askSelected = false
+    @Published var askSelected = false { didSet { if !askSelected, askMenu == .selection { askMenu = nil } } }
+    /// 识意框的长按菜单（bug #73，design/ask-field-edit AF1）：光标处「全选 / 粘贴」，全选着「剪切 / 拷贝 / 粘贴」。
+    /// 改字、挪光标、打拼音、按键、点框外、换打字的地方、收起或展开卡片都收起。见 KeyboardModel+AskEdit。
+    @Published var askMenu: AskMenu?
     /// 「识意」的两种方式：改写（产出能直接发的文字）、问答（回答问题）。
     enum AskMode { case rewrite, answer }
     /// 按住 ✨ 手动选的方式，只跟着当时那一句：识意框的字一改就回到自动。
@@ -185,7 +193,12 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var commonWordTexts: Set<String> = []
 
     // 打字状态，逻辑在 KeyboardModel+Typing.swift
-    @Published var target: InputTarget = .host { didSet { if (target == .card) != (oldValue == .card) { heightMayChange?() } } }
+    @Published var target: InputTarget = .host {
+        didSet {
+            if target != .instruction, askMenu != nil { askMenu = nil }
+            if (target == .card) != (oldValue == .card) { heightMayChange?() }
+        }
+    }
     @Published var layer: KeyLayer = .letters
     /// 九宫格数字键盘点了「更多」，左列是运算符。
     @Published var digitsMore = false
@@ -203,6 +216,7 @@ final class KeyboardModel: ObservableObject {
             // 收着时经键盘打的字只认帮回后打的字、不重算卡的灰亮（queueCardLook），展开时补算一次（0.99 复审 #279 Y10、#280 Z1）。
             if aiExpanded, !oldValue { refreshCardLook() }
             if aiExpanded != oldValue {
+                if askMenu != nil { askMenu = nil }
                 hostFocused = false
                 askFocusedAt = Date()
                 if aiExpanded { recordHostCaret() } else { hostCaret = nil }
@@ -231,6 +245,8 @@ final class KeyboardModel: ObservableObject {
         didSet {
             // 帮回等着的时候在识意框里打拼音：算是开始写要求，停下来不自动回（HW2）。
             if helpWait?.interrupted == false, target == .instruction, !composition.isEmpty { interruptHelpWait() }
+            // 打拼音：识意框的菜单收起（AF1）。
+            if !composition.isEmpty, askMenu != nil { askMenu = nil }
         }
     }
     /// 上次 syncEngine 时引擎的原始输入（不发布）。拼音栏的选项按它算：选了一个拼音而拼写栏、候选正好没变时，
@@ -2181,6 +2197,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     func moveInstructionCaret(by offset: Int) {
+        if askMenu != nil { askMenu = nil }
         if askSelected { askSelected = false }
         instructionCaret = min(max(instructionCaret + offset, 0), instruction.count)
     }
@@ -2190,6 +2207,8 @@ final class KeyboardModel: ObservableObject {
         if helpWait?.interrupted == false, text != instruction { interruptHelpWait() }
         // 字改了，手动选的改写 / 问答就不再跟着。
         if askChoice != nil, text != askChoiceText { askChoice = nil }
+        // 字改了、光标挪了：识意框的菜单收起（AF1）。
+        if askMenu != nil, text != instruction || caret != instructionCaret { askMenu = nil }
         instruction = text
         instructionCaret = min(max(caret, 0), text.count)
         SharedStorage.defaults.set(text, forKey: Self.instructionKey)

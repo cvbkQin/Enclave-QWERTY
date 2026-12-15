@@ -1,0 +1,175 @@
+import UIKit
+import XCTest
+
+/// 识意框长按菜单（bug #73，AF1）：点在第几个字后面、光标画在哪、菜单弹在哪。
+final class AskFieldLayoutTests: XCTestCase {
+    /// 十个字，每个 10 宽。
+    private let tens: [CGFloat] = (0...10).map { CGFloat($0) * 10 }
+
+    func testDisplayTurnsNewlinesIntoSpacesKeepingCount() {
+        let text = "第一行\n第二行\r\n第三行"
+        let shown = AskFieldLayout.display(text)
+        XCTAssertEqual(shown, "第一行 第二行 第三行")
+        XCTAssertEqual(shown.count, text.count)
+        XCTAssertEqual(AskFieldLayout.display("没有换行"), "没有换行")
+    }
+
+    func testOffsetsGrowWithEachCharacter() {
+        let font = UIFont.systemFont(ofSize: 15)
+        let offsets = AskFieldLayout.offsets("上海 ok👍🏽", font: font)
+        XCTAssertEqual(offsets.count, "上海 ok👍🏽".count + 1)
+        XCTAssertEqual(offsets.first, 0)
+        XCTAssertEqual(offsets, offsets.sorted())
+        XCTAssertGreaterThan(offsets[1], 5)
+        XCTAssertEqual(AskFieldLayout.offsets("", font: font), [0])
+    }
+
+    /// 放得下：点在哪个分界附近就是哪个；光标图后面的字往右挪 2。
+    func testFittingLineMapsToNearestBoundary() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 3, ellipsis: 8, width: 200, focus: 3)
+        XCTAssertFalse(line.headCut)
+        XCTAssertFalse(line.tailCut)
+        XCTAssertEqual(line.index(at: -5), 0)
+        XCTAssertEqual(line.index(at: 14), 1)
+        XCTAssertEqual(line.index(at: 16), 2)
+        XCTAssertEqual(line.x(3), 30)
+        XCTAssertEqual(line.x(4), 42)
+        XCTAssertEqual(line.index(at: 43), 4)
+        XCTAssertEqual(line.index(at: 500), 10)
+        XCTAssertEqual(line.drawnWidth, 102)
+    }
+
+    /// 光标在末尾、写长了：露出来的是末尾那截，前面「…」；点在「…」上算露出来的第一个字前面。
+    func testCaretAtEndShowsTheEnd() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, focus: 10, slack: 0)
+        XCTAssertEqual(line.start, 6)
+        XCTAssertEqual(line.end, 10)
+        XCTAssertTrue(line.headCut)
+        XCTAssertFalse(line.tailCut)
+        XCTAssertEqual(line.x(6), 8)
+        XCTAssertEqual(line.x(10), 48)
+        XCTAssertEqual(line.index(at: 0), 6)
+        XCTAssertEqual(line.index(at: 29), 8)
+        XCTAssertEqual(line.x(2), 8, "省略掉的算到露出来的那一头")
+    }
+
+    /// 末尾那截露着时点了中间的字（模拟器复测 12-15：原来框里跳回开头、光标被「…」挡住）：还是露末尾那截，光标看得见。
+    func testTappingInsideTheEndKeepsTheEndShown() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 8, ellipsis: 8, width: 50, focus: 8, slack: 0)
+        XCTAssertEqual(line.start, 6)
+        XCTAssertEqual(line.end, 10)
+        XCTAssertEqual(line.x(8), 28)
+        XCTAssertEqual(line.index(at: 29), 8)
+    }
+
+    /// 光标在开头那截里、末尾那截露不出它：露开头，后面「…」。
+    func testCaretNearStartShowsTheStart() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 2, ellipsis: 8, width: 50, focus: 2, slack: 0)
+        XCTAssertEqual(line.start, 0)
+        XCTAssertEqual(line.end, 4)
+        XCTAssertTrue(line.tailCut)
+        XCTAssertEqual(line.index(at: 49), 4)
+        XCTAssertEqual(line.drawnWidth, 50)
+        XCTAssertEqual(line.slice(Array("0123456789"), 0, 10), "0123")
+    }
+
+    /// 很长、光标在中间：两头都是「…」，光标靠右边露着。
+    func testCaretInTheMiddleOfLongText() {
+        let offsets: [CGFloat] = (0...20).map { CGFloat($0) * 10 }
+        let line = AskFieldLayout.Line(offsets: offsets, caretImage: 10, ellipsis: 8, width: 50, focus: 10, slack: 0)
+        XCTAssertEqual(line.start, 7)
+        XCTAssertEqual(line.end, 10)
+        XCTAssertTrue(line.headCut)
+        XCTAssertTrue(line.tailCut)
+        XCTAssertEqual(line.x(10), 38)
+        XCTAssertLessThanOrEqual(line.drawnWidth, 50)
+        XCTAssertEqual(line.index(at: 0), 7)
+    }
+
+    /// 很长、两头都是「…」时点了露着那截里的字（模拟器复测 12-15：原来整段跳一下）：还露原来那截。
+    func testTapInsideMiddleWindowKeepsIt() {
+        let offsets: [CGFloat] = (0...20).map { CGFloat($0) * 10 }
+        let kept = AskFieldLayout.Line(offsets: offsets, caretImage: 8, ellipsis: 8, width: 50, focus: 8, keep: 7, slack: 0)
+        XCTAssertEqual(kept.start, 7)
+        XCTAssertEqual(kept.end, 10)
+        let fresh = AskFieldLayout.Line(offsets: offsets, caretImage: 8, ellipsis: 8, width: 50, focus: 8, slack: 0)
+        XCTAssertEqual(fresh.start, 5, "不记的话光标又放到靠右")
+        let away = AskFieldLayout.Line(offsets: offsets, caretImage: 15, ellipsis: 8, width: 50, focus: 15, keep: 7, slack: 0)
+        XCTAssertGreaterThan(away.start, 7, "光标挪出那截就换")
+    }
+
+    /// 记着的那截已经到了末尾、前面空得出地方（删了末尾的字）：换成末尾那截，右边不留空。
+    func testKeptWindowAtEndGivesWayToTail() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 9, ellipsis: 8, width: 50, focus: 9, keep: 8, slack: 0)
+        XCTAssertEqual(line.start, 6)
+        XCTAssertEqual(line.end, 10)
+    }
+
+    /// 少算 slack 宽，画的时候 Text 不会再省略一次。
+    func testSlackLeavesRoom() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, focus: 10)
+        XCTAssertEqual(line.start, 7)
+        XCTAssertLessThanOrEqual(line.drawnWidth, 47)
+    }
+
+    /// 全选着（没有光标图、露末尾那截）：浅紫底的宽，菜单箭头对着它的中间。
+    func testSelectedLineFillsWidth() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: nil, ellipsis: 8, width: 60, focus: 10, slack: 0)
+        XCTAssertTrue(line.headCut)
+        XCTAssertEqual(line.start, 5)
+        XCTAssertEqual(line.drawnWidth, 58)
+        let short = AskFieldLayout.Line(offsets: Array(tens.prefix(4)), caretImage: nil, ellipsis: 8, width: 60, focus: 3, slack: 0)
+        XCTAssertFalse(short.headCut)
+        XCTAssertEqual(short.drawnWidth, 30)
+    }
+
+    func testCharacterIndexFromUTF16() {
+        let text = "a👍🏽b"
+        XCTAssertEqual(AskFieldLayout.characterIndex(utf16: 0, in: text), 0)
+        XCTAssertEqual(AskFieldLayout.characterIndex(utf16: 1, in: text), 1)
+        XCTAssertEqual(AskFieldLayout.characterIndex(utf16: 2, in: text), 1, "落在表情中间算到它前面")
+        XCTAssertEqual(AskFieldLayout.characterIndex(utf16: 5, in: text), 2)
+        XCTAssertEqual(AskFieldLayout.characterIndex(utf16: 99, in: text), 3)
+        XCTAssertEqual(AskFieldLayout.utf16Offset(of: 2, in: text), 5)
+    }
+
+    /// iPad 框里两行：点在最前面是 0，点在短短一行的右边是末尾；光标在末尾时画在字后面。
+    func testBoxedIndexAndCaret() {
+        let font = UIFont.systemFont(ofSize: 15)
+        let text = "上海有什么好吃的"
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 0, y: 5), text: text, font: font, width: 300, head: true), 0)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 290, y: 5), text: text, font: font, width: 300, head: true), text.count)
+        let end = AskFieldLayout.boxedX(text.count, text: text, font: font, width: 300, head: true)
+        let middle = AskFieldLayout.boxedX(4, text: text, font: font, width: 300, head: true)
+        XCTAssertGreaterThan(end, middle)
+        XCTAssertGreaterThan(middle, 0)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: middle + 1, y: 5), text: text, font: font, width: 300, head: true), 4)
+    }
+
+    /// 菜单弹在识意框下面（顶 = 框底 + 10，箭头尖在框底 + 2），对着箭头；靠边往里挪，离键盘边 8。
+    func testMenuFrameBelowFieldAndClamped() {
+        let keyboard = CGSize(width: 375, height: 400)
+        let size = CGSize(width: 120, height: 46)
+        let field = CGRect(x: 8, y: 100, width: 359, height: 36)
+        let line = CGRect(x: 20, y: 108, width: 300, height: 20)
+        let middle = AskFieldLayout.menuFrame(AskMenuSource(field: field, line: line, anchorX: 180), size: size, keyboard: keyboard, margin: 8)
+        XCTAssertEqual(middle.frame, CGRect(x: 120, y: 138, width: 120, height: 46))
+        XCTAssertEqual(middle.arrowX, 60)
+        let left = AskFieldLayout.menuFrame(AskMenuSource(field: field, line: line, anchorX: 20), size: size, keyboard: keyboard, margin: 8)
+        XCTAssertEqual(left.frame.minX, 8)
+        XCTAssertEqual(left.arrowX, 12)
+        let right = AskFieldLayout.menuFrame(AskMenuSource(field: field, line: line, anchorX: 370), size: size, keyboard: keyboard, margin: 8)
+        XCTAssertEqual(right.frame.maxX, 367)
+    }
+
+    /// 横屏九宫格：识意框在按键最底下，框下面放不下，就贴着那一行字下面。
+    func testMenuFrameMovesUpWhenNoRoomBelow() {
+        let keyboard = CGSize(width: 800, height: 180)
+        let field = CGRect(x: 300, y: 70, width: 250, height: 108)
+        let line = CGRect(x: 310, y: 114, width: 230, height: 20)
+        let placed = AskFieldLayout.menuFrame(AskMenuSource(field: field, line: line, anchorX: 400),
+                                              size: CGSize(width: 120, height: 46), keyboard: keyboard, margin: 8)
+        XCTAssertEqual(placed.frame.minY, 132)
+        XCTAssertLessThanOrEqual(placed.frame.maxY, 178)
+    }
+}
