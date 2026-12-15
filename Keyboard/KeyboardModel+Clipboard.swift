@@ -209,7 +209,7 @@ extension KeyboardModel {
     /// 这份复制不算「新的复制」，帮回卡上接着帮回，帮回键也不为它弹出。count：读剪贴板时的 changeCount；
     /// 从列表里贴的没有，就看它是不是剪贴板里最新的那份（已经读进记录、排在第一条）。
     /// 只在卡上是活着的帮回版时这样算（#278 X10）：没有帮回卡时贴进识意框的就是普通的要求，复制照旧等着帮回。
-    private func notePastedAsRequest(_ text: String, count: Int?) {
+    func notePastedAsRequest(_ text: String, count: Int?) {
         guard target == .instruction, session?.currentIsReply == true, cardResultIsLive(allowingFailedRun: true) else { return }
         let current = UIPasteboard.general.changeCount
         let latest = count ?? (ClipboardHistory.lastChangeCount == current && clipItems.first?.text == text ? current : nil)

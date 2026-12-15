@@ -703,10 +703,15 @@ struct AskField: View {
     /// 「使用联网查询」22 高 12pt。横屏、iPad 照旧。
     private var compact: Bool { !boxed && KeyboardMetrics.compactCard }
     private var caret: UIImage { compact ? Self.shortCaret : Self.tallCaret }
+    /// 框里打的字的字号（和 body 里的 .font 一样），量字用。
+    private var textFont: UIFont { .systemFont(ofSize: compact ? 13.5 : 15) }
+
+    /// 框里那一行字在键盘里的框（菜单从它下面弹、按它量点在第几个字上；bug #73）。
+    @State private var lineFrame: CGRect = .zero
 
     var body: some View {
         // 帮回等着的时候（HW1 ①）识意框不算在编辑：灰字「先说要求？点这里…」，点一下才停下来进编辑。
-        let editing = model.target == .instruction && !model.helpWaiting
+        let editing = model.askEditing
         HStack(alignment: boxed ? .top : .center, spacing: 8) {
             Group {
                 if editing {
@@ -720,7 +725,18 @@ struct AskField: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { model.focusAsk() }
+            .background {
+                GeometryReader { geo in
+                    Color.clear.preference(key: AskLineFrameKey.self, value: geo.frame(in: .named("keyboard")))
+                }
+            }
+            // 点一下进编辑、挪光标，按住弹菜单（bug #73，AF1）。
+            .overlay {
+                AskFieldTouch(onTap: { model.askFieldTapped(at: index(at: $0)) },
+                              onLongPress: { model.askFieldLongPressed(at: index(at: $0)) },
+                              menu: menuSource(field: nil).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
+                              onOutside: { model.showAskMenu(nil) })
+            }
             // VoiceOver：整行读成一个输入框，读出框里的字；轻点两下开始在这里打字。
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L("识意输入框", "Ask field", "たずねる入力欄"))
@@ -728,6 +744,19 @@ struct AskField: View {
             .accessibilityHint(editing ? L("正在输入", "Typing here", "入力中") : L("轻点两下在这里输入", "Double-tap to type here", "ダブルタップしてここに入力"))
             .accessibilityAddTraits(editing ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.focusAsk() }
+            // 识意框的编辑动作（AF1）：按当时能用的列出来。剪贴板有没有字只在开着 VoiceOver 时看（每次重画都问一次系统不值得）。
+            .accessibilityActions {
+                if UIAccessibility.isVoiceOverRunning, UIPasteboard.general.hasStrings {
+                    Button(KeyboardModel.CardMenuItem.paste.title) { model.pasteInAsk() }
+                }
+                if !model.instruction.isEmpty, !(editing && model.askSelected) {
+                    Button(KeyboardModel.CardMenuItem.selectAll.title) { model.selectAllInAsk(showingMenu: false) }
+                }
+                if editing, model.askSelected, !model.instruction.isEmpty {
+                    Button(KeyboardModel.CardMenuItem.copy.title) { model.copyAskText() }
+                    Button(KeyboardModel.CardMenuItem.cut.title) { model.cutAskText() }
+                }
+            }
             // 未激活、空着：右边 12pt「点这里输入」。
             if !boxed, !editing, model.instruction.isEmpty {
                 Text(L("点这里输入", "Tap to type", "タップして入力"))
@@ -746,6 +775,60 @@ struct AskField: View {
         .padding(.vertical, boxed ? 7 : 0)
         .font(.system(size: compact ? 13.5 : 15))
         .frame(maxHeight: .infinity, alignment: boxed ? .top : .center)
+        .onPreferenceChange(AskLineFrameKey.self) { frame in
+            if frame != lineFrame { lineFrame = frame }
+        }
+        // 菜单开着：把从哪里弹交给 KeyboardView，盖在整个键盘最上面画。
+        .background {
+            GeometryReader { geo in
+                Color.clear.preference(key: AskMenuSourceKey.self, value: menuSource(field: geo.frame(in: .named("keyboard"))))
+            }
+        }
+    }
+
+    // MARK: 长按菜单（bug #73，design/ask-field-edit AF1）
+
+    /// 菜单开着时从哪里弹：箭头对着光标（②），全选着对着整段字的中间（③）。field 为 nil 时只用那一行字的框（算点没点在菜单上用）。
+    private func menuSource(field: CGRect?) -> AskMenuSource? {
+        guard let menu = model.askMenu, model.askEditing, lineFrame.width > 0 else { return nil }
+        let text = AskFieldLayout.display(model.instruction)
+        var anchor: CGFloat = 0
+        if !text.isEmpty {
+            if menu == .selection {
+                anchor = lineLayout(text).drawnWidth / 2
+            } else if boxed, !model.askSelected {
+                anchor = AskFieldLayout.boxedX(model.instructionCaret, text: text, font: textFont, width: lineFrame.width,
+                                               head: model.instructionCaret >= text.count)
+            } else {
+                // 光标图 2pt 宽，箭头对着它的中间。
+                anchor = lineLayout(text).x(model.instructionCaret) + 1
+            }
+        }
+        return AskMenuSource(field: field ?? lineFrame, line: lineFrame, anchorX: lineFrame.minX + anchor)
+    }
+
+    /// 这一行现在怎么画的（和 line(caretVisible:) 对上）：打字时字中间插着光标图；光标在末尾、全选着时写长了从开头省略。
+    private func lineLayout(_ text: String) -> AskFieldLayout.Line {
+        let selected = model.askSelected
+        let caret = min(model.instructionCaret, text.count)
+        return AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont),
+                                   caretImage: model.askEditing && !selected ? caret : nil,
+                                   ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width,
+                                   head: selected || caret == text.count)
+    }
+
+    /// 手指点在这一行的 point 处：是第几个字后面。正在拼拼音时不算（nil）。
+    private func index(at point: CGPoint) -> Int? {
+        if model.target == .instruction, model.isComposing { return nil }
+        let text = AskFieldLayout.display(model.instruction)
+        guard !text.isEmpty else { return 0 }
+        guard lineFrame.width > 0 else { return nil }
+        // iPad 框里两行（全选着照样一行）。
+        if boxed, !model.askSelected {
+            return AskFieldLayout.boxedIndex(at: point, text: text, font: textFont, width: lineFrame.width,
+                                             head: model.instructionCaret >= text.count)
+        }
+        return lineLayout(text).index(at: point.x)
     }
 
     /// 「使用联网查询」（MG6）：28 高、圆角 14，问答浅蓝底、1pt 天蓝 40% 内描边；联网过的回答换成灰字「已联网 · Kimi」（MG7）。
@@ -795,7 +878,8 @@ struct AskField: View {
     /// 光标前、正在拼的拼音（紫色下划线）、光标、光标后。全选时整段垫浅紫底。写长了从开头省略，光标那头总露着。
     @ViewBuilder
     private func line(caretVisible: Bool?) -> some View {
-        let text = model.instruction
+        // 换行显示成空格，一行放得下（AF1：粘贴的字有换行时按一行显示）。
+        let text = AskFieldLayout.display(model.instruction)
         let composing = model.target == .instruction ? model.composition : ""
         if text.isEmpty && composing.isEmpty {
             Text(placeholder)

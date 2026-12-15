@@ -571,6 +571,8 @@ extension KeyboardModel {
         if gate != nil { dismissGate() }
         // 开始打字，小手指引导就结束。
         endCoach()
+        // 按键：识意框的长按菜单收起（AF1「点框外、打字…菜单收起」）。
+        if askMenu != nil { askMenu = nil }
         pressedKeys.insert(key.id)
         if feedback { keyFeedback(for: key.kind) }
     }
