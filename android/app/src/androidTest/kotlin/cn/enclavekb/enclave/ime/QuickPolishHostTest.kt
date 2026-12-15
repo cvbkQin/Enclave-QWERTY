@@ -134,9 +134,14 @@ class QuickPolishHostTest {
         // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。
         var presses = 0
         while (field(service) != result && presses < typed.length + 4) {
+            val was = field(service)
             press(service, KeyAction.Backspace)
-            SystemClock.sleep(100)
+            runCatching { waitFor("删除生效", 1_500) { field(service).takeIf { it != was } } }
             presses++
+            step(
+                "typed-undo: backspace $presses → 「${field(service).removePrefix(result)}」 composing=${service.model.isComposing} " +
+                    "candidates=${service.uiState.candidates.take(3)} target=${service.ai.target} canUndo=${service.ai.canUndo}",
+            )
         }
         waitFor("删回结果（${state(service)}）") { field(service).takeIf { it == result } }
         waitFor("删掉新打的字以后又能撤销（${state(service)}）", 5_000) { service.ai.canUndo.takeIf { it } }
