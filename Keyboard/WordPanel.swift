@@ -299,7 +299,7 @@ private struct WordGrid: UIViewRepresentable {
 
 /// 词块排成流式多行，自己滚动。
 /// - 手指走过 10pt 按方向定：|dy| ≥ 0.6|dx| 交给系统滚动（按下的词不变色）；更平才进划选。
-/// - 划选：从起点词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚；每变一个词轻震。
+/// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚；每变一个词轻震。
 /// - 点选：10pt 内抬起算一下，抬起时变色（0.12 秒过渡），不缩放、不改大小。按下时只轻微变暗。
 final class WordGridView: UIScrollView {
     var onChange: ((Set<Int>) -> Void)?
@@ -326,6 +326,8 @@ final class WordGridView: UIScrollView {
     /// 划选：起点、是加选还是取消选、划之前的选中、上次手指所在的词。
     private var sweep: (start: Int, adding: Bool, base: Set<Int>, last: Int)?
     private var sweepPoint: CGPoint?
+    /// 手指按下的位置。划选从按下的那个词算起（bug #74），不按划选手势认出来那一刻往回推。
+    private var touchDown: CGPoint?
     private var autoScroll: CADisplayLink?
     private let feedback = UISelectionFeedbackGenerator()
     private var pressed: Int?
@@ -537,7 +539,10 @@ final class WordGridView: UIScrollView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
-        if let touch = touches.first, !isDecelerating { setPressed(index(at: touch.location(in: self))) }
+        guard let touch = touches.first else { return }
+        let point = touch.location(in: self)
+        touchDown = point
+        if !isDecelerating { setPressed(index(at: point)) }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -573,7 +578,16 @@ final class WordGridView: UIScrollView {
         let t = pan.translation(in: self)
         guard abs(t.y) < 0.6 * abs(t.x) else { return false }
         let point = pan.location(in: self)
-        return index(at: CGPoint(x: point.x - t.x, y: point.y - t.y)) != nil || index(at: point) != nil
+        return index(at: sweepOrigin(pan)) != nil || index(at: point) != nil
+    }
+
+    /// 划选的起点：手指按下的位置。没记到（不该发生）才用手势现在的位置减去走过的距离。
+    /// 原来只用后者：12-15 真机录屏里按「小」（一个字的窄词）往右划，「小」没选上、从「笼」开始（bug #74），
+    /// 推回去的起点落到了右边那个词上。按下的位置是 touchesBegan 里现记的，不靠手势的 translation 从哪算起。
+    private func sweepOrigin(_ pan: UIPanGestureRecognizer) -> CGPoint {
+        if let touchDown { return touchDown }
+        let point = pan.location(in: self), t = pan.translation(in: self)
+        return CGPoint(x: point.x - t.x, y: point.y - t.y)
     }
 
     @objc private func handleSweep(_ pan: UIPanGestureRecognizer) {
@@ -581,9 +595,7 @@ final class WordGridView: UIScrollView {
         switch pan.state {
         case .began:
             setPressed(nil)
-            let t = pan.translation(in: self)
-            let origin = CGPoint(x: point.x - t.x, y: point.y - t.y)
-            guard let start = index(at: origin) ?? index(at: point) else { return }
+            guard let start = index(at: sweepOrigin(pan)) ?? index(at: point) else { return }
             sweep = (start, !selected.contains(start), selected, start)
             if haptics { feedback.prepare() }
             extendSweep(to: point)
