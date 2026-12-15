@@ -2339,8 +2339,10 @@ final class KeyboardModel: ObservableObject {
                 self?.wordFlash = false
             }
         }
-        // 按键淡完就不再画（原来面板开着时也不画按键）。
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+        // 按键淡完、面板盖满以后就不再画（原来面板开着时也不画按键）。比淡出（0.22 秒）多留一截：
+        // 动画从面板画出来那一帧才开始走，建面板那一帧慢时，不在淡出途中把面板还没盖到的按键一下子拿掉。
+        // 多等这一会儿没有代价，这时按键压在面板底下看不见。
+        DispatchQueue.main.asyncAfter(deadline: .now() + WordPanelMotion.keysParkDelay) { [weak self] in
             guard let self, self.wordPanelGeneration == generation, self.keysPanel == .words,
                   self.wordPanelLeaving == nil, !self.wordPanelCollapsing else { return }
             self.wordKeysParked = true
