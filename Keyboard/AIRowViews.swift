@@ -705,6 +705,10 @@ struct AskField: View {
     private var caret: UIImage { compact ? Self.shortCaret : Self.tallCaret }
     /// 框里打的字的字号（和 body 里的 .font 一样），量字用。
     private var textFont: UIFont { .systemFont(ofSize: compact ? 13.5 : 15) }
+    /// 夹在字中间的光标图多大、往下挪多少（和 line(caretVisible:) 里画的一样）：两行框排字时垫一样大的占位（AJ1）。
+    private var caretBounds: CGRect {
+        CGRect(x: 0, y: compact ? -3 : -4, width: caret.size.width, height: caret.size.height)
+    }
 
     /// 框里那一行字在键盘里的框（按它量点在第几个字上、箭头对着哪；bug #73）。
     @State private var lineFrame: CGRect = .zero
@@ -746,12 +750,15 @@ struct AskField: View {
                     Color.clear.preference(key: AskLineFrameKey.self, value: geo.frame(in: .named("keyboard")))
                 }
             }
-            // 点一下进编辑、挪光标，按住弹菜单（bug #73，AF1）。
+            // 点一下进编辑、挪光标，按住弹菜单（bug #73，AF1）。盖满整个识意框（见 touchOutset）。
             .overlay {
+                let outset = touchOutset
                 AskFieldTouch(onTap: { touched(at: $0, long: false) },
                               onLongPress: { touched(at: $0, long: true) },
                               menu: menuSource(field: fieldFrame).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
+                              lineOrigin: CGPoint(x: outset.leading, y: outset.top),
                               onOutside: { model.showAskMenu(nil) })
+                    .padding(EdgeInsets(top: -outset.top, leading: -outset.leading, bottom: -outset.bottom, trailing: -outset.trailing))
             }
             // VoiceOver：整行读成一个输入框，读出框里的字；轻点两下开始在这里打字。
             .accessibilityElement(children: .ignore)
@@ -765,10 +772,10 @@ struct AskField: View {
                 if UIAccessibility.isVoiceOverRunning, UIPasteboard.general.hasStrings {
                     Button(KeyboardModel.CardMenuItem.paste.title) { model.pasteInAsk() }
                 }
-                if !model.instruction.isEmpty, !(editing && model.askSelected) {
+                // 没开完全访问写不进系统剪贴板：不给全选、剪切、拷贝（0.99 复审 #302、#303，和长按菜单一样）。
+                if !model.instruction.isEmpty, !(editing && model.askSelected), model.hasFullAccess {
                     Button(KeyboardModel.CardMenuItem.selectAll.title) { model.selectAllInAsk(showingMenu: false) }
                 }
-                // 没开完全访问写不进系统剪贴板：不给剪切、拷贝（0.99 复审 #302）。
                 if editing, model.askSelected, !model.instruction.isEmpty, model.hasFullAccess {
                     Button(KeyboardModel.CardMenuItem.copy.title) { model.copyAskText() }
                     Button(KeyboardModel.CardMenuItem.cut.title) { model.cutAskText() }
@@ -811,6 +818,17 @@ struct AskField: View {
 
     // MARK: 长按菜单（bug #73，design/ask-field-edit AF1）
 
+    /// 点按层从那一行字往外伸多少，盖满整个识意框（0.99 复审 #303 AJ2：原来只盖那一行字，iPad 框里只有一行字时，
+    /// 框的下半截点、按住都没反应）。iPad 框四边都伸；iPhone 只伸上下和左边，右边是「点这里输入」和联网键。
+    /// 点在字上面、下面按第一行、最后一行算，点在左边按开头算。
+    private var touchOutset: EdgeInsets {
+        guard fieldFrame.width > 0, lineFrame.width > 0 else { return EdgeInsets() }
+        return EdgeInsets(top: max(lineFrame.minY - fieldFrame.minY, 0),
+                          leading: max(lineFrame.minX - fieldFrame.minX, 0),
+                          bottom: max(fieldFrame.maxY - lineFrame.maxY, 0),
+                          trailing: boxed ? max(fieldFrame.maxX - lineFrame.maxX, 0) : 0)
+    }
+
     /// 菜单开着时从哪里弹：箭头对着光标（②），全选着对着整段字的中间（③）。field 是整个识意框（还没量到时用那一行字的框）。
     private func menuSource(field: CGRect) -> AskMenuSource? {
         guard let menu = model.askMenu, model.askEditing, lineFrame.width > 0 else { return nil }
@@ -822,8 +840,9 @@ struct AskField: View {
             } else if boxed, !model.askSelected {
                 let characters = Array(text)
                 let window = boxLayout(characters)
-                anchor = AskFieldLayout.boxedX(window.shownIndex(model.instructionCaret), shown: window.shown(characters),
-                                               font: textFont, width: lineFrame.width)
+                let caretAt = window.shownIndex(model.instructionCaret)
+                anchor = AskFieldLayout.boxedX(caretAt, shown: window.shown(characters), font: textFont, width: lineFrame.width,
+                                               caret: AskFieldLayout.BoxCaret(at: caretAt, bounds: caretBounds))
             } else {
                 // 光标图 2pt 宽，箭头对着它的中间。
                 anchor = lineLayout(text).x(model.instructionCaret) + 1
@@ -839,13 +858,14 @@ struct AskField: View {
         return lineWindow(text, caretImage: model.askEditing && !selected ? caret : nil, focus: selected ? text.count : caret)
     }
 
-    /// iPad 框里两行现在露哪一截（line(caretVisible:) 就照它画）：光标一直露着。
+    /// iPad 框里两行现在露哪一截（line(caretVisible:) 就照它画）：光标一直露着；在框里打字时画着光标图。
     private func boxLayout(_ characters: [Character]) -> AskFieldLayout.Window {
-        boxWindow(characters, focus: min(model.instructionCaret, characters.count))
+        boxWindow(characters, focus: min(model.instructionCaret, characters.count), caret: model.askEditing)
     }
 
-    private func boxWindow(_ characters: [Character], focus: Int) -> AskFieldLayout.Window {
-        AskFieldLayout.boxWindow(characters, font: textFont, width: lineFrame.width, focus: focus, keep: kept?.keep(in: characters))
+    private func boxWindow(_ characters: [Character], focus: Int, caret: Bool) -> AskFieldLayout.Window {
+        AskFieldLayout.boxWindow(characters, font: textFont, width: lineFrame.width, focus: focus,
+                                 caret: caret ? caretBounds : nil, keep: kept?.keep(in: characters))
     }
 
     private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
@@ -876,7 +896,12 @@ struct AskField: View {
         if boxed, !model.askSelected {
             let characters = Array(text)
             let window = boxLayout(characters)
-            let shown = AskFieldLayout.boxedIndex(at: point, shown: window.shown(characters), font: textFont, width: lineFrame.width)
+            // 在框里打字时画着光标图：照画的那样垫占位（AJ1）。
+            let mark = model.askEditing
+                ? AskFieldLayout.BoxCaret(at: window.shownIndex(min(model.instructionCaret, characters.count)), bounds: caretBounds)
+                : nil
+            let shown = AskFieldLayout.boxedIndex(at: point, shown: window.shown(characters), font: textFont,
+                                                  width: lineFrame.width, caret: mark)
             return window.textIndex(shown: shown)
         }
         return lineLayout(text).index(at: point.x)
@@ -958,7 +983,7 @@ struct AskField: View {
             let all = Array(String(characters[..<split]) + composing + String(characters[split...]))
             let caretAt = min(split + composing.count, all.count)
             let window = boxed
-                ? boxWindow(all, focus: caretAt)
+                ? boxWindow(all, focus: caretAt, caret: caretVisible != nil)
                 : lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt).window
             (Text(verbatim: window.headCut ? "…" : "")
                 + Text(verbatim: window.slice(all, 0, split))
