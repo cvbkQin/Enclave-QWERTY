@@ -134,7 +134,7 @@ struct SettingsView: View {
                 settingsList
             } destination: { page in
                 destination(page)
-                    .padReadable(maxWidth: page == .unlock ? PadWidth.unlock : PadWidth.content)
+                    .padReadable(maxWidth: page == .unlock ? PadWidth.unlock : PadWidth.content, list: page.isList)
             }
         } else {
             NavigationStack(path: $router.settingsPath) {
@@ -874,7 +874,7 @@ struct KeyboardTab: View {
                         case .touch: TouchCalibrationView()
                         }
                     }
-                    .padReadableKeepingState(router.wideLayout)
+                    .padReadableKeepingState(router.wideLayout, list: page != .fuzzy)
                 }
                 .navigationDestination(for: AppRouter.ExtDictGroupPage.self) { group in
                     Group {

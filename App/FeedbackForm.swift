@@ -540,6 +540,7 @@ private struct FeedbackFormPage: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        .padListBar()
         .frame(maxWidth: .infinity)
         .background(Color(.systemGroupedBackground))
     }

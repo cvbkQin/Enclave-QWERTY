@@ -32,11 +32,14 @@ struct PromptsSplitView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar
+                .padSidebarTop()
                 .navigationSplitViewColumnWidth(PadWidth.sidebar(windowWidth))
         } detail: {
-            NavigationStack { detail }
+            NavigationStack { detail.padDetailTop() }
+                .navigationSplitViewColumnWidth(min: PadWidth.detailMin, ideal: PadWidth.content)
         }
         .navigationSplitViewStyle(.balanced)
+        .padSplitTop()
         .readWidth($windowWidth)
         .tint(DashColor.ai)
         .onAppear {
@@ -76,13 +79,14 @@ struct PromptsSplitView: View {
                 Image(systemName: "plus").font(.title3)
             }
             .accessibilityLabel(L("添加", "Add", "追加"))
+            // 挂在「＋」上：iPad 上弹框的箭头指着这个按钮（挂在整个列表上时指在左栏中间）。
+            .confirmationDialog(L("添加哪一种？", "Add which kind?", "どちらを追加しますか？"), isPresented: $choosesNewKind, titleVisibility: .visible) {
+                Button(L("润色风格", "Polish style", "整えるスタイル")) { add(answer: false) }
+                Button(L("问答风格", "Answer style", "回答スタイル")) { add(answer: true) }
+            }
         }
         .navigationTitle(L("提示词", "Prompts", "プロンプト"))
         .tabRootPage()
-        .confirmationDialog(L("添加哪一种？", "Add which kind?", "どちらを追加しますか？"), isPresented: $choosesNewKind, titleVisibility: .visible) {
-            Button(L("润色风格", "Polish style", "整えるスタイル")) { add(answer: false) }
-            Button(L("问答风格", "Answer style", "回答スタイル")) { add(answer: true) }
-        }
     }
 
     @ViewBuilder
@@ -194,20 +198,22 @@ struct HistorySplitView: View {
                         SplitPlaceholder(systemImage: "clock", text: L("选左边的一条记录看详情", "Choose a record on the left", "左の記録を選んで詳細を表示"))
                     }
                 }
-                .padReadable()
-                .padDetailRootTop()
+                .padReadable(list: false)
+                .padDetailTop()
                 .navigationDestination(for: AppRouter.HistoryPage.self) { page in
                     Group {
                         switch page {
-                        case .detail(let id): HistoryDetailView(id: id)
-                        case .settings: HistorySettingsView()
+                        case .detail(let id): HistoryDetailView(id: id).padReadable(list: false)
+                        case .settings: HistorySettingsView().padReadable()
                         }
                     }
-                    .padReadable()
+                    .padDetailTop()
                 }
             }
+            .navigationSplitViewColumnWidth(min: PadWidth.detailMin, ideal: PadWidth.content)
         }
         .navigationSplitViewStyle(.balanced)
+        .padSplitTop()
         .readWidth($windowWidth)
     }
 }
@@ -239,11 +245,13 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
                         destination(BuiltinAPI.isInternalBuild ? .setup : .unlock)
                     }
                 }
-                .padDetailRootTop()
-                .navigationDestination(for: AppRouter.SettingsPage.self) { destination($0) }
+                .padDetailTop()
+                .navigationDestination(for: AppRouter.SettingsPage.self) { destination($0).padDetailTop() }
             }
+            .navigationSplitViewColumnWidth(min: PadWidth.detailMin, ideal: PadWidth.content)
         }
         .navigationSplitViewStyle(.balanced)
+        .padSplitTop()
         .readWidth($windowWidth)
     }
 
@@ -253,6 +261,51 @@ struct SettingsSplitView<Sidebar: View, Destination: View>: View {
             let root = router.settingsPath.first ?? (BuiltinAPI.isInternalBuild ? .setup : .unlock)
             router.settingsPath = [root] + pages
         })
+    }
+}
+
+// MARK: - 两栏顶边
+
+/// 两栏的顶边（06 0.99 iPad 核对第 1、6 条）。标签栏占的 64pt 系统有时算给标签页、有时算给两栏里的导航控制器，有时两边都没给：
+/// - 冷启动第一次点「设置」：算给标签页，整个两栏从 y 96 开始（正常 32），顶上露出一条白带，右栏导航栏在 106（正常 86）；
+/// - 窗口从 375 拉宽到 790：两边都没给，右栏导航栏在 42，标题跑到标签栏后面；
+/// - 右栏推一页再返回、推着页面转屏：两栏里的导航控制器多加了不收回（12-07 修过，原来只修这一种）。
+/// 做法：iOS 26 起两栏一律从窗口顶上排（不吃标签页给的顶上安全区，白带就没有了），左右两栏该从哪里开始自己按
+/// 标签栏下沿算，系统给多给少都补齐。标签栏换成侧边栏时顶上没有标签栏，只留窗口安全区。
+/// iOS 18 以前没有顶上的标签栏；iOS 18 没有模拟器可以核对，照旧用 12-07 的办法。换 iPadOS 大版本时要再看一次。
+private enum PadSplitTop {
+    /// 系统正常时标签栏下沿在 76，左栏从 96 开始、右栏导航栏在 86（iPadOS 27，11 寸、13 寸横竖屏一样）。
+    /// iPadOS 26.5 量的 contentLayoutGuide 上沿是 96，标签栏下面的 20 已经算在里面，先减掉；
+    /// 那边左栏是一张浮着的卡片，顶边在 86，内容从卡片里 10 开始。
+    static let sidebarGap: CGFloat = 20
+    static let detailGap: CGFloat = 10
+    /// iPadOS 26 的 contentLayoutGuide 比标签栏下沿多出来的。
+    private static let guideGap: CGFloat = 20
+
+    /// 这一栏的导航控制器顶上该留多少（从它自己的顶边算起）。iOS 26 以前返回 nil，照旧办法。
+    static func inset(_ nav: UINavigationController, gap: CGFloat) -> CGFloat? {
+        guard #available(iOS 26.0, *), let tabs = nav.splitViewController?.tabBarController else { return nil }
+        // 不用 tabBar 的高度：窄屏（标签栏在底下，72）拉宽后它还停在 72，宽屏本来是 64，会多出 8。
+        let guideTop = tabs.contentLayoutGuide.layoutFrame.minY
+        let safeTop = tabs.view.safeAreaInsets.top
+        var top = safeTop
+        if guideTop > safeTop {
+            top = guideTop + gap
+            if #unavailable(iOS 27.0) { top -= guideGap }
+        }
+        return max(top - nav.view.convert(nav.view.bounds, to: tabs.view).minY, 0)
+    }
+}
+
+extension View {
+    /// 挂在 NavigationSplitView 上：两栏从窗口顶上排，见 PadSplitTop。
+    @ViewBuilder
+    fileprivate func padSplitTop() -> some View {
+        if #available(iOS 26.0, *) {
+            ignoresSafeArea(.container, edges: .top)
+        } else {
+            self
+        }
     }
 }
 
@@ -289,8 +342,17 @@ private struct PadSidebarTopReader: UIViewControllerRepresentable {
         override func viewSafeAreaInsetsDidChange() { super.viewSafeAreaInsetsDidChange(); report() }
 
         private func report() {
+            // 下一轮再读：这时系统的安全区已经改完，也不在布局中途改 SwiftUI 状态。
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let top = self.contentTop() else { return }
+                self.onChange?(top)
+            }
+        }
+
+        private func contentTop() -> CGFloat? {
             guard let nav = navigationController, let split = nav.splitViewController,
-                  let container = nav.view.superview else { return }
+                  let container = nav.view.superview else { return nil }
+            if let inset = PadSplitTop.inset(nav, gap: PadSplitTop.sidebarGap) { return inset }
             let navTop = nav.view.safeAreaInsets.top
             var top = container.safeAreaInsets.top
             if let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
@@ -298,7 +360,7 @@ private struct PadSidebarTopReader: UIViewControllerRepresentable {
                 let tabBottom = tabBar.convert(tabBar.bounds, to: nil).maxY
                 if splitTop < tabBottom { top = navTop }
             }
-            DispatchQueue.main.async { [onChange] in onChange?(top) }
+            return top
         }
     }
 }
@@ -307,26 +369,62 @@ extension View {
     fileprivate func padSidebarTop() -> some View { modifier(PadSidebarTop()) }
 }
 
-// MARK: - 右栏根页面顶边
+// MARK: - 右栏顶边
 
-/// 右栏推一页再返回，系统给右栏的导航控制器加的约 54pt 顶上安全区不收回（推之前是 0），
-/// 根页面的导航栏和内容整体比推之前低约 44pt（设置「隐私」的标题、历史的占位图都往下掉）。
-/// 做法：右栏回到根页面时，用 additionalSafeAreaInsets 把导航控制器多出来的那段抵掉，回到推之前的样子；
+/// 垫在最底下、看不见的视图，所在视图的安全区一变就告诉外面。
+private final class SafeAreaWatcher: UIView {
+    var onChange: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        onChange?()
+    }
+}
+
+/// 右栏每一页的顶边，用 additionalSafeAreaInsets 调导航控制器顶上的安全区。
+/// iOS 26 起：根页面和推进去的页面都补到 PadSplitTop 算的位置，系统给多给少都不跳。
+/// 更早的系统（12-07 的办法）：右栏推一页再返回，系统给右栏的导航控制器加的约 54pt 顶上安全区不收回（推之前是 0），
+/// 根页面的导航栏和内容整体比推之前低约 44pt（设置「隐私」的标题、历史的占位图都往下掉）。回到根页面时把多出来的那段抵掉，
 /// 一推子页面就放开（子页面保持系统原样）。例外同左栏：两栏顶边在标签栏下沿上面时（推着页面转屏回来）不抵。
-private struct PadDetailRootTopFixer: UIViewControllerRepresentable {
+private struct PadDetailTopFixer: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Controller { Controller() }
     func updateUIViewController(_ vc: Controller, context: Context) {}
 
     final class Controller: UIViewController {
+        /// 盯着导航控制器自己的安全区：系统最后一次改的时候这一页不一定收得到通知
+        /// （11 寸冷启动直接进「提示词」：少了 64 没补回来，标题停在 22）。
+        private let watcher = SafeAreaWatcher()
+
         override func viewWillAppear(_ animated: Bool) { super.viewWillAppear(animated); fix() }
         override func viewDidLayoutSubviews() { super.viewDidLayoutSubviews(); fix() }
-        override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); set(0) }
+        override func viewDidDisappear(_ animated: Bool) { super.viewDidDisappear(animated); watcher.removeFromSuperview() }
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            if let nav = navigationController, PadSplitTop.inset(nav, gap: PadSplitTop.detailGap) == nil { set(0) }
+        }
+
+        private func watch(_ nav: UINavigationController) {
+            guard #available(iOS 26.0, *), watcher.superview !== nav.view else { return }
+            watcher.onChange = { [weak self] in self?.fix() }
+            watcher.frame = nav.view.bounds
+            nav.view.insertSubview(watcher, at: 0)
+        }
 
         private func fix() {
-            guard let nav = navigationController, nav.viewControllers.count == 1,
-                  let container = nav.view.superview else { return }
+            guard let nav = navigationController, let container = nav.view.superview else { return }
+            watch(nav)
             // 不算自己加的那段，免得一改就又算一遍、来回跳。
             let base = nav.view.safeAreaInsets.top - nav.additionalSafeAreaInsets.top
+            if let inset = PadSplitTop.inset(nav, gap: PadSplitTop.detailGap) { return set(inset - base) }
+            guard nav.viewControllers.count == 1 else { return }
             var extra = max(0, base - container.safeAreaInsets.top)
             if let split = nav.splitViewController, let tabBar = split.tabBarController?.tabBar, !tabBar.isHidden {
                 let splitTop = split.view.convert(split.view.bounds, to: nil).minY
@@ -344,5 +442,5 @@ private struct PadDetailRootTopFixer: UIViewControllerRepresentable {
 }
 
 extension View {
-    fileprivate func padDetailRootTop() -> some View { background(PadDetailRootTopFixer()) }
+    fileprivate func padDetailTop() -> some View { background(PadDetailTopFixer()) }
 }

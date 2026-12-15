@@ -88,11 +88,11 @@ struct PrivacyView: View {
                 // B1：和 App › 键盘 › 剪贴板 里的「清除剪贴板记录」是同一个操作。
                 clearRow(L("清除剪贴板记录", "Clear Clipboard History", "クリップボード履歴を消去"), target: .clipboard)
             } header: {
-                Text(L("本地数据", "Data on this iPhone", "この iPhone のデータ"))
+                Text(L("本地数据", "Data on this \(DeviceName.current)", "この \(DeviceName.current) のデータ"))
             } footer: {
-                Text(L("统计只存在这台手机上，留 30 天，不上传。删除 App 会清除全部数据。",
-                       "Stats stay on this iPhone for 30 days and are never uploaded. Deleting the app removes all data.",
-                       "統計はこの iPhone にだけ 30 日間保存され、送信されません。アプリを削除するとすべて消えます。"))
+                Text(L("统计只存在这台 \(DeviceName.current) 上，留 30 天，不上传。删除 App 会清除全部数据。",
+                       "Stats stay on this \(DeviceName.current) for 30 days and are never uploaded. Deleting the app removes all data.",
+                       "統計はこの \(DeviceName.current) にだけ 30 日間保存され、送信されません。アプリを削除するとすべて消えます。"))
             }
         }
         .navigationTitle(L("隐私", "Privacy", "プライバシー"))
