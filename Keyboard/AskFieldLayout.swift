@@ -50,8 +50,11 @@ enum AskFieldLayout {
         /// focus：一定要露出来的那个分界（光标；全选着是末尾）。放不下时按这个顺序挑：
         /// 末尾那截（前面「…」）露得出 focus 就用它，打字时光标在末尾、点了中间的字，框里不跳；
         /// 不然开头那截（后面「…」）；再不然中间一截，focus 靠右边，两头都是「…」。
+        /// keep：点框之前露着的那截从哪起。从它起的那截还露得出 focus 就不换，点了中间的字框里不跳
+        /// （模拟器复测 12-15：很长、两头都是「…」时点中间的字，原来每次重挑一截、光标放到右边，整段跳一下）；
+        /// 只是那截已经到了末尾、前面还空得出地方时，换成末尾那截（删掉末尾的字时往前多露，不在右边留空）。
         init(offsets: [CGFloat], caretImage: Int?, caretWidth: CGFloat = 2, ellipsis: CGFloat, width: CGFloat,
-             focus: Int, slack: CGFloat = 3) {
+             focus: Int, keep: Int? = nil, slack: CGFloat = 3) {
             let offsets = offsets.isEmpty ? [0] : offsets
             let count = offsets.count - 1
             let caret = caretImage.map { min(max($0, 0), count) }
@@ -66,7 +69,16 @@ enum AskFieldLayout {
             // 第 index 个分界右边（光标图正好在这里时连光标图）。
             let right: (Int) -> CGFloat = { index in plain(index) + (caret == index ? caretWidth : 0) }
             guard count > 0, right(count) > room else { return }
-            if let tail = (1...max(count, 1)).first(where: { ellipsis + right(count) - plain($0) <= room }), focus >= tail {
+            // 从 from 起、到 to 为止的一截放不放得下（前后省略了就各画一个「…」）。
+            let fits: (Int, Int) -> Bool = { from, to in
+                (from > 0 ? ellipsis : 0) + right(to) - plain(from) + (to < count ? ellipsis : 0) <= room
+            }
+            let tail = (1...count).first { fits($0, count) }
+            if let keep, keep <= focus, let kept = (focus...count).last(where: { fits(keep, $0) }),
+               !(kept == count && (tail ?? keep) < keep) {
+                start = keep
+                end = kept
+            } else if let tail, focus >= tail {
                 start = tail
             } else if let head = (0...count).last(where: { right($0) + ellipsis <= room }), focus <= head {
                 end = head

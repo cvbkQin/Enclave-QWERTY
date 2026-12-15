@@ -86,6 +86,25 @@ final class AskFieldLayoutTests: XCTestCase {
         XCTAssertEqual(line.index(at: 0), 7)
     }
 
+    /// 很长、两头都是「…」时点了露着那截里的字（模拟器复测 12-15：原来整段跳一下）：还露原来那截。
+    func testTapInsideMiddleWindowKeepsIt() {
+        let offsets: [CGFloat] = (0...20).map { CGFloat($0) * 10 }
+        let kept = AskFieldLayout.Line(offsets: offsets, caretImage: 8, ellipsis: 8, width: 50, focus: 8, keep: 7, slack: 0)
+        XCTAssertEqual(kept.start, 7)
+        XCTAssertEqual(kept.end, 10)
+        let fresh = AskFieldLayout.Line(offsets: offsets, caretImage: 8, ellipsis: 8, width: 50, focus: 8, slack: 0)
+        XCTAssertEqual(fresh.start, 5, "不记的话光标又放到靠右")
+        let away = AskFieldLayout.Line(offsets: offsets, caretImage: 15, ellipsis: 8, width: 50, focus: 15, keep: 7, slack: 0)
+        XCTAssertGreaterThan(away.start, 7, "光标挪出那截就换")
+    }
+
+    /// 记着的那截已经到了末尾、前面空得出地方（删了末尾的字）：换成末尾那截，右边不留空。
+    func testKeptWindowAtEndGivesWayToTail() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 9, ellipsis: 8, width: 50, focus: 9, keep: 8, slack: 0)
+        XCTAssertEqual(line.start, 6)
+        XCTAssertEqual(line.end, 10)
+    }
+
     /// 少算 slack 宽，画的时候 Text 不会再省略一次。
     func testSlackLeavesRoom() {
         let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, focus: 10)

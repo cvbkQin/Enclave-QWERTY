@@ -708,6 +708,8 @@ struct AskField: View {
 
     /// 框里那一行字在键盘里的框（菜单从它下面弹、按它量点在第几个字上；bug #73）。
     @State private var lineFrame: CGRect = .zero
+    /// 点框之前露着的那截从第几个字起：点完光标还在这截里就不换，框里不跳（见 AskFieldLayout.Line 的 keep）。
+    @State private var keepStart: Int?
 
     var body: some View {
         // 帮回等着的时候（HW1 ①）识意框不算在编辑：灰字「先说要求？点这里…」，点一下才停下来进编辑。
@@ -732,8 +734,8 @@ struct AskField: View {
             }
             // 点一下进编辑、挪光标，按住弹菜单（bug #73，AF1）。
             .overlay {
-                AskFieldTouch(onTap: { model.askFieldTapped(at: index(at: $0)) },
-                              onLongPress: { model.askFieldLongPressed(at: index(at: $0)) },
+                AskFieldTouch(onTap: { touched(at: $0, long: false) },
+                              onLongPress: { touched(at: $0, long: true) },
                               menu: menuSource(field: nil).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
                               onOutside: { model.showAskMenu(nil) })
             }
@@ -816,7 +818,18 @@ struct AskField: View {
 
     private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
         AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont), caretImage: caretImage,
-                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus)
+                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus, keep: keepStart)
+    }
+
+    /// 点、按住识意框：先记下现在露着的那截，再按点在第几个字后面挪光标、弹菜单。
+    private func touched(at point: CGPoint, long: Bool) {
+        let index = index(at: point)
+        let text = AskFieldLayout.display(model.instruction)
+        if !boxed || model.askSelected, !text.isEmpty, lineFrame.width > 0 {
+            let start = lineLayout(text).start
+            if keepStart != start { keepStart = start }
+        }
+        if long { model.askFieldLongPressed(at: index) } else { model.askFieldTapped(at: index) }
     }
 
     /// 手指点在这一行的 point 处：是第几个字后面。正在拼拼音时不算（nil）。
