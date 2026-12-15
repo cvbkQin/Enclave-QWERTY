@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// 界面语言：跟随 iPhone / 简体中文 / English / 日本語，在 App 设置里选，马上生效。
 /// 键盘开了完全访问时读 App Group 里的选择，没开时跟随 iPhone。拼音按键、用户写的内容和 AI 输出不翻。
@@ -10,7 +11,10 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     /// 语言名永远用各自的语言写。
     var nativeName: String {
         switch self {
-        case .system: return L("跟随 iPhone", "Use iPhone Language", "iPhone の言語に合わせる")
+        // iPad 上写 iPad（06 0.99 iPad 核对）。
+        case .system:
+            let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+            return L("跟随 \(device)", "Use \(device) Language", "\(device) の言語に合わせる")
         case .zh: return "简体中文"
         case .en: return "English"
         case .ja: return "日本語"
