@@ -103,31 +103,40 @@ struct WordPanel: View {
     /// 提示行、底栏：打开动画时晚 0.10 秒淡入（02 大爆炸过渡），减弱动态效果时一开始就在。
     @State private var chromeShown: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 这块面板是第几次打开的（KeyboardModel.wordPanelGeneration，也是它在 KeysView 里的 .id）。收起途中又打开了新的一块时，
+    /// 这块还在往上卷、照样收到状态更新，可开收的状态已经是新那块的了：当它一直在收，提示行、底栏、词块不再亮回来，也不接触摸
+    /// （bug #68 复查：插入后马上重开，旧面板顶上闪一下「已选 22 个」）。
+    private let generation: Int
+    private var stale: Bool { model.wordPanelGeneration != generation }
+    private var collapsing: Bool { model.wordPanelCollapsing || stale }
+    private var leaving: WordPanelExit? { stale ? .close : model.wordPanelLeaving }
 
     init(model: KeyboardModel) {
         _model = ObservedObject(wrappedValue: model)
         _chromeShown = State(initialValue: !model.wordPanelPopIn)
+        generation = model.wordPanelGeneration
     }
 
     /// 收起时提示行、底栏淡掉（减弱动态效果时整块面板一起淡，不另外淡）。
     private var chromeOpacity: Double {
-        chromeShown && !(model.wordPanelCollapsing && !reduceMotion) ? 1 : 0
+        chromeShown && !(collapsing && !reduceMotion) ? 1 : 0
     }
 
     var body: some View {
         VStack(spacing: 8) {
             hintRow
                 .opacity(chromeOpacity)
-                .animation(.linear(duration: WordPanelMotion.contentOut), value: model.wordPanelCollapsing)
+                .animation(.linear(duration: WordPanelMotion.contentOut), value: collapsing)
             WordGrid(tokens: tokens, selected: $selected, haptics: model.settings.keyHaptics && model.hasFullAccess,
-                     popIn: model.wordPanelPopIn, leaving: model.wordPanelLeaving, collapsing: model.wordPanelCollapsing)
+                     popIn: model.wordPanelPopIn, leaving: leaving, collapsing: collapsing)
             bottomBar
                 .opacity(chromeOpacity)
-                .animation(.linear(duration: WordPanelMotion.contentOut), value: model.wordPanelCollapsing)
+                .animation(.linear(duration: WordPanelMotion.contentOut), value: collapsing)
         }
         .padding(8)
         .background(Rectangle().fill(Brand.wordPanelFill))
         .overlay(Rectangle().strokeBorder(Brand.wordPanelStroke, lineWidth: 1))
+        .allowsHitTesting(!stale)
         .onAppear {
             tokens = WordToken.split(model.wordPanelText)
             if !chromeShown { withAnimation(WordPanelMotion.chromeIn) { chromeShown = true } }
