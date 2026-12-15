@@ -574,16 +574,20 @@ final class WordGridView: UIScrollView {
     private let sweepGate = SweepGate()
 
     /// 划选手势能不能开始：手指走过约 10pt 时看方向，|dy| ≥ 0.6|dx| 偏竖就不开始（交给滚动），起点要在词上。
+    /// 方向按「现在的位置减去按下的位置」算，不用 pan.translation：系统报的 translation 不含开头那约 10pt，
+    /// 慢慢平着划时这一刻它正好是 (0, 0)，被当成不是横划，一个词都选不上（bug #74，模拟器 12-15 查实）。
     fileprivate func sweepShouldBegin(_ pan: UIPanGestureRecognizer) -> Bool {
-        let t = pan.translation(in: self)
-        guard abs(t.y) < 0.6 * abs(t.x) else { return false }
         let point = pan.location(in: self)
-        return index(at: sweepOrigin(pan)) != nil || index(at: point) != nil
+        let origin = sweepOrigin(pan)
+        let dx = point.x - origin.x, dy = point.y - origin.y
+        guard abs(dy) < 0.6 * abs(dx) else { return false }
+        return index(at: origin) != nil || index(at: point) != nil
     }
 
     /// 划选的起点：手指按下的位置。没记到（不该发生）才用手势现在的位置减去走过的距离。
     /// 原来只用后者：12-15 真机录屏里按「小」（一个字的窄词）往右划，「小」没选上、从「笼」开始（bug #74），
-    /// 推回去的起点落到了右边那个词上。按下的位置是 touchesBegan 里现记的，不靠手势的 translation 从哪算起。
+    /// 系统报的 translation 不含开头那约 10pt，推回去的起点总偏右约 10pt，按在窄词右半边就落到了右边那个词上（模拟器 12-15 查实）。
+    /// 按下的位置是 touchesBegan 里现记的，不靠手势的 translation 从哪算起。
     private func sweepOrigin(_ pan: UIPanGestureRecognizer) -> CGPoint {
         if let touchDown { return touchDown }
         let point = pan.location(in: self), t = pan.translation(in: self)
