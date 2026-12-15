@@ -112,7 +112,43 @@ class QuickPolishHostTest {
         Intent(context, ImeTestActivity::class.java)
     }
 
-    private fun quickPolish(name: String, marker: String?, typed: Boolean = false, intent: () -> Intent) {
+    /**
+     * T131（iOS bug #59、0.99 复审 S2）：替换完又用键盘打了字，撤销变灰，点了也不动输入框；原来按字数删，删掉新打的字和结果的后半截。
+     * 把新打的字删掉（净字数回到 0、光标回到结果后面）又能撤销，撤销、重做照常。
+     */
+    @Test
+    fun undoWaitsForCaretAfterTyping() = quickPolish("typed-undo", null, typed = true, afterReplace = ::typeThenDelete) {
+        Intent(context, ImeTestActivity::class.java)
+    }
+
+    private fun typeThenDelete(service: EnclaveImeService, result: String) {
+        "xiexie".forEach { press(service, KeyAction.Letter(it)) }
+        press(service, KeyAction.Space)
+        val typed = waitFor("拼音上屏到结果后面") { field(service).takeIf { it.length > result.length && it.startsWith(result) } }
+            .removePrefix(result)
+        step("typed-undo: typed「$typed」")
+        waitFor("打字以后撤销变灰（${state(service)}）", 5_000) { (!service.ai.canUndo).takeIf { it } }
+        main { service.ai.undo() }
+        SystemClock.sleep(500)
+        assertEquals("打字以后点撤销不动输入框（${state(service)}）", result + typed, field(service))
+        // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。
+        var presses = 0
+        while (field(service) != result && presses < typed.length + 4) {
+            press(service, KeyAction.Backspace)
+            SystemClock.sleep(100)
+            presses++
+        }
+        waitFor("删回结果（${state(service)}）") { field(service).takeIf { it == result } }
+        waitFor("删掉新打的字以后又能撤销（${state(service)}）", 5_000) { service.ai.canUndo.takeIf { it } }
+    }
+
+    private fun quickPolish(
+        name: String,
+        marker: String?,
+        typed: Boolean = false,
+        afterReplace: ((EnclaveImeService, String) -> Unit)? = null,
+        intent: () -> Intent,
+    ) {
         val result = "文件我看过了，整体没问题，周五前我再把第三页的数字核对一遍。"
         val store = AiServices.store
         val endpoint = ConsentStore.endpoint("https://api.deepseek.com")!!
@@ -157,6 +193,7 @@ class QuickPolishHostTest {
             assertEquals("$name：点了以后应收着、在生成（$end）", "收着=true 生成中=true", started)
             assertEquals("$name：生成完输入框应换成结果（$end）", result, field(service))
             assertFalse("$name：快速模式不展开回答卡（$end）", service.ai.expanded)
+            afterReplace?.invoke(service, result)
             // 撤销、重做也是一下换掉（原来先删光再写，变空就重连键盘的输入框里写的那一下被丢掉）。
             main { service.ai.undo() }
             runCatching { waitFor("撤销回原文", 5_000) { field(service).takeIf { it == source } } }
@@ -251,6 +288,6 @@ class QuickPolishHostTest {
         const val TAG = "EnclaveQuickHost"
         const val DIR = "/data/local/tmp/enclave-shots"
         // 07 的截图号段（210 以后）。
-        val SHOTS = mapOf("other-process" to 213, "restart-input" to 214, "compose" to 215, "typed" to 216)
+        val SHOTS = mapOf("other-process" to 213, "restart-input" to 214, "compose" to 215, "typed" to 216, "typed-undo" to 234)
     }
 }

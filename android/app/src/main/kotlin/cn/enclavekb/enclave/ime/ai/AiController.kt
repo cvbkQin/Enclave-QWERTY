@@ -104,7 +104,22 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     /** 键上的成功动效：哪颗键（polish / ask / 风格 id / help），什么时候。 */
     data class KeySuccess(val key: String, val at: Long)
 
-    private data class FieldEdit(val inserted: String, val original: String, val use: ResultUse)
+    /**
+     * 一次替换、插入（iOS FieldEdit，T131）。around：改的那段前后的字（改之前读的），撤销、重做前核对光标没挪（iOS bug #59）；
+     * null 不核对。spanAfter：撤销、重做写回去的那段后面是什么，下一次替换照它核对光标后（替换选中的字时不知道，iOS 0.99 复审 Q7）。
+     * typedAt：记下（或撤销、重做挪过去）那一刻的 [hostTyped]：之后又打过字，核对从严（iOS 0.99 复审 S2）。
+     */
+    private data class FieldEdit(
+        val inserted: String,
+        val original: String,
+        val use: ResultUse,
+        val around: FieldSpan.Around?,
+        val spanAfter: FieldSpan.Around.Edge = FieldSpan.Around.Edge.Unknown,
+        val typedAt: Int = 0,
+    )
+
+    /** 撤销、重做前读一次的光标前后和选中的字。 */
+    private class Caret(val before: String, val after: String, val selected: String)
 
     private data class LastRun(
         val messages: List<ChatMessage>, val pending: EditSession, val ask: AskRequest?, val reply: ReplyRequest?,
@@ -255,9 +270,23 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private var lastRun: LastRun? = null
     private var lastAsk: LastAsk? = null
     private var quickSource: String? = null
+    /** 发给 AI 的那段输入框文字在哪（选中时是选中的字）。替换照它换，不在按替换时重算。 */
     private var readSpan: FieldSpan? = null
+        set(value) {
+            field = value
+            readSpanTyped = hostTyped
+        }
+    /** 记下 [readSpan] 那一刻的 [hostTyped]：之后又打过字，替换前核对从严（iOS 0.99 复审 S2，见 FieldSpan.precedes）。 */
+    private var readSpanTyped = 0
+    /**
+     * 经键盘打进对方输入框的净字数（上屏加、退格减，回车也算），只用来比「记下以后又打过字没有」（iOS hostTyped，0.99 复审 S2）。
+     * AI 替换、插入、撤销、重做自己写的字不算。
+     */
+    private var hostTyped = 0
     private val undoStack = ArrayList<FieldEdit>()
     private val redoStack = ArrayList<FieldEdit>()
+    /** 对方输入框变了以后排着的一次撤销、重做核对（[refreshUndoState]）。 */
+    private var undoCheck: Job? = null
     private var runStyleOverride: StylePreset? = null
     private var runAnswerStyleOverride: StylePreset? = null
     /** 点「问答」时自动填进识意框的那句（问题本身），不算要求。 */
@@ -396,7 +425,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun onNewField() {
         undoStack.clear()
         redoStack.clear()
-        updateUndoState()
+        updateUndoState(verify = false)
         readSpan = null
         resultUse = null
         resultUses = emptySet()
@@ -637,11 +666,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     private fun fieldSpan(): FieldSpan = FieldSpan.of(host.textBefore(FIELD_READ), host.textAfter(FIELD_READ), settings.longText)
 
+    /** 光标（选中的字）前后系统给的那两截，记下来撤销、重做时核对。 */
+    private fun currentAround() = FieldSpan.Around(host.textBefore(FIELD_READ), host.textAfter(FIELD_READ))
+
     /** AI 读输入框：有选中读选中的；没选中按 [FieldSpan] 读光标附近的一段。remember：这次读到的就是要发的，替换时照它删。 */
     fun readField(remember: Boolean = false): Pair<String, Boolean> {
         val selected = host.selectedText()
         if (!selected.isNullOrEmpty()) {
-            if (remember) readSpan = null
+            // 记下读的是选中的那段和它前面的字（iOS 0.99 复审 Q1、S1）：之后取消了选中再点「替换」，光标要还停在那段后面才替换，
+            // 对不上报「对不上」。原来记成没读过，替换时在光标处现算一段，选中改写的结果把整段换掉。
+            // 光标后不核对：有的 App 选中时把选中的字也算进光标后（iOS 0.99 复审 Q7）。
+            if (remember) readSpan = FieldSpan.written(selected, before = currentAround().before)
             return selected to true
         }
         val span = fieldSpan()
@@ -1539,36 +1574,45 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun replace() {
         val text = shownResultText ?: return
         if (!resultReady) return
-        val (_, isSelection) = readField()
+        val (original, isSelection) = readField()
         if (isSelection) {
-            val original = host.selectedText().orEmpty()
+            // 选中那段前后的字，写之前读（iOS 0.99 审查 B3）。
+            val around = currentAround()
             host.commit(text)
-            readSpan = FieldSpan.written(text)
-            recordEdit(text, original, ResultUse.REPLACED)
+            // 光标后不核对：有的 App 选中时把选中的字也算进光标后（iOS 0.99 复审 Q7）。
+            readSpan = FieldSpan.written(text, before = around.before)
+            recordEdit(text, original, ResultUse.REPLACED, around)
             return
         }
         val before = host.textBefore(FIELD_READ)
         val after = host.textAfter(FIELD_READ)
-        val span = readSpan?.takeIf { it.matches(before, after) } ?: (if (readSpan == null) fieldSpan() else null)
+        // 照发给 AI 时读到的那段换，不在这时重算。读完以后光标挪了、又打过字，对不上就不换，报「对不上」（iOS clearField，T131）。
+        val span = readSpan?.takeIf { it.matches(before, after, typed = hostTyped != readSpanTyped) }
+            ?: (if (readSpan == null) FieldSpan.of(before, after, settings.longText) else null)
         if (span == null) {
             showReplaceNote(ReplaceNote.MISMATCH)
             return
         }
+        // 换之前这段前后是什么（撤销、重做核对用；不在换完以后再读，见下）。
+        val around = span.around(before, after)
         val headChars = span.beforeChars
         val tailChars = span.afterChars
         host.replaceAround(headChars, tailChars, text)
-        readSpan = FieldSpan.written(text)
+        readSpan = FieldSpan.written(text, before = around.before, after = around.after)
         // 读到的那段外面还有字（系统只给了光标附近一段、或长文本只读了最后几句）：没读到的没动，提示一句（iOS clearField 的 partial）。
         // 不在换完以后再读输入框：别的进程的输入框、Compose 输入框这时读到的可能还是换之前的样子。
         if (before.length > headChars || after.length > tailChars) showReplaceNote(ReplaceNote.PARTIAL)
-        recordEdit(text, span.text, ResultUse.REPLACED)
+        recordEdit(text, span.text, ResultUse.REPLACED, around, spanAfter = around.after)
     }
 
     fun insert() {
         val text = shownResultText ?: return
         if (!resultReady) return
+        // 写之前读光标前后（iOS 0.99 审查 B3）；选中了字时上屏会把它盖掉，记成原来的字，撤销时放回去。
+        val around = currentAround()
+        val selected = host.selectedText().orEmpty()
         host.commit(text)
-        recordEdit(text, "", ResultUse.INSERTED)
+        recordEdit(text, selected, ResultUse.INSERTED, around)
     }
 
     /** 键盘按键的轻震（iOS keyFeedback(for: .space)）：替换键滚过去、点了用过的功能。 */
@@ -1586,42 +1630,70 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
+    /**
+     * 撤销：点的时候再核对一次光标还在 AI 写的那段后面（按钮还没来得及灰掉就点了也不会删错，iOS bug #59）。
+     * 原来不核对：替换完又打了字、点了别处，按字数删会删掉新打的字和结果的一部分（T131）。
+     */
     fun undo() {
-        val edit = undoStack.removeLastOrNull() ?: return
+        val edit = undoStack.lastOrNull()
+        if (edit == null || !caretFollows(edit.inserted, edit)) {
+            updateUndoState()
+            return
+        }
+        undoStack.removeAt(undoStack.lastIndex)
         swap(edit.inserted, edit.original)
-        if (edit.use == ResultUse.REPLACED) readSpan = FieldSpan.written(edit.original)
-        redoStack.add(edit)
+        if (edit.use == ResultUse.REPLACED) readSpan = writtenBack(edit.original, edit)
+        redoStack.add(edit.copy(typedAt = hostTyped))
         markSessionUsed(null)
         resultUse = null
         resultUses = resultUses - edit.use
-        updateUndoState()
+        updateUndoState(verify = false)
     }
 
     fun redo() {
-        val edit = redoStack.removeLastOrNull() ?: return
+        val edit = redoStack.lastOrNull()
+        if (edit == null || !caretFollows(edit.original, edit)) {
+            updateUndoState()
+            return
+        }
+        redoStack.removeAt(redoStack.lastIndex)
         swap(edit.original, edit.inserted)
-        if (edit.use == ResultUse.REPLACED) readSpan = FieldSpan.written(edit.inserted)
-        undoStack.add(edit)
+        if (edit.use == ResultUse.REPLACED) readSpan = writtenBack(edit.inserted, edit)
+        undoStack.add(edit.copy(typedAt = hostTyped))
         markSessionUsed(edit.use)
         resultUse = edit.use
         resultUses = resultUses + edit.use
-        updateUndoState()
+        updateUndoState(verify = false)
     }
+
+    /** 撤销、重做写回去的一段：下一次替换照它前后核对（iOS undo、redo 里的 FieldSpan(written:before:after:)）。 */
+    private fun writtenBack(text: String, edit: FieldEdit) =
+        FieldSpan.written(text, edit.around?.before ?: FieldSpan.Around.Edge.Unknown, edit.spanAfter)
 
     /** 撤销、重做：光标前的 old 一下换成 new（同 [AiHost.replaceAround]，不先删光再写）。 */
     private fun swap(old: String, new: String) {
         host.replaceAround(old.length, 0, new)
     }
 
-    private fun recordEdit(inserted: String, original: String, use: ResultUse) {
+    /**
+     * around：改的那段前后的字，改之前读的（iOS 0.99 审查 B3：改完马上读，有的输入框给的还是改之前的样子）。
+     * spanAfter：撤销、重做写回去之后，下一次替换核对这段后面用的（见 [FieldEdit]）。
+     */
+    private fun recordEdit(
+        inserted: String,
+        original: String,
+        use: ResultUse,
+        around: FieldSpan.Around,
+        spanAfter: FieldSpan.Around.Edge = FieldSpan.Around.Edge.Unknown,
+    ) {
         markAskUsed()
         markSessionUsed(use)
         resultUse = use
         resultUses = resultUses + use
         resultStale = false
-        undoStack.add(FieldEdit(inserted, original, use))
+        undoStack.add(FieldEdit(inserted, original, use, around, spanAfter, typedAt = hostTyped))
         redoStack.clear()
-        updateUndoState()
+        updateUndoState(verify = false)
         focusHostAfterResult()
     }
 
@@ -1636,9 +1708,44 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         applySession(s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" }))
     }
 
-    private fun updateUndoState() {
-        canUndo = undoStack.isNotEmpty()
-        canRedo = redoStack.isNotEmpty()
+    /**
+     * 撤销、重做只在光标还停在 AI 改的那段后面时能点（iOS bug #59，T131）：改完以后又打了字、点了别处、选了字，按记下的字数删会删错地方，
+     * 这时按钮变灰；光标挪回原处又能点。刚改完时信自己（verify = false：有的输入框改完马上读到的还是改之前的样子），
+     * 之后对方输入框一变就核对一次（[refreshUndoState]），点的时候再核对一次。
+     */
+    private fun updateUndoState(verify: Boolean = true) {
+        if (!verify) undoCheck?.cancel()
+        val caret = if (verify && (undoStack.isNotEmpty() || redoStack.isNotEmpty())) readCaret() else null
+        val undo = undoStack.lastOrNull()?.let { caret == null || caretFollows(it.inserted, it, caret) } ?: false
+        val redo = redoStack.lastOrNull()?.let { caret == null || caretFollows(it.original, it, caret) } ?: false
+        if (undo != canUndo) canUndo = undo
+        if (redo != canRedo) canRedo = redo
+    }
+
+    /**
+     * 对方输入框变了（光标挪了、打了字）：核对撤销、重做还能不能点（iOS refreshUndoState）。没撤销记录时不读输入框；
+     * 连着打字时等停下 0.15 秒再读一次，读输入框是跨进程调用，不压在每个按键上。点的时候照样当场核对。
+     */
+    fun refreshUndoState() {
+        if (undoStack.isEmpty() && redoStack.isEmpty()) return
+        undoCheck?.cancel()
+        undoCheck = scope.launch {
+            delay(UNDO_CHECK_DELAY_MS)
+            updateUndoState()
+        }
+    }
+
+    /** 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（iOS noteHostTyped，0.99 复审 S2）。 */
+    fun noteHostTyped(count: Int) {
+        hostTyped += count
+    }
+
+    private fun readCaret() = Caret(host.textBefore(FIELD_READ), host.textAfter(FIELD_READ), host.selectedText().orEmpty())
+
+    /** 光标前是「那段前面的字 + text」、光标后还是那段后面的字、没选中文字。改完以后又打过字的从严（iOS 0.99 复审 S2）。 */
+    private fun caretFollows(text: String, edit: FieldEdit, caret: Caret = readCaret()): Boolean {
+        val around = edit.around ?: return true
+        return FieldSpan.caretFollows(text, around, caret.before, caret.after, caret.selected, typed = hostTyped != edit.typedAt)
     }
 
     private fun showReplaceNote(note: ReplaceNote) {
@@ -1824,6 +1931,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         const val HELP_KEY = "00000000-0000-0000-0000-0000000000B1"
         /** 读输入框时光标前后各要多少字（UTF-16），够 FieldSpan 往回找句号。 */
         private const val FIELD_READ = 2000
+        /** 对方输入框变了以后等多久核对撤销、重做（连着打字时只读一次）。 */
+        private const val UNDO_CHECK_DELAY_MS = 150L
     }
 }
 

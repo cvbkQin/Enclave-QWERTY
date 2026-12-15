@@ -135,6 +135,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         VoiceInput(this, onNotice = { model.showToast(it.text, it.detail) }) {
             if (!ai.insert(it)) {
                 currentInputConnection?.commitText(it, 1)
+                noteTyped(it)
                 // 07-8：AI 栏上出「润色这段」。
                 ai.voiceCommitted(it)
             }
@@ -281,6 +282,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         refreshHost()
+        // T131：对方输入框变了，核对 AI 的撤销、重做还能不能点（iOS textDidChange → refreshUndoState）。
+        ai.refreshUndoState()
         // 07-8：用户点了对方输入框（不是键盘自己改的）：识意框里打字换回对方输入框。
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
             val byKeyboard = SystemClock.uptimeMillis() - lastOwnEdit < 500
@@ -387,6 +390,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             !before[0].isWhitespace() && !isPunctuation(before[0])
         ) {
             ic.deleteSurroundingText(1, 0)
+            ai.noteHostTyped(-1)
             lastSpaceAt = 0
             return if (chinese) "。" else ". "
         }
@@ -417,6 +421,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         // 07-4：在 App 的双拼练习框里，字母不进拼音引擎，小写原样上屏（练习页自己判对错，iOS typeLetter 里的 practiceActive）。
         if (key is KeyAction.Letter && model.practiceActive && ai.target == AiController.Target.HOST) {
             currentInputConnection?.commitText(key.char.lowercaseChar().toString(), 1)
+            ai.noteHostTyped(1)
             return
         }
         // 选了候选：前面打的拼音键都没按错，算进手指习惯（iOS selectCandidate 的 TouchCalibration.confirm）。
@@ -431,7 +436,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun paste(text: String) = route(KeyAction.Paste(text))
 
         override fun commitText(text: String) {
-            if (model.chinese) send(KeyAction.Punct(text, text)) else if (!ai.insert(text)) currentInputConnection?.commitText(text, 1)
+            if (model.chinese) {
+                send(KeyAction.Punct(text, text))
+            } else if (!ai.insert(text)) {
+                currentInputConnection?.commitText(text, 1)
+                noteTyped(text)
+            }
             if (!model.chinese) refreshCaps()
         }
 
@@ -536,10 +546,16 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         if (out.commit != null || out.deleteBefore > 0 || out.passthrough != Passthrough.NONE) lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection
-        if (out.deleteBefore > 0) ic?.deleteSurroundingText(out.deleteBefore, 0)
+        if (out.deleteBefore > 0) {
+            ic?.deleteSurroundingText(out.deleteBefore, 0)
+            ai.noteHostTyped(-out.deleteBefore)
+        }
         // 连按两下空格出句号（iOS spaceKey）。
         val commit = if (action == KeyAction.Space && out.commit == " " && ic != null) spaceOrPeriod(ic, chinese = true) else out.commit
-        commit?.let { ic?.commitText(it, 1) }
+        commit?.let {
+            ic?.commitText(it, 1)
+            noteTyped(it)
+        }
         when {
             commit != null -> lastHostCommit = commit
             out.deleteBefore > 0 || out.passthrough == Passthrough.ENTER -> lastHostCommit = ""
@@ -547,8 +563,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         when (out.passthrough) {
             Passthrough.NONE -> {}
-            Passthrough.DELETE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            Passthrough.ENTER -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            Passthrough.DELETE -> {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                ai.noteHostTyped(-1)
+            }
+            Passthrough.ENTER -> {
+                if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+                ai.noteHostTyped(1)
+            }
         }
         model.apply(out)
         if (out.commit != null || out.passthrough != Passthrough.NONE) refreshHost()
@@ -574,19 +596,28 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         // 点了补全或联想：换掉正在打的半个词，补上空格。
         if (key is KeyAction.Candidate) {
             val word = englishSuggestions.words.getOrNull(key.index) ?: return
-            if (englishSuggestions.replaces > 0) ic.deleteSurroundingText(englishSuggestions.replaces, 0)
-            ic.commitText("$word ", 1)
+            if (englishSuggestions.replaces > 0) {
+                ic.deleteSurroundingText(englishSuggestions.replaces, 0)
+                ai.noteHostTyped(-englishSuggestions.replaces)
+            }
+            commitEnglish(ic, "$word ")
             if (learnsEnglish) logic.english.learn(word)
         }
         when (key) {
-            is KeyAction.Letter -> ic.commitText(key.char.toString(), 1)
-            KeyAction.Backspace -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            KeyAction.Space -> ic.commitText(spaceOrPeriod(ic, chinese = false), 1)
-            KeyAction.Enter -> if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
-            is KeyAction.Punct -> ic.commitText(key.english, 1)
-            is KeyAction.Paste -> ic.commitText(key.text, 1)
-            is KeyAction.Raw -> ic.commitText(key.char.toString(), 1)
-            is KeyAction.Number -> ic.commitText(key.key, 1)
+            is KeyAction.Letter -> commitEnglish(ic, key.char.toString())
+            KeyAction.Backspace -> {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                ai.noteHostTyped(-1)
+            }
+            KeyAction.Space -> commitEnglish(ic, spaceOrPeriod(ic, chinese = false))
+            KeyAction.Enter -> {
+                if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+                ai.noteHostTyped(1)
+            }
+            is KeyAction.Punct -> commitEnglish(ic, key.english)
+            is KeyAction.Paste -> commitEnglish(ic, key.text)
+            is KeyAction.Raw -> commitEnglish(ic, key.char.toString())
+            is KeyAction.Number -> commitEnglish(ic, key.key)
             KeyAction.DismissPredictions -> englishSuggestions.clear()
             else -> {}
         }
@@ -594,6 +625,17 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshCaps()
         refreshHost()
     }
+
+    private fun commitEnglish(ic: android.view.inputmethod.InputConnection, text: String) {
+        ic.commitText(text, 1)
+        noteTyped(text)
+    }
+
+    /**
+     * 经键盘往对方输入框上屏了 text（T131，iOS noteHostTyped）：AI 撤销、重做、替换前核对「记下以后又打过字没有」。按码位记，
+     * 删字记负数（退格 -1）。AI 自己替换、插入、撤销、重做写的字不经过这里。
+     */
+    private fun noteTyped(text: String) = ai.noteHostTyped(text.codePointCount(0, text.length))
 
     /** 07-8：英文打进识意框、回答卡。补全按框里光标前的字算。 */
     private fun englishToAi(key: KeyAction) {
