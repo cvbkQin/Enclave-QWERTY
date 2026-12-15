@@ -745,6 +745,8 @@ final class KeyboardViewController: UIInputViewController {
         if !model.keyPresses.flicked.isEmpty { model.keyPresses.flicked = [] }
         model.trackpadActive = false
         model.dismissPredictions()
+        // 识意框的长按菜单（bug #73）收起：再弹出时 reload 直接改识意框的字和光标，不经 setInstruction，菜单不会自己收（0.99 复审 #302）。
+        model.showAskMenu(nil)
         Self.flushShared()
         removeSnapshot()
         removeHost()

@@ -706,10 +706,24 @@ struct AskField: View {
     /// 框里打的字的字号（和 body 里的 .font 一样），量字用。
     private var textFont: UIFont { .systemFont(ofSize: compact ? 13.5 : 15) }
 
-    /// 框里那一行字在键盘里的框（菜单从它下面弹、按它量点在第几个字上；bug #73）。
+    /// 框里那一行字在键盘里的框（按它量点在第几个字上、箭头对着哪；bug #73）。
     @State private var lineFrame: CGRect = .zero
+    /// 整个识意框在键盘里的框（菜单从它下沿弹）：交给点按层算菜单在哪，和 KeyboardView 画的是同一个（0.99 复审 AI1）。
+    @State private var fieldFrame: CGRect = .zero
     /// 点框之前露着的那截从第几个字起：点完光标还在这截里就不换，框里不跳（见 AskFieldLayout.Line 的 keep）。
-    @State private var keepStart: Int?
+    @State private var kept: Kept?
+
+    /// 记下的起点连同它前面那些字：前面的字改了（删了、粘了、换了一段）就不算数，免得记的第几个字对不上、换一截显示
+    /// （0.99 复审 #302）。在光标处打字、删字、拿空格拖光标，前面的字不变，照旧不跳。
+    private struct Kept: Equatable {
+        var start: Int
+        var prefix: String
+
+        /// 照这串字排时还算不算数：开头还是记下时那些字。
+        func keep<S: Sequence>(in text: S) -> Int? where S.Element == Character {
+            text.starts(with: prefix) ? start : nil
+        }
+    }
 
     var body: some View {
         // 帮回等着的时候（HW1 ①）识意框不算在编辑：灰字「先说要求？点这里…」，点一下才停下来进编辑。
@@ -736,7 +750,7 @@ struct AskField: View {
             .overlay {
                 AskFieldTouch(onTap: { touched(at: $0, long: false) },
                               onLongPress: { touched(at: $0, long: true) },
-                              menu: menuSource(field: nil).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
+                              menu: menuSource(field: fieldFrame).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
                               onOutside: { model.showAskMenu(nil) })
             }
             // VoiceOver：整行读成一个输入框，读出框里的字；轻点两下开始在这里打字。
@@ -754,7 +768,8 @@ struct AskField: View {
                 if !model.instruction.isEmpty, !(editing && model.askSelected) {
                     Button(KeyboardModel.CardMenuItem.selectAll.title) { model.selectAllInAsk(showingMenu: false) }
                 }
-                if editing, model.askSelected, !model.instruction.isEmpty {
+                // 没开完全访问写不进系统剪贴板：不给剪切、拷贝（0.99 复审 #302）。
+                if editing, model.askSelected, !model.instruction.isEmpty, model.hasFullAccess {
                     Button(KeyboardModel.CardMenuItem.copy.title) { model.copyAskText() }
                     Button(KeyboardModel.CardMenuItem.cut.title) { model.cutAskText() }
                 }
@@ -780,18 +795,24 @@ struct AskField: View {
         .onPreferenceChange(AskLineFrameKey.self) { frame in
             if frame != lineFrame { lineFrame = frame }
         }
-        // 菜单开着：把从哪里弹交给 KeyboardView，盖在整个键盘最上面画。
+        // 菜单开着：把从哪里弹交给 KeyboardView，盖在整个键盘最上面画；整个框记下来交给点按层（AI1）。
         .background {
             GeometryReader { geo in
-                Color.clear.preference(key: AskMenuSourceKey.self, value: menuSource(field: geo.frame(in: .named("keyboard"))))
+                let field = geo.frame(in: .named("keyboard"))
+                Color.clear
+                    .preference(key: AskFieldFrameKey.self, value: field)
+                    .preference(key: AskMenuSourceKey.self, value: menuSource(field: field))
             }
+        }
+        .onPreferenceChange(AskFieldFrameKey.self) { frame in
+            if frame != fieldFrame { fieldFrame = frame }
         }
     }
 
     // MARK: 长按菜单（bug #73，design/ask-field-edit AF1）
 
-    /// 菜单开着时从哪里弹：箭头对着光标（②），全选着对着整段字的中间（③）。field 为 nil 时只用那一行字的框（算点没点在菜单上用）。
-    private func menuSource(field: CGRect?) -> AskMenuSource? {
+    /// 菜单开着时从哪里弹：箭头对着光标（②），全选着对着整段字的中间（③）。field 是整个识意框（还没量到时用那一行字的框）。
+    private func menuSource(field: CGRect) -> AskMenuSource? {
         guard let menu = model.askMenu, model.askEditing, lineFrame.width > 0 else { return nil }
         let text = AskFieldLayout.display(model.instruction)
         var anchor: CGFloat = 0
@@ -799,14 +820,16 @@ struct AskField: View {
             if menu == .selection {
                 anchor = lineLayout(text).drawnWidth / 2
             } else if boxed, !model.askSelected {
-                anchor = AskFieldLayout.boxedX(model.instructionCaret, text: text, font: textFont, width: lineFrame.width,
-                                               head: model.instructionCaret >= text.count)
+                let characters = Array(text)
+                let window = boxLayout(characters)
+                anchor = AskFieldLayout.boxedX(window.shownIndex(model.instructionCaret), shown: window.shown(characters),
+                                               font: textFont, width: lineFrame.width)
             } else {
                 // 光标图 2pt 宽，箭头对着它的中间。
                 anchor = lineLayout(text).x(model.instructionCaret) + 1
             }
         }
-        return AskMenuSource(field: field ?? lineFrame, line: lineFrame, anchorX: lineFrame.minX + anchor)
+        return AskMenuSource(field: field.width > 0 ? field : lineFrame, line: lineFrame, anchorX: lineFrame.minX + anchor)
     }
 
     /// 这一行现在怎么画的（line(caretVisible:) 就照它画）：打字时字中间插着光标图，光标一直露着；全选着露末尾那截。
@@ -816,18 +839,29 @@ struct AskField: View {
         return lineWindow(text, caretImage: model.askEditing && !selected ? caret : nil, focus: selected ? text.count : caret)
     }
 
+    /// iPad 框里两行现在露哪一截（line(caretVisible:) 就照它画）：光标一直露着。
+    private func boxLayout(_ characters: [Character]) -> AskFieldLayout.Window {
+        boxWindow(characters, focus: min(model.instructionCaret, characters.count))
+    }
+
+    private func boxWindow(_ characters: [Character], focus: Int) -> AskFieldLayout.Window {
+        AskFieldLayout.boxWindow(characters, font: textFont, width: lineFrame.width, focus: focus, keep: kept?.keep(in: characters))
+    }
+
     private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
         AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont), caretImage: caretImage,
-                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus, keep: keepStart)
+                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus, keep: kept?.keep(in: text))
     }
 
     /// 点、按住识意框：先记下现在露着的那截，再按点在第几个字后面挪光标、弹菜单。
+    /// 在框里拼着拼音时点了不挪光标，也不记（框里画的连着拼音，和不连拼音算的那截对不上）。
     private func touched(at point: CGPoint, long: Bool) {
         let index = index(at: point)
         let text = AskFieldLayout.display(model.instruction)
-        if !boxed || model.askSelected, !text.isEmpty, lineFrame.width > 0 {
-            let start = lineLayout(text).start
-            if keepStart != start { keepStart = start }
+        if !text.isEmpty, lineFrame.width > 0, !(model.target == .instruction && model.isComposing) {
+            let start = boxed && !model.askSelected ? boxLayout(Array(text)).start : lineLayout(text).start
+            let next = Kept(start: start, prefix: String(text.prefix(start)))
+            if kept != next { kept = next }
         }
         if long { model.askFieldLongPressed(at: index) } else { model.askFieldTapped(at: index) }
     }
@@ -838,10 +872,12 @@ struct AskField: View {
         let text = AskFieldLayout.display(model.instruction)
         guard !text.isEmpty else { return 0 }
         guard lineFrame.width > 0 else { return nil }
-        // iPad 框里两行（全选着照样一行）。
+        // iPad 框里两行（全选着照样一行）：按画出来的字（连「…」）排，点在哪个分界再换回原文。
         if boxed, !model.askSelected {
-            return AskFieldLayout.boxedIndex(at: point, text: text, font: textFont, width: lineFrame.width,
-                                             head: model.instructionCaret >= text.count)
+            let characters = Array(text)
+            let window = boxLayout(characters)
+            let shown = AskFieldLayout.boxedIndex(at: point, shown: window.shown(characters), font: textFont, width: lineFrame.width)
+            return window.textIndex(shown: shown)
         }
         return lineLayout(text).index(at: point.x)
     }
@@ -914,13 +950,16 @@ struct AskField: View {
                     .background(RoundedRectangle(cornerRadius: 3).fill(Brand.askSelection).padding(.vertical, -2))
                 Text(composing).foregroundStyle(Brand.askText).underline(color: Brand.askCaret).lineLimit(1)
             }
-        } else if !boxed, lineFrame.width > 0 {
-            // 一行：照 lineWindow 算的那一截画，光标（连正在拼的拼音）一直露着，点的位置和画的对得上（bug #73）。
+        } else if lineFrame.width > 0 {
+            // 照算的那一截画（一行 lineWindow、iPad 两行 boxWindow），光标（连正在拼的拼音）一直露着，
+            // 点的位置和画的对得上（bug #73）。
             let characters = Array(text)
             let split = min(model.instructionCaret, characters.count)
             let all = Array(String(characters[..<split]) + composing + String(characters[split...]))
             let caretAt = min(split + composing.count, all.count)
-            let window = lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt)
+            let window = boxed
+                ? boxWindow(all, focus: caretAt)
+                : lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt).window
             (Text(verbatim: window.headCut ? "…" : "")
                 + Text(verbatim: window.slice(all, 0, split))
                 + Text(verbatim: window.slice(all, split, caretAt)).underline(color: Brand.askCaret)
@@ -929,7 +968,7 @@ struct AskField: View {
                 + Text(verbatim: window.tailCut ? "…" : ""))
                 // 未激活时留着的字变灰。
                 .foregroundStyle(caretVisible == nil ? Brand.askSub : Brand.askText)
-                .lineLimit(1)
+                .lineLimit(boxed ? 2 : 1)
                 .truncationMode(.tail)
         } else {
             let split = text.index(text.startIndex, offsetBy: min(model.instructionCaret, text.count))
