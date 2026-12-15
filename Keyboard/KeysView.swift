@@ -127,6 +127,9 @@ struct KeysView: View {
                                     : AnyTransition.modifier(active: CandidateReveal(progress: 0), identity: CandidateReveal(progress: 1))
                                         .animation(WordPanelMotion.reveal))
                         .allowsHitTesting(model.wordPanelLeaving == nil && !model.wordPanelCollapsing)
+                        // 每次打开一块新面板（bug #68）：点 × 收起、面板还在往上卷时马上又长按，SwiftUI 会把正在离开的那块接回来用，
+                        // 词块停在收起时淡到的透明、蹦出来的动画也不再播，面板里空着。换了身份，旧的照样卷走，新的从头拉开。
+                        .id(model.wordPanelGeneration)
                 }
             }
         }

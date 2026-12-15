@@ -312,8 +312,9 @@ final class KeyboardModel: ObservableObject {
     @Published var wordPanelCollapsing = false
     /// 这次打开要不要播蹦出来的动画（减弱动态效果时不播）；面板建好时读一次。
     var wordPanelPopIn = false
-    /// 第几次打开分词面板：开收途中又关又开时，排着的旧步骤不再动新面板。
-    private var wordPanelGeneration = 0
+    /// 第几次打开分词面板：开收途中又关又开时，排着的旧步骤不再动新面板；也是面板的身份（KeysView 里 .id），
+    /// 收起过渡没走完又打开时是一块新面板（bug #68）。
+    private(set) var wordPanelGeneration = 0
     /// 剪贴板（B1）：有没有新复制的内容（只看 changeCount、hasStrings，不读内容）、记录列表。
     @Published var clipboardHasNew = false
     @Published var clipItems: [ClipItem] = []
