@@ -109,6 +109,9 @@ extension View {
     /// 是同一类毛病，单行框换成了上面的 PinyinSafeTextField。
     /// 灰字用系统占位文字的颜色和正文字号，看上去和原来一样；不挡点击；读屏照旧把它念成输入框的名字。
     /// 接在 TextField 自己的修饰（lineLimit、focused 这些）后面、padding 和背景前面，灰字才和框里第一行字对齐。
+    /// 空框的首行基线也在这里补（bug #70）：空的多行 TextField 报的首行基线在框顶上，放在按首行基线对齐的一行里
+    /// （常用词「词」、键盘常用语「内容」），框被往下推了约一个字高，灰字比左边的栏名低一截，打第一个字整行才跳上去。
+    /// 空着时按正文第一行的基线算（第一行顶着框的上边），有字时用框自己报的。
     func multilinePlaceholder(_ placeholder: String, when empty: Bool) -> some View {
         accessibilityLabel(Text(placeholder))
             .overlay(alignment: .topLeading) {
@@ -118,6 +121,9 @@ extension View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
+            }
+            .alignmentGuide(.firstTextBaseline) { dimensions in
+                empty ? UIFont.preferredFont(forTextStyle: .body).ascender : dimensions[.firstTextBaseline]
             }
     }
 }
