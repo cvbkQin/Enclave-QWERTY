@@ -20,6 +20,16 @@ struct AskLineFrameKey: PreferenceKey {
     }
 }
 
+/// 整个识意框在键盘里的框（菜单从它下沿弹）。AskField 自己量，交给点按层算菜单在哪，和 KeyboardView 画的对得上
+/// （0.99 复审 AI1：原来点按层拿那一行字的框算，算出来的菜单比画的高，iPad 上点菜单按钮当成点框外，菜单收了）。
+struct AskFieldFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
+    }
+}
+
 enum AskMenuPlacement {
     /// 菜单（连上面的小箭头）的框，箭头尖在菜单里的横坐标。keyboard：整个键盘的大小。见 AskFieldLayout.menuFrame。
     static func frame(_ source: AskMenuSource, width: CGFloat, keyboard: CGSize) -> (frame: CGRect, arrowX: CGFloat) {
@@ -118,7 +128,8 @@ final class AskFieldTouchView: UIView {
         let point = touch.location(in: self)
         // 点在框里交给点按、长按。
         guard !bounds.contains(point) else { return }
-        // 点在菜单上交给菜单的按钮（按下就收起的话，松手时按钮已经没了）。这一层在键盘里的位置就是那一行字（source.line）。
+        // 点在菜单上交给菜单的按钮（按下就收起的话，松手时按钮已经没了）。菜单照 KeyboardView 画的那样算（source.field
+        // 是整个识意框）；这一层在键盘里的位置就是那一行字（source.line）。
         let placed = AskMenuPlacement.frame(menu.source, width: menu.width, keyboard: root.bounds.size).frame
         let inKeyboard = CGPoint(x: menu.source.line.minX + point.x, y: menu.source.line.minY + point.y)
         guard !placed.insetBy(dx: -4, dy: -4).contains(inKeyboard) else { return }

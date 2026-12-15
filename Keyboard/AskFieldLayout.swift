@@ -14,6 +14,8 @@ enum AskFieldLayout {
     /// 每个字的分界（0...字数）离行首多远：不省略、不算光标图。
     static func offsets(_ text: String, font: UIFont) -> [CGFloat] {
         guard !text.isEmpty else { return [0] }
+        let key = OffsetsKey(text: text, font: font.fontName, size: font.pointSize)
+        if let hit = offsetsCache.first(where: { $0.key == key }) { return hit.offsets }
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
         var result: [CGFloat] = [0]
         result.reserveCapacity(text.count + 1)
@@ -22,8 +24,20 @@ enum AskFieldLayout {
             utf16 += character.utf16.count
             result.append(max(CTLineGetOffsetForStringIndex(line, utf16, nil), result[result.count - 1]))
         }
+        offsetsCache.insert((key, result), at: 0)
+        if offsetsCache.count > 2 { offsetsCache.removeLast() }
         return result
     }
+
+    private struct OffsetsKey: Equatable {
+        var text: String
+        var font: String
+        var size: CGFloat
+    }
+
+    /// 最近量过的两份（0.99 复审 #302）：抽屉开着时，对方输入框里打一个字、光标闪一下，框都要重画、重量一遍，
+    /// 逐个字量大约是字数的平方，粘几千字进框以后会卡。两份是因为拼拼音时框里画的连着拼音，点按、菜单算的不连。
+    private static var offsetsCache: [(key: OffsetsKey, offsets: [CGFloat])] = []
 
     static func ellipsisWidth(_ font: UIFont) -> CGFloat {
         ceil(("…" as NSString).size(withAttributes: [.font: font]).width)

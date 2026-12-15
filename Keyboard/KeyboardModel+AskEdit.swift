@@ -15,6 +15,8 @@ extension KeyboardModel {
     var askEditing: Bool { target == .instruction && !helpWaiting }
 
     /// 菜单里有哪几项，顺序照系统。剪贴板里没有字时没有「粘贴」；框空时没有「全选」。
+    /// 没开完全访问时写不进系统剪贴板，没有「剪切」「拷贝」（剪切会只删字、拷不走；0.99 复审 #302）。
+    /// 「粘贴」照旧有：点了提示没有粘贴权限、去哪里改。
     /// 只看 hasStrings，不读剪贴板内容，系统不弹「粘贴自…」。
     var askMenuItems: [CardMenuItem] { askMenu.map(askMenuItems(for:)) ?? [] }
 
@@ -22,7 +24,7 @@ extension KeyboardModel {
         let paste = UIPasteboard.general.hasStrings
         switch menu {
         case .caret: return (instruction.isEmpty ? [] : [.selectAll]) + (paste ? [.paste] : [])
-        case .selection: return [.cut, .copy] + (paste ? [.paste] : [])
+        case .selection: return (hasFullAccess ? [.cut, .copy] : []) + (paste ? [.paste] : [])
         }
     }
 
@@ -77,24 +79,25 @@ extension KeyboardModel {
 
     /// 全选：整段垫浅紫底（askSelected），菜单换成「剪切 / 拷贝 / 粘贴」（AF1 ③）。VoiceOver 的「全选」不弹菜单。
     func selectAllInAsk(showingMenu: Bool) {
-        if !askEditing { focusAsk() }
+        enterAsk()
         guard !instruction.isEmpty, !isComposing else { return showAskMenu(nil) }
         if !askSelected { askSelected = true }
         showAskMenu(showingMenu ? .selection : nil)
     }
 
     /// 拷贝框里的字：写进系统剪贴板，记成自己复制的（不弹帮回键、剪贴板不亮小紫点）。菜单收起、全选留着，和系统一样。
+    /// 没开完全访问写不进去，不动。
     func copyAskText() {
         showAskMenu(nil)
-        guard !instruction.isEmpty else { return }
+        guard !instruction.isEmpty, hasFullAccess else { return }
         UIPasteboard.general.string = instruction
         noteOwnCopy()
         keyFeedback(for: .space)
     }
 
-    /// 剪切：拷贝后清空识意框。
+    /// 剪切：拷贝后清空识意框。没开完全访问拷不走，字也不删。
     func cutAskText() {
-        guard !instruction.isEmpty else { return showAskMenu(nil) }
+        guard !instruction.isEmpty, hasFullAccess else { return showAskMenu(nil) }
         copyAskText()
         setInstruction("")
     }
@@ -104,16 +107,25 @@ extension KeyboardModel {
     /// 卡上是活着的帮回版时，贴进来的这份复制算要求，不算又复制了别的话（notePastedAsRequest，0.99 复审 #276 U3）。
     func pasteInAsk() {
         showAskMenu(nil)
-        if !askEditing { focusAsk() }
+        enterAsk()
         let board = UIPasteboard.general
         let count = board.changeCount
         let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
         if read == .refused { return noteClipboardRefused(count, from: .tap) }
         guard let text = read.text, !text.isEmpty else { return }
+        // 框里正在拼的拼音先落下，贴的字跟在后面。
         finishComposition()
         notePastedAsRequest(text, count: count)
         keyFeedback(for: .space)
         insertInInstruction(text)
+    }
+
+    /// VoiceOver 在别处直接点「粘贴」「全选」：先进识意框。对方输入框里正在拼的拼音先落在输入框里再换过来，
+    /// 不带进识意框（0.99 复审 #302；点、按住框进编辑照旧，拼音跟过来接着拼）。
+    private func enterAsk() {
+        guard !askEditing else { return }
+        if target != .instruction { finishComposition() }
+        focusAsk()
     }
 
     /// 光标挪到第 index 个字后面（取消全选）。

@@ -24,6 +24,18 @@ final class AskFieldLayoutTests: XCTestCase {
         XCTAssertEqual(AskFieldLayout.offsets("", font: font), [0])
     }
 
+    /// 量过的留两份（0.99 复审 #302）：换字、换字号都重量，轮着用的两份拿回来和重量的一样。
+    func testOffsetsCacheKeysOnTextAndFont() {
+        let small = UIFont.systemFont(ofSize: 13.5), large = UIFont.systemFont(ofSize: 20)
+        let first = AskFieldLayout.offsets("问个问题", font: small)
+        let bigger = AskFieldLayout.offsets("问个问题", font: large)
+        XCTAssertGreaterThan(bigger[4], first[4])
+        let other = AskFieldLayout.offsets("问个wen问题", font: small)
+        XCTAssertEqual(other.count, 8)
+        XCTAssertEqual(AskFieldLayout.offsets("问个问题", font: small), first)
+        XCTAssertEqual(AskFieldLayout.offsets("问个问题", font: large), bigger)
+    }
+
     /// 放得下：点在哪个分界附近就是哪个；光标图后面的字往右挪 2。
     func testFittingLineMapsToNearestBoundary() {
         let line = AskFieldLayout.Line(offsets: tens, caretImage: 3, ellipsis: 8, width: 200, focus: 3)
