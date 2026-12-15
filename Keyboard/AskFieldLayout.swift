@@ -29,7 +29,9 @@ enum AskFieldLayout {
         ceil(("…" as NSString).size(withAttributes: [.font: font]).width)
     }
 
-    /// 一行的排版：露出来的是哪几个字、每个分界画在哪。
+    /// 一行的排版：露出来的是哪一截、每个分界画在哪。框里照这一截画（前后放不下的画「…」），不交给 Text 自己省略：
+    /// Text 自己省略时，光标挪到中间那截被省略掉就看不见；量的字宽和它画的差一点，露出来的就差一个字，点的位置偏一个字
+    /// （bug #73 模拟器复测 12-15）。量的时候少算 slack 宽，免得画的时候 Text 又省略一次。
     struct Line: Equatable {
         /// 每个字的分界离行首多远（offsets 量的）。
         let offsets: [CGFloat]
@@ -37,34 +39,41 @@ enum AskFieldLayout {
         let caretImage: Int?
         let caretWidth: CGFloat
         let ellipsis: CGFloat
-        /// 写长了从开头省略（光标在末尾、全选着）；不然省略末尾。
-        let head: Bool
         /// 露出来的第一个、最后一个分界。
         private(set) var start = 0
         private(set) var end: Int
-        /// 开头省略了（前面画着「…」）。
-        private(set) var headCut = false
+        /// 开头省略了（前面画「…」）。
+        var headCut: Bool { start > 0 }
+        /// 末尾省略了（后面画「…」）。
+        var tailCut: Bool { end < offsets.count - 1 }
 
-        init(offsets: [CGFloat], caretImage: Int?, caretWidth: CGFloat = 2, ellipsis: CGFloat, width: CGFloat, head: Bool) {
+        /// focus：一定要露出来的那个分界（光标；全选着是末尾）。放不下时按这个顺序挑：
+        /// 末尾那截（前面「…」）露得出 focus 就用它，打字时光标在末尾、点了中间的字，框里不跳；
+        /// 不然开头那截（后面「…」）；再不然中间一截，focus 靠右边，两头都是「…」。
+        init(offsets: [CGFloat], caretImage: Int?, caretWidth: CGFloat = 2, ellipsis: CGFloat, width: CGFloat,
+             focus: Int, slack: CGFloat = 3) {
             let offsets = offsets.isEmpty ? [0] : offsets
             let count = offsets.count - 1
             let caret = caretImage.map { min(max($0, 0), count) }
+            let focus = min(max(focus, 0), count)
             self.offsets = offsets
             self.caretImage = caret
             self.caretWidth = caretWidth
             self.ellipsis = ellipsis
-            self.head = head
             end = count
-            let full = offsets[count] + (caret == nil ? 0 : caretWidth)
-            guard full > width + 0.5 else { return }
-            if head {
-                headCut = true
-                // 留下能放得下的最长一截末尾，前面是「…」。
-                start = (0...count).first { full - offsets[$0] + ellipsis <= width } ?? count
+            let room = width - slack
+            let plain = Self.plain(offsets, caretImage: caret, caretWidth: caretWidth)
+            // 第 index 个分界右边（光标图正好在这里时连光标图）。
+            let right: (Int) -> CGFloat = { index in plain(index) + (caret == index ? caretWidth : 0) }
+            guard count > 0, right(count) > room else { return }
+            if let tail = (1...max(count, 1)).first(where: { ellipsis + right(count) - plain($0) <= room }), focus >= tail {
+                start = tail
+            } else if let head = (0...count).last(where: { right($0) + ellipsis <= room }), focus <= head {
+                end = head
             } else {
-                // 留下能放得下的最长一截开头，后面是「…」。
-                let plain = Self.plain(offsets, caretImage: caret, caretWidth: caretWidth)
-                end = (0...count).last { plain($0) + ellipsis <= width } ?? 0
+                let first = (0...focus).first { ellipsis + right(focus) - plain($0) + ellipsis <= room } ?? focus
+                start = first
+                end = (focus...count).last { ellipsis + right($0) - plain(first) + ellipsis <= room } ?? focus
             }
         }
 
@@ -76,7 +85,7 @@ enum AskFieldLayout {
         func x(_ index: Int) -> CGFloat {
             let index = min(max(index, start), end)
             let plain = Self.plain(offsets, caretImage: caretImage, caretWidth: caretWidth)
-            return headCut ? ellipsis + plain(index) - plain(start) : plain(index)
+            return (headCut ? ellipsis : 0) + plain(index) - plain(start)
         }
 
         /// 点在 x 处：离得最近的那个分界（点在「…」上算露出来的那一头）。
@@ -93,8 +102,16 @@ enum AskFieldLayout {
             return best
         }
 
-        /// 露出来的字（连「…」）有多宽：全选时浅紫底的宽，菜单箭头对着它的中间。
-        var drawnWidth: CGFloat { x(end) + (!headCut && end < offsets.count - 1 ? ellipsis : 0) }
+        /// 露出来的字（连前后的「…」）有多宽：全选时浅紫底的宽，菜单箭头对着它的中间。
+        var drawnWidth: CGFloat {
+            x(end) + (caretImage == end ? caretWidth : 0) + (tailCut ? ellipsis : 0)
+        }
+
+        /// 照这一截切字：from..<to 落在露出来的范围里的那段（前后的「…」另画）。
+        func slice(_ characters: [Character], _ from: Int, _ to: Int) -> String {
+            let lower = max(from, start), upper = min(to, end, characters.count)
+            return lower < upper ? String(characters[lower..<upper]) : ""
+        }
     }
 
     // MARK: iPad 框里两行（PadAskArea）

@@ -26,7 +26,9 @@ final class AskFieldLayoutTests: XCTestCase {
 
     /// 放得下：点在哪个分界附近就是哪个；光标图后面的字往右挪 2。
     func testFittingLineMapsToNearestBoundary() {
-        let line = AskFieldLayout.Line(offsets: tens, caretImage: 3, ellipsis: 8, width: 200, head: false)
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 3, ellipsis: 8, width: 200, focus: 3)
+        XCTAssertFalse(line.headCut)
+        XCTAssertFalse(line.tailCut)
         XCTAssertEqual(line.index(at: -5), 0)
         XCTAssertEqual(line.index(at: 14), 1)
         XCTAssertEqual(line.index(at: 16), 2)
@@ -37,11 +39,13 @@ final class AskFieldLayoutTests: XCTestCase {
         XCTAssertEqual(line.drawnWidth, 102)
     }
 
-    /// 光标在末尾、写长了：从开头省略，露出来的是末尾那截，点在「…」上算露出来的第一个字前面。
-    func testHeadTruncationShowsTheEnd() {
-        let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, head: true)
+    /// 光标在末尾、写长了：露出来的是末尾那截，前面「…」；点在「…」上算露出来的第一个字前面。
+    func testCaretAtEndShowsTheEnd() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, focus: 10, slack: 0)
         XCTAssertEqual(line.start, 6)
         XCTAssertEqual(line.end, 10)
+        XCTAssertTrue(line.headCut)
+        XCTAssertFalse(line.tailCut)
         XCTAssertEqual(line.x(6), 8)
         XCTAssertEqual(line.x(10), 48)
         XCTAssertEqual(line.index(at: 0), 6)
@@ -49,22 +53,53 @@ final class AskFieldLayoutTests: XCTestCase {
         XCTAssertEqual(line.x(2), 8, "省略掉的算到露出来的那一头")
     }
 
-    /// 光标在中间、写长了：省略末尾，点在「…」上算露出来的最后一个字后面。
-    func testTailTruncationShowsTheStart() {
-        let line = AskFieldLayout.Line(offsets: tens, caretImage: 2, ellipsis: 8, width: 50, head: false)
-        XCTAssertEqual(line.start, 0)
-        XCTAssertEqual(line.end, 4)
-        XCTAssertEqual(line.index(at: 49), 4)
-        XCTAssertEqual(line.drawnWidth, 50)
+    /// 末尾那截露着时点了中间的字（模拟器复测 12-15：原来框里跳回开头、光标被「…」挡住）：还是露末尾那截，光标看得见。
+    func testTappingInsideTheEndKeepsTheEndShown() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 8, ellipsis: 8, width: 50, focus: 8, slack: 0)
+        XCTAssertEqual(line.start, 6)
+        XCTAssertEqual(line.end, 10)
+        XCTAssertEqual(line.x(8), 28)
+        XCTAssertEqual(line.index(at: 29), 8)
     }
 
-    /// 全选着（没有光标图、从开头省略）：浅紫底的宽就是整行，菜单箭头对着它的中间。
-    func testSelectedLineFillsWidth() {
-        let line = AskFieldLayout.Line(offsets: tens, caretImage: nil, ellipsis: 8, width: 60, head: true)
+    /// 光标在开头那截里、末尾那截露不出它：露开头，后面「…」。
+    func testCaretNearStartShowsTheStart() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 2, ellipsis: 8, width: 50, focus: 2, slack: 0)
+        XCTAssertEqual(line.start, 0)
+        XCTAssertEqual(line.end, 4)
+        XCTAssertTrue(line.tailCut)
+        XCTAssertEqual(line.index(at: 49), 4)
+        XCTAssertEqual(line.drawnWidth, 50)
+        XCTAssertEqual(line.slice(Array("0123456789"), 0, 10), "0123")
+    }
+
+    /// 很长、光标在中间：两头都是「…」，光标靠右边露着。
+    func testCaretInTheMiddleOfLongText() {
+        let offsets: [CGFloat] = (0...20).map { CGFloat($0) * 10 }
+        let line = AskFieldLayout.Line(offsets: offsets, caretImage: 10, ellipsis: 8, width: 50, focus: 10, slack: 0)
+        XCTAssertEqual(line.start, 7)
+        XCTAssertEqual(line.end, 10)
         XCTAssertTrue(line.headCut)
-        XCTAssertLessThanOrEqual(line.drawnWidth, 60)
-        XCTAssertGreaterThan(line.drawnWidth, 50)
-        let short = AskFieldLayout.Line(offsets: Array(tens.prefix(4)), caretImage: nil, ellipsis: 8, width: 60, head: true)
+        XCTAssertTrue(line.tailCut)
+        XCTAssertEqual(line.x(10), 38)
+        XCTAssertLessThanOrEqual(line.drawnWidth, 50)
+        XCTAssertEqual(line.index(at: 0), 7)
+    }
+
+    /// 少算 slack 宽，画的时候 Text 不会再省略一次。
+    func testSlackLeavesRoom() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: 10, ellipsis: 8, width: 50, focus: 10)
+        XCTAssertEqual(line.start, 7)
+        XCTAssertLessThanOrEqual(line.drawnWidth, 47)
+    }
+
+    /// 全选着（没有光标图、露末尾那截）：浅紫底的宽，菜单箭头对着它的中间。
+    func testSelectedLineFillsWidth() {
+        let line = AskFieldLayout.Line(offsets: tens, caretImage: nil, ellipsis: 8, width: 60, focus: 10, slack: 0)
+        XCTAssertTrue(line.headCut)
+        XCTAssertEqual(line.start, 5)
+        XCTAssertEqual(line.drawnWidth, 58)
+        let short = AskFieldLayout.Line(offsets: Array(tens.prefix(4)), caretImage: nil, ellipsis: 8, width: 60, focus: 3, slack: 0)
         XCTAssertFalse(short.headCut)
         XCTAssertEqual(short.drawnWidth, 30)
     }

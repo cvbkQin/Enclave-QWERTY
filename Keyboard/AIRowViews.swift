@@ -807,14 +807,16 @@ struct AskField: View {
         return AskMenuSource(field: field ?? lineFrame, line: lineFrame, anchorX: lineFrame.minX + anchor)
     }
 
-    /// 这一行现在怎么画的（和 line(caretVisible:) 对上）：打字时字中间插着光标图；光标在末尾、全选着时写长了从开头省略。
+    /// 这一行现在怎么画的（line(caretVisible:) 就照它画）：打字时字中间插着光标图，光标一直露着；全选着露末尾那截。
     private func lineLayout(_ text: String) -> AskFieldLayout.Line {
         let selected = model.askSelected
         let caret = min(model.instructionCaret, text.count)
-        return AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont),
-                                   caretImage: model.askEditing && !selected ? caret : nil,
-                                   ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width,
-                                   head: selected || caret == text.count)
+        return lineWindow(text, caretImage: model.askEditing && !selected ? caret : nil, focus: selected ? text.count : caret)
+    }
+
+    private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
+        AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont), caretImage: caretImage,
+                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus)
     }
 
     /// 手指点在这一行的 point 处：是第几个字后面。正在拼拼音时不算（nil）。
@@ -892,13 +894,30 @@ struct AskField: View {
                 }
         } else if model.askSelected {
             HStack(spacing: 0) {
-                Text(text)
+                Text(verbatim: selectedShown(text))
                     .foregroundStyle(Brand.askText)
                     .lineLimit(1)
                     .truncationMode(.head)
                     .background(RoundedRectangle(cornerRadius: 3).fill(Brand.askSelection).padding(.vertical, -2))
                 Text(composing).foregroundStyle(Brand.askText).underline(color: Brand.askCaret).lineLimit(1)
             }
+        } else if !boxed, lineFrame.width > 0 {
+            // 一行：照 lineWindow 算的那一截画，光标（连正在拼的拼音）一直露着，点的位置和画的对得上（bug #73）。
+            let characters = Array(text)
+            let split = min(model.instructionCaret, characters.count)
+            let all = Array(String(characters[..<split]) + composing + String(characters[split...]))
+            let caretAt = min(split + composing.count, all.count)
+            let window = lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt)
+            (Text(verbatim: window.headCut ? "…" : "")
+                + Text(verbatim: window.slice(all, 0, split))
+                + Text(verbatim: window.slice(all, split, caretAt)).underline(color: Brand.askCaret)
+                + (caretVisible.map { Text(Image(uiImage: caret)).foregroundColor(Brand.askCaret.opacity($0 ? 1 : 0)).baselineOffset(compact ? -3 : -4) } ?? Text(""))
+                + Text(verbatim: window.slice(all, caretAt, all.count))
+                + Text(verbatim: window.tailCut ? "…" : ""))
+                // 未激活时留着的字变灰。
+                .foregroundStyle(caretVisible == nil ? Brand.askSub : Brand.askText)
+                .lineLimit(1)
+                .truncationMode(.tail)
         } else {
             let split = text.index(text.startIndex, offsetBy: min(model.instructionCaret, text.count))
             let atEnd = split == text.endIndex
@@ -911,6 +930,13 @@ struct AskField: View {
                 .lineLimit(boxed ? 2 : 1)
                 .truncationMode(atEnd ? .head : .tail)
         }
+    }
+
+    /// 全选着露出来的字：放不下时是「…」加末尾那截（和 lineLayout 一样算）。
+    private func selectedShown(_ text: String) -> String {
+        guard lineFrame.width > 0 else { return text }
+        let window = lineWindow(text, caretImage: nil, focus: text.count)
+        return (window.headCut ? "…" : "") + window.slice(Array(text), 0, text.count)
     }
 
     private func caretImage(_ visible: Bool) -> some View {
