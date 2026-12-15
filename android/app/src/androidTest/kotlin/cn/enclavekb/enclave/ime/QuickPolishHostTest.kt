@@ -132,18 +132,19 @@ class QuickPolishHostTest {
         SystemClock.sleep(500)
         assertEquals("打字以后点撤销不动输入框（${state(service)}）", result + typed, field(service))
         // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。
+        // 每按一下记下输入框结果后面剩的字、组字、候选，没删回去时随失败信息一起报出来（日志尾部会被后面的测试冲掉）。
+        val trace = StringBuilder()
         var presses = 0
         while (field(service) != result && presses < typed.length + 4) {
             val was = field(service)
             press(service, KeyAction.Backspace)
             runCatching { waitFor("删除生效", 1_500) { field(service).takeIf { it != was } } }
             presses++
-            step(
-                "typed-undo: backspace $presses → 「${field(service).removePrefix(result)}」 composing=${service.model.isComposing} " +
-                    "candidates=${service.uiState.candidates.take(3)} target=${service.ai.target} canUndo=${service.ai.canUndo}",
-            )
+            trace.append(" | 删除$presses→「${field(service).removePrefix(result)}」组字=${service.model.isComposing}")
+                .append(" 候选=${service.uiState.candidates.take(3)} 去处=${service.ai.target}")
         }
-        waitFor("删回结果（${state(service)}）") { field(service).takeIf { it == result } }
+        step("typed-undo:$trace")
+        waitFor("删回结果（${state(service)}$trace）", 3_000) { field(service).takeIf { it == result } }
         waitFor("删掉新打的字以后又能撤销（${state(service)}）", 5_000) { service.ai.canUndo.takeIf { it } }
     }
 
