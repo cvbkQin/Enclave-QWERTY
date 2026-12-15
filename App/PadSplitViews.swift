@@ -76,13 +76,14 @@ struct PromptsSplitView: View {
                 Image(systemName: "plus").font(.title3)
             }
             .accessibilityLabel(L("添加", "Add", "追加"))
+            // 挂在「＋」上：iPad 上弹框的箭头指着这个按钮（挂在整个列表上时指在左栏中间）。
+            .confirmationDialog(L("添加哪一种？", "Add which kind?", "どちらを追加しますか？"), isPresented: $choosesNewKind, titleVisibility: .visible) {
+                Button(L("润色风格", "Polish style", "整えるスタイル")) { add(answer: false) }
+                Button(L("问答风格", "Answer style", "回答スタイル")) { add(answer: true) }
+            }
         }
         .navigationTitle(L("提示词", "Prompts", "プロンプト"))
         .tabRootPage()
-        .confirmationDialog(L("添加哪一种？", "Add which kind?", "どちらを追加しますか？"), isPresented: $choosesNewKind, titleVisibility: .visible) {
-            Button(L("润色风格", "Polish style", "整えるスタイル")) { add(answer: false) }
-            Button(L("问答风格", "Answer style", "回答スタイル")) { add(answer: true) }
-        }
     }
 
     @ViewBuilder

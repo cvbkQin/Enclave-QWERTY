@@ -63,7 +63,7 @@ struct PadNineFunctions: View {
                 // 回答卡收起、这一列变高时也重新算一次，多留的空收回去。
                 .onAppear { revealHelpKey(proxy, delay: 0.15) }
                 .onChange(of: helpShown) { shown in
-                    if shown { revealHelpKey(proxy, delay: 0) } else { revealRoom = 0 }
+                    if shown { revealHelpKey(proxy, delay: 0) } else { settleToTop(proxy) }
                 }
                 .onChange(of: model.aiExpanded) { _ in revealHelpKey(proxy, delay: 0.15) }
                 .onChange(of: model.helpWaiting) { if $0 { revealHelpKey(proxy, delay: 0.15) } }
@@ -115,6 +115,21 @@ struct PadNineFunctions: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     proxy.scrollTo(target, anchor: .top)
                 }
+            }
+        }
+    }
+
+    /// 帮回键缩回去（用完、出错、1 分钟到了）：多留的空收回，这一列滚回最上面。
+    /// 原来只收空、不滚回：滚出帮回键时顶到最上面的是问答，缩回后润色停在顶边外，只露半截（06 0.99 iPad 核对，13 寸）。
+    private func settleToTop(_ proxy: ScrollViewProxy) {
+        revealRoom = 0
+        let pins = shownPins
+        let top: AnyHashable? = showsPolish ? Self.polishID : showsAnswer ? Self.answerID : pins.first.map { AnyHashable($0.style.id) }
+        guard let top else { return }
+        // 等帮回键拿掉、多留的空收回以后再滚，不然按原来的高度算。
+        DispatchQueue.main.async {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                proxy.scrollTo(top, anchor: .top)
             }
         }
     }
@@ -319,6 +334,9 @@ struct PadQuickMiddle: View {
     @ObservedObject var model: KeyboardModel
     @State private var clipboard = false
 
+    private static let tabsHeight: CGFloat = 32
+    private static let listTop: CGFloat = 4
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
@@ -329,15 +347,16 @@ struct PadQuickMiddle: View {
             }
             .lineLimit(1)
             .padding(.horizontal, 4)
-            .frame(height: 32)
+            .frame(height: Self.tabsHeight)
             Group {
                 if clipboard {
-                    ClipboardList(model: model)
+                    // 长按菜单往上最多盖到标签那一条：这块上面就是键盘顶，再往上会被截掉。
+                    ClipboardList(model: model, menuTop: -(Self.tabsHeight + Self.listTop))
                 } else {
                     PhraseColumn(model: model, fraction: 1, showsHeader: false, twoColumnWidth: 420)
                 }
             }
-            .padding(.top, 4)
+            .padding(.top, Self.listTop)
             .frame(maxHeight: .infinity)
         }
     }

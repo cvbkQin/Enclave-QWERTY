@@ -1046,6 +1046,9 @@ struct ClipboardList: View {
     /// 这一栏左边、右边到键盘边还有多宽：长按菜单比栏宽时往左伸，不出键盘。
     var leadingRoom: CGFloat = 0
     var trailingRoom: CGFloat = 0
+    /// 长按菜单往上最多伸到哪（列表坐标）。nil 时照 iPhone 的面板：盖到标签栏和 AI 栏（menuAreaTop）。
+    /// iPad 9 键中间那块上面只有「常用语 / 剪贴板」标签那一条，再往上就出了键盘、被截掉（06 0.99 iPad 核对，13 寸）。
+    var menuTop: CGFloat? = nil
 
     private struct RowAnchors: PreferenceKey {
         static var defaultValue: [UUID: Anchor<CGRect>] = [:]
@@ -1107,11 +1110,14 @@ struct ClipboardList: View {
         }
     }
 
+    /// 英文、日文写「this iPad」「この iPad」（中文是「本机」，不分）。
+    private static var deviceName: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+
     private var footnote: String {
         ClipboardHistory.isEnabled
             ? L("只存在本机 · 最多 \(ClipboardHistory.maxItems) 条 · 24 小时后自动删除 · 长按可加到常用语",
-                "Only on this iPhone · up to \(ClipboardHistory.maxItems) · deleted after 24 hours · long-press to add to phrases",
-                "この iPhone のみ · 最大 \(ClipboardHistory.maxItems) 件 · 24 時間後に自動削除 · 長押しで定型文に追加")
+                "Only on this \(Self.deviceName) · up to \(ClipboardHistory.maxItems) · deleted after 24 hours · long-press to add to phrases",
+                "この \(Self.deviceName) のみ · 最大 \(ClipboardHistory.maxItems) 件 · 24 時間後に自動削除 · 長押しで定型文に追加")
             : L("剪贴板记录已关闭：粘贴后不保存（App › 键盘 里可以打开）",
                 "Clipboard history is off: pasted text isn't kept (turn it on in the app under Keyboard)",
                 "クリップボード履歴はオフです：貼り付けたテキストは保存しません（アプリの キーボード でオン）")
@@ -1141,13 +1147,13 @@ struct ClipboardList: View {
                         // 点菜单外面只收起菜单：挡住整块按键区（标签栏、脚注、底排、AI 栏），不点到底下的东西。
                         Color.black.opacity(0.001)
                             .frame(width: leadingRoom + geo.size.width + trailingRoom + 40,
-                                   height: Self.menuAreaBottom(listHeight: geo.size.height) - Self.menuAreaTop)
-                            .offset(x: -leadingRoom - 20, y: Self.menuAreaTop)
+                                   height: Self.menuAreaBottom(listHeight: geo.size.height) - areaTop)
+                            .offset(x: -leadingRoom - 20, y: areaTop)
                             .onTapGesture { model.clipMenu = nil }
                         ClipMenu(model: model, item: item)
                             .offset(x: min(max(rect.minX + 40, -leadingRoom), geo.size.width + trailingRoom - ClipMenu.width),
                                     y: Self.menuY(row: rect, listHeight: geo.size.height,
-                                                  height: ClipMenu.height(help: ClipMenu.showsHelp(model, item))))
+                                                  height: ClipMenu.height(help: ClipMenu.showsHelp(model, item)), top: areaTop))
                     }
                 }
             }
@@ -1158,12 +1164,13 @@ struct ClipboardList: View {
     /// 往上最多盖到标签栏和 AI 栏，不伸出键盘顶（键盘画不到外面，会被截掉）。
     static var menuAreaTop: CGFloat { -(QuickWordsPanel.headerHeight + KeyboardMetrics.topRow) }
 
+    private var areaTop: CGFloat { menuTop ?? Self.menuAreaTop }
+
     static func menuAreaBottom(listHeight: CGFloat) -> CGFloat {
         listHeight + KeyboardMetrics.nineRowPitch + KeyboardMetrics.nineTopOffset
     }
 
-    static func menuY(row: CGRect, listHeight: CGFloat, height: CGFloat) -> CGFloat {
-        let top = menuAreaTop
+    static func menuY(row: CGRect, listHeight: CGFloat, height: CGFloat, top: CGFloat = menuAreaTop) -> CGFloat {
         let bottom = menuAreaBottom(listHeight: listHeight) - height
         let below = row.maxY + 6
         let preferred = below <= bottom ? below : row.minY - height - 6
