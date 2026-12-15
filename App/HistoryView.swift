@@ -340,10 +340,9 @@ struct HistoryListView: View {
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), text: $search.query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
+            // 不用 SwiftUI 的 TextField：打拼音第一个字母会被落成正文，打 ni 搜成「nni」（bug #69，iPad）。
+            PinyinSafeTextField(L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), text: $search.query,
+                                returnKey: .search, plain: true)
             if !search.query.isEmpty {
                 Button { search.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
                     .buttonStyle(.plain)
