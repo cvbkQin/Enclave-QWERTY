@@ -5,8 +5,10 @@ import UIKit
 /// 框里成了「y易盛龙」（0.97_23 真机录屏 12-06）。键盘发来的第一个拼音字母一进框就没了下划线，被当成正文落下，
 /// 后面的拼音接在它后面。键盘只发了 setMarkedText，微信、备忘录这些 UIKit 输入框里同样打法没事，所以换掉 SwiftUI 的框。
 /// 模拟器（iOS 27.2）上让键盘自己打、打字时不停刷新页面、从列表弹出，原来的框都复现不了，以真机为准。
-/// 这里就是一个普通 UITextField：框里的字变了才同步到绑定；外面改了绑定才写回框里，正在打拼音（有标记文字）时一律不写，
-/// 写回会把还没选字的拼音当正文落下。样式照 Form 里的 TextField：正文字号跟着系统字号变、无边框、光标用 App 紫。
+/// 这里就是一个普通 UITextField：框里的字变了才同步到绑定；外面改了绑定才写回框里。正在打拼音（有标记文字）时，
+/// 绑定只是没跟上框里的字（整页重画带着旧值）就不写，写回会把还没选字的拼音当正文落下；外面真改了绑定（比如点清除按钮清空）
+/// 才写，先把拼音收掉再写，不然框里留着拼音、绑定已经空了（#69 复测：历史搜索框打 ni 没选字就点清除，框里还剩 ni）。
+/// 样式照 Form 里的 TextField：正文字号跟着系统字号变、无边框、光标用 App 紫。
 /// 历史页的搜索框也换成了它（bug #69）：原来的 SwiftUI 框绑在 HistorySearch.shared 上、每打一个字整个列表跟着刷新，
 /// iPad 模拟器上 9 键、26 键打 ni 都成了 nni；同样写法的游戏词库搜索框没事。
 struct PinyinSafeTextField: UIViewRepresentable {
@@ -33,6 +35,7 @@ struct PinyinSafeTextField: UIViewRepresentable {
         field.tintColor = UIColor(AppColor.purple)
         field.placeholder = placeholder
         field.text = text
+        context.coordinator.synced = text
         // 和 App 里别的单行框一样（根视图 .submitLabel(.done)）：回车键默认写「完成」。
         field.returnKeyType = returnKey
         if plain {
@@ -48,19 +51,37 @@ struct PinyinSafeTextField: UIViewRepresentable {
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
-        context.coordinator.parent = self
+        let coordinator = context.coordinator
+        coordinator.parent = self
         if field.placeholder != placeholder { field.placeholder = placeholder }
-        guard field.markedTextRange == nil, field.text != text else { return }
+        guard field.text != text else {
+            coordinator.synced = text
+            return
+        }
+        if field.markedTextRange != nil {
+            // 绑定还是框上次同步出去的值：外面没改，只是没跟上正在打的拼音，不写。
+            guard text != coordinator.synced else { return }
+            coordinator.applying = true
+            field.unmarkText()
+            coordinator.applying = false
+        }
         field.text = text
+        coordinator.synced = text
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
         var parent: PinyinSafeTextField
+        /// 框和绑定最后一次对上的值（框同步出去的，或者外面写进框的）。绑定和它不一样，才是外面改了绑定。
+        var synced = ""
+        /// 正在把外面的改动写进框：这时框发的变动不往回同步。
+        var applying = false
 
         init(_ parent: PinyinSafeTextField) { self.parent = parent }
 
         @objc func changed(_ field: UITextField) {
+            guard !applying else { return }
             let value = field.text ?? ""
+            synced = value
             if parent.text != value { parent.text = value }
         }
 
