@@ -48,6 +48,9 @@ struct AskFieldTouch: UIViewRepresentable {
     var onLongPress: (CGPoint) -> Void
     /// 菜单开着时：从哪里弹、多宽（算出菜单在哪，点在菜单上不收）。nil 是没开。
     var menu: (source: AskMenuSource, width: CGFloat)?
+    /// 框里那一行字的左上角在这一层里的哪里（这一层往外伸、盖满整个识意框，0.99 复审 #303 AJ2）。
+    /// 交给 onTap、onLongPress 的点按那一行字的左上角算。
+    var lineOrigin: CGPoint = .zero
     var onOutside: () -> Void
 
     func makeUIView(context: Context) -> AskFieldTouchView { AskFieldTouchView() }
@@ -56,6 +59,7 @@ struct AskFieldTouch: UIViewRepresentable {
         view.onTap = onTap
         view.onLongPress = onLongPress
         view.onOutside = onOutside
+        view.lineOrigin = lineOrigin
         view.setMenu(menu)
     }
 }
@@ -64,6 +68,7 @@ final class AskFieldTouchView: UIView {
     var onTap: ((CGPoint) -> Void)?
     var onLongPress: ((CGPoint) -> Void)?
     var onOutside: (() -> Void)?
+    var lineOrigin: CGPoint = .zero
     private var menu: (source: AskMenuSource, width: CGFloat)?
     private let watcher = AskOutsideTouches(target: nil, action: nil)
 
@@ -102,12 +107,17 @@ final class AskFieldTouchView: UIView {
 
     @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
         guard recognizer.state == .ended else { return }
-        onTap?(recognizer.location(in: self))
+        onTap?(inLine(recognizer.location(in: self)))
     }
 
     @objc private func longPressed(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began else { return }
-        onLongPress?(recognizer.location(in: self))
+        onLongPress?(inLine(recognizer.location(in: self)))
+    }
+
+    /// 这一层里的点换成按那一行字的左上角算。
+    private func inLine(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: point.x - lineOrigin.x, y: point.y - lineOrigin.y)
     }
 
     override func didMoveToWindow() {
@@ -129,9 +139,10 @@ final class AskFieldTouchView: UIView {
         // 点在框里交给点按、长按。
         guard !bounds.contains(point) else { return }
         // 点在菜单上交给菜单的按钮（按下就收起的话，松手时按钮已经没了）。菜单照 KeyboardView 画的那样算（source.field
-        // 是整个识意框）；这一层在键盘里的位置就是那一行字（source.line）。
+        // 是整个识意框）；那一行字（source.line）在键盘里的位置换算这一层里的点。
         let placed = AskMenuPlacement.frame(menu.source, width: menu.width, keyboard: root.bounds.size).frame
-        let inKeyboard = CGPoint(x: menu.source.line.minX + point.x, y: menu.source.line.minY + point.y)
+        let line = inLine(point)
+        let inKeyboard = CGPoint(x: menu.source.line.minX + line.x, y: menu.source.line.minY + line.y)
         guard !placed.insetBy(dx: -4, dy: -4).contains(inKeyboard) else { return }
         // 正在分发这一下按下，等它过去再收（收起时会拿掉这个手势）。
         DispatchQueue.main.async { [weak self] in self?.onOutside?() }

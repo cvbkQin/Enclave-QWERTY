@@ -15,7 +15,8 @@ extension KeyboardModel {
     var askEditing: Bool { target == .instruction && !helpWaiting }
 
     /// 菜单里有哪几项，顺序照系统。剪贴板里没有字时没有「粘贴」；框空时没有「全选」。
-    /// 没开完全访问时写不进系统剪贴板，没有「剪切」「拷贝」（剪切会只删字、拷不走；0.99 复审 #302）。
+    /// 没开完全访问时写不进系统剪贴板，没有「剪切」「拷贝」（剪切会只删字、拷不走；0.99 复审 #302），
+    /// 也不给「全选」（全选了也只能删或打字换掉；0.99 复审 #303）。
     /// 「粘贴」照旧有：点了提示没有粘贴权限、去哪里改。
     /// 只看 hasStrings，不读剪贴板内容，系统不弹「粘贴自…」。
     var askMenuItems: [CardMenuItem] { askMenu.map(askMenuItems(for:)) ?? [] }
@@ -23,7 +24,7 @@ extension KeyboardModel {
     private func askMenuItems(for menu: AskMenu) -> [CardMenuItem] {
         let paste = UIPasteboard.general.hasStrings
         switch menu {
-        case .caret: return (instruction.isEmpty ? [] : [.selectAll]) + (paste ? [.paste] : [])
+        case .caret: return (instruction.isEmpty || !hasFullAccess ? [] : [.selectAll]) + (paste ? [.paste] : [])
         case .selection: return (hasFullAccess ? [.cut, .copy] : []) + (paste ? [.paste] : [])
         }
     }

@@ -200,6 +200,44 @@ final class AskFieldLayoutTests: XCTestCase {
         XCTAssertEqual(middle.textIndex(shown: 0), middle.start)
         XCTAssertEqual(middle.textIndex(shown: 3), middle.start + 2)
         XCTAssertEqual(middle.shownIndex(middle.start + 2), 3)
+        // 打字时垫着光标图的占位：露的那截连占位照样排得下两行。
+        let bounds = CGRect(x: 0, y: -4, width: 2, height: 19)
+        let typing = AskFieldLayout.boxWindow(long, font: font, width: 150, focus: 80, caret: bounds)
+        XCTAssertFalse(typing.tailCut)
+        XCTAssertGreaterThanOrEqual(typing.start, end.start)
+        let mark = AskFieldLayout.BoxCaret(at: typing.shownIndex(80), bounds: bounds)
+        XCTAssertLessThanOrEqual(AskFieldLayout.lineCount(typing.shown(long), font: font, width: 147, caret: mark), 2)
+    }
+
+    /// 打字时两行框里夹着 2pt 宽的光标图（0.99 复审 #303 AJ1）：第一行差不到 2pt 就满时，光标图把行尾的字挤到第二行。
+    /// 排字时垫了占位，点第二行开头算的是被挤下来的那个字前面，不再偏右一个字；点在光标图上算光标那个分界；箭头对着光标图中间。
+    func testBoxedCaretPlaceholderMatchesDrawnCaret() {
+        let font = UIFont.systemFont(ofSize: 15)
+        let text = "一二三四五六七八九十"
+        let offsets = AskFieldLayout.offsets(text, font: font)
+        let width = offsets[5] + 1
+        let caret = AskFieldLayout.BoxCaret(at: 2, bounds: CGRect(x: 0, y: -4, width: 2, height: 19))
+        XCTAssertEqual(AskFieldLayout.lineCount("一二三四五", font: font, width: width), 1)
+        XCTAssertEqual(AskFieldLayout.lineCount("一二三四五", font: font, width: width, caret: caret), 2)
+        let secondLine = CGPoint(x: 1, y: 28)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: secondLine, shown: text, font: font, width: width), 5)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: secondLine, shown: text, font: font, width: width, caret: caret), 4)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: offsets[2] + 1, y: 5), shown: text, font: font, width: width,
+                                                 caret: caret), 2)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: offsets[3] + 2, y: 5), shown: text, font: font, width: width,
+                                                 caret: caret), 3)
+        XCTAssertEqual(AskFieldLayout.boxedX(2, shown: text, font: font, width: width, caret: caret), offsets[2] + 1, accuracy: 0.5)
+        XCTAssertEqual(AskFieldLayout.boxedX(3, shown: text, font: font, width: width, caret: caret), offsets[3] + 2, accuracy: 0.5)
+        // 排到第三行就停（长字时不整段排）。
+        XCTAssertEqual(AskFieldLayout.lineCount(String(repeating: text, count: 5), font: font, width: width, maxLines: 3), 3)
+    }
+
+    /// 露到末尾时后面不画「…」，比差一个字、带「…」的还容易放下：先试末尾（0.99 复审 #303）。
+    func testLastEndTriesTheEndFirst() {
+        XCTAssertEqual(AskFieldLayout.lastEnd(from: 2, count: 10) { $0 <= 4 || $0 == 10 }, 10)
+        XCTAssertEqual(AskFieldLayout.lastEnd(from: 2, count: 10) { $0 <= 4 }, 4)
+        XCTAssertNil(AskFieldLayout.lastEnd(from: 5, count: 10) { $0 <= 4 })
+        XCTAssertNil(AskFieldLayout.lastEnd(from: 10, count: 10) { _ in false })
     }
 
     /// 菜单弹在识意框下面（顶 = 框底 + 10，箭头尖在框底 + 2），对着箭头；靠边往里挪，离键盘边 8。
