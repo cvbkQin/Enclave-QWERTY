@@ -69,4 +69,22 @@ extension View {
             return (dimensions.height - font.lineHeight) / 2 + font.ascender
         }
     }
+
+    /// 多行输入框（TextField(axis: .vertical)）的占位文字：框本身的占位文字传空，灰字在这里自己叠一层画（bug #69）。
+    /// 带占位文字的多行 TextField 在 iPad 上（iPadOS 27.2 模拟器，11、13 寸），空框打第一个拼音字母、占位文字消失的那一下，
+    /// 正在拼的第一个字母被当成正文留下：打 ni 框里变 nni。占位文字传空就不会（06 线程对照过）。和 bug #47（单行框「y易盛龙」）
+    /// 是同一类毛病，单行框换成了上面的 PinyinSafeTextField。
+    /// 灰字用系统占位文字的颜色和正文字号，看上去和原来一样；不挡点击；读屏照旧把它念成输入框的名字。
+    /// 接在 TextField 自己的修饰（lineLimit、focused 这些）后面、padding 和背景前面，灰字才和框里第一行字对齐。
+    func multilinePlaceholder(_ placeholder: String, when empty: Bool) -> some View {
+        accessibilityLabel(Text(placeholder))
+            .overlay(alignment: .topLeading) {
+                if empty {
+                    Text(placeholder)
+                        .foregroundStyle(Color(uiColor: .placeholderText))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
 }

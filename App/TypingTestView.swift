@@ -91,11 +91,12 @@ struct TypingTestView: View {
                 }
                 .pickerStyle(.segmented)
                 articleView
-                TextField(L("在这里打字…", "Type here…", "ここに入力…"), text: $typed, axis: .vertical)
+                TextField("", text: $typed, axis: .vertical)
                     .submitLabel(.return)
                     .lineLimit(4...12)
                     .focused($focused)
                     .disabled(finished)
+                    .multilinePlaceholder(L("在这里打字…", "Type here…", "ここに入力…"), when: typed.isEmpty)
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
