@@ -137,13 +137,57 @@ final class AskFieldLayoutTests: XCTestCase {
     func testBoxedIndexAndCaret() {
         let font = UIFont.systemFont(ofSize: 15)
         let text = "上海有什么好吃的"
-        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 0, y: 5), text: text, font: font, width: 300, head: true), 0)
-        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 290, y: 5), text: text, font: font, width: 300, head: true), text.count)
-        let end = AskFieldLayout.boxedX(text.count, text: text, font: font, width: 300, head: true)
-        let middle = AskFieldLayout.boxedX(4, text: text, font: font, width: 300, head: true)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 0, y: 5), shown: text, font: font, width: 300), 0)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: 290, y: 5), shown: text, font: font, width: 300), text.count)
+        let end = AskFieldLayout.boxedX(text.count, shown: text, font: font, width: 300)
+        let middle = AskFieldLayout.boxedX(4, shown: text, font: font, width: 300)
         XCTAssertGreaterThan(end, middle)
         XCTAssertGreaterThan(middle, 0)
-        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: middle + 1, y: 5), text: text, font: font, width: 300, head: true), 4)
+        XCTAssertEqual(AskFieldLayout.boxedIndex(at: CGPoint(x: middle + 1, y: 5), shown: text, font: font, width: 300), 4)
+    }
+
+    /// 两行字：光标正好在换行处时画在上一行行尾，不在下一行开头（06 iPad 验证：菜单箭头原来指到第二行开头）。
+    func testBoxedCaretAtLineBreakStaysOnFirstLine() {
+        let font = UIFont.systemFont(ofSize: 15)
+        let text = String(repeating: "上海有什么好吃的", count: 3)
+        XCTAssertGreaterThanOrEqual(AskFieldLayout.lineCount(text, font: font, width: 150), 2)
+        for index in 1...text.count {
+            XCTAssertGreaterThan(AskFieldLayout.boxedX(index, shown: text, font: font, width: 150), 0, "第 \(index) 个字后面")
+        }
+    }
+
+    /// iPad 两行露哪一截：放得下全露；光标在末尾露末尾那截（前面「…」），在开头露开头那截，在中间两头「…」；
+    /// 露出来的连「…」排得下两行，再往前多露一个字就排不下。
+    func testBoxWindow() {
+        let font = UIFont.systemFont(ofSize: 15)
+        let short = Array("上海有什么好吃的")
+        XCTAssertEqual(AskFieldLayout.boxWindow(short, font: font, width: 300, focus: 8),
+                       AskFieldLayout.Window(start: 0, end: 8, count: 8))
+        let long = Array(String(repeating: "一二三四五六七八九十", count: 8))
+        let fitsTwo: (AskFieldLayout.Window) -> Bool = {
+            AskFieldLayout.lineCount($0.shown(long), font: font, width: 147) <= 2
+        }
+        let end = AskFieldLayout.boxWindow(long, font: font, width: 150, focus: 80)
+        XCTAssertTrue(end.headCut)
+        XCTAssertFalse(end.tailCut)
+        XCTAssertTrue(fitsTwo(end))
+        XCTAssertFalse(fitsTwo(AskFieldLayout.Window(start: end.start - 1, end: 80, count: 80)))
+        let start = AskFieldLayout.boxWindow(long, font: font, width: 150, focus: 3)
+        XCTAssertFalse(start.headCut)
+        XCTAssertTrue(start.tailCut)
+        XCTAssertTrue(fitsTwo(start))
+        let middle = AskFieldLayout.boxWindow(long, font: font, width: 150, focus: 40)
+        XCTAssertTrue(middle.headCut)
+        XCTAssertTrue(middle.tailCut)
+        XCTAssertTrue((middle.start...middle.end).contains(40))
+        XCTAssertTrue(fitsTwo(middle))
+        // 点了露着那截里的字：还露原来那截。
+        let kept = AskFieldLayout.boxWindow(long, font: font, width: 150, focus: middle.start + 1, keep: middle.start)
+        XCTAssertEqual(kept.start, middle.start)
+        // 点「…」后面的第一个字：换回原文的那个分界。
+        XCTAssertEqual(middle.textIndex(shown: 0), middle.start)
+        XCTAssertEqual(middle.textIndex(shown: 3), middle.start + 2)
+        XCTAssertEqual(middle.shownIndex(middle.start + 2), 3)
     }
 
     /// 菜单弹在识意框下面（顶 = 框底 + 10，箭头尖在框底 + 2），对着箭头；靠边往里挪，离键盘边 8。

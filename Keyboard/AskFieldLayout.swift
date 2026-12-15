@@ -119,40 +119,141 @@ enum AskFieldLayout {
             x(end) + (caretImage == end ? caretWidth : 0) + (tailCut ? ellipsis : 0)
         }
 
+        /// 露出来的那一截。
+        var window: Window { Window(start: start, end: end, count: offsets.count - 1) }
+
         /// 照这一截切字：from..<to 落在露出来的范围里的那段（前后的「…」另画）。
+        func slice(_ characters: [Character], _ from: Int, _ to: Int) -> String {
+            window.slice(characters, from, to)
+        }
+    }
+
+    // MARK: 露出来的那一截
+
+    /// 露出来的那一截（第 start 到第 end 个分界），前后省略了就各画一个「…」。
+    struct Window: Equatable {
+        var start: Int
+        var end: Int
+        var count: Int
+        var headCut: Bool { start > 0 }
+        var tailCut: Bool { end < count }
+
+        /// from..<to 落在露出来的范围里的那段（前后的「…」另画）。
         func slice(_ characters: [Character], _ from: Int, _ to: Int) -> String {
             let lower = max(from, start), upper = min(to, end, characters.count)
             return lower < upper ? String(characters[lower..<upper]) : ""
         }
+
+        /// 框里画的字：「…」、露出来的那截、「…」。
+        func shown(_ characters: [Character]) -> String {
+            (headCut ? "…" : "") + slice(characters, start, end) + (tailCut ? "…" : "")
+        }
+
+        /// 原文第 index 个分界在画的字里是第几个。
+        func shownIndex(_ index: Int) -> Int { min(max(index, start), end) - start + (headCut ? 1 : 0) }
+
+        /// 画的字里第 index 个分界是原文的第几个（点在「…」上算露出来的那一头）。
+        func textIndex(shown index: Int) -> Int { min(max(index - (headCut ? 1 : 0) + start, start), end) }
     }
 
     // MARK: iPad 框里两行（PadAskArea）
 
-    /// 两行的框：点在 point 处是第几个字后面。写满两行以后照框里的画法估：光标在末尾时露出来的是最后两行，不然是头两行。
-    static func boxedIndex(at point: CGPoint, text: String, font: UIFont, width: CGFloat, head: Bool) -> Int {
-        guard !text.isEmpty, width > 0 else { return 0 }
-        let layout = BoxedLayout(text: text, font: font, width: width)
+    /// iPad 框里两行露哪一截（和一行的 Line 一样挑，见 Line.init 的说明），「放得下」按 TextKit 排成几行算，少算 slack 宽。
+    /// 原来交给 Text 自己省略：光标在末尾时它画的是「第一行 + …末尾一截」，点了第二行的字就跳回开头两行、光标看不见，
+    /// 点的位置也对不上（06 iPad 验证 12-15）。光标图不算宽，slack 里留着。
+    static func boxWindow(_ characters: [Character], font: UIFont, width: CGFloat, lines: Int = 2,
+                          focus: Int, keep: Int? = nil, slack: CGFloat = 3) -> Window {
+        let count = characters.count
+        let focus = min(max(focus, 0), count)
+        let key = BoxKey(text: String(characters), font: font.pointSize, width: width, lines: lines, focus: focus, keep: keep, slack: slack)
+        if let cached = boxCache, cached.key == key { return cached.window }
+        let room = width - slack
+        let fits: (Int, Int) -> Bool = { from, to in
+            let piece = (from > 0 ? "…" : "") + String(characters[from..<to]) + (to < count ? "…" : "")
+            return lineCount(piece, font: font, width: room) <= lines
+        }
+        var window = Window(start: 0, end: count, count: count)
+        if count > 0, !fits(0, count) {
+            let tail = firstTrue(1...count) { fits($0, count) }
+            if let keep, keep <= focus, let kept = lastTrue(focus...count, { fits(keep, $0) }),
+               !(kept == count && (tail ?? keep) < keep) {
+                window = Window(start: keep, end: kept, count: count)
+            } else if let tail, focus >= tail {
+                window.start = tail
+            } else if let head = lastTrue(0...count, { fits(0, $0) }), focus <= head {
+                window.end = head
+            } else {
+                let first = firstTrue(0...focus) { fits($0, focus) } ?? focus
+                window = Window(start: first, end: lastTrue(focus...count) { fits(first, $0) } ?? focus, count: count)
+            }
+        }
+        boxCache = (key, window)
+        return window
+    }
+
+    private struct BoxKey: Equatable {
+        var text: String
+        var font: CGFloat
+        var width: CGFloat
+        var lines: Int
+        var focus: Int
+        var keep: Int?
+        var slack: CGFloat
+    }
+
+    /// 上一次算的那截：框里的光标每 0.5 秒闪一次就重画一次，字和光标没变就不再排。
+    private static var boxCache: (key: BoxKey, window: Window)?
+
+    /// 排成几行（宽 width，不限高）。
+    static func lineCount(_ text: String, font: UIFont, width: CGFloat) -> Int {
+        guard !text.isEmpty else { return 0 }
+        return BoxedLayout(text: text, font: font, width: max(width, 1)).lines.count
+    }
+
+    /// range 里 ok 先假后真：第一个真的。
+    private static func firstTrue(_ range: ClosedRange<Int>, _ ok: (Int) -> Bool) -> Int? {
+        var low = range.lowerBound, high = range.upperBound
+        guard ok(high) else { return nil }
+        while low < high {
+            let mid = (low + high) / 2
+            if ok(mid) { high = mid } else { low = mid + 1 }
+        }
+        return low
+    }
+
+    /// range 里 ok 先真后假：最后一个真的。
+    private static func lastTrue(_ range: ClosedRange<Int>, _ ok: (Int) -> Bool) -> Int? {
+        var low = range.lowerBound, high = range.upperBound
+        guard ok(low) else { return nil }
+        while low < high {
+            let mid = (low + high + 1) / 2
+            if ok(mid) { low = mid } else { high = mid - 1 }
+        }
+        return low
+    }
+
+    /// 两行的框：点在 point 处是画的字（shown，连「…」）里的第几个分界。
+    static func boxedIndex(at point: CGPoint, shown: String, font: UIFont, width: CGFloat) -> Int {
+        guard !shown.isEmpty, width > 0 else { return 0 }
+        let layout = BoxedLayout(text: shown, font: font, width: width)
         var point = point
-        if head, layout.lines.count > 2 { point.y += layout.lines[layout.lines.count - 2].minY }
         if let last = layout.lines.last { point.y = min(max(point.y, 0), last.maxY - 1) }
         var fraction: CGFloat = 0
         let glyph = layout.manager.glyphIndex(for: point, in: layout.container, fractionOfDistanceThroughGlyph: &fraction)
         let range = layout.manager.characterRange(forGlyphRange: NSRange(location: glyph, length: 1), actualGlyphRange: nil)
-        return characterIndex(utf16: fraction > 0.5 ? NSMaxRange(range) : range.location, in: text)
+        return characterIndex(utf16: fraction > 0.5 ? NSMaxRange(range) : range.location, in: shown)
     }
 
-    /// 两行的框：第 index 个字后面（光标）画在哪一横坐标。
-    static func boxedX(_ index: Int, text: String, font: UIFont, width: CGFloat, head: Bool) -> CGFloat {
-        guard !text.isEmpty, width > 0 else { return 0 }
-        let layout = BoxedLayout(text: text, font: font, width: width)
-        let utf16 = utf16Offset(of: index, in: text)
+    /// 两行的框：画的字里第 index 个分界（光标）画在哪一横坐标。光标画在前一个字后面：
+    /// 正好在换行处时在上一行行尾，不在下一行开头（06 iPad 验证 12-15：菜单箭头原来指到了第二行开头）。
+    static func boxedX(_ index: Int, shown: String, font: UIFont, width: CGFloat) -> CGFloat {
+        guard !shown.isEmpty, width > 0, index > 0 else { return 0 }
+        let layout = BoxedLayout(text: shown, font: font, width: width)
         let manager = layout.manager
-        if utf16 >= (text as NSString).length {
-            let glyph = max(manager.numberOfGlyphs - 1, 0)
-            return manager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: layout.container).maxX
-        }
-        let glyph = manager.glyphIndexForCharacter(at: utf16)
-        return manager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: layout.container).minX
+        let utf16 = min(utf16Offset(of: index, in: shown), (shown as NSString).length)
+        let before = (shown as NSString).rangeOfComposedCharacterSequence(at: utf16 - 1)
+        let glyphs = manager.glyphRange(forCharacterRange: before, actualCharacterRange: nil)
+        return manager.boundingRect(forGlyphRange: glyphs, in: layout.container).maxX
     }
 
     private struct BoxedLayout {

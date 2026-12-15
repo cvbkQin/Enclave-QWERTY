@@ -799,8 +799,10 @@ struct AskField: View {
             if menu == .selection {
                 anchor = lineLayout(text).drawnWidth / 2
             } else if boxed, !model.askSelected {
-                anchor = AskFieldLayout.boxedX(model.instructionCaret, text: text, font: textFont, width: lineFrame.width,
-                                               head: model.instructionCaret >= text.count)
+                let characters = Array(text)
+                let window = boxLayout(characters)
+                anchor = AskFieldLayout.boxedX(window.shownIndex(model.instructionCaret), shown: window.shown(characters),
+                                               font: textFont, width: lineFrame.width)
             } else {
                 // 光标图 2pt 宽，箭头对着它的中间。
                 anchor = lineLayout(text).x(model.instructionCaret) + 1
@@ -816,6 +818,15 @@ struct AskField: View {
         return lineWindow(text, caretImage: model.askEditing && !selected ? caret : nil, focus: selected ? text.count : caret)
     }
 
+    /// iPad 框里两行现在露哪一截（line(caretVisible:) 就照它画）：光标一直露着。
+    private func boxLayout(_ characters: [Character]) -> AskFieldLayout.Window {
+        boxWindow(characters, focus: min(model.instructionCaret, characters.count))
+    }
+
+    private func boxWindow(_ characters: [Character], focus: Int) -> AskFieldLayout.Window {
+        AskFieldLayout.boxWindow(characters, font: textFont, width: lineFrame.width, focus: focus, keep: keepStart)
+    }
+
     private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
         AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont), caretImage: caretImage,
                             ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus, keep: keepStart)
@@ -825,8 +836,8 @@ struct AskField: View {
     private func touched(at point: CGPoint, long: Bool) {
         let index = index(at: point)
         let text = AskFieldLayout.display(model.instruction)
-        if !boxed || model.askSelected, !text.isEmpty, lineFrame.width > 0 {
-            let start = lineLayout(text).start
+        if !text.isEmpty, lineFrame.width > 0 {
+            let start = boxed && !model.askSelected ? boxLayout(Array(text)).start : lineLayout(text).start
             if keepStart != start { keepStart = start }
         }
         if long { model.askFieldLongPressed(at: index) } else { model.askFieldTapped(at: index) }
@@ -838,10 +849,12 @@ struct AskField: View {
         let text = AskFieldLayout.display(model.instruction)
         guard !text.isEmpty else { return 0 }
         guard lineFrame.width > 0 else { return nil }
-        // iPad 框里两行（全选着照样一行）。
+        // iPad 框里两行（全选着照样一行）：按画出来的字（连「…」）排，点在哪个分界再换回原文。
         if boxed, !model.askSelected {
-            return AskFieldLayout.boxedIndex(at: point, text: text, font: textFont, width: lineFrame.width,
-                                             head: model.instructionCaret >= text.count)
+            let characters = Array(text)
+            let window = boxLayout(characters)
+            let shown = AskFieldLayout.boxedIndex(at: point, shown: window.shown(characters), font: textFont, width: lineFrame.width)
+            return window.textIndex(shown: shown)
         }
         return lineLayout(text).index(at: point.x)
     }
@@ -914,13 +927,16 @@ struct AskField: View {
                     .background(RoundedRectangle(cornerRadius: 3).fill(Brand.askSelection).padding(.vertical, -2))
                 Text(composing).foregroundStyle(Brand.askText).underline(color: Brand.askCaret).lineLimit(1)
             }
-        } else if !boxed, lineFrame.width > 0 {
-            // 一行：照 lineWindow 算的那一截画，光标（连正在拼的拼音）一直露着，点的位置和画的对得上（bug #73）。
+        } else if lineFrame.width > 0 {
+            // 照算的那一截画（一行 lineWindow、iPad 两行 boxWindow），光标（连正在拼的拼音）一直露着，
+            // 点的位置和画的对得上（bug #73）。
             let characters = Array(text)
             let split = min(model.instructionCaret, characters.count)
             let all = Array(String(characters[..<split]) + composing + String(characters[split...]))
             let caretAt = min(split + composing.count, all.count)
-            let window = lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt)
+            let window = boxed
+                ? boxWindow(all, focus: caretAt)
+                : lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt).window
             (Text(verbatim: window.headCut ? "…" : "")
                 + Text(verbatim: window.slice(all, 0, split))
                 + Text(verbatim: window.slice(all, split, caretAt)).underline(color: Brand.askCaret)
@@ -929,7 +945,7 @@ struct AskField: View {
                 + Text(verbatim: window.tailCut ? "…" : ""))
                 // 未激活时留着的字变灰。
                 .foregroundStyle(caretVisible == nil ? Brand.askSub : Brand.askText)
-                .lineLimit(1)
+                .lineLimit(boxed ? 2 : 1)
                 .truncationMode(.tail)
         } else {
             let split = text.index(text.startIndex, offsetBy: min(model.instructionCaret, text.count))
