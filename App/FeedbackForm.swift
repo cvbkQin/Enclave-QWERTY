@@ -411,16 +411,17 @@ private struct FeedbackFormPage: View {
         }
     }
 
-    /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。
+    /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。所有店面都显示，写明经中国大陆服务器转到美国邮箱、
+    /// 两地保护水平可能不同（05 定，GDPR 第 49(1)(a) 条的明确同意要说清去向和风险）。
     private var overseasConsent: some View {
         Button { draft.agreesOverseas.toggle() } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: draft.agreesOverseas ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20))
                     .foregroundStyle(draft.agreesOverseas ? GuideColor.purple : Color.secondary)
-                Text(L("我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。",
-                       "I agree that this feedback is sent outside mainland China, to the developer's Google mailbox (Google LLC, USA).",
-                       "上記のフィードバックが中国本土の外へ送られ、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。"))
+                Text(L("我同意将以上反馈信息经开发者位于中国大陆的服务器（enclavekb.cn）转发，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。这两地的个人信息保护水平可能与您所在地不同。",
+                       "I agree that this feedback is sent through the developer's server in mainland China (enclavekb.cn) to the developer's Google mailbox (Google LLC, USA). Data protection there may differ from where you live.",
+                       "上記のフィードバックが、中国本土にある開発者のサーバー（enclavekb.cn）を経由して、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。これらの場所の個人情報の保護水準は、お住まいの地域と異なる場合があります。"))
                     .font(.footnote)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)

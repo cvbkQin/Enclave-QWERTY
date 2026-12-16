@@ -2,8 +2,8 @@
 
 # 飞地输入法隐私政策
 
-生效日期：2026 年 12 月 14 日  
-版本：7
+生效日期：2026 年 12 月 16 日  
+版本：8
 
 ## 引言
 
@@ -195,8 +195,8 @@ ICP 备案号：皖ICP备2026038401号-1A
 
 # Enclave Privacy Policy
 
-Effective date: December 14, 2026  
-Version 7
+Effective date: December 16, 2026  
+Version 8
 
 ## Introduction
 
@@ -366,8 +366,8 @@ If you are in the European Economic Area (EEA), the United Kingdom or Switzerlan
 
 # Enclave プライバシーポリシー
 
-施行日：2026 年 12 月 14 日  
-バージョン：7
+施行日：2026 年 12 月 16 日  
+バージョン：8
 
 ## はじめに
 
