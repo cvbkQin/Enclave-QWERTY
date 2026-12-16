@@ -11,7 +11,8 @@
 - 只取中文标签（label）和别名（alias），CC0 1.0；不取维基百科正文、摘要、描述。
 - 简体：zh-hans、zh-cn 标签都收；只有 zh 标签的，字要都在万象词库里出现过（繁体写法不收）。
 - 每类按 sitelinks（有多少种语言的维基写了它）设下限，只留有名的；中国大陆、香港、澳门、台湾的公司下限放低。
-- 排除：法轮功（Q190765）及其关联的公司和媒体（所有者 P127、母公司 P749、创办者 P112 是它的），
+- 排除：法轮功、神韵、大纪元、新唐人、明慧、飞天大学、全能神（编号和自检同 fetch-wikidata-names.py 的 resolve_orgs）
+  本身和关联的公司、媒体、作品（所有者 P127、母公司 P749、创办者 P112、隶属 P361、所属组织 P463、宗教 P140、雇主 P108、所属机构 P1416），
   行业（P452）是博彩、色情的，类型是赌场的。别的交敏感词表和 05 抽查。
 - 拼音按万象词库标注（和 build-ext-dicts.py 同一套），万象里已经有的词不收。
 - 自己整理的补充短表 scripts/ext-dicts/pinpai.txt、chanpin.txt（Wikidata 里没有或没有中文名的新品牌、新产品）
@@ -61,9 +62,9 @@ COMPANY_CLASSES = {
     "Q22687": ("银行", "bank", 4),
     "Q18388277": ("科技公司", "technology company", 3),
     "Q507619": ("连锁零售", "retail chain", 3),
-    "Q18534714": ("连锁餐厅", "restaurant chain", 3),
+    "Q18534542": ("连锁餐厅", "restaurant chain", 3),
     "Q2401749": ("电信公司", "telecommunications company", 3),
-    "Q1631111": ("连锁超市", "supermarket chain", 3),
+    "Q18043413": ("连锁超市", "supermarket chain", 3),
     "Q1058914": ("软件公司", "software company", 3),
 }
 # 中国大陆、香港、澳门、台湾（P17）的公司：上面这些类型里 sitelinks ≥ 1 就收。
@@ -73,11 +74,11 @@ CN_MIN_SITELINKS = 1
 LISTED_MIN_SITELINKS = 2
 
 PRODUCT_CLASSES = {
-    "Q3231690": ("车型", "automobile model", 3),
+    "Q3231690": ("车型", "car model", 3),
     "Q8076": ("游戏机", "video game console", 2),
     "Q620615": ("手机应用", "mobile app", 2),
     "Q7397": ("软件", "software", 5),
-    "Q166142": ("应用软件", "application", 4),
+    "Q166142": ("应用软件", "application software", 4),
     "Q9135": ("操作系统", "operating system", 3),
     "Q19723451": ("手机型号", "smartphone model", 2),
     "Q10929058": ("产品型号", "product model", 3),
@@ -97,10 +98,10 @@ GAME_CLASSES = {
 # 中文游戏名本来就少，只要有中文标签就收的下限。
 CN_GAME_MIN_SITELINKS = 1
 
-# 排除（05 第二节第 1 步）：和这些组织有关联的（所有者、母公司、创办者、所属组织）不收。Q190765 法轮功。
-EXCLUDE_ORGS = ["Q190765"]
+# 排除（05 第二节第 1 步）：和这些组织有关联的不收。组织名单在 fetch-wikidata-names.py（EXCLUDE_ORGS、EXCLUDE_ORG_NAMES），两边共用。
+EXCLUDE_ORG_PROPS = ("P127", "P749", "P112", "P361", "P463", "P140", "P108", "P1416", "P1037", "P488")
 # 行业（P452）是这些的不收：博彩、色情。类型（P31）是赌场的不收。
-EXCLUDE_INDUSTRIES = {"Q11416": "gambling", "Q2269": "pornography"}
+EXCLUDE_INDUSTRIES = {"Q11416": "gambling", "Q291": "pornography", "Q4373046": "sex industry"}
 EXCLUDE_CLASSES = {"Q133215": "casino"}
 # 名字里有这些的不收（澳门赌场公司常叫「娱乐场」「博彩」）：
 NAME_DENY = ("博彩", "赌场", "娱乐场", "彩票网", "成人用品")
@@ -111,7 +112,7 @@ LIMITS = {"pinpai": 60_000, "chanpin": 40_000, "youxi": 30_000}
 def all_classes():
     return {**COMPANY_CLASSES, **PRODUCT_CLASSES, **GAME_CLASSES,
             **{q: ("", label, 0) for q, label in {**EXCLUDE_INDUSTRIES, **EXCLUDE_CLASSES}.items()},
-            "Q190765": ("", "Falun Gong", 0)}
+            }
 
 
 def check():
@@ -191,11 +192,10 @@ def fetch(raw):
     fetch_set(raw, "product_cn", f"""VALUES ?cls {{ {classes} }}
   VALUES ?country {{ {countries} }}
   ?item wdt:P31 ?cls ; wdt:P17|wdt:P495 ?country ; wikibase:sitelinks ?n . FILTER(?n >= {CN_PRODUCT_MIN_SITELINKS})""")
-    # 中国公司出的产品（制造商 P176、开发者 P178 是中国公司）。
-    company_classes = " ".join(f"wd:{c}" for c in COMPANY_CLASSES)
-    fetch_set(raw, "product_cnmaker", f"""VALUES ?cls {{ {classes} }}
-  VALUES ?country {{ {countries} }}
-  ?item wdt:P31 ?cls ; wdt:P176|wdt:P178 ?maker ; wikibase:sitelinks ?n . FILTER(?n >= {CN_PRODUCT_MIN_SITELINKS})
+    # 中国公司出的产品（制造商 P176、开发者 P178 是中国公司）：所有类型一次查会超时，按类型分开查。
+    for cls in PRODUCT_CLASSES:
+        fetch_set(raw, f"product_cnmaker_{cls}", f"""VALUES ?country {{ {countries} }}
+  ?item wdt:P31 wd:{cls} ; wdt:P176|wdt:P178 ?maker ; wikibase:sitelinks ?n . FILTER(?n >= {CN_PRODUCT_MIN_SITELINKS})
   ?maker wdt:P17 ?country .""")
     print("游戏：")
     for cls, (_, _, minimum) in GAME_CLASSES.items():
@@ -203,9 +203,13 @@ def fetch(raw):
         fetch_set(raw, f"game_cn_{cls}", f"""VALUES ?country {{ {countries} }}
   ?item wdt:P31 wd:{cls} ; wdt:P495 ?country ; wikibase:sitelinks ?n . FILTER(?n >= {CN_GAME_MIN_SITELINKS})""")
     print("排除名单：")
-    for org in EXCLUDE_ORGS:
-        fetch_ids(raw, f"brands_exclude_org_{org}.json",
-                  f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P127|wdt:P749|wdt:P112|wdt:P463|wdt:P140 wd:{org} . }}")
+    props = "|".join(f"wdt:{p}" for p in EXCLUDE_ORG_PROPS)
+    orgs = wd.resolve_orgs(raw)
+    wd.save(raw, "brands_exclude_orgs_self.json", [{"item": {"value": f"http://www.wikidata.org/entity/{q}"}} for q in orgs])
+    for org in orgs:
+        # 关联的条目（「?item 属性 组织」），也查反方向（组织的创办者、负责人、所有的公司：「组织 属性 ?item」）。
+        fetch_ids(raw, f"brands_exclude_org_v2_{org}.json",
+                  f"SELECT DISTINCT ?item WHERE {{ {{ ?item {props} wd:{org} . }} UNION {{ wd:{org} {props} ?item . }} }}")
     for industry in EXCLUDE_INDUSTRIES:
         fetch_ids(raw, f"brands_exclude_industry_{industry}.json",
                   f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P452/wdt:P279* wd:{industry} . }}")
@@ -273,20 +277,74 @@ def self_words(name):
     return [line.split()[0] for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
 
 
+# 繁体字：OpenCC 简转繁字表（仓库里 Shared/Traditional/s2t-chars.tsv）里只当繁体用、不当简体用的字（「車」「東」「後」）。
+# 万象词库里也混着这些字，只按「万象里出现过」查拦不住（12-16 Mac 上跑出来「福斯汽車」「東部航空」）。
+def traditional_chars():
+    simp, trad = set(), set()
+    for line in (ROOT / "Shared" / "Traditional" / "s2t-chars.tsv").read_text(encoding="utf-8").splitlines():
+        key, _, value = line.partition("\t")
+        simp.add(key)
+        trad.update(value)
+    return trad - simp
+
+
+# 中文标签的写法：有简体（zh-hans、zh-cn）的只用简体；没有简体的才用 zh（多半是港台写法，繁体字再按上面的字表去掉）。
+SIMPLIFIED_LANGS = ("zh-hans", "zh-cn")
+# 不收的名字（12-16 Mac 上跑出来的杂词）：球队，报刊、通讯社、电视台（媒体名有政治敏感的，也不是产品），维基系列（大陆敏感）。
+JUNK = re.compile(r"(俱乐部|足球会|篮球会|球会|队|报|日报|晚报|邮报|时报|杂志|周刊|新闻社|通讯社|电视台|广播电台|电台|频道)$|维基")
+# 只收中国大陆、港澳台的类型（外国的网站、报刊多半是媒体，不收）：Q35127 网站。
+CN_ONLY_CLASSES = {"Q35127"}
+
+
+def load_names(raw, pattern):
+    """{qid: (sitelinks, 标签集合, 别名集合)}：按上面的规则选语种。"""
+    by_item = {}
+    for path in sorted(raw.glob(pattern)):
+        if any(path.name == f"product_{cls}.json" for cls in CN_ONLY_CLASSES):
+            continue
+        for row in json.loads(path.read_text(encoding="utf-8")):
+            q = wd.qid(row)
+            sl, names = by_item.get(q, (0, {}))
+            sl = max(sl, int(row["sl"]["value"]))
+            for key in ("label", "alias"):
+                if key in row:
+                    lang = row[key].get("xml:lang", "zh")
+                    names.setdefault((key, lang), set()).add(row[key]["value"])
+            by_item[q] = (sl, names)
+    items = {}
+    for q, (sl, names) in by_item.items():
+        simplified = any(lang in SIMPLIFIED_LANGS for _, lang in names)
+        langs = SIMPLIFIED_LANGS if simplified else ("zh",)
+        labels = {n for (key, lang), values in names.items() if key == "label" and lang in langs for n in values}
+        aliases = {n for (key, lang), values in names.items() if key == "alias" and lang in SIMPLIFIED_LANGS for n in values}
+        items[q] = (sl, labels, aliases)
+    return items
+
+
 def parse(raw, wanxiang, out):
     build = wd.readings_module()
     words, chars, _ = build.load_readings(wanxiang)
     simplified = wd.simplified_chars(words)
+    traditional = traditional_chars()
     out.mkdir(parents=True, exist_ok=True)
     blocked = wd.load_ids(raw, "brands_exclude_*.json")
+    # 中国大陆、港澳台的公司、产品、游戏（*_cn*.json）：别名也收（简称、旧名多是常用叫法）；外国的只收标签，
+    # 别名里多是港台译名、旧称、外号（「可敬的东印度公司」「新力牌」「空巴」）。
+    chinese = set()
+    for path in raw.glob("*_cn*.json"):
+        chinese.update(wd.qid(row) for row in json.loads(path.read_text(encoding="utf-8")))
     excluded = []
 
-    def collect(pattern, forms):
+    def collect(pattern, forms, aliases_for_all=False):
         scored = {}
-        for q, (sl, zh, _, _) in wd.load_items(raw, pattern).items():
-            for name in map(wd.clean, zh):
+        for q, (sl, labels, aliases) in load_names(raw, pattern).items():
+            names = labels | (aliases if aliases_for_all or q in chinese else set())
+            for name in map(wd.clean, names):
                 if q in blocked or any(word in name for word in NAME_DENY):
                     excluded.append(("排除名单" if q in blocked else "名字", q, name))
+                    continue
+                if JUNK.search(name):
+                    excluded.append(("杂词", q, name))
                     continue
                 for form in forms(name):
                     scored[form] = max(scored.get(form, 0), sl)
@@ -297,12 +355,12 @@ def parse(raw, wanxiang, out):
         top = max(scored.values(), default=1) + 1
         for word in extra:
             scored[word] = top
-        rows, skipped, traditional = [], 0, 0
+        rows, skipped, trad = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
             if word in words or not wd.HAN.fullmatch(word):
                 continue
-            if any(char not in simplified for char in word):
-                traditional += 1
+            if any(char not in simplified or char in traditional for char in word):
+                trad += 1
                 continue
             reading = build.pinyin(word, words, chars)
             if not reading or not re.fullmatch(r"[a-z]+( [a-z]+)*", reading) or len(reading.split()) != len(word):
@@ -311,15 +369,15 @@ def parse(raw, wanxiang, out):
             rows.append((word, reading, popularity))
         rows = rows[:LIMITS[pack]]
         wd.write_tsv(out / f"{pack}.tsv", rows)
-        print(f"  {pack}: {len(rows)} 条（标不出拼音 {skipped}，有繁体或生僻字 {traditional}）")
+        print(f"  {pack}: {len(rows)} 条（标不出拼音 {skipped}，有繁体或生僻字 {trad}）")
 
     print("公司和品牌：")
     finish("pinpai", collect("company_*.json", company_forms), self_words("pinpai"))
     print("产品和应用：")
     finish("chanpin", collect("product_*.json", title_forms), self_words("chanpin"))
     print("游戏：")
-    # 游戏名自己整理的那份（gamenames.txt）在 build-ext-dicts.py 里并，这里只出 Wikidata 的。
-    finish("youxi", collect("game_*.json", title_forms), [])
+    # 游戏名自己整理的那份（gamenames.txt）在 build-ext-dicts.py 里并，这里只出 Wikidata 的。游戏的简体别名多是常用叫法（「内鬼杀」），都收。
+    finish("youxi", collect("game_*.json", title_forms, aliases_for_all=True), [])
     wd.write_tsv(out / "brands-excluded.tsv", [("# 按规则排除：原因\tWikidata 编号\t名字",)] + excluded)
     print(f"  按规则排除 {len(excluded)} 个名字")
     print(f"整理好了：{out}")
