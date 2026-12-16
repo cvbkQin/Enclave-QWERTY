@@ -347,17 +347,30 @@ extension KeyboardModel {
         }
     }
 
+    /// 满 5 个还要固定时的提示：下拉框里那一行的红字、键盘上的提示、读屏都用这一句。
+    static var pinLimitText: String {
+        let limit = EnclaveSettings.maxPinnedStyles
+        return L("最多固定 \(limit) 个", "You can pin up to \(limit)", "固定できるのは \(limit) つまで")
+    }
+
     /// 下拉框里的图钉、长按固定键的「取消固定」：固定 / 取消固定，满 5 个提示。
     func togglePin(_ style: StylePreset) {
         var full = false
         updateSettings { full = !$0.togglePin(style.id) }
         if full {
             if aiRow != nil {
-                // 下拉框开着：提示写在下拉框底部那一行（变红 1.8 秒）。
-                pinLimitHit = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self] in self?.pinLimitHit = false }
+                // 下拉框开着（SD1 ⑤）：被点的那一行变红、图钉抖一下，1.5 秒后变回；框不收。连着点就从最后一次起算。
+                let id = style.id
+                pinLimitHit = id
+                pinLimitShakes[id, default: 0] += 1
+                let shakes = pinLimitShakes[id]
+                UIAccessibility.post(notification: .announcement, argument: Self.pinLimitText)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    guard let self, self.pinLimitHit == id, self.pinLimitShakes[id] == shakes else { return }
+                    self.pinLimitHit = nil
+                }
             } else {
-                showKeysToast(L("最多固定 5 个", "You can pin up to 5", "固定できるのは 5 つまで"))
+                showKeysToast(Self.pinLimitText)
             }
         }
         if pinMenu != nil { pinMenu = nil }

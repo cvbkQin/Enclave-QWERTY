@@ -140,15 +140,17 @@ struct KeyboardView: View {
                     // iPad 9 键（PK3）：风格键竖排在一边，下拉框挨着那颗键往中间弹。
                     let sideways = model.padNine
                     let toLeft = model.settings.nineKeySide == .left
-                    let rawX = sideways ? (toLeft ? chip.minX - StyleDropdown.width - 6 : chip.maxX + 6) : chip.minX
-                    let x = min(max(rawX, 4), geo.size.width - StyleDropdown.width - 4)
-                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（一条风格 + 底下两行）时整个往上挪，不被键盘底边裁掉。
+                    // 宽按内容（SD1 ②）：左边对着被点的键，靠右时往里挪，离键盘边至少 4；往旁边弹也用实际宽度算。
+                    let width = StyleDropdown.width(model: model, row: row)
+                    let rawX = sideways ? (toLeft ? chip.minX - width - 6 : chip.maxX + 6) : chip.minX
+                    let x = min(max(rawX, 4), geo.size.width - width - 4)
+                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（一条风格 +「添加」）时整个往上挪，不被键盘底边裁掉。
                     let lowest = geo.size.height - StyleDropdown.minimumHeight(model: model, row: row) - 6
                     let y = sideways ? max(min(chip.minY, lowest), 4) : chip.maxY + 4
                     ZStack(alignment: .topLeading) {
                         Color.black.opacity(0.001)
                             .onTapGesture { model.aiRow = nil }
-                        StyleDropdown(model: model, row: row, maxHeight: geo.size.height - y - 6)
+                        StyleDropdown(model: model, row: row, width: width, maxHeight: geo.size.height - y - 6)
                             .offset(x: x, y: y)
                     }
                 }

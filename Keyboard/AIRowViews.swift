@@ -478,51 +478,81 @@ struct RowChipFrameKey: PreferenceKey {
 
 // MARK: - 风格下拉框（KB1、KB2）
 
-/// 点润色键或问答键的 ⌄：往下弹的下拉框，盖在按键上。宽 196、圆角 12、卡片底色、阴影 0 8 24 rgba(30,40,80,.22)。
-/// 小标题「润色风格 · 点图钉固定到 AI 栏」11.5 灰；每项高 36、字 15，当前那条浅紫底 + 主色 600 + ✓，最右一颗图钉（AK5）。
-/// 顺序就是 App 列表里的顺序。底下一行「已固定 N / 5 · 长按 AI 栏上的固定键也能取消」。
+/// 点润色键或问答键的 ⌄：往下弹的下拉框，盖在按键上。圆角 12、卡片底色、阴影 0 8 24 rgba(30,40,80,.22)。
+/// SD1（12-16）：不再有上面的小标题和底下「已固定 N / 5」两行；宽按最宽那一行走（最多 224）；
+/// 列表放不下时两头渐隐、右边一条细滚动条；满 5 个再点空心图钉，被点的那一行变红 1.5 秒。
+/// 每项高 36、字 15，当前那条浅紫底 + 主色 600 + ✓，最右一颗图钉（AK5）。顺序就是 App 列表里的顺序。
 /// 回答卡收起和展开都一样；点一条就换、框收起；点图钉固定 / 取消，框不收。
 struct StyleDropdown: View {
     @ObservedObject var model: KeyboardModel
     let row: KeyboardModel.AIRow
+    /// 框宽：KeyboardView 摆位置时已经用 `width(model:row:)` 算过，传进来，不再量一遍。
+    var width: CGFloat
     /// 键盘里往下还剩多高，放不下时里面滚动。
     var maxHeight: CGFloat
 
-    static let width: CGFloat = 224
-    private static let itemHeight: CGFloat = 36
-    private static let headerHeight: CGFloat = 26
-    private static let footerHeight: CGFloat = 38
-    private static let addHeight: CGFloat = 36
+    /// 列表往上滚了多少：两头渐隐和滚动条跟着它。
+    @State private var listOffset: CGFloat = 0
 
     private var answer: Bool { row == .answerStyles }
 
-    /// 最矮能缩到多高：帮回一行（有的话）、标题、一条风格、「添加」、底下一行。再矮就要被裁了。
+    private static func help(model: KeyboardModel, row: KeyboardModel.AIRow) -> Bool {
+        row != .answerStyles && model.helpReplyAvailable
+    }
+
+    /// 最矮能缩到多高：帮回一行（有的话）、一条风格、「添加」。再矮就要被裁了。
     static func minimumHeight(model: KeyboardModel, row: KeyboardModel.AIRow) -> CGFloat {
-        let helpHeight = row != .answerStyles && model.helpReplyAvailable ? itemHeight + 7 : 0
-        return headerHeight + itemHeight + addHeight + footerHeight + 12 + helpHeight
+        DropdownMetrics.minimumHeight(help: help(model: model, row: row))
+    }
+
+    /// 框宽 = 最宽那一行 + 左右各 6，最多 224（SD1 ②）。名字按半粗量（选中时变半粗，宽度不跳）；
+    /// 「最多固定 5 个」也算一行，提示出来时不被截。
+    static func width(model: KeyboardModel, row: KeyboardModel.AIRow) -> CGFloat {
+        let answer = row == .answerStyles
+        let styles = answer ? model.settings.answerStyles : model.settings.styles
+        var rows = styles.map { DropdownMetrics.itemWidth(name: textWidth($0.displayName, size: 15, weight: .semibold)) }
+        rows.append(DropdownMetrics.itemWidth(name: textWidth(KeyboardModel.pinLimitText, size: 13, weight: .semibold)))
+        rows.append(DropdownMetrics.addWidth(text: textWidth(addTitle(answer: answer), size: 15, weight: .regular)))
+        if help(model: model, row: row) {
+            rows.append(DropdownMetrics.helpWidth(title: textWidth(helpTitle, size: 15, weight: .semibold),
+                                                  hint: textWidth(helpHint(model), size: 12.5, weight: .regular)))
+        }
+        return DropdownMetrics.boxWidth(rows: rows)
+    }
+
+    /// 一段字一行排开多宽（和 SwiftUI .system(size:weight:) 同一个字体），多留 1 防止取整后被截成「…」。
+    private static func textWidth(_ text: String, size: CGFloat, weight: UIFont.Weight) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: size, weight: weight)
+        return ((text as NSString).size(withAttributes: [.font: font]).width).rounded(.up) + 1
+    }
+
+    private static func addTitle(answer: Bool) -> String {
+        answer ? L("添加问答风格", "Add answer style", "回答スタイルを追加") : L("添加润色风格", "Add polish style", "整えるスタイルを追加")
+    }
+    private static var helpTitle: String { L("帮回", "Help Reply", "返信アシスト") }
+    private static func helpHint(_ model: KeyboardModel) -> String {
+        let styleName = model.settings.selectedStyle?.displayName ?? L("润色", "Polish", "整える")
+        return L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で")
     }
 
     var body: some View {
         let styles = answer ? model.settings.answerStyles : model.settings.styles
         let selectedID = answer ? model.settings.selectedAnswerStyle?.id : model.settings.selectedStyle?.id
         // 润色风格框最上面一行「帮回」（帮回并入润色）：点了就帮回，图钉钉到 AI 栏或取消。
-        let helpSection = !answer && model.helpReplyAvailable
-        let helpHeight = helpSection ? Self.itemHeight + 7 : 0
-        let natural = Self.headerHeight + CGFloat(styles.count) * Self.itemHeight + Self.addHeight + Self.footerHeight + 12 + helpHeight
+        let helpSection = Self.help(model: model, row: row)
+        let natural = DropdownMetrics.naturalHeight(count: styles.count, help: helpSection)
+        let height = max(Self.minimumHeight(model: model, row: row), min(natural, maxHeight))
+        // 列表那一块（帮回一行不算）能看到多高、整个多高。
+        let region = height - DropdownMetrics.inset * 2 - (helpSection ? DropdownMetrics.helpHeight : 0)
+        let content = CGFloat(styles.count) * DropdownMetrics.itemHeight + DropdownMetrics.addHeight
+        let fades = DropdownMetrics.fades(region: region, content: content, offset: listOffset)
+        let bar = DropdownMetrics.scrollBar(region: region, content: content, offset: listOffset)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             if helpSection {
                 helpRow
                 Rectangle().fill(DropdownStyle.hint.opacity(0.25)).frame(height: 0.5).padding(.vertical, 3)
             }
-            Text((answer ? L("问答风格", "Answer style", "回答スタイル") : L("润色风格", "Polish style", "整えるスタイル"))
-                 + L(" · 点图钉固定到 AI 栏", " · Tap the pin to add to the AI bar", " · ピンで AI バーに固定"))
-                .font(.system(size: 11.5))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(DropdownStyle.hint)
-                .padding(.horizontal, 10)
-                .frame(height: Self.headerHeight, alignment: .leading)
             ScrollViewReader { reader in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
@@ -531,27 +561,46 @@ struct StyleDropdown: View {
                         }
                         addRow
                     }
+                    // 直接读列表在滚动区里的位置（同 AIKeyStrip，不走 preference）。
+                    .background(GeometryReader { inner in
+                        let top = inner.frame(in: .named("styleDropdownList")).minY
+                        Color.clear
+                            .onAppear { listOffset = -top }
+                            .onChange(of: top) { listOffset = -$0 }
+                    })
                 }
+                // 渐隐只用下面的遮罩，不要 iOS 26 滚动区边缘的渐变模糊（同 AI 栏）。
                 .hidingScrollEdgeEffect()
+                .coordinateSpace(name: "styleDropdownList")
                 .scrollDisabled(natural <= maxHeight)
                 .onAppear { if let selectedID, natural > maxHeight { reader.scrollTo(selectedID, anchor: .center) } }
             }
-            // 满 5 个再点空心图钉：这一行变红写「最多固定 5 个」（按键区顶上的提示会被下拉框盖住）。
-            let count = model.settings.pinnedStyles.count, limit = EnclaveSettings.maxPinnedStyles
-            Text(model.pinLimitHit
-                 ? L("最多固定 \(limit) 个，先点实心图钉取消一个", "Up to \(limit) pins. Unpin one first.", "固定は \(limit) つまで。先に 1 つ解除してください")
-                 : L("已固定 \(count) / \(limit) · 长按 AI 栏上的固定键也能取消",
-                     "\(count) / \(limit) pinned · Long-press a pinned key to unpin",
-                     "固定 \(count) / \(limit) · AI バーで長押しでも解除"))
-                .font(.system(size: 11, weight: model.pinLimitHit ? .semibold : .regular))
-                .foregroundStyle(model.pinLimitHit ? Color(UIColor.systemRed) : DropdownStyle.hint)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: Self.footerHeight, maxHeight: Self.footerHeight, alignment: .leading)
+            // 上面还有被遮住的就上面 28 渐隐，下面还有就下面渐隐；滑到头那边收掉，0.15 秒（SD1 ③，做法同 AIKeyStrip）。
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fades.top ? DropdownMetrics.fade : 0)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fades.bottom ? DropdownMetrics.fade : 0)
+                }
+                .animation(.easeOut(duration: 0.15), value: fades.top)
+                .animation(.easeOut(duration: 0.15), value: fades.bottom)
+            }
+            // 右边一条 3 宽的细滚动条（SD1 ④）：放不下时一直在，离框右边 2（在图钉点按区外面），不接点按。
+            .overlay(alignment: .topTrailing) {
+                if let bar {
+                    Capsule()
+                        .fill(DropdownStyle.scrollBar)
+                        .frame(width: 3, height: bar.height)
+                        .offset(x: DropdownMetrics.inset - 2, y: bar.y)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         }
-        .padding(6)
-        .frame(width: Self.width, height: max(Self.minimumHeight(model: model, row: row), min(natural, maxHeight)), alignment: .top)
+        .padding(DropdownMetrics.inset)
+        .frame(width: width, height: height, alignment: .top)
         .background(shape.fill(DropdownStyle.fill)
             .shadow(color: Color(red: 30 / 255, green: 40 / 255, blue: 80 / 255).opacity(0.22), radius: 12, y: 8))
         // 深色下和按键颜色接近：加一圈细边（和拼音键弹框一样）。
@@ -565,30 +614,33 @@ struct StyleDropdown: View {
     private var helpRow: some View {
         let pinned = model.helpPopupOn
         let pending = model.helpShowsPending
-        let styleName = model.settings.selectedStyle?.displayName ?? L("润色", "Polish", "整える")
+        let hint = Self.helpHint(model)
         return HStack(spacing: 0) {
             Button { model.helpRowTapped() } label: {
-                HStack(spacing: 6) {
-                    HelpIcon(size: 16)
-                    Text(L("帮回", "Help Reply", "返信アシスト"))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(HelpStyle.title)
-                        .lineLimit(1)
-                        .fixedSize()
-                    Text(L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で"))
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(DropdownStyle.hint)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .padding(.leading, 2)
+                // 字和图标之间 6，后面至少空 4 再到图钉（宽度按 DropdownMetrics.helpWidth 算）。
+                HStack(spacing: 0) {
+                    HStack(spacing: 6) {
+                        HelpIcon(size: 16)
+                        Text(Self.helpTitle)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(HelpStyle.title)
+                            .lineLimit(1)
+                            .fixedSize()
+                        Text(hint)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(DropdownStyle.hint)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .padding(.leading, 2)
+                    }
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, 10)
-                .frame(height: Self.itemHeight)
+                .frame(height: DropdownMetrics.itemHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
-            .accessibilityLabel(L("帮回", "Help Reply", "返信アシスト") + "，" + L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で"))
+            .accessibilityLabel(Self.helpTitle + "，" + hint)
             .accessibilityHint(pending ? L("回复刚复制的那句话", "Reply to what you just copied", "コピーした内容に返信")
                                : L("回复剪贴板里的那句话", "Reply to the text on the clipboard", "クリップボードの内容に返信"))
             Button { model.toggleHelpPopup() } label: {
@@ -596,7 +648,7 @@ struct StyleDropdown: View {
                     .font(.system(size: 13, weight: .semibold))
                     .rotationEffect(.degrees(45))
                     .foregroundStyle(pinned ? HelpStyle.title : DropdownStyle.hint)
-                    .frame(width: 36, height: Self.itemHeight)
+                    .frame(width: 36, height: DropdownMetrics.itemHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
@@ -612,56 +664,77 @@ struct StyleDropdown: View {
             model.aiRow = nil
             model.showAppHint(.prompts)
         } label: {
-            Label(answer ? L("添加问答风格", "Add answer style", "回答スタイルを追加") : L("添加润色风格", "Add polish style", "整えるスタイルを追加"),
-                  systemImage: "plus")
-                .font(.system(size: 15))
-                .foregroundStyle(DropdownStyle.selectedText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: Self.addHeight, alignment: .leading)
-                .contentShape(Rectangle())
+            // ＋ 占 18 宽、和字之间 6（宽度按 DropdownMetrics.addWidth 算）。
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15))
+                    .frame(width: 18)
+                Text(Self.addTitle(answer: answer))
+                    .font(.system(size: 15))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(DropdownStyle.selectedText)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: DropdownMetrics.addHeight, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(KeyPressStyle())
     }
 
     private func item(_ style: StylePreset, selected: Bool) -> some View {
         let pinned = model.settings.isPinned(style.id)
+        // 满 5 个再点这一行的空心图钉（SD1 ⑤）：行底浅红、名字换成红字「最多固定 5 个」、图钉变红抖一下，1.5 秒后变回。
+        let limit = model.pinLimitHit == style.id
         return HStack(spacing: 0) {
             Button {
                 answer ? model.selectAnswerStyle(style) : model.selectStyle(style)
             } label: {
-                HStack(spacing: 8) {
-                    Text(style.displayName)
-                        .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? DropdownStyle.selectedText : DropdownStyle.text)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if selected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DropdownStyle.selectedText)
+                // 名字后面至少空 4，✓ 13（没选中也留着）、再 4 到图钉（宽度按 DropdownMetrics.itemWidth 算）。
+                HStack(spacing: 0) {
+                    Group {
+                        if limit {
+                            Text(KeyboardModel.pinLimitText)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(DropdownStyle.limitText)
+                        } else {
+                            Text(style.displayName)
+                                .font(.system(size: 15, weight: selected ? .semibold : .regular))
+                                .foregroundStyle(selected ? DropdownStyle.selectedText : DropdownStyle.text)
+                        }
                     }
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DropdownStyle.selectedText)
+                        .frame(width: 13)
+                        .opacity(selected ? 1 : 0)
+                        .padding(.trailing, 4)
                 }
                 .padding(.leading, 10)
-                .frame(height: Self.itemHeight)
+                .frame(height: DropdownMetrics.itemHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
+            .accessibilityLabel(style.displayName)
             .accessibilityAddTraits(selected ? .isSelected : [])
             // 图钉：空心没固定，实心主色已固定。点按区 36×36。
             Button { model.togglePin(style) } label: {
                 Image(systemName: pinned ? "pin.fill" : "pin")
                     .font(.system(size: 13, weight: .semibold))
                     .rotationEffect(.degrees(45))
-                    .foregroundStyle(pinned ? DropdownStyle.selectedText : DropdownStyle.hint)
-                    .frame(width: 36, height: Self.itemHeight)
+                    .foregroundStyle(limit ? DropdownStyle.limitText : pinned ? DropdownStyle.selectedText : DropdownStyle.hint)
+                    .modifier(EmptyTapShake(trigger: model.pinLimitShakes[style.id] ?? 0))
+                    .frame(width: 36, height: DropdownMetrics.itemHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
             .accessibilityLabel(pinned ? L("取消固定", "Unpin", "固定を解除") : L("固定到 AI 栏", "Pin to AI bar", "AI バーに固定"))
         }
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? DropdownStyle.selectedFill : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(limit ? DropdownStyle.limitFill : selected ? DropdownStyle.selectedFill : Color.clear))
     }
 }
 
@@ -679,6 +752,13 @@ private enum DropdownStyle {
     static let selectedText = dynamic(0x5B4BE8, 0xC9C1FF)
     static let text = dynamic(0x1C1C1E, 0xFFFFFF)
     static let hint = dynamic(0x8E8E93, 0xAEAEB2)
+    /// 细滚动条（SD1 ④）：浅色 rgba(60,60,67,.32)，深色 rgba(255,255,255,.38)。
+    static let scrollBar = Color(UIColor {
+        $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.38) : UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.32)
+    })
+    /// 满 5 个再点空心图钉那一行（SD1 ⑤）：浅红底、红字。
+    static let limitFill = dynamic(0xFDE8E8, 0x4A1F1F)
+    static let limitText = dynamic(0xD92D20, 0xFF8A80)
 }
 
 // MARK: - 识意框：问问题或提要求
