@@ -105,9 +105,10 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 - 在线词库 `pinpai`（品牌与公司）、`chanpin`（产品与应用），catalog 的 group 是 `brand`（02 词库页改版的「品牌和产品」方块；老版本 App 不认识就排进「常用」）。
   游戏名 `gamenames` 后面并上 Wikidata 的游戏中文名（`EXTRA_TSV`），从几百个扩到几千个。
 - 来源：`scripts/fetch-wikidata-brands.py`（在 Mac 上跑：`bash scripts/update-wikidata-dicts.sh --brands`），写出 `pinpai.tsv`、`chanpin.tsv`、`youxi.tsv` 到 `~/Enclave-QWERTY/wikidata/`。
-  先跑 `check` 核对类型编号。按类型（公司、上市公司、品牌、车型、手机、App、软件、网站、游戏、游戏系列……）和 sitelinks 下限取，
+  先跑 `check` 核对类型编号。按类型（公司、上市公司、品牌、车型、手机、App、软件、游戏、游戏系列……）和 sitelinks 下限取，
   中国大陆、港澳台的公司和产品下限放低；只取中文标签和别名（CC0），公司全称另外生成去掉「有限公司」「控股」「科技」和地名前缀的简称。
 - 排除：和法轮功有关联的（所有者、母公司、创办者），行业是博彩、色情的，类型是赌场的，名字带「博彩」「赌场」「娱乐场」的；
+  网站和新闻、传媒、论坛、出版社这类名字不收；`~/Enclave-QWERTY/wikidata/rules/brands-drop.txt`（不进仓库）里的词整词删掉；
   排除掉的写 `brands-excluded.tsv` 交 05。生成时照样过敏感词表，删掉的写 `pinpai-blocked.txt`、`chanpin-blocked.txt`。
 - 自己整理的补充短表 `pinpai.txt`、`chanpin.txt`：Wikidata 里还没有中文名的新品牌、新产品（新能源车、AI 大模型、新茶饮、新消费等），
   按各公司官网和公告里的中文名整理，只收纯中文名，不收博彩、成人用品、烟草电子烟。parse 时排在最前面。

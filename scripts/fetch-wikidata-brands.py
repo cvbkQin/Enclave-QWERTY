@@ -17,6 +17,8 @@
 - 拼音按万象词库标注（和 build-ext-dicts.py 同一套），万象里已经有的词不收。
 - 自己整理的补充短表 scripts/ext-dicts/pinpai.txt、chanpin.txt（Wikidata 里没有或没有中文名的新品牌、新产品）
   在 parse 这一步并进来，排在最前面。
+- 可选的删词表 <输出目录>/rules/brands-drop.txt（一行一个词，# 开头是注释，含敏感名字，不进仓库，和人物规则 rules/drop.txt 同一个做法）：
+  三个包里整词相同的都删掉，记进 brands-excluded.tsv，原因写「05 删」。
 - User-Agent 写项目地址，不写个人邮箱。App 不访问 Wikidata。
 
 输出目录（不进仓库，和 fetch-wikidata-names.py 同一个目录）：
@@ -83,7 +85,6 @@ PRODUCT_CLASSES = {
     "Q19723451": ("手机型号", "smartphone model", 2),
     "Q10929058": ("产品型号", "product model", 3),
     "Q2424752": ("产品", "product", 4),
-    "Q35127": ("网站", "website", 5),
     "Q9143": ("编程语言", "programming language", 3),
     "Q15056995": ("飞机型号", "aircraft model", 4),
     "Q147538": ("软饮料", "soft drink", 2),
@@ -101,8 +102,10 @@ CN_GAME_MIN_SITELINKS = 1
 # 排除（05 第二节第 1 步）：和这些组织有关联的不收。组织名单在 fetch-wikidata-names.py（EXCLUDE_ORGS、EXCLUDE_ORG_NAMES），两边共用。
 EXCLUDE_ORG_PROPS = ("P127", "P749", "P112", "P361", "P463", "P140", "P108", "P1416", "P1037", "P488")
 # 行业（P452）是这些的不收：博彩、色情。类型（P31）是赌场的不收。
-EXCLUDE_INDUSTRIES = {"Q11416": "gambling", "Q291": "pornography", "Q4373046": "sex industry"}
+EXCLUDE_INDUSTRIES = {"Q11416": "gambling", "Q291": "pornography", "Q4373046": "pornography industry"}
 EXCLUDE_CLASSES = {"Q133215": "casino"}
+# 单个条目不收：名字里含敏感词表的词，但生成词库时只按整词比对，拦不住（12-16 生成时发现）。只写编号，不写名字。
+EXCLUDE_ITEMS = {"Q10893161"}
 # 名字里有这些的不收（澳门赌场公司常叫「娱乐场」「博彩」）：
 NAME_DENY = ("博彩", "赌场", "娱乐场", "彩票网", "成人用品")
 
@@ -291,9 +294,11 @@ def traditional_chars():
 # 中文标签的写法：有简体（zh-hans、zh-cn）的只用简体；没有简体的才用 zh（多半是港台写法，繁体字再按上面的字表去掉）。
 SIMPLIFIED_LANGS = ("zh-hans", "zh-cn")
 # 不收的名字（12-16 Mac 上跑出来的杂词）：球队，报刊、通讯社、电视台（媒体名有政治敏感的，也不是产品），维基系列（大陆敏感）。
-JUNK = re.compile(r"(俱乐部|足球会|篮球会|球会|队|报|日报|晚报|邮报|时报|杂志|周刊|新闻社|通讯社|电视台|广播电台|电台|频道)$|维基")
-# 只收中国大陆、港澳台的类型（外国的网站、报刊多半是媒体，不收）：Q35127 网站。
-CN_ONLY_CLASSES = {"Q35127"}
+# 12-16 再加新闻、传媒、网站、论坛、电视、出版社结尾的（「电网」是电力公司，照收）。自整理短表不走这条。
+JUNK = re.compile(r"(俱乐部|足球会|篮球会|球会|队|报|日报|晚报|邮报|时报|杂志|周刊|新闻社|通讯社|电视台|广播电台|电台|频道|新闻|传媒|媒体|(?<!电)网|论坛|天文台|电视|卫视|出版社)$|维基")
+# 只收中国大陆、港澳台的类型，现在没有。12-16 起不再从 Wikidata 收网站（Q35127）：中文网站名多是新闻、论坛，政治敏感的多；
+# 要收的网站和 App 由自整理短表 chanpin.txt 收。
+CN_ONLY_CLASSES = set()
 
 
 def load_names(raw, pattern):
@@ -327,13 +332,16 @@ def parse(raw, wanxiang, out):
     simplified = wd.simplified_chars(words)
     traditional = traditional_chars()
     out.mkdir(parents=True, exist_ok=True)
-    blocked = wd.load_ids(raw, "brands_exclude_*.json")
+    blocked = set(wd.load_ids(raw, "brands_exclude_*.json")) | EXCLUDE_ITEMS
     # 中国大陆、港澳台的公司、产品、游戏（*_cn*.json）：别名也收（简称、旧名多是常用叫法）；外国的只收标签，
     # 别名里多是港台译名、旧称、外号（「可敬的东印度公司」「新力牌」「空巴」）。
     chinese = set()
     for path in raw.glob("*_cn*.json"):
         chinese.update(wd.qid(row) for row in json.loads(path.read_text(encoding="utf-8")))
     excluded = []
+    drop_path = out / "rules" / "brands-drop.txt"
+    drop = {line.strip() for line in drop_path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")} if drop_path.exists() else set()
 
     def collect(pattern, forms, aliases_for_all=False):
         scored = {}
@@ -355,6 +363,9 @@ def parse(raw, wanxiang, out):
         top = max(scored.values(), default=1) + 1
         for word in extra:
             scored[word] = top
+        for word in sorted(drop & scored.keys()):
+            del scored[word]
+            excluded.append(("05 删", "", word))
         rows, skipped, trad = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
             if word in words or not wd.HAN.fullmatch(word):

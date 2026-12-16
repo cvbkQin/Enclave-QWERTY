@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_delta
-version: "2026-12-04"
+version: "2026-12-16"
 sort: by_weight
 ...
 三角洲行动	san jiao zhou xing dong	9
@@ -14,12 +14,283 @@ sort: by_weight
 航天基地	hang tian ji di	9
 巴克什	ba ke shi	9
 潮汐监狱	chao xi jian yu	9
-哈夫克	ha fu ke	8
-哈夫币	ha fu bi	8
-蜂医	feng yi	8
-骇爪	hai zhua	8
-战术背包	zhan shu bei bao	6
-曼德尔砖	man de er zhuan	5
-非洲之心	fei zhou zhi xin	4
-海洋之泪	hai yang zhi lei	4
-跑刀	pao dao	3
+哈夫克	ha fu ke	9
+哈夫币	ha fu bi	9
+蜂医	feng yi	9
+骇爪	hai zhua	9
+战术背包	zhan shu bei bao	9
+曼德尔砖	man de er zhuan	9
+非洲之心	fei zhou zhi xin	9
+海洋之泪	hai yang zhi lei	9
+跑刀	pao dao	9
+佐娅	zuo ya	9
+盾式破障器	dun shi po zhang qi	9
+环形烟幕	huan xing yan mu	9
+军犬协同	jun quan xie tong	9
+气雾针剂枪	qi wu zhen ji qiang	9
+刺激性喷雾	ci ji xing pen wu	9
+求生专家	qiu sheng zhuan jia	9
+紧急勤务	jin ji qin wu	9
+连发冷凝榴弹	lian fa leng ning liu dan	9
+杜瓦冷罐	du wa leng guan	9
+温感追踪震撼弹	wen gan zhui zong zhen han dan	9
+霜化反应	shuang hua fan ying	9
+回声探测器	hui sheng tan ce qi	9
+次声波干扰器	ci sheng bo gan rao qi	9
+复合型闪光弹	fu he xing shan guang dan	9
+声音感知	sheng yin gan zhi	9
+区域侦测	qu yu zhen ce	9
+蝶式救援无人机	die shi jiu yuan wu ren ji	9
+纳米医疗粉尘	na mi yi liao fen chen	9
+遥控烟雾	yao kong yan wu	9
+救援强化	jiu yuan qiang hua	9
+巡猎蜘蛛	xun lie zhi zhu	9
+哨兵母巢	shao bing mu chao	9
+智能烟雾地雷	zhi neng yan wu di lei	9
+蜂鸟间谍摄像头	feng niao jian die she xiang tou	9
+猎鹰仿生无人机	lie ying fang sheng wu ren ji	9
+脉冲手雷	mai chong shou lei	9
+踪迹探查	zong ji tan cha	9
+威胁侦测	wei xie zhen ce	9
+紧急回避装置	jin ji hui bi zhuang zhi	9
+战术翻滚	zhan shu fan gun	9
+钻墙电刺	zuan qiang dian ci	9
+爆发型辅助脊椎	bao fa xing fu zhu ji zhui	9
+静默潜袭	jing mo qian xi	9
+旋刃飞行器	xuan ren fei xing qi	9
+突破型闪光弹	tu po xing shan guang dan	9
+重伤延滞	zhong shang yan zhi	9
+防爆套装	fang bao tao zhuang	9
+多功能钩爪枪	duo gong neng gou zhao qiang	9
+刀片刺网手雷	dao pian ci wang shou lei	9
+后方防护	hou fang fang hu	9
+流荧集群系统	liu ying ji qun xi tong	9
+肾上腺素激活	shen shang xian su ji huo	9
+致盲毒雾	zhi mang du wu	9
+信号破译器	xin hao po yi qi	9
+闪光巡飞器	shan guang xun fei qi	9
+数据飞刀	shu ju fei dao	9
+隐匿消声	yin ni xiao sheng	9
+动力推进	dong li tui jin	9
+磁吸炸弹	ci xi zha dan	9
+动能辅助系统	dong neng fu zhu xi tong	9
+速凝掩体	su ning yan ti	9
+复合型燃烧弹	fu he xing ran shao dan	9
+侦察箭矢	zhen cha jian shi	9
+电击箭矢	dian ji jian shi	9
+强型破片手雷	qiang xing po pian shou lei	9
+敌情分析	di qing fen xi	9
+激素枪	ji su qiang	9
+蜂巢科技烟雾弹	feng chao ke ji yan wu dan	9
+专业救援	zhuan ye jiu yuan	9
+动力外骨骼	dong li wai gu ge	9
+三联装手炮	san lian zhuang shou pao	9
+突破型烟雾弹	tu po xing yan wu dan	9
+战术滑铲	zhan shu hua chan	9
+声波震慑	sheng bo zhen she	9
+声波陷阱	sheng bo xian jing	9
+增强型破片手雷	zeng qiang xing po pian shou lei	9
+减振防御	jian zhen fang yu	9
+超载模式	chao zai mo shi	9
+敌情追踪	di qing zhui zong	9
+高效救援	gao xiao jiu yuan	9
+防御型声波无人机	fang yu xing sheng bo wu ren ji	9
+强化型破片手雷	qiang hua xing po pian shou lei	9
+减震防御	jian zhen fang yu	9
+反坦克磁吸炸弹	fan tan ke ci xi zha dan	9
+单兵动力辅助系统	dan bing dong li fu zhu xi tong	8
+闪光飞行器	shan guang fei xing qi	8
+消声潜行	xiao sheng qian xing	8
+集群装置	ji qun zhuang zhi	8
+致盲毒物	zhi mang du wu	8
+复合制导巡飞弹	fu he zhi dao xun fei dan	8
+高分子防护材料	gao fen zi fang hu cai liao	8
+间谍摄像头	jian die she xiang tou	8
+仿生鸟无人机	fang sheng niao wu ren ji	8
+钻墙电击弹	zuan qiang dian ji dan	8
+辅助脊柱	fu zhu ji zhu	8
+声波探测装置	sheng bo tan ce zhuang zhi	8
+投掷干扰装置	tou zhi gan rao zhuang zhi	8
+延迟闪光弹	yan chi shan guang dan	8
+声波感知	sheng bo gan zhi	8
+复合药剂	fu he yao ji	8
+刺激性烟雾	ci ji xing yan wu	8
+铺网蜘蛛	pu wang zhi zhu	8
+智能烟雾	zhi neng yan wu	8
+防御尖兵	fang yu jian bing	8
+液氮榴弹发射器	ye dan liu dan fa she qi	8
+智能震撼弹	zhi neng zhen han dan	8
+黑潮爆破	hei chao bao po	8
+红鼠窝竞技场	hong shu wo jing ji chang	8
+烬区	jin qu	8
+断轨	duan gui	8
+乌姆斯运河	wu mu si yun he	8
+克劳狄斗兽场	ke lao di dou shou chang	8
+摩格旧城区	mo ge jiu cheng qu	8
+天际港	tian ji gang	8
+航天中转站	hang tian zhong zhuan zhan	8
+蓝水屋电站	lan shui wu dian zhan	8
+萨米尔山庄	sa mi er shan zhuang	8
+防空车	fang kong che	8
+轮式突击炮	lun shi tu ji pao	8
+突击直升机	tu ji zhi sheng ji	8
+固定防空炮	gu ding fang kong pao	8
+侦查直升机	zhen cha zhi sheng ji	8
+固定机枪	gu ding ji qiang	8
+轻型战术车	qing xing zhan shu che	8
+武装直升机	wu zhuang zhi sheng ji	8
+两栖装甲运输车	liang qi zhuang jia yun shu che	8
+两栖全地形车	liang qi quan di xing che	8
+战斗步枪	zhan dou bu qiang	8
+射手步枪	she shou bu qiang	8
+地下通道	di xia tong dao	8
+游客中心	you ke zhong xin	8
+管道区域	guan dao qu yu	8
+大坝河滩	da ba he tan	8
+房卡房间	fang ka fang jian	8
+变电站宿舍	bian dian zhan su she	8
+西楼医务室	xi lou yi wu shi	8
+水泥厂办公室	shui ni chang ban gong shi	8
+中心贵宾室	zhong xin gui bin shi	8
+水泥厂宿舍	shui ni chang su she	8
+军营保管室	jun ying bao guan shi	8
+售票办公室	shou piao ban gong shi	8
+设备领用室	she bei ling yong shi	8
+西楼监控室	xi lou jian kong shi	8
+西楼调控房	xi lou tiao kong fang	8
+变电站技术室	bian dian zhan ji shu shi	8
+东楼经理室	dong lou jing li shi	8
+赛伊德	sai yi de	8
+应急火电站	ying ji huo dian zhan	8
+老科学院	lao ke xue yuan	8
+乏燃料处理厂	fa ran liao chu li chang	8
+后处理厂	hou chu li chang	8
+运输仓库	yun shu cang ku	8
+海水处理区	hai shui chu li qu	8
+海边办公楼	hai bian ban gong lou	8
+仿星器研究所	fang xing qi yan jiu suo	8
+废水堆放区	fei shui dui fang qu	8
+核电站水道	he dian zhan shui dao	8
+核电站外海	he dian zhan wai hai	8
+东侧辐射区	dong ce fu she qu	8
+西侧辐射区	xi ce fu she qu	8
+皇家博物馆	huang jia bo wu guan	8
+阿萨拉营地	a sa la ying di	8
+樱桃小镇	ying tao xiao zhen	8
+巴克什集市	ba ke shen ji shi	8
+蓝调山城	lan diao shan cheng	8
+巴克什大浴场	ba ke shen da yu chang	8
+蓝汀旅馆	lan ting lv guan	8
+阿坦亚遗址	a tan ya yi zhi	8
+钻石皇后酒店	zuan shi huang hou jiu dian	8
+储藏站	chu cang zhan	8
+加尔比旧址	jia er bi jiu zhi	8
+哈夫克雷达站	ha fu ke lei da zhan	8
+坠机之地	zhui ji zhi di	8
+小型庄园	xiao xing zhuang yuan	8
+沙径牧场	sha jing mu chang	8
+荒废村庄	huang fei cun zhuang	8
+蓝港码头	lan gang ma tou	8
+超星车站	chao xing che zhan	8
+阿米亚小镇	a mi ya xiao zhen	8
+溪谷运河	xi gu yun he	8
+溪谷水道	xi gu shui dao	8
+溪谷岩洞	xi gu yan dong	8
+储藏站码头	chu cang zhan ma tou	8
+溪谷静水湾	xi gu jing shui wan	8
+地狱黑鲨雷斯	di yu hei sha lei si	8
+东侧上层入口	dong ce shang ceng ru kou	8
+西侧上层入口	xi ce shang ceng ru kou	8
+医疗实验区	yi liao shi yan qu	7
+禁闭区	jin bi qu	7
+潮汐控制室	chao xi kong zhi shi	7
+东侧小岛	dong ce xiao dao	7
+东瞭望台区	dong liao wang tai qu	7
+西瞭望台区	xi liao wang tai qu	7
+蓄水区	xu shui qu	7
+囚犯活动区	qiu fan huo dong qu	7
+水动力渠	shui dong li qu	7
+中控桥	zhong kong qiao	7
+罐装区	guan zhuang qu	7
+离心机室	li xin ji shi	7
+浮力室	fu li shi	7
+蓝室	lan shi	7
+黑室	hei shi	7
+中心花园	zhong xin hua yuan	7
+水平试车场	shui ping shi che chang	7
+小保险箱	xiao bao xian xiang	7
+大武器箱	da wu qi xiang	7
+军用医疗包	jun yong yi liao bao	7
+医疗物资堆	yi liao wu zi dui	7
+高级储物箱	gao ji chu wu xiang	7
+航空储物箱	hang kong chu wu xiang	7
+野外物资箱	ye wai wu zi xiang	7
+藏匿物	cang ni wu	7
+高级旅行箱	gao ji lv xing xiang	7
+金币堆	jin bi dui	7
+付费撤离点	fu fei che li dian	7
+常规撤离点	chang gui che li dian	7
+概率撤离点	gai lv che li dian	7
+条件撤离点	tiao jian che li dian	7
+电梯撤离点	dian ti che li dian	7
+行动接取站	xing dong jie qu zhan	7
+高价值接取站	gao jia zhi jie qu zhan	7
+白条鱼	bai tiao yu	7
+横纹鲃鱼	heng wen ba yu	7
+红尾鱼	hong wei yu	7
+条纹鲈	tiao wen lu	7
+梭鲈	suo lu	7
+短吻多鳍鱼	duan wen duo qi yu	7
+长颈鹿鲶	chang jing lu nian	7
+恩氏多鳍鱼	en shi duo qi yu	7
+巨型褐鳟	ju xing he zun	6
+幼鲨	you sha	6
+地下通道钥匙	di xia tong dao yao shi	6
+工业电梯开关	gong ye dian ti kai guan	6
+托卡马克面板	tuo ka ma ke mian ban	6
+乏燃料堆体	fa ran liao dui ti	6
+燃料储罐	ran liao chu guan	6
+应急仓	ying ji cang	6
+仿星控制柱	fang xing kong zhi zhu	6
+反应堆基座	fan ying dui ji zuo	6
+污水净化器	wu shui jing hua qi	6
+废料桶	fei liao tong	6
+工业金属储物箱	gong ye jin shu chu wu xiang	6
+放射性储物箱	fang she xing chu wu xiang	6
+辐射废料箱	fu she fei liao xiang	6
+核燃料背包	he ran liao bei bao	6
+药品保温箱	yao pin bao wen xiang	6
+辐射石斑鱼	fu she shi ban yu	6
+大眼海鲢	da yan hai lian	6
+横纹鱼	heng wen yu	6
+拉闸撤离点	la zha che li dian	6
+行动撤离点	xing dong che li dian	6
+列车撤离点	lie che che li dian	6
+红宝石鱼	hong bao shi yu	6
+长吻象鼻鱼	chang wen xiang bi yu	6
+非洲蝴蝶鱼	fei zhou hu die yu	5
+蓝宝石雷龙鱼	lan bao shi lei long yu	5
+铂金银龙鱼	bo jin yin long yu	5
+北非胡子鲶	bei fei hu zi nian	5
+三角蚌	san jiao beng	5
+延迟撤离点	yan chi che li dian	5
+丢包撤离点	diu bao che li dian	5
+哈夫克返回舱	ha fu ke fan hui cang	5
+骇客电脑	hai ke dian nao	5
+高级行李箱	gao ji xing li xiang	5
+低级个人储物柜	di ji ge ren chu wu gui	5
+大保险箱	da bao xian xiang	5
+个人储物柜	ge ren chu wu gui	5
+高对比刺激拟饵	gao dui bi ci ji ni er	5
+基础谷物团饵	ji chu gu wu tuan er	4
+强化诱食团饵	qiang hua you shi tuan er	4
+荧光震动亮片	ying guang zhen dong liang pian	4
+精准猎食拟饵	jing zhun lie shi ni er	4
+深水探测拟饵	shen shui tan ce ni er	4
+高频摆尾软饵	gao pin bai wei ruan er	4
+精制竞技团饵	jing zhi jing ji tuan er	4
+领地刺激拟饵	ling di ci ji ni er	3
+钢珠声诱拟饵	gang zhu sheng you ni er	3
+深潜巨物震动饵	shen qian ju wu zhen dong er	3
+红虫秘制饵	hong chong mi zhi er	2
+镀金竞技级拟饵	du jin jing ji ji ni er	2

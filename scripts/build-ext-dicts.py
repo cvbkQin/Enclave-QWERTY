@@ -296,7 +296,7 @@ ONLINE_SUMMARIES = {
     "yaoxie": _s("医保药品、医疗器械", "Reimbursed drugs and medical devices", "保険収載の医薬品、医療機器"),
     "huaxue": _s("化合物中文名", "Chinese names of compounds", "化合物の中国語名"),
     "pinpai": _s("公司、品牌、上市公司的中文名和简称", "Chinese names of companies, brands and listed firms", "企業、ブランド、上場企業の中国語名と略称"),
-    "chanpin": _s("车型、手机、App、软件、网站和热门商品", "Car models, phones, apps, software, websites and popular goods", "車種、スマホ、アプリ、ソフト、ウェブサイト、人気商品"),
+    "chanpin": _s("车型、手机、App、软件和热门商品", "Car models, phones, apps, software and popular goods", "車種、スマホ、アプリ、ソフト、人気商品"),
 }
 assert set(ONLINE_SUMMARIES) <= set(ONLINE_NAMES)
 # 热门词库页分组（T109，design/dict-groups/说明.md「分组从哪来」）：common 常用、pop 明星和热梗、game 游戏、industry 行业，没写的算常用。

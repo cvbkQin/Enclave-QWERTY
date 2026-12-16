@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-16T18:38:14+08:00",
+ "updated": "2026-12-16T18:47:27+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -190,6 +190,46 @@
     "ja": "芸能人、スポーツ選手、科学者など古今東西の著名人"
    },
    "group": "pop"
+  },
+  {
+   "id": "pinpai",
+   "name": {
+    "zh": "品牌与公司",
+    "en": "Brands & companies",
+    "ja": "ブランドと企業"
+   },
+   "license": "wikidata",
+   "entries": 9436,
+   "size": 386985,
+   "version": "2026-12-16",
+   "sha256": "1bf0f081c1de1c3b25669edf39fdab7a5f5f4ce9807f09c283600568004c2a1f",
+   "url": "ext_pinpai.dict.yaml?v=1bf0f081",
+   "summary": {
+    "zh": "公司、品牌、上市公司的中文名和简称",
+    "en": "Chinese names of companies, brands and listed firms",
+    "ja": "企業、ブランド、上場企業の中国語名と略称"
+   },
+   "group": "brand"
+  },
+  {
+   "id": "chanpin",
+   "name": {
+    "zh": "产品与应用",
+    "en": "Products & apps",
+    "ja": "製品とアプリ"
+   },
+   "license": "wikidata",
+   "entries": 759,
+   "size": 28802,
+   "version": "2026-12-16",
+   "sha256": "1ebb22d23917ec54707e36c3a112f92e6078ea6dd66c89603afe7a3e12c25313",
+   "url": "ext_chanpin.dict.yaml?v=1ebb22d2",
+   "summary": {
+    "zh": "车型、手机、App、软件和热门商品",
+    "en": "Car models, phones, apps, software and popular goods",
+    "ja": "車種、スマホ、アプリ、ソフト、人気商品"
+   },
+   "group": "brand"
   },
   {
    "id": "osm",
@@ -426,11 +466,11 @@
     "ja": "崩壊：スターレイル"
    },
    "license": "own",
-   "entries": 89,
-   "size": 2421,
-   "version": "2026-12-03",
-   "sha256": "67cefc7f2107199dbb4c0fccfa6d92d10474589fb0f13faaed36d31132fd8181",
-   "url": "ext_starrail.dict.yaml?v=67cefc7f",
+   "entries": 898,
+   "size": 32632,
+   "version": "2026-12-16",
+   "sha256": "3e8eeb34ee7abe36bde4de698f5691dfe7f0843fb412396d1dd0dcd3af05f0fe",
+   "url": "ext_starrail.dict.yaml?v=3e8eeb34",
    "group": "game",
    "family": "game",
    "platform": "hot",
@@ -457,11 +497,11 @@
     "ja": "ゲームタイトル"
    },
    "license": "own",
-   "entries": 175,
-   "size": 6462,
-   "version": "2026-12-03",
-   "sha256": "5a90d2044da6c0881f2aa70413c45c2fd4b65677ab11bef8e5aa74b964d8da18",
-   "url": "ext_gamenames.dict.yaml?v=5a90d204",
+   "entries": 5109,
+   "size": 208694,
+   "version": "2026-12-16",
+   "sha256": "e21756b7b025dd4b39cdcbdafa04fe180f50ab0385eb41df75a44b7288aefc73",
+   "url": "ext_gamenames.dict.yaml?v=e21756b7",
    "group": "game",
    "family": "game",
    "platform": "general",
@@ -470,7 +510,7 @@
     "游戏名字"
    ],
    "summary": {
-    "zh": "几百款游戏的中文名",
+    "zh": "几千款游戏的中文名",
     "en": "Names from the game",
     "ja": "ゲーム内の名前"
    }
@@ -679,11 +719,11 @@
     "ja": "ゼンレスゾーンゼロ"
    },
    "license": "own",
-   "entries": 36,
-   "size": 1150,
-   "version": "2026-12-03",
-   "sha256": "5caee9452505124c28030533edb3e21e7ff304e1bba1a4cdf7b263e45c90f1ce",
-   "url": "ext_zzz.dict.yaml?v=5caee945",
+   "entries": 709,
+   "size": 24804,
+   "version": "2026-12-16",
+   "sha256": "eb26b799c1e7d01a4e8248145b14c724bda401e296b4e9bb3d9b4ea61434ee12",
+   "url": "ext_zzz.dict.yaml?v=eb26b799",
    "group": "game",
    "family": "game",
    "platform": "mobile",
@@ -731,11 +771,11 @@
     "ja": "鳴潮"
    },
    "license": "own",
-   "entries": 35,
-   "size": 955,
-   "version": "2026-12-03",
-   "sha256": "77fd7bd53e50bae51191210e4ec42eab40482f3d5867babfb7501476e069ae10",
-   "url": "ext_wuwa.dict.yaml?v=77fd7bd5",
+   "entries": 1153,
+   "size": 37361,
+   "version": "2026-12-16",
+   "sha256": "dab367af4c926b37ad5c1dee03839713f4b905609c97c18902a96a8735ddb510",
+   "url": "ext_wuwa.dict.yaml?v=dab367af",
    "group": "game",
    "family": "game",
    "platform": "mobile",
@@ -1143,11 +1183,11 @@
     "ja": "Delta Force"
    },
    "license": "own",
-   "entries": 18,
-   "size": 714,
-   "version": "2026-12-04",
-   "sha256": "5ef5e8cb9ce42c357e004171f877f3a2fa3aafe44690d80990991c8e70a204a8",
-   "url": "ext_delta.dict.yaml?v=5ef5e8cb",
+   "entries": 289,
+   "size": 10788,
+   "version": "2026-12-16",
+   "sha256": "e375411a6d10b3089cffa81fc1aa010ee321279fe287085fc6f6bd3b4827d13c",
+   "url": "ext_delta.dict.yaml?v=e375411a",
    "group": "game",
    "family": "game",
    "platform": "pc",
