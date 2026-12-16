@@ -2,6 +2,12 @@
 
 每出一个版本在最上面加一条：版本号、日期、改了什么。
 
+## 0.99 (99) · 2026-12-16（正式版，已上传 App Store Connect / TestFlight，还没提交审核）
+- 正式上架版本（日本、新加坡、美国），内容和下面 0.99 相同；打包源是 main 上的 a1e6b9f（PR #206），tag v0.99，和最后装机的 3f8dac2（dev/0.99_r4）只差 releases.md。
+- 不带内置接口和 Key，不带整句模型；DEV_BUILD、INTERNAL_BUILD、PUBLIC_BUILD 都是 NO，DEV_LABEL 空；带 iCloud 同步（aps-environment production，iCloud 环境 Production）。
+- 用 Xcode 27.1（27A9275）编译、导出和上传；签名证书 Apple Distribution: gengyun qin（YLTP3M3JB2，SHA-1 38:BD:40:E6:…:49:71，和 0.98 同一张，备案登记的那张）。ipa 58,101,589 字节，.app 110 MB，存在 Mac 上 builds/Enclave-0.99-正式。
+- 12-16 13:04（北京时间）一次上传成功。打包规范第七节核对全部通过；和规范的差别：Local.xcconfig 用 #include 没复制，Vendor 用脚本里的算法核对、没重新下载。
+
 ## 0.99 (99) · 2026-12-16（0.98_1 到 0.98_6 和 0.99 代码审查的定稿，即正式上架版本）
 - 0.99 是正式上架 App Store 的版本（日本、新加坡、美国）。代码审查不加版本号，审查和装机确认中发现的问题都在 0.99 里修完；12-15、12-16 共装机 4 次（dev/0.99、dev/0.99_r2、dev/0.99_r3、dev/0.99_r4）。
 - 帮回：加要求后不再变成润色；回答卡开着、识意框空着时点「问答」，回答输入框里的话；帮回、识意、润色、问答按路由表分流；等待时的绿色笔刷在微信等别的 App 里也显示；复制后的卡片和帮回键状态更准（自己复制、别的 App 发出后都能认出）。
