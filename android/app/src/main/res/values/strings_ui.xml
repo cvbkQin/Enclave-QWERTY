@@ -538,6 +538,15 @@
     <string name="licenses_wanxiang">万象拼音</string>
     <string name="attribution_wikidata">景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。</string>
     <string name="licenses_wikidata_scope">内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。</string>
+    <string name="attribution_wiki_cn">词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。</string>
+    <string name="attribution_wiki_global">词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。</string>
+    <string name="licenses_as_is">原作品按现状提供，不附带任何担保；改动由飞地输入法做出，与原作者无关。</string>
+    <string name="licenses_trending">网红打卡：飞地输入法整理</string>
+    <string name="licenses_gov">政府公开目录</string>
+    <string name="attribution_gov">工业品、药品与器械词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。</string>
+    <string name="licenses_gov_scope">在线的工业品、药品与器械词库。</string>
+    <string name="attribution_osm">海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用，本词库也按 ODbL 1.0 发布。只取了名称，拼音标注、筛选和整理由飞地输入法完成。</string>
+    <string name="licenses_osm_scope">在线的海外餐厅词库和英文补全里的海外餐厅名。</string>
     <string name="licenses_android">安卓组件</string>
     <string name="dict_section_common">常用</string>
     <string name="dict_section_pop">明星和热梗</string>

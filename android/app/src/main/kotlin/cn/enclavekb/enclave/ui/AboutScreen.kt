@@ -110,6 +110,17 @@ fun LicensesScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             RowDivider()
             SettingRow("THUOCL", subtitle = "MIT", onClick = { push(Route.LicenseText("THUOCL", "ext_dicts/LICENSE-THUOCL.txt", null)) })
             RowDivider()
+            // 下面几条照 iOS LicensesView「扩展词库」一节（05 12-16 定：文字照 iOS App/Legal 原样搬），顺序也一样。
+            // 百科词库：大陆叫「百科词库」，别处叫「维基百科词库」（iOS 看商店地区，安卓看系统地区，和词库页一致）。
+            val mainland = cn.enclavekb.enclave.Region.isMainland
+            val baike = stringResource(if (mainland) R.string.dict_baike_cn else R.string.dict_baike_global)
+            val baikeText = listOf(
+                stringResource(if (mainland) R.string.attribution_wiki_cn else R.string.attribution_wiki_global),
+                stringResource(R.string.licenses_as_is),
+                "creativecommons.org/licenses/by-sa/4.0",
+            ).joinToString("\n\n")
+            SettingRow(baike, subtitle = "CC BY-SA 4.0", onClick = { push(Route.LicenseText(baike, null, baikeText)) })
+            RowDivider()
             // iOS LicensesView 的 Wikidata 一条：署名、用在哪些词库、CC0 链接（iOS #311 加了品牌、产品和游戏名）。
             val wikidataText = listOf(
                 stringResource(R.string.attribution_wikidata),
@@ -117,6 +128,20 @@ fun LicensesScreen(onBack: () -> Unit, push: (Route) -> Unit) {
                 "creativecommons.org/publicdomain/zero/1.0",
             ).joinToString("\n\n")
             SettingRow("Wikidata", subtitle = "CC0 1.0", onClick = { push(Route.LicenseText("Wikidata", null, wikidataText)) })
+            RowDivider()
+            // 05：只写这一句，不提任何榜单或点评网站；没有点进去的页。
+            SettingRow(stringResource(R.string.licenses_trending), chevron = false)
+            RowDivider()
+            val gov = stringResource(R.string.licenses_gov)
+            val govText = listOf(stringResource(R.string.attribution_gov), stringResource(R.string.licenses_gov_scope)).joinToString("\n\n")
+            SettingRow(gov, onClick = { push(Route.LicenseText(gov, null, govText)) })
+            RowDivider()
+            val osmText = listOf(
+                stringResource(R.string.attribution_osm),
+                stringResource(R.string.licenses_osm_scope),
+                "openstreetmap.org/copyright\nopendatacommons.org/licenses/odbl/1-0",
+            ).joinToString("\n\n")
+            SettingRow("OpenStreetMap", subtitle = "ODbL 1.0", onClick = { push(Route.LicenseText("OpenStreetMap", null, osmText)) })
         }
         Group(header = stringResource(R.string.licenses_android)) {
             androidComponents.forEachIndexed { i, c ->

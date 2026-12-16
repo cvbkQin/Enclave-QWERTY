@@ -538,6 +538,15 @@
     <string name="licenses_wanxiang">Wanxiang Pinyin</string>
     <string name="attribution_wikidata">Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.</string>
     <string name="licenses_wikidata_scope">The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.</string>
+    <string name="attribution_wiki_cn">Entries by encyclopedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.</string>
+    <string name="attribution_wiki_global">Entries by Wikipedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.</string>
+    <string name="licenses_as_is">The original work is provided as is, without warranty of any kind. Changes were made by Enclave and are not endorsed by the original author.</string>
+    <string name="licenses_trending">Trending spots: compiled by Enclave</string>
+    <string name="licenses_gov">Public government catalogs</string>
+    <string name="attribution_gov">Industrial products and drugs &amp; devices dictionaries: entry names compiled from publicly released Chinese government catalogs, including the National Bureau of Statistics\' Statistical Classification of Products, the National Reimbursement Drug List and the NMPA Medical Device Classification Catalogue. Names only; pinyin, filtering and curation by Enclave. Not affiliated with or endorsed by these agencies.</string>
+    <string name="licenses_gov_scope">The online industrial products and drugs &amp; devices dictionaries.</string>
+    <string name="attribution_osm">Restaurants abroad dictionary: entry names from OpenStreetMap, © OpenStreetMap contributors, used under the Open Database License (ODbL 1.0); this dictionary is also released under ODbL 1.0. Names only; pinyin, filtering and curation by Enclave.</string>
+    <string name="licenses_osm_scope">The online restaurants abroad dictionary and restaurant names in English suggestions.</string>
     <string name="licenses_android">Android components</string>
     <string name="dict_section_common">Common</string>
     <string name="dict_section_pop">Celebrities &amp; Trends</string>

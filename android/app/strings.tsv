@@ -558,6 +558,16 @@ licenses_wanxiang	万象拼音	-	-
 # Wikidata 一条（照 iOS ExtDictAttribution.wikidata 和 LicensesView，#311 加了品牌、产品和游戏名；#311 合进开发分支以后英文、日文可以改回「-」）
 attribution_wikidata	景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。	Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.	観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
 licenses_wikidata_scope	内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。	The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.	内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。
+# 许可页「词库数据」另外四条（05 12-16 定：照 iOS App/Legal 原样搬）：百科词库、网红打卡、政府公开目录、OpenStreetMap
+attribution_wiki_cn	词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	-	-
+attribution_wiki_global	词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	-	-
+licenses_as_is	原作品按现状提供，不附带任何担保；改动由飞地输入法做出，与原作者无关。	-	-
+licenses_trending	网红打卡：飞地输入法整理	-	-
+licenses_gov	政府公开目录	-	-
+attribution_gov	工业品、药品与器械词库：词条名称整理自国家统计局《统计用产品分类目录》、《国家基本医疗保险、工伤保险和生育保险药品目录》、国家药品监督管理局《医疗器械分类目录》等公开发布的政府文件。只取了名称，拼音标注、筛选和整理由飞地输入法完成。本词库与上述机关无关，词条不代表其官方解释。	-	-
+licenses_gov_scope	在线的工业品、药品与器械词库。	-	-
+attribution_osm	海外餐厅词库：词条名称来自 OpenStreetMap，© OpenStreetMap contributors，按开放数据库许可（ODbL 1.0）使用，本词库也按 ODbL 1.0 发布。只取了名称，拼音标注、筛选和整理由飞地输入法完成。	-	-
+licenses_osm_scope	在线的海外餐厅词库和英文补全里的海外餐厅名。	-	-
 licenses_android	安卓组件	Android components	Android コンポーネント
 # 词库分组（T109，02 意见）
 dict_section_common	常用	-	-

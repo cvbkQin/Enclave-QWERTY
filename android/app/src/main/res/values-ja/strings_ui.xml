@@ -538,6 +538,15 @@
     <string name="licenses_wanxiang">万象ピンイン</string>
     <string name="attribution_wikidata">観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。</string>
     <string name="licenses_wikidata_scope">内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。</string>
+    <string name="attribution_wiki_cn">百科事典の寄稿者による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。</string>
+    <string name="attribution_wiki_global">ウィキペディアの寄稿者（Wikipedia contributors）による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。</string>
+    <string name="licenses_as_is">原著作物は現状のまま提供され、いかなる保証もありません。変更は Enclave によるもので、原作者とは関係ありません。</string>
+    <string name="licenses_trending">話題のスポット：Enclave が編集</string>
+    <string name="licenses_gov">政府の公開目録</string>
+    <string name="attribution_gov">工業製品・医薬品と医療機器辞書：項目名は、中国国家統計局『統計用製品分類目録』、『国家医療保険医薬品目録』、国家薬品監督管理局『医療機器分類目録』など、公開された中国政府の文書から整理しました。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。</string>
+    <string name="licenses_gov_scope">オンラインの工業製品・医薬品と医療機器の辞書。</string>
+    <string name="attribution_osm">海外のレストラン辞書：項目名は OpenStreetMap（© OpenStreetMap contributors）から Open Database License（ODbL 1.0）のもとで使用し、この辞書も ODbL 1.0 で公開しています。名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。</string>
+    <string name="licenses_osm_scope">オンラインの海外のレストラン辞書と、英語の候補に出るレストラン名。</string>
     <string name="licenses_android">Android コンポーネント</string>
     <string name="dict_section_common">よく使う辞書</string>
     <string name="dict_section_pop">有名人・流行</string>
