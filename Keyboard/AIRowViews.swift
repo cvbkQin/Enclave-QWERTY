@@ -493,6 +493,14 @@ struct StyleDropdown: View {
 
     /// 列表往上滚了多少：两头渐隐和滚动条跟着它。
     @State private var listOffset: CGFloat = 0
+    /// 直接量的列表可见高、整个列表高（复审 PR #306：按常数算会差半个点、再加取整，滑到底还判成下面有东西）。
+    /// 还没量到时按 DropdownMetrics 算。
+    @State private var listRegion: CGFloat?
+    @State private var listContent: CGFloat?
+    /// 只有手指滑动（尺寸没变、位置变了）时渐隐才做 0.15 秒动画；可见高或列表高刚变过（打开、键盘高度变了、
+    /// 换了问答 / 润色）的那一下不动画，同 AIKeyStrip（尺寸变化时带动画的遮罩会让列表空白一下）。
+    @State private var animateFade = false
+    @State private var sizeChangedAt = Date.distantPast
 
     private var answer: Bool { row == .answerStyles }
 
@@ -542,9 +550,9 @@ struct StyleDropdown: View {
         let helpSection = Self.help(model: model, row: row)
         let natural = DropdownMetrics.naturalHeight(count: styles.count, help: helpSection)
         let height = max(Self.minimumHeight(model: model, row: row), min(natural, maxHeight))
-        // 列表那一块（帮回一行不算）能看到多高、整个多高。
-        let region = height - DropdownMetrics.inset * 2 - (helpSection ? DropdownMetrics.helpHeight : 0)
-        let content = CGFloat(styles.count) * DropdownMetrics.itemHeight + DropdownMetrics.addHeight
+        // 列表那一块（帮回一行不算）能看到多高、整个多高：量到了用量的。
+        let region = listRegion ?? height - DropdownMetrics.inset * 2 - (helpSection ? DropdownMetrics.helpHeight : 0)
+        let content = listContent ?? CGFloat(styles.count) * DropdownMetrics.itemHeight + DropdownMetrics.addHeight
         let fades = DropdownMetrics.fades(region: region, content: content, offset: listOffset)
         let bar = DropdownMetrics.scrollBar(region: region, content: content, offset: listOffset)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -561,14 +569,20 @@ struct StyleDropdown: View {
                         }
                         addRow
                     }
-                    // 直接读列表在滚动区里的位置（同 AIKeyStrip，不走 preference）。
+                    // 直接读列表在滚动区里的位置和高（同 AIKeyStrip，不走 preference）。
                     .background(GeometryReader { inner in
-                        let top = inner.frame(in: .named("styleDropdownList")).minY
+                        let frame = inner.frame(in: .named("styleDropdownList"))
                         Color.clear
-                            .onAppear { listOffset = -top }
-                            .onChange(of: top) { listOffset = -$0 }
+                            .onAppear { trackList(frame) }
+                            .onChange(of: frame) { trackList($0) }
                     })
                 }
+                // 滚动区自己多高（列表能看到的那一块）。
+                .background(GeometryReader { outer in
+                    Color.clear
+                        .onAppear { trackRegion(outer.size.height) }
+                        .onChange(of: outer.size.height) { trackRegion($0) }
+                })
                 // 渐隐只用下面的遮罩，不要 iOS 26 滚动区边缘的渐变模糊（同 AI 栏）。
                 .hidingScrollEdgeEffect()
                 .coordinateSpace(name: "styleDropdownList")
@@ -584,8 +598,8 @@ struct StyleDropdown: View {
                     LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                         .frame(height: fades.bottom ? DropdownMetrics.fade : 0)
                 }
-                .animation(.easeOut(duration: 0.15), value: fades.top)
-                .animation(.easeOut(duration: 0.15), value: fades.bottom)
+                .animation(animateFade ? .easeOut(duration: 0.15) : nil, value: fades.top)
+                .animation(animateFade ? .easeOut(duration: 0.15) : nil, value: fades.bottom)
             }
             // 右边一条 3 宽的细滚动条（SD1 ④）：放不下时一直在，离框右边 2（在图钉点按区外面），不接点按。
             .overlay(alignment: .topTrailing) {
@@ -607,6 +621,29 @@ struct StyleDropdown: View {
         .overlay(shape.strokeBorder(DropdownStyle.stroke, lineWidth: 0.5))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(answer ? L("问答风格", "Answer style", "回答スタイル") : L("润色风格", "Polish style", "整えるスタイル"))
+    }
+
+    /// 列表滑动、或者列表高变了。高变了（换了问答 / 润色、风格增减）那一下渐隐不动画。
+    private func trackList(_ frame: CGRect) {
+        let heightChanged = listContent.map { abs($0 - frame.height) > 0.25 } ?? true
+        let moved = abs(listOffset + frame.minY) > 0.25
+        guard heightChanged || moved else { return }
+        if heightChanged {
+            listContent = frame.height
+            sizeChangedAt = Date()
+        }
+        if moved { listOffset = -frame.minY }
+        // 刚变过尺寸（0.3 秒内）时的位置变化多半是跟着尺寸变的（打开时滚到当前那条、高度变了停在两头），也不动画。
+        let animate = !heightChanged && Date().timeIntervalSince(sizeChangedAt) > 0.3
+        if animateFade != animate { animateFade = animate }
+    }
+
+    /// 滚动区高变了（打开、键盘高度变了）：那一下渐隐不动画。
+    private func trackRegion(_ height: CGFloat) {
+        guard listRegion.map({ abs($0 - height) > 0.25 }) ?? true else { return }
+        listRegion = height
+        sizeChangedAt = Date()
+        if animateFade { animateFade = false }
     }
 
     /// 最上面一行「↩ 帮回 · 用『正式』 📌」（帮回并入润色 §2 入口①）：点这一行 = 用当前润色风格帮回，框收起；

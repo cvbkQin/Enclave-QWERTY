@@ -9,8 +9,9 @@ enum DropdownMetrics {
     static let inset: CGFloat = 6
     static let itemHeight: CGFloat = 36
     static let addHeight: CGFloat = 36
-    /// 帮回一行 36 + 细线上下各 3 + 0.5，取整 43。
-    static let helpHeight: CGFloat = itemHeight + 7
+    /// 帮回一行 36 + 细线上下各 3 + 0.5 = 42.5，和实际画的一样（原来取整 43，算出的列表可见高度矮 0.5，
+    /// 滑到底时还判成「下面还有」，最后一行一直被渐隐盖着，复审 PR #306）。
+    static let helpHeight: CGFloat = itemHeight + 6.5
     /// 列表放不下时上下两头的渐隐高（SD1 ③）。
     static let fade: CGFloat = 28
 
@@ -28,7 +29,7 @@ enum DropdownMetrics {
         min(maxWidth, ((rows.max() ?? 0) + inset * 2).rounded(.up))
     }
 
-    /// 全部摆开要多高：上下 6 + 帮回一行（有的话）+ 每条 36 + 「添加」36。三条风格带帮回 199。
+    /// 全部摆开要多高：上下 6 + 帮回一行（有的话）+ 每条 36 + 「添加」36。三条风格带帮回 198.5（稿子写约 199）。
     static func naturalHeight(count: Int, help: Bool) -> CGFloat {
         inset * 2 + (help ? helpHeight : 0) + CGFloat(count) * itemHeight + addHeight
     }
