@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_minecraft
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 凋灵	diao ling	9
@@ -10,6 +10,7 @@ sort: by_weight
 恶魂	e hun	9
 岩浆怪	yan jiang guai	9
 洞穴蜘蛛	dong xue zhi zhu	9
+潜影贝	qian ying bei	9
 远古守卫者	yuan gu shou wei zhe	9
 唤魔者	huan mo zhe	9
 劫掠兽	jie lve shou	9
@@ -36,6 +37,7 @@ sort: by_weight
 下界合金	xia jie he jin	9
 下界合金锭	xia jie he jin ding	9
 远古残骸	yuan gu can hai	8
+哭泣的黑曜石	ku qi de hei yao shi	8
 红石粉	hong shi fen	8
 红石火把	hong shi huo ba	8
 红石中继器	hong shi zhong ji qi	8
@@ -48,9 +50,11 @@ sort: by_weight
 酿造台	niang zao tai	8
 潜影盒	qian ying he	8
 粘性活塞	nian xing huo sai	8
+侦测器	zhen ce qi	8
 绊线钩	ban xian gou	8
 命令方块	ming ling fang kuai	8
 结构方块	jie gou fang kuai	8
+附魔金苹果	fu mo jin ping guo	8
 迷之炖菜	mi zhi dun cai	8
 紫颂果	zi song guo	8
 紫珀块	zi po kuai	8
@@ -60,6 +64,7 @@ sort: by_weight
 海晶灯	hai jing deng	8
 苔藓块	tai xian kuai	8
 深板岩	shen ban yan	8
+凝灰岩	ning hui yan	8
 幽匿块	you ni kuai	7
 幽匿感测体	you ni gan ce ti	7
 幽匿尖啸体	you ni jian xiao ti	7

@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_persona_fe
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 女神异闻录	nv shen yi wen lu	9
@@ -26,6 +26,7 @@ sort: by_weight
 贝雷丝	bei lei si	6
 艾黛尔贾特	ai dai er jia te	6
 帝弥托利	di mi tuo li	6
+库罗德	ku luo de	5
 黑鹫学级	hei jiu xue ji	5
 青狮学级	qing shi xue ji	4
 金鹿学级	jin lu xue ji	4

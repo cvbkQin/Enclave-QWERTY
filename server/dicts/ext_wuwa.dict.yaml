@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_wuwa
-version: "2026-12-03"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 共鸣者	gong ming zhe	9
@@ -14,29 +14,1170 @@ sort: by_weight
 黎那汐塔	li na xi ta	9
 华胥研究院	hua xu yan jiu yuan	9
 今汐	jin xi	9
-长离	chang li	8
-忌炎	ji yan	8
-吟霖	yin lin	8
-卡卡罗	ka ka luo	8
-维里奈	wei li nai	8
-凌阳	ling yang	8
-鉴心	jian xin	8
-秧秧	yang yang	8
-炽霞	chi xia	8
-丹瑾	dan jin	8
-桃祈	tao qi	8
-渊武	yuan wu	7
-莫特斐	mo te fei	7
-釉瑚	you hu	7
-相里要	xiang li yao	7
-守岸人	shou an ren	7
-珂莱塔	ke lai ta	7
-坎特蕾拉	kan te lei la	6
-赞妮	zan ni	6
-卡提希娅	ka ti xi ya	6
-夏空	xia kong	6
-弗洛洛	fu luo luo	5
-岁主	sui zhu	5
-无冠者	wu guan zhe	4
-鸣钟之龟	ming zhong zhi gui	3
-燎照之骑	liao zhao zhi qi	2
+长离	chang li	9
+忌炎	ji yan	9
+吟霖	yin lin	9
+卡卡罗	ka ka luo	9
+维里奈	wei li nai	9
+凌阳	ling yang	9
+鉴心	jian xin	9
+散华	san hua	9
+秧秧	yang yang	9
+炽霞	chi xia	9
+丹瑾	dan jin	9
+桃祈	tao qi	9
+渊武	yuan wu	9
+莫特斐	mo te fei	9
+釉瑚	you hu	9
+相里要	xiang li yao	9
+守岸人	shou an ren	9
+珂莱塔	ke lai ta	9
+坎特蕾拉	kan te lei la	9
+赞妮	zan ni	9
+卡提希娅	ka ti xi ya	9
+夏空	xia kong	9
+弗洛洛	fu luo luo	9
+岁主	sui zhu	9
+无冠者	wu guan zhe	9
+鸣钟之龟	ming zhong zhi gui	9
+燎照之骑	liao zhao zhi qi	9
+秧秧玄翎	yang yang xuan ling	9
+玄翎	xuan ling	9
+穗穗	sui sui	9
+绯雪	fei xue	9
+露希尔	lou xi er	9
+锁暝	suo ming	9
+景燃	jing ran	9
+清宵	qing xiao	9
+洛瑟菈	luo se la	9
+达妮娅	da ni ya	9
+西格莉卡	xi ge li ka	9
+陆赫斯	liu he si	9
+爱弥斯	ai mi si	9
+莫宁	mo ning	9
+琳奈	lin nai	9
+千咲	qian xiao	9
+仇远	chou yuan	9
+嘉贝莉娜	jia bei li na	9
+尤诺	you nuo	9
+奥古斯塔	ao gu si ta	9
+露帕	lou pa	9
+卜灵	bo ling	9
+灯灯	deng deng	9
+栖霞饮露	qi xia yin lu	9
+灼霜	zhuo shuang	9
+裁春	cai chun	9
+和光回唱	he guang hui chang	9
+不灭航路	bu mie hang lu	9
+昭日译注	zhao ri yi zhu	9
+裁竹	cai zhu	9
+沉冥	chen ming	9
+存帧	cun zhen	9
+溢彩荧辉	yi cai ying hui	9
+玉阙玄华	yu que xuan hua	9
+昙切	tan qie	9
+万物持存的注释	wan wu chi cun de zhu shi	9
+千般渡	qian ban du	9
+宙算仪轨	zhou suan yi gui	9
+云琅	yun lang	9
+赝作的矮星	yan zuo de ai xing	9
+永远的启明星	yong yuan de qi ming xing	9
+时和岁稔	shi he sui ren	9
+赫奕流明	he yi liu ming	9
+琼枝冰绡	qiong zhi bing xiao	9
+掣傀之手	che kui zhi shou	9
+诸方玄枢	zhu fang xuan shu	9
+苍鳞千嶂	cang lin qian zhang	9
+白昼之脊	bai zhou zhi ji	9
+蜃影	shen ying	9
+不屈命定之冠	bu qu ming ding zhi guan	9
+幽冥的忘忧章	you ming de wang you zhang	9
+焰光裁定	yan guang cai ding	9
+光影双生	guang ying shuang sheng	9
+焰痕	yan hen	9
+驭冕铸雷之权	yu mian zhu lei zhi quan	9
+林间的咏叹调	lin jian de yong tan diao	9
+镭射切变	lei she qie bian	9
+玻色星仪	bo se xing yi	9
+脉冲协臂	mai chong xie bi	9
+相位涟漪	xiang wei lian yi	9
+源能机锋	yuan neng ji feng	9
+海的呢喃	hai de ni nan	9
+死与舞	si yu wu	9
+星序协响	xing xu xie xiang	9
+曜光	yao guang	9
+阳焰	yang yan	9
+金穹	jin qiong	9
+血誓盟约	xue shi meng yue	9
+大海的馈赠	da hai de kui zeng	9
+虚饰的华尔兹	xu shi de hua er zi	9
+叙别的罗曼史	xu bie de luo man shi	9
+酩酊的英雄志	ming ding de ying xiong zhi	9
+风流的寓言诗	feng liu de yu yan shi	9
+容赦的沉思录	rong she de chen si lu	9
+渊海回声	yuan hai hui sheng	9
+心之锚	xin zhi mao	9
+凋亡频移	diao wang pin yi	9
+永续坍缩	yong xu tan suo	9
+悖论喷流	bei lun pen liu	9
+尘云旋臂	chen yun xuan bi	9
+核熔星盘	he rong xing pan	9
+浩境粼光	hao jing lin guang	9
+千古洑流	qian gu fu liu	9
+停驻之烟	ting zhu zhi yan	9
+擎渊怒涛	qing yuan nu tao	9
+漪澜浮录	yi lan fu lu	9
+飞景	fei jing	9
+金掌	jin zhang	9
+异响空灵	yi xiang kong ling	9
+行进序曲	xing jin xu qu	9
+华彩乐段	hua cai yue duan	9
+呼啸重音	hu xiao zhong yin	9
+奇幻变奏	qi huan bian zou	9
+重破刃	zhong po ren	9
+瞬斩刀	shun zhan dao	9
+纹秋	wen qiu	9
+穿击枪	chuan ji qiang	9
+钢影拳	gang ying quan	9
+鸣动仪	ming dong yi	9
+永夜长明	yong ye chang ming	9
+不归孤军	bu gui gu jun	9
+无眠烈火	wu mian lie huo	9
+袍泽之固	pao ze zhi gu	9
+今州守望	jin zhou shou wang	9
+东落	dong luo	9
+西升	xi sheng	9
+骇行	hai xing	9
+钧天正音	jun tian zheng yin	9
+戍关长刃定军	shu guan chang ren ding jun	9
+戍关长刃	shu guan chang ren	9
+定军	ding jun	9
+戍关迅刀镇海	shu guan xun dao zhen hai	9
+戍关迅刀	shu guan xun dao	9
+戍关佩枪平云	shu guan pei qiang ping yun	9
+戍关佩枪	shu guan pei qiang	9
+平云	ping yun	9
+戍关臂铠拔山	shu guan bi kai ba shan	9
+戍关臂铠	shu guan bi kai	9
+戍关音感仪留光	shu guan yin gan yi liu guang	9
+戍关音感仪	shu guan yin gan yi	9
+留光	liu guang	9
+远行者长刃辟路	yuan xing zhe zhang ren pi lu	9
+远行者长刃	yuan xing zhe zhang ren	9
+辟路	pi lu	9
+远行者迅刀旅迹	yuan xing zhe xun dao lv ji	9
+远行者迅刀	yuan xing zhe xun dao	9
+旅迹	lv ji	9
+远行者佩枪洞察	yuan xing zhe pei qiang dong cha	9
+远行者佩枪	yuan xing zhe pei qiang	9
+远行者臂铠破障	yuan xing zhe bi kai po zhang	9
+远行者臂铠	yuan xing zhe bi kai	9
+破障	po zhang	9
+远行者矩阵探幽	yuan xing zhe ju zhen tan you	9
+远行者矩阵	yuan xing zhe ju zhen	9
+源能长刃测壹	yuan neng zhang ren ce yi	9
+源能长刃	yuan neng zhang ren	9
+测壹	ce yi	9
+源能迅刀测贰	yuan neng xun dao ce er	9
+源能迅刀	yuan neng xun dao	9
+测贰	ce er	9
+源能佩枪测叁	yuan neng pei qiang ce san	9
+源能佩枪	yuan neng pei qiang	9
+测叁	ce san	9
+源能臂铠测肆	yuan neng bi kai ce si	9
+源能臂铠	yuan neng bi kai	9
+测肆	ce si	9
+源能音感仪测五	yuan neng yin gan yi ce wu	9
+源能音感仪	yuan neng yin gan yi	9
+测五	ce wu	9
+暗夜长刃玄明	an ye chang ren xuan ming	9
+暗夜长刃	an ye chang ren	9
+玄明	xuan ming	9
+暗夜迅刀黑闪	an ye xun dao hei shan	9
+暗夜迅刀	an ye xun dao	9
+黑闪	hei shan	9
+暗夜佩枪暗星	an ye pei qiang an xing	9
+暗夜佩枪	an ye pei qiang	9
+暗夜臂铠夜芒	an ye bi kai ye mang	9
+暗夜臂铠	an ye bi kai	9
+夜芒	ye mang	9
+暗夜矩阵暝光	an ye ju zhen ming guang	9
+暗夜矩阵	an ye ju zhen	9
+暝光	ming guang	9
+原初长刃朴石	yuan chu zhang ren piao shi	9
+原初长刃	yuan chu zhang ren	9
+朴石	piao shi	9
+原初迅刀鸣雨	yuan chu xun dao ming yu	9
+原初迅刀	yuan chu xun dao	9
+鸣雨	ming yu	9
+原初佩枪穿林	yuan chu pei qiang chuan lin	9
+原初佩枪	yuan chu pei qiang	9
+原初臂铠磐岩	yuan chu bi kai pan yan	9
+原初臂铠	yuan chu bi kai	9
+磐岩	pan yan	9
+原初音感仪听浪	yuan chu yin gan yi ting lang	9
+原初音感仪	yuan chu yin gan yi	9
+听浪	ting lang	9
+教学长刃	jiao xue zhang ren	9
+教学迅刀	jiao xue xun dao	9
+教学佩枪	jiao xue pei qiang	9
+教学臂铠	jiao xue bi kai	9
+教学音感仪	jiao xue yin gan yi	9
+玉冥蛇	yu ming she	9
+奇绽傀	qi zhan kui	9
+解形煞	jie xing sha	9
+绝息魄	jue xi po	9
+巡宵枪卫	xun xiao qiang wei	9
+共鸣回响天演溯心	gong ming hui xiang tian yan su xin	9
+共鸣回响	gong ming hui xiang	9
+天演溯心	tian yan su xin	9
+天傀劫煞	tian kui jie sha	9
+融躯战士	rong qu zhan shi	9
+万囮牢朽躯	wan e lao xiu qu	9
+万囮牢	wan e lao	9
+朽躯	xiu qu	9
+霁息兽尊	ji xi shou zun	9
+不熄猎手	bu xi lie shou	9
+霁息兽尊首	ji xi shou zun shou	9
+霁息兽尊身	ji xi shou zun shen	9
+心傀恐	xin kui kong	9
+心傀	xin kui	9
+心傀悲	xin kui bei	9
+心傀思	xin kui si	9
+心傀忧	xin kui you	9
+心傀怒	xin kui nu	9
+心傀喜	xin kui xi	9
+金庭候	jin ting hou	9
+石庭候	shi ting hou	9
+瓷庭候	ci ting hou	9
+封庭械囿	feng ting xie you	9
+千傀重楼	qian kui chong lou	9
+梦魇亚当	meng yan ya dang	9
+共鸣回响达妮娅	gong ming hui xiang da ni ya	9
+虚造神型	xu zao shen xing	9
+辛吉勒姆	xin ji le mu	9
+无铭探索者	wu ming tan suo zhe	9
+海维夏	hai wei xia	9
+炉芯机骸	lu xin ji hai	9
+迷胧幻蛾	mi long huan e	9
+格洛犸图	ge luo ma tu	9
+共鸣回响冠顶苍隼	gong ming hui xiang guan ding cang sun	9
+冠顶苍隼	guan ding cang sun	9
+冠顶械隼	guan ding xie sun	9
+风鳞蜃甲	feng lin shen jia	9
+锯袭铁影	ju xi tie ying	9
+隐迹铁影	yin ji tie ying	9
+霜鳞蜃甲	shuang lin shen jia	9
+重工铁蹄	zhong gong tie ti	9
+探隧重机	tan sui zhong ji	9
+双极渊陨重锋	shuang ji yuan yun zhong feng	9
+渊陨重锋	yuan yun zhong feng	9
+双极星升辉铳	shuang ji xing sheng hui chong	9
+星升辉铳	xing sheng hui chong	9
+矿岩机麋	kuang yan ji mi	9
+莳植机麋	shi zhi ji mi	9
+冰盈舞者	bing ying wu zhe	9
+噼啪啪	pi pa pa	9
+矿岩熊蜂	kuang yan xiong feng	9
+影烁者	ying shuo zhe	9
+莳植熊蜂	shi zhi xiong feng	9
+颤栗战士	zhan li zhan shi	9
+利维亚坦	li wei ya tan	9
+梦魇赫卡忒	meng yan he ka te	9
+赫卡忒	he ka te	9
+共鸣回响芬莱克	gong ming hui xiang fen lai ke	9
+芬莱克	fen lai ke	9
+梦魇凯尔匹	meng yan kai er pi	9
+凯尔匹	kai er pi	9
+梦魇辉萤军势	meng yan hui ying jun shi	9
+辉萤军势	hui ying jun shi	9
+梦魇哀声鸷	meng yan ai sheng zhi	9
+哀声鸷	ai sheng zhi	9
+梦魇燎照之骑	meng yan liao zhao zhi qi	9
+梦魇无冠者	meng yan wu guan zhe	9
+梦魇朔雷之鳞	meng yan shuo lei zhi lin	9
+朔雷之鳞	shuo lei zhi lin	9
+梦魇云闪之鳞	meng yan yun shan zhi lin	9
+云闪之鳞	yun shan zhi lin	9
+梦魇无常凶鹭	meng yan wu chang xiong lu	9
+无常凶鹭	wu chang xiong lu	9
+梦魇飞廉之猩	meng yan fei lian zhi xing	9
+飞廉之猩	fei lian zhi xing	9
+海之女	hai zhi nv	9
+伪作的神王	wei zuo de shen wang	9
+芙露德莉斯	fu lu de li si	9
+无妄者	wu wang zhe	9
+荣耀狮像	rong yao shi xiang	9
+叹息古龙	tan xi gu long	9
+异构武装	yi gou wu zhuang	9
+罗蕾莱	luo lei lai	9
+无归的谬误	wu gui de miu wu	9
+聚械机偶	ju xie ji ou	9
+梦魇刺玫菇	meng yan ci mei gu	9
+刺玫菇	ci mei gu	9
+梦魇绿熔蜥	meng yan lv rong xi	9
+绿熔蜥	lv rong xi	9
+蚀脊龙	shi ji long	9
+梦魇青羽鹭	meng yan qing yu lu	9
+青羽鹭	qing yu lu	9
+梦魇紫羽鹭	meng yan zi yu lu	9
+紫羽鹭	zi yu lu	9
+梦魇振铎乐师	meng yan zhen duo yue shi	9
+振铎乐师	zhen duo yue shi	9
+角鳄	jiao e	9
+传道者的遗形	chuan dao zhe de yi xing	9
+重塑雕像的拳砾	chong su diao xiang de quan li	9
+飓力熊	ju li xiong	9
+巨布偶	ju bu ou	9
+荣光节使	rong guang jie shi	9
+浮灵偶	fu ling ou	9
+凝水贵族	ning shui gui zu	9
+持刃贵族	chi ren gui zu	9
+毒冠贵族	du guan gui zu	9
+幻昼骑士	huan zhou qi shi	9
+琉璃刀伶	liu li dao ling	9
+巡游骑士	xun you qi shi	9
+游鳞机枢	you lin ji shu	9
+雪鬃狼	xue zong lang	9
+巡哨机傀	xun shao ji kui	9
+踏光兽	ta guang shou	9
+磐石守卫	pan shi shou wei	9
+暗鬃狼	an zong lang	9
+戏猿	xi yuan	9
+车刃镰	che ren lian	9
+奏谕乐师	zou yu yue shi	9
+箭簇熊	jian cu xiong	9
+坚岩斗士	jian yan dou shi	9
+冥渊守卫	ming yuan shou wei	9
+梦魇呜咔咔	meng yan wu ka ka	9
+呜咔咔	wu ka ka	9
+梦魇侏侏鸵	meng yan zhu zhu tuo	9
+侏侏鸵	zhu zhu tuo	9
+梦魇惊蛰猎手	meng yan jing zhe lie shou	9
+惊蛰猎手	jing zhe lie shou	9
+梦魇巡徊猎手	meng yan xun huai lie shou	9
+巡徊猎手	xun huai lie shou	9
+梦魇啾啾河豚	meng yan jiu jiu he tun	9
+啾啾河豚	jiu jiu he tun	9
+梦魇咕咕河豚	meng yan gu gu he tun	9
+咕咕河豚	gu gu he tun	9
+梦魇审判战士	meng yan shen pan zhan shi	9
+审判战士	shen pan zhan shi	9
+梦魇破霜猎手	meng yan po shuang lie shou	9
+破霜猎手	po shuang lie shou	9
+小翼龙衍射	xiao yi long yan she	9
+小翼龙热熔	xiao yi long re rong	9
+小翼龙湮灭	xiao yi long yan mie	9
+苦信者的作俑	ku xin zhe de zuo yong	9
+慈悲节使	ci bei jie shi	9
+赦罪节使	she zui jie shi	9
+卫冕节使	wei mian jie shi	9
+小翼龙气动	xiao yi long qi dong	9
+小翼龙导电	xiao yi long dao dian	9
+小翼龙冷凝	xiao yi long leng ning	9
+气动棱镜	qi dong leng jing	9
+愚金幼岩	yu jin you yan	9
+釉变幼岩	you bian you yan	9
+霜鬃狼	shuang zong lang	9
+雷鬃狼	lei zong lang	9
+风鬃狼	feng zong lang	9
+欺诈奇藏	qi zha qi cang	9
+工头布偶	gong tou bu ou	9
+寂寞小姐	ji mo xiao jie	9
+魔术先生	mo shu xian sheng	9
+云海妖精	yun hai yao jing	9
+幽翎火	you ling huo	9
+浮灵偶莱特	fu ling ou lai te	9
+浮灵偶蕾弗	fu ling ou lei fu	9
+蕾弗	lei fu	9
+浮灵偶海德	fu ling ou hai de	9
+叮咚咚	ding dong dong	9
+寒霜陆龟	han shuang liu gui	9
+冷凝棱镜	leng ning leng jing	9
+热熔棱镜	re rong leng jing	9
+鸣泣战士	ming qi zhan shi	9
+融火虫	rong huo chong	9
+火鬃狼	huo zong lang	9
+阿嗞嗞	a zi zi	9
+通行灯偶	tong xing deng ou	9
+衍射棱镜	yan she leng jing	9
+游弋蝶	you yi die	9
+湮灭棱镜	yan mie leng jing	9
+呼咻咻	hu xiu xiu	9
+幼猿	you yuan	9
+晶螯蝎	jing ao xie	9
+遁地鼠	dun di shu	9
+先锋幼岩	xian feng you yan	9
+裂变幼岩	lie bian you yan	9
+碎獠猪	sui liao zhu	9
+孪面	luan mian	9
+云海列车	yun hai lie che	9
+留声奏者	liu sheng zou zhe	9
+祖渊海触	zu yuan hai chu	9
+西莫斯先生	xi mo si xian sheng	9
+贡多拉	gong duo la	9
+章鱼先生	zhang yu xian sheng	9
+拉里奥	la li ao	9
+浴缸犬	yu gang quan	9
+焙焙	bei bei	9
+高天讯使	gao tian xun shi	9
+弄臣	nong chen	9
+墨丘利机	mo qiu li ji	9
+颂诏节使	song zhao jie shi	9
+流明灯使	liu ming deng shi	9
+饰音歌姬	shi yin ge ji	9
+茜染怀想之花	qian ran huai xiang zhi hua	9
+镜影流电之瞬	jing ying liu dian zhi shun	9
+衔梦照世之心	xian meng zhao shi zhi xin	9
+冥途夜行之灯	ming tu ye xing zhi deng	9
+清邪荡煞之心	qing xie dang sha zhi xin	9
+羽落空尘之歌	yu luo kong chen zhi ge	9
+碎梦亡鬼之魇	sui meng wang gui zhi yan	8
+剪心辑梦之影	jian xin ji meng zhi ying	8
+雪落无声之愿	xue luo wu sheng zhi yuan	8
+听唤语义之愿	ting huan yu yi zhi yuan	8
+斑驳粉饰之沫	ban bo fen shi zhi mo	8
+长路启航之星	chang lu qi hang zhi xing	8
+逆光跃彩之约	ni guang yue cai zhi yue	8
+星构寻辉之环	xing gou xun hui zhi huan	8
+流金溯真之式	liu jin su zhen zhi shi	8
+凝夜白霜	ning ye bai shuang	8
+熔山裂谷	rong shan lie gu	8
+浮星祛暗	fu xing qu an	8
+沉日劫明	chen ri jie ming	8
+啸谷长风	xiao gu chang feng	8
+彻空冥雷	che kong ming lei	8
+不绝余音	bu jue yu yin	8
+轻云出月	qing yun chu yue	8
+隐世回光	yin shi hui guang	8
+凌冽决断之心	ling lie jue duan zhi xin	8
+高天共奏之曲	gao tian gong zou zhi qu	8
+此间永驻之光	ci jian yong zhu zhi guang	8
+幽夜隐匿之帷	you ye yin ni zhi wei	8
+无惧浪涛之勇	wu ju lang tao zhi yong	8
+流云逝尽之空	liu yun shi jin zhi kong	8
+奔狼燎原之焰	ben lang liao yuan zhi yan	8
+愿戴荣光之旅	yuan dai rong guang zhi lv	8
+失序彼岸之梦	shi xu bi an zhi meng	8
+息界同调之律	xi jie tong diao zhi lv	8
+荣斗铸锋之冠	rong dou zhu feng zhi guan	8
+焚羽猎魔之影	fen yu lie mo zhi ying	8
+命理崩毁之弦	ming li beng hui zhi xian	8
+梦魇亚当重锤	meng yan ya dang zhong chui	8
+噬影人喜忧	shi ying ren xi you	8
+噬影人	shi ying ren	8
+噬影人狂喜	shi ying ren kuang xi	8
+噬影人悲戚	shi ying ren bei qi	8
+残星刑锯帽匠	can xing xing ju mao jiang	8
+残星	can xing	8
+刑锯帽匠	xing ju mao jiang	8
+残星餮餍袖匠	can xing tie yan xiu jiang	8
+餮餍袖匠	tie yan xiu jiang	8
+残星扼拊爪匠	can xing e fu zhua jiang	8
+扼拊爪匠	e fu zhua jiang	8
+雷杖流民	lei zhang liu min	8
+执刃流民	zhi ren liu min	8
+鸣式利维亚坦	ming shi li wei ya tan	8
+裁夺者	cai duo zhe	8
+残星深海造匠	can xing shen hai zao jiang	8
+深海造匠	shen hai zao jiang	8
+冥冠角斗家	ming guan jue dou jia	8
+雷冠角斗家	lei guan jue dou jia	8
+凛冠角斗家	lin guan jue dou jia	8
+耀冠角斗家	yao guan jue dou jia	8
+羽冠角斗家	yu guan jue dou jia	8
+炽冠角斗家	chi guan jue dou jia	8
+躁乱戏猿	zao luan xi yuan	8
+嚣风戏猿	xiao feng xi yuan	8
+流放者首领	liu fang zhe shou ling	8
+处刑人	chu xing ren	8
+阿兹兹	a zi zi	8
+残星枭面造匠	can xing xiao mian zao jiang	8
+枭面造匠	xiao mian zao jiang	8
+枪支造匠	qiang zhi zao jiang	8
+残星重锤造匠	can xing zhong chui zao jiang	8
+重锤造匠	zhong chui zao jiang	8
+流放者工匠	liu fang zhe gong jiang	8
+灵魂列车	ling hun lie che	8
+亡魂世界	wang hun shi jie	8
+精神疗愈科	jing shen liao yu ke	8
+梦州地界	meng zhou di jie	8
+二次共鸣	er ci gong ming	8
+梦枢天罗	meng shu tian luo	8
+心钥井	xin yao jing	8
+锦妙锁	jin miao suo	8
+心域	xin yu	8
+禁锁十契	jin suo shi qi	8
+朝月会	chao yue hui	8
+天罗狐影	tian luo hu ying	8
+凌空栈	ling kong zhan	8
+护玄屏	hu xuan ping	8
+异生雾	yi sheng wu	8
+玄元境	xuan yuan jing	8
+文明之匣	wen ming zhi xia	8
+山猫妖	shan mao yao	8
+本命剑意	ben ming jian yi	8
+渐水舵	jian shui duo	8
+宿镜	su jing	8
+归魂互助会	gui hun hu zhu hui	8
+祀声之人	si sheng zhi ren	8
+流息	liu xi	8
+玄翎雀	xuan ling que	8
+云渊之役	yun yuan zhi yi	8
+渊城	yuan cheng	8
+梁鸢	liang yuan	8
+悬天构	xuan tian gou	8
+定玄卫	ding xuan wei	8
+外事府	wai shi fu	8
+后玄骑使	hou xuan qi shi	8
+后玄三骑	hou xuan san qi	8
+咎庭	jiu ting	8
+咎笼	jiu long	8
+歧路司	qi lu si	8
+黯原	an yuan	8
+隧锚	sui mao	8
+灼樱封印	zhuo ying feng yin	8
+换日庆典	huan ri qing dian	8
+学院暗面	xue yuan an mian	8
+折影	zhe ying	8
+密涅瓦宝藏	mi nie wa bao zang	8
+涡心	wo xin	8
+诺维尔再生医药	nuo wei er zai sheng yi yao	8
+日髓	ri sui	8
+雪绒海豹	xue rong hai bao	8
+虚质空间	xu zhi kong jian	8
+天槎空间站	tian cha kong jian zhan	8
+模块架构器	mo kuai jia gou qi	8
+虚质不稳态	xu zhi bu wen tai	8
+隧门	sui men	8
+天空海	tian kong hai	8
+镇抚司	zhen fu si	8
+谛天鉴	di tian jian	8
+心镜	xin jing	8
+法比亚纳	fa bi ya na	8
+异维无音区	yi wei wu yin qu	8
+本兵	ben bing	8
+明庭	ming ting	8
+军策府	jun ce fu	8
+兰台	lan tai	8
+芬莱克一世	fen lai ke yi shi	8
+玄方地界	xuan fang di jie	8
+虚诞虫	xu dan chong	8
+拉贝尔磁带	la bei er ci dai	8
+频录装置	pin lu zhuang zhi	8
+隧者	sui zhe	8
+炉芯	lu xin	8
+联运椎骨	lian yun zhui gu	8
+虚质防壁	xu zhi fang bi	8
+罗伊族	luo yi zu	8
+换日仪式	huan ri yi shi	8
+引日殿	yin ri dian	8
+秘日六席	mi ri liu xi	8
+浮光林	fu guang lin	8
+隧群	sui qun	8
+隧群元件	sui qun yuan jian	8
+昭日者	zhao ri zhe	8
+日灵	ri ling	8
+日树	ri shu	8
+归源之仪	gui yuan zhi yi	8
+拉海洛	la hai luo	8
+黑潮造物	hei chao zao wu	8
+彻地之楔	che de zhi xie	8
+风潮崖	feng chao ya	8
+四方殿	si fang dian	8
+赤林猎场	chi lin lie chang	8
+猎号	lie hao	8
+狭渊	xia yuan	8
+玛涅斯之底	ma nie si zhi di	8
+槲叶勋章	hu ye xun zhang	8
+狩王鹫	shou wang jiu	8
+定向锚	ding xiang mao	8
+锚定界石	mao ding jie shi	8
+往世花平野	wang shi hua ping ye	8
+呓语镇	yi yu zhen	8
+受蚀地	shou shi de	8
+醒真草	xing zhen cao	8
+蚀像	shi xiang	8
+路标刻像	lu biao ke xiang	8
+黄金之歌	huang jin zhi ge	8
+庆典蛋糕	qing dian dan gao	8
+第二索拉	di er suo la	8
+诫令院	jie ling yuan	8
+蜃境	shen jing	8
+安魂乐园	an hun le yuan	8
+拉贝尔曲线	la bei er qu xian	8
+先天型共鸣者	xian tian xing gong ming zhe	8
+突变型共鸣者	tu bian xing gong ming zhe	8
+自然型共鸣者	zi ran xing gong ming zhe	8
+诱导型共鸣者	you dao xing gong ming zhe	8
+声痕	sheng hen	8
+索诺拉	suo nuo la	8
+索拉里斯	suo la li si	8
+海蚀	hai shi	8
+令尹	ling yin	8
+巡尉	xun wei	8
+治安署	zhi an shu	8
+巡宁所	xun ning suo	8
+呜呜物流	wu wu wu liu	8
+翡萨烈	fei sa lie	8
+波蒂维诺堡	bo di wei nuo bao	8
+拉古那	la gu na	8
+水星天	shui xing tian	8
+隐海修会	yin hai xiu hui	8
+莫塔里	mo ta li	8
+贝币	bei bi	8
+英白拉多	ying bai la duo	8
+溯海之鲸	su hai zhi jing	8
+埃弗拉德银行	ai fu la de yin hang	8
+愚人剧团	yu ren ju tuan	8
+泰缇斯	tai ti si	8
+调律者	diao lv zhe	8
+今巡尉	jin xun wei	8
+雷煌拳	lei huang quan	8
+龙须酥	long xu su	8
+今令尹	jin ling yin	8
+佩洛	pei luo	8
+珍奇箱	zhen qi xiang	8
+令尹近卫	ling yin jin wei	8
+玄渺真人	xuan miao zhen ren	8
+今州参事	jin zhou can shi	8
+竞渡会	jing du hui	8
+瑞狮团	rui shi tuan	8
+狮子舞	shi zi wu	8
+狮首	shi shou	8
+风仪拳	feng yi quan	8
+黑街	hei jie	8
+第二次黑潮	di er ci hei chao	8
+踏白	ta bai	8
+忧昙	you tan	8
+噬亡星	shi wang xing	8
+心之集域	xin zhi ji yu	8
+索拉电影院	suo la dian ying yuan	8
+索拉电影节	suo la dian ying jie	8
+梦魇残象	meng yan can xiang	8
+黑色守门人	hei se shou men ren	8
+白色守门人	bai se shou men ren	8
+深水层	shen shui ceng	8
+大角斗赛	da jue dou sai	8
+鹫巢石城	jiu chao shi cheng	8
+饮心	yin xin	8
+谕女	yu nv	8
+梦州	meng zhou	8
+涨潮期	zhang chao qi	8
+荣耀之间	rong yao zhi jian	8
+潮蚀	chao shi	8
+玛尔斯工业	ma er si gong ye	8
+声骸角斗	sheng hai jue dou	8
+古英雄铠	gu ying xiong kai	8
+卡庇托山	ka bi tuo shan	8
+守护兽声骸	shou hu shou sheng hai	8
+西尔瓦家	xi er wa jia	8
+黑潮云	hei chao yun	8
+崖港	ya gang	8
+莉莉贝	li li bei	8
+隐海试验场	yin hai shi yan chang	8
+失亡彼岸	shi wang bi an	8
+声骸培育舱	sheng hai pei yu cang	8
+溯洄雨	su hui yu	8
+彼世	bi shi	8
+鸣式宝石	ming shi bao shi	8
+桑古伊斯狩原	sang gu yi si shou yuan	8
+虹音塔	hong yin ta	8
+余念	yu nian	8
+虹晶	hong jing	8
+星炬学院	xing ju xue yuan	8
+虚质磁暴	xu zhi ci bao	8
+深空联合	shen kong lian he	8
+迷途波仔	mi tu bo zai	8
+苇原	wei yuan	8
+埃弗拉德金库	ai fu la de jin ku	8
+氤柔水境	yin rou shui jing	8
+起源信标	qi yuan xin biao	8
+公共声骸	gong gong sheng hai	8
+翡萨烈家族	fei sa lie jia zu	8
+莫塔里家族	mo ta li jia zu	8
+拉古那城	la gu na cheng	8
+稳定锚	wen ding mao	8
+调律	diao lv	8
+黑海岸机器人	hei hai an ji qi ren	8
+泰缇斯系统	tai ti si xi tong	8
+玄幽东岳	xuan you dong yue	8
+落渊南丘	luo yuan nan qiu	8
+方擎西峰	fang qing xi feng	8
+玄方城	xuan fang cheng	8
+罗伊冰原	luo yi bing yuan	8
+恒黯之原	heng an zhi yuan	8
+寂静断崖	ji jing duan ya	8
+封存地	feng cun de	8
+落日堤屿	luo ri di yu	8
+冰原地表	bing yuan di biao	8
+覆海原	fu hai yuan	8
+元林遗址	yuan lin yi zhi	8
+盲望之塌	mang wang zhi ta	8
+加拉尔冠阶	jia la er guan jie	8
+冰原运输港	bing yuan yun shu gang	8
+巨目远野	ju mu yuan ye	8
+隐喙深腹	yin hui shen fu	8
+复生丘原	fu sheng qiu yuan	8
+陷足流川	xian zu liu chuan	8
+牙列石壑	ya lie shi he	8
+蚀刻平原	shi ke ping yuan	8
+七丘	qi qiu	8
+贝奥海域	bei ao hai yu	8
+阿维纽林	a wei niu lin	8
+下层金库	xia ceng jin ku	8
+黎乔利群岛	li qiao li qun dao	8
+狄萨莱海脊	di sa lai hai ji	8
+槲生半岛	hu sheng ban dao	8
+拂风水畔	bi feng shui pan	8
+赞悼圣迹	zan dao sheng ji	8
+悲叹墓岛	bei tan mu dao	8
+泰缇斯之底	tai ti si zhi di	8
+黑海岸群岛	hei hai an qun dao	8
+乘霄山	cheng xiao shan	8
+虎口山脉	hu kou shan mai	8
+怨鸟泽	yuan niao ze	8
+北落野	bei luo ye	8
+无明湾	wu ming wan	8
+无光之森	wu guang zhi sen	8
+归墟港市	gui xu gang shi	8
+荒石高地	huang shi gao di	8
+中曲台地	zhong qu tai di	8
+今州城	jin zhou cheng	8
+云陵谷	yun ling gu	8
+演轮残蜕	yan lun can tui	8
+赝仙的嗟叹	yan xian de jie tan	8
+天衢琉璃之心	tian qu liu li zhi xin	8
+孤焰酬义	gu yan chou yi	8
+全频机傀枢芯	quan pin ji kui shu xin	8
+高频机傀枢芯	gao pin ji kui shu xin	8
+中频机傀枢芯	zhong pin ji kui shu xin	8
+低频机傀枢芯	di pin ji kui shu xin	8
+梦魇烬枢	meng yan jin shu	8
+质问的我们	zhi wen de wo men	8
+忆中沉金	yi zhong chen jin	8
+我们的选择	wo men de xuan ze	8
+频整器	pin zheng qi	8
+回音聚燃体	hui yin ju ran ti	8
+残响聚燃体	can xiang ju ran ti	8
+余音聚燃体	yu yin ju ran ti	8
+缺损聚燃体	que sun ju ran ti	8
+全频海蚀碎晶	quan pin hai shi sui jing	8
+高频海蚀碎晶	gao pin hai shi sui jing	8
+中频海蚀碎晶	zhong pin hai shi sui jing	8
+低频海蚀碎晶	di pin hai shi sui jing	8
+如歌的弦线	ru ge de xian xian	8
+凝固的弦线	ning gu de xian xian	8
+断续的弦线	duan xu de xian xian	8
+拼凑的弦线	pin cou de xian xian	8
+全频切削晶块	quan pin qie xiao jing kuai	8
+高频切削晶块	gao pin qie xiao jing kuai	8
+中频切削晶块	zhong pin qie xiao jing kuai	8
+低频切削晶块	di pin qie xiao jing kuai	8
+叠翼偏振体	die yi pian zhen ti	8
+多翼偏振体	duo yi pian zhen ti	8
+单翼偏振体	dan yi pian zhen ti	8
+残翼偏振体	can yi pian zhen ti	8
+完整隧体绳链	wan zheng sui ti sheng lian	8
+微损隧体绳链	wei sun sui ti sheng lian	8
+残旧隧体绳链	can jiu sui ti sheng lian	8
+破损隧体绳链	po sun sui ti sheng lian	8
+全频锐棱声核	quan pin rui leng sheng he	8
+高频锐棱声核	gao pin rui leng sheng he	8
+中频锐棱声核	zhong pin rui leng sheng he	8
+低频锐棱声核	di pin rui leng sheng he	8
+全频隧花声核	quan pin sui hua sheng he	8
+高频隧花声核	gao pin sui hua sheng he	8
+中频隧花声核	zhong pin sui hua sheng he	8
+低频隧花声核	di pin sui hua sheng he	8
+不熄的裁决	bu xi de cai jue	8
+觊日者的指尖	ji ri zhe de zhi jian	8
+深洋的咒诅	shen yang de zhou zu	8
+群儡的秽冕	qun lei de hui mian	8
+深海余蚀	shen hai yu shi	8
+箴言与谎言	zhen yan yu huang yan	8
+不朽荣耀	bu xiu rong yao	8
+鸢尾盛开之日	yuan wei sheng kai zhi ri	8
+冥扉的欢觑	ming fei de huan qu	8
+焚磷厄骨	fen lin e gu	8
+白金机心	bai jin ji xin	8
+涤罪音螺	di zui yin luo	8
+幽囚拓扑	you qiu tuo pu	8
+无妄之羽	wu wang zhi yu	8
+碑趺古钟	bei fu gu zhong	8
+不息坏灭	bu xi huai mie	8
+岁时之角刃	sui shi zhi jiao ren	8
+纷争声核	fen zheng sheng he	8
+销金之翎	xiao jin zhi ling	8
+霍闪声核	huo shan sheng he	8
+隐雷声核	yin lei sheng he	8
+哀歌声核	ai ge sheng he	8
+怒号声核	nu hao sheng he	8
+呼啸岩拳	hu xiao yan quan	8
+留音声核	liu yin sheng he	8
+群孽异核	qun nie yi he	8
+神秘密码	shen mi mi ma	8
+全频潮蚀帆核	quan pin chao shi fan he	8
+高频潮蚀帆核	gao pin chao shi fan he	8
+中频潮蚀帆核	zhong pin chao shi fan he	8
+低频潮蚀帆核	di pin chao shi fan he	8
+全频聚方声核	quan pin ju fang sheng he	8
+高频聚方声核	gao pin ju fang sheng he	8
+中频聚方声核	zhong pin ju fang sheng he	8
+低频聚方声核	di pin ju fang sheng he	8
+癫狂面罩	dian kuang mian zhao	8
+扭曲面罩	niu qu mian zhao	8
+侵蚀面罩	qin shi mian zhao	8
+压抑面罩	ya yi mian zhao	8
+特制镣环	te zhi liao huan	8
+改造镣环	gai zao liao huan	8
+基准镣环	ji zhun liao huan	8
+简陋镣环	jian lou liao huan	8
+全频啸叫声核	quan pin xiao jiao sheng he	8
+高频啸叫声核	gao pin xiao jiao sheng he	8
+中频啸叫声核	zhong pin xiao jiao sheng he	8
+低频啸叫声核	di pin xiao jiao sheng he	8
+全频呓语声核	quan pin yi yu sheng he	8
+高频呓语声核	gao pin yi yu sheng he	8
+中频呓语声核	zhong pin yi yu sheng he	8
+低频呓语声核	di pin yi yu sheng he	8
+声律花蕾	sheng lv hua lei	8
+声律新叶	sheng lv xin ye	8
+声律萌芽	sheng lv meng ya	8
+声律种核	sheng lv zhong he	8
+急板涡流	ji ban wo liu	8
+行板涡流	xing ban wo liu	8
+柔板涡流	rou ban wo liu	8
+慢板涡流	man ban wo liu	8
+高纯晶化燃素	gao chun jing hua ran su	8
+精馏晶化燃素	jing liu jing hua ran su	8
+粗萃晶化燃素	cu cui jing hua ran su	8
+含杂晶化燃素	han za jing hua ran su	8
+异构金属液滴	yi gou jin shu ye di	8
+极化金属液滴	ji hua jin shu ye di	8
+活性金属液滴	huo xing jin shu ye di	8
+惰性金属液滴	duo xing jin shu ye di	8
+特级能源核心	te ji neng yuan he xin	8
+高级能源核心	gao ji neng yuan he xin	8
+中级能源核心	zhong ji neng yuan he xin	8
+初级能源核心	chu ji neng yuan he xin	8
+特级共鸣促剂	te ji gong ming cu ji	8
+高级共鸣促剂	gao ji gong ming cu ji	8
+中级共鸣促剂	zhong ji gong ming cu ji	8
+初级共鸣促剂	chu ji gong ming cu ji	8
+特级密音筒	te ji mi yin tong	8
+高级密音筒	gao ji mi yin tong	8
+中级密音筒	zhong ji mi yin tong	8
+初级密音筒	chu ji mi yin tong	8
+调频仪	tiao pin yi	8
+特级调谐器	te ji tiao xie qi	8
+高级调谐器	gao ji tiao xie qi	8
+中级调谐器	zhong ji tiao xie qi	8
+绮梦百合	qi meng bai he	8
+盛放衍世千瓣	cheng fang yan shi qian ban	8
+初绽衍世千瓣	chu zhan yan shi qian ban	8
+含苞衍世千瓣	han bao yan shi qian ban	7
+瘴痕残株	zhang hen can zhu	7
+倾念华	qing nian hua	7
+再生之蕊	zai sheng zhi rui	7
+无主的梁鸢	wu zhu de liang yuan	7
+玟华璧	wen hua bi	7
+叶中匠	ye zhong jiang	7
+洄音石	hui yin shi	7
+六合瑛	liu he ying	7
+登青云	deng qing yun	7
+未琢玉	wei zhuo yu	7
+白刃繁	bai ren fan	7
+游霞惊梦	you xia jing meng	7
+栖云翼	qi yun yi	7
+往昔幻梦	wang xi huan meng	7
+折光果	zhe guang guo	7
+赤铃兰	chi ling lan	7
+雪抚绒	xue fu rong	7
+时苔茧	shi tai jian	7
+星陨铁	xing yun tie	7
+狐尾蒲藻	hu wei pu zao	7
+寒地星苔	han di xing tai	7
+须轮的青实	xu lun de qing shi	7
+终声残卷	zhong sheng can juan	7
+悬仪芯源	xuan yi xin yuan	7
+超缩基岩	chao suo ji yan	7
+械晶石	xie jing shi	7
+衍光石矿	yan guang shi kuang	7
+白蜡蛛蛛网	bai la zhu zhu wang	7
+螺算石母	luo suan shi mu	7
+霜信花	shuang xin hua	7
+双子蕈星	shuang zi xun xing	7
+玉化木	yu hua mu	7
+襁褓岩绒	qiang bao yan rong	7
+蕨团蕨	jue tuan jue	7
+黄昏蜜罐	huang hun mi guan	7
+长夏花	zhang xia hua	7
+狩天鹫羽	shou tian jiu yu	7
+蓝斑巨鱼	lan ban ju yu	7
+丰盛的晚餐	feng sheng de wan can	7
+烙金银杏	lao jin yin xing	7
+缚誓之核	fu shi zhi he	7
+辉光金盏	hui guang jin zhan	7
+见月花	jian yue hua	7
+石蔷薇	shi qiang wei	7
+暗渊引灯	an yuan yin deng	7
+海浮棘	hai fu ji	7
+扁竹花	bian zhu hua	7
+血叶荚蒾	xue ye jia mi	7
+栎木果	yue mu guo	7
+盐海珀	yan hai po	7
+礼花蒴	li hua shuo	7
+剑菖蒲	jian chang pu	7
+垂青橄榄	chui qing gan lan	7
+青枝果	qing zhi guo	7
+日冕菊	ri mian ju	7
+云凝乳香	yun ning ru xiang	7
+铛铛蟹	cheng cheng xie	7
+毒莴裙藻	du wo qun zao	7
+海兔肉	hai tu rou	7
+桂叶	gui ye	7
+桂实	gui shi	7
+盾金龟	dun jin gui	7
+窃金指爪	qie jin zhi zhao	7
+兽毛	shou mao	7
+愚惑金	yu huo jin	7
+云母釉岩	yun mu you yan	7
+暂星	zan xing	7
+伪贝母	wei bei mu	7
+龙萤石	long ying shi	7
+银雪莲	yin xue lian	7
+雀翎果	que ling guo	7
+龙吐珠	long tu zhu	7
+制式武器铸材	zhi shi wu qi zhu cai	7
+金装特级香油	jin zhuang te ji xiang you	7
+特级香油	te ji xiang you	7
+强效稳定液	qiang xiao wen ding ye	7
+稳定液	wen ding ye	7
+强效催化液	qiang xiao cui hua ye	7
+催化液	cui hua ye	7
+基液	ji ye	7
+地涌莲	de yong lian	7
+金阳凤	jin yang feng	7
+妙弋花	miao yi hua	7
+傲寒钟	ao han zhong	7
+紫珊瑚	zi shan hu	7
+声匣七丘	sheng xia qi qiu	7
+声匣	sheng xia	7
+声匣拉古那	sheng xia la gu na	7
+定风铎	ding feng duo	7
+库卡斯卡带	ku ka si ka dai	7
+木莲	mu lian	7
+夜息香	ye xi xiang	7
+鸳鸯花	yuan yang hua	7
+香苏	xiang su	7
+清芬草	qing fen cao	7
+香柠草	xiang ning cao	7
+金铃子	jin ling zi	7
+花蕈	hua xun	7
+伞下客	san xia ke	7
+菱果	ling guo	7
+兽肉	shou rou	7
+云露	yun lou	7
+蚀夜幽兰	shi ye you lan	7
+水灯花	shui deng hua	7
+地丁堇	di ding jin	7
+崖仙子	ya xian zi	7
+锦色贝	jin se bei	7
+雨声蜗	yu sheng wo	7
+龙衔珠	long xian zhu	7
+莲实	lian shi	7
+月藻	yue zao	7
+银环蜥	yin huan xi	7
+蓝棘蜥	lan ji xi	7
+青竹蜥	qing zhu xi	7
+黑纹蛙	hei wen wa	7
+金背蛙	jin bei wa	7
+隐火蜕	yin huo tui	7
+金环蜓	jin huan ting	7
+叶翅蛉	ye chi ling	7
+蓝羽蝶	lan yu die	7
+赤羽蝶	chi yu die	7
+霄凤蝶	xiao feng die	7
+植珀	zhi po	7
+紫晶簇	zi jing cu	7
+辉萤石	hui ying shi	7
+红针晶簇	hong zhen jing cu	7
+脆脆百合	cui cui bai he	7
+华亭旧忆	hua ting jiu yi	7
+盈青阙	ying qing que	7
+锦上霜月	jin shang shuang yue	7
+梦州醋鲙	meng zhou cu kuai	7
+怀念厨仙菜	huai nian chu xian cai	7
+青云鲞	qing yun xiang	7
+琼玉衔金	qiong yu xian jin	7
+锦霞珠	jin xia zhu	7
+掌味天下	zhang wei tian xia	7
+爆三珍	bao san zhen	7
+美味的秘法	mei wei de mi fa	7
+玉脂清醴	yu zhi qing li	7
+煎玉翡翠汤	jian yu fei cui tang	7
+火方玉碎	huo fang yu sui	7
+满轮映雪	man lun ying xue	7
+客途秋忆	ke tu qiu yi	7
+蟹烧鱼	xie shao yu	7
+热烈清晨	re lie qing chen	7
+大卫马丁内斯	da wei ma ding nei si	7
+夺目甜蜜	duo mu tian mi	7
+袋装红豆布丁	dai zhuang hong dou bu ding	7
+星星喀拉	xing xing ka la	7
+炉边双熏暖锅	lu bian shuang xun nuan guo	7
+超级豹风雪	chao ji bao feng xue	7
+热熔干涉混悬液	re rong gan she hun xuan ye	7
+气动干涉混悬液	qi dong gan she hun xuan ye	7
+导电干涉混悬液	dao dian gan she hun xuan ye	7
+冷凝干涉混悬液	leng ning gan she hun xuan ye	7
+衍射干涉混悬液	yan she gan she hun xuan ye	7
+湮灭干涉混悬液	yan mie gan she hun xuan ye	7
+炫彩妙妙杯面	xuan cai miao miao bei mian	7
+罐装效率	guan zhuang xiao lv	7
+午夜妙妙杯面	wu ye miao miao bei mian	7
+浓香熏肉烩炖	nong xiang xun rou hui dun	7
+罐装惊喜	guan zhuang jing xi	7
+速醒能量补充胶	su xing neng liang bu chong jiao	7
+全营养嘻嘻果冻	quan ying yang xi xi guo dong	7
+喀拉喀拉	ka la ka la	7
+烤蕨团蕨	kao jue tuan jue	7
+蜜罐果酱	mi guan guo jiang	7
+松针苏打	song zhen su da	7
+岩绒沙拉	yan rong sha la	7
+生拌化石鳍	sheng ban hua shi qi	7
+鱼丝汤	yu si tang	7
+香柠寿喜锅	xiang ning shou xi guo	7
+香柠炖肉	xiang ning dun rou	6
+酿肉豆腐	niang rou dou fu	6
+重州麻辣豆腐	zhong zhou ma la dou fu	6
+油辣豆腐	you la dou fu	6
+暗渊溶剂	an yuan rong ji	6
+甜渍橄榄	tian zi gan lan	6
+云凝月桂虾	yun ning yue gui xia	6
+酿渍橄榄	niang zi gan lan	6
+甘叶分瓣面包	gan ye fen ban mian bao	6
+分瓣面包	fen ban mian bao	6
+红醋栗果饼	hong cu li guo bing	6
+流浪骑士之作	liu lang qi shi zhi zuo	6
+荣耀烤肉套餐	rong yao kao rou tao can	6
+盐海爆爆康	yan hai bao bao kang	6
+快乐伙伴	kuai le huo ban	6
+扁竹花花片	bian zhu hua hua pian	6
+特浓奶昔刨冰	te nong nai xi bao bing	6
+沙丁布卡	sha ding bu ka	6
+栎木蜜饼	li mu mi bing	6
+烩面面包	hui mian mian bao	6
+什锦肉酱焗面	shi jin rou jiang ju mian	6
+秘制帕尼尼	mi zhi pa ni ni	6
+纯真烈度	chun zhen lie du	6
+一小块披萨	yi xiao kuai pi sa	6
+黎乔利盐焗鱼	li qiao li yan ju yu	6
+酒炖章鱼蛤	jiu dun zhang yu ha	6
+大满贯披萨	da man guan pi sa	6
+橘调浓缩	ju diao nong suo	6
+多球冰激凌	duo qiu bing ji ling	6
+剧团烈度	ju tuan lie du	6
+怪味铛铛蟹	guai wei cheng cheng xie	6
+棍子面包	gun zi mian bao	6
+云凝肉酱烩面	yun ning rou jiang hui mian	6
+青枝月桂沙拉	qing zhi yue gui sha la	6
+拉古那浓缩咖啡	la gu na nong suo ka fei	6
+每日一样帕尼尼	mei ri yi yang pa ni ni	6
+玛格烈特牛排	ma ge lie te niu pai	6
+三球冰激凌	san qiu bing ji ling	6
+热海皇梨披萨	re hai huang li pi sa	6
+传统窑炉披萨	chuan tong yao lu pi sa	6
+蜜露果酒	mi lu guo jiu	6
+热熔阻抗喷雾	re rong zu kang pen wu	6
+气动阻抗喷雾	qi dong zu kang pen wu	6
+导电阻抗喷雾	dao dian zu kang pen wu	6
+冷凝阻抗喷雾	leng ning zu kang pen wu	6
+衍射阻抗喷雾	yan she zu kang pen wu	6
+湮灭阻抗喷雾	yan mie zu kang pen wu	6
+冻葡果茶	dong pu guo cha	6
+越州辣肉粉	yue zhou la rou fen	6
+雪烩浓汤	xue hui nong tang	6
+海岸浓汤	hai an nong tang	6
+霜花小饼	shuang hua xiao bing	6
+鸳花饼	yuan hua bing	6
+月酿圆子	yue niang yuan zi	6
+团圆饼	tuan yuan bing	6
+乡月饮	xiang yue yin	6
+糖心锅盔	tang xin guo kui	6
+青蔬蛋饼	qing shu dan bing	6
+炽翎辣肉	chi ling la rou	6
+雀翎辣肉	que ling la rou	6
+迎春酥	ying chun su	6
+雪莲酥	xue lian su	6
+每日清茶	mei ri qing cha	6
+今州烤串	jin zhou kao chuan	6
+凉拌香苏	liang ban xiang su	6
+红油手撕鸡	hong you shou si ji	6
+清芬茶	qing fen cha	6
+戍边粮	shu bian liang	6
+舒云秘制凉茶	shu yun mi zhi liang cha	6
+香汁鸡	xiang zhi ji	6
+辛香肉片	xin xiang rou pian	6
+小龙包	xiao long bao	6
+铁铲花蕈	tie chan hua xun	6
+今州烩	jin zhou hui	6
+拔丝菱果	ba si ling guo	6
+潮饼	chao bing	6
+碎金饭	sui jin fan	6
+清芬鱼汤	qing fen yu tang	6
+清葛粥	qing ge zhou	6
+星星酥	xing xing su	5
+喜凌茶	xi ling cha	5
+冬云菱果粥	dong yun ling guo zhou	5
+脆皮烧鸽	cui pi shao ge	5
+今州冒菜	jin zhou mao cai	5
+森栖锅	sen qi guo	5
+观剧搭档	guan ju da dang	5
+冰镇香苏	bing zhen xiang su	5
+云顶龙须酥	yun ding long xu su	5
+能量饼干	neng liang bing gan	5
+剔透玲珑包	ti tou ling long bao	5
+昨日今州	zuo ri jin zhou	5
+蓬蓬烘蛋	peng peng hong dan	5
+灿金炒饭	can jin chao fan	5
+眠花粥	mian hua zhou	5
+咩咩酥	mie mie su	5
+雾茗	wu ming	5
+金银莲子羹	jin yin lian zi geng	5
+果木烟熏鸽	guo mu yan xun ge	5
+冠军冒菜	guan jun mao cai	5
+绿野锅	lv ye guo	5
+热熔防护喷雾	re rong fang hu pen wu	5
+气动防护喷雾	qi dong fang hu pen wu	5
+导电防护喷雾	dao dian fang hu pen wu	5
+冷凝防护喷雾	leng ning fang hu pen wu	5
+衍射防护喷雾	yan she fang hu pen wu	5
+湮灭防护喷雾	yan mie fang hu pen wu	5
+热熔双联合剂	re rong shuang lian he ji	5
+气动双联合剂	qi dong shuang lian he ji	5
+导电双联合剂	dao dian shuang lian he ji	5
+冷凝双联合剂	leng ning shuang lian he ji	5
+衍射双联合剂	yan she shuang lian he ji	4
+湮灭双联合剂	yan mie shuang lian he ji	4
+初级复苏吸雾	chu ji fu su xi wu	4
+中级复苏吸雾	zhong ji fu su xi wu	4
+高级复苏吸雾	gao ji fu su xi wu	4
+特级复苏吸雾	te ji fu su xi wu	4
+初级营养块	chu ji ying yang kuai	4
+中级营养块	zhong ji ying yang kuai	4
+高级营养块	gao ji ying yang kuai	4
+特级营养块	te ji ying yang kuai	4
+初级能量袋	chu ji neng liang dai	4
+中级能量袋	zhong ji neng liang dai	4
+高级能量袋	gao ji neng liang dai	4
+特级能量袋	te ji neng liang dai	4
+训练师溶剂	xun lian shi rong ji	3
+超音速溶剂	chao yin su rong ji	3
+弦乐溶剂	xian yue rong ji	3
+鼓手溶剂	gu shou rong ji	3
+撞金合剂	zhuang jin he ji	3
+划音合剂	hua yin he ji	3
+激声合剂	ji sheng he ji	2
+强心合剂	qiang xin he ji	2

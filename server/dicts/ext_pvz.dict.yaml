@@ -2,15 +2,17 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_pvz
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
+植物大战僵尸	zhi wu da zhan jiang shi	9
 豌豆射手	wan dou she shou	9
 樱桃炸弹	ying tao zha dan	9
 土豆地雷	tu dou di lei	9
 寒冰射手	han bing she shou	9
 双发射手	shuang fa she shou	9
 阳光菇	yang guang gu	9
+大喷菇	da pen gu	9
 墓碑吞噬者	mu bei tun shi zhe	9
 魅惑菇	mei huo gu	9
 毁灭菇	hui mie gu	9

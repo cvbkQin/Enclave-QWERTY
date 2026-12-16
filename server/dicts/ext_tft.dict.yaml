@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_tft
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 金铲铲之战	jin chan chan zhi zhan	9
@@ -13,14 +13,17 @@ sort: by_weight
 搜牌	sou pai	8
 慢升	man sheng	8
 锁店	suo dian	8
+金铲铲	jin chan chan	8
 金锅锅	jin guo guo	8
 小小英雄	xiao xiao ying xiong	8
 装备合成	zhuang bei he cheng	8
+反曲之弓	fan qu zhi gong	7
 无用大棒	wu yong da bang	7
 负极斗篷	fu ji dou peng	7
 巨人腰带	ju ren yao dai	7
 鬼索的狂暴之刃	gui suo de kuang bao zhi ren	7
 无尽之刃	wu jin zhi ren	7
+珠光护手	zhu guang hu shou	6
 灭世者的死亡之帽	mie shi zhe de si wang zhi mao	6
 狂徒铠甲	kuang tu kai jia	6
 石像鬼石板甲	shi xiang gui shi ban jia	6

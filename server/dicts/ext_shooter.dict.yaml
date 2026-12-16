@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_shooter
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 穿越火线	chuan yue huo xian	9
@@ -15,10 +15,13 @@ sort: by_weight
 挑战模式	tiao zhan mo shi	8
 生化幽灵	sheng hua you ling	8
 黑色城镇	hei se cheng zhen	8
+供电所	gong dian suo	8
 卫星基地	wei xing ji di	8
 新年广场	xin nian guang chang	8
 炙热沙城	zhi re sha cheng	7
 炼狱小镇	lian yu xiao zhen	7
+核子危机	he zi wei ji	7
+远古遗迹	yuan gu yi ji	6
 殒命大厦	yun ming da sha	6
 死亡游乐园	si wang you le yuan	6
 列车停放站	lie che ting fang zhan	6

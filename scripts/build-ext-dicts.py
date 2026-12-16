@@ -31,6 +31,7 @@ builtinUpdates（内置词库的服务器版，放在 builtin/ 下；不能放�
 import bisect
 import functools
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -69,6 +70,10 @@ ONLINE = [
     ("car", "thuocl", "THUOCL_car.txt"),
     ("animal", "thuocl", "THUOCL_animal.txt"),
     ("renwu", "wikidata", "renwu.tsv"),
+    # 公司和品牌、产品和应用（用户 12-16）：Wikidata 中文名（CC0）加自己整理的短表 pinpai.txt、chanpin.txt，
+    # 由 scripts/fetch-wikidata-brands.py 合成 tsv、标好拼音。
+    ("pinpai", "wikidata", "pinpai.tsv"),
+    ("chanpin", "wikidata", "chanpin.tsv"),
     ("osm", "osm", "osm.tsv"),
     # 网红餐厅和打卡地：自己整理的短表（scripts/ext-dicts/daka.txt），05 审过；变得快，放在线词库随时补。
     ("daka", "self", "daka.txt"),
@@ -170,6 +175,8 @@ ONLINE_NAMES = {
     "poem": {"zh": "诗词", "en": "Poetry", "ja": "詩詞"},
     "lishimingren": {"zh": "历史名人", "en": "Historical figures", "ja": "歴史上の人物"},
     "renwu": {"zh": "名人", "en": "Famous people", "ja": "著名人"},
+    "pinpai": {"zh": "品牌与公司", "en": "Brands & companies", "ja": "ブランドと企業"},
+    "chanpin": {"zh": "产品与应用", "en": "Products & apps", "ja": "製品とアプリ"},
     "osm": {"zh": "海外餐厅", "en": "Restaurants abroad", "ja": "海外のレストラン"},
     "daka": {"zh": "网红打卡", "en": "Trending spots", "ja": "話題のスポット"},
     "food": {"zh": "饮食", "en": "Food", "ja": "飲食"},
@@ -260,21 +267,42 @@ ONLINE_NAMES = {
     "gacha2": {"zh": "二次元手游", "en": "Anime-style mobile games", "ja": "アニメ風モバイルゲーム"},
     "delta": {"zh": "三角洲行动", "en": "Delta Force", "ja": "Delta Force"},
 }
-# 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
-GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-                  "en": "Names from the NBS Statistical Classification of Products (2010)",
-                  "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"}
-ONLINE_SUMMARIES = {
-    **{pack: GONGYE_SUMMARY for pack in ONLINE_NAMES if pack.startswith("gongye_")},
-    "yaoxie": {"zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
-               "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
-               "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"},
-    "huaxue": {"zh": "名称来自 Wikidata 的化合物中文名",
-               "en": "Chinese compound names from Wikidata",
-               "ja": "名称は Wikidata の化合物の中国語名から"},
+# 「收什么」一句（App 列表里词数后面那句、详情页；02 词库页改版 design/dict-page/说明.md，12-16）：短话说清这个词库收什么。
+# 来源和目录版本（05 要求写明）不再放这句里，在详情页的来源说明（family note、许可页「政府公开目录」一条）和词库文件头里。
+def _s(zh, en, ja):
+    return {"zh": zh, "en": en, "ja": ja}
+
+
+GONGYE_SUMMARIES = {
+    "gongye_dianqi": _s("发电输电设备、电工器材、家用电器", "Power equipment, electrical parts and home appliances", "発電・送電設備、電気部品、家電"),
+    "gongye_jixie": _s("机床、工程机械、通用设备、金属制品", "Machine tools, construction machinery, general equipment and metal goods", "工作機械、建設機械、汎用設備、金属製品"),
+    "gongye_dianzi": _s("通信设备、计算机、电子元件、仪器仪表", "Telecom equipment, computers, electronic parts and instruments", "通信機器、コンピューター、電子部品、計器"),
+    "gongye_huagong": _s("化工原料、化纤、橡胶、塑料", "Chemical raw materials, synthetic fibers, rubber and plastics", "化学原料、化学繊維、ゴム、プラスチック"),
+    "gongye_yejin": _s("矿产、建材、钢铁、有色金属", "Minerals, building materials, steel and nonferrous metals", "鉱産物、建材、鉄鋼、非鉄金属"),
+    "gongye_qinggong": _s("食品加工、纺织服装、家具、纸品、文体用品", "Processed food, textiles, furniture, paper, stationery and sporting goods", "加工食品、繊維・衣料、家具、紙製品、文具・スポーツ用品"),
+    "gongye_nonglin": _s("农作物、林产品、牲畜家禽、水产", "Crops, forest products, livestock and aquatic products", "農作物、林産物、家畜、水産物"),
 }
+ONLINE_SUMMARIES = {
+    **GONGYE_SUMMARIES,
+    "medical": _s("疾病、药物、检查和人体部位", "Diseases, drugs, medical tests and body parts", "病名、薬、検査、体の部位"),
+    "law": _s("法律法规名和法律术语", "Names of laws and legal terms", "法令名と法律用語"),
+    "poem": _s("古诗词名句和诗题", "Famous lines and titles of classical poems", "漢詩の名句と題名"),
+    "lishimingren": _s("帝王、名臣、文人等历史人物", "Emperors, statesmen, writers and other historical figures", "皇帝、名臣、文人など歴史上の人物"),
+    "food": _s("菜名、小吃、食材和调料", "Dishes, snacks, ingredients and seasonings", "料理、軽食、食材、調味料"),
+    "car": _s("汽车品牌、车型和汽车用语", "Car brands, models and car terms", "自動車ブランド、車種、自動車用語"),
+    "animal": _s("动物和宠物名", "Animals and pets", "動物とペットの名前"),
+    "renwu": _s("明星、运动员、科学家等古今中外名人", "Celebrities, athletes, scientists and other famous people", "芸能人、スポーツ選手、科学者など古今東西の著名人"),
+    "osm": _s("新加坡、日本、马来西亚等地的餐厅和咖啡馆", "Restaurants and cafés in Singapore, Japan, Malaysia and nearby", "シンガポール、日本、マレーシアなどのレストランとカフェ"),
+    "daka": _s("网红餐厅和打卡地", "Trending restaurants and photo spots", "話題のレストランと映えスポット"),
+    "yaoxie": _s("医保药品、医疗器械", "Reimbursed drugs and medical devices", "保険収載の医薬品、医療機器"),
+    "huaxue": _s("化合物中文名", "Chinese names of compounds", "化合物の中国語名"),
+    "pinpai": _s("公司、品牌、上市公司的中文名和简称", "Chinese names of companies, brands and listed firms", "企業、ブランド、上場企業の中国語名と略称"),
+    "chanpin": _s("车型、手机、App、软件和热门商品", "Car models, phones, apps, software and popular goods", "車種、スマホ、アプリ、ソフト、人気商品"),
+}
+assert set(ONLINE_SUMMARIES) <= set(ONLINE_NAMES)
 # 热门词库页分组（T109，design/dict-groups/说明.md「分组从哪来」）：common 常用、pop 明星和热梗、game 游戏、industry 行业，没写的算常用。
-GROUP_OF = {"renwu": "pop", "daka": "pop",
+# brand 品牌和产品（02 词库页改版 design/dict-page/说明.md，12-16）：老版本 App 不认识的 group 按常用排。
+GROUP_OF = {"renwu": "pop", "daka": "pop", "pinpai": "brand", "chanpin": "brand",
             "medical": "industry", "law": "industry", "yaoxie": "industry", "huaxue": "industry"}
 # 收进二级页的：同一个 family 在首页合成一行。名字和二级页底下那句灰字放清单顶层 families。
 FAMILIES = {
@@ -291,7 +319,7 @@ FAMILIES = {
 # 每项：平台、搜索用的简称和合进来的游戏名、收什么。hot 热门、general 通用（不分平台）、mobile 手机、pc 电脑、steam、console 主机、retro 小游戏和怀旧。
 GAME_INFO = [
     ("starrail", "hot", "星铁 崩铁 星穹铁道", "角色、光锥、遗器、敌人、地点"),
-    ("gamenames", "general", "游戏 游戏名字", "几百款游戏的中文名"),
+    ("gamenames", "general", "游戏 游戏名字", "几千款游戏的中文名"),
     ("sanguo", "general", "三国 三国志 三国演义", "三国人物"),
     ("qipai", "general", "斗地主 麻将 象棋 围棋", "棋类、牌类的说法"),
     ("gameterms", "general", "术语 黑话", "排位、副本、抽卡这些玩家常用说法"),
@@ -369,6 +397,8 @@ GAME_PLATFORMS = ("hot", "general", "mobile", "pc", "steam", "console", "retro")
 # 热门里的游戏第二行先写在哪些平台上玩（「手机、电脑 · 约 3,000 词」）：清单里写 platforms。
 HOT_PLATFORMS = {"starrail": ["mobile", "pc"]}
 GAME_SUMMARY_FALLBACK = {"en": "Names from the game", "ja": "ゲーム内の名前"}
+# 不是「游戏里的名字」的游戏词库，英日文单独写（12-16 05 审核意见第六节）。
+GAME_SUMMARY_EN_JA = {"gamenames": {"en": "Chinese names of thousands of games", "ja": "数千本のゲームの中国語名"}}
 # 只收了游戏名的游戏（scripts/ext-dicts/game-titles.tsv）：游戏词库页搜索第二组。
 GAME_TITLES = SRC / "game-titles.tsv"
 GOV_SOURCE = {
@@ -377,6 +407,10 @@ GOV_SOURCE = {
 }
 # 化学品（用户 12-03 定：不用危化品目录）只用 Wikidata 化合物中文名，许可按 Wikidata（CC0）写；名称表照样由 build-gov-dicts.py 整理（排除表在那里过）。
 LICENSE_OF = {"huaxue": "wikidata"}
+# Wikidata 词库前面并上自整理的短表（用户 12-16）：Wikidata 里还没有中文名的新品牌、新产品，排在最前面。
+SELF_FIRST = {"pinpai": "pinpai.txt", "chanpin": "chanpin.txt"}
+# 自整理的词库后面并上 Wikidata 的 tsv（在 --wikidata 目录里）：游戏名并上 fetch-wikidata-brands.py 整理的几千个游戏中文名（用户 12-16）。
+EXTRA_TSV = {"gamenames": "youxi.tsv"}
 # 药品与器械去掉 THUOCL 医学词库已有的词（需求第 4 节）。
 MINUS_THUOCL = {"yaoxie": "THUOCL_medical.txt"}
 # T108 起新加的词库：去掉万象里已有的词（基础词库能打出来，不用重复下载），有生僻字的跳过
@@ -446,6 +480,21 @@ def rime_entries(path):
             continue
         digits = re.match(r"\d+", fields[2]) if len(fields) > 2 else None
         yield fields[0], strip_tones(fields[1]), int(digits.group()) if digits else 0
+
+
+def shipped_words(wanxiang):
+    """App 里基础词库实际带的词：按 scripts/build-dict.py 的 CN_DICTS 下限裁过的万象词库。
+    「万象里已有的词不收」要对这个集合查，不能对整个万象查：万象词频低于下限的词（极氪、深度求索、燕云十六声）
+    基础词库里没有，扩展词库再跳过就哪儿都打不出来了（12-16 查出）。"""
+    spec = importlib.util.spec_from_file_location("build_dict", ROOT / "scripts" / "build-dict.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    shipped = set()
+    for name, minimum in module.CN_DICTS.items():
+        path = wanxiang / f"{name}.dict.yaml"
+        if path.exists():
+            shipped.update(text for text, _, weight in rime_entries(path) if weight >= minimum and len(text) > 1)
+    return shipped
 
 
 def load_readings(wanxiang):
@@ -533,15 +582,26 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
-def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset()):
+def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset(), extra=None, shipped=None):
     rows = read_words(kind, path)
+    base = shipped if shipped is not None else words
+    if pack in SELF_FIRST and (SRC / SELF_FIRST[pack]).exists():
+        # 自整理短表排在 tsv 前面（热度记成 tsv 里最高的再加 1），基础词库已有的不收。
+        top = max((f for _, f in rows), default=0) + 1
+        own = [w for w, _ in read_words("self", SRC / SELF_FIRST[pack]) if w not in base and len(w) > 1]
+        rows = [(w, top) for w in own] + rows
     if minus:
         rows = [(w, f) for w, f in rows if w not in minus]
     given = read_readings(path) if kind in TSV_KINDS else {}
+    if extra:
+        # 自整理的短表后面接上 Wikidata 的 tsv（游戏名，用户 12-16）：短表整体排在前面，tsv 按热度排在后面。
+        more = read_words("wikidata", extra)
+        rows = [(w, f + len(more)) for w, f in rows] + [(w, len(more) - i) for i, (w, _) in enumerate(more)]
+        given = {**read_readings(extra), **given}
     fresh = pack in FRESH_PACKS and words
     common = {c for w in words for c in w} if fresh else None
     if fresh:
-        rows = [(w, f) for w, f in rows if w not in words and len(w) > 1]  # 单字在万象单字表里都有
+        rows = [(w, f) for w, f in rows if w not in base and len(w) > 1]  # 单字在万象单字表里都有
     top = max((f for _, f in rows), default=1)
     seen, kept, skipped, blocked = set(), [], 0, []
     # OSM 的店名是长名字（香港可能有带政治口号的店名），整词匹配拦不住，改用包含匹配（05 核对 PR #127 第 2 条）。
@@ -567,6 +627,8 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
               "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
     if pack in LICENSE_OF:
         source = WIKIDATA_SOURCE
+    elif extra:
+        source = f"飞地输入法整理；另有部分名称来自 {WIKIDATA_SOURCE}"
     elif kind == "gov":
         source = f"名称整理自{GOV_SOURCE[pack.split('_')[0]]}等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关"
     target = out / f"ext_{pack}.dict.yaml"
@@ -582,6 +644,14 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
         # 别的词库删掉的词写在敏感词表旁边（T108：每个词库删掉的词都交 05），不进仓库。
         (blocked_dir / f"{pack}-blocked.txt").write_text("".join(w + "\n" for w in blocked), encoding="utf-8")
     return manifest_entry(pack, target)
+
+
+def merged_wikidata(target):
+    """词库文件头写着并过 Wikidata 的词（EXTRA_TSV）。"""
+    if not target.exists():
+        return False
+    with target.open(encoding="utf-8") as handle:
+        return "Wikidata" in handle.readline()
 
 
 def manifest_entry(pack, target):
@@ -622,13 +692,14 @@ def starts_with_word(rest, words):
     return any(rest[:k] in words for k in (2, 3, 4) if len(rest) >= k)
 
 
-WIKIDATA_LICENSE = """景点、机场、地标、餐厅、名人和化学品词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml、ext_huaxue.dict.yaml）来源说明
+WIKIDATA_LICENSE = """景点、机场、地标、餐厅、名人、化学品、品牌与公司、产品与应用词库（ext_lvyou.dict.yaml、ext_renwu.dict.yaml、ext_huaxue.dict.yaml、ext_pinpai.dict.yaml、ext_chanpin.dict.yaml）和游戏名词库里的部分游戏名（ext_gamenames.dict.yaml）来源说明
 
-景点、机场、地标、餐厅、名人和化学品词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
-Places, airports, landmarks, restaurants, people and chemicals dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
-観光地・空港・ランドマーク・レストラン・人名・化学品辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
+景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。
+Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.
+観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
 
 CC0 1.0：https://creativecommons.org/publicdomain/zero/1.0/
+品牌与公司、产品与应用词库里另有一部分是飞地输入法自己整理的新品牌、新产品名（Wikidata 里还没有中文名的）。
 只用了 Wikidata 的中文标签和别名，没有用维基百科的条目正文、摘要或描述。
 """
 
@@ -834,7 +905,7 @@ def group_fields(pack):
         if aliases:
             fields["aliases"] = aliases
         if pack not in ONLINE_SUMMARIES:
-            fields["summary"] = {"zh": what, **GAME_SUMMARY_FALLBACK}
+            fields["summary"] = {"zh": what, **GAME_SUMMARY_EN_JA.get(pack, GAME_SUMMARY_FALLBACK)}
         return fields
     if pack.startswith("gongye_"):
         return {"group": "industry", "family": "gongye"}
@@ -1023,6 +1094,7 @@ def main():
     if not block_path:
         print("提醒：没给 --blocklist，没过敏感词过滤，只能用于开发测试。")
     words, chars, char_freq = load_readings(wanxiang) if wanxiang else ({}, {}, {})
+    shipped = shipped_words(wanxiang) if wanxiang else None
 
     def source(kind, name):
         """这个词库的源文件；None = 这次不重新生成（沿用现有文件）。"""
@@ -1061,9 +1133,13 @@ def main():
         rebuild_baike = baike_path and (not only or "baike" in only)
         catalog = [build_baike(Path(baike_path), words, chars, char_freq, blocklist, baike_block, out) if rebuild_baike else previous_baike(out)]
         for pack, kind, name in ONLINE:
-            if rebuild(pack, kind, name):
+            extra = wikidata / EXTRA_TSV[pack] if pack in EXTRA_TSV and wikidata and (wikidata / EXTRA_TSV[pack]).exists() else None
+            if pack in EXTRA_TSV and not extra and merged_wikidata(out / f"ext_{pack}.dict.yaml"):
+                # 上次并过 Wikidata 的词，这次没给 --wikidata：重新生成会把那部分丢掉，沿用现有文件。
+                print(f"  {pack}: 没给 --wikidata（{EXTRA_TSV[pack]}），沿用现有文件")
+            elif rebuild(pack, kind, name):
                 minus = {w for w, _ in read_words("thuocl", thuocl / MINUS_THUOCL[pack])} if pack in MINUS_THUOCL else frozenset()
-                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus)
+                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus, extra, shipped)
             elif (out / f"ext_{pack}.dict.yaml").exists():
                 print(f"  {pack}: 沿用现有文件")
             else:

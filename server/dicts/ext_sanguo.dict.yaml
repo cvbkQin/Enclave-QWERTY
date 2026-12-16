@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_sanguo
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 李典	li dian	9
@@ -12,11 +12,15 @@ sort: by_weight
 朱桓	zhu huan	9
 吕范	lv fan	9
 张苞	zhang bao	9
+黄权	huang quan	9
 吴懿	wu yi	9
 严颜	yan yan	8
 马腾	ma teng	8
 张梁	zhang liang	8
+卢植	lu zhi	8
 朱儁	zhu jun	8
+刘焉	liu yan	8
+管辂	guan lu	8
 许劭	xu shao	8
 郭图	guo tu	8
 逢纪	feng ji	8
@@ -24,12 +28,22 @@ sort: by_weight
 汉升	han sheng	8
 文长	wen chang	8
 伯约	bo yue	8
+元直	yuan zhi	8
 伯言	bo yan	8
 冢虎	zhong hu	8
 江东小霸王	jiang dong xiao ba wang	8
+常山赵子龙	chang shan zhao zi long	8
+燕人张翼德	yan ren zhang yi de	8
+汜水关	si shui guan	7
 合肥之战	he fei zhi zhan	6
+过五关斩六将	guo wu guan zhan liu jiang	6
 温酒斩华雄	wen jiu zhan hua xiong	6
 三英战吕布	san ying zhan lv bu	6
+挥泪斩马谡	hui lei zhan ma su	6
+煮酒论英雄	zhu jiu lun ying xiong	6
+青梅煮酒	qing mei zhu jiu	5
+千里走单骑	qian li zou dan qi	5
+割须弃袍	ge xu qi pao	5
 青龙偃月刀	qing long yan yue dao	5
 丈八蛇矛	zhang ba she mao	5
 雌雄双股剑	ci xiong shuang gu jian	4

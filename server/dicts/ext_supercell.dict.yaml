@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_supercell
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 部落冲突	bu luo chong tu	9
@@ -17,6 +17,7 @@ sort: by_weight
 雷电飞龙	lei dian fei long	8
 巨石投手	ju shi tou shou	8
 寒冰巨人	han bing ju ren	8
+野蛮人之王	ye man ren zhi wang	7
 弓箭女皇	gong jian nv huang	7
 大守护者	da shou hu zhe	7
 飞盾战神	fei dun zhan shen	7
