@@ -322,8 +322,14 @@ final class AppRouter: ObservableObject {
     /// 词库页下面的两行：热门词库、导入的词库（三级页）。
     typealias ExtDictGroupPage = ExtDict.Group
 
-    /// 热门词库里收进二级页的一行（T109）：游戏词库（game）、工业品（gongye）。
+    /// 热门词库首页的「游戏」方块进游戏词库页（family 是 game，T109 DG2、DG3）。
     struct ExtDictFamilyPage: Hashable { let family: String }
+
+    /// 热门词库首页的分类方块（12-16 改版 DP1）：「已装」和一类一页（常用、明星和热梗、品牌和产品、行业）。
+    enum ExtDictCategoryPage: Hashable {
+        case installed
+        case section(DictSection)
+    }
 
     /// 热门词库、导入的词库页里点一个扩展词库进详情。
     struct ExtDictPage: Hashable { let id: String }
@@ -558,6 +564,18 @@ final class AppRouter: ObservableObject {
                     // -appPage ext-hot / ext-imported：词库页下面的热门词库、导入的词库。
                     openKeyboard(.pinyin)
                     keyboardPath.append(name == "ext-hot" ? ExtDictGroupPage.hot : .imported)
+                } else if name.hasPrefix("ext-cat:") {
+                    // -appPage ext-cat:common / ext-cat:installed / ext-cat:game：热门词库的一类（截图、模拟器核对用）。
+                    let value = String(name.dropFirst(8))
+                    openKeyboard(.pinyin)
+                    keyboardPath.append(ExtDictGroupPage.hot)
+                    if value == "installed" {
+                        keyboardPath.append(ExtDictCategoryPage.installed)
+                    } else if value == "game" {
+                        keyboardPath.append(ExtDictFamilyPage(family: "game"))
+                    } else if let section = DictSection(rawValue: value) {
+                        keyboardPath.append(ExtDictCategoryPage.section(section))
+                    }
                 } else if name.hasPrefix("ext:") {
                     // -appPage ext:diming：某个扩展词库的详情（经过它所在的热门词库或导入的词库页）。
                     let id = String(name.dropFirst(4))

@@ -466,16 +466,17 @@ final class ExtDictStore: NSObject, ObservableObject {
             case .imported:
                 detail = Self.entryText(item.entries) + " · " + (item.fileName ?? "")
             default:
-                detail = Self.entryText(item.entries) + " · " + Self.sizeText(item.size) + " · " + Self.versionText(item.version)
+                // 热门词库页每行最多两行字：第二行只写「约 x 词 · 版本日期」，大小、来源挪到详情（DP1 ②）。
+                detail = Self.entryText(item.entries) + " · " + Self.versionText(item.version)
             }
             return Row(id: item.id, kind: item.kind, name: displayName(item), subtitle: detail, entries: item.entries,
                        enabled: !off.contains(item.id), hasUpdate: update(for: item) != nil)
         }
-        // 内置的副本跟着服务器更新（第 99 条）：副标题写现在用的那份的版本日期，不再写「随 App 更新」。
+        // 内置的副本跟着服务器更新（第 99 条）：副标题写现在用的那份的版本日期，不再写「随 App 更新」；来源（THUOCL 等）挪到详情（DP1 ②）。
         let builtin = ExtDict.availableBuiltins.filter { !removedBuiltins.contains($0.id) }.map { pack -> Row in
             let copy = builtinCopies[pack.id]
             let entries = copy?.entries ?? 0
-            let parts = [pack.category, Self.entryText(entries), copy.map { Self.versionText($0.version) } ?? ""].filter { !$0.isEmpty }
+            let parts = [Self.entryText(entries), copy.map { Self.versionText($0.version) } ?? ""].filter { !$0.isEmpty }
             return Row(id: pack.id, kind: .builtin, name: pack.name, subtitle: parts.joined(separator: " · "), entries: entries,
                        enabled: !off.contains(pack.id), hasUpdate: builtinUpdate(for: pack.id) != nil)
         }
@@ -559,6 +560,33 @@ final class ExtDictStore: NSObject, ObservableObject {
                           aliases: item.aliases ?? [], state: showsInstalled(item.id) ? .installed : .available, heat: 100 + index)
         }
         return builtins + online
+    }
+
+    /// 热门词库页的所有项（DP1、DP2）：装着的（刚下完、等部署的不算，还留在「可以下载」里）、删掉的内置、清单里没装的。
+    /// 游戏的照游戏词库页的热度排（内置的照 01 清单，下载的照清单顺序），别的照现在列表的顺序。fresh 是没看过的新词库（标「新」）。
+    func hotEntries(fresh: Set<String>) -> [HotDictEntry] {
+        var result: [HotDictEntry] = []
+        for row in rows(.hot) where !settling.contains(row.id) {
+            let item = catalogItem(row.id)
+            let builtin = ExtDict.builtins.first { $0.id == row.id }
+            result.append(HotDictEntry(id: row.id, name: item?.displayName ?? row.name, section: section(of: row.id), family: family(of: row.id),
+                                       summary: item?.summary?.value, aliases: builtin?.aliases ?? item?.aliases ?? [],
+                                       state: .installed, enabled: row.enabled, entries: row.entries))
+        }
+        for pack in removedBuiltinPacks {
+            result.append(HotDictEntry(id: pack.id, name: pack.name, section: pack.section, family: family(of: pack.id),
+                                       aliases: pack.aliases, state: .removed, entries: builtinCopies[pack.id]?.entries ?? 0))
+        }
+        for item in catalog.dicts where !showsInstalled(item.id) {
+            result.append(HotDictEntry(id: item.id, name: item.displayName, section: item.section, family: item.familyID,
+                                       summary: item.summary?.value, aliases: item.aliases ?? [], state: .available,
+                                       entries: item.entries, isNew: fresh.contains(item.id)))
+        }
+        let heat = Dictionary(gameEntries.map { ($0.id, $0.heat) }, uniquingKeysWith: { a, _ in a })
+        let games = result.enumerated().filter { $0.element.section == .game }
+            .sorted { (heat[$0.element.id] ?? Int.max, $0.offset) < (heat[$1.element.id] ?? Int.max, $1.offset) }
+            .map(\.element)
+        return result.filter { $0.section != .game } + games
     }
 
     // MARK: 排队下载（工业品「下载其余 N 个」）
