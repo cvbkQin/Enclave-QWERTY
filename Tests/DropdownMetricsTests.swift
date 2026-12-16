@@ -20,12 +20,20 @@ final class DropdownMetricsTests: XCTestCase {
         XCTAssertEqual(DropdownMetrics.boxWidth(rows: rows), 224)
     }
 
-    /// 去掉上面一行（26）和下面一行（38）：三条风格带帮回 198.5，最矮是帮回 + 一条 + 添加。
+    /// 去掉上面一行（26）和下面一行（38）：三条风格带帮回 198.5。最矮是帮回 + 一条，「添加」不算（滑到底能看到）：
+    /// iPhone 横屏九宫格键下面只剩约 107，最矮 90.5 放得下，不用往上挪盖住问答、帮回键（02 安卓核对 dc02547 建议 1）。
     func testHeightsWithoutTheTwoCaptionLines() {
         XCTAssertEqual(DropdownMetrics.naturalHeight(count: 3, help: true), 198.5)
         XCTAssertEqual(DropdownMetrics.naturalHeight(count: 3, help: false), 156)
-        XCTAssertEqual(DropdownMetrics.minimumHeight(help: true), 126.5)
-        XCTAssertEqual(DropdownMetrics.minimumHeight(help: false), 84)
+        XCTAssertEqual(DropdownMetrics.minimumHeight(help: true), 90.5)
+        XCTAssertEqual(DropdownMetrics.minimumHeight(help: false), 48)
+        XCTAssertLessThan(DropdownMetrics.minimumHeight(help: true), 107)
+        // 缩到最矮时列表还看得到一条，「添加」在下面，有滚动条、下渐隐。
+        let region = DropdownMetrics.minimumHeight(help: true) - DropdownMetrics.inset * 2 - DropdownMetrics.helpHeight
+        XCTAssertEqual(region, DropdownMetrics.itemHeight)
+        let content = DropdownMetrics.itemHeight + DropdownMetrics.addHeight
+        XCTAssertNotNil(DropdownMetrics.scrollBar(region: region, content: content, offset: 0))
+        XCTAssertEqual(DropdownMetrics.fades(region: region, content: content, offset: 0).bottom, true)
     }
 
     /// 帮回那一块和实际画的一样高：一行 36 + 细线 0.5 + 上下各 3。原来取 43，列表可见高度算矮 0.5，

@@ -508,7 +508,7 @@ struct StyleDropdown: View {
         row != .answerStyles && model.helpReplyAvailable
     }
 
-    /// 最矮能缩到多高：帮回一行（有的话）、一条风格、「添加」。再矮就要被裁了。
+    /// 最矮能缩到多高：帮回一行（有的话）、一条风格；「添加」不算，滑到底能看到。再矮就要被裁了。
     static func minimumHeight(model: KeyboardModel, row: KeyboardModel.AIRow) -> CGFloat {
         DropdownMetrics.minimumHeight(help: help(model: model, row: row))
     }
