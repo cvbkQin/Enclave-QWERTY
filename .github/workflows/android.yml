@@ -205,6 +205,8 @@ jobs:
           working-directory: android
           script: |
             adb logcat -c
+            # 仪器测试里很多步不经过真的触摸（直接调输入法、读写输入框），模拟器会按屏幕超时熄屏；熄屏、锁屏以后对方窗口没焦点，键盘发的删除键被丢掉（0.1_20 QuickPolishHostTest）。
+            adb shell svc power stayon true || true
             # 语音面板截图（07-7）用 base64 打在 logcat 里，缓冲区放大免得被冲掉。
             adb logcat -G 16M || true
             # :voice 的仪器测试要先推模型，在 android-voice.yml 里单独跑。

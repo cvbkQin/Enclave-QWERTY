@@ -140,9 +140,12 @@ class QuickPolishHostTest {
         main { service.ai.undo() }
         SystemClock.sleep(500)
         assertEquals("打字以后点撤销不动输入框（${state(service)}）", result + typed, field(service))
+        // 删除键走按键事件（KEYCODE_DEL），对方窗口没焦点时 ViewRootImpl 把按下丢掉；上屏、读字走输入法连接，不受影响。
+        // 0.1_20（b04c8a3）上连按 6 下一个字没删、打字和读字都正常，像是模拟器跑久了熄屏、锁屏或者系统弹窗抢了焦点：删之前点亮、解锁，等输入框窗口拿到焦点。
+        val focus = hostFocused()
         // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。
         // 每按一下记下输入框结果后面剩的字、组字、候选，没删回去时随失败信息一起报出来（日志尾部会被后面的测试冲掉）。
-        val trace = StringBuilder()
+        val trace = StringBuilder(" | 删之前 $focus")
         var presses = 0
         while (field(service) != result && presses < typed.length + 4) {
             val was = field(service)
@@ -153,8 +156,23 @@ class QuickPolishHostTest {
                 .append(" 候选=${service.uiState.candidates.take(3)} 去处=${service.ai.target}")
         }
         step("typed-undo:$trace")
-        waitFor("删回结果（${state(service)}$trace）", 3_000) { field(service).takeIf { it == result } }
+        waitFor("删回结果（${state(service)}$trace | 删完 ${windowState()}）", 3_000) { field(service).takeIf { it == result } }
         waitFor("删掉新打的字以后又能撤销（${state(service)}）", 5_000) { service.ai.canUndo.takeIf { it } }
+    }
+
+    /** 点亮屏幕、收起锁屏，等 [ImeTestActivity] 的窗口拿到焦点（最多 5 秒）；返回当时的焦点和屏幕状态，放进失败信息。 */
+    private fun hostFocused(): String {
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        runCatching { waitFor("输入框窗口有焦点", 5_000) { windowState().takeIf { "ImeTestActivity" in it.substringBefore(" 屏幕=") } } }
+        return windowState()
+    }
+
+    /** 现在哪个窗口有焦点、屏幕亮没亮（dumpsys 里的 mCurrentFocus、mWakefulness）。 */
+    private fun windowState(): String {
+        val focus = shell("dumpsys window displays").lineSequence().firstOrNull { "mCurrentFocus" in it }?.trim()?.substringAfter("mCurrentFocus=")
+        val awake = shell("dumpsys power").lineSequence().firstOrNull { "mWakefulness=" in it }?.trim()?.substringAfter("mWakefulness=")
+        return "焦点=${focus ?: "?"} 屏幕=${awake ?: "?"}"
     }
 
     private fun quickPolish(
