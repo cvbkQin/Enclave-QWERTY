@@ -230,6 +230,7 @@ targets:
       - path: Keyboard/FieldSpan.swift
       - path: Keyboard/TrackpadCursor.swift
       - path: Keyboard/AskFieldLayout.swift
+      - path: Keyboard/WordSweep.swift
       - path: App/Provider.swift
       - path: App/StorefrontRegion.swift
       - path: App/SingleRun.swift

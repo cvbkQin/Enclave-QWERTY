@@ -300,6 +300,7 @@ private struct WordGrid: UIViewRepresentable {
 /// 词块排成流式多行，自己滚动。
 /// - 手指走过 10pt 按方向定：|dy| ≥ 0.6|dx| 交给系统滚动（按下的词不变色）；更平才进划选。
 /// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚；每变一个词轻震。
+///   手指上下偏一点不换行，明显进到别的行才换；停在两个词交界处不来回跳（WordSweep，bug #75）。
 /// - 点选：10pt 内抬起算一下，抬起时变色（0.12 秒过渡），不缩放、不改大小。按下时只轻微变暗。
 final class WordGridView: UIScrollView {
     var onChange: ((Set<Int>) -> Void)?
@@ -322,9 +323,11 @@ final class WordGridView: UIScrollView {
     private static let lineGap: CGFloat = 6
     private static let fadeTop: CGFloat = 18
     private static let fadeBottom: CGFloat = 22
+    /// 划选时手指离现在这一行的中线多远才换行：过了两行之间的空隙、再进到那一行词块的三分之一（bug #75）。
+    private static let rowSwitch: CGFloat = chipHeight / 2 + lineGap + chipHeight / 3
 
-    /// 划选：起点、是加选还是取消选、划之前的选中、上次手指所在的词。
-    private var sweep: (start: Int, adding: Bool, base: Set<Int>, last: Int)?
+    /// 划选：起点、是加选还是取消选、划之前的选中、上次手指所在的词、它在哪一行（中线 y）。
+    private var sweep: (start: Int, adding: Bool, base: Set<Int>, last: Int, row: CGFloat)?
     private var sweepPoint: CGPoint?
     /// 手指按下的位置。划选从按下的那个词算起（bug #74），不按划选手势认出来那一刻往回推。
     private var touchDown: CGPoint?
@@ -600,7 +603,7 @@ final class WordGridView: UIScrollView {
         case .began:
             setPressed(nil)
             guard let start = index(at: sweepOrigin(pan)) ?? index(at: point) else { return }
-            sweep = (start, !selected.contains(start), selected, start)
+            sweep = (start, !selected.contains(start), selected, start, frames[start].midY)
             if haptics { feedback.prepare() }
             extendSweep(to: point)
             startAutoScroll()
@@ -616,18 +619,17 @@ final class WordGridView: UIScrollView {
         sweepPoint = point
     }
 
-    /// 手指下的词：落在两个词之间时取同一行左边那个，行外取最近的一行。
-    private func nearestIndex(to point: CGPoint) -> Int? {
-        guard !frames.isEmpty else { return nil }
-        if let hit = index(at: point) { return hit }
-        let rowY = frames.map(\.midY).min { abs($0 - point.y) < abs($1 - point.y) } ?? 0
-        let row = frames.indices.filter { frames[$0].midY == rowY }
-        return row.last { frames[$0].minX <= point.x } ?? row.first
-    }
-
+    /// 手指划到了哪个词：手指上下偏一点还算现在这一行，明显进到别的行才换；停在两个词交界处不来回跳（见 WordSweep）。
     private func extendSweep(to point: CGPoint) {
-        guard var current = sweep, let target = nearestIndex(to: point) else { return }
-        guard target != current.last else { return }
+        guard var current = sweep, current.start < frames.count,
+              let hit = WordSweep.target(frames: frames, at: point, row: current.row, switchDistance: Self.rowSwitch,
+                                         last: current.last) else { return }
+        let target = hit.index
+        current.row = hit.row
+        guard target != current.last else {
+            sweep = current
+            return
+        }
         current.last = target
         sweep = current
         let range = Set(min(current.start, target)...max(current.start, target))
