@@ -94,9 +94,9 @@ struct HotDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(L("热门词库", "Popular dictionaries", "人気の辞書"))
         .navigationBarTitleDisplayMode(.inline)
-        // 打开这页拉一次清单（开关关着也拉，用户自己打开的页面），显示「有更新」「新」。
+        // 打开这页拉一次清单，显示「有更新」「新」。「自动更新词库」关着时不拉（复审 AM1，05 定）；
         // 没同意隐私政策时不拉，同意了马上拉（bug #56，05 定）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
+        .task(id: router.privacyAgreed) { await store.refreshCatalogOnOpen() }
         .onAppear { if depth == nil { depth = router.keyboardPath.count } }
         .onDisappear {
             guard let depth, router.keyboardPath.count < depth else { return }
@@ -129,9 +129,9 @@ struct HotDictsView: View {
                  ? L("只更新你装着的词库，内置的也算；新词库不会自动装。更新完下次打开 App 自动装进键盘。低数据模式下不自动下载。",
                      "Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically. Updates go into the keyboard the next time you open the app. Nothing downloads automatically in Low Data Mode.",
                      "入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。更新は次にアプリを開いたときにキーボードへ反映されます。省データモードでは自動ダウンロードしません。")
-                 : L("关掉后不自动检查。有新版时那一行标「有更新」，点进去手动更新；也可以点「检查更新」。",
-                     "Nothing is checked automatically. Dictionaries with a new version show Update; open one to update it, or tap Check Now.",
-                     "自動では確認しません。新しい版がある辞書には「更新あり」が付くので、開いて手動で更新するか「今すぐ確認」をタップしてください。"))
+                 : L("关掉后不自动检查，打开这页也不连服务器；点「检查更新」时才检查并下载新版。",
+                     "Nothing is checked automatically, and opening this page doesn't connect to the server. Tap Check Now to check for and download new versions.",
+                     "自動では確認せず、このページを開いてもサーバーに接続しません。「今すぐ確認」をタップしたときだけ確認し、新しい版をダウンロードします。"))
         }
     }
 
