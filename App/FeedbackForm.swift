@@ -175,8 +175,8 @@ final class FeedbackDraft: ObservableObject {
     @Published var failure: FeedbackAPI.Failure?
     @Published var sent = false
     @Published var sentWithContact = false
-    /// 收件邮箱在美国（Google）、服务器在中国大陆：所有店面都要单独同意（中国个人信息保护法第 39 条、GDPR 第 49(1)(a) 条，
-    /// 加回欧洲 32 地区前 05 定；原来只在中国大陆店面显示）。每次提交都要勾，不和隐私政策同意合在一起。
+    /// 收件邮箱在美国（Google）、服务器在中国大陆：所有店面都要单独同意（中国大陆用户按个人信息保护法第 39 条本来就要；
+    /// 加回欧洲 32 地区前 05 定成所有店面都显示，原来只在中国大陆店面显示）。每次提交都要勾，不和隐私政策同意合在一起。
     @Published var agreesOverseas = false
 
     /// 每清一次加一：提交到一半关了页面，提交完的结果不写进下一次打开的表单。
@@ -412,7 +412,7 @@ private struct FeedbackFormPage: View {
     }
 
     /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。所有店面都显示，写明经中国大陆服务器转到美国邮箱、
-    /// 两地保护水平可能不同（05 定，GDPR 第 49(1)(a) 条的明确同意要说清去向和风险）。
+    /// 两地保护水平可能不同（05 定，和隐私政策第十节「处理地点」一致）。
     private var overseasConsent: some View {
         Button { draft.agreesOverseas.toggle() } label: {
             HStack(alignment: .top, spacing: 10) {
