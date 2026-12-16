@@ -109,6 +109,14 @@ fun LicensesScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             SettingRow("Tatoeba", subtitle = "CC BY 2.0 FR", onClick = { push(Route.LicenseText("Tatoeba", null, tatoebaText)) })
             RowDivider()
             SettingRow("THUOCL", subtitle = "MIT", onClick = { push(Route.LicenseText("THUOCL", "ext_dicts/LICENSE-THUOCL.txt", null)) })
+            RowDivider()
+            // iOS LicensesView 的 Wikidata 一条：署名、用在哪些词库、CC0 链接（iOS #311 加了品牌、产品和游戏名）。
+            val wikidataText = listOf(
+                stringResource(R.string.attribution_wikidata),
+                stringResource(R.string.licenses_wikidata_scope),
+                "creativecommons.org/publicdomain/zero/1.0",
+            ).joinToString("\n\n")
+            SettingRow("Wikidata", subtitle = "CC0 1.0", onClick = { push(Route.LicenseText("Wikidata", null, wikidataText)) })
         }
         Group(header = stringResource(R.string.licenses_android)) {
             androidComponents.forEachIndexed { i, c ->

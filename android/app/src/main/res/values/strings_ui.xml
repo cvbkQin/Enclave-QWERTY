@@ -536,6 +536,9 @@
     <string name="licenses_data">词库数据</string>
     <string name="attribution_tatoeba">英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）</string>
     <string name="licenses_wanxiang">万象拼音</string>
+    <!-- iOS ExtDictAttribution.wikidata 和 LicensesView 的 Wikidata 一条（#311 加了品牌、产品和游戏名）。 -->
+    <string name="attribution_wikidata">景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。</string>
+    <string name="licenses_wikidata_scope">内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。</string>
     <string name="licenses_android">安卓组件</string>
     <string name="dict_section_common">常用</string>
     <string name="dict_section_pop">明星和热梗</string>

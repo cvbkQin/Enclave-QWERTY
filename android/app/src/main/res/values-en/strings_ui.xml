@@ -536,6 +536,9 @@
     <string name="licenses_data">Dictionary data</string>
     <string name="attribution_tatoeba">English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)</string>
     <string name="licenses_wanxiang">Wanxiang Pinyin</string>
+    <!-- iOS ExtDictAttribution.wikidata 和 LicensesView 的 Wikidata 一条（#311 加了品牌、产品和游戏名）。 -->
+    <string name="attribution_wikidata">Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.</string>
+    <string name="licenses_wikidata_scope">The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.</string>
     <string name="licenses_android">Android components</string>
     <string name="dict_section_common">Common</string>
     <string name="dict_section_pop">Celebrities &amp; Trends</string>

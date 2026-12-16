@@ -536,6 +536,9 @@
     <string name="licenses_data">辞書データ</string>
     <string name="attribution_tatoeba">英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）</string>
     <string name="licenses_wanxiang">万象ピンイン</string>
+    <!-- iOS ExtDictAttribution.wikidata 和 LicensesView 的 Wikidata 一条（#311 加了品牌、产品和游戏名）。 -->
+    <string name="attribution_wikidata">観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。</string>
+    <string name="licenses_wikidata_scope">内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。</string>
     <string name="licenses_android">Android コンポーネント</string>
     <string name="dict_section_common">よく使う辞書</string>
     <string name="dict_section_pop">有名人・流行</string>
