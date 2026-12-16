@@ -162,8 +162,8 @@ struct GameDictsView: View {
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
-        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
+        // 没同意隐私政策、「自动更新词库」关着时不拉清单，同意了马上拉（bug #56、复审 AM1）。
+        .task(id: router.privacyAgreed) { await store.refreshCatalogOnOpen() }
     }
 
     // MARK: 顶上：搜索框 + 分类
@@ -490,8 +490,8 @@ struct FamilyDictsView: View {
         .animation(.easeInOut(duration: 0.3), value: deploying)
         .navigationTitle(info.name.value)
         .navigationBarTitleDisplayMode(.inline)
-        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
+        // 没同意隐私政策、「自动更新词库」关着时不拉清单，同意了马上拉（bug #56、复审 AM1）。
+        .task(id: router.privacyAgreed) { await store.refreshCatalogOnOpen() }
     }
 
     /// 下载的记录里存的是中文名；清单里有就用当前语言的。

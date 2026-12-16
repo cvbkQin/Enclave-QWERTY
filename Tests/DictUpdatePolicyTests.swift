@@ -22,6 +22,14 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: true))
     }
 
+    /// 复审 AM1：「自动更新词库」关着时打开热门词库页不拉清单；没同意隐私政策时也不拉。
+    func testCatalogFetchOnOpenNeedsAutoUpdateAndConsent() {
+        XCTAssertTrue(DictUpdatePolicy.fetchesCatalogOnOpen(agreed: true, autoUpdate: true))
+        XCTAssertFalse(DictUpdatePolicy.fetchesCatalogOnOpen(agreed: true, autoUpdate: false))
+        XCTAssertFalse(DictUpdatePolicy.fetchesCatalogOnOpen(agreed: false, autoUpdate: true))
+        XCTAssertFalse(DictUpdatePolicy.fetchesCatalogOnOpen(agreed: false, autoUpdate: false))
+    }
+
     func testFailureRetriesAfterOneDay() {
         // 到期了但刚失败过：1 天内不再试，过了 1 天再试（不等 7 天）。
         XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 3600, enabled: true, agreed: true))

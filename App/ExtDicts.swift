@@ -223,7 +223,7 @@ enum ExtDict {
 // MARK: - 在线词库清单
 
 /// enclavekb.cn/dicts/catalog.json：名称、内容、词条数、大小、许可、版本、sha256、下载地址。
-/// 打开热门词库页时拉一次；「自动更新词库」开着时约 7 天自动拉一次（DictAutoUpdate）。拉不到用上次的，第一次用 App 里带的这份。
+/// 「自动更新词库」开着时打开热门词库页拉一次、约 7 天自动拉一次（DictAutoUpdate）；关着时只在「检查更新」、下载整句模型（中国大陆线路）时拉。拉不到用上次的，第一次用 App 里带的这份。
 /// schema 2（第 99 条）加了 updated、grammar（整句模型的版本和两条线路的地址）、builtinUpdates（内置词库的新版）；
 /// builtinUpdates 不能放进 dicts，不然老版本 App 会把内置词库当成「可以下载」的显示。
 struct ExtDictCatalog: Codable, Equatable {
@@ -688,6 +688,13 @@ final class ExtDictStore: NSObject, ObservableObject {
                 withAnimation(.easeInOut(duration: 0.45)) { self.settling = [] }
             }
         }
+    }
+
+    /// 打开热门词库页、游戏词库页时拉一次清单，显示「有更新」「新」：同意了隐私政策、「自动更新词库」开着才拉（bug #56、复审 AM1）。
+    /// 关着时不连服务器，用上次拉到的清单；点「检查更新」、下载时照旧连。
+    func refreshCatalogOnOpen() async {
+        guard DictUpdatePolicy.fetchesCatalogOnOpen(agreed: PrivacyConsent.isAgreed, autoUpdate: DictAutoUpdate.shared.enabled) else { return }
+        await refreshCatalog()
     }
 
     /// 拉一次清单。拉到了返回 true（304 也算）。
