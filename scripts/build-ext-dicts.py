@@ -318,7 +318,7 @@ FAMILIES = {
 # 每项：平台、搜索用的简称和合进来的游戏名、收什么。hot 热门、general 通用（不分平台）、mobile 手机、pc 电脑、steam、console 主机、retro 小游戏和怀旧。
 GAME_INFO = [
     ("starrail", "hot", "星铁 崩铁 星穹铁道", "角色、光锥、遗器、敌人、地点"),
-    ("gamenames", "general", "游戏 游戏名字", "几千款游戏的中文名"),
+    ("gamenames", "general", "游戏 游戏名字", "几百款游戏的中文名"),  # 并进 Wikidata 游戏名后改「几千款」
     ("sanguo", "general", "三国 三国志 三国演义", "三国人物"),
     ("qipai", "general", "斗地主 麻将 象棋 围棋", "棋类、牌类的说法"),
     ("gameterms", "general", "术语 黑话", "排位、副本、抽卡这些玩家常用说法"),
