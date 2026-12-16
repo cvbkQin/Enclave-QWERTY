@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_chanpin
-version: "2026-12-16.3"
+version: "2026-12-16.4"
 sort: by_weight
 ...
 缤越	bin yue	9
@@ -139,7 +139,6 @@ sort: by_weight
 咪咕视频	mi gu shi pin	9
 云听	yun ting	9
 学习强国	xue xi qiang guo	9
-个人所得税	ge ren suo de shui	9
 国家政务服务平台	guo jia zheng wu fu wu ping tai	9
 浙里办	zhe li ban	9
 电子社保卡	dian zi she bao ka	9
@@ -217,7 +216,6 @@ sort: by_weight
 网络映射器	wang luo ying she qi	7
 办公室套件	ban gong shi tao jian	7
 福特蒙迪欧	fu te meng di ou	7
-管输工艺	guan shu gong yi	7
 雪佛兰羚羊	xue fu lan ling yang	7
 位智	wei zhi	7
 音乐雷达	yin yue lei da	7
@@ -229,7 +227,6 @@ sort: by_weight
 斯柯达速派	si ke da su pai	7
 起亚早安	qi ya zao an	7
 超级军旗攻击机	chao ji jun qi gong ji ji	7
-德式钢盔	de shi gang kui	7
 福特全顺	fu te quan shun	7
 道奇毒蛇	dao qi du she	7
 三星盖乐世笔记	san xing gai le shi bi ji	7
@@ -289,7 +286,6 @@ sort: by_weight
 拜卡游骑兵无人机	bai ka you qi bing wu ren ji	6
 斯巴鲁森林人	si ba lu sen lin ren	6
 林肯城市	lin ken cheng shi	6
-柴油碳微粒滤清器	chai you tan wei li lv qing qi	6
 福特烈马	fu te lie ma	6
 诺顿防病毒	nuo dun fang bing du	6
 麦金塔操作系统十小牛	mai jin ta cao zuo xi tong shi xiao niu	6
@@ -335,7 +331,6 @@ sort: by_weight
 日产泰坦	ri chan tai tan	6
 波音食肉鸟	bo yin shi rou niao	6
 用户帐户控制	yong hu zhang hu kong zhi	6
-自行车外胎	zi xing che wai tai	6
 至尊汉堡	zhi zun han bao	6
 赫耳墨斯	he er mo si	6
 起亚奕跑	qi ya yi pao	6
@@ -373,7 +368,6 @@ sort: by_weight
 道格拉斯海豚	dao ge la si hai tun	6
 阿芙罗飞车	a fu luo fei che	6
 雪佛兰库罗德	xue fu lan ku luo de	6
-加热烟草制品	jia re yan cao zhi pin	6
 劳斯莱斯险路	lao si lai si xian lu	6
 地球模拟器	di qiu mo ni qi	6
 大众途昂	da zhong tu ang	6
@@ -433,7 +427,6 @@ sort: by_weight
 日产风雅	ri chan feng ya	6
 福特九人座旅行家	fu te jiu ren zuo lv xing jia	6
 福特福睿斯	fu te fu rui si	6
-舞台监听耳塞	wu tai jian ting er sai	6
 谷歌天空	gu ge tian kong	6
 霍克喷射机	huo ke pen she ji	6
 麒麟操作系统	qi lin cao zuo xi tong	6
@@ -442,12 +435,10 @@ sort: by_weight
 别克昂科威	bie ke ang ke wei	6
 劳斯莱斯银灵	lao si lai si yin ling	6
 大众迈特威	da zhong mai te wei	6
-学生电脑	xue sheng dian nao	6
 宝腾赛佳	bao teng sai jia	6
 庞蒂亚克邦纳维尔	pang di ya ke bang na wei er	6
 快速后勤舱	kuai su hou qin cang	6
 普利茅斯公路跑者	pu li mao si gong lu pao zhe	6
-有用微生物群	you yong wei sheng wu qun	6
 本田奥德赛	ben tian ao de sai	6
 海毒牙	hai du ya	6
 磁盘清理	ci pan qing li	6
@@ -467,9 +458,7 @@ sort: by_weight
 雪弗兰名人	xue fu lan ming ren	6
 一式高教	yi shi gao jiao	5
 三菱君阁	san ling jun ge	5
-土壤调理剂	tu rang tiao li ji	5
 奥斯丁黑利	ao si ding hei li	5
-我很富有	wo hen fu you	5
 比亚迪海狮	bi ya di hai shi	5
 沃腾伯格	wo teng bo ge	5
 玛莎拉蒂吉博力	ma sha la di ji bo li	5
@@ -479,7 +468,6 @@ sort: by_weight
 诺顿电脑医生	nuo dun dian nao yi sheng	5
 费利矛鱼	fei li mao yu	5
 道奇皇冠	dao qi huang guan	5
-钐钴磁铁	shan gu ci tie	5
 雪佛兰科尔维特	xue fu lan ke er wei te	5
 雪佛兰科迈罗	xue fu lan ke mai luo	5
 雷神哨兵预警机	lei shen shao bing yu jing ji	5
@@ -542,7 +530,6 @@ sort: by_weight
 微型面包车	wei xing mian bao che	5
 摩利士牛津	mo li shi niu jin	5
 方程豹豹	fang cheng bao bao	5
-日立魔杖	ri li mo zhang	5
 本田歌诗图	ben tian ge shi tu	5
 本田艾力绅	ben tian ai li shen	5
 林肯世界	lin ken shi jie	5
@@ -566,18 +553,15 @@ sort: by_weight
 事件查看器	shi jian cha kan qi	5
 五菱缤果	wu ling bin guo	5
 你画我猜	ni hua wo cai	5
-便条纸	bian tiao zhi	5
 华晨中华尊驰	hua chen zhong hua zun chi	5
 华晨中华骏捷	hua chen zhong hua jun jie	5
 华晨尊驰	hua chen zun chi	5
 华晨骏捷	hua chen jun jie	5
 卫兵战斗机	wei bing zhan dou ji	5
 塞斯纳奖状经度	sai si na jiang zhuang jing du	5
-塞车时间	sai che shi jian	5
 大宇王子	da yu wang zi	5
 字体簿	zi ti bu	5
 开放多媒体程序库	kai fang duo mei ti cheng xu ku	5
-开放权重	kai fang quan zhong	5
 抖音短视频	dou yin duan shi pin	5
 斯柯达柯米克	si ke da ke mi ke	5
 机器码监视器	ji qi ma jian shi qi	5
@@ -614,7 +598,6 @@ sort: by_weight
 林肯航海家	lin ken hang hai jia	5
 横厂式水上侦察机	heng chang shi shui shang zhen cha ji	5
 比特精灵	bi te jing ling	5
-温暖冰激凌	wen nuan bing ji ling	5
 福特隼	fu te sun	5
 秋草训练滑翔机	qiu cao xun lian hua xiang ji	5
 红旗国耀	hong qi guo yao	5
@@ -626,7 +609,6 @@ sort: by_weight
 计算机动画制作系统	ji suan ji dong hua zhi zuo xi tong	5
 超级卡拉维尔	chao ji ka la wei er	5
 长城风骏	chang cheng feng jun	5
-香烟卡	xiang yan ka	5
 万国旅行家	wan guo lv xing jia	5
 乐珍漫画	le zhen man hua	5
 九二式侦察机	jiu er shi zhen cha ji	5
@@ -680,7 +662,6 @@ sort: by_weight
 欧拉黑猫	ou la hei mao	4
 波鸟	bo niao	4
 活动监视器	huo dong jian shi qi	4
-流体示踪物	liu ti shi zong wu	4
 福特福克斯	fu te fu ke si	4
 网络块设备	wang luo kuai she bei	4
 花瓣搜索	hua ban sou suo	4
@@ -705,7 +686,6 @@ sort: by_weight
 五菱征途	wu ling zheng tu	4
 五菱星辰	wu ling xing chen	4
 亚马逊弹性文件系统	ya ma xun tan xing wen jian xi tong	4
-任务负责人	ren wu fu ze ren	4
 企业反馈管理	qi ye fan kui guan li	4
 双环小贵族	shuang huan xiao gui zu	4
 吉普大切诺基	ji pu da qie nuo ji	4
@@ -716,8 +696,6 @@ sort: by_weight
 巴扎应用商店	ba zha ying yong shang dian	4
 微软事务服务器	wei ruan shi wu fu wu qi	4
 微软基线安全分析器	wei ruan ji xian an quan fen xi qi	4
-我们人民	wo men ren min	4
-拼配茶与调味茶	pin pei cha yu tiao wei cha	4
 摩图音响系统	mo tu yin xiang xi tong	4
 数据访问对象	shu ju fang wen dui xiang	4
 猎豹安全浏览器	lie bao an quan liu lan qi	4
@@ -741,9 +719,7 @@ sort: by_weight
 五菱佳辰	wu ling jia chen	4
 五菱征程	wu ling zheng cheng	4
 五菱鸿途	wu ling hong tu	4
-分布式制造	fen bu shi zhi zao	4
 大众朗行	da zhong lang xing	4
-工程样品	gong cheng yang pin	4
 巧影	qiao ying	4
 布鲁姆能源伺服器	bu lu mu neng yuan si fu qi	4
 应用发布自动化	ying yong fa bu zi dong hua	4
@@ -767,7 +743,6 @@ sort: by_weight
 萝卜快跑	luo bo kuai pao	4
 蠓虫战斗机	meng chong zhan dou ji	4
 长安糯玉米	chang an nuo yu mi	4
-高定向热解石墨	gao ding xiang re jie shi mo	4
 麦金塔工具箱	mai jin ta gong ju xiang	4
 中兴威虎	zhong xing wei hu	4
 中文培基	zhong wen pei ji	4
@@ -801,12 +776,10 @@ sort: by_weight
 长安金牛星	chang an jin niu xing	4
 雪佛兰沃兰多	xue fu lan wo lan duo	4
 风行游艇	feng xing you ting	4
-食品玩具	shi pin wan ju	4
 黑鲨游戏手机	hei sha you xi shou ji	4
 丰田皇冠陆放	feng tian huang guan lu fang	3
 五零龙卡	wu ling long ka	3
 享域	xiang yu	3
-代数语义学	dai shu yu yi xue	3
 会话监控系统	hui hua jian kong xi tong	3
 力帆迈威	li fan mai wei	3
 可变汇编语言	ke bian hui bian yu yan	3

@@ -397,6 +397,8 @@ GAME_PLATFORMS = ("hot", "general", "mobile", "pc", "steam", "console", "retro")
 # 热门里的游戏第二行先写在哪些平台上玩（「手机、电脑 · 约 3,000 词」）：清单里写 platforms。
 HOT_PLATFORMS = {"starrail": ["mobile", "pc"]}
 GAME_SUMMARY_FALLBACK = {"en": "Names from the game", "ja": "ゲーム内の名前"}
+# 不是「游戏里的名字」的游戏词库，英日文单独写（12-16 05 审核意见第六节）。
+GAME_SUMMARY_EN_JA = {"gamenames": {"en": "Chinese names of thousands of games", "ja": "数千本のゲームの中国語名"}}
 # 只收了游戏名的游戏（scripts/ext-dicts/game-titles.tsv）：游戏词库页搜索第二组。
 GAME_TITLES = SRC / "game-titles.tsv"
 GOV_SOURCE = {
@@ -903,7 +905,7 @@ def group_fields(pack):
         if aliases:
             fields["aliases"] = aliases
         if pack not in ONLINE_SUMMARIES:
-            fields["summary"] = {"zh": what, **GAME_SUMMARY_FALLBACK}
+            fields["summary"] = {"zh": what, **GAME_SUMMARY_EN_JA.get(pack, GAME_SUMMARY_FALLBACK)}
         return fields
     if pack.startswith("gongye_"):
         return {"group": "industry", "family": "gongye"}

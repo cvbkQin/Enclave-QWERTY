@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_pinpai
-version: "2026-12-16.4"
+version: "2026-12-16.5"
 sort: by_weight
 ...
 极氪	ji ke	9
@@ -665,8 +665,6 @@ sort: by_weight
 中外运敦豪	zhong wai yun dun hao	7
 台湾积体电路制造公司	tai wan ji ti dian lu zhi zao gong si	7
 台湾集成电路制造公司	tai wan ji cheng dian lu zhi zao gong si	7
-挪威广播	nuo wei guang bo	7
-挪威广播公司	nuo wei guang bo gong si	7
 新西兰航空	xin xi lan hang kong	7
 泛美航空	fan mei hang kong	7
 液化空气	ye hua kong qi	7
@@ -697,8 +695,6 @@ sort: by_weight
 乐高集团	le gao ji tuan	7
 亚塞拜然航空	ya sai bai ran hang kong	7
 依维柯公司	yi wei ke gong si	7
-加拿大广播	jia na da guang bo	7
-加拿大广播公司	jia na da guang bo gong si	7
 卢克石油	lu ke shi you	7
 埃及航空	ai ji hang kong	7
 布鲁塞尔航空	bu lu sai er hang kong	7
@@ -792,8 +788,6 @@ sort: by_weight
 沃克斯豪尔	wo ke si hao er	7
 沙地阿拉伯航空	sha di a la bo hang kong	7
 皇家约旦航空	huang jia yue dan hang kong	7
-芬兰广播	fen lan guang bo	7
-芬兰广播公司	fen lan guang bo gong si	7
 赛峰	sai feng	7
 阿斯塔纳航空	a si ta na hang kong	7
 雷电华电影	lei dian hua dian ying	7
@@ -803,8 +797,6 @@ sort: by_weight
 亚马逊云计算服务	ya ma xun yun ji suan fu wu	7
 全球武力摔角	quan qiu wu li shuai jiao	7
 匈牙利航空	xiong ya li hang kong	7
-卢森堡广播电视	lu sen bao guang bo dian shi	7
-卢森堡广播电视集团	lu sen bao guang bo dian shi ji tuan	7
 希腊汽车业	xi la qi che ye	7
 施耐德电气	shi nai de dian qi	7
 日经平均指数	ri jing ping jun zhi shu	7
@@ -1032,7 +1024,6 @@ sort: by_weight
 太平洋航空	tai ping yang hang kong	7
 太阳快运	tai yang kuai yun	7
 巴西天马航空	ba xi tian ma hang kong	7
-巴西电视系统	ba xi dian shi xi tong	7
 建伍	jian wu	7
 施泰德铁路	shi tai de tie lu	7
 时代公司	shi dai gong si	7
@@ -1262,8 +1253,6 @@ sort: by_weight
 俄罗斯铝业联合	e luo si lv ye lian he	7
 俄罗斯铝业联合公司	e luo si lv ye lian he gong si	7
 加拿大国家铁路	jia na da guo jia tie lu	7
-南非广播	nan fei guang bo	7
-南非广播公司	nan fei guang bo gong si	7
 南非证券交易所	nan fei zheng quan jiao yi suo	7
 卡姆航空	ka mu hang kong	7
 古巴航空	gu ba hang kong	7
@@ -1420,7 +1409,6 @@ sort: by_weight
 猫头鹰餐厅	mao tou ying can ting	6
 现代重工业	xian dai zhong gong ye	6
 瑞昱半导体	rui yu ban dao ti	6
-电视广播有限公司	dian shi guang bo you xian gong si	6
 科亿尔数码	ke yi er shu ma	6
 科亿尔数码科技	ke yi er shu ma ke ji	6
 科加雷姆航空	ke jia lei mu hang kong	6
@@ -1434,7 +1422,6 @@ sort: by_weight
 蒙古民用航空	meng gu min yong hang kong	6
 诺记轮胎	nuo ji lun tai	6
 赫斯特公司	he si te gong si	6
-迪士尼电视动画	di shi ni dian shi dong hua	6
 道依茨	dao yi ci	6
 里加公共汽车制造厂	li jia gong gong qi che zhi zao chang	6
 金士顿科技	jin shi dun ke ji	6
@@ -1475,8 +1462,6 @@ sort: by_weight
 哥本哈根证券交易所	ge ben ha gen zheng quan jiao yi suo	6
 塔塔大宇商用车	ta ta da yu shang yong che	6
 墨西哥航空	mo xi ge hang kong	6
-天空之舞传媒	tian kong zhi wu chuan mei	6
-天空之舞传媒公司	tian kong zhi wu chuan mei gong si	6
 天空之舞制片	tian kong zhi wu zhi pian	6
 天空之舞制片公司	tian kong zhi wu zhi pian gong si	6
 太阳神航空	tai yang shen hang kong	6
@@ -1517,7 +1502,6 @@ sort: by_weight
 西木工作室	xi mu gong zuo shi	6
 赫斯特国际	he si te guo ji	6
 赫斯特国际集团	he si te guo ji ji tuan	6
-赫斯特报业	he si te bao ye	6
 运输机械控股	yun shu ji xie kong gu	6
 运输机械控股集团	yun shu ji xie kong gu ji tuan	6
 迪士尼星空	di shi ni xing kong	6
@@ -1613,8 +1597,6 @@ sort: by_weight
 魁匠团公司	kui jiang tuan gong si	6
 麦卡逊	mai ka xun	6
 麦卡逊公司	mai ka xun gong si	6
-中东广播中心	zhong dong guang bo zhong xin	6
-中华民国中央银行	zhong hua min guo zhong yang yin hang	6
 中国航空工业集团	zhong guo hang kong gong ye ji tuan	6
 中国远洋运输	zhong guo yuan yang yun shu	6
 伟嘉	wei jia	6
@@ -1626,8 +1608,6 @@ sort: by_weight
 劳埃德银行	lao ai de yin hang	6
 劳埃德银行集团	lao ai de yin hang ji tuan	6
 劳氏公司	lao shi gong si	6
-半岛媒体	ban dao mei ti	6
-半岛媒体集团	ban dao mei ti ji tuan	6
 华盛顿杯	hua sheng dun bei	6
 卢森堡国家铁路	lu sen bao guo jia tie lu	6
 卢森堡国家铁路公司	lu sen bao guo jia tie lu gong si	6
@@ -1743,8 +1723,6 @@ sort: by_weight
 戈尔迪尼	ge er di ni	6
 扎努西	zha nu xi	6
 拉罗汤加航空	la luo tang jia hang kong	6
-摩尔多瓦广播电视	mo er duo wa guang bo dian shi	6
-摩尔多瓦广播电视公司	mo er duo wa guang bo dian shi gong si	6
 斯瓦尔巴大学中心	si wa er ba da xue zhong xin	6
 日本邮政	ri ben you zheng	6
 朱巴航空	zhu ba hang kong	6
@@ -1821,7 +1799,6 @@ sort: by_weight
 墨西哥唱片业协会	mo xi ge chang pian ye xie hui	6
 墨西哥影音产业协会	mo xi ge ying yin chan ye xie hui	6
 墨西哥银行	mo xi ge yin hang	6
-媒体分子	mei ti fen zi	6
 宝盛集团	bao sheng ji tuan	6
 宝马摩托	bao ma mo tuo	6
 尼奥斯航空	ni ao si hang kong	6
@@ -1949,8 +1926,6 @@ sort: by_weight
 数字研究	shu zi yan jiu	6
 数字研究公司	shu zi yan jiu gong si	6
 斯特林航空	si te lin hang kong	6
-新传媒私人	xin zhuan mei si ren	6
-新传媒私人有限公司	xin zhuan mei si ren you xian gong si	6
 施伯史泰德	shi bo shi tai de	6
 旅人的故事	lv ren de gu shi	6
 旅游与体育汽车	lv you yu ti yu qi che	6
@@ -1962,9 +1937,6 @@ sort: by_weight
 比安基自行车	bi an ji zi xing che	6
 爱科	ai ke	6
 爱适瑞	ai shi rui	6
-特朗普媒体与	te lang pu mei ti yu	6
-特朗普媒体与科技	te lang pu mei ti yu ke ji	6
-特朗普媒体与科技集团	te lang pu mei ti yu ke ji ji tuan	6
 班基亚银行	ban ji ya yin hang	6
 瑞典火柴	rui dian huo chai	6
 瑞典火柴公司	rui dian huo chai gong si	6
@@ -2037,8 +2009,6 @@ sort: by_weight
 凯兰帝	kai lan di	6
 加拿大邮政	jia na da you zheng	6
 匈牙利电信	xiong ya li dian xin	6
-华特迪士尼电视	hua te di shi ni dian shi	6
-华特迪士尼电视公司	hua te di shi ni dian shi gong si	6
 印度中央银行	yin du zhong yang yin hang	6
 印度人寿保险	yin du ren shou bao xian	6
 印度人寿保险公司	yin du ren shou bao xian gong si	6
@@ -2121,8 +2091,6 @@ sort: by_weight
 立陶宛航空	li tao wan hang kong	6
 索蒙航空	suo meng hang kong	6
 维多利亚的秘密时尚秀	wei duo li ya de mi mi shi shang xiu	6
-自由传媒	zi you chuan mei	6
-自由传媒公司	zi you chuan mei gong si	6
 舒尔公司	shu er gong si	6
 艾利和	ai li he	6
 艾默生电气	ai mo sheng dian qi	6
@@ -2179,7 +2147,6 @@ sort: by_weight
 可口可乐希腊装瓶	ke kou ke le xi la zhuang ping	6
 可口可乐希腊装瓶公司	ke kou ke le xi la zhuang ping gong si	6
 哈飞汽车	ha fei qi che	6
-哥伦比亚电视工作室	ge lun bi ya dian shi gong zuo shi	6
 因美纳	yin mei na	6
 国民威斯敏斯特银行	guo min wei si min si te yin hang	6
 国际数据	guo ji shu ju	6
@@ -2278,8 +2245,6 @@ sort: by_weight
 马贝	ma bei	6
 马贝集团	ma bei ji tuan	6
 高纬环球	gao wei huan qiu	6
-鲍尔媒体	bao er mei ti	6
-鲍尔媒体集团	bao er mei ti ji tuan	6
 麦格纳国际	mai ge na guo ji	6
 麦格纳国际公司	mai ge na guo ji gong si	6
 龙狮戴尔	long shi dai er	6
@@ -2301,7 +2266,6 @@ sort: by_weight
 伊尔库茨克航空	yi er ku ci ke hang kong	6
 俄亥俄谷摔角	e hai e gu shuai jiao	6
 俄罗斯国有开发银行	e luo si guo you kai fa yin hang	6
-俄罗斯天然气传媒控股	e luo si tian ran qi chuan mei kong gu	6
 保德信金融	bao de xin jin rong	6
 保德信金融集团	bao de xin jin rong ji tuan	6
 信诺	xin nuo	6
@@ -2373,7 +2337,6 @@ sort: by_weight
 格兰泰	ge lan tai	6
 格墨和罗纳企业	ge mo he luo na qi ye	6
 梅花自行车	mei hua zi xing che	6
-欧洲新闻图片社	ou zhou xin wen tu pian she	6
 欧翼探索航空	ou yi tan suo hang kong	6
 正大集团	zheng da ji tuan	6
 江崎格力高	jiang qi ge li gao	6
@@ -2464,8 +2427,6 @@ sort: by_weight
 飞一航空	fei yi hang kong	6
 高伟绅律师事务所	gao wei shen lv shi shi wu suo	6
 七海娱乐	qi hai yu le	6
-不丹广播	bu dan guang bo	6
-不丹广播公司	bu dan guang bo gong si	6
 世纪太平洋食品	shi ji tai ping yang shi pin	6
 世邦魏理仕	shi bang wei li shi	6
 东嫘	dong lei	6
@@ -2704,8 +2665,6 @@ sort: by_weight
 奥地利邮政	ao di li you zheng	6
 奥多吉	ao duo ji	6
 奥德布雷希特	ao de bu lei xi te	6
-奥林匹克广播服务	ao lin pi ke guang bo fu wu	6
-奥林匹克广播服务公司	ao lin pi ke guang bo fu wu gong si	6
 奥钢联	ao gang lian	6
 安宝信银行	an bao xin yin hang	6
 安森美	an sen mei	6
@@ -2726,7 +2685,6 @@ sort: by_weight
 康希诺生物股份	kang xi nuo sheng wu gu fen	6
 康希诺生物股份公司	kang xi nuo sheng wu gu fen gong si	6
 开泰银行	kai tai yin hang	6
-德国新闻总局	de guo xin wen zong ju	6
 德尔格沃克	de er ge wo ke	6
 德干航空	de gan hang kong	6
 思美科	si mei ke	6
@@ -2763,7 +2721,6 @@ sort: by_weight
 清晰频道通信	qing xi pin dao tong xin	6
 清晰频道通信公司	qing xi pin dao tong xin gong si	6
 王子制纸	wang zi zhi zhi	6
-环球电视公司	huan qiu dian shi gong si	6
 瑞典西部航空	rui dian xi bu hang kong	6
 皮特咖啡与茶	pi te ka fei yu cha	6
 科磊	ke lei	6
@@ -2833,7 +2790,6 @@ sort: by_weight
 东南汽车工业	dong nan qi che gong ye	6
 东南汽车工业有限公司	dong nan qi che gong ye you xian gong si	6
 中国北方航空	zhong guo bei fang hang kong	6
-中国电视公司	zhong guo dian shi gong si	6
 中国远洋海运	zhong guo yuan yang hai yun	6
 中国远洋海运集团	zhong guo yuan yang hai yun ji tuan	6
 中国邮政航空	zhong guo you zheng hang kong	6
@@ -2898,8 +2854,6 @@ sort: by_weight
 宝来公司	bao lai gong si	6
 宾夕法尼亚铁路	bin xi fa ni ya tie lu	6
 尼克尔镜头	ni ke er jing tou	6
-尼尔森媒体研究	ni er sen mei ti yan jiu	6
-尼尔森媒体调查机构	ni er sen mei ti diao cha ji gou	6
 巴伦丁书店	ba lun ding shu dian	6
 巴克莱唱片	ba ke lai chang pian	6
 巴兰坦	ba lan tan	6
@@ -2921,8 +2875,6 @@ sort: by_weight
 捷星日本航空	jie xing ri ben hang kong	6
 斯特塔西	si te ta xi	6
 斯特塔西公司	si te ta xi gong si	6
-新闻国际	xin wen guo ji	6
-新闻国际股份有限公司	xin wen guo ji gu fen you xian gong si	6
 新韩银行	xin han yin hang	6
 日本货物铁道	ri ben huo wu tie dao	6
 日线航空	ri xian hang kong	6
@@ -2956,8 +2908,6 @@ sort: by_weight
 泰国饮料公共有限公司	tai guo yin liao gong gong you xian gong si	6
 派克汉尼汾	pai ke han ni fen	6
 派克汉尼汾公司	pai ke han ni fen gong si	6
-潘世奇媒体	pan shi qi mei ti	6
-潘世奇媒体公司	pan shi qi mei ti gong si	6
 珀金埃尔默	po jin ai er mo	6
 珍娜航空	zhen na hang kong	6
 瑞士国际空港服务	rui shi guo ji kong gang fu wu	6
@@ -2997,8 +2947,6 @@ sort: by_weight
 艾比道恩	ai bi dao en	6
 芳脂	fang zhi	6
 芳脂公司	fang zhi gong si	6
-英国新闻	ying guo xin wen	6
-英国新闻集团	ying guo xin wen ji tuan	6
 莱比锡博览会	lai bi xi bo lan hui	6
 菲亚特商用车	fei ya te shang yong che	6
 菲尼克斯电气	fei ni ke si dian qi	6
@@ -3323,8 +3271,6 @@ sort: by_weight
 克伊普辛银行	ke yi pu xin yin hang	5
 克拉斯航空	ke la si hang kong	5
 克里格胡椒博士	ke li ge hu jiao bo shi	5
-公共广播	gong gong guang bo	5
-公共广播公司	gong gong guang bo gong si	5
 内托品牌折扣	nei tuo pin pai zhe kou	5
 农夫山泉股份有限公司	nong fu shan quan gu fen you xian gong si	5
 凯撒工业阿根廷	kai sa gong ye a gen ting	5
@@ -3392,8 +3338,6 @@ sort: by_weight
 巴尔的摩和俄亥俄铁路	ba er di mo he e hai e tie lu	5
 布加勒斯特航空	bu jia le si te hang kong	5
 帝人	di ren	5
-帝国广播	di guo guang bo	5
-帝国广播公司	di guo guang bo gong si	5
 帝国石油	di guo shi you	5
 康佳集团	kang jia ji tuan	5
 康查尔	kang cha er	5
@@ -3735,8 +3679,6 @@ sort: by_weight
 赫尼西设计改装公司	he ni xi she ji gai zhuang gong si	5
 赫普汽车厂	he pu qi che chang	5
 超达	chao da	5
-辛克莱广播	xin ke lai guang bo	5
-辛克莱广播集团	xin ke lai guang bo ji tuan	5
 辛迪加银行	xin di jia yin hang	5
 里瑞通	li rui tong	5
 量子航空	liang zi hang kong	5
@@ -3780,8 +3722,6 @@ sort: by_weight
 中国建筑材料集团	zhong guo jian zhu cai liao ji tuan	5
 中外制药	zhong wai zhi yao	5
 中小企业银行	zhong xiao qi ye yin hang	5
-丰克媒体	feng ke mei ti	5
-丰克媒体集团	feng ke mei ti ji tuan	5
 丽笙酒店	li sheng jiu dian	5
 丽笙酒店集团	li sheng jiu dian ji tuan	5
 乌埃诺银行	wu ai nuo yin hang	5
@@ -3870,8 +3810,6 @@ sort: by_weight
 少年画报社	shao nian hua bao she	5
 尖占	jian zhan	5
 尼路咖啡	ni lu ka fei	5
-川普娱乐	chuan pu yu le	5
-川普娱乐公司	chuan pu yu le gong si	5
 巴基斯坦国民银行	ba ji si tan guo min yin hang	5
 巴拉山航空	ba la shan hang kong	5
 巴法络	ba fa luo	5
@@ -3957,7 +3895,6 @@ sort: by_weight
 皇象水泥股份	huang xiang shui ni gu fen	5
 皮尔森欧克啤酒厂	pi er sen ou ke pi jiu chang	5
 神话娱乐公司	shen hua yu le gong si	5
-福克斯电视工作室	fu ke si dian shi gong zuo shi	5
 福特巴西	fu te ba xi	5
 福陆	fu liu	5
 福陆公司	fu liu gong si	5
@@ -4120,8 +4057,6 @@ sort: by_weight
 加拿大安桥管道公司	jia na da an qiao guan dao gong si	5
 加拿大鲍尔	jia na da bao er	5
 加拿大鲍尔集团	jia na da bao er ji tuan	5
-加泰罗尼亚传媒	jia tai luo ni ya chuan mei	5
-加泰罗尼亚传媒公司	jia tai luo ni ya chuan mei gong si	5
 加纳国际航空	jia na guo ji hang kong	5
 加阳	jia yang	5
 加阳公司	jia yang gong si	5
@@ -4149,7 +4084,6 @@ sort: by_weight
 史密斯集团	shi mi si ji tuan	5
 合作金库商业银行	he zuo jin ku shang ye yin hang	5
 吉布地航空	ji bu de hang kong	5
-后媒体网络	hou mei ti wang luo	5
 哈利波特的魔法世界	ha li bo te de mo fa shi jie	5
 喀山飞机制造联合体	ka shan fei ji zhi zao lian he ti	5
 喀麦隆国家航空	ka mai long guo jia hang kong	5
@@ -4180,7 +4114,6 @@ sort: by_weight
 好时之吻	hao shi zhi wen	5
 威廉港帝国船厂	wei lian gang di guo chuan chang	5
 威秀有限公司	wei xiu you xian gong si	5
-媒体作品	mei ti zuo pin	5
 安凯汽车	an kai qi che	5
 安哥拉包机航空	an ge la bao ji hang kong	5
 宝隆洋行	bao long yang hang	5
@@ -4241,10 +4174,6 @@ sort: by_weight
 斯塔洛瓦沃拉钢铁公司	si ta luo wa wo la gang tie gong si	5
 斯洛伐克旅行航空	si luo fa ke lv xing hang kong	5
 斯穆里克航空	si mu li ke hang kong	5
-斯里兰卡广播	si li lan ka guang bo	5
-斯里兰卡广播公司	si li lan ka guang bo gong si	5
-新加坡报业	xin jia po bao ye	5
-新加坡报业控股	xin jia po bao ye kong gu	5
 日本中央竞马会	ri ben zhong yang jing ma hui	5
 普茨迈斯特	pu ci mai si te	5
 普雷沃汽车	pu lei wo qi che	5
@@ -4362,8 +4291,6 @@ sort: by_weight
 英波基洛	ying bo ji luo	5
 草图韩国	cao tu han guo	5
 荒野牛排屋	huang ye niu pai wu	5
-荷兰有限电视服务	he lan you xian dian shi fu wu	5
-荷兰有限电视服务公司	he lan you xian dian shi fu wu gong si	5
 莎瓦轮胎	sha wa lun tai	5
 莫斯兄弟	mo si xiong di	5
 莫斯科银行	mo si ke yin hang	5
@@ -4553,11 +4480,8 @@ sort: by_weight
 威塞尔飞机制造厂	wei sai er fei ji zhi zao chang	5
 威尔斯公司	wei er si gong si	5
 威瑟斯本	wei se si ben	5
-媒体和娱乐发行部门	mei ti he yu le fa xing bu men	5
 宇部兴产	yu bu xing chan	5
 安佳	an jia	5
-安倍林电视制作	an bei lin dian shi zhi zuo	5
-安倍林电视制作公司	an bei lin dian shi zhi zuo gong si	5
 安培林娱乐	an pei lin yu le	5
 安缇安	an ti an	5
 安美惠尔	an mei hui er	5
@@ -4570,7 +4494,6 @@ sort: by_weight
 寿司郎	shou si lang	5
 小小爱因斯坦	xiao xiao ai yin si tan	5
 尼古清	ni gu qing	5
-尼日尔广播电视办公室	ni ri er guang bo dian shi ban gong shi	5
 尼日航空	ni ri hang kong	5
 山崎面包	shan qi mian bao	5
 山西航空	shan xi hang kong	5
@@ -4644,8 +4567,6 @@ sort: by_weight
 森永乳业	sen yong ru ye	5
 森永制果	sen yong zhi guo	5
 楚科奇航空	chu ke qi hang kong	5
-次星传媒	ci xing chuan mei	5
-次星传媒集团	ci xing chuan mei ji tuan	5
 比尔德摩尔船厂	bi er de mo er chuan chang	5
 汽巴精化	qi ba jing hua	5
 沃托兰廷	wo tuo lan ting	5
@@ -4972,11 +4893,8 @@ sort: by_weight
 威斯康辛航空公司	wei si kang xin hang kong gong si	5
 威讯联合半导体	wei xun lian he ban dao ti	5
 威龙模型	wei long mo xing	5
-娱乐体育电视网	yu le ti yu dian shi wang	5
-娱乐体育电视网公司	yu le ti yu dian shi wang gong si	5
 娱乐视觉	yu le shi jue	5
 娱美德	yu mei de	5
-媒体专业版	mei ti zhuan ye ban	5
 季霍米罗夫仪器设计院	ji huo mi luo fu yi qi she ji yuan	5
 安徽海螺水泥	an hui hai luo shui ni	5
 安托瓦内特机械厂	an tuo wa nei te ji xie chang	5
@@ -5086,7 +5004,6 @@ sort: by_weight
 横滨正金银行	heng bin zheng jin yin hang	5
 欧亚集团	ou ya ji tuan	5
 欧奇手机	ou qi shou ji	5
-欧易	ou yi	5
 欧洲航空	ou zhou hang kong	5
 欧点影院	ou dian ying yuan	5
 欧点电影院	ou dian dian ying yuan	5
@@ -5267,8 +5184,6 @@ sort: by_weight
 长谷川公司	chang gu chuan gong si	5
 阿塞拜疆航天局	a sai bai jiang hang tian ju	5
 阿宾斯克电冶金厂	a bin si ke dian ye jin chang	5
-阿布扎比传媒	a bu zha bi chuan mei	5
-阿布扎比传媒公司	a bu zha bi chuan mei gong si	5
 阿帕丁啤酒	a pa ding pi jiu	5
 阿拉斯加牛奶	a la si jia niu nai	5
 阿拉斯加牛奶公司	a la si jia niu nai gong si	5
@@ -5369,8 +5284,6 @@ sort: by_weight
 乙基	yi ji	5
 乙基公司	yi ji gong si	5
 九州飞行机	jiu zhou fei xing ji	5
-互动广播	hu dong guang bo	5
-互动广播公司	hu dong guang bo gong si	5
 互连航空	hu lian hang kong	5
 五角星设计联盟	wu jiao xing she ji lian meng	5
 亚力克公司	ya li ke gong si	5
@@ -5529,8 +5442,6 @@ sort: by_weight
 寰球工作室	huan qiu gong zuo shi	5
 小霸王公司	xiao ba wang gong si	5
 尼吉康	ni ji kang	5
-尼尔森广播数据	ni er sen guang bo shu ju	5
-尼尔森广播数据公司	ni er sen guang bo shu ju gong si	5
 山东临工	shan dong lin gong	5
 山东重工集团	shan dong zhong gong ji tuan	5
 巴西麒麟啤酒	ba xi qi lin pi jiu	5
@@ -5595,8 +5506,6 @@ sort: by_weight
 捷星香港	jie xing xiang gang	5
 政府全国抵押协会	zheng fu quan guo di ya xie hui	5
 政府国民抵押协会	zheng fu guo min di ya xie hui	5
-斯贝林电视	si bei lin dian shi	5
-斯贝林电视公司	si bei lin dian shi gong si	5
 斯达克听力	si da ke ting li	5
 斯达克听力技术	si da ke ting li ji shu	5
 斯达克听力技术公司	si da ke ting li ji shu gong si	5
@@ -5914,8 +5823,6 @@ sort: by_weight
 中原龙浩航空	zhong yuan long hao hang kong	4
 中国北车	zhong guo bei che	4
 中国北车集团	zhong guo bei che ji tuan	4
-中国广播	zhong guo guang bo	4
-中国广播公司	zhong guo guang bo gong si	4
 中国恒天	zhong guo heng tian	4
 中国恒天集团	zhong guo heng tian ji tuan	4
 中国恒天集团公司	zhong guo heng tian ji tuan gong si	4
@@ -5962,7 +5869,6 @@ sort: by_weight
 克帕特	ke pa te	4
 兖州煤业	yan zhou mei ye	4
 全俄罗斯合作社	quan e luo si he zuo she	4
-全国媒体集团	quan guo mei ti ji tuan	4
 公平人寿保险	gong ping ren shou bao xian	4
 公平人寿保险公司	gong ping ren shou bao xian gong si	4
 六集团	liu ji tuan	4
@@ -5982,8 +5888,6 @@ sort: by_weight
 加权股价指数	jia quan gu jia zhi shu	4
 加纳国家石油	jia na guo jia shi you	4
 加纳国家石油公司	jia na guo jia shi you gong si	4
-加纳广播	jia na guang bo	4
-加纳广播公司	jia na guang bo gong si	4
 动产信贷银行	dong chan xin dai yin hang	4
 北极圈餐厅	bei ji quan can ting	4
 协和软件	xie he ruan jian	4
@@ -6082,7 +5986,6 @@ sort: by_weight
 宏碁掠夺者	hong qi lve duo zhe	4
 宝山钢铁	bao shan gang tie	4
 宝山钢铁股份有限公司	bao shan gang tie gu fen you xian gong si	4
-审计媒体联盟	shen ji mei ti lian meng	4
 家多乐	jia duo le	4
 家庭票房	jia ting piao fang	4
 家庭票房公司	jia ting piao fang gong si	4
@@ -6241,7 +6144,6 @@ sort: by_weight
 海庭	hai ting	4
 深圳发展银行	shen zhen fa zhan yin hang	4
 渡边娱乐	du bian yu le	4
-澳门旅游娱乐	ao men lv you yu le	4
 火箭抵押贷款	huo jian di ya dai kuan	4
 爽健美茶	shuang jian mei cha	4
 牡丹汽车	mu dan qi che	4
@@ -6475,8 +6377,6 @@ sort: by_weight
 中远海控	zhong yuan hai kong	4
 中远海运控股	zhong yuan hai yun kong gu	4
 丰明银行	feng ming yin hang	4
-乌克兰媒体	wu ke lan mei ti	4
-乌克兰媒体集团	wu ke lan mei ti ji tuan	4
 乌拉尔化学综合化工	wu la er hua xue zong he hua gong	4
 乐事无限	le shi wu xian	4
 乔比航空	qiao bi hang kong	4
@@ -6507,7 +6407,6 @@ sort: by_weight
 傲胜国际	ao sheng guo ji	4
 克罗地亚邮政银行	ke luo di ya you zheng yin hang	4
 克里米亚石油天然气	ke li mi ya shi you tian ran qi	4
-全球议员行动联盟	quan qiu yi yuan xing dong lian meng	4
 八方云集	ba fang yun ji	4
 六福集团	liu fu ji tuan	4
 共咖啡	gong ka fei	4
@@ -6850,7 +6749,6 @@ sort: by_weight
 水星影业	shui xing ying ye	4
 汇丰食品	hui feng shi pin	4
 汇丰食品公司	hui feng shi pin gong si	4
-汤加广播委员会	tang jia guang bo wei yuan hui	4
 汽车工业集团	qi che gong ye ji tuan	4
 沃尔沃根特工厂	wo er wo gen te gong chang	4
 沃德航空	wo de hang kong	4
@@ -6944,7 +6842,6 @@ sort: by_weight
 福尔肯	fu er ken	4
 福尔肯公司	fu er ken gong si	4
 福岛放送	fu dao fang song	4
-福斯体育广播	fu si ti yu guang bo	4
 福斯公司	fu si gong si	4
 福特日本	fu te ri ben	4
 福特日本有限公司	fu te ri ben you xian gong si	4
@@ -6998,8 +6895,6 @@ sort: by_weight
 考伯斯	kao bo si	4
 联合人才经纪	lian he ren cai jing ji	4
 联合人才经纪公司	lian he ren cai jing ji gong si	4
-联合报纸	lian he bao zhi	4
-联合报纸有限公司	lian he bao zhi you xian gong si	4
 联合火箭航天	lian he huo jian hang tian	4
 联合火箭航天公司	lian he huo jian hang tian gong si	4
 肯尼亚商业银行	ken ni ya shang ye yin hang	4
@@ -7032,8 +6927,6 @@ sort: by_weight
 莱丹集团	lai dan ji tuan	4
 莱德拉	lai de la	4
 莱德航空	lai de hang kong	4
-菲律宾国家广播	fei lv bin guo jia guang bo	4
-菲律宾国家广播公司	fei lv bin guo jia guang bo gong si	4
 葡萄牙桑坦德银行	pu tao ya sang tan de yin hang	4
 蒂罗尔巧克力	di luo er qiao ke li	4
 虎豹企业	hu bao qi ye	4
@@ -7125,8 +7018,6 @@ sort: by_weight
 首都城市传播	shou du cheng shi chuan bo	4
 首都城市传播公司	shou du cheng shi chuan bo gong si	4
 香港崇光百货	xiang gang chong guang bai huo	4
-香港电视网络	xiang gang dian shi wang luo	4
-香港电视网络有限公司	xiang gang dian shi wang luo you xian gong si	4
 香港飞机工程有限公司	xiang gang fei ji gong cheng you xian gong si	4
 香蕉文化	xiang jiao wen hua	4
 马尔代夫航空	ma er dai fu hang kong	4
@@ -7385,9 +7276,6 @@ sort: by_weight
 旭伸航空	xu shen hang kong	4
 昆士兰银行	kun shi lan yin hang	4
 星光映佳	xing guang ying jia	4
-星岛新闻	xing dao xin wen	4
-星岛新闻集团	xing dao xin wen ji tuan	4
-星岛集团	xing dao ji tuan	4
 晋华集成电路	jin hua ji cheng dian lu	4
 晋江原创	jin jiang yuan chuang	4
 晋江原创网络科技	jin jiang yuan chuang wang luo ke ji	4
@@ -7426,7 +7314,6 @@ sort: by_weight
 泛太平洋航空	fan tai ping yang hang kong	4
 波兰银行	bo lan yin hang	4
 波士顿第一银行	bo shi dun di yi yin hang	4
-波谱新闻台	bo pu xin wen tai	4
 泰国水晶航空	tai guo shui jing hang kong	4
 泰捷航空	tai jie hang kong	4
 泰珀航空	tai po hang kong	4
@@ -7446,7 +7333,6 @@ sort: by_weight
 环球娱乐	huan qiu yu le	4
 现代产业开发	xian dai chan ye kai fa	4
 现代电梯	xian dai dian ti	4
-瑙鲁广播服务	nao lu guang bo fu wu	4
 瑞德酒店	rui de jiu dian	4
 瑞德酒店集团	rui de jiu dian ji tuan	4
 瓦伦西亚银行	wa lun xi ya yin hang	4
@@ -7588,8 +7474,6 @@ sort: by_weight
 麻雀航空	ma que hang kong	4
 黄色出租车制造	huang se chu zu che zhi zao	4
 黄色出租车制造公司	huang se chu zu che zhi zao gong si	4
-黎明传媒	li ming chuan mei	4
-黎明传媒集团	li ming chuan mei ji tuan	4
 龙江航空	long jiang hang kong	4
 一个银行	yi ge yin hang	4
 丁科夫啤酒	ding ke fu pi jiu	4
@@ -7608,8 +7492,6 @@ sort: by_weight
 世纪好未来教育科技	shi ji hao wei lai jiao yu ke ji	4
 东京建物	dong jing jian wu	4
 东微半导体	dong wei ban dao ti	4
-东方报业	dong fang bao ye	4
-东方报业集团	dong fang bao ye ji tuan	4
 东方股份商业银行	dong fang gu fen shang ye yin hang	4
 东洋电机	dong yang dian ji	4
 东邦煤气	dong bang mei qi	4
@@ -7862,8 +7744,6 @@ sort: by_weight
 曼差石油	man cha shi you	4
 曼差石油股份	man cha shi you gu fen	4
 曼谷置地	man gu zhi di	4
-有线电视系统	you xian dian shi xi tong	4
-有线电视系统公司	you xian dian shi xi tong gong si	4
 朗科科技	lang ke ke ji	4
 朝鲜殖产银行	chao xian zhi chan yin hang	4
 杜克漆	du ke qi	4
@@ -7880,10 +7760,6 @@ sort: by_weight
 欧洲之星	ou zhou zhi xing	4
 欧洲之星集团	ou zhou zhi xing ji tuan	4
 殷拓公司	yin tuo gong si	4
-比斯利广播	bi si li guang bo	4
-比斯利广播集团	bi si li guang bo ji tuan	4
-气象新闻	qi xiang xin wen	4
-气象新闻公司	qi xiang xin wen gong si	4
 永盛影视	yong sheng ying shi	4
 汇丰铁路英国	hui feng tie lu ying guo	4
 汉宏货运	han hong huo yun	4
@@ -7923,8 +7799,6 @@ sort: by_weight
 电影工作室	dian ying gong zuo shi	4
 白银有色	bai yin you se	4
 白银有色集团	bai yin you se ji tuan	4
-百讯达传媒	bai xun da chuan mei	4
-百讯达传媒集团	bai xun da chuan mei ji tuan	4
 皮帕	pi pa	4
 益海嘉里集团	yi hai jia li ji tuan	4
 盐业银行	yan ye yin hang	4
@@ -7960,8 +7834,6 @@ sort: by_weight
 罗达制药	luo da zhi yao	4
 罗达制药集团	luo da zhi yao ji tuan	4
 美亚娱乐	mei ya yu le	4
-美国数字电视	mei guo shu zi dian shi	4
-美国数字电视公司	mei guo shu zi dian shi gong si	4
 美国西北天然气	mei guo xi bei tian ran qi	4
 美国西北天然气公司	mei guo xi bei tian ran qi gong si	4
 美国飞行者航空	mei guo fei xing zhe hang kong	4
@@ -7996,7 +7868,6 @@ sort: by_weight
 蜜蜂航空	mi feng hang kong	4
 西伯利亚化学联合企业	xi bo li ya hua xue lian he qi ye	4
 西伯利亚商业银行	xi bo li ya shang ye yin hang	4
-西班牙传媒控制办公室	xi ban ya chuan mei kong zhi ban gong shi	4
 西联银行	xi lian yin hang	4
 西贡商业信用银行	xi gong shang ye xin yong yin hang	4
 西部车厢	xi bu che xiang	4
@@ -8056,7 +7927,6 @@ sort: by_weight
 飞机国际航空制造	fei ji guo ji hang kong zhi zao	4
 飞机维修工程	fei ji wei xiu gong cheng	4
 首创集团	shou chuang ji tuan	4
-香港电视娱乐	xiang gang dian shi yu le	4
 马来西亚人民银行	ma lai xi ya ren min yin hang	4
 马歇尔巴士	ma xie er ba shi	4
 马里开发银行	ma li kai fa yin hang	4
@@ -8307,9 +8177,6 @@ sort: by_weight
 旭日国际	xu ri guo ji	3
 旭日国际控股	xu ri guo ji kong gu	3
 旭日国际控股有限公司	xu ri guo ji kong gu you xian gong si	3
-时报出版	shi bao chu ban	3
-时报文化	shi bao wen hua	3
-时报文化出版企业	shi bao wen hua chu ban qi ye	3
 昆仑影业	kun lun ying ye	3
 昆仑影业公司	kun lun ying ye gong si	3
 明天科技	ming tian ke ji	3
@@ -8810,8 +8677,6 @@ sort: by_weight
 晶泰	jing tai	3
 智飞生物制品	zhi fei sheng wu zhi pin	3
 服装进出口	fu zhuang jin chu kou	3
-朝日电视	zhao ri dian shi	3
-朝日电视控股	zhao ri dian shi kong gu	3
 朝日集团控股株式会社	zhao ri ji tuan kong gu zhu shi hui she	3
 朵云轩	duo yun xuan	3
 杭州杭港地铁有限公司	hang zhou hang gang di tie you xian gong si	3
@@ -9124,10 +8989,6 @@ sort: by_weight
 中国建银投资证券	zhong guo jian yin tou zi zheng quan	2
 中国手游娱乐	zhong guo shou you yu le	2
 中国手游娱乐集团	zhong guo shou you yu le ji tuan	2
-中国时报	zhong guo shi bao	2
-中国时报民意调查中心	zhong guo shi bao min yi diao cha zhong xin	2
-中国时报系	zhong guo shi bao xi	2
-中国时报集团	zhong guo shi bao ji tuan	2
 中国水利水电建设集团	zhong guo shui li shui dian jian she ji tuan	2
 中国水电工程顾问	zhong guo shui dian gong cheng gu wen	2
 中国水电工程顾问集团	zhong guo shui dian gong cheng gu wen ji tuan	2
@@ -9182,8 +9043,6 @@ sort: by_weight
 中恒华发	zhong heng hua fa	2
 中成进出口	zhong cheng jin chu kou	2
 中成进出口股份	zhong cheng jin chu kou gu fen	2
-中时媒体	zhong shi mei ti	2
-中时媒体集团	zhong shi mei ti ji tuan	2
 中时集团	zhong shi ji tuan	2
 中机机械基础件成套	zhong ji ji xie ji chu jian cheng tao	2
 中植资本	zhong zhi zi ben	2
@@ -9342,9 +9201,6 @@ sort: by_weight
 凉屋游戏	liang wu you xi	2
 凌云股份	ling yun gu fen	2
 凹凸科技	ao tu ke ji	2
-出版投资控股	chu ban tou zi kong gu	2
-出版投资控股集团	chu ban tou zi kong gu ji tuan	2
-出版联合	chu ban lian he	2
 分子互动	fen zi hu dong	2
 分子互动公司	fen zi hu dong gong si	2
 分子互动文化	fen zi hu dong wen hua	2
@@ -9646,8 +9502,6 @@ sort: by_weight
 扑家工作室	pu jia gong zuo shi	2
 扬子石化	yang zi shi hua	2
 扬杰	yang jie	2
-报业传媒	bao ye chuan mei	2
-报业传媒集团	bao ye chuan mei ji tuan	2
 拉萨市城关区地毯厂	la sa shi cheng guan qu di tan chang	2
 拓山重工	tuo shan zhong gong	2
 拓维信息系统	tuo wei xin xi xi tong	2
@@ -9681,14 +9535,10 @@ sort: by_weight
 方大智源科技	fang da zhi yuan ke ji	2
 方正控股	fang zheng kong gu	2
 日头游戏	ri tou you xi	2
-日报报业	ri bao bao ye	2
-日报报业集团	ri bao bao ye ji tuan	2
 时尚控股	shi shang kong gu	2
 旺中	wang zhong	2
 旺中集团	wang zhong ji tuan	2
 旺旺中时	wang wang zhong shi	2
-旺旺中时媒体	wang wang zhong shi mei ti	2
-旺旺中时媒体集团	wang wang zhong shi mei ti ji tuan	2
 旺旺中时集团	wang wang zhong shi ji tuan	2
 昆山鸣谦微生物研究院	kun shan ming qian wei sheng wu yan jiu yuan	2
 昆明百货大楼	kun ming bai huo da lou	2
@@ -9974,7 +9824,6 @@ sort: by_weight
 老虎头电池集团	lao hu tou dian chi ji tuan	2
 联众世界	lian zhong shi jie	2
 联众互动网络	lian zhong hu dong wang luo	2
-联合报系	lian he bao xi	2
 联芸	lian yun	2
 联芸科技	lian yun ke ji	2
 聚辰半导体	ju chen ban dao ti	2

@@ -107,7 +107,11 @@ EXCLUDE_CLASSES = {"Q133215": "casino"}
 # 单个条目不收：名字里含敏感词表的词，但生成词库时只按整词比对，拦不住（12-16 生成时发现）。只写编号，不写名字。
 EXCLUDE_ITEMS = {"Q10893161"}
 # 名字里有这些的不收（澳门赌场公司常叫「娱乐场」「博彩」）：
-NAME_DENY = ("博彩", "赌场", "娱乐场", "彩票网", "成人用品")
+NAME_DENY = ("博彩", "赌场", "娱乐场", "彩票网", "成人用品", "中华民国")
+# 「中华民国」12-16 起管所有条目（05 审核意见第一节第 3 条，原来只管地名）。
+# 新闻媒体（05 审核意见第一节第 2 条）：非中国大陆的机构，名字里任何位置带这些的都不收（外国公共广播、港台报系一起）；
+# 大陆的照收（人民网、北京日报报业集团、各地广播电台）。是不是大陆按国家（P17）= 中国查，见 fetch 的 brands_mainland_orgs。
+MEDIA_ANYWHERE = re.compile(r"新闻|报业|报系|时报|媒体|传媒|广播|电视")
 
 LIMITS = {"pinpai": 60_000, "chanpin": 40_000, "youxi": 30_000}
 
@@ -205,6 +209,11 @@ def fetch(raw):
         fetch_set(raw, f"game_{cls}", f"?item wdt:P31 wd:{cls} ; wikibase:sitelinks ?n . FILTER(?n >= {minimum})")
         fetch_set(raw, f"game_cn_{cls}", f"""VALUES ?country {{ {countries} }}
   ?item wdt:P31 wd:{cls} ; wdt:P495 ?country ; wikibase:sitelinks ?n . FILTER(?n >= {CN_GAME_MIN_SITELINKS})""")
+    # 国家（P17）是中国大陆的公司和机构：新闻媒体规则只放过这些（12-16）。
+    company_classes = " ".join(f"wd:{c}" for c in COMPANY_CLASSES)
+    fetch_ids(raw, "brands_mainland_orgs.json", f"""SELECT DISTINCT ?item WHERE {{
+  {{ VALUES ?cls {{ {company_classes} }} ?item wdt:P31 ?cls . }} UNION {{ ?item wdt:P414 ?exchange . }}
+  ?item wdt:P17 wd:Q148 . }}""")
     print("排除名单：")
     props = "|".join(f"wdt:{p}" for p in EXCLUDE_ORG_PROPS)
     orgs = wd.resolve_orgs(raw)
@@ -333,12 +342,16 @@ def parse(raw, wanxiang, out):
     chinese = set()
     for path in raw.glob("*_cn*.json"):
         chinese.update(wd.qid(row) for row in json.loads(path.read_text(encoding="utf-8")))
+    mainland_path = raw / "brands_mainland_orgs.json"
+    if not mainland_path.exists():
+        sys.exit(f"缺 {mainland_path}：先跑 fetch（12-16 加的查询，已下好的不会重下）")
+    mainland = wd.load_ids(raw, "brands_mainland_orgs.json")
     excluded = []
     drop_path = out / "rules" / "brands-drop.txt"
     drop = {line.strip() for line in drop_path.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.startswith("#")} if drop_path.exists() else set()
 
-    def collect(pattern, forms, aliases_for_all=False):
+    def collect(pattern, forms, aliases_for_all=False, media_rule=False):
         scored = {}
         for q, (sl, labels, aliases) in load_names(raw, pattern).items():
             names = labels | (aliases if aliases_for_all or q in chinese else set())
@@ -348,6 +361,9 @@ def parse(raw, wanxiang, out):
                     continue
                 if JUNK.search(name):
                     excluded.append(("杂词", q, name))
+                    continue
+                if media_rule and q not in mainland and MEDIA_ANYWHERE.search(name):
+                    excluded.append(("非大陆新闻媒体", q, name))
                     continue
                 for form in forms(name):
                     scored[form] = max(scored.get(form, 0), sl)
@@ -379,7 +395,7 @@ def parse(raw, wanxiang, out):
 
     print("公司和品牌：")
     # 自整理短表 pinpai.txt、chanpin.txt 在 build-ext-dicts.py 里并（SELF_FIRST），改短表不用在 Mac 上重跑。
-    finish("pinpai", collect("company_*.json", company_forms), [])
+    finish("pinpai", collect("company_*.json", company_forms, media_rule=True), [])
     print("产品和应用：")
     finish("chanpin", collect("product_*.json", title_forms), [])
     print("游戏：")

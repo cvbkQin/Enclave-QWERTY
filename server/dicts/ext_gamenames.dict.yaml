@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_gamenames
-version: "2026-12-16.4"
+version: "2026-12-16.5"
 sort: by_weight
 ...
 王者荣耀	wang zhe rong yao	9
@@ -117,7 +117,6 @@ sort: by_weight
 荒野大镖客救赎	huang ye da biao ke jiu shu	9
 全面战争	quan mian zhan zheng	9
 骑马与砍杀	qi ma yu kan sha	9
-钢铁雄心	gang tie xiong xin	9
 欧陆风云	ou lu feng yun	9
 杀戮尖塔	sha lu jian ta	9
 小丑牌	xiao chou pai	9
@@ -655,7 +654,6 @@ sort: by_weight
 杀手赦免	sha shou she mian	9
 极度恐慌	ji du kong huang	9
 爱丽丝梦游魔境	ai li si meng you mo jing	9
-瘟疫公司	wen yi gong si	9
 网络奇兵	wang luo qi bing	9
 超级马力欧耀西岛	chao ji ma li ou yao xi dao	9
 辛普森一家	xin pu sen yi jia	9
@@ -1042,12 +1040,10 @@ sort: by_weight
 放浪冒险谭	fang lang mao xian tan	9
 无限试驾	wu xian shi jia	9
 暗黑的路基亚	an hei de lu ji ya	9
-月姬	yue ji	9
 极限巅峰	ji xian dian feng	9
 横扫千军	heng sao qian jun	9
 死亡循环	si wang xun huan	9
 死亡空间重制版	si wang kong jian chong zhi ban	9
-沙耶之歌	sha ye zhi ge	9
 波奇与耀西的毛线世界	bo qi yu yao xi de mao xian shi jie	9
 波斯王子遗忘之沙	bo si wang zi yi wang zhi sha	9
 潜行者系列	qian xing zhe xi lie	9
@@ -1108,7 +1104,6 @@ sort: by_weight
 我依然存在	wo yi ran cun zai	9
 战场女武神	zhan chang nv wu shen	9
 文明太空	wen ming tai kong	9
-日在校园	ri zai xiao yuan	9
 时光之帽	shi guang zhi mao	9
 星球大战亡命之徒	xing qiu da zhan wang ming zhi tu	9
 星球大战帝国战争	xing qiu da zhan di guo zhan zheng	9
@@ -1742,7 +1737,6 @@ sort: by_weight
 超惑星战记	chao huo xing zhan ji	9
 达芬奇密码	da fen qi mi ma	9
 钟楼惊魂系列	zhong lou jing hun xi lie	9
-闪点行动龙之崛起	shan dian xing dong long zhi jue qi	9
 阿历克斯小子魔法城堡	a li ke si xiao zi mo fa cheng bao	9
 阿雅布莱雅	a ya bu lai ya	9
 陷阵之志	xian zhen zhi zhi	9
@@ -2097,7 +2091,6 @@ sort: by_weight
 光明与黑暗系列	guang ming yu hei an xi lie	9
 光明系列	guang ming xi lie	9
 克莱夫巴克的耶利哥	ke lai fu ba ke de ye li ge	9
-公主恋人	gong zhu lian ren	9
 冠军足球经理系列	guan jun zu qiu jing li xi lie	9
 凯尔特之王	kai er te zhi wang	9
 凯尔特之王战争狂怒	kai er te zhi wang zhan zheng kuang nu	9
@@ -2277,7 +2270,6 @@ sort: by_weight
 全面战争传奇武家之殇	quan mian zhan zheng chuan qi wu jia zhi shang	8
 全面战争模拟器	quan mian zhan zheng mo ni qi	8
 凯登丝勇闯海拉鲁	kai deng si yong chuang hai la lu	8
-加奈妹妹	jia nai mei mei	8
 北方王冠	bei fang wang guan	8
 北野武的挑战状	bei ye wu de tiao zhan zhuang	8
 十锤	shi chui	8
@@ -2286,7 +2278,6 @@ sort: by_weight
 反抗计画	fan kang ji hua	8
 变形战机	bian xing zhan ji	8
 口袋妖怪绘心教室	kou dai yao guai hui xin jiao shi	8
-咎狗之血	jiu gou zhi xue	8
 哥谭赛车计划	ge tan sai che ji hua	8
 国王时代	guo wang shi dai	8
 圣战群英传	sheng zhan qun ying zhuan	8
@@ -2519,7 +2510,6 @@ sort: by_weight
 地面控制	di mian kong zhi	8
 城市建造系列	cheng shi jian zao xi lie	8
 声名狼藉系列	sheng ming lang ji xi lie	8
-壳之少女	ke zhi shao nv	8
 多重宇宙大反攻	duo chong yu zhou da fan gong	8
 太空城市	tai kong cheng shi	8
 妖怪手表	yao guai shou biao	8
@@ -2544,7 +2534,6 @@ sort: by_weight
 怪物卡车赛	guai wu ka che sai	8
 怪物史莱克	guai wu shi lai ke	8
 怪物史莱克超级撞击	guai wu shi lai ke chao ji zhuang ji	8
-恋爱与选举与巧克力	lian ai yu xuan ju yu qiao ke li	8
 恐龙猎人进化	kong long lie ren jin hua	8
 戎装公主	rong zhuang gong zhu	8
 我的朋友佩德罗	wo de peng you pei de luo	8
@@ -2686,7 +2675,6 @@ sort: by_weight
 银河文明	yin he wen ming	8
 门门冒险	men men mao xian	8
 闪乱神乐	shan luan shen yue	8
-闪点行动红河	shan dian xing dong hong he	8
 闹鬼巧克力店	nao gui qiao ke li dian	8
 雷诺尼都纪事	lei nuo ni dou ji shi	8
 雷达范围	lei da fan wei	8
@@ -2764,7 +2752,6 @@ sort: by_weight
 夏日回忆	xia ri hui yi	8
 外星贸易公司	wai xing mao yi gong si	8
 夜勤人	ye qin ren	8
-大图书馆的牧羊人	da tu shu guan de mu yang ren	8
 天灾危机之日	tian zai wei ji zhi ri	8
 奇异人生重逢	qi yi ren sheng chong feng	8
 奥伽战争	ao ga zhan zheng	8
@@ -2872,7 +2859,6 @@ sort: by_weight
 甲虫王者	jia chong wang zhe	8
 疯狂农庄	feng kuang nong zhuang	8
 白夜极光	bai ye ji guang	8
-白色相簿	bai se xiang bu	8
 百战天虫战争武器	bai zhan tian chong zhan zheng wu qi	8
 皮克敏盛开	pi ke min sheng kai	8
 直感一笔	zhi gan yi bi	8
@@ -3298,7 +3284,6 @@ sort: by_weight
 外星人入侵	wai xing ren ru qin	8
 夜下降生	ye xia jiang sheng	8
 夜幕魅影	ye mu mei ying	8
-夜明前的琉璃色	ye ming qian de liu li se	8
 大厦惊魂	da sha jing hun	8
 大玉	da yu	8
 大笨猫伍尔利斯反击	da ben mao wu er li si fan ji	8
@@ -3467,7 +3452,6 @@ sort: by_weight
 被偷走的梦	bei tou zou de meng	8
 被遗忘的领域	bei yi wang de ling yu	8
 被遗忘的领域无限冒险	bei yi wang de ling yu wu xian mao xian	8
-装甲恶鬼村正	zhuang jia e gui cun zheng	8
 装甲战争	zhuang jia zhan zheng	8
 西部侍道	xi bu shi dao	8
 詹姆斯庞德	zhan mu si pang de	8
@@ -3599,7 +3583,6 @@ sort: by_weight
 大力水手学英语	da li shui shou xue ying yu	8
 大富翁系列	da fu weng xi lie	8
 大笨猫火速奇兵	da ben mao huo su qi bing	8
-天使之羽琥珀之瞳	tian shi zhi yu hu po zhi tong	8
 天台上的百合灵	tian tai shang de bai he ling	8
 太平洋英雄	tai ping yang ying xiong	8
 太空泡泡龙	tai kong pao pao long	8
@@ -3622,7 +3605,6 @@ sort: by_weight
 小马岛	xiao ma dao	8
 小骨英雄杀手	xiao gu ying xiong sha shou	8
 少前	shao qian	8
-少女杀手的烦恼	shao nv sha shou de fan nao	8
 少年泰坦	shao nian tai tan	8
 尖叫之旅	jian jiao zhi lv	8
 巨人安泰的掘起	ju ren an tai de jue qi	8
@@ -3643,7 +3625,6 @@ sort: by_weight
 快打旋风适者生存	kuai da xuan feng shi zhe sheng cun	8
 快盗天使双胞胎	kuai dao tian shi shuang bao tai	8
 怪诞扑克夜	guai dan pu ke ye	8
-恋曲写真	lian qu xie zhen	8
 恶意不息	e yi bu xi	8
 惊声恶夜星云惊魂	jing sheng e ye xing yun jing hun	8
 憎恨之王	zeng hen zhi wang	8
@@ -3822,7 +3803,6 @@ sort: by_weight
 魔域反攻	mo yu fan gong	8
 魔法俏佳人	mo fa qiao jia ren	8
 魔法俏佳人法典的任务	mo fa qiao jia ren fa dian de ren wu	8
-魔法少女梅露露	mo fa shao nv mei lu lu	8
 魔神转生系列	mo shen zhuan sheng xi lie	8
 魔装机神	mo zhuang ji shen	8
 黑暗之眼	hei an zhi yan	8
@@ -4046,7 +4026,6 @@ sort: by_weight
 祝福的钟声	zhu fu de zhong sheng	8
 神力科莎	shen li ke sha	8
 神奇蜘蛛人	shen qi zhi zhu ren	8
-神明与命运革命的悖论	shen ming yu ming yun ge ming de bei lun	8
 神眷之力	shen juan zhi li	8
 神领编年史	shen ling bian nian shi	8
 米德加尔的部落	mi de jia er de bu luo	8
@@ -4128,7 +4107,6 @@ sort: by_weight
 魔法假期	mo fa jia qi	8
 魔法少女的魔女审判	mo fa shao nv de mo nv shen pan	8
 魔法门之英雄无敌王国	mo fa men zhi ying xiong wu di wang guo	8
-魔界天使吉普莉露	mo jie tian shi ji pu li lou	8
 魔神之骨	mo shen zhi gu	8
 鸭子攻击	ya zi gong ji	8
 鹿豹星座	lu bao xing zuo	8
@@ -4194,7 +4172,6 @@ sort: by_weight
 剑与远征启程	jian yu yuan zheng qi cheng	8
 加菲猫卡丁车	jia fei mao ka ding che	8
 匕首谷	bi shou gu	8
-千恋万花	qian lian wan hua	8
 千铳士	qian chong shi	8
 卡片召唤师传说	ka pian zhao huan shi chuan shuo	8
 危险的两人	wei xian de liang ren	8
@@ -4208,7 +4185,6 @@ sort: by_weight
 命运石之门精英版	ming yun shi zhi men jing ying ban	8
 哈尔德瓦尔	ha er de wa er	8
 喇叭之城	la ba zhi cheng	8
-喜欢与喜欢的三角恋	xi huan yu xi huan de san jiao lian	8
 喷气摩托	pen qi mo tuo	8
 噬神者系列	shi shen zhe xi lie	8
 回声失落秘洞之谜	hui sheng shi luo mi dong zhi mi	8
@@ -4289,7 +4265,6 @@ sort: by_weight
 心跳魔女神判	xin tiao mo nv shen pan	8
 忍者小镇	ren zhe xiao zhen	8
 怪物火车	guai wu huo che	8
-恋狱月狂病	lian yu yue kuang bing	8
 恐惧像素的噩梦	kong ju xiang su de e meng	8
 恶魔之星	e mo zhi xing	8
 恶魔战士编年史	e mo zhan shi bian nian shi	8
@@ -4480,7 +4455,6 @@ sort: by_weight
 跑跑飞空艇	pao pao fei kong ting	7
 路尼亚战记	lu ni ya zhan ji	7
 路易吉洋馆系列	lu yi ji yang guan xi lie	7
-近月少女的礼仪	jin yue shao nv de li yi	7
 迪士尼奇幻岛	di shi ni qi huan dao	7
 迪士尼故事作坊	di shi ni gu shi zuo fang	7
 迪士尼故事作坊花木兰	di shi ni gu shi zuo fang hua mu lan	7
@@ -4530,7 +4504,6 @@ sort: by_weight
 马力欧医生	ma li ou yi sheng	7
 驱逐舰指挥官	qu zhu jian zhi hui guan	7
 骨头博士	gu tou bo shi	7
-鬼畜眼镜	gui chu yan jing	7
 魔女的夜宴	mo nv de ye yan	7
 魔法师传奇	mo fa shi chuan qi	7
 魔法气泡合集	mo fa qi pao he ji	7
@@ -4600,7 +4573,6 @@ sort: by_weight
 君之勇者	jun zhi yong zhe	7
 吟游默示录	yin you mo shi lu	7
 听力机关	ting li ji guan	7
-告别回忆无垢少女	gao bie hui yi wu gou shao nv	7
 咖啡大亨	ka fei da heng	7
 喵咪斗恶龙	miao mi dou e long	7
 囚狱公主	qiu yu gong zhu	7
@@ -4822,7 +4794,6 @@ sort: by_weight
 美人鱼棱镜	mei ren yu leng jing	7
 美人鱼的季节	mei ren yu de ji jie	7
 美好之吻	mei hao zhi wen	7
-美少女雀士	mei shao nv que shi	7
 翼星求生	yi xing qiu sheng	7
 老式音乐剧	lao shi yin yue ju	7
 考古学家冠军	kao gu xue jia guan jun	7
@@ -4924,7 +4895,6 @@ sort: by_weight
 七恋天气雨	qi lian tian qi yu	7
 七海之王	qi hai zhi wang	7
 不再回家	bu zai hui jia	7
-与我恋爱的废柴小恶魔	yu wo lian ai de fei chai xiao e mo	7
 世外之地	shi wai zhi di	7
 世界末日英雄	shi jie mo ri ying xiong	7
 世界终结与生日快乐	shi jie zhong jie yu sheng ri kuai le	7
@@ -4965,7 +4935,6 @@ sort: by_weight
 刀剑神域	dao jian shen yu	7
 刀剑神域关键斗士	dao jian shen yu guan jian dou shi	7
 刀剑神域彼岸游境	dao jian shen yu bi an you jing	7
-创作彼女的恋爱公式	chuang zuo bi nv de lian ai gong shi	7
 功夫兔子	gong fu tu zi	7
 加菲猫卡丁车激情竞速	jia fei mao ka ding che ji qing jing su	7
 动物迷城	dong wu mi cheng	7
@@ -5012,11 +4981,9 @@ sort: by_weight
 夏空彼方	xia kong bi fang	7
 夜勤事件	ye qin shi jian	7
 大头菜小子抢银行	da tou cai xiao zi qiang yin hang	7
-大小姐和秘密少女	da xiao jie he mi mi shao nv	7
 大秽	da hui	7
 大脑破坏者数字谜题	da nao po huai zhe shu zi mi ti	7
 大象历险记	da xiang li xian ji	7
-天之少女	tian zhi shao nv	7
 天幕心帷	tian mu xin wei	7
 天结神缘	tian jie shen yuan	7
 天翼决	tian yi jue	7
@@ -5038,8 +5005,6 @@ sort: by_weight
 好莱坞大亨	hao lai wu da heng	7
 如月金星	ru yue jin xing	7
 妖怪百姬	yao guai bai ji	7
-妹之形	mei zhi xing	7
-妹汁	mei zhi	7
 嫁系列	jia xi lie	7
 学园构想家	xue yuan gou xiang jia	7
 宇宙海贼萨拉	yu zhou hai zei sa la	7
@@ -5059,7 +5024,6 @@ sort: by_weight
 小马伙伴	xiao ma huo ban	7
 小魔女蕾妮特	xiao mo nv lei ni te	7
 少女与宇宙的奇幻物语	shao nv yu yu zhou de qi huan wu yu	7
-少女编织爱的画布	shao nv bian zhi ai de hua bu	7
 少女魔净	shao nv mo jing	7
 就算要我努力工作	jiu suan yao wo nu li gong zuo	7
 巨兽战争	ju shou zhan zheng	7
@@ -5216,7 +5180,6 @@ sort: by_weight
 火影忍者木叶忍法帖	huo ying ren zhe mu ye ren fa tie	6
 火箭保龄球	huo jian bao ling qiu	6
 灾后修复师	zai hou xiu fu shi	6
-炎姬	yan ji	6
 炎孕系列	yan yun xi lie	6
 炙炎海岸	zhi yan hai an	6
 炫斗之王	xuan dou zhi wang	6
@@ -5305,7 +5268,6 @@ sort: by_weight
 葛恩	ge en	6
 蓝军装	lan jun zhuang	6
 蓝军装南北战争	lan jun zhuang nan bei zhan zheng	6
-虚之少女	xu zhi shao nv	6
 虚幻黄金版	xu huan huang jin ban	6
 虹彩都市	hong cai du shi	6
 蛙畑奇事	wa tian qi shi	6
@@ -5381,7 +5343,6 @@ sort: by_weight
 魔女兵器	mo nv bing qi	5
 魔女的花园	mo nv de hua yuan	5
 魔导师阴谋	mo dao shi yin mou	5
-魔法少女艾莲娜	mo fa shao nv ai lian na	5
 魔法禁书目录	mo fa jin shu mu lu	5
 鲸神	jing shen	5
 麋鹿人	mi lu ren	5
