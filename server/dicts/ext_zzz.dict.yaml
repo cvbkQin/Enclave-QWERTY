@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_zzz
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 新艾利都	xin ai li du	9
@@ -10,6 +10,8 @@ sort: by_weight
 邦布	bang bu	9
 绳匠	sheng jiang	9
 音擎	yin qing	9
+驱动盘	qu dong pan	9
+法厄同	fa e tong	9
 伊埃斯	yi ai si	9
 六分街	liu fen jie	9
 狡兔屋	jiao tu wu	9
@@ -131,6 +133,7 @@ sort: by_weight
 超极杰克	chao ji jie ke	9
 幽浮布	you fu bu	9
 阿饭	a fan	9
+芽芽	ya ya	9
 比克布利克	bi ke bu li ke	9
 艾丝弥小姐	ai si mi xiao jie	9
 狮耶	shi ye	9
@@ -227,6 +230,7 @@ sort: by_weight
 鎏金花信	liu jin hua xin	9
 维序者	wei xu zhe	9
 特化型	te hua xing	9
+家政员	jia zheng yuan	9
 仿制星徽引擎	fang zhi xing hui yin qing	9
 旋钻机	xuan zuan ji	9
 赤轴	chi zhou	9
@@ -267,6 +271,7 @@ sort: by_weight
 月光骑士颂	yue guang qi shi song	8
 云岿如我	yun kui ru wo	8
 法厄同之歌	fa e tong zhi ge	8
+如影相随	ru ying xiang sui	8
 折枝剑歌	zhe zhi jian ge	8
 静听嘉音	jing ting jia yin	8
 混沌爵士	hun dun jue shi	8
@@ -515,6 +520,7 @@ sort: by_weight
 特勤护卫	te qin hu wei	7
 盗洞暴徒袭击者	dao dong bao tu xi ji zhe	7
 盗洞暴徒偷袭者	dao dong bao tu tou xi zhe	7
+偷袭者	tou xi zhe	7
 盗洞暴徒偷猎者	dao dong bao tu tou lie zhe	7
 盗洞暴徒盗猎客	dao dong bao tu dao lie ke	7
 盗猎客	dao lie ke	7

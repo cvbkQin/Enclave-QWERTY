@@ -500,6 +500,7 @@ def write_tsv(path, rows):
 def parse(raw, wanxiang, out):
     build = readings_module()
     words, chars, _ = build.load_readings(wanxiang)
+    shipped = build.shipped_words(wanxiang)
     simplified = simplified_chars(words)
     out.mkdir(parents=True, exist_ok=True)
     excluded = []
@@ -508,7 +509,8 @@ def parse(raw, wanxiang, out):
         """scored: {词: 热度}。万象里已经有的词不收（基础词库打得出来），标不出拼音的不收，按热度取前 LIMITS 条。"""
         rows, skipped, traditional = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
-            if word in words or not HAN.fullmatch(word):
+            # 对 App 基础词库实际带的词查（12-16：万象词频低于下限的词基础词库里没有）。
+            if word in shipped or not HAN.fullmatch(word):
                 continue
             if any(char not in simplified for char in word):
                 traditional += 1

@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_starrail
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 崩坏星穹铁道	beng huai xing qiong tie dao	9
@@ -10,6 +10,7 @@ sort: by_weight
 星穹列车	xing qiong lie che	9
 三月七	san yue qi	9
 丹恒	dan heng	9
+姬子	ji zi	9
 帕姆	pa mu	9
 大黑塔	da hei ta	9
 螺丝咕姆	luo si gu mu	9
@@ -21,6 +22,7 @@ sort: by_weight
 希露瓦	xi lu wa	9
 玲可	ling ke	9
 桑博	sang bo	9
+景元	jing yuan	9
 符玄	fu xuan	9
 镜流	jing liu	9
 卡芙卡	ka fu ka	9
@@ -28,6 +30,7 @@ sort: by_weight
 素裳	su shang	9
 驭空	yu kong	9
 藿藿	huo huo	9
+雪衣	xue yi	9
 彦卿	yan qing	9
 云璃	yun li	9
 椒丘	jiao qiu	9
@@ -113,6 +116,7 @@ sort: by_weight
 风堇	feng jin	9
 丹恒腾荒	dan heng teng huang	9
 腾荒	teng huang	9
+吉尔伽美什	ji er jia mei shi	9
 姬子启行	ji zi qi xing	9
 启行	qi xing	9
 刻律德菈	ke lv de la	9
@@ -161,6 +165,7 @@ sort: by_weight
 驶向第二次生命	shi xiang di er ci sheng ming	9
 忍法帖缭乱破魔	ren fa tie liao luan po mo	9
 缭乱破魔	liao luan po mo	9
+游戏尘寰	you xi chen huan	9
 海洋为何而歌	hai yang wei he er ge	9
 重塑时光之忆	chong su shi guang zhi yi	9
 将光阴织成黄金	jiang guang yin zhi cheng huang jin	9
@@ -207,6 +212,7 @@ sort: by_weight
 但战斗还未结束	dan zhan dou hai wei jie shu	9
 无可取代的东西	wu ke qu dai de dong xi	9
 于夜色中	yu ye se zhong	9
+银河铁道之夜	yin he tie dao zhi ye	9
 不息的演算	bu xi de yan suan	9
 孤独的疗愈	gu du de liao yu	9
 记忆的质料	ji yi de zhi liao	9
@@ -253,6 +259,7 @@ sort: by_weight
 鼹鼠党欢迎你	yan shu dang huan ying ni	9
 记忆中的模样	ji yi zhong de mu yang	9
 唯有沉默	wei you chen mo	9
+余生的第一天	yu sheng de di yi tian	9
 晚安与睡颜	wan an yu shui yan	9
 一场术后对话	yi chang shu hou dui hua	9
 为了明日的旅途	wei le ming ri de lv tu	9
@@ -270,6 +277,7 @@ sort: by_weight
 戍御	shu yu	9
 乐圮	le pi	9
 嘉果	jia guo	9
+离弦	li xian	9
 齐颂	qi song	9
 天倾	tian qing	9
 物穰	wu rang	9
@@ -483,6 +491,7 @@ sort: by_weight
 兴风者	xing feng zhe	8
 虚卒践踏者	xu cu jian ta zhe	8
 虚卒	xu cu	8
+践踏者	jian ta zhe	8
 虚卒篡改者	xu cu cuan gai zhe	8
 篡改者	cuan gai zhe	8
 虚卒抹消者	xu cu mo xiao zhe	8
@@ -494,6 +503,7 @@ sort: by_weight
 霜晶造物	shuang jing zao wu	8
 炎华造物	yan hua zao wu	8
 无想面具	wu xiang mian ju	8
+反重子	fan zhong zi	8
 序列扑满	xu lie pu man	8
 次元扑满	ci yuan pu man	8
 存护扑满	cun hu pu man	8
@@ -646,6 +656,7 @@ sort: by_weight
 思维枝椁	si wei zhi guo	8
 络缦纺锤	luo man fang chui	8
 黎明新籽	li ming xin zi	8
+喧哗与骚动	xuan hua yu sao dong	8
 老旧臼齿	lao jiu jiu chi	8
 散热凝胶	san re ning jiao	8
 机械立方	ji xie li fang	8
@@ -690,6 +701,7 @@ sort: by_weight
 记仇小本	ji chou xiao ben	7
 气气狸狸	qi qi li li	7
 海妖之触	hai yao zhi chu	7
+钢卷	gang juan	7
 瓶装量子幽灵	ping zhuang liang zi you ling	7
 家养欢笑天使	jia yang huan xiao tian shi	7
 逆模因玩具箱子	ni mo yin wan ju xiang zi	7
@@ -836,6 +848,7 @@ sort: by_weight
 愈合喷剂	yu he pen ji	6
 一次性防护壁	yi ci xing fang hu bi	6
 好看的垃圾	hao kan de la ji	6
+催吐剂	cui tu ji	6
 科技护具	ke ji hu ju	6
 劣质护具	lie zhi hu ju	6
 健康炒米	jian kang chao mi	6

@@ -128,3 +128,11 @@ python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only pinpai,chanpin,gamen
 原始数据在 Mac 上下载（`~/Enclave-QWERTY/wikidata/games-raw/<游戏>/`），来源都是游戏公司自己的官方维基或官网，不用玩家维基：
 米游社「观测枢」（星穹铁道 sr_wiki、绝区零 zzz_wiki）、库洛「库街区」（鸣潮）、三角洲行动官网 df.qq.com。
 `python3 scripts/fetch-game-words.py parse ~/Enclave-QWERTY/wikidata/games-raw` 只重写有原始数据的游戏的词表。
+
+## 「万象里已有的词不收」对基础词库查（12-16 改正）
+
+T108 起新加的词库（`FRESH_PACKS`、游戏短表）和 Wikidata 的 tsv 原来按「整个万象词库里有没有」去重。
+可 App 的基础词库是按 `scripts/build-dict.py` 的 `CN_DICTS` 词频下限裁过的（jichu 只留词频 ≥ 60 的），
+万象里词频低的词（极氪、深度求索、燕云十六声、小丑牌）基础词库里没有，扩展词库又跳过了，哪儿都打不出来。
+现在在线词库和 fetch-wikidata-*.py 都对 `shipped_words()`（裁过以后的基础词库）去重。内置词库（meme）暂时没改，免得动安装包。
+`pinpai.txt`、`chanpin.txt` 改在 build-ext-dicts.py 里并（`SELF_FIRST`），改短表不用在 Mac 上重跑 parse。

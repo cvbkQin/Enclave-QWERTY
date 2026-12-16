@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_gamenames
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 王者荣耀	wang zhe rong yao	9
@@ -13,6 +13,7 @@ sort: by_weight
 金铲铲之战	jin chan chan zhi zhan	9
 云顶之弈	yun ding zhi yi	9
 火影忍者手游	huo ying ren zhe shou you	9
+阴阳师百闻牌	yin yang shi bai wen pai	9
 第五人格	di wu ren ge	9
 蛋仔派对	dan zai pai dui	9
 元梦之星	yuan meng zhi xing	9
@@ -33,13 +34,17 @@ sort: by_weight
 航海王热血航线	hang hai wang re xue hang xian	9
 宝可梦大集结	bao ke meng da ji jie	9
 恋与深空	lian yu shen kong	9
+恋与制作人	lian yu zhi zuo ren	9
+光与夜之恋	guang yu ye zhi lian	9
 时空中的绘旅人	shi kong zhong de hui lv ren	9
+未定事件簿	wei ding shi jian bu	9
 无限暖暖	wu xian nuan nuan	9
 闪耀暖暖	shan yao nuan nuan	9
 奇迹暖暖	qi ji nuan nuan	9
 心动小镇	xin dong xiao zhen	9
 迷你世界	mi ni shi jie	9
 香肠派对	xiang chang pai dui	9
+战双帕弥什	zhan shuang pa mi shi	9
 重返未来	chong fan wei lai	9
 尘白禁区	chen bai jin qu	9
 物华弥新	wu hua mi xin	9
@@ -53,6 +58,8 @@ sort: by_weight
 逆水寒手游	ni shui han shou you	9
 一梦江湖	yi meng jiang hu	9
 天涯明月刀手游	tian ya ming yue dao shou you	9
+倩女幽魂手游	qian nv you hun shou you	9
+大话西游手游	da hua xi you shou you	9
 开心消消乐	kai xin xiao xiao le	9
 天天爱消除	tian tian ai xiao chu	9
 天天酷跑	tian tian ku pao	9
@@ -60,10 +67,12 @@ sort: by_weight
 神庙逃亡	shen miao tao wang	9
 水果忍者	shui guo ren zhe	9
 愤怒的小鸟	fen nu de xiao niao	9
+植物大战僵尸	zhi wu da zhan jiang shi	9
 保卫萝卜	bao wei luo bo	9
 羊了个羊	yang le ge yang	9
 合成大西瓜	he cheng da xi gua	9
 消灭星星	xiao mie xing xing	9
+别踩白块儿	bie cai bai kuai er	9
 球球大作战	qiu qiu da zuo zhan	9
 贪吃蛇大作战	tan chi she da zuo zhan	9
 弓箭传说	gong jian chuan shuo	9
@@ -72,12 +81,14 @@ sort: by_weight
 炉石传说	lu shi chuan shuo	9
 暗黑破坏神	an hei po huai shen	9
 风暴英雄	feng bao ying xiong	9
+地下城与勇士	di xia cheng yu yong shi	9
 穿越火线	chuan yue huo xian	9
 梦幻西游	meng huan xi you	9
 大话西游	da hua xi you	9
 天涯明月刀	tian ya ming yue dao	9
 倩女幽魂	qian nv you hun	9
 诛仙世界	zhu xian shi jie	9
+燕云十六声	yan yun shi liu sheng	9
 永劫无间	yong jie wu jian	9
 七日世界	qi ri shi jie	9
 漫威争锋	man wei zheng feng	9
@@ -87,6 +98,7 @@ sort: by_weight
 火炬之光无限	huo ju zhi guang wu xian	9
 热血传奇	re xue chuan qi	9
 传奇世界	chuan qi shi jie	9
+跑跑卡丁车	pao pao ka ding che	9
 坦克世界	tan ke shi jie	9
 战舰世界	zhan jian shi jie	9
 魔兽世界	mo shou shi jie	9
@@ -101,11 +113,14 @@ sort: by_weight
 幻兽帕鲁	huan shou pa lu	9
 古剑奇谭	gu jian qi tan	9
 博德之门	bo de zhi men	9
+侠盗猎车手	xia dao lie che shou	9
 荒野大镖客救赎	huang ye da biao ke jiu shu	9
 全面战争	quan mian zhan zheng	9
+骑马与砍杀	qi ma yu kan sha	9
 钢铁雄心	gang tie xiong xin	9
 欧陆风云	ou lu feng yun	9
 杀戮尖塔	sha lu jian ta	9
+小丑牌	xiao chou pai	9
 戴森球计划	dai sen qiu ji hua	9
 太吾绘卷	tai wu hui juan	9
 鬼谷八荒	gui gu ba huang	9
@@ -124,16 +139,20 @@ sort: by_weight
 怪物猎人	guai wu lie ren	9
 空洞骑士	kong dong qi shi	9
 泰拉瑞亚	tai la rui ya	9
+星露谷物语	xing lu gu wu yu	9
 我的世界	wo de shi jie	9
 双人成行	shuang ren cheng hang	9
 双影奇境	shuang ying qi jing	9
 胡闹厨房	hu nao chu fang	9
+人类一败涂地	ren lei yi bai tu di	9
+鹅鸭杀	e ya sha	9
 动物派对	dong wu pai dui	9
 猛兽派对	meng shou pai dui	9
 森林之子	sen lin zhi zi	9
 盗贼之海	dao zei zhi hai	9
 最后生还者	zui hou sheng huan zhe	9
 神秘海域	shen mi hai yu	9
+对马岛之魂	dui ma dao zhi hun	9
 漫威蜘蛛侠	man wei zhi zhu xia	9
 死亡搁浅	si wang ge qian	9
 生化危机	sheng hua wei ji	9
@@ -149,6 +168,7 @@ sort: by_weight
 超级马力欧	chao ji ma li ou	9
 马力欧赛车	ma li ou sai che	9
 最终幻想	zui zhong huan xiang	9
+勇者斗恶龙	yong zhe dou e long	9
 女神异闻录	nv shen yi wen lu	9
 王国之心	wang guo zhi xin	9
 合金装备	he jin zhuang bei	9
@@ -161,10 +181,13 @@ sort: by_weight
 帝国时代	di guo shi dai	9
 英雄无敌	ying xiong wu di	9
 红色警戒	hong se jing jie	9
+命令与征服	ming ling yu zheng fu	9
 仙剑奇侠传	xian jian qi xia chuan	9
+金庸群侠传	jin yong qun xia zhuan	9
 三国群英传	san guo qun ying zhuan	9
 大航海时代	da hang hai shi dai	9
 信长之野望	xin chang zhi ye wang	9
+侠客风云传	xia ke feng yun zhuan	9
 河洛群侠传	he luo qun xia zhuan	9
 摩尔庄园	mo er zhuang yuan	9
 魔力宝贝	mo li bao bei	9
@@ -196,16 +219,19 @@ sort: by_weight
 影之刃零	ying zhi ren ling	9
 明末渊虚之羽	ming mo yuan xu zhi yu	9
 黑神话钟馗	hei shen hua zhong kui	9
+动物森友会	dong wu sen you hui	9
 怪物猎人荒野	guai wu lie ren huang ye	9
 怪物猎人崛起	guai wu lie ren jue qi	9
 怪物猎人世界	guai wu lie ren shi jie	9
 艾尔登法环黑夜君临	ai er deng fa huan hei ye jun lin	9
 永劫无间手游	yong jie wu jian shou you	9
 新天龙八部	xin tian long ba bu	9
+天龙八部手游	tian long ba bu shou you	9
 射雕手游	she diao shou you	9
 大侠立志传	da xia li zhi zhuan	9
 下一站江湖	xia yi zhan jiang hu	9
 觅长生	mi chang sheng	9
+部落与弯刀	bu luo yu wan dao	9
 新仙剑奇侠传	xin xian jian qi xia zhuan	9
 鸿图之下	hong tu zhi xia	9
 文明与征服	wen ming yu zheng fu	9
@@ -224,6 +250,7 @@ sort: by_weight
 完蛋我被美女包围了	wan dan wo bei mei nv bao wei le	9
 逆转裁判	ni zhuan cai pan	9
 弹丸论破	dan wan lun po	9
+宝可梦朱紫	bao ke meng zhu zi	9
 宝可梦传说阿尔宙斯	bao ke meng chuan shuo a er zhou si	9
 宝可梦集换式卡牌游戏	bao ke meng ji huan shi ka pai you xi	9
 超级马力欧兄弟	chao ji ma li ou xiong di	9
@@ -243,7 +270,9 @@ sort: by_weight
 元气骑士	yuan qi qi shi	9
 元气骑士前传	yuan qi qi shi qian zhuan	9
 我功夫特牛	wo gong fu te niu	9
+欢乐斗地主	huan le dou di zhu	9
 腾讯欢乐麻将	teng xun huan le ma jiang	9
+途游斗地主	tu you dou di zhu	9
 天天象棋	tian tian xiang qi	9
 弈城围棋	yi cheng wei qi	9
 野狐围棋	ye hu wei qi	9
@@ -258,6 +287,7 @@ sort: by_weight
 荒野大镖客	huang ye da biao ke	9
 卧龙苍天陨落	wo long cang tian yun luo	9
 底特律变人	di te lv bian ren	9
+隐形守护者	yin xing shou hu zhe	9
 王者荣耀星之破晓	wang zhe rong yao xing zhi po xiao	9
 英雄联盟电竞经理	ying xiong lian meng dian jing jing li	9
 街篮	jie lan	9
@@ -266,6 +296,7 @@ sort: by_weight
 决战平安京	jue zhan ping an jing	9
 航海王壮志雄心	hang hai wang zhuang zhi xiong xin	9
 斗破苍穹	dou po cang qiong	9
+凡人修仙传	fan ren xiu xian zhuan	9
 一念逍遥	yi nian xiao yao	9
 寻道大千	xun dao da qian	9
 问剑长生	wen jian chang sheng	9
@@ -274,11 +305,13 @@ sort: by_weight
 黎明觉醒	li ming jue xing	9
 星战前夜	xing zhan qian ye	9
 无尽的拉格朗日	wu jin de la ge lang ri	9
+十字军之王	shi zi jun zhi wang	9
 全面战争三国	quan mian zhan zheng san guo	9
 神界原罪	shen jie yuan zui	9
 永恒之柱	yong heng zhi zhu	9
 极乐迪斯科	ji le di si ke	9
 奥日	ao ri	9
+以撒的结合	yi sa de jie he	9
 土豆兄弟	tu dou xiong di	9
 黎明杀机	li ming sha ji	9
 层层恐惧	ceng ceng kong ju	9
@@ -292,10 +325,12 @@ sort: by_weight
 苍翼混沌效应	cang yi hun dun xiao ying	9
 卡通农场	ka tong nong chang	9
 海岛奇兵	hai dao qi bing	9
+影之诗	ying zhi shi	9
 三国杀移动版	san guo sha yi dong ban	9
 堡垒之夜	bao lei zhi ye	9
 我的起源	wo de qi yuan	9
 恋爱与选择	lian ai yu xuan ze	9
+偶像梦幻祭	ou xiang meng huan ji	9
 纪念碑谷	ji nian bei gu	9
 画中世界	hua zhong shi jie	9
 风之旅人	feng zhi lv ren	9
@@ -2022,52 +2057,52 @@ sort: by_weight
 血径迷踪	xue jing mi zong	9
 行星控制	xing xing kong zhi	9
 视觉小说	shi jue xiao shuo	9
-视觉小说寂静岭	shi jue xiao shuo ji jing ling	8
-记忆旋律	ji yi xuan lv	8
-诅咒暗影	zu zhou an ying	8
-超次元战记海王星	chao ci yuan zhan ji hai wang xing	8
-超级拳无虚发	chao ji quan wu xu fa	8
-超级星球大战	chao ji xing qiu da zhan	8
-超级猴子球系列	chao ji hou zi qiu xi lie	8
-迷你公路	mi ni gong lu	8
-迷你忍者冒险	mi ni ren zhe mao xian	8
-迷宫塔	mi gong ta	8
-遗迹传奇	yi ji chuan qi	8
-遗迹传说	yi ji chuan shuo	8
-邪神领域	xie shen ling yu	8
-钢铁潜舰	gang tie qian jian	8
-铁甲飞龙	tie jia fei long	8
-铳墓	chong mu	8
-银河风暴	yin he feng bao	8
-阿米克劳格	a mi ke lao ge	8
-隐秘行动	yin mi xing dong	8
-雪地奔驰	xue di ben chi	8
-音速小子音爆	yin su xiao zi yin bao	8
-颜料宝贝	yan liao bao bei	8
-首道曙光	shou dao shu guang	8
-马力欧体育明星	ma li ou ti yu ming xing	8
-马力欧网球系列	ma li ou wang qiu xi lie	8
-魔力家族	mo li jia zu	8
-魔域幽灵	mo yu you ling	8
-魔鬼克星	mo gui ke xing	8
-鹰扬欧陆	ying yang ou lu	8
-黑社会的崛起	hei she hui de jue qi	8
-七宝奇谋	qi bao qi mou	8
-三角战略	san jiao zhan lve	8
-世界游戏大全	shi jie you xi da quan	8
-东京丛林	dong jing cong lin	8
-东西对抗	dong xi dui kang	8
-乐高乐园	le gao le yuan	8
-事变日	shi bian ri	8
-亚尔复仇记	ya er fu chou ji	8
-亚尔的复仇	ya er de fu chou	8
-人中北斗	ren zhong bei dou	8
-代号蒸汽	dai hao zheng qi	8
-伊始之地	yi shi zhi di	8
-伊甸之子	yi dian zhi zi	8
-侍魂天下第一剑客传	shi hun tian xia di yi jian ke chuan	8
-修道院之谜	xiu dao yuan zhi mi	8
-傲世三国	ao shi san guo	8
+视觉小说寂静岭	shi jue xiao shuo ji jing ling	9
+记忆旋律	ji yi xuan lv	9
+诅咒暗影	zu zhou an ying	9
+超次元战记海王星	chao ci yuan zhan ji hai wang xing	9
+超级拳无虚发	chao ji quan wu xu fa	9
+超级星球大战	chao ji xing qiu da zhan	9
+超级猴子球系列	chao ji hou zi qiu xi lie	9
+迷你公路	mi ni gong lu	9
+迷你忍者冒险	mi ni ren zhe mao xian	9
+迷宫塔	mi gong ta	9
+遗迹传奇	yi ji chuan qi	9
+遗迹传说	yi ji chuan shuo	9
+邪神领域	xie shen ling yu	9
+钢铁潜舰	gang tie qian jian	9
+铁甲飞龙	tie jia fei long	9
+铳墓	chong mu	9
+银河风暴	yin he feng bao	9
+阿米克劳格	a mi ke lao ge	9
+隐秘行动	yin mi xing dong	9
+雪地奔驰	xue di ben chi	9
+音速小子音爆	yin su xiao zi yin bao	9
+颜料宝贝	yan liao bao bei	9
+首道曙光	shou dao shu guang	9
+马力欧体育明星	ma li ou ti yu ming xing	9
+马力欧网球系列	ma li ou wang qiu xi lie	9
+魔力家族	mo li jia zu	9
+魔域幽灵	mo yu you ling	9
+魔鬼克星	mo gui ke xing	9
+鹰扬欧陆	ying yang ou lu	9
+黑社会的崛起	hei she hui de jue qi	9
+七宝奇谋	qi bao qi mou	9
+三角战略	san jiao zhan lve	9
+世界游戏大全	shi jie you xi da quan	9
+东京丛林	dong jing cong lin	9
+东西对抗	dong xi dui kang	9
+乐高乐园	le gao le yuan	9
+事变日	shi bian ri	9
+亚尔复仇记	ya er fu chou ji	9
+亚尔的复仇	ya er de fu chou	9
+人中北斗	ren zhong bei dou	9
+代号蒸汽	dai hao zheng qi	9
+伊始之地	yi shi zhi di	9
+伊甸之子	yi dian zhi zi	9
+侍魂天下第一剑客传	shi hun tian xia di yi jian ke chuan	9
+修道院之谜	xiu dao yuan zhi mi	9
+傲世三国	ao shi san guo	9
 僵尸尖叫	jiang shi jian jiao	8
 光荣帝国	guang rong di guo	8
 全明星战斗	quan ming xing zhan dou	8
@@ -4064,12 +4099,12 @@ sort: by_weight
 灯塔松	deng ta song	8
 烈焰同盟	lie yan tong meng	8
 热熔岩	re rong yan	8
-热血行进曲	re xue xing jin qu	7
-燃烧战车	ran shao zhan che	7
-燧石枪黎明之围	sui shi qiang li ming zhi wei	7
-爱丽丝与巨人	ai li si yu ju ren	7
-片羽	pian yu	7
-狙魔者	ju mo zhe	7
+热血行进曲	re xue xing jin qu	8
+燃烧战车	ran shao zhan che	8
+燧石枪黎明之围	sui shi qiang li ming zhi wei	8
+爱丽丝与巨人	ai li si yu ju ren	8
+片羽	pian yu	8
+狙魔者	ju mo zhe	8
 独立战争自由或死亡	du li zhan zheng zi you huo si wang	7
 猫咪小镇	mao mi xiao zhen	7
 王之凝视	wang zhi ning shi	7
@@ -4756,7 +4791,7 @@ sort: by_weight
 意念控制删除	yi nian kong zhi shan chu	7
 慕情之心今随君作伴	mu qing zhi xin jin sui jun zuo ban	7
 战争之人起源	zhan zheng zhi ren qi yuan	7
-战争之人起源突击小队	zhan zheng zhi ren qi yuan tu ji xiao dui	6
+战争之人起源突击小队	zhan zheng zhi ren qi yuan tu ji xiao dui	7
 战场双马尾	zhan chang shuang ma wei	6
 战士巢穴	zhan shi chao xue	6
 战律	zhan lv	6
@@ -4992,8 +5027,8 @@ sort: by_weight
 金牌吉姆	jin pai ji mu	6
 金牌吉姆卡迪欧塑身	jin pai ji mu ka di ou su shen	6
 金牌高尔夫	jin pai gao er fu	6
-铁巢重炮	tie chao zhong pao	6
-铁道逃生	tie dao tao sheng	6
+铁巢重炮	tie chao zhong pao	5
+铁道逃生	tie dao tao sheng	5
 银星将棋	yin xing jiang qi	5
 锈兔异途	xiu tu yi tu	5
 锐击	rui ji	5
@@ -5073,8 +5108,8 @@ sort: by_weight
 异梦迷城	yi meng mi cheng	5
 往事伴我	wang shi ban wo	5
 怠惰的怪兽公主	dai duo de guai shou gong zhu	5
-恋爱绮谭	lian ai qi tan	5
-惑星美食之旅	huo xing mei shi zhi lv	5
+恋爱绮谭	lian ai qi tan	4
+惑星美食之旅	huo xing mei shi zhi lv	4
 我和她的世界末日	wo he ta de shi jie mo ri	4
 手办冒险团	shou ban mao xian tuan	4
 抗日血战上海滩	kang ri xue zhan shang hai tan	4
@@ -5101,7 +5136,7 @@ sort: by_weight
 荒野起源	huang ye qi yuan	4
 葬花暗黑桃花源	zang hua an hei tao hua yuan	4
 虚环	xu huan	4
-血战上海滩	xue zhan shang hai tan	4
+血战上海滩	xue zhan shang hai tan	3
 血缘奇迹	xue yuan qi ji	3
 说剑	shuo jian	3
 赫雷斯的角斗场系列	he lei si de jue dou chang xi lie	3
@@ -5110,7 +5145,7 @@ sort: by_weight
 轩辕剑叁云和山的彼端	xuan yuan jian san yun he shan de bi duan	3
 追逐卡蕾多	zhui zhu ka lei duo	3
 邦妮的早午餐	bang ni de zao wu can	3
-铁甲雄兵	tie jia xiong bing	2
+铁甲雄兵	tie jia xiong bing	3
 银河境界线	yin he jing jie xian	2
 阿瑞斯病毒	a rui si bing du	2
 飞机大战	fei ji da zhan	2

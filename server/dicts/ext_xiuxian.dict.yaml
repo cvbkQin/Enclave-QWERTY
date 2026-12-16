@@ -2,18 +2,26 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_xiuxian
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
+结丹期	jie dan qi	9
+金丹期	jin dan qi	9
+化神期	hua shen qi	9
 炼虚期	lian xu qi	9
+渡劫期	du jie qi	9
 炼虚	lian xu	9
+天灵根	tian ling gen	9
 杂灵根	za ling gen	9
 单灵根	dan ling gen	9
 灵田	ling tian	8
-雷劫	lei jie	8
+本命法宝	ben ming fa bao	8
+雷劫	lei jie	7
 心魔劫	xin mo jie	7
 内门弟子	nei men di zi	7
 外门弟子	wai men di zi	7
 真传弟子	zhen chuan di zi	7
 宗门大比	zong men da bi	6
+洞天福地	dong tian fu di	6
 魔修	mo xiu	6
+天材地宝	tian cai di bao	2

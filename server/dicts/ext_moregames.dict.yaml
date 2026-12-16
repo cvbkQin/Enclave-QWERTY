@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_moregames
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 杀戮尖塔	sha lu jian ta	9
@@ -22,6 +22,7 @@ sort: by_weight
 喷吐者	pen tu zhe	8
 英雄无敌	ying xiong wu di	8
 魔法门之英雄无敌	mo fa men zhi ying xiong wu di	8
+元素城	yuan su cheng	8
 吸血鬼伯爵	xi xue gui bo jue	8
 席德梅尔的文明	xi de mei er de wen ming	8
 科技胜利	ke ji sheng li	7
@@ -29,6 +30,7 @@ sort: by_weight
 统治胜利	tong zhi sheng li	7
 宗教胜利	zong jiao sheng li	7
 外交胜利	wai jiao sheng li	7
+骑马与砍杀	qi ma yu kan sha	7
 卡拉迪亚	ka la di ya	6
 瓦兰迪亚	wa lan di ya	6
 斯特吉亚	si te ji ya	6

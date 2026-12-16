@@ -16,7 +16,7 @@
   行业（P452）是博彩、色情的，类型是赌场的。别的交敏感词表和 05 抽查。
 - 拼音按万象词库标注（和 build-ext-dicts.py 同一套），万象里已经有的词不收。
 - 自己整理的补充短表 scripts/ext-dicts/pinpai.txt、chanpin.txt（Wikidata 里没有或没有中文名的新品牌、新产品）
-  在 parse 这一步并进来，排在最前面。
+  不在这里并，由 build-ext-dicts.py 生成词库时并在最前面（SELF_FIRST）。
 - 可选的删词表 <输出目录>/rules/brands-drop.txt（一行一个词，# 开头是注释，含敏感名字，不进仓库，和人物规则 rules/drop.txt 同一个做法）：
   三个包里整词相同的都删掉，记进 brands-excluded.tsv，原因写「05 删」。
 - User-Agent 写项目地址，不写个人邮箱。App 不访问 Wikidata。
@@ -273,13 +273,6 @@ def title_forms(name):
     return {re.sub(r"[0-9０-９ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+$", "", form) for form in forms}
 
 
-def self_words(name):
-    path = SRC / f"{name}.txt"
-    if not path.exists():
-        return []
-    return [line.split()[0] for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
-
-
 # 繁体字：OpenCC 简转繁字表（仓库里 Shared/Traditional/s2t-chars.tsv）里只当繁体用、不当简体用的字（「車」「東」「後」）。
 # 万象词库里也混着这些字，只按「万象里出现过」查拦不住（12-16 Mac 上跑出来「福斯汽車」「東部航空」）。
 def traditional_chars():
@@ -329,6 +322,8 @@ def load_names(raw, pattern):
 def parse(raw, wanxiang, out):
     build = wd.readings_module()
     words, chars, _ = build.load_readings(wanxiang)
+    # 「已有的词不收」对 App 基础词库实际带的词查（万象按词频裁过），不对整个万象查（12-16）。
+    shipped = build.shipped_words(wanxiang)
     simplified = wd.simplified_chars(words)
     traditional = traditional_chars()
     out.mkdir(parents=True, exist_ok=True)
@@ -368,7 +363,7 @@ def parse(raw, wanxiang, out):
             excluded.append(("05 删", "", word))
         rows, skipped, trad = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
-            if word in words or not wd.HAN.fullmatch(word):
+            if word in shipped or not wd.HAN.fullmatch(word):
                 continue
             if any(char not in simplified or char in traditional for char in word):
                 trad += 1
@@ -383,9 +378,10 @@ def parse(raw, wanxiang, out):
         print(f"  {pack}: {len(rows)} 条（标不出拼音 {skipped}，有繁体或生僻字 {trad}）")
 
     print("公司和品牌：")
-    finish("pinpai", collect("company_*.json", company_forms), self_words("pinpai"))
+    # 自整理短表 pinpai.txt、chanpin.txt 在 build-ext-dicts.py 里并（SELF_FIRST），改短表不用在 Mac 上重跑。
+    finish("pinpai", collect("company_*.json", company_forms), [])
     print("产品和应用：")
-    finish("chanpin", collect("product_*.json", title_forms), self_words("chanpin"))
+    finish("chanpin", collect("product_*.json", title_forms), [])
     print("游戏：")
     # 游戏名自己整理的那份（gamenames.txt）在 build-ext-dicts.py 里并，这里只出 Wikidata 的。游戏的简体别名多是常用叫法（「内鬼杀」），都收。
     finish("youxi", collect("game_*.json", title_forms, aliases_for_all=True), [])

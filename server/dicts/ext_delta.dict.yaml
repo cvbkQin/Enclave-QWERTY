@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_delta
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 三角洲行动	san jiao zhou xing dong	9
@@ -71,9 +71,11 @@ sort: by_weight
 闪光巡飞器	shan guang xun fei qi	9
 数据飞刀	shu ju fei dao	9
 隐匿消声	yin ni xiao sheng	9
+虎蹲炮	hu dun pao	9
 动力推进	dong li tui jin	9
 磁吸炸弹	ci xi zha dan	9
 动能辅助系统	dong neng fu zhu xi tong	9
+巡飞弹	xun fei dan	9
 速凝掩体	su ning yan ti	9
 复合型燃烧弹	fu he xing ran shao dan	9
 侦察箭矢	zhen cha jian shi	9
@@ -131,19 +133,25 @@ sort: by_weight
 航天中转站	hang tian zhong zhuan zhan	8
 蓝水屋电站	lan shui wu dian zhan	8
 萨米尔山庄	sa mi er shan zhuang	8
+步战车	bu zhan che	8
 防空车	fang kong che	8
 轮式突击炮	lun shi tu ji pao	8
 突击直升机	tu ji zhi sheng ji	8
+全地形车	quan di xing che	8
 固定防空炮	gu ding fang kong pao	8
 侦查直升机	zhen cha zhi sheng ji	8
 固定机枪	gu ding ji qiang	8
 轻型战术车	qing xing zhan shu che	8
+两栖装甲车	liang qi zhuang jia che	8
 武装直升机	wu zhuang zhi sheng ji	8
 两栖装甲运输车	liang qi zhuang jia yun shu che	8
+鱼鹰直升机	yu ying zhi sheng ji	8
+侦察直升机	zhen cha zhi sheng ji	8
 两栖全地形车	liang qi quan di xing che	8
 战斗步枪	zhan dou bu qiang	8
 射手步枪	she shou bu qiang	8
 地下通道	di xia tong dao	8
+行政辖区	xing zheng xia qu	8
 游客中心	you ke zhong xin	8
 管道区域	guan dao qu yu	8
 大坝河滩	da ba he tan	8
@@ -218,8 +226,10 @@ sort: by_weight
 黑室	hei shi	7
 中心花园	zhong xin hua yuan	7
 水平试车场	shui ping shi che chang	7
+发射区	fa she qu	7
 小保险箱	xiao bao xian xiang	7
 大武器箱	da wu qi xiang	7
+工具柜	gong ju gui	7
 军用医疗包	jun yong yi liao bao	7
 医疗物资堆	yi liao wu zi dui	7
 高级储物箱	gao ji chu wu xiang	7
@@ -238,7 +248,9 @@ sort: by_weight
 白条鱼	bai tiao yu	7
 横纹鲃鱼	heng wen ba yu	7
 红尾鱼	hong wei yu	7
+花鲢鱼	hua lian yu	7
 条纹鲈	tiao wen lu	7
+鲻鱼	zi yu	7
 梭鲈	suo lu	7
 短吻多鳍鱼	duan wen duo qi yu	7
 长颈鹿鲶	chang jing lu nian	7
@@ -278,6 +290,7 @@ sort: by_weight
 哈夫克返回舱	ha fu ke fan hui cang	5
 骇客电脑	hai ke dian nao	5
 高级行李箱	gao ji xing li xiang	5
+工具盒	gong ju he	5
 低级个人储物柜	di ji ge ren chu wu gui	5
 大保险箱	da bao xian xiang	5
 个人储物柜	ge ren chu wu gui	5

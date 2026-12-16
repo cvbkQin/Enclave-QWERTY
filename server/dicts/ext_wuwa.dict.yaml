@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_wuwa
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 共鸣者	gong ming zhe	9
@@ -21,6 +21,7 @@ sort: by_weight
 维里奈	wei li nai	9
 凌阳	ling yang	9
 鉴心	jian xin	9
+散华	san hua	9
 秧秧	yang yang	9
 炽霞	chi xia	9
 丹瑾	dan jin	9
@@ -81,6 +82,7 @@ sort: by_weight
 云琅	yun lang	9
 赝作的矮星	yan zuo de ai xing	9
 永远的启明星	yong yuan de qi ming xing	9
+时和岁稔	shi he sui ren	9
 赫奕流明	he yi liu ming	9
 琼枝冰绡	qiong zhi bing xiao	9
 掣傀之手	che kui zhi shou	9
@@ -91,6 +93,7 @@ sort: by_weight
 不屈命定之冠	bu qu ming ding zhi guan	9
 幽冥的忘忧章	you ming de wang you zhang	9
 焰光裁定	yan guang cai ding	9
+光影双生	guang ying shuang sheng	9
 焰痕	yan hen	9
 驭冕铸雷之权	yu mian zhu lei zhi quan	9
 林间的咏叹调	lin jian de yong tan diao	9
@@ -307,6 +310,7 @@ sort: by_weight
 荣耀狮像	rong yao shi xiang	9
 叹息古龙	tan xi gu long	9
 异构武装	yi gou wu zhuang	9
+罗蕾莱	luo lei lai	9
 无归的谬误	wu gui de miu wu	9
 聚械机偶	ju xie ji ou	9
 梦魇刺玫菇	meng yan ci mei gu	9
@@ -411,11 +415,13 @@ sort: by_weight
 留声奏者	liu sheng zou zhe	9
 祖渊海触	zu yuan hai chu	9
 西莫斯先生	xi mo si xian sheng	9
+贡多拉	gong duo la	9
 章鱼先生	zhang yu xian sheng	9
 拉里奥	la li ao	9
 浴缸犬	yu gang quan	9
 焙焙	bei bei	9
 高天讯使	gao tian xun shi	9
+弄臣	nong chen	9
 墨丘利机	mo qiu li ji	9
 颂诏节使	song zhao jie shi	9
 流明灯使	liu ming deng shi	9
@@ -484,6 +490,7 @@ sort: by_weight
 躁乱戏猿	zao luan xi yuan	8
 嚣风戏猿	xiao feng xi yuan	8
 流放者首领	liu fang zhe shou ling	8
+处刑人	chu xing ren	8
 阿兹兹	a zi zi	8
 残星枭面造匠	can xing xiao mian zao jiang	8
 枭面造匠	xiao mian zao jiang	8
@@ -544,12 +551,15 @@ sort: by_weight
 虚质不稳态	xu zhi bu wen tai	8
 隧门	sui men	8
 天空海	tian kong hai	8
+镇抚司	zhen fu si	8
 谛天鉴	di tian jian	8
+心镜	xin jing	8
 法比亚纳	fa bi ya na	8
 异维无音区	yi wei wu yin qu	8
 本兵	ben bing	8
 明庭	ming ting	8
 军策府	jun ce fu	8
+兰台	lan tai	8
 芬莱克一世	fen lai ke yi shi	8
 玄方地界	xuan fang di jie	8
 虚诞虫	xu dan chong	8
@@ -587,6 +597,7 @@ sort: by_weight
 呓语镇	yi yu zhen	8
 受蚀地	shou shi de	8
 醒真草	xing zhen cao	8
+蚀像	shi xiang	8
 路标刻像	lu biao ke xiang	8
 黄金之歌	huang jin zhi ge	8
 庆典蛋糕	qing dian dan gao	8
@@ -602,6 +613,8 @@ sort: by_weight
 声痕	sheng hen	8
 索诺拉	suo nuo la	8
 索拉里斯	suo la li si	8
+海蚀	hai shi	8
+令尹	ling yin	8
 巡尉	xun wei	8
 治安署	zhi an shu	8
 巡宁所	xun ning suo	8
@@ -612,6 +625,7 @@ sort: by_weight
 水星天	shui xing tian	8
 隐海修会	yin hai xiu hui	8
 莫塔里	mo ta li	8
+贝币	bei bi	8
 英白拉多	ying bai la duo	8
 溯海之鲸	su hai zhi jing	8
 埃弗拉德银行	ai fu la de yin hang	8
@@ -620,6 +634,7 @@ sort: by_weight
 调律者	diao lv zhe	8
 今巡尉	jin xun wei	8
 雷煌拳	lei huang quan	8
+龙须酥	long xu su	8
 今令尹	jin ling yin	8
 佩洛	pei luo	8
 珍奇箱	zhen qi xiang	8
@@ -628,8 +643,10 @@ sort: by_weight
 今州参事	jin zhou can shi	8
 竞渡会	jing du hui	8
 瑞狮团	rui shi tuan	8
+狮子舞	shi zi wu	8
 狮首	shi shou	8
 风仪拳	feng yi quan	8
+黑街	hei jie	8
 第二次黑潮	di er ci hei chao	8
 踏白	ta bai	8
 忧昙	you tan	8
@@ -681,6 +698,7 @@ sort: by_weight
 莫塔里家族	mo ta li jia zu	8
 拉古那城	la gu na cheng	8
 稳定锚	wen ding mao	8
+调律	diao lv	8
 黑海岸机器人	hei hai an ji qi ren	8
 泰缇斯系统	tai ti si xi tong	8
 玄幽东岳	xuan you dong yue	8
@@ -897,6 +915,7 @@ sort: by_weight
 长夏花	zhang xia hua	7
 狩天鹫羽	shou tian jiu yu	7
 蓝斑巨鱼	lan ban ju yu	7
+丰盛的晚餐	feng sheng de wan can	7
 烙金银杏	lao jin yin xing	7
 缚誓之核	fu shi zhi he	7
 辉光金盏	hui guang jin zhan	7
@@ -929,6 +948,7 @@ sort: by_weight
 龙萤石	long ying shi	7
 银雪莲	yin xue lian	7
 雀翎果	que ling guo	7
+龙吐珠	long tu zhu	7
 制式武器铸材	zhi shi wu qi zhu cai	7
 金装特级香油	jin zhuang te ji xiang you	7
 特级香油	te ji xiang you	7
@@ -947,11 +967,13 @@ sort: by_weight
 声匣拉古那	sheng xia la gu na	7
 定风铎	ding feng duo	7
 库卡斯卡带	ku ka si ka dai	7
+木莲	mu lian	7
 夜息香	ye xi xiang	7
 鸳鸯花	yuan yang hua	7
 香苏	xiang su	7
 清芬草	qing fen cao	7
 香柠草	xiang ning cao	7
+金铃子	jin ling zi	7
 花蕈	hua xun	7
 伞下客	san xia ke	7
 菱果	ling guo	7
@@ -1081,6 +1103,7 @@ sort: by_weight
 霜花小饼	shuang hua xiao bing	6
 鸳花饼	yuan hua bing	6
 月酿圆子	yue niang yuan zi	6
+团圆饼	tuan yuan bing	6
 乡月饮	xiang yue yin	6
 糖心锅盔	tang xin guo kui	6
 青蔬蛋饼	qing shu dan bing	6

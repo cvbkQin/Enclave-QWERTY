@@ -31,6 +31,7 @@ builtinUpdates（内置词库的服务器版，放在 builtin/ 下；不能放�
 import bisect
 import functools
 import hashlib
+import importlib.util
 import json
 import math
 import re
@@ -404,6 +405,8 @@ GOV_SOURCE = {
 }
 # 化学品（用户 12-03 定：不用危化品目录）只用 Wikidata 化合物中文名，许可按 Wikidata（CC0）写；名称表照样由 build-gov-dicts.py 整理（排除表在那里过）。
 LICENSE_OF = {"huaxue": "wikidata"}
+# Wikidata 词库前面并上自整理的短表（用户 12-16）：Wikidata 里还没有中文名的新品牌、新产品，排在最前面。
+SELF_FIRST = {"pinpai": "pinpai.txt", "chanpin": "chanpin.txt"}
 # 自整理的词库后面并上 Wikidata 的 tsv（在 --wikidata 目录里）：游戏名并上 fetch-wikidata-brands.py 整理的几千个游戏中文名（用户 12-16）。
 EXTRA_TSV = {"gamenames": "youxi.tsv"}
 # 药品与器械去掉 THUOCL 医学词库已有的词（需求第 4 节）。
@@ -475,6 +478,21 @@ def rime_entries(path):
             continue
         digits = re.match(r"\d+", fields[2]) if len(fields) > 2 else None
         yield fields[0], strip_tones(fields[1]), int(digits.group()) if digits else 0
+
+
+def shipped_words(wanxiang):
+    """App 里基础词库实际带的词：按 scripts/build-dict.py 的 CN_DICTS 下限裁过的万象词库。
+    「万象里已有的词不收」要对这个集合查，不能对整个万象查：万象词频低于下限的词（极氪、深度求索、燕云十六声）
+    基础词库里没有，扩展词库再跳过就哪儿都打不出来了（12-16 查出）。"""
+    spec = importlib.util.spec_from_file_location("build_dict", ROOT / "scripts" / "build-dict.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    shipped = set()
+    for name, minimum in module.CN_DICTS.items():
+        path = wanxiang / f"{name}.dict.yaml"
+        if path.exists():
+            shipped.update(text for text, _, weight in rime_entries(path) if weight >= minimum and len(text) > 1)
+    return shipped
 
 
 def load_readings(wanxiang):
@@ -562,8 +580,14 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
-def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset(), extra=None):
+def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset(), extra=None, shipped=None):
     rows = read_words(kind, path)
+    base = shipped if shipped is not None else words
+    if pack in SELF_FIRST and (SRC / SELF_FIRST[pack]).exists():
+        # 自整理短表排在 tsv 前面（热度记成 tsv 里最高的再加 1），基础词库已有的不收。
+        top = max((f for _, f in rows), default=0) + 1
+        own = [w for w, _ in read_words("self", SRC / SELF_FIRST[pack]) if w not in base and len(w) > 1]
+        rows = [(w, top) for w in own] + rows
     if minus:
         rows = [(w, f) for w, f in rows if w not in minus]
     given = read_readings(path) if kind in TSV_KINDS else {}
@@ -575,7 +599,7 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
     fresh = pack in FRESH_PACKS and words
     common = {c for w in words for c in w} if fresh else None
     if fresh:
-        rows = [(w, f) for w, f in rows if w not in words and len(w) > 1]  # 单字在万象单字表里都有
+        rows = [(w, f) for w, f in rows if w not in base and len(w) > 1]  # 单字在万象单字表里都有
     top = max((f for _, f in rows), default=1)
     seen, kept, skipped, blocked = set(), [], 0, []
     # OSM 的店名是长名字（香港可能有带政治口号的店名），整词匹配拦不住，改用包含匹配（05 核对 PR #127 第 2 条）。
@@ -1068,6 +1092,7 @@ def main():
     if not block_path:
         print("提醒：没给 --blocklist，没过敏感词过滤，只能用于开发测试。")
     words, chars, char_freq = load_readings(wanxiang) if wanxiang else ({}, {}, {})
+    shipped = shipped_words(wanxiang) if wanxiang else None
 
     def source(kind, name):
         """这个词库的源文件；None = 这次不重新生成（沿用现有文件）。"""
@@ -1112,7 +1137,7 @@ def main():
                 print(f"  {pack}: 没给 --wikidata（{EXTRA_TSV[pack]}），沿用现有文件")
             elif rebuild(pack, kind, name):
                 minus = {w for w, _ in read_words("thuocl", thuocl / MINUS_THUOCL[pack])} if pack in MINUS_THUOCL else frozenset()
-                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus, extra)
+                build(pack, kind, source(kind, name), words, chars, blocklist, out, sections, blocked_dir, minus, extra, shipped)
             elif (out / f"ext_{pack}.dict.yaml").exists():
                 print(f"  {pack}: 沿用现有文件")
             else:
