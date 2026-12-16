@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-16T17:52:19+08:00",
+ "updated": "2026-12-16T18:35:30+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -24,11 +24,11 @@
     "ja": "人名、地名、作品、ゲームキャラクター"
    },
    "license": "wiki",
-   "entries": 200000,
-   "size": 5467811,
-   "version": "2026-10-31",
-   "sha256": "6833bbea59cc9e0c97744eea8fe6117da3ec197183bab4674e9826b73d699bb0",
-   "url": "ext_baike.dict.yaml?v=6833bbea",
+   "entries": 199998,
+   "size": 5467748,
+   "version": "2026-12-16",
+   "sha256": "da855f36c26ddbf92fd237b5bec37b3d07d52401980d9c7fdad76131e7847248",
+   "url": "ext_baike.dict.yaml?v=da855f36",
    "group": "common"
   },
   {
@@ -179,11 +179,11 @@
     "ja": "著名人"
    },
    "license": "wikidata",
-   "entries": 35328,
-   "size": 1458904,
-   "version": "2026-12-02",
-   "sha256": "b97917c54699a980d311e204d6fda2f0c7c75b1e9222277259fa5aa8cdcb77f4",
-   "url": "ext_renwu.dict.yaml?v=b97917c5",
+   "entries": 35326,
+   "size": 1458865,
+   "version": "2026-12-16",
+   "sha256": "c1ae491bc52ffd2d4f5066ed01197683a1e80d11b7ca61cee821e2c1a4e7f586",
+   "url": "ext_renwu.dict.yaml?v=c1ae491b",
    "summary": {
     "zh": "明星、运动员、科学家等古今中外名人",
     "en": "Celebrities, athletes, scientists and other famous people",
