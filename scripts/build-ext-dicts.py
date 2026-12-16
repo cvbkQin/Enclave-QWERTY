@@ -266,25 +266,39 @@ ONLINE_NAMES = {
     "gacha2": {"zh": "二次元手游", "en": "Anime-style mobile games", "ja": "アニメ風モバイルゲーム"},
     "delta": {"zh": "三角洲行动", "en": "Delta Force", "ja": "Delta Force"},
 }
-# 详情一行（App 列表里词数后面那句）：05 要求写明目录版本。
-GONGYE_SUMMARY = {"zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-                  "en": "Names from the NBS Statistical Classification of Products (2010)",
-                  "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"}
-ONLINE_SUMMARIES = {
-    **{pack: GONGYE_SUMMARY for pack in ONLINE_NAMES if pack.startswith("gongye_")},
-    "yaoxie": {"zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
-               "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
-               "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"},
-    "pinpai": {"zh": "公司、品牌、上市公司的中文名和简称",
-               "en": "Chinese names of companies, brands and listed firms",
-               "ja": "企業、ブランド、上場企業の中国語名と略称"},
-    "chanpin": {"zh": "车型、手机、游戏机、App、软件、网站",
-                "en": "Car models, phones, consoles, apps, software and websites",
-                "ja": "車種、スマホ、ゲーム機、アプリ、ソフト、ウェブサイト"},
-    "huaxue": {"zh": "名称来自 Wikidata 的化合物中文名",
-               "en": "Chinese compound names from Wikidata",
-               "ja": "名称は Wikidata の化合物の中国語名から"},
+# 「收什么」一句（App 列表里词数后面那句、详情页；02 词库页改版 design/dict-page/说明.md，12-16）：短话说清这个词库收什么。
+# 来源和目录版本（05 要求写明）不再放这句里，在详情页的来源说明（family note、许可页「政府公开目录」一条）和词库文件头里。
+def _s(zh, en, ja):
+    return {"zh": zh, "en": en, "ja": ja}
+
+
+GONGYE_SUMMARIES = {
+    "gongye_dianqi": _s("发电输电设备、电工器材、家用电器", "Power equipment, electrical parts and home appliances", "発電・送電設備、電気部品、家電"),
+    "gongye_jixie": _s("机床、工程机械、通用设备、金属制品", "Machine tools, construction machinery, general equipment and metal goods", "工作機械、建設機械、汎用設備、金属製品"),
+    "gongye_dianzi": _s("通信设备、计算机、电子元件、仪器仪表", "Telecom equipment, computers, electronic parts and instruments", "通信機器、コンピューター、電子部品、計器"),
+    "gongye_huagong": _s("化工原料、化纤、橡胶、塑料", "Chemical raw materials, synthetic fibers, rubber and plastics", "化学原料、化学繊維、ゴム、プラスチック"),
+    "gongye_yejin": _s("矿产、建材、钢铁、有色金属", "Minerals, building materials, steel and nonferrous metals", "鉱産物、建材、鉄鋼、非鉄金属"),
+    "gongye_qinggong": _s("食品加工、纺织服装、家具、纸品、文体用品", "Processed food, textiles, furniture, paper, stationery and sporting goods", "加工食品、繊維・衣料、家具、紙製品、文具・スポーツ用品"),
+    "gongye_nonglin": _s("农作物、林产品、牲畜家禽、水产", "Crops, forest products, livestock and aquatic products", "農作物、林産物、家畜、水産物"),
 }
+ONLINE_SUMMARIES = {
+    **GONGYE_SUMMARIES,
+    "medical": _s("疾病、药物、检查和人体部位", "Diseases, drugs, medical tests and body parts", "病名、薬、検査、体の部位"),
+    "law": _s("法律法规名和法律术语", "Names of laws and legal terms", "法令名と法律用語"),
+    "poem": _s("古诗词名句和诗题", "Famous lines and titles of classical poems", "漢詩の名句と題名"),
+    "lishimingren": _s("帝王、名臣、文人等历史人物", "Emperors, statesmen, writers and other historical figures", "皇帝、名臣、文人など歴史上の人物"),
+    "food": _s("菜名、小吃、食材和调料", "Dishes, snacks, ingredients and seasonings", "料理、軽食、食材、調味料"),
+    "car": _s("汽车品牌、车型和汽车用语", "Car brands, models and car terms", "自動車ブランド、車種、自動車用語"),
+    "animal": _s("动物和宠物名", "Animals and pets", "動物とペットの名前"),
+    "renwu": _s("明星、运动员、科学家等古今中外名人", "Celebrities, athletes, scientists and other famous people", "芸能人、スポーツ選手、科学者など古今東西の著名人"),
+    "osm": _s("新加坡、日本、马来西亚等地的餐厅和咖啡馆", "Restaurants and cafés in Singapore, Japan, Malaysia and nearby", "シンガポール、日本、マレーシアなどのレストランとカフェ"),
+    "daka": _s("网红餐厅和打卡地", "Trending restaurants and photo spots", "話題のレストランと映えスポット"),
+    "yaoxie": _s("医保药品、医疗器械", "Reimbursed drugs and medical devices", "保険収載の医薬品、医療機器"),
+    "huaxue": _s("化合物中文名", "Chinese names of compounds", "化合物の中国語名"),
+    "pinpai": _s("公司、品牌、上市公司的中文名和简称", "Chinese names of companies, brands and listed firms", "企業、ブランド、上場企業の中国語名と略称"),
+    "chanpin": _s("车型、手机、App、软件、网站和热门商品", "Car models, phones, apps, software, websites and popular goods", "車種、スマホ、アプリ、ソフト、ウェブサイト、人気商品"),
+}
+assert set(ONLINE_SUMMARIES) <= set(ONLINE_NAMES)
 # 热门词库页分组（T109，design/dict-groups/说明.md「分组从哪来」）：common 常用、pop 明星和热梗、game 游戏、industry 行业，没写的算常用。
 # brand 品牌和产品（02 词库页改版 design/dict-page/说明.md，12-16）：老版本 App 不认识的 group 按常用排。
 GROUP_OF = {"renwu": "pop", "daka": "pop", "pinpai": "brand", "chanpin": "brand",

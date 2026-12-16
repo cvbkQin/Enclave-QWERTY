@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-04T09:04:40+08:00",
+ "updated": "2026-12-16T17:52:19+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -44,6 +44,11 @@
    "version": "2026-10-31",
    "sha256": "153c8ba4c5838c437b6709ecda8bab73f06b840c389e254896e3c33f3cde1308",
    "url": "ext_medical.dict.yaml?v=153c8ba4",
+   "summary": {
+    "zh": "疾病、药物、检查和人体部位",
+    "en": "Diseases, drugs, medical tests and body parts",
+    "ja": "病名、薬、検査、体の部位"
+   },
    "group": "industry"
   },
   {
@@ -59,6 +64,11 @@
    "version": "2026-10-31",
    "sha256": "d2fab8b28a34ad14973878cac4c41a4652c1faf051b9a0698135387af7dcac10",
    "url": "ext_law.dict.yaml?v=d2fab8b2",
+   "summary": {
+    "zh": "法律法规名和法律术语",
+    "en": "Names of laws and legal terms",
+    "ja": "法令名と法律用語"
+   },
    "group": "industry"
   },
   {
@@ -74,6 +84,11 @@
    "version": "2026-10-31",
    "sha256": "ec2a77293f093a8e4e9bdc2fec22343bfd7d4ed8373dc94d4b8d32f75a4c9d6e",
    "url": "ext_poem.dict.yaml?v=ec2a7729",
+   "summary": {
+    "zh": "古诗词名句和诗题",
+    "en": "Famous lines and titles of classical poems",
+    "ja": "漢詩の名句と題名"
+   },
    "group": "common"
   },
   {
@@ -89,6 +104,11 @@
    "version": "2026-10-31",
    "sha256": "2febbd243969069e02c40bf51b43d98567d8580479ed8810f0ec0e1c89a55d67",
    "url": "ext_lishimingren.dict.yaml?v=2febbd24",
+   "summary": {
+    "zh": "帝王、名臣、文人等历史人物",
+    "en": "Emperors, statesmen, writers and other historical figures",
+    "ja": "皇帝、名臣、文人など歴史上の人物"
+   },
    "group": "common"
   },
   {
@@ -104,6 +124,11 @@
    "version": "2026-12-02",
    "sha256": "accb5ee1840c3a2f0ba7ff4a6b49a62a51e2566e6e7238c03e15c70d200c0776",
    "url": "ext_food.dict.yaml?v=accb5ee1",
+   "summary": {
+    "zh": "菜名、小吃、食材和调料",
+    "en": "Dishes, snacks, ingredients and seasonings",
+    "ja": "料理、軽食、食材、調味料"
+   },
    "group": "common"
   },
   {
@@ -119,6 +144,11 @@
    "version": "2026-12-02",
    "sha256": "7f1087adf9551d63e2dd8087304cb8d9857fdbcfc1eb954373e09d3489c0216c",
    "url": "ext_car.dict.yaml?v=7f1087ad",
+   "summary": {
+    "zh": "汽车品牌、车型和汽车用语",
+    "en": "Car brands, models and car terms",
+    "ja": "自動車ブランド、車種、自動車用語"
+   },
    "group": "common"
   },
   {
@@ -134,6 +164,11 @@
    "version": "2026-12-02",
    "sha256": "f4a0562e99aa2f209a174d7c7d105c447fa1205b840d35c12337d461408c4df6",
    "url": "ext_animal.dict.yaml?v=f4a0562e",
+   "summary": {
+    "zh": "动物和宠物名",
+    "en": "Animals and pets",
+    "ja": "動物とペットの名前"
+   },
    "group": "common"
   },
   {
@@ -149,6 +184,11 @@
    "version": "2026-12-02",
    "sha256": "b97917c54699a980d311e204d6fda2f0c7c75b1e9222277259fa5aa8cdcb77f4",
    "url": "ext_renwu.dict.yaml?v=b97917c5",
+   "summary": {
+    "zh": "明星、运动员、科学家等古今中外名人",
+    "en": "Celebrities, athletes, scientists and other famous people",
+    "ja": "芸能人、スポーツ選手、科学者など古今東西の著名人"
+   },
    "group": "pop"
   },
   {
@@ -164,6 +204,11 @@
    "version": "2026-12-02",
    "sha256": "80cf8f72cf9bbceb7e508d0a0456e30a79544390fc81acf361724deb3480df84",
    "url": "ext_osm.dict.yaml?v=80cf8f72",
+   "summary": {
+    "zh": "新加坡、日本、马来西亚等地的餐厅和咖啡馆",
+    "en": "Restaurants and cafés in Singapore, Japan, Malaysia and nearby",
+    "ja": "シンガポール、日本、マレーシアなどのレストランとカフェ"
+   },
    "group": "common"
   },
   {
@@ -179,6 +224,11 @@
    "version": "2026-12-02",
    "sha256": "8e251d20f6e431645d26504d54cd477ddf8c56171aa3179e224b06e15c3ccb00",
    "url": "ext_daka.dict.yaml?v=8e251d20",
+   "summary": {
+    "zh": "网红餐厅和打卡地",
+    "en": "Trending restaurants and photo spots",
+    "ja": "話題のレストランと映えスポット"
+   },
    "group": "pop"
   },
   {
@@ -195,9 +245,9 @@
    "sha256": "a2388b10ca02b33043690ada6a1657da62a0a1d47b8366235135048c469235d2",
    "url": "ext_gongye_dianqi.dict.yaml?v=a2388b10",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "发电输电设备、电工器材、家用电器",
+    "en": "Power equipment, electrical parts and home appliances",
+    "ja": "発電・送電設備、電気部品、家電"
    },
    "group": "industry",
    "family": "gongye"
@@ -216,9 +266,9 @@
    "sha256": "5321842d47a42dc122c2b69f68ba587574b38d12d95e0c9c938af3426ad8b141",
    "url": "ext_gongye_jixie.dict.yaml?v=5321842d",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "机床、工程机械、通用设备、金属制品",
+    "en": "Machine tools, construction machinery, general equipment and metal goods",
+    "ja": "工作機械、建設機械、汎用設備、金属製品"
    },
    "group": "industry",
    "family": "gongye"
@@ -237,9 +287,9 @@
    "sha256": "2ec599c8e204c1a43041665a2c017fababef110b97ea00dc8acf6958001acee7",
    "url": "ext_gongye_dianzi.dict.yaml?v=2ec599c8",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "通信设备、计算机、电子元件、仪器仪表",
+    "en": "Telecom equipment, computers, electronic parts and instruments",
+    "ja": "通信機器、コンピューター、電子部品、計器"
    },
    "group": "industry",
    "family": "gongye"
@@ -258,9 +308,9 @@
    "sha256": "a7054570fbf650627444d30f0378ad8c1bc55cb05495f2f2ebd99a20deb1e1a8",
    "url": "ext_gongye_huagong.dict.yaml?v=a7054570",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "化工原料、化纤、橡胶、塑料",
+    "en": "Chemical raw materials, synthetic fibers, rubber and plastics",
+    "ja": "化学原料、化学繊維、ゴム、プラスチック"
    },
    "group": "industry",
    "family": "gongye"
@@ -279,9 +329,9 @@
    "sha256": "6c09f04100ff130cec6667e016adf732f5983ebc2fbfbcfe8736e5db2e86b888",
    "url": "ext_gongye_yejin.dict.yaml?v=6c09f041",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "矿产、建材、钢铁、有色金属",
+    "en": "Minerals, building materials, steel and nonferrous metals",
+    "ja": "鉱産物、建材、鉄鋼、非鉄金属"
    },
    "group": "industry",
    "family": "gongye"
@@ -300,9 +350,9 @@
    "sha256": "bf13bd5f4df3b71fa791e3ba55f98265453f32cca4683da122a70448a7d39f5b",
    "url": "ext_gongye_qinggong.dict.yaml?v=bf13bd5f",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "食品加工、纺织服装、家具、纸品、文体用品",
+    "en": "Processed food, textiles, furniture, paper, stationery and sporting goods",
+    "ja": "加工食品、繊維・衣料、家具、紙製品、文具・スポーツ用品"
    },
    "group": "industry",
    "family": "gongye"
@@ -321,9 +371,9 @@
    "sha256": "db59d23d5031ccd10c443966e809fe6e364842e4772307b221273ae382bce79b",
    "url": "ext_gongye_nonglin.dict.yaml?v=db59d23d",
    "summary": {
-    "zh": "名称整理自国家统计局《统计用产品分类目录》（2010）",
-    "en": "Names from the NBS Statistical Classification of Products (2010)",
-    "ja": "名称は国家統計局『統計用製品分類目録』（2010）から整理"
+    "zh": "农作物、林产品、牲畜家禽、水产",
+    "en": "Crops, forest products, livestock and aquatic products",
+    "ja": "農作物、林産物、家畜、水産物"
    },
    "group": "industry",
    "family": "gongye"
@@ -342,9 +392,9 @@
    "sha256": "ce0d0e4df5f9b32b23ed1ae548bc764c2db43892c84197c810561f5f4c8a961e",
    "url": "ext_yaoxie.dict.yaml?v=ce0d0e4d",
    "summary": {
-    "zh": "名称整理自国家医保药品目录（2025）、医疗器械分类目录（2017）",
-    "en": "Names from the National Reimbursement Drug List (2025) and the Medical Device Classification Catalogue (2017)",
-    "ja": "名称は国家医療保険医薬品目録（2025）、医療機器分類目録（2017）から整理"
+    "zh": "医保药品、医疗器械",
+    "en": "Reimbursed drugs and medical devices",
+    "ja": "保険収載の医薬品、医療機器"
    },
    "group": "industry"
   },
@@ -362,9 +412,9 @@
    "sha256": "15b80c7ccd4bacffad2c62b6db375183054f11831004d4da5529fd663a1de7ae",
    "url": "ext_huaxue.dict.yaml?v=15b80c7c",
    "summary": {
-    "zh": "名称来自 Wikidata 的化合物中文名",
-    "en": "Chinese compound names from Wikidata",
-    "ja": "名称は Wikidata の化合物の中国語名から"
+    "zh": "化合物中文名",
+    "en": "Chinese names of compounds",
+    "ja": "化合物の中国語名"
    },
    "group": "industry"
   },
@@ -420,7 +470,7 @@
     "游戏名字"
    ],
    "summary": {
-    "zh": "几百款游戏的中文名",
+    "zh": "几千款游戏的中文名",
     "en": "Names from the game",
     "ja": "ゲーム内の名前"
    }
