@@ -1867,17 +1867,21 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         keySuccess = null
         when (scene) {
             "bar" -> updateExpanded(false)
+            // 下拉框几张：先把前面截图留下的待回复制清掉，帮回键收起、AI 栏滑回最左，被点的润色 / 问答键看得见（02 核对 dc02547 第 3 条）。
             "dropdown" -> {
                 updateExpanded(false)
+                helpCopy = null
                 aiRow = AIRow.PROMPTS
             }
             // SD1：问答键的下拉框；满 5 个再点空心图钉时那一行（只摆样子，不真的固定）。
             "dropdownAnswer" -> {
                 updateExpanded(false)
+                helpCopy = null
                 aiRow = AIRow.ANSWER_STYLES
             }
             "dropdownLimit" -> {
                 updateExpanded(false)
+                helpCopy = null
                 aiRow = AIRow.PROMPTS
                 (settings.styles.firstOrNull { !settings.isPinned(it.id) && it.id != settings.selectedStyle?.id } ?: settings.styles.lastOrNull())
                     ?.let { pinLimitHit = it.id }
