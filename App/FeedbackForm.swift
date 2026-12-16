@@ -175,7 +175,8 @@ final class FeedbackDraft: ObservableObject {
     @Published var failure: FeedbackAPI.Failure?
     @Published var sent = false
     @Published var sentWithContact = false
-    /// 中国大陆店面：收件邮箱在境外（Google），按个人信息保护法第 39 条要单独同意。每次提交都要勾，不和隐私政策同意合在一起。
+    /// 收件邮箱在美国（Google）、服务器在中国大陆：所有店面都要单独同意（中国个人信息保护法第 39 条、GDPR 第 49(1)(a) 条，
+    /// 加回欧洲 32 地区前 05 定；原来只在中国大陆店面显示）。每次提交都要勾，不和隐私政策同意合在一起。
     @Published var agreesOverseas = false
 
     /// 每清一次加一：提交到一半关了页面，提交完的结果不写进下一次打开的表单。
@@ -226,8 +227,7 @@ private struct FeedbackFormPage: View {
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var showsPolicy = false
-    private var needsOverseasConsent: Bool { Storefront.isMainlandChina }
-    private var canSubmit: Bool { !trimmed.isEmpty && !draft.sending && (!needsOverseasConsent || draft.agreesOverseas) }
+    private var canSubmit: Bool { !trimmed.isEmpty && !draft.sending && draft.agreesOverseas }
     @FocusState private var focused: Bool
 
     private var trimmed: String { draft.message.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -321,7 +321,7 @@ private struct FeedbackFormPage: View {
                        "問題の調査に使います。API キー、API のアドレス、入力した文字は送信しません。"))
             }
             Section {
-                if needsOverseasConsent { overseasConsent }
+                overseasConsent
                 if let failure = draft.failure { failureBanner(failure) }
                 Button { Task { await submit() } } label: {
                     HStack(spacing: 8) {

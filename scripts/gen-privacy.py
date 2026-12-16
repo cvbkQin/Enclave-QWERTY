@@ -104,7 +104,9 @@ def to_html(md, email):
             para = []
         if items:
             out.append(f"<{kind}>")
-            out.extend(f"<li>{inline(i, email)}</li>" for i in items)
+            for text, subs in items:
+                sub = "".join(f"<li>{inline(i, email)}</li>" for i in subs)
+                out.append(f"<li>{inline(text, email)}" + (f"<ul>{sub}</ul>" if sub else "") + "</li>")
             out.append(f"</{kind}>")
             items, kind = [], None
 
@@ -121,7 +123,10 @@ def to_html(md, email):
             if para or (kind and kind != new):
                 flush()
             kind = new
-            items.append(re.sub(r"^(\d+\.|-) ", "", line))
+            items.append((re.sub(r"^(\d+\.|-) ", "", line), []))
+        elif items and re.match(r" +- ", line):
+            # 编号项下面缩进的「- 」：这一项里的小列表（欧洲补充说明第 2 项），不另起一个列表，后面的编号接着排。
+            items[-1][1].append(re.sub(r"^ +- ", "", line))
         else:
             if items:
                 flush()
@@ -130,8 +135,28 @@ def to_html(md, email):
     return "\n".join(out)
 
 
+ZH_NUMBERS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五"]
+
+
+def check_numbering(key, md):
+    """章节编号要连着：中文 一、二、三…，英日 1. 2. 3.…（英日原来第 5 节的标题接在 [[/icloud]] 后面，
+    按行首找标题时看不到，被当成跳了号）。去掉 iCloud 块以后再查，两种包都要连着。"""
+    heads = [l[3:] for l in md.split("\n") if l.startswith("## ")]
+    if key == "zh":
+        nums = [h.split("、", 1)[0] for h in heads if "、" in h]
+        want = ZH_NUMBERS[:len(nums)]
+    else:
+        nums = [h.split(".", 1)[0] for h in heads if re.match(r"\d+\. ", h)]
+        want = [str(i + 1) for i in range(len(nums))]
+    if nums != want:
+        sys.exit(f"PrivacyPolicy.{key} 的章节编号不连着：{'、'.join(nums)}")
+
+
 def build():
     texts, developer, developer_zh, email, date, version = read_source()
+    for key in texts:
+        for on in (True, False):
+            check_numbering(key, filter_icloud(texts[key], on))
     old = HTML_OUT.read_text(encoding="utf-8")
     head = old.split("<body>", 1)[0]
     head = re.sub(r"<title>.*?</title>", "<title>Enclave Privacy Policy · 飞地输入法隐私政策</title>", head)
