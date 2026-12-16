@@ -433,8 +433,11 @@ private struct FeedbackFormPage: View {
         .buttonStyle(.plain)
         .disabled(draft.sending)
         .accessibilityAddTraits(draft.agreesOverseas ? .isSelected : [])
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 12, trailing: 4))
+        // 这一行是分组里的第一行：系统按分组的圆角裁第一行，方框贴着左上角时被切掉一角（所有店面都显示以后才看出来）。
+        // 上、左各让开 6，躲开圆角；和下面「提交」之间不要分隔线。
+        .listRowInsets(EdgeInsets(top: 6, leading: 6, bottom: 12, trailing: 4))
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     private var placeholder: String {
@@ -461,6 +464,7 @@ private struct FeedbackFormPage: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.red.opacity(0.08)))
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     private func failureText(_ failure: FeedbackAPI.Failure) -> String {
