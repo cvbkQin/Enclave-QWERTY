@@ -299,7 +299,8 @@ private struct WordGrid: UIViewRepresentable {
 
 /// 词块排成流式多行，自己滚动。
 /// - 手指走过 10pt 按方向定：|dy| ≥ 0.6|dx| 交给系统滚动（按下的词不变色）；更平才进划选。
-/// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚；每变一个词轻震。
+/// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚
+///   （越靠边越快，最快每秒约六行）；每变一个词轻震。
 ///   手指上下偏一点不换行，明显进到别的行才换；停在两个词交界处不来回跳（WordSweep，bug #75）。
 /// - 点选：10pt 内抬起算一下，抬起时变色（0.12 秒过渡），不缩放、不改大小。按下时只轻微变暗。
 final class WordGridView: UIScrollView {
@@ -644,7 +645,7 @@ final class WordGridView: UIScrollView {
 
     private func startAutoScroll() {
         guard autoScroll == nil else { return }
-        let link = CADisplayLink(target: self, selector: #selector(autoScrollTick))
+        let link = CADisplayLink(target: self, selector: #selector(autoScrollTick(_:)))
         link.add(to: .main, forMode: .common)
         autoScroll = link
     }
@@ -654,14 +655,22 @@ final class WordGridView: UIScrollView {
         autoScroll = nil
     }
 
+    /// 划选时自动滚最快多少 pt/秒（手指到了面板边上），大约一秒六行。
+    /// 原来每帧固定最多 8pt（60 帧时 480pt/秒，一秒十几行）：模拟器上按住划到下边停住，0.75 秒从 2 个选到 44 个、
+    /// 一下滚到底（bug #76，12-16 验证 #75 时发现）；也跟着刷新率变，帧多的屏上更快。现在按时间算。
+    private static let autoScrollSpeed: CGFloat = 220
+
     /// 手指在面板上下边 32pt 以内：越靠边滚得越快。
-    @objc private func autoScrollTick() {
+    @objc private func autoScrollTick(_ link: CADisplayLink) {
         guard let point = sweepPoint else { return }
         let y = point.y - contentOffset.y
         let edge: CGFloat = 32
-        var speed: CGFloat = 0
-        if y < edge { speed = -(edge - y) / edge * 8 } else if y > bounds.height - edge { speed = (y - (bounds.height - edge)) / edge * 8 }
-        guard speed != 0 else { return }
+        var depth: CGFloat = 0
+        if y < edge { depth = -(edge - y) / edge } else if y > bounds.height - edge { depth = (y - (bounds.height - edge)) / edge }
+        guard depth != 0 else { return }
+        // 这一帧多长（卡了一下也最多按 1/30 秒算，不一下跳一大截）。
+        let step = min(max(link.targetTimestamp - link.timestamp, 0), 1.0 / 30)
+        let speed = max(min(depth, 1), -1) * Self.autoScrollSpeed * CGFloat(step)
         let maxY = max(contentSize.height - bounds.height, 0)
         let newY = min(max(contentOffset.y + speed, 0), maxY)
         guard newY != contentOffset.y else { return }
