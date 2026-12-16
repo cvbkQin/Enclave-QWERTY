@@ -763,12 +763,8 @@
     <string name="ime_ai_editing">Editing AI result</string>
     <string name="ime_ai_edit_cancel">Cancel</string>
     <string name="ime_ai_edit_done">Done</string>
-    <string name="ime_ai_polish_styles_title">Polish style · Tap the pin to add to the AI bar</string>
-    <string name="ime_ai_answer_styles_title">Answer style · Tap the pin to add to the AI bar</string>
     <string name="ime_ai_add_polish_style">Add Polish Style</string>
     <string name="ime_ai_add_answer_style">Add answer style</string>
-    <string name="ime_ai_pinned_count">%1$s / %2$s pinned · Long-press a pinned key to unpin</string>
-    <string name="ime_ai_pin_limit">Up to %1$s pins. Unpin one first.</string>
     <string name="ime_ai_blocked">Set up AI first</string>
     <string name="ime_ai_ask_desc">AI Ask</string>
     <string name="ime_ai_polish_desc">AI Polish</string>

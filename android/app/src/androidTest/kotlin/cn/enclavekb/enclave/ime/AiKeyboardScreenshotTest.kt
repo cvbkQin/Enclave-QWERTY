@@ -177,6 +177,11 @@ class AiKeyboardScreenshotTest {
             shot("ai-%02d-%s%s".format(i + 1, scene, suffix))
         }
         hostShots(service, suffix)
+        // SD1（下拉框瘦身，12-16 定版）：润色的在 ai-02-dropdown；这里补问答键的下拉框、满 5 个再点空心图钉那一行（07 号段 236、237）。
+        for ((i, scene) in listOf("dropdownAnswer", "dropdownLimit").withIndex()) {
+            main { service.ai.debugScene(scene) }
+            shot("ai-${236 + i}-$scene$suffix")
+        }
         // 九宫格右下的识意键（AI 卡展开时）。
         main {
             service.ai.debugScene("ask")

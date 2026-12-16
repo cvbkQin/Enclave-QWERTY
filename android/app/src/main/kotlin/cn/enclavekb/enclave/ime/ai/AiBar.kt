@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,18 +50,21 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.ai.L
@@ -786,9 +788,10 @@ private fun ShrinkText(text: String, size: Float, weight: FontWeight, color: Col
 }
 
 /**
- * 风格下拉框（iOS StyleDropdown，224 宽）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
- * 润色的最上面一行是帮回，再是小标题、各风格（36 高，右边图钉固定到 AI 栏，最多 5 个）、「＋ 添加润色风格」，底下一行「已固定 N / 5」。
- * 高度不超过 AI 栏下面剩下的，放不下在框里滚。
+ * 风格下拉框（iOS StyleDropdown，SD1 12-16 定版，design/style-dropdown/说明.md）：从被点的那颗风格键下面弹出来，盖在按键上；点框外收起。
+ * 润色的最上面一行是帮回（不跟着滑），再是各风格（36 高，右边 ✓ 和图钉，图钉固定到 AI 栏，最多 5 个）、「＋ 添加润色风格」。
+ * 宽按最宽那一行走（最多 224）；高度不超过 AI 栏下面剩下的，放不下在框里滚，两头 28 渐隐、右边一条细滚动条。
+ * 不再有上面的小标题和底下「已固定 N / 5」两行；满 5 个再点空心图钉，被点的那一行变红 1.5 秒。
  * modifier：键盘那一层 Box 里的 matchParentSize（只盖住键盘这么大）。用 fillMaxSize 的话打开下拉时整个键盘窗口撑到满屏高，
  * 键盘跑到屏幕最上面（07-8 横屏截图里看到的，竖屏也一样）。
  */
@@ -805,19 +808,20 @@ fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
         if (row != null) {
             val chip = AiLayout.chips[row]
             if (chip != null) {
-                // 224 宽：从键的左边往下弹；左右不出 AI 栏那一排（横屏九宫格是中间那块，润色键滑出去时贴着这块的左边放，
-                // 不盖住左列的 123、#@¥，02 复查 #215），也不出屏。
+                // 宽按内容（SD1 ②）：从键的左边往下弹；左右不出 AI 栏那一排（横屏九宫格是中间那块，润色键滑出去时贴着这块的左边放，
+                // 不盖住左列的 123、#@¥，02 复查 #215），也不出屏，离边至少 4。
+                val width = dropdownWidth(ai, row).dp
                 val screenW = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
                 val bar = AiLayout.bar
                 val minX = maxOf(4.dp, with(density) { (bar?.left ?: 0f).toDp() })
-                val maxX = minOf(screenW - 4.dp, bar?.let { with(density) { it.right.toDp() } } ?: screenW) - 224.dp
+                val maxX = minOf(screenW - 4.dp, bar?.let { with(density) { it.right.toDp() } } ?: screenW) - width
                 val x = with(density) { chip.left.toDp() }.coerceAtMost(maxX).coerceAtLeast(minX)
-                // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、标题、一条风格、「添加」、底下说明）时整个往上挪，
+                // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、一条风格、「添加」）时整个往上挪，
                 // 始终在键盘里面，不被键盘底边裁掉（02 复查 #207：横屏菜单要在键盘高度里面、能上下滑）。
                 val lowest = rootHeight.dp - dropdownMinHeight(ai, row) - 6.dp
                 val y = (with(density) { chip.bottom.toDp() } + 4.dp).coerceAtMost(lowest).coerceAtLeast(4.dp)
                 val maxH = (rootHeight.dp - y - 6.dp).coerceAtLeast(dropdownMinHeight(ai, row))
-                StyleDropdown(ai, row, Modifier.offset(x = x, y = y).heightIn(max = maxH))
+                StyleDropdown(ai, row, Modifier.offset(x = x, y = y).width(width).heightIn(max = maxH))
             }
         }
         if (pin != null) {
@@ -831,129 +835,230 @@ fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
     }
 }
 
+/** 下拉框的配色（iOS DropdownStyle 里 SD1 加的）：细滚动条，满 5 个那一行的浅红底、红字。 */
+private class DropdownColors(val scrollBar: Color, val limitFill: Color, val limitText: Color)
+
+private val LightDropdown = DropdownColors(Color(0x523C3C43), Color(0xFFFDE8E8), Color(0xFFD92D20))
+private val DarkDropdown = DropdownColors(Color(0x61FFFFFF), Color(0xFF4A1F1F), Color(0xFFFF8A80))
+
+private fun helpTitle() = L("帮回", "Help Reply", "返信アシスト")
+
+private fun helpHint(ai: AiController): String {
+    val name = ai.settings.selectedStyle?.displayName ?: L("润色", "Polish", "整える")
+    return L("用「$name」", "in \"$name\"", "「$name」で")
+}
+
+@Composable
+private fun addTitle(answer: Boolean) = stringResource(if (answer) R.string.ime_ai_add_answer_style else R.string.ime_ai_add_polish_style)
+
+private fun showsHelp(ai: AiController, row: AiController.AIRow) = row != AiController.AIRow.ANSWER_STYLES && ai.helpReplyAvailable
+
+/**
+ * 框宽 = 最宽那一行 + 左右各 6，最多 224（SD1 ②，iOS StyleDropdown.width）。名字按半粗量（选中时变半粗，宽度不跳）；
+ * 「最多固定 5 个」也算一行，提示出来时不被截。和下面画的字同一个字体（LocalTextStyle），多留 1 防止取整后被截成「…」。
+ */
+@Composable
+private fun dropdownWidth(ai: AiController, row: AiController.AIRow): Float {
+    val answer = row == AiController.AIRow.ANSWER_STYLES
+    val names = (if (answer) ai.settings.answerStyles else ai.settings.styles).map { it.displayName }
+    val add = addTitle(answer)
+    val help = if (showsHelp(ai, row)) helpTitle() to helpHint(ai) else null
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val base = androidx.compose.material3.LocalTextStyle.current
+    val density = LocalDensity.current
+    val sizes = listOf(15f, 13f, 12.5f).associateWith { dpSp(it) }
+    return remember(names, add, help, base, density) {
+        fun w(text: String, size: Float, weight: FontWeight): Float {
+            val px = measurer.measure(text, base.copy(fontSize = sizes.getValue(size), fontWeight = weight), maxLines = 1, softWrap = false).size.width
+            return kotlin.math.ceil(px / density.density) + 1f
+        }
+        val rows = names.map { DropdownMetrics.itemWidth(w(it, 15f, FontWeight.SemiBold)) } +
+            DropdownMetrics.itemWidth(w(AiController.pinLimitText, 13f, FontWeight.SemiBold)) +
+            DropdownMetrics.addWidth(w(add, 15f, FontWeight.Normal)) +
+            listOfNotNull(help?.let { DropdownMetrics.helpWidth(w(it.first, 15f, FontWeight.SemiBold), w(it.second, 12.5f, FontWeight.Normal)) })
+        DropdownMetrics.boxWidth(rows)
+    }
+}
+
 @Composable
 private fun StyleDropdown(ai: AiController, row: AiController.AIRow, modifier: Modifier) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
+    val d = if (c.dark) DarkDropdown else LightDropdown
     val answer = row == AiController.AIRow.ANSWER_STYLES
     val styles = if (answer) ai.settings.answerStyles else ai.settings.styles
     val selected = if (answer) ai.settings.selectedAnswerStyle?.id else ai.settings.selectedStyle?.id
     val accent = if (answer) c.answerText else c.purpleText
     val scroll = rememberScrollState()
     val density = LocalDensity.current
-    // 打开时滚到当前选中的那条（放得下时 maxValue 是 0，不动）。
-    androidx.compose.runtime.LaunchedEffect(row, scroll.maxValue) {
+    // 列表那一块（帮回一行不算）能看到多高（px）：渐隐和滚动条跟着它和滚动位置。
+    var region by remember { mutableStateOf(0) }
+    // 打开时当前那条不在看得见的范围里，先滚到它，放在中间（iOS scrollTo anchor: .center）；放得下时 maxValue 是 0，不动。
+    androidx.compose.runtime.LaunchedEffect(row, scroll.maxValue, region) {
         val index = styles.indexOfFirst { it.id == selected }
-        if (index > 0 && scroll.maxValue > 0) {
-            val item = with(density) { DROPDOWN_ITEM.dp.toPx() }
-            scroll.scrollTo((item * index - item).toInt().coerceIn(0, scroll.maxValue))
+        if (index >= 0 && scroll.maxValue > 0 && region > 0) {
+            val item = with(density) { DropdownMetrics.ITEM.dp.toPx() }
+            scroll.scrollTo((item * index + item / 2 - region / 2f).toInt().coerceIn(0, scroll.maxValue))
         }
     }
+    val toDp = { px: Float -> px / density.density }
+    val regionDp = toDp(region.toFloat())
+    val contentDp = toDp((region + scroll.maxValue).toFloat())
+    val offsetDp = toDp(scroll.value.toFloat())
+    val fades = DropdownMetrics.fades(regionDp, contentDp, offsetDp)
+    val bar = if (region > 0) DropdownMetrics.scrollBar(regionDp, contentDp, offsetDp) else null
+    // 两头渐隐只在手指滑的时候 0.15 秒动画；可见高或列表高刚变过（打开、键盘高度变了、换了问答 / 润色）那一下直接换（同 AI 栏）。
+    var lastSize by remember { mutableStateOf(region to scroll.maxValue) }
+    val fadeSpec: androidx.compose.animation.core.AnimationSpec<Float> =
+        if (lastSize == (region to scroll.maxValue)) androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.EaseOut)
+        else androidx.compose.animation.core.snap()
+    androidx.compose.runtime.SideEffect { lastSize = region to scroll.maxValue }
+    val topAlpha by androidx.compose.animation.core.animateFloatAsState(if (fades.top) 1f else 0f, fadeSpec, label = "fadeTop")
+    val bottomAlpha by androidx.compose.animation.core.animateFloatAsState(if (fades.bottom) 1f else 0f, fadeSpec, label = "fadeBottom")
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier
-            .width(224.dp)
-            .shadow(10.dp, RoundedCornerShape(12.dp))
-            .background(c.dropdownFill, RoundedCornerShape(12.dp))
-            .clip(RoundedCornerShape(12.dp))
+            .shadow(10.dp, shape)
+            .background(c.dropdownFill, shape)
+            .clip(shape)
             .pointerInput(Unit) { detectTapGestures { } }
-            .padding(6.dp),
+            .semantics { paneTitle = if (answer) L("问答风格", "Answer style", "回答スタイル") else L("润色风格", "Polish style", "整えるスタイル") }
+            .padding(DropdownMetrics.INSET.dp),
     ) {
-        if (!answer && ai.helpReplyAvailable) {
-            DropdownRow(
-                title = L("帮回 · 用「${ai.settings.selectedStyle?.displayName ?: ""}」", "Help Reply · in \"${ai.settings.selectedStyle?.displayName ?: ""}\"", "返信アシスト・「${ai.settings.selectedStyle?.displayName ?: ""}」で"),
-                selected = false, tint = c.helpText, fill = if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent,
-                pinned = ai.settings.helpAuto, onPin = { ai.toggleHelpPopup() }, leading = { HelpIcon(16.dp) },
-            ) { ai.helpRowTapped() }
+        if (showsHelp(ai, row)) {
+            HelpRow(ai)
             Box(Modifier.padding(vertical = 3.dp).fillMaxWidth().height(0.5.dp).background(colors.secondary.copy(alpha = 0.25f)))
         }
-        // 小标题（iOS 11.5 灰）。
-        Text(
-            stringResource(if (answer) R.string.ime_ai_answer_styles_title else R.string.ime_ai_polish_styles_title),
-            Modifier.height(26.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
-            fontSize = dpSp(11.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        // 放不下时列表在框里滚，最下面 12 渐隐成框的底色，看得出下面还有，也不像被底下那行说明盖住（02 复查 #207）。
-        // 可见高度按整行（36）算：不露半行，最后一行不被「已固定 N / 5」那行硬切（02 复查 #215）。
+        // 右边一条 3 宽的细滚动条（SD1 ④）：放不下时一直在，离框右边 2（在图钉点按区外面），不接点按、不被渐隐盖。
         Box(
-            Modifier.weight(1f, fill = false).layout { measurable, constraints ->
-                val row = DROPDOWN_ITEM.dp.roundToPx()
-                val max = constraints.maxHeight
-                val snapped = if (max == Constraints.Infinity || max < row) max else max / row * row
-                val placeable = measurable.measure(constraints.copy(maxHeight = snapped, minHeight = minOf(constraints.minHeight, snapped)))
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            Modifier.weight(1f, fill = false).drawWithContent {
+                drawContent()
+                if (bar != null) drawRoundRect(
+                    d.scrollBar,
+                    topLeft = androidx.compose.ui.geometry.Offset(size.width + (DropdownMetrics.INSET - 2f - 3f).dp.toPx(), bar.y.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(3.dp.toPx(), bar.height.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx()),
+                )
             },
         ) {
-        Column(Modifier.verticalScroll(scroll)) {
-            styles.forEach { style ->
-                DropdownRow(
-                    title = style.displayName, selected = style.id == selected, tint = accent,
-                    fill = if (style.id == selected) c.selectedFill else Color.Transparent,
-                    pinned = ai.settings.isPinned(style.id), onPin = { ai.togglePin(style) }, leading = null,
-                ) { if (answer) ai.selectAnswerStyle(style) else ai.selectStyle(style) }
-            }
-            // 「＋ 添加润色风格」：打开 App 的提示词页。
-            Row(
-                Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).dimClick { ai.openPrompts() }.padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // 上面还有被遮住的就上面 28 渐隐，下面还有就下面渐隐；滑到头那边收掉（SD1 ③，做法同 AI 栏两头：遮罩）。
+            Column(
+                Modifier
+                    .onSizeChanged { region = it.height }
+                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val fade = DropdownMetrics.FADE.dp.toPx()
+                        if (topAlpha > 0f) drawRect(
+                            Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - topAlpha), Color.Black), startY = 0f, endY = fade),
+                            size = androidx.compose.ui.geometry.Size(size.width, fade), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                        if (bottomAlpha > 0f) drawRect(
+                            Brush.verticalGradient(listOf(Color.Black, Color.Black.copy(alpha = 1f - bottomAlpha)), startY = size.height - fade, endY = size.height),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade),
+                            size = androidx.compose.ui.geometry.Size(size.width, fade), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
+                    .verticalScroll(scroll),
             ) {
-                Text(
-                    "＋ " + stringResource(if (answer) R.string.ime_ai_add_answer_style else R.string.ime_ai_add_polish_style),
-                    fontSize = dpSp(15f), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                styles.forEach { style ->
+                    StyleItem(
+                        title = style.displayName, selected = style.id == selected, limit = ai.pinLimitHit == style.id,
+                        accent = accent, colors = d, pinned = ai.settings.isPinned(style.id), shakes = ai.pinLimitShakes[style.id] ?: 0,
+                        onPin = { ai.togglePin(style) },
+                    ) { if (answer) ai.selectAnswerStyle(style) else ai.selectStyle(style) }
+                }
+                // 「＋ 添加润色风格」：打开 App 的提示词页。＋ 占 18 宽、和字之间 6。
+                Row(
+                    Modifier.fillMaxWidth().height(DropdownMetrics.ADD.dp).clip(RoundedCornerShape(8.dp)).dimClick { ai.openPrompts() }.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("＋", Modifier.width(18.dp), fontSize = dpSp(15f), color = accent, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.width(6.dp))
+                    Text(addTitle(answer), fontSize = dpSp(15f), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
-        if (scroll.value < scroll.maxValue) {
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(12.dp)
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.dropdownFill.copy(alpha = 0f), c.dropdownFill))),
-            )
-        }
-        }
-        val count = ai.settings.pinnedStyleIDs.size
-        Text(
-            if (ai.pinLimitHit) stringResource(R.string.ime_ai_pin_limit, "5")
-            else stringResource(R.string.ime_ai_pinned_count, count.toString(), "5"),
-            Modifier.height(38.dp).padding(horizontal = 10.dp).wrapContentHeight(Alignment.CenterVertically),
-            fontSize = dpSp(11f), fontWeight = if (ai.pinLimitHit) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (ai.pinLimitHit) Color(0xFFE5484D) else colors.secondary, maxLines = 2, lineHeight = dpSp(14f),
-        )
     }
 }
 
-private const val DROPDOWN_ITEM = 36f
-
-/** 下拉框最矮能缩到多高（照 iOS StyleDropdown.minimumHeight）：帮回一行（有的话，连分隔线 7）、标题 26、一条风格、「添加」、底下说明 38、上下内边距 12。 */
-private fun dropdownMinHeight(ai: AiController, row: AiController.AIRow) =
-    (26f + DROPDOWN_ITEM * 2 + 38f + 12f + if (row != AiController.AIRow.ANSWER_STYLES && ai.helpReplyAvailable) DROPDOWN_ITEM + 7f else 0f).dp
-
+/** 最上面一行「↩ 帮回 用『正式』 📌」：点这一行用当前润色风格帮回；图钉是「复制后弹出帮回键」开关，框不收。有待回的复制时行底浅绿。 */
 @Composable
-private fun DropdownRow(
-    title: String, selected: Boolean, tint: Color, fill: Color, pinned: Boolean, onPin: () -> Unit, leading: (@Composable () -> Unit)?, onTap: () -> Unit,
-) {
+private fun HelpRow(ai: AiController) {
     val colors = LocalKeyboardColors.current
+    val c = aiColors()
+    val pinned = ai.settings.helpAuto
     Row(
-        Modifier.fillMaxWidth().height(DROPDOWN_ITEM.dp).clip(RoundedCornerShape(8.dp)).dimClick(onClick = onTap).background(fill).padding(start = 10.dp),
+        Modifier.fillMaxWidth().height(DropdownMetrics.ITEM.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (ai.helpShowsPending) c.helpRing.copy(alpha = 0.12f) else Color.Transparent),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leading != null) {
-            leading()
+        // 字和图标之间 6，后面至少空 4 再到图钉（宽度按 DropdownMetrics.helpWidth 算）。
+        Row(Modifier.weight(1f).fillMaxHeight().dimClick { ai.helpRowTapped() }.padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            HelpIcon(16.dp)
             Spacer(Modifier.width(6.dp))
-        } else if (selected) {
-            Icon(AiIcons.check, null, Modifier.size(14.dp), tint = tint)
-            Spacer(Modifier.width(6.dp))
+            Text(helpTitle(), fontSize = dpSp(15f), fontWeight = FontWeight.SemiBold, color = c.helpText, maxLines = 1, softWrap = false)
+            Spacer(Modifier.width(8.dp))
+            Text(helpHint(ai), Modifier.weight(1f, fill = false), fontSize = dpSp(12.5f), color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(4.dp))
         }
-        Text(
-            title, Modifier.weight(1f), fontSize = dpSp(15f), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected || leading != null) tint else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        Box(
-            Modifier.size(36.dp).dimClick(onClick = onPin).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(AiIcons.pin, null, Modifier.size(15.dp), tint = if (pinned) tint else colors.secondary.copy(alpha = 0.5f))
-        }
+        PinButton(pinned, tint = if (pinned) c.helpText else colors.secondary.copy(alpha = 0.5f), shakes = 0) { ai.toggleHelpPopup() }
     }
 }
+
+/**
+ * 一条风格：名字、✓（没选中也留 13 宽）、图钉。满 5 个再点这一行的空心图钉（SD1 ⑤）：行底浅红、名字换成红字「最多固定 5 个」、
+ * 图钉变红抖一下，1.5 秒后变回。名字那一格是读屏的实时区域：换成「最多固定 5 个」时 TalkBack 读一遍（iOS 的 announcement）。
+ */
+@Composable
+private fun StyleItem(
+    title: String, selected: Boolean, limit: Boolean, accent: Color, colors: DropdownColors, pinned: Boolean, shakes: Int,
+    onPin: () -> Unit, onTap: () -> Unit,
+) {
+    val kb = LocalKeyboardColors.current
+    val c = aiColors()
+    Row(
+        Modifier.fillMaxWidth().height(DropdownMetrics.ITEM.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (limit) colors.limitFill else if (selected) c.selectedFill else Color.Transparent),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).fillMaxHeight().dimClick(onClick = onTap)
+                .semantics { if (selected) this.selected = true }
+                .padding(start = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                if (limit) AiController.pinLimitText else title,
+                Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                fontSize = dpSp(if (limit) 13f else 15f),
+                fontWeight = if (limit || selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (limit) colors.limitText else if (selected) accent else kb.text,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(AiIcons.check, null, Modifier.size(13.dp).alpha(if (selected) 1f else 0f), tint = accent)
+            Spacer(Modifier.width(4.dp))
+        }
+        PinButton(
+            pinned, tint = if (limit) colors.limitText else if (pinned) accent else kb.secondary.copy(alpha = 0.5f), shakes = shakes, onClick = onPin,
+        )
+    }
+}
+
+/** 最右一颗图钉（AK5）：点按区 36×36，空心灰没固定、主色已固定。 */
+@Composable
+private fun PinButton(pinned: Boolean, tint: Color, shakes: Int, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).dimClick(onClick = onClick).desc(if (pinned) stringResource(R.string.ime_ai_unpin) else stringResource(R.string.ime_ai_pin)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AiIcons.pin, null, Modifier.size(15.dp).emptyTapShake(shakes), tint = tint)
+    }
+}
+
+/** 下拉框最矮能缩到多高（iOS StyleDropdown.minimumHeight）：帮回一行（有的话）、一条风格、「添加」、上下内边距。 */
+private fun dropdownMinHeight(ai: AiController, row: AiController.AIRow) = DropdownMetrics.minimumHeight(showsHelp(ai, row)).dp
 
 @Composable
 private fun UnpinBubble(ai: AiController, id: String, modifier: Modifier) {

@@ -763,12 +763,8 @@
     <string name="ime_ai_editing">AI の結果を編集中</string>
     <string name="ime_ai_edit_cancel">キャンセル</string>
     <string name="ime_ai_edit_done">完了</string>
-    <string name="ime_ai_polish_styles_title">整えるスタイル · ピンで AI バーに固定</string>
-    <string name="ime_ai_answer_styles_title">回答スタイル · ピンで AI バーに固定</string>
     <string name="ime_ai_add_polish_style">整えるスタイルを追加</string>
     <string name="ime_ai_add_answer_style">回答スタイルを追加</string>
-    <string name="ime_ai_pinned_count">固定 %1$s / %2$s · AI バーで長押しでも解除</string>
-    <string name="ime_ai_pin_limit">固定は %1$s つまで。先に 1 つ解除してください</string>
     <string name="ime_ai_blocked">先に AI を設定</string>
     <string name="ime_ai_ask_desc">AI に質問</string>
     <string name="ime_ai_polish_desc">AI で整える</string>

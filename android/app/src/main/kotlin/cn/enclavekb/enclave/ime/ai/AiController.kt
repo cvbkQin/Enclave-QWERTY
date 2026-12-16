@@ -262,7 +262,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     /** 每颗键晃了几次（空输入框点了、出错）。 */
     var keyShakes by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
-    var pinLimitHit by mutableStateOf(false)
+    /** 满 5 个还点了空心图钉的那一条（SD1 ⑤，iOS pinLimitHit）：下拉框里那一行变红 1.5 秒。 */
+    var pinLimitHit by mutableStateOf<String?>(null)
+        private set
+    /** 每条风格因为满 5 个晃了几次（图钉跟着晃，iOS pinLimitShakes）。 */
+    var pinLimitShakes by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
 
     private var job: Job? = null
@@ -645,10 +649,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val next = settings.togglePin(style.id)
         if (next == null) {
             if (aiRow != null) {
-                pinLimitHit = true
-                scope.launch { delay(1800); pinLimitHit = false }
+                // 下拉框开着（SD1 ⑤）：被点的那一行变红、图钉抖一下，1.5 秒后变回；框不收。连着点就从最后一次起算。
+                val id = style.id
+                val shakes = (pinLimitShakes[id] ?: 0) + 1
+                pinLimitHit = id
+                pinLimitShakes = pinLimitShakes + (id to shakes)
+                scope.launch {
+                    delay(PIN_LIMIT_MS)
+                    if (pinLimitHit == id && pinLimitShakes[id] == shakes) pinLimitHit = null
+                }
             } else {
-                host.toast(L("最多固定 5 个", "You can pin up to 5", "固定できるのは 5 つまで"))
+                host.toast(pinLimitText)
             }
         } else {
             updateSetting("pinnedStyleIDs", AiSettings.idsJson(next))
@@ -1852,12 +1863,24 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         errorMessage = null
         clearFailure()
         aiRow = null
+        pinLimitHit = null
         keySuccess = null
         when (scene) {
             "bar" -> updateExpanded(false)
             "dropdown" -> {
                 updateExpanded(false)
                 aiRow = AIRow.PROMPTS
+            }
+            // SD1：问答键的下拉框；满 5 个再点空心图钉时那一行（只摆样子，不真的固定）。
+            "dropdownAnswer" -> {
+                updateExpanded(false)
+                aiRow = AIRow.ANSWER_STYLES
+            }
+            "dropdownLimit" -> {
+                updateExpanded(false)
+                aiRow = AIRow.PROMPTS
+                (settings.styles.firstOrNull { !settings.isPinned(it.id) && it.id != settings.selectedStyle?.id } ?: settings.styles.lastOrNull())
+                    ?.let { pinLimitHit = it.id }
             }
             "ask" -> {
                 updateExpanded(true)
@@ -1945,6 +1968,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         private const val FIELD_READ = 2000
         /** 对方输入框变了以后等多久核对撤销、重做（连着打字时只读一次）。 */
         private const val UNDO_CHECK_DELAY_MS = 150L
+        /** 满 5 个那一行红多久（SD1 ⑤）。 */
+        private const val PIN_LIMIT_MS = 1500L
+
+        /** 满 5 个还要固定时的提示：下拉框里那一行的红字、键盘上的提示、读屏都用这一句（iOS KeyboardModel.pinLimitText）。 */
+        val pinLimitText: String
+            get() = AiSettings.MAX_PINNED.let { L("最多固定 $it 个", "You can pin up to $it", "固定できるのは $it つまで") }
     }
 }
 
