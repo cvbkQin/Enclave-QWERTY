@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注，按 CC BY-SA 4.0 分发。
 ---
 name: ext_baike
-version: "2026-12-16"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 义大利	yi da li	5
@@ -166285,7 +166285,6 @@ sort: by_weight
 罗哈廷	luo ha ting	1
 无水黄油	wu shui huang you	1
 政治地理	zheng zhi di li	1
-中国解密	zhong guo jie mi	1
 陈根富	chen gen fu	1
 戴安柏	dai an bai	1
 别别希	bie bie xi	1
@@ -172435,7 +172434,6 @@ sort: by_weight
 脱朵儿	tuo duo er	1
 五陵原	wu ling yuan	1
 胡敦区	hu dun qu	1
-阿波罗网	a bo luo wang	1
 不咸山	bu xian shan	1
 交替形式	jiao ti xing shi	1
 田野广场	tian ye guang chang	1
