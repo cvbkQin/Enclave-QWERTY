@@ -555,6 +555,9 @@ licenses_voice_footer	语音识别引擎 sherpa-onnx 和它用到的库、X-ASR 
 licenses_data	词库数据	Dictionary data	辞書データ
 attribution_tatoeba	英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。\n\n作者：Tatoeba 贡献者（Tatoeba contributors）\n来源：https://tatoeba.org\n许可：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）	English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.\n\nAuthors: Tatoeba contributors\nSource: https://tatoeba.org\nLicense: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/)	英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。\n\n作者：Tatoeba の投稿者（Tatoeba contributors）\n出典：https://tatoeba.org\nライセンス：CC BY 2.0 FR（https://creativecommons.org/licenses/by/2.0/fr/）
 licenses_wanxiang	万象拼音	-	-
+# Wikidata 一条（照 iOS ExtDictAttribution.wikidata 和 LicensesView，#311 加了品牌、产品和游戏名；#311 合进开发分支以后英文、日文可以改回「-」）
+attribution_wikidata	景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。	Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.	観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
+licenses_wikidata_scope	内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。	The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.	内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。
 licenses_android	安卓组件	Android components	Android コンポーネント
 # 词库分组（T109，02 意见）
 dict_section_common	常用	-	-
@@ -786,8 +789,9 @@ ime_ai_polish_styles_title	润色风格 · 点图钉固定到 AI 栏	Polish styl
 ime_ai_answer_styles_title	问答风格 · 点图钉固定到 AI 栏	Answer style · Tap the pin to add to the AI bar	回答スタイル · ピンで AI バーに固定
 ime_ai_add_polish_style	添加润色风格	-	-
 ime_ai_add_answer_style	添加问答风格	-	-
-ime_ai_pinned_count	已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消	-	-
-ime_ai_pin_limit	最多固定 %1$s 个，先点实心图钉取消一个	-	-
+# 下面两句 iOS 的下拉框瘦身（SD1，#306）去掉了、改了，安卓还没跟，译文自己填（原来照 iOS 的）
+ime_ai_pinned_count	已固定 %1$s / %2$s · 长按 AI 栏上的固定键也能取消	%1$s / %2$s pinned · Long-press a pinned key to unpin	固定 %1$s / %2$s · AI バーで長押しでも解除
+ime_ai_pin_limit	最多固定 %1$s 个，先点实心图钉取消一个	Up to %1$s pins. Unpin one first.	固定は %1$s つまで。先に 1 つ解除してください
 ime_ai_blocked	先配置 AI 接口	Set up AI first	先に AI を設定
 ime_ai_ask_desc	AI 问答	AI Ask	AI に質問
 ime_ai_polish_desc	AI 润色	AI Polish	AI で整える
