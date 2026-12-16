@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-16T19:02:08+08:00",
+ "updated": "2026-12-16T19:05:06+08:00",
  "grammar": {
   "version": "2026-11-18",
   "size": 390786092,
@@ -199,11 +199,11 @@
     "ja": "ブランドと企業"
    },
    "license": "wikidata",
-   "entries": 9567,
-   "size": 390802,
-   "version": "2026-12-16.2",
-   "sha256": "3c498d20ff549d4c704c01ced4dcdc5ae98bead01fe63cca95d5c657c9b1de04",
-   "url": "ext_pinpai.dict.yaml?v=3c498d20",
+   "entries": 10175,
+   "size": 411887,
+   "version": "2026-12-16.4",
+   "sha256": "08842915098c3d7ef0c7c813b1c92623cffb07e1e300a357ab377fcef104b3f8",
+   "url": "ext_pinpai.dict.yaml?v=08842915",
    "summary": {
     "zh": "公司、品牌、上市公司的中文名和简称",
     "en": "Chinese names of companies, brands and listed firms",
@@ -219,11 +219,11 @@
     "ja": "製品とアプリ"
    },
    "license": "wikidata",
-   "entries": 789,
-   "size": 29694,
-   "version": "2026-12-16.2",
-   "sha256": "d4d0e191e624857787680059d79b4c188fbde91896562b4824a4a10ab4104140",
-   "url": "ext_chanpin.dict.yaml?v=d4d0e191",
+   "entries": 861,
+   "size": 32273,
+   "version": "2026-12-16.3",
+   "sha256": "d78dba840c61dead3fdc9a900db6354aa892c5a71342ccc894c48ee3ec3c23c3",
+   "url": "ext_chanpin.dict.yaml?v=d78dba84",
    "summary": {
     "zh": "车型、手机、App、软件和热门商品",
     "en": "Car models, phones, apps, software and popular goods",
@@ -497,11 +497,11 @@
     "ja": "ゲームタイトル"
    },
    "license": "own",
-   "entries": 5144,
-   "size": 210037,
-   "version": "2026-12-16.2",
-   "sha256": "f5591d560eea44617177fe527f120c26e21821407d7b9094bc72d2e033f03bbc",
-   "url": "ext_gamenames.dict.yaml?v=f5591d56",
+   "entries": 5474,
+   "size": 222659,
+   "version": "2026-12-16.4",
+   "sha256": "7290f818f0af073c98fca7471ec7bb28a1949b439d030d5fead84bff39118612",
+   "url": "ext_gamenames.dict.yaml?v=7290f818",
    "group": "game",
    "family": "game",
    "platform": "general",
