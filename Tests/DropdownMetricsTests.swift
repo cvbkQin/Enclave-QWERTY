@@ -20,12 +20,27 @@ final class DropdownMetricsTests: XCTestCase {
         XCTAssertEqual(DropdownMetrics.boxWidth(rows: rows), 224)
     }
 
-    /// 去掉上面一行（26）和下面一行（38）：三条风格带帮回 199，最矮是帮回 + 一条 + 添加。
+    /// 去掉上面一行（26）和下面一行（38）：三条风格带帮回 198.5，最矮是帮回 + 一条 + 添加。
     func testHeightsWithoutTheTwoCaptionLines() {
-        XCTAssertEqual(DropdownMetrics.naturalHeight(count: 3, help: true), 199)
+        XCTAssertEqual(DropdownMetrics.naturalHeight(count: 3, help: true), 198.5)
         XCTAssertEqual(DropdownMetrics.naturalHeight(count: 3, help: false), 156)
-        XCTAssertEqual(DropdownMetrics.minimumHeight(help: true), 127)
+        XCTAssertEqual(DropdownMetrics.minimumHeight(help: true), 126.5)
         XCTAssertEqual(DropdownMetrics.minimumHeight(help: false), 84)
+    }
+
+    /// 帮回那一块和实际画的一样高：一行 36 + 细线 0.5 + 上下各 3。原来取 43，列表可见高度算矮 0.5，
+    /// 滑到底时还判成下面有东西，「＋ 添加润色风格」一直被渐隐盖着（复审 PR #306）。
+    func testScrolledToTheEndHasNoBottomFadeWithTheHelpRow() {
+        XCTAssertEqual(DropdownMetrics.helpHeight, 36 + 0.5 + 3 * 2)
+        // iPhone 横屏：键盘里往下只剩 150，六条风格 + 添加 252。
+        let height: CGFloat = 150
+        let drawnRegion = height - 6 * 2 - (36 + 0.5 + 3 * 2)
+        let region = height - DropdownMetrics.inset * 2 - DropdownMetrics.helpHeight
+        XCTAssertEqual(region, drawnRegion)
+        let content: CGFloat = 6 * 36 + 36
+        XCTAssertFalse(DropdownMetrics.fades(region: region, content: content, offset: content - drawnRegion).bottom)
+        let bar = DropdownMetrics.scrollBar(region: region, content: content, offset: content - drawnRegion)
+        XCTAssertEqual((bar?.y ?? 0) + (bar?.height ?? 0), region - 4, accuracy: 0.001)
     }
 
     /// 放得下：不渐隐、没有滚动条。
@@ -38,8 +53,8 @@ final class DropdownMetricsTests: XCTestCase {
 
     /// 放不下：在顶上只有下面渐隐，滑到中间两头都有，滑到底只有上面。
     func testFadesFollowTheScrollPosition() {
-        // 效果图：六条风格 + 添加 = 252，键盘里只剩 212 高，列表那块 212 − 12 − 43 = 157。
-        let region: CGFloat = 157, content: CGFloat = 252
+        // 效果图：六条风格 + 添加 = 252，键盘里只剩 212 高，列表那块 212 − 12 − 42.5 = 157.5。
+        let region: CGFloat = 157.5, content: CGFloat = 252
         var fades = DropdownMetrics.fades(region: region, content: content, offset: 0)
         XCTAssertFalse(fades.top)
         XCTAssertTrue(fades.bottom)
@@ -53,7 +68,7 @@ final class DropdownMetricsTests: XCTestCase {
 
     /// 滚动条：长 = 看得见的比例，最短 24；上下各留 4，滑过头停在两头。
     func testScrollBarLengthAndPosition() {
-        let region: CGFloat = 157, content: CGFloat = 252
+        let region: CGFloat = 157.5, content: CGFloat = 252
         let top = DropdownMetrics.scrollBar(region: region, content: content, offset: 0)
         XCTAssertEqual(top?.y, 4)
         XCTAssertEqual(top?.height ?? 0, region * region / content, accuracy: 0.001)
