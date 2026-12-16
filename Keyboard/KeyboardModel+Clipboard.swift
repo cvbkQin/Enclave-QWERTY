@@ -183,7 +183,8 @@ extension KeyboardModel {
             if read == .noText { showKeysToast(L("只能粘贴文字", "Only text can be pasted", "貼り付けられるのはテキストだけです")) }
             return
         }
-        commit(text)
+        notePastedAsRequest(text, count: count)
+        pasteText(text)
         ClipboardHistory.lastChangeCount = count
         clipboardHasNew = false
         clipboardSensitive = false
@@ -193,7 +194,29 @@ extension KeyboardModel {
     /// 点列表里的一条：插入到光标处，面板不关（方便连续粘贴）。
     func pasteClip(_ item: ClipItem) {
         clipMenu = nil
-        commit(item.text)
+        notePastedAsRequest(item.text, count: nil)
+        pasteText(item.text)
+    }
+
+    /// 剪贴板面板里粘贴：贴进对方输入框的是「别的内容」，不算帮回后打的「意思」，离开帮回（0.99 复审 #278 X4）。
+    private func pasteText(_ text: String) {
+        let host = target == .host
+        commit(text)
+        if host { leaveReplyTyping() }
+    }
+
+    /// 把刚复制的字贴进识意框当要求（0.99 复审 #276 U3 的例外，T1 那种：复制了「晚上5点 万象城见」贴进识意框）：
+    /// 这份复制不算「新的复制」，帮回卡上接着帮回，帮回键也不为它弹出。count：读剪贴板时的 changeCount；
+    /// 从列表里贴的没有，就看它是不是剪贴板里最新的那份（已经读进记录、排在第一条）。
+    /// 只在卡上是活着的帮回版时这样算（#278 X10）：没有帮回卡时贴进识意框的就是普通的要求，复制照旧等着帮回。
+    func notePastedAsRequest(_ text: String, count: Int?) {
+        guard target == .instruction, session?.currentIsReply == true, cardResultIsLive(allowingFailedRun: true) else { return }
+        let current = UIPasteboard.general.changeCount
+        let latest = count ?? (ClipboardHistory.lastChangeCount == current && clipItems.first?.text == text ? current : nil)
+        guard let latest else { return }
+        if helpPending { markHelpCopyUsed(count: latest) }
+        // 帮回键没在等（开关关着、过了 60 秒）也一样：这份复制不算又复制了别的话（X2）。
+        noteOwnClipboardChange()
     }
 
     enum ClipAction { case paste, addToPhrases, copy, delete }
@@ -202,7 +225,8 @@ extension KeyboardModel {
         clipMenu = nil
         switch action {
         case .paste:
-            commit(item.text)
+            notePastedAsRequest(item.text, count: nil)
+            pasteText(item.text)
         case .addToPhrases:
             // 存进常用词（拼音按词自动生成，英文、数字没有拼音就空着，用户可以在 App 里补），也放到键盘常用语。
             var words = CommonWordStore.load()

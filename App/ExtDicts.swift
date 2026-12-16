@@ -570,6 +570,7 @@ final class ExtDictStore: NSObject, ObservableObject {
 
     /// 一个一个下：前一个下完才开始下一个；中途失败或取消，后面的不下了。
     func downloadAll(_ items: [ExtDictCatalog.Item]) {
+        guard PrivacyConsent.isAgreed else { return }
         queue += items.map(\.id).filter { !isDownloaded($0) && tasks[$0] == nil && !queue.contains($0) }
         startQueued()
     }
@@ -747,7 +748,7 @@ final class ExtDictStore: NSObject, ObservableObject {
         scheduleDeploy(.imported)
     }
 
-    enum ImportError: LocalizedError {
+    enum ImportError: AppError {
         case noAppGroup
         var errorDescription: String? {
             L("App Group 没有生效，放不了词库。", "The App Group isn't working, so the dictionary can't be saved.", "App Group が有効でないため、辞書を保存できません。")
@@ -757,7 +758,8 @@ final class ExtDictStore: NSObject, ObservableObject {
     // MARK: 下载
 
     func download(_ item: ExtDictCatalog.Item) {
-        guard tasks[item.id] == nil, let url = ExtDictCatalog.downloadURL(item) else { return }
+        // 没同意隐私政策不连 enclavekb.cn（bug #56）。页面上的按钮先弹「先同意」，这里兜底。
+        guard PrivacyConsent.isAgreed, tasks[item.id] == nil, let url = ExtDictCatalog.downloadURL(item) else { return }
         guard ExtDict.folder != nil else {
             downloadError = ImportError.noAppGroup.errorDescription
             return
@@ -768,6 +770,12 @@ final class ExtDictStore: NSObject, ObservableObject {
         tasks[item.id] = task
         downloads[item.id] = (0, item.size)
         task.resume()
+    }
+
+    /// 撤回隐私政策同意、选了「仅使用基础功能」时调（bug #56）：排着的不下了，正在下的取消。
+    func cancelAllDownloads() {
+        queue.removeAll()
+        for id in Array(tasks.keys) { cancelDownload(id) }
     }
 
     func cancelDownload(_ id: String) {
@@ -786,7 +794,12 @@ final class ExtDictStore: NSObject, ObservableObject {
             scheduleDeploy(.hot)
         } catch {
             settling.remove(id)
-            downloadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            // 我们自己的错误按 App 语言写好了；系统的错误只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
+            downloadError = errorText(error) {
+                L("没能装上词库（错误 \($0)）。检查一下手机剩余空间，再试一次。",
+                  "Couldn't install the dictionary (error \($0)). Check your free storage and try again.",
+                  "辞書をインストールできませんでした（エラー \($0)）。空き容量を確認して、もう一度お試しください。")
+            }
         }
     }
 
@@ -846,7 +859,7 @@ final class ExtDictStore: NSObject, ObservableObject {
     /// 合并成一次部署（自动更新在前台下完时调）。
     func deploySoon() { scheduleDeploy(.hot) }
 
-    enum DownloadError: LocalizedError {
+    enum DownloadError: AppError {
         case corrupt
         var errorDescription: String? {
             L("下载的文件不完整，请再试一次。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")
@@ -923,7 +936,8 @@ extension ExtDictStore: URLSessionDownloadDelegate {
             downloads[id] = nil
             queueEnded(id, ok: false)
             if (error as? URLError)?.code == .cancelled { return }
-            downloadError = L("下载中断了：\(error.localizedDescription)。请再试一次。", "Download interrupted: \(error.localizedDescription). Please try again.", "ダウンロードが中断しました：\(error.localizedDescription)。もう一度お試しください。")
+            let code = errorCode(error)
+            downloadError = L("下载中断了（错误 \(code)）。请再试一次。", "Download interrupted (error \(code)). Please try again.", "ダウンロードが中断しました（エラー \(code)）。もう一度お試しください。")
         }
     }
 }

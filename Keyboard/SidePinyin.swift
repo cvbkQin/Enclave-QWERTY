@@ -56,7 +56,8 @@ extension KeyboardModel {
     /// 拼音在上方一行时放在拼音行最左边，侧边九宫格放在候选栏最左边，侧边全键盘就是拼音键本身。普通输入框是 nil。
     var offFieldPinyin: String? {
         guard inlinePinyinOff, target == .host, isComposing, !composition.isEmpty else { return nil }
-        return composition
+        // 九宫格和输入框里一样只写按了的键，回车上屏的也是它（bug #60）。
+        return showsNineKey ? nineKeyTypedSpelling : composition
     }
 
     /// 拼音键能不能点开：有切法可选或有纠正读法。

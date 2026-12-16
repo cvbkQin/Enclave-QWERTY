@@ -130,13 +130,17 @@ final class RimeDeployer: ObservableObject {
                     // 部署途中又装上或删掉了整句模型、改了模糊拼音、开关了扩展词库：再部署一次。
                     if version != Self.targetVersion { self.deploy() }
                 case .failure(let error):
-                    self.state = .failed(error.localizedDescription)
+                    self.state = .failed(errorText(error) {
+                        L("部署出错了（错误 \($0)）。检查一下手机剩余空间，再部署一次。",
+                          "Deployment failed (error \($0)). Check your free storage and deploy again.",
+                          "デプロイに失敗しました（エラー \($0)）。空き容量を確認して、もう一度デプロイしてください。")
+                    })
                 }
             }
         }
     }
 
-    private struct DeployError: LocalizedError {
+    private struct DeployError: AppError {
         let errorDescription: String?
     }
 

@@ -14,9 +14,8 @@ final class KeyTouchView: UIView {
         var fired = false
         var timer: Timer?
         var repeats = 0
-        var trackpadX: CGFloat?
-        /// 上一次 touchesMoved 的横坐标和时间，算手指速度（越快每个字要划的距离越短）。
-        var trackpadLast: (x: CGFloat, time: TimeInterval)?
+        /// 长按空格变成触控板后，手指移动换成光标移动（第 61 条）。
+        var trackpad: TrackpadCursor?
         /// 从 123 键按下后滑到了符号上。
         var slidFromLayer = false
         /// 长按弹出了备选条，松手时打出选中的那个。
@@ -34,9 +33,6 @@ final class KeyTouchView: UIView {
     private var tracking: [UITouch: Tracking] = [:]
     /// 长按空格多久变成触控板。
     private static let trackpadDelay: TimeInterval = 0.35
-    /// 触控板每移一个字要划的距离：慢划和快划。
-    private static let trackpadSlowStep: CGFloat = 10
-    private static let trackpadFastStep: CGFloat = 4
     /// 九宫格按住划出多远算方向划：至少 24pt，键宽的四成（竖屏约 30pt）。
     /// 原来固定 16pt，打得快时手指往下一个键带一下就超过，打出的是划出来的字母而不是数字。
     private static let flickMinDistance: CGFloat = 24
@@ -152,9 +148,7 @@ final class KeyTouchView: UIView {
                 state.timer = Timer.scheduledTimer(withTimeInterval: Self.trackpadDelay, repeats: false) { [weak self, weak state] _ in
                     Task { @MainActor in
                         guard let self, let state, !state.fired, self.model?.isComposing == false else { return }
-                        let x = touch.location(in: self).x
-                        state.trackpadX = x
-                        state.trackpadLast = (x, touch.timestamp)
+                        state.trackpad = TrackpadCursor(x: touch.location(in: self).x, time: touch.timestamp)
                         state.fired = true
                         self.model?.setTrackpad(true)
                     }
@@ -238,23 +232,16 @@ final class KeyTouchView: UIView {
                 model.controller?.handleInputModeList(from: self, with: event ?? UIEvent())
                 continue
             }
-            if let lastX = state.trackpadX {
-                // 光标移动：慢慢划每 10pt 一个字，好对准；划得快每个字只要 4pt，长距离不用来回搓。
-                var speed: CGFloat = 0
-                if let last = state.trackpadLast, touch.timestamp > last.time {
-                    speed = abs(point.x - last.x) / CGFloat(touch.timestamp - last.time)
-                }
-                state.trackpadLast = (point.x, touch.timestamp)
-                let width = max(Self.trackpadSlowStep - speed / 120, Self.trackpadFastStep)
-                let steps = Int((point.x - lastX) / width)
-                if steps != 0 {
-                    model.queueCursorMove(steps)
-                    state.trackpadX = lastX + CGFloat(steps) * width
-                }
+            // 光标移动：慢慢划每 10pt 一个字，好对准；划得快每个字只要 4pt，长距离不用来回搓（见 TrackpadCursor）。
+            if let steps = state.trackpad?.move(to: point.x, at: touch.timestamp) {
+                if steps != 0 { model.queueCursorMove(steps) }
                 continue
             }
+            // 换页键（123、#@¥）按下就换了页，新页面上手指底下可能正好是个符号：九宫格 #@¥ 的位置在数字符号页上
+            // 压着「-」「/」。手指还在原来那颗键的范围里，只是点的时候手指轻微一动，不算滑过去；
+            // 不然点一下 #@¥ 就打出「/」又跳回九宫格（第 62 条）。滑出这颗键才算从换页键滑到符号上。
             let isLayerSlide: Bool = {
-                if case .layer = state.key.kind { return true }
+                if case .layer = state.key.kind { return !state.key.frame.contains(point) }
                 return state.slidFromLayer
             }()
             guard (state.key.kind.typesCharacter && !state.fired) || isLayerSlide,
@@ -284,7 +271,7 @@ final class KeyTouchView: UIView {
                 model.commitAlternate()
             } else if state.enterCross {
                 model.commitEnterCross()
-            } else if state.trackpadX != nil {
+            } else if state.trackpad != nil {
                 model.setTrackpad(false)
             } else if !state.fired {
                 model.keyEventTime = touch.timestamp
@@ -301,7 +288,7 @@ final class KeyTouchView: UIView {
         for touch in touches {
             guard let state = tracking.removeValue(forKey: touch) else { continue }
             state.timer?.invalidate()
-            if state.trackpadX != nil { model.setTrackpad(false) }
+            if state.trackpad != nil { model.setTrackpad(false) }
             if state.alternates {
                 model.alternates = nil
                 model.cross = nil

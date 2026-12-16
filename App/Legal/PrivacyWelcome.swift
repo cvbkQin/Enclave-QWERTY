@@ -17,9 +17,8 @@ struct PrivacyWelcomeView: View {
                 VStack(spacing: 0) {
                     if updated {
                         // 隐私政策更新后再弹（同意过旧版的人才看到），首次安装不显示。
-                        Text(ICloudSync.isAvailable
-                             ? L("隐私说明有更新：新增 iCloud 同步的说明", "Privacy notice updated: added iCloud Sync", "プライバシーの説明を更新しました：iCloud 同期の説明を追加")
-                             : L("隐私说明有更新：补充了备份文件存到 iCloud 云盘的说明", "Privacy notice updated: added a note on saving backups to iCloud Drive", "プライバシーの説明を更新しました：バックアップを iCloud Drive に保存する場合の説明を追加"))
+                        // 第 7 版（0.99）：帮回在本机暂存的状态、帮回发送的是输入框中的文字、使用统计。
+                        Text(L("隐私说明有更新：补充了帮回在本机暂存的内容、帮回发送的文字和使用统计", "Privacy notice updated: added what Help Reply keeps on your device, which text it sends, and usage statistics", "プライバシーの説明を更新しました：返信アシストが端末内に一時保存する内容、送信する文字、利用統計の説明を追加"))
                             .font(.system(size: 13))
                             .foregroundStyle(Color(red: 0x4A / 255, green: 0x3B / 255, blue: 0xD6 / 255))
                             .padding(.vertical, 8)

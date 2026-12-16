@@ -12,6 +12,8 @@ import SwiftUI
 struct StyleKey: View {
     @ObservedObject var model: KeyboardModel
     let row: KeyboardModel.AIRow
+    /// 至少这么宽：iPad 9 键功能键那一列要和别的键一样宽（竖屏 86、横屏 94）；nil 按内容宽（iPhone AI 栏）。
+    var minWidth: CGFloat? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var answer: Bool { row == .answerStyles }
@@ -27,12 +29,12 @@ struct StyleKey: View {
         // 「复制后弹出帮回键」关着、有待回的复制（T96 图 ⑤⑥）：只把 ✨ 换成彩色帮回 logo，底色、字都不变。
         let helpLogo = !answer && model.polishKeyHelpLogo
         let title = Self.title(model, answer: answer)
-        let layout = Self.layout(title: title)
+        let layout = Self.layout(title: title, minWidth: minWidth)
         ZStack(alignment: .leading) {
             KeySuccessClock(since: running ? nil : success, reduced: !fullMotion) { fx in
                 Self.face(answer: answer, title: title, open: open, running: running, glowing: fullMotion,
                           fx: fx, failed: failed, faded: !answer && (model.aiBlocked || model.aiQuotaUsed), helpLogo: helpLogo,
-                          doneAt: success)
+                          doneAt: success, minWidth: minWidth)
             }
             .overlay {
                 // 执行中文字周围闪 7 颗小星（对齐清单第 63 条）；减弱动态效果、关了发光动画时不放。
@@ -104,10 +106,13 @@ struct StyleKey: View {
     }
 
     /// 按内容宽（AK4，v309 收紧）：左内边 9、图标 16、间距 3、名字 14pt、竖线左边 5、竖线 1、⌄ 区 24。
-    static func layout(title: String) -> Layout {
+    /// minWidth 比内容宽时（iPad 9 键横屏那一列 94）：多出来的加在竖线左边，图标和名字在左边那段里居中，⌄ 区宽度不变。
+    static func layout(title: String, minWidth: CGFloat? = nil) -> Layout {
         let textWidth = keyTextWidth(title)
-        let dividerX = 9 + 16 + 3 + textWidth + 5
-        return Layout(iconX: 17, textX: 28, textWidth: textWidth, dividerX: dividerX,
+        let natural = 9 + 16 + 3 + textWidth + 5
+        let extra = max((minWidth ?? 0) - (natural + 1 + chevronZone), 0)
+        let dividerX = natural + extra
+        return Layout(iconX: 17 + extra / 2, textX: 28 + extra / 2, textWidth: textWidth, dividerX: dividerX,
                       chevronX: dividerX + 1 + chevronZone / 2 - 1, width: dividerX + 1 + chevronZone)
     }
 
@@ -115,9 +120,9 @@ struct StyleKey: View {
     /// 执行中 logo 动、键下同色投影（不再换成白色方块）；fx 是成功动效这一刻的样子；failed：红底「↻ 重试」。
     static func face(answer: Bool, title: String, open: Bool = false, running: Bool = false, glowing: Bool = false,
                      fx: KeySuccessFrame? = nil, failed: Bool = false, faded: Bool = false, helpLogo: Bool = false,
-                     doneAt: Date? = nil) -> some View {
+                     doneAt: Date? = nil, minWidth: CGFloat? = nil) -> some View {
         let h = KeyboardMetrics.chipHeight
-        let layout = Self.layout(title: title)
+        let layout = Self.layout(title: title, minWidth: minWidth)
         let animating = running || fx?.logoAnimating == true
         let bounce = fx?.logoScale ?? 1
         return ZStack(alignment: .topLeading) {
@@ -473,51 +478,89 @@ struct RowChipFrameKey: PreferenceKey {
 
 // MARK: - 风格下拉框（KB1、KB2）
 
-/// 点润色键或问答键的 ⌄：往下弹的下拉框，盖在按键上。宽 196、圆角 12、卡片底色、阴影 0 8 24 rgba(30,40,80,.22)。
-/// 小标题「润色风格 · 点图钉固定到 AI 栏」11.5 灰；每项高 36、字 15，当前那条浅紫底 + 主色 600 + ✓，最右一颗图钉（AK5）。
-/// 顺序就是 App 列表里的顺序。底下一行「已固定 N / 5 · 长按 AI 栏上的固定键也能取消」。
+/// 点润色键或问答键的 ⌄：往下弹的下拉框，盖在按键上。圆角 12、卡片底色、阴影 0 8 24 rgba(30,40,80,.22)。
+/// SD1（12-16）：不再有上面的小标题和底下「已固定 N / 5」两行；宽按最宽那一行走（最多 224）；
+/// 列表放不下时两头渐隐、右边一条细滚动条；满 5 个再点空心图钉，被点的那一行变红 1.5 秒。
+/// 每项高 36、字 15，当前那条浅紫底 + 主色 600 + ✓，最右一颗图钉（AK5）。顺序就是 App 列表里的顺序。
 /// 回答卡收起和展开都一样；点一条就换、框收起；点图钉固定 / 取消，框不收。
 struct StyleDropdown: View {
     @ObservedObject var model: KeyboardModel
     let row: KeyboardModel.AIRow
+    /// 框宽：KeyboardView 摆位置时已经用 `width(model:row:)` 算过，传进来，不再量一遍。
+    var width: CGFloat
     /// 键盘里往下还剩多高，放不下时里面滚动。
     var maxHeight: CGFloat
 
-    static let width: CGFloat = 224
-    private static let itemHeight: CGFloat = 36
-    private static let headerHeight: CGFloat = 26
-    private static let footerHeight: CGFloat = 38
-    private static let addHeight: CGFloat = 36
+    /// 列表往上滚了多少：两头渐隐和滚动条跟着它。
+    @State private var listOffset: CGFloat = 0
+    /// 直接量的列表可见高、整个列表高（复审 PR #306：按常数算会差半个点、再加取整，滑到底还判成下面有东西）。
+    /// 还没量到时按 DropdownMetrics 算。
+    @State private var listRegion: CGFloat?
+    @State private var listContent: CGFloat?
+    /// 只有手指滑动（尺寸没变、位置变了）时渐隐才做 0.15 秒动画；可见高或列表高刚变过（打开、键盘高度变了、
+    /// 换了问答 / 润色）的那一下不动画，同 AIKeyStrip（尺寸变化时带动画的遮罩会让列表空白一下）。
+    @State private var animateFade = false
+    @State private var sizeChangedAt = Date.distantPast
 
     private var answer: Bool { row == .answerStyles }
 
-    /// 最矮能缩到多高：帮回一行（有的话）、标题、一条风格、「添加」、底下一行。再矮就要被裁了。
+    private static func help(model: KeyboardModel, row: KeyboardModel.AIRow) -> Bool {
+        row != .answerStyles && model.helpReplyAvailable
+    }
+
+    /// 最矮能缩到多高：帮回一行（有的话）、一条风格、「添加」。再矮就要被裁了。
     static func minimumHeight(model: KeyboardModel, row: KeyboardModel.AIRow) -> CGFloat {
-        let helpHeight = row != .answerStyles && model.helpReplyAvailable ? itemHeight + 7 : 0
-        return headerHeight + itemHeight + addHeight + footerHeight + 12 + helpHeight
+        DropdownMetrics.minimumHeight(help: help(model: model, row: row))
+    }
+
+    /// 框宽 = 最宽那一行 + 左右各 6，最多 224（SD1 ②）。名字按半粗量（选中时变半粗，宽度不跳）；
+    /// 「最多固定 5 个」也算一行，提示出来时不被截。
+    static func width(model: KeyboardModel, row: KeyboardModel.AIRow) -> CGFloat {
+        let answer = row == .answerStyles
+        let styles = answer ? model.settings.answerStyles : model.settings.styles
+        var rows = styles.map { DropdownMetrics.itemWidth(name: textWidth($0.displayName, size: 15, weight: .semibold)) }
+        rows.append(DropdownMetrics.itemWidth(name: textWidth(KeyboardModel.pinLimitText, size: 13, weight: .semibold)))
+        rows.append(DropdownMetrics.addWidth(text: textWidth(addTitle(answer: answer), size: 15, weight: .regular)))
+        if help(model: model, row: row) {
+            rows.append(DropdownMetrics.helpWidth(title: textWidth(helpTitle, size: 15, weight: .semibold),
+                                                  hint: textWidth(helpHint(model), size: 12.5, weight: .regular)))
+        }
+        return DropdownMetrics.boxWidth(rows: rows)
+    }
+
+    /// 一段字一行排开多宽（和 SwiftUI .system(size:weight:) 同一个字体），多留 1 防止取整后被截成「…」。
+    private static func textWidth(_ text: String, size: CGFloat, weight: UIFont.Weight) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: size, weight: weight)
+        return ((text as NSString).size(withAttributes: [.font: font]).width).rounded(.up) + 1
+    }
+
+    private static func addTitle(answer: Bool) -> String {
+        answer ? L("添加问答风格", "Add answer style", "回答スタイルを追加") : L("添加润色风格", "Add polish style", "整えるスタイルを追加")
+    }
+    private static var helpTitle: String { L("帮回", "Help Reply", "返信アシスト") }
+    private static func helpHint(_ model: KeyboardModel) -> String {
+        let styleName = model.settings.selectedStyle?.displayName ?? L("润色", "Polish", "整える")
+        return L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で")
     }
 
     var body: some View {
         let styles = answer ? model.settings.answerStyles : model.settings.styles
         let selectedID = answer ? model.settings.selectedAnswerStyle?.id : model.settings.selectedStyle?.id
         // 润色风格框最上面一行「帮回」（帮回并入润色）：点了就帮回，图钉钉到 AI 栏或取消。
-        let helpSection = !answer && model.helpReplyAvailable
-        let helpHeight = helpSection ? Self.itemHeight + 7 : 0
-        let natural = Self.headerHeight + CGFloat(styles.count) * Self.itemHeight + Self.addHeight + Self.footerHeight + 12 + helpHeight
+        let helpSection = Self.help(model: model, row: row)
+        let natural = DropdownMetrics.naturalHeight(count: styles.count, help: helpSection)
+        let height = max(Self.minimumHeight(model: model, row: row), min(natural, maxHeight))
+        // 列表那一块（帮回一行不算）能看到多高、整个多高：量到了用量的。
+        let region = listRegion ?? height - DropdownMetrics.inset * 2 - (helpSection ? DropdownMetrics.helpHeight : 0)
+        let content = listContent ?? CGFloat(styles.count) * DropdownMetrics.itemHeight + DropdownMetrics.addHeight
+        let fades = DropdownMetrics.fades(region: region, content: content, offset: listOffset)
+        let bar = DropdownMetrics.scrollBar(region: region, content: content, offset: listOffset)
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             if helpSection {
                 helpRow
                 Rectangle().fill(DropdownStyle.hint.opacity(0.25)).frame(height: 0.5).padding(.vertical, 3)
             }
-            Text((answer ? L("问答风格", "Answer style", "回答スタイル") : L("润色风格", "Polish style", "整えるスタイル"))
-                 + L(" · 点图钉固定到 AI 栏", " · Tap the pin to add to the AI bar", " · ピンで AI バーに固定"))
-                .font(.system(size: 11.5))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(DropdownStyle.hint)
-                .padding(.horizontal, 10)
-                .frame(height: Self.headerHeight, alignment: .leading)
             ScrollViewReader { reader in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
@@ -526,27 +569,52 @@ struct StyleDropdown: View {
                         }
                         addRow
                     }
+                    // 直接读列表在滚动区里的位置和高（同 AIKeyStrip，不走 preference）。
+                    .background(GeometryReader { inner in
+                        let frame = inner.frame(in: .named("styleDropdownList"))
+                        Color.clear
+                            .onAppear { trackList(frame) }
+                            .onChange(of: frame) { trackList($0) }
+                    })
                 }
+                // 滚动区自己多高（列表能看到的那一块）。
+                .background(GeometryReader { outer in
+                    Color.clear
+                        .onAppear { trackRegion(outer.size.height) }
+                        .onChange(of: outer.size.height) { trackRegion($0) }
+                })
+                // 渐隐只用下面的遮罩，不要 iOS 26 滚动区边缘的渐变模糊（同 AI 栏）。
                 .hidingScrollEdgeEffect()
+                .coordinateSpace(name: "styleDropdownList")
                 .scrollDisabled(natural <= maxHeight)
                 .onAppear { if let selectedID, natural > maxHeight { reader.scrollTo(selectedID, anchor: .center) } }
             }
-            // 满 5 个再点空心图钉：这一行变红写「最多固定 5 个」（按键区顶上的提示会被下拉框盖住）。
-            let count = model.settings.pinnedStyles.count, limit = EnclaveSettings.maxPinnedStyles
-            Text(model.pinLimitHit
-                 ? L("最多固定 \(limit) 个，先点实心图钉取消一个", "Up to \(limit) pins. Unpin one first.", "固定は \(limit) つまで。先に 1 つ解除してください")
-                 : L("已固定 \(count) / \(limit) · 长按 AI 栏上的固定键也能取消",
-                     "\(count) / \(limit) pinned · Long-press a pinned key to unpin",
-                     "固定 \(count) / \(limit) · AI バーで長押しでも解除"))
-                .font(.system(size: 11, weight: model.pinLimitHit ? .semibold : .regular))
-                .foregroundStyle(model.pinLimitHit ? Color(UIColor.systemRed) : DropdownStyle.hint)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: Self.footerHeight, maxHeight: Self.footerHeight, alignment: .leading)
+            // 上面还有被遮住的就上面 28 渐隐，下面还有就下面渐隐；滑到头那边收掉，0.15 秒（SD1 ③，做法同 AIKeyStrip）。
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fades.top ? DropdownMetrics.fade : 0)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: fades.bottom ? DropdownMetrics.fade : 0)
+                }
+                .animation(animateFade ? .easeOut(duration: 0.15) : nil, value: fades.top)
+                .animation(animateFade ? .easeOut(duration: 0.15) : nil, value: fades.bottom)
+            }
+            // 右边一条 3 宽的细滚动条（SD1 ④）：放不下时一直在，离框右边 2（在图钉点按区外面），不接点按。
+            .overlay(alignment: .topTrailing) {
+                if let bar {
+                    Capsule()
+                        .fill(DropdownStyle.scrollBar)
+                        .frame(width: 3, height: bar.height)
+                        .offset(x: DropdownMetrics.inset - 2, y: bar.y)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         }
-        .padding(6)
-        .frame(width: Self.width, height: max(Self.minimumHeight(model: model, row: row), min(natural, maxHeight)), alignment: .top)
+        .padding(DropdownMetrics.inset)
+        .frame(width: width, height: height, alignment: .top)
         .background(shape.fill(DropdownStyle.fill)
             .shadow(color: Color(red: 30 / 255, green: 40 / 255, blue: 80 / 255).opacity(0.22), radius: 12, y: 8))
         // 深色下和按键颜色接近：加一圈细边（和拼音键弹框一样）。
@@ -555,35 +623,61 @@ struct StyleDropdown: View {
         .accessibilityLabel(answer ? L("问答风格", "Answer style", "回答スタイル") : L("润色风格", "Polish style", "整えるスタイル"))
     }
 
+    /// 列表滑动、或者列表高变了。高变了（换了问答 / 润色、风格增减）那一下渐隐不动画。
+    private func trackList(_ frame: CGRect) {
+        let heightChanged = listContent.map { abs($0 - frame.height) > 0.25 } ?? true
+        let moved = abs(listOffset + frame.minY) > 0.25
+        guard heightChanged || moved else { return }
+        if heightChanged {
+            listContent = frame.height
+            sizeChangedAt = Date()
+        }
+        if moved { listOffset = -frame.minY }
+        // 刚变过尺寸（0.3 秒内）时的位置变化多半是跟着尺寸变的（打开时滚到当前那条、高度变了停在两头），也不动画。
+        let animate = !heightChanged && Date().timeIntervalSince(sizeChangedAt) > 0.3
+        if animateFade != animate { animateFade = animate }
+    }
+
+    /// 滚动区高变了（打开、键盘高度变了）：那一下渐隐不动画。
+    private func trackRegion(_ height: CGFloat) {
+        guard listRegion.map({ abs($0 - height) > 0.25 }) ?? true else { return }
+        listRegion = height
+        sizeChangedAt = Date()
+        if animateFade { animateFade = false }
+    }
+
     /// 最上面一行「↩ 帮回 · 用『正式』 📌」（帮回并入润色 §2 入口①）：点这一行 = 用当前润色风格帮回，框收起；
     /// 图钉就是「复制后弹出帮回键」开关（T96，和 App 里的同步），框不收，不占 N / 5。有待回的复制时行底浅绿，不再有红点。
     private var helpRow: some View {
         let pinned = model.helpPopupOn
         let pending = model.helpShowsPending
-        let styleName = model.settings.selectedStyle?.displayName ?? L("润色", "Polish", "整える")
+        let hint = Self.helpHint(model)
         return HStack(spacing: 0) {
             Button { model.helpRowTapped() } label: {
-                HStack(spacing: 6) {
-                    HelpIcon(size: 16)
-                    Text(L("帮回", "Help Reply", "返信アシスト"))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(HelpStyle.title)
-                        .lineLimit(1)
-                        .fixedSize()
-                    Text(L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で"))
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(DropdownStyle.hint)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .padding(.leading, 2)
+                // 字和图标之间 6，后面至少空 4 再到图钉（宽度按 DropdownMetrics.helpWidth 算）。
+                HStack(spacing: 0) {
+                    HStack(spacing: 6) {
+                        HelpIcon(size: 16)
+                        Text(Self.helpTitle)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(HelpStyle.title)
+                            .lineLimit(1)
+                            .fixedSize()
+                        Text(hint)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(DropdownStyle.hint)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .padding(.leading, 2)
+                    }
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, 10)
-                .frame(height: Self.itemHeight)
+                .frame(height: DropdownMetrics.itemHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
-            .accessibilityLabel(L("帮回", "Help Reply", "返信アシスト") + "，" + L("用「\(styleName)」", "in \"\(styleName)\"", "「\(styleName)」で"))
+            .accessibilityLabel(Self.helpTitle + "，" + hint)
             .accessibilityHint(pending ? L("回复刚复制的那句话", "Reply to what you just copied", "コピーした内容に返信")
                                : L("回复剪贴板里的那句话", "Reply to the text on the clipboard", "クリップボードの内容に返信"))
             Button { model.toggleHelpPopup() } label: {
@@ -591,7 +685,7 @@ struct StyleDropdown: View {
                     .font(.system(size: 13, weight: .semibold))
                     .rotationEffect(.degrees(45))
                     .foregroundStyle(pinned ? HelpStyle.title : DropdownStyle.hint)
-                    .frame(width: 36, height: Self.itemHeight)
+                    .frame(width: 36, height: DropdownMetrics.itemHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
@@ -607,56 +701,77 @@ struct StyleDropdown: View {
             model.aiRow = nil
             model.showAppHint(.prompts)
         } label: {
-            Label(answer ? L("添加问答风格", "Add answer style", "回答スタイルを追加") : L("添加润色风格", "Add polish style", "整えるスタイルを追加"),
-                  systemImage: "plus")
-                .font(.system(size: 15))
-                .foregroundStyle(DropdownStyle.selectedText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: Self.addHeight, alignment: .leading)
-                .contentShape(Rectangle())
+            // ＋ 占 18 宽、和字之间 6（宽度按 DropdownMetrics.addWidth 算）。
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15))
+                    .frame(width: 18)
+                Text(Self.addTitle(answer: answer))
+                    .font(.system(size: 15))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(DropdownStyle.selectedText)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: DropdownMetrics.addHeight, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(KeyPressStyle())
     }
 
     private func item(_ style: StylePreset, selected: Bool) -> some View {
         let pinned = model.settings.isPinned(style.id)
+        // 满 5 个再点这一行的空心图钉（SD1 ⑤）：行底浅红、名字换成红字「最多固定 5 个」、图钉变红抖一下，1.5 秒后变回。
+        let limit = model.pinLimitHit == style.id
         return HStack(spacing: 0) {
             Button {
                 answer ? model.selectAnswerStyle(style) : model.selectStyle(style)
             } label: {
-                HStack(spacing: 8) {
-                    Text(style.displayName)
-                        .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? DropdownStyle.selectedText : DropdownStyle.text)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if selected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DropdownStyle.selectedText)
+                // 名字后面至少空 4，✓ 13（没选中也留着）、再 4 到图钉（宽度按 DropdownMetrics.itemWidth 算）。
+                HStack(spacing: 0) {
+                    Group {
+                        if limit {
+                            Text(KeyboardModel.pinLimitText)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(DropdownStyle.limitText)
+                        } else {
+                            Text(style.displayName)
+                                .font(.system(size: 15, weight: selected ? .semibold : .regular))
+                                .foregroundStyle(selected ? DropdownStyle.selectedText : DropdownStyle.text)
+                        }
                     }
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DropdownStyle.selectedText)
+                        .frame(width: 13)
+                        .opacity(selected ? 1 : 0)
+                        .padding(.trailing, 4)
                 }
                 .padding(.leading, 10)
-                .frame(height: Self.itemHeight)
+                .frame(height: DropdownMetrics.itemHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
+            .accessibilityLabel(style.displayName)
             .accessibilityAddTraits(selected ? .isSelected : [])
             // 图钉：空心没固定，实心主色已固定。点按区 36×36。
             Button { model.togglePin(style) } label: {
                 Image(systemName: pinned ? "pin.fill" : "pin")
                     .font(.system(size: 13, weight: .semibold))
                     .rotationEffect(.degrees(45))
-                    .foregroundStyle(pinned ? DropdownStyle.selectedText : DropdownStyle.hint)
-                    .frame(width: 36, height: Self.itemHeight)
+                    .foregroundStyle(limit ? DropdownStyle.limitText : pinned ? DropdownStyle.selectedText : DropdownStyle.hint)
+                    .modifier(EmptyTapShake(trigger: model.pinLimitShakes[style.id] ?? 0))
+                    .frame(width: 36, height: DropdownMetrics.itemHeight)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KeyPressStyle())
             .accessibilityLabel(pinned ? L("取消固定", "Unpin", "固定を解除") : L("固定到 AI 栏", "Pin to AI bar", "AI バーに固定"))
         }
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(selected ? DropdownStyle.selectedFill : Color.clear))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(limit ? DropdownStyle.limitFill : selected ? DropdownStyle.selectedFill : Color.clear))
     }
 }
 
@@ -674,6 +789,13 @@ private enum DropdownStyle {
     static let selectedText = dynamic(0x5B4BE8, 0xC9C1FF)
     static let text = dynamic(0x1C1C1E, 0xFFFFFF)
     static let hint = dynamic(0x8E8E93, 0xAEAEB2)
+    /// 细滚动条（SD1 ④）：浅色 rgba(60,60,67,.32)，深色 rgba(255,255,255,.38)。
+    static let scrollBar = Color(UIColor {
+        $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.38) : UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.32)
+    })
+    /// 满 5 个再点空心图钉那一行（SD1 ⑤）：浅红底、红字。
+    static let limitFill = dynamic(0xFDE8E8, 0x4A1F1F)
+    static let limitText = dynamic(0xD92D20, 0xFF8A80)
 }
 
 // MARK: - 识意框：问问题或提要求
@@ -698,10 +820,35 @@ struct AskField: View {
     /// 「使用联网查询」22 高 12pt。横屏、iPad 照旧。
     private var compact: Bool { !boxed && KeyboardMetrics.compactCard }
     private var caret: UIImage { compact ? Self.shortCaret : Self.tallCaret }
+    /// 框里打的字的字号（和 body 里的 .font 一样），量字用。
+    private var textFont: UIFont { .systemFont(ofSize: compact ? 13.5 : 15) }
+    /// 夹在字中间的光标图多大、往下挪多少（和 line(caretVisible:) 里画的一样）：两行框排字时垫一样大的占位（AJ1）。
+    private var caretBounds: CGRect {
+        CGRect(x: 0, y: compact ? -3 : -4, width: caret.size.width, height: caret.size.height)
+    }
+
+    /// 框里那一行字在键盘里的框（按它量点在第几个字上、箭头对着哪；bug #73）。
+    @State private var lineFrame: CGRect = .zero
+    /// 整个识意框在键盘里的框（菜单从它下沿弹）：交给点按层算菜单在哪，和 KeyboardView 画的是同一个（0.99 复审 AI1）。
+    @State private var fieldFrame: CGRect = .zero
+    /// 点框之前露着的那截从第几个字起：点完光标还在这截里就不换，框里不跳（见 AskFieldLayout.Line 的 keep）。
+    @State private var kept: Kept?
+
+    /// 记下的起点连同它前面那些字：前面的字改了（删了、粘了、换了一段）就不算数，免得记的第几个字对不上、换一截显示
+    /// （0.99 复审 #302）。在光标处打字、删字、拿空格拖光标，前面的字不变，照旧不跳。
+    private struct Kept: Equatable {
+        var start: Int
+        var prefix: String
+
+        /// 照这串字排时还算不算数：开头还是记下时那些字。
+        func keep<S: Sequence>(in text: S) -> Int? where S.Element == Character {
+            text.starts(with: prefix) ? start : nil
+        }
+    }
 
     var body: some View {
         // 帮回等着的时候（HW1 ①）识意框不算在编辑：灰字「先说要求？点这里…」，点一下才停下来进编辑。
-        let editing = model.target == .instruction && !model.helpWaiting
+        let editing = model.askEditing
         HStack(alignment: boxed ? .top : .center, spacing: 8) {
             Group {
                 if editing {
@@ -715,7 +862,21 @@ struct AskField: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { model.focusAsk() }
+            .background {
+                GeometryReader { geo in
+                    Color.clear.preference(key: AskLineFrameKey.self, value: geo.frame(in: .named("keyboard")))
+                }
+            }
+            // 点一下进编辑、挪光标，按住弹菜单（bug #73，AF1）。盖满整个识意框（见 touchOutset）。
+            .overlay {
+                let outset = touchOutset
+                AskFieldTouch(onTap: { touched(at: $0, long: false) },
+                              onLongPress: { touched(at: $0, long: true) },
+                              menu: menuSource(field: fieldFrame).map { (source: $0, width: CardEditMenu.width(model.askMenuItems)) },
+                              lineOrigin: CGPoint(x: outset.leading, y: outset.top),
+                              onOutside: { model.showAskMenu(nil) })
+                    .padding(EdgeInsets(top: -outset.top, leading: -outset.leading, bottom: -outset.bottom, trailing: -outset.trailing))
+            }
             // VoiceOver：整行读成一个输入框，读出框里的字；轻点两下开始在这里打字。
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L("识意输入框", "Ask field", "たずねる入力欄"))
@@ -723,6 +884,20 @@ struct AskField: View {
             .accessibilityHint(editing ? L("正在输入", "Typing here", "入力中") : L("轻点两下在这里输入", "Double-tap to type here", "ダブルタップしてここに入力"))
             .accessibilityAddTraits(editing ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { model.focusAsk() }
+            // 识意框的编辑动作（AF1）：按当时能用的列出来。剪贴板有没有字只在开着 VoiceOver 时看（每次重画都问一次系统不值得）。
+            .accessibilityActions {
+                if UIAccessibility.isVoiceOverRunning, UIPasteboard.general.hasStrings {
+                    Button(KeyboardModel.CardMenuItem.paste.title) { model.pasteInAsk() }
+                }
+                // 没开完全访问写不进系统剪贴板：不给全选、剪切、拷贝（0.99 复审 #302、#303，和长按菜单一样）。
+                if !model.instruction.isEmpty, !(editing && model.askSelected), model.hasFullAccess {
+                    Button(KeyboardModel.CardMenuItem.selectAll.title) { model.selectAllInAsk(showingMenu: false) }
+                }
+                if editing, model.askSelected, !model.instruction.isEmpty, model.hasFullAccess {
+                    Button(KeyboardModel.CardMenuItem.copy.title) { model.copyAskText() }
+                    Button(KeyboardModel.CardMenuItem.cut.title) { model.cutAskText() }
+                }
+            }
             // 未激活、空着：右边 12pt「点这里输入」。
             if !boxed, !editing, model.instruction.isEmpty {
                 Text(L("点这里输入", "Tap to type", "タップして入力"))
@@ -741,6 +916,112 @@ struct AskField: View {
         .padding(.vertical, boxed ? 7 : 0)
         .font(.system(size: compact ? 13.5 : 15))
         .frame(maxHeight: .infinity, alignment: boxed ? .top : .center)
+        .onPreferenceChange(AskLineFrameKey.self) { frame in
+            if frame != lineFrame { lineFrame = frame }
+        }
+        // 菜单开着：把从哪里弹交给 KeyboardView，盖在整个键盘最上面画；整个框记下来交给点按层（AI1）。
+        .background {
+            GeometryReader { geo in
+                let field = geo.frame(in: .named("keyboard"))
+                Color.clear
+                    .preference(key: AskFieldFrameKey.self, value: field)
+                    .preference(key: AskMenuSourceKey.self, value: menuSource(field: field))
+            }
+        }
+        .onPreferenceChange(AskFieldFrameKey.self) { frame in
+            if frame != fieldFrame { fieldFrame = frame }
+        }
+    }
+
+    // MARK: 长按菜单（bug #73，design/ask-field-edit AF1）
+
+    /// 点按层从那一行字往外伸多少，盖满整个识意框（0.99 复审 #303 AJ2：原来只盖那一行字，iPad 框里只有一行字时，
+    /// 框的下半截点、按住都没反应）。iPad 框四边都伸；iPhone 只伸上下和左边，右边是「点这里输入」和联网键。
+    /// 点在字上面、下面按第一行、最后一行算，点在左边按开头算。
+    private var touchOutset: EdgeInsets {
+        guard fieldFrame.width > 0, lineFrame.width > 0 else { return EdgeInsets() }
+        return EdgeInsets(top: max(lineFrame.minY - fieldFrame.minY, 0),
+                          leading: max(lineFrame.minX - fieldFrame.minX, 0),
+                          bottom: max(fieldFrame.maxY - lineFrame.maxY, 0),
+                          trailing: boxed ? max(fieldFrame.maxX - lineFrame.maxX, 0) : 0)
+    }
+
+    /// 菜单开着时从哪里弹：箭头对着光标（②），全选着对着整段字的中间（③）。field 是整个识意框（还没量到时用那一行字的框）。
+    private func menuSource(field: CGRect) -> AskMenuSource? {
+        guard let menu = model.askMenu, model.askEditing, lineFrame.width > 0 else { return nil }
+        let text = AskFieldLayout.display(model.instruction)
+        var anchor: CGFloat = 0
+        if !text.isEmpty {
+            if menu == .selection {
+                anchor = lineLayout(text).drawnWidth / 2
+            } else if boxed, !model.askSelected {
+                let characters = Array(text)
+                let window = boxLayout(characters)
+                let caretAt = window.shownIndex(model.instructionCaret)
+                anchor = AskFieldLayout.boxedX(caretAt, shown: window.shown(characters), font: textFont, width: lineFrame.width,
+                                               caret: AskFieldLayout.BoxCaret(at: caretAt, bounds: caretBounds))
+            } else {
+                // 光标图 2pt 宽，箭头对着它的中间。
+                anchor = lineLayout(text).x(model.instructionCaret) + 1
+            }
+        }
+        return AskMenuSource(field: field.width > 0 ? field : lineFrame, line: lineFrame, anchorX: lineFrame.minX + anchor)
+    }
+
+    /// 这一行现在怎么画的（line(caretVisible:) 就照它画）：打字时字中间插着光标图，光标一直露着；全选着露末尾那截。
+    private func lineLayout(_ text: String) -> AskFieldLayout.Line {
+        let selected = model.askSelected
+        let caret = min(model.instructionCaret, text.count)
+        return lineWindow(text, caretImage: model.askEditing && !selected ? caret : nil, focus: selected ? text.count : caret)
+    }
+
+    /// iPad 框里两行现在露哪一截（line(caretVisible:) 就照它画）：光标一直露着；在框里打字时画着光标图。
+    private func boxLayout(_ characters: [Character]) -> AskFieldLayout.Window {
+        boxWindow(characters, focus: min(model.instructionCaret, characters.count), caret: model.askEditing)
+    }
+
+    private func boxWindow(_ characters: [Character], focus: Int, caret: Bool) -> AskFieldLayout.Window {
+        AskFieldLayout.boxWindow(characters, font: textFont, width: lineFrame.width, focus: focus,
+                                 caret: caret ? caretBounds : nil, keep: kept?.keep(in: characters))
+    }
+
+    private func lineWindow(_ text: String, caretImage: Int?, focus: Int) -> AskFieldLayout.Line {
+        AskFieldLayout.Line(offsets: AskFieldLayout.offsets(text, font: textFont), caretImage: caretImage,
+                            ellipsis: AskFieldLayout.ellipsisWidth(textFont), width: lineFrame.width, focus: focus, keep: kept?.keep(in: text))
+    }
+
+    /// 点、按住识意框：先记下现在露着的那截，再按点在第几个字后面挪光标、弹菜单。
+    /// 在框里拼着拼音时点了不挪光标，也不记（框里画的连着拼音，和不连拼音算的那截对不上）。
+    private func touched(at point: CGPoint, long: Bool) {
+        let index = index(at: point)
+        let text = AskFieldLayout.display(model.instruction)
+        if !text.isEmpty, lineFrame.width > 0, !(model.target == .instruction && model.isComposing) {
+            let start = boxed && !model.askSelected ? boxLayout(Array(text)).start : lineLayout(text).start
+            let next = Kept(start: start, prefix: String(text.prefix(start)))
+            if kept != next { kept = next }
+        }
+        if long { model.askFieldLongPressed(at: index) } else { model.askFieldTapped(at: index) }
+    }
+
+    /// 手指点在这一行的 point 处：是第几个字后面。正在拼拼音时不算（nil）。
+    private func index(at point: CGPoint) -> Int? {
+        if model.target == .instruction, model.isComposing { return nil }
+        let text = AskFieldLayout.display(model.instruction)
+        guard !text.isEmpty else { return 0 }
+        guard lineFrame.width > 0 else { return nil }
+        // iPad 框里两行（全选着照样一行）：按画出来的字（连「…」）排，点在哪个分界再换回原文。
+        if boxed, !model.askSelected {
+            let characters = Array(text)
+            let window = boxLayout(characters)
+            // 在框里打字时画着光标图：照画的那样垫占位（AJ1）。
+            let mark = model.askEditing
+                ? AskFieldLayout.BoxCaret(at: window.shownIndex(min(model.instructionCaret, characters.count)), bounds: caretBounds)
+                : nil
+            let shown = AskFieldLayout.boxedIndex(at: point, shown: window.shown(characters), font: textFont,
+                                                  width: lineFrame.width, caret: mark)
+            return window.textIndex(shown: shown)
+        }
+        return lineLayout(text).index(at: point.x)
     }
 
     /// 「使用联网查询」（MG6）：28 高、圆角 14，问答浅蓝底、1pt 天蓝 40% 内描边；联网过的回答换成灰字「已联网 · Kimi」（MG7）。
@@ -790,7 +1071,8 @@ struct AskField: View {
     /// 光标前、正在拼的拼音（紫色下划线）、光标、光标后。全选时整段垫浅紫底。写长了从开头省略，光标那头总露着。
     @ViewBuilder
     private func line(caretVisible: Bool?) -> some View {
-        let text = model.instruction
+        // 换行显示成空格，一行放得下（AF1：粘贴的字有换行时按一行显示）。
+        let text = AskFieldLayout.display(model.instruction)
         let composing = model.target == .instruction ? model.composition : ""
         if text.isEmpty && composing.isEmpty {
             Text(placeholder)
@@ -803,13 +1085,33 @@ struct AskField: View {
                 }
         } else if model.askSelected {
             HStack(spacing: 0) {
-                Text(text)
+                Text(verbatim: selectedShown(text))
                     .foregroundStyle(Brand.askText)
                     .lineLimit(1)
                     .truncationMode(.head)
                     .background(RoundedRectangle(cornerRadius: 3).fill(Brand.askSelection).padding(.vertical, -2))
                 Text(composing).foregroundStyle(Brand.askText).underline(color: Brand.askCaret).lineLimit(1)
             }
+        } else if lineFrame.width > 0 {
+            // 照算的那一截画（一行 lineWindow、iPad 两行 boxWindow），光标（连正在拼的拼音）一直露着，
+            // 点的位置和画的对得上（bug #73）。
+            let characters = Array(text)
+            let split = min(model.instructionCaret, characters.count)
+            let all = Array(String(characters[..<split]) + composing + String(characters[split...]))
+            let caretAt = min(split + composing.count, all.count)
+            let window = boxed
+                ? boxWindow(all, focus: caretAt, caret: caretVisible != nil)
+                : lineWindow(String(all), caretImage: caretVisible == nil ? nil : caretAt, focus: caretAt).window
+            (Text(verbatim: window.headCut ? "…" : "")
+                + Text(verbatim: window.slice(all, 0, split))
+                + Text(verbatim: window.slice(all, split, caretAt)).underline(color: Brand.askCaret)
+                + (caretVisible.map { Text(Image(uiImage: caret)).foregroundColor(Brand.askCaret.opacity($0 ? 1 : 0)).baselineOffset(compact ? -3 : -4) } ?? Text(""))
+                + Text(verbatim: window.slice(all, caretAt, all.count))
+                + Text(verbatim: window.tailCut ? "…" : ""))
+                // 未激活时留着的字变灰。
+                .foregroundStyle(caretVisible == nil ? Brand.askSub : Brand.askText)
+                .lineLimit(boxed ? 2 : 1)
+                .truncationMode(.tail)
         } else {
             let split = text.index(text.startIndex, offsetBy: min(model.instructionCaret, text.count))
             let atEnd = split == text.endIndex
@@ -822,6 +1124,13 @@ struct AskField: View {
                 .lineLimit(boxed ? 2 : 1)
                 .truncationMode(atEnd ? .head : .tail)
         }
+    }
+
+    /// 全选着露出来的字：放不下时是「…」加末尾那截（和 lineLayout 一样算）。
+    private func selectedShown(_ text: String) -> String {
+        guard lineFrame.width > 0 else { return text }
+        let window = lineWindow(text, caretImage: nil, focus: text.count)
+        return (window.headCut ? "…" : "") + window.slice(Array(text), 0, text.count)
     }
 
     private func caretImage(_ visible: Bool) -> some View {

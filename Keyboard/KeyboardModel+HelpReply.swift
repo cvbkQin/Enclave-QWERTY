@@ -62,7 +62,9 @@ extension KeyboardModel {
         let board = UIPasteboard.general
         let stored = Self.storedCopy
         let now = Date()
-        let copy = HelpCopy.observe(stored, count: board.changeCount, hasStrings: board.hasStrings, now: now, lookedAt: Self.previousLook())
+        let count = board.changeCount
+        let copy = HelpCopy.observe(stored, count: count, hasStrings: board.hasStrings, now: now, lookedAt: Self.previousLook(),
+                                    own: OwnCopy.isOwn(count))
         noteClipboardLook(now: now)
         if copy != stored { Self.storedCopy = copy }
         if copy.suits == nil, !copy.used, Date() < copy.expires {
@@ -126,9 +128,19 @@ extension KeyboardModel {
         if helpPending != value { helpPending = value }
     }
 
-    /// 帮回写好了：这份复制算用过。
+    /// 剪贴板里编号 count 的这一份像不像别人发来的新一句（帮回后「又复制了别的话」用，和帮回键的认法对齐，0.99 复审 #279 Y11）：
+    /// 飞地自己复制的不算；帮回键看过的照它的结论（用过的、链接或纯数字不算，还没看出来的算）；没看过的（帮回键关着）有文字就算。
+    func clipboardLooksNew(_ count: Int) -> Bool {
+        guard !OwnCopy.isOwn(count) else { return false }
+        if let copy = Self.storedCopy, copy.count == count { return !copy.used && copy.suits != false }
+        return UIPasteboard.general.hasStrings
+    }
+
+    /// 帮回写好了：这份复制算用过。存着的已经是更新的一份（生成期间又复制了别的话）就不碰它（0.99 复审 #279 Y9）。
     func markHelpCopyUsed(count: Int) {
-        guard var copy = Self.storedCopy, copy.count == count else {
+        let stored = Self.storedCopy
+        if HelpCopy.keepsNewer(stored, than: count, current: UIPasteboard.general.changeCount) { return }
+        guard var copy = stored, copy.count == count else {
             Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
             setHelpPending(false)
             return
@@ -139,12 +151,15 @@ extension KeyboardModel {
     }
 
     /// 键盘自己写了剪贴板（复制结果、分词复制、复制一条记录）：不算新复制的内容，也不是待回的复制。
+    /// 记进 OwnCopy：别的 App 里的键盘、帮回后「又复制了别的话」的判断也都认得它是自己复制的（用户 12-14：复制帮回内容不做帮回识别）。
     func noteOwnCopy() {
         let count = UIPasteboard.general.changeCount
+        OwnCopy.note(count)
         ClipboardHistory.lastChangeCount = count
         if clipboardHasNew { clipboardHasNew = false }
         Self.storedCopy = HelpCopy(count: count, seen: Date(), used: true, suits: nil)
         setHelpPending(false)
+        noteOwnClipboardChange()
     }
 
     // MARK: 润色键、弹出的帮回键（T96）
@@ -212,7 +227,9 @@ extension KeyboardModel {
     /// - 卡上是帮回写的一版、又没有新的待回复制（HR1）：回这一版记下的原话，不读剪贴板，系统横幅不再闪。
     /// - 开新的一句、识意框空着（HW1）：先等 1.5 秒，等的时候点识意框就停下，写好要求再点帮回；再点帮回键马上回。
     /// keepPin：从润色键转过来的（写了要求点润色），执行动效留在被点的那颗键上。
-    func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil) {
+    /// onCard：写了要求点识意、点润色，接着改卡上这一版：有新的待回复制也回这一版的原话（0.99 复审 #275 T1）。
+    func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil,
+                        onCard: Bool = false) {
         endCelebration()
         if isRunning { stop(); return }
         if !keepPin { lastRunPin = fromPin ? Self.helpPinID : nil }
@@ -222,7 +239,9 @@ extension KeyboardModel {
             runHelpWait(style: style)
             return
         }
-        guard passGate(then: { [weak self] in self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style) }) else { return }
+        guard passGate(then: { [weak self] in
+            self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style, onCard: onCard)
+        }) else { return }
         reload()
         // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
         // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
@@ -230,8 +249,11 @@ extension KeyboardModel {
         var message = given?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var changeCount: Int?
         var again = false
+        // 又复制了别的话不回卡上的旧消息：帮回键亮着，或帮回这一版出来以后剪贴板换过（帮回键关着、过了 60 秒也算，0.99 复审 #279 Y2）。
         if given == nil, !cardEditAppends,
-           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending, current: session?.currentReplySource) {
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending || copiedSinceReply,
+                                             current: session?.currentReplySource,
+                                             onCard: onCard) {
             message = source.message
             again = true
         } else if given == nil {
@@ -265,7 +287,7 @@ extension KeyboardModel {
             beginHelpWait(message: message, changeCount: changeCount, fromPin: fromPin)
             return
         }
-        runHelpReply(message: message, changeCount: changeCount, style: style)
+        runHelpReply(message: message, changeCount: changeCount, style: style, again: again)
     }
 
     /// 识意框里的要求（回答卡展开时才算；点「问答」自动填进去的问题不算）。
@@ -274,6 +296,17 @@ extension KeyboardModel {
         let text = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         if let auto = askAutoFill, text == auto { return "" }
         return text
+    }
+
+    /// 识意框写了要求，点识意「确认」、识意回车、点润色接着对卡上这条回复（HR1 第 3 条、bug #65，规则见 HelpWait）：
+    /// 点润色是帮回重写；识意带上这条回复自己判断，是要求就转帮回重写，是问题就回答（0.99 复审 #275 T6，用户 12-14 定）。
+    /// 帮回刚出错、卡上还是那条回复也算（0.99 复审 #276 U4）：原来出错卡不算「活着」，回车进了识意，
+    /// 识意又先清掉出错信息、拿这条回复当原文改写，卡变紫、没了「回」，后面的要求都不再走帮回。
+    /// 又复制了别的话（帮回键重新亮起）就离开帮回（用户 12-14 定 U3：除非有新的复制）；复制了贴进识意框当要求的不算（见 notePastedAsRequest）。
+    var requestRewritesReply: Bool {
+        HelpWait.requestRewritesReply(currentIsReply: session?.currentIsReply == true,
+                                      live: cardResultIsLive(allowingFailedRun: true), pending: helpShowsPending || copiedSinceReply,
+                                      available: helpReplyAvailable, request: helpRequest, cardEditAppends: cardEditWillAppend)
     }
 
     /// 识意框灰字「补充要求，再点「帮回」重写」（HR1 第 1 条）：回答卡展开、卡上是帮回写的一版、不在生成中。
@@ -396,9 +429,29 @@ extension KeyboardModel {
     }
 
     /// 真正发出去：输入框里自己打的字当「我想说的意思」，识意框的字（加上输入框里的「// 要求」）当要求。
-    private func runHelpReply(message: String, changeCount: Int?, style override: StylePreset?) {
+    /// again：重写卡上这一版（回同一句）：不按输入框的字丢会话，输入框里新打的字当「我想说的意思」，结果接在这一条后面，
+    /// ▲ 能翻回第 1 版（HR1 验收）。原来另开一条会话（0.99 复审 #275 T8）。
+    private func runHelpReply(message: String, changeCount: Int?, style override: StylePreset?, again: Bool = false) {
         let parsed = CommandParser.parse(readField(remember: true).text)
-        dropSession(unlessItBelongsTo: parsed.content)
+        if !again { dropSession(unlessItBelongsTo: parsed.content) }
+        let (messages, reply) = helpReplyPlan(message: message, changeCount: changeCount, style: override, field: parsed, again: again)
+        let pending = session ?? EditSession(mode: .polish, original: parsed.content)
+        if askSelected { askSelected = false }
+        // 结果出在回答卡上（HW1 第 1 条：原来收着时结果直接进输入框的做法不用了）。
+        if !aiExpanded { setAIExpanded(true) }
+        let previous = runStyleOverride
+        runStyleOverride = override
+        start(from: .polish) { run(messages, pending: pending, reply: reply) }
+        runStyleOverride = previous
+    }
+}
+
+extension KeyboardModel {
+    /// 帮回要发的请求：输入框里自己打的字当「我想说的意思」，识意框的字（加上输入框里的「// 要求」）当要求。
+    /// 帮回和「帮回卡上识意判成改写、转帮回」（0.99 复审 #275 T6）共用。
+    /// again：接着卡上这一版重写、回同一句（出错后回车还接着它，见 failedOnCard）。
+    func helpReplyPlan(message: String, changeCount: Int?, style override: StylePreset?,
+                       field parsed: CommandParser.Command, again: Bool) -> (messages: [ChatMessage], reply: ReplyRequest) {
         // 输入框里自己打的字当「我想说的意思」；是上一版结果（替换进去的回复、润色结果）就不算。
         var meaning = parsed.content
         if let session, resultUse != nil || session.versions.contains(where: {
@@ -412,15 +465,8 @@ extension KeyboardModel {
         let messages = HelpReply.messages(message: message, style: style, meaning: meaning, request: request)
         let reply = ReplyRequest(source: EditSession.ReplySource(message: message, request: request.isEmpty ? nil : request,
                                                                  meaning: meaning.isEmpty ? nil : meaning),
-                                 changeCount: changeCount)
-        let pending = session ?? EditSession(mode: .polish, original: parsed.content)
-        if askSelected { askSelected = false }
-        // 结果出在回答卡上（HW1 第 1 条：原来收着时结果直接进输入框的做法不用了）。
-        if !aiExpanded { setAIExpanded(true) }
-        let previous = runStyleOverride
-        runStyleOverride = override
-        start(from: .polish) { run(messages, pending: pending, reply: reply) }
-        runStyleOverride = previous
+                                 changeCount: changeCount, again: again)
+        return (messages, reply)
     }
 }
 

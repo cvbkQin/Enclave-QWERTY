@@ -125,9 +125,9 @@ struct RecentRequestsView: View {
                 }
                 .disabled(requests.isEmpty)
             } header: {
-                Text(L("只记时间、成功或失败、耗时、用的提示词和模型，不记你打的字和 AI 的回答（那些在「历史」里）。只存在这台 iPhone 上，润色、问答各留最近 \(UsageStats.recentLimit) 次。",
-                       "Only the time, success or failure, duration, prompt and model are kept, never what you typed or the AI's reply (those are in History). Stored only on this iPhone; the last \(UsageStats.recentLimit) for Polish and for Q&A.",
-                       "時刻・成否・所要時間・プロンプトとモデルだけを記録し、入力した文や AI の回答は記録しません（それは「履歴」にあります）。この iPhone にだけ保存し、整える・質問それぞれ直近 \(UsageStats.recentLimit) 回です。"))
+                Text(L("只记时间、成功或失败、耗时、用的提示词和模型，不记你打的字和 AI 的回答（那些在「历史」里）。只存在这台 \(DeviceName.current) 上，润色、问答各留最近 \(UsageStats.recentLimit) 次。",
+                       "Only the time, success or failure, duration, prompt and model are kept, never what you typed or the AI's reply (those are in History). Stored only on this \(DeviceName.current); the last \(UsageStats.recentLimit) for Polish and for Q&A.",
+                       "時刻・成否・所要時間・プロンプトとモデルだけを記録し、入力した文や AI の回答は記録しません（それは「履歴」にあります）。この \(DeviceName.current) にだけ保存し、整える・質問それぞれ直近 \(UsageStats.recentLimit) 回です。"))
                     .textCase(nil)
                     // 说明文字，同其他页的脚注：小号灰字（放在 header 里时系统默认是大号粗体）。
                     .font(.footnote)

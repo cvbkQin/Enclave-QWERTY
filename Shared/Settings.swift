@@ -575,6 +575,18 @@ extension EnclaveSettings {
             && !answerModel.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// 润色（answer 为 false）或问答这一页不再用哪个接口：地址、模型清空（Key 由调用方清）。问答页清了以后
+    /// 「单独设问答接口」照旧开着，问答页显示「还没有配置」，和单独设了还没选时一样。删掉正在用的配置时用（bug #54）。
+    mutating func clearEndpoint(answer: Bool) {
+        if answer {
+            answerBaseURL = ""
+            answerModel = ""
+        } else {
+            baseURL = ""
+            model = ""
+        }
+    }
+
     /// 问答用的设置：换成问答接口的地址和模型，温度、最大输出等照旧（Kimi K3 会先思考，最大输出至少 4096）。
     var forAnswers: EnclaveSettings {
         guard usesAnswerEndpoint else { return self }

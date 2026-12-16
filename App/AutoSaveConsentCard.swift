@@ -87,9 +87,11 @@ struct AutoSaveConsentCard: View {
                 .padding(.bottom, 16)
         }
         .frame(width: width, alignment: .leading)
-        .frame(maxHeight: maxHeight)
         .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(dark ? Color(hex: 0x2C2C2E) : .white))
         .shadow(color: .black.opacity(dark ? 0 : 0.12), radius: 18, y: 10)
+        // 放不下时卡片最高是屏幕高减 80（CA4）。这层要写在背景后面：只有 maxHeight 的 frame 会撑到外面给的高度，
+        // 写在前面时白底跟着撑满（iPad 竖屏一千多高、iPhone 也有六百多），卡片应该和内容一样高。
+        .frame(maxHeight: maxHeight)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { titleFocused = true } }

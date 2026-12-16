@@ -188,4 +188,30 @@ enum AIAccess: Equatable {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
+
+    // MARK: - 买断、试用报错之后怎么提示（bug #55）
+
+    /// 在 Apple 的购买确认里付完款后网断了，StoreKit 的 purchase() 报「连不上」，钱其实已经付了，
+    /// 再点一次 Apple 说「已经购买」。所以报错后先看 App Store 的记录：已经有了就当买成功，不提示；
+    /// 没有、又可能已经付了款时，不能说「没有扣款」。
+    enum PurchaseErrorReply: Equatable {
+        /// 已经买到（或试用已开始）：解锁页原地变成新状态，和买成功一样不提示。
+        case owned
+        /// 连不上，而且确定没扣款（还没走到付款，或者是 0 元的试用）。
+        case offline
+        /// 连不上，可能已经付了款：网恢复后会自动解锁，也可以恢复购买。
+        case unconfirmed
+        /// 其他错误：照 StoreKit 给的原因说没有完成购买。
+        case failed
+    }
+
+    /// - Parameters:
+    ///   - offline: 报的是连不上 App Store。
+    ///   - mayHaveCharged: 已经调了 purchase()，而且商品要钱（试用是 0 元，读商品时报错也还没到付款）。
+    ///   - owned: 报错后再读 App Store 的记录，已经买到了（试用已开始）。
+    static func purchaseErrorReply(offline: Bool, mayHaveCharged: Bool, owned: Bool) -> PurchaseErrorReply {
+        if owned { return .owned }
+        guard offline else { return .failed }
+        return mayHaveCharged ? .unconfirmed : .offline
+    }
 }

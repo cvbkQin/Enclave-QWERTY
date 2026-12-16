@@ -205,19 +205,27 @@ enum HistoryFormat {
 
 // MARK: - 列表（HI1、HI7、HI8）
 
+/// 历史列表的搜索词和筛选。和原来一样 App 开着就一直留着（切标签不清）。
+@MainActor
+final class HistorySearch: ObservableObject {
+    static let shared = HistorySearch()
+    @Published var query = ""
+    @Published var filter: HistoryFilter = .all
+}
+
 struct HistoryListView: View {
     @EnvironmentObject private var router: AppRouter
     @Environment(\.padSplit) private var padSplit
     @ObservedObject private var store = HistoryStore.shared
-    @State private var query = ""
-    @State private var filter: HistoryFilter = .all
+    /// 搜索词和筛选放在视图外面：iPad 改窗口宽度时历史标签整页重建（两栏和一列互换）也留着（0.99 三审 N17）。
+    @ObservedObject private var search = HistorySearch.shared
     /// 一次显示 50 条，滑到底再加载。
     @State private var limit = 50
     @State private var confirmsClear = false
 
     private var filtered: [AIHistoryEntry] {
         // 「帮回」= 有帮回写的版本的记录（帮回并入润色后，帮回的版本和润色、问答在同一条里）。
-        store.entries.filter { filter.matches($0) && $0.matches(query) }
+        store.entries.filter { search.filter.matches($0) && $0.matches(search.query) }
     }
 
     var body: some View {
@@ -244,8 +252,8 @@ struct HistoryListView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 Task { await store.reload() }
             }
-            .onChange(of: query) { _ in limit = 50 }
-            .onChange(of: filter) { _ in limit = 50 }
+            .onChange(of: search.query) { _ in limit = 50 }
+            .onChange(of: search.filter) { _ in limit = 50 }
             .alert(L("清空全部历史？", "Clear all history?", "履歴をすべて消去しますか？"), isPresented: $confirmsClear) {
                 Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
                 Button(L("清空", "Clear", "消去"), role: .destructive) { store.clear() }
@@ -284,10 +292,10 @@ struct HistoryListView: View {
                                 Button(L("删除", "Delete", "削除"), role: .destructive) { store.delete(entry.id) }
                             }
                             .contextMenu {
-                                Button { UIPasteboard.general.string = entry.shown } label: {
+                                Button { AppClipboard.copy(entry.shown) } label: {
                                     Label(L("复制结果", "Copy Result", "結果をコピー"), systemImage: "doc.on.doc")
                                 }
-                                Button { UIPasteboard.general.string = entry.original } label: {
+                                Button { AppClipboard.copy(entry.original) } label: {
                                     Label(L("复制原文", "Copy Original", "元の文をコピー"), systemImage: "text.quote")
                                 }
                                 Button(role: .destructive) { store.delete(entry.id) } label: {
@@ -304,7 +312,7 @@ struct HistoryListView: View {
             .listStyle(.insetGrouped)
             .overlay {
                 if list.isEmpty {
-                    HistoryEmptyView(title: L("没有找到「\(query)」", "No results for \"\(query)\"", "「\(query)」は見つかりません"), message: nil)
+                    HistoryEmptyView(title: L("没有找到「\(search.query)」", "No results for \"\(search.query)\"", "「\(search.query)」は見つかりません"), message: nil)
                 }
             }
         }
@@ -332,12 +340,11 @@ struct HistoryListView: View {
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField(L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), text: $query)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
+            // 不用 SwiftUI 的 TextField：打拼音第一个字母会被落成正文，打 ni 搜成「nni」（bug #69，iPad）。
+            PinyinSafeTextField(L("搜索原文和结果", "Search originals and results", "元の文と結果を検索"), text: $search.query,
+                                returnKey: .search, plain: true)
+            if !search.query.isEmpty {
+                Button { search.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
                     .buttonStyle(.plain)
             }
         }
@@ -348,7 +355,7 @@ struct HistoryListView: View {
 
     private var moreMenu: some View {
         Menu {
-            Picker(L("筛选", "Filter", "絞り込み"), selection: $filter) {
+            Picker(L("筛选", "Filter", "絞り込み"), selection: $search.filter) {
                 ForEach(HistoryFilter.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             Button { router.historyPath.append(AppRouter.HistoryPage.settings) } label: {
@@ -359,7 +366,7 @@ struct HistoryListView: View {
             }
             .disabled(store.entries.isEmpty)
         } label: {
-            Image(systemName: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+            Image(systemName: search.filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                 .font(.title3)
                 .foregroundStyle(DashColor.ai)
                 .frame(minWidth: 44, minHeight: 44)
@@ -632,7 +639,7 @@ struct HistoryDetailView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
-                            Button { UIPasteboard.general.string = entry.shown } label: {
+                            Button { AppClipboard.copy(entry.shown) } label: {
                                 Label(L("复制用过的那版", "Copy the Version Used", "使った版をコピー"), systemImage: "doc.on.doc")
                             }
                             Button(role: .destructive) { confirmsDelete = true } label: {
@@ -871,7 +878,7 @@ private struct HistoryStepRow: View {
                         (tagText + Text(text))
                             .font(.system(size: step.secondary ? 14.5 : 15.5))
                             .foregroundStyle(step.secondary ? .secondary : .primary)
-                            .textSelection(.enabled)
+                            .ownCopySelectable()
                             .frame(maxWidth: .infinity, alignment: .leading)
                         HistoryCopyButton(text: text)
                     }
@@ -915,7 +922,7 @@ private struct HistoryCopyButton: View {
 
     var body: some View {
         Button {
-            UIPasteboard.general.string = text
+            AppClipboard.copy(text)
             copied = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
         } label: {
@@ -966,9 +973,9 @@ struct HistorySettingsView: View {
                         .frame(maxWidth: .infinity)
                 }
             } footer: {
-                Text(L("历史只存在这台 iPhone 上，不上传，也不会发给 AI 服务商。删除 App 会一起删掉。",
-                       "History stays on this iPhone. It's never uploaded or sent to AI providers. Deleting the app deletes it too.",
-                       "履歴はこの iPhone にだけ保存され、アップロードも AI サービスへの送信もされません。アプリを削除すると一緒に削除されます。"))
+                Text(L("历史只存在这台 \(DeviceName.current) 上，不上传，也不会发给 AI 服务商。删除 App 会一起删掉。",
+                       "History stays on this \(DeviceName.current). It's never uploaded or sent to AI providers. Deleting the app deletes it too.",
+                       "履歴はこの \(DeviceName.current) にだけ保存され、アップロードも AI サービスへの送信もされません。アプリを削除すると一緒に削除されます。"))
             }
         }
         .navigationTitle(L("历史记录设置", "History Settings", "履歴の設定"))

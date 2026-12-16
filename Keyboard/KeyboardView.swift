@@ -54,13 +54,18 @@ struct KeyboardView: View {
             // 拼音显示在侧边（F12）时没有这一行，拼音在九宫格左列 / 全键盘候选栏左边的拼音键里。
             // iPad 选了 9 键、切到英文全键盘时也没有这一行（PK19：和 9 键同高，高度里不算拼音行）。
             if !model.pinyinSide && !padNine && !model.padNineEnglish {
-                ZStack {
+                // 拼音行压在候选栏上面一点：点击区往下伸 touchExtra（只伸点击区，显示和占的高度都不变），
+                // 点在拼音和候选中间偏上的地方算拼音。分栏（横屏九宫格）时下面不是候选栏，不伸。
+                let extra = split ? 0 : KeyboardMetrics.pinyinRowTouchExtra
+                ZStack(alignment: .top) {
                     if model.pinyinRowShown {
-                        PinyinRow(model: model)
+                        PinyinRow(model: model, touchExtra: extra)
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: KeyboardMetrics.pinyinRowHeight)
+                .frame(height: KeyboardMetrics.pinyinRowHeight + extra, alignment: .top)
+                .padding(.bottom, -extra)
+                .zIndex(1.5)
             }
             if !split && !padNine {
                 ZStack {
@@ -135,15 +140,17 @@ struct KeyboardView: View {
                     // iPad 9 键（PK3）：风格键竖排在一边，下拉框挨着那颗键往中间弹。
                     let sideways = model.padNine
                     let toLeft = model.settings.nineKeySide == .left
-                    let rawX = sideways ? (toLeft ? chip.minX - StyleDropdown.width - 6 : chip.maxX + 6) : chip.minX
-                    let x = min(max(rawX, 4), geo.size.width - StyleDropdown.width - 4)
-                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（一条风格 + 底下两行）时整个往上挪，不被键盘底边裁掉。
+                    // 宽按内容（SD1 ②）：左边对着被点的键，靠右时往里挪，离键盘边至少 4；往旁边弹也用实际宽度算。
+                    let width = StyleDropdown.width(model: model, row: row)
+                    let rawX = sideways ? (toLeft ? chip.minX - width - 6 : chip.maxX + 6) : chip.minX
+                    let x = min(max(rawX, 4), geo.size.width - width - 4)
+                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（一条风格 +「添加」）时整个往上挪，不被键盘底边裁掉。
                     let lowest = geo.size.height - StyleDropdown.minimumHeight(model: model, row: row) - 6
                     let y = sideways ? max(min(chip.minY, lowest), 4) : chip.maxY + 4
                     ZStack(alignment: .topLeading) {
                         Color.black.opacity(0.001)
                             .onTapGesture { model.aiRow = nil }
-                        StyleDropdown(model: model, row: row, maxHeight: geo.size.height - y - 6)
+                        StyleDropdown(model: model, row: row, width: width, maxHeight: geo.size.height - y - 6)
                             .offset(x: x, y: y)
                     }
                 }
@@ -191,6 +198,8 @@ struct KeyboardView: View {
             }
         }
         .coordinateSpace(name: "keyboard")
+        // 识意框的长按菜单（bug #73，AF1）：盖在整个键盘最上面。
+        .overlayPreferenceValue(AskMenuSourceKey.self) { source in askMenu(source) }
         .onPreferenceChange(PinFrameKey.self) { frames in
             if frames != pinFrames { pinFrames = frames }
         }
@@ -234,6 +243,24 @@ struct KeyboardView: View {
             Brand.keyboardBack
         }
         .ignoresSafeArea()
+    }
+
+    /// 识意框的长按菜单（bug #73，design/ask-field-edit AF1）：「全选 / 粘贴」或「剪切 / 拷贝 / 粘贴」，和修改结果时的 CardEditMenu（ES1）
+    /// 是同一个气泡。弹在识意框下面，箭头对着光标或选中那段的中间（AskMenuPlacement）。画在整个键盘最上面：
+    /// iPhone 盖在拼音行、AI 栏上，iPad 盖在卡片下沿和按键上，横屏九宫格放不下就贴着那一行字下面。
+    private func askMenu(_ source: AskMenuSource?) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let source, model.askEditing, !model.askMenuItems.isEmpty {
+                let items = model.askMenuItems
+                GeometryReader { geo in
+                    let placed = AskMenuPlacement.frame(source, width: CardEditMenu.width(items), keyboard: geo.size)
+                    CardEditMenu(items: items, arrowX: placed.arrowX) { model.performAskMenu($0) }
+                        .offset(x: placed.frame.minX, y: placed.frame.minY)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: model.askMenu)
     }
 
     /// 两颗风格键在键盘里的位置，下拉框从它下面弹出。
@@ -555,7 +582,8 @@ struct GateCard: View {
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Brand.tagFill))
         Spacer(minLength: 0)
         HStack(spacing: 8) {
-            Text(L("也可以打开飞地输入法 App 按指引开启", "Or open the Enclave app for a guide", "Enclave アプリの案内からも設定できます"))
+            Text(L("也可以打开\(Loc.nameInSettingsAfterHan) App 按指引开启", "Or open the \(Loc.nameInSettings) app for a guide",
+                   "\(Loc.nameInSettings) アプリの案内からも設定できます"))
                 .font(.system(size: 12))
                 .foregroundStyle(Brand.disabledText)
                 .lineLimit(1)
@@ -632,7 +660,7 @@ struct GateCard: View {
                                 "AI has \(uses) free uses a day, reset at midnight. Typing, pinyin and My Words keep working as usual.",
                                 "AI は 1 日 \(uses) 回まで無料で使えます（0 時にリセット）。入力・ピンイン・ユーザ辞書はそのまま使えます。")) {
             padPathBox(label: L("详细说明", "Details", "詳しくは")) {
-                Text(L("打开飞地输入法", "Open Enclave", "Enclave を開く")).foregroundColor(Brand.cardBody)
+                Text(L("打开\(Loc.nameInSettingsAfterHan)", "Open \(Loc.nameInSettings)", "\(Loc.nameInSettings) を開く")).foregroundColor(Brand.cardBody)
                     + Text(" › ").foregroundColor(Brand.pathSeparator)
                     + Text(L("设置", "Settings", "設定")).foregroundColor(Brand.cardBody)
                     + Text(" › ").foregroundColor(Brand.pathSeparator)
@@ -707,9 +735,10 @@ struct GateCard: View {
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(L("打开「飞地输入法」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
-                       "Open the Enclave app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
-                       "Enclave アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。"))
+                // App 名写主屏幕上显示的名字，跟 iPhone 的语言（bug #58，和 #36 同一个办法）；其余跟 App 语言。
+                Text(L("打开「\(Loc.nameInSettings)」App，在「设置 › 隐私」里点「阅读并同意」。拼音输入不受影响。",
+                       "Open the \(Loc.nameInSettings) app and tap Read and Agree in Settings › Privacy. Pinyin input still works.",
+                       "\(Loc.nameInSettings) アプリの「設定 › プライバシー」で「読んで同意する」をタップしてください。ピンイン入力はそのまま使えます。"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Brand.cardBody)
                     .lineLimit(2)
@@ -725,9 +754,9 @@ struct GateCard: View {
     /// 还没填 API Key 时点 ✨ /「执行」（OB9）：不发请求，引导去 App 首页跟着教程设置。点卡片或开始打字就收起。
     private var noKey: some View {
         keyCard(title: L("AI 要先填你自己的 API Key", "Add your own API key to use AI", "AI を使うには自分の API キーが必要です"),
-                detail: L("打开「飞地输入法」App，首页点「跟着教程设置」，大约 3 分钟。拼音输入不受影响。",
-                        "Open the Enclave app and tap Follow the Guide on Home. About 3 minutes. Pinyin input still works.",
-                        "Enclave アプリのホームで「ガイドで設定」をタップ。約 3 分です。ピンイン入力はそのまま使えます。"))
+                detail: L("打开「\(Loc.nameInSettings)」App，首页点「跟着教程设置」，大约 3 分钟。拼音输入不受影响。",
+                        "Open the \(Loc.nameInSettings) app and tap Follow the Guide on Home. About 3 minutes. Pinyin input still works.",
+                        "\(Loc.nameInSettings) アプリのホームで「ガイドで設定」をタップ。約 3 分です。ピンイン入力はそのまま使えます。"))
     }
 
     /// Key 还在从 iCloud 钥匙串同步过来（02 复审第二轮）：和没填 Key 同一张卡，换一句话。
@@ -786,7 +815,7 @@ struct GateCard: View {
             .fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 3) {
             Text(L("详细说明", "Details", "詳しくは")).font(.system(size: 11.5)).foregroundStyle(Brand.disabledText)
-            (Text(L("打开飞地输入法", "Open Enclave", "Enclave を開く")).foregroundColor(Brand.cardBody)
+            (Text(L("打开\(Loc.nameInSettingsAfterHan)", "Open \(Loc.nameInSettings)", "\(Loc.nameInSettings) を開く")).foregroundColor(Brand.cardBody)
                 + Text(" › ").foregroundColor(Brand.pathSeparator)
                 + Text(L("设置", "Settings", "設定")).foregroundColor(Brand.cardBody)
                 + Text(" › ").foregroundColor(Brand.pathSeparator)
@@ -1010,7 +1039,9 @@ struct ResultCard: View {
         if model.isRunning { return .running }
         if model.stoppedAnswer != nil { return .fresh }
         if model.session?.current != nil {
-            return model.resultUse != nil || model.resultStale ? .faded : .fresh
+            // 用过了就变灰：替换、插入过（键盘重新弹出也算），用卡上的复制图标复制过也算（用户 12-14 定 W5：复制了多半是拿去别处粘贴）。
+            // 和识意、润色怎么接着走（currentResultUsed）一致，原来复制过、重新弹出后卡还是亮的，看着还能接着改。
+            return model.currentResultUsed || model.resultStale ? .faded : .fresh
         }
         return .hint(model.notice)
     }
@@ -1397,12 +1428,19 @@ struct ResultCard: View {
             } else if model.cardTall || !model.isRunning {
                 // 展开的四行和收起的两行都能上下滚着看全文（收起时翻版本靠右边的 ▲▼）。
                 // 紧凑版（T104）多留 7pt 空白在最下面，滚到底时最后一行不被渐隐盖住。
+                // 长按打开大爆炸时正文后面闪的那层底比正文往左、往上各多出一点（flashBleed）：滚动区往外扩这么多、正文往里缩回来，
+                // 正文位置不变，闪的底不被滚动区切掉。
                 ScrollView {
                     text.frame(maxWidth: .infinity, alignment: .leading)
+                        .background { wordFlash }
+                        .padding(.leading, Self.flashBleed.leading)
+                        .padding(.top, Self.flashBleed.top)
                         .padding(.bottom, KeyboardMetrics.compactCard ? Self.bottomFade : 0)
                 }
                 .hidingScrollEdgeEffect()
                 .mask(fadeMask)
+                .padding(.leading, -Self.flashBleed.leading)
+                .padding(.top, -Self.flashBleed.top)
             } else {
                 // 两行高、生成中：第一行是「AI 正在…」，正文只露最新的一行；紧凑版（T104）露最新的两行。
                 text.lineLimit(KeyboardMetrics.compactCard ? 2 : 1).truncationMode(.head)
@@ -1419,6 +1457,20 @@ struct ResultCard: View {
 
     /// 紧凑版（T104）正文最下面渐隐成卡片底色的高度。
     private static let bottomFade: CGFloat = 7
+
+    /// 长按成立、打开大爆炸（02 定稿，design/bigbang-anim/说明.md）：正文后面垫一层圆角 6 的功能色底
+    /// （问答天蓝、帮回绿、润色和改写紫，跟 cardTint），透明度 0 → 22% → 0（0.1 秒升、0.25 秒落），说明词是从这里拆出来的。
+    /// 比正文往左宽 4、上下各高 2（右边贴着滚动区的边，不往外伸）。减弱动态效果时不闪（openWordPanel 不置 wordFlash）。
+    private var wordFlash: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(resultRing.opacity(WordPanelMotion.flashOpacity))
+            .padding(EdgeInsets(top: -Self.flashBleed.top, leading: -Self.flashBleed.leading, bottom: -Self.flashBleed.top, trailing: 0))
+            .opacity(model.wordFlash ? 1 : 0)
+            .animation(model.wordFlash ? WordPanelMotion.flashUp : WordPanelMotion.flashDown, value: model.wordFlash)
+            .allowsHitTesting(false)
+    }
+
+    private static let flashBleed = (leading: CGFloat(4), top: CGFloat(2))
 
     /// 紧凑版正文底下 7pt 渐隐；横屏、iPad 不渐隐（底下本来就留 8 的边）。
     private var fadeMask: some View {

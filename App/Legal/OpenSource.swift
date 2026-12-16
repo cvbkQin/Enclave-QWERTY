@@ -12,6 +12,8 @@ enum OpenSource {
 
     enum License {
         case bsd3, bsd2, mit, boost, apache2, unicode3
+        /// 知识共享 署名 2.0 法国（Tatoeba 例句的许可）：许可全文在网上，这里写名称、网址和我们怎么用的。
+        case ccBy2FR
 
         var name: String {
             switch self {
@@ -21,6 +23,7 @@ enum OpenSource {
             case .boost: return "Boost 1.0"
             case .apache2: return "Apache 2.0"
             case .unicode3: return "Unicode License v3"
+            case .ccBy2FR: return "CC BY 2.0 FR"
             }
         }
 
@@ -32,8 +35,16 @@ enum OpenSource {
             case .boost: return Self.boostText
             case .apache2: return copyright + "\n\n" + Self.apacheText
             case .unicode3: return copyright + "\n\n" + Self.unicodeText
+            case .ccBy2FR: return copyright + "\n\n" + Self.ccBy2FRText
             }
         }
+
+        private static let ccBy2FRText = """
+        Licensed under the Creative Commons Attribution 2.0 France license (CC BY 2.0 FR):
+        https://creativecommons.org/licenses/by/2.0/fr/
+
+        Enclave includes only word-pair counts computed from Tatoeba English sentences (https://tatoeba.org); the sentences themselves are not included. The original work is provided as is, without warranty of any kind, and Enclave is not endorsed by Tatoeba or its contributors.
+        """
 
         private static let bsd2Text = """
         Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
@@ -122,7 +133,8 @@ enum OpenSource {
         """
     }
 
-    static let components: [Component] = [
+    /// 计算属性：Tatoeba 那一行的名字跟 App 语言走，在 App 里换了语言也跟着换。
+    static var components: [Component] { [
         Component(name: "librime", copyright: "Copyright (c) RIME Developers", license: .bsd3,
                   url: "https://github.com/rime/librime"),
         Component(name: "librime-lua", copyright: "Copyright (c) 2019, Chunhui He", license: .bsd3,
@@ -138,6 +150,9 @@ enum OpenSource {
         // emoji 候选的中文关键词（scripts/build-emoji.py 生成 zh_emoji.tsv）；表情面板的 emoji 表来自同一许可的 Unicode emoji-test.txt（scripts/build-emoji-panel.py）。
         Component(name: "Unicode CLDR", copyright: "Copyright © 2004-2024 Unicode, Inc.", license: .unicode3,
                   url: "https://github.com/unicode-org/cldr"),
+        // 英文下一个词联想的相邻词统计（scripts/build-english.py），05 核对补全署名。
+        Component(name: L("Tatoeba 英文例句", "Tatoeba English sentences", "Tatoeba 英語例文"), copyright: "Tatoeba contributors",
+                  license: .ccBy2FR, url: "https://tatoeba.org"),
         Component(name: "Boost", copyright: "Copyright (c) Boost contributors", license: .boost,
                   url: "https://www.boost.org"),
         Component(name: "glog", copyright: "Copyright (c) 2008, Google Inc.", license: .bsd3,
@@ -148,12 +163,12 @@ enum OpenSource {
                   url: "https://github.com/s-yata/marisa-trie"),
         Component(name: "yaml-cpp", copyright: "Copyright (c) 2008-2015 Jesse Beder.", license: .mit,
                   url: "https://github.com/jbeder/yaml-cpp"),
-    ]
+    ] }
 
     /// 关于页「致谢」组下方的署名。
     static var wanxiangAttribution: String {
-        L("拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可使用，只用了统计结果，没有收录例句原文。",
-          "The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0. English word completion uses the Wanxiang Pinyin English word list. English next-word suggestions come from word-pair counts in Tatoeba English sentences (tatoeba.org), used under CC BY 2.0 FR; only the counts are included, not the sentences.",
-          "ピンイン辞書は amzxyz 氏の「万象ピンイン」（github.com/amzxyz/rime_wanxiang）を CC BY 4.0 のもとで使用しています。Enclave では声調を除き、頻度に応じて語を削っています。オプションの文章モデルは amzxyz 氏の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）を CC BY 4.0 のもとでそのまま使用しています。英単語の補完には万象ピンインの英語辞書を、英語の次の単語の予測には Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR のもとで使用しています（統計のみで、例文そのものは含みません）。")
+        L("拼音词库基于 amzxyz 的「万象拼音」（github.com/amzxyz/rime_wanxiang），按 CC BY 4.0 许可使用。飞地输入法去掉了拼音声调，并按词频删减了词条。可选下载的整句模型是 amzxyz 的「万象语法模型」（github.com/amzxyz/rime-wanxiang-data），按 CC BY 4.0 许可原样使用。英文单词补全用的是万象拼音的英文词库；英文下一个词联想来自 Tatoeba 贡献者的 Tatoeba 英文例句（tatoeba.org）的相邻词统计，按 CC BY 2.0 FR 许可（creativecommons.org/licenses/by/2.0/fr）使用，只用了统计结果，没有收录例句原文。",
+          "The pinyin dictionary is based on Wanxiang Pinyin by amzxyz (github.com/amzxyz/rime_wanxiang), used under CC BY 4.0. Enclave removed tone marks and trimmed entries by frequency. The optional sentence model is the Wanxiang grammar model by amzxyz (github.com/amzxyz/rime-wanxiang-data), used unmodified under CC BY 4.0. English word completion uses the Wanxiang Pinyin English word list. English next-word suggestions come from word-pair counts in Tatoeba English sentences by Tatoeba contributors (tatoeba.org), used under CC BY 2.0 FR (creativecommons.org/licenses/by/2.0/fr); only the counts are included, not the sentences.",
+          "ピンイン辞書は amzxyz 氏の「万象ピンイン」（github.com/amzxyz/rime_wanxiang）を CC BY 4.0 のもとで使用しています。Enclave では声調を除き、頻度に応じて語を削っています。オプションの文章モデルは amzxyz 氏の「万象文法モデル」（github.com/amzxyz/rime-wanxiang-data）を CC BY 4.0 のもとでそのまま使用しています。英単語の補完には万象ピンインの英語辞書を、英語の次の単語の予測には Tatoeba の貢献者による Tatoeba の英語例文（tatoeba.org）の隣接語の統計を CC BY 2.0 FR（creativecommons.org/licenses/by/2.0/fr）のもとで使用しています（統計のみで、例文そのものは含みません）。")
     }
 }

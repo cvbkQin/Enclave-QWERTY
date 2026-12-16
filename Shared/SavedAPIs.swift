@@ -101,6 +101,13 @@ enum SavedAPIStore {
         return .saved(item)
     }
 
+    /// 新存的配置要不要直接用上：这一页还没有接口时用上；列表原来是空的也用上（bug #54 后续）。
+    /// 列表空着、设置里却还有接口，多半是删掉唯一一条配置时没清掉的（0.98 及以前，bug #54）：状态卡还挂着删掉的那条，
+    /// 新存的第一条不用上的话还要再点一下（06 12-07 复查）。列表空着时这一条就是唯一能选的，直接用上。
+    static func usesNewConfig(listWasEmpty: Bool, pageConfigured: Bool) -> Bool {
+        listWasEmpty || !pageConfigured
+    }
+
     /// 新加一条配置，放在最后（不查重：同样的地址和模型可以存两条不同的 Key / 参数）。
     @discardableResult
     static func add(_ item: SavedAPI, apiKey: String?) -> SavedAPI {

@@ -32,9 +32,14 @@ final class SingleRunTests: XCTestCase {
         var calls: [String] = []
     }
 
-    /// 让已经排上的任务都走到它们第一个等待的地方。
-    private func settle() async {
-        for _ in 0..<50 { await Task.yield() }
+    /// 等到条件成立（最多约 5 秒）：系统忙的时候任务排上得慢，固定让出几次不一定够。
+    private func waitUntil(file: StaticString = #filePath, line: UInt = #line, _ condition: () -> Bool) async {
+        var tries = 0
+        while !condition(), tries < 5000 {
+            try? await Task.sleep(nanoseconds: 1_000_000)
+            tries += 1
+        }
+        XCTAssertTrue(condition(), "等了 5 秒还没排上", file: file, line: line)
     }
 
     func testManualWhileAutoRunningRunsAgainAfterIt() async {
@@ -42,9 +47,9 @@ final class SingleRunTests: XCTestCase {
         let gate = Gate()
         let log = Log()
         let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return false } }
-        await settle()
+        await waitUntil { runs.isRunning }
         let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
-        await settle()
+        await waitUntil { runs.waiting == 1 }
         // 自动的还没跑完：手动的在等，还没开跑。
         XCTAssertEqual(log.calls, ["auto"])
         gate.open()
@@ -62,10 +67,10 @@ final class SingleRunTests: XCTestCase {
         let gate = Gate()
         let log = Log()
         let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return false } }
-        await settle()
+        await waitUntil { runs.isRunning }
         let first = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
         let second = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
-        await settle()
+        await waitUntil { runs.waiting == 2 }
         gate.open()
         _ = await auto.value
         let firstResult = await first.value
@@ -76,15 +81,39 @@ final class SingleRunTests: XCTestCase {
         XCTAssertFalse(runs.isRunning)
     }
 
+    /// 几个手动请求等着同一次自动的：跑完后谁先醒、隔多久醒看系统调度。后醒的醒来时，先醒的那次重跑可能已经跑完了，
+    /// 也只能用它的结果，不能再跑一次（CI 偶发 ["auto", "manual", "manual"]，12-09 07 报）。多来几轮，让各种先后都碰上。
+    func testManualRerunSharedHoweverLateOthersWake() async {
+        for round in 0..<100 {
+            let runs = SingleRun<Bool>()
+            let gate = Gate()
+            let log = Log()
+            let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return false } }
+            await waitUntil { runs.isRunning }
+            let manuals = (0..<4).map { _ in
+                Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
+            }
+            await waitUntil { runs.waiting == 4 }
+            gate.open()
+            _ = await auto.value
+            for manual in manuals {
+                let result = await manual.value
+                XCTAssertTrue(result, "round \(round)")
+            }
+            XCTAssertEqual(log.calls, ["auto", "manual"], "round \(round)")
+            XCTAssertFalse(runs.isRunning)
+        }
+    }
+
     func testManualWhileAutoSucceedsUsesItsResult() async {
         // 自动那次下完了（true）：手动的不再多拉一次清单，用它的结果。
         let runs = SingleRun<Bool>()
         let gate = Gate()
         let log = Log()
         let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return true } }
-        await settle()
+        await waitUntil { runs.isRunning }
         let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return false } }
-        await settle()
+        await waitUntil { runs.waiting == 1 }
         gate.open()
         _ = await auto.value
         let manualResult = await manual.value
@@ -99,9 +128,9 @@ final class SingleRunTests: XCTestCase {
         let gate = Gate()
         let log = Log()
         let auto = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { log.calls.append("auto"); await gate.wait(); return !Task.isCancelled } }
-        await settle()
+        await waitUntil { runs.isRunning }
         let manual = Task { await runs.run(manual: true, rerunForManual: Self.rerun) { log.calls.append("manual"); return true } }
-        await settle()
+        await waitUntil { runs.waiting == 1 }
         runs.cancel()
         gate.open()
         let autoResult = await auto.value
@@ -123,9 +152,9 @@ final class SingleRunTests: XCTestCase {
             let gate = Gate()
             let log = Log()
             let first = Task { await runs.run(manual: firstManual, rerunForManual: Self.rerun) { log.calls.append("first"); await gate.wait(); return true } }
-            await settle()
+            await waitUntil { runs.isRunning }
             let second = Task { await runs.run(manual: secondManual, rerunForManual: Self.rerun) { log.calls.append("second"); return false } }
-            await settle()
+            await waitUntil { runs.waiting == 1 }
             gate.open()
             let firstResult = await first.value
             let secondResult = await second.value
@@ -152,7 +181,7 @@ final class SingleRunTests: XCTestCase {
         let runs = SingleRun<Bool>()
         let gate = Gate()
         let run = Task { await runs.run(manual: false, rerunForManual: Self.rerun) { await gate.wait(); return !Task.isCancelled } }
-        await settle()
+        await waitUntil { runs.isRunning }
         runs.cancel()
         gate.open()
         let result = await run.value

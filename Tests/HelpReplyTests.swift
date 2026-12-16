@@ -69,6 +69,54 @@ final class HelpReplyTests: XCTestCase {
         XCTAssertTrue(HelpCopy.observe(copy, count: 7, hasStrings: false, now: start, lookedAt: start).used, "图片之类没有文字")
     }
 
+    /// 用户 12-14：飞地自己复制的（App 历史页复制结果等，OwnCopy）不当成别人发来的新一句，帮回键不弹。
+    func testOwnCopyIsNotPending() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let old = HelpCopy(count: 5, seen: start.addingTimeInterval(-600), used: true, suits: nil)
+        var own = HelpCopy.observe(old, count: 6, hasStrings: true, now: start, lookedAt: start.addingTimeInterval(-1), own: true)
+        own.suits = true
+        XCTAssertTrue(own.used)
+        XCTAssertFalse(own.pending(now: start))
+        // 先当成新复制看到了、后来才知道是自己复制的：也收起。
+        var seen = HelpCopy.observe(old, count: 6, hasStrings: true, now: start, lookedAt: start.addingTimeInterval(-1))
+        seen.suits = true
+        XCTAssertTrue(seen.pending(now: start))
+        XCTAssertFalse(HelpCopy.observe(seen, count: 6, hasStrings: true, now: start, lookedAt: start, own: true).pending(now: start))
+
+        let saved = OwnCopy.changeCount
+        defer { OwnCopy.changeCount = saved }
+        OwnCopy.note(41)
+        XCTAssertTrue(OwnCopy.isOwn(41))
+        XCTAssertFalse(OwnCopy.isOwn(42), "之后别的 App 又复制了，编号变了就不是自己的")
+    }
+
+    /// 0.99 复审 #279 Y9：帮回结果出来记「那份复制用过」时，存着的是生成期间又复制的更新一份，不去碰它。
+    func testKeepsNewerCopy() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        XCTAssertFalse(HelpCopy.keepsNewer(nil, than: 5, current: 6))
+        XCTAssertFalse(HelpCopy.keepsNewer(HelpCopy(count: 5, seen: now, used: false, suits: true), than: 5, current: 6))
+        XCTAssertFalse(HelpCopy.keepsNewer(HelpCopy(count: 4, seen: now, used: false, suits: true), than: 5, current: 6))
+        XCTAssertTrue(HelpCopy.keepsNewer(HelpCopy(count: 6, seen: now, used: false, suits: true), than: 5, current: 6))
+        // Z14：剪贴板现在的编号比存着的小，是手机重启过，存着的那份不算更新的。
+        XCTAssertFalse(HelpCopy.keepsNewer(HelpCopy(count: 6000, seen: now, used: false, suits: true), than: 5, current: 7))
+    }
+
+    /// Z14：重启后剪贴板编号从小数重新计：存着的待回复制、自己复制的编号都作废。
+    func testClipboardCountsResetAfterReboot() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let before = HelpCopy(count: 6000, seen: now.addingTimeInterval(-600), used: false, suits: true)
+        let after = HelpCopy.observe(before, count: 12, hasStrings: true, now: now, lookedAt: now.addingTimeInterval(-1))
+        XCTAssertEqual(after.count, 12)
+        XCTAssertTrue(after.used, "重启后剪贴板里原来的内容不算新复制")
+
+        let saved = OwnCopy.changeCount
+        defer { OwnCopy.changeCount = saved }
+        OwnCopy.note(6000)
+        XCTAssertFalse(OwnCopy.isOwn(12))
+        XCTAssertNil(OwnCopy.changeCount)
+        XCTAssertFalse(OwnCopy.isOwn(6000), "记着的已经作废，编号后来走到这个数也不算自己复制的")
+    }
+
     /// 键盘收起很久以后再弹出，剪贴板换过：分不清是刚复制还是很久以前复制的，按键盘上次看剪贴板的时间算，不再算待回。
     func testHelpCopyChangedWhileKeyboardHidden() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)

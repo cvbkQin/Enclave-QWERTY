@@ -20,8 +20,9 @@ struct AITab: View {
                         case .recent(let answer): RecentRequestsView(answer: answer)
                         }
                     }
-                    // 子页面内容照 iPhone，iPad 宽屏时最宽 640 居中。
-                    .padReadable(router.wideLayout)
+                    // 子页面内容照 iPhone，iPad 宽屏时最宽 640 居中。宽窄切换时不换视图结构（padReadable 是 if / else），
+                    // 不然打开着的接口配置页整页重建，编辑到一半的丢了（0.99 复审 R3）。
+                    .padReadableKeepingState(router.wideLayout)
                 }
         }
     }
@@ -52,6 +53,8 @@ struct AIView: View {
     /// 打开这一条的编辑页：「＋ 新建」之后、截图用（-promptsDebug）。
     @State private var debugEditing: UUID?
     @State private var editingAnswerStyle: UUID?
+    /// 「＋」刚加的那条（还开着编辑页）：变宽交给「提示词」标签时告诉它是新建的（0.99 三审 N16）。
+    @State private var addedStyle: UUID?
     /// 右上「＋」：先问加润色风格还是问答风格。
     @State private var choosesNewKind = false
 
@@ -167,18 +170,26 @@ struct AIView: View {
         } message: {
             Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。"))
         }
+        // iPad 变宽：开着的风格编辑页交给「提示词」标签，这边的编辑页清掉（0.99 三审 N16，02 定）。
+        .onChange(of: router.wideLayout) { wide in
+            if wide { handOffEditingStyle() } else { dropUntakenHandoff() }
+        }
         // 「＋ 新建」后没改名也没填内容就返回：这条空的不留。
         .navigationDestination(isPresented: Binding(get: { debugEditing != nil }, set: { if !$0 {
+            PromptOptimizer.close(debugEditing)
             NewPromptCleanup.dropIfBlank(debugEditing, answer: false, settings: &store.settings)
             debugEditing = nil
+            addedStyle = nil
         } })) {
             if let index = store.settings.styles.firstIndex(where: { $0.id == debugEditing }) {
                 StyleEditor(style: $store.settings.styles[index], settings: $store.settings)
             }
         }
         .navigationDestination(isPresented: Binding(get: { editingAnswerStyle != nil }, set: { if !$0 {
+            PromptOptimizer.close(editingAnswerStyle)
             NewPromptCleanup.dropIfBlank(editingAnswerStyle, answer: true, settings: &store.settings)
             editingAnswerStyle = nil
+            addedStyle = nil
         } })) {
             if let index = store.settings.answerStyles.firstIndex(where: { $0.id == editingAnswerStyle }) {
                 AnswerStyleEditor(style: $store.settings.answerStyles[index], settings: $store.settings)
@@ -199,11 +210,34 @@ struct AIView: View {
             let style = StylePreset(name: NewPromptCleanup.answerName, prompt: "")
             store.settings.answerStyles.append(style)
             editingAnswerStyle = style.id
+            addedStyle = style.id
         } else {
             let style = StylePreset(name: NewPromptCleanup.polishName, prompt: "")
             store.settings.styles.append(style)
             debugEditing = style.id
+            addedStyle = style.id
         }
+    }
+
+    /// iPad 变宽（分屏、台前调度拉宽）时窄屏的风格编辑页开着：交给「提示词」标签右边接着编辑，这边的清掉。
+    /// 原来留在「接口」标签里，「提示词」标签右边是默认风格；新建的空风格也一直留在列表里（0.99 三审 N16，02 定）。
+    /// 先清 id 再清页面：返回时那段「空的去掉」不会再跑，空的交给「提示词」标签管。
+    private func handOffEditingStyle() {
+        let editing = debugEditing.map { (id: $0, answer: false) } ?? editingAnswerStyle.map { (id: $0, answer: true) }
+        guard let editing else { return }
+        router.promptHandoff = AppRouter.PromptHandoff(id: editing.id, answer: editing.answer, added: editing.id == addedStyle)
+        debugEditing = nil
+        editingAnswerStyle = nil
+        addedStyle = nil
+    }
+
+    /// 拉宽马上又拉窄，「提示词」标签还没接手：交出去的那条是刚新建的空风格就去掉，不留在列表里（0.99 复审 Q6）；
+    /// 它的「AI 优化」没人接手，取消（0.99 复审 S5）。
+    private func dropUntakenHandoff() {
+        guard let handoff = router.promptHandoff else { return }
+        router.promptHandoff = nil
+        PromptOptimizer.close(handoff.id)
+        if handoff.added { NewPromptCleanup.dropIfBlank(handoff.id, answer: handoff.answer, settings: &store.settings) }
     }
 
     /// 键盘「去开启」：切到问答页，滚到「联网搜索」。
@@ -675,8 +709,16 @@ struct StyleEditor: View {
     @Binding var settings: EnclaveSettings
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var optimizer = PromptOptimizer()
+    /// 按风格 id 放在视图外面（见 PromptOptimizer.editing）：iPad 改窗口宽度换了编辑页、切到别的标签再回来，
+    /// 「AI 优化」的结果不丢（0.99 复审 Q9、S4）。编辑页真关了由打开它的那一页收（PromptOptimizer.close）。
+    @ObservedObject private var optimizer: PromptOptimizer
     @FocusState private var editingPrompt: Bool
+
+    init(style: Binding<StylePreset>, settings: Binding<EnclaveSettings>) {
+        _style = style
+        _settings = settings
+        _optimizer = ObservedObject(wrappedValue: PromptOptimizer.editing(style.wrappedValue.id))
+    }
 
     private var builtIn: StylePreset? { StyleSuggestions.builtIn(style) }
 
@@ -754,7 +796,6 @@ struct StyleEditor: View {
         .navigationTitle(L("编辑润色风格", "Edit polish style", "整えるスタイルを編集"))
         .doneEditingButton(editingPrompt)
         .navigationBarTitleDisplayMode(.inline)
-        .onDisappear { optimizer.cancel() }
         #if DEBUG
         .onAppear {
             guard PromptsDebug.scene == "optimized" else { return }
@@ -840,7 +881,7 @@ struct PromptOptimizedSection: View {
         Section {
             Text(result.prompt)
                 .font(.body)
-                .textSelection(.enabled)
+                .ownCopySelectable()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppColor.chipSelectedFill))
@@ -893,6 +934,31 @@ final class PromptOptimizer: ObservableObject {
     @Published private(set) var error: String?
     private var task: Task<Void, Never>?
 
+    /// 开着的编辑页用的，按风格 id 记。iPad 改窗口宽度时编辑页从窄屏换到「提示词」标签（或者整页重建）、切到别的标签再回来，
+    /// 新的编辑页拿到同一个，正在跑的、还没采用的结果不丢（0.99 复审 Q9、S4）。
+    /// 编辑页真关了才取消、不再记着，下次进来和原来一样是空的，跑完也不再记 AI 用量（0.99 复审 S5）：窄屏返回、交给宽屏没人接手
+    /// （AIView），宽屏左边换了一条、这条被删（PromptsSplitView），拉窄时宽屏「提示词」标签没了、改界面语言整个 App 重建（RootView）。
+    /// 不在编辑页的 onDisappear 里收：切标签也会 onDisappear（原来切一下标签结果就没了，S4）。
+    private static var open: [UUID: PromptOptimizer] = [:]
+
+    static func editing(_ styleID: UUID) -> PromptOptimizer {
+        if let optimizer = open[styleID] { return optimizer }
+        let optimizer = PromptOptimizer()
+        open[styleID] = optimizer
+        return optimizer
+    }
+
+    /// 这条风格的编辑页真关了：取消，不再记着。
+    static func close(_ styleID: UUID?) {
+        guard let styleID, let optimizer = open.removeValue(forKey: styleID) else { return }
+        optimizer.cancel()
+    }
+
+    /// 改界面语言整个 App 重建，开着的编辑页都关了；只留 keep（宽屏「提示词」标签右边那条，选中的放在 router 里，重建后还在）。
+    static func closeAll(except keep: UUID?) {
+        for id in Array(open.keys) where id != keep { close(id) }
+    }
+
     func run(name: String, prompt: String, answer: Bool = false, settings: EnclaveSettings, apiKey: String) {
         error = nil
         result = nil
@@ -923,7 +989,9 @@ final class PromptOptimizer: ObservableObject {
             } catch is CancellationError {
                 failure = nil
             } catch {
-                failure = error.localizedDescription
+                failure = errorText(error) {
+                    L("出错了（错误 \($0)）。再试一次。", "Something went wrong (error \($0)). Try again.", "エラーが発生しました（エラー \($0)）。もう一度お試しください。")
+                }
                 reason = UsageStats.Request.Failure.of(error)
             }
             guard let self, !Task.isCancelled else { return }
@@ -1312,8 +1380,15 @@ struct AnswerStyleEditor: View {
     @Binding var style: StylePreset
     @Binding var settings: EnclaveSettings
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var optimizer = PromptOptimizer()
+    /// 同 StyleEditor：按风格 id 放在视图外面，iPad 改窗口宽度换了编辑页、切到别的标签再回来，「AI 优化」的结果不丢（0.99 复审 Q9、S4）。
+    @ObservedObject private var optimizer: PromptOptimizer
     @FocusState private var editingPrompt: Bool
+
+    init(style: Binding<StylePreset>, settings: Binding<EnclaveSettings>) {
+        _style = style
+        _settings = settings
+        _optimizer = ObservedObject(wrappedValue: PromptOptimizer.editing(style.wrappedValue.id))
+    }
 
     private var builtIn: StylePreset? { StylePreset.answerDefaults.first { $0.name == style.name } }
 
@@ -1370,6 +1445,5 @@ struct AnswerStyleEditor: View {
         // 原来没写模式，跟着提示词根页面是大标题；根页面改 inline（bug #44）后写明，样子不变。
         .navigationBarTitleDisplayMode(.large)
         .doneEditingButton(editingPrompt)
-        .onDisappear { optimizer.cancel() }
     }
 }

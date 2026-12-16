@@ -18,8 +18,8 @@ struct TouchCalibrationSection: View {
                 DashBigNumber(value: summary.samples.formatted(),
                               unit: L("次按键 · \(summary.keys) 个键已校准", "taps · \(summary.keys) keys adjusted", "回 · \(summary.keys) キー調整済み"))
                 grid
-                Text(L("颜色越深学得越多。删掉的那下不算，数据不离开手机。",
-                       "Darker means more learned. Taps you delete don't count, and nothing leaves this iPhone.",
+                Text(L("颜色越深学得越多。删掉的那下不算，数据不离开这台 \(DeviceName.current)。",
+                       "Darker means more learned. Taps you delete don't count, and nothing leaves this \(DeviceName.current).",
                        "色が濃いほどよく学習しています。削除した入力は数えず、データは端末の外に出ません。"))
                     .font(.footnote).foregroundStyle(.secondary)
                 Divider().padding(.vertical, 2)

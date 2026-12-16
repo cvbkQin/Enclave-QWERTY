@@ -69,6 +69,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 这个下载任务可能被系统推迟：App 在后台时建的（系统按 discretionary 处理，可能等连上 Wi-Fi、插电才开始）；
     /// App 重开时接管的任务，只有 id 对上 UserDefaults 里记着的 grammar.backgroundTaskID（被收回前在后台建的）才算。留到任务结束（暂停、下完、出错、换线路）才清：中途也可能被系统停下（比如从 Wi-Fi 换到蜂窝网）。回到前台 3 秒里一个字节都没多，就在前台重建（0.98 复审 #154 小问题 2，#159 复审 2、3，收尾 3）。
     private var launchedInBackground = false
+    /// App 进后台的次数：回前台排的卡住检查执行时次数变了（中途又切走过），那次不算（0.99 复审 N4）。
+    private var backgroundEntries = 0
+    private var backgroundObserver: NSObjectProtocol?
     /// 为什么取消的任务：暂停的那一刻刚好下完（200/206）照样收下；换线路、被顶替的，回调一律不算（#159 复审 1、5）。
     private enum CancelReason { case pause, discard }
     /// 我们自己取消掉的任务、原因和取消那一刻的进度（暂停那一刻刚好下完时拿它校验：这期间可能已经按新清单从头开始，
@@ -84,26 +87,13 @@ final class GrammarDownloader: NSObject, ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.backgroundTaskKey)
     }
 
-    /// 任务结束时怎么处理续传数据（#159 三看定的规则，不管 iOS 实际怎么表现都安全）：
-    /// - 交回了数据：存它。
-    /// - 没交回、任务收到过服务器回应：旧的续传数据 D1 已经被它用掉，清掉。
-    /// - 没交回、还没收到回应：取消的（我们自己暂停、前台重建、被系统取消）和断网类错误留着 D1，接着能从 45% 续；
-    ///   别的错误（包括不是 URLError 的）清掉 D1，下一次从头下。D1 坏了（临时文件被系统清掉、数据解不开）时，
-    ///   拿它建的任务一开始就出这种错，最多白试一次就自己恢复，不会一直拿同一份坏数据失败。
+    /// 任务结束时怎么处理续传数据：规则在 GrammarResume.settle（Shared/DictUpdatePolicy.swift，有单测）。
     private func settleResumeData(_ data: Data?, started: Bool, keepUnstarted: Bool) {
-        if let data { resumeData = data } else if started || !keepUnstarted { resumeData = nil }
-    }
-
-    /// 断网类错误：换个时间、换个网络就可能好，不说明续传数据坏了。
-    private static func isNetworkError(_ error: Error) -> Bool {
-        guard let code = (error as? URLError)?.code else { return false }
-        // 后台下载服务重启（-997）、酒店机场 Wi-Fi 的登录页（证书不对）、临时拿不到资源也算：续传数据没坏，
-        // 不该清掉从 0 重下；续传数据真坏了时报的是文件类错误，不会被这几种误留（#159 收尾 2）。
-        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
-                .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed, .callIsActive,
-                .backgroundSessionWasDisconnected, .secureConnectionFailed, .serverCertificateHasBadDate,
-                .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
-                .cannotLoadFromNetwork, .resourceUnavailable].contains(code)
+        switch GrammarResume.settle(hasData: data != nil, started: started, keepUnstarted: keepUnstarted) {
+        case .store: resumeData = data
+        case .clear: resumeData = nil
+        case .keep: break
+        }
     }
 
     /// 从续传数据建的那个任务的 id：它没收到回应就出了别的错，续传数据清掉以后自动从头再试一次（#159 三看 1）。
@@ -139,19 +129,29 @@ final class GrammarDownloader: NSObject, ObservableObject {
         // 以前手填过地址的：升级后回到默认线路（用户 11-26 定）。
         SharedStorage.defaults.removeObject(forKey: GrammarModel.legacyDownloadURLKey)
         progress = Self.loadProgress()  // 读出来的不用再写回
+        backgroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                                                    object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            MainActor.assumeIsolated { self.backgroundEntries += 1 }
+        }
         savedReceived = progress?.received ?? 0
         // 上次 App 被收回时还在下：找回那个任务接着显示进度。
         session.getAllTasks { tasks in
             Task { @MainActor in
-                guard self.task == nil, case .idle = self.state,
-                      let running = tasks.compactMap({ $0 as? URLSessionDownloadTask }).first(where: { $0.state == .running }) else { return }
-                // 冷启动那一瞬间换了线路（或者进度已经不是这条线路的）：旧线路的任务不接管，取消掉，它的回调都不收（#159 收尾 4）。
-                // 没记线路的（老版本建的）照旧接管。
-                guard running.taskDescription.map({ $0 == (self.progress?.line ?? self.line).rawValue }) ?? true else {
-                    self.cancelledTasks[running.taskIdentifier] = (.discard, nil)
-                    running.cancel()
-                    return
+                let candidates = tasks.compactMap { $0 as? URLSessionDownloadTask }.filter { $0.state == .running && $0 !== self.task }
+                // 还在空闲（getAllTasks 回来之前没点继续、换线路）才接管，而且只接管这条线路的一个（没记线路的老版本任务也算，
+                // GrammarResume.taskMatches）。别的一律取消、回调都不收：冷启动那一瞬间换了线路的旧线路任务（#159 收尾 4），
+                // 回来之前点了继续、换了线路时已经有了新任务（或者在拉清单），旧任务不能和它一起下（0.98_1 之后小问题 a）。
+                var adopted: URLSessionDownloadTask?
+                if self.task == nil, case .idle = self.state {
+                    let line = self.progress?.line ?? self.line
+                    adopted = candidates.first { GrammarResume.taskMatches($0.taskDescription, line: line) }
                 }
+                for other in candidates where other !== adopted {
+                    self.cancelledTasks[other.taskIdentifier] = (.discard, nil)
+                    other.cancel()
+                }
+                guard let running = adopted else { return }
                 self.task = running
                 self.state = .downloading
                 // 接管的任务是被收回前在后台建的：可能还被系统推迟着、或者中途被停下；
@@ -189,14 +189,12 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 点另一条线路：记住；正在下、暂停、重试、失败时丢掉旧进度，马上从新线路从头下（两边的续传数据不通用）。
     func switchLine(to newLine: GrammarLine) {
         guard newLine != line else { return }
+        let busy = switchRestarts
+        // 要从头下、又没同意隐私政策：什么都不动（GrammarCard 先弹「先同意」）。原来先清掉续传数据、再被 start() 拦下，
+        // 已经下的两百多 MB 无声丢掉（0.99 审查清单 27）。
+        if busy, !PrivacyConsent.isAgreed { return }
         chosenLine = newLine
         UserDefaults.standard.set(newLine.rawValue, forKey: Self.lineKey)
-        let busy: Bool
-        switch state {
-        case .downloading, .retrying, .failed: busy = true
-        case .idle: busy = progress != nil
-        case .installing: busy = false
-        }
         guard busy else { return }
         let old = task
         task = nil
@@ -213,6 +211,16 @@ final class GrammarDownloader: NSObject, ObservableObject {
         retries = 0
         retriedAfter404 = false
         start()
+    }
+
+    /// 换线路要不要从头下（下载中、重试中、失败了、暂停着有进度）：要的话会连网，没同意隐私政策时先请用户同意。
+    /// 还没开始下、已经装好的，换线路只是改个选择。
+    var switchRestarts: Bool {
+        switch state {
+        case .downloading, .retrying, .failed: return true
+        case .idle: return progress != nil
+        case .installing: return false
+        }
     }
 
     /// 服务器清单里的地址（以后换 CDN 不用发新版），拉不到清单时用 App 里带的。
@@ -259,13 +267,17 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// （有续传数据走续传，没有就从头下，大陆线路会先拉清单）。点了下载马上切走时，清单在后台才回来，任务是在后台建的，
     /// 系统可能等连上 Wi-Fi 才开始下（0.98 复审 #154 小问题 2）。
     /// 不只看那一刻的字节数（App 挂起期间计数不一定跟上，夜里已经下完的任务可能读到 0）：等几秒，让积压的回调送到；
-    /// 这 3 秒里一个字节都没多、任务还在跑，才算卡住（#159 复审 2）。不再要求服务器没回应：下到一半被系统停下的
+    /// 这 3 秒里一个字节都没多、任务还在跑，才算卡住（#159 复审 2）；排完以后 App 又进过后台的那次不算。不再要求服务器没回应：下到一半被系统停下的
     /// （比如从 Wi-Fi 换到蜂窝网）也重建，代价是一次续传（#159 收尾 3）。
     func resumeInForegroundIfStalled() {
         guard launchedInBackground, let task, case .downloading = state else { return }
         let before = task.countOfBytesReceived
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self, self.launchedInBackground, self.task === task, case .downloading = self.state,
+        let entries = backgroundEntries
+        DispatchQueue.main.asyncAfter(deadline: .now() + GrammarResume.stallCheckDelay) { [weak self] in
+            // 排完马上又切走、挂起过才执行的那次不算：积压的回调可能还没送到，下次回到前台会重新排（0.98_1 之后小问题 b）。
+            // 按进后台的次数比，不按过了几秒：挂起不久就回来、主线程忙得慢了一点都不会判错（0.99 复审 N4）。
+            guard let self, GrammarResume.stallCheckValid(scheduledEntries: entries, currentEntries: self.backgroundEntries),
+                  self.launchedInBackground, self.task === task, case .downloading = self.state,
                   task.state == .running, task.countOfBytesReceived == before,
                   UIApplication.shared.applicationState != .background else { return }
             // 不走人点的 download()：自动重试次数、404 重试标记、错误提示都照旧（#159 复审 C）。
@@ -284,8 +296,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     // MARK: 下载
 
-    /// 下载、继续下载、重试、更新：人点的，重试次数清零。
+    /// 下载、继续下载、重试、更新：人点的，重试次数清零。没同意隐私政策时不下（bug #56）：卡片上的按钮先弹「先同意」，这里兜底。
     func download() {
+        guard PrivacyConsent.isAgreed else { return }
         switch state {
         case .downloading, .installing: return
         default: break
@@ -302,6 +315,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     /// 有续传数据就接着下，没有（或续传数据坏了）就从头下。line：404 重试时沿用失败那个任务的线路（PR #154 复核 4）。
     private func start(line forcedLine: GrammarLine? = nil) {
+        // 下到一半撤回了同意：自动重试、回前台重建、换线路都不再连网，停在暂停的样子，同意后点「继续下载」接着下（bug #56）。
+        guard PrivacyConsent.isAgreed else {
+            pause()
+            return
+        }
         state = .downloading
         startToken += 1
         let line = forcedLine ?? progress?.line ?? self.line
@@ -378,6 +396,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
         task.resume()
     }
 
+    /// 撤回隐私政策同意、选了「仅使用基础功能」时调（bug #56）：正在下就暂停，留着已经下的部分。
+    func pauseIfDownloading() {
+        if case .downloading = state { pause() }
+    }
+
     /// 暂停：留着已经下的部分，下次接着下。重试等着的时候点暂停，就不再自动试。
     func pause() {
         let current = task
@@ -435,7 +458,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         } catch {
             // 下完了，续传数据对应的临时文件已经没了，留着只会白耗一次重试（#159 复审 4）。
             resumeData = nil
-            fail(error.localizedDescription)
+            failSaving(error)
             return
         }
         // 开始下载时记下的 sha256 和版本、现在清单里的，对上哪个都收下（GrammarProgress.verdict，
@@ -457,6 +480,14 @@ final class GrammarDownloader: NSObject, ObservableObject {
         }
     }
 
+    /// 下完的文件挪不过去（空间不够等）：说明按 App 里选的语言写，带错误码。
+    private func failSaving(_ error: Error) {
+        let code = errorCode(error)
+        fail(L("没能保存下载的文件（错误 \(code)）。检查一下手机剩余空间，再重试。",
+               "Couldn't save the downloaded file (error \(code)). Check your free storage and retry.",
+               "ダウンロードしたファイルを保存できませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。"))
+    }
+
     private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, line: GrammarLine, version: String?) {
         let fm = FileManager.default
         guard valid, shaOK else {
@@ -473,7 +504,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             try fm.moveItem(at: staging, to: target)
         } catch {
             resumeData = nil
-            fail(error.localizedDescription)
+            failSaving(error)
             return
         }
         // 能重新下载，不进 iCloud 备份。
@@ -503,6 +534,23 @@ final class GrammarDownloader: NSObject, ObservableObject {
     private func fail(_ message: String) {
         task = nil
         state = .failed(message)
+    }
+
+    /// 暂停那一刻服务器回了 404 这类（GrammarResume.isHTTPFailure）、人也没再点继续：清掉进度和续传数据、报 HTTP 失败
+    /// （人已经暂停了，不自动重下），不停在一个续不上的「已暂停」。暂停以后又点了继续的，新任务自己会碰到、照常处理。返回处理了没有。
+    private func failPausedIfHTTPFailure(_ status: Int?) -> Bool {
+        guard GrammarResume.isHTTPFailure(status: status), let status, task == nil, state == .idle else { return false }
+        resumeData = nil
+        setProgress(nil)
+        fail(Self.httpFailure(status))
+        return true
+    }
+
+    /// 服务器回了 200、206 以外的状态。
+    static func httpFailure(_ status: Int) -> String {
+        L("下载失败（HTTP \(status)）。可以重试，或者换一条线路。",
+          "Download failed (HTTP \(status)). Retry or switch to the other source.",
+          "ダウンロードに失敗しました（HTTP \(status)）。再試行するか、別のダウンロード元に切り替えてください。")
     }
 
     /// 线路名（小字、失败原因里用）。
@@ -564,7 +612,10 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             // 我们自己取消掉的任务晚到的回调（等清单的时候 task 是 nil）：换线路、被顶替的不算；暂停的那一刻刚好下完的（200/206）
             // 照样收下，重新开始的那个任务不要了（#159 复审 1）。
             if let cancelled = cancelledTasks.removeValue(forKey: downloadTask.taskIdentifier) {
-                let ok = (downloadTask.response as? HTTPURLResponse).map { [200, 206].contains($0.statusCode) } ?? false
+                let status = (downloadTask.response as? HTTPURLResponse)?.statusCode
+                let ok = status.map { [200, 206].contains($0) } ?? false
+                // 暂停那一刻刚好回了 404 这类：和没暂停时 HTTP 失败一样（0.98_1 之后小问题 g）。
+                if cancelled.reason == .pause, failPausedIfHTTPFailure(status) { return }
                 guard cancelled.reason == .pause, ok else { return }
                 if let other = task, other !== downloadTask {
                     cancelledTasks[other.taskIdentifier] = (.discard, nil)
@@ -598,9 +649,7 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
                     start(line: line)
                     return
                 }
-                fail(L("下载失败（HTTP \(response.statusCode)）。可以重试，或者换一条线路。",
-                       "Download failed (HTTP \(response.statusCode)). Retry or switch to the other source.",
-                       "ダウンロードに失敗しました（HTTP \(response.statusCode)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                fail(Self.httpFailure(response.statusCode))
                 return
             }
             finish(with: location, line: line)
@@ -620,13 +669,14 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
                 // 内存里）：看任务的线路是不是现在进度的线路。不是的（换了线路 App 马上被收回）交回的是旧线路的数据，不收
                 // （#159 再看 3）；是的（被划掉、系统取消、被收回期间超时断线、暂停回调没回来 App 就被收回）按
                 // settleResumeData 的规则收（#159 三看 2，收尾 1）。
+                // 暂停时响应头已经到了、是 404 这类，正文还没到就被取消（0.99 复审 N1）：和下完了的那种一样报失败。
+                if reason == .pause, failPausedIfHTTPFailure((task.response as? HTTPURLResponse)?.statusCode) { return }
                 if self.task == nil, state == .idle, let progress {
-                    let cancelled = (error as? URLError)?.code == .cancelled
                     if reason == .pause {
                         if let data { resumeData = data }
-                    } else if task.taskDescription == progress.line.rawValue {
-                        settleResumeData(data, started: task.response != nil,
-                                         keepUnstarted: cancelled || Self.isNetworkError(error))
+                    } else if GrammarResume.taskMatches(task.taskDescription, line: progress.line) {
+                        // 没记线路的（0.97 建的）和接管时一样当成这条线路的（0.98_1 之后小问题 d）。
+                        settleResumeData(data, started: task.response != nil, keepUnstarted: GrammarResume.keepsUnstarted(after: error))
                     }
                 }
                 return
@@ -644,10 +694,10 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             }
             // 出错了：续传数据按 settleResumeData 的规则，等一会儿自动再试（断网的接着续；拿续传数据建的任务还没回应就出了
             // 别的错，续传数据已经清掉，这次从头下，也算一次自动重试，#159 三看 1）。
-            let network = Self.isNetworkError(error)
+            let network = GrammarResume.isNetworkError(error)
             settleResumeData(data, started: started, keepUnstarted: network)
             let line = progress?.line ?? self.line
-            if retries < Self.maxRetries, error is URLError || (fromResume && !started) {
+            if GrammarResume.shouldRetry(after: error, retries: retries, maxRetries: Self.maxRetries, fromResume: fromResume, started: started) {
                 retries += 1
                 let delay = pow(2, Double(retries))
                 let attempt = retries
@@ -662,12 +712,13 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
             }
             let name = line == .global ? L("非中国大陆线路（GitHub）", "the outside-Mainland source (GitHub)", "中国本土以外のダウンロード元（GitHub）")
                                        : L("中国大陆线路（飞地服务器）", "the Mainland China source (Enclave server)", "中国本土のダウンロード元（Enclave サーバー）")
-            // 不是断网类的错：照错误本身说，不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。
+            // 不是断网类的错：不说「试了 3 次还是连不上」（可能一次都没重试，网也是好的，#159 三看）。说明按 App 里选的
+            // 语言写，只带错误码，不放系统给的说明（跟系统语言，日文界面会夹中文）。
             guard network else {
-                let detail = error.localizedDescription
-                fail(L("下载出错了（\(detail)）。可以重试，或者换一条线路。",
-                       "Download failed (\(detail)). Retry or switch to the other source.",
-                       "ダウンロードに失敗しました（\(detail)）。再試行するか、別のダウンロード元に切り替えてください。"))
+                let code = errorCode(error)
+                fail(L("下载出错了（错误 \(code)）。可以重试，或者换一条线路。",
+                       "Download failed (error \(code)). Retry or switch to the other source.",
+                       "ダウンロードに失敗しました（エラー \(code)）。再試行するか、別のダウンロード元に切り替えてください。"))
                 return
             }
             fail(L("试了 \(Self.maxRetries) 次还是连不上\(name)。检查网络后重试，或者换一条线路。",

@@ -109,7 +109,6 @@ enum KeyLayout {
         /// 只用英文时底栏已经有逗号键，不放。
         var quickPunct: QuickPunctSide?
         /// iPad 全宽键盘（PK1、PK2、PK9）：26 键和数字符号页按 iPad 原生排（KeyLayout+Pad）。
-        /// 9 键开着回答卡时是压扁的那份（PK15）。
         var pad: PadMetrics?
         /// iPad 全宽 9 键：九键在左边（PK4），默认右边（PK3）。
         var nineOnLeft = false

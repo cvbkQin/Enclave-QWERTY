@@ -668,6 +668,12 @@ struct ConfigEditor: View {
                     } label: {
                         Text(L("删除这个配置", "Delete this setup", "この設定を削除")).frame(maxWidth: .infinity)
                     }
+                    // 挂在按钮上：iOS 26 的确认框是指着来源的小气泡（iPad，和 iPhone 上从下面弹出的编辑页里都是），
+                    // 挂在整页上会弹到顶上、指着顶上的卡片或 API Key 那一行（PR #165 复查）。
+                    .confirmationDialog(L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
+                        Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
+                    }
                 }
             }
         }
@@ -708,10 +714,6 @@ struct ConfigEditor: View {
             }
         } message: {
             Text(L("同意后才能测试接口和使用 AI。拼音输入不受影响。", "Agree first to test the API and use AI. Pinyin input still works.", "同意すると API のテストと AI が使えます。ピンイン入力はそのまま使えます。"))
-        }
-        .confirmationDialog(L("删除「\(name)」？", "Delete “\(name)”?", "「\(name)」を削除しますか？"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("删除", "Delete", "削除"), role: .destructive) { deleteExisting() }
-            Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
         }
         // 开着 Key 同步：其他设备上的方案和 Key 也会删（B11，02 复审第二轮）。
         .alert(SyncedDeleteText.title(name), isPresented: $confirmSyncedDelete) {
@@ -778,7 +780,7 @@ struct ConfigEditor: View {
     private var keyStorageNote: String {
         Keychain.syncsToICloud
             ? L("API Key 存在 iCloud 钥匙串里，端到端加密。", " The API key is stored in iCloud Keychain, end-to-end encrypted.", "API キーは iCloud キーチェーンに保存され、エンドツーエンドで暗号化されます。")
-            : L("API Key 只存在本机钥匙串里。", " The API key stays in this iPhone's keychain.", "API キーはこの iPhone のキーチェーンにだけ保存されます。")
+            : L("API Key 只存在本机钥匙串里。", " The API key stays in this \(DeviceName.current)'s keychain.", "API キーはこの \(DeviceName.current) のキーチェーンにだけ保存されます。")
     }
 
     /// 地址或模型改了：连接结果作废，联网结果换成这一组记下的（没测过就是未测试）。

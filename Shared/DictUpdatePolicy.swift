@@ -8,15 +8,32 @@ enum DictUpdatePolicy {
     /// 检查失败（没网、服务器出错）不算一次检查，过 1 天再试。
     static let retryAfterFailure: TimeInterval = 86400
 
-    /// 该不该自动查一次：开关开着；上次成功检查满 7 天（从没查过也算）；上次失败的话要过 1 天。
-    static func isDue(now: Date, lastCheck: Date?, lastFailure: Date?, enabled: Bool) -> Bool {
-        guard enabled else { return false }
+    /// 该不该自动查一次：同意了隐私政策；开关开着；上次成功检查满 7 天（从没查过也算）；上次失败的话要过 1 天。
+    /// 同意前（第一次打开还没点「同意并继续」、选了「仅使用基础功能」、撤回了同意）不自动查：自动查会连 enclavekb.cn
+    /// 拉词库清单，大陆检测会判为未经同意收集（bug #56）。用户自己打开热门词库页、点「检查更新」照旧能拉。
+    static func isDue(now: Date, lastCheck: Date?, lastFailure: Date?, enabled: Bool, agreed: Bool) -> Bool {
+        guard enabled, agreed else { return false }
         if let lastFailure, now.timeIntervalSince(lastFailure) < retryAfterFailure,
            lastCheck.map({ lastFailure.isAfter($0) }) ?? true {
             return false
         }
         guard let lastCheck else { return true }
         return now.timeIntervalSince(lastCheck) >= interval
+    }
+
+    /// 自动更新下到一半，下一个词库之前看一次（0.99 审查 B1）。
+    enum Step: Equatable {
+        case go
+        /// 撤回了隐私同意：停下，不再连网，不算失败（不记失败、不显示「没连上服务器」）。
+        case stopWithoutConsent
+        /// 被取消了（后台刷新时间到了）：停下，算失败，1 天后再试。
+        case cancelled
+    }
+
+    /// 先看同意：撤回同意时 DictAutoUpdate.privacyChanged 也会取消正在跑的那次，两样都对时按撤回同意算。
+    static func step(agreed: Bool, cancelled: Bool) -> Step {
+        if !agreed { return .stopWithoutConsent }
+        return cancelled ? .cancelled : .go
     }
 
     /// 服务器上的这一份是不是新的：两边都有 sha256 就看 sha256 变没变；老记录没有 sha256 的按版本字符串比。
@@ -140,4 +157,75 @@ struct GrammarProgress: Codable, Equatable {
     }
 
     private var startSHA: String? { recorded ? sha256 : nil }
+}
+
+/// 整句模型续传数据、自动重试、接管任务的规则（GrammarDownloader 用）。#159 几轮来回改的都是这些，挪到这里补单测
+/// （Tests/DictUpdatePolicyTests.swift），以后改不会回退（0.98_1 之后小问题 f）。
+enum GrammarResume {
+    /// 任务结束时续传数据怎么办。
+    enum Settle: Equatable {
+        /// 存这次交回的。
+        case store
+        /// 清掉，下一次从头下。
+        case clear
+        /// 留着原来的。
+        case keep
+    }
+
+    /// 任务结束时怎么处理续传数据（#159 三看定的规则，不管 iOS 实际怎么表现都安全）：
+    /// - 交回了数据：存它。
+    /// - 没交回、任务收到过服务器回应：旧的续传数据 D1 已经被它用掉，清掉。
+    /// - 没交回、还没收到回应：keepUnstarted 时（取消的：我们自己暂停、前台重建、被系统取消；断网类错误）留着 D1，
+    ///   接着能从 45% 续；别的错误（包括不是 URLError 的）清掉 D1，下一次从头下。D1 坏了（临时文件被系统清掉、
+    ///   数据解不开）时，拿它建的任务一开始就出这种错，最多白试一次就自己恢复，不会一直拿同一份坏数据失败。
+    static func settle(hasData: Bool, started: Bool, keepUnstarted: Bool) -> Settle {
+        if hasData { return .store }
+        return started || !keepUnstarted ? .clear : .keep
+    }
+
+    /// 出了这个错、还没收到回应时，旧的续传数据留不留：取消的和断网类的留。
+    static func keepsUnstarted(after error: Error) -> Bool {
+        (error as? URLError)?.code == .cancelled || isNetworkError(error)
+    }
+
+    /// 断网类错误：换个时间、换个网络就可能好，不说明续传数据坏了。
+    /// 后台下载服务重启（-997）、酒店机场 Wi-Fi 的登录页（证书不对）、临时拿不到资源也算：续传数据没坏，不该清掉从 0 重下；
+    /// 续传数据真坏了时报的是文件类错误，不会被这几种误留（#159 收尾 2）。
+    static func isNetworkError(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+                .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed, .callIsActive,
+                .backgroundSessionWasDisconnected, .secureConnectionFailed, .serverCertificateHasBadDate,
+                .serverCertificateUntrusted, .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+                .cannotLoadFromNetwork, .resourceUnavailable].contains(code)
+    }
+
+    /// 出错以后要不要自动再试：没试满 maxRetries 次，而且是网络类的错（URLError），或者是拿续传数据建的任务还没收到回应
+    /// 就出了别的错（续传数据已经清掉，这次从头下，#159 三看 1）。
+    static func shouldRetry(after error: Error, retries: Int, maxRetries: Int, fromResume: Bool, started: Bool) -> Bool {
+        retries < maxRetries && (error is URLError || (fromResume && !started))
+    }
+
+    /// 任务是不是这条线路的（taskDescription 记着线路）。没记的是 0.97 建的，当成是：重开时报上来的续传数据照收，
+    /// 接管也照接管，两处用同一个判断（#159 收尾 4，0.98_1 之后小问题 d）。
+    static func taskMatches(_ description: String?, line: GrammarLine) -> Bool {
+        description.map { $0 == line.rawValue } ?? true
+    }
+
+    /// 回到前台后等几秒再看任务卡没卡住（让挂起期间积压的回调送到，#159 复审 2）。中途又进过后台的那次不算
+    /// （GrammarDownloader 按进后台的次数比，0.98_1 之后小问题 b、0.99 复审 N4）。
+    static let stallCheckDelay: TimeInterval = 3
+
+    /// 排好的卡住检查还算不算：排的时候和执行的时候，App 进后台的次数一样才算（中途又切走、挂起过的那次不算，
+    /// 下次回到前台会重新排；不按过了几秒，挂起不久就回来、主线程忙得慢了一点都不会判错，0.99 复审 N4、#270 复审 P6）。
+    static func stallCheckValid(scheduledEntries: Int, currentEntries: Int) -> Bool {
+        scheduledEntries == currentEntries
+    }
+
+    /// 暂停那一刻服务器回的是不是 200、206 以外的状态（404 这类）：是的话按 HTTP 失败报，不停在续不上的「已暂停」
+    /// （下完了走 didFinishDownloadingTo，0.98_1 之后小问题 g；响应头到了、正文还没到就被取消的走 didCompleteWithError，0.99 复审 N1）。
+    /// 只算 400 以上：还没收到回应的（nil）、跳转（global 线路开头有 302，暂停时 task.response 可能还是它）不算（#270 复审 P7）。
+    static func isHTTPFailure(status: Int?) -> Bool {
+        status.map { $0 >= 400 } ?? false
+    }
 }

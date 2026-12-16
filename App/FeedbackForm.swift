@@ -135,43 +135,112 @@ struct FeedbackForm {
 }
 
 /// 表单页（FB3–FB8）。entries：内测版从「诊断与反馈」进来时可以附上的诊断记录（从某条记录进来时只有那一条）。
+/// draft：填的内容放哪。设置里的「意见反馈」传 FeedbackDraft.settings、诊断与反馈里的传 FeedbackDraft.diagnostics：
+/// iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），写了一半的不丢（0.99 三审 N17、复审 Q2）；不传时跟着这一页。
 struct FeedbackFormView: View {
     var entries: [CrashLog.Entry]
+    var draft: FeedbackDraft?
+    /// 从哪个入口进来的（内测版「反馈问题」是 all，「反馈这一条」是那条记录的 id；设置里的意见反馈是空的）。
+    var entry: String
+    @StateObject private var ownDraft = FeedbackDraft()
 
-    init(entries: [CrashLog.Entry] = []) {
+    init(entries: [CrashLog.Entry] = [], draft: FeedbackDraft? = nil, entry: String = "") {
         self.entries = entries
+        self.draft = draft
+        self.entry = entry
     }
+
+    var body: some View {
+        FeedbackFormPage(entries: entries, draft: draft ?? ownDraft, entry: entry)
+    }
+}
+
+/// 填了什么、提交到哪一步。放在视图外面，见 FeedbackFormView。
+@MainActor
+final class FeedbackDraft: ObservableObject {
+    /// 设置里的「意见反馈」那一页用的：页面关了（settingsPath 里没有 .feedback 了）才清掉，下次进来和原来一样是空的。
+    static let settings = FeedbackDraft()
+    /// 内测版「诊断与反馈」里的「反馈问题」「反馈这一条」用的：离开诊断与反馈（settingsPath 里没有 .diagnostics 了）才清。
+    /// 这两个入口推进去的表单不在 settingsPath 里，iPad 改窗口宽度时会关掉，再点进来写的还在（0.99 复审 Q2）。
+    static let diagnostics = FeedbackDraft()
+
+    @Published var category: FeedbackAPI.Category = .bug
+    @Published var message = ""
+    @Published var contact = ""
+    /// 附上诊断记录：默认关（合规要求），注明不含输入文字。
+    @Published var attachDiagnostics = false
+    /// 截图（选填，最多 3 张）：缩略图和压好的 JPEG。从相册选（PhotosPicker，不要相册权限）。
+    @Published var screenshots: [FeedbackScreenshot] = []
+    @Published var sending = false
+    @Published var failure: FeedbackAPI.Failure?
+    @Published var sent = false
+    @Published var sentWithContact = false
+    /// 中国大陆店面：收件邮箱在境外（Google），按个人信息保护法第 39 条要单独同意。每次提交都要勾，不和隐私政策同意合在一起。
+    @Published var agreesOverseas = false
+
+    /// 每清一次加一：提交到一半关了页面，提交完的结果不写进下一次打开的表单。
+    private(set) var round = 0
+    /// 这份草稿是从哪个入口写的（内测版「反馈问题」是 all，「反馈这一条」是那条记录的 id；设置里的意见反馈是空的）。
+    private var entry = ""
+
+    /// 打开表单：换了入口就清掉重来（0.99 复审 S9）。原来「反馈问题」和每条记录的「反馈这一条」共用一份，
+    /// 在记录 A 写了一半返回、打开记录 B 的「反馈这一条」，预填着 A 的说明、截图和已打开的「附上诊断记录」开关（合规要求默认关）。
+    /// 记入口，不记带了哪些记录：「反馈问题」带的是全部记录，新到一条、旧的过期，同一个入口写了一半的不能清（0.99 复审 #276 U10）。
+    func use(for entry: String) {
+        guard entry != self.entry else { return }
+        clear()
+        self.entry = entry
+    }
+
+    /// 发出去了、表单已经不在眼前（回到诊断与反馈、记录详情那一页）：清掉，下次进来是空表单，不是「收到了」。
+    /// 设置里的意见反馈在 settingsPath 里，关了页面由 AppRouter 清。
+    func clearIfSent() {
+        if sent { clear() }
+    }
+
+    /// 清回刚打开的样子；已经是空的就不动（不发多余的更新）。
+    func clear() {
+        round += 1
+        guard category != .bug || !message.isEmpty || !contact.isEmpty || attachDiagnostics || !screenshots.isEmpty
+                || sending || failure != nil || sent || sentWithContact || agreesOverseas else { return }
+        category = .bug
+        message = ""
+        contact = ""
+        attachDiagnostics = false
+        screenshots = []
+        sending = false
+        failure = nil
+        sent = false
+        sentWithContact = false
+        agreesOverseas = false
+    }
+}
+
+private struct FeedbackFormPage: View {
+    var entries: [CrashLog.Entry]
+    @ObservedObject var draft: FeedbackDraft
+    var entry: String
 
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var category: FeedbackAPI.Category = .bug
-    @State private var message = ""
-    @State private var contact = ""
-    /// 附上诊断记录：默认关（合规要求），注明不含输入文字。
-    @State private var attachDiagnostics = false
-    /// 截图（选填，最多 3 张）：缩略图和压好的 JPEG。从相册选（PhotosPicker，不要相册权限）。
-    @State private var screenshots: [Screenshot] = []
     @State private var picked: [PhotosPickerItem] = []
-    @State private var sending = false
-    @State private var failure: FeedbackAPI.Failure?
-    @State private var sent = false
-    @State private var sentWithContact = false
     @State private var showsPolicy = false
-    /// 中国大陆店面：收件邮箱在境外（Google），按个人信息保护法第 39 条要单独同意。每次提交都要勾，不和隐私政策同意合在一起。
-    @State private var agreesOverseas = false
     private var needsOverseasConsent: Bool { Storefront.isMainlandChina }
-    private var canSubmit: Bool { !trimmed.isEmpty && !sending && (!needsOverseasConsent || agreesOverseas) }
+    private var canSubmit: Bool { !trimmed.isEmpty && !draft.sending && (!needsOverseasConsent || draft.agreesOverseas) }
     @FocusState private var focused: Bool
 
-    private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmed: String { draft.message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         Group {
-            if sent { sentPage } else { form }
+            if draft.sent { sentPage } else { form }
         }
         .navigationTitle(L("反馈问题", "Send Feedback", "フィードバック"))
         .navigationBarTitleDisplayMode(.inline)
+        // 不在这里 onDisappear 时清发出去的草稿：切一下标签、iPad 改窗口宽度也会 onDisappear，「收到了」变回空表单，
+        // 用户以为没发出去再发一次（0.99 复审 S6）。设置里的由 settingsPath 清，诊断与反馈的回到上一页时清（clearIfSent）。
+        .onAppear { draft.use(for: entry) }
         .sheet(isPresented: $showsPolicy) { NavigationStack { PrivacyPolicyView() } }
     }
 
@@ -180,7 +249,7 @@ struct FeedbackFormView: View {
     private var form: some View {
         List {
             Section {
-                Picker(L("类型", "Type", "種類"), selection: $category) {
+                Picker(L("类型", "Type", "種類"), selection: $draft.category) {
                     Text(L("遇到问题", "Problem", "問題")).tag(FeedbackAPI.Category.bug)
                     Text(L("功能建议", "Suggestion", "要望")).tag(FeedbackAPI.Category.suggestion)
                 }
@@ -190,51 +259,51 @@ struct FeedbackFormView: View {
             }
             Section {
                 ZStack(alignment: .topLeading) {
-                    if message.isEmpty {
+                    if draft.message.isEmpty {
                         Text(placeholder).foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5)
                             .allowsHitTesting(false)
                     }
-                    TextEditor(text: $message)
+                    TextEditor(text: $draft.message)
                         .focused($focused)
                         .submitLabel(.return)
                         .frame(minHeight: 140)
                         .scrollContentBackground(.hidden)
-                        .onChange(of: message) { text in
-                            if text.count > FeedbackAPI.maxMessage { message = String(text.prefix(FeedbackAPI.maxMessage)) }
+                        .onChange(of: draft.message) { text in
+                            if text.count > FeedbackAPI.maxMessage { draft.message = String(text.prefix(FeedbackAPI.maxMessage)) }
                         }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    Text(verbatim: "\(message.count) / \(FeedbackAPI.maxMessage)").font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "\(draft.message.count) / \(FeedbackAPI.maxMessage)").font(.caption).foregroundStyle(.secondary)
                 }
             } header: {
                 Text(L("说明", "Description", "内容"))
             }
-            .disabled(sending)
+            .disabled(draft.sending)
             Section {
                 screenshotRow
             } header: {
                 Text(L("截图（选填，最多 3 张）", "Screenshots (optional, up to 3)", "スクリーンショット（任意、3 枚まで）"))
             }
-            .disabled(sending)
+            .disabled(draft.sending)
             Section {
                 HStack(spacing: 12) {
                     Text(L("联系方式", "Contact", "連絡先"))
-                    TextField(L("邮箱或微信，选填", "Email or WeChat, optional", "メールまたは WeChat（任意）"), text: $contact)
+                    TextField(L("邮箱或微信，选填", "Email or WeChat, optional", "メールまたは WeChat（任意）"), text: $draft.contact)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .onChange(of: contact) { if $0.count > 200 { contact = String($0.prefix(200)) } }
+                        .onChange(of: draft.contact) { if $0.count > 200 { draft.contact = String($0.prefix(200)) } }
                 }
             } footer: {
                 Text(L("选填。想要回复就留一个；不留也能提交。", "Optional. Leave one if you'd like a reply; you can send without it.", "任意。返信が必要なら入力してください。なくても送信できます。"))
             }
-            .disabled(sending)
+            .disabled(draft.sending)
             Section {
                 LabeledContent(L("版本", "Version", "バージョン"), value: versionText)
                 LabeledContent(L("机型", "Device", "機種"), value: "\(FeedbackInfo.device) · \(FeedbackInfo.os)")
                 LabeledContent(L("键盘", "Keyboard", "キーボード"), value: store.settings.keyboardLayout.shortTitle)
                 LabeledContent(L("润色 / 问答", "Polish / Answers", "整える / 回答"), value: FeedbackForm.providers(store.settings))
                 if !entries.isEmpty {
-                    Toggle(isOn: $attachDiagnostics) {
+                    Toggle(isOn: $draft.attachDiagnostics) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("附上最近的诊断记录", "Attach recent diagnostics", "最近の診断記録を添付"))
                             Text(L("\(entries.count) 条 · 闪退和卡顿记录，不含你输入的文字", "\(entries.count) · crash and hang records, nothing you typed", "\(entries.count) 件 · クラッシュとフリーズの記録、入力した文字は含みません"))
@@ -242,7 +311,7 @@ struct FeedbackFormView: View {
                         }
                     }
                     .tint(DashColor.ok)
-                    .disabled(sending)
+                    .disabled(draft.sending)
                 }
             } header: {
                 Text(L("会一起发送", "Sent along", "一緒に送信"))
@@ -253,12 +322,12 @@ struct FeedbackFormView: View {
             }
             Section {
                 if needsOverseasConsent { overseasConsent }
-                if let failure { failureBanner(failure) }
+                if let failure = draft.failure { failureBanner(failure) }
                 Button { Task { await submit() } } label: {
                     HStack(spacing: 8) {
-                        if sending { ProgressView().tint(.white) }
-                        Text(sending ? L("正在提交…", "Sending…", "送信中…")
-                             : failure != nil ? L("重新提交", "Send Again", "もう一度送信") : L("提交", "Send", "送信"))
+                        if draft.sending { ProgressView().tint(.white) }
+                        Text(draft.sending ? L("正在提交…", "Sending…", "送信中…")
+                             : draft.failure != nil ? L("重新提交", "Send Again", "もう一度送信") : L("提交", "Send", "送信"))
                     }
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
@@ -267,7 +336,7 @@ struct FeedbackFormView: View {
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(
                         LinearGradient(colors: [Color(hex: 0x7B6BFA), Color(hex: 0x5B4BE8), Color(hex: 0x4A3BD6)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .opacity(canSubmit || sending ? 1 : 0.5)
+                    .opacity(canSubmit || draft.sending ? 1 : 0.5)
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSubmit)
@@ -286,18 +355,18 @@ struct FeedbackFormView: View {
                 .padding(.top, 8)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: failure)
+        .animation(.easeInOut(duration: 0.2), value: draft.failure)
     }
 
     private var screenshotRow: some View {
         HStack(spacing: 12) {
-            ForEach(screenshots) { shot in
+            ForEach(draft.screenshots) { shot in
                 Image(uiImage: shot.thumbnail)
                     .resizable().scaledToFill()
                     .frame(width: 60, height: 60)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(alignment: .topTrailing) {
-                        Button { screenshots.removeAll { $0.id == shot.id } } label: {
+                        Button { draft.screenshots.removeAll { $0.id == shot.id } } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 20))
                                 .symbolRenderingMode(.palette)
@@ -308,8 +377,8 @@ struct FeedbackFormView: View {
                         .accessibilityLabel(L("删除截图", "Remove screenshot", "スクリーンショットを削除"))
                     }
             }
-            if screenshots.count < FeedbackAPI.maxImages {
-                PhotosPicker(selection: $picked, maxSelectionCount: FeedbackAPI.maxImages - screenshots.count,
+            if draft.screenshots.count < FeedbackAPI.maxImages {
+                PhotosPicker(selection: $picked, maxSelectionCount: FeedbackAPI.maxImages - draft.screenshots.count,
                              matching: .images) {
                     VStack(spacing: 2) {
                         Image(systemName: "plus").font(.system(size: 16, weight: .medium))
@@ -328,13 +397,15 @@ struct FeedbackFormView: View {
         .onChange(of: picked) { items in
             guard !items.isEmpty else { return }
             picked = []
+            let round = draft.round
             Task {
                 for item in items {
-                    guard screenshots.count < FeedbackAPI.maxImages,
+                    guard draft.screenshots.count < FeedbackAPI.maxImages,
                           let data = try? await item.loadTransferable(type: Data.self),
                           let image = UIImage(data: data),
                           let jpeg = FeedbackAPI.compress(image) else { continue }
-                    screenshots.append(Screenshot(thumbnail: image.preparingThumbnail(of: CGSize(width: 180, height: 180)) ?? image, jpeg: jpeg))
+                    guard draft.round == round else { return }
+                    draft.screenshots.append(FeedbackScreenshot(thumbnail: image.preparingThumbnail(of: CGSize(width: 180, height: 180)) ?? image, jpeg: jpeg))
                 }
             }
         }
@@ -342,11 +413,11 @@ struct FeedbackFormView: View {
 
     /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。
     private var overseasConsent: some View {
-        Button { agreesOverseas.toggle() } label: {
+        Button { draft.agreesOverseas.toggle() } label: {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: agreesOverseas ? "checkmark.square.fill" : "square")
+                Image(systemName: draft.agreesOverseas ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20))
-                    .foregroundStyle(agreesOverseas ? GuideColor.purple : Color.secondary)
+                    .foregroundStyle(draft.agreesOverseas ? GuideColor.purple : Color.secondary)
                 Text(L("我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。",
                        "I agree that this feedback is sent outside mainland China, to the developer's Google mailbox (Google LLC, USA).",
                        "上記のフィードバックが中国本土の外へ送られ、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。"))
@@ -359,14 +430,14 @@ struct FeedbackFormView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(sending)
-        .accessibilityAddTraits(agreesOverseas ? .isSelected : [])
+        .disabled(draft.sending)
+        .accessibilityAddTraits(draft.agreesOverseas ? .isSelected : [])
         .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 12, trailing: 4))
         .listRowBackground(Color.clear)
     }
 
     private var placeholder: String {
-        category == .bug
+        draft.category == .bug
             ? L("说说遇到了什么：在哪个 App 里、做了什么、出了什么问题", "What happened: which app, what you did, what went wrong", "どの App で、何をして、何が起きたか")
             : L("说说你希望飞地输入法多一个什么功能，用在什么时候", "What would you like Enclave to do, and when would you use it", "Enclave にどんな機能があるとよいか、どんなときに使うか")
     }
@@ -413,26 +484,29 @@ struct FeedbackFormView: View {
     private func submit() async {
         guard canSubmit else { return }
         focused = false
-        sending = true
-        failure = nil
-        let diagnostics: Any? = attachDiagnostics
+        draft.sending = true
+        draft.failure = nil
+        let diagnostics: Any? = draft.attachDiagnostics
             ? FeedbackInfo.attachment(entries: entries).flatMap { try? JSONSerialization.jsonObject(with: $0) }.map { ["records": $0] }
             : nil
+        let round = draft.round
         do {
-            try await FeedbackAPI.submit(category: category, message: trimmed,
-                                         contact: contact.trimmingCharacters(in: .whitespacesAndNewlines),
-                                         images: screenshots.map(\.jpeg), diagnostics: diagnostics)
-            sentWithContact = !contact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            message = ""
-            contact = ""
-            screenshots = []
-            attachDiagnostics = false
-            agreesOverseas = false
-            sent = true
+            try await FeedbackAPI.submit(category: draft.category, message: trimmed,
+                                         contact: draft.contact.trimmingCharacters(in: .whitespacesAndNewlines),
+                                         images: draft.screenshots.map(\.jpeg), diagnostics: diagnostics)
+            guard draft.round == round else { return }
+            draft.sentWithContact = !draft.contact.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            draft.message = ""
+            draft.contact = ""
+            draft.screenshots = []
+            draft.attachDiagnostics = false
+            draft.agreesOverseas = false
+            draft.sent = true
         } catch {
-            failure = error as? FeedbackAPI.Failure ?? .network
+            guard draft.round == round else { return }
+            draft.failure = error as? FeedbackAPI.Failure ?? .network
         }
-        sending = false
+        draft.sending = false
     }
 
     // MARK: 成功（FB6）
@@ -447,7 +521,7 @@ struct FeedbackFormView: View {
                 .background(Circle().fill(DashColor.ok.opacity(0.14)))
             Text(L("收到了，谢谢", "Got it, thank you", "受け取りました。ありがとうございます"))
                 .font(.title2.bold())
-            Text(sentWithContact
+            Text(draft.sentWithContact
                  ? L("我们会认真看每一条。你留了联系方式，有进展会联系你。", "We read every one. You left a contact, so we'll reach out when there's news.", "すべて目を通します。連絡先をいただいたので、進展があればご連絡します。")
                  : L("我们会认真看每一条。", "We read every one.", "すべて目を通します。"))
                 .font(.subheadline)
@@ -466,13 +540,14 @@ struct FeedbackFormView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
+        .padListBar()
         .frame(maxWidth: .infinity)
         .background(Color(.systemGroupedBackground))
     }
 }
 
 /// 一张截图：缩略图给表单看，jpeg 是压好要上传的。
-private struct Screenshot: Identifiable {
+struct FeedbackScreenshot: Identifiable {
     let id = UUID()
     let thumbnail: UIImage
     let jpeg: Data

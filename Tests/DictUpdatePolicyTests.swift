@@ -6,20 +6,29 @@ final class DictUpdatePolicyTests: XCTestCase {
     private let day: TimeInterval = 86400
 
     func testDueEverySevenDays() {
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true))
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 6 * day, lastFailure: nil, enabled: true))
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 7 * day, lastFailure: nil, enabled: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 6 * day, lastFailure: nil, enabled: true, agreed: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 7 * day, lastFailure: nil, enabled: true, agreed: true))
         // 关掉自动更新：不查。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: false, agreed: true))
+    }
+
+    /// bug #56：同意隐私政策以前（第一次打开、仅使用基础功能、撤回同意）不自动查，到期了、从没查过也不查。
+    func testNoAutoCheckBeforePrivacyConsent() {
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 30 * day, lastFailure: nil, enabled: true, agreed: false))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 2 * day, enabled: true, agreed: false))
+        // 同意以后照 7 天的规矩。
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: nil, enabled: true, agreed: true))
     }
 
     func testFailureRetriesAfterOneDay() {
         // 到期了但刚失败过：1 天内不再试，过了 1 天再试（不等 7 天）。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 3600, enabled: true))
-        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - day, enabled: true))
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: now - 3600, enabled: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - 3600, enabled: true, agreed: true))
+        XCTAssertTrue(DictUpdatePolicy.isDue(now: now, lastCheck: now - 8 * day, lastFailure: now - day, enabled: true, agreed: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: nil, lastFailure: now - 3600, enabled: true, agreed: true))
         // 失败以后又成功过：失败那次不算了，照 7 天。
-        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 3600, lastFailure: now - 2 * 3600, enabled: true))
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 3600, lastFailure: now - 2 * 3600, enabled: true, agreed: true))
     }
 
     func testNewerBySHAThenVersion() {
@@ -109,5 +118,98 @@ final class DictUpdatePolicyTests: XCTestCase {
         // 存了再读回来，记下的两项不丢。
         let saved = GrammarProgress(received: 5, expected: 10, line: .cn, sha256: "aaa", version: "v1")
         XCTAssertEqual(try JSONDecoder().decode(GrammarProgress.self, from: JSONEncoder().encode(saved)), saved)
+    }
+
+    // MARK: 整句模型续传数据（0.98_1 之后小问题 f）
+
+    private func settle(_ hasData: Bool, started: Bool, error: Error) -> GrammarResume.Settle {
+        GrammarResume.settle(hasData: hasData, started: started, keepUnstarted: GrammarResume.keepsUnstarted(after: error))
+    }
+
+    /// 收到过回应 / 没有 × 交回数据 / 没交回 × 断网 / 取消 / 别的错。
+    func testResumeDataRules() {
+        let offline = URLError(.notConnectedToInternet), cancelled = URLError(.cancelled)
+        let other = URLError(.cannotDecodeContentData), file = CocoaError(.fileReadNoSuchFile)
+        let errors: [Error] = [offline, cancelled, other, file]
+        // 交回了数据：不管别的，存它。
+        for error in errors {
+            XCTAssertEqual(settle(true, started: true, error: error), .store)
+            XCTAssertEqual(settle(true, started: false, error: error), .store)
+        }
+        // 没交回、收到过回应：旧数据已经被这个任务用掉，清掉。
+        for error in errors {
+            XCTAssertEqual(settle(false, started: true, error: error), .clear)
+        }
+        // 没交回、还没回应：断网、取消的留着旧数据接着续；别的错（包括不是 URLError 的）清掉，下次从头下。
+        XCTAssertEqual(settle(false, started: false, error: offline), .keep)
+        XCTAssertEqual(settle(false, started: false, error: cancelled), .keep)
+        XCTAssertEqual(settle(false, started: false, error: other), .clear)
+        XCTAssertEqual(settle(false, started: false, error: file), .clear)
+        // 我们自己暂停：一律当成「还没回应就留着」。
+        XCTAssertEqual(GrammarResume.settle(hasData: false, started: false, keepUnstarted: true), .keep)
+        XCTAssertEqual(GrammarResume.settle(hasData: false, started: true, keepUnstarted: true), .clear)
+    }
+
+    /// 断网类：-997、证书类、临时拿不到也算；解码、文件类、不是 URLError 的不算（#159 收尾 2）。
+    func testNetworkErrors() {
+        let codes: [URLError.Code] = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .backgroundSessionWasDisconnected,
+                                      .secureConnectionFailed, .serverCertificateUntrusted, .cannotLoadFromNetwork, .resourceUnavailable]
+        for code in codes {
+            XCTAssertTrue(GrammarResume.isNetworkError(URLError(code)), "\(code)")
+        }
+        XCTAssertFalse(GrammarResume.isNetworkError(URLError(.cancelled)))
+        XCTAssertFalse(GrammarResume.isNetworkError(URLError(.cannotDecodeContentData)))
+        XCTAssertFalse(GrammarResume.isNetworkError(CocoaError(.fileReadNoSuchFile)))
+        // 系统交回来的是 NSError（NSURLErrorDomain）：一样认得出。
+        XCTAssertTrue(GrammarResume.isNetworkError(NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)))
+    }
+
+    /// 自动重试：URLError 试满 3 次为止；不是 URLError 的只在续传任务还没回应时再试一次（从头下）。
+    func testRetryRules() {
+        let file = CocoaError(.fileReadCorruptFile)
+        XCTAssertTrue(GrammarResume.shouldRetry(after: URLError(.timedOut), retries: 0, maxRetries: 3, fromResume: false, started: true))
+        XCTAssertTrue(GrammarResume.shouldRetry(after: URLError(.badServerResponse), retries: 2, maxRetries: 3, fromResume: false, started: true))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: URLError(.timedOut), retries: 3, maxRetries: 3, fromResume: false, started: false))
+        XCTAssertTrue(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: true, started: false))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: true, started: true))
+        XCTAssertFalse(GrammarResume.shouldRetry(after: file, retries: 0, maxRetries: 3, fromResume: false, started: false))
+    }
+
+    /// 任务的线路：没记的（0.97 建的）重开上报和接管都当成是这条线路的（小问题 d）。
+    func testTaskLineMatching() {
+        XCTAssertTrue(GrammarResume.taskMatches("cn", line: .cn))
+        XCTAssertFalse(GrammarResume.taskMatches("global", line: .cn))
+        XCTAssertTrue(GrammarResume.taskMatches(nil, line: .cn))
+        XCTAssertTrue(GrammarResume.taskMatches(nil, line: .global))
+    }
+
+    /// 暂停那一刻回的状态：404、500 这类按 HTTP 失败报；200、206、跳转、还没回应的照常暂停（小问题 g、0.99 复审 N1、#270 复审 P7）。
+    func testPausedHTTPFailure() {
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 404))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 500))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 416))
+        XCTAssertTrue(GrammarResume.isHTTPFailure(status: 400))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 200))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 206))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 302))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 304))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: 100))
+        XCTAssertFalse(GrammarResume.isHTTPFailure(status: nil))
+    }
+
+    /// 回前台排的卡住检查：中途没进过后台的算，进过的（不管隔了多久）不算（0.99 复审 N4、#270 复审 P6）。
+    func testStallCheckSkipsAfterBackground() {
+        XCTAssertTrue(GrammarResume.stallCheckValid(scheduledEntries: 0, currentEntries: 0))
+        XCTAssertTrue(GrammarResume.stallCheckValid(scheduledEntries: 3, currentEntries: 3))
+        XCTAssertFalse(GrammarResume.stallCheckValid(scheduledEntries: 3, currentEntries: 4))
+        XCTAssertFalse(GrammarResume.stallCheckValid(scheduledEntries: 0, currentEntries: 2))
+    }
+
+    /// 0.99 审查 B1：自动更新下到一半撤回了同意。撤回时 privacyChanged 也取消了这次，两样都对时按撤回同意停（不算失败）。
+    func testStepStopsOnRevokedConsent() {
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: false, cancelled: true), .stopWithoutConsent)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: false, cancelled: false), .stopWithoutConsent)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: true, cancelled: true), .cancelled)
+        XCTAssertEqual(DictUpdatePolicy.step(agreed: true, cancelled: false), .go)
     }
 }

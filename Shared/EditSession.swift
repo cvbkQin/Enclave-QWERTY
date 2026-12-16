@@ -32,6 +32,9 @@ struct EditSession: Codable, Equatable {
     var usedVersions: [String: String]?
     /// 替换 / 插入的时间（版本序号 → ），历史详情时间线最后一步。0.95_7 起记。
     var usedTimes: [String: Date]?
+    /// 用卡上的复制图标复制过的版本序号（0.99 复审 #276 U6）：自己粘贴发出去也算用过，之后识意、润色不再接着改它。
+    /// 不进历史（历史只标替换、插入）。旧数据里没有。
+    var copiedVersions: [String]?
 
     struct VersionInfo: Codable, Equatable {
         var style: String?
@@ -106,6 +109,17 @@ struct EditSession: Codable, Equatable {
         usedTimes = times
     }
 
+    /// 正在显示的这版替换或插入进过输入框（存在会话里，键盘重新弹出也在；撤销了就不算）。
+    var currentUsed: Bool { usedVersions?[String(currentIndex)] != nil }
+
+    /// 正在显示的这版用复制图标复制过。
+    var currentCopied: Bool { copiedVersions?.contains(String(currentIndex)) ?? false }
+
+    mutating func markCurrentCopied() {
+        guard !currentCopied else { return }
+        copiedVersions = (copiedVersions ?? []) + [String(currentIndex)]
+    }
+
     /// 正在显示的回答是联网查过的：哪一家。
     var currentSearchedBy: String? { searchedVersions?[String(currentIndex)] }
 
@@ -116,6 +130,11 @@ struct EditSession: Codable, Equatable {
         editedVersions?.removeAll { $0 == currentIndex }
         searchedVersions = (searchedVersions ?? [:]).merging([String(currentIndex): provider]) { $1 }
         replySources?[String(currentIndex)] = nil
+        // 换成了新的回答：复制、替换、插入的都是原来那段，不算用过（0.99 复审 #277 W12、#278 X9）。
+        // 原来替换 / 插入的记录还留着，卡上看着是新的，识意追问却不带它，历史也标「已插入」。
+        copiedVersions?.removeAll { $0 == String(currentIndex) }
+        usedVersions?[String(currentIndex)] = nil
+        usedTimes?[String(currentIndex)] = nil
     }
 
     mutating func markSearched(by provider: String) {
@@ -170,6 +189,12 @@ struct EditSession: Codable, Equatable {
     func belongs(to fieldText: String) -> Bool {
         let text = fieldText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return true }
+        // 帮回时输入框里打的「我想说的意思」（0.99 复审 #276 U5）：帮回重写时不丢会话，输入框里留着这几个字；
+        // 原来点一下输入框卡就变灰，键盘收起再弹出会话被丢、▲ 翻不回。只认整段一样（几个字的意思太短，包含就算会误认别的话）。
+        if let meanings = replySources?.values.compactMap(\.meaning), !meanings.isEmpty {
+            let content = CommandParser.parse(text).content
+            if meanings.contains(where: { $0 == text || $0 == content }) { return true }
+        }
         return ([original] + versions).contains { piece in
             let piece = piece.trimmingCharacters(in: .whitespacesAndNewlines)
             return !piece.isEmpty && text.contains(piece)
@@ -233,12 +258,14 @@ enum SessionStore {
     }
 
     /// 存一份正在用的会话；同时把这一轮更新进历史记录（关着记录时不写）。
+    /// nil：会话没了（键盘丢掉会话、清除 AI 历史）：帮回后打的字的记号一起删（0.99 复审 #279 Y1）。
     static func save(_ session: EditSession?) {
         if let session, let data = try? JSONEncoder().encode(session) {
             SharedStorage.defaults.set(data, forKey: key)
             AIHistory.record(session)
         } else {
             SharedStorage.defaults.removeObject(forKey: key)
+            ReplyTyping.save(nil)
         }
     }
 }

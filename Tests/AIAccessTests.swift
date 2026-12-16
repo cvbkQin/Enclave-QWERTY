@@ -77,4 +77,17 @@ final class AIAccessTests: XCTestCase {
         XCTAssertNotEqual(AIAccess.trialProductID, AIAccess.productID)
         XCTAssertTrue(AIAccess.trialProductID.hasPrefix("com.gengyunqin.enclave."))
     }
+
+    /// bug #55：付完款网断了，purchase() 报连不上，钱其实付了。不能再说「没有扣款」；App Store 已经有记录时当买成功。
+    func testPurchaseErrorAfterPaymentIsNotReportedAsNotCharged() {
+        // 买断时付完款断网：不能说没扣款。
+        XCTAssertEqual(AIAccess.purchaseErrorReply(offline: true, mayHaveCharged: true, owned: false), .unconfirmed)
+        // 报错后 App Store 已经有记录：当买成功，不提示。
+        XCTAssertEqual(AIAccess.purchaseErrorReply(offline: true, mayHaveCharged: true, owned: true), .owned)
+        XCTAssertEqual(AIAccess.purchaseErrorReply(offline: false, mayHaveCharged: true, owned: true), .owned)
+        // 读商品时就连不上、或者是 0 元试用：确实没扣款。
+        XCTAssertEqual(AIAccess.purchaseErrorReply(offline: true, mayHaveCharged: false, owned: false), .offline)
+        // 其他错误照原因说没有完成购买。
+        XCTAssertEqual(AIAccess.purchaseErrorReply(offline: false, mayHaveCharged: true, owned: false), .failed)
+    }
 }

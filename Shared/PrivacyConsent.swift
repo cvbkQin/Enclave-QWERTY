@@ -4,7 +4,7 @@ import Foundation
 /// 和 ConsentStore（按接口地址的发送确认）是两层：这里先同意隐私政策，发送前再确认地址。
 enum PrivacyConsent {
     /// 隐私政策有实质更新时加 1，所有人重新看一次说明页。
-    static let currentVersion = 6
+    static let currentVersion = 7
 
     private static let agreedVersionKey = "privacy.agreedVersion"
     private static let agreedDateKey = "privacy.agreedAt"
@@ -48,6 +48,8 @@ enum PrivacyConsent {
     static func revoke() {
         SharedStorage.defaults.removeObject(forKey: agreedVersionKey)
         SharedStorage.defaults.removeObject(forKey: agreedDateKey)
+        // 帮回后打的字的记号（0.99 复审 #279 Y1）：撤回同意时删掉。
+        ReplyTyping.save(nil)
     }
 
     #if DEBUG

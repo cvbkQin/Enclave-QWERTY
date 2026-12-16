@@ -7,6 +7,7 @@ import UIKit
 
 /// 热门词库自动更新（对齐清单第 99 条，specs/整句模型下载与热门词库自动更新-方案.md 第三节，design/dict-update DU2）。
 /// - 「自动更新词库」默认开：打开 App、回到前台时距上次成功检查满 7 天就查一次；系统后台刷新也会查（DictUpdateScheduler）。
+///   同意隐私政策以前不自动查、不排后台任务（bug #56）；同意时到期就马上查一次，撤回同意后又停下。
 ///   检查失败不算一次检查，过 1 天再试。关掉后不自动查、不排后台任务，热门词库页照旧拉清单、能手动「检查更新」。
 /// - 以服务器 dicts/catalog.json 为清单，按 sha256 判断有没有更新：下载过的（关着的也更新文件，保持关着）和内置的都更新；
 ///   服务器新加的不自动装（「可以下载」里标「新」），撤掉的不删。
@@ -99,14 +100,29 @@ final class DictAutoUpdate: ObservableObject {
         monitor.start(queue: DispatchQueue(label: "enclave.dicts.path"))
     }
 
-    /// 打开 App、回到前台时调：开着、到期了才查。
+    /// 打开 App、回到前台时调：同意了隐私政策、开着、到期了才查（bug #56）。
     func checkIfDue() {
-        guard DictUpdatePolicy.isDue(now: Date(), lastCheck: lastCheck, lastFailure: lastFailure, enabled: enabled) else { return }
+        guard DictUpdatePolicy.isDue(now: Date(), lastCheck: lastCheck, lastFailure: lastFailure, enabled: enabled,
+                                     agreed: PrivacyConsent.isAgreed) else { return }
         Task { await run(manual: false) }
     }
 
-    /// 「检查更新」「重试」：随时能点，开关关着也能点，低数据模式下也照常下载。
+    /// 同意、撤回隐私政策，或者选了「仅使用基础功能」以后调（bug #56）：同意了就开始定期检查（到期马上查一次）、排后台刷新；
+    /// 没同意就取消排着的后台刷新，之后打开 App、后台刷新都不自动查。热门词库页、「检查更新」照旧能用。
+    /// 没同意时正在跑的那次（到期的自动检查、手动「检查更新」）也停下，剩下的词库不再下（0.99 审查 B1）。
+    func privacyChanged() {
+        DictUpdateScheduler.schedule()
+        guard PrivacyConsent.isAgreed else {
+            cancel()
+            return
+        }
+        checkIfDue()
+    }
+
+    /// 「检查更新」「重试」：随时能点，开关关着也能点，低数据模式下也照常下载。没同意隐私政策时不查（bug #56）：
+    /// 页面上的按钮先弹「先同意」，这里兜底。
     func checkNow() {
+        guard PrivacyConsent.isAgreed else { return }
         Task { await run(manual: true) }
     }
 
@@ -122,10 +138,18 @@ final class DictAutoUpdate: ObservableObject {
     }
 
     private func perform(manual: Bool) async -> Outcome {
+        // 排着的手动请求在撤回同意以后才轮到（SingleRun 重跑）：不查（0.99 审查 B1）。
+        guard PrivacyConsent.isAgreed else { return .failed }
         resetStatus?.cancel()
         status = .checking
         let store = ExtDictStore.shared
-        guard let fresh = await ExtDictCatalog.fetch() else {
+        let fetchedCatalog = await ExtDictCatalog.fetch()
+        // 拉清单的时候撤回了同意：停在这里，不算失败（0.99 审查 B1）。
+        guard PrivacyConsent.isAgreed else {
+            status = .idle
+            return .failed
+        }
+        guard let fresh = fetchedCatalog else {
             fail()
             return .failed
         }
@@ -150,10 +174,25 @@ final class DictAutoUpdate: ObservableObject {
         // 自动的下到一半碰上低数据模式（刚打开、NWPathMonitor 还没回调，上面 isConstrained 还是 false）：
         // 按低数据模式下自动的不下处理，排着的手动请求照样重跑（PR #151 复审第 3 条）。
         var deferred = false
+        // 下到一半撤回了隐私同意（privacyChanged 取消了这次）：剩下的不再连网，撤回之后才下完的那个也不装；
+        // 已经装好的照旧部署（不连网）。不算失败：不记失败、不显示「没连上服务器」（0.99 审查 B1）。
+        var stopped = false
+        /// 每下一个之前看一次：没同意了就停（stopped），被取消了（后台刷新时间到了）算失败。
+        /// 先看同意：撤回同意时 privacyChanged 也取消了这次，不能算成失败。
+        func mayGoOn() -> Bool {
+            switch DictUpdatePolicy.step(agreed: PrivacyConsent.isAgreed, cancelled: Task.isCancelled) {
+            case .go: return true
+            case .stopWithoutConsent: stopped = true
+            case .cancelled: failed = true
+            }
+            return false
+        }
         for item in pending.dicts {
-            guard !Task.isCancelled else { failed = true; break }
+            guard mayGoOn() else { break }
             guard let url = ExtDictCatalog.downloadURL(item) else { failed = true; continue }
             let fetched = await Self.fetch(url, constrained: manual)
+            // 下的时候撤回了同意：这个也不装。只是被取消的，下面按没下成算（和原来一样）。
+            guard PrivacyConsent.isAgreed else { stopped = true; break }
             if fetched == .constrained { deferred = true; break }
             guard case .data(let data) = fetched else { failed = true; continue }
             do {
@@ -165,10 +204,11 @@ final class DictAutoUpdate: ObservableObject {
             }
             status = .downloading(count: count, done: items.count)
         }
-        for update in pending.builtins where !deferred {
-            guard !Task.isCancelled else { failed = true; break }
+        for update in pending.builtins where !deferred && !stopped {
+            guard mayGoOn() else { break }
             guard let url = ExtDictCatalog.resolve(update.url) else { failed = true; continue }
             let fetched = await Self.fetch(url, constrained: manual)
+            guard PrivacyConsent.isAgreed else { stopped = true; break }
             if fetched == .constrained { deferred = true; break }
             guard case .data(let data) = fetched else { failed = true; continue }
             do {
@@ -199,6 +239,11 @@ final class DictAutoUpdate: ObservableObject {
             if UIApplication.shared.applicationState == .active {
                 store.deploySoon()
             }
+        }
+        if stopped {
+            // 撤回同意前已经有没下成的：也不记失败，之后不自动查，同意后到期再查。
+            status = .idle
+            return .failed
         }
         if failed {
             fail()
@@ -305,10 +350,10 @@ enum DictUpdateScheduler {
         _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshID, using: nil) { handle($0) }
     }
 
-    /// 退到后台、开关改了时排下一次；关着时取消已经排上的。
+    /// 退到后台、开关改了、同意或撤回隐私政策时排下一次；关着、还没同意隐私政策时取消已经排上的（bug #56）。
     @MainActor
     static func schedule() {
-        guard DictAutoUpdate.shared.enabled else {
+        guard DictAutoUpdate.shared.enabled, PrivacyConsent.isAgreed else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: refreshID)
             return
         }
@@ -321,7 +366,9 @@ enum DictUpdateScheduler {
         let finish = Once { task.setTaskCompleted(success: $0) }
         let work = Task { @MainActor in
             let auto = DictAutoUpdate.shared
-            let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled)
+            // 排上以后才撤回同意的：系统照样会叫醒，这里再看一次，不查（bug #56）。
+            let ok = DictUpdatePolicy.isDue(now: Date(), lastCheck: auto.lastCheck, lastFailure: nil, enabled: auto.enabled,
+                                            agreed: PrivacyConsent.isAgreed)
                 ? await auto.run(manual: false) : true
             schedule()
             finish(ok)
