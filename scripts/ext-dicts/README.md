@@ -119,3 +119,11 @@ python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only pinpai,chanpin,gamen
 
   没给 `--wikidata` 时 `gamenames` 沿用现有文件（不然会丢掉并进来的 Wikidata 游戏名）。
 - 许可：`pinpai`、`chanpin` 写 `wikidata`；许可页 Wikidata 一条加上「品牌、产品和游戏名」。
+
+## 星穹铁道、绝区零、鸣潮、三角洲行动扩充（官方维基，用户 12-16）
+
+这四个游戏原来只有飞地自己整理的几十到一百多个词。12-16 起 `scripts/fetch-game-words.py parse` 也整理它们：
+自整理的短表放在前面，后面接官方数据（只收角色、武器、装备、敌人、材料、地名这类名字栏目，见 `OBC_GAMES`、`WUWA_WANT`、`DELTA_WANT`）。
+原始数据在 Mac 上下载（`~/Enclave-QWERTY/wikidata/games-raw/<游戏>/`），来源都是游戏公司自己的官方维基或官网，不用玩家维基：
+米游社「观测枢」（星穹铁道 sr_wiki、绝区零 zzz_wiki）、库洛「库街区」（鸣潮）、三角洲行动官网 df.qq.com。
+`python3 scripts/fetch-game-words.py parse ~/Enclave-QWERTY/wikidata/games-raw` 只重写有原始数据的游戏的词表。
