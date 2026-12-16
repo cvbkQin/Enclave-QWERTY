@@ -299,7 +299,9 @@ private struct WordGrid: UIViewRepresentable {
 
 /// 词块排成流式多行，自己滚动。
 /// - 手指走过 10pt 按方向定：|dy| ≥ 0.6|dx| 交给系统滚动（按下的词不变色）；更平才进划选。
-/// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚；每变一个词轻震。
+/// - 划选：从按下的那个词按阅读顺序一路选到手指下的词，能跨行；起点原来没选就加选，选了就取消选；靠近上下边 32pt 自动滚
+///   （越靠边越快，最快每秒约六行）；每变一个词轻震。
+///   手指上下偏一点不换行，明显进到别的行才换；停在两个词交界处不来回跳（WordSweep，bug #75）。
 /// - 点选：10pt 内抬起算一下，抬起时变色（0.12 秒过渡），不缩放、不改大小。按下时只轻微变暗。
 final class WordGridView: UIScrollView {
     var onChange: ((Set<Int>) -> Void)?
@@ -322,9 +324,11 @@ final class WordGridView: UIScrollView {
     private static let lineGap: CGFloat = 6
     private static let fadeTop: CGFloat = 18
     private static let fadeBottom: CGFloat = 22
+    /// 划选时手指离现在这一行的中线多远才换行：过了两行之间的空隙、再进到那一行词块的三分之一（bug #75）。
+    private static let rowSwitch: CGFloat = chipHeight / 2 + lineGap + chipHeight / 3
 
-    /// 划选：起点、是加选还是取消选、划之前的选中、上次手指所在的词。
-    private var sweep: (start: Int, adding: Bool, base: Set<Int>, last: Int)?
+    /// 划选：起点、是加选还是取消选、划之前的选中、上次手指所在的词、它在哪一行（中线 y）。
+    private var sweep: (start: Int, adding: Bool, base: Set<Int>, last: Int, row: CGFloat)?
     private var sweepPoint: CGPoint?
     /// 手指按下的位置。划选从按下的那个词算起（bug #74），不按划选手势认出来那一刻往回推。
     private var touchDown: CGPoint?
@@ -600,7 +604,7 @@ final class WordGridView: UIScrollView {
         case .began:
             setPressed(nil)
             guard let start = index(at: sweepOrigin(pan)) ?? index(at: point) else { return }
-            sweep = (start, !selected.contains(start), selected, start)
+            sweep = (start, !selected.contains(start), selected, start, frames[start].midY)
             if haptics { feedback.prepare() }
             extendSweep(to: point)
             startAutoScroll()
@@ -616,18 +620,17 @@ final class WordGridView: UIScrollView {
         sweepPoint = point
     }
 
-    /// 手指下的词：落在两个词之间时取同一行左边那个，行外取最近的一行。
-    private func nearestIndex(to point: CGPoint) -> Int? {
-        guard !frames.isEmpty else { return nil }
-        if let hit = index(at: point) { return hit }
-        let rowY = frames.map(\.midY).min { abs($0 - point.y) < abs($1 - point.y) } ?? 0
-        let row = frames.indices.filter { frames[$0].midY == rowY }
-        return row.last { frames[$0].minX <= point.x } ?? row.first
-    }
-
+    /// 手指划到了哪个词：手指上下偏一点还算现在这一行，明显进到别的行才换；停在两个词交界处不来回跳（见 WordSweep）。
     private func extendSweep(to point: CGPoint) {
-        guard var current = sweep, let target = nearestIndex(to: point) else { return }
-        guard target != current.last else { return }
+        guard var current = sweep, current.start < frames.count,
+              let hit = WordSweep.target(frames: frames, at: point, row: current.row, switchDistance: Self.rowSwitch,
+                                         last: current.last) else { return }
+        let target = hit.index
+        current.row = hit.row
+        guard target != current.last else {
+            sweep = current
+            return
+        }
         current.last = target
         sweep = current
         let range = Set(min(current.start, target)...max(current.start, target))
@@ -642,7 +645,7 @@ final class WordGridView: UIScrollView {
 
     private func startAutoScroll() {
         guard autoScroll == nil else { return }
-        let link = CADisplayLink(target: self, selector: #selector(autoScrollTick))
+        let link = CADisplayLink(target: self, selector: #selector(autoScrollTick(_:)))
         link.add(to: .main, forMode: .common)
         autoScroll = link
     }
@@ -652,14 +655,22 @@ final class WordGridView: UIScrollView {
         autoScroll = nil
     }
 
+    /// 划选时自动滚最快多少 pt/秒（手指到了面板边上），大约一秒六行。
+    /// 原来每帧固定最多 8pt（60 帧时 480pt/秒，一秒十几行）：模拟器上按住划到下边停住，0.75 秒从 2 个选到 44 个、
+    /// 一下滚到底（bug #76，12-16 验证 #75 时发现）；也跟着刷新率变，帧多的屏上更快。现在按时间算。
+    private static let autoScrollSpeed: CGFloat = 220
+
     /// 手指在面板上下边 32pt 以内：越靠边滚得越快。
-    @objc private func autoScrollTick() {
+    @objc private func autoScrollTick(_ link: CADisplayLink) {
         guard let point = sweepPoint else { return }
         let y = point.y - contentOffset.y
         let edge: CGFloat = 32
-        var speed: CGFloat = 0
-        if y < edge { speed = -(edge - y) / edge * 8 } else if y > bounds.height - edge { speed = (y - (bounds.height - edge)) / edge * 8 }
-        guard speed != 0 else { return }
+        var depth: CGFloat = 0
+        if y < edge { depth = -(edge - y) / edge } else if y > bounds.height - edge { depth = (y - (bounds.height - edge)) / edge }
+        guard depth != 0 else { return }
+        // 这一帧多长（卡了一下也最多按 1/30 秒算，不一下跳一大截）。
+        let step = min(max(link.targetTimestamp - link.timestamp, 0), 1.0 / 30)
+        let speed = max(min(depth, 1), -1) * Self.autoScrollSpeed * CGFloat(step)
         let maxY = max(contentSize.height - bounds.height, 0)
         let newY = min(max(contentOffset.y + speed, 0), maxY)
         guard newY != contentOffset.y else { return }
