@@ -416,8 +416,10 @@ final class KeyboardModel: ObservableObject {
     @Published var pinMenu: UUID?
     /// 收着时点「问答」自动填进识意框的那句话（v308）：识意框还是这句时点润色键，不把它当修改要求。
     var askAutoFill: String?
-    /// 下拉框里满 5 个还点空心图钉：底部那行变红一会儿。
-    @Published var pinLimitHit = false
+    /// 下拉框里满 5 个还点空心图钉（SD1 ⑤）：被点的那一条（风格 id）变红 1.5 秒。
+    @Published var pinLimitHit: UUID?
+    /// 每条风格的图钉因为满 5 个抖了几次：那一行的图钉看自己那一格（EmptyTapShake）。
+    @Published var pinLimitShakes: [UUID: Int] = [:]
     /// AI 栏上的一颗键：执行中、成功、失败、没字时的抖动都作用在被点的那颗上（对齐清单第 61 条）。
     enum AIKey: Hashable { case polish, ask, pin(UUID) }
     /// 被点的那颗：固定键发起的是那颗，否则看是润色还是问答。
