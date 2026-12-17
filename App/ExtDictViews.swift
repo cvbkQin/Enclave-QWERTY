@@ -204,12 +204,13 @@ private struct DictTileView: View {
                         .frame(width: 30, height: 30)
                         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color))
                         .padding(.trailing, 9)
-                    // 中文、日文不在词中间折行（SE 上折成「明星和热 / 梗」）：一行放不下就缩小；英文按空格折两行。
-                    Text(title)
-                        .font(.system(size: 16.5, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(title.contains(" ") ? 2 : 1)
-                        .minimumScaleFactor(0.75)
+                    // 一行放得下就一行；放不下先整体缩到 0.8 再试一行（SE 上「有名人・流行」），还不行才折两行
+                    // （英文按空格折，日文「インストール済み」）。不直接用 lineLimit(2) + 缩小：那样中文会先在词中间折（「明星和热 / 梗」）。
+                    ViewThatFits(in: .horizontal) {
+                        titleText(size: 16.5).lineLimit(1)
+                        titleText(size: 13.2).lineLimit(1)
+                        titleText(size: 16.5).lineLimit(2).minimumScaleFactor(0.75)
+                    }
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
                 }
@@ -231,6 +232,10 @@ private struct DictTileView: View {
         .buttonStyle(TileButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func titleText(size: CGFloat) -> some View {
+        Text(title).font(.system(size: size, weight: .semibold)).foregroundStyle(.primary)
     }
 
     private var title: String {
