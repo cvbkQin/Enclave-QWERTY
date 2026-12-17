@@ -601,7 +601,8 @@ struct ExtDictRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    DictNameText(name: row.name, query: query).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.85)
+                    // 名字不加 minimumScaleFactor：和「内置 / 已下载」标签排在一行时，HStack 先只给名字一半宽，名字会缩到约 14.5（06 iPad 核对）。
+                    DictNameText(name: row.name, query: query).font(.system(size: 17)).lineLimit(1)
                     ExtDictBadge(kind: row.kind)
                     if justUpdated {
                         ExtDictBadge(text: L("刚更新", "Updated", "更新済み"), fill: ExtDictBadge.green.opacity(0.15), color: ExtDictBadge.greenText)
@@ -705,7 +706,7 @@ struct OnlineRow<Trailing: View>: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    DictNameText(name: title, query: query).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.85)
+                    DictNameText(name: title, query: query).font(.system(size: 17)).lineLimit(1)
                     if isNew { NewBadge() }
                 }
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)

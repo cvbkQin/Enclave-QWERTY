@@ -16,7 +16,8 @@ struct ExtDictGroupHeader: View {
             // 用 Color.primary：在 section header 里 .primary 会跟着组头的灰色走（02 对图 12-06）。
             Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary)
             if !summary.isEmpty {
-                Text(summary).font(.system(size: 13)).foregroundStyle(.secondary)
+                // Color.secondary 不用 .secondary：组头本身是灰的，.secondary 会在灰上再淡一层（06 iPad 核对）。
+                Text(summary).font(.system(size: 13)).foregroundStyle(Color.secondary)
             }
         }
         .textCase(nil)
@@ -135,7 +136,8 @@ struct DictSearchBar<Below: View>: View {
     @ViewBuilder let below: Below
     @EnvironmentObject private var router: AppRouter
 
-    static var padRowWidth: CGFloat { PadWidth.content - 32 }
+    /// 宽屏时和下面的卡片一样宽：内容 640，分组列表两边各留 8，卡片 624（06 iPad 核对：之前 608，每边窄 8）。
+    static var padRowWidth: CGFloat { PadWidth.content - 16 }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -176,7 +178,9 @@ struct DictSearchBar<Below: View>: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 10)
-        .background(Color(.systemGroupedBackground))
+        // 底色铺满整宽：宽屏时搜索框限宽 624，之前底色只有中间一截，往下滑时两边露出系统的模糊条（06 iPad 核对）。
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGroupedBackground).ignoresSafeArea(edges: .horizontal))
     }
 }
 
@@ -553,7 +557,7 @@ struct GameDictsView: View {
     }
 
     /// iPad 宽屏时搜索框、滑动的分类一排和下面的列表一样宽：内容最宽 640 减去左右各 16。
-    private static var padRowWidth: CGFloat { PadWidth.content - 32 }
+    private static var padRowWidth: CGFloat { DictSearchBar<EmptyView>.padRowWidth }
 
     @ViewBuilder
     private func chips(_ entries: [GameDictEntry]) -> some View {
