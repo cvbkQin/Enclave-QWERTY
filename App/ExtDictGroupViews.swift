@@ -179,8 +179,10 @@ struct DictSearchBar<Below: View>: View {
         .padding(.top, 8)
         .padding(.bottom, 10)
         // 底色铺满整宽：宽屏时搜索框限宽 624，之前底色只有中间一截，往下滑时两边露出系统的模糊条（06 iPad 核对）。
+        // 用 background(_ style:)：它默认铺进所有安全区，往上铺到标题栏后面；写成 Color(…).ignoresSafeArea(edges: .horizontal)
+        // 就不往上铺了，滑动时标题栏变成浅色模糊条、透出下面的字，和搜索框之间还多一条细线（06 复测 #314）。
         .frame(maxWidth: .infinity)
-        .background(Color(.systemGroupedBackground).ignoresSafeArea(edges: .horizontal))
+        .background(Color(.systemGroupedBackground))
     }
 }
 
