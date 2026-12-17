@@ -10,7 +10,7 @@ enum DictUpdatePolicy {
 
     /// 该不该自动查一次：同意了隐私政策；开关开着；上次成功检查满 7 天（从没查过也算）；上次失败的话要过 1 天。
     /// 同意前（第一次打开还没点「同意并继续」、选了「仅使用基础功能」、撤回了同意）不自动查：自动查会连 enclavekb.cn
-    /// 拉词库清单，大陆检测会判为未经同意收集（bug #56）。用户自己打开热门词库页、点「检查更新」照旧能拉。
+    /// 拉词库清单，大陆检测会判为未经同意收集（bug #56）。用户自己点「检查更新」照旧能拉；打开热门词库页拉不拉见 fetchesCatalogOnOpen。
     static func isDue(now: Date, lastCheck: Date?, lastFailure: Date?, enabled: Bool, agreed: Bool) -> Bool {
         guard enabled, agreed else { return false }
         if let lastFailure, now.timeIntervalSince(lastFailure) < retryAfterFailure,
@@ -19,6 +19,12 @@ enum DictUpdatePolicy {
         }
         guard let lastCheck else { return true }
         return now.timeIntervalSince(lastCheck) >= interval
+    }
+
+    /// 打开热门词库页、游戏词库页时拉不拉清单：同意了隐私政策、「自动更新词库」开着才拉（复审 AM1，05 定）。
+    /// 关着时只在点「检查更新」、下载词库、下载「中国大陆」线路的整句模型时才连 enclavekb.cn，页面用上次拉到的清单显示。
+    static func fetchesCatalogOnOpen(agreed: Bool, autoUpdate: Bool) -> Bool {
+        agreed && autoUpdate
     }
 
     /// 自动更新下到一半，下一个词库之前看一次（0.99 审查 B1）。
