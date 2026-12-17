@@ -26,13 +26,23 @@ class DropdownMetricsTest {
         assertEquals(224f, DropdownMetrics.boxWidth(listOf(DropdownMetrics.itemWidth(400f), DropdownMetrics.addWidth(90f))), 0f)
     }
 
-    /** 去掉上面一行（26）和下面一行（38）：三条风格带帮回 198.5，最矮是帮回 + 一条 + 添加。 */
+    /**
+     * 去掉上面一行（26）和下面一行（38）：三条风格带帮回 198.5。最矮是帮回 + 一条，「添加」不算（滑到底能看到）：
+     * 横屏九宫格键下面只剩约 107，最矮 90.5 放得下，不用往上挪盖住问答、帮回键（02 核对 dc02547 建议 1，iOS #313）。
+     */
     @Test
     fun heightsWithoutTheTwoCaptionLines() {
         assertEquals(198.5f, DropdownMetrics.naturalHeight(3, help = true), 0f)
         assertEquals(156f, DropdownMetrics.naturalHeight(3, help = false), 0f)
-        assertEquals(126.5f, DropdownMetrics.minimumHeight(help = true), 0f)
-        assertEquals(84f, DropdownMetrics.minimumHeight(help = false), 0f)
+        assertEquals(90.5f, DropdownMetrics.minimumHeight(help = true), 0f)
+        assertEquals(48f, DropdownMetrics.minimumHeight(help = false), 0f)
+        assertTrue(DropdownMetrics.minimumHeight(help = true) < 107f)
+        // 缩到最矮时列表还看得到一条，「添加」在下面，有滚动条、下渐隐。
+        val region = DropdownMetrics.minimumHeight(help = true) - DropdownMetrics.INSET * 2 - DropdownMetrics.HELP
+        assertEquals(DropdownMetrics.ITEM, region, 0f)
+        val content = DropdownMetrics.ITEM + DropdownMetrics.ADD
+        assertNotNull(DropdownMetrics.scrollBar(region, content, 0f))
+        assertTrue(DropdownMetrics.fades(region, content, 0f).bottom)
     }
 
     /** 帮回那一块和实际画的一样高：滑到底时不再判成下面还有（iOS 复审 PR #306）。 */

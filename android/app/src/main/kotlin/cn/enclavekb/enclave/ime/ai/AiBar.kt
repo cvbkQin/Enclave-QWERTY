@@ -816,7 +816,7 @@ fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
                 val minX = maxOf(4.dp, with(density) { (bar?.left ?: 0f).toDp() })
                 val maxX = minOf(screenW - 4.dp, bar?.let { with(density) { it.right.toDp() } } ?: screenW) - width
                 val x = with(density) { chip.left.toDp() }.coerceAtMost(maxX).coerceAtLeast(minX)
-                // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、一条风格、「添加」）时整个往上挪，
+                // 照 iOS：从键下面往下弹，框最高到键盘底边上 6；键盘太矮、往下放不下最矮的框（帮回一行、一条风格）时整个往上挪，
                 // 始终在键盘里面，不被键盘底边裁掉（02 复查 #207：横屏菜单要在键盘高度里面、能上下滑）。
                 val lowest = rootHeight.dp - dropdownMinHeight(ai, row) - 6.dp
                 val y = (with(density) { chip.bottom.toDp() } + 4.dp).coerceAtMost(lowest).coerceAtLeast(4.dp)
@@ -1057,7 +1057,7 @@ private fun PinButton(pinned: Boolean, tint: Color, shakes: Int, onClick: () -> 
     }
 }
 
-/** 下拉框最矮能缩到多高（iOS StyleDropdown.minimumHeight）：帮回一行（有的话）、一条风格、「添加」、上下内边距。 */
+/** 下拉框最矮能缩到多高（iOS StyleDropdown.minimumHeight）：帮回一行（有的话）、一条风格、上下内边距；「添加」不算，滑到底能看到。 */
 private fun dropdownMinHeight(ai: AiController, row: AiController.AIRow) = DropdownMetrics.minimumHeight(showsHelp(ai, row)).dp
 
 @Composable

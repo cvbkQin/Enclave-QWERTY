@@ -33,8 +33,12 @@ internal object DropdownMetrics {
     /** 全部摆开要多高：上下 6 + 帮回一行（有的话）+ 每条 36 + 「添加」36。三条风格带帮回 198.5。 */
     fun naturalHeight(count: Int, help: Boolean) = INSET * 2 + (if (help) HELP else 0f) + count * ITEM + ADD
 
-    /** 最矮能缩到多高：帮回一行（有的话）、一条风格、「添加」。再矮就要被裁了。 */
-    fun minimumHeight(help: Boolean) = naturalHeight(1, help)
+    /**
+     * 最矮能缩到多高：上下 6 + 帮回一行（有的话）+ 一条风格，带帮回 90.5、不带 48。「添加」不算：它在列表里，
+     * 放不下时滑到底就看到（有渐隐和滚动条）。原来算上「添加」（126.5），横屏九宫格键下面只剩约 107，
+     * 框只好往上挪、盖住问答、帮回键下半截（02 核对 dc02547 建议 1，和 iOS #313 同一个数）。
+     */
+    fun minimumHeight(help: Boolean) = INSET * 2 + (if (help) HELP else 0f) + ITEM
 
     /** 列表那一块（帮回一行不算，它不跟着滑）上面、下面还有没有被遮住的。放得下就两头都不渐隐。 */
     fun fades(region: Float, content: Float, offset: Float): Fades {
