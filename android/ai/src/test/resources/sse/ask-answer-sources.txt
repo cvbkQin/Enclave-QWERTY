@@ -1,0 +1,5 @@
+data: {"choices":[{"index":0,"delta":{"content":"问答\n上海今天多云，"}}]}
+
+data: {"choices":[{"index":0,"delta":{"content":"12 到 18 度。\n来源：中国天气网"}}]}
+
+data: [DONE]

@@ -1,7 +1,8 @@
 name: Android voice
 
-# 安卓版本地语音识别（07-3）：在 x86_64 模拟器上加载 SenseVoice 模型，识别模型包自带的 test_wavs，
-# 测量模型加载时间、识别耗时、内存，结果写进运行摘要。模型（200 多 MB）按版本缓存，不进仓库也不进 APK。
+# 安卓版本地语音识别（07-3）：在 x86_64 模拟器上加载本地识别模型，识别模型包自带的 test_wavs，
+# 测量模型加载时间、识别耗时、内存，结果写进运行摘要。模型（各 200 MB 上下）按版本缓存，不进仓库也不进 APK。
+# T130 起默认模型是 X-ASR zh-en（sherpa-onnx 转换版），SenseVoice 留作备选，两个都测，还测两者之间的切换。
 on:
   workflow_dispatch:
   pull_request:
@@ -20,6 +21,7 @@ concurrency:
 
 env:
   MODEL: sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+  XASR: sherpa-onnx-x-asr-zipformer-transducer-zh-en-punct-int8-2026-06-03
 
 jobs:
   emulator:
@@ -59,6 +61,22 @@ jobs:
           done
           sha256sum model.int8.onnx tokens.txt test_wavs/*
           stat -c '%s %n' model.int8.onnx tokens.txt
+      # T130：X-ASR 的四个文件 + test_wavs，和 App 一样从 Hugging Face 的 csukuangfj2 仓库逐个文件下（见 VoiceModel.kt）。
+      # 不用 sherpa-onnx GitHub Release 上的整包：那是另一次导出，encoder、decoder 的 sha256 和 Hugging Face 上的不同。
+      - uses: actions/cache@v5
+        with:
+          path: ~/xasr
+          key: xasr-hf-${{ env.XASR }}-v1
+      - name: Download X-ASR model and test wavs
+        run: |
+          mkdir -p ~/xasr/test_wavs
+          cd ~/xasr
+          for f in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.onnx joiner-epoch-99-avg-1.int8.onnx tokens.txt \
+                   test_wavs/0.wav test_wavs/1.wav test_wavs/2.wav test_wavs/3.wav test_wavs/4.wav; do
+            [ -s "$f" ] || curl -fL --retry 4 -o "$f" "https://huggingface.co/csukuangfj2/$XASR/resolve/main/$f"
+          done
+          sha256sum *.onnx tokens.txt test_wavs/*
+          stat -c '%s %n' *.onnx tokens.txt
       - name: Probe download sources
         continue-on-error: true
         run: |
@@ -70,6 +88,21 @@ jobs:
               curl -sIL -m 30 -o /dev/null -w "%{http_code} %{size_download} $base/$f\n" "$base/$f" || echo "fail $base/$f"
             done
           done
+      # 插件偶尔解析不到（「org.jetbrains.kotlin.plugin.compose 2.5.0 was not found」，重跑就好）：先单独解析，不成功就绕过缓存最多再试两次（NDK 下载断了也在这里重试）。
+      - name: Resolve Gradle plugins
+        working-directory: android
+        run: |
+          for i in 1 2 3; do
+            ./gradlew -q $([ $i -gt 1 ] && echo --refresh-dependencies) help && exit 0
+            echo "插件解析第 $i 次没成功，停掉 daemon、$((i * 60)) 秒后再试（Maven Central 429 限流要多等一会）"
+            ./gradlew -q --stop || true
+            # AGP 自动装 NDK 时下载断了，会留下没有 source.properties 的半截目录，后面每次都报 CXX1101：删掉重装。
+            for d in "$ANDROID_HOME"/ndk/*/; do [ -f "$d/source.properties" ] || { echo "删掉装了一半的 $d"; rm -rf "$d"; }; done
+            sleep $((i * 60))
+          done
+          # 三次都不行：打出解析时的网络情况，方便查是哪个仓库、什么状态码。
+          ./gradlew --info --refresh-dependencies help 2>&1 | grep -iE "plugin\.compose|status code|could not|unknownhost|timed out|refused|reset" | head -60
+          exit 1
       - name: Build test APK
         working-directory: android
         run: ./gradlew --stacktrace :voice:assembleDebugAndroidTest

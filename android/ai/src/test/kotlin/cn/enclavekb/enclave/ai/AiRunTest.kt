@@ -1,0 +1,159 @@
+package cn.enclavekb.enclave.ai
+
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class AiRunTest {
+    private val server = TestServer()
+    private val store = MemoryAiStore()
+
+    @After fun tearDown() = server.close()
+
+    private fun settings(base: String, model: String, extra: Map<String, Any> = emptyMap()) = AiSettings(buildJsonObject {
+        put("baseURL", base)
+        put("model", model)
+        for ((k, v) in extra) when (v) {
+            is String -> put(k, v)
+            is Boolean -> put(k, v)
+        }
+    })
+
+    private class Recorder(val allow: Boolean = true) : AiRun.Listener {
+        val texts = ArrayList<String>()
+        val decided = ArrayList<AskMode>()
+        var asked = 0
+        override fun onText(text: String) { texts.add(text) }
+        override fun onDecided(kind: AskMode) { decided.add(kind) }
+        override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean {
+            asked++
+            return allow
+        }
+    }
+
+    private fun run(s: AiSettings, listener: AiRun.Listener) = AiRun(
+        s, "sk-polish", "sk-answer", store, listener,
+        clientFactory = { c, k, w -> LLMClient(c, k, w, server.http, LLMClient.Limits(5_000, 5_000, 10)) },
+        searchFactory = { c, k -> WebSearch(c, k, server.http) },
+    )
+
+    private fun sentBody(): JsonObject = AiJson.parseToJsonElement(server.take().body!!.utf8()).jsonObject
+
+    @Test fun polishReturnsWholeText() = runBlocking {
+        server.enqueue(sse("deepseek-polish.txt"))
+        val rec = Recorder()
+        val result = run(settings("https://api.deepseek.com/v1", "deepseek-flash"), rec)
+            .execute(Prompts.polish("那个明天的会我去不了", null))
+        assertEquals("不好意思，明天的会我可能参加不了。", result.text)
+        assertNull(result.kind)
+        assertEquals("不好意思，明天的会我可能参加不了。", rec.texts.last())
+    }
+
+    @Test fun askDecidesRewriteAndStripsMarker() = runBlocking {
+        server.enqueue(sse("ask-rewrite.txt"))
+        val rec = Recorder()
+        val ask = AskRequest("翻成英文", null, fallbackAnswer = false, context = "会改到下午三点", search = null)
+        val result = run(settings("https://api.deepseek.com/v1", "deepseek-flash"), rec)
+            .execute(Prompts.ask(ask.question, ask.context, null), ask)
+        assertEquals(AskMode.REWRITE, result.kind)
+        assertEquals("The meeting is moved to 3 pm.", result.text)
+        assertEquals(listOf(AskMode.REWRITE), rec.decided)
+    }
+
+    @Test fun kimiSearchFlow() = runBlocking {
+        // 第一轮模型说「联网」→ 键盘调 Kimi 搜索 → 带上资料再问一次。
+        server.enqueue(sse("ask-search.txt"))
+        server.enqueue(json(resource("sse/kimi-search.json")))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        WebSearch.grantConsent(store, SearchProvider.KIMI)
+        val s = settings("https://api.moonshot.cn/v1", "kimi-k3.1-pro", mapOf("webSearchMode" to "on"))
+        val ask = AskRequest("上海今天天气怎么样", null, fallbackAnswer = true, context = "", search = SearchProvider.KIMI)
+        val rec = Recorder()
+        val result = run(s, rec).execute(Prompts.ask(ask.question, "", null, search = true), ask)
+        assertEquals(AskMode.ANSWER, result.kind)
+        assertEquals("上海今天多云，12 到 18 度。\n来源：中国天气网", result.text)
+        assertEquals("Kimi", result.searchedBy)
+        assertEquals(true, result.searchAuto)
+        assertEquals(0, rec.asked)
+        server.take()
+        val search = server.take()
+        assertEquals("/v1/tools/search", search.url.encodedPath)
+        assertTrue(search.body!!.utf8().contains("上海今天天气怎么样"))
+        // 第三次请求带着搜到的资料（写了日期的排前面）。
+        val third = sentBody().toString()
+        assertTrue(third.contains("<搜索资料>"))
+        assertTrue(third.indexOf("中国天气网") < third.indexOf("某论坛"))
+    }
+
+    @Test fun qwenBuiltinSearchAsksUserFirst() = runBlocking {
+        server.enqueue(sse("ask-search.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val s = settings("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", mapOf("webSearchMode" to "ask"))
+        val ask = AskRequest("今天上海天气", null, fallbackAnswer = true, context = "随便写的", search = SearchProvider.QWEN)
+        val rec = Recorder(allow = true)
+        val result = run(s, rec).execute(Prompts.ask(ask.question, ask.context, null, search = true), ask)
+        assertEquals(1, rec.asked)
+        assertEquals(false, result.searchAuto)
+        assertEquals(L("通义千问", "Qwen", "Qwen"), result.searchedBy)
+        assertFalse("enable_search" in sentBody())
+        val second = sentBody()
+        assertEquals(JsonPrimitive(true), second["enable_search"])
+        // 联网时只带问题，不带输入框里的字。
+        assertFalse(second.toString().contains("随便写的"))
+    }
+
+    @Test fun declinedSearchAnswersOffline() = runBlocking {
+        server.enqueue(sse("ask-search.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val s = settings("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", mapOf("webSearchMode" to "ask"))
+        val ask = AskRequest("今天上海天气", null, fallbackAnswer = true, context = "", search = SearchProvider.QWEN)
+        val result = run(s, Recorder(allow = false)).execute(Prompts.ask(ask.question, "", null, search = true), ask)
+        assertNull(result.searchedBy)
+        server.take()
+        assertTrue(sentBody().toString().contains("这次不能联网"))
+    }
+
+    @Test fun separateAnswerEndpointTakesOver() = runBlocking {
+        // 快模型判断是问答：停下，交给问答模型重问。
+        server.enqueue(sse("kimi-reasoning-answer.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val s = settings("https://api.deepseek.com/v1", "deepseek-flash", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to "https://api.moonshot.cn/v1", "answerModel" to "kimi-k3.1-pro",
+        ))
+        val ask = AskRequest("复利是什么", null, fallbackAnswer = true, context = "", search = null)
+        val result = run(s, Recorder()).execute(Prompts.ask(ask.question, "", null), ask)
+        assertTrue(result.answeredByAnswerApi)
+        assertEquals("kimi-k3.1-pro", result.config.model)
+        assertEquals(2, server.count)
+        assertEquals("Bearer sk-polish", server.take().headers["Authorization"])
+        assertEquals("Bearer sk-answer", server.take().headers["Authorization"])
+    }
+
+    @Test fun failureKeepsPartialText() = runBlocking {
+        server.enqueue(json("{}", 401))
+        try {
+            run(settings("https://api.deepseek.com/v1", "deepseek-flash"), Recorder()).execute(Prompts.polish("x", null))
+            fail()
+        } catch (e: RunFailed) {
+            assertEquals(LLMFailure.Unauthorized, LLMFailure.of(e.error))
+            assertNull(e.partial)
+        }
+    }
+
+    @Test fun helpReplyCleansNumbering() = runBlocking {
+        server.enqueue(json("""{"choices":[{"message":{"content":"【1】“好的，明天见！”"}}]}"""))
+        val result = run(settings("https://api.deepseek.com/v1", "deepseek-flash"), Recorder())
+            .execute(HelpReply.messages("明天下午三点见？", null), reply = ReplyRequest(EditSession.ReplySource("明天下午三点见？")))
+        assertEquals("好的，明天见！", result.text)
+    }
+}
