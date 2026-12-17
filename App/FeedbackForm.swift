@@ -175,7 +175,8 @@ final class FeedbackDraft: ObservableObject {
     @Published var failure: FeedbackAPI.Failure?
     @Published var sent = false
     @Published var sentWithContact = false
-    /// 中国大陆店面：收件邮箱在境外（Google），按个人信息保护法第 39 条要单独同意。每次提交都要勾，不和隐私政策同意合在一起。
+    /// 收件邮箱在美国（Google）、服务器在中国大陆：所有店面都要单独同意（中国大陆用户按个人信息保护法第 39 条本来就要；
+    /// 加回欧洲 32 地区前 05 定成所有店面都显示，原来只在中国大陆店面显示）。每次提交都要勾，不和隐私政策同意合在一起。
     @Published var agreesOverseas = false
 
     /// 每清一次加一：提交到一半关了页面，提交完的结果不写进下一次打开的表单。
@@ -226,8 +227,7 @@ private struct FeedbackFormPage: View {
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var showsPolicy = false
-    private var needsOverseasConsent: Bool { Storefront.isMainlandChina }
-    private var canSubmit: Bool { !trimmed.isEmpty && !draft.sending && (!needsOverseasConsent || draft.agreesOverseas) }
+    private var canSubmit: Bool { !trimmed.isEmpty && !draft.sending && draft.agreesOverseas }
     @FocusState private var focused: Bool
 
     private var trimmed: String { draft.message.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -321,7 +321,7 @@ private struct FeedbackFormPage: View {
                        "問題の調査に使います。API キー、API のアドレス、入力した文字は送信しません。"))
             }
             Section {
-                if needsOverseasConsent { overseasConsent }
+                overseasConsent
                 if let failure = draft.failure { failureBanner(failure) }
                 Button { Task { await submit() } } label: {
                     HStack(spacing: 8) {
@@ -411,16 +411,17 @@ private struct FeedbackFormPage: View {
         }
     }
 
-    /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。
+    /// 必勾项：不显示邮箱地址，措辞和隐私政策「反馈」一节的境外说明一致。所有店面都显示，写明经中国大陆服务器转到美国邮箱、
+    /// 两地保护水平可能不同（05 定，和隐私政策第十节「处理地点」一致）。
     private var overseasConsent: some View {
         Button { draft.agreesOverseas.toggle() } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: draft.agreesOverseas ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20))
                     .foregroundStyle(draft.agreesOverseas ? GuideColor.purple : Color.secondary)
-                Text(L("我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。",
-                       "I agree that this feedback is sent outside mainland China, to the developer's Google mailbox (Google LLC, USA).",
-                       "上記のフィードバックが中国本土の外へ送られ、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。"))
+                Text(L("我同意将以上反馈信息经开发者位于中国大陆的服务器（enclavekb.cn）转发，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。这两地的个人信息保护水平可能与您所在地不同。",
+                       "I agree that this feedback is sent through the developer's server in mainland China (enclavekb.cn) to the developer's Google mailbox (Google LLC, USA). Data protection there may differ from where you live.",
+                       "上記のフィードバックが、中国本土にある開発者のサーバー（enclavekb.cn）を経由して、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。これらの場所の個人情報の保護水準は、お住まいの地域と異なる場合があります。"))
                     .font(.footnote)
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
@@ -432,8 +433,11 @@ private struct FeedbackFormPage: View {
         .buttonStyle(.plain)
         .disabled(draft.sending)
         .accessibilityAddTraits(draft.agreesOverseas ? .isSelected : [])
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 12, trailing: 4))
+        // 这一行是分组里的第一行：系统按分组的圆角裁第一行，方框贴着左上角时被切掉一角（所有店面都显示以后才看出来）。
+        // 上、左各让开 6，躲开圆角；和下面「提交」之间不要分隔线。
+        .listRowInsets(EdgeInsets(top: 6, leading: 6, bottom: 12, trailing: 4))
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     private var placeholder: String {
@@ -460,6 +464,7 @@ private struct FeedbackFormPage: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.red.opacity(0.08)))
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     private func failureText(_ failure: FeedbackAPI.Failure) -> String {

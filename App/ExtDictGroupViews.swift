@@ -1,8 +1,8 @@
 import SwiftUI
 
-// T109 热门词库按分类分组（design/dict-groups/说明.md，DG1–DG3）。
-// 首页四组在 ExtDictViews.swift 的 HotDictsView；这里是收进二级页的两页：游戏词库（②）、工业品（③），和几页共用的小部件。
-// 行的样子照旧：装着的用 ExtDictRow，没装的用 OnlineRow。
+// 热门词库的二级页（12-16 改版，design/dict-page/说明.md，DP1、DP2）：分类页（常用、明星和热梗、品牌和产品、行业）、
+// 已装页、首页搜索结果，和游戏词库页（T109 DG2、DG3，结构不变）。首页在 ExtDictViews.swift 的 HotDictsView。
+// 行：装着的用 ExtDictRow（开关、›、左滑删除），没装的用 OnlineRow（下载）；点行都进详情（05 许可前提 2）。
 
 // MARK: - 共用
 
@@ -94,10 +94,12 @@ struct ExtDictDownloadStatus: View {
 }
 
 /// 装着的一行，开关、›、左滑删除；部署中开关变灰。subtitle 不为空时换掉第二行（游戏词库页第二行先写平台）。
-private struct InstalledDictRow: View {
+struct InstalledDictRow: View {
     let row: ExtDictStore.Row
     var subtitle: String?
     var name: String?
+    /// 首页搜索：名字里搜到的字标紫。
+    var query = ""
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
@@ -108,7 +110,7 @@ private struct InstalledDictRow: View {
         if let subtitle { shown.subtitle = subtitle }
         if let name { shown.name = name }
         let deploying = deployer.state == .deploying
-        return ExtDictRow(row: shown, disabled: deploying, justUpdated: auto.recentIDs.contains(row.id)) {
+        return ExtDictRow(row: shown, disabled: deploying, justUpdated: auto.recentIDs.contains(row.id), query: query) {
             router.keyboardPath.append(AppRouter.ExtDictPage(id: row.id))
         } toggle: { store.setEnabled(row.id, $0) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -122,6 +124,382 @@ private struct InstalledDictRow: View {
 private func enabledSummary(_ rows: [ExtDictStore.Row]) -> (count: Int, entries: Int) {
     let on = rows.filter(\.enabled)
     return (on.count, on.reduce(0) { $0 + $1.entries })
+}
+
+// MARK: - 搜索框（首页、游戏词库页共用）
+
+/// 顶上停住不动的搜索框：高 36、圆角 10、灰底；有字时右边 ×。iPad 宽屏时和下面的列表一样宽（内容最宽 640 减去左右各 16）。
+struct DictSearchBar<Below: View>: View {
+    @Binding var text: String
+    let prompt: String
+    @ViewBuilder let below: Below
+    @EnvironmentObject private var router: AppRouter
+
+    static var padRowWidth: CGFloat { PadWidth.content - 32 }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").font(.system(size: 15)).foregroundStyle(.secondary)
+                // 提示字自己画：系统的提示字放不下只会省略（SE 英文截成「…Gen…」），这里先缩小再省略。
+                TextField("", text: $text)
+                    .font(.system(size: 16))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .accessibilityLabel(prompt)
+                    .background(alignment: .leading) {
+                        if text.isEmpty {
+                            Text(prompt)
+                                .font(.system(size: 16))
+                                .foregroundStyle(Color(.placeholderText))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                if !text.isEmpty {
+                    Button { text = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(L("清除", "Clear", "クリア"))
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
+            .frame(maxWidth: router.wideLayout ? Self.padRowWidth : .infinity)
+            below
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(Color(.systemGroupedBackground))
+    }
+}
+
+extension DictSearchBar where Below == EmptyView {
+    init(text: Binding<String>, prompt: String) {
+        self.init(text: text, prompt: prompt) { EmptyView() }
+    }
+}
+
+// MARK: - 热门词库页的一行（分类页、已装页、首页搜索）
+
+/// 装着的：开关、›、左滑删除；删掉的内置：「恢复」；没装的：「下载 / 下载中 / 部署中」。
+/// 点行（开关、按钮以外）进详情：没装的、删掉的内置也能进，看收什么、来源和许可（05 许可前提 2）。
+struct HotDictRow: View {
+    let entry: HotDictEntry
+    /// 首页搜索：名字里搜到的字标紫。
+    var query = ""
+    /// 分类页里同系列那组：名字去掉「工业品·」（DP2 ③）。
+    var shortName = false
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var store = ExtDictStore.shared
+    @ObservedObject private var deployer = RimeDeployer.shared
+
+    var body: some View {
+        switch entry.state {
+        case .installed:
+            if let row = store.rows.first(where: { $0.id == entry.id }) {
+                InstalledDictRow(row: row, name: entry.name, query: query)
+            }
+        case .removed:
+            OnlineRow(title: entry.name, query: query,
+                      detail: ExtDictStore.entryText(entry.entries) + " · " + HotDictText.restorable, open: openDetail) {
+                CapsuleButton(title: L("恢复", "Restore", "戻す"), active: deployer.state != .deploying) { store.restore(entry.id) }
+            }
+        case .available:
+            if let item = store.catalogItem(entry.id) {
+                OnlineRow(title: shortName ? DictGroupText.stripFamilyPrefix(entry.name) : entry.name, isNew: entry.isNew, query: query,
+                          detail: HotDictText.onlineDetail(item, platform: nil), open: openDetail) {
+                    OnlineButton(item: item)
+                }
+            }
+        }
+    }
+
+    private func openDetail() {
+        router.keyboardPath.append(AppRouter.ExtDictPage(id: entry.id))
+    }
+}
+
+/// 热门词库页几页共用的文字。ExtDictStore 是 @MainActor，它的 entryText / sizeText 也是，这里跟着标。
+@MainActor
+enum HotDictText {
+    /// 没装的第二行：「（平台 · ）约 x 词 · 大小 · 收什么」。同系列的（工业品）不写收什么：那几条写的是来源（来源在页底和详情里）。
+    static func onlineDetail(_ item: ExtDictCatalog.Item, platform: String?) -> String {
+        var parts = [ExtDictStore.entryText(item.entries), ExtDictStore.sizeText(item.size)]
+        if let platform, !platform.isEmpty { parts.insert(platform, at: 0) }
+        if item.familyID != "gongye", let summary = item.summary?.value, !summary.isEmpty { parts.append(summary) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// 删掉的内置第二行后半：「内置，可以恢复」。
+    static var restorable: String {
+        L("内置，可以恢复", "built in, can be restored", "内蔵、戻せます")
+    }
+
+    /// 分类页页底（DP1 ②）。
+    static var categoryFooter: String {
+        L("「内置」随 App 带着，「已下载」是你下的。左滑删除，删掉的内置在原来的分类里点「恢复」。词库只在你点「下载」时下载，不上传任何内容。",
+          "Built-in dictionaries come with the app; Downloaded ones are ones you downloaded. Swipe left to delete; deleted built-in ones can be brought back with Restore in their category. Dictionaries download only when you tap Download, and nothing is uploaded.",
+          "「内蔵」はアプリに付属し、「ダウンロード済み」はあなたがダウンロードしたものです。左にスワイプで削除できます。削除した内蔵辞書は元の分類で「戻す」をタップします。辞書は「ダウンロード」をタップしたときだけダウンロードし、何もアップロードしません。")
+    }
+
+    /// 部署中页底换成这句。
+    static var deploying: String {
+        L("部署中开关先变灰，部署完才能再改。", "Switches are grayed out while installing and come back when it's done.", "インストール中はスイッチを変更できません。終わると戻ります。")
+    }
+}
+
+// MARK: - 首页搜索（DP2 ④）
+
+/// 一打字，方块和自动更新收起，只列搜到的词库，按分类分组（组头「分类名 · N 个」，顺序同方块）。
+/// 游戏没有单独词库但「游戏名」里有时，照游戏词库页出「只收了游戏名」那组。
+struct HotDictSearchSections: View {
+    let query: String
+    let entries: [HotDictEntry]
+    @ObservedObject private var store = ExtDictStore.shared
+
+    var body: some View {
+        let groups = HotDictLayout.search(query, in: entries)
+        let titles = (store.catalog.gameTitles ?? []).filter { GameDictLayout.matches(query, name: $0.name) }
+        if groups.isEmpty && titles.isEmpty {
+            Section {} footer: {
+                ExtDictDownloadStatus(idle: L("没有找到。可以回到上一页「导入的词库」从文件导入。",
+                                              "Nothing found. You can go back and import a file under Imported dictionaries.",
+                                              "見つかりませんでした。前のページの「読み込んだ辞書」でファイルから読み込めます。"))
+            }
+        } else {
+            ForEach(Array(groups.enumerated()), id: \.element.section) { index, group in
+                Section {
+                    ForEach(group.rows) { entry in HotDictRow(entry: entry, query: query) }
+                } header: {
+                    ExtDictGroupHeader(title: group.section.title, summary: DictGroupText.count(group.rows.count))
+                } footer: {
+                    if index == groups.count - 1 && titles.isEmpty { footer }
+                }
+            }
+            if !titles.isEmpty {
+                let hits = Set(groups.flatMap { $0.rows.map(\.id) })
+                let names = entries.first { $0.id == GameTitleRow.dictID && !hits.contains($0.id) }
+                // 「游戏名」那行和下面的游戏放进同一个 ForEach：分开写时两段之间多一条细缝（02 对图 12-06）。
+                let items = (names.map { [NameOnlyItem.dict($0)] } ?? []) + titles.map(NameOnlyItem.title)
+                Section {
+                    ForEach(items) { item in
+                        switch item {
+                        case .dict(let entry): HotDictRow(entry: entry, query: query)
+                        case .title(let title): GameTitleRow(title: title)
+                        }
+                    }
+                } header: {
+                    ExtDictGroupHeader(title: L("只收了游戏名", "Name only", "名前のみ"), summary: DictGroupText.count(titles.count))
+                } footer: {
+                    footer
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        ExtDictDownloadStatus(idle: L("没找到的，可以回到上一页「导入的词库」从文件导入。",
+                                      "Can't find it? Go back and import a file under Imported dictionaries.",
+                                      "見つからないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。"))
+    }
+
+    private enum NameOnlyItem: Identifiable {
+        case dict(HotDictEntry)
+        case title(ExtDictCatalog.GameTitle)
+
+        var id: String {
+            switch self {
+            case .dict(let entry): return "dict:" + entry.id
+            case .title(let title): return "title:" + title.name
+            }
+        }
+    }
+}
+
+/// 「只收了游戏名」那组里的一个游戏（首页搜索、游戏词库页搜索）：点了进「游戏名」词库的详情，看来源和许可。
+struct GameTitleRow: View {
+    static let dictID = "gamenames"
+
+    let title: ExtDictCatalog.GameTitle
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var store = ExtDictStore.shared
+
+    var body: some View {
+        let platform = GamePlatform(rawValue: title.platform)?.title ?? ""
+        let dict = store.catalogItem(Self.dictID)?.displayName ?? L("游戏名", "Game titles", "ゲームタイトル")
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title.name).font(.system(size: 17))
+            Text([platform, L("装上「\(dict)」就能打出这个名字", "Install “\(dict)” to type this name", "「\(dict)」を入れるとこの名前を入力できます")]
+                .filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, minHeight: DictRowMetrics.minHeight, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if store.catalogItem(Self.dictID) != nil || store.isDownloaded(Self.dictID) {
+                router.keyboardPath.append(AppRouter.ExtDictPage(id: Self.dictID))
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - 分类页（DP1 ②、DP2 ③）
+
+/// 「已装 · N 个，约 x 词」：装着的（同系列的也在这里，名字写全）；「可以下载 · N 个」：删掉的内置在前（恢复），再没下的；
+/// 同系列的一批（工业品）单独一组，组头「工业品 · 7 类 · 已装 N 个」，按词数从多到少，最后一行「下载全部 7 类」，来源放页底。
+struct ExtDictCategoryView: View {
+    let section: DictSection
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var store = ExtDictStore.shared
+    @ObservedObject private var deployer = RimeDeployer.shared
+    @ObservedObject private var auto = DictAutoUpdate.shared
+
+    private var deploying: Bool { deployer.state == .deploying }
+
+    var body: some View {
+        let page = HotDictLayout.category(section, entries: store.hotEntries(fresh: HotDictFresh.ids(store: store, auto: auto)))
+        let last: Part = !page.families.isEmpty ? .family(page.families.count - 1) : !page.available.isEmpty ? .available : .installed
+        List {
+            // 部署提示统一放在最上面（用户 12-06）。
+            if deploying {
+                Section { ExtDictDeployBanner() }
+            }
+            if !page.installed.isEmpty {
+                Section {
+                    ForEach(page.installed) { entry in HotDictRow(entry: entry) }
+                } header: {
+                    let on = page.installed.filter(\.enabled)
+                    ExtDictGroupHeader(title: L("已装", "Installed", "インストール済み"),
+                                       summary: L("\(on.count) 个，约 ", "\(on.count), about ", "\(on.count) 個、約 ")
+                                           + ExtDictStore.wordsText(on.reduce(0) { $0 + $1.entries }))
+                } footer: {
+                    if last == .installed { footer(page) }
+                }
+            }
+            if !page.available.isEmpty {
+                Section {
+                    ForEach(page.available) { entry in HotDictRow(entry: entry) }
+                } header: {
+                    ExtDictGroupHeader(title: L("可以下载", "Available to download", "ダウンロードできる辞書"), summary: DictGroupText.count(page.available.count))
+                } footer: {
+                    if last == .available { footer(page) }
+                }
+            }
+            ForEach(Array(page.families.enumerated()), id: \.element.family) { index, group in
+                Section {
+                    ForEach(group.rows) { entry in HotDictRow(entry: entry, shortName: true) }
+                    downloadAllRow(group)
+                } header: {
+                    ExtDictGroupHeader(title: store.familyInfo(group.family).name.value,
+                                       summary: DictGroupText.familySummary(total: group.total, installed: group.installed))
+                } footer: {
+                    if last == .family(index) { footer(page) }
+                }
+            }
+            if page.installed.isEmpty && page.available.isEmpty && page.families.isEmpty {
+                Section {} footer: { footer(page) }
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: deploying)
+        .navigationTitle(section.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private enum Part: Equatable {
+        case installed, available, family(Int)
+    }
+
+    /// 「下载全部 7 类（约 640 KB）」，装了几类以后写「下载其余 5 类」；排队一个一个下，全下了（或都在下）这一行不出。
+    @ViewBuilder
+    private func downloadAllRow(_ group: HotDictLayout.FamilyGroup) -> some View {
+        let rest = group.rows.compactMap { store.catalogItem($0.id) }.filter {
+            store.downloads[$0.id] == nil && !store.isQueued($0.id) && !store.isDownloaded($0.id) && ExtDictCatalog.downloadURL($0) != nil
+        }
+        if !rest.isEmpty {
+            let size = ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size })
+            Button { if router.allowsDictNetwork() { store.downloadAll(rest) } } label: {
+                Text(rest.count == group.total
+                     ? L("下载全部 \(rest.count) 类（约 \(size)）", "Download all \(rest.count) (about \(size))", "\(rest.count) 分類をすべてダウンロード（約 \(size)）")
+                     : L("下载其余 \(rest.count) 类（约 \(size)）", "Download the other \(rest.count) (about \(size))", "残りの \(rest.count) 分類をダウンロード（約 \(size)）"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(DictNameText.highlight)
+                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .center)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// 页底：一般是「「内置」随 App 带着……」；有同系列那组时换成「只下你用得到的那几类就行。」+ 来源那句（05 定稿）。
+    /// 部署中、下载中照旧换成进度那句。
+    private func footer(_ page: HotDictLayout.Category) -> some View {
+        let idle: String
+        if deploying {
+            idle = HotDictText.deploying
+        } else if !page.families.isEmpty {
+            let notes = page.families.compactMap { store.familyInfo($0.family).note?.value }
+            idle = ([L("只下你用得到的那几类就行。", "Just get the categories you'll actually use.", "使う分類だけダウンロードすれば十分です。")] + notes)
+                .joined(separator: L("", " ", ""))
+        } else {
+            idle = HotDictText.categoryFooter
+        }
+        return ExtDictDownloadStatus(idle: idle)
+    }
+}
+
+// MARK: - 已装页（DP2 ⑤）
+
+/// 所有装着的（内置和下载的，含游戏、工业品）按分类分组，只有装了的分类才出组；开关、›、左滑删除和分类页一样。
+struct ExtDictInstalledView: View {
+    @ObservedObject private var store = ExtDictStore.shared
+    @ObservedObject private var deployer = RimeDeployer.shared
+
+    private var deploying: Bool { deployer.state == .deploying }
+
+    var body: some View {
+        let groups = HotDictLayout.installedGroups(store.hotEntries(fresh: []))
+        List {
+            if deploying {
+                Section { ExtDictDeployBanner() }
+            }
+            ForEach(Array(groups.enumerated()), id: \.element.section) { index, group in
+                Section {
+                    ForEach(group.rows) { entry in HotDictRow(entry: entry) }
+                } header: {
+                    ExtDictGroupHeader(title: group.section.title, summary: DictGroupText.count(group.rows.count))
+                } footer: {
+                    if index == groups.count - 1 { footer }
+                }
+            }
+            if groups.isEmpty {
+                Section {} footer: {
+                    Text(L("还没装词库。回到「热门词库」点一类，下载用得到的。",
+                           "No dictionaries installed yet. Go back to Popular dictionaries and pick a category to download from.",
+                           "まだ辞書が入っていません。「人気の辞書」に戻って分類を選び、ダウンロードしてください。"))
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: deploying)
+        .navigationTitle(L("已装", "Installed", "インストール済み"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var footer: some View {
+        ExtDictDownloadStatus(idle: deploying ? HotDictText.deploying
+            : L("关掉的不出候选；左滑删除。删掉的内置回到原来的分类，点「恢复」。",
+                "Dictionaries that are off don't show up as candidates; swipe left to delete. Deleted built-in ones go back to their category, where you can tap Restore.",
+                "オフの辞書の語は候補に出ません。左にスワイプで削除できます。削除した内蔵辞書は元の分類に戻り、「戻す」で戻せます。"))
+    }
 }
 
 // MARK: - 游戏词库（DG2、DG3）
@@ -162,43 +540,20 @@ struct GameDictsView: View {
         .safeAreaInset(edge: .top, spacing: 0) { topBar(entries) }
         .navigationTitle(store.familyInfo("game").name.value)
         .navigationBarTitleDisplayMode(.inline)
-        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
+        // 没同意隐私政策、「自动更新词库」关着时不拉清单，同意了马上拉（bug #56、复审 AM1）。
+        .task(id: router.privacyAgreed) { await store.refreshCatalogOnOpen() }
     }
 
     // MARK: 顶上：搜索框 + 分类
 
     private func topBar(_ entries: [GameDictEntry]) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.system(size: 15)).foregroundStyle(.secondary)
-                TextField(L("搜索游戏，如「原神」「LOL」", "Search games, e.g. Genshin, LOL", "ゲームを検索（例：原神、LOL）"), text: $query)
-                    .font(.system(size: 16))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(L("清除", "Clear", "クリア"))
-                }
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
-            .frame(maxWidth: router.wideLayout ? Self.padRowWidth : .infinity)
+        DictSearchBar(text: $query, prompt: L("搜索游戏，如「原神」「LOL」", "Search games, e.g. Genshin, LOL", "ゲームを検索（例：原神、LOL）")) {
             if !searching { chips(entries) }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .background(Color(.systemGroupedBackground))
     }
 
     /// iPad 宽屏时搜索框、滑动的分类一排和下面的列表一样宽：内容最宽 640 减去左右各 16。
-    private static let padRowWidth = PadWidth.content - 32
+    private static var padRowWidth: CGFloat { PadWidth.content - 32 }
 
     @ViewBuilder
     private func chips(_ entries: [GameDictEntry]) -> some View {
@@ -307,8 +662,11 @@ struct GameDictsView: View {
         DictUpdatePolicy.newIDs(catalog: store.catalog.dicts.map(\.id), seen: auto.seenIDs)
     }
 
+    /// 行和分类页一样两行字（DP1「游戏」）：装着的「平台 · 约 x 词 · 版本」，没装的「平台 · 约 x 词 · 大小 · 收什么」，不写许可行。
+    /// 点行（开关、按钮以外）进详情，看来源和许可（05 许可前提 2）。
     @ViewBuilder
     private func row(_ entry: GameDictEntry, label: String?) -> some View {
+        let open = { router.keyboardPath.append(AppRouter.ExtDictPage(id: entry.id)) }
         switch entry.state {
         case .installed:
             if let row = store.rows.first(where: { $0.id == entry.id }) {
@@ -316,15 +674,15 @@ struct GameDictsView: View {
             }
         case .removed:
             OnlineRow(title: entry.name,
-                      detail: ([label] + [ExtDictStore.entryText(store.builtinCopies[entry.id]?.entries ?? 0)]).compactMap { $0 }.joined(separator: " · "),
-                      license: L("内置词库 · 删掉后可以恢复", "Built in · can be restored", "内蔵辞書 · 削除後も戻せます")) {
+                      detail: ([label] + [ExtDictStore.entryText(store.builtinCopies[entry.id]?.entries ?? 0), HotDictText.restorable])
+                          .compactMap { $0 }.joined(separator: " · "),
+                      open: open) {
                 CapsuleButton(title: L("恢复", "Restore", "戻す"), active: !deploying) { store.restore(entry.id) }
             }
         case .available:
             if let item = store.catalogItem(entry.id) {
                 OnlineRow(title: item.displayName, isNew: fresh.contains(item.id),
-                          detail: ([label] + [ExtDictStore.entryText(item.entries), ExtDictStore.sizeText(item.size)]).compactMap { $0 }.joined(separator: " · "),
-                          license: item.summary?.value) {
+                          detail: HotDictText.onlineDetail(item, platform: label), open: open) {
                     OnlineButton(item: item)
                 }
             }
@@ -375,7 +733,7 @@ struct GameDictsView: View {
                     ForEach(items) { item in
                         switch item {
                         case .dict(let entry): row(entry, label: nil)
-                        case .title(let title): titleRow(title, dictName: names?.name)
+                        case .title(let title): GameTitleRow(title: title)
                         }
                     }
                 } header: {
@@ -404,102 +762,7 @@ struct GameDictsView: View {
         }
     }
 
-    private func titleRow(_ title: ExtDictCatalog.GameTitle, dictName: String?) -> some View {
-        let platform = GamePlatform(rawValue: title.platform)?.title ?? ""
-        let dict = dictName ?? L("游戏名", "Game titles", "ゲームタイトル")
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(title.name).font(.system(size: 17))
-            Text([platform, L("装上「\(dict)」就能打出这个名字", "Install “\(dict)” to type this name", "「\(dict)」を入れるとこの名前を入力できます")]
-                .filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.system(size: 13)).foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
-    }
-
     private var footer: some View {
         ExtDictDownloadStatus(idle: store.familyInfo("game").note?.value ?? "")
-    }
-}
-
-// MARK: - 工业品（DG1 ③）
-
-/// 「已装」：下好的（名字去掉「工业品·」），开关、左滑删除；「可以下载」：其余的；页底来源那句；再下面「下载其余 N 个」排队一个一个下。
-struct FamilyDictsView: View {
-    let family: String
-    @EnvironmentObject private var router: AppRouter
-    @ObservedObject var store = ExtDictStore.shared
-    @ObservedObject var deployer = RimeDeployer.shared
-
-    private var deploying: Bool { deployer.state == .deploying }
-
-    var body: some View {
-        let info = store.familyInfo(family)
-        let rows = store.rows(.hot).filter { store.family(of: $0.id) == family && !store.settling.contains($0.id) }
-        // 刚下完、等部署的还留在「可以下载」里，按钮写「部署中」；部署完再挪到「已装」。
-        let available = store.catalog.dicts.filter { $0.familyID == family && !store.showsInstalled($0.id) }
-        let rest = available.filter { store.downloads[$0.id] == nil && !store.isQueued($0.id) && !store.isDownloaded($0.id)
-            && ExtDictCatalog.downloadURL($0) != nil }
-        List {
-            // 部署提示统一放在最上面（用户 12-06）。
-            if deploying {
-                Section { ExtDictDeployBanner() }
-            }
-            if !rows.isEmpty {
-                Section {
-                    ForEach(rows) { row in InstalledDictRow(row: row, name: DictGroupText.stripFamilyPrefix(name(row))) }
-                } header: {
-                    let on = enabledSummary(rows)
-                    ExtDictGroupHeader(title: L("已装 · \(on.count) 个，约 ", "Installed · \(on.count), about ", "インストール済み · \(on.count) 個、約 ")
-                                       + ExtDictStore.wordsText(on.entries))
-                } footer: {
-                    if available.isEmpty { note(info) }
-                }
-            }
-            if !available.isEmpty {
-                Section {
-                    ForEach(available) { item in
-                        OnlineRow(title: DictGroupText.stripFamilyPrefix(item.displayName),
-                                  detail: ExtDictStore.entryText(item.entries) + " · " + ExtDictStore.sizeText(item.size), license: nil) {
-                            OnlineButton(item: item)
-                        }
-                    }
-                } header: {
-                    ExtDictGroupHeader(title: L("可以下载", "Available to download", "ダウンロードできる辞書"))
-                } footer: {
-                    note(info)
-                }
-            }
-            if !rest.isEmpty {
-                Section {
-                    Button { if router.allowsDictNetwork() { store.downloadAll(rest) } } label: {
-                        Text(L("下载其余 \(rest.count) 个（约 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）",
-                               "Download the other \(rest.count) (about \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size })))",
-                               "残りの \(rest.count) 個をダウンロード（約 \(ExtDictStore.sizeText(rest.reduce(0) { $0 + $1.size }))）"))
-                            .font(.system(size: 17))
-                            .foregroundStyle(AppColor.purple)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                } footer: {
-                    Text(L("只下你用得到的那几类就行。", "Just get the categories you'll actually use.", "使う分類だけダウンロードすれば十分です。"))
-                }
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: deploying)
-        .navigationTitle(info.name.value)
-        .navigationBarTitleDisplayMode(.inline)
-        // 没同意隐私政策时不拉清单，同意了马上拉（bug #56）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
-    }
-
-    /// 下载的记录里存的是中文名；清单里有就用当前语言的。
-    private func name(_ row: ExtDictStore.Row) -> String {
-        store.catalogItem(row.id)?.displayName ?? row.name
-    }
-
-    private func note(_ info: ExtDictCatalog.Family) -> some View {
-        ExtDictDownloadStatus(idle: info.note?.value ?? "")
     }
 }
