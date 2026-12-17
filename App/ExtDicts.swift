@@ -824,7 +824,8 @@ final class ExtDictStore: NSObject, ObservableObject {
         do {
             let data = try Data(contentsOf: location)
             // 先占住原来的位置：下载完不马上跳到「已装」，原地写「部署中」，部署完再挪过去。
-            settling.insert(id)
+            // 只管第一次装的：已装的更新本来就在「已装」里，原地等部署，不挪去「可以下载」，详情页也不变回没装的样子。
+            if !isDownloaded(id) { settling.insert(id) }
             try install(item, data: data, keepOff: false)
             scheduleDeploy(.hot)
         } catch {

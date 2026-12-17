@@ -141,11 +141,24 @@ struct DictSearchBar<Below: View>: View {
         VStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 15)).foregroundStyle(.secondary)
-                TextField(prompt, text: $text)
+                // 提示字自己画：系统的提示字放不下只会省略（SE 英文截成「…Gen…」），这里先缩小再省略。
+                TextField("", text: $text)
                     .font(.system(size: 16))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
+                    .accessibilityLabel(prompt)
+                    .background(alignment: .leading) {
+                        if text.isEmpty {
+                            Text(prompt)
+                                .font(.system(size: 16))
+                                .foregroundStyle(Color(.placeholderText))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 if !text.isEmpty {
                     Button { text = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)

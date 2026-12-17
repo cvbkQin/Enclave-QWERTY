@@ -197,18 +197,20 @@ private struct DictTileView: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 9) {
+                HStack(spacing: 0) {
                     Image(systemName: icon)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color))
+                        .padding(.trailing, 9)
+                    // 中文、日文不在词中间折行（SE 上折成「明星和热 / 梗」）：一行放不下就缩小；英文按空格折两行。
                     Text(title)
                         .font(.system(size: 16.5, weight: .semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(title.contains(" ") ? 2 : 1)
                         .minimumScaleFactor(0.75)
-                    Spacer(minLength: 2)
+                    Spacer(minLength: 4)
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
                 }
                 Spacer(minLength: 0)
@@ -594,7 +596,7 @@ struct ExtDictRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    DictNameText(name: row.name, query: query).font(.system(size: 17)).lineLimit(1)
+                    DictNameText(name: row.name, query: query).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.85)
                     ExtDictBadge(kind: row.kind)
                     if justUpdated {
                         ExtDictBadge(text: L("刚更新", "Updated", "更新済み"), fill: ExtDictBadge.green.opacity(0.15), color: ExtDictBadge.greenText)
@@ -602,7 +604,8 @@ struct ExtDictRow: View {
                         ExtDictBadge(text: L("有更新", "Update", "更新あり"), fill: AppColor.softFill, color: AppColor.purple)
                     }
                 }
-                Text(row.subtitle).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                // 「（平台 · ）约 x 词 · 版本」：版本日期在最后，SE 上先缩一点再省略（英文「Oct 31 edition」常被截）。
+                Text(row.subtitle).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -697,7 +700,7 @@ struct OnlineRow<Trailing: View>: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    DictNameText(name: title, query: query).font(.system(size: 17)).lineLimit(1)
+                    DictNameText(name: title, query: query).font(.system(size: 17)).lineLimit(1).minimumScaleFactor(0.85)
                     if isNew { NewBadge() }
                 }
                 Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
@@ -857,7 +860,9 @@ struct ExtDictDetailView: View {
     @ObservedObject private var auto = DictAutoUpdate.shared
     @ObservedObject private var deployer = RimeDeployer.shared
 
-    private var installed: ExtDict.Installed? { store.installed.first { $0.id == id } }
+    /// 在这页（或列表里）刚下完、还在等部署的，照没装的样子显示，最下面写「部署中」；部署完才换成装着的样子（DP1 ②），
+    /// 不然开关先绿一下再变灰几秒，看不出为什么点不了。
+    private var installed: ExtDict.Installed? { store.showsInstalled(id) ? store.installed.first { $0.id == id } : nil }
     private var builtin: ExtDict.Builtin? {
         installed == nil ? ExtDict.availableBuiltins.first { $0.id == id && !store.removedBuiltins.contains($0.id) } : nil
     }
@@ -960,7 +965,10 @@ struct ExtDictDetailView: View {
                           unit: L("词 · ", "words · ", "語 · ") + ExtDictStore.sizeText(item.size))
             let summary = item.familyID == "gongye" ? nil : item.summary?.value
             let version = item.version.isEmpty ? nil : ExtDictStore.versionText(item.version)
-            Text(([summary, version].compactMap { $0 } + [L("还没下载", "Not downloaded", "未ダウンロード")])
+            // 刚下完、等部署的这时也是这张卡片（下面一行写「部署中」），不写「还没下载」。
+            let state = store.settling.contains(item.id) ? L("已下载，正在部署", "Downloaded, installing", "ダウンロード済み、インストール中")
+                                                          : L("还没下载", "Not downloaded", "未ダウンロード")
+            Text(([summary, version].compactMap { $0 } + [state])
                     .joined(separator: L("。", ". ", "。")) + L("。", ".", "。"))
                 .font(.system(size: 14)).foregroundStyle(.secondary)
         }
@@ -1065,6 +1073,10 @@ struct ExtDictDetailView: View {
         case .osm: return ExtDictAttribution.osm
         case .gov: return ExtDictAttribution.gov(id: id)
         default:
+            // 自己整理的（own）：游戏的写「不含游戏 logo 或图片」；网红打卡、流行语这些不是游戏，不写这半句。
+            guard store.section(of: id) == .game else {
+                return L("飞地输入法自己整理。", "Compiled by Enclave.", "Enclave が編集。")
+            }
             return L("飞地输入法整理，只收录名称文字，不含游戏 logo 或图片。", "Compiled by Enclave. Names only; no game logos or images.", "Enclave が編集。名前の文字だけで、ゲームのロゴや画像は含みません。")
         }
     }
