@@ -145,15 +145,20 @@ class QuickPolishHostTest {
         val focus = hostFocused()
         // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。
         // 每按一下记下输入框结果后面剩的字、组字、候选，没删回去时随失败信息一起报出来（日志尾部会被后面的测试冲掉）。
-        val trace = StringBuilder(" | 删之前 $focus")
+        // 每按一下还记下输入框那个窗口收到了什么键（ImeTestActivity.keyLog）、输入框和窗口有没有焦点：
+        // 8e5302f 上删之前焦点在输入框窗口、屏幕亮着，6 下还是一个字没删，要分清是键没发出去、半路被丢，还是到了输入框没删。
+        val trace = StringBuilder(" | 删之前 $focus ${hostViewState()}")
+        ImeTestActivity.keyLog.clear()
         var presses = 0
         while (field(service) != result && presses < typed.length + 4) {
             val was = field(service)
             press(service, KeyAction.Backspace)
             runCatching { waitFor("删除生效", 1_500) { field(service).takeIf { it != was } } }
             presses++
+            val keys = synchronized(ImeTestActivity.keyLog) { ImeTestActivity.keyLog.toList().also { ImeTestActivity.keyLog.clear() } }
             trace.append(" | 删除$presses→「${field(service).removePrefix(result)}」组字=${service.model.isComposing}")
-                .append(" 候选=${service.uiState.candidates.take(3)} 去处=${service.ai.target}")
+                .append(" 候选=${service.uiState.candidates.take(3)} 去处=${service.ai.target} 收到=$keys")
+            if (field(service) == was) trace.append(" ${hostViewState()}")
         }
         step("typed-undo:$trace")
         waitFor("删回结果（${state(service)}$trace | 删完 ${windowState()}）", 3_000) { field(service).takeIf { it == result } }
@@ -166,6 +171,18 @@ class QuickPolishHostTest {
         shell("wm dismiss-keyguard")
         runCatching { waitFor("输入框窗口有焦点", 5_000) { windowState().takeIf { "ImeTestActivity" in it.substringBefore(" 屏幕=") } } }
         return windowState()
+    }
+
+    /** 输入框那个窗口自己看：输入框有没有焦点、窗口有没有焦点、输入法连着的是不是它。 */
+    private fun hostViewState(): String {
+        var text = "输入框页面没开着"
+        main {
+            ImeTestActivity.current?.let { a ->
+                val imm = a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                text = "输入框焦点=${a.editText.isFocused} 窗口焦点=${a.hasWindowFocus()} 输入法连着=${imm.isActive(a.editText)}"
+            }
+        }
+        return text
     }
 
     /** 现在哪个窗口有焦点、屏幕亮没亮（dumpsys 里的 mCurrentFocus、mWakefulness）。 */

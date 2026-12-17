@@ -26,6 +26,9 @@ dump)
   tail -30 "$OUT/host-mem.txt" 2>/dev/null || true
   echo "== logcat：测到哪一步、报错（最后 150 行）"
   grep -E 'EnclaveAiShot|TestRunner|AndroidRuntime|FATAL|Fatal signal|DEBUG +:|OpenGLRenderer|EGL_emulation|gralloc|lowmemorykiller|lmkd' "$OUT/live-logcat.txt" 2>/dev/null | tail -150 || true
+  # 键盘发的按键没到输入框（QuickPolishHostTest 删除没删字）：系统丢键、取消键、连接失效的记录，整段测试里找，带上前后测到哪一步。
+  echo "== logcat：按键被丢、输入法连接失效（整段，最后 60 行）"
+  grep -E 'Dropping event|Cancelling event|inactive InputConnection|EnclaveQuickHost|TestRunner: (started|failed)' "$OUT/live-logcat.txt" 2>/dev/null | tail -60 || true
   echo "== logcat 最后 60 行"
   tail -60 "$OUT/live-logcat.txt" 2>/dev/null || true
   ;;
