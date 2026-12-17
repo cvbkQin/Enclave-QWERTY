@@ -213,7 +213,8 @@ struct HotDictRow: View {
     }
 }
 
-/// 热门词库页几页共用的文字。
+/// 热门词库页几页共用的文字。ExtDictStore 是 @MainActor，它的 entryText / sizeText 也是，这里跟着标。
+@MainActor
 enum HotDictText {
     /// 没装的第二行：「（平台 · ）约 x 词 · 大小 · 收什么」。同系列的（工业品）不写收什么：那几条写的是来源（来源在页底和详情里）。
     static func onlineDetail(_ item: ExtDictCatalog.Item, platform: String?) -> String {
