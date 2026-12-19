@@ -12,6 +12,16 @@ final class RimeEngine: InputEngine {
     private var remainder: String?
     /// 候选能不能插 emoji：没有分段选过的词、首选不是整句剩下的部分（选首选就是整段上屏）。
     var offersEmoji: Bool { remainder == nil && selections.isEmpty }
+    var usesNineKey: Bool { schema == RimeStore.nineKeySchemaID }
+
+    /// 只读当前方案最终菜单的输入范围。纠错词来自另一个会话，不能拿它的位置查原菜单。
+    func canAttachEmoji(at index: Int, raw: String) -> Bool {
+        guard session != 0, offersEmoji, candidates.indices.contains(index), index != correction?.index,
+              let spelling = takeString(enclave_rime_complete_preedit(session, rimeIndex(index))) else { return false }
+        return EmojiCandidate.matchesInput(raw, spelling: spelling, single: candidates[index].count == 1,
+                                           nineKey: usesNineKey, doublePinyin: doublePinyin, mixFull: doublePinyinMixFull)
+    }
+
     private var hintOffset: Int { remainder == nil ? 0 : 1 }
     /// 纠错层（0.94）插进候选的纠正词；选它时把输入换成改过的串再选（见 selectCorrection）。
     private var correction: Correction?
@@ -398,7 +408,7 @@ final class RimeEngine: InputEngine {
         return top.map { ($0, spelling) }
     }
 
-    /// 九宫格方案的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。全键盘方案没有，是空的。
+    /// 两套方案共用的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。
     private func readSelections() -> [InputSelection] {
         guard let value = takeString(enclave_rime_get_property(session, "enclave_selected")) else { return [] }
         return value.split(separator: "\n").compactMap { line in

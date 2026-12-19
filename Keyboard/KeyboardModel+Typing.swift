@@ -203,9 +203,15 @@ extension KeyboardModel {
     }
 
     func selectCandidate(_ index: Int) {
+        // 等待未完成的按键时，表情可能消失或移位。旧格已换词就忽略这次点击，空格仍选最新首选。
+        let displayed = candidates
+        let before = choiceState
+        if index > 0, engine is QueuedEngine {
+            guard displayed.indices.contains(index), engine.candidates.indices.contains(index),
+                  displayed[index] == engine.candidates[index] else { return }
+        }
         // 选了候选：前面打的拼音键都没按错，算进手指习惯。
         TouchCalibration.confirm()
-        let before = choiceState
         let segmented = !engine.selections.isEmpty
         let text = engine.select(index)
         // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
@@ -332,6 +338,8 @@ extension KeyboardModel {
     /// 拼音候选「删除 | 置顶」；英文候选没有置顶，也没有学到的词可删，不弹。
     func showCandidateMenu(index: Int, midX: CGFloat) {
         guard isComposing, chineseMode, candidates.indices.contains(index) else { return }
+        // 表情和日期没有可删除的学习记录，也不能把它们当作后面的文字置顶。
+        if let queued = engine as? QueuedEngine, queued.isInsertedCandidate(index) { return }
         let word = candidates[index]
         let actions: [CandidateMenu.Action]
         if commonWordTexts.contains(word) {
