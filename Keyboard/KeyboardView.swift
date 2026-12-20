@@ -144,7 +144,7 @@ struct KeyboardView: View {
                     let width = StyleDropdown.width(model: model, row: row)
                     let rawX = sideways ? (toLeft ? chip.minX - width - 6 : chip.maxX + 6) : chip.minX
                     let x = min(max(rawX, 4), geo.size.width - width - 4)
-                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（一条风格 +「添加」）时整个往上挪，不被键盘底边裁掉。
+                    // 9 键整个键盘只有按键那么高：往下放不下最矮的框（帮回 + 一条风格）时整个往上挪，不被键盘底边裁掉。
                     let lowest = geo.size.height - StyleDropdown.minimumHeight(model: model, row: row) - 6
                     let y = sideways ? max(min(chip.minY, lowest), 4) : chip.maxY + 4
                     ZStack(alignment: .topLeading) {
