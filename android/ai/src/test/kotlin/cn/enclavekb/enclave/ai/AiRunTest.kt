@@ -80,6 +80,56 @@ class AiRunTest {
         assertEquals(1, server.count)
     }
 
+    private fun onReply(polishOnly: Boolean = false): AskRequest {
+        val source = EditSession.ReplySource("周末聚餐吗", "短一点")
+        val followUp = ReplyFollowUp(HelpReply.messages(source.message, null, request = "短一点"), ReplyRequest(source))
+        return AskRequest("短一点", null, false, "周末有约", null, followUp = followUp, polishOnly = polishOnly)
+    }
+
+    @Test fun rewriteRoutesToReplyOnceWithoutDisplayingClassifierText() = runBlocking {
+        val config = settings("https://a.test", "fast")
+        server.enqueue(sse("ask-rewrite.txt"))
+        server.enqueue(sse("deepseek-polish.txt"))
+        val request = onReply()
+        val rec = Recorder()
+        val result = run(config, rec).execute(Prompts.ask(request.question, request.context, null), request)
+        assertEquals(2, server.count)
+        assertFalse(sentBody().toString().contains("周末聚餐吗"))
+        assertTrue(sentBody().toString().contains("周末聚餐吗"))
+        assertEquals("不好意思，明天的会我可能参加不了。", result.text)
+        assertNull(result.kind)
+        assertTrue(rec.decided.isEmpty())
+        assertTrue(rec.texts.all { result.text.startsWith(it) })
+    }
+
+    @Test fun independentQuestionNeverSendsOriginalMessageOrUsesUnapprovedEndpoint() = runBlocking {
+        val config = settings("https://a.test", "fast", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to "https://b.test", "answerModel" to "other",
+        ))
+        val request = onReply(polishOnly = true).copy(question = "周末几点关门？")
+        ConsentStore.grant(store, "a.test")
+        assertTrue(RequestRoute.of(config, request).authorized(config, request, store))
+        server.enqueue(sse("kimi-reasoning-answer.txt"))
+        val result = run(config, Recorder()).execute(Prompts.ask(request.question, request.context, null), request)
+        assertEquals(AskMode.ANSWER, result.kind)
+        assertFalse(result.answeredByAnswerApi)
+        assertEquals(1, server.count)
+        assertFalse(sentBody().toString().contains("周末聚餐吗"))
+    }
+
+    @Test fun originalCannotBeSentAfterReplyBecameInvalid() = runBlocking {
+        val request = onReply()
+        server.enqueue(sse("ask-rewrite.txt"))
+        val listener = object : AiRun.Listener {
+            override fun canSend() = server.count == 0
+        }
+        val result = runCatching {
+            run(settings("https://a.test", "test"), listener).execute(Prompts.ask(request.question, request.context, null), request)
+        }
+        assertTrue(result.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        assertEquals(1, server.count)
+    }
+
     @Test fun noConsentMeansZeroRequests() = runBlocking {
         val config = settings("https://example.org/v1", "test")
         val listener = object : AiRun.Listener {

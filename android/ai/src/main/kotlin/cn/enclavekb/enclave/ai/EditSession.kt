@@ -30,6 +30,7 @@ data class EditSession(
     val versionInfo: Map<String, VersionInfo>? = null,
     val usedVersions: Map<String, String>? = null,
     val usedTimes: Map<String, Double>? = null,
+    val copiedVersions: List<String>? = null,
 ) {
     @Serializable
     enum class Mode { @SerialName("polish") POLISH, @SerialName("write") WRITE }
@@ -67,6 +68,10 @@ data class EditSession(
 
     val current: String? get() = versions.getOrNull(currentIndex)
     val currentReplySource: ReplySource? get() = replySources?.get(key)
+    val currentUsed get() = usedVersions?.containsKey(key) == true || key in copiedVersions.orEmpty()
+    fun markCopied() = if (key in copiedVersions.orEmpty()) this
+        else copy(copiedVersions = copiedVersions.orEmpty() + key)
+
     val currentIsReply: Boolean get() = currentReplySource != null
     val currentIsEdited: Boolean get() = editedVersions?.contains(currentIndex) == true
     val currentIsAnswer: Boolean get() = answerVersions?.contains(currentIndex) == true
@@ -111,6 +116,7 @@ data class EditSession(
             editedVersions = editedVersions?.filter { it != currentIndex },
             searchedVersions = searchedVersions.orEmpty() + (key to searchedBy),
             replySources = replySources?.minus(key),
+            copiedVersions = copiedVersions?.minus(key),
         )
     }
 
@@ -134,6 +140,7 @@ data class EditSession(
                 answerVersions = answerVersions?.filter { it != last },
                 searchedVersions = searchedVersions?.minus(lastKey),
                 replySources = replySources?.minus(lastKey),
+                copiedVersions = copiedVersions?.minus(lastKey),
                 currentIndex = last,
             )
         } else {

@@ -11,8 +11,8 @@ data class RequestRoute(val polish: AiConfig?, val answer: AiConfig?, val search
     companion object {
         fun of(settings: AiSettings, ask: AskRequest?) = RequestRoute(
             polish = settings.polish.takeUnless { ask?.forced == AskMode.ANSWER },
-            answer = settings.answer.takeIf { ask != null && ask.forced != AskMode.REWRITE },
-            searchMode = settings.webSearchMode.takeIf { ask?.search != null },
+            answer = settings.answer.takeIf { ask != null && ask.forced != AskMode.REWRITE && !ask.polishOnly },
+            searchMode = settings.webSearchMode.takeIf { ask?.search != null && !ask.polishOnly },
         )
     }
 }

@@ -23,6 +23,8 @@ import cn.enclavekb.enclave.ai.LLMFailure
 import cn.enclavekb.enclave.ai.ModelOutput
 import cn.enclavekb.enclave.ai.Prompts
 import cn.enclavekb.enclave.ai.RequestRoute
+import cn.enclavekb.enclave.ai.ReplyFollowUp
+import cn.enclavekb.enclave.ai.ReplyTyping
 import cn.enclavekb.enclave.ai.ReplyRequest
 import cn.enclavekb.enclave.ai.RunFailed
 import cn.enclavekb.enclave.ai.SearchDeclined
@@ -32,6 +34,7 @@ import cn.enclavekb.enclave.ai.DailyStats
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
+import cn.enclavekb.enclave.ai.WordToken
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.CancellationException
@@ -65,9 +68,12 @@ interface AiHost {
     fun toast(text: String)
     /** 打开主 App 的某一页（route 为 MainActivity 的 enclave.route）。 */
     fun openApp(route: String? = null, tab: String? = null)
-    fun copy(text: String)
+    fun copy(text: String): Boolean
+    fun canPaste(): Boolean
+    /** 原输入框内的绝对位置。宿主不给位置时不可盲插。 */
+    fun selection(): Pair<Int, Int>?
     fun openUrl(url: String)
-    /** 读剪贴板里的文字（只在用户点帮回时调）；敏感内容（密码等）返回 null。 */
+    /** 读剪贴板里的文字（只在用户点帮回或粘贴时调）；敏感内容（密码等）返回 null。 */
     fun readClipboard(): String? = null
     /** 帮回用了从剪贴板读到的这段（去掉了首尾空白）：存进剪贴板记录、记成看过（07-9，iOS startHelpReply 里的 ClipboardHistory.add）。 */
     fun keepHelpRead(text: String) {}
@@ -243,6 +249,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         private set
     var cardCaret by mutableStateOf(0)
         private set
+    var cardStart by mutableStateOf(0)
+        private set
+    val cardSelected get() = cardStart < cardCaret
+    var editMenu by mutableStateOf(false)
+        private set
+    var canPaste by mutableStateOf(false)
+        private set
+    var menuX by mutableStateOf(0f)
+    var menuY by mutableStateOf(0f)
+
     var helpCopy by mutableStateOf<HelpCopy?>(null)
         private set
     var helpWait by mutableStateOf<HelpWait?>(null)
@@ -303,8 +319,33 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private var cardEditFrom = 0
     private var helpTimer: Job? = null
     private var waitConfig: AiConfig? = null
-    private var replyCopy: Int? = null
-    private var copyCount = 0
+    private var replyCopy by mutableStateOf<Int?>(null)
+    private var replyIndex = -1
+    private var replySession: String? = null
+    private var replyTyping: ReplyTyping? = null
+
+    fun leaveReply() {
+        replyCopy = null
+        replyTyping = null
+    }
+
+    private val replyEligible: Boolean
+        get() = expanded && !privateField && helpReplyAvailable && !isRunning && stoppedAnswer == null &&
+            errorMessage == null && resultUse == null && !cardEditWillAppend && replyCopy == copyCount &&
+            session?.let { it.historyID == replySession && it.currentIndex == replyIndex && it.currentIsReply && !it.currentUsed } == true
+
+    private fun replyField() = readCaret().let { it.before + it.selected + it.after }
+
+    private fun liveReply(): EditSession.ReplySource? {
+        if (!replyEligible) return null
+        if (replyTyping?.matches(replyField()) != true) {
+            leaveReply()
+            return null
+        }
+        return session?.currentReplySource
+    }
+
+    private var copyCount by mutableStateOf(0)
     /** 键盘自己刚复制过（复制回答）：下一次剪贴板变化不算对方的话。 */
     private var ownCopyPending = false
 
@@ -337,8 +378,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     val helpShowsPending: Boolean get() = helpReplyAvailable && helpCopy?.pending() == true
     val helpFieldHasText: Boolean get() = hostHasText || (target == Target.HOST && host.isComposing)
     /** 「复制后弹出帮回键」关着、有待回的复制：润色键换成帮回图标；输入框空时点润色就是帮回。 */
-    val polishKeyHelpLogo: Boolean get() = helpShowsPending && !settings.helpAuto
-    val polishKeyHelps: Boolean get() = polishKeyHelpLogo && !helpFieldHasText
+    val polishKeyHelpLogo: Boolean get() = helpShowsPending && !settings.helpAuto && !helpFieldHasText
+    val polishKeyHelps: Boolean get() = polishKeyHelpLogo
 
     /** 弹出了帮回键、输入框空（iOS helpReplyHint，T96 图 ③）：识意框灰字写「想怎么回？可以留空」。 */
     val helpReplyHint: Boolean
@@ -346,7 +387,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 卡上是帮回写的一版、不在生成中（iOS helpAgainHint，HR1 第 1 条）：灰字写「补充要求，再点「帮回」重写」。 */
     val helpAgainHint: Boolean
-        get() = expanded && session?.currentIsReply == true && !isRunning
+        get() = replyEligible
 
     /** 问答键右边弹出的帮回键：有待回的复制时弹出；这颗键发起的帮回还没完时先不收。 */
     val helpKeyShown: Boolean
@@ -355,7 +396,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             if (helpShowsPending || helpWait != null) return true
             if (lastRunPin != HELP_KEY) return false
             if (isRunning || quickStatus == QuickStatus.FAILED) return true
-            return expanded && session?.currentIsReply == true
+            return replyEligible
         }
 
     /** 识意框里有还没用过的要求：帮回键外面亮一圈绿。 */
@@ -365,6 +406,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             val request = helpRequest
             if (request.isEmpty()) return false
             if (helpWait?.interrupted == true) return true
+            if (!replyEligible) return false
             val source = session?.currentReplySource ?: return false
             return source.request?.trim() != request
         }
@@ -423,6 +465,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     fun onHidden() {
+        closeWords()
+        dismissEditMenu()
+        leaveReply()
         stop()
         dismissGate()
         lastRun = null
@@ -436,6 +481,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 换了输入框：撤销记录是那个输入框的，不能拿到别的框里用。 */
     fun onNewField(privateInput: Boolean = false) {
+        closeWords()
+        dismissEditMenu()
+        if (target == Target.CARD) {
+            cardDraft = ""
+            updateCardCaret(0)
+            target = Target.HOST
+        }
         privateField = privateInput
         stop()
         dismissGate()
@@ -448,8 +500,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         stoppedAnswer = null
         helpCopy = null
         ownCopyPending = false
-        replyCopy = null
-        if (privateInput || session?.currentIsReply == true) forgetCard()
+        leaveReply()
+        if (privateInput || session?.replySources?.isNotEmpty() == true) forgetCard()
         undoStack.clear()
         redoStack.clear()
         updateUndoState(verify = false)
@@ -463,6 +515,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         session = null
         target = Target.HOST
         cardDraft = ""
+        updateCardCaret(0)
         instruction = ""
         instructionCaret = 0
         askAutoFill = null
@@ -482,6 +535,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 识意框或卡片里收字：返回 true 说明收下了，不用送到对方输入框。 */
     fun insert(text: String): Boolean {
+        dismissEditMenu()
         when (target) {
             Target.HOST -> return false
             Target.INSTRUCTION -> {
@@ -497,16 +551,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 return true
             }
             Target.CARD -> {
-                val caret = cardCaret.coerceIn(0, cardDraft.length)
-                cardDraft = cardDraft.substring(0, caret) + text + cardDraft.substring(caret)
-                cardCaret = caret + text.length
+                val start = cardStart
+                cardDraft = cardDraft.replaceRange(start, cardCaret, text)
+                updateCardCaret(start + text.length)
                 return true
             }
         }
     }
 
-    /** 退格 count 个字（按码位）。 */
+    /** 有选区先删选区，否则按完整字符退格。 */
     fun delete(count: Int = 1): Boolean {
+        dismissEditMenu()
         when (target) {
             Target.HOST -> return false
             Target.INSTRUCTION -> {
@@ -521,17 +576,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 return true
             }
             Target.CARD -> {
+                if (cardSelected) return insert("")
                 val (text, caret) = deleteBefore(cardDraft, cardCaret, count)
                 cardDraft = text
-                cardCaret = caret
+                updateCardCaret(caret)
                 return true
             }
         }
     }
 
     private fun deleteBefore(text: String, caret: Int, count: Int): Pair<String, Int> {
-        var start = caret.coerceIn(0, text.length)
-        repeat(count) { if (start > 0) start = text.offsetByCodePoints(start, -1) }
+        val start = CardTextEditing.move(text, caret, -count)
         return text.substring(0, start) + text.substring(caret.coerceIn(0, text.length)) to start
     }
 
@@ -547,22 +602,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 空格滑动移光标。 */
     fun moveCaret(steps: Int): Boolean {
-        fun move(text: String, caret: Int): Int {
-            var c = caret.coerceIn(0, text.length)
-            repeat(kotlin.math.abs(steps)) {
-                c = if (steps < 0) (if (c > 0) text.offsetByCodePoints(c, -1) else 0) else (if (c < text.length) text.offsetByCodePoints(c, 1) else c)
-            }
-            return c
-        }
+        dismissEditMenu()
         return when (target) {
             Target.HOST -> false
             Target.INSTRUCTION -> {
                 askSelected = false
-                instructionCaret = move(instruction, instructionCaret)
+                instructionCaret = CardTextEditing.move(instruction, instructionCaret, steps)
                 true
             }
             Target.CARD -> {
-                cardCaret = move(cardDraft, cardCaret)
+                updateCardCaret(CardTextEditing.move(cardDraft, if (steps < 0) cardStart else cardCaret, steps))
                 true
             }
         }
@@ -572,21 +621,32 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun textBeforeCaret(n: Int): String? = when (target) {
         Target.HOST -> null
         Target.INSTRUCTION -> instruction.substring(0, instructionCaret.coerceIn(0, instruction.length)).takeLast(n)
-        Target.CARD -> cardDraft.substring(0, cardCaret.coerceIn(0, cardDraft.length)).takeLast(n)
+        Target.CARD -> cardDraft.take(cardStart).takeLast(n)
     }
 
     fun updateInstruction(text: String) {
+        dismissEditMenu()
+        askSelected = false
         instruction = text
         instructionCaret = text.length
     }
 
     fun updateInstructionCaret(index: Int) {
         askSelected = false
-        instructionCaret = index.coerceIn(0, instruction.length)
+        dismissEditMenu()
+        instructionCaret = CardTextEditing.move(instruction, index)
     }
 
     /** 点识意框：打字回到框里；帮回等着时先停下，等写要求。 */
+    fun tapInInstruction(caret: Int, long: Boolean) {
+        val show = long || (target == Target.INSTRUCTION && !askSelected && caret == instructionCaret)
+        focusAsk(caret)
+        if (show) showEditMenu()
+    }
+
     fun focusAsk(caret: Int? = null) {
+        dismissEditMenu()
+        closeWords()
         if (helpWait?.interrupted == false) interruptHelpWait()
         if (target == Target.CARD) finishCardEdit()
         aiRow = null
@@ -614,6 +674,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
      * 原来只靠 onUpdateSelection 收不到，字一直打进识意框（0.1_5 真机，用户 12-08 反馈）。是手指点的，不用防抖。
      */
     fun hostTapped() {
+        dismissEditMenu()
         if (!expanded || target != Target.INSTRUCTION) return
         switchToHost()
     }
@@ -627,6 +688,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     private fun switchToHost() {
+        dismissEditMenu()
+        closeWords()
         host.finishComposition()
         aiRow = null
         askSelected = false
@@ -647,6 +710,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun updateExpanded(value: Boolean) {
         if (value && privateField) return
         if (value == expanded) return
+        dismissEditMenu()
+        closeWords()
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         if (value) clearQuickStatus()
@@ -669,6 +734,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun togglePanel() = updateExpanded(!expanded)
 
     fun toggleRow(row: AIRow) {
+        dismissEditMenu()
+        closeWords()
         if (target == Target.CARD) finishCardEdit()
         // 正在拼的拼音先上屏再开下拉框（iOS toggleRow 的 finishComposition）：原来拼音留着，选完风格回来接着拼，容易打错框。
         host.finishComposition()
@@ -903,7 +970,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         aiRow = null
         var extra = instruction.trim()
         askAutoFill?.let { if (extra == it) extra = "" }
-        if (extra.isNotEmpty() && (helpWait != null || (session?.currentIsReply == true && replyCopy == copyCount && resultUse == null))) {
+        if (extra.isNotEmpty() && (helpWait != null || liveReply() != null)) {
             startHelpReply(keepPin = true, style = runStyleOverride)
             return
         }
@@ -949,7 +1016,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val s = session
         if (s != null && s.currentIsEdited && s.current != null) {
             parsed = parsed.copy(content = s.current!!)
-        } else if (parsed.content.isEmpty() && s != null && s.currentIsReply && s.current != null) {
+        } else if (parsed.content.isEmpty() && s?.current != null && liveReply() != null) {
             parsed = parsed.copy(content = s.current!!)
         } else {
             dropSession(parsed.content)
@@ -1044,20 +1111,37 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             askTapped(mode, contextOverride)
             runAnswerStyleOverride = null
         }
-        if (!passAskGate(mode, retry)) return
+        reload()
+        val onReply = if (mode == null && contextOverride == null) liveReply() else null
+        val polishOnly = onReply != null && settings.usesAnswerEndpoint &&
+            ConsentStore.endpoint(settings.answer.baseURL)?.let { ConsentStore.isConsented(store, it) } != true
+        if (!passAskGate(if (polishOnly) AskMode.REWRITE else mode, retry)) return
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         askSelected = false
         askChoice = mode
         val question = instruction.trim()
         val edited = if (session?.currentIsEdited == true) session?.current else null
-        val context = contextOverride ?: edited ?: CommandParser.parse(readField(remember = true).first).content
-        if (edited == null) dropSession(context)
+        val field = CommandParser.parse(readField(remember = true).first)
+        val followUp = onReply?.let { replyPlan(it.message, field, null) }
+        val card = session
+        val context = when {
+            contextOverride != null -> contextOverride
+            followUp != null -> card?.current.orEmpty()
+            // 点问答时，帮回的原话、生成稿和要求都不作为问题背景。
+            card?.currentIsReply == true && mode == AskMode.ANSWER -> ""
+            edited != null -> edited
+            field.content.isNotEmpty() -> field.content
+            card != null && !card.currentIsReply && !card.currentUsed && resultUse == null &&
+                stoppedAnswer == null && errorMessage == null -> card.current.orEmpty()
+            else -> ""
+        }
+        if (edited == null && followUp == null) dropSession(context)
         val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
-        val search = if (mode != AskMode.REWRITE) settings.answerSearch else null
+        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.answerSearch else null
         val request = AskRequest(
             question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
-            context = context, search = search,
+            context = context, search = search, followUp = followUp, polishOnly = polishOnly,
         )
         val messages = Prompts.ask(
             question, context, forceAnswer = mode?.let { it == AskMode.ANSWER }, search = search != null,
@@ -1128,19 +1212,18 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     // MARK: 帮回
 
-    /** 键盘看到剪贴板换了（安卓上默认输入法收得到复制事件）。 */
     /**
      * 剪贴板变了（键盘只收到「变了」这件事，不读内容，05 合规要求）：只记时间和次数，让帮回键弹出 1 分钟；
-     * 点帮回时才读剪贴板。帮回自动弹出关着、或没配接口时只作废旧消息。
+     * 点帮回时才读剪贴板。关闭弹键仍可提示空框润色键，帮回不可用时只作废旧消息。
      */
     fun clipboardChanged(copiedAt: Long = System.currentTimeMillis()) {
         if (ownCopyPending) {
             ownCopyPending = false
             return
         }
-        // 提示是否显示和原来的消息能否复用分开。关闭弹键也只作废旧对象，不读剪贴板。
+        // 提示是否显示和原来的消息能否复用分开。
         cancelHelpWait()
-        replyCopy = null
+        // 复制次数立即作废旧回复。只有用户把这次复制粘进识意框当要求时才可接回。
         if (!wantsCopyEvents) {
             copyCount++
             helpCopy = null
@@ -1149,17 +1232,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         noteCopy(null, copiedAt)
     }
 
-    /** 要不要看复制事件（剪贴板描述）：「复制后弹出帮回键」开着、且接口配好了（05 条件）。 */
-    val wantsCopyEvents: Boolean get() = settings.helpAuto && helpReplyAvailable
+    /** 独立弹键、空框润色键共用复制时间，不预读文字。 */
+    val wantsCopyEvents: Boolean get() = helpReplyAvailable
 
     private fun noteCopy(text: String?, copiedAt: Long = System.currentTimeMillis()) {
         copyCount += 1
-        helpCopy = HelpCopy(copyCount, copiedAt, text)
+        val count = copyCount
+        helpCopy = HelpCopy(count, copiedAt, text)
         scope.launch {
-            val count = copyCount
             delay((copiedAt + HelpCopy.WINDOW_MS + 100 - System.currentTimeMillis()).coerceAtLeast(0))
             // 满 1 分钟：读一次状态让帮回键收起（helpCopy.pending 按时间算，这里只是触发重画）。
-            if (helpCopy?.count == count) helpCopy = helpCopy?.copy()
+            if (helpCopy?.count == count) helpCopy = null
         }
     }
 
@@ -1169,7 +1252,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
      */
     fun invalidateCopy() {
         copyCount++
-        replyCopy = null
+        leaveReply()
         ownCopyPending = false
         helpCopy = null
         cancelHelpWait()
@@ -1234,7 +1317,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         var again = false
         // 改卡片时点帮回：结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，不接着回卡上那条，照读剪贴板走
         // （iOS startHelpReply 的 cardEditWillAppend，PR #153 三审小问题 1）。
-        val source = if (given == null && !cardEditWillAppend) HelpWait.againSource(expanded, replyCopy != copyCount || resultUse != null, session?.currentReplySource) else null
+        val source = if (given == null) liveReply() else null
         if (source != null) {
             message = source.message
             again = true
@@ -1351,9 +1434,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         helpWaitFlashing = false
     }
 
-    private fun runHelpReply(message: String, override: StylePreset?) {
-        val parsed = CommandParser.parse(readField(remember = true).first)
-        dropSession(parsed.content)
+    private fun replyPlan(message: String, parsed: CommandParser.Command, override: StylePreset?): ReplyFollowUp {
         var meaning = parsed.content
         val s = session
         if (s != null && (resultUse != null || s.versions.any { it.trim() == meaning })) meaning = ""
@@ -1362,6 +1443,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val style = override ?: settings.selectedStyle
         val messages = HelpReply.messages(message, style, meaning, request)
         val reply = ReplyRequest(EditSession.ReplySource(message, request.ifEmpty { null }, meaning.ifEmpty { null }))
+        return ReplyFollowUp(messages, reply)
+    }
+
+    private fun runHelpReply(message: String, override: StylePreset?) {
+        val parsed = CommandParser.parse(readField(remember = true).first)
+        if (liveReply()?.message != message) dropSession(parsed.content)
+        val (messages, reply) = replyPlan(message, parsed, override)
         val pending = session ?: EditSession(EditSession.Mode.POLISH, parsed.content)
         askSelected = false
         if (!expanded) updateExpanded(true)
@@ -1374,6 +1462,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     // MARK: 执行
 
     private fun start(origin: RunOrigin, action: () -> Unit) {
+        dismissEditMenu()
+        closeWords()
         endCelebration()
         cancelHelpWait()
         runOrigin = origin
@@ -1408,14 +1498,28 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         runToken += 1
         val token = runToken
         val sourceCopy = copyCount
+        val initialField = if (reply != null || ask?.followUp != null) replyField() else null
+        var effectiveReply = reply
         val listener = object : AiRun.Listener {
             override fun canSend(): Boolean {
                 if (token != runToken || privateField || !PrivacyConsent.isAgreed()) return false
+                if (ask?.followUp != null && (sourceCopy != copyCount || replyCopy != sourceCopy)) return false
                 val current = AiServices.settings
                 if (!route.authorized(current, ask, store)) return false
                 if (route.polish != null && polishKey != AiServices.polishKey) return false
                 if (route.answer != null && answerKey != AiServices.answerKey(current)) return false
                 return true
+            }
+
+            override fun onReply(followUp: ReplyFollowUp) {
+                if (runToken != token || initialField != replyField() || !canSend()) {
+                    throw CancellationException("Reply context changed")
+                }
+                effectiveReply = followUp.reply
+                askRunning = false
+                replyRunning = true
+                runOrigin = RunOrigin.POLISH
+                streamingText = ""
             }
 
             override fun onText(text: String) {
@@ -1442,6 +1546,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             try {
                 val result = runner.execute(messages, ask, reply, answerStyle)
                 if (runToken != token) return@launch
+                val reply = effectiveReply
+                val ask = ask.takeIf { reply == null }
                 val ms = (System.currentTimeMillis() - started).toInt()
                 result.kind?.let { askDecided(it) }
                 if (result.text.isEmpty()) {
@@ -1484,8 +1590,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     resultUses = emptySet()
                     resultStale = false
                     if (reply != null) {
-                        replyCopy = sourceCopy
-                        if (sourceCopy == copyCount) markHelpCopyUsed()
+                        if (sourceCopy == copyCount) {
+                            markHelpCopyUsed()
+                            if (initialField != null && initialField == replyField()) {
+                                replySession = updated.historyID
+                                replyIndex = updated.currentIndex
+                                replyCopy = sourceCopy
+                                replyTyping = ReplyTyping(initialField)
+                            } else leaveReply()
+                        }
                     }
                     var replaced = false
                     quickSource?.let { src ->
@@ -1621,7 +1734,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             configurationChanged()
             return
         }
-        if (last.ask == null) {
+        if (last.ask?.followUp != null && (replyCopy != copyCount || replySession != session?.historyID || replyIndex != session?.currentIndex ||
+                replyTyping?.matches(replyField()) != true)) return
+        if (last.ask == null || last.ask.polishOnly) {
             if (!passGate { retryLastRun() }) return
         } else if (!passAskGate(last.ask.forced, ::retryLastRun)) return
         errorMessage = null
@@ -1702,6 +1817,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     // MARK: 替换、插入、复制、撤销
 
     fun replace() {
+        closeWords()
         tryReplace()
     }
 
@@ -1743,6 +1859,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     fun insert() {
+        closeWords()
         val text = shownResultText ?: return
         if (!resultReady) return
         // 写之前读光标前后（iOS 0.99 审查 B3）；选中了字时上屏会把它盖掉，记成原来的字，撤销时放回去。
@@ -1759,10 +1876,21 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun keyFeedback() = host.feedback()
 
     fun copyResult() {
+        dismissEditMenu()
         val text = shownResultText ?: return
+        if (!copyText(text)) return
         markAskUsed()
+        if (stoppedAnswer == null) session?.let { applySession(it.markCopied()) }
+        showCopied()
+    }
+
+    private fun copyText(text: String): Boolean {
+        if (privateField || text.isEmpty() || !host.copy(text)) return false
         noteOwnCopy()
-        host.copy(text)
+        return true
+    }
+
+    private fun showCopied() {
         copied = true
         scope.launch {
             delay(1500)
@@ -1880,8 +2008,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     /** 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（iOS noteHostTyped，0.99 复审 S2）。 */
-    fun noteHostTyped(count: Int) {
+    fun noteHostTyped(count: Int, text: String? = null) {
         hostTyped += count
+        when {
+            count < 0 -> replyTyping?.delete(-count)
+            text != null -> replyTyping?.note(text)
+            else -> leaveReply()
+        }
     }
 
     private fun readCaret() = Caret(host.textBefore(FIELD_READ), host.textAfter(FIELD_READ), host.selectedText().orEmpty())
@@ -1906,6 +2039,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
      * 正在改卡片时先结束修改（改过的记成新的一版），再从那一版翻。原来改着卡片翻页，改的字留在修改框里、结束时接到翻到的那一版后面。
      */
     fun showVersion(offset: Int) {
+        dismissEditMenu()
+        closeWords()
         host.feedback()
         if (target == Target.CARD) finishCardEdit()
         val s = session ?: return
@@ -1920,25 +2055,96 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     // MARK: 在卡片里改
 
     fun beginCardEdit(caret: Int? = null) {
+        if (privateField || target == Target.CARD) return
+        dismissEditMenu()
+        closeWords()
         val text = shownResultText ?: return
         if (isRunning) return
         host.finishComposition()
         cardEditFrom = session?.currentIndex ?: 0
         cardDraft = text
-        cardCaret = (caret ?: text.length).coerceIn(0, text.length)
+        updateCardCaret(caret ?: text.length)
         aiRow = null
         target = Target.CARD
     }
 
     fun updateCardCaret(index: Int) {
-        cardCaret = index.coerceIn(0, cardDraft.length)
+        dismissEditMenu()
+        cardCaret = CardTextEditing.move(cardDraft, index)
+        cardStart = cardCaret
+    }
+
+    fun tapInCard(index: Int, select: Boolean) {
+        if (host.isComposing) {
+            host.finishComposition()
+            return
+        }
+        if (select) return selectWordInCard(index)
+        val same = !cardSelected && cardCaret == index
+        updateCardCaret(index)
+        if (same) showEditMenu()
     }
 
     fun selectWordInCard(index: Int) {
-        val cps = CardTextEditing.length(cardDraft)
-        val cpIndex = cardDraft.codePointCount(0, index.coerceIn(0, cardDraft.length)).coerceIn(0, cps)
-        val range = CardTextEditing.wordRange(cpIndex, cardDraft) ?: return
-        cardCaret = cardDraft.offsetByCodePoints(0, range.last + 1)
+        if (target != Target.CARD || host.isComposing) return
+        val range = CardTextEditing.wordAt(cardDraft, index) ?: return showEditMenu()
+        cardStart = range.first
+        cardCaret = range.last + 1
+        showEditMenu()
+    }
+
+    fun dragCardHandle(start: Boolean, index: Int) {
+        if (!cardSelected || target != Target.CARD) return
+        dismissEditMenu()
+        val pos = CardTextEditing.move(cardDraft, index)
+        if (start) cardStart = minOf(pos, CardTextEditing.move(cardDraft, cardCaret, -1))
+        else cardCaret = maxOf(pos, CardTextEditing.move(cardDraft, cardStart, 1))
+    }
+
+    fun dismissEditMenu() {
+        editMenu = false
+    }
+
+    fun showEditMenu() {
+        if (privateField || target == Target.HOST || host.isComposing || isRunning) return
+        canPaste = host.canPaste()
+        editMenu = canPaste || (if (target == Target.CARD) cardDraft else instruction).isNotEmpty()
+    }
+
+    fun selectAllText() {
+        when (target) {
+            Target.HOST -> return
+            Target.INSTRUCTION -> askSelected = instruction.isNotEmpty()
+            Target.CARD -> {
+                cardStart = 0
+                cardCaret = cardDraft.length
+            }
+        }
+        showEditMenu()
+    }
+
+    fun copySelection(cut: Boolean) {
+        val selected = when (target) {
+            Target.HOST -> null
+            Target.INSTRUCTION -> instruction.takeIf { askSelected }
+            Target.CARD -> if (cardSelected) cardDraft.substring(cardStart, cardCaret) else null
+        } ?: return
+        if (host.isComposing || !copyText(selected)) return
+        if (cut) insert("")
+        dismissEditMenu()
+    }
+
+    fun pasteSelection() {
+        if (privateField || target == Target.HOST || host.isComposing) return
+        val text = host.readClipboard()?.takeIf { it.isNotEmpty() } ?: return dismissEditMenu()
+        if (target == Target.INSTRUCTION) {
+            val copy = helpCopy
+            if (replyCopy == copyCount - 1 && copy?.count == copyCount && !copy.used && !ownCopyPending) {
+                replyCopy = copyCount
+            }
+            markHelpCopyUsed()
+        }
+        insert(text)
     }
 
     /** 现在结束改卡会不会记成新的一版（iOS cardEditWillAppend）：正在拼音，或改过的字不空、和卡上那一版不一样。 */
@@ -1956,6 +2162,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         host.finishComposition()
         val draft = cardDraft.trim()
         val original = shownResultText
+        dismissEditMenu()
+        cardDraft = ""
+        updateCardCaret(0)
         target = restingTarget
         if (draft.isEmpty() || draft == original?.trim()) return
         val base = session ?: EditSession(EditSession.Mode.POLISH, original.orEmpty())
@@ -1968,8 +2177,107 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun cancelCardEdit() {
         if (target != Target.CARD) return
+        host.finishComposition()
         cardDraft = ""
+        updateCardCaret(0)
         target = restingTarget
+    }
+
+    // MARK: 分词。选中的是当前版本的词，插入只发到面板打开时的宿主位置。
+    var words by mutableStateOf<List<WordToken>?>(null)
+        private set
+    var picked by mutableStateOf(emptySet<Int>())
+        private set
+    var pickingBusy by mutableStateOf(false)
+        private set
+    private var wordCaret: Caret? = null
+    private var wordPosition: Pair<Int, Int>? = null
+    private var wordSource: String? = null
+    private var wasTall = false
+
+    fun openWords() {
+        val text = shownResultText ?: return
+        if (privateField || isRunning || target == Target.CARD || words != null || host.isComposing) return
+        val tokens = WordToken.split(text)
+        if (tokens.isEmpty()) return
+        dismissEditMenu()
+        host.feedback()
+        wordSource = text
+        wordPosition = host.selection()
+        wordCaret = readCaret()
+        wasTall = cardTall
+        cardTall = false
+        aiRow = null
+        words = tokens
+    }
+
+    fun closeWords() {
+        if (words == null) return
+        words = null
+        picked = emptySet()
+        pickingBusy = false
+        wordSource = null
+        wordPosition = null
+        wordCaret = null
+        cardTall = wasTall
+    }
+
+    fun updatePicked(indices: Set<Int>) {
+        if (!pickingBusy && words != null) picked = indices
+    }
+
+    fun toggleCloseAfterPicking() {
+        updateSetting("pick.autoClose", JsonPrimitive(!settings.closeAfterPicking))
+    }
+
+    fun useWords(insert: Boolean) {
+        val tokens = words ?: return
+        if (pickingBusy || privateField || isRunning || wordSource != shownResultText || picked.isEmpty()) return
+        val text = WordToken.join(tokens, picked)
+        if (text.isEmpty()) return
+        fun success() {
+            markAskUsed()
+            host.feedback()
+            if (settings.closeAfterPicking) closeWords()
+            else {
+                val count = picked.size
+                host.toast(if (insert) L("已插入 $count 个", "Inserted $count", "$count 個挿入しました")
+                    else L("已复制 $count 个", "Copied $count", "$count 個コピーしました"))
+                picked = emptySet()
+            }
+        }
+        if (!insert) {
+            if (copyText(text)) {
+                showCopied()
+                success()
+            }
+            return
+        }
+        val position = wordPosition
+        val caret = wordCaret
+        if (position == null || caret == null || position != host.selection() || caret != readCaret() || !host.commit(text)) {
+            rejectedEdit()
+            return
+        }
+        leaveReply()
+        pickingBusy = true
+        hostTyped += CardTextEditing.length(text)
+        // commitText 为 true 只代表请求送达。核实新光标和两侧内容，重复点击、切框均不能再写一次。
+        scope.launch {
+            delay(120)
+            if (words !== tokens) return@launch
+            pickingBusy = false
+            val end = position.first + text.length
+            val now = readCaret()
+            if (host.selection() != (end to end) || now.selected.isNotEmpty() ||
+                now.before != (caret.before + text).takeLast(FIELD_READ) || now.after != caret.after) {
+                rejectedEdit()
+                return@launch
+            }
+            wordCaret = now
+            wordPosition = end to end
+            success()
+        }
     }
 
     // MARK: 截图、仪器测试用

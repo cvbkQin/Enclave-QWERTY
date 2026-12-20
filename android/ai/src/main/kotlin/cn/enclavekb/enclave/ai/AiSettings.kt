@@ -244,6 +244,7 @@ class AiSettings(val json: JsonObject = JsonObject(emptyMap())) {
     val searchTendency: Int? get() = int("searchTendency")
     val pinnedStyleIDs: List<String>
         get() = (json["pinnedStyleIDs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+    val closeAfterPicking: Boolean get() = bool("pick.autoClose") ?: true
     val helpAuto: Boolean get() = (bool("helpAuto") ?: true) || bool("helpPinned") == true
     val longText: Boolean get() = bool("longText") ?: false
     val polishAnimation: Boolean get() = bool("polishAnimation") ?: true

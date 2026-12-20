@@ -50,6 +50,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -610,13 +613,12 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
     }
 }
 
-/** 右边一列小图标：复制、展开 / 收起、改字。compact（横屏）：卡片不展开，放大键透明、不能点（iOS opacity 0），位置留着。 */
+/** 右边一列小图标：复制、展开 / 收起。compact（横屏）：卡片不展开，放大键透明、不能点（iOS opacity 0），位置留着。 */
 @Composable
 private fun IconColumn(ai: AiController, compact: Boolean = false) {
     val colors = LocalKeyboardColors.current
     Column(Modifier.width(30.dp).fillMaxHeight().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         SmallIcon(AiIcons.copy, L("复制", "Copy", "コピー"), colors.secondary) { ai.copyResult() }
-        if (ai.cardTall && !compact) SmallIcon(AiIcons.pencil, L("改字", "Edit", "編集"), colors.secondary) { ai.beginCardEdit() }
         if (compact) {
             Spacer(Modifier.size(26.dp, 20.dp))
         } else {
@@ -725,6 +727,11 @@ private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? =
                 // iOS AC3 定稿 A：收起时正文正好两整行（行高 20），最下面 7 渐隐到卡片底色，不露半截字；多的在卡片里上下滑。
                 // 横屏（compact）像展开时一样占满卡片、上下滑，不用上下拖翻版本（翻版本用右边的 ▲▼）。
                 val fills = ai.cardTall || compact
+                var resultLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                val interactive = !ai.isRunning && display == ai.shownResultText
+                val edit = L("修改结果", "Edit result", "結果を編集")
+                val pick = L("分词", "Pick words", "単語を選択")
+                val copy = L("复制全文", "Copy all", "全文をコピー")
                 Box(if (fills) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().heightIn(max = 40.dp)) {
                 Text(
                     buildAnnotatedString {
@@ -734,19 +741,18 @@ private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? =
                     Modifier
                         .fillMaxWidth()
                         .verticalScroll(scroll)
-                        .pointerInput(ai.session?.currentIndex) {
-                            detectTapGestures(onDoubleTap = { ai.beginCardEdit() }, onLongPress = { ai.copyResult() })
-                        }
-                        .pointerInput(ai.session?.currentIndex, fills) {
-                            if (fills) return@pointerInput
-                            var dy = 0f
-                            detectDragGestures(onDragStart = { dy = 0f }, onDragEnd = {
-                                if (abs(dy) > 24.dp.toPx()) ai.showVersion(if (dy < 0) 1 else -1)
-                            }) { change, drag ->
-                                change.consume()
-                                dy += drag.y
+                        .then(if (!interactive) Modifier else Modifier
+                            .semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(edit) { ai.beginCardEdit(); true },
+                                    CustomAccessibilityAction(pick) { ai.openWords(); true },
+                                    CustomAccessibilityAction(copy) { ai.copyResult(); true },
+                                )
                             }
-                        },
+                            .textGestures(display, onLong = { ai.openWords() }) { pos, taps ->
+                                if (taps == 3) resultLayout?.let { ai.beginCardEdit(it.getOffsetForPosition(pos)) }
+                            }),
+                    onTextLayout = { resultLayout = it },
                     fontSize = dpSp(15f), lineHeight = dpSp(if (compact) 21f else 20f), color = if (faded) colors.secondary else colors.text,
                 )
                 if (scroll.value < scroll.maxValue) {
@@ -770,7 +776,15 @@ private fun ResultBody(ai: AiController, compact: Boolean = false, index: Int? =
 @Composable
 private fun Pager(ai: AiController, index: Int, count: Int) {
     val colors = LocalKeyboardColors.current
-    Column(Modifier.width(26.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.width(26.dp).fillMaxHeight().pointerInput(index, count) {
+        var dy = 0f
+        detectDragGestures(onDragStart = { dy = 0f }, onDragEnd = {
+            if (abs(dy) > 24.dp.toPx()) ai.showVersion(if (dy < 0) 1 else -1)
+        }) { change, drag ->
+            change.consume()
+            dy += drag.y
+        }
+    }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.size(26.dp, 20.dp).dimClick(enabled = index > 0) { ai.showVersion(-1) }, contentAlignment = Alignment.Center) {
             Icon(cn.enclavekb.enclave.ime.keyboard.KeyIcons.chevronUp, null, Modifier.size(12.dp), tint = if (index > 0) colors.text else colors.secondary.copy(alpha = 0.3f))
         }
@@ -909,41 +923,55 @@ private fun CardEditor(ai: AiController) {
     }
     val caret = ai.cardCaret.coerceIn(0, ai.cardDraft.length)
     val draft = ai.cardDraft
+    val selected = ai.cardSelected
+    val start = ai.cardStart.coerceIn(0, caret)
+    val tint = tintText(c, ai.cardTint)
+    val scroll = rememberScrollState()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val shown = if (selected) draft else draft.substring(0, caret) + "|" + draft.substring(caret)
+    EditMenuAnchor(ai, layout, origin, if (selected) start else caret, caret)
+    androidx.compose.runtime.DisposableEffect(ai) {
+        onDispose {
+            AiLayout.cardShownChar = null
+            AiLayout.cardCaret = null
+            AiLayout.cardEditor = null
+        }
+    }
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
     // 打字、删除、挪光标时让光标留在看得见的地方（iOS CardEditText scrollToCaret）：进修改时光标在末尾，长文直接滚到底。
     // 只在光标或文字变了时滚，光标闪烁不滚，手动往上翻看不会被拉回来。等这一版文字排好版再算位置。
-    LaunchedEffect(caret, draft) {
-        val shown = draft.substring(0, caret) + "|" + draft.substring(caret)
+    LaunchedEffect(caret, draft, selected) {
+        if (selected) return@LaunchedEffect
         val l = androidx.compose.runtime.snapshotFlow { layout }.first { it?.layoutInput?.text?.text == shown } ?: return@LaunchedEffect
         val box = l.getBoundingBox(caret)
         requester.bringIntoView(androidx.compose.ui.geometry.Rect(box.left, box.top - margin, box.right, box.bottom + margin))
     }
     Text(
         buildAnnotatedString {
-            append(draft.substring(0, caret))
-            withStyle(SpanStyle(color = if (blink) tintText(c, ai.cardTint) else Color.Transparent, fontWeight = FontWeight.Light)) { append("|") }
-            append(draft.substring(caret))
+            append(shown)
+            if (selected) addStyle(SpanStyle(background = tint.copy(alpha = 0.22f)), start, caret)
+            else addStyle(SpanStyle(color = if (blink) tint else Color.Transparent, fontWeight = FontWeight.Light), caret, caret + 1)
         },
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { AiLayout.cardEditor = AiLayout.screenRect(it) }
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .bringIntoViewRequester(requester)
             .onGloballyPositioned { coords ->
+                origin = coords.positionInRoot()
                 val l = layout ?: return@onGloballyPositioned
                 if (l.layoutInput.text.length <= caret) return@onGloballyPositioned
                 val origin = coords.positionOnScreen()
                 AiLayout.cardCaret = l.getBoundingBox(caret).translate(origin)
                 AiLayout.cardShownChar = { i -> if (i in 0 until l.layoutInput.text.length) l.getBoundingBox(i).translate(origin) else null }
             }
-            .pointerInput(Unit) {
-                // 光标在哪按点的那一刻读：原来用进修改时记下的光标，挪过光标以后点光标后面的字，落点往右偏一个字。
-                detectTapGestures(
-                    onTap = { pos -> layout?.let { l -> ai.updateCardCaret(adjust(l.getOffsetForPosition(pos), ai.cardCaret)) } },
-                    onDoubleTap = { pos -> layout?.let { l -> ai.selectWordInCard(adjust(l.getOffsetForPosition(pos), ai.cardCaret)) } },
-                )
+            .selectionHandles(ai, tint, scroll) { layout }
+            .textGestures(draft, onLong = { pos ->
+                layout?.let { ai.tapInCard(cardOffset(it, pos, ai), select = true) }
+            }) { pos, taps ->
+                layout?.let { ai.tapInCard(cardOffset(it, pos, ai), select = taps == 2) }
             },
         onTextLayout = { layout = it },
         fontSize = dpSp(15f), lineHeight = dpSp(20f), color = colors.text,
@@ -952,6 +980,11 @@ private fun CardEditor(ai: AiController) {
 
 /** 排版里多了一个光标字符：光标后面的位置要减一。 */
 private fun adjust(offset: Int, caret: Int) = if (offset > caret) offset - 1 else offset
+
+private fun cardOffset(layout: TextLayoutResult, pos: Offset, ai: AiController): Int {
+    val raw = layout.getOffsetForPosition(pos)
+    return if (ai.cardSelected) raw else adjust(raw, ai.cardCaret)
+}
 
 /**
  * 识意框（下半格）：点一下打字进框；框空时灰字提示。右边：正在显示没联网的问答时「使用联网查询」。
@@ -963,6 +996,15 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
     val active = ai.target == AiController.Target.INSTRUCTION && !ai.helpWaiting
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var blink by remember { mutableStateOf(true) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val text = ai.instruction
+    if (active) EditMenuAnchor(ai, if (text.isEmpty()) null else layout, origin,
+        if (ai.askSelected) 0 else ai.instructionCaret, ai.instructionCaret)
+    fun tap(pos: Offset, long: Boolean) {
+        val raw = if (ai.instruction.isEmpty()) 0 else layout?.getOffsetForPosition(pos) ?: 0
+        val caret = if (ai.target == AiController.Target.INSTRUCTION && !ai.askSelected) adjust(raw, ai.instructionCaret) else raw
+        ai.tapInInstruction(caret, long)
+    }
     LaunchedEffect(active, ai.instructionCaret, ai.instruction) {
         blink = true
         while (active) {
@@ -975,15 +1017,14 @@ private fun AskField(ai: AiController, model: KeyboardModel, modifier: Modifier)
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .pointerInput(Unit) {
-                    detectTapGestures { pos ->
-                        val l = layout
-                        val caret = if (l != null && ai.instruction.isNotEmpty()) {
-                            val raw = l.getOffsetForPosition(pos)
-                            if (ai.target == AiController.Target.INSTRUCTION && !ai.askSelected && raw > ai.instructionCaret) raw - 1 else raw
-                        } else null
-                        ai.focusAsk(caret)
-                    }
+                .onGloballyPositioned { origin = it.positionInRoot() }
+                .textGestures(text, onLong = { tap(it, true) }) { pos, _ -> tap(pos, false) }
+                .semantics {
+                    customActions = listOf(CustomAccessibilityAction(L("编辑菜单", "Edit menu", "編集メニュー")) {
+                        ai.focusAsk()
+                        ai.showEditMenu()
+                        true
+                    })
                 }
                 .desc(stringResource(R.string.ime_ai_input_box)),
             contentAlignment = Alignment.CenterStart,

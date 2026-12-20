@@ -457,6 +457,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     /** 中文的键排进引擎队列；英文直接上屏。换方案、复位不管中英都交给引擎。 */
     private fun route(key: KeyAction) {
+        if (key is KeyAction.Paste && ai.target == AiController.Target.HOST) ai.leaveReply()
         // 07-4：在 App 的双拼练习框里，字母不进拼音引擎，小写原样上屏（练习页自己判对错，iOS typeLetter 里的 practiceActive）。
         if (key is KeyAction.Letter && model.practiceActive && ai.target == AiController.Target.HOST) {
             currentInputConnection?.commitText(key.char.lowercaseChar().toString(), 1)
@@ -724,7 +725,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
      * 经键盘往对方输入框上屏了 text（T131，iOS noteHostTyped）：AI 撤销、重做、替换前核对「记下以后又打过字没有」。按码位记，
      * 删字记负数（退格 -1）。AI 自己替换、插入、撤销、重做写的字不经过这里。
      */
-    private fun noteTyped(text: String) = ai.noteHostTyped(text.codePointCount(0, text.length))
+    private fun noteTyped(text: String) = ai.noteHostTyped(text.codePointCount(0, text.length), text)
 
     /** 07-8：英文打进识意框、回答卡。补全按框里光标前的字算。 */
     private fun englishToAi(key: KeyAction) {
@@ -823,10 +824,26 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             )
         }
 
-        override fun copy(text: String) {
-            runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Enclave", text)) }
+        override fun selection(): Pair<Int, Int>? {
+            if (!isInputViewActive || model.quick.privateField) return null
+            val value = currentInputConnection?.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0) ?: return null
+            if (value.startOffset < 0 || minOf(value.selectionStart, value.selectionEnd) < 0) return null
+            return (value.startOffset + minOf(value.selectionStart, value.selectionEnd)) to
+                (value.startOffset + maxOf(value.selectionStart, value.selectionEnd))
+        }
+
+        override fun canPaste(): Boolean = runCatching {
+            if (!isInputViewActive || model.quick.privateField) return false
+            val d = clipboard.primaryClipDescription ?: return false
+            !model.quick.isPrivateCopy(d.timestamp) && !AndroidQuickSource.isSensitive(d.extras) && d.hasMimeType("text/*")
+        }.getOrDefault(false)
+
+        override fun copy(text: String): Boolean {
+            if (!isInputViewActive || model.quick.privateField) return false
+            if (runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Enclave", text)) }.isFailure) return false
             // 07-9：键盘自己写的（复制 AI 的结果）不算新复制的内容，自动保存、打开剪贴板一栏都不存它（iOS noteOwnCopy）。
             model.quick.noteOwnCopy()
+            return true
         }
 
         override fun openUrl(url: String) {
@@ -1016,7 +1033,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         quick.notePrivateCopy()
         if (model.panel == KeysPanel.QUICK) quick.checkClipboard()
         quick.autoSave()
-        // 07-8 帮回：只看剪贴板描述（时间、类型），不读内容（点帮回时才读）；帮回自动弹出关着时什么都不看。
+        // 07-8 帮回：只看剪贴板描述（时间、类型），不读内容（点帮回时才读）；弹键关闭时用于空框润色键。
         noteCopyForHelp(onStart = false)
     }
 
@@ -1024,7 +1041,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private var lastClipStamp = 0L
 
     /**
-     * 帮回键要不要亮（07-8，05 定的条件）：只在「复制后弹出帮回键」开着且接口配好时，读剪贴板的描述（不读内容、不触发系统提示）；
+     * 帮回键要不要亮（07-8，05 定的条件）：只在帮回可用时，读剪贴板的描述（不读内容、不触发系统提示）；
      * 标了敏感、或不是文字的不亮；1 分钟从描述里的复制时间算。键盘弹出时（onStart）也补看一次：
      * 在别的 App 里复制时键盘没显示，收不到复制事件，像 iOS 比 changeCount 一样比时间。
      */

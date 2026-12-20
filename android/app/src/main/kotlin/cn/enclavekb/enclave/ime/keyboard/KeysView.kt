@@ -78,6 +78,7 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
         val showsKeys by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value < 1f } }
         val showsGrid by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value > 0f } }
         when {
+            ai != null && ai.words != null -> cn.enclavekb.enclave.ime.ai.WordPanel(ai, model.landscape)
             model.panel == KeysPanel.QUICK -> QuickWordsPanel(model)
             model.panel != null -> SymbolPanel(model)
             else -> {

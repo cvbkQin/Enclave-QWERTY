@@ -797,6 +797,7 @@ private fun ShrinkText(text: String, size: Float, weight: FontWeight, color: Col
  */
 @Composable
 fun AiOverlays(ai: AiController, rootHeight: Float, modifier: Modifier) {
+    if (ai.editMenu) TextEditMenu(ai, modifier)
     val row = ai.aiRow
     val pin = ai.pinMenu
     if (row == null && pin == null) return

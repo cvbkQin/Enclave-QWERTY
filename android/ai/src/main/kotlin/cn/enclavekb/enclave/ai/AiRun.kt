@@ -20,10 +20,16 @@ data class AskRequest(
     val context: String,
     val search: SearchProvider?,
     val forceSearch: Boolean = false,
+    /** 只有在当前帮回卡上自动识意时才有，判断为改写后再发给润色接口。 */
+    val followUp: ReplyFollowUp? = null,
+    /** 单独的问答接口还未获准时，识意只用当前润色接口，也不搜索。 */
+    val polishOnly: Boolean = false,
 )
 
 /** 帮回：回的是哪句话。 */
 data class ReplyRequest(val source: EditSession.ReplySource)
+
+data class ReplyFollowUp(val messages: List<ChatMessage>, val reply: ReplyRequest)
 
 /** 一次生成拿到的结果。 */
 data class RunResult(
@@ -72,6 +78,7 @@ class AiRun(
         fun onText(text: String) {}
         /** 识意判断出了方式。 */
         fun onDecided(kind: AskMode) {}
+        fun onReply(followUp: ReplyFollowUp) {}
         /** 正在联网搜索（Kimi 键盘自己搜；千问等出字前）。 */
         fun onSearching(searching: Boolean) {}
         /** 8 秒还没出字：卡上写「模型响应较慢」。 */
@@ -95,14 +102,15 @@ class AiRun(
         reply: ReplyRequest?,
         answerStyle: StylePreset?,
     ): RunResult {
-        val separate = settings.usesAnswerEndpoint
+        val separate = settings.usesAnswerEndpoint && ask?.polishOnly != true
         val answerClient = if (separate) clientFactory(settings.answer, answerKey, false) else null
         var client = if (ask?.forced == AskMode.ANSWER) answerClient ?: clientFactory(settings.polish, polishKey, false)
         else clientFactory(settings.polish, polishKey, false)
         var mayHandOff = answerClient != null && ask != null && ask.forced == null
         var answeredByAnswerApi = ask?.forced == AskMode.ANSWER && separate
         var messages = initial
-        var maySearch = ask?.search != null && ask.forced != AskMode.REWRITE
+        var maySearch = ask?.search != null && ask.forced != AskMode.REWRITE && !ask.polishOnly
+        val followUp = ask?.followUp?.takeIf { ask.forced == null && !ask.forceSearch }
         var forceNow = ask?.forceSearch == true && maySearch
         var searchedBy: String? = null
         var searchAt: Double? = null
@@ -127,6 +135,7 @@ class AiRun(
                 raw = ""
                 var wantsSearch = false
                 var handOff = false
+                var toReply = false
                 if (forceNow) {
                     forceNow = false
                     wantsSearch = true
@@ -160,6 +169,11 @@ class AiRun(
                                 if (ask != null) {
                                     val split = Prompts.splitAsk(text, final = false, fallback = ask.fallbackAnswer || answerLocked) ?: return@collect
                                     val kind = decide(split)
+                                    if (kind == AskMode.REWRITE && followUp != null) {
+                                        toReply = true
+                                        stop = true
+                                        return@collect
+                                    }
                                     noteDecided(kind)
                                     // 快模型判断是问答：停下，交给问答模型重新回答。
                                     if (kind == AskMode.ANSWER && mayHandOff) {
@@ -179,6 +193,17 @@ class AiRun(
                 }
                 if (maySearch && !wantsSearch && Prompts.searchProbe(ModelOutput.clean(raw), final = true) == Prompts.SearchProbe.SEARCH) {
                     wantsSearch = true
+                }
+                // 没有换行的短结果到流结束才能判断。联网、问答接管后不再二次分流。
+                if (!wantsSearch && !handOff && !answerLocked && followUp != null) {
+                    val clean = ModelOutput.clean(raw)
+                    val rewrite = toReply || (clean.isNotEmpty() &&
+                        Prompts.splitAsk(clean, final = true, fallback = false)?.answer == false)
+                    if (rewrite) {
+                        if (!canSend()) throw CancellationException("Reply no longer active")
+                        listener.onReply(followUp)
+                        return execute(followUp.messages, null, followUp.reply, null)
+                    }
                 }
                 if (handOff && ask != null && answerClient != null) {
                     mayHandOff = false
@@ -237,6 +262,8 @@ class AiRun(
                     results = results.ifEmpty { Prompts.searchFailedNote }, answerStyle = answerStyle)
             }
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: RunFailed) {
             throw e
         } catch (e: ForcedSearchFailed) {
             throw e

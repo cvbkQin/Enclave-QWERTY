@@ -7,6 +7,27 @@ import java.util.Locale
  * 在结果卡里改字用到的纯文字计算（iOS CardTextEditing）。位置一律按「第几个字」（码点）算。
  */
 object CardTextEditing {
+    /** Compose 的位置按 UTF-16 算。选区两端和移动、退格必须落在完整字符的边界。 */
+    fun move(text: String, index: Int, steps: Int = 0): Int {
+        val bounds = BreakIterator.getCharacterInstance().apply { setText(text) }
+        var pos = index.coerceIn(0, text.length)
+        if (!bounds.isBoundary(pos)) pos = bounds.preceding(pos).coerceAtLeast(0)
+        repeat(kotlin.math.abs(steps)) {
+            pos = if (steps < 0) bounds.preceding(pos) else bounds.following(pos)
+            if (pos == BreakIterator.DONE) return if (steps < 0) 0 else text.length
+        }
+        return pos
+    }
+
+    fun wordAt(text: String, offset: Int): IntRange? {
+        if (text.isEmpty()) return null
+        val start = move(text, offset.coerceAtMost(text.lastIndex))
+        val word = wordRange(text.codePointCount(0, start), text) ?: return null
+        val lo = move(text, text.offsetByCodePoints(0, word.first))
+        val end = text.offsetByCodePoints(0, word.last + 1)
+        return lo until maxOf(move(text, end), move(text, start, 1))
+    }
+
     private fun chars(text: String): IntArray = text.codePoints().toArray()
 
     fun length(text: String) = text.codePointCount(0, text.length)

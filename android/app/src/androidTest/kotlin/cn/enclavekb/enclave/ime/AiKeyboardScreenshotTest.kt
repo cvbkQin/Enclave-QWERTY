@@ -571,6 +571,138 @@ class AiKeyboardScreenshotTest {
         else -> emptyList()
     }
 
+    @Test
+    fun instructionAndCardSelectionNeverEditTheHost() {
+        withFakeModel(listOf("unused")) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "输入框原文")
+            main {
+                ai.debugScene("polish")
+                ai.focusAsk()
+                ai.updateInstruction("旧要求")
+                ai.selectAllText()
+                assertTrue(ai.askSelected)
+                ai.copySelection(cut = true)
+                assertEquals("", ai.instruction)
+                ai.pasteSelection()
+                assertEquals("旧要求", ai.instruction)
+
+                val original = ai.shownResultText!!
+                val size = ai.session!!.versions.size
+                ai.beginCardEdit(0)
+                ai.selectAllText()
+                ai.dragCardHandle(false, 2)
+                assertEquals(2, ai.cardCaret)
+                ai.insert("修改")
+                assertEquals("修改" + original.drop(2), ai.cardDraft)
+                ai.cancelCardEdit()
+                assertEquals(original, ai.shownResultText)
+                ai.beginCardEdit(2)
+                ai.finishCardEdit()
+                assertEquals(size, ai.session!!.versions.size)
+                ai.beginCardEdit()
+                ai.selectAllText()
+                ai.insert("最终版")
+                ai.finishCardEdit()
+                ai.finishCardEdit()
+                assertEquals(size + 1, ai.session!!.versions.size)
+                assertEquals("最终版", ai.shownResultText)
+                assertEquals("旧要求", ai.instruction)
+            }
+            assertEquals("输入框原文", fieldText(scenario))
+        }
+    }
+
+    @Test
+    fun helpFollowUpAndIndependentQuestion() {
+        withFakeModel(listOf("第一版", "改写：不展示", "第二版", "问答：十五分钟")) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            main {
+                ai.updateExpanded(true)
+                ai.updateInstruction("答应")
+                ai.startHelpReply(given = "周末来吗")
+            }
+            waitFor("第一条帮回") { ai.session?.takeIf { !ai.isRunning && it.currentIsReply } }
+            main {
+                ai.updateInstruction("再短一点")
+                ai.enterAskTapped()
+            }
+            waitFor("识意判为改写且只增一版") { ai.session?.takeIf { !ai.isRunning && it.current == "第二版" } }
+            assertEquals(2, ai.session!!.versions.size)
+            assertEquals("周末来吗", ai.session!!.currentReplySource?.message)
+            assertEquals(AiController.CardTint.HELP, ai.cardTint)
+            main {
+                ai.updateInstruction("一刻钟是多久")
+                ai.askKeyTapped()
+            }
+            waitFor("单独回答问题") { ai.session?.takeIf { !ai.isRunning && it.currentIsAnswer } }
+            assertEquals("", ai.session!!.currentAskSource?.context)
+            assertEquals(AiController.CardTint.ANSWER, ai.cardTint)
+            assertEquals("", fieldText(scenario))
+        }
+    }
+
+    @Test
+    fun copyExpiryDoesNotRestoreOldReply() {
+        withFakeModel(listOf("可以")) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            runBlocking { AiServices.setNow("helpAuto", JsonPrimitive(false)) }
+            main {
+                ai.reload()
+                ai.updateExpanded(true)
+                ai.clipboardChanged()
+                assertTrue(ai.polishKeyHelps)
+                assertFalse(ai.helpKeyShown)
+                ai.updateInstruction("同意")
+                ai.startHelpReply(given = "明天开会吗")
+            }
+            waitFor("可继续当前回复") { ai.helpAgainHint.takeIf { it } }
+            main {
+                ai.clipboardChanged(System.currentTimeMillis() - 61_000)
+                assertFalse(ai.helpShowsPending)
+                assertFalse(ai.helpAgainHint)
+                ai.onNewField(privateInput = true)
+                assertFalse(ai.wantsCopyEvents)
+                assertFalse(ai.hasResult)
+                ai.onNewField()
+            }
+        }
+    }
+
+    @Test
+    fun wordInsertRequiresOriginalCaretAndDoesNotDoubleCommit() {
+        withFakeModel(listOf("unused")) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "原文")
+            main {
+                ai.debugScene("polish")
+                ai.openWords()
+                ai.updatePicked(setOf(0))
+            }
+            setField(scenario, service, "已变化")
+            main {
+                ai.useWords(insert = true)
+                assertEquals(setOf(0), ai.picked)
+                ai.closeWords()
+            }
+            assertEquals("已变化", fieldText(scenario))
+            main {
+                ai.openWords()
+                ai.updatePicked(setOf(0))
+            }
+            val selected = ai.words!!.first().text
+            main {
+                ai.useWords(insert = true)
+                ai.useWords(insert = true)
+            }
+            waitFor("确认写入后自动关闭") { (ai.words == null).takeIf { it } }
+            assertEquals("已变化" + selected, fieldText(scenario))
+            assertTrue(ai.resultUse == null)
+        }
+    }
+
     /**
      * 假模型：OkHttp 拦截器按顺序回 [results] 里的下一段 SSE（用完了一直回最后一段），不发真请求。
      * 先同意隐私政策和这个接口，从干净的状态开始（前面的测试可能留下会话和「已替换」），跑完还原。
