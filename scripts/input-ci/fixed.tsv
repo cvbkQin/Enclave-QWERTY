@@ -1,0 +1,409 @@
+A01	你好	ni hao
+A02	谢谢	xie xie
+A03	收到	shou dao
+A04	好的	hao de
+A05	在吗	zai ma
+A06	行吧	xing ba
+A07	再见	zai jian
+A08	晚安	wan an
+A09	可以	ke yi
+A10	稍等	shao deng
+A11	没关系	mei guan xi
+A12	对不起	dui bu qi
+A13	不客气	bu ke qi
+A14	等一下	deng yi xia
+A15	没问题	mei wen ti
+A16	知道了	zhi dao le
+A17	辛苦了	xin ku le
+A18	我到了	wo dao le
+A19	马上到	ma shang dao
+A20	吃饭没	chi fan mei
+A21	好久不见	hao jiu bu jian
+A22	不好意思	bu hao yi si
+A23	一会儿见	yi hui er jian
+A24	我在路上	wo zai lu shang
+A25	你先忙吧	ni xian mang ba
+A26	到家了吗	dao jia le ma
+A27	明天再说	ming tian zai shuo
+A28	现在有空吗	xian zai you kong ma
+A29	等我一下	deng wo yi xia
+A30	回头再聊	hui tou zai liao
+B01	开会	kai hui
+B02	通知	tong zhi
+B03	文件	wen jian
+B04	合同	he tong
+B05	发票	fa piao
+B06	报销	bao xiao
+B07	审批	shen pi
+B08	项目	xiang mu
+B09	确认	que ren
+B10	进度	jin du
+B11	会议室	hui yi shi
+B12	负责人	fu ze ren
+B13	工作日	gong zuo ri
+B14	请假条	qing jia tiao
+B15	时间表	shi jian biao
+B16	电子版	dian zi ban
+B17	发邮件	fa you jian
+B18	加个班	jia ge ban
+B19	请查收	qing cha shou
+B20	申请表	shen qing biao
+B21	会议纪要	hui yi ji yao
+B22	工作总结	gong zuo zong jie
+B23	截止时间	jie zhi shi jian
+B24	电子发票	dian zi fa piao
+B25	共享文档	gong xiang wen dang
+B26	视频会议	shi pin hui yi
+B27	在线会议	zai xian hui yi
+B28	抄送给我	chao song gei wo
+B29	麻烦确认	ma fan que ren
+B30	稍后回复	shao hou hui fu
+D01	地铁	di tie
+D02	高铁	gao tie
+D03	机场	ji chang
+D04	打车	da che
+D05	导航	dao hang
+D06	酒店	jiu dian
+D07	行李	xing li
+D08	堵车	du che
+D09	改签	gai qian
+D10	退票	tui piao
+D11	火车站	huo che zhan
+D12	高铁站	gao tie zhan
+D13	地铁站	di tie zhan
+D14	出租车	chu zu che
+D15	网约车	wang yue che
+D16	停车场	ting che chang
+D17	登机口	deng ji kou
+D18	检票口	jian piao kou
+D19	行李箱	xing li xiang
+D20	充电桩	chong dian zhuang
+D21	出发时间	chu fa shi jian
+D22	到达时间	dao da shi jian
+D23	共享单车	gong xiang dan che
+D24	身份证号	shen fen zheng hao
+D25	行李托运	xing li tuo yun
+D26	值机柜台	zhi ji gui tai
+D27	高速公路	gao su gong lu
+D28	航班延误	hang ban yan wu
+D29	还有多久	hai you duo jiu
+D30	发个定位	fa ge ding wei
+E01	微信	wei xin
+E02	淘宝	tao bao
+E03	京东	jing dong
+E04	美团	mei tuan
+E05	抖音	dou yin
+E06	快手	kuai shou
+E07	钉钉	ding ding
+E08	飞书	fei shu
+E09	高德	gao de
+E10	携程	xie cheng
+E11	支付宝	zhi fu bao
+E12	小红书	xiao hong shu
+E13	拼多多	pin duo duo
+E14	饿了么	e le me
+E15	爱奇艺	ai qi yi
+E16	腾讯会议	teng xun hui yi
+E17	百度网盘	bai du wang pan
+E18	网易云音乐	wang yi yun yin yue
+E19	哔哩哔哩	bi li bi li
+E20	微信支付	wei xin zhi fu
+E21	企业微信	qi ye wei xin
+E22	腾讯文档	teng xun wen dang
+E23	高德地图	gao de di tu
+E24	百度地图	bai du di tu
+E25	滴滴出行	di di chu xing
+E26	美团外卖	mei tuan wai mai
+E27	闲鱼	xian yu
+E28	豆包	dou bao
+E29	通义千问	tong yi qian wen
+E30	飞地输入法	fei di shu ru fa
+F01	内卷	nei juan
+F02	躺平	tang ping
+F03	种草	zhong cao
+F04	打卡	da ka
+F05	破防	po fang
+F06	社恐	she kong
+F07	摸鱼	mo yu
+F08	出圈	chu quan
+F09	搭子	da zi
+F10	松弛感	song chi gan
+F11	显眼包	xian yan bao
+F12	氛围感	fen wei gan
+F13	情绪价值	qing xu jia zhi
+F14	精神内耗	jing shen nei hao
+F15	多巴胺	duo ba an
+F16	直播带货	zhi bo dai huo
+F17	短视频	duan shi pin
+F18	自媒体	zi mei ti
+F19	数字人	shu zi ren
+F20	大模型	da mo xing
+F21	人工智能	ren gong zhi neng
+F22	生成式	sheng cheng shi
+F23	提示词	ti shi ci
+F24	智能体	zhi neng ti
+F25	多模态	duo mo tai
+F26	算力	suan li
+F27	深度学习	shen du xue xi
+F28	大语言模型	da yu yan mo xing
+F29	文生图	wen sheng tu
+F30	低空经济	di kong jing ji
+S01	我想去公司上班	wo xiang qu gong si shang ban
+S02	今天天气真好	jin tian tian qi zhen hao
+S03	我们一起去吃饭吧	wo men yi qi qu chi fan ba
+S04	这个问题我们明天再讨论	zhe ge wen ti wo men ming tian zai tao lun
+S05	他昨天晚上没有回家	ta zuo tian wan shang mei you hui jia
+S06	请帮我查一下火车票	qing bang wo cha yi xia huo che piao
+S07	这件事情比我想的要复杂	zhe jian shi qing bi wo xiang de yao fu za
+S08	你看见我的手机了吗	ni kan jian wo de shou ji le ma
+S09	下午三点在会议室开会	xia wu san dian zai hui yi shi kai hui
+S10	这个项目的进度比较慢	zhe ge xiang mu de jin du bi jiao man
+P01	没有空调	mei you kong tiao
+P02	大调整	da tiao zheng
+P03	从重庆	cong chong qing
+P04	小调整	xiao tiao zheng
+P05	不重新	bu chong xin
+P06	不出差	bu chu chai
+P07	不想睡觉	bu xiang shui jiao
+P08	正调查	zheng diao cha
+P09	不敢睡觉	bu gan shui jiao
+P10	不调查	bu diao cha
+P11	打空调	da kong tiao
+P12	不重置	bu chong zhi
+N01	出差错	chu cha cuo
+N02	失重试验	shi zhong shi yan
+N03	空调	kong tiao
+N04	调整	tiao zheng
+N05	重庆	chong qing
+N06	重新	chong xin
+N07	出差	chu chai
+N08	睡觉	shui jiao
+N09	调查	diao cha
+N10	重置	chong zhi
+N11	重量	zhong liang
+N12	觉得	jue de
+G04	先调整	xian tiao zheng
+G05	补充锌	bu chong xin
+G09	不好睡觉	bu hao shui jiao
+G11	大空调	da kong tiao
+G12	不充值	bu chong zhi
+H01	先调整时间	xian tiao zheng shi jian
+H02	先调整一下	xian tiao zheng yi xia
+H03	孩子需要补充锌	hai zi xu yao bu chong xin
+H04	每天补充锌	mei tian bu chong xin
+H05	天气太热不好睡觉	tian qi tai re bu hao shui jiao
+H06	晚上不好睡觉	wan shang bu hao shui jiao
+H07	客厅要买大空调	ke ting yao mai da kong tiao
+H08	买一台大空调	mai yi tai da kong tiao
+H09	不充值也能用	bu chong zhi ye neng yong
+H10	这次不充值	zhe ci bu chong zhi
+T01	做个小调整	zuo ge xiao tiao zheng
+T02	只做小调整	zhi zuo xiao tiao zheng
+T03	不重新启动	bu chong xin qi dong
+T04	不重新登录	bu chong xin deng lu
+T05	一个人不敢睡觉	yi ge ren bu gan shui jiao
+T06	晚上不敢睡觉	wan shang bu gan shui jiao
+T07	太热了打空调	tai re le da kong tiao
+T08	今天打空调	jin tian da kong tiao
+T09	不重置密码	bu chong zhi mi ma
+T10	不重置设置	bu chong zhi she zhi
+T11	这周不出差	zhe zhou bu chu chai
+T12	明天不出差	ming tian bu chu chai
+D91	在哪	zai na
+D92	在那	zai na
+D93	回头再见	hui tou zai jian
+D94	回头再看	hui tou zai kan
+D95	同意前文	tong yi qian wen
+D96	你在哪	ni zai na
+D97	在那边	zai na bian
+D98	你在吗	ni zai ma
+D99	我同意前文	wo tong yi qian wen
+U01	有空回头再聊	you kong hui tou zai liao
+U02	用飞地输入法	yong fei di shu ru fa
+U03	试试通义千问	shi shi tong yi qian wen
+U04	给我发个定位	gei wo fa ge ding wei
+U05	参加在线会议	can jia zai xian hui yi
+U06	请稍后回复	qing shao hou hui fu
+U07	麻烦确认一下	ma fan que ren yi xia
+U08	请等我一下	qing deng wo yi xia
+V03	不重新安装	bu chong xin an zhuang
+V04	正在调查	zheng zai diao cha
+V05	重新设置	chong xin she zhi
+M01	可	ke
+M02	祝	zhu
+M03	秘	mi
+M04	禁	jin
+M05	满	man
+M06	空	kong
+M07	机密	ji mi
+M08	满座	man zuo
+M09	已满	yi man
+M10	空房	kong fang
+M11	禁用	jin yong
+M12	合格	he ge
+M13	可行	ke xing
+M14	可以的	ke yi de
+M15	打钩	da gou
+M16	打叉	da cha
+M17	确认	que ren
+M18	已阅	yi yue
+M19	早上好	zao shang hao
+M20	早啊	zao a
+M21	晚上好	wan shang hao
+M22	拜拜	bai bai
+M23	谢啦	xie la
+M24	辛苦了	xin ku le
+M25	明白	ming bai
+M26	好呀	hao ya
+M27	好嘞	hao lei
+M28	不客气	bu ke qi
+M29	么么哒	me me da
+M30	亲一个	qin yi ge
+M31	笑死	xiao si
+M32	笑死我了	xiao si wo le
+M33	哈哈哈哈	ha ha ha ha
+M34	尴尬	gan ga
+M35	牛啊	niu a
+M36	厉害	li hai
+M37	棒棒哒	bang bang da
+M38	好棒	hao bang
+M39	好困	hao kun
+M40	吃瓜	chi gua
+M41	围观	wei guan
+M42	好冷	hao leng
+M43	好热	hao re
+M44	冻死了	dong si le
+M45	热死了	re si le
+M46	雨	yu
+M47	雪	xue
+M48	晴	qing
+M49	火	huo
+M50	茶	cha
+M51	牛	niu
+M52	兔	tu
+M53	虎	hu
+M54	猴	hou
+M55	鸭	ya
+M56	瓜	gua
+M57	羊	yang
+M58	可乐	ke le
+M59	冰可乐	bing ke le
+M60	喝茶	he cha
+M61	喝酒	he jiu
+M62	喝咖啡	he ka fei
+M63	干饭	gan fan
+M64	早饭	zao fan
+M65	午饭	wu fan
+M66	晚饭	wan fan
+M67	宵夜	xiao ye
+M68	打车	da che
+M69	机票	ji piao
+M70	开车	kai che
+M71	睡了	shui le
+M72	睡啦	shui la
+M73	睡吧	shui ba
+M74	听歌	ting ge
+M75	月亮	yue liang
+M76	下雨了	xia yu le
+M77	下雪了	xia xue le
+M78	雨天	yu tian
+M79	雪天	xue tian
+M80	新年快乐	xin nian kuai le
+M81	过年	guo nian
+M82	恭喜发财	gong xi fa cai
+M83	万事如意	wan shi ru yi
+M84	元宵节	yuan xiao jie
+M85	万圣节	wan sheng jie
+M86	情人节	qing ren jie
+M87	新春快乐	xin chun kuai le
+M88	新婚快乐	xin hun kuai le
+R01	拿到确认	na dao que ren
+R02	前后回复	qian hou hui fu
+X01	他只做小调整	ta zhi zuo xiao tiao zheng
+X02	做个小调整就好	zuo ge xiao tiao zheng jiu hao
+X03	请先调整时间	qing xian tiao zheng shi jian
+X04	先调整一下位置	xian tiao zheng yi xia wei zhi
+X05	不重新登录吗	bu chong xin deng lu ma
+X06	请不要重新登录	qing bu yao chong xin deng lu
+X07	孩子要补充锌	hai zi yao bu chong xin
+X08	补充锌和铁	bu chong xin he tie
+X09	小朋友不敢睡觉	xiao peng you bu gan shui jiao
+X10	一个人不敢睡觉怎么办	yi ge ren bu gan shui jiao zen me ban
+X11	我晚上不好睡觉	wo wan shang bu hao shui jiao
+X12	昨天太吵不好睡觉	zuo tian tai chao bu hao shui jiao
+X13	屋里太热了打空调吧	wu li tai re le da kong tiao ba
+X14	我想打空调	wo xiang da kong tiao
+X15	今天买了大空调	jin tian mai le da kong tiao
+X16	新买的大空调	xin mai de da kong tiao
+X17	这次不重置密码	zhe ci bu chong zhi mi ma
+X18	不重置设置可以吗	bu chong zhi she zhi ke yi ma
+X19	我不充值也能用	wo bu chong zhi ye neng yong
+X20	不充值可以玩吗	bu chong zhi ke yi wan ma
+X21	今天有空回头再聊	jin tian you kong hui tou zai liao
+X22	回头再聊吧	hui tou zai liao ba
+X23	那就回头再见	na jiu hui tou zai jian
+X24	回头再见吧	hui tou zai jian ba
+X25	我用飞地输入法	wo yong fei di shu ru fa
+X26	安装飞地输入法	an zhuang fei di shu ru fa
+X27	飞抵北京首都机场	fei di bei jing shou du ji chang
+X28	用的什么输入法	yong de shen me shu ru fa
+X29	可以试试通义千问	ke yi shi shi tong yi qian wen
+X30	打开通义千问	da kai tong yi qian wen
+X31	我也同意前文	wo ye tong yi qian wen
+X32	同意前文的观点	tong yi qian wen de guan dian
+X33	你给我发个定位	ni gei wo fa ge ding wei
+X34	请发个定位给我	qing fa ge ding wei gei wo
+X35	帮我大哥定位	bang wo da ge ding wei
+X36	我大哥发了定位	wo da ge fa le ding wei
+X37	请麻烦确认一下	qing ma fan que ren yi xia
+X38	麻烦确认订单	ma fan que ren ding dan
+X39	已经拿到确认函	yi jing na dao que ren han
+X40	拿到确认邮件	na dao que ren you jian
+X41	麻烦稍后回复	ma fan shao hou hui fu
+X42	请稍后回复我	qing shao hou hui fu wo
+X43	前后回复不一致	qian hou hui fu bu yi zhi
+X44	两次前后回复不同	liang ci qian hou hui fu bu tong
+X45	请等我一下好吗	qing deng wo yi xia hao ma
+X46	在门口等我一下	zai men kou deng wo yi xia
+X47	人人平等	ren ren ping deng
+X48	平等对待每个人	ping deng dui dai mei ge ren
+Y1	一个人不好睡觉	yi ge ren bu hao shui jiao
+Y2	我晚上不敢睡觉	wo wan shang bu gan shui jiao
+Y3	今天大空调	jin tian da kong tiao
+Y4	试试同意前文	shi shi tong yi qian wen
+Y5	有空回头再见	you kong hui tou zai jian
+Y6	拿到确认一下	na dao que ren yi xia
+Y7	我想大空调	wo xiang da kong tiao
+Y8	打开同意前文	da kai tong yi qian wen
+Z01	明天打空调	ming tian da kong tiao
+Z02	房间太热了打空调	fang jian tai re le da kong tiao
+Z03	客厅需要大空调	ke ting xu yao da kong tiao
+Z04	公司新装了大空调	gong si xin zhuang le da kong tiao
+Z05	孩子不敢睡觉	hai zi bu gan shui jiao
+Z06	昨晚不敢睡觉	zuo wan bu gan shui jiao
+Z07	孩子不好睡觉	hai zi bu hao shui jiao
+Z08	昨晚不好睡觉	zuo wan bu hao shui jiao
+Z09	下载通义千问	xia zai tong yi qian wen
+Z10	我想体验通义千问	wo xiang ti yan tong yi qian wen
+Z11	我们同意前文	wo men tong yi qian wen
+Z12	基本同意前文	ji ben tong yi qian wen
+Z13	麻烦确认时间	ma fan que ren shi jian
+Z14	麻烦确认金额	ma fan que ren jin e
+Z15	收到确认邮件	shou dao que ren you jian
+Z16	明天能拿到确认吗	ming tian neng na dao que ren ma
+Z17	不重置手机	bu chong zhi shou ji
+Z18	不重置系统	bu chong zhi xi tong
+Z19	一直不充值	yi zhi bu chong zhi
+Z20	会员不充值会怎样	hui yuan bu chong zhi hui zen yang
+Z21	不重新发送	bu chong xin fa song
+Z22	不重新提交	bu chong xin ti jiao
+Z23	如何补充锌	ru he bu chong xin
+Z24	需要补充锌吗	xu yao bu chong xin ma
+Z25	忙完回头再聊	mang wan hui tou zai liao
+Z26	等下回头再聊	deng xia hui tou zai liao
+Z27	朋友回头再见	peng you hui tou zai jian
+Z28	好的回头再见	hao de hui tou zai jian
+Z29	我会稍后回复	wo hui shao hou hui fu
+Z30	方便时稍后回复	fang bian shi shao hou hui fu
+Z31	前后回复一样	qian hou hui fu yi yang
+Z32	检查前后回复	jian cha qian hou hui fu
