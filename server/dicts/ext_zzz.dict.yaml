@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_zzz
-version: "2026-12-03"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 新艾利都	xin ai li du	9
@@ -10,34 +10,713 @@ sort: by_weight
 邦布	bang bu	9
 绳匠	sheng jiang	9
 音擎	yin qing	9
+驱动盘	qu dong pan	9
+法厄同	fa e tong	9
 伊埃斯	yi ai si	9
 六分街	liu fen jie	9
 狡兔屋	jiao tu wu	9
 维多利亚家政	wei duo li ya jia zheng	9
-白祇重工	bai qi zhong gong	8
-卡吕冬之子	ka lv dong zhi zi	8
-对空洞特别行动部第六课	dui kong dong te bie xing dong bu di liu ke	8
-新艾利都治安局	xin ai li du zhi an ju	8
-奥波勒斯小队	ao bo le si xiao dui	8
-安比	an bi	8
-猫宫又奈	mao gong you nai	8
-可琳	ke lin	8
-艾莲	ai lian	8
-莱卡恩	lai ka en	8
-珂蕾妲	ke lei da	8
-格莉丝	ge li si	8
-苍角	cang jiao	7
-朱鸢	zhu yuan	7
-星见雅	xing jian ya	7
-浅羽悠真	qian yu you zhen	7
-悠真	you zhen	7
-月城柳	yue cheng liu	7
-柏妮思	bai ni si	6
-凯撒	kai sa	6
-派派	pai pai	6
-伊芙琳	yi fu lin	5
-耀嘉音	yao jia yin	5
-波可娜	bo ke na	5
-零号空洞	ling hao kong dong	4
-旧都陷落	jiu du xian luo	4
-随便观	sui bian guan	2
+白祇重工	bai qi zhong gong	9
+卡吕冬之子	ka lv dong zhi zi	9
+新艾利都治安局	xin ai li du zhi an ju	9
+奥波勒斯小队	ao bo le si xiao dui	9
+安比	an bi	9
+猫宫又奈	mao gong you nai	9
+可琳	ke lin	9
+艾莲	ai lian	9
+莱卡恩	lai ka en	9
+珂蕾妲	ke lei da	9
+格莉丝	ge li si	9
+苍角	cang jiao	9
+朱鸢	zhu yuan	9
+星见雅	xing jian ya	9
+浅羽悠真	qian yu you zhen	9
+悠真	you zhen	9
+月城柳	yue cheng liu	9
+柏妮思	bai ni si	9
+凯撒	kai sa	9
+派派	pai pai	9
+伊芙琳	yi fu lin	9
+耀嘉音	yao jia yin	9
+波可娜	bo ke na	9
+零号空洞	ling hao kong dong	9
+旧都陷落	jiu du xian luo	9
+随便观	sui bian guan	9
+休琪赫蒙德	xiu qi he meng de	9
+休琪	xiu qi	9
+赫蒙德	he meng de	9
+塞西莉亚罗蕾	sai xi li ya luo lei	9
+塞西莉亚	sai xi li ya	9
+罗蕾	luo lei	9
+挽昼	wan zhou	9
+卡芙卡	ka fu ka	9
+橘福福	ju fu fu	9
+薇薇安班希	wei wei an ban xi	9
+班希	ban xi	9
+赛维里安洛威尔	sai wei li an luo wei er	9
+赛维里安	sai wei li an	9
+诺姆霍洛维尔	nuo mu huo luo wei er	9
+诺姆	nuo mu	9
+霍洛维尔	huo luo wei er	9
+菲欧妮蕾法爱菈	fei ou ni lei fa ai la	9
+菲欧妮	fei ou ni	9
+蕾法爱菈	lei fa ai la	9
+维琳娜艾嘉德	wei lin na ai jia de	9
+维琳娜	wei lin na	9
+艾嘉德	ai jia de	9
+洛克茜	luo ke qian	9
+伊芙莉塔	yi fu li ta	9
+克拉蕾弗林特	ke la lei fu lin te	9
+克拉蕾	ke la lei	9
+弗林特	fu lin te	9
+希格莉德德拉叙尔	xi ge li de de la xu er	9
+希格莉德	xi ge li de	9
+德拉叙尔	de la xu er	9
+蕾米埃尔丹	lei mi ai er dan	9
+蕾米埃尔	lei mi ai er	9
+佩洛伊斯	pei luo yi si	9
+星徽比利奇德	xing hui bi li qi de	9
+星徽	xing hui	9
+奇德	qi de	9
+普罗米娅	pu luo mi ya	9
+希希芙	xi xi fu	9
+爱芮	ai rui	9
+千夏	qian xia	9
+叶瞬光	ye shun guang	9
+般岳	ban yue	9
+琉音	liu yin	9
+伊德海莉墨菲	yi de hai li mo fei	9
+伊德海莉	yi de hai li	9
+卢西娅艾洛温	lu xi ya ai luo wen	9
+卢西娅	lu xi ya	9
+艾洛温	ai luo wen	9
+奥菲丝	ao fei si	9
+爱丽丝泰姆菲尔德	ai li si tai mu fei er de	9
+泰姆菲尔德	tai mu fei er de	9
+浮波柚叶	fu bo you ye	9
+仪玄	yi xuan	9
+雨果维拉德	yu guo wei la de	9
+维拉德	wei la de	9
+零号安比	ling hao an bi	9
+伊芙琳舒瓦利耶	yi fu lin shu wa li ye	9
+舒瓦利耶	shu wa li ye	9
+柏妮思怀特	bai ni si huai te	9
+凯撒金	kai sa jin	9
+简杜	jian du	9
+艾莲乔	ai lian qiao	9
+冯莱卡恩	feng lai ka en	9
+亚历山德丽娜	ya li shan de li na	9
+莎芭丝缇安	sha ba si ti an	9
+珂蕾妲贝洛伯格	ke lei da bei luo bo ge	9
+格莉丝霍华德	ge li si huo hua de	9
+狛野真斗	bo ye zhen dou	9
+潘引壶	pan yin hu	9
+波可娜费雷尼	bo ke na fei lei ni	9
+费雷尼	fei lei ni	9
+赛斯洛威尔	sai si luo wei er	9
+露西亚娜德蒙特夫	lu xi ya na de meng te fu	9
+露西亚娜	lu xi ya na	9
+蒙特夫	meng te fu	9
+派派韦尔	pai pai wei er	9
+韦尔	wei er	9
+妮可德玛拉	ni ke de ma la	9
+德玛拉	de ma la	9
+比利奇德	bi li qi de	9
+本比格	ben bi ge	9
+安比德玛拉	an bi de ma la	9
+可琳威克斯	ke lin wei ke si	9
+威克斯	wei ke si	9
+安东伊万诺夫	an dong yi wan nuo fu	9
+伊万诺夫	yi wan nuo fu	9
+梦游布	meng you bu	9
+艾瑞儿	ai rui er	9
+超极杰克	chao ji jie ke	9
+幽浮布	you fu bu	9
+阿饭	a fan	9
+芽芽	ya ya	9
+比克布利克	bi ke bu li ke	9
+艾丝弥小姐	ai si mi xiao jie	9
+狮耶	shi ye	9
+咔嚓仔	ka cha zai	9
+格列佛探员	ge lie fo tan yuan	9
+格斗布	ge dou bu	9
+不良布	bu liang bu	9
+骑士布	qi shi bu	9
+赤红莫库斯	chi hong mo ku si	9
+阿崔巡查	a cui xun cha	9
+共鸣布	gong ming bu	9
+左轮布	zuo lun bu	9
+插头布	cha tou bu	9
+艾米莉安	ai mi li an	9
+飚速布	biao su bu	9
+巴特勒	ba te lei	9
+鲨牙布	sha ya bu	9
+圣剑布	sheng jian bu	9
+乐玩布	le wan bu	9
+加班布	jia ban bu	9
+招财布	zhao cai bu	9
+气压布	qi ya bu	9
+电击布	dian ji bu	9
+寻宝布	xun bao bu	9
+果核布	guo he bu	9
+纸袋布	zhi dai bu	9
+飞靶布	fei ba bu	9
+企鹅布	qi e bu	9
+纸壳布	zhi ke bu	9
+磁力布	ci li bu	9
+扑击布	pu ji bu	9
+泪眼布	lei yan bu	9
+蜃炎梦火	shen yan meng huo	9
+星韵流转	xing yun liu zhuan	9
+禁罪囚笼	jin zui qiu long	9
+首席跟班	shou xi gen ban	9
+烛光诡计	zhu guang gui ji	9
+涅槃初翎	nie pan chu ling	9
+琳琅鎏心	lin lang liu xin	9
+绯月银棺	fei yue yin guan	9
+猩红渴望	xing hong ke wang	9
+骁骑礼赞	xiao qi li zan	9
+空羽复归之诗	kong yu fu gui zhi shi	9
+日冕遗蜕	ri mian yi tui	9
+辉骑面铠	hui qi mian kai	9
+朔月裁霜	shuo yue cai shuang	9
+嚣枪喧焰	xiao qiang xuan yan	9
+鳞齿寻踪	lin chi xun zong	9
+霓虹妄想	ni hong wang xiang	9
+壳中之灵	ke zhong zhi ling	9
+思络成歌	si luo cheng ge	9
+半糖雪兔	ban tang xue tu	9
+云霓孤光	yun ni gu guang	9
+怒目金刚	nu mu jin gang	9
+昨夜来电	zuo ye lai dian	9
+海妖摇篮	hai yao yao lan	9
+铸梦炉歌	zhu meng lu ge	9
+机巧心种	ji qiao xin zhong	9
+十方锻星	shi fang duan xing	9
+狸法七变化	li fa qi bian hua	9
+福虓炉炉	fu xiao lu lu	9
+青溟笼舍	qing ming long she	9
+千面日陨	qian mian ri yun	9
+飞鸟星梦	fei niao xing meng	9
+索魂影眸	suo hun ying mou	9
+牺牲洁纯	xi sheng jie chun	9
+心弦夜响	xin xian ye xiang	9
+玲珑妆匣	ling long zhuang xia	9
+残心青囊	can xin qing nang	9
+霰落星殿	xian luo xing dian	9
+焰心桂冠	yan xin gui guan	9
+时流贤者	shi liu xian zhe	9
+灼心摇壶	zhuo xin yao hu	9
+奔袭獠牙	ben xi liao ya	9
+淬锋钳刺	cui feng qian ci	9
+玉壶青冰	yu hu qing bing	9
+深海访客	shen hai fang ke	9
+钢铁肉垫	gang tie rou dian	9
+燃狱齿轮	ran yu chi lun	9
+拘缚者	ju fu zhe	9
+嵌合编译器	qian he bian yi qi	9
+啜泣摇篮	chuo qi yao lan	9
+喵运当头	miao yun dang tou	9
+血髓秘匣	xue sui mi xia	9
+咚哒回声	dong da hui sheng	9
+炎炙沸釜	yan zhi fei fu	9
+青漪灵鼎	qing yi ling ding	9
+燔火胧夜	fan huo long ye	9
+光影刻刀	guang ying ke dao	9
+震元奇枢	zhen yuan qi shu	9
+幻变魔方	huan bian mo fang	9
+电波漫步	dian bo man bu	9
+强音热望	qiang yin re wang	9
+鎏金花信	liu jin hua xin	9
+维序者	wei xu zhe	9
+特化型	te hua xing	9
+家政员	jia zheng yuan	9
+仿制星徽引擎	fang zhi xing hui yin qing	9
+旋钻机	xuan zuan ji	9
+赤轴	chi zhou	9
+比格气缸	bi ge qi gang	9
+聚宝箱	ju bao xiang	9
+轰鸣座驾	hong ming zuo jia	9
+好斗的阿炮	hao dou de a pao	9
+含羞恶面	han xiu wu mian	9
+时光切片	shi guang qie pian	9
+加农转子	jia nong zhuan zi	9
+街头巨星	jie tou ju xing	9
+逍遥游球	xiao yao you qiu	9
+双生泣星	shuang sheng qi xing	8
+触电唇彩	chu dian chun cai	8
+星徽引擎	xing hui yin qing	8
+左轮转子	zuo lun zhuan zi	8
+雨林饕客	yu lin tao ke	8
+兔能环	tu neng huan	8
+春日融融	chun ri rong rong	8
+贵重骨核	gui zhong gu he	8
+正版变身器	zheng ban bian shen qi	8
+壹式	yi shi	8
+贰式	er shi	8
+叁式	san shi	8
+矢型	shi xing	8
+铳型	chong xing	8
+斧型	fu xing	8
+星之碑	xing zhi bei	8
+赤翼夜曲	chi yi ye qu	8
+谶羽之誓	chen yu zhi shi	8
+呼啸沙龙	hu xiao sha long	8
+拂晓行纪	fu xiao xing ji	8
+雪兔梦游仙境	xue tu meng you xian jing	8
+囚徒手记	qiu tu shou ji	8
+沧浪行歌	cang lang xing ge	8
+流光咏叹	liu guang yong tan	8
+拂晓生花	fu xiao sheng hua	8
+月光骑士颂	yue guang qi shi song	8
+云岿如我	yun kui ru wo	8
+法厄同之歌	fa e tong zhi ge	8
+如影相随	ru ying xiang sui	8
+折枝剑歌	zhe zhi jian ge	8
+静听嘉音	jing ting jia yin	8
+混沌爵士	hun dun jue shi	8
+原始朋克	yuan shi peng ke	8
+混沌重金属	hun dun zhong jin shu	8
+灵魂摇滚	ling hun yao gun	8
+啄木鸟电音	zhuo mu niao dian yin	8
+摇摆爵士	yao bai jue shi	8
+河豚电音	he tun dian yin	8
+炎狱重金属	yan yu zhong jin shu	8
+自由蓝调	zi you lan diao	8
+极地重金属	ji di zhong jin shu	8
+雷暴重金属	lei bao zhong jin shu	8
+震星迪斯科	zhen xing di si ke	8
+激素朋克	ji su peng ke	8
+獠牙重金属	liao ya zhong jin shu	8
+吼吼饼铺	hou hou bing pu	8
+阿朔	a shuo	8
+破碎布亚斯特	po sui bu ya si te	8
+空域总控塔	kong yu zong kong ta	8
+宁息屿	ning xi yu	8
+辉金研究所	hui jin yan jiu suo	8
+隐礁中转站	yin jiao zhong zhuan zhan	8
+罗斯威克	luo si wei ke	8
+回流区	hui liu qu	8
+沉没回廊	chen mo hui lang	8
+能源区	neng yuan qu	8
+算枢局	suan shu ju	8
+青溟秘境	qing ming mi jing	8
+昔丘	xi qiu	8
+社区储运站	she qu chu yun zhan	8
+旧建筑群	jiu jian zhu qun	8
+航天科学站	hang tian ke xue zhan	8
+轻松公寓	qing song gong yu	8
+粗加工中心	cu jia gong zhong xin	8
+科研院旧址	ke yan yuan jiu zhi	8
+职工社区旧址	zhi gong she qu jiu zhi	8
+中央制造区	zhong yang zhi zao qu	8
+澄辉坪	cheng hui ping	8
+厄匹斯港	e pi si gang	8
+野火镇	ye huo zhen	8
+黑雁工地旧址	hei yan gong di jiu zhi	8
+芭莱大厦前	ba lai da sha qian	8
+光映广场	guang ying guang chang	8
+丽娜密友同行事件	li na mi you tong hang shi jian	8
+蜕生特佩什	tui sheng te pei shen	8
+蜕生	tui sheng	8
+特佩什	te pei shen	8
+蜕生赫斯克龙	tui sheng he si ke long	8
+赫斯克龙	he si ke long	8
+异构库萨里库	yi gou ku sa li ku	8
+库萨里库	ku sa li ku	8
+蜕生雷蛛	tui sheng lei zhu	8
+雷蛛	lei zhu	8
+复写体	fu xie ti	8
+以太异体	yi tai yi ti	8
+特里薇亚	te li wei ya	8
+新生之结无名容盏	xin sheng zhi jie wu ming rong zhan	8
+新生之结	xin sheng zhi jie	8
+无名容盏	wu ming rong zhan	8
+基塔布鲁	ji ta bu lu	8
+滞变畸兽	zhi bian ji shou	8
+以太异体特里薇亚	yi tai yi ti te li wei ya	8
+自律战术单位	zi lv zhan shu dan wei	8
+特战掷弹猎兵	te zhan zhi dan lie bing	8
+掷弹猎兵	zhi dan lie bing	8
+特战轻装猎兵	te zhan qing zhuang lie bing	8
+轻装猎兵	qing zhuang lie bing	8
+特战戍卫猎兵	te zhan shu wei lie bing	8
+戍卫猎兵	shu wei lie bing	8
+特战掠袭猎兵	te zhan lve xi lie bing	8
+掠袭猎兵	lve xi lie bing	8
+焚昼余火	fen zhou yu huo	8
+空巡近卫	kong xun jin wei	8
+空巡枪骑	kong xun qiang qi	8
+空巡先锋	kong xun xian feng	8
+熔狱行赭	rong yu xing zhe	8
+乌利迪姆	wu li di mu	8
+异构基塔布鲁	yi gou ji ta bu lu	8
+基塔布鲁滞变畸兽	ji ta bu lu zhi bian ji shou	8
+畸变骸蚁	ji bian hai yi	8
+蜕生蝎骸	tui sheng xie hai	8
+蝎骸	xie hai	8
+蜕生特勤镇暴布	tui sheng te qin zhen bao bu	8
+特勤镇暴布	te qin zhen bao bu	8
+蜕生空域侦巡布	tui sheng kong yu zhen xun bu	8
+空域侦巡布	kong yu zhen xun bu	8
+太初梦魇	tai chu meng yan	8
+蜕生阿瓦鲁斯	tui sheng a wa lu si	8
+阿瓦鲁斯	a wa lu si	8
+库鲁鲁	ku lu lu	8
+蜕生泰拉斯奎祸车	tui sheng tai la si kui huo che	8
+泰拉斯奎祸车	tai la si kui huo che	8
+蜕生眼魔引擎	tui sheng yan mo yin qing	8
+眼魔引擎	yan mo yin qing	8
+自律强袭单位	zi lv qiang xi dan wei	8
+闪耀之誓比利	shan yao zhi shi bi li	8
+闪耀之誓	shan yao zhi shi	8
+多佩冈亚星徽比利	duo pei gang ya xing hui bi li	8
+多佩冈亚	duo pei gang ya	8
+怒蛇	nu she	8
+拉赫穆	la he mu	8
+蜕生城防戍卫布	tui sheng cheng fang shu wei bu	8
+城防戍卫布	cheng fang shu wei bu	8
+复写体猎血清道夫	fu xie ti lie xue qing dao fu	8
+猎血清道夫	lie xue qing dao fu	8
+焚昼余火法厄同	fen zhou yu huo fa e tong	8
+叛律孤歌薇斯珀	pan lv gu ge wei si po	8
+叛律孤歌	pan lv gu ge	8
+薇斯珀	wei si po	8
+魇缚者叶释渊	yan fu zhe ye shi yuan	8
+魇缚者	yan fu zhe	8
+叶释渊	ye shi yuan	8
+彷徨猎手	pang huang lie shou	8
+秽息妖鬼名可名	hui xi yao gui ming ke ming	8
+秽息妖鬼	hui xi yao gui	8
+秽息司祭	hui xi si ji	8
+偏利型共生以骸群	pian li xing gong sheng yi hai qun	8
+恶名死路屠夫	e ming si lu tu fu	8
+死路屠夫	si lu tu fu	8
+牲鬼布林格	sheng gui bu lin ge	8
+牲鬼	sheng gui	8
+布林格	bu lin ge	8
+恶名冥宁芙	e ming ming ning fu	8
+冥宁芙	ming ning fu	8
+恶名庞培	e ming pang pei	8
+冥宁芙双子	ming ning fu shuang zi	8
+互利型共生以骸群	hu li xing gong sheng yi hai qun	8
+未知复合侵蚀体	wei zhi fu he qin shi ti	8
+初生死路屠夫	chu sheng si lu tu fu	8
+缄枢	jian shu	8
+遴命者	lin ming zhe	8
+秽蚀蛮横力士	hui shi man heng li shi	8
+秽蚀	hui shi	8
+蛮横力士	man heng li shi	8
+终曲之愿爱芮	zhong qu zhi yuan ai rui	8
+终曲之愿	zhong qu zhi yuan	8
+幻矢单元	huan shi dan yuan	8
+秽息行者蝎骸	hui xi xing zhe xie hai	8
+秽息行者	hui xi xing zhe	8
+牲鬼卫律使者	sheng gui wei lv shi zhe	8
+卫律使者	wei lv shi zhe	8
+赫由托	he you tuo	8
+牲鬼凶魁愚者	sheng gui xiong kui yu zhe	8
+凶魁愚者	xiong kui yu zhe	8
+自律辅助单位	zi lv fu zhu dan wei	8
+溺想者狛野真斗	niao xiang zhe bo ye zhen dou	8
+溺想者	niao xiang zhe	8
+离子体	li zi ti	8
+魔神黄金邦布	mo shen huang jin bang bu	8
+秽蚀色雷斯人	hui shi se lei si ren	8
+色雷斯人	se lei si ren	8
+暗渊惩戒者	an yuan cheng jie zhe	8
+秽蚀多佩冈亚简	hui shi duo pei gang ya jian	8
+秽息蚀者阿瓦鲁斯	hui xi shi zhe a wa lu si	8
+秽息蚀者	hui xi shi zhe	8
+帕里库斯	pa li ku si	8
+特战强袭轰击者	te zhan qiang xi hong ji zhe	8
+骇鸟	hai niao	8
+盗洞暴徒蛮横力士	dao dong bao tu man heng li shi	8
+盗洞暴徒	dao dong bao tu	8
+冥宁芙灰纱	ming ning fu hui sha	8
+灰纱	hui sha	8
+冥宁芙黑纱	ming ning fu hei sha	8
+离子体多佩冈亚简	li zi ti duo pei gang ya jian	8
+秽息蚀者赫斯克龙	hui xi shi zhe he si ke long	8
+离子体普格努斯	li zi ti pu ge nu si	8
+普格努斯	pu ge nu si	8
+秽蚀狂乱暴徒	hui shi kuang luan bao tu	8
+狂乱暴徒	kuang luan bao tu	8
+秽蚀盛怒恶霸	hui shi sheng nu e ba	8
+盛怒恶霸	sheng nu e ba	8
+秽蚀特里诺斯	hui shi te li nuo si	8
+特里诺斯	te li nuo si	8
+秉火领颂	bing huo ling song	8
+渔人蟹	yu ren xie	8
+班尼雷克	ban ni lei ke	8
+巴罗姆	ba luo mu	8
+塔纳托斯蓄能型	ta na tuo si xu neng xing	8
+蓄能型	xu neng xing	8
+离子体塔纳托斯	li zi ti ta na tuo si	8
+恶名塔纳托斯	e ming ta na tuo si	8
+杜拉罕	du la han	8
+离子体杜拉罕	li zi ti du la han	8
+初生杜拉罕	chu sheng du la han	8
+恶名杜拉罕	e ming du la han	8
+杜拉罕蓄能型	du la han xu neng xing	8
+阿劳恩蓄能型	a lao en xu neng xing	8
+阿劳恩	a lao en	8
+铁道地精	tie dao di jing	8
+铁道地精蓄能型	tie dao di jing xu neng xing	8
+装甲哈提	zhuang jia ha ti	8
+装甲哈提蓄能型	zhuang jia ha ti xu neng xing	8
+恶名装甲哈提	e ming zhuang jia ha ti	8
+地精蓄能型	di jing xu neng xing	8
+哈提	ha ti	8
+哈提蓄能型	ha ti xu neng xing	8
+哈提头犬蓄能型	ha ti tou quan xu neng xing	8
+哈提头犬	ha ti tou quan	8
+恶名哈提	e ming ha ti	8
+法布提	fa bu ti	8
+法布提蓄能型	fa bu ti xu neng xing	8
+离子体法布提	li zi ti fa bu ti	8
+秽蚀雷蛛	hui shi lei zhu	8
+安保战术单位	an bao zhan shu dan wei	8
+秽息残兵炮手	hui xi can bing pao shou	8
+秽息残兵	hui xi can bing	8
+秽息残兵盾卫	hui xi can bing dun wei	8
+盾卫	dun wei	8
+秽息原牲	hui xi yuan sheng	8
+颂礼赞者	song li zan zhe	8
+秽息行者阿卡沃尔	hui xi xing zhe a ka wo er	8
+阿卡沃尔	a ka wo er	8
+离子体多佩冈亚	li zi ti duo pei gang ya	8
+绽壳虫	zhan ke chong	8
+刺椎原虫	ci zhui yuan chong	8
+提尔锋	ti er feng	8
+阿佩卡	a pei ka	8
+弗瑟尔	fu se er	8
+弗瑟尔蓄能型	fu se er xu neng xing	8
+索迪代斯	suo di dai si	8
+索迪代斯蓄能型	suo di dai si xu neng xing	8
+骸蜂	hai feng	8
+离子体纳塞勒亚	li zi ti na sai le ya	8
+纳塞勒亚	na sai le ya	8
+离子体瑟托迪亚	li zi ti se tuo di ya	8
+瑟托迪亚	se tuo di ya	8
+游魂蓄能型	you hun xu neng xing	8
+恶灵蓄能型	e ling xu neng xing	8
+曼德拉蓄能型	man de la xu neng xing	8
+雷蛛蓄能型	lei zhu xu neng xing	8
+霍普利泰	huo pu li tai	8
+霍普利泰蓄能型	huo pu li tai xu neng xing	8
+萨提尔	sa ti er	8
+萨提尔蓄能型	sa ti er xu neng xing	8
+阿佩卡蓄能型	a pei ka xu neng xing	8
+提尔锋蓄能型	ti er feng xu neng xing	8
+非法辅助单位	fei fa fu zhu dan wei	8
+盗洞暴徒魁梧打手	dao dong bao tu kui wu da shou	8
+魁梧打手	kui wu da shou	8
+盗洞暴徒通缉打手	dao dong bao tu tong ji da shou	8
+通缉打手	tong ji da shou	8
+祸首通缉打手	huo shou tong ji da shou	7
+魁梧施虐者	kui wu shi nve zhe	7
+通缉虐待狂	tong ji nve dai kuang	7
+特勤护卫	te qin hu wei	7
+盗洞暴徒袭击者	dao dong bao tu xi ji zhe	7
+盗洞暴徒偷袭者	dao dong bao tu tou xi zhe	7
+偷袭者	tou xi zhe	7
+盗洞暴徒偷猎者	dao dong bao tu tou lie zhe	7
+盗洞暴徒盗猎客	dao dong bao tu dao lie ke	7
+盗猎客	dao lie ke	7
+盗洞暴徒纵火犯	dao dong bao tu zong huo fan	7
+盗洞暴徒掠夺者	dao dong bao tu lve duo zhe	7
+盗洞暴徒焚毁狂	dao dong bao tu fen hui kuang	7
+焚毁狂	fen hui kuang	7
+盗洞暴徒劫掠者	dao dong bao tu jie lve zhe	7
+匪祸侵蚀体	fei huo qin shi ti	7
+凶心疯汉	xiong xin feng han	7
+贪婪射手	tan lan she shou	7
+恶毒打手	e du da shou	7
+重装炮手	chong zhuang pao shou	7
+突击炮手	tu ji pao shou	7
+轰击猎兵	hong ji lie bing	7
+巡防猎兵	xun fang lie bing	7
+整训猎兵	zheng xun lie bing	7
+新晋猎兵	xin jin lie bing	7
+先锋猎兵	xian feng lie bing	7
+袭扰猎兵	xi rao lie bing	7
+星期五蓄能型	xing qi wu xu neng xing	7
+星期五超频型	xing qi wu chao pin xing	7
+超频型	chao pin xing	7
+汉斯超频型	han si chao pin xing	7
+汉斯蓄能型	han si xu neng xing	7
+格莱特	ge lai te	7
+格莱特超频型	ge lai te chao pin xing	7
+格莱特蓄能型	ge lai te xu neng xing	7
+黄金邦布	huang jin bang bu	7
+白金邦布	bai jin bang bu	7
+下班神话	xia ban shen hua	7
+星徽骑士	xing hui qi shi	7
+卡尔一家	ka er yi jia	7
+盗洞奇兵	dao dong qi bing	7
+黑色唱机	hei se chang ji	7
+黑纸童话	hei zhi tong hua	7
+最终之拳	zui zhong zhi quan	7
+真相不止一个	zhen xiang bu zhi yi ge	7
+铅黄都市	qian huang du shi	7
+无限玩家	wu xian wan jia	7
+黄昏广场	huang hun guang chang	7
+最后一次飞行	zui hou yi ci fei xing	7
+吾本如斯	wu ben ru si	7
+空洞茶会	kong dong cha hui	7
+波特山	bo te shan	7
+次元枪神	ci yuan qiang shen	7
+械尸狂潮	xie shi kuang chao	7
+荣光的守护者	rong guang de shou hu zhe	7
+速度与亲情	su du yu qin qing	7
+消失的电梯	xiao shi de dian ti	7
+永不谢幕	yong bu xie mu	7
+小身材大危机	xiao shen cai da wei ji	7
+骸兽之城	hai shou zhi cheng	7
+我们需要你	wo men xu yao ni	7
+咖啡伴侣	ka fei ban lv	7
+第一杯土	di yi bei tu	7
+十万次心跳	shi wan ci xin tiao	7
+以太绮梦	yi tai qi meng	7
+丽都导览	li du dao lan	7
+劫日凶刃	jie ri xiong ren	7
+赝造离核	yan zao li he	7
+执锋者认证章	zhi feng zhe ren zheng zhang	7
+高阶锋御认证章	gao jie feng yu ren zheng zhang	7
+初阶锋御认证章	chu jie feng yu ren zheng zhang	7
+特化型锋御组件	te hua xing feng yu zu jian	7
+增强型锋御组件	zeng qiang xing feng yu zu jian	7
+锋御组件	feng yu zu jian	7
+特化流明芯片	te hua liu ming xin pian	7
+进阶流明芯片	jin jie liu ming xin pian	7
+基础流明芯片	ji chu liu ming xin pian	7
+刻命残蜕	ke ming can tui	7
+特化风蚀芯片	te hua feng shi xin pian	7
+进阶风蚀芯片	jin jie feng shi xin pian	7
+基础风蚀芯片	ji chu feng shi xin pian	7
+十六毫米光影	shi liu hao mi guang ying	7
+有些抽象的艺术品	you xie chou xiang de yi shu pin	7
+储值电卡	chu zhi dian ka	7
+衔瑞金萝	xian rui jin luo	7
+百通宝	bai tong bao	7
+称愿笺	chen yuan jian	7
+云纹徽	yun wen hui	7
+焦糖酱切片蛋糕	jiao tang jiang qie pian dan gao	7
+阴影结晶数据	yin ying jie jing shu ju	7
+阴影结晶	yin ying jie jing	7
+斑驳以太微粒	ban bo yi tai wei li	7
+维多利亚家政券	wei duo li ya jia zheng quan	7
+储蓄电量	chu xu dian liang	7
+遗存秘藏	yi cun mi cang	7
+遗落物资箱	yi luo wu zi xiang	7
+协会纪念币光映	xie hui ji nian bi guang ying	7
+协会纪念币	xie hui ji nian bi	7
+光映	guang ying	7
+原装母带	yuan zhuang mu dai	7
+加密母带	jia mi mu dai	7
+邦布券	bang bu quan	7
+菲林底片	fei lin di pian	7
+丁尼	ding ni	7
+玛瑟尔改装原件	ma se er gai zhuang yuan jian	7
+高保真母盘	gao bao zhen mu pan	7
+降噪处理母盘	jiang zao chu li mu pan	7
+音质增强母盘	yin zhi zeng qiang mu pan	7
+调律校音器	diao lv xiao yin qi	7
+塑化镀剂	su hua du ji	7
+以太镀剂	yi tai du ji	7
+晶质镀剂	jing zhi du ji	7
+资深调查员记录	zi shen diao cha yuan ji lu	7
+正式调查员记录	zheng shi diao cha yuan ji lu	6
+见习调查员记录	jian xi diao cha yuan ji lu	6
+信号余波	xin hao yu bo	6
+信号残响	xin hao can xiang	6
+命破组件	ming po zu jian	6
+增强型命破组件	zeng qiang xing ming po zu jian	6
+特化型命破组件	te hua xing ming po zu jian	6
+异常组件	yi chang zu jian	6
+增强型异常组件	zeng qiang xing yi chang zu jian	6
+特化型异常组件	te hua xing yi chang zu jian	6
+支援组件	zhi yuan zu jian	6
+增强型支援组件	zeng qiang xing zhi yuan zu jian	6
+特化型支援组件	te hua xing zhi yuan zu jian	6
+防护组件	fang hu zu jian	6
+增强型防护组件	zeng qiang xing fang hu zu jian	6
+特化型防护组件	te hua xing fang hu zu jian	6
+击破组件	ji po zu jian	6
+增强型击破组件	zeng qiang xing ji po zu jian	6
+特化型击破组件	te hua xing ji po zu jian	6
+强攻组件	qiang gong zu jian	6
+增强型强攻组件	zeng qiang xing qiang gong zu jian	6
+特化型强攻组件	te hua xing qiang gong zu jian	6
+基础引燃芯片	ji chu yin ran xin pian	6
+进阶引燃芯片	jin jie yin ran xin pian	6
+特化引燃芯片	te hua yin ran xin pian	6
+基础电击芯片	ji chu dian ji xin pian	6
+进阶电击芯片	jin jie dian ji xin pian	6
+特化电击芯片	te hua dian ji xin pian	6
+基础以太芯片	ji chu yi tai xin pian	6
+进阶以太芯片	jin jie yi tai xin pian	6
+特化以太芯片	te hua yi tai xin pian	6
+基础物理芯片	ji chu wu li xin pian	6
+进阶物理芯片	jin jie wu li xin pian	6
+特化物理芯片	te hua wu li xin pian	6
+基础冰结芯片	ji chu bing jie xin pian	6
+进阶冰结芯片	jin jie bing jie xin pian	6
+特化冰结芯片	te hua bing jie xin pian	6
+以太电解液	yi tai dian jie ye	6
+能量循环液	neng liang xun huan ye	6
+浓缩型冷却液	nong suo xing leng que ye	6
+初阶命破认证章	chu jie ming po ren zheng zhang	6
+高阶命破认证章	gao jie ming po ren zheng zhang	6
+裁决者认证章	cai jue zhe ren zheng zhang	6
+初阶异常认证章	chu jie yi chang ren zheng zhang	6
+高阶异常认证章	gao jie yi chang ren zheng zhang	6
+掌控者认证章	zhang kong zhe ren zheng zhang	6
+初阶防护认证章	chu jie fang hu ren zheng zhang	6
+高阶防护认证章	gao jie fang hu ren zheng zhang	6
+捍卫者认证章	han wei zhe ren zheng zhang	6
+初阶支援认证章	chu jie zhi yuan ren zheng zhang	6
+高阶支援认证章	gao jie zhi yuan ren zheng zhang	6
+统御者认证章	tong yu zhe ren zheng zhang	6
+初阶击破认证章	chu jie ji po ren zheng zhang	6
+高阶击破认证章	gao jie ji po ren zheng zhang	6
+破阵者认证章	po zhen zhe ren zheng zhang	6
+初阶强攻认证章	chu jie qiang gong ren zheng zhang	5
+高阶强攻认证章	gao jie qiang gong ren zheng zhang	5
+先行者认证章	xian xing zhe ren zheng zhang	5
+吮髓之棘	shun sui zhi ji	5
+浊纹晶质	zhuo wen jing zhi	5
+塑炼遗蜕	su lian yi tui	5
+秽红晶刺	hui hong jing ci	5
+狂信之塑	kuang xin zhi su	5
+终幕舞鞋	zhong mu wu xie	5
+腥风之握	xing feng zhi wo	5
+活态驱动	huo tai qu dong	5
+猩红引擎	xing hong yin qing	5
+调查业绩	diao cha ye ji	5
+零号业绩	ling hao ye ji	5
+邦布币	bang bu bi	5
+小卡格车	xiao ka ge che	5
+精英调查员物资箱	jing ying diao cha yuan wu zi xiang	5
+资深调查员物资箱	zi shen diao cha yuan wu zi xiang	5
+枯萎脉晶矾红	ku wei mai jing fan hong	5
+枯萎脉晶	ku wei mai jing	5
+矾红	fan hong	5
+枯萎脉晶玄黄	ku wei mai jing xuan huang	5
+枯萎脉晶天青	ku wei mai jing tian qing	5
+以太电池	yi tai dian chi	4
+中期建设回馈	zhong qi jian she hui kui	4
+初铸勋章	chu zhu xun zhang	4
+原装芯片	yuan zhuang xin pian	4
+短线成长回馈	duan xian cheng zhang hui kui	4
+调查协会纪念币	diao cha xie hui ji nian bi	4
+绳网信用	sheng wang xin yong	4
+调查点数	diao cha dian shu	4
+邦布软件补丁	bang bu ruan jian bu ding	3
+邦布算法模块	bang bu suan fa mo kuai	3
+邦布系统控件	bang bu xi tong kong jian	3
+音擎蓄电池	yin qing xu dian chi	3
+变频音擎电源	bian pin yin qing dian yuan	3
+音擎能源模块	yin qing neng yuan mo kuai	2
+音擎残芯	yin qing can xin	2

@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_onmyoji
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 八百比丘尼	ba bai bi qiu ni	9
@@ -11,17 +11,23 @@ sort: by_weight
 百鬼夜行	bai gui ye xing	9
 魂土	hun tu	9
 业原火	ye yuan huo	9
+御灵	yu ling	9
 契灵	qi ling	9
 茨木童子	ci mu tong zi	9
 酒吞童子	jiu tun tong zi	9
 荒川之主	huang chuan zhi zhu	9
+青行灯	qing xing deng	8
+萤草	ying cao	8
 椒图	jiao tu	8
 八岐大蛇	ba qi da she	8
 鬼切	gui qie	8
 千姬	qian ji	7
+彼岸花	bi an hua	7
 泷夜叉姬	long ye cha ji	7
 云外镜	yun wai jing	7
 鬼王酒吞童子	gui wang jiu tun tong zi	7
+雪童子	xue tong zi	7
+不见岳	bu jian yue	7
 骨女	gu nv	7
 赤舌	chi she	6
 针女	zhen nv	5
@@ -30,3 +36,4 @@ sort: by_weight
 蚌精	bang jing	4
 魍魉之匣	wang liang zhi xia	4
 胧车	long che	4
+海月火玉	hai yue huo yu	3

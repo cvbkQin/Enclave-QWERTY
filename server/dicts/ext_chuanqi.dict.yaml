@@ -2,11 +2,12 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_chuanqi
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 热血传奇	re xue chuan qi	9
 盟重省	meng zhong sheng	9
+苍月岛	cang yue dao	9
 祖玛寺庙	zu ma si miao	9
 沃玛寺庙	wo ma si miao	9
 赤月峡谷	chi yue xia gu	9
@@ -14,14 +15,21 @@ sort: by_weight
 裁决之杖	cai jue zhi zhang	8
 骨玉权杖	gu yu quan zhang	8
 嗜魂法杖	shi hun fa zhang	8
+龙纹剑	long wen jian	8
 命运之刃	ming yun zhi ren	8
 赤月恶魔	chi yue e mo	8
 沃玛教主	wo ma jiao zhu	8
 祖玛教主	zu ma jiao zhu	7
 魔龙教主	mo long jiao zhu	7
 触龙神	chu long shen	7
+烈火剑法	lie huo jian fa	7
+半月弯刀	ban yue wan dao	7
 野蛮冲撞	ye man chong zhuang	7
+雷电术	lei dian shu	7
+冰咆哮	bing pao xiao	6
+魔法盾	mo fa dun	6
 地狱雷光	di yu lei guang	6
 召唤神兽	zhao huan shen shou	6
 召唤骷髅	zhao huan ku lou	6
+治愈术	zhi yu shu	5
 灵魂火符	ling hun huo fu	5

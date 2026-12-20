@@ -2,18 +2,21 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_hearthstone
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 炉石传说	lu shi chuan shuo	9
 酒馆战棋	jiu guan zhan qi	9
 经典模式	jing dian mo shi	9
+传说卡	chuan shuo ka	9
 史诗卡	shi shi ka	9
 奥术之尘	ao shu zhi chen	9
 法力水晶	fa li shui jing	8
+亡语	wang yu	8
 超级风怒	chao ji feng nu	8
 法术伤害	fa shu shang hai	8
 英雄技能	ying xiong ji neng	7
+英雄牌	ying xiong pai	7
 武器牌	wu qi pai	7
 雷克萨	lei ke sa	6
 安度因	an du yin	5

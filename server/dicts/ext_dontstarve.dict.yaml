@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_dontstarve
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 薇洛	wei luo	9
@@ -19,5 +19,8 @@ sort: by_weight
 熊獾	xiong huan	7
 龙蝇	long ying	7
 蚁狮	yi shi	6
+远古守护者	yuan gu shou hu zhe	6
+理智值	li zhi zhi	5
+远古遗迹	yuan gu yi ji	4
 科学机器	ke xue ji qi	4
 炼金引擎	lian jin yin qing	3

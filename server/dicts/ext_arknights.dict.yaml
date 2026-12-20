@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_arknights
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 阿米娅	a mi ya	9
@@ -61,6 +61,7 @@ sort: by_weight
 安德切尔	an de qie er	7
 泡普卡	pao pu ka	7
 月见夜	yue jian ye	7
+空爆	kong bao	7
 梓兰	zi lan	7
 特蕾西娅	te lei xi ya	7
 特雷西斯	te lei xi si	7
@@ -74,6 +75,7 @@ sort: by_weight
 炎国	yan guo	6
 乌萨斯	wu sa si	6
 卡兹戴尔	ka zi dai er	6
+莱塔尼亚	lai ta ni ya	6
 拉特兰	la te lan	6
 谢拉格	xie la ge	6
 雷姆必拓	lei mu bi tuo	5

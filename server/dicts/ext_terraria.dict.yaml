@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_terraria
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 泰拉瑞亚	tai la rui ya	9
@@ -31,6 +31,7 @@ sort: by_weight
 吸血鬼刀	xi xue gui dao	8
 彩虹猫之刃	cai hong mao zhi ren	8
 生命水晶	sheng ming shui jing	8
+生命果	sheng ming guo	8
 魔力水晶	mo li shui jing	8
 腐化之地	fu hua zhi di	8
 猩红之地	xing hong zhi di	8
@@ -41,11 +42,13 @@ sort: by_weight
 爆破专家	bao po zhuan jia	8
 染料商	ran liao shang	8
 哥布林工匠	ge bu lin gong jiang	8
+服装商	fu zhuang shang	7
 派对女孩	pai dui nv hai	7
 蒸汽朋克人	zheng qi peng ke ren	7
 税收官	shui shou guan	7
 旅商	lv shang	7
 酒馆老板	jiu guan lao ban	7
+高尔夫球手	gao er fu qiu shou	7
 困难模式	kun nan mo shi	7
 专家模式	zhuan jia mo shi	7
 大师模式	da shi mo shi	7

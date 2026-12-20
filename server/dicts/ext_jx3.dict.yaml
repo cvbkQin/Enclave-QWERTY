@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_jx3
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 剑侠情缘网络版叁	jian xia qing yuan wang luo ban san	9
@@ -12,12 +12,14 @@ sort: by_weight
 北天药宗	bei tian yao zong	8
 刀宗	dao zong	8
 万灵山庄	wan ling shan zhuang	8
+冰心诀	bing xin jue	8
 云裳心经	yun shang xin jing	8
 花间游	hua jian you	8
 紫霞功	zi xia gong	8
 太虚剑意	tai xu jian yi	8
 傲血战意	ao xue zhan yi	8
 铁牢律	tie lao lv	8
+洗髓经	xi sui jing	8
 问水诀	wen shui jue	8
 毒经	du jing	8
 补天诀	bu tian jue	8
@@ -30,7 +32,11 @@ sort: by_weight
 北傲诀	bei ao jue	7
 凌海诀	ling hai jue	7
 隐龙诀	yin long jue	7
+太玄经	tai xuan jing	7
 灵素	ling su	6
 孤锋诀	gu feng jue	6
+枫华谷	feng hua gu	6
+七秀坊	qi xiu fang	6
+万花谷	wan hua gu	6
 藏剑山庄	cang jian shan zhuang	5
 名剑大会	ming jian da hui	4

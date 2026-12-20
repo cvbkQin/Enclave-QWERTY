@@ -2,11 +2,12 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_identityv
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 第五人格	di wu ren ge	9
 昆虫学者	kun chong xue zhe	8
+玩具商	wan ju shang	8
 黄衣之主	huang yi zhi zhu	7
 宿伞之魂	su san zhi hun	7
 疯眼	feng yan	7

@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_renwu
-version: "2026-12-02"
+version: "2026-12-16"
 sort: by_weight
 ...
 拿撒勒人耶稣	na sa le ren ye su	9
@@ -21985,7 +21985,6 @@ sort: by_weight
 哈罗德史宾塞琼斯	ha luo de shi bin sai qiong si	6
 哈贾拉比卜	ha jia la bi bo	6
 唐纳德卡根	tang na de ka gen	6
-唯色	wei se	6
 嘉丝莉毕薇斯	jia si li bi wei si	6
 图兰帕尔	tu lan pa er	6
 图兰沙阿	tu lan sha a	6
@@ -34450,7 +34449,6 @@ sort: by_weight
 杰雷米皮埃德	jie lei mi pi ai de	5
 杰马尔比耶迪奇	jie ma er bi ye di qi	5
 林桑	lin sang	5
-林耶凡	lin ye fan	5
 查尔斯约瑟夫密纳德	zha er si yue se fu mi na de	5
 查尔斯约瑟夫米纳尔德	zha er si yue se fu mi na er de	5
 查尔斯罗基特	zha er si luo ji te	5

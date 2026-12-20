@@ -1,0 +1,841 @@
+# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_chanpin
+version: "2026-12-16.4"
+sort: by_weight
+...
+缤越	bin yue	9
+熊猫骑士	xiong mao qi shi	9
+吉利星愿	ji li xing yuan	9
+启源	qi yuan	9
+岚图梦想家	lan tu meng xiang jia	9
+岚图追光	lan tu zhui guang	9
+缤果	bin guo	9
+五菱星光	wu ling xing guang	9
+宝骏悦也	bao jun yue ye	9
+宝骏云朵	bao jun yun duo	9
+影豹	ying bao	9
+陆地巡洋舰	lu di xun yang jian	9
+赛那	sai na	9
+皇冠陆放	huang guan lu fang	9
+锋兰达	feng lan da	9
+皓影	hao ying	9
+艾力绅	ai li shen	9
+途达	tu da	9
+帕拉丁	pa la ding	9
+帕萨特	pa sa te	9
+途岳	tu yue	9
+探岳	tan yue	9
+威然	wei ran	9
+揽巡	lan xun	9
+锐际	rui ji	9
+领裕	ling yu	9
+领睿	ling rui	9
+林肯冒险家	lin ken mao xian jia	9
+哈弗大狗	ha fu da gou	9
+哈弗枭龙	ha fu xiao long	9
+哈弗猛龙	ha fu meng long	9
+魏牌蓝山	wei pai lan shan	9
+魏牌高山	wei pai gao shan	9
+长城炮	chang cheng pao	9
+闪电猫	shan dian mao	9
+星途瑶光	xing tu yao guang	9
+星纪元	xing ji yuan	9
+捷途旅行者	jie tu lv xing zhe	9
+捷途山海	jie tu shan hai	9
+小米平板	xiao mi ping ban	9
+华为手表	hua wei shou biao	9
+小天才电话手表	xiao tian cai dian hua shou biao	9
+苹果平板	ping guo ping ban	9
+苹果笔记本	ping guo bi ji ben	9
+苹果耳机	ping guo er ji	9
+鸿蒙系统	hong meng xi tong	9
+鸿蒙智联	hong meng zhi lian	9
+纯血鸿蒙	chun xue hong meng	9
+澎湃芯片	peng pai xin pian	9
+盘古大模型	pan gu da mo xing	9
+欧拉系统	ou la xi tong	9
+银河麒麟	yin he qi lin	9
+中标麒麟	zhong biao qi lin	9
+深度系统	shen du xi tong	9
+玄武架构	xuan wu jia gou	9
+昆仑玻璃	kun lun bo li	9
+灵犀指令	ling xi zhi ling	9
+小度音箱	xiao du yin xiang	9
+天猫精灵	tian mao jing ling	9
+小米音箱	xiao mi yin xiang	9
+华为音箱	hua wei yin xiang	9
+大疆无人机	da jiang wu ren ji	9
+灵眸	ling mou	9
+大疆运动相机	da jiang yun dong xiang ji	9
+大疆口袋	da jiang kou dai	9
+影石全景相机	ying shi quan jing xiang ji	9
+拓竹打印机	tuo zhu da yin ji	9
+戴森吹风机	dai sen chui feng ji	9
+戴森吸尘器	dai sen xi chen qi	9
+徕芬吹风机	lai fen chui feng ji	9
+扫地机器人	sao di ji qi ren	9
+扫拖一体机	sao tuo yi ti ji	9
+割草机器人	ge cao ji qi ren	9
+擦窗机器人	ca chuang ji qi ren	9
+泳池机器人	yong chi ji qi ren	9
+空气净化器	kong qi jing hua qi	9
+洗烘一体机	xi hong yi ti ji	9
+蒸烤一体机	zheng kao yi ti ji	9
+猫眼摄像头	mao yan she xiang tou	9
+骨传导耳机	gu chuan dao er ji	9
+开放式耳机	kai fang shi er ji	9
+显示器支架	xian shi qi zhi jia	9
+氮化镓充电器	dan hua jia chong dian qi	9
+磁吸充电宝	ci xi chong dian bao	9
+飞猪旅行	fei zhu lv xing	9
+去哪儿旅行	qu na er lv xing	9
+石墨文档	shi mo wen dang	9
+金山文档	jin shan wen dang	9
+有道云笔记	you dao yun bi ji	9
+讯飞听见	xun fei ting jian	9
+讯飞输入法	xun fei shu ru fa	9
+搜狗输入法	sou gou shu ru fa	9
+百度输入法	bai du shu ru fa	9
+微信输入法	wei xin shu ru fa	9
+豆包输入法	dou bao shu ru fa	9
+夸克浏览器	kua ke liu lan qi	9
+百度浏览器	bai du liu lan qi	9
+夸克网盘	kua ke wang pan	9
+醒图	xing tu	9
+轻颜相机	qing yan xiang ji	9
+黄油相机	huang you xiang ji	9
+无他相机	wu ta xiang ji	9
+创客贴	chuang ke tie	9
+通义千问	tong yi qian wen	9
+通义万相	tong yi wan xiang	9
+文小言	wen xiao yan	9
+文心一格	wen xin yi ge	9
+腾讯元宝	teng xun yuan bao	9
+混元大模型	hun yuan da mo xing	9
+讯飞星火	xun fei xing huo	9
+秘塔搜索	mi ta sou suo	9
+纳米搜索	na mi sou suo	9
+百小应	bai xiao ying	9
+跃问	yue wen	9
+猫箱	mao xiang	9
+讯飞星火大模型	xun fei xing huo da mo xing	9
+紫东太初	zi dong tai chu	9
+星辰大模型	xing chen da mo xing	9
+浦语	pu yu	9
+通义灵码	tong yi ling ma	9
+文心快码	wen xin kuai ma	9
+网易云音乐	wang yi yun yin yue	9
+酷狗音乐	ku gou yin yue	9
+酷我音乐	ku wo yin yue	9
+汽水音乐	qi shui yin yue	9
+波点音乐	bo dian yin yue	9
+七猫免费小说	qi mao mian fei xiao shuo	9
+起点读书	qi dian du shu	9
+番茄畅听	fan qie chang ting	9
+红果短剧	hong guo duan ju	9
+河马剧场	he ma ju chang	9
+咪咕视频	mi gu shi pin	9
+云听	yun ting	9
+学习强国	xue xi qiang guo	9
+国家政务服务平台	guo jia zheng wu fu wu ping tai	9
+浙里办	zhe li ban	9
+电子社保卡	dian zi she bao ka	9
+国家医保服务平台	guo jia yi bao fu wu ping tai	9
+沃家云盘	wo jia yun pan	9
+京东到家	jing dong dao jia	9
+美团买菜	mei tuan mai cai	9
+叮咚买菜	ding dong mai cai	9
+朴朴	pu pu	9
+山姆会员商店	shan mu hui yuan shang dian	9
+七鲜	qi xian	9
+小象超市	xiao xiang chao shi	9
+淘宝特价版	tao bao te jia ban	9
+京喜	jing xi	9
+拼多多商家版	pin duo duo shang jia ban	9
+抖店	dou dian	9
+快手小店	kuai shou xiao dian	9
+微信小店	wei xin xiao dian	9
+蚂蚁森林	ma yi sen lin	9
+蚂蚁庄园	ma yi zhuang yuan	9
+支付宝小程序	zhi fu bao xiao cheng xu	9
+美团月付	mei tuan yue fu	9
+抖音月付	dou yin yue fu	9
+数字人民币	shu zi ren min bi	9
+动卡空间	dong ka kong jian	9
+三得利乌龙茶	san de li wu long cha	9
+维他柠檬茶	wei ta ning meng cha	9
+元气森林气泡水	yuan qi sen lin qi pao shui	9
+燃茶	ran cha	9
+酸酸乳	suan suan ru	9
+旺仔小馒头	wang zai xiao man tou	9
+大面筋	da mian jin	9
+红烧牛肉面	hong shao niu rou mian	9
+拉面说	la mian shuo	9
+自热火锅	zi re huo guo	9
+嗨吃家	hai chi jia	9
+王守义十三香	wang shou yi shi san xiang	9
+太太乐鸡精	tai tai le ji jing	9
+海天酱油	hai tian jiang you	9
+李锦记蚝油	li jin ji hao you	9
+千禾酱油	qian he jiang you	9
+鲁花花生油	lu hua hua sheng you	9
+毛绒挂件	mao rong gua jian	9
+星星人	xing xing ren	9
+哭娃	ku wa	9
+迪士尼公主	di shi ni gong zhu	9
+雪莉玫	xue li mei	9
+杰拉多尼	jie la duo ni	9
+可琦安	ke qi an	9
+奥乐米拉	ao le mi la	9
+史迪奇	shi di qi	9
+大耳狗	da er gou	9
+布丁狗	bu ding gou	9
+帕恰狗	pa qia gou	9
+蜡笔小新	la bi xiao xin	9
+赛罗	sai luo	9
+高达模型	gao da mo xing	9
+万代模型	wan dai mo xing	9
+拼装模型	pin zhuang mo xing	9
+指尖陀螺	zhi jian tuo luo	9
+层叠样式表	ceng die yang shi biao	9
+协和式客机	xie he shi ke ji	8
+铁穹	tie qiong	8
+布加迪威龙	bu jia di wei long	8
+微信桌面版	wei xin zhuo mian ban	8
+大众甲壳虫	da zhong jia ke chong	8
+塔塔纳努	ta ta na nu	8
+微型计算机控制程序	wei xing ji suan ji kong zhi cheng xu	7
+丰田兰德酷路泽	feng tian lan de ku lu ze	7
+丰田陆地巡洋舰	feng tian lu di xun yang jian	7
+兰博基尼盖拉多	lan bo ji ni gai la duo	7
+斯柯达明锐	si ke da ming rui	7
+法拉利恩佐	fa la li en zuo	7
+兰博基尼鬼怪	lan bo ji ni gui guai	7
+网络映射器	wang luo ying she qi	7
+办公室套件	ban gong shi tao jian	7
+福特蒙迪欧	fu te meng di ou	7
+雪佛兰羚羊	xue fu lan ling yang	7
+位智	wei zhi	7
+音乐雷达	yin yue lei da	7
+国际化合物标识	guo ji hua he wu biao shi	7
+斯柯达野帝	si ke da ye di	7
+法拉利加利福尼亚	fa la li jia li fu ni ya	7
+雪铁龙赛纳	xue tie long sai na	7
+大众新甲壳虫	da zhong xin jia ke chong	7
+斯柯达速派	si ke da su pai	7
+起亚早安	qi ya zao an	7
+超级军旗攻击机	chao ji jun qi gong ji ji	7
+福特全顺	fu te quan shun	7
+道奇毒蛇	dao qi du she	7
+三星盖乐世笔记	san xing gai le shi bi ji	7
+伊尔	yi er	7
+华堡	hua bao	7
+日产天际线	ri chan tian ji xian	7
+质感设计	zhi gan she ji	7
+铃木速翼特	ling mu su yi te	7
+保时捷卡曼	bao shi jie ka man	7
+兰博基尼第六元素	lan bo ji ni di liu yuan su	7
+兰博基尼雷文顿	lan bo ji ni lei wen dun	7
+现代伊兰特	xian dai yi lan te	7
+绰号飞鲨	chuo hao fei sha	7
+起亚嘉华	qi ya jia hua	7
+起亚索兰托	qi ya suo lan tuo	7
+雪铁龙车	xue tie long che	7
+飞鲨	fei sha	7
+现代索纳塔	xian dai suo na ta	7
+维多利亚皇冠	wei duo li ya huang guan	7
+苹果图书	ping guo tu shu	7
+雷诺内华达	lei nuo nei hua da	7
+麦金塔操作系统十狮子	mai jin ta cao zuo xi tong shi shi zi	7
+三星智付	san xing zhi fu	7
+大众路波	da zhong lu bo	7
+法拉利特斯塔罗萨	fa la li te si ta luo sa	7
+阿尔法罗密欧	a er fa luo mi ou	7
+雪佛兰科帕奇	xue fu lan ke pa qi	7
+雪佛兰迈锐宝	xue fu lan mai rui bao	7
+麦金塔操作系统十雪豹	mai jin ta cao zuo xi tong shi xue bao	7
+三菱戈蓝	san ling ge lan	7
+现代美佳	xian dai mei jia	7
+福特平托	fu te ping tuo	7
+福特探险者	fu te tan xian zhe	7
+福特金牛座	fu te jin niu zuo	7
+福特雷鸟	fu te lei niao	7
+铃木吉姆尼	ling mu ji mu ni	7
+雅高达	ya gao da	7
+三菱欧蓝德	san ling ou lan de	6
+全息通用光盘	quan xi tong yong guang pan	6
+别克凯越	bie ke kai yue	6
+石茶隼武装直升机	shi cha sun wu zhuang zhi sheng ji	6
+迈森陶瓷	mai sen tao ci	6
+通用中间语言	tong yong zhong jian yu yan	6
+雪佛兰乐驰	xue fu lan le chi	6
+雪佛兰沃蓝达	xue fu lan wo lan da	6
+麦香鱼	mai xiang yu	6
+三重浪	san chong lang	6
+斯柯达昕锐	si ke da xin rui	6
+本田洞察者	ben tian dong cha zhe	6
+林肯大陆	lin ken da lu	6
+福特科迪纳	fu te ke di na	6
+维耶尔宗车站	wei ye er zong che zhan	6
+赫尔墨斯号航天飞机	he er mo si hao hang tian fei ji	6
+路虎神行者	lu hu shen xing zhe	6
+雪铁龙萨拉毕加索	xue tie long sa la bi jia suo	6
+三菱日蚀	san ling ri shi	6
+拜卡游骑兵无人机	bai ka you qi bing wu ren ji	6
+斯巴鲁森林人	si ba lu sen lin ren	6
+林肯城市	lin ken cheng shi	6
+福特烈马	fu te lie ma	6
+诺顿防病毒	nuo dun fang bing du	6
+麦金塔操作系统十小牛	mai jin ta cao zuo xi tong shi xiao niu	6
+三菱格蓝迪	san ling ge lan di	6
+丰田普瑞维亚	feng tian pu rui wei ya	6
+二式飞行艇	er shi fei xing ting	6
+塔多思	ta duo si	6
+大发特锐	da fa te rui	6
+扩展巴科斯范式	kuo zhan ba ke si fan shi	6
+报表程序生成器	bao biao cheng xu sheng cheng qi	6
+斯柯达柯迪亚克	si ke da ke di ya ke	6
+柳叶刀无人机	liu ye dao wu ren ji	6
+现代酷派	xian dai ku pai	6
+起亚赛拉图	qi ya sai la tu	6
+迷你红白机	mi ni hong bai ji	6
+雪佛兰蒙特卡洛	xue fu lan meng te ka luo	6
+雷诺科雷嘉	lei nuo ke lei jia	6
+鲁坦旅行者	lu tan lv xing zhe	6
+丰田赛那	feng tian sai na	6
+乌阿斯	wu a si	6
+巴西航空工业飞鸿	ba xi hang kong gong ye fei hong	6
+朱列塔赛车	zhu lie ta sai che	6
+梅赛德斯奔驰威霆	mei sai de si ben chi wei ting	6
+梯形逻辑	ti xing luo ji	6
+起亚佳乐	qi ya jia le	6
+迷你超级任天堂	mi ni chao ji ren tian tang	6
+雪佛兰斯帕可	xue fu lan si pa ke	6
+黑色大黄蜂无人机	hei se da huang feng wu ren ji	6
+劳斯莱斯幻影	lao si lai si huan ying	6
+劳斯莱斯库里南	lao si lai si ku li nan	6
+哈洛普自杀式无人机	ha luo pu zi sha shi wu ren ji	6
+复仇者无人驾驶战斗机	fu chou zhe wu ren jia shi zhan dou ji	6
+日产方块	ri chan fang kuai	6
+普利茅斯梭鱼	pu li mao si suo yu	6
+林肯领航员	lin ken ling hang yuan	6
+法拉利罗马	fa la li luo ma	6
+福特银河	fu te yin he	6
+融合通信解决方案	rong he tong xin jie jue fang an	6
+迷你人型	mi ni ren xing	6
+雪佛兰探界者	xue fu lan tan jie zhe	6
+劳斯莱斯银鬼	lao si lai si yin gui	6
+日产楼兰	ri chan lou lan	6
+日产泰坦	ri chan tai tan	6
+波音食肉鸟	bo yin shi rou niao	6
+用户帐户控制	yong hu zhang hu kong zhi	6
+至尊汉堡	zhi zun han bao	6
+赫耳墨斯	he er mo si	6
+起亚奕跑	qi ya yi pao	6
+输入标签	shu ru biao qian	6
+银鸟空天轰炸机	yin niao kong tian hong zha ji	6
+阿德里安盔甲	a de li an kui jia	6
+阿斯顿马丁女武神	a si dun ma ding nv wu shen	6
+阿斯顿马丁拉贡达	a si dun ma ding la gong da	6
+丰田森雅	feng tian sen ya	6
+乌特	wu te	6
+九四式水上侦察机	jiu si shi shui shang zhen cha ji	6
+作业控制语言	zuo ye kong zhi yu yan	6
+哈比无人机	ha bi wu ren ji	6
+德托马索潘多拉	de tuo ma suo pan duo la	6
+摩托罗拉移动	mo tuo luo la yi dong	6
+谢尔比野马	xie er bi ye ma	6
+路虎发现神行	lu hu fa xian shen xing	6
+三菱得利卡	san ling de li ka	6
+丰田普拉多	feng tian pu la duo	6
+丰田逸致	feng tian yi zhi	6
+劳斯莱斯闪灵	lao si lai si shan ling	6
+大众高尔	da zhong gao er	6
+大众高尔夫	da zhong gao er fu	6
+太拖拉	tai tuo la	6
+斯巴鲁傲虎	si ba lu ao hu	6
+日产蓝鸟	ri chan lan niao	6
+日产费加罗	ri chan fei jia luo	6
+极氪	ji ke	6
+欧宝奥林匹亚轿车	ou bao ao lin pi ya jiao che	6
+比亚迪海豚	bi ya di hai tun	6
+永不满足号	yong bu man zu hao	6
+红色代码	hong se dai ma	6
+莱格赛	lai ge sai	6
+迈凯伦塞纳	mai kai lun sai na	6
+道格拉斯海豚	dao ge la si hai tun	6
+阿芙罗飞车	a fu luo fei che	6
+雪佛兰库罗德	xue fu lan ku luo de	6
+劳斯莱斯险路	lao si lai si xian lu	6
+地球模拟器	di qiu mo ni qi	6
+大众途昂	da zhong tu ang	6
+宝腾英雄	bao teng ying xiong	6
+尼桑桂冠	ni sang gui guan	6
+巧控板	qiao kong ban	6
+扫描鹰无人机	sao miao ying wu ren ji	6
+摩托罗拉里程碑	mo tuo luo la li cheng bei	6
+普利茅斯狂怒	pu li mao si kuang nu	6
+智能家居平台	zhi neng jia ju ping tai	6
+林肯飞行家	lin ken fei xing jia	6
+福特游骑侠	fu te you qi xia	6
+迪埃拉	di ai la	6
+雪佛兰厢式车	xue fu lan xiang shi che	6
+九六式舰上攻击机	jiu liu shi jian shang gong ji ji	6
+别克林荫大道	bie ke lin yin da dao	6
+劳斯莱斯银天使	lao si lai si yin tian shi	6
+吉普复仇者	ji pu fu chou zhe	6
+大众桑塔纳	da zhong sang ta na	6
+巡音流歌	xun yin liu ge	6
+巴德	ba de	6
+平兹高尔	ping zi gao er	6
+庞蒂亚克菲罗	pang di ya ke fei luo	6
+日产风度	ri chan feng du	6
+活动桌面	huo dong zhuo mian	6
+玛莎拉蒂格雷嘉	ma sha la di ge lei jia	6
+英伟达神盾	ying wei da shen dun	6
+菲亚特大熊猫	fei ya te da xiong mao	6
+赛斯纳	sai si na	6
+道奇公羊小货车	dao qi gong yang xiao huo che	6
+道奇征服	dao qi zheng fu	6
+铃木北斗星	ling mu bei dou xing	6
+韦斯特兰飞龙	wei si te lan fei long	6
+东风雪铁龙爱丽舍	dong feng xue tie long ai li she	6
+可视化内存单元	ke shi hua nei cun dan yuan	6
+墨丘利语言	mo qiu li yu yan	6
+如师通	ru shi tong	6
+文本编辑和校正器	wen ben bian ji he jiao zheng qi	6
+林肯微风	lin ken wei feng	6
+水星美洲狮	shui xing mei zhou shi	6
+波卡	bo ka	6
+流畅设计体系	liu chang she ji ti xi	6
+铃木羚羊	ling mu ling yang	6
+阿斯顿马丁火神	a si dun ma ding huo shen	6
+默蓝验证机	mo lan yan zheng ji	6
+丰田超级巡洋舰	feng tian chao ji xun yang jian	6
+九二式重型轰炸机	jiu er shi zhong xing hong zha ji	6
+九八式直接协同侦察机	jiu ba shi zhi jie xie tong zhen cha ji	6
+交叉火	jiao cha huo	6
+俄罗斯非洲菊无人机	e luo si fei zhou ju wu ren ji	6
+即时通讯软件	ji shi tong xun ruan jian	6
+大众辉昂	da zhong hui ang	6
+奥斯莫比	ao si mo bi	6
+宝腾华嘉	bao teng hua jia	6
+文件币	wen jian bi	6
+日产劲客	ri chan jin ke	6
+日产风雅	ri chan feng ya	6
+福特九人座旅行家	fu te jiu ren zuo lv xing jia	6
+福特福睿斯	fu te fu rui si	6
+谷歌天空	gu ge tian kong	6
+霍克喷射机	huo ke pen she ji	6
+麒麟操作系统	qi lin cao zuo xi tong	6
+三式指挥连络机	san shi zhi hui lian luo ji	6
+三菱奋进	san ling fen jin	6
+别克昂科威	bie ke ang ke wei	6
+劳斯莱斯银灵	lao si lai si yin ling	6
+大众迈特威	da zhong mai te wei	6
+宝腾赛佳	bao teng sai jia	6
+庞蒂亚克邦纳维尔	pang di ya ke bang na wei er	6
+快速后勤舱	kuai su hou qin cang	6
+普利茅斯公路跑者	pu li mao si gong lu pao zhe	6
+本田奥德赛	ben tian ao de sai	6
+海毒牙	hai du ya	6
+磁盘清理	ci pan qing li	6
+磁碟清理	ci die qing li	6
+福特撼路者	fu te han lu zhe	6
+索普维斯杜鹃	suo pu wei si du juan	6
+纳宝网络漫画	na bao wang luo man hua	6
+自动校正	zi dong jiao zheng	6
+菜鸟网络	cai niao wang luo	6
+虚幻引擎	xu huan yin qing	6
+费柴尔德	fei chai er de	6
+起亚焕驰	qi ya huan chi	6
+道奇战斧	dao qi zhan fu	6
+配音粉碎	pei yin fen sui	6
+闪刷	shan shua	6
+雪佛兰克尔维特	xue fu lan ke er wei te	6
+雪弗兰名人	xue fu lan ming ren	6
+一式高教	yi shi gao jiao	5
+三菱君阁	san ling jun ge	5
+奥斯丁黑利	ao si ding hei li	5
+比亚迪海狮	bi ya di hai shi	5
+沃腾伯格	wo teng bo ge	5
+玛莎拉蒂吉博力	ma sha la di ji bo li	5
+福特烈马运动	fu te lie ma yun dong	5
+莫斯科人	mo si ke ren	5
+计算机辅助功能	ji suan ji fu zhu gong neng	5
+诺顿电脑医生	nuo dun dian nao yi sheng	5
+费利矛鱼	fei li mao yu	5
+道奇皇冠	dao qi huang guan	5
+雪佛兰科尔维特	xue fu lan ke er wei te	5
+雪佛兰科迈罗	xue fu lan ke mai luo	5
+雷神哨兵预警机	lei shen shao bing yu jing ji	5
+雷神无人机	lei shen wu ren ji	5
+三菱富利卡	san ling fu li ka	5
+凯迪拉克十六	kai di la ke shi liu	5
+哈希码	ha xi ma	5
+大众高尔夫嘉旅	da zhong gao er fu jia lv	5
+奥兹莫比尔剪影货车	ao zi mo bi er jian ying huo che	5
+安格班德	an ge ban de	5
+柴卡	chai ka	5
+谷歌文件极客	gu ge wen jian ji ke	5
+雪佛兰赛欧	xue fu lan sai ou	5
+零式运输机	ling shi yun shu ji	5
+高阶组合语言	gao jie zu he yu yan	5
+上海牌轿车	shang hai pai jiao che	5
+丰田凌放	feng tian ling fang	5
+丰田皇冠马杰斯塔	feng tian huang guan ma jie si ta	5
+克雷公司	ke lei gong si	5
+利剑无人作战飞机	li jian wu ren zuo zhan fei ji	5
+吉普角斗士	ji pu jue dou shi	5
+后现代主义生成器	hou xian dai zhu yi sheng cheng qi	5
+外接光盘扩充设备	wai jie guang pan kuo chong she bei	5
+大众揽境	da zhong lan jing	5
+太脱拉	tai tuo la	5
+宝腾将相	bao teng jiang xiang	5
+巧控键盘	qiao kong jian pan	5
+康吉木雕	kang ji mu diao	5
+格洛克刺刀	ge luo ke ci dao	5
+梅塞施密特	mei sai shi mi te	5
+梅赛德斯奔驰唯雅诺	mei sai de si ben chi wei ya nuo	5
+毛线先生	mao xian xian sheng	5
+波泰	bo tai	5
+牛虻战斗机	niu meng zhan dou ji	5
+牛顿操作系统	niu dun cao zuo xi tong	5
+现代库斯途	xian dai ku si tu	5
+珀西瓦尔教长	po xi wa er jiao zhang	5
+空速信使型	kong su xin shi xing	5
+结构化查询语言加	jie gou hua cha xun yu yan jia	5
+英伦金刚	ying lun jin gang	5
+英力士掷弹兵越野车	ying li shi zhi dan bing yue ye che	5
+菲亚特菲翔	fei ya te fei xiang	5
+语音服务	yu yin fu wu	5
+里来恩特知更鸟	li lai en te zhi geng niao	5
+震动组件	zhen dong zu jian	5
+麻雀无人机	ma que wu ren ji	5
+不兼容分时系统	bu jian rong fen shi xi tong	5
+九五式二型教练机	jiu wu shi er xing jiao lian ji	5
+别克微蓝	bie ke wei lan	5
+劳斯莱斯慧影	lao si lai si hui ying	5
+吉普切诺基	ji pu qie nuo ji	5
+大灾变黑暗之日	da zai bian hei an zhi ri	5
+天气研究和预报模式	tian qi yan jiu he yu bao mo shi	5
+奥斯汀威斯敏斯特	ao si ting wei si min si te	5
+婴儿油	ying er you	5
+巧克力味软件包	qiao ke li wei ruan jian bao	5
+帕尔默奥迪方程式	pa er mo ao di fang cheng shi	5
+广本凌派	guang ben ling pai	5
+庞蒂亚克酋长	pang di ya ke qiu zhang	5
+微型面包车	wei xing mian bao che	5
+摩利士牛津	mo li shi niu jin	5
+方程豹豹	fang cheng bao bao	5
+本田歌诗图	ben tian ge shi tu	5
+本田艾力绅	ben tian ai li shen	5
+林肯世界	lin ken shi jie	5
+比亚迪驱逐舰	bi ya di qu zhu jian	5
+水晶报表	shui jing bao biao	5
+汉语大词典	han yu da ci dian	5
+派洛多金丝雀	pai luo duo jin si que	5
+猎豹狄薇	lie bao di wei	5
+皮克斯图像电脑	pi ke si tu xiang dian nao	5
+磁盘工具程式	ci pan gong ju cheng shi	5
+磁碟工具程式	ci die gong ju cheng shi	5
+花瓣地图	hua ban di tu	5
+雪铁龙爱丽舍	xue tie long ai li she	5
+马恩河出租车	ma en he chu zu che	5
+鸿蒙操作系统	hong meng cao zuo xi tong	5
+鸿蒙星河	hong meng xing he	5
+中华骏捷	zhong hua jun jie	5
+中型轰炸机	zhong xing hong zha ji	5
+丰田司陶特	feng tian si tao te	5
+丰田威尔法	feng tian wei er fa	5
+事件查看器	shi jian cha kan qi	5
+五菱缤果	wu ling bin guo	5
+你画我猜	ni hua wo cai	5
+华晨中华尊驰	hua chen zhong hua zun chi	5
+华晨中华骏捷	hua chen zhong hua jun jie	5
+华晨尊驰	hua chen zun chi	5
+华晨骏捷	hua chen jun jie	5
+卫兵战斗机	wei bing zhan dou ji	5
+塞斯纳奖状经度	sai si na jiang zhuang jing du	5
+大宇王子	da yu wang zi	5
+字体簿	zi ti bu	5
+开放多媒体程序库	kai fang duo mei ti cheng xu ku	5
+抖音短视频	dou yin duan shi pin	5
+斯柯达柯米克	si ke da ke mi ke	5
+机器码监视器	ji qi ma jian shi qi	5
+格式化对象处理器	ge shi hua dui xiang chu li qi	5
+玛驰	ma chi	5
+现代悦动	xian dai yue dong	5
+珀西瓦尔学徒	po xi wa er xue tu	5
+第二国产车灵鹿	di er guo chan che ling lu	5
+路虎揽胜初代	lu hu lan sheng chu dai	5
+阳光虎	yang guang hu	5
+阿维塔	a wei ta	5
+阿里巴巴网络	a li ba ba wang luo	5
+魏派坦克	wei pai tan ke	5
+东风锐骐	dong feng rui qi	5
+全球鹰熊猫	quan qiu ying xiong mao	5
+凯旋维特斯	kai xuan wei te si	5
+吉利全球鹰熊猫	ji li quan qiu ying xiong mao	5
+吉利熊猫	ji li xiong mao	5
+吉利美人豹	ji li mei ren bao	5
+吉普侦察兵	ji pu zhen cha bing	5
+吉普大瓦格尼	ji pu da wa ge ni	5
+吉普指挥官	ji pu zhi hui guan	5
+图像还原和分析软件	tu xiang huan yuan he fen xi ruan jian	5
+大众帕萨特领驭	da zhong pa sa te ling yu	5
+奇瑞小蚂蚁	qi rui xiao ma yi	5
+布里斯托尔	bu li si tuo er	5
+微软在线会议	wei ruan zai xian hui yi	5
+指令表	zhi ling biao	5
+操作中心	cao zuo zhong xin	5
+文图瑞	wen tu rui	5
+普赫	pu he	5
+服务控制管理器	fu wu kong zhi guan li qi	5
+本地共享对象	ben di gong xiang dui xiang	5
+林肯航海家	lin ken hang hai jia	5
+横厂式水上侦察机	heng chang shi shui shang zhen cha ji	5
+比特精灵	bi te jing ling	5
+福特隼	fu te sun	5
+秋草训练滑翔机	qiu cao xun lian hua xiang ji	5
+红旗国耀	hong qi guo yao	5
+统一表达式语言	tong yi biao da shi yu yan	5
+网景通信家	wang jing tong xin jia	5
+网景通讯家	wang jing tong xun jia	5
+网络访问保护技术	wang luo fang wen bao hu ji shu	5
+西塔维	xi ta wei	5
+计算机动画制作系统	ji suan ji dong hua zhi zuo xi tong	5
+超级卡拉维尔	chao ji ka la wei er	5
+长城风骏	chang cheng feng jun	5
+万国旅行家	wan guo lv xing jia	5
+乐珍漫画	le zhen man hua	5
+九二式侦察机	jiu er shi zhen cha ji	5
+传祺影豹	chuan qi ying bao	5
+侦察者无人机	zhen cha zhe wu ren ji	5
+内兹珀斯号	nei zi po si hao	5
+华为移动服务	hua wei yi dong fu wu	5
+吉普牧马人	ji pu mu ma ren	5
+奇瑞艾瑞泽	qi rui ai rui ze	5
+广汽传祺影豹	guang qi chuan qi ying bao	5
+悄悄互动日记	qiao qiao hu dong ri ji	5
+方程豹钛	fang cheng bao tai	5
+无边记	wu bian ji	5
+智能辅导系统	zhi neng fu dao xi tong	5
+暗柜	an gui	5
+标准可移植中间表示法	biao zhun ke yi zhi zhong jian biao shi fa	5
+神龙富康	shen long fu kang	5
+科莱威	ke lai wei	5
+空军部飞船	kong jun bu fei chuan	5
+色彩同步	se cai tong bu	5
+英特尔伽利略	ying te er jia li lve	5
+莲花科蒂纳	lian hua ke di na	5
+达特茅斯分时系统	da te mao si fen shi xi tong	5
+铁橱柜	tie chu gui	5
+长城精灵	chang cheng jing ling	5
+长城酷熊	chang cheng ku xiong	5
+阿德勒外交官	a de le wai jiao guan	5
+雪铁龙凯旋	xue tie long kai xuan	5
+雪铁龙富康	xue tie long fu kang	5
+书报亭应用	shu bao ting ying yong	4
+五菱星驰	wu ling xing chi	4
+五菱晴空	wu ling qing kong	4
+会话管理子系统	hui hua guan li zi xi tong	4
+利亚兹	li ya zi	4
+印尼数字家庭	yin ni shu zi jia ting	4
+可立拍	ke li pai	4
+夜神安卓模拟器	ye shen an zhuo mo ni qi	4
+大众与众	da zhong yu zhong	4
+大众揽巡	da zhong lan xun	4
+始发汽车	shi fa qi che	4
+宏指令	hong zhi ling	4
+开源鸿蒙	kai yuan hong meng	4
+扫描全能王	sao miao quan neng wang	4
+无侦	wu zhen	4
+本田思铂睿	ben tian si bo rui	4
+本田极湃	ben tian ji pai	4
+极狐考拉	ji hu kao la	4
+极越	ji yue	4
+槟城快捷通	bin cheng kuai jie tong	4
+欧拉白猫	ou la bai mao	4
+欧拉黑猫	ou la hei mao	4
+波鸟	bo niao	4
+活动监视器	huo dong jian shi qi	4
+福特福克斯	fu te fu ke si	4
+网络块设备	wang luo kuai she bei	4
+花瓣搜索	hua ban sou suo	4
+英特尔电脑棒	ying te er dian nao bang	4
+课堂及课业	ke tang ji ke ye	4
+谷歌云端连接	gu ge yun duan lian jie	4
+远程游玩	yuan cheng you wan	4
+通用网络物件	tong yong wang luo wu jian	4
+通用网路物件	tong yong wang lu wu jian	4
+长城迪尔	chang cheng di er	4
+长城金迪尔	chang cheng jin di er	4
+长安奔奔	chang an ben ben	4
+集中式认证服务	ji zhong shi ren zheng fu wu	4
+霍顿托拉纳	huo dun tuo la na	4
+高轨道离子炮	gao gui dao li zi pao	4
+一汽大众捷达	yi qi da zhong jie da	4
+东风奕派	dong feng yi pai	4
+中翔二号无人机	zhong xiang er hao wu ren ji	4
+丰田威兰达	feng tian wei lan da	4
+丰田铂智	feng tian bo zhi	4
+临床试验管理系统	lin chuang shi yan guan li xi tong	4
+五菱征途	wu ling zheng tu	4
+五菱星辰	wu ling xing chen	4
+亚马逊弹性文件系统	ya ma xun tan xing wen jian xi tong	4
+企业反馈管理	qi ye fan kui guan li	4
+双环小贵族	shuang huan xiao gui zu	4
+吉普大切诺基	ji pu da qie nuo ji	4
+吉普自由光	ji pu zi you guang	4
+吾安	wu an	4
+哈弗神兽	ha fu shen shou	4
+岚图泰山	lan tu tai shan	4
+巴扎应用商店	ba zha ying yong shang dian	4
+微软事务服务器	wei ruan shi wu fu wu qi	4
+微软基线安全分析器	wei ruan ji xian an quan fen xi qi	4
+摩图音响系统	mo tu yin xiang xi tong	4
+数据访问对象	shu ju fang wen dui xiang	4
+猎豹安全浏览器	lie bao an quan liu lan qi	4
+珀西瓦尔王子	po xi wa er wang zi	4
+福特智趣烈马	fu te zhi qu lie ma	4
+红旗国雅	hong qi guo ya	4
+美力士	mei li shi	4
+航天飞机教练机	hang tian fei ji jiao lian ji	4
+苹果菜单	ping guo cai dan	4
+苹果音乐	ping guo yin yue	4
+解答先锋	jie da xian feng	4
+路姆西	lu mu xi	4
+锐鸢无人机	rui yuan wu ren ji	4
+长安悦翔	chang an yue xiang	4
+阿尔图斯系列无人机	a er tu si xi lie wu ren ji	4
+万事达币	wan shi da bi	4
+三星钱包	san xing qian bao	4
+东京圈输送管理系统	dong jing quan shu song guan li xi tong	4
+东方之子	dong fang zhi zi	4
+中央控制程式	zhong yang kong zhi cheng shi	4
+五菱佳辰	wu ling jia chen	4
+五菱征程	wu ling zheng cheng	4
+五菱鸿途	wu ling hong tu	4
+大众朗行	da zhong lang xing	4
+巧影	qiao ying	4
+布鲁姆能源伺服器	bu lu mu neng yuan si fu qi	4
+应用发布自动化	ying yong fa bu zi dong hua	4
+应用程序自动化发布	ying yong cheng xu zi dong hua fa bu	4
+旅客信息服务系统	lv ke xin xi fu wu xi tong	4
+无直	wu zhi	4
+无线零配置	wu xian ling pei zhi	4
+日产帕拉丁	ri chan pa la ding	4
+昌河福瑞达	chang he fu rui da	4
+星空漫步	xing kong man bu	4
+是拉差香甜辣椒酱	shi la cha xiang tian la jiao jiang	4
+桑比姆塔尔伯特	sang bi mu ta er bo te	4
+比亚迪速锐	bi ya di su rui	4
+江铃特顺	jiang ling te shun	4
+洛伊德	luo yi de	4
+海马欢动	hai ma huan dong	4
+福特警用车辆	fu te jing yong che liang	4
+福田图雅诺	fu tian tu ya nuo	4
+红白机编辑	hong bai ji bian ji	4
+莱兰八	lai lan ba	4
+萝卜快跑	luo bo kuai pao	4
+蠓虫战斗机	meng chong zhan dou ji	4
+长安糯玉米	chang an nuo yu mi	4
+麦金塔工具箱	mai jin ta gong ju xiang	4
+中兴威虎	zhong xing wei hu	4
+中文培基	zhong wen pei ji	4
+五菱星云	wu ling xing yun	4
+五菱荣光	wu ling rong guang	4
+五菱龙	wu ling long	4
+仓颉编程语言	cang jie bian cheng yu yan	4
+华为支付	hua wei zhi fu	4
+安心出行	an xin chu xing	4
+密歇根终端系统	mi xie gen zhong duan xi tong	4
+小米支付	xiao mi zhi fu	4
+弗隆特纳克	fu long te na ke	4
+拟我表情	ni wo biao qing	4
+普瑞斯尤力卡	pu rui si you li ka	4
+沙赫德	sha he de	4
+波音桁架支撑翼	bo yin heng jia zhi cheng yi	4
+泰拉之战	tai la zhi zhan	4
+海马海福星	hai ma hai fu xing	4
+海马福美来	hai ma fu mei lai	4
+睿蓝	rui lan	4
+福田征服者	fu tian zheng fu zhe	4
+福田萨普	fu tian sa pu	4
+福田萨普征服者	fu tian sa pu zheng fu zhe	4
+福田迷迪	fu tian mi di	4
+纳智捷优	na zhi jie you	4
+腾云无人机	teng yun wu ren ji	4
+腾讯应用宝	teng xun ying yong bao	4
+起亚千里马	qi ya qian li ma	4
+金杯大海狮	jin bei da hai shi	4
+金杯阁瑞斯	jin bei ge rui si	4
+长安金牛星	chang an jin niu xing	4
+雪佛兰沃兰多	xue fu lan wo lan duo	4
+风行游艇	feng xing you ting	4
+黑鲨游戏手机	hei sha you xi shou ji	4
+丰田皇冠陆放	feng tian huang guan lu fang	3
+五零龙卡	wu ling long ka	3
+享域	xiang yu	3
+会话监控系统	hui hua jian kong xi tong	3
+力帆迈威	li fan mai wei	3
+可变汇编语言	ke bian hui bian yu yan	3
+大众新桑塔纳	da zhong xin sang ta na	3
+大众桑塔纳浩纳	da zhong sang ta na hao na	3
+庆铃达咖	qing ling da ka	3
+悟道预训练模型	wu dao yu xun lian mo xing	3
+戴尔灵越笔记本电脑	dai er ling yue bi ji ben dian nao	3
+昌河北斗星	chang he bei dou xing	3
+昌河海豚	chang he hai tun	3
+昌河铃木北斗星	chang he ling mu bei dou xing	3
+本田享域	ben tian xiang yu	3
+福田欧马可	fu tian ou ma ke	3
+第六声	di liu sheng	3
+红旗国礼	hong qi guo li	3
+腾讯动漫	teng xun dong man	3
+腾讯动漫原创发行平台	teng xun dong man yuan chuang fa xing ping tai	3
+诺基亚操作系统	nuo ji ya cao zuo xi tong	3
+起亚狮铂拓界	qi ya shi bo tuo jie	3
+金杯海狮王	jin bei hai shi wang	3
+五菱荣光小卡	wu ling rong guang xiao ka	3
+人民日报英文客户端	ren min ri bao ying wen ke hu duan	3
+净网卫士	jing wang wei shi	3
+南汽新雅途	nan qi xin ya tu	3
+哔哩哔哩漫画	bi li bi li man hua	3
+国家反诈中心	guo jia fan zha zhong xin	3
+国家网络身份认证	guo jia wang luo shen fen ren zheng	3
+微信朋友圈	wei xin peng you quan	3
+快看漫画	kuai kan man hua	3
+江淮瑞铃	jiang huai rui ling	3
+酷市场	ku shi chang	3
+长安之星	chang an zhi xing	3
+黄海大柴神	huang hai da chai shen	3
+五菱小旋风	wu ling xiao xuan feng	2
+人工桌面	ren gong zhuo mian	2
+别克世纪	bie ke shi ji	2
+华为运动健康	hua wei yun dong jian kang	2
+唐芯	tang xin	2
+宝骏乐驰	bao jun le chi	2
+小米手机青春版	xiao mi shou ji qing chun ban	2
+彩云小译	cai yun xiao yi	2
+我形我速	wo xing wo su	2
+搜狗手机输入法	sou gou shou ji shu ru fa	2
+暴风影音	bao feng ying yin	2
+百度工具栏	bai du gong ju lan	2
+百度手机输入法	bai du shou ji shu ru fa	2
+福田传奇	fu tian chuan qi	2
+立知	li zhi	2
+网易有道词典	wang yi you dao ci dian	2
+腾讯信使	teng xun xin shi	2
+腾讯微云	teng xun wei yun	2
+腾讯手机管家	teng xun shou ji guan jia	2
+腾讯电脑管家	teng xun dian nao guan jia	2
+腾讯视频播放器	teng xun shi pin bo fang qi	2
+苏宁网站	su ning wang zhan	2
+裕隆精兵	yu long jing bing	2
+迅雷影音	xun lei ying yin	2
+野狐围棋	ye hu wei qi	2
+高德订酒店	gao de ding jiu dian	2
