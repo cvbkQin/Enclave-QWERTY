@@ -8,8 +8,8 @@ import subprocess as sp
 import tempfile
 from pathlib import Path
 
-from fixtures import (BASE, DIGITS, HERE, PACKS, ROOT, SUGGEST, EMOJI, cases,
-                      check, git, prepare, sha, table, verify)
+from fixtures import (BASE, HERE, PACKS, ROOT, SUGGEST, EMOJI, cases,
+                      check, emoji_cases, git, prepare, sha, table, verify)
 
 VENDOR = ROOT / "Vendor"
 MODEL = "wanxiang-lts-zh-hans.gram"
@@ -204,14 +204,10 @@ def compare(run, reference, candidate, samples, model, floors, name):
 
 
 def emoji(run, reference, candidate, fixed):
-    wanted = table("emoji", 144)
-    tests = [(f"M{i}", "", keys) for i, (keys, _, _) in enumerate(wanted)]
-    tests += [(i, "", py.translate(DIGITS)) for i, _, py in fixed[:450]]
-    tests += [(f"S{i}", "", keys) for i, (keys,) in enumerate(table("boundaries", 23))]
-    check(len({i for i, _, _ in tests}) == 617, "emoji identifiers")
+    wanted, tests = emoji_cases(fixed)
     old, new = [run(exe, "emoji", tests) for exe in (reference, candidate)]
     changed = [i for i, _, _ in tests if old[i][1:4] != new[i][1:4]]
-    hit = sum(new[f"M{i}"][1:3] == [word, icon] for i, (_, word, icon) in enumerate(wanted))
+    hit = sum(new[f"target-{i}"][1:3] == [word, icon] for i, (_, word, icon) in enumerate(wanted))
     check(not changed and hit >= 114, f"T132 emoji {hit}/144, changed IDs: {changed}")
     print(f"T132 {hit}/144, 617 sources and slots verified")
     return hit
@@ -234,7 +230,14 @@ def learn(run, exe, model):
     return result
 
 
-def run_suite(tmp, report, full):
+GROUPS = {
+    "t9": [("t9", False)],
+    "brands": [("t9", True)],
+    "letters": [("qw", True), ("flypy", True), ("ziranma", True)],
+}
+
+
+def run_suite(tmp, group, rows):
     src = tmp / "candidate"
     src.mkdir()
     brands = prepare(src, engine=True)
@@ -246,11 +249,9 @@ def run_suite(tmp, report, full):
     reference = compile_program(ref, tmp / "old", True)
     candidate = compile_program(src, tmp / "new")
     udid = simulator()
-    rows = []
     try:
-        for (layout, enabled), floors in FLOORS.items():
-            if not full and layout != "t9":
-                continue
+        for layout, enabled in GROUPS[group]:
+            floors = FLOORS[layout, enabled]
             for state, model in enumerate((None, model_file)):
                 label = f"{layout} packs={int(enabled)} model={state}"
                 print(label)
@@ -266,11 +267,9 @@ def run_suite(tmp, report, full):
                             check(len(actions) >= 20, "incomplete selection test")
                             rows[-1]["actions"] = len(actions)
                             rows[-1]["learning"] = learn(run, candidate, model)
-                    report.write_text(json.dumps(dict(sha=git("rev-parse", "HEAD").decode().strip(),
-                                                      results=rows), indent=2) + "\n")
     finally:
         sp.run(["xcrun", "simctl", "shutdown", udid], check=True)
-    check(len(rows) == (14 if full else 8), "missing configuration")
+    check(len(rows) == (6 if group == "letters" else 4), "missing configuration")
     failures = [r["suite"] for r in rows if not r["passed"]]
     check(not failures, "regressions: " + repr(failures))
     print("All input checks passed", len(rows))
@@ -278,8 +277,15 @@ def run_suite(tmp, report, full):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--group", choices=GROUPS, required=True)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as scratch:
-        run_suite(Path(scratch).resolve(), args.report, args.full)
+    report = dict(sha=git("rev-parse", "HEAD").decode().strip(), group=args.group,
+                  complete=False, results=[])
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            run_suite(Path(scratch).resolve(), args.group, report["results"])
+        report["complete"] = True
+    finally:
+        # Preserve partial results on any failure without marking the suite as successful.
+        args.report.write_text(json.dumps(report, indent=2) + "\n")

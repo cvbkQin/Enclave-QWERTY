@@ -57,6 +57,16 @@ def cases():
     return fixed, contrast
 
 
+def emoji_cases(fixed):
+    # The fixed set already contains S10. Give each input collection its own namespace.
+    wanted = table("emoji", 144)
+    tests = [(f"target-{i}", "", keys) for i, (keys, _, _) in enumerate(wanted)]
+    tests += [(f"ordinary-{i}", "", py.translate(DIGITS)) for i, _, py in fixed[:450]]
+    tests += [(f"boundary-{i}", "", keys) for i, (keys,) in enumerate(table("boundaries", 23))]
+    check(len({i for i, _, _ in tests}) == 617, "emoji identifiers")
+    return wanted, tests
+
+
 def overlay(dest, revision, marker, paths):
     # An integrated feature is always tested as checked out. Refuse silent restoration after deletion.
     integrated = (ROOT / marker).is_file()
@@ -169,7 +179,9 @@ def test_words(brands):
 
 
 if __name__ == "__main__":
-    cases()
+    fixed, _ = cases()
+    emoji_cases(fixed)
+    print("Preflight: 675 fixed cases, 40 contrast sentences, 617 unique emoji test IDs")
     manifests()
     with tempfile.TemporaryDirectory() as folder:
         dest = Path(folder)

@@ -53,6 +53,12 @@ jobs:
         run: python3 -B -u scripts/input-ci/fixtures.py
 
   simulator:
+    needs: dictionaries
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: ${{ fromJSON((inputs.full || github.head_ref == 'codex/t135-cloud-checks' || github.head_ref == 'claude/project-thread-flm3u8' || contains(github.event.pull_request.title, '[input-full]')) && '["t9","brands","letters"]' || '["t9","brands"]') }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -77,17 +83,13 @@ jobs:
           path: .ci-model
           key: input-grammar-${{ hashFiles('server/dicts/catalog.json') }}
       - name: Compare real menus, selections, learning and emoji
-        env:
-          FULL: ${{ inputs.full || github.head_ref == 'codex/t135-cloud-checks' || github.head_ref == 'claude/project-thread-flm3u8' || contains(github.event.pull_request.title, '[input-full]') }}
         run: |
-          flags=()
-          if [[ "$FULL" == "true" ]]; then flags+=(--full); fi
-          python3 -B -u scripts/input-ci/simulator.py --report "$RUNNER_TEMP/input-report.json" "${flags[@]}"
+          python3 -B -u scripts/input-ci/simulator.py --group "${{ matrix.group }}" --report "$RUNNER_TEMP/input-report.json"
       - name: Upload aggregate metrics and failing case IDs only
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: input-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          name: input-quality-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/input-report.json
           if-no-files-found: error
           retention-days: 7
