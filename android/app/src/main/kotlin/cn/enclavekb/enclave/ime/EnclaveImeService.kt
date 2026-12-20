@@ -556,6 +556,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         val atCommit = hostDelete && commitCaret?.let(::matchesCommit) == true
         val (out, engineNs) = withContext(RimeRuntime.dispatcher) {
             if (enginePrivate != privateInput) {
+                // 引擎还会保留用于联想的上文。跨越无痕边界时丢掉主会话和纠错试打会话。
+                controller.engine.close()
+                session?.destroy()
+                session = null
                 enginePrivate = privateInput
                 controller.reloadConfig()
             }
@@ -619,9 +623,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             if (ic?.commitText(it, 1) == true) noteTyped(it) else commitCaret = null
         }
         if (commit == null) {
-            commitCaret = if (out.passthrough == Passthrough.DELETE && controller.hasReversibleCommit) {
-                commitCaret?.afterDelete()
-            } else null
+            commitCaret = when {
+                !controller.hasReversibleCommit -> null
+                out.passthrough == Passthrough.DELETE -> commitCaret?.afterDelete()
+                else -> commitCaret // 第一次退格有时只收起联想。
+            }
         }
         when {
             model.quick.privateField -> lastHostCommit = ""
@@ -815,6 +821,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun readClipboard(): String? = runCatching {
             if (model.quick.privateField || !isInputViewActive) return null
             val description = clipboard.primaryClipDescription ?: return null
+            if (model.quick.isPrivateCopy(description.timestamp)) return null
             if (!description.hasMimeType("text/*") || AndroidQuickSource.isSensitive(description.extras)) return null
             val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
             val actual = clip.description ?: return null
@@ -991,6 +998,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (!isInputViewActive) return@OnPrimaryClipChangedListener
         val quick = model.quick
+        quick.notePrivateCopy()
         if (model.panel == KeysPanel.QUICK) quick.checkClipboard()
         quick.autoSave()
         // 07-8 帮回：只看剪贴板描述（时间、类型），不读内容（点帮回时才读）；帮回自动弹出关着时什么都不看。
@@ -1017,7 +1025,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         // 不挡的话，键盘自己复制（复制一条记录、复制 AI 的结果）时第一次把 ownCopyPending 消掉、第二次又把帮回键弹出来。
         if (if (onStart) stamp <= lastClipStamp else stamp == lastClipStamp) return
         lastClipStamp = stamp
-        if (AndroidQuickSource.isSensitive(d.extras) || !d.hasMimeType("text/*")) return ai.invalidateCopy()
+        if (model.quick.isPrivateCopy(stamp) || AndroidQuickSource.isSensitive(d.extras) || !d.hasMimeType("text/*")) return ai.invalidateCopy()
         ai.clipboardChanged(ClipboardHistory.copiedAt(stamp, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
     }
 

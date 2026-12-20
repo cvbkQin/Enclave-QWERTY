@@ -181,6 +181,28 @@ class InputControllerTest {
 
     /** 点了不是首选的词马上删完（20 秒内）：它再排到首选时删掉学到的记录（iOS notePickDeleted、forgetRejectedPick）。 */
     @Test
+    fun incognitoFollowsSchemaAndStopsMisPickLearning() {
+        var privateInput = true
+        val fake = SegmentSession()
+        val options = mutableListOf<Boolean>()
+        val tracked = object : RimeSession by fake {
+            override fun setOption(option: String, value: Boolean) {
+                if (option == "incognito") options.add(value)
+            }
+        }
+        val c = InputController(hooks = LogicHooks(privateInput = { privateInput })) { tracked }
+        "ni".forEach { c.handle(KeyAction.Letter(it)) }
+        assertEquals("泥", c.handle(KeyAction.Candidate(2)).commit)
+        assertFalse(c.hasReversibleCommit)
+        assertEquals(Passthrough.DELETE, c.handle(KeyAction.Backspace).passthrough)
+        c.handle(KeyAction.Schema(true))
+        privateInput = false
+        c.handle(KeyAction.Reset)
+        assertEquals(listOf(true, true, false), options)
+        assertTrue(fake.deleted.isEmpty())
+    }
+
+    @Test
     fun deletingAMisPickForgetsIt() {
         val fake = SegmentSession()
         var now = 1_000L

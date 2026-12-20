@@ -22,7 +22,6 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -152,7 +151,7 @@ object CloudAsr {
         Request.Builder()
             .url(endpoint(config.effectiveBaseURL, "chat/completions"))
             .header("Authorization", "Bearer $apiKey")
-            .post(bailianFlashBody(config.effectiveModel, wav).toString().toRequestBody(Http.JSON))
+            .post(Http.privateBody(bailianFlashBody(config.effectiveModel, wav).toString()))
             .build()
 }
 
@@ -184,7 +183,8 @@ class RealtimeAsr(
             .url(config.effectiveBaseURL.replaceFirst("wss://", "https://").replaceFirst("ws://", "http://"))
             .header("Authorization", "Bearer $apiKey")
             .build()
-        socket = http.newWebSocket(request, object : WebSocketListener() {
+        // 只在获准的语音地址建立连接，录音帧不能随重定向转给其他服务。
+        socket = http.newBuilder().followRedirects(false).build().newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(runTask().toString())
             }

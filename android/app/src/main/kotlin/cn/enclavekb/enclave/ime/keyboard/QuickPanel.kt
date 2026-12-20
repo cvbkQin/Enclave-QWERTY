@@ -102,6 +102,14 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     var sensitive by mutableStateOf(false)
         private set
     private var sensitiveStamp: Long? = null
+    // 无痕框显示时发生的复制只记描述时间，不读正文。切回普通输入框也不自动收录。
+    private var privateStamp: Long? = null
+
+    fun notePrivateCopy() {
+        if (privateField) privateStamp = source.peek()?.stamp
+    }
+
+    fun isPrivateCopy(stamp: Long) = privateStamp == stamp
     /** 现在的输入框是无痕输入框或密码框：不存记录。 */
     var privateField by mutableStateOf(false)
     /** 面板开着（剪贴板一栏读剪贴板要看它）。 */
@@ -150,7 +158,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         val peek = source.peek()
         val new = peek != null && peek.stamp != source.lastSeen
         hasNew = new
-        if (peek != null && peek.sensitive) markSensitive(peek.stamp)
+        if (peek != null && (peek.sensitive || isPrivateCopy(peek.stamp))) markSensitive(peek.stamp)
         else if (sensitive && (!new || sensitiveStamp != peek?.stamp)) sensitive = false
     }
 
@@ -173,7 +181,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         if (peek.stamp == source.lastSeen) return false
         hasNew = true
         if (!historyEnabled || privateField) return false
-        if (peek.sensitive) { markSensitive(peek.stamp); return false }
+        if (peek.sensitive || isPrivateCopy(peek.stamp)) { markSensitive(peek.stamp); return false }
         // 同一次复制已经认出是验证码：不再读。
         if (sensitiveStamp == peek.stamp) return false
         // 自动保存读过这一次、读不到：不再自己读（bug #51）。
@@ -215,7 +223,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
     fun keepHelpRead(text: String) {
         historyEnabled = source.historyEnabled
         val current = source.peek() ?: return
-        if (current.sensitive) {
+        if (current.sensitive || isPrivateCopy(current.stamp)) {
             markSensitive(current.stamp)
             return
         }
@@ -242,7 +250,8 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         }
         peek?.let { markSeen(it.stamp) }
         hasNew = false
-        val save = peek != null && !peek.sensitive && !sensitive && historyEnabled && source.historyEnabled && !privateField && source.peek() == peek
+        val save = peek != null && !peek.sensitive && !isPrivateCopy(peek.stamp) && !sensitive &&
+            historyEnabled && source.historyEnabled && !privateField && source.peek() == peek
         sensitive = false
         if (text.isNullOrEmpty()) return
         commit(text)

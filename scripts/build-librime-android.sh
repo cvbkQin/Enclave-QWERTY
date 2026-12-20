@@ -102,6 +102,26 @@ fetch_sources() {
     touch "$LIBRIME/.enclave-ready"
   fi
 
+  # 1.16.1 的 Memory 不检查无痕选项。仅对安卓使用的源码加保护，普通会话不变。
+  # 放在下载缓存之外，已有的源码也会检查。升级引擎若入口变化，构建应停下重新审查。
+  python3 - "$LIBRIME/src/rime/gear/memory.cc" <<'PYTHON'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+guard = '  if (ctx && ctx->get_option("incognito")) return;'
+for handler in ("OnCommit(Context* ctx)", "OnDeleteEntry(Context* ctx)",
+                "OnUnhandledKey(Context* ctx, const KeyEvent& key)"):
+    signature = "void Memory::" + handler + " {"
+    if source.count(signature) != 1:
+        raise SystemExit("检查 librime 无痕学习入口 " + handler)
+    guarded = signature + "\n" + guard
+    if guarded not in source:
+        source = source.replace(signature, guarded)
+path.write_text(source)
+PYTHON
+
   # Boost：librime 在安卓上只用头文件（regex 也是纯头文件），解出 boost/ 目录就够了。
   if [[ ! -f "$SRC/boost/include/boost/version.hpp" ]]; then
     local tarball="$WORK/boost-$BOOST_VERSION.tar.xz"

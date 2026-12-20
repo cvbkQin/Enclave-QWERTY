@@ -28,7 +28,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 
 @Serializable
 data class ChatMessage(val role: String, val content: String) {
@@ -134,6 +136,17 @@ object Http {
     }
 
     val JSON = "application/json".toMediaType()
+
+    /** 文本、搜索和录音只发给确认过的地址。禁止 OkHttp 在 307/308 或 Retry-After=0 时自行重放正文。 */
+    fun privateBody(json: String): RequestBody {
+        val body = json.toRequestBody(JSON)
+        return object : RequestBody() {
+            override fun contentType() = body.contentType()
+            override fun contentLength() = body.contentLength()
+            override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+            override fun isOneShot() = true
+        }
+    }
 }
 
 /**
@@ -212,7 +225,7 @@ class LLMClient(
         if (!config.isConfigured) throw LLMError.NotConfigured()
         val builder = Request.Builder()
             .url(endpoint())
-            .post(body(messages, stream).toString().toRequestBody(Http.JSON))
+            .post(Http.privateBody(body(messages, stream).toString()))
         if (!apiKey.isNullOrEmpty()) builder.header("Authorization", "Bearer $apiKey")
         return builder.build()
     }

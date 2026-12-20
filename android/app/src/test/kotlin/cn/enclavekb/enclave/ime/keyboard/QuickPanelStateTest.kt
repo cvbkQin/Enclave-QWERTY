@@ -149,6 +149,23 @@ class QuickPanelStateTest {
     }
 
     @Test
+    fun privateCopyIsNotSavedWhenReturningToAnOrdinaryField() {
+        source.auto = true
+        state.privateField = true
+        source.put("隐私消息")
+        state.notePrivateCopy()
+        state.privateField = false
+        assertFalse(state.autoSave())
+        state.columnShown()
+        assertEquals(0, source.reads)
+        state.pasteNew { assertEquals("隐私消息", it) }
+        assertTrue(source.items.isEmpty())
+        source.put("下一次复制")
+        assertTrue(state.autoSave())
+        assertEquals(listOf("下一次复制"), source.items.map { it.text })
+    }
+
+    @Test
     fun autoSaveNeedsSwitch() {
         source.put("自动保存")
         assertFalse(state.autoSave())

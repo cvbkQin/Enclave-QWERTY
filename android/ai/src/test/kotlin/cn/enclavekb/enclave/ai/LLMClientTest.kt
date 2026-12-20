@@ -58,6 +58,27 @@ class LLMClientTest {
         assertEquals("", ModelOutput.clean("<think>还在想"))
     }
 
+    @Test fun redirectCannotForwardTextToAnotherEndpoint() = runBlocking {
+        TestServer().use { second ->
+            server.enqueue(MockResponse.Builder().code(307).addHeader("Location", second.server.url("/other").toString()).build())
+            second.enqueue(sse("deepseek-polish.txt"))
+            val result = runCatching { client().stream(listOf(ChatMessage.user("abc"))).toList() }
+            assertEquals(0, second.count)
+            assertEquals(1, server.count)
+            assertEquals(307, (result.exceptionOrNull() as? LLMError.Http)?.code)
+        }
+    }
+
+    @Test fun transportRetryCannotBypassConsentCheck() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(503).addHeader("Retry-After", "0").build())
+        server.enqueue(sse("deepseek-polish.txt"))
+        val result = runCatching {
+            client().stream(listOf(ChatMessage.user("abc")), canSend = { server.count == 0 }).toList()
+        }
+        assertEquals(1, server.count)
+        assertTrue(result.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+    }
+
     @Test fun unauthorizedIsNotRetried() = runBlocking {
         server.enqueue(json("""{"error":{"message":"Authentication Fails"}}""", 401))
         try {

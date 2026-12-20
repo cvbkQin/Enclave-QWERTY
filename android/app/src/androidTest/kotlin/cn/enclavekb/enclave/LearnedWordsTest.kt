@@ -25,6 +25,39 @@ class LearnedWordsTest {
         "# Rime user dictionary\n#@/db_name\tenclave.userdb\n" + lines.joinToString("") { "$it\n" }
 
     @Test
+    fun incognitoCommitsWithoutLearning(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val deployer = RimeDeployer(context)
+        assertTrue(deployer.deployIfNeeded())
+        val seed = snapshot("fei di ce shi \t飞地测试\tc=8 d=1 t=1")
+        suspend fun enter(privateInput: Boolean): String {
+            withContext(RimeRuntime.dispatcher) {
+                assertTrue(RimeRuntime.ensureStarted(deployer.paths, deployer.deployedVersion!!))
+                val session = RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID) ?: error("建会话失败")
+                try {
+                    session.setOption("incognito", privateInput)
+                    for (key in "nihao") assertTrue(session.processKey(key.code))
+                    assertEquals("你好", session.candidates(limit = 5).first())
+                    assertTrue(session.selectCandidate(0))
+                    assertEquals("你好", session.commit())
+                } finally {
+                    session.destroy()
+                }
+            }
+            return checkNotNull(LearnedWords.snapshot(deployer))
+        }
+        try {
+            assertNotNull(LearnedWords.import(deployer, seed, replace = true))
+            val privateSnapshot = enter(true)
+            assertTrue(privateSnapshot.contains("\t飞地测试\t"))
+            assertFalse(privateSnapshot.contains("\t你好\t"))
+            assertTrue(enter(false).contains("\t你好\t"))
+        } finally {
+            LearnedWords.import(deployer, "", replace = true)
+        }
+    }
+
+    @Test
     fun importMergeReplaceExport(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val deployer = RimeDeployer(context)

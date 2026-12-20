@@ -13,7 +13,6 @@ import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Kimi 的联网搜索（iOS WebSearch）：POST {地址}/tools/search，和对话用同一个地址、同一个 Key。
@@ -48,7 +47,7 @@ class WebSearch(private val config: AiConfig, private val apiKey: String?, priva
             put("limit", 8)
             put("timeout_seconds", 15)
         }
-        val builder = Request.Builder().url(endpoint()).post(body.toString().toRequestBody(Http.JSON))
+        val builder = Request.Builder().url(endpoint()).post(Http.privateBody(body.toString()))
         if (!apiKey.isNullOrEmpty()) builder.header("Authorization", "Bearer $apiKey")
         val client = http.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
         return withContext(Dispatchers.IO) {

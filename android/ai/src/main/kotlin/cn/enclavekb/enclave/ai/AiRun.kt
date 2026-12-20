@@ -107,6 +107,8 @@ class AiRun(
         var searchedBy: String? = null
         var searchAt: Double? = null
         var searchAuto: Boolean? = null
+        var automaticProvider: SearchProvider? = null
+        fun canSend() = listener.canSend() && automaticProvider?.let { WebSearch.isConsented(store, it) } != false
         var webSearchMs: Int? = null
         var answerLocked = ask?.forced == AskMode.ANSWER
         var decided: AskMode? = null
@@ -136,7 +138,7 @@ class AiRun(
                         }
                         try {
                             var stop = false
-                            client.stream(messages, canSend = listener::canSend).takeWhile { !stop }.collect { piece ->
+                            client.stream(messages, canSend = ::canSend).takeWhile { !stop }.collect { piece ->
                                 raw += piece
                                 if (slow.isActive) {
                                     slow.cancel()
@@ -208,6 +210,7 @@ class AiRun(
                 searchedBy = provider.title
                 searchAt = nowSeconds()
                 searchAuto = auto
+                automaticProvider = provider.takeIf { auto }
                 if (provider.builtin) {
                     // 千问、智谱、混元：打开服务商自带的联网，只带问题原文再问一次。
                     listener.onSearching(true)
@@ -219,7 +222,7 @@ class AiRun(
                 listener.onSearching(true)
                 val started = System.currentTimeMillis()
                 val results = try {
-                    if (!listener.canSend()) throw CancellationException("Search no longer authorized")
+                    if (!canSend()) throw CancellationException("Search no longer authorized")
                     WebSearch.digest(searchFactory(settings.answer, answerKey).search(WebSearch.query(ask.question)))
                 } catch (e: CancellationException) {
                     throw e
@@ -245,7 +248,7 @@ class AiRun(
             val partial = (split?.body ?: shown).takeIf { it.isNotEmpty() && !it.startsWith("联网") }
             throw RunFailed(e, partial, split?.let { decide(it) == AskMode.ANSWER }, client.config, answeredByAnswerApi)
         }
-        if (!listener.canSend()) throw CancellationException("Result no longer authorized")
+        if (!canSend()) throw CancellationException("Result no longer authorized")
         val cleaned = ModelOutput.clean(raw)
         val split = ask?.let { Prompts.splitAsk(cleaned, final = true, fallback = it.fallbackAnswer || answerLocked) }
         val result = if (reply == null) split?.body ?: cleaned else HelpReply.single(cleaned)
