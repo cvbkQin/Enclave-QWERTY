@@ -680,6 +680,10 @@ class AiKeyboardScreenshotTest {
                 ai.debugScene("polish")
                 ai.openWords()
                 ai.updatePicked(setOf(0))
+                assertEquals(setOf(0), ai.picked)
+                // 主动触发同框焦点回调，不能依赖模拟器是否已过 800 ms 防抖窗口。
+                ai.hostTapped()
+                assertEquals(setOf(0), ai.picked)
             }
             setField(scenario, service, "已变化")
             main {
@@ -700,6 +704,12 @@ class AiKeyboardScreenshotTest {
             waitFor("确认写入后自动关闭") { (ai.words == null).takeIf { it } }
             assertEquals("已变化" + selected, fieldText(scenario))
             assertTrue(ai.resultUse == null)
+            main {
+                ai.openWords()
+                ai.updatePicked(setOf(0))
+                ai.onNewField()
+                assertTrue(ai.words == null && ai.picked.isEmpty())
+            }
         }
     }
 

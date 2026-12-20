@@ -689,7 +689,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     private fun switchToHost() {
         dismissEditMenu()
-        closeWords()
+        // 同一输入框的文字或光标变动也会切回宿主。保留词块和原位置，让 useWords 拒绝错位写入。
+        // 真正切换输入框或收键盘由 onNewField / onHidden 清空面板。
         host.finishComposition()
         aiRow = null
         askSelected = false
