@@ -582,6 +582,42 @@ def weight(freq, top):
     return max(1, min(9, round(1 + 8 * math.log(freq + 1) / math.log(top + 1))))
 
 
+def brand_guards(pack, kept, base, minus, blocklist, blocked):
+    """只保护实际入表的专名。在热度归一化后定权，不参与 SELF_FIRST 的最高热度计算。"""
+    path = SRC / "brand-guards.tsv"
+    digits = str.maketrans("abcdefghijklmnopqrstuvwxyz", "22233344455566677778889999", " ")
+    positions = {word: i for i, (word, _, _) in enumerate(kept)}
+    reviewed = set()
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line or line.startswith("#"):
+            continue
+        group, name, reading, override, phrase, code = line.split("\t")
+        if group not in SELF_FIRST or not re.fullmatch(r"[-1-9]", override):
+            raise ValueError(f"{path.name}:{number} 词库或权重无效")
+        if group != pack:
+            continue
+        for word, py in ((name, reading), (phrase, code)):
+            if (word in reviewed or len(word) < 2 or len(word) != len(py.split())
+                    or not re.fullmatch(r"[a-z]+( [a-z]+)*", py)):
+                raise ValueError(f"{path.name}:{number} 词条重复或读音无效")
+            reviewed.add(word)
+        if reading.translate(digits) != code.translate(digits):
+            raise ValueError(f"{path.name}:{number} 九宫格编码不一致")
+        if name not in positions:
+            continue
+        i = positions[name]
+        if kept[i][1] != reading:
+            raise ValueError(f"{path.name}:{number} 专名读音有变，需重新核对")
+        if override != "-":
+            kept[i] = (name, reading, int(override))
+        if phrase in positions or phrase in base or phrase in minus:
+            continue
+        if phrase in blocklist:
+            blocked.append(phrase)
+            continue
+        kept.append((phrase, code, 1))
+
+
 def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked_dir=None, minus=frozenset(), extra=None, shipped=None):
     rows = read_words(kind, path)
     base = shipped if shipped is not None else words
@@ -627,6 +663,9 @@ def build(pack, kind, path, words, chars, blocklist, out, sections=None, blocked
               "wikidata": WIKIDATA_SOURCE, "osm": OSM_SOURCE}.get(kind, "飞地输入法整理")
     if pack in LICENSE_OF:
         source = WIKIDATA_SOURCE
+    elif pack in SELF_FIRST:
+        brand_guards(pack, kept, base, minus, blocklist, blocked)
+        source += "；补充专名及同码日常短语由飞地输入法整理"
     elif extra:
         source = f"飞地输入法整理；另有部分名称来自 {WIKIDATA_SOURCE}"
     elif kind == "gov":

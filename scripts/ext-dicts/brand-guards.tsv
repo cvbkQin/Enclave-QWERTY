@@ -1,0 +1,20 @@
+# 飞地输入法人工整理，仅跟随对应的扩展专名。- 表示保留该专名的原权重，日常短语始终取 1。
+# 词库	专名	专名拼音	专名权重	日常短语	短语拼音
+pinpai	艾思妮	ai si ni	-	爱死你	ai si ni
+pinpai	雪马	xue ma	-	学吗	xue ma
+pinpai	爱德士	ai de shi	-	爱的是	ai de shi
+pinpai	迈络思	mai luo si	-	买螺丝	mai luo si
+pinpai	凯歌香槟	kai ge xiang bin	-	开个香槟	kai ge xiang bin
+pinpai	大宝化妆品	da bao hua zhuang pin	-	打包化妆品	da bao hua zhuang pin
+pinpai	乙基公司	yi ji gong si	-	自己公司	zi ji gong si
+pinpai	高德软件	gao de ruan jian	-	好的软件	hao de ruan jian
+pinpai	南非米勒	nan fei mi le	-	那么定了	na me ding le
+pinpai	速法	su fa	-	速发	su fa
+pinpai	青岛银行	qing dao yin hang	-	请到银行	qing dao yin hang
+pinpai	趣头条	qu tou tiao	-	去头条	qu tou tiao
+pinpai	迪尔玛	di er ma	-	第二吗	di er ma
+pinpai	嘉吉公司	jia ji gong si	-	家里公司	jia li gong si
+chanpin	柴卡	chai ka	3	拆卡	chai ka
+chanpin	沃家云盘	wo jia yun pan	5	我家云盘	wo jia yun pan
+chanpin	通义千问	tong yi qian wen	-	同意前文	tong yi qian wen
+chanpin	三星智付	san xing zhi fu	-	三星支付	san xing zhi fu

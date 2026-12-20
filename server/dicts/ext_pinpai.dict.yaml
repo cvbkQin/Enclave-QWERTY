@@ -1,8 +1,8 @@
-# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成
+# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成；补充专名及同码日常短语由飞地输入法整理
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_pinpai
-version: "2026-12-16.5"
+version: "2026-12-20"
 sort: by_weight
 ...
 极氪	ji ke	9
@@ -10029,3 +10029,17 @@ sort: by_weight
 龙净环保	long jing huan bao	2
 龙岗地铁	long gang di tie	2
 龙腾光电	long teng guang dian	2
+爱死你	ai si ni	1
+学吗	xue ma	1
+爱的是	ai de shi	1
+买螺丝	mai luo si	1
+开个香槟	kai ge xiang bin	1
+打包化妆品	da bao hua zhuang pin	1
+自己公司	zi ji gong si	1
+好的软件	hao de ruan jian	1
+那么定了	na me ding le	1
+速发	su fa	1
+请到银行	qing dao yin hang	1
+去头条	qu tou tiao	1
+第二吗	di er ma	1
+家里公司	jia li gong si	1
