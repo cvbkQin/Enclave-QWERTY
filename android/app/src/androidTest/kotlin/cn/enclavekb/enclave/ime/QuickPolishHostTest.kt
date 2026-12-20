@@ -145,7 +145,7 @@ class QuickPolishHostTest {
         main { service.ai.undo() }
         SystemClock.sleep(500)
         assertEquals("打字以后点撤销不动输入框（${state(service)}）", result + typed, field(service))
-        // 删除键走按键事件（KEYCODE_DEL），对方窗口没焦点时 ViewRootImpl 把按下丢掉；上屏、读字走输入法连接，不受影响。
+        // 普通退格优先走输入连接。保留窗口焦点与按键日志，区分输入连接删除失败和系统 DEL 回退无人接收。
         // 0.1_20（b04c8a3）上连按 6 下一个字没删、打字和读字都正常，像是模拟器跑久了熄屏、锁屏或者系统弹窗抢了焦点：删之前点亮、解锁，等输入框窗口拿到焦点。
         val focus = hostFocused()
         // 有联想时第一下删除只收起联想，按到输入框回到结果为止（多按几下兜底，不会删过头：每按一下都先看一眼）。

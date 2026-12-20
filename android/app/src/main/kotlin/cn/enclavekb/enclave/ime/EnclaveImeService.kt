@@ -633,14 +633,11 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             model.quick.privateField -> lastHostCommit = ""
             commit != null -> lastHostCommit = commit
             out.deleteBefore > 0 || out.passthrough == Passthrough.ENTER -> lastHostCommit = ""
-            out.passthrough == Passthrough.DELETE -> lastHostCommit = lastHostCommit.dropLast(1)
+            out.passthrough == Passthrough.DELETE -> lastHostCommit = lastHostCommit.dropLast(lastCharacter(lastHostCommit).length)
         }
         when (out.passthrough) {
             Passthrough.NONE -> {}
-            Passthrough.DELETE -> {
-                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-                ai.noteHostTyped(-1)
-            }
+            Passthrough.DELETE -> deleteHostCharacter()
             Passthrough.ENTER -> {
                 if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
                 ai.noteHostTyped(1)
@@ -653,6 +650,27 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             cn.enclavekb.enclave.logic.quick.QuickInput.calculate(ic.getTextBeforeCursor(64, 0)?.toString().orEmpty())
                 ?.let { enqueue(KeyAction.ShowPredictions(listOf(it))) }
         }
+    }
+
+    /**
+     * T131：窗口有焦点、编辑框没有焦点时，DEL 可能没人接，但当前输入连接仍可编辑。
+     * 普通文字直接经输入连接删除。选区、密码框、原始按键宿主或读不到完整字符时交给宿主处理。
+     * 接受了删除就不再补发按键，免得异步更新的输入框多删一个字。
+     */
+    private fun deleteHostCharacter() {
+        val ic = currentInputConnection ?: return
+        if (!model.quick.privateField && editorInfo?.inputType != InputType.TYPE_NULL &&
+            ic.getSelectedText(0).isNullOrEmpty()
+        ) {
+            val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+            val removed = lastCharacter(before)
+            if (removed.isNotEmpty() && removed.length < 64 && ic.deleteSurroundingText(removed.length, 0)) {
+                ai.noteHostTyped(-removed.codePointCount(0, removed.length))
+                return
+            }
+        }
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        ai.noteHostTyped(-1)
     }
 
     private fun english(key: KeyAction) {
@@ -679,10 +697,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         when (key) {
             is KeyAction.Letter -> commitEnglish(ic, key.char.toString())
-            KeyAction.Backspace -> {
-                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-                ai.noteHostTyped(-1)
-            }
+            KeyAction.Backspace -> deleteHostCharacter()
             KeyAction.Space -> commitEnglish(ic, spaceOrPeriod(ic, chinese = false))
             KeyAction.Enter -> {
                 if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
