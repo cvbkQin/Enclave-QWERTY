@@ -108,6 +108,7 @@ class LogicHooks(
     val chosen: (String) -> String = { it },
     /** 是常用词或填了简码的常用语（iOS commonWordTexts）：点错删掉后不去动它（07-4）。 */
     val isCommon: (String) -> Boolean = { false },
+    val privateInput: () -> Boolean = { false },
 )
 
 /**
@@ -154,6 +155,8 @@ class InputController(
     private var predictions: List<String> = emptyList()
     /** 刚上屏的纠正词：紧接着按删除就撤回成原样的拼音。 */
     private var recentCorrection: CommittedCorrection? = null
+    val hasReversibleCommit: Boolean get() = recentCorrection != null || recentPick != null
+    private var privateMode = false
 
     /** 组字时的一个状态：原始输入和分段选过的词（iOS ChoiceState）。 */
     private data class ChoiceState(val raw: String, val selections: List<InputSelection>)
@@ -182,12 +185,21 @@ class InputController(
     /** 新会话默认是全键盘方案；要九宫格、或从九宫格切回来时换方案（07-4）。 */
     private fun syncSchema(wantNine: Boolean) {
         val s = session() ?: run { nineKey = wantNine; return }
-        if (schemaSession === s && wantNine == nineKey) return
+        val incognito = hooks.privateInput()
+        if (schemaSession === s && wantNine == nineKey) {
+            if (privateMode != incognito) {
+                s.setOption("incognito", incognito)
+                privateMode = incognito
+            }
+            return
+        }
         if (wantNine || (schemaSession === s && nineKey)) {
             engine.reset()
             s.selectSchema(if (wantNine) NINE_KEY_SCHEMA else QWERTY_SCHEMA)
             s.setOption("ascii_mode", false)
         }
+        s.setOption("incognito", incognito)
+        privateMode = incognito
         schemaSession = s
         if (wantNine != nineKey) {
             nineKey = wantNine
@@ -291,7 +303,7 @@ class InputController(
                 output()
             }
             KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
-            KeyAction.Reset -> { engine.reset(); InputOutput() }
+            KeyAction.Reset -> { rejectedPick = null; engine.reset(); InputOutput() }
             KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
             is KeyAction.Schema -> output()
             is KeyAction.Raw -> output(engine.input(action.char.toString()))
@@ -307,9 +319,9 @@ class InputController(
         val committed = text?.let(hooks.chosen)
         if (text != null && !engine.isComposing) {
             val correction = engine.lastCorrection?.takeIf { it.text == text }
-            correction?.let { recentCorrection = it }
+            if (!hooks.privateInput()) correction?.let { recentCorrection = it }
             // 一次点完、不是首选的词才记（iOS selectCandidate）：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-            if (index > 0 && !segmented && correction == null && toHost && committed != null) {
+            if (!hooks.privateInput() && index > 0 && !segmented && correction == null && toHost && committed != null) {
                 recentPick = Pick(text, graphemes(convert(committed)), clock())
             }
             predictions = hooks.predictor()?.next(text) ?: emptyList()

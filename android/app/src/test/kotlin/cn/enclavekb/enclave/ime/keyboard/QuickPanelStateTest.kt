@@ -124,6 +124,17 @@ class QuickPanelStateTest {
     }
 
     @Test
+    fun sensitiveCopyReplacesOrdinaryPrompt() {
+        source.put("普通消息")
+        state.checkClipboard()
+        source.put("敏感消息", sensitive = true)
+        state.pasteNew { assertEquals("敏感消息", it) }
+        assertTrue(source.items.isEmpty())
+        state.keepHelpRead("敏感消息")
+        assertTrue(source.items.isEmpty())
+    }
+
+    @Test
     fun privateFieldIsNotSaved() {
         state.privateField = true
         source.put("无痕里复制的")

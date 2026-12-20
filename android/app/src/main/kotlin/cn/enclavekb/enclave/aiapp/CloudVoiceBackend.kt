@@ -47,6 +47,7 @@ class CloudVoiceBackend(val config: CloudVoiceConfig, val apiKey: String) : Voic
         firstText = 0
         if (config.provider.streaming) {
             realtime = RealtimeAsr(config, apiKey, onText = { text, preview ->
+                if (session != this@CloudVoiceBackend.session) return@RealtimeAsr
                 if (firstText == 0L) firstText = System.currentTimeMillis() - startedAt
                 listener.onPartial(session, text, preview)
             }).also { it.start() }
@@ -77,16 +78,19 @@ class CloudVoiceBackend(val config: CloudVoiceConfig, val apiKey: String) : Voic
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "cloud voice failed: ${e.javaClass.simpleName}")
+                if (session != this@CloudVoiceBackend.session) return@launch
                 failureText = describe(e)
                 if (session == this@CloudVoiceBackend.session) l.onError(session, VoiceError.RECOGNIZE)
             } finally {
-                realtime = null
+                if (session == this@CloudVoiceBackend.session && realtime === rt) realtime = null
             }
         }
     }
 
     override fun cancel(session: Int) {
         if (session != this.session) return
+        this.session = -1
+        listener = null
         job?.cancel()
         job = null
         realtime?.cancel()

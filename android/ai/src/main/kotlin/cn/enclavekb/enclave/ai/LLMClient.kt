@@ -236,11 +236,12 @@ class LLMClient(
      * 逐段返回模型输出的文字。retries：还没出字就失败、而且是 429 / 5xx / 超时时，1.5 秒后自动重发（默认一次）。
      * 已经出了字的不重发，错误照常抛出。
      */
-    fun stream(messages: List<ChatMessage>, retries: Int = 1): Flow<String> = flow {
+    fun stream(messages: List<ChatMessage>, retries: Int = 1, canSend: () -> Boolean = { true }): Flow<String> = flow {
         var attempt = 0
         while (true) {
             var yielded = false
             try {
+                if (!canSend()) throw CancellationException("Request no longer authorized")
                 once(messages).collect {
                     yielded = true
                     emit(it)

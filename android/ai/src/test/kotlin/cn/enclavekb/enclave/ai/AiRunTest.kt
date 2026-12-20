@@ -49,6 +49,67 @@ class AiRunTest {
 
     private fun sentBody(): JsonObject = AiJson.parseToJsonElement(server.take().body!!.utf8()).jsonObject
 
+    @Test fun manualRetryDoesNotChangeTargetsAndStandaloneAnswerNeedsOnlyItsOwnConsent() {
+        fun config(base: String, answer: String) = settings(base, "test", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to answer, "answerModel" to "answer",
+        ))
+        val initial = config("https://a.test", "https://b.test")
+        val question = AskRequest("test", AskMode.ANSWER, true, "", null)
+        val auto = question.copy(forced = null)
+        val answer = RequestRoute.of(initial, question)
+        val both = RequestRoute.of(initial, auto)
+        ConsentStore.grant(store, "b.test")
+        assertTrue(answer.authorized(initial, question, store))
+        assertFalse(both.authorized(initial, auto, store))
+        ConsentStore.grant(store, "a.test")
+        assertTrue(both.authorized(initial, auto, store))
+        assertFalse(answer.authorized(config("https://a.test", "https://a.test"), question, store))
+        assertFalse(both.authorized(config("https://b.test", "https://b.test"), auto, store))
+        ConsentStore.revoke(store)
+        assertFalse(answer.authorized(initial, question, store))
+    }
+
+    @Test fun explicitRewriteCannotHandOffToAnswerModel() = runBlocking {
+        val config = settings("https://a.test", "test", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to "https://b.test", "answerModel" to "answer",
+        ))
+        server.enqueue(sse("kimi-reasoning-answer.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val request = AskRequest("abc", AskMode.REWRITE, false, "xyz", null)
+        run(config, Recorder()).execute(Prompts.ask("abc", "xyz", false), request)
+        assertEquals(1, server.count)
+    }
+
+    @Test fun noConsentMeansZeroRequests() = runBlocking {
+        val config = settings("https://example.org/v1", "test")
+        val listener = object : AiRun.Listener {
+            override fun canSend() = false
+        }
+        server.enqueue(sse("deepseek-polish.txt"))
+        val result = runCatching { run(config, listener).execute(Prompts.polish("abc", null)) }
+        assertEquals(0, server.count)
+        assertTrue(result.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+    }
+
+    @Test fun retryRechecksConsentAfterFirstFailure() = runBlocking {
+        val config = settings("https://example.org/v1", "test")
+        ConsentStore.grant(store, "example.org")
+        server.enqueue(json("{}", 503))
+        server.enqueue(sse("deepseek-polish.txt"))
+        val listener = object : AiRun.Listener {
+            override fun canSend() = ConsentStore.isConsented(store, "example.org")
+        }
+        val http = server.http.newBuilder().addInterceptor { chain ->
+            chain.proceed(chain.request()).also { ConsentStore.revoke(store) }
+        }.build()
+        val runner = AiRun(config, "test", null, store, listener, clientFactory = { c, k, w ->
+            LLMClient(c, k, w, http, LLMClient.Limits(5_000, 5_000, 10))
+        })
+        val result = runCatching { runner.execute(Prompts.polish("abc", null)) }
+        assertEquals(1, server.count)
+        assertTrue(result.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+    }
+
     @Test fun polishReturnsWholeText() = runBlocking {
         server.enqueue(sse("deepseek-polish.txt"))
         val rec = Recorder()

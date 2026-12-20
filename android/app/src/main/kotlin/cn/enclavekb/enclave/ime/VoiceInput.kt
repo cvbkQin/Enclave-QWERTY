@@ -123,7 +123,7 @@ class VoiceInput(
             return flash(s(R.string.ime_voice_no_model), opensApp = true, detail = s(R.string.ime_voice_no_model_detail, appName()))
         }
         if (inCall()) return flash(s(R.string.ime_voice_in_call))
-        if (!requestFocus()) return flash(s(R.string.ime_voice_mic_busy), detail = s(R.string.ime_voice_try_later))
+        if (!requestFocus(session + 1)) return flash(s(R.string.ime_voice_mic_busy), detail = s(R.string.ime_voice_try_later))
         session++
         val id = session
         if (!recorder.start(context, recorderListener(id))) {
@@ -148,12 +148,6 @@ class VoiceInput(
     /** 松手。 */
     fun release() {
         if (phase != Phase.LISTENING) return
-        if (panel?.cancelArmed == true) {
-            stopRecording()
-            backend.cancel(session)
-            end()
-            return flash(s(R.string.ime_voice_cancelled))
-        }
         finishRecording(null)
     }
 
@@ -184,7 +178,19 @@ class VoiceInput(
         backendInstance = null
     }
 
+    private fun stillAllowed(): Boolean {
+        if (!VoiceRecorder.hasPermission(context)) return false
+        val cloud = backendInstance as? cn.enclavekb.enclave.aiapp.CloudVoiceBackend ?: return true
+        val selected = cn.enclavekb.enclave.aiapp.AiServices.cloudVoice() ?: return false
+        return selected.first == cloud.config && selected.second == cloud.apiKey
+    }
+
     private fun finishRecording(note: String?) {
+        // 松手、系统中断和时长上限走同一条取消路径。
+        if (panel?.cancelArmed == true || !stillAllowed()) {
+            abort()
+            return flash(s(R.string.ime_voice_cancelled))
+        }
         val seconds = recorder.seconds
         stopRecording()
         if (seconds < MIN_SECONDS) {
@@ -214,6 +220,7 @@ class VoiceInput(
         override fun onChunk(samples: FloatArray, rms: Float) {
             main.post {
                 if (id != session || phase != Phase.LISTENING) return@post
+                if (!stillAllowed()) return@post abort()
                 backend.feed(id, samples)
                 val p = panel ?: return@post
                 panel = p.copy(levels = p.levels.drop(1) + level(rms), seconds = recorder.seconds.toInt())
@@ -242,6 +249,7 @@ class VoiceInput(
         }
 
         override fun onFinal(session: Int, text: String, stats: VoiceStats) = onMain(session) {
+            if (phase != Phase.RECOGNIZING || !stillAllowed()) return@onMain abort()
             val silenced = recorder.silenced
             end()
             Log.i(TAG, "voice done: $stats chars=${text.length}")
@@ -282,7 +290,7 @@ class VoiceInput(
     /**
      * 录音期间独占音频焦点：别的 App 的声音暂停，来电时系统会把焦点收走，这里就停止录音、识别已说的部分。
      */
-    private fun requestFocus(): Boolean {
+    private fun requestFocus(id: Int): Boolean {
         val am = audio ?: return true
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
             .setAudioAttributes(
@@ -293,7 +301,7 @@ class VoiceInput(
             )
             .setOnAudioFocusChangeListener({ change ->
                 if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                    if (phase == Phase.LISTENING) finishRecording(s(R.string.ime_voice_interrupted))
+                    if (session == id && phase == Phase.LISTENING) finishRecording(s(R.string.ime_voice_interrupted))
                 }
             }, main)
             .build()

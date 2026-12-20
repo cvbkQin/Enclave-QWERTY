@@ -916,7 +916,7 @@ private fun ClearHistoryDialog(onDismiss: () -> Unit, onCleared: () -> Unit) {
         text = { Text(L("这台手机上的润色和问答记录都会删除。", "All polish and Q&A records on this phone will be deleted.", "この端末の整える・質問の記録がすべて削除されます。")) },
         confirmButton = {
             TextButton(onClick = {
-                AiServices.history.clear()
+                AiServices.clearHistory()
                 onDismiss()
                 onCleared()
             }) { Text(L("清空", "Clear", "消去"), color = MaterialTheme.colorScheme.error) }

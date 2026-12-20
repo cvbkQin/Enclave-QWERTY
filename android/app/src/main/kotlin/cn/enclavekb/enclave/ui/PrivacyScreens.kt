@@ -304,8 +304,7 @@ private fun clearData(context: Context, target: ClearTarget) {
         }
         // 历史页的记录和键盘里正在用的这一轮一起清。
         ClearTarget.HISTORY -> if (AiServices.isReady) {
-            AiServices.saveSession(null)
-            AiServices.history.clear()
+            AiServices.clearHistory()
         }
         ClearTarget.LEARNING -> clearScope.launch { clearLearning() }
         ClearTarget.CLIPBOARD -> ClipboardRecords.clear()

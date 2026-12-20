@@ -112,21 +112,34 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     private var session: RimeSession? = null
     // 输入逻辑（:logic，07-5）：纠错、联想、emoji、繁体、英文补全等。
     private val logic by lazy { InputLogic.get(this) }
+    // 只在引擎线程上切换，避免前一输入框的按键读到下一框的学习设置。
+    private var enginePrivate = false
     private val controller = InputController(
         session = { ensureSession() },
         probe = { createProbeSession() },
         hooks = LogicHooks(
-            config = { logic.engineConfig(deployer.deployedVersion) },
-            predictor = { logic.predictor },
+            config = {
+                val config = logic.engineConfig(deployer.deployedVersion)
+                if (enginePrivate) config.copy(memory = null, touchTrail = null) else config
+            },
+            privateInput = { enginePrivate },
+            predictor = { if (enginePrivate) null else logic.predictor },
             traditional = { if (logic.settings.traditionalOutput) logic.traditional else null },
-            memory = { logic.memory },
-            chosen = cn.enclavekb.enclave.words.PhraseSync::chosen,
+            memory = { if (enginePrivate) null else logic.memory },
+            chosen = {
+                if (enginePrivate) cn.enclavekb.enclave.words.PhraseSync.original(it, WordStore.phrases.value)
+                else cn.enclavekb.enclave.words.PhraseSync.chosen(it)
+            },
             isCommon = cn.enclavekb.enclave.words.PhraseSync::isCommon,
         ),
     )
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { logic.predictor.englishEnabled } }
     // 第三项：按下时打字去哪（07-8：对方输入框、识意框还是回答卡），引擎处理完照它上屏。
-    private val keys = Channel<Triple<KeyAction, Long, AiController.Target>>(Channel.UNLIMITED)
+    private data class PendingKey(
+        val action: KeyAction, val pressedAt: Long, val target: AiController.Target, val field: Long,
+    )
+    private var field = 0L
+    private val keys = Channel<PendingKey>(Channel.UNLIMITED)
     /** 排进 [keys]、引擎还没处理完的键，顺序和 [keys] 一样（主线程用）：动态热区按算进它们的拼音判键。 */
     private val queuedKeys = ArrayDeque<KeyAction>()
     val metrics = KeyMetrics()
@@ -181,9 +194,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         lifecycleScope.launch {
             // 先把引擎准备好，用户的第一个键不用等启动。
             withContext(RimeRuntime.dispatcher) { ensureSession() }
-            for ((action, pressedAt, target) in keys) {
+            for ((action, pressedAt, target, origin) in keys) {
                 try {
-                    process(action, pressedAt, target)
+                    if (field == origin) process(action, pressedAt, target, origin)
                 } finally {
                     queuedKeys.removeFirstOrNull()
                 }
@@ -239,12 +252,23 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        val privateInput = isPrivateField(info)
+        val resume = restarting && isInputViewActive && privateInput == model.quick.privateField &&
+            info?.packageName == editorInfo?.packageName && info?.fieldId == editorInfo?.fieldId &&
+            info?.inputType == editorInfo?.inputType
+        if (!resume) {
+            field++
+            lastHostCommit = ""
+            commitCaret = null
+            lastSpaceAt = 0
+            voice.abort()
+            ai.onNewField(privateInput)
+        }
         editorInfo = info
         uiLocale = resources.configuration.locales[0].toLanguageTag()
         model.landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         refreshDeployed()
-        model.startInput(hostField(info), hostReturn(info), restarting)
-        if (!restarting) lastHostCommit = ""
+        model.startInput(hostField(info), hostReturn(info), resume)
         // 07-4：App 的双拼练习页（自己的包名 + 练习框的标记）；练习里老按错的韵母在提示里排前、写深。
         model.practiceField = info != null && info.packageName == packageName && info.privateImeOptions == DoublePinyinPracticeLink.MARKER
         model.practiceTyped = ""
@@ -252,13 +276,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             cn.enclavekb.enclave.logic.pinyin.DoublePinyinPracticeStore(cn.enclavekb.enclave.settings.DataStoreKeyValueStore).weakUnits
         } else emptySet()
         // 07-9：无痕输入框、密码框里不记剪贴板；键盘弹出时，开了自动保存就看一眼有没有新复制的。
-        model.quick.privateField = isPrivateField(info)
+        model.quick.privateField = privateInput
         model.quick.autoSave()
-        if (!restarting) send(KeyAction.Reset)
+        if (!resume) send(KeyAction.Reset)
         model.syncSchema()
         AiServices.refreshLanguage(this)
-        if (!restarting) ai.onNewField()
-        ai.onShown(restarting)
+        ai.onShown(resume)
         // 07-8：键盘没显示时在别的 App 里复制的，弹出时补看一次剪贴板描述（不读内容）。
         noteCopyForHelp(onStart = true)
         refreshHost()
@@ -306,6 +329,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        field++
+        commitCaret = null
+        lastHostCommit = ""
         isInputViewActive = false
         // 收起键盘算离开「常用 / 剪贴板」面板（之后存的下次标「新」）。
         if (model.panel == KeysPanel.QUICK) model.closePanel()
@@ -345,7 +371,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             is UiAction.Key -> route(action.action)
             UiAction.Shift -> model.perform(KeyKind.Shift)
             UiAction.ToggleLanguage -> model.perform(KeyKind.ToggleChinese)
-            UiAction.MicDown -> voice.press()
+            UiAction.MicDown -> if (isInputViewActive && !model.quick.privateField) voice.press()
             UiAction.MicUp -> voice.release()
             is UiAction.MicSlide -> voice.slide(action.cancel)
             UiAction.OpenApp -> startActivity(
@@ -367,7 +393,8 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         val last = lastHostCommit
         if (last.isEmpty()) return
-        if (ic.getTextBeforeCursor(last.length, 0)?.toString() == last) return
+        if (commitCaret?.let { matchesCommit(it) } ?: (ic.getTextBeforeCursor(last.length, 0)?.toString() == last)) return
+        commitCaret = null
         lastHostCommit = ""
         enqueue(KeyAction.CaretMoved)
     }
@@ -377,6 +404,17 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     /** 键盘自己最后上屏到对方输入框的那段（iOS lastHostCommit）：光标前不再是它，说明光标被挪走了。 */
     private var lastHostCommit = ""
+    private var commitCaret: CommitCaret? = null
+
+    private fun matchesCommit(expected: CommitCaret): Boolean {
+        val ic = currentInputConnection ?: return false
+        return expected.matches(
+            ic.getTextBeforeCursor(expected.before.length + 1, 0)?.toString(),
+            ic.getTextAfterCursor(CommitCaret.CONTEXT, 0)?.toString(),
+            ic.getSelectedText(0)?.toString(),
+        )
+    }
+
     /** 上一下空格的时刻（uptime 毫秒），连按两下空格出句号用。 */
     private var lastSpaceAt = 0L
 
@@ -426,7 +464,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             return
         }
         // 选了候选：前面打的拼音键都没按错，算进手指习惯（iOS selectCandidate 的 TouchCalibration.confirm）。
-        if (key is KeyAction.Candidate && model.chinese && model.isComposing) logic.calibration.confirm()
+        if (!model.quick.privateField && key is KeyAction.Candidate && model.chinese && model.isComposing) logic.calibration.confirm()
         if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
     }
 
@@ -488,7 +526,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     /** 排进引擎队列，不动 AI 栏（光标挪了、算式结果这类不是用户按的键）。 */
     private fun enqueue(action: KeyAction) {
         queuedKeys.addLast(action)
-        keys.trySend(Triple(action, SystemClock.elapsedRealtimeNanos(), ai.target))
+        keys.trySend(PendingKey(action, SystemClock.elapsedRealtimeNanos(), ai.target, field))
     }
 
     /**
@@ -512,11 +550,24 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     }
 
     /** 引擎线程上处理一个键，回主线程上屏。按键顺序靠 [keys] 保证。 */
-    private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target = AiController.Target.HOST) {
+    private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target, origin: Long) {
+        val privateInput = model.quick.privateField
+        val hostDelete = target == AiController.Target.HOST && action == KeyAction.Backspace
+        val atCommit = hostDelete && commitCaret?.let(::matchesCommit) == true
         val (out, engineNs) = withContext(RimeRuntime.dispatcher) {
+            if (enginePrivate != privateInput) {
+                enginePrivate = privateInput
+                controller.reloadConfig()
+            }
+            if (hostDelete && !atCommit && controller.hasReversibleCommit) controller.handle(KeyAction.CaretMoved)
             val t0 = SystemClock.elapsedRealtimeNanos()
             val out = controller.handle(action, toHost = target == AiController.Target.HOST)
             out to (SystemClock.elapsedRealtimeNanos() - t0)
+        }
+        if (field != origin) return
+        if (target != AiController.Target.HOST && target != ai.target) {
+            enqueue(KeyAction.Reset)
+            return
         }
         apply(out, target, action)
         // 换方案、复位、多取候选、光标挪了、算式结果不是按键，不算进按键耗时。
@@ -548,16 +599,32 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         if (out.commit != null || out.deleteBefore > 0 || out.passthrough != Passthrough.NONE) lastOwnEdit = SystemClock.uptimeMillis()
         val ic = currentInputConnection
         if (out.deleteBefore > 0) {
-            ic?.deleteSurroundingText(out.deleteBefore, 0)
+            // 引擎处理退格期间宿主也可能换了选区，删除前再核一次。
+            if (commitCaret?.let(::matchesCommit) != true || ic?.deleteSurroundingText(out.deleteBefore, 0) != true) {
+                commitCaret = null
+                enqueue(KeyAction.Reset)
+                return
+            }
             ai.noteHostTyped(-out.deleteBefore)
         }
         // 连按两下空格出句号（iOS spaceKey）。
         val commit = if (action == KeyAction.Space && out.commit == " " && ic != null) spaceOrPeriod(ic, chinese = true) else out.commit
         commit?.let {
-            ic?.commitText(it, 1)
-            noteTyped(it)
+            commitCaret = if (controller.hasReversibleCommit && !model.quick.privateField && ic != null) {
+                CommitCaret.capture(
+                    it, ic.getTextBeforeCursor(CommitCaret.CONTEXT, 0)?.toString(),
+                    ic.getTextAfterCursor(CommitCaret.CONTEXT, 0)?.toString(),
+                )
+            } else null
+            if (ic?.commitText(it, 1) == true) noteTyped(it) else commitCaret = null
+        }
+        if (commit == null) {
+            commitCaret = if (out.passthrough == Passthrough.DELETE && controller.hasReversibleCommit) {
+                commitCaret?.afterDelete()
+            } else null
         }
         when {
+            model.quick.privateField -> lastHostCommit = ""
             commit != null -> lastHostCommit = commit
             out.deleteBefore > 0 || out.passthrough == Passthrough.ENTER -> lastHostCommit = ""
             out.passthrough == Passthrough.DELETE -> lastHostCommit = lastHostCommit.dropLast(1)
@@ -668,29 +735,36 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         override fun textAfter(n: Int): String = currentInputConnection?.getTextAfterCursor(n, 0)?.toString().orEmpty()
         override fun selectedText(): String? = currentInputConnection?.getSelectedText(0)?.toString()
 
-        override fun commit(text: String) {
+        override fun commit(text: String): Boolean {
+            if (!isInputViewActive || model.quick.privateField) return false
             lastOwnEdit = SystemClock.uptimeMillis()
-            currentInputConnection?.commitText(text, 1)
+            val accepted = currentInputConnection?.commitText(text, 1) == true
             refreshHost()
+            return accepted
         }
 
-        override fun replaceAround(before: Int, after: Int, text: String) {
+        override fun replaceAround(before: Int, after: Int, text: String): Boolean {
+            if (!isInputViewActive || model.quick.privateField) return false
+            val ic = currentInputConnection ?: return false
+            if (before == 0 && after == 0) return commit(text)
+            // 不确定绝对位置或不能设置组字区时保留结果卡。分两步先删后写可能只成功第一步。
+            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0) ?: return false
+            if (extracted.selectionStart < 0 || extracted.selectionStart != extracted.selectionEnd) return false
+            val caret = extracted.startOffset + extracted.selectionStart
+            if (caret < before || extracted.startOffset < 0) return false
             lastOwnEdit = SystemClock.uptimeMillis()
-            val ic = currentInputConnection ?: return
-            // 按绝对位置把要换的那段标成组字区，再一次上屏换掉，输入框中途不会变空（变空时重新连键盘的 App，先删再写会丢掉写的那一下）。
-            // 有选中时和原来先删再写一样：选中的也一起换掉（commitText 换选中）。
-            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
-            val start = extracted?.takeIf { it.selectionStart >= 0 && it.selectionEnd >= 0 }
-                ?.let { it.startOffset + minOf(it.selectionStart, it.selectionEnd) - before }
-            val end = extracted?.let { it.startOffset + maxOf(it.selectionStart, it.selectionEnd) + after }
             ic.beginBatchEdit()
-            if (start == null || end == null || start < 0 || !ic.setComposingRegion(start, end)) {
-                // 拿不到光标位置的输入框（少数网页、自绘的编辑框）：照原来先删再写。
-                ic.deleteSurroundingText(before, after)
+            try {
+                if (!ic.setComposingRegion(caret - before, caret + after)) return false
+                if (!ic.commitText(text, 1)) {
+                    ic.finishComposingText()
+                    return false
+                }
+            } finally {
+                ic.endBatchEdit()
             }
-            ic.commitText(text, 1)
-            ic.endBatchEdit()
             refreshHost()
+            return true
         }
 
         /**
@@ -739,12 +813,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
 
         override fun readClipboard(): String? = runCatching {
+            if (model.quick.privateField || !isInputViewActive) return null
+            val description = clipboard.primaryClipDescription ?: return null
+            if (!description.hasMimeType("text/*") || AndroidQuickSource.isSensitive(description.extras)) return null
             val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
-            // Android 13+：密码管理器等标了敏感的内容不读。
-            if (android.os.Build.VERSION.SDK_INT >= 33 &&
-                clip.description?.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
-            ) return null
-            clip.getItemAt(0)?.coerceToText(this@EnclaveImeService)?.toString()
+            val actual = clip.description ?: return null
+            if (actual.timestamp != description.timestamp || AndroidQuickSource.isSensitive(actual.extras)) return null
+            clip.getItemAt(0)?.text?.toString()?.takeUnless(ClipboardHistory::looksLikeDigits)
         }.getOrNull()
 
         override fun keepHelpRead(text: String) = model.quick.keepHelpRead(text)
@@ -803,6 +878,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         writePhrases()
         val s = RimeRuntime.engine.createSession(RimeRuntime.SCHEMA_ID) ?: return null
         s.setOption("ascii_mode", false)
+        s.setOption("incognito", enginePrivate)
         // 预热：拼一下再清掉，词典读进内存，用户的第一个键不用等（和 iOS 一样）。
         s.processKey('n'.code)
         s.processKey('i'.code)
@@ -892,6 +968,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             // 九宫格时试打的会话也换成九宫格方案（07-4）。
             if (controller.nineKey) it.selectSchema(InputController.NINE_KEY_SCHEMA)
             it.setOption("ascii_mode", false)
+            it.setOption("incognito", true)
         }
     }
 
@@ -934,15 +1011,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             if (!onStart) ai.clipboardChanged()
             return
         }
-        val d = runCatching { clipboard?.primaryClipDescription }.getOrNull() ?: return
+        val d = runCatching { clipboard?.primaryClipDescription }.getOrNull() ?: return ai.invalidateCopy()
         val stamp = d.timestamp
         // 安卓 12 起同一次复制会来两次事件（系统给文字分好类以后再通知一次，时间戳不变）：第二次不算新复制。
         // 不挡的话，键盘自己复制（复制一条记录、复制 AI 的结果）时第一次把 ownCopyPending 消掉、第二次又把帮回键弹出来。
         if (if (onStart) stamp <= lastClipStamp else stamp == lastClipStamp) return
         lastClipStamp = stamp
-        val sensitive = android.os.Build.VERSION.SDK_INT >= 33 &&
-            d.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true
-        if (sensitive || !d.hasMimeType("text/*")) return
+        if (AndroidQuickSource.isSensitive(d.extras) || !d.hasMimeType("text/*")) return ai.invalidateCopy()
         ai.clipboardChanged(ClipboardHistory.copiedAt(stamp, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
     }
 
@@ -955,10 +1030,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     private fun isPassword(inputType: Int): Boolean {
         val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        return when (inputType and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
     }
 
     /** 输入框类型：数字、电话出九宫格数字键盘；邮箱、网址、密码用英文（和 iOS 一样）。 */

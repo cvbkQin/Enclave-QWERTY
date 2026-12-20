@@ -133,9 +133,21 @@ object AiServices {
 
     fun loadSession(): EditSession? = EditSession.decode(store.getString(SESSION_KEY))
 
+    private val historyWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** 两处清空入口都在主线程调用，先切断键盘中的生成、编辑和重试，再清落盘记录。 */
+    fun clearHistory() {
+        cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai?.clearHistory()
+        saveSession(null)
+        history.clear()
+    }
+
     fun saveSession(session: EditSession?) {
         store.putString(SESSION_KEY, session?.let(EditSession::encode))
-        session?.let { s -> Thread { runCatching { history.record(s) } }.start() }
+        if (session != null) {
+            val write = history.pendingWrite(session)
+            historyWriter.execute { runCatching(write) }
+        }
     }
 }
 

@@ -179,6 +179,20 @@ class AIHistory(private val file: File, private val store: AiStore) {
     @Synchronized
     fun load(): List<AIHistoryEntry> = read()
 
+    // 清空前交给后台的写入，即使在清空后才拿到锁也不能落盘。
+    private var generation = 0L
+
+    @Synchronized
+    fun pendingWrite(session: EditSession): () -> Unit {
+        val queuedAt = generation
+        val enabled = isEnabled
+        return {
+            synchronized(this) {
+                if (enabled && queuedAt == generation) record(session)
+            }
+        }
+    }
+
     /** 键盘每存一次会话调一次：同一轮更新原来那条，新的一轮加在最前。关着记录时不写。 */
     fun record(session: EditSession) {
         AIHistoryEntry.of(session)?.let { record(it) }
@@ -201,6 +215,7 @@ class AIHistory(private val file: File, private val store: AiStore) {
 
     @Synchronized
     fun clear() {
+        generation++
         file.delete()
     }
 

@@ -66,6 +66,8 @@ class AiRun(
     private val slowAfterMs: Long = 8_000,
 ) {
     interface Listener {
+        /** 发送前重新检查。覆盖切换模型、首次出字前的重试和独立搜索。 */
+        fun canSend(): Boolean = true
         /** 卡片上显示的正文（识意时是去掉第一行类型的部分）。 */
         fun onText(text: String) {}
         /** 识意判断出了方式。 */
@@ -97,11 +99,11 @@ class AiRun(
         val answerClient = if (separate) clientFactory(settings.answer, answerKey, false) else null
         var client = if (ask?.forced == AskMode.ANSWER) answerClient ?: clientFactory(settings.polish, polishKey, false)
         else clientFactory(settings.polish, polishKey, false)
-        var mayHandOff = answerClient != null && ask != null && ask.forced != AskMode.ANSWER
+        var mayHandOff = answerClient != null && ask != null && ask.forced == null
         var answeredByAnswerApi = ask?.forced == AskMode.ANSWER && separate
         var messages = initial
-        var maySearch = ask?.search != null
-        var forceNow = ask?.forceSearch == true && ask.search != null
+        var maySearch = ask?.search != null && ask.forced != AskMode.REWRITE
+        var forceNow = ask?.forceSearch == true && maySearch
         var searchedBy: String? = null
         var searchAt: Double? = null
         var searchAuto: Boolean? = null
@@ -134,7 +136,7 @@ class AiRun(
                         }
                         try {
                             var stop = false
-                            client.stream(messages).takeWhile { !stop }.collect { piece ->
+                            client.stream(messages, canSend = listener::canSend).takeWhile { !stop }.collect { piece ->
                                 raw += piece
                                 if (slow.isActive) {
                                     slow.cancel()
@@ -217,6 +219,7 @@ class AiRun(
                 listener.onSearching(true)
                 val started = System.currentTimeMillis()
                 val results = try {
+                    if (!listener.canSend()) throw CancellationException("Search no longer authorized")
                     WebSearch.digest(searchFactory(settings.answer, answerKey).search(WebSearch.query(ask.question)))
                 } catch (e: CancellationException) {
                     throw e
@@ -242,6 +245,7 @@ class AiRun(
             val partial = (split?.body ?: shown).takeIf { it.isNotEmpty() && !it.startsWith("联网") }
             throw RunFailed(e, partial, split?.let { decide(it) == AskMode.ANSWER }, client.config, answeredByAnswerApi)
         }
+        if (!listener.canSend()) throw CancellationException("Result no longer authorized")
         val cleaned = ModelOutput.clean(raw)
         val split = ask?.let { Prompts.splitAsk(cleaned, final = true, fallback = it.fallbackAnswer || answerLocked) }
         val result = if (reply == null) split?.body ?: cleaned else HelpReply.single(cleaned)

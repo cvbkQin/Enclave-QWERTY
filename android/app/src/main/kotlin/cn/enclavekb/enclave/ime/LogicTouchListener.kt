@@ -40,6 +40,7 @@ class LogicTouchListener(
     }
 
     override fun onFired(key: KeySpec, x: Float, y: Float) {
+        if (model.quick.privateField) return
         logic.keyTouched(rect(key), x, y, isDelete = key.kind == KeyKind.Delete)
     }
 

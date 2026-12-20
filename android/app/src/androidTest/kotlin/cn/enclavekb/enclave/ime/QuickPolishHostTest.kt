@@ -98,6 +98,11 @@ class QuickPolishHostTest {
     }
 
     @Test
+    fun sameTextWithMovedCaretStaysOnCard() = quickPolish("moved", ImeHostActivity.MARKER, moveCaret = true) {
+        Intent(context, ImeHostActivity::class.java)
+    }
+
+    @Test
     fun otherProcessFieldRestartsInput() = quickPolish("restart-input", "${ImeHostActivity.MARKER}:restart") {
         Intent(context, ImeHostActivity::class.java).putExtra(ImeHostActivity.EXTRA_RESTART, true)
     }
@@ -197,6 +202,7 @@ class QuickPolishHostTest {
         marker: String?,
         typed: Boolean = false,
         composing: Boolean = false,
+        moveCaret: Boolean = false,
         afterReplace: ((EnclaveImeService, String) -> Unit)? = null,
         intent: () -> Intent,
     ) {
@@ -236,7 +242,26 @@ class QuickPolishHostTest {
                 started = "收着=${!service.ai.expanded} 生成中=${service.ai.isRunning}"
             }
             step("$name: tapped $started")
+            if (moveCaret) {
+                main { service.currentInputConnection?.setSelection(2, 2) }
+                waitFor("同一段文字，光标挪到中间") {
+                    var moved = false
+                    main { moved = service.currentInputConnection?.getTextBeforeCursor(100, 0)?.length == 2 }
+                    moved.takeIf { it }
+                }
+            }
             waitFor("润色结束（${state(service)}）", 30_000) { (!service.ai.isRunning).takeIf { it } }
+            if (moveCaret) {
+                assertEquals(source, field(service))
+                assertEquals(result, service.ai.session?.current)
+                assertTrue(service.ai.expanded)
+                assertFalse(service.ai.canUndo)
+                main { AiServices.clearHistory() }
+                assertTrue(AiServices.history.load().isEmpty())
+                assertTrue(AiServices.loadSession() == null)
+                assertTrue(service.ai.session == null)
+                return
+            }
             runCatching { waitFor("输入框换成润色结果", 5_000) { field(service).takeIf { it == result } } }
             val end = state(service)
             step("$name: end $end")

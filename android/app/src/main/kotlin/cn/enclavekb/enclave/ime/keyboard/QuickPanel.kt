@@ -184,6 +184,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
             refusedStamp = peek.stamp
             return false
         }
+        if (source.peek() != peek) return false
         if (ClipboardHistory.looksLikeDigits(text)) { markSensitive(peek.stamp); return false }
         markSeen(peek.stamp)
         sensitive = false
@@ -213,7 +214,12 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
      */
     fun keepHelpRead(text: String) {
         historyEnabled = source.historyEnabled
-        source.peek()?.let { markSeen(it.stamp) }
+        val current = source.peek() ?: return
+        if (current.sensitive) {
+            markSensitive(current.stamp)
+            return
+        }
+        markSeen(current.stamp)
         hasNew = false
         sensitive = false
         if (!historyEnabled || privateField || text.isEmpty() || ClipboardHistory.looksLikeDigits(text)) return
@@ -236,7 +242,7 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
         }
         peek?.let { markSeen(it.stamp) }
         hasNew = false
-        val save = !sensitive && historyEnabled && !privateField
+        val save = peek != null && !peek.sensitive && !sensitive && historyEnabled && source.historyEnabled && !privateField && source.peek() == peek
         sensitive = false
         if (text.isNullOrEmpty()) return
         commit(text)

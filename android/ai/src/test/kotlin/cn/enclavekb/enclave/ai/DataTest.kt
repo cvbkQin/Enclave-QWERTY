@@ -85,6 +85,17 @@ class DataTest {
         assertEquals(AIHistoryEntry.Kind.REPLY, read[0].versionKind(0))
     }
 
+    @Test fun clearingHistoryDiscardsDelayedWritesButAllowsNewSessions() {
+        val history = AIHistory(File(createTempDirectory(), "history.json"), MemoryAiStore())
+        val session = EditSession(EditSession.Mode.POLISH, "abc").append("ABC")
+        val delayed = history.pendingWrite(session)
+        history.clear()
+        delayed()
+        assertTrue(history.load().isEmpty())
+        history.record(EditSession(EditSession.Mode.POLISH, "new").append("NEW"))
+        assertEquals(1, history.load().size)
+    }
+
     @Test fun historyStoreKeepsNewestAndPrunes() {
         val dir = createTempDirectory()
         val history = AIHistory(File(dir, "History/ai-history.json"), MemoryAiStore())
