@@ -1,8 +1,8 @@
-# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成
+# 飞地输入法扩展词库 · 来源：Wikidata（wikidata.org），词条名称按 CC0 1.0 公有领域贡献使用；拼音标注、筛选和整理由飞地输入法完成；补充专名及同码日常短语由飞地输入法整理
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_chanpin
-version: "2026-12-16.4"
+version: "2026-12-20"
 sort: by_weight
 ...
 缤越	bin yue	9
@@ -143,7 +143,7 @@ sort: by_weight
 浙里办	zhe li ban	9
 电子社保卡	dian zi she bao ka	9
 国家医保服务平台	guo jia yi bao fu wu ping tai	9
-沃家云盘	wo jia yun pan	9
+沃家云盘	wo jia yun pan	5
 京东到家	jing dong dao jia	9
 美团买菜	mei tuan mai cai	9
 叮咚买菜	ding dong mai cai	9
@@ -478,7 +478,7 @@ sort: by_weight
 大众高尔夫嘉旅	da zhong gao er fu jia lv	5
 奥兹莫比尔剪影货车	ao zi mo bi er jian ying huo che	5
 安格班德	an ge ban de	5
-柴卡	chai ka	5
+柴卡	chai ka	3
 谷歌文件极客	gu ge wen jian ji ke	5
 雪佛兰赛欧	xue fu lan sai ou	5
 零式运输机	ling shi yun shu ji	5
@@ -839,3 +839,7 @@ sort: by_weight
 迅雷影音	xun lei ying yin	2
 野狐围棋	ye hu wei qi	2
 高德订酒店	gao de ding jiu dian	2
+拆卡	chai ka	1
+我家云盘	wo jia yun pan	1
+同意前文	tong yi qian wen	1
+三星支付	san xing zhi fu	1
