@@ -1,0 +1,285 @@
+"""T132/T134: use a disposable iOS simulator, never the App Group or a signed IPA."""
+import argparse
+import json
+import platform
+import re
+import shutil
+import subprocess as sp
+import tempfile
+from pathlib import Path
+
+from fixtures import (BASE, DIGITS, HERE, PACKS, ROOT, SUGGEST, EMOJI, cases,
+                      check, git, prepare, sha, table, verify)
+
+VENDOR = ROOT / "Vendor"
+MODEL = "wanxiang-lts-zh-hans.gram"
+MODEL_SHA = "e9ddd501b7d536bc5ea1346f8f900ae49a719a05be349e0a17cb27e717143ca5"
+KEYLM = {
+    "qw": "1d89ff42db3831135d01c96d78f48f4079dbfec8d6bc39ec33d5972a2866ffe5",
+    "t9": "bf14c41e614e2cbb880d2b1d37b52a3db42bb88691a7bd77d9b000ceb2494e28",
+}
+# Fixed 675 top 1/3/5. Each pair is grammar off/on. Numbers describe the combined T134 version.
+FLOORS = {
+    ("t9", False): ((468, 526, 544), (472, 530, 548)),
+    ("t9", True): ((472, 531, 549), (477, 536, 554)),
+    ("qw", True): ((571, 593, 597), (574, 596, 600)),
+    ("flypy", True): ((572, 593, 597), (577, 598, 602)),
+    ("ziranma", True): ((572, 593, 597), (577, 598, 602)),
+}
+CONTRAST = {False: (15, 12), True: (26, 19)}
+
+
+def load_model():
+    spec = json.loads((ROOT / "server/dicts/catalog.json").read_bytes())["grammar"]
+    check(spec["sha256"] == MODEL_SHA and spec["size"] == 390786092, "model changed")
+    path = ROOT / ".ci-model" / MODEL
+    path.parent.mkdir(exist_ok=True)
+
+    def valid():
+        return path.is_file() and path.stat().st_size == spec["size"] and sha(path) == MODEL_SHA
+
+    if not valid():
+        for key, prefix in (("global", "https://github.com/amzxyz/rime-wanxiang-data/releases/download/"),
+                            ("cn", "https://enclavekb.cn/grammar/")):
+            url = spec["urls"][key]
+            check(url.startswith(prefix), "unexpected model origin")
+            result = sp.run(["curl", "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
+                             "--max-time", "180", "-fsSL", "-o", path, url])
+            if result.returncode == 0 and valid():
+                break
+        else:
+            raise RuntimeError("Could not obtain the model matching the pinned manifest")
+    print("Model validated", spec["size"], MODEL_SHA)
+    return path
+
+
+def patch_helpers(src, dest):
+    # Reuse production schema transforms without importing App/SwiftUI.
+    def method(file, signature):
+        code = (src / file).read_text()
+        start = code.index("static func " + signature + "(")
+        return code[start:code.index("\n    }", start) + 6]
+
+    header = 'import Foundation\nenum Patches {\n    static let language = "' + MODEL[:-5] + '"\n'
+    header += method("App/RimeDeployer.swift", "patchNineKeyDelimiter") + "\n"
+    header += method("Shared/GrammarModel.swift", "patchSchema") + "\n}\n"
+    catalog = (src / "Keyboard/KeysPanelData.swift").read_text()
+    body = catalog.split("enum EmojiCatalog {", 1)[1].split("\n}", 1)[0]
+    dest.write_text(header + "enum EmojiCatalog {" + body + "\n}\n")
+
+
+def compile_program(src, dest, reference=False):
+    dest.mkdir()
+    files = ["Keyboard/" + n for n in ("QueuedEngine", "RimeEngine", "InputEngine", "EmojiTable", "QuickInput")]
+    files += ["Shared/" + n for n in ("NineKeySpelling", "DoublePinyin", "ExtDictFormat", "EmojiCandidate",
+              "Correction/Corrector", "Correction/TouchTrail", "Correction/PinyinTable", "Correction/KeyLM")]
+    sources = [src / (f + ".swift") for f in files] + sorted((src / "Shared").glob("NineKeyContext*.swift"))
+    panel = dest / "Panel.swift"
+    patch_helpers(src, panel)
+    libs = sorted((VENDOR / "Frameworks").glob("*.xcframework/ios-arm64_x86_64-simulator/*.a"))
+    check(len(libs) == 10, "incomplete simulator libraries")
+    inc = next(p.parent / "Headers" for p in libs if p.name == "librime.a")
+    x = ["xcrun", "--sdk", "iphonesimulator"]
+    sdk = sp.check_output(x + ["--show-sdk-path"], text=True).strip()
+    target = ["-target", platform.machine() + "-apple-ios17.0-simulator"]
+    bridge = src / "Shared/Rime/EnclaveRime"
+    obj = dest / "bridge.o"
+    sp.run([*x, "clang", *target, "-isysroot", sdk, "-I", inc, "-c", bridge.with_suffix(".c"),
+            "-o", obj], check=True)
+    exe = dest / "test"
+    sp.run([*x, "swiftc", *target, "-sdk", sdk, "-module-cache-path", dest.parent / "modules", "-O",
+            *(["-DREFERENCE"] if reference else []), "-import-objc-header", bridge.with_suffix(".h"),
+            *sources, HERE / "main.swift", panel, obj, *libs, "-lc++", "-o", exe], check=True)
+    for file in ("zh_emoji.tsv", "emoji_panel.tsv"):
+        shutil.copyfile(src / "Keyboard/Emoji" / file, dest / file)
+    (dest / "KeyLM").mkdir()
+    for layout, digest in KEYLM.items():
+        name = layout + ".eklm"
+        check(sha(VENDOR / "KeyLM" / name) == digest, "KeyLM changed: " + name)
+        shutil.copyfile(VENDOR / "KeyLM" / name, dest / "KeyLM" / name)
+    return exe
+
+
+def reference_tree(dest):
+    # T132 with the engine before T134. No dependency on the unpublished local integration branch.
+    dest.mkdir()
+    data = git("archive", BASE, "--", "Shared", "Keyboard", "App/RimeDeployer.swift", "Configs/Rime")
+    sp.run(["tar", "-xf", "-", "-C", dest], check=True, input=data)
+    for rev, paths in ((EMOJI, ["Keyboard/Emoji/zh_emoji.tsv"]),
+                       (SUGGEST, ["Shared/EmojiCandidate.swift", "Keyboard/EmojiTable.swift",
+                                  "Keyboard/QueuedEngine.swift", "Keyboard/RimeEngine.swift",
+                                  "Shared/Rime/EnclaveRime.c", "Shared/Rime/EnclaveRime.h",
+                                  "Configs/Rime/lua/enclave_t9_state.lua"])):
+        for name in paths:
+            (dest / name).write_bytes(git("show", f"{rev}:{name}"))
+
+
+def install_packs(shared, brands, enabled):
+    folder = shared / "ext_dicts"
+    folder.mkdir(exist_ok=True)
+    builtins = ROOT / "Configs/ExtDicts"
+    entries = json.loads((builtins / "builtin.json").read_bytes())["dicts"]
+    check(len(entries) == 11, "built-in pack count")
+    online = brands / "server/dicts"
+    catalog = json.loads((online / "catalog.json").read_bytes())["dicts"]
+    extra = [next(item for item in catalog if item["id"] == k) for k in PACKS] if enabled else []
+    for item in entries + extra:
+        name = "ext_" + item["id"] + ".dict.yaml"
+        file = (online if item in extra else builtins) / name
+        verify(file, item)
+        shutil.copyfile(file, folder / name)
+    return [item["id"] for item in entries + extra]
+
+
+def simulator():
+    devices = json.loads(sp.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))["devices"]
+    ios = sorted((k for k in devices if ".iOS-" in k),
+                 key=lambda k: [int(n) for n in re.findall(r"\d+", k.split("iOS-")[-1])], reverse=True)
+    udid = next(d["udid"] for runtime in ios for d in devices[runtime] if d["name"].startswith("iPhone"))
+    sp.run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, timeout=300)
+    return udid
+
+
+def run_job(udid, exe, folder, layout, mode, model, tests, packs=()):
+    spec = dict(grammar=bool(model), ext=packs, tests=[dict(id=i, py=py) for i, _, py in tests])
+    (folder / "input.json").write_text(json.dumps(spec))
+    with (folder / "sim.log").open("w") as log:
+        proc = sp.run(["xcrun", "simctl", "spawn", udid, exe, folder, layout, mode],
+                      stdout=log, stderr=sp.STDOUT, timeout=480)
+    if proc.returncode:
+        print("Failed", layout, mode, proc.returncode)
+        for line in (folder / "sim.log").read_text(errors="replace").splitlines()[-20:]:
+            print("  |", line[:220])
+        proc.check_returncode()
+    if mode != "deploy":
+        return json.loads((folder / "result.json").read_bytes())
+
+
+def session(udid, scratch, src, brands, exe, layout, enabled, model):
+    # A fresh writable user directory for every run. Keep the deployed template immutable.
+    shared = scratch / "shared"
+    shutil.copytree(VENDOR / "RimeData", shared)
+    shutil.copyfile(src / "Configs/Rime/lua/enclave_t9_state.lua", shared / "lua/enclave_t9_state.lua")
+    packs = install_packs(shared, brands, enabled)
+    if model:
+        (scratch / MODEL).symlink_to(model)
+    run_job(udid, exe, scratch, layout, "deploy", model, [], packs)
+
+    def run(program, mode, tests):
+        with tempfile.TemporaryDirectory(dir=scratch) as work:
+            folder = Path(work)
+            (folder / "shared").symlink_to(shared)
+            shutil.copytree(scratch / "user", folder / "user", symlinks=True,
+                            ignore=shutil.ignore_patterns(MODEL))
+            if model:
+                (folder / "user" / MODEL).symlink_to(model)
+            return run_job(udid, program, folder, layout, mode, model, tests)
+    return run
+
+
+def ranks(data, samples, model):
+    check(data["model"] == bool(model), "wrong grammar state")
+    check(len(data["keys"]) == len(samples), "incomplete sample set")
+    check(len(data["milliseconds"]) == sum(map(len, data["menu"])), "incomplete key replay")
+    result = {}
+    for i, target, _ in samples:
+        keys = data["keys"][i]
+        menu = data["menu"][keys]
+        check(keys and menu and len(data["first"][keys]) == len(keys)
+              and data["first"][keys][-1] == menu[0], "inconsistent menu " + i)
+        result[i] = menu.index(target) + 1 if target in menu else 11
+    return result
+
+
+def compare(run, reference, candidate, samples, model, floors, name):
+    old, new = [ranks(run(exe, "score", samples), samples, model) for exe in (reference, candidate)]
+    def counts(r):
+        return [sum(v <= n for v in r.values()) for n in (1, 3, 5)]
+    lost = [i for i, rank in old.items() if rank <= 5 and new[i] > rank]
+    row = dict(suite=name, total=len(samples), baseline=counts(old), actual=counts(new),
+               lower=lost, misses=[i for i, rank in new.items() if rank != 1])
+    print(name, len(samples), row["baseline"], "->", row["actual"], "lower ranks", len(lost))
+    row["passed"] = not lost and all(n >= floor for n, floor in zip(row["actual"], floors))
+    return row
+
+
+def emoji(run, reference, candidate, fixed):
+    wanted = table("emoji", 144)
+    tests = [(f"M{i}", "", keys) for i, (keys, _, _) in enumerate(wanted)]
+    tests += [(i, "", py.translate(DIGITS)) for i, _, py in fixed[:450]]
+    tests += [(f"S{i}", "", keys) for i, (keys,) in enumerate(table("boundaries", 23))]
+    check(len({i for i, _, _ in tests}) == 617, "emoji identifiers")
+    old, new = [run(exe, "emoji", tests) for exe in (reference, candidate)]
+    changed = [i for i, _, _ in tests if old[i][1:4] != new[i][1:4]]
+    hit = sum(new[f"M{i}"][1:3] == [word, icon] for i, (_, word, icon) in enumerate(wanted))
+    check(not changed and hit >= 114, f"T132 emoji {hit}/144, changed IDs: {changed}")
+    print(f"T132 {hit}/144, 617 sources and slots verified")
+    return hit
+
+
+def learn(run, exe, model):
+    result = []
+    for reverse in (False, True):
+        tests = [("|".join((b, a) if reverse else (a, b)), "", keys)
+                 for a, b, keys in table("learning", 20)]
+        data = run(exe, "learning", tests)
+        # A successful pair must include a source selection and five confirmed target writes.
+        complete = [r for r in data if r[3] == "6" and r[5] != "0"]
+        top = sum(r[4] == r[2] for r in complete)
+        writes = sum(bool(r[6]) for r in data)
+        check(len(complete) >= 16 and writes >= (98 if reverse else 96)
+              and top >= ((14 if reverse else 9) if model else 16), "learning regression")
+        result.append([len(complete), writes, top])
+    print("learning [pairs, writes, promoted]", result)
+    return result
+
+
+def run_suite(tmp, report, full):
+    src = tmp / "candidate"
+    src.mkdir()
+    brands = prepare(src, engine=True)
+    ref = tmp / "reference"
+    reference_tree(ref)
+    model_file = load_model()
+    fixed, contrast = cases()
+    print("Compiling T132 reference + T134 candidate for the simulator")
+    reference = compile_program(ref, tmp / "old", True)
+    candidate = compile_program(src, tmp / "new")
+    udid = simulator()
+    rows = []
+    try:
+        for (layout, enabled), floors in FLOORS.items():
+            if not full and layout != "t9":
+                continue
+            for state, model in enumerate((None, model_file)):
+                label = f"{layout} packs={int(enabled)} model={state}"
+                print(label)
+                with tempfile.TemporaryDirectory(dir=tmp) as work:
+                    run = session(udid, Path(work), src, brands, candidate, layout, enabled, model)
+                    rows.append(compare(run, reference, candidate, fixed, model, floors[state], label + " fixed"))
+                    if layout == "t9":
+                        rows.append(compare(run, reference, candidate, contrast, model,
+                                            [CONTRAST[enabled][state]] * 3, label + " contrast"))
+                        rows[-1]["emoji"] = emoji(run, reference, candidate, fixed)
+                        if enabled:
+                            actions = run(candidate, "interactions", [])
+                            check(len(actions) >= 20, "incomplete selection test")
+                            rows[-1]["actions"] = len(actions)
+                            rows[-1]["learning"] = learn(run, candidate, model)
+                    report.write_text(json.dumps(dict(sha=git("rev-parse", "HEAD").decode().strip(),
+                                                      results=rows), indent=2) + "\n")
+    finally:
+        sp.run(["xcrun", "simctl", "shutdown", udid], check=True)
+    check(len(rows) == (14 if full else 8), "missing configuration")
+    failures = [r["suite"] for r in rows if not r["passed"]]
+    check(not failures, "regressions: " + repr(failures))
+    print("All input checks passed", len(rows))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as scratch:
+        run_suite(Path(scratch).resolve(), args.report, args.full)
