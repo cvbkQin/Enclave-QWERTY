@@ -18,7 +18,10 @@ struct ExtDictOverviewSection: View {
         Section {
             row(icon: "sparkles", color: AppColor.purple, title: L("热门词库", "Popular dictionaries", "人気の辞書"),
                 subtitle: store.isDeploying(.hot) ? deployingText
-                    : ExtDictStore.entryText(entries(hot)) + L(" · 游戏、流行语、百科词库等", " · games, slang, encyclopedia and more", " · ゲーム、流行語、百科辞書など"),
+                    : ExtDictStore.entryText(entries(hot)) + (store.catalog.dicts.contains { $0.section == .brand }
+                        // 「品牌和产品」上线以后第二行改写品牌（DP「不变的」）。
+                        ? L(" · 游戏、流行语、品牌等", " · games, slang, brands and more", " · ゲーム、流行語、ブランドなど")
+                        : L(" · 游戏、流行语、百科词库等", " · games, slang, encyclopedia and more", " · ゲーム、流行語、百科辞書など")),
                 value: L("已开 \(hot.filter(\.enabled).count) 个", "\(hot.filter(\.enabled).count) on", "\(hot.filter(\.enabled).count) 個オン")) {
                 router.keyboardPath.append(AppRouter.ExtDictGroupPage.hot)
             }
@@ -63,40 +66,54 @@ struct ExtDictOverviewSection: View {
     }
 }
 
-// MARK: - 热门词库（EX10、EX11）
+// MARK: - 热门词库（EX10、EX11；12-16 改版，design/dict-page DP1、DP2）
 
-/// 最上面「自动更新了…」提示（有时）、「自动更新」一组（DU2，第 99 条）；
-/// 下面按分类分四组（T109）：常用、明星和热梗、游戏、行业词库。游戏、工业品各合成一行，点进二级页（ExtDictGroupViews.swift）。
+/// 顶上搜索框停住不动；下面「分类」两列方块（已装、常用、明星和热梗、品牌和产品、游戏、行业，iPad 宽屏三列），点一块进那一类；
+/// 最下面「自动更新」（DU2）。最上面部署提示、「自动更新了…」浅绿提示照旧（有时才出）。
+/// 一打字方块和自动更新收起，只列搜到的词库，按分类分组（ExtDictGroupViews.swift 的 HotDictSearchSections）。
 struct HotDictsView: View {
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @ObservedObject private var auto = DictAutoUpdate.shared
-    /// 进这页时导航栈多深：离开时浅了才算真离开（进详情页不算），去掉提示、「刚更新」和「新」。
+    /// 进这页时导航栈多深：离开时浅了才算真离开（进分类页、详情页不算），去掉提示、「刚更新」和「新」。
     @State private var depth: Int?
+    @State private var query = ""
 
     private var deploying: Bool { deployer.state == .deploying }
+    private var searching: Bool { !GameDictLayout.normalized(query).isEmpty }
 
     var body: some View {
+        let entries = store.hotEntries(fresh: HotDictFresh.ids(store: store, auto: auto))
         List {
             // 部署提示统一放在最上面（用户 12-06）。
             if deploying {
                 Section { ExtDictDeployBanner() }
             }
-            if let recent = auto.recent {
-                Section { RecentUpdateBanner(recent: recent) }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+            if searching {
+                HotDictSearchSections(query: query, entries: entries)
+            } else {
+                if let recent = auto.recent {
+                    Section { RecentUpdateBanner(recent: recent) }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+                tilesSection(entries)
+                autoUpdateSection
             }
-            autoUpdateSection
-            ForEach(DictSection.allCases, id: \.self) { section in groupSection(section) }
         }
         .animation(.easeInOut(duration: 0.3), value: deploying)
+        .scrollDismissesKeyboard(.immediately)
+        // iPad 宽屏：列表和搜索框最宽 640 居中（和游戏词库页一样）。
+        .padReadableKeepingState(router.wideLayout)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            DictSearchBar(text: $query, prompt: L("搜索词库，如「医学」「原神」", "Search dictionaries, e.g. Medicine, Genshin", "辞書を検索（例：医学、原神）"))
+        }
         .navigationTitle(L("热门词库", "Popular dictionaries", "人気の辞書"))
         .navigationBarTitleDisplayMode(.inline)
-        // 打开这页拉一次清单（开关关着也拉，用户自己打开的页面），显示「有更新」「新」。
+        // 打开这页拉一次清单，显示「有更新」「新」。「自动更新词库」关着时不拉（复审 AM1，05 定）；
         // 没同意隐私政策时不拉，同意了马上拉（bug #56，05 定）。
-        .task(id: router.privacyAgreed) { if router.privacyAgreed { await store.refreshCatalog() } }
+        .task(id: router.privacyAgreed) { await store.refreshCatalogOnOpen() }
         .onAppear { if depth == nil { depth = router.keyboardPath.count } }
         .onDisappear {
             guard let depth, router.keyboardPath.count < depth else { return }
@@ -104,7 +121,34 @@ struct HotDictsView: View {
         }
     }
 
-    // MARK: 自动更新（DU2 ③⑤）
+    // MARK: 分类方块（DP1 ①）
+
+    private func tilesSection(_ entries: [HotDictEntry]) -> some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: router.wideLayout ? 3 : 2)
+        return Section {
+            // 单数时最后一块占左半边（LazyVGrid 本来就这样排）。
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(HotDictLayout.tiles(entries)) { tile in
+                    DictTileView(tile: tile) { openTile(tile.kind) }
+                }
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+            ExtDictGroupHeader(title: L("分类", "Categories", "分類"))
+        }
+    }
+
+    private func openTile(_ kind: HotDictLayout.Tile.Kind) {
+        switch kind {
+        case .installed: router.keyboardPath.append(AppRouter.ExtDictCategoryPage.installed)
+        // 游戏点进去就是原来的游戏词库页（DG2、DG3），结构不变。
+        case .section(.game): router.keyboardPath.append(AppRouter.ExtDictFamilyPage(family: "game"))
+        case .section(let section): router.keyboardPath.append(AppRouter.ExtDictCategoryPage.section(section))
+        }
+    }
+
+    // MARK: 自动更新（DU2 ③⑤，挪到最下面）
 
     private var autoUpdateSection: some View {
         Section {
@@ -115,7 +159,7 @@ struct HotDictsView: View {
                         Text(L("低数据模式开着，先不自动下载", "Low Data Mode is on, so nothing downloads automatically", "省データモードのため自動ダウンロードしません"))
                             .font(.system(size: 13)).foregroundStyle(ExtDictBadge.orange)
                     } else {
-                        Text(L("每 7 天检查一次，有新版就自动下载", "Checks every 7 days and downloads new versions", "7 日ごとに確認し、新しい版を自動でダウンロード"))
+                        Text(L("每 7 天检查，有新版自动下载", "Checks every 7 days and downloads new versions", "7 日ごとに確認し、新しい版を自動でダウンロード"))
                             .font(.system(size: 13)).foregroundStyle(.secondary)
                     }
                 }
@@ -126,175 +170,120 @@ struct HotDictsView: View {
             Text(L("自动更新", "Auto-Update", "自動更新"))
         } footer: {
             Text(auto.enabled
-                 ? L("只更新你装着的词库，内置的也算；新词库不会自动装。更新完下次打开 App 自动装进键盘。低数据模式下不自动下载。",
-                     "Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically. Updates go into the keyboard the next time you open the app. Nothing downloads automatically in Low Data Mode.",
-                     "入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。更新は次にアプリを開いたときにキーボードへ反映されます。省データモードでは自動ダウンロードしません。")
-                 : L("关掉后不自动检查。有新版时那一行标「有更新」，点进去手动更新；也可以点「检查更新」。",
-                     "Nothing is checked automatically. Dictionaries with a new version show Update; open one to update it, or tap Check Now.",
-                     "自動では確認しません。新しい版がある辞書には「更新あり」が付くので、開いて手動で更新するか「今すぐ確認」をタップしてください。"))
+                 ? L("只更新装着的词库，内置的也算；新词库不会自动装。",
+                     "Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically.",
+                     "入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。")
+                 : L("关掉后不自动检查，打开这页也不连服务器；点「检查更新」时才检查并下载新版。",
+                     "Nothing is checked automatically, and opening this page doesn't connect to the server. Tap Check Now to check for and download new versions.",
+                     "自動では確認せず、このページを開いてもサーバーに接続しません。「今すぐ確認」をタップしたときだけ確認し、新しい版をダウンロードします。"))
         }
     }
+}
 
-    // MARK: 四组（T109，design/dict-groups DG1 ①）
-
-    /// 一组里的一行。放进同一个 ForEach、按 id 认行：下好的那行部署完挪到上面时，列表画成移动动画，不是闪一下跳过去。
-    private enum GroupItem: Identifiable {
-        case installed(ExtDictStore.Row)
-        case removed(ExtDict.Builtin)
-        case available(ExtDictCatalog.Item)
-        case family(String)
-
-        var id: String {
-            switch self {
-            case .installed(let row): return row.id
-            case .removed(let pack): return pack.id
-            case .available(let item): return item.id
-            case .family(let family): return "family:" + family
-            }
-        }
-    }
-
-    /// 一组：先装着的，再删掉的内置（恢复），再没下的；收进二级页的（游戏、工业品）合成一行放最后。
-    /// 刚下完、等部署的还留在没下的那里（按钮写「部署中」），部署完才挪到装着的里面。
-    @ViewBuilder
-    private func groupSection(_ section: DictSection) -> some View {
-        let all = store.rows(.hot).filter { store.section(of: $0.id) == section }
-        let rows = all.filter { store.family(of: $0.id) == nil && !store.settling.contains($0.id) }
-        let removed = store.removedBuiltinPacks.filter { $0.section == section && store.family(of: $0.id) == nil }
-        let available = store.catalog.dicts.filter { $0.section == section && $0.familyID == nil && !store.showsInstalled($0.id) }
-        let families = familyIDs(in: section)
-        let items = rows.map(GroupItem.installed) + removed.map(GroupItem.removed) + available.map(GroupItem.available) + families.map(GroupItem.family)
-        let last = section == DictSection.allCases.last
-        if section == DictSection.allCases.first || last || !items.isEmpty {
-            Section {
-                ForEach(items) { item in
-                    switch item {
-                    case .installed(let row): installedRow(row)
-                    case .removed(let pack): restoreRow(pack)
-                    case .available(let entry):
-                        OnlineRow(title: entry.displayName, isNew: fresh.contains(entry.id),
-                                  detail: onlineDetail(entry), license: onlineLicense(entry)) {
-                            OnlineButton(item: entry)
-                        }
-                    case .family(let family): familyRow(family)
-                    }
-                }
-            } header: {
-                ExtDictGroupHeader(title: section.title,
-                                   summary: DictGroupText.sectionSummary(installed: all.count, enabled: all.filter(\.enabled).count,
-                                                                         enabledEntries: all.filter(\.enabled).reduce(0) { $0 + $1.entries }))
-            } footer: {
-                if last { footer }
-            }
-        }
-    }
-
-    /// 这一组里有哪些二级页：游戏（内置游戏也算）、工业品。
-    private func familyIDs(in section: DictSection) -> [String] {
-        var ids: [String] = []
-        if section == .game, ExtDict.availableBuiltins.contains(where: { $0.section == .game }) { ids.append("game") }
-        for item in store.catalog.dicts where item.section == section {
-            if let family = item.familyID, !ids.contains(family) { ids.append(family) }
-        }
-        return ids
-    }
-
-    private var fresh: Set<String> {
+/// 「可以下载」里标「新」的：服务器上新加的、这页还没看过的，下好了的不算（DU2 ④）。
+enum HotDictFresh {
+    @MainActor
+    static func ids(store: ExtDictStore, auto: DictAutoUpdate) -> Set<String> {
         DictUpdatePolicy.newIDs(catalog: store.catalog.dicts.map(\.id), seen: auto.seenIDs).filter { !store.isDownloaded($0) }
     }
+}
 
-    private func installedRow(_ row: ExtDictStore.Row) -> some View {
-        ExtDictRow(row: row, disabled: deploying, justUpdated: auto.recentIDs.contains(row.id)) {
-            router.keyboardPath.append(AppRouter.ExtDictPage(id: row.id))
-        } toggle: { store.setEnabled(row.id, $0) }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(L("删除", "Delete", "削除"), role: .destructive) { store.remove(row.id) }
-                .disabled(deploying)
-        }
-    }
+/// 首页的一块分类（DP1 ①）：卡片底、圆角 18、高 84、内边 12；左上 30×30 圆角 9 彩色小方块 + 白线条图标，后面分类名，右上 ›；
+/// 下面一行 12.5 灰字「10 个 · 已装 3」（「已装」那块：绿字「开着 11 个」· 约 12 万词），有新词库加「新」。
+private struct DictTileView: View {
+    let tile: HotDictLayout.Tile
+    let open: () -> Void
 
-    private func restoreRow(_ pack: ExtDict.Builtin) -> some View {
-        OnlineRow(title: pack.name,
-                  detail: [pack.category, ExtDictStore.entryText(store.builtinCopies[pack.id]?.entries ?? 0)].filter { !$0.isEmpty }.joined(separator: " · "),
-                  license: L("内置词库 · 删掉后可以恢复", "Built in · can be restored", "内蔵辞書 · 削除後も戻せます")) {
-            CapsuleButton(title: L("恢复", "Restore", "戻す"), active: !deploying) { store.restore(pack.id) }
-        }
-    }
-
-    /// 收进二级页的一行：标题 +「新」；「N 个词库 · 已装 M 个」；前几个名字或来源；›。
-    private func familyRow(_ family: String) -> some View {
-        let info = store.familyInfo(family)
-        let members = store.catalog.dicts.filter { $0.familyID == family }
-        let installedRows = store.rows(.hot).filter { store.family(of: $0.id) == family }
-        let second: String, third: String
-        if family == "game" {
-            let entries = store.gameEntries
-            second = L("\(entries.count) 个词库", "\(entries.count) dictionaries", "\(entries.count) 個の辞書")
-                + " · " + DictGroupText.installedCount(installedRows.count)
-            third = DictGroupText.sampleNames(entries.sorted { $0.heat < $1.heat }.map(\.name))
-        } else {
-            let words = installedRows.filter(\.enabled).reduce(0) { $0 + $1.entries }
-            // 一个没装写「7 个分类 · 还没装」，装了才写「已装 N 个 · 约 x 词」（02 对图 12-06）。
-            second = L("\(members.count) 个分类", "\(members.count) categories", "\(members.count) 分類")
-                + " · " + DictGroupText.installedCount(installedRows.count)
-                + (installedRows.isEmpty ? "" : " · " + ExtDictStore.entryText(words))
-            third = L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
-        }
-        return Button {
-            router.keyboardPath.append(AppRouter.ExtDictFamilyPage(family: family))
-        } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(info.name.value).font(.system(size: 17)).foregroundStyle(.primary)
-                        if members.contains(where: { fresh.contains($0.id) }) { NewBadge() }
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 0) {
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color))
+                        .padding(.trailing, 9)
+                    // 一行放得下就一行；放不下先整体缩到 0.8 再试一行（SE 上「有名人・流行」），还不行才折两行
+                    // （英文按空格折，日文「インストール済み」）。不直接用 lineLimit(2) + 缩小：那样中文会先在词中间折（「明星和热 / 梗」）。
+                    ViewThatFits(in: .horizontal) {
+                        titleText(size: 16.5).lineLimit(1)
+                        titleText(size: 13.2).lineLimit(1)
+                        titleText(size: 16.5).lineLimit(2).minimumScaleFactor(0.75)
                     }
-                    Text(second).font(.system(size: 13)).foregroundStyle(.secondary)
-                    Text(third).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.tertiary)
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    subline
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    if tile.isNew { NewBadge() }
+                }
             }
-            .padding(.vertical, 2)
-            .contentShape(Rectangle())
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TileButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(L("专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。",
-                   "Specialist terms. Skip the ones you don't need; installing them can add a few technical words while you type.",
-                   "専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し増えることがあります。"))
-            ExtDictDownloadStatus(idle: deploying
-                ? L("部署中开关先变灰，部署完才能再改。", "Switches are grayed out while installing and come back when it's done.", "インストール中はスイッチを変更できません。終わると戻ります。")
-                : L("「内置」随 App 带着，也会跟着服务器更新；「已下载」是你下的。都能开关，左滑删除；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。",
-                    "Built-in ones come with the app and also update from the server; Downloaded ones are ones you downloaded. You can turn any of them off or swipe left to delete; words from ones that are off don't appear, and deleted built-in ones can be brought back with Restore in their group. New dictionaries download only when you tap Download. Nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.",
-                    "「内蔵」はアプリに付属し、サーバーからも更新されます。「ダウンロード済み」はあなたがダウンロードしたものです。どれもオン・オフでき、左にスワイプで削除できます。オフの辞書の語は候補に出ません。削除した内蔵辞書は元のグループで「戻す」をタップします。新しい辞書は「ダウンロード」をタップしたときだけダウンロードし、何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。"))
+    private func titleText(size: CGFloat) -> some View {
+        Text(title).font(.system(size: size, weight: .semibold)).foregroundStyle(.primary)
+    }
+
+    private var title: String {
+        switch tile.kind {
+        case .installed: return L("已装", "Installed", "インストール済み")
+        case .section(let section): return section.title
         }
     }
 
-    private func onlineDetail(_ item: ExtDictCatalog.Item) -> String {
-        var parts = [ExtDictStore.entryText(item.entries), ExtDictStore.sizeText(item.size)]
-        if item.license == .thuocl { parts.insert("THUOCL", at: 0) }
-        if item.license == .wikidata { parts.insert("Wikidata", at: 0) }
-        if item.license == .osm { parts.insert("OpenStreetMap", at: 0) }
-        if let summary = item.summary { parts.append(summary.value) }
-        return parts.joined(separator: " · ")
+    private var subline: Text {
+        switch tile.kind {
+        case .installed:
+            guard tile.total > 0 else { return Text(L("还没装", "None installed", "未インストール")) }
+            return Text(DictGroupText.enabledCount(tile.installed)).foregroundColor(ExtDictBadge.greenText).fontWeight(.semibold)
+                + Text(" · " + ExtDictStore.entryText(tile.enabledEntries))
+        case .section:
+            return Text(DictGroupText.tileSummary(total: tile.total, installed: tile.installed))
+        }
     }
 
-    private func onlineLicense(_ item: ExtDictCatalog.Item) -> String {
-        switch item.license {
-        case .thuocl: return L("THUOCL 清华大学开放中文词库 · MIT", "THUOCL (Tsinghua University) · MIT", "THUOCL（清華大学）· MIT")
-        case .wiki:
-            return Storefront.isMainlandChina
-                ? L("来自百科词条整理 · CC BY-SA 4.0 · 详情见许可", "From encyclopedia entries · CC BY-SA 4.0 · see license", "百科事典の項目から · CC BY-SA 4.0 · ライセンス参照")
-                : "Wikipedia contributors · fcitx5-pinyin-zhwiki · CC BY-SA 4.0"
-        case .wikidata: return L("名称来自 Wikidata · CC0 1.0", "Names from Wikidata · CC0 1.0", "名称は Wikidata から · CC0 1.0")
-        case .osm: return "© OpenStreetMap contributors · ODbL 1.0"
-        case .gov: return L("名称整理自政府公开目录", "Names compiled from public government catalogs", "政府の公開目録から名称を整理")
-        case .own: return L("飞地输入法整理", "Compiled by Enclave", "Enclave 編集")
+    /// 图标照 SF Symbols：checkmark、book、star、building.2、gamecontroller、briefcase；深色同色。
+    private var icon: String {
+        switch tile.kind {
+        case .installed: return "checkmark"
+        case .section(.common): return "book"
+        case .section(.pop): return "star"
+        case .section(.brand): return "building.2"
+        case .section(.game): return "gamecontroller"
+        case .section(.industry): return "briefcase"
         }
+    }
+
+    private var color: Color {
+        switch tile.kind {
+        case .installed: return Color(hex: 0x34C759)
+        case .section(.common): return Color(hex: 0x5B4BE8)
+        case .section(.pop): return Color(hex: 0xFF5E8A)
+        case .section(.brand): return Color(hex: 0x0A84FF)
+        case .section(.game): return Color(hex: 0x7D5CF0)
+        case .section(.industry): return Color(hex: 0xC2741A)
+        }
+    }
+}
+
+/// 按下去方块变淡一点（plain 样式没有按下的样子）。
+private struct TileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
@@ -603,6 +592,8 @@ struct ExtDictRow: View {
     let disabled: Bool
     /// 自动更新刚换过（绿色「刚更新」，离开热门词库页后去掉）。
     var justUpdated = false
+    /// 首页搜索：名字里搜到的字标紫（DP2 ④）。
+    var query = ""
     let open: () -> Void
     let toggle: (Bool) -> Void
 
@@ -610,7 +601,8 @@ struct ExtDictRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(row.name).font(.system(size: 17)).lineLimit(1)
+                    // 名字不加 minimumScaleFactor：和「内置 / 已下载」标签排在一行时，HStack 先只给名字一半宽，名字会缩到约 14.5（06 iPad 核对）。
+                    DictNameText(name: row.name, query: query).font(.system(size: 17)).lineLimit(1)
                     ExtDictBadge(kind: row.kind)
                     if justUpdated {
                         ExtDictBadge(text: L("刚更新", "Updated", "更新済み"), fill: ExtDictBadge.green.opacity(0.15), color: ExtDictBadge.greenText)
@@ -618,11 +610,13 @@ struct ExtDictRow: View {
                         ExtDictBadge(text: L("有更新", "Update", "更新あり"), fill: AppColor.softFill, color: AppColor.purple)
                     }
                 }
-                Text(row.subtitle).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                // 「（平台 · ）约 x 词 · 版本」：版本日期在最后，SE 上先缩一点再省略（英文「Oct 31 edition」常被截）。
+                Text(row.subtitle).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
+            .accessibilityAddTraits(.isButton)
             Toggle("", isOn: Binding(get: { row.enabled }, set: toggle))
                 .labelsHidden()
                 .disabled(disabled)
@@ -630,6 +624,29 @@ struct ExtDictRow: View {
                 .onTapGesture(perform: open)
         }
         .padding(.vertical, 2)
+        .frame(minHeight: DictRowMetrics.minHeight)
+    }
+}
+
+/// 热门词库页的行最少多高（DP1 ②：行高最少 58，每行最多两行字）。List 自己上下还各留一点，这里只管内容。
+enum DictRowMetrics {
+    static let minHeight: CGFloat = 46
+}
+
+/// 词库名：首页搜索时搜到的字标紫、半粗（DP2 ④）；没在名字里搜到就照常。
+struct DictNameText: View {
+    let name: String
+    var query = ""
+
+    static let highlight = Color(light: 0x5B4BE8, dark: 0xB4A9FF)
+
+    var body: some View { text }
+
+    var text: Text {
+        guard let range = HotDictLayout.highlight(query, in: name) else { return Text(name) }
+        return Text(name[..<range.lowerBound])
+            + Text(name[range]).foregroundColor(Self.highlight).fontWeight(.semibold)
+            + Text(name[range.upperBound...])
     }
 }
 
@@ -673,32 +690,35 @@ struct ExtDictBadge: View {
     }
 }
 
-/// 「在线词库」一行：名称；词条数 · 大小 · 内容；许可。右边按钮。
+/// 没装的一行（DP1 ②）：名称（+「新」）；第二行「约 x 词 · 大小 · 收什么」，一行放不下尾巴省略。右边按钮。
+/// 许可不再每行写，挪到详情；点行（按钮以外）进详情，下载前就看得到来源和许可（05 许可前提 2）。
 struct OnlineRow<Trailing: View>: View {
     let title: String
     /// 服务器上新加的、这页还没看过（DU2 ④）。
     var isNew = false
+    /// 首页搜索：名字里搜到的字标紫。
+    var query = ""
     let detail: String
-    /// 第三行：许可（热门词库页）或收什么（游戏词库页）；工业品页不写。
-    var license: String?
+    var open: (() -> Void)?
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(title).font(.system(size: 17))
+                    DictNameText(name: title, query: query).font(.system(size: 17)).lineLimit(1)
                     if isNew { NewBadge() }
                 }
-                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
-                if let license {
-                    Text(license).font(.system(size: 12)).foregroundStyle(.secondary)
-                }
+                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { open?() }
+            .accessibilityAddTraits(open == nil ? [] : .isButton)
             trailing
         }
         .padding(.vertical, 2)
+        .frame(minHeight: DictRowMetrics.minHeight)
     }
 }
 
@@ -846,9 +866,19 @@ struct ExtDictDetailView: View {
     @ObservedObject private var auto = DictAutoUpdate.shared
     @ObservedObject private var deployer = RimeDeployer.shared
 
-    private var installed: ExtDict.Installed? { store.installed.first { $0.id == id } }
+    /// 在这页（或列表里）刚下完、还在等部署的，照没装的样子显示，最下面写「部署中」；部署完才换成装着的样子（DP1 ②），
+    /// 不然开关先绿一下再变灰几秒，看不出为什么点不了。
+    private var installed: ExtDict.Installed? { store.showsInstalled(id) ? store.installed.first { $0.id == id } : nil }
     private var builtin: ExtDict.Builtin? {
         installed == nil ? ExtDict.availableBuiltins.first { $0.id == id && !store.removedBuiltins.contains($0.id) } : nil
+    }
+    /// 删掉的内置：详情照样写来源和许可，最下面「恢复」（DP1 ②）。
+    private var removedBuiltin: ExtDict.Builtin? {
+        installed == nil && store.removedBuiltins.contains(id) ? ExtDict.availableBuiltins.first { $0.id == id } : nil
+    }
+    /// 没装的在线词库：没装的也能点进详情，看收什么、来源和许可，最下面「下载」（DP1 ②，05 许可前提 1、2）。
+    private var online: ExtDictCatalog.Item? {
+        installed == nil && builtin == nil && removedBuiltin == nil ? store.catalogItem(id) : nil
     }
     private var deploying: Bool { deployer.state == .deploying }
     /// 导入的词库可以改名（导入的词库页脚注「点一行看详情、改名或删除」）。
@@ -870,17 +900,7 @@ struct ExtDictDetailView: View {
                            isOn: Binding(get: { !store.off.contains(id) }, set: { store.setEnabled(id, $0) }))
                         .disabled(deploying)
                 }
-                Section(L("来源和许可", "Source and license", "出典とライセンス")) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(attribution).font(.system(size: 15)).foregroundStyle(.secondary)
-                        if let url = licenseURL {
-                            Link(destination: url) {
-                                Text(L("查看许可 ›", "View license ›", "ライセンスを見る ›")).font(.system(size: 15))
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+                licenseSection
                 Section {
                     Button(role: .destructive) {
                         store.remove(id)
@@ -891,6 +911,29 @@ struct ExtDictDetailView: View {
                     .disabled(deploying)
                 } footer: {
                     Text(deleteNote)
+                }
+            } else if let pack = removedBuiltin {
+                Section {} header: { removedCard(pack).dashFormCard() }
+                licenseSection
+                Section {
+                    Button { store.restore(id) } label: {
+                        Text(L("恢复这个词库", "Restore this dictionary", "この辞書を戻す")).frame(maxWidth: .infinity)
+                    }
+                    .disabled(deploying)
+                } footer: {
+                    Text(L("内置词库删掉后可以恢复，恢复后要重新部署，\(RimeDeployer.durationText)。",
+                           "Built-in dictionaries can be restored after you delete them. Restoring reinstalls the dictionary (\(RimeDeployer.durationText)).",
+                           "内蔵辞書は削除しても戻せます。戻すと再インストールします（\(RimeDeployer.durationText)）。"))
+                }
+            } else if let item = online {
+                Section {} header: { onlineCard(item).dashFormCard() }
+                licenseSection
+                Section {
+                    downloadRow(item)
+                } footer: {
+                    ExtDictDownloadStatus(idle: L("词库只在你点「下载」时下载，不上传任何内容。",
+                                                  "Dictionaries download only when you tap Download, and nothing is uploaded.",
+                                                  "辞書は「ダウンロード」をタップしたときだけダウンロードし、何もアップロードしません。"))
                 }
             }
         }
@@ -903,7 +946,77 @@ struct ExtDictDetailView: View {
 
     private var title: String {
         if let installed { return store.displayName(installed) }
-        return builtin?.name ?? ""
+        return builtin?.name ?? removedBuiltin?.name ?? online?.displayName ?? ""
+    }
+
+    /// 来源和许可（EX5、EX8）：来源名、署名、许可名；CC BY-SA、ODbL 的写「本词库也按…发布」和改动说明（05 许可前提 1）。
+    private var licenseSection: some View {
+        Section(L("来源和许可", "Source and license", "出典とライセンス")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(attribution).font(.system(size: 15)).foregroundStyle(.secondary)
+                if let url = licenseURL {
+                    Link(destination: url) {
+                        Text(L("查看许可 ›", "View license ›", "ライセンスを見る ›")).font(.system(size: 15))
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// 没装的：词数、大小；收什么、版本日期。
+    private func onlineCard(_ item: ExtDictCatalog.Item) -> some View {
+        DashCard {
+            DashBigNumber(value: ExtDictStore.countText(item.entries),
+                          unit: L("词 · ", "words · ", "語 · ") + ExtDictStore.sizeText(item.size))
+            let summary = item.familyID == "gongye" ? nil : item.summary?.value
+            let version = item.version.isEmpty ? nil : ExtDictStore.versionText(item.version)
+            // 刚下完、等部署的这时也是这张卡片（下面一行写「部署中」），不写「还没下载」。
+            let state = store.settling.contains(item.id) ? L("已下载，正在部署", "Downloaded, installing", "ダウンロード済み、インストール中")
+                                                          : L("还没下载", "Not downloaded", "未ダウンロード")
+            Text(([summary, version].compactMap { $0 } + [state])
+                    .joined(separator: L("。", ". ", "。")) + L("。", ".", "。"))
+                .font(.system(size: 14)).foregroundStyle(.secondary)
+        }
+    }
+
+    private func removedCard(_ pack: ExtDict.Builtin) -> some View {
+        DashCard {
+            DashBigNumber(value: ExtDictStore.countText(store.builtinCopies[pack.id]?.entries ?? 0),
+                          unit: L("词 · 内置", "words · Built in", "語 · 内蔵"))
+            Text(pack.blurb + L("已删掉，点下面「恢复」加回来。", " Deleted; tap Restore below to add it back.", "削除済みです。下の「戻す」で戻せます。"))
+                .font(.system(size: 14)).foregroundStyle(.secondary)
+        }
+    }
+
+    /// 最下面「下载」：下载中进度圈（点了取消）、部署中、排队中、暂时无法下载照列表里的按钮。下好部署完这页换成装着的样子。
+    @ViewBuilder
+    private func downloadRow(_ item: ExtDictCatalog.Item) -> some View {
+        if let progress = store.downloads[item.id] {
+            HStack(spacing: 4) {
+                Text(L("正在下载…", "Downloading…", "ダウンロード中…")).foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                DownloadRing(fraction: Double(progress.received) / Double(max(progress.expected, 1))) { store.cancelDownload(item.id) }
+            }
+        } else if store.settling.contains(item.id) || store.isDownloaded(item.id) {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(L("部署中", "Installing", "インストール中")).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        } else if store.isQueued(item.id) {
+            Text(L("排队中", "Queued", "待機中")).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+        } else if ExtDictCatalog.downloadURL(item) == nil {
+            // 不写「准备中 / Coming soon」：审核指南 2.3.1 不让写还没有的功能（05 上架风险报告低 4）。
+            Text(L("暂时无法下载", "Unavailable", "現在ダウンロード不可")).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+        } else {
+            Button { if router.allowsDictNetwork() { store.download(item) } } label: {
+                Text(L("下载（\(ExtDictStore.sizeText(item.size))）", "Download (\(ExtDictStore.sizeText(item.size)))", "ダウンロード（\(ExtDictStore.sizeText(item.size))）"))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(DictNameText.highlight)
+                    .frame(maxWidth: .infinity)
+            }
+        }
     }
 
     private var summaryCard: some View {
@@ -953,7 +1066,7 @@ struct ExtDictDetailView: View {
         return text
     }
 
-    private var license: ExtDict.License? { installed?.license ?? builtin?.license }
+    private var license: ExtDict.License? { installed?.license ?? builtin?.license ?? removedBuiltin?.license ?? online?.license }
 
     private var attribution: String {
         if let installed, installed.kind == .imported {
@@ -966,6 +1079,10 @@ struct ExtDictDetailView: View {
         case .osm: return ExtDictAttribution.osm
         case .gov: return ExtDictAttribution.gov(id: id)
         default:
+            // 自己整理的（own）：游戏的写「不含游戏 logo 或图片」；网红打卡、流行语这些不是游戏，不写这半句。
+            guard store.section(of: id) == .game else {
+                return L("飞地输入法自己整理。", "Compiled by Enclave.", "Enclave が編集。")
+            }
             return L("飞地输入法整理，只收录名称文字，不含游戏 logo 或图片。", "Compiled by Enclave. Names only; no game logos or images.", "Enclave が編集。名前の文字だけで、ゲームのロゴや画像は含みません。")
         }
     }
@@ -989,7 +1106,7 @@ struct ExtDictDetailView: View {
         case .imported:
             return L("删除后要重新部署，\(d)。要再用得重新导入文件。", "Deleting reinstalls the dictionary (\(d)). To use it again, import the file again.", "削除すると再インストールします（\(d)）。再び使うにはファイルを読み込み直してください。")
         default:
-            return L("删除后要重新部署，\(d)。删掉的内置词库会出现在「热门词库」的「可以下载」里，点「恢复」就能加回来。", "Deleting reinstalls the dictionary (\(d)). Deleted built-in dictionaries appear under Available to download in Popular dictionaries; tap Restore to add them back.", "削除すると再インストールします（\(d)）。削除した内蔵辞書は「人気の辞書」の「ダウンロードできる辞書」に表示され、「戻す」で戻せます。")
+            return L("删除后要重新部署，\(d)。删掉的内置词库回到「热门词库」里原来的分类，点「恢复」就能加回来。", "Deleting reinstalls the dictionary (\(d)). Deleted built-in dictionaries go back to their category in Popular dictionaries; tap Restore to add them back.", "削除すると再インストールします（\(d)）。削除した内蔵辞書は「人気の辞書」の元の分類に戻り、「戻す」で戻せます。")
         }
     }
 }
@@ -1039,11 +1156,11 @@ enum ExtDictAttribution {
 
     static var wiki: String {
         Storefront.isMainlandChina
-            ? L("词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。",
-                "Entries by encyclopedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.",
-                "百科事典の寄稿者による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。")
-            : L("词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。",
-                "Entries by Wikipedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.",
-                "ウィキペディアの寄稿者（Wikipedia contributors）による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。")
+            ? L("词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，按 CC BY-SA 4.0 使用，本词库也按 CC BY-SA 4.0 发布。飞地输入法转换为 Rime 格式并做了筛选。",
+                "Entries by encyclopedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki), used under CC BY-SA 4.0; this dictionary is also released under CC BY-SA 4.0. Converted to Rime format and filtered by Enclave.",
+                "百科事典の寄稿者による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめたもので、CC BY-SA 4.0 のもとで使用し、この辞書も CC BY-SA 4.0 で公開しています。Enclave が Rime 形式に変換して絞り込みました。")
+            : L("词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，按 CC BY-SA 4.0 使用，本词库也按 CC BY-SA 4.0 发布。飞地输入法转换为 Rime 格式并做了筛选。",
+                "Entries by Wikipedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki), used under CC BY-SA 4.0; this dictionary is also released under CC BY-SA 4.0. Converted to Rime format and filtered by Enclave.",
+                "ウィキペディアの寄稿者（Wikipedia contributors）による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめたもので、CC BY-SA 4.0 のもとで使用し、この辞書も CC BY-SA 4.0 で公開しています。Enclave が Rime 形式に変換して絞り込みました。")
     }
 }

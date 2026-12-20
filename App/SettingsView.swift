@@ -877,21 +877,29 @@ struct KeyboardTab: View {
                     .padReadableKeepingState(router.wideLayout, list: page != .fuzzy)
                 }
                 .navigationDestination(for: AppRouter.ExtDictGroupPage.self) { group in
-                    Group {
-                        switch group {
-                        case .hot: HotDictsView()
-                        case .imported: ImportedDictsView()
-                        }
+                    switch group {
+                    // 热门词库自己限宽：顶上的搜索框停住不动，和游戏词库页一样（DP1）。
+                    case .hot: HotDictsView()
+                    case .imported: ImportedDictsView().padReadableKeepingState(router.wideLayout)
                     }
-                    .padReadableKeepingState(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
                     if page.family == "game" {
                         // 游戏词库自己限宽：分类一排在 iPad 上可以比列表宽（iPad 交接说明第 103 条）。
                         GameDictsView()
                     } else {
-                        FamilyDictsView(family: page.family).padReadableKeepingState(router.wideLayout)
+                        // 工业品不再是单独一页，在「行业」页里单独一组（DP2 ③）。
+                        ExtDictCategoryView(section: .industry).padReadableKeepingState(router.wideLayout)
                     }
+                }
+                .navigationDestination(for: AppRouter.ExtDictCategoryPage.self) { page in
+                    Group {
+                        switch page {
+                        case .installed: ExtDictInstalledView()
+                        case .section(let section): ExtDictCategoryView(section: section)
+                        }
+                    }
+                    .padReadableKeepingState(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
                     ExtDictDetailView(id: page.id).padReadableKeepingState(router.wideLayout)
