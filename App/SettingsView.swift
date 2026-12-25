@@ -1153,6 +1153,14 @@ struct KeyboardSettingsView: View {
                         Text(L("手机静音时不响", "Silent when the iPhone is muted", "消音モードでは鳴りません")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                Toggle(isOn: $store.settings.keyPopup) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("按键气泡", "Key pop-ups", "キーポップアップ"))
+                        Text(L("关闭后，按下字符键时只变色", "When off, character keys only change color when pressed",
+                               "オフにすると、文字キーを押したときは色だけが変わります"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 // #19 测试：键盘底色用系统毛玻璃。真机在 Chrome 里切回时看有没有系统按键残影，有的话关掉。
                 Toggle(isOn: $store.settings.keyboardGlass) {
                     VStack(alignment: .leading, spacing: 2) {
