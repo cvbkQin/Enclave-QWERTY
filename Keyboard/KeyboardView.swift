@@ -120,7 +120,7 @@ struct KeyboardView: View {
                 // 单独看 keyPresses（PressedKeysZ），按下松开不让整个键盘重画。
                 .modifier(PressedKeysZ(presses: model.keyPresses,
                                        base: model.cross != nil || model.enterCross != nil || model.alternates != nil || model.layoutMenu != nil || model.clipMenu != nil ? 4 : 0,
-                                       raises: !model.nineGrid && model.candidateMenu == nil && !model.askHoldShowing && !model.pinyinPopoverOpen))
+                                       raises: model.keyPopupPolicy.showsPopups && model.candidateMenu == nil && !model.askHoldShowing && !model.pinyinPopoverOpen))
         }
         // 横屏第一行离键盘上边 7（LN1、LN2）。左右不再另外留：系统横屏给键盘的宽已经让开了地球、话筒那两块。
         .padding(.top, KeyboardMetrics.boardTop)

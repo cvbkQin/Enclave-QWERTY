@@ -84,9 +84,8 @@ struct KeysView: View {
                                 .frame(width: rect.width, height: rect.height)
                                 .offset(x: rect.minX, y: rect.minY)
                         }
-                        // 字符键按下时的放大气泡（九宫格和系统一样不显示；弹出长按备选、「，。」键往上划出十字时也不显示）。
-                        // iPad 全宽键盘也和原生一样不显示，按下的键变灰。
-                        if !model.nineGrid && model.pad == nil {
+                        // 弹出长按备选、「，。」键往上划出十字时，收起那颗键的放大气泡。
+                        if context.popupPolicy.showsPopups {
                             KeyPopupLayer(presses: model.keyPresses, keys: layout.keys, hiddenKey: model.alternates?.key.id ?? model.cross?.key.id,
                                           uppercase: model.shift != .off, containerWidth: geo.size.width)
                                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -206,6 +205,7 @@ struct KeyCapContext: Equatable {
     var layer: KeyboardModel.KeyLayer
     var composing: Bool
     var nineGrid: Bool
+    var popupPolicy: KeyPopupPolicy
     var showsNineKey: Bool
     var chineseMode: Bool
     var digitsMore: Bool
@@ -225,8 +225,13 @@ struct KeyCapContext: Equatable {
 }
 
 extension KeyboardModel {
+    var keyPopupPolicy: KeyPopupPolicy {
+        KeyPopupPolicy(enabled: settings.keyPopup, nineGrid: nineGrid, fullWidthPad: pad != nil)
+    }
+
     var keyCapContext: KeyCapContext {
-        KeyCapContext(shift: shift, layer: layer, composing: isComposing, nineGrid: nineGrid, showsNineKey: showsNineKey,
+        KeyCapContext(shift: shift, layer: layer, composing: isComposing, nineGrid: nineGrid,
+                      popupPolicy: keyPopupPolicy, showsNineKey: showsNineKey,
                       chineseMode: chineseMode, digitsMore: digitsMore, trackpadActive: trackpadActive,
                       spaceTitle: spaceTitle, returnLook: returnLook, hintScheme: keyHintScheme, hintPhase: keyHintPhase,
                       hintWeak: keyHintPhase == .all ? [] : doublePinyinWeakUnits, padMiddle: padMiddleShown,
@@ -324,13 +329,14 @@ struct KeyCapView: View, Equatable {
             return look.solid ? Brand.purple.opacity(pressed ? 0.75 : 1) : Brand.returnSoftFill.opacity(pressed ? 0.7 : 1)
         }
         if middleOpen { return Brand.toggleOpenFill.opacity(pressed ? 0.7 : 1) }
-        let showsPopup = key.kind.typesCharacter && !context.nineGrid && KeyboardMetrics.pad == nil
         // iPad 全宽键盘的功能键是灰底（PK1），按下和 ⇧ 打开时变白，和原生一样。
         if KeyboardMetrics.pad != nil, key.kind.isPadFunction {
             let lit = pressed || (key.kind == .shift && context.shift != .off)
             return lit ? KeyStyle.charKey : KeyStyle.padFunctionKey
         }
-        if pressed && !showsPopup { return KeyStyle.pressedKey }
+        if context.popupPolicy.highlightsKey(pressed: pressed, typesCharacter: key.kind.typesCharacter) {
+            return KeyStyle.pressedKey
+        }
         // 「跟着按键变」拼不上的键：键底往键盘底色压一点（SP7 约 30%）。
         return dimmed ? KeyStyle.charKey.opacity(0.7) : KeyStyle.charKey
     }
