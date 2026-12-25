@@ -204,6 +204,9 @@ final class KeyboardModel: ObservableObject {
     @Published var digitsMore = false
     @Published var shift: ShiftState = .off
     @Published var chineseMode = true
+    /// 工具栏旧点按的失效标记，以及用户从九宫格按「中/英」切到英文的次数。
+    var quickEntryGeneration: UInt = 0
+    var nineToEnglishSwitches: UInt = 0
     /// 英文补全：点补全词时先删掉光标前这么多个字母（正在打的半个词）；联想下一个词时为 0。
     var predictionReplaces = 0
     /// 上次弹出时用的「主要语言」，用来判断设置是不是刚改过。

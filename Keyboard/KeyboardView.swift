@@ -5,8 +5,12 @@ import SwiftUI
 /// 展开抽屉时 AI 栏上面是回答卡和识意框一整块，左边一颗替换 / 插入键（MG2）；风格键在展开时换掉识意框，收着时往上浮起一行。
 struct KeyboardView: View {
     @ObservedObject var model: KeyboardModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lastNineToEnglishSwitch: UInt?
 
     private var inset: CGFloat { KeyboardMetrics.sidePadding + KeyboardMetrics.keyInsetX }
+    private static let candidateActionWidth: CGFloat = 54
+    private var quickEntryTrailing: CGFloat { inset + UndoRedoPair.width + QuickPanelEntry.gap }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -68,9 +72,10 @@ struct KeyboardView: View {
                 .zIndex(1.5)
             }
             if !split && !padNine {
+                let entry = model.quickPanelEntry
                 ZStack {
                     // 候选栏一直留着、不打字时藏起来：放在 if 里的话每打完一个词它就被拆掉，下一个字母再整个重建（连同里面的滚动视图）。
-                    candidateBar
+                    candidateBar(reservingEntry: entry != nil && model.showsPredictions)
                         .opacity(showsCandidateBar ? 1 : 0)
                         .allowsHitTesting(showsCandidateBar)
                         .accessibilityHidden(!showsCandidateBar)
@@ -78,11 +83,25 @@ struct KeyboardView: View {
                         if model.target == .card {
                             CardEditHint(model: model, inset: inset)
                         } else {
-                            AIBar(model: model, inset: inset)
+                            AIBar(model: model, inset: inset, reservingEntry: entry != nil)
                         }
                     }
                 }
                 .frame(height: KeyboardMetrics.topRow)
+                // 工具栏和联想栏共用同一个按钮，横滑和联想切换都不移动它。
+                .overlay(alignment: .trailing) {
+                    if let entry {
+                        QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(
+                            lastSwitch: lastNineToEnglishSwitch, currentSwitch: model.nineToEnglishSwitches,
+                            reduceMotion: reduceMotion
+                        )) {
+                            model.tapQuickPanelEntry(entry)
+                        }
+                        .id(entry.generation)
+                        .padding(.trailing, quickEntryTrailing)
+                        .transition(.identity)
+                    }
+                }
                 // 长按候选的小气泡朝下，盖在按键上（键盘画不到候选栏上面）。
                 .overlay(alignment: .topLeading) {
                     if let menu = model.candidateMenu {
@@ -198,6 +217,13 @@ struct KeyboardView: View {
             }
         }
         .coordinateSpace(name: "keyboard")
+        // 挂在键盘根视图上，横屏九宫格没有顶栏也能记住切换。只让按钮图案淡入，触摸区立即就位。
+        .onAppear { lastNineToEnglishSwitch = model.nineToEnglishSwitches }
+        .onChange(of: model.nineToEnglishSwitches) { value in
+            withAnimation(reduceMotion ? nil : .easeOut(duration: QuickPanelEntry.fadeDuration)) {
+                lastNineToEnglishSwitch = value
+            }
+        }
         // 识意框的长按菜单（bug #73，AF1）：盖在整个键盘最上面。
         .overlayPreferenceValue(AskMenuSourceKey.self) { source in askMenu(source) }
         .onPreferenceChange(PinFrameKey.self) { frames in
@@ -302,7 +328,7 @@ struct KeyboardView: View {
     }
 
     /// 打拼音时的候选栏，右边的箭头展开整页候选；显示联想时箭头换成关闭。
-    private var candidateBar: some View {
+    private func candidateBar(reservingEntry: Bool) -> some View {
         let predicting = !model.isComposing
         return HStack(spacing: 0) {
             // 全键盘拼音在侧边（F12）：最左边一颗拼音键显示现在的切法，点开选切法 / 纠正读法。
@@ -327,6 +353,9 @@ struct KeyboardView: View {
                     candidateUndoBar(undo)
                 }
             }
+            .padding(.trailing, reservingEntry ? QuickPanelEntry.predictionPadding(
+                inset: inset, undoWidth: UndoRedoPair.width, closeWidth: Self.candidateActionWidth
+            ) : 0)
             Divider().frame(height: 22)
             Button {
                 if predicting {
@@ -343,7 +372,7 @@ struct KeyboardView: View {
                     .font(.system(size: predicting ? 15 : 17, weight: predicting ? .medium : .regular))
                     .foregroundStyle(predicting ? Color.secondary : Color.primary)
                     // 放宽到 54pt，靠右边缘也好按。
-                    .frame(width: 54)
+                    .frame(width: Self.candidateActionWidth)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
@@ -404,6 +433,7 @@ struct CardEditHint: View {
 struct AIBar: View {
     @ObservedObject var model: KeyboardModel
     var inset: CGFloat
+    var reservingEntry = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -442,12 +472,39 @@ struct AIBar: View {
             }
             .frame(height: KeyboardMetrics.topRow)
             UndoRedoPair(model: model)
+                .padding(.leading, reservingEntry ? QuickPanelEntry.reservedWidth : 0)
         }
         .padding(.horizontal, inset)
     }
 }
 
 // MARK: - AI 栏的按钮
+
+private struct QuickPanelButton: View {
+    let entry: QuickPanelEntry
+    let fading: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                Text("常用语").fixedSize().frame(height: 13.6)
+                Text("剪贴板").fixedSize().frame(height: 13.6)
+            }
+            .font(.system(size: KeyboardMetrics.landscape ? 11.5 : 12, weight: .medium))
+            .foregroundStyle(entry.expanded ? Brand.toggleOpenIcon : Color.primary)
+            .frame(width: QuickPanelEntry.width, height: KeyboardMetrics.chipHeight)
+            .background(Capsule().fill(entry.expanded ? Brand.toggleOpenFill : KeyStyle.charKey))
+            .overlay(Capsule().strokeBorder(Brand.toggleOpenStroke, lineWidth: entry.expanded ? 1.5 : 0))
+            .opacity(fading ? 0 : 1)
+            .frame(height: KeyboardMetrics.topRow)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(KeyPressStyle())
+        .accessibilityLabel(L("常用语和剪贴板", "Phrases and clipboard", "定型文とクリップボード"))
+        .accessibilityAddTraits(entry.expanded ? .isSelected : [])
+    }
+}
 
 /// 展开/收起 AI 面板（回答卡和识意框一整块 + 替换 / 插入），AI 栏最左边 44×34 的面板图标胶囊（方案 B）。
 /// 收起时有没看过的新结果：图标变紫、右上角紫点；展开时浅紫底紫描边，和选择器打开时一样。

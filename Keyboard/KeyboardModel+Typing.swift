@@ -48,6 +48,11 @@ extension KeyboardModel {
         }
         // 能按到键的就是看得见的那个页面：结果交给它（见 bindEngine）。
         bindEngine()
+        // pending 不发布变化。首键刚交给后台时就撤掉入口，不等第一批候选回来。
+        if composition.isEmpty, queued.pending == 0, quickPanelEntry != nil {
+            quickEntryGeneration &+= 1
+            objectWillChange.send()
+        }
         queued.inputLater(key, since: keyEventTime)
         keyEventTime = nil
     }
@@ -57,10 +62,13 @@ extension KeyboardModel {
         let queued = QueuedEngine.shared
         let results = wait ? queued.drain() : queued.takeResults()
         guard !results.isEmpty else { return }
+        // 直接出了字或按键被忽略时，拼写可能从头到尾都是空的，也要恢复入口。
+        let wasEmpty = composition.isEmpty
         for result in results {
             if let text = result.commit { commit(outputText(text)) }
         }
         syncEngine()
+        if wasEmpty, !isComposing, quickPanelEntry != nil { objectWillChange.send() }
         // 下一轮主循环时界面已经按新候选画完，这时记耗时。
         DispatchQueue.main.async {
             let shown = CACurrentMediaTime()
@@ -504,7 +512,9 @@ extension KeyboardModel {
         case .delete: deleteKey()
         case .space: spaceKey()
         case .returnKey: returnKey()
-        case .toggleChinese: toggleChinese()
+        case .toggleChinese:
+            if nineGrid { nineToEnglishSwitches &+= 1 }
+            toggleChinese()
         // 打字时左列 123 / #@¥ 还在：先把拼音原样上屏（同「确认」），再切过去。
         // 全键盘打了 v 再切到 123 页：留着拼写，接着打的数字出大写金额（见 QuickInput）。
         case .layer(let layer):
@@ -806,7 +816,7 @@ extension KeyboardModel {
         if keysPanel == .kaomoji { RecentKaomoji.add(text) }
     }
 
-    /// 「常用 / 剪贴板」左栏里点了一条常用语：上屏，回到九宫格。
+    /// 「常用 / 剪贴板」左栏里点了一条常用语：上屏，回到原按键页。
     func pickQuickWord(_ text: String) {
         typeSymbol(text)
         closePanel()
@@ -1712,6 +1722,7 @@ extension KeyboardModel {
     /// 英文状态下：正在打一个词时给补全；刚打完一个词加空格时给它后面常跟的词。
     func updateEnglishSuggestions() {
         guard !chineseMode, target == .host, layer == .letters, Predictor.englishEnabled,
+              keysPanel != .quickWords || quickPanelEntry == nil,
               hostKeyboardType != .URL, hostKeyboardType != .emailAddress else {
             predictionReplaces = 0
             dismissPredictions()
