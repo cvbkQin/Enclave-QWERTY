@@ -131,6 +131,29 @@ extension KeyboardModel {
         ClipboardHistory.panelLeftAt = Date()
     }
 
+    /// 九宫格的 123 和数字输入框的专用数字键盘都是 digits。全键盘的数字、符号页则沿用工具栏。
+    var quickPanelEntry: QuickPanelEntry? {
+        guard keysPanel == nil || keysPanel == .quickWords, !landscapeSplit else { return nil }
+        return QuickPanelEntry(phone: UIDevice.current.userInterfaceIdiom == .phone,
+                               fullKeyboard: !nineGrid && layer != .digits, composing: isComposing,
+                               candidatesExpanded: candidatesExpanded, editingCard: target == .card,
+                               expanded: keysPanel == .quickWords, generation: quickEntryGeneration)
+    }
+
+    /// 抬手再核对，不能走九宫格 perform(.quickWords) 会先把拼音原样上屏的路径。
+    func tapQuickPanelEntry(_ entry: QuickPanelEntry) {
+        guard let action = entry.action(current: quickPanelEntry, keyDown: !pressedKeys.isEmpty) else { return }
+        dismissPredictions()
+        predictionReplaces = 0
+        switch action {
+        case .open:
+            openQuickPanel()
+        case .close:
+            clipMenu = nil
+            closePanel()
+        }
+    }
+
     /// 打开「常用 / 剪贴板」（对齐清单第 62 条）：左常用语、右剪贴板，比例照上次。
     func openQuickPanel() {
         loadQuickWords()
