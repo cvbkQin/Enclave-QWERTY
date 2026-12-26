@@ -43,7 +43,13 @@ enum SharedStorage {
     }
 }
 struct DoublePinyin {
-    init?(versionString: String) { return nil }
+    static var onBuild: (() -> Void)?
+    init?(versionString: String) {
+        let hook = Self.onBuild
+        Self.onBuild = nil
+        hook?()
+        return nil
+    }
     func encode(pinyin: String) -> String? { fatalError("full pinyin fixture") }
 }
 
@@ -60,13 +66,14 @@ final class DispatchQueue {
 }
 struct Fixture {
     struct Entry { var userInput: String; var documentText: String }
-    let entries = [Entry(userInput: "虚拟甲", documentText: "虚拟甲"),
+    var entries = [Entry(userInput: "虚拟甲", documentText: "虚拟甲"),
                    Entry(userInput: "abc", documentText: "示例替换")]
 }
 final class LexiconProvider {
+    var fixture = Fixture()
     var callback: ((Fixture) -> Void)?
     func requestSupplementaryLexicon(_ completion: @escaping (Fixture) -> Void) { callback = completion }
-    func returnNow() { callback?(Fixture()); callback = nil }
+    func returnNow() { callback?(fixture); callback = nil }
 }
 '''
 
@@ -222,6 +229,9 @@ struct Regression {
                 expect(!transientExtra && output.isSubset(of: expected), "\(label)/\(table)/revoked")
             }
             let active = Set(wanted(tables[0]).map { String($0.prefix { $0 != "\t" }) })
+            DispatchQueue.main.drain()
+            DispatchQueue.rime.drain()
+            expect(keyboard.commonWordTexts == active, label + "/live/candidates")
             // A new keyboard and engine share only the synthetic persisted state.
             QueuedEngine.shared = QueuedEngine()
             let reopened = KeyboardModel()
@@ -231,6 +241,54 @@ struct Regression {
             for table in tables {
                 expect(rows(MemoryPath.files[table] ?? "") == wanted(table), "\(label)/restart/\(table)")
             }
+        }
+    }
+
+    @MainActor
+    static func delayedGrantChecks() {
+        let tables = ["enclave_phrase.txt", "enclave_phrase_t9.txt", "enclave_phrase_t9_pinyin.txt"]
+        for label in ["off-on", "during-build", "fresh-source", "same-system-text"] {
+            let app = prepare(both)
+            let keyboard = KeyboardModel()
+            let sharedText = label == "same-system-text"
+            if sharedText {
+                keyboard.controller?.fixture.entries[1].documentText = "虚拟甲"
+            }
+            keyboard.refreshCommonWords()
+            keyboard.finish(holdRime: true)
+            precondition(DispatchQueue.rime.jobs.count == 1 && MemoryPath.files.isEmpty)
+            if label == "during-build" {
+                // Change the grant after the queue has started, before the first file comparison.
+                DoublePinyin.onBuild = { app.usesContacts = false }
+            } else {
+                app.usesContacts = false
+                if !sharedText { app.usesContacts = true }
+                if label == "fresh-source" {
+                    let refreshed = CommonWord(text: "虚拟乙", pinyin: "xu ni yi", source: .contact)
+                    let names = CommonWordStore.LexiconSources(contacts: CommonWordStore.lexiconSources.contacts)
+                    _ = CommonWordStore.commitLexicon([refreshed], requested: names)
+                }
+            }
+            DispatchQueue.rime.drain()
+            DispatchQueue.main.drain()
+            DispatchQueue.rime.drain()
+            precondition(DoublePinyin.onBuild == nil)
+            for table in tables {
+                let t9 = table == "enclave_phrase_t9.txt"
+                let old = "虚拟甲\t" + (t9 ? "9864542" : "xunijia")
+                let other = (sharedText ? "虚拟甲" : "示例替换") + (t9 ? "\t222" : "\tabc")
+                let contents = MemoryPath.files[table] ?? ""
+                expect(!MemoryPath.writes.contains { $0.0 == table && $0.1.contains(old) }, "\(label)/\(table)/no-stale")
+                expect(contents.contains(other) && (contents.contains("虚拟乙") == (label == "fresh-source")),
+                       "\(label)/\(table)/other-grant")
+            }
+            expect(!keyboard.commonWordTexts.contains("虚拟甲") || sharedText, label + "/no-old-candidate")
+            // The same keyboard can see the very same spelling from a newly authorized request.
+            app.usesContacts = true
+            keyboard.refreshCommonWords()
+            keyboard.finish()
+            expect(tables.allSatisfy { MemoryPath.files[$0]?.contains("虚拟甲\t") == true }
+                   && keyboard.commonWordTexts.contains("虚拟甲"), label + "/reauthorized")
         }
     }
 
@@ -321,6 +379,7 @@ struct Regression {
         verify("legacy mixed snapshot after restart", [.textReplacement])
         print("F03 original \(total - failed)/\(total) passed")
         phraseChecks()
+        delayedGrantChecks()
         print("F03 \(total - failed)/\(total) passed, \(failed) failed")
         if failed != 0 { exit(1) }
     }

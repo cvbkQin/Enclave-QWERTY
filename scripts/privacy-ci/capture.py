@@ -134,6 +134,40 @@ run(cases + r'''
             check("panel/" + event, m, board.reads == expectedReads
                   && (auto ? ClipboardHistory.saved == [board.value!] : suppressed(m) && ClipboardHistory.lastChangeCount == nil))
         }
+        for event in ["denied", "digits", "already-handled"] {
+            ClipboardHistory.autoSaveActive = true
+            let (m, board) = fresh()
+            m.showKeyboard()
+            if event == "denied" { board.value = nil }
+            if event == "digits" { board.value = "０００００１" }
+            board.onRead = {
+                if event == "already-handled" { ClipboardHistory.lastChangeCount = 1 }
+                else { ClipboardHistory.autoSaveActive = false }
+            }
+            await board.finish()
+            check("auto/stale-" + event, m, board.reads == 1 && suppressed(m) && !m.clipboardSensitive && m.notices.isEmpty)
+        }
+        for newAuto in [true, false] {
+            ClipboardHistory.autoSaveActive = true
+            ClipboardHistory.autoSaveConsentAt = Date(timeIntervalSince1970: 1)
+            let (m, board) = fresh()
+            m.showKeyboard()
+            let old = board.callbacks.removeFirst()
+            ClipboardHistory.autoSaveActive = false
+            if newAuto {
+                ClipboardHistory.autoSaveConsentAt = Date(timeIntervalSince1970: 2)
+                ClipboardHistory.autoSaveActive = true
+                m.autoSaveClipboard()
+            } else {
+                _ = m.clipboardColumnShown()
+                await nextTurn()
+            }
+            old(.failure(UIPasteboard.Failure.unknown))
+            await nextTurn()
+            await board.finish()
+            check(newAuto ? "auto/reconsent" : "auto/to-panel", m,
+                  !m.clipboardSensitive && board.reads == 1 && ClipboardHistory.saved == [board.value!])
+        }
     }
     static func main() async {
         for auto in [true, false] {
