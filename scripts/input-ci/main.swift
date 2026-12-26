@@ -59,6 +59,16 @@ func deploy() throws {
     let file = "shared/enclave.dict.yaml"
     try save(file, ExtDictFormat.patchImportTables(read(file), tables: names))
   }
+  #if !REFERENCE
+  // T142：先在同一进程部署 11 份内置词库，模拟第一轮期间模型到达，再走生产的暂存与替换。
+  let live = RimeBuild(shared: shared, user: user)
+  let followUp = t9 && input.grammar && input.ext.count == 11
+  if followUp {
+    precondition(enclave_rime_deploy(shared.path, user.path, root.path))
+    precondition(live.valid(grammar: false, language: Patches.language))
+    try live.seedTables()
+  }
+  #endif
   for schema in ["enclave", "enclave_t9"] {
     let file = "shared/" + schema + ".schema.yaml"
     var text = try read(file)
@@ -67,14 +77,23 @@ func deploy() throws {
     if input.grammar { text = Patches.patchSchema(text) }
     try save(file, text)
   }
-  let shared = path("shared").path
-  let user = path("user").path
   if input.grammar {
     try fm.createSymbolicLink(
       at: path("user/wanxiang-lts-zh-hans.gram"),
       withDestinationURL: path("wanxiang-lts-zh-hans.gram"))
   }
-  precondition(enclave_rime_deploy(shared, user, root.path))
+  #if REFERENCE
+  precondition(enclave_rime_deploy(shared.path, user.path, root.path))
+  #else
+  let next = live.candidate
+  try fm.createDirectory(at: next.user, withIntermediateDirectories: true)
+  try fm.copyItem(at: shared, to: next.shared)
+  precondition(enclave_rime_deploy(next.shared.path, next.user.path, root.path))
+  precondition(next.valid(grammar: input.grammar, language: Patches.language))
+  try live.publish()
+  live.discardWork()
+  precondition(live.valid(grammar: input.grammar, language: Patches.language))
+  #endif
   for schema in ["enclave", "enclave_t9"] {
     let text = try read("user/build/" + schema + ".schema.yaml")
     precondition(text.contains("wanxiang-lts-zh-hans") == input.grammar)

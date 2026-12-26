@@ -88,9 +88,41 @@ enum GrammarModel {
         return (try? handle.read(upToCount: prefix.count)) == prefix
     }
 
-    /// 写进已部署版本号的后缀：装上或删掉模型后要重新部署，键盘也跟着重新加载。
-    static func versionTag(installed: Bool) -> String {
-        installed ? "+gram" : ""
+    /// 每次下载都在同目录中把另一个文件改名到正式路径。取文件号可识别同版本、
+    /// 同大小、同一秒完成的替换，即使进程在改名后、写下载记录前退出也一样。
+    static func generation(of url: URL) -> UInt64? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? NSNumber)?.uint64Value
+    }
+
+    static var activeTag: String {
+        guard isActive else { return "" }
+        guard !isBundled, let url = fileURL, let id = generation(of: url) else { return "+gram" }
+        return "+gram:\(id)"
+    }
+
+    static func tag(in version: String?) -> String {
+        guard let part = version?.split(separator: "+").first(where: { $0 == "gram" || $0.hasPrefix("gram:") }) else { return "" }
+        return "+" + part
+    }
+
+    /// 只有模型文件换代、两个方案已经配置了同一语言时，可校验复用，仍要更新键盘的版本号。
+    static func onlyModelReplaced(from old: String?, to new: String) -> Bool {
+        let before = tag(in: old), after = tag(in: new)
+        guard let old, !before.isEmpty, !after.isEmpty, before != after else { return false }
+        return old.replacingOccurrences(of: before, with: "") == new.replacingOccurrences(of: after, with: "")
+    }
+
+    static func addingModel(from old: String?, to new: String) -> Bool {
+        let after = tag(in: new)
+        guard let old, tag(in: old).isEmpty, !after.isEmpty else { return false }
+        return old == new.replacingOccurrences(of: after, with: "")
+    }
+
+    /// 临时文件和正式文件在同一目录。失败时原模型仍可用。
+    static func replace(_ target: URL, with staging: URL) throws {
+        guard rename(staging.path, target.path) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
     }
 
     /// 在方案末尾加上 grammar 配置（参数和万象拼音自己的方案一样）。

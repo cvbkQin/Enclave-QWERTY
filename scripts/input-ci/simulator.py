@@ -74,6 +74,8 @@ def compile_program(src, dest, reference=False):
     files += ["Shared/" + n for n in ("NineKeySpelling", "DoublePinyin", "ExtDictFormat", "EmojiCandidate",
               "Correction/Corrector", "Correction/TouchTrail", "Correction/PinyinTable", "Correction/KeyLM")]
     sources = [src / (f + ".swift") for f in files] + sorted((src / "Shared").glob("NineKeyContext*.swift"))
+    if not reference:
+        sources.append(src / "Shared/Rime/RimeBuild.swift")
     panel = dest / "Panel.swift"
     patch_helpers(src, panel)
     libs = sorted((VENDOR / "Frameworks").glob("*.xcframework/ios-arm64_x86_64-simulator/*.a"))

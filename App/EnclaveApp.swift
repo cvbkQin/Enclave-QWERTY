@@ -84,12 +84,14 @@ struct EnclaveApp: App {
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
                     // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条），同意隐私政策以前不查（bug #56）。
+                    RimeDeployer.shared.applicationActive(true)
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
                     GrammarDownloader.shared.resumeInForegroundIfStalled()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                    RimeDeployer.shared.applicationActive(false)
                     ICloudSyncScheduler.schedule()
                     DictUpdateScheduler.schedule()
                 }

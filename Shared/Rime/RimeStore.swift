@@ -52,7 +52,6 @@ enum RimeStore {
     /// 编译好的方案文件在不在。
     static var isDeployed: Bool {
         guard deployedVersion != nil, let paths else { return false }
-        let schema = paths.user.appendingPathComponent("build/\(schemaID).schema.yaml")
-        return FileManager.default.fileExists(atPath: schema.path)
+        return RimeBuild(shared: paths.shared, user: paths.user).hasFiles
     }
 }
