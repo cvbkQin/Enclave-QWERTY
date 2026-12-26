@@ -52,7 +52,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
     nonisolated private static let lineKey = "grammar.line"
     nonisolated private static let progressKey = "grammar.progress"
 
-    private var task: URLSessionDownloadTask?
+    private var task: URLSessionDownloadTask? {
+        didSet { reportedTotal = nil }
+    }
+    /// 仅用于本次下载的显示。持久化进度的 expected 可能来自清单估值，不能用于百分比。
+    private(set) var reportedTotal: Int64?
     /// 这一轮自动重试了几次；人点下载、继续、重试或成功后清零。
     private var retries = 0
     /// 每次开始、暂停加一：从头下之前要先拉清单，拉回来时对不上就是中途被暂停或换了线路，不再开任务。
@@ -103,6 +107,30 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 后台下载收尾时系统给的回调：事件都处理完后调一次。
     var backgroundCompletion: (() -> Void)?
     private var deployWatch: AnyCancellable?
+    private var backgroundEventsFinished = false
+    private struct Verification: Codable {
+        let generation: UInt64
+        let progress: Progress
+    }
+
+    typealias InstallationStep = GrammarModel.InstallationStep
+    @Published private(set) var verificationFailed = false
+    private static let proofKey = "grammar.verifiedFile"
+
+    var hasVerifiedFile: Bool {
+        guard installed, !GrammarModel.isBundled, let file = GrammarModel.fileURL,
+              let data = UserDefaults.standard.data(forKey: Self.proofKey),
+              let proof = try? JSONDecoder().decode(GrammarModel.VerifiedFile.self, from: data) else { return false }
+        return proof.matches(file)
+    }
+
+    var installationStep: InstallationStep? {
+        if state == .installing { return .verifying }
+        guard awaitingDeploy else { return nil }
+        let deployer = RimeDeployer.shared
+        return .deployment(active: GrammarModel.activeTag, running: deployer.runningModelTag, foreground: deployer.foreground)
+    }
+
     /// 模型放好了、等部署进词库（DU1 ⑥ 安装中的后半段）。
     @Published private var awaitingDeploy = false
 
@@ -135,6 +163,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             MainActor.assumeIsolated { self.backgroundEntries += 1 }
         }
         savedReceived = progress?.received ?? 0
+        resumeVerificationIfNeeded()
         // 上次 App 被收回时还在下：找回那个任务接着显示进度。
         session.getAllTasks { tasks in
             Task { @MainActor in
@@ -161,24 +190,26 @@ final class GrammarDownloader: NSObject, ObservableObject {
             }
         }
         // 下完还没部署进词库（在后台下完、App 被收回后重开）：接着显示「安装中」，回到前台 deployIfNeeded 会部署。
-        awaitingDeploy = installed && GrammarModel.isActive && !GrammarModel.isBundled
-            && !(RimeStore.deployedVersion ?? "").contains(GrammarModel.versionTag(installed: true))
-        // 安装中：部署完变「已下载」；部署失败也回到「已下载」，显示红字。部署的进度变了也刷新卡片。
+        reconcileDeployment(RimeDeployer.shared.state)
         deployWatch = RimeDeployer.shared.$state.sink { [weak self] deploy in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.objectWillChange.send()
-                guard self.awaitingDeploy else { return }
-                switch deploy {
-                case .done where !RimeDeployer.shared.needsDeploy:
-                    self.awaitingDeploy = false
-                case .failed(let message):
-                    self.installError = message
-                    self.awaitingDeploy = false
-                default:
-                    break
-                }
-            }
+            MainActor.assumeIsolated { self?.reconcileDeployment(deploy) }
+        }
+    }
+
+    /// $state 在属性写入前发送，使用收到的状态。即使错过前一轮通知、或重试时已退出等待，也能收尾。
+    private func reconcileDeployment(_ deploy: RimeDeployer.State) {
+        guard installed, enabled, !GrammarModel.isBundled else {
+            awaitingDeploy = false
+            installError = nil
+            return
+        }
+        let pending = GrammarModel.tag(in: RimeStore.deployedVersion) != GrammarModel.activeTag || !RimeStore.isDeployed
+        if case .failed(let message) = deploy, pending || awaitingDeploy {
+            awaitingDeploy = false
+            installError = message
+        } else {
+            awaitingDeploy = pending
+            if !pending || deploy == .deploying { installError = nil }
         }
     }
 
@@ -261,6 +292,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
     func refresh() {
         installed = GrammarModel.isInstalled
         enabled = GrammarModel.isEnabled
+        reconcileDeployment(RimeDeployer.shared.state)
     }
 
     /// 回到前台（EnclaveApp 在 didBecomeActive 时调）：在后台建的下载任务还一个字节都没收到，就暂停再继续，在前台重建
@@ -303,6 +335,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         case .downloading, .installing: return
         default: break
         }
+        verificationFailed = false
         guard GrammarModel.fileURL != nil else {
             state = .failed(L("App Group 没有生效，放不了模型。", "The App Group isn't working, so the model can't be saved.", "App Group が有効でないため、モデルを保存できません。"))
             return
@@ -320,6 +353,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             pause()
             return
         }
+        verificationFailed = false
         state = .downloading
         startToken += 1
         let line = forcedLine ?? progress?.line ?? self.line
@@ -436,6 +470,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         // 内测包自带的删不掉。
         guard !GrammarModel.isBundled else { return }
         if let url = GrammarModel.fileURL { try? FileManager.default.removeItem(at: url) }
+        UserDefaults.standard.removeObject(forKey: Self.proofKey)
         installed = false
         installError = nil
         awaitingDeploy = false
@@ -447,8 +482,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
 
     /// 下载完成：在下载回调里同步把临时文件挪到旁边（回调返回后系统就删了它），再到后台校验。
     private func finish(with location: URL, line: GrammarLine) {
+        guard state != .installing else { return }
         clearBackgroundMark()
-        guard let target = GrammarModel.fileURL else { return }
+        guard let target = GrammarModel.fileURL else { failSaving(CocoaError(.fileNoSuchFile)); return }
         let staging = target.appendingPathExtension("download")
         let fm = FileManager.default
         do {
@@ -461,21 +497,48 @@ final class GrammarDownloader: NSObject, ObservableObject {
             failSaving(error)
             return
         }
-        // 开始下载时记下的 sha256 和版本、现在清单里的，对上哪个都收下（GrammarProgress.verdict，
-        // PR #152 复核第 12 条、PR #153 复核 A）。
+        var check = progress ?? Progress(received: 0, expected: 0, line: line)
+        check.line = line
+        // 只恢复与这次下载的文件号匹配的校验，绝不把旧线路的暂存当成新任务。
+        if let id = GrammarModel.generation(of: staging) {
+            try? JSONEncoder().encode(Verification(generation: id, progress: check))
+                .write(to: staging.appendingPathExtension("json"), options: .atomic)
+        }
+        verify(staging, target: target, check: check)
+    }
+
+    private func resumeVerificationIfNeeded() {
+        guard !GrammarModel.isBundled, let target = GrammarModel.fileURL else { return }
+        let staging = target.appendingPathExtension("download")
+        let receipt = staging.appendingPathExtension("json")
+        guard let data = try? Data(contentsOf: receipt),
+              let saved = try? JSONDecoder().decode(Verification.self, from: data) else { return }
+        if saved.generation == GrammarModel.generation(of: staging) {
+            verify(staging, target: target, check: saved.progress)
+        } else {
+            // 校验后已原子换名，进程在清进度前退出。
+            if saved.generation == GrammarModel.generation(of: target) {
+                resumeData = nil
+                setProgress(nil)
+            }
+            try? FileManager.default.removeItem(at: receipt)
+        }
+    }
+
+    private func verify(_ staging: URL, target: URL, check: Progress) {
+        let line = check.line
         let grammar = ExtDictStore.shared.catalog.grammar
         let currentSHA = grammar?.sha256, currentVersion = grammar?.version
-        var started = progress ?? Progress(received: 0, expected: 0, line: line)
-        started.line = line
-        let check = started
         let needsSHA = check.needsFileSHA(currentSHA: currentSHA)
+        verificationFailed = false
         state = .installing
         Task.detached(priority: .userInitiated) {
             let valid = GrammarModel.isValid(staging)
             let fileSHA = needsSHA ? Self.sha256(of: staging) : nil
             let verdict = check.verdict(fileSHA: fileSHA, currentSHA: currentSHA, currentVersion: currentVersion)
             await MainActor.run {
-                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok, line: line, version: verdict.version)
+                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok,
+                             matchedSHA: needsSHA && fileSHA != nil && verdict.ok, line: line, version: verdict.version)
             }
         }
     }
@@ -488,20 +551,24 @@ final class GrammarDownloader: NSObject, ObservableObject {
                "ダウンロードしたファイルを保存できませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。"))
     }
 
-    private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, line: GrammarLine, version: String?) {
+    private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, matchedSHA: Bool, line: GrammarLine, version: String?) {
         let fm = FileManager.default
+        defer {
+            try? fm.removeItem(at: staging.appendingPathExtension("json"))
+            finishBackgroundEventsIfReady()
+        }
         guard valid, shaOK else {
             try? fm.removeItem(at: staging)
             resumeData = nil
             setProgress(nil)
+            verificationFailed = true
             fail(valid
                  ? L("下载的文件不完整，请重试。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")
                  : L("下载的文件不是整句模型。", "The downloaded file isn't a sentence model.", "ダウンロードしたファイルは文章モデルではありません。"))
             return
         }
         do {
-            if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-            try fm.moveItem(at: staging, to: target)
+            try GrammarModel.replace(target, with: staging)
         } catch {
             resumeData = nil
             failSaving(error)
@@ -512,6 +579,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
         values.isExcludedFromBackup = true
         var url = target
         try? url.setResourceValues(values)
+        // URL 的 resourceValues 可能缓存旧属性，换名后从新 URL 读取。
+        let proof = GrammarModel.VerifiedFile(URL(fileURLWithPath: target.path), matchedSHA: matchedSHA)
+        UserDefaults.standard.set(proof.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.proofKey)
         GrammarModel.downloadedLine = line
         GrammarModel.downloadedAt = Date()
         GrammarModel.downloadedVersion = version
@@ -527,7 +597,8 @@ final class GrammarDownloader: NSObject, ObservableObject {
         awaitingDeploy = true
         // 在后台收尾的：不在后台部署（要 40 秒以上），回到前台时 EnclaveApp 调 deployIfNeeded，部署完卡片变「已下载」。
         if UIApplication.shared.applicationState == .active {
-            RimeDeployer.shared.deploy()
+            RimeDeployer.shared.deployIfNeeded()
+            reconcileDeployment(RimeDeployer.shared.state)
         }
     }
 
@@ -593,6 +664,7 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
         MainActor.assumeIsolated {
             guard downloadTask === task else { return }
             let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
+            reportedTotal = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : nil
             let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
             if case .downloading = state {} else { state = .downloading }
             // 每多 2 MB 才写一次 UserDefaults；界面上的进度每次都更新。开始时记下的 sha256、版本照旧带着。
@@ -730,9 +802,17 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
     /// 后台下载的事件都处理完了：告诉系统可以再挂起 App。
     nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
         MainActor.assumeIsolated {
-            backgroundCompletion?()
-            backgroundCompletion = nil
+            backgroundEventsFinished = true
+            finishBackgroundEventsIfReady()
         }
+    }
+
+    private func finishBackgroundEventsIfReady() {
+        guard backgroundEventsFinished, state != .installing else { return }
+        backgroundEventsFinished = false
+        let completion = backgroundCompletion
+        backgroundCompletion = nil
+        completion?()
     }
 }
 

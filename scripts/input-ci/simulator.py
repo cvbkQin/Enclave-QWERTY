@@ -39,11 +39,13 @@ def load_model():
         return path.is_file() and path.stat().st_size == spec["size"] and sha(path) == MODEL_SHA
 
     if not valid():
-        for key, prefix in (("global", "https://github.com/amzxyz/rime-wanxiang-data/releases/download/"),
-                            ("cn", "https://enclavekb.cn/grammar/")):
+        # The rolling LTS asset can move past the pinned manifest. Try its matching mirror first.
+        for key, prefix in (("cn", "https://enclavekb.cn/grammar/"),
+                            ("global", "https://github.com/amzxyz/rime-wanxiang-data/releases/download/")):
             url = spec["urls"][key]
             check(url.startswith(prefix), "unexpected model origin")
             result = sp.run(["curl", "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
+                             "--retry-all-errors", "--retry-max-time", "240",
                              "--max-time", "180", "-fsSL", "-o", path, url])
             if result.returncode == 0 and valid():
                 break
@@ -74,6 +76,8 @@ def compile_program(src, dest, reference=False):
     files += ["Shared/" + n for n in ("NineKeySpelling", "DoublePinyin", "ExtDictFormat", "EmojiCandidate",
               "Correction/Corrector", "Correction/TouchTrail", "Correction/PinyinTable", "Correction/KeyLM")]
     sources = [src / (f + ".swift") for f in files] + sorted((src / "Shared").glob("NineKeyContext*.swift"))
+    if not reference:
+        sources.append(src / "Shared/Rime/RimeBuild.swift")
     panel = dest / "Panel.swift"
     patch_helpers(src, panel)
     libs = sorted((VENDOR / "Frameworks").glob("*.xcframework/ios-arm64_x86_64-simulator/*.a"))

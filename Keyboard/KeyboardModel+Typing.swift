@@ -1253,7 +1253,7 @@ extension KeyboardModel {
         doublePinyinMixFull = doublePinyin != nil && DoublePinyin.deployedMixesFull
         doublePinyinWeakUnits = doublePinyin != nil ? DoublePinyinPracticeStore.weakUnits : []
         TypingStats.modelInUse = useShared && RimeStore.isDeployed
-            && (RimeStore.deployedVersion?.hasSuffix(GrammarModel.versionTag(installed: true)) ?? false)
+            && !GrammarModel.tag(in: RimeStore.deployedVersion).isEmpty
         engine = chineseMode && pinyinReady ? queued : DirectEngine()
         syncEngine()
         queued.prepare(schema: RimeStore.schema(for: activeLayout), useShared: useShared) { [weak self] ok, source in

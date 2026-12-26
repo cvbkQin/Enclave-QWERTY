@@ -819,6 +819,13 @@ extension RimeStore {
     /// App 里用拼音引擎（部署、备份时导出导入学到的词）一次只做一件：librime 在一个进程里只有一份。
     private static let appEngineLock = NSLock()
 
+    /// 仅等待占用中的引擎有时限，拿到锁之后一定等到编译真正结束。
+    static func withAppEngine<T>(waitingUntil deadline: Date, _ body: () throws -> T) rethrows -> T? {
+        guard appEngineLock.lock(before: deadline) else { return nil }
+        defer { appEngineLock.unlock() }
+        return try body()
+    }
+
     static func withAppEngine<T>(_ body: () throws -> T) rethrows -> T {
         appEngineLock.lock()
         defer { appEngineLock.unlock() }

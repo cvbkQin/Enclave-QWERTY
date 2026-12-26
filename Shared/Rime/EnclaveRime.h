@@ -13,6 +13,11 @@ void enclave_rime_finalize(void);
 /// 部署（编译词库），会阻塞到完成，只在主 App 里调用。
 bool enclave_rime_deploy(const char *shared_dir, const char *user_dir, const char *log_dir);
 
+/// 维护通知在引擎线程触发，只报告开始和结束，不回调引擎。返回前已等待线程退出并解绑。
+typedef void (*EnclaveDeployObserver)(void *context, bool finished);
+bool enclave_rime_deploy_observed(const char *shared_dir, const char *user_dir, const char *log_dir,
+                                  EnclaveDeployObserver observer, void *context);
+
 /// 同步用户词库（librime 的 sync_user_data），会阻塞到完成，只在主 App 里调用（备份与恢复 B3）：
 /// 先把同步目录（用户目录下 sync/）里所有快照合并进用户词库（两边都有的词取权重大的），再把当前词库导出成快照
 /// sync/<installation_id>/<词库>.userdb.txt。调用前键盘不能开着会话（LevelDB 的锁）。

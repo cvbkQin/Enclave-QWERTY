@@ -511,26 +511,11 @@ struct ImportedDictsView: View {
     }
 }
 
-/// 部署进度：放在「已装」或「已导入」组顶上。编译没有真实进度，按上次实际用的时间估（没部署过按一分钟）。
+/// 等待合并操作时尚未开轮，实际开始后才显示步骤和耗时。
 struct ExtDictDeployBanner: View {
-    @ObservedObject private var deployer = RimeDeployer.shared
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let elapsed = context.date.timeIntervalSince(deployer.startedAt ?? context.date)
-                let expected = RimeDeployer.expectedSeconds
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(L("正在把新词加进键盘…", "Adding the new words to the keyboard…", "新しい語をキーボードに追加中…"))
-                            .font(.system(size: 15, weight: .semibold))
-                        Spacer()
-                        Text(elapsed < expected - 5 ? L("还要", "", "残り") + RimeDeployer.durationText(expected - elapsed) : L("快好了", "Almost done", "まもなく完了"))
-                            .font(.system(size: 13)).foregroundStyle(.secondary)
-                    }
-                    ProgressView(value: min(elapsed / expected, 0.95)).tint(AppColor.purple)
-                }
-            }
+            DeploymentProgressLabel().font(.subheadline.weight(.semibold))
             Text(L("可以离开这页，也可以先用键盘打字；部署完新词才会出现。", "You can leave this page or keep typing; the new words appear once it's done.", "このページを離れても、そのまま入力しても大丈夫です。新しい語は完了後に出ます。"))
                 .font(.system(size: 13)).foregroundStyle(.secondary)
         }
@@ -808,9 +793,9 @@ private struct ImportConfirmSheet: View {
                 .buttonStyle(PrimaryButtonStyle())
             }
             if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-            Text(L("在本机转换，文件不上传。导入后加进「导入的词库」，重新部署\(RimeDeployer.durationText)。",
-                   "Converted on this \(DeviceName.current); the file isn't uploaded. It's added to Imported dictionaries and installs in \(RimeDeployer.durationText).",
-                   "この \(DeviceName.current) 上で変換し、ファイルはアップロードしません。読み込むと「読み込んだ辞書」に追加され、\(RimeDeployer.durationText)でインストールします。"))
+            Text(L("在本机转换，文件不上传。导入后加进「导入的词库」，并重新部署。",
+                   "The file stays on this \(DeviceName.current). It’s converted locally, added to Imported dictionaries, and installed automatically.",
+                   "この \(DeviceName.current) 上で変換し、ファイルはアップロードしません。読み込むと「読み込んだ辞書」に追加され、インストールします。"))
                 .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer(minLength: 0)
         }
@@ -921,9 +906,9 @@ struct ExtDictDetailView: View {
                     }
                     .disabled(deploying)
                 } footer: {
-                    Text(L("内置词库删掉后可以恢复，恢复后要重新部署，\(RimeDeployer.durationText)。",
-                           "Built-in dictionaries can be restored after you delete them. Restoring reinstalls the dictionary (\(RimeDeployer.durationText)).",
-                           "内蔵辞書は削除しても戻せます。戻すと再インストールします（\(RimeDeployer.durationText)）。"))
+                    Text(L("内置词库删掉后可以恢复，恢复后要重新部署。",
+                           "Built-in dictionaries can be restored after you delete them. Restoring reinstalls the dictionary.",
+                           "内蔵辞書は削除しても戻せます。戻すと再インストールします。"))
                 }
             } else if let item = online {
                 Section {} header: { onlineCard(item).dashFormCard() }
@@ -1099,14 +1084,13 @@ struct ExtDictDetailView: View {
     }
 
     private var deleteNote: String {
-        let d = RimeDeployer.durationText
         switch installed?.kind {
         case .downloaded:
-            return L("删除后要重新部署，\(d)，以后可以在「热门词库」里再下载。", "Deleting reinstalls the dictionary (\(d)). You can download it again from Popular dictionaries.", "削除すると再インストールします（\(d)）。「人気の辞書」からいつでもダウンロードし直せます。")
+            return L("删除后要重新部署，以后可以在「热门词库」里再下载。", "Deleting reinstalls the dictionary. You can download it again from Popular dictionaries.", "削除すると再インストールします。「人気の辞書」からいつでもダウンロードし直せます。")
         case .imported:
-            return L("删除后要重新部署，\(d)。要再用得重新导入文件。", "Deleting reinstalls the dictionary (\(d)). To use it again, import the file again.", "削除すると再インストールします（\(d)）。再び使うにはファイルを読み込み直してください。")
+            return L("删除后要重新部署。要再用得重新导入文件。", "Deleting reinstalls the dictionary. To use it again, import the file again.", "削除すると再インストールします。再び使うにはファイルを読み込み直してください。")
         default:
-            return L("删除后要重新部署，\(d)。删掉的内置词库回到「热门词库」里原来的分类，点「恢复」就能加回来。", "Deleting reinstalls the dictionary (\(d)). Deleted built-in dictionaries go back to their category in Popular dictionaries; tap Restore to add them back.", "削除すると再インストールします（\(d)）。削除した内蔵辞書は「人気の辞書」の元の分類に戻り、「戻す」で戻せます。")
+            return L("删除后要重新部署。删掉的内置词库回到「热门词库」里原来的分类，点「恢复」就能加回来。", "Deleting reinstalls the dictionary. Deleted built-in dictionaries go back to their category in Popular dictionaries. Tap Restore to add them back.", "削除すると再インストールします。削除した内蔵辞書は「人気の辞書」の元の分類に戻り、「戻す」で戻せます。")
         }
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 /// 在主 App 里部署拼音词库：把 App 自带的词库复制到共享目录，再编译。
 @MainActor
@@ -13,6 +14,50 @@ final class RimeDeployer: ObservableObject {
     @Published private(set) var state: State = .idle
     /// 这次部署开始的时间，用来画大概的进度。
     @Published private(set) var startedAt: Date?
+
+    /// 上次进程在部署途中退出，保留当时的阶段，和本次记录分开。均仅存主 App 本机。
+    private static let traceKey = "rime.deploymentTrace"
+    private static let interruptionKey = "rime.interruptedDeployment"
+    @Published private(set) var deployment: RimeDeployment?
+    @Published private(set) var isLongWaiting = false
+    private(set) var lastInterruption: RimeDeployment?
+    private var interrupted = false
+    private(set) var foreground: Bool
+    // 本轮快照，不跟随途中到达的模型改变。只供本机状态判断，不记入诊断。
+    private(set) var runningModelTag: String?
+    /// 供卡片区分连续应用新目标与手动重装。round 只表示进程内序号。
+    private(set) var applyingLatestSettings = false
+    private var round = 0
+    private static let worker = DispatchQueue(label: "enclave.rime.deployment", qos: .userInitiated)
+
+    private init() {
+        foreground = UIApplication.shared.applicationState != .background
+        let defaults = UserDefaults.standard
+        func load(_ key: String) -> RimeDeployment? {
+            defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(RimeDeployment.self, from: $0) }
+        }
+        deployment = load(Self.traceKey)
+        lastInterruption = load(Self.interruptionKey)
+        if let previous = deployment, previous.running {
+            interrupted = true
+            lastInterruption = previous
+            defaults.set(try? JSONEncoder().encode(previous), forKey: Self.interruptionKey)
+        }
+    }
+
+    func applicationActive(_ active: Bool) {
+        foreground = active
+        guard state == .deploying, let current = deployment else { return }
+        record(current.stage)
+        isLongWaiting = current.isLongWait()
+    }
+
+    private func record(_ stage: RimeDeployment.Stage, at date: Date = Date()) {
+        guard var current = deployment, current.running else { return }
+        current.record(stage, foreground: foreground, at: date)
+        deployment = current
+        UserDefaults.standard.set(try? JSONEncoder().encode(current), forKey: Self.traceKey)
+    }
 
     /// App 自带词库的版本（由 scripts/fetch-rime.sh 写入）。
     static var bundledVersion: String? {
@@ -30,7 +75,7 @@ final class RimeDeployer: ObservableObject {
         bundledVersion.map {
             $0 + schemaPatchTag + FuzzyPinyin.versionTag(SettingsStore.load().fuzzyPinyin)
                 + DoublePinyin.versionTag(SettingsStore.load().doublePinyin, mixFull: SettingsStore.load().doublePinyinMixFull)
-                + GrammarModel.versionTag(installed: GrammarModel.isActive)
+                + GrammarModel.activeTag
                 + ExtDict.versionTag(ExtDict.active)
         }
     }
@@ -52,10 +97,11 @@ final class RimeDeployer: ObservableObject {
 
     /// 还没部署过，或者 App 自带的词库、模糊拼音变了。
     var needsDeploy: Bool {
-        RimeStore.deployedVersion != Self.targetVersion || !RimeStore.isDeployed
+        guard let paths = RimeStore.paths else { return true }
+        return interrupted || RimeStore.deployedVersion != Self.targetVersion || !RimeStore.isDeployed
+            || RimeBuild(shared: paths.shared, user: paths.user).pending
     }
 
-    /// 上次部署完成的时间。
     /// 上次部署实际用了多少秒，提示「约多久」和画进度条用。
     static var lastSeconds: Double? {
         get { (SharedStorage.defaults.object(forKey: "rime.deploySeconds") as? Double).flatMap { $0 > 0 ? $0 : nil } }
@@ -96,11 +142,25 @@ final class RimeDeployer: ObservableObject {
     }
 
     func deployIfNeeded() {
-        if needsDeploy { deploy() }
+        guard foreground, state != .deploying else { return }
+        if interrupted && lastInterruption?.recovering == true {
+            // 连续两次中断不在每次唤醒时自动重跑，保留可用方案，允许手动重新部署。
+            state = .failed(L("上次部署中断，请重新部署词库。", "Installation was interrupted. Reinstall the dictionary.",
+                              "前回のインストールが中断されました。辞書を再インストールしてください。"))
+            return
+        }
+        if needsDeploy {
+            start(recovering: interrupted)
+        } else if let paths = RimeStore.paths,
+                  !RimeBuild(shared: paths.shared, user: paths.user).valid(grammar: GrammarModel.isActive, language: GrammarModel.language) {
+            start(recovering: false)
+        }
     }
 
-    func deploy() {
-        guard state != .deploying else { return }
+    func deploy() { start(recovering: false) }
+
+    private func start(recovering: Bool, continuing: Bool = false) {
+        guard continuing || state != .deploying else { return }
         guard let paths = RimeStore.paths else {
             state = .failed(L("App Group 没有生效，键盘读不到词库。请检查签名里的 App Group。", "The App Group isn't working, so the keyboard can't read the dictionary. Check the App Group in signing.", "App Group が有効でないため、キーボードが辞書を読み込めません。署名の App Group を確認してください。"))
             return
@@ -109,27 +169,61 @@ final class RimeDeployer: ObservableObject {
             state = .failed(L("App 里没有词库。构建前需要运行 scripts/fetch-rime.sh。", "The app has no dictionary. Run scripts/fetch-rime.sh before building.", "アプリに辞書がありません。ビルド前に scripts/fetch-rime.sh を実行してください。"))
             return
         }
-        let fuzzy = SettingsStore.load().fuzzyPinyin
-        let doublePinyin = SettingsStore.load().doublePinyin
-        let mixFull = SettingsStore.load().doublePinyinMixFull
-        let grammar = GrammarModel.isActive
+        let settings = SettingsStore.load()
+        let modelTag = GrammarModel.tag(in: version)
+        let grammar = !modelTag.isEmpty
         let ext = ExtDict.active.map { (id: $0.id, url: $0.url) }
-        state = .deploying
+        let live = RimeBuild(shared: paths.shared, user: paths.user)
+        let old = interrupted || live.pending ? nil : RimeStore.deployedVersion
+        let canReuse = GrammarModel.onlyModelReplaced(from: old, to: version)
+        let addingModel = GrammarModel.addingModel(from: old, to: version)
+        interrupted = false
+        round += 1
+        let number = round
         let start = Date()
         startedAt = start
-        Task.detached(priority: .userInitiated) {
-            let result = Self.run(source: source, paths: paths, fuzzy: fuzzy, doublePinyin: doublePinyin, mixFull: mixFull, grammar: grammar, ext: ext)
-            await MainActor.run {
+        isLongWaiting = false
+        applyingLatestSettings = continuing
+        deployment = RimeDeployment(round: number, foreground: foreground, recovering: recovering, at: start)
+        record(.preparing)
+        runningModelTag = grammar ? modelTag : nil
+        state = .deploying
+        DispatchQueue.main.asyncAfter(deadline: .now() + RimeDeployment.longWait) { [weak self] in
+            guard let self, self.round == number, self.state == .deploying else { return }
+            self.isLongWaiting = true
+        }
+        // 等锁和 join 都是阻塞调用，放在专用队列，不占用 Swift 并发池。
+        let report: @Sendable (RimeDeployment.Stage) -> Void = { stage in
+            let date = Date()
+            DispatchQueue.main.async {
+                guard self.round == number, self.state == .deploying else { return }
+                self.record(stage, at: date)
+            }
+        }
+        let fuzzy = settings.fuzzyPinyin, doublePinyin = settings.doublePinyin, mixFull = settings.doublePinyinMixFull
+        Self.worker.async {
+            let result = Self.run(source: source, live: live, fuzzy: fuzzy, doublePinyin: doublePinyin, mixFull: mixFull,
+                                  grammar: grammar, ext: ext, canReuse: canReuse, addingModel: addingModel, report: report)
+            report(.finishing)
+            DispatchQueue.main.async {
+                self.runningModelTag = nil
                 self.startedAt = nil
+                self.isLongWaiting = false
                 switch result {
-                case .success:
+                case .success(let compiled):
                     RimeStore.deployedVersion = version
                     Self.deployedAt = Date()
-                    Self.lastSeconds = Date().timeIntervalSince(start)
-                    self.state = .done
-                    // 部署途中又装上或删掉了整句模型、改了模糊拼音、开关了扩展词库：再部署一次。
-                    if version != Self.targetVersion { self.deploy() }
+                    if compiled { Self.lastSeconds = Date().timeIntervalSince(start) }
+                    self.record(.done)
+                    // 只在最后一次发 done。中途模型到达、配置变更时按最新目标补一轮。
+                    if version != Self.targetVersion {
+                        if self.foreground { self.start(recovering: false, continuing: true) }
+                        else { self.state = .idle }
+                    } else {
+                        self.state = .done
+                    }
                 case .failure(let error):
+                    self.record(.failed)
                     self.state = .failed(errorText(error) {
                         L("部署出错了（错误 \($0)）。检查一下手机剩余空间，再部署一次。",
                           "Deployment failed (error \($0)). Check your free storage and deploy again.",
@@ -144,16 +238,33 @@ final class RimeDeployer: ObservableObject {
         let errorDescription: String?
     }
 
-    nonisolated private static func run(source: URL, paths: RimeStore.Paths, fuzzy: Set<FuzzyPinyin>,
+    /// 同步 C 调用返回之前已 join；通知只异步投递阶段，不能持引擎锁等主线程。
+    private final class Observer {
+        let report: @Sendable (RimeDeployment.Stage) -> Void
+        init(_ report: @escaping @Sendable (RimeDeployment.Stage) -> Void) { self.report = report }
+    }
+
+    nonisolated private static func run(source: URL, live: RimeBuild, fuzzy: Set<FuzzyPinyin>,
                                        doublePinyin: DoublePinyin?, mixFull: Bool, grammar: Bool,
-                                       ext: [(id: String, url: URL)]) -> Result<Void, Error> {
+                                       ext: [(id: String, url: URL)], canReuse: Bool, addingModel: Bool,
+                                       report: @escaping @Sendable (RimeDeployment.Stage) -> Void) -> Result<Bool, Error> {
         let fm = FileManager.default
+        let paths = live.candidate
         do {
-            // 共享数据整份替换；用户目录保留（里面有学习到的词频），只删掉旧的编译结果。
-            if fm.fileExists(atPath: paths.shared.path) {
-                try fm.removeItem(at: paths.shared)
+            // 锁外只操作暂存目录。上次发布若被中断，先持锁恢复，避免备份读到正在换名的目录。
+            if live.pending {
+                try withEngine(report) { try live.recover() }
+            } else {
+                try live.recover()
             }
-            try fm.createDirectory(at: paths.shared.deletingLastPathComponent(), withIntermediateDirectories: true)
+            defer { if !live.pending { live.discardWork() } }
+            if canReuse {
+                report(.validating)
+                if GrammarModel.isActive, live.valid(grammar: true, language: GrammarModel.language) {
+                    return .success(false)
+                }
+            }
+            try fm.createDirectory(at: paths.user, withIntermediateDirectories: true)
             try fm.copyItem(at: source, to: paths.shared)
             let nineKey = paths.shared.appendingPathComponent("\(RimeStore.nineKeySchemaID).schema.yaml")
             let nineKeyText = try String(contentsOf: nineKey, encoding: .utf8)
@@ -179,6 +290,7 @@ final class RimeDeployer: ObservableObject {
             }
             // 扩展词库：去重以后写进共享副本的 ext_dicts/，加到 enclave.dict.yaml 的 import_tables 最后。
             // 去重时百科排最后：和专业词库重复的词留在专业词库里（候选和排序不变，见 ExtDictFormat.deduplicate）。
+            report(.dictionaries)
             if !ext.isEmpty {
                 let folder = paths.shared.appendingPathComponent("ext_dicts", isDirectory: true)
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -199,20 +311,43 @@ final class RimeDeployer: ObservableObject {
                 try ExtDictFormat.patchImportTables(text, tables: ext.map { "ext_dicts/ext_\($0.id)" })
                     .write(to: url, atomically: true, encoding: .utf8)
             }
-            try fm.createDirectory(at: paths.user, withIntermediateDirectories: true)
-            let build = paths.user.appendingPathComponent("build", isDirectory: true)
-            if fm.fileExists(atPath: build.path) {
-                try fm.removeItem(at: build)
+            if addingModel, live.valid(grammar: false, language: GrammarModel.language) {
+                try live.seedTables()
             }
+            try withEngine(report) {
+                report(.startingEngine)
+                let observer = Observer(report)
+                let ok = withExtendedLifetime(observer) {
+                    enclave_rime_deploy_observed(paths.shared.path, paths.user.path, nil, { context, finished in
+                        guard let context else { return }
+                        let observer = Unmanaged<Observer>.fromOpaque(context).takeUnretainedValue()
+                        observer.report(finished ? .finishingEngine : .compiling)
+                    }, Unmanaged.passUnretained(observer).toOpaque())
+                }
+                guard ok else {
+                    throw DeployError(errorDescription: L("词库编译失败。", "Couldn't build the dictionary.", "辞書の作成に失敗しました。"))
+                }
+                report(.validating)
+                guard paths.valid(grammar: grammar, language: GrammarModel.language),
+                      !grammar || GrammarModel.fileURL.map(GrammarModel.isValid) == true else {
+                    throw DeployError(errorDescription: L("词库校验失败，请重新部署。", "Dictionary verification failed. Reinstall it.",
+                                                          "辞書の検証に失敗しました。再インストールしてください。"))
+                }
+                report(.publishing)
+                try live.publish()
+            }
+            live.discardWork()
+            return .success(true)
         } catch {
             return .failure(error)
         }
-        let ok = RimeStore.withAppEngine { enclave_rime_deploy(paths.shared.path, paths.user.path, nil) }
-        let schema = paths.user.appendingPathComponent("build/\(RimeStore.schemaID).schema.yaml")
-        guard ok, fm.fileExists(atPath: schema.path) else {
-            return .failure(DeployError(errorDescription: L("词库编译失败。", "Couldn't build the dictionary.", "辞書の作成に失敗しました。")))
+    }
+
+    nonisolated private static func withEngine(_ report: (RimeDeployment.Stage) -> Void, _ body: () throws -> Void) throws {
+        report(.waitingForEngine)
+        guard try RimeStore.withAppEngine(waitingUntil: Date().addingTimeInterval(30), body) != nil else {
+            throw DeployError(errorDescription: L("词库正在使用中，请稍后重新部署。", "The dictionary is busy. Try installing it again later.",
+                                                  "辞書が使用中です。後でもう一度インストールしてください。"))
         }
-        return .success(())
     }
 }
-

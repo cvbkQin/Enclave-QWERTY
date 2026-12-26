@@ -921,6 +921,7 @@ struct KeyboardTab: View {
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @StateObject private var words = CommonWordsModel()
     @StateObject private var phrases = KeyboardPhrasesModel()
@@ -1173,13 +1174,14 @@ struct KeyboardSettingsView: View {
             }
             Section(L("词库和常用词", "Dictionaries & words", "辞書とユーザ辞書")) {
                 NavigationLink(value: AppRouter.KeyboardPage.pinyin) {
-                    let status = pinyinStatus
+                    let status = PinyinStatus.current(deployment.snapshot)
                     HStack(spacing: 12) {
                         TintIcon(systemName: "book.closed", color: DashColor.input)
                         Text(L("词库", "Dictionaries", "辞書"))
                         Spacer(minLength: 8)
                         Circle().fill(status.color).frame(width: 7, height: 7)
-                        Text(status.text).foregroundStyle(.secondary).lineLimit(1)
+                        Text(status.text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 NavigationLink(value: AppRouter.KeyboardPage.commonWords) {
@@ -1247,18 +1249,6 @@ struct KeyboardSettingsView: View {
         return L("全拼「你好」打 nihao。双拼每个字只按两个键（\(DoublePinyin.lastChosen.title)里打 \(example)），选双拼后可以挑方案。九宫格照旧打全拼。",
                  "Full pinyin types 你好 as nihao. Double pinyin takes two keys per character (\(example) in \(DoublePinyin.lastChosen.title)); pick a scheme after choosing Double. 9-key still uses full pinyin.",
                  "全拼では「你好」を nihao と入力します。双拼は 1 文字 2 キー（\(DoublePinyin.lastChosen.title)では \(example)）で、双拼を選ぶと方式を選べます。10キーは全拼のままです。")
-    }
-
-    /// 词库那行：已就绪绿点、需要重新部署橙点、部署中灰点。
-    private var pinyinStatus: (text: String, color: Color) {
-        switch deployer.state {
-        case .deploying: return (L("部署中…", "Installing…", "インストール中…"), DashColor.system)
-        case .failed: return (L("部署失败", "Install failed", "インストール失敗"), .red)
-        default:
-            return deployer.needsDeploy
-                ? (L("需要重新部署", "Needs reinstall", "再インストールが必要"), .orange)
-                : (L("已就绪", "Ready", "準備完了"), DashColor.ok)
-        }
     }
 
     private var languageFooter: String {
@@ -1597,6 +1587,7 @@ private struct ResultKeyCard: View {
 
 struct FuzzyPinyinView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var selection: Set<FuzzyPinyin> = []
     @State private var loaded = false
@@ -1621,19 +1612,22 @@ struct FuzzyPinyinView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
                 Button(deployer.state == .deploying ? L("正在部署…", "Installing…", "インストール中…") : L("应用并重新部署词库", "Apply and reinstall dictionary", "適用して辞書を再インストール")) {
+                    guard deployment.snapshot.canStartDeployment else { return }
                     store.settings.fuzzyPinyin = selection
                     deployer.deploy()
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(deployer.state == .deploying || (selection == store.settings.fuzzyPinyin && !deployer.needsDeploy))
+                .disabled(!deployment.snapshot.canStartDeployment || (selection == store.settings.fuzzyPinyin && !deployer.needsDeploy))
                 .padding(.top, 8)
                 Group {
-                    if case .failed(let message) = deployer.state {
+                    if deployer.state == .deploying {
+                        DeploymentProgressLabel()
+                    } else if case .failed(let message) = deployer.state {
                         Text(message).foregroundStyle(.red)
-                    } else if deployer.state == .done && selection == store.settings.fuzzyPinyin {
+                    } else if deployer.state == .done && !deployer.needsDeploy && selection == store.settings.fuzzyPinyin {
                         Text(L("已生效，切回键盘就能用。", "Done. Switch back to the keyboard to use it.", "反映されました。キーボードに戻ると使えます。")).foregroundStyle(.green)
                     } else {
-                        Text(L("改动后要重新部署一次词库才生效，\(RimeDeployer.durationText)。", "Changes take effect after reinstalling the dictionary, \(RimeDeployer.durationText).", "変更は辞書の再インストール後に反映されます（\(RimeDeployer.durationText)）。")).foregroundStyle(.secondary)
+                        Text(L("改动后要重新部署一次词库才生效。", "Changes take effect after reinstalling the dictionary.", "変更は辞書の再インストール後に反映されます。")).foregroundStyle(.secondary)
                     }
                 }
                 .font(.footnote)
@@ -1883,20 +1877,26 @@ extension DoublePinyin {
     }
 }
 
-/// 换了打法或双拼方案要重新部署词库：部署中、失败时在脚注里说一句；需要重新部署时给个按钮。
+/// 换打法或双拼方案时显示同一轮状态，不在接续期间再启动部署。
 struct DictionaryDeployStatus: View {
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
 
     var body: some View {
         switch deployer.state {
         case .deploying:
-            Text(L("正在重新部署词库，\(RimeDeployer.durationText)…", "Reinstalling the dictionary, \(RimeDeployer.durationText)…", "辞書を再インストールしています（\(RimeDeployer.durationText)）…"))
+            DeploymentProgressLabel()
         case .failed(let message):
             Text(message).foregroundStyle(.red)
         default:
-            if deployer.needsDeploy {
-                Button(L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) { deployer.deploy() }
-                    .font(.footnote)
+            if deployment.snapshot.canApplyPending {
+                Button(L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) {
+                    guard deployment.snapshot.canApplyPending else { return }
+                    deployer.deploy()
+                }
+                .font(.footnote)
+            } else if deployer.needsDeploy {
+                DeploymentProgressLabel()
             }
         }
     }
@@ -1975,19 +1975,22 @@ private struct DoublePinyinPreview: View {
 
 struct PinyinView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var size: Int64?
-    @ObservedObject private var grammar = GrammarDownloader.shared
+    @State private var showFeedback = false
     /// 整句模型卡在 App/GrammarCard.swift（DU1，第 99 条）。
     @State private var confirmDeleteGrammar = false
 
     /// 上面三张卡照旧；下面是扩展词库的概况两行（第 49 条），点进热门词库、导入的词库。
     var body: some View {
+        let state = deployment.snapshot
         List {
             Section {} header: {
                 VStack(spacing: 12) {
-                    dictionaryCard
-                    GrammarCard(confirmDelete: $confirmDeleteGrammar)
+                    DeploymentCard(state: state, size: size, fuzzyCount: store.settings.fuzzyPinyin.count,
+                                   feedback: { showFeedback = true })
+                    GrammarCard(state: state, feedback: { showFeedback = true }, confirmDelete: $confirmDeleteGrammar)
                     englishCard
                 }
                 .dashFormCard()
@@ -1996,53 +1999,20 @@ struct PinyinView: View {
         }
         .navigationTitle(L("词库", "Dictionaries", "辞書"))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showFeedback) { FeedbackFormView() }
         .task(id: deployer.state) {
-            size = await Task.detached { RimeDeployer.diskSize() }.value
+            let bytes = await Task.detached { RimeDeployer.diskSize() }.value
+            if !Task.isCancelled { size = bytes }
         }
-        .onAppear {
-            grammar.refresh()
-        }
+        .onAppear { GrammarDownloader.shared.refresh() }
         .confirmationDialog(L("删除整句模型？", "Delete the sentence model?", "文章モデルを削除しますか？"), isPresented: $confirmDeleteGrammar, titleVisibility: .visible) {
-            Button(L("删除", "Delete", "削除"), role: .destructive) { grammar.delete() }
-        }
-    }
-
-    // MARK: - 万象拼音
-
-    private var dictionaryCard: some View {
-        let status = PinyinStatus.current(deployer)
-        return DashCard {
-            DashCardHeader(icon: "character.book.closed", title: L("万象拼音", "Wanxiang Pinyin", "万象ピンイン"), color: DashColor.input)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("● " + status.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(status.color)
-                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this \(DeviceName.current). The keyboard needs Allow Full Access to read it.", "この \(DeviceName.current) 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
-                    .font(.system(size: 13)).foregroundStyle(.secondary)
-                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
-                if case .failed(let message) = deployer.state {
-                    Text(message).font(.system(size: 13)).foregroundStyle(.red)
-                }
-                HStack(spacing: 8) {
-                    Button(deployer.state == .deploying ? L("正在部署…", "Installing…", "インストール中…") : L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) { deployer.deploy() }
-                        .font(.system(size: 15, weight: .semibold))
-                        .disabled(deployer.state == .deploying)
-                    if deployer.state == .deploying { ProgressView() }
-                }
+            Button(L("删除", "Delete", "削除"), role: .destructive) {
+                let live = deployment.snapshot
+                guard live.canChangeModel, live.model == .enabled || live.model == .off,
+                      !GrammarModel.isBundled else { return }
+                GrammarDownloader.shared.delete()
             }
         }
-    }
-
-    private var detail: String {
-        var parts: [String] = []
-        if let date = RimeDeployer.deployedAt, !deployer.needsDeploy {
-            parts.append(L("\(Loc.monthDay(date)) 部署", "Installed \(Loc.monthDay(date))", "\(Loc.monthDay(date))にインストール"))
-        }
-        if let size, size > 0 {
-            parts.append(L("约 ", "About ", "約 ") + ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-        }
-        if !store.settings.fuzzyPinyin.isEmpty {
-            parts.append(L("模糊拼音 \(store.settings.fuzzyPinyin.count) 组", "\(store.settings.fuzzyPinyin.count) fuzzy pairs", "あいまい入力 \(store.settings.fuzzyPinyin.count) 組"))
-        }
-        return parts.isEmpty ? L("万象拼音词库，CC BY 4.0", "Wanxiang Pinyin, CC BY 4.0", "万象ピンイン、CC BY 4.0") : parts.joined(separator: " · ")
     }
 
     // MARK: - 英文词库
