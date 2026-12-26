@@ -50,8 +50,17 @@ extension Model {
     func askDecided(_ kind: AskMode) {}
     func presented(_ prompt: SearchPrompt) {
         prompts += 1
-        beforePrompt = searches == 0 && BuiltinAPI.debits == (forcedTest ? 0 : 1)
-        promptMatches = prompt.disabled == (scenario == "disabled") && prompt.provider == SettingsStore.stored.answerSearch
+        beforePrompt = beforePrompt && searches == 0 && BuiltinAPI.debits == (forcedTest ? 0 : 1)
+        let reopen = scenario.hasPrefix("reopen")
+        promptMatches = promptMatches && prompt.disabled == (scenario == "disabled" || (reopen && prompts == 1))
+            && prompt.provider == SettingsStore.stored.answerSearch
+        if reopen && prompts == 1 && prompt.disabled {
+            SettingsStore.stored.webSearchMode = scenario == "reopenOn" ? .on : .ask
+            settings = SettingsStore.load()
+            refreshSearchPrompt()
+            if searchPrompt?.disabled == true { resolveSearchPrompt(allow: false) }
+            return
+        }
         switch scenario {
         case "privacy": PrivacyConsent.isAgreed = false; PrivacyConsent.authorizationID = nil
         case "regrant", "forceRegrant": PrivacyConsent.authorizationID = "second"
@@ -91,7 +100,7 @@ extension Model {
                     forceNow = false
                     let wantsSearch = true
                     // Simulate a change in the App while the classification was suspended.
-                    if scenario == "disabled" { SettingsStore.stored.webSearchMode = .off }
+                    if scenario == "disabled" || scenario.hasPrefix("reopen") { SettingsStore.stored.webSearchMode = .off }
                     else if !["auto", "first", "onToAsk", "lateAsk"].contains(scenario) {
                         SettingsStore.stored.webSearchMode = .ask
                     }
@@ -103,7 +112,8 @@ for provider in [SearchProvider.test, .other] {
     external = !provider.builtin
     for name in ["allow", "deny", "disabled", "auto", "first", "force", "forceDenied", "forceFirst",
                  "access", "session", "endpoint", "privacy", "regrant", "address", "provider", "next",
-                 "offDuring", "askToOn", "onToAsk", "lateAsk", "fresh", "forceRegrant", "forceOff", "forceAddress"] {
+                 "offDuring", "askToOn", "onToAsk", "lateAsk", "fresh", "forceRegrant", "forceOff", "forceAddress",
+                 "reopenOn", "reopenAsk"] {
         scenario = name
         beforePrompt = true; promptMatches = true
         forcedTest = name.hasPrefix("force")
@@ -118,16 +128,17 @@ for provider in [SearchProvider.test, .other] {
         PrivacyConsent.isAgreed = true; PrivacyConsent.authorizationID = name == "fresh" ? "second" : "first"
         searches = 0; prompts = 0; grants = 0; BuiltinAPI.debits = 0; LLMClient.calls = []; autoSearch = nil
         let automatic = ["auto", "force"].contains(name)
-        let allowed = automatic || ["allow", "first", "forceFirst", "askToOn", "onToAsk", "fresh"].contains(name)
+        let allowed = automatic || ["allow", "first", "forceFirst", "askToOn", "onToAsk", "fresh", "reopenOn", "reopenAsk"].contains(name)
         let offline = ["deny", "disabled"].contains(name)
         do { try await m.searchRun(provider) } catch is CancellationError {} catch { fatalError("unexpected error") }
         let expected = (forcedTest ? [] : [m.settings.baseURL]) + (allowed || offline ? [m.settings.answerBaseURL] : [])
-        check(prompts == (automatic || name == "lateAsk" ? 0 : 1) && m.searchPrompt == nil, "prompt count")
+        let expectedPrompts = name.hasPrefix("reopen") ? 2 : (automatic || name == "lateAsk" ? 0 : 1)
+        check(prompts == expectedPrompts && m.searchPrompt == nil, "prompt count")
         check(beforePrompt, "no early search or debit")
         check(promptMatches, "fresh prompt")
         check(searches == (allowed ? 1 : 0) && LLMClient.calls == expected, "dispatch")
         check(BuiltinAPI.debits == (forcedTest && !allowed ? 0 : 1), "quota")
-        check(grants == (["first", "forceFirst"].contains(name) ? 1 : 0), "remember only eligible consent")
+        check(grants == (["first", "forceFirst", "reopenOn"].contains(name) ? 1 : 0), "remember only eligible consent")
         check(!allowed || autoSearch == automatic, "history auto")
     }
 }

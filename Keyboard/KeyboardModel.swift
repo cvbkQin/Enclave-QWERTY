@@ -96,7 +96,7 @@ final class KeyboardModel: ObservableObject {
     @Published var askSearching = false
     /// 模型说要联网、还没允许时，回答框换成这张选择框（见 searchAllowed）。
     @Published var searchPrompt: SearchPrompt?
-    private var searchReply: CheckedContinuation<Bool, Never>?
+    private var searchReply: CheckedContinuation<SearchApproval?, Never>?
 
     struct SearchPrompt: Equatable {
         var provider: SearchProvider
@@ -970,12 +970,10 @@ final class KeyboardModel: ObservableObject {
             return SearchApproval(provider: provider, forced: forced, automatic: true, remember: false)
         }
         resolveSearchPrompt(allow: false)
-        let allowed = await withCheckedContinuation { reply in
+        return await withCheckedContinuation { reply in
             searchReply = reply
             searchPrompt = SearchPrompt(provider: provider, disabled: mode == .off, forced: forced)
         }
-        guard allowed else { return nil }
-        return SearchApproval(provider: provider, forced: forced, automatic: false, remember: mode == .on || forced)
     }
 
     /// 选择框上的「允许 / 拒绝」（禁止时的「直接回答」算拒绝）；点停止也走这里。
@@ -984,8 +982,14 @@ final class KeyboardModel: ObservableObject {
         let reply = searchReply
         searchPrompt = nil
         searchReply = nil
-        let allowed = allow && prompt?.disabled == false
-        reply?.resume(returning: allowed)
+        guard allow, let prompt, !prompt.disabled else {
+            reply?.resume(returning: nil)
+            return
+        }
+        // 从「禁止」回到键盘后卡片可能已刷新。是否记住取决于用户点允许时看到的模式。
+        let remember = settings.webSearchMode == .on || prompt.forced
+        reply?.resume(returning: SearchApproval(provider: prompt.provider, forced: prompt.forced,
+                                                automatic: false, remember: remember))
     }
 
     /// 回到键盘时重新读了设置：在 App 里把禁止改成了开或每次询问，选择框跟着变成「允许 / 拒绝」。
