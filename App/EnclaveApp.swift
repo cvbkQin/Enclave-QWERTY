@@ -150,12 +150,15 @@ struct EnclaveApp: App {
 struct RootView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var store: AppStore
+    @State private var verifiedProduction = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var wide: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular }
 
     var body: some View {
         tabs
+            .environment(\.featureBadges, FeatureBadges.current(verifiedProduction: verifiedProduction))
+            .onReceive(UnlockStore.shared.$verifiedProduction.removeDuplicates()) { verifiedProduction = $0 }
             // 打开「自动保存复制的内容」的确认卡（CA4，每次从关拨到开都弹）：屏幕中间，盖住整个 App 包括标签栏。
             .overlay { AutoSaveConsentHost() }
             .onAppear { router.setWideLayout(wide) }

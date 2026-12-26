@@ -253,6 +253,7 @@ enum SyncText {
 
 /// 备份与恢复页最上面的几组：同步卡片；开着时再加「同步的内容」、Key 开关和设备（IC1、IC2 ⑤）。
 struct ICloudSyncSections: View {
+    @Environment(\.featureBadges) private var badges
     @ObservedObject var model: ICloudSyncModel
     @ObservedObject private var monitor = ICloudSyncMonitor.shared
     /// 学到的词个数（备份页算好的，算不出来是「—」）、常用词和键盘常用语个数。
@@ -392,10 +393,9 @@ struct ICloudSyncSections: View {
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill((model.accountOK ? SyncColor.blue : SyncColor.grey).opacity(0.14)))
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(L("iCloud 同步", "iCloud Sync", "iCloud 同期")).font(.headline)
-                        if !model.switchOn && model.accountOK { NewBadge() }
-                    }
+                    FeatureTitle(L("iCloud 同步", "iCloud Sync", "iCloud 同期"),
+                                 isNew: badges.showsCloudSync(accountAvailable: model.accountOK, enabled: model.switchOn))
+                        .font(.headline)
                     statusLine.font(.footnote)
                 }
                 Spacer(minLength: 8)

@@ -72,6 +72,7 @@ struct ExtDictOverviewSection: View {
 /// 最下面「自动更新」（DU2）。最上面部署提示、「自动更新了…」浅绿提示照旧（有时才出）。
 /// 一打字方块和自动更新收起，只列搜到的词库，按分类分组（ExtDictGroupViews.swift 的 HotDictSearchSections）。
 struct HotDictsView: View {
+    @Environment(\.featureBadges) private var badges
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var store = ExtDictStore.shared
     @ObservedObject private var deployer = RimeDeployer.shared
@@ -97,6 +98,13 @@ struct HotDictsView: View {
                     Section { RecentUpdateBanner(recent: recent) }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                }
+                if badges.visible.contains(.dictionarySearch) {
+                    Section {
+                        FeatureNote(kind: .dictionarySearch)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    }
                 }
                 tilesSection(entries)
                 autoUpdateSection

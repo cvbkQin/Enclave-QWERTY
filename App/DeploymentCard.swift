@@ -191,6 +191,7 @@ struct DictionaryCardHeader: View {
 }
 
 struct DeploymentCard: View {
+    @Environment(\.featureBadges) private var badges
     let state: DeploymentPresentation
     let size: Int64?
     let fuzzyCount: Int
@@ -386,11 +387,15 @@ struct DeploymentCard: View {
         expanded ? L("已展开", "Expanded", "展開中") : L("已收起", "Collapsed", "折りたたみ中")
     }
 
+    private var detailsLabel: some View {
+        FeatureTitle(detailsTitle, isNew: badges.visible.contains(.deploymentDetails))
+    }
+
     @ViewBuilder private var disclosure: some View {
         Divider()
         Button { expanded.toggle() } label: {
             HStack {
-                Text(detailsTitle)
+                detailsLabel
                 Spacer()
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
             }
@@ -420,7 +425,8 @@ struct DeploymentCard: View {
             .buttonStyle(PrimaryButtonStyle())
         } else {
             Button { expanded.toggle() } label: {
-                Label(detailsTitle, systemImage: "info.circle").padding(.horizontal, 8)
+                Label { detailsLabel } icon: { Image(systemName: "info.circle") }
+                    .padding(.horizontal, 8)
             }
             .buttonStyle(SoftPurpleButtonStyle()).accessibilityValue(disclosureValue)
         }
