@@ -103,10 +103,10 @@ final class RimeEngine: InputEngine {
         (useShared && RimeStore.isDeployed) || RimeStore.bundled != nil
     }
 
-    /// 把常用词写成两份短语表（全拼、九宫格数字）放进现在用的用户目录。内容变了就重建会话，让引擎重新读。
+    /// 把常用词写入全拼、九宫格数字和九宫格拼音表。内容变了就重建会话，让引擎重新读。
     /// priority：填了简码的键盘常用语，权重高一点，同一个编码排在常用词前面。
-    func updatePhrases(_ entries: [(text: String, code: String)], priority: [(text: String, code: String)] = []) {
-        priorityPhrases = Set(priority.map(\.text))
+    func updatePhrases(_ update: PhraseUpdate) {
+        let entries = update.entries, priority = update.priority
         guard let (paths, version) = location() else { return }
         var changed = false
         let files = [
@@ -117,11 +117,14 @@ final class RimeEngine: InputEngine {
             // 同一个词有全拼和简码时只记第一个（全拼）。
             ("enclave_phrase_t9_pinyin", firstCodes(priority + entries).map { "\($0.text)\t\($0.code)" }.joined(separator: "\n") + "\n"),
         ]
-        for (name, table) in files {
-            let url = paths.user.appendingPathComponent(name + ".txt")
-            guard (try? String(contentsOf: url, encoding: .utf8)) != table else { continue }
-            try? table.write(to: url, atomically: true, encoding: .utf8)
-            changed = true
+        update.commit {
+            priorityPhrases = Set(priority.map(\.text))
+            for (name, table) in files {
+                let url = paths.user.appendingPathComponent(name + ".txt")
+                guard (try? String(contentsOf: url, encoding: .utf8)) != table else { continue }
+                try? table.write(to: url, atomically: true, encoding: .utf8)
+                changed = true
+            }
         }
         if changed && session != 0 {
             enclave_rime_destroy_session(session)
@@ -129,6 +132,12 @@ final class RimeEngine: InputEngine {
             // 马上重建，免得下一个按键等它。
             _ = prepare()
         }
+    }
+
+    struct PhraseUpdate {
+        let entries: [(text: String, code: String)]
+        let priority: [(text: String, code: String)]
+        let commit: (_ write: () -> Void) -> Void
     }
 
     private func firstCodes(_ entries: [(text: String, code: String)]) -> [(text: String, code: String)] {

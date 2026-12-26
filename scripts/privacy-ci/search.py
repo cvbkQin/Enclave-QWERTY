@@ -14,14 +14,7 @@ prompt = prompt.replace("@Published ", "").replace("var searchPrompt: SearchProm
 fixture = code[:code.index("func tap(_ model:")]
 fixture = fixture.replace("    var controller:", prompt + section(
     "    func searchAllowed(", "    /// 风格按钮在没开完全访问时") + "    var controller:")
-fixture = fixture.replace("static var isAgreed = true", "static var isAgreed = true, authorizationID: String? = \"first\"")
-fixture = fixture.replace("enum SearchProvider { case test, other }", """
-enum SearchProvider {
-    case test, other
-    var builtin: Bool { self == .other }
-    var name: String { "fixture" }
-}
-""").replace("    static var calls =", "    var webSearch = false\n    static var calls =")
+fixture = fixture.replace("    static var calls =", "    var webSearch = false\n    static var calls =")
 fixture = fixture.replace("Self.calls.append(settings.baseURL);", "if webSearch { searches += 1 }; Self.calls.append(settings.baseURL);")
 swift = fixture + r"""
 var scenario = "", searches = 0, prompts = 0, grants = 0, autoSearch: Bool?
@@ -61,13 +54,13 @@ extension Model {
         promptMatches = prompt.disabled == (scenario == "disabled") && prompt.provider == SettingsStore.stored.answerSearch
         switch scenario {
         case "privacy": PrivacyConsent.isAgreed = false; PrivacyConsent.authorizationID = nil
-        case "regrant": PrivacyConsent.authorizationID = "second"
-        case "address": SettingsStore.stored.answerBaseURL = "https://moved.invalid"
+        case "regrant", "forceRegrant": PrivacyConsent.authorizationID = "second"
+        case "address", "forceAddress": SettingsStore.stored.answerBaseURL = "https://moved.invalid"
         case "provider": SettingsStore.stored.answerSearch = nil
         case "access": controller?.hasFullAccess = false
         case "session": SessionStore.valid = false
         case "endpoint": ConsentStore.revoke()
-        case "offDuring": SettingsStore.stored.webSearchMode = .off
+        case "offDuring", "forceOff": SettingsStore.stored.webSearchMode = .off
         case "next": runToken += 1
         case "askToOn": SettingsStore.stored.webSearchMode = .on
         case "onToAsk": SettingsStore.stored.webSearchMode = .ask
@@ -110,7 +103,7 @@ for provider in [SearchProvider.test, .other] {
     external = !provider.builtin
     for name in ["allow", "deny", "disabled", "auto", "first", "force", "forceDenied", "forceFirst",
                  "access", "session", "endpoint", "privacy", "regrant", "address", "provider", "next",
-                 "offDuring", "askToOn", "onToAsk", "lateAsk", "fresh"] {
+                 "offDuring", "askToOn", "onToAsk", "lateAsk", "fresh", "forceRegrant", "forceOff", "forceAddress"] {
         scenario = name
         beforePrompt = true; promptMatches = true
         forcedTest = name.hasPrefix("force")

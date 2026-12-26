@@ -11,6 +11,7 @@ from retry import code, section
 swift = code[:code.index("func tap(_ model:")] + r"""
 enum WebSearch {
     static func isConsented(_ provider: SearchProvider) -> Bool { false }
+    static func grantConsent(_ provider: SearchProvider) { fatalError("unexpected grant") }
 }
 enum Prompts {
     static func ask(_ q: String, context: String, forceAnswer: Bool, offline: Bool, answerStyle: Int) -> [String] { [q] }
@@ -18,9 +19,10 @@ enum Prompts {
 extension Model {
     func askDecided(_ mode: AskMode) {}
     func handOverToReply(_ followUp: ReplyFollowUp, pending: EditSession) {}
-    func searchAllowed(_ provider: SearchProvider, forced: Bool) async -> Bool {
+    func searchAllowed(_ provider: SearchProvider, forced: Bool) async -> SearchApproval? {
         if route != "external" { mutate() }
-        return route != "refused" && route != "forceDenied"
+        guard route != "refused" && route != "forceDenied" else { return nil }
+        return SearchApproval(provider: provider, forced: forced, automatic: false, remember: false)
     }
     func mutate() {
         switch event {
@@ -36,6 +38,8 @@ extension Model {
     }
     func follow() async throws {
         let runSettings = settings, pending = EditSession()
+        let token = runToken, requestAuthorization = PrivacyConsent.authorizationID
+        let builtinApproval: SearchApproval? = nil
         let forced = route.hasPrefix("force")
         let answerClient: LLMClient? = LLMClient(settings: runSettings.forAnswers, apiKey: nil)
         var client = LLMClient(settings: runSettings, apiKey: nil)

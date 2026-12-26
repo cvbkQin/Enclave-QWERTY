@@ -302,7 +302,7 @@ enum SessionStore {
 
     private static func removeLocked() {
         SharedStorage.defaults.removeObject(forKey: key)
-        ReplyTyping.save(nil)
+        ReplyTyping.clearLocked()
     }
 
     private static func storedLocked() -> EditSession? {
@@ -310,11 +310,13 @@ enum SessionStore {
         return try? JSONDecoder().decode(EditSession.self, from: data)
     }
 
+    static func loadLocked() -> EditSession? {
+        guard let session = storedLocked(), isValidLocked(session) else { return nil }
+        return session
+    }
+
     static func load() -> EditSession? {
-        SharedPrivacyLock.history.withLock(or: nil) {
-            guard let session = storedLocked(), isValidLocked(session) else { return nil }
-            return session
-        }
+        SharedPrivacyLock.history.withLock(or: nil) { loadLocked() }
     }
 
     /// 键盘结束会话传 nil，只丢当前这一轮，不清空历史。失效的旧副本也不能覆盖后来新建的会话。
@@ -326,6 +328,11 @@ enum SessionStore {
                 return true
             }
             guard isValidLocked(session), let data = try? JSONEncoder().encode(session) else { return false }
+            // 只有真正换掉存盘会话的这一端能清旧记号。另一端稍后丢弃内存副本时，
+            // 当前会话可能已经又换过，不能再无条件删除记号和密钥。
+            if let marker = ReplyTyping.loadLocked(), !marker.belongs(to: session) {
+                ReplyTyping.clearLocked()
+            }
             SharedStorage.defaults.set(data, forKey: key)
             AIHistory.record(session)
             return true

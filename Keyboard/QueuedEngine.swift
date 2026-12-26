@@ -169,8 +169,10 @@ final class QueuedEngine: InputEngine {
         }
     }
 
-    func updatePhrases(_ entries: [(text: String, code: String)], priority: [(text: String, code: String)] = []) {
-        queue.async { [inner] in inner.updatePhrases(entries, priority: priority) }
+    func updatePhrases(_ current: @escaping () -> RimeEngine.PhraseUpdate?) {
+        queue.async { [inner] in
+            if let update = current() { inner.updatePhrases(update) }
+        }
     }
 
     // MARK: - 同步（先处理完排着的键）

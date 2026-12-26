@@ -64,6 +64,7 @@ def production():
         "replyTypingFieldUnknown", "dropStaleSessionOnAppear", "reappearReplyTyping",
         "finishAppearAfterKey"))
     session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
+    request = between(keyboard, "let requestDocument = hostDocumentLive", "let styleID =")
     # Pause inside the actual completion path, immediately before the marker starts.
     finish = between(keyboard, "guard SessionStore.save(updated)", "// 帮回过一次")
     if finish.count("self.markReplyTyping(") != 1:
@@ -94,7 +95,7 @@ def production():
         'default: fatalError("route") } }',
         KEYBOARD, session, model, copy, "_ = text }",
         "func complete(_ updated: EditSession, isReply: Bool = true, interrupt: () -> Void) throws {",
-        "let reply: FakeReply? = isReply ? FakeReply() : nil; let requestDocument = hostDocumentLive", finish, "}",
+        "let reply: FakeReply? = isReply ? FakeReply() : nil", request, finish, "}",
         "func reopen() { session = SessionStore.load() }",
         "func replace() { markSessionUsed(.replaced) }", "}",
     ])
@@ -445,7 +446,7 @@ check(FakeDefaults.writes == beforeRegrant && !ReplyTyping.stored && Keyboard.re
       "marker/regrant/old-start")
 check(SessionStore.load() == waiting && PrivacyConsent.isAgreed, "marker/regrant/keep-session")
 for route in ["newer", "same-index"] {
-    for action in ["start", "park", "background", "reload", "drop"] {
+    for action in ["start", "update", "park", "background", "reload", "drop"] {
         resetMarkerTest()
         let first = Keyboard(), old = replySession()
         var writes = 0, removals = 0, fresh: ReplyTyping?
@@ -462,6 +463,9 @@ for route in ["newer", "same-index"] {
             try! first.complete(old) {}
             compete()
             switch action {
+            case "update":
+                check(!ReplyTyping.update(Keyboard.replyTyping!), "marker/process/\(route)/reject-update")
+                first.reloadReplyTypingIfCleared()
             case "park", "background": first.storeReplyTyping(park: action == "park")
             case "reload": first.reloadReplyTypingIfCleared()
             case "drop": first.session = nil
@@ -474,6 +478,22 @@ for route in ["newer", "same-index"] {
         check(Keyboard.replyTyping == nil, "\(label)/drop-old")
     }
 }
+resetMarkerTest()
+// An older non-reply must not mark a newer reply on the same keyboard as "left".
+let earlier = Keyboard()
+var nonReply = replySession()
+try! earlier.complete(nonReply) {}
+nonReply.append("synthetic non-reply")
+var laterMarker: ReplyTyping?
+try! earlier.complete(nonReply, isReply: false) {
+    var latest = nonReply
+    latest.append("synthetic latest reply")
+    latest.markReply(.init(message: "synthetic request"))
+    try! Keyboard().complete(latest) {}
+    laterMarker = ReplyTyping.load()
+    precondition(laterMarker?.left == false)
+}
+check(ReplyTyping.load() == laterMarker && Keyboard.replyTyping?.left == false, "marker/late-non-reply")
 resetMarkerTest()
 let blocked = replySession()
 try! Keyboard().complete(blocked) { FakeDefaults.accessible = false }
@@ -493,6 +513,11 @@ hidden.append("synthetic non-reply")
 try! local.complete(hidden, isReply: false) {}
 check(ReplyTyping.load()?.left == true && ReplyTyping.load()?.changeCount == 12,
       "marker/no-history/non-reply-keeps-copy-count")
+local.showVersion(offset: -1)
+local.storeReplyTyping(park: true)
+local.dropStaleSessionOnAppear(document: nil)
+check(local.session?.currentIsReply == true && Keyboard.replyTyping?.left == true &&
+      Keyboard.replyTyping?.changeCount == 12, "marker/no-history/flip-back")
 AIHistory.isEnabled = true
 let markerChecks = checks - previousChecks
 print("F04 marker \(markerChecks - failures + previousFailures)/\(markerChecks) passed")

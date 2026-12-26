@@ -37,6 +37,8 @@ struct ReplyTyping: Equatable {
     var startedAt: Date?
     var historyID: String?
     var index: Int
+    /// 同一会话、同一版也可能重新开始帮回。旧进程只可更新自己接手的那一条。
+    private let markerID: UUID?
     /// 对方输入框的 documentIdentifier：键盘开着时换了框就离开（同一页的搜索框打的字不算「意思」，X8）。
     var document: UUID?
     /// 上一次认过的输入框文字（系统给的光标前后两截），只在内存里。nil：帮回这一版出来时正在打拼音、选中了字，
@@ -79,6 +81,7 @@ struct ReplyTyping: Equatable {
         self.startedAt = startedAt
         self.historyID = historyID
         self.index = index
+        markerID = UUID()
         self.document = document
         self.seen = seen
         self.changeCount = changeCount
@@ -495,7 +498,7 @@ enum ReplyTypingKey {
 /// 存盘只存这些（Y1）：不存输入框的字（seen、typed、known），seen 换成摘要。
 extension ReplyTyping: Codable {
     private enum CodingKeys: String, CodingKey {
-        case startedAt, historyID, index, document, digest, pending, changeCount, left
+        case startedAt, historyID, index, markerID, document, digest, pending, changeCount, left
     }
 
     init(from decoder: Decoder) throws {
@@ -503,6 +506,7 @@ extension ReplyTyping: Codable {
         startedAt = try c.decodeIfPresent(Date.self, forKey: .startedAt)
         historyID = try c.decodeIfPresent(String.self, forKey: .historyID)
         index = try c.decode(Int.self, forKey: .index)
+        markerID = try c.decodeIfPresent(UUID.self, forKey: .markerID)
         document = try c.decodeIfPresent(UUID.self, forKey: .document)
         digest = try c.decodeIfPresent(String.self, forKey: .digest)
         pending = try c.decodeIfPresent(Bool.self, forKey: .pending) ?? false
@@ -517,6 +521,7 @@ extension ReplyTyping: Codable {
         try c.encodeIfPresent(startedAt, forKey: .startedAt)
         try c.encodeIfPresent(historyID, forKey: .historyID)
         try c.encode(index, forKey: .index)
+        try c.encodeIfPresent(markerID, forKey: .markerID)
         try c.encodeIfPresent(document, forKey: .document)
         try c.encodeIfPresent(left ? nil : (seen.map { Self.digest($0.text) } ?? digest), forKey: .digest)
         if pending, !left { try c.encode(true, forKey: .pending) }
@@ -530,8 +535,8 @@ extension ReplyTyping {
     static let key = "replyTyping.v2"
     private static let oldKey = "replyTyping.v1"
 
-    /// 键盘弹出时读回上次存的。
-    static func load() -> ReplyTyping? {
+    /// 以下 Locked 方法与 SessionStore、PrivacyConsent 共用 history 锁，不重复加锁。
+    static func loadLocked() -> ReplyTyping? {
         if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.removeObject(forKey: oldKey) }
         guard let data = SharedStorage.defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(ReplyTyping.self, from: data)
@@ -540,27 +545,63 @@ extension ReplyTyping {
     /// 盘上有没有这一条（App 里清除 AI 历史、撤回同意时会删）。
     static var stored: Bool { SharedStorage.defaults.object(forKey: key) != nil }
 
-    /// 帮回这一版出来：换一把新密钥（上一次帮回的那把一起删），存一份新的。
-    static func start(_ typing: ReplyTyping) {
-        ReplyTypingKey.remove()
-        save(typing)
+    private static func currentLocked(for expected: EditSession? = nil) -> ReplyTyping? {
+        guard let typing = loadLocked() else { return nil }
+        guard PrivacyConsent.isAgreed, let session = SessionStore.loadLocked(), typing.belongs(to: session) else {
+            // 旧版可能已留下一条没有对应会话的记号。
+            clearLocked()
+            return nil
+        }
+        if let expected, session != expected { return nil }
+        return typing
+    }
+
+    static func load() -> ReplyTyping? {
+        SharedPrivacyLock.history.withLock(or: nil) { currentLocked() }
+    }
+
+    private func matches(_ other: ReplyTyping?) -> Bool {
+        guard let other else { return false }
+        return markerID == other.markerID && index == other.index &&
+            startedAt == other.startedAt && historyID == other.historyID
+    }
+
+    var isCurrent: Bool { matches(Self.load()) }
+
+    /// 保存结果与开始记字之间，App 可能已清空、单删、撤回同意，另一键盘也可能已生成下一版。
+    /// 在同一个临界区核对这次授权和实际存下的版本，通过后才能换密钥。
+    static func start(_ typing: ReplyTyping, for session: EditSession, authorizationID: String?) -> Bool {
+        SharedPrivacyLock.history.withLock(or: false) {
+            guard let authorizationID, PrivacyConsent.authorizationIDLocked == authorizationID,
+                  typing.belongs(to: session), typing.index == session.currentIndex, session.currentIsReply,
+                  SessionStore.loadLocked() == session else { return false }
+            ReplyTypingKey.remove()
+            return writeLocked(typing)
+        }
     }
 
     /// 离开帮回、键盘收起或退后台时写回去。盘上那条已经删了（清除 AI 历史、撤回同意、会话结束），或者没有同意隐私政策时不写，
     /// 返回 false，键盘把内存里那份也丢掉（0.99 复审 #280 Z7：原来键盘没重建时，内存里那份在下次收起、退后台时又写回去）。
     @discardableResult
-    static func update(_ typing: ReplyTyping) -> Bool {
-        guard stored, PrivacyConsent.isAgreed else { return false }
-        save(typing)
+    static func update(_ typing: ReplyTyping, after result: EditSession? = nil, authorizationID: String? = nil) -> Bool {
+        SharedPrivacyLock.history.withLock(or: false) {
+            // 非帮回结果也会把上一条记为离开。旧结果不能替后来的一条做这个决定。
+            if result != nil {
+                guard let authorizationID, PrivacyConsent.authorizationIDLocked == authorizationID else { return false }
+            }
+            guard typing.matches(currentLocked(for: result)) else { return false }
+            return writeLocked(typing)
+        }
+    }
+
+    private static func writeLocked(_ typing: ReplyTyping) -> Bool {
+        guard let data = try? JSONEncoder().encode(typing) else { return false }
+        SharedStorage.defaults.set(data, forKey: key)
         return true
     }
 
-    /// 存一份；nil 整条删（会话没了、清除 AI 历史、撤回同意），v1 和密钥一起删（Z10）。
-    static func save(_ typing: ReplyTyping?) {
-        if let typing, let data = try? JSONEncoder().encode(typing) {
-            SharedStorage.defaults.set(data, forKey: key)
-            return
-        }
+    /// 整条删（会话没了、清除 AI 历史、撤回同意），v1 和密钥一起删（Z10）。
+    static func clearLocked() {
         if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.removeObject(forKey: oldKey) }
         guard stored else { return }
         SharedStorage.defaults.removeObject(forKey: key)

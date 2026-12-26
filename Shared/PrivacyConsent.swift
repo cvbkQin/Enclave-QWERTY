@@ -8,6 +8,7 @@ enum PrivacyConsent {
 
     private static let agreedVersionKey = "privacy.agreedVersion"
     private static let agreedDateKey = "privacy.agreedAt"
+    private static let authorizationKey = "privacy.authorizationID"
     /// 看过哪一版的说明页（同意或选了「仅使用基础功能」都算），比 currentVersion 小就再弹。
     private static let seenVersionKey = "privacy.seenVersion"
 
@@ -18,6 +19,17 @@ enum PrivacyConsent {
     static var isAgreed: Bool {
         if !SharedStorage.isShared && Bundle.main.bundlePath.hasSuffix(".appex") { return true }
         return agreedVersion >= currentVersion
+    }
+
+    /// 请求发出前留一份。撤回后即使又同意了，也不能把新授权套在旧回调上。
+    static var authorizationID: String? {
+        SharedPrivacyLock.history.withLock(or: nil) { authorizationIDLocked }
+    }
+
+    /// 仅在 history 锁内读。旧版已同意但还没有代号的，第一次撤回前属于同一批。
+    static var authorizationIDLocked: String? {
+        guard isAgreed else { return nil }
+        return SharedStorage.defaults.object(forKey: authorizationKey) as? String ?? "legacy"
     }
 
     /// 打开 App 时要不要整页显示隐私说明。
@@ -32,10 +44,12 @@ enum PrivacyConsent {
     }
 
     static func agree() {
-        let defaults = SharedStorage.defaults
-        defaults.set(currentVersion, forKey: agreedVersionKey)
-        defaults.set(Date(), forKey: agreedDateKey)
-        defaults.set(currentVersion, forKey: seenVersionKey)
+        SharedPrivacyLock.history.withLock {
+            let defaults = SharedStorage.defaults
+            defaults.set(currentVersion, forKey: agreedVersionKey)
+            defaults.set(Date(), forKey: agreedDateKey)
+            defaults.set(currentVersion, forKey: seenVersionKey)
+        }
     }
 
     /// 「仅使用基础功能」：记下看过，不再每次弹；AI 关着。
@@ -46,10 +60,17 @@ enum PrivacyConsent {
 
     /// 撤回同意：回到基础功能，设置、常用词和接口都留着。
     static func revoke() {
-        SharedStorage.defaults.removeObject(forKey: agreedVersionKey)
-        SharedStorage.defaults.removeObject(forKey: agreedDateKey)
-        // 帮回后打的字的记号（0.99 复审 #279 Y1）：撤回同意时删掉。
-        ReplyTyping.save(nil)
+        func withdraw() {
+            let defaults = SharedStorage.defaults
+            defaults.removeObject(forKey: agreedVersionKey)
+            defaults.removeObject(forKey: agreedDateKey)
+            defaults.set(UUID().uuidString, forKey: authorizationKey)
+            ReplyTyping.clearLocked()
+        }
+        // 与两端的标记创建、更新互斥。共享容器暂时不可用时，仍优先撤回本地授权。
+        if !SharedPrivacyLock.history.withLock(or: false, { withdraw(); return true }) {
+            withdraw()
+        }
     }
 
     #if DEBUG

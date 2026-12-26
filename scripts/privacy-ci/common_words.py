@@ -24,7 +24,8 @@ extension Notification.Name { static let enclaveSyncDidApply = Notification.Name
 
 final class MemoryDefaults {
     var values = [String: Any]()
-    @discardableResult func synchronize() -> Bool { true }
+    var syncAvailable = true
+    @discardableResult func synchronize() -> Bool { syncAvailable }
     func set(_ value: Any?, forKey key: String) { values[key] = value }
     func data(forKey key: String) -> Data? { values[key] as? Data }
     func object(forKey key: String) -> Any? { values[key] }
@@ -293,6 +294,30 @@ struct Regression {
     }
 
     @MainActor
+    static func unavailableLockChecks() {
+        for phase in ["before-read", "before-write"] {
+            let app = prepare(both)
+            let keyboard = KeyboardModel()
+            keyboard.refreshCommonWords()
+            keyboard.finish(holdRime: true)
+            app.usesContacts = false
+            if phase == "before-read" { SharedStorage.defaults.syncAvailable = false }
+            else { DoublePinyin.onBuild = { SharedStorage.defaults.syncAvailable = false } }
+            DispatchQueue.rime.drain()
+            DispatchQueue.main.drain()
+            expect(MemoryPath.writes.isEmpty && DispatchQueue.rime.jobs.isEmpty, phase + "/no-write-or-spin")
+            expect(keyboard.commonWordTexts == Set(local.map(\.text)), phase + "/local-only")
+            SharedStorage.defaults.syncAvailable = true
+            app.usesContacts = true
+            keyboard.refreshCommonWords()
+            keyboard.finish()
+            expect(MemoryPath.files.count == 3 && MemoryPath.files.values.allSatisfy {
+                $0.contains("虚拟甲") && $0.contains("示例替换")
+            }, phase + "/fresh")
+        }
+    }
+
+    @MainActor
     static func main() {
         expect(local.map(\.source) == [.manual, .imported], "fixtures")
         for (label, wanted) in [("both", both), ("contact", [.contact]), ("replacement", [.textReplacement]), ("none", [])] {
@@ -380,6 +405,7 @@ struct Regression {
         print("F03 original \(total - failed)/\(total) passed")
         phraseChecks()
         delayedGrantChecks()
+        unavailableLockChecks()
         print("F03 \(total - failed)/\(total) passed, \(failed) failed")
         if failed != 0 { exit(1) }
     }
