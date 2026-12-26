@@ -1391,7 +1391,8 @@ final class KeyboardModel: ObservableObject {
         // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
         // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
         let requestDocument = hostDocumentLive
-        let requestAuthorization = PrivacyConsent.authorizationID
+        let requestContext = SessionStore.requestContext()
+        let requestAuthorization = requestContext?.authorizationID
         let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
@@ -1623,9 +1624,6 @@ final class KeyboardModel: ObservableObject {
                     record(ok: true)
                     // 问答页每条问答风格的本周次数。
                     if self.askKind == .answer, let id = answerStyle?.id { DailyStats.add("answer.style.\(id.uuidString)"); DailyStats.flush() }
-                    // 试用结束后只有成功拿到结果才算一次；没网、报错、点停止都不算。
-                    AIAccess.recordUse()
-                    self.refreshAIAccess()
                     var updated = pending
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
                     let redo = ask.map { ask in !ask.forceSearch && (pending.askSources?.values.contains { $0.question == ask.question } ?? false) } ?? false
@@ -1651,7 +1649,10 @@ final class KeyboardModel: ObservableObject {
                         updated.conversation.append(.assistant(result))
                     }
                     // 清空或单删可能发生在生成期间。在写入被接受前不展示结果，也不自动替换宿主文字。
-                    guard SessionStore.save(updated) else { throw CancellationError() }
+                    guard SessionStore.save(updated, request: requestContext) else { throw CancellationError() }
+                    // 被撤回、清除或新结果取代的旧请求不计成功次数。
+                    AIAccess.recordUse()
+                    self.refreshAIAccess()
                     self.session = updated
                     self.resultUse = nil
                     self.resultUses = []
@@ -2256,7 +2257,7 @@ final class KeyboardModel: ObservableObject {
             return false
         }
         self.session = nil
-        SessionStore.save(nil)
+        SessionStore.removeIfCurrent(session)
         return true
     }
 
