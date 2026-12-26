@@ -184,6 +184,39 @@ enum CommandParser { static func parse(_ text: String) -> EditSession { EditSess
             m.runHelpWait()
             check("changed during paste prompt", m, suppressed(m))
         }
+        for kind in ["revoke on read", "missed digits", "refused", "no text", "missing metadata", "new marker"] {
+            let (m, board) = fresh()
+            switch kind {
+            case "revoke on read": board.onRead = { m.fullAccess = false }
+            case "missed digits": board.value = " ０００００１ "
+            case "refused": board.value = nil
+            case "no text": board.hasStrings = false
+            case "missing metadata": board.types = []
+            default: break
+            }
+            m.startHelpReply()
+            if kind == "new marker" { board.types.append(ClipboardHistory.concealedTypes[0]) }
+            await board.finish()
+            m.runHelpWait()
+            let reads = ["no text", "missing metadata", "new marker"].contains(kind) ? 0 : 1
+            let noticeOK = kind == "refused" ? m.notices == ["refused"]
+                : ["missed digits", "missing metadata", "new marker"].contains(kind) ? m.notices == [blocked] : true
+            check(kind, m, board.reads == reads && suppressed(m) && noticeOK)
+        }
+        do {
+            let (m, board) = fresh()
+            m.session = EditSession(mode: .polish, original: "", currentReplySource: .init(message: "卡片原句"))
+            m.startHelpReply(onCard: true)
+            await board.finish()
+            check("rewrite card", m, board.reads == 0 && m.waits == 0 && m.requests == ["卡片原句"])
+        }
+        do {
+            let (m, board) = fresh()
+            m.clipboardSensitiveCount = board.changeCount
+            m.startHelpReply()
+            await board.finish()
+            check("already blocked", m, board.reads == 0 && suppressed(m) && m.notices == [blocked])
+        }
         for value in ["１２３４５６", "普通测试记录"] {
             let (m, board) = fresh()
             m.helpFromClip(ClipItem(text: value))
@@ -218,10 +251,16 @@ enum CommandParser { static func parse(_ text: String) -> EditSession { EditSess
 }
 '''
 
-with tempfile.TemporaryDirectory(prefix="privacy-clipboard-") as tmp:
-    main = Path(tmp) / "Test.swift"
-    main.write_text(swift, encoding="utf-8")
-    binary = Path(tmp) / "Test"
-    subprocess.run(["swiftc", "-parse-as-library", "-module-cache-path", str(Path(tmp) / "modules"),
-                    str(main), "-o", str(binary)], check=True)
-    raise SystemExit(subprocess.run([str(binary)], cwd=tmp, timeout=15).returncode)
+
+def run(swift):
+    with tempfile.TemporaryDirectory(prefix="privacy-clipboard-") as tmp:
+        main = Path(tmp) / "Test.swift"
+        main.write_text(swift, encoding="utf-8")
+        binary = Path(tmp) / "Test"
+        subprocess.run(["swiftc", "-parse-as-library", "-module-cache-path", str(Path(tmp) / "modules"),
+                        str(main), "-o", str(binary)], check=True)
+        raise SystemExit(subprocess.run([str(binary)], cwd=tmp, timeout=15).returncode)
+
+
+if __name__ == '__main__':
+    run(swift)
