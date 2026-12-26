@@ -67,12 +67,13 @@ def production():
     session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
     request = between(keyboard, "let requestDocument = hostDocumentLive", "let styleID =")
     # Pause inside the actual completion path, immediately before the marker starts.
-    result = between(keyboard, "// 问答页每条问答风格的本周次数。", "// 帮回过一次")
+    result = between(keyboard, "record(ok: false, error: UsageStats.Request.Failure.empty)", "// 帮回过一次")
+    result = result.split("} else {", 1)[1]
     # Preserve the actual order of quota use and acceptance. The synthetic
     # response is already built, so only the result construction is omitted.
     result = result.replace(between(result, "var updated = pending", "guard SessionStore.save(updated"), "")
-    finish = result[min(result.index("guard SessionStore.save(updated"), result.index("AIAccess.recordUse()")):]
-    if finish.count("self.markReplyTyping(") != 1:
+    finish = result
+    if any(finish.count(part) != 1 for part in ("self.markReplyTyping(", "record(ok: true)", "AIAccess.recordUse()")):
         raise ValueError("check the reply completion boundary")
     finish = finish.replace("self.markReplyTyping(", "interrupt()\nself.markReplyTyping(")
     # Stop just before writing to the real pasteboard. The save has already run.
@@ -103,6 +104,7 @@ def production():
         KEYBOARD, session, model, copy, "_ = text }",
         "func complete(_ updated: EditSession, isReply: Bool = true, beforeSave: () -> Void = {},",
         "              interrupt: () -> Void) throws {",
+        "let answerStyle: AnswerStyle? = isReply ? nil : AnswerStyle()",
         "let reply: FakeReply? = isReply ? FakeReply() : nil", request, "beforeSave()", finish, "}",
         "func reopen() { session = SessionStore.load() }",
         "func replace() { markSessionUsed(.replaced) }", "}",
@@ -145,6 +147,12 @@ enum UIPasteboard {
     static let general = FakeReply()
 }
 struct FakeReply { let changeCount = 12 }
+struct AnswerStyle { let id = UUID() }
+enum DailyStats {
+    static var uses = 0
+    static func add(_ name: String) { uses += 1 }
+    static func flush() {}
+}
 enum AIAccess {
     static var uses = 0
     static func recordUse() { uses += 1 }
@@ -174,6 +182,10 @@ final class Keyboard {
     let replyTypingUnused = true, hostCleared = false
     var fieldText = "sample", instruction = "synthetic"
     var refreshes = 0
+    enum Kind { case answer }
+    var askKind: Kind? = .answer
+    var successes = 0
+    func record(ok: Bool) { if ok { successes += 1 } }
     func refreshAIAccess() { refreshes += 1 }
     var afterSessionLoad: (() -> Void)?
     func hostField() -> ReplyTyping.Field? { readField() }
@@ -613,7 +625,7 @@ for kind in ["reply", "ordinary"] {
                   "delete-current", "delete-other", "created-then-deleted", "manual", "clear", "unchanged"] {
         resetMarkerTest()
         let previous = event == "created-then-deleted" ? replySession() : newReply(), sender = Keyboard()
-        let uses = AIAccess.uses
+        let uses = AIAccess.uses, styles = DailyStats.uses
         var pending = event == "delete-other" || event == "fresh" ? replySession() : previous
         pending.append("synthetic delayed result")
         if kind == "reply" { pending.markReply(.init(message: "synthetic delayed request")) }
@@ -648,6 +660,7 @@ for kind in ["reply", "ordinary"] {
         catch { fatalError("unexpected result error") }
         let label = "result/\(kind)/\(event)"
         if event == "unchanged" || event == "delete-other" {
+            check(sender.successes == 1 && DailyStats.uses == styles + (kind == "reply" ? 0 : 1), "\(label)/success")
             check(AIAccess.uses == uses + 1 && sender.refreshes == 1, "\(label)/one-use")
             check(!cancelled && sender.session == pending && SessionStore.load() == pending &&
                   ids().contains(pending.historyID!), "\(label)/accepted")
@@ -655,6 +668,7 @@ for kind in ["reply", "ordinary"] {
                 check(ReplyTyping.load()?.belongs(to: pending) == true, "\(label)/new-marker")
             }
         } else {
+            check(sender.successes == 0 && DailyStats.uses == styles, "\(label)/no-success")
             check(AIAccess.uses == uses && sender.refreshes == 0, "\(label)/no-use")
             check(cancelled && sender.session == nil, "\(label)/discard")
             check(SessionStore.load() == saved && AIHistory.load() == histories, "\(label)/preserve-session-history")

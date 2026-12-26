@@ -1621,9 +1621,6 @@ final class KeyboardModel: ObservableObject {
                     self.endQuickMode(.failed)
                     record(ok: false, error: UsageStats.Request.Failure.empty)
                 } else {
-                    record(ok: true)
-                    // 问答页每条问答风格的本周次数。
-                    if self.askKind == .answer, let id = answerStyle?.id { DailyStats.add("answer.style.\(id.uuidString)"); DailyStats.flush() }
                     var updated = pending
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
                     let redo = ask.map { ask in !ask.forceSearch && (pending.askSources?.values.contains { $0.question == ask.question } ?? false) } ?? false
@@ -1651,6 +1648,11 @@ final class KeyboardModel: ObservableObject {
                     // 清空或单删可能发生在生成期间。在写入被接受前不展示结果，也不自动替换宿主文字。
                     guard SessionStore.save(updated, request: requestContext) else { throw CancellationError() }
                     // 被撤回、清除或新结果取代的旧请求不计成功次数。
+                    record(ok: true)
+                    if self.askKind == .answer, let id = answerStyle?.id {
+                        DailyStats.add("answer.style.\(id.uuidString)")
+                        DailyStats.flush()
+                    }
                     AIAccess.recordUse()
                     self.refreshAIAccess()
                     self.session = updated
