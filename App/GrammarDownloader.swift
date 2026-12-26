@@ -109,11 +109,22 @@ final class GrammarDownloader: NSObject, ObservableObject {
         let progress: Progress
     }
 
-    enum InstallationStep { case verifying, awaitingForeground, deploying }
+    typealias InstallationStep = GrammarModel.InstallationStep
+    @Published private(set) var verificationFailed = false
+    private static let proofKey = "grammar.verifiedFile"
+
+    var hasVerifiedFile: Bool {
+        guard installed, !GrammarModel.isBundled, let file = GrammarModel.fileURL,
+              let data = UserDefaults.standard.data(forKey: Self.proofKey),
+              let proof = try? JSONDecoder().decode(GrammarModel.VerifiedFile.self, from: data) else { return false }
+        return proof.matches(file)
+    }
+
     var installationStep: InstallationStep? {
         if state == .installing { return .verifying }
         guard awaitingDeploy else { return nil }
-        return RimeDeployer.shared.state == .deploying ? .deploying : .awaitingForeground
+        let deployer = RimeDeployer.shared
+        return .deployment(active: GrammarModel.activeTag, running: deployer.runningModelTag, foreground: deployer.foreground)
     }
 
     /// 模型放好了、等部署进词库（DU1 ⑥ 安装中的后半段）。
@@ -320,6 +331,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         case .downloading, .installing: return
         default: break
         }
+        verificationFailed = false
         guard GrammarModel.fileURL != nil else {
             state = .failed(L("App Group 没有生效，放不了模型。", "The App Group isn't working, so the model can't be saved.", "App Group が有効でないため、モデルを保存できません。"))
             return
@@ -337,6 +349,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             pause()
             return
         }
+        verificationFailed = false
         state = .downloading
         startToken += 1
         let line = forcedLine ?? progress?.line ?? self.line
@@ -453,6 +466,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
         // 内测包自带的删不掉。
         guard !GrammarModel.isBundled else { return }
         if let url = GrammarModel.fileURL { try? FileManager.default.removeItem(at: url) }
+        UserDefaults.standard.removeObject(forKey: Self.proofKey)
         installed = false
         installError = nil
         awaitingDeploy = false
@@ -512,13 +526,15 @@ final class GrammarDownloader: NSObject, ObservableObject {
         let grammar = ExtDictStore.shared.catalog.grammar
         let currentSHA = grammar?.sha256, currentVersion = grammar?.version
         let needsSHA = check.needsFileSHA(currentSHA: currentSHA)
+        verificationFailed = false
         state = .installing
         Task.detached(priority: .userInitiated) {
             let valid = GrammarModel.isValid(staging)
             let fileSHA = needsSHA ? Self.sha256(of: staging) : nil
             let verdict = check.verdict(fileSHA: fileSHA, currentSHA: currentSHA, currentVersion: currentVersion)
             await MainActor.run {
-                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok, line: line, version: verdict.version)
+                self.install(staging: staging, target: target, valid: valid, shaOK: verdict.ok,
+                             matchedSHA: needsSHA && fileSHA != nil && verdict.ok, line: line, version: verdict.version)
             }
         }
     }
@@ -531,7 +547,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
                "ダウンロードしたファイルを保存できませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。"))
     }
 
-    private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, line: GrammarLine, version: String?) {
+    private func install(staging: URL, target: URL, valid: Bool, shaOK: Bool, matchedSHA: Bool, line: GrammarLine, version: String?) {
         let fm = FileManager.default
         defer {
             try? fm.removeItem(at: staging.appendingPathExtension("json"))
@@ -541,6 +557,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
             try? fm.removeItem(at: staging)
             resumeData = nil
             setProgress(nil)
+            verificationFailed = true
             fail(valid
                  ? L("下载的文件不完整，请重试。", "The downloaded file is incomplete. Please try again.", "ダウンロードしたファイルが不完全です。もう一度お試しください。")
                  : L("下载的文件不是整句模型。", "The downloaded file isn't a sentence model.", "ダウンロードしたファイルは文章モデルではありません。"))
@@ -558,6 +575,9 @@ final class GrammarDownloader: NSObject, ObservableObject {
         values.isExcludedFromBackup = true
         var url = target
         try? url.setResourceValues(values)
+        // URL 的 resourceValues 可能缓存旧属性，换名后从新 URL 读取。
+        let proof = GrammarModel.VerifiedFile(URL(fileURLWithPath: target.path), matchedSHA: matchedSHA)
+        UserDefaults.standard.set(proof.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.proofKey)
         GrammarModel.downloadedLine = line
         GrammarModel.downloadedAt = Date()
         GrammarModel.downloadedVersion = version

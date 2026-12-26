@@ -215,3 +215,28 @@ extension RimeBuildTests {
         XCTAssertEqual(GrammarModel.tag(in: "base+grammar+ext:gram"), "")
     }
 }
+
+extension RimeBuildTests {
+    func testWaitingForNewModelIsNotTheCurrentDeployment() {
+        typealias Step = GrammarModel.InstallationStep
+        XCTAssertEqual(Step.deployment(active: "+gram:2", running: nil, foreground: true), .awaitingDeployment)
+        XCTAssertEqual(Step.deployment(active: "+gram:2", running: "+gram:1", foreground: true), .awaitingDeployment)
+        XCTAssertEqual(Step.deployment(active: "+gram:2", running: nil, foreground: false), .awaitingForeground)
+        XCTAssertEqual(Step.deployment(active: "+gram:2", running: "+gram:2", foreground: true), .deploying)
+    }
+
+    func testHeaderIsNotSHAVerificationAndProofDoesNotSurviveReplacement() throws {
+        let live = try temporaryBuild()
+        let file = live.user.appendingPathComponent("model.gram")
+        try write("Rime::Grammar/1.0", to: live.user, "model.gram")
+        XCTAssertTrue(GrammarModel.isValid(file))
+        XCTAssertNil(GrammarModel.VerifiedFile(file, matchedSHA: false))
+        let proof = try XCTUnwrap(GrammarModel.VerifiedFile(file, matchedSHA: true))
+        let data = try JSONEncoder().encode(proof)
+        let restored = try JSONDecoder().decode(GrammarModel.VerifiedFile.self, from: data)
+        XCTAssertTrue(restored.matches(file))
+        try write("Rime::Grammar/1.0", to: live.user, "next")
+        try GrammarModel.replace(file, with: live.user.appendingPathComponent("next"))
+        XCTAssertFalse(restored.matches(file))
+    }
+}

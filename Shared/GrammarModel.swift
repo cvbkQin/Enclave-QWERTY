@@ -105,6 +105,35 @@ enum GrammarModel {
         return "+" + part
     }
 
+    enum InstallationStep: Equatable {
+        case verifying, awaitingForeground, awaitingDeployment, deploying
+
+        static func deployment(active: String, running: String?, foreground: Bool) -> Self {
+            if !active.isEmpty, active == running { return .deploying }
+            return foreground ? .awaitingDeployment : .awaitingForeground
+        }
+    }
+
+    /// 只对实际比过清单 SHA-256 的那份文件保留证明，旧文件和仅验文件头的线路不补记。
+    struct VerifiedFile: Codable, Equatable {
+        let generation: UInt64
+        let bytes: Int64
+        let modified: Date
+
+        init?(_ file: URL, matchedSHA: Bool) {
+            guard matchedSHA, let id = GrammarModel.generation(of: file),
+                  let values = try? file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+                  let size = values.fileSize, let date = values.contentModificationDate else { return nil }
+            generation = id
+            bytes = Int64(size)
+            modified = date
+        }
+
+        func matches(_ file: URL) -> Bool {
+            self == VerifiedFile(file, matchedSHA: true)
+        }
+    }
+
     /// 只有模型文件换代、两个方案已经配置了同一语言时，可校验复用，仍要更新键盘的版本号。
     static func onlyModelReplaced(from old: String?, to new: String) -> Bool {
         let before = tag(in: old), after = tag(in: new)

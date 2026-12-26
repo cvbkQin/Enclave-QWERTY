@@ -22,7 +22,9 @@ final class RimeDeployer: ObservableObject {
     @Published private(set) var isLongWaiting = false
     private(set) var lastInterruption: RimeDeployment?
     private var interrupted = false
-    private var foreground: Bool
+    private(set) var foreground: Bool
+    // 本轮快照，不跟随途中到达的模型改变。只供本机状态判断，不记入诊断。
+    private(set) var runningModelTag: String?
     private var round = 0
     private static let worker = DispatchQueue(label: "enclave.rime.deployment", qos: .userInitiated)
 
@@ -166,7 +168,8 @@ final class RimeDeployer: ObservableObject {
             return
         }
         let settings = SettingsStore.load()
-        let grammar = !GrammarModel.tag(in: version).isEmpty
+        let modelTag = GrammarModel.tag(in: version)
+        let grammar = !modelTag.isEmpty
         let ext = ExtDict.active.map { (id: $0.id, url: $0.url) }
         let live = RimeBuild(shared: paths.shared, user: paths.user)
         let old = interrupted || live.pending ? nil : RimeStore.deployedVersion
@@ -180,6 +183,7 @@ final class RimeDeployer: ObservableObject {
         isLongWaiting = false
         deployment = RimeDeployment(round: number, foreground: foreground, recovering: recovering, at: start)
         record(.preparing)
+        runningModelTag = grammar ? modelTag : nil
         state = .deploying
         DispatchQueue.main.asyncAfter(deadline: .now() + RimeDeployment.longWait) { [weak self] in
             guard let self, self.round == number, self.state == .deploying else { return }
@@ -199,6 +203,7 @@ final class RimeDeployer: ObservableObject {
                                   grammar: grammar, ext: ext, canReuse: canReuse, addingModel: addingModel, report: report)
             report(.finishing)
             DispatchQueue.main.async {
+                self.runningModelTag = nil
                 self.startedAt = nil
                 self.isLongWaiting = false
                 switch result {

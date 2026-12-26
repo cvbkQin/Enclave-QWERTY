@@ -39,11 +39,13 @@ def load_model():
         return path.is_file() and path.stat().st_size == spec["size"] and sha(path) == MODEL_SHA
 
     if not valid():
-        for key, prefix in (("global", "https://github.com/amzxyz/rime-wanxiang-data/releases/download/"),
-                            ("cn", "https://enclavekb.cn/grammar/")):
+        # The rolling LTS asset can move past the pinned manifest. Try its matching mirror first.
+        for key, prefix in (("cn", "https://enclavekb.cn/grammar/"),
+                            ("global", "https://github.com/amzxyz/rime-wanxiang-data/releases/download/")):
             url = spec["urls"][key]
             check(url.startswith(prefix), "unexpected model origin")
             result = sp.run(["curl", "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
+                             "--retry-all-errors", "--retry-max-time", "240",
                              "--max-time", "180", "-fsSL", "-o", path, url])
             if result.returncode == 0 and valid():
                 break
