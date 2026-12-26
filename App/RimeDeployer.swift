@@ -225,7 +225,7 @@ final class RimeDeployer: ObservableObject {
                 case .failure(let error):
                     self.record(.failed)
                     self.state = .failed(errorText(error) {
-                        L("部署出错了（错误 \($0)）。检查一下手机剩余空间，再部署一次。",
+                        L("部署出错了（错误 \($0)）。\(DeviceName.checkStorageZh)，再部署一次。",
                           "Deployment failed (error \($0)). Check your free storage and deploy again.",
                           "デプロイに失敗しました（エラー \($0)）。空き容量を確認して、もう一度デプロイしてください。")
                     })

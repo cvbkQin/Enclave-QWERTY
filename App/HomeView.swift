@@ -260,7 +260,11 @@ private struct Dashboard: View {
 
     private var wordsDetail: String {
         let manual = words.count(.manual), imported = words.count(.imported)
-        if manual + imported == 0 { return words.all.isEmpty ? L("还没有，点进去添加", "None yet. Tap to add", "まだありません。タップして追加") : L("来自系统文本替换", "From Text Replacements", "iPhone のユーザ辞書から") }
+        if manual + imported == 0 {
+            return words.all.isEmpty
+                ? L("还没有，点进去添加", "None yet. Tap to add", "まだありません。タップして追加")
+                : L("来自系统文本替换", "From Text Replacements", "\(DeviceName.current) のユーザ辞書から")
+        }
         return L("手动 \(manual) · 导入 \(imported)", "Added \(manual) · Imported \(imported)", "手動 \(manual)・読み込み \(imported)")
     }
 }

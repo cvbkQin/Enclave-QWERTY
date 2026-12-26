@@ -1151,7 +1151,9 @@ struct KeyboardSettingsView: View {
                 Toggle(isOn: $store.settings.keySound) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("按键声音", "Sounds", "サウンド"))
-                        Text(L("手机静音时不响", "Silent when the iPhone is muted", "消音モードでは鳴りません")).font(.caption).foregroundStyle(.secondary)
+                        Text(L(DeviceName.current == "iPad" ? "iPad 静音时不响" : "手机静音时不响",
+                               "Silent when the \(DeviceName.current) is muted", "消音モードでは鳴りません"))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Toggle(isOn: $store.settings.keyPopup) {
@@ -1975,6 +1977,7 @@ private struct DoublePinyinPreview: View {
 
 struct PinyinView: View {
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var router: AppRouter
     @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var size: Int64?
@@ -1999,7 +2002,10 @@ struct PinyinView: View {
         }
         .navigationTitle(L("词库", "Dictionaries", "辞書"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showFeedback) { FeedbackFormView() }
+        .navigationDestination(isPresented: $showFeedback) {
+            FeedbackFormView()
+                .padReadableKeepingState(router.wideLayout)
+        }
         .task(id: deployer.state) {
             let bytes = await Task.detached { RimeDeployer.diskSize() }.value
             if !Task.isCancelled { size = bytes }

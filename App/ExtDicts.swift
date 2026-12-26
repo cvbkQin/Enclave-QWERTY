@@ -832,7 +832,7 @@ final class ExtDictStore: NSObject, ObservableObject {
             settling.remove(id)
             // 我们自己的错误按 App 语言写好了；系统的错误只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
             downloadError = errorText(error) {
-                L("没能装上词库（错误 \($0)）。检查一下手机剩余空间，再试一次。",
+                L("没能装上词库（错误 \($0)）。\(DeviceName.checkStorageZh)，再试一次。",
                   "Couldn't install the dictionary (error \($0)). Check your free storage and try again.",
                   "辞書をインストールできませんでした（エラー \($0)）。空き容量を確認して、もう一度お試しください。")
             }

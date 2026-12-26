@@ -784,7 +784,7 @@ private struct ImportConfirmSheet: View {
                         done()
                     } catch {
                         self.error = errorText(error) {
-                            L("没能导入（错误 \($0)）。检查一下手机剩余空间，再试一次。",
+                            L("没能导入（错误 \($0)）。\(DeviceName.checkStorageZh)，再试一次。",
                               "Couldn't import (error \($0)). Check your free storage and try again.",
                               "読み込めませんでした（エラー \($0)）。空き容量を確認して、もう一度お試しください。")
                         }

@@ -182,7 +182,7 @@ struct GrammarCard: View {
             }
             Text(grammar.enabled
                  ? L("长句一次打对的更多，键盘内存会多用一些。", "Whole sentences come out right more often; the keyboard uses a little more memory.", "長い文が一度で正しく出やすくなります。キーボードのメモリ使用は少し増えます。")
-                 : L("关掉后模型留着，随时再打开。", "The model stays on your iPhone; turn it back on any time.", "オフにしてもモデルは残り、いつでもオンに戻せます。"))
+                 : L("关掉后模型留着，随时再打开。", "The model stays on your \(DeviceName.current); turn it back on any time.", "オフにしてもモデルは残り、いつでもオンに戻せます。"))
         }
         .font(.footnote).foregroundStyle(.secondary)
         Button(L("删除模型", "Delete model", "モデルを削除"), role: .destructive) {
