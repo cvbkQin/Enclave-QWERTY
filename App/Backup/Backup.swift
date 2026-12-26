@@ -397,7 +397,10 @@ enum BackupService {
                 settings = try BackupMerge.restoreSettings(object, keepingStylesOf: settings)
             }
             if let defaults = settingsObject["defaults"] as? [String: Any] {
-                for key in settingsDefaultsKeys {
+                // 恢复设置也走词源开关的撤销路径，旧备份缺少某项时沿用关闭的默认值。
+                CommonWordStore.usesContacts = defaults["commonWords.useContacts"] as? Bool ?? false
+                CommonWordStore.usesTextReplacement = defaults["commonWords.useTextReplacement"] as? Bool ?? false
+                for key in settingsDefaultsKeys where key != "commonWords.useContacts" && key != "commonWords.useTextReplacement" {
                     if let value = defaults[key] { SharedStorage.defaults.set(value, forKey: key) } else { SharedStorage.defaults.removeObject(forKey: key) }
                 }
             }

@@ -60,13 +60,16 @@ extension KeyboardModel {
         guard ClipboardHistory.shouldCapture(enabled: ClipboardHistory.isEnabled, columnVisible: true, changeCount: count,
                                              hasStrings: board.hasStrings, last: ClipboardHistory.lastChangeCount,
                                              refused: auto ? ClipboardHistory.refusedChangeCount : nil) else { return }
-        if ClipboardHistory.isConcealed(types: board.types) { return markClipboardSensitive(count) }
+        if clipboardSensitiveCount == count || board.types.isEmpty || ClipboardHistory.isConcealed(types: board.types) {
+            return markClipboardSensitive(count)
+        }
         // 同一次复制已经在查了（轮询和打开面板撞在一起）：不重复查。
         guard clipboardChecking != count else { return }
         clipboardChecking = count
         // 纯数字（验证码、手机号）：系统判断，不读内容、不弹横幅。查不出来就当能存。
+        // T143 修正上一条的旧规则：只有系统明确排除数字时才可继续。
         board.detectPatterns(for: [.number]) { [weak self] result in
-            let digits = (try? result.get())?.contains(.number) == true
+            let digits = (try? result.get())?.contains(.number) != false
             Task { @MainActor in
                 guard let self else { return }
                 if self.clipboardChecking == count { self.clipboardChecking = nil }
@@ -96,7 +99,23 @@ extension KeyboardModel {
     @discardableResult
     private func captureClipboard(count: Int, auto: Bool) -> Bool {
         let board = UIPasteboard.general
+        func mayRead() -> Bool {
+            guard hasFullAccess, controller?.hasFullAccess == true, ClipboardHistory.isEnabled,
+                  board.changeCount == count, clipboardSensitiveCount != count else { return false }
+            let types = board.types
+            guard !types.isEmpty, !ClipboardHistory.isConcealed(types: types) else {
+                markClipboardSensitive(count)
+                return false
+            }
+            return true
+        }
+        guard mayRead() else { return false }
         let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        guard mayRead() else { return false }
+        if let text = read.text, ClipboardHistory.isPureNumber(text) {
+            markClipboardSensitive(count)
+            return false
+        }
         if read == .refused {
             noteClipboardRefused(count, from: auto ? .autoSave : .panel)
             return false
@@ -211,7 +230,10 @@ extension KeyboardModel {
         ClipboardHistory.lastChangeCount = count
         clipboardHasNew = false
         clipboardSensitive = false
-        if save { clipItems = ClipboardHistory.add(text) }
+        if save, board.changeCount == count, clipboardSensitiveCount != count,
+           !board.types.isEmpty, !ClipboardHistory.isConcealed(types: board.types), !ClipboardHistory.isPureNumber(text) {
+            clipItems = ClipboardHistory.add(text)
+        }
     }
 
     /// 点列表里的一条：插入到光标处，面板不关（方便连续粘贴）。

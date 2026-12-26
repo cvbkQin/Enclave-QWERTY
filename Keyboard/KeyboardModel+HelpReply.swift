@@ -216,7 +216,11 @@ extension KeyboardModel {
     /// 剪贴板记录长按菜单「帮回这条」：用这条（本机存好的，不读剪贴板），挪到最前。
     func helpFromClip(_ item: ClipItem) {
         clipMenu = nil
-        guard passGate(then: { [weak self] in self?.helpFromClip(item) }) else { return }
+        helpClipboardCheck = nil
+        // 旧版本可能留过纯数字记录，不再挪到最前或交给帮回。
+        guard !ClipboardHistory.isPureNumber(item.text) else { return blockHelpReply() }
+        refreshRequestSettings()
+        guard passGate(then: { [weak self] in self?.helpFromClip(item) }), helpReplyAvailable else { return }
         clipItems = ClipboardHistory.add(item.text)
         closePanel()
         startHelpReply(text: item.text)
@@ -230,6 +234,7 @@ extension KeyboardModel {
     /// onCard：写了要求点识意、点润色，接着改卡上这一版：有新的待回复制也回这一版的原话（0.99 复审 #275 T1）。
     func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil,
                         onCard: Bool = false) {
+        helpClipboardCheck = nil
         endCelebration()
         if isRunning { stop(); return }
         if !keepPin { lastRunPin = fromPin ? Self.helpPinID : nil }
@@ -239,45 +244,92 @@ extension KeyboardModel {
             runHelpWait(style: style)
             return
         }
+        reload()
         guard passGate(then: { [weak self] in
             self?.startHelpReply(text: given, fromPin: fromPin, keepPin: keepPin, style: style, onCard: onCard)
-        }) else { return }
-        reload()
+        }), helpReplyAvailable else { return }
         // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
         // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
-        let cardEditAppends = cardEditWillAppend
-        var message = given?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        var changeCount: Int?
-        var again = false
-        // 又复制了别的话不回卡上的旧消息：帮回键亮着，或帮回这一版出来以后剪贴板换过（帮回键关着、过了 60 秒也算，0.99 复审 #279 Y2）。
-        if given == nil, !cardEditAppends,
-           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending || copiedSinceReply,
-                                             current: session?.currentReplySource,
-                                             onCard: onCard) {
-            message = source.message
-            again = true
-        } else if given == nil {
-            // 这时才读剪贴板（系统「粘贴自…」横幅照常闪），存进剪贴板记录。剪贴板空就只提示。
-            let board = UIPasteboard.general
-            let count = board.changeCount
-            let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
-            let text = (read.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !text.isEmpty else {
-                // 被拒（bug #51）：提示没有权限、去哪里改，不提示「先复制对方的一句话」（复制过了），也不算看过（PR #151 复审第 4 条）。
-                // 帮回键留着：「询问」时点了一次「不允许」还能再点一次重试（PR #153 复核 B）。
-                if read == .refused { return noteClipboardRefused(count, from: .tap) }
-                // 没文字、是空的、全是空白：这份复制算用过，帮回键收起，不挂满 60 秒（PR #151 复审第 1 条）。
-                markHelpCopyUsed(count: count)
-                showKeysToast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
-                return
-            }
-            ClipboardHistory.lastChangeCount = count
-            if clipboardHasNew { clipboardHasNew = false }
-            clipItems = ClipboardHistory.add(text)
-            message = text
-            changeCount = count
+        if let given {
+            prepareHelpReply(given.trimmingCharacters(in: .whitespacesAndNewlines), changeCount: nil,
+                             fromPin: fromPin, style: style)
+            return
         }
+        // 又复制了别的话不回卡上的旧消息（0.99 复审 #279 Y2）。
+        if !cardEditWillAppend,
+           let source = HelpWait.againSource(expanded: aiExpanded, pending: helpShowsPending || copiedSinceReply,
+                                             current: session?.currentReplySource, onCard: onCard) {
+            prepareHelpReply(source.message, changeCount: nil, fromPin: fromPin, style: style, again: true)
+            return
+        }
+
+        // T143 F02：先查元数据。轮询里的待回标记只管显隐，不能代替点击时的判断。
+        let board = UIPasteboard.general
+        let count = board.changeCount
+        guard board.hasStrings else { return noHelpText(count) }
+        guard canCheckHelpClipboard(board, count: count) else { return blockHelpReply(count) }
+        let check = UUID()
+        helpClipboardCheck = check
+        board.detectPatterns(for: [.number]) { [weak self] result in
+            let safe = (try? result.get())?.contains(.number) == false
+            Task { @MainActor in
+                guard let self, self.helpClipboardCheck == check else { return }
+                self.readHelpClipboard(count: count, safe: safe, check: check, fromPin: fromPin, style: style)
+                if self.helpClipboardCheck == check { self.helpClipboardCheck = nil }
+            }
+        }
+    }
+
+    // 本轮在剪贴板面板或自动保存里已判为敏感的，换个入口也不能再读。
+    private func canCheckHelpClipboard(_ board: UIPasteboard, count: Int) -> Bool {
+        let types = board.types
+        return clipboardSensitiveCount != count && !types.isEmpty && !ClipboardHistory.isConcealed(types: types)
+    }
+
+    private func readHelpClipboard(count: Int, safe: Bool, check: UUID, fromPin: Bool, style: StylePreset?) {
+        let board = UIPasteboard.general
+        guard canContinueHelpReply(), board.changeCount == count else { return }
+        guard safe, canCheckHelpClipboard(board, count: count) else { return blockHelpReply(count) }
+        guard board.changeCount == count else { return }
+        let read = ClipboardHistory.readResult(hasStrings: board.hasStrings, string: board.string)
+        // 系统允许粘贴的弹窗也可能跨过一次复制、撤权或键盘收起。
+        guard helpClipboardCheck == check, canContinueHelpReply(), board.changeCount == count else { return }
+        if read == .refused { return noteClipboardRefused(count, from: .tap) }
+        let text = (read.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return noHelpText(count) }
+        // 系统未报出的全角数字等也不能存入记录。
+        guard !ClipboardHistory.isPureNumber(text) else { return blockHelpReply(count) }
+        ClipboardHistory.lastChangeCount = count
+        if clipboardHasNew { clipboardHasNew = false }
+        clipItems = ClipboardHistory.add(text)
+        prepareHelpReply(text, changeCount: count, fromPin: fromPin, style: style)
+    }
+
+    // 中途失效只终止这次操作。重新授权时不能由旧检测或计时器接着读取、发送。
+    private func canContinueHelpReply() -> Bool {
+        refreshRequestSettings()
+        return !isRunning && passGate(then: {}) && helpReplyAvailable
+    }
+
+    private func blockHelpReply(_ count: Int? = nil) {
+        if let count, UIPasteboard.general.changeCount == count {
+            // 留给「点一下粘贴」，不要写已保存的 changeCount。
+            clipboardSensitiveCount = count
+            clipboardSensitive = true
+            clipboardHasNew = true
+            markHelpCopyUsed(count: count)
+        }
+        showKeysToast(L("为保护隐私，已停止帮回", "Reply blocked for privacy", "プライバシー保護のため返信を中止しました"))
+    }
+
+    private func noHelpText(_ count: Int) {
+        markHelpCopyUsed(count: count)
+        showKeysToast(L("先复制对方的一句话", "Copy their message first", "まず相手のメッセージをコピーしてください"))
+    }
+
+    private func prepareHelpReply(_ message: String, changeCount: Int?, fromPin: Bool, style: StylePreset?, again: Bool = false) {
         guard !message.isEmpty else { return }
+        if changeCount == nil && ClipboardHistory.isPureNumber(message) { return blockHelpReply() }
         if target == .card { finishCardEdit() }
         finishComposition()
         #if DEBUG
@@ -398,6 +450,7 @@ extension KeyboardModel {
             helpWaitLanded = nil
             helpWaitFlashing = false
         }
+        guard canContinueHelpReply() else { return }
         if target == .card { finishCardEdit() }
         finishComposition()
         runHelpReply(message: wait.message, changeCount: wait.changeCount, style: style)
@@ -419,6 +472,7 @@ extension KeyboardModel {
 
     /// 收起回答卡、收起键盘、改点别的：取消，不回，也不算次数。
     func cancelHelpWait() {
+        helpClipboardCheck = nil
         guard helpWait != nil else { return }
         helpWaitTimer?.cancel()
         helpWaitTimer = nil

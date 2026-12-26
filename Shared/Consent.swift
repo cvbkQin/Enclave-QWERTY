@@ -28,11 +28,14 @@ enum ConsentStore {
         consented?.endpoint == endpoint || endpoints.contains(endpoint)
     }
 
-    static func grant(_ endpoint: String) {
+    static func grant(_ endpoint: String, retaining paired: String? = nil) {
+        // 独立问答连续换址时，保留当前仍获准的主接口，反之亦然。不能替另一路授予新同意。
+        var previous = endpoints.filter { $0 != endpoint }
+        if let paired, paired != endpoint, isConsented(paired) { previous = [paired] }
         SharedStorage.defaults.set(endpoint, forKey: endpointKey)
         SharedStorage.defaults.set(Date(), forKey: dateKey)
         // 只留润色、问答最近用的两个，换了地址的旧地址要重新确认。
-        let kept = Array((endpoints.filter { $0 != endpoint } + [endpoint]).suffix(2))
+        let kept = Array((previous + [endpoint]).suffix(2))
         SharedStorage.defaults.set(kept, forKey: endpointsKey)
     }
 

@@ -35,8 +35,12 @@ final class MemoryDefaults {
 
 enum SharedStorage {
     static let defaults = MemoryDefaults()
-    static let isShared = false
-    static let appGroupID: String? = nil
+    static let isShared = true
+    static let appGroupID: String? = "fixture"
+    static func containerURL(forSecurityApplicationGroupIdentifier id: String) -> URL? {
+        guard id == appGroupID else { return nil }
+        return URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+    }
 }
 struct DoublePinyin { func encode(pinyin: String) -> String? { fatalError("engine not used") } }
 
@@ -188,7 +192,9 @@ def source():
     return "\n".join([
         BOUNDARIES,
         (ROOT / "Shared/CommonWords.swift").read_text(encoding="utf-8").replace("import UIKit", ""),
-        lock.read_text(encoding="utf-8") if lock.exists() else "",
+        lock.read_text(encoding="utf-8").replace(
+            "FileManager.default.containerURL(", "SharedStorage.containerURL("
+        ) if lock.exists() else "",
         fragment("App/CommonWordsView.swift", "@MainActor\nfinal class CommonWordsModel", "\n}"), "}",
         fragment(keyboard, "private enum ContactPinyin", "\n}"), "}",
         "final class KeyboardModel {",

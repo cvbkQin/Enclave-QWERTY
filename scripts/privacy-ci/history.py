@@ -53,7 +53,7 @@ def production():
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
         read("Shared/EditSession.swift"), history,
         "final class HistoryStore { static let shared = HistoryStore()",
-        "var entries: [AIHistoryEntry] = []",
+        "var entries: [AIHistoryEntry] = []; var loadRevision = 0",
         method(view, "delete"), method(view, "clear"), "}",
         "func remove(_ route: String, _ id: String) { let store = HistoryStore.shared",
         "store.entries = AIHistory.load(); let entry = store.entries.first { $0.id == id }!",
@@ -114,8 +114,29 @@ final class Keyboard {
 """
 
 CASES = r"""
+// Stall only the keyboard's private queue so the App can delete while a real
+// AIHistory.record is queued. The production lock and queue remain unchanged.
+extension AIHistory {
+    static func pauseWrites() -> DispatchSemaphore {
+        let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+        queue.async {
+            entered.signal()
+            precondition(resume.wait(timeout: .now() + 10) == .success)
+        }
+        precondition(entered.wait(timeout: .now() + 10) == .success)
+        return resume
+    }
+}
+let staleFile = fixture.appendingPathComponent("stale-fixture.json")
 if CommandLine.arguments.count > 2 {
-    remove(CommandLine.arguments[2], CommandLine.arguments[3])
+    if CommandLine.arguments[2] == "restart" {
+        let old = try! JSONDecoder().decode(EditSession.self, from: Data(contentsOf: staleFile))
+        SessionStore.save(old)
+        AIHistory.record(old)
+        _ = AIHistory.load()
+    } else {
+        remove(CommandLine.arguments[2], CommandLine.arguments[3])
+    }
     exit(0)
 }
 var failures = 0, checks = 0
@@ -141,6 +162,13 @@ func app(_ route: String, _ session: EditSession) {
     precondition(task.terminationStatus == 0)
 }
 func ids() -> Set<String> { Set(AIHistory.load().map(\.id)) }
+// A pre-upgrade session may have neither an ID nor a clear generation.
+let legacy = try! JSONDecoder().decode(EditSession.self, from: Data(#"{"mode":"write","original":"fixture","versions":["v1"],"currentIndex":0,"conversation":[]}"#.utf8))
+SessionStore.save(legacy)
+check(ids().isEmpty && SessionStore.load() == legacy, "legacy/before-first-clear")
+AIHistory.clear()
+SessionStore.save(legacy)
+check(ids().isEmpty && SessionStore.load() == nil, "legacy/after-clear")
 for route in ["list", "settings", "privacy", "delete"] {
     for action in ["reopen", "version", "edit", "copy", "replace", "late", "record"] {
         AIHistory.clear()
@@ -170,6 +198,17 @@ for route in ["list", "settings", "privacy", "delete"] {
         check(absent && forgotten && (action != "reopen" || model.session == nil),
               "\(name) historyAbsent=\(absent) storedSessionAbsent=\(forgotten)")
     }
+    AIHistory.clear()
+    var queued = save("queued")
+    queued.append("queued update")
+    let resume = AIHistory.pauseWrites()
+    SessionStore.save(queued)
+    app(route, queued)
+    resume.signal()
+    check(ids().isEmpty && SessionStore.load() == nil, "\(route)/queued")
+    try! JSONEncoder().encode(queued).write(to: staleFile)
+    app("restart", queued)
+    check(ids().isEmpty && SessionStore.load() == nil, "\(route)/restart")
     AIHistory.clear()
     let old = save("previous")
     var pending = EditSession(mode: .write, original: "synthetic first request")

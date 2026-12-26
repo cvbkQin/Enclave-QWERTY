@@ -41,6 +41,9 @@ enum AIAccess {
     static func recordUse() { uses += 1 }
 }
 struct EnclaveSettings {
+    enum WebMode { case on, off, ask }
+    var webSearchMode: WebMode? = .on
+    var answerSearch: SearchProvider? = .test
     var baseURL = "https://old.invalid/v1", answerBaseURL = "", separateAnswer = false
     var isConfigured: Bool { !baseURL.isEmpty }
     var usesAnswerEndpoint: Bool { separateAnswer && !answerBaseURL.isEmpty }
@@ -50,7 +53,14 @@ struct EnclaveSettings {
 }
 enum SettingsStore {
     static var stored = EnclaveSettings(), apiKey: String? = nil
-    static func load() -> EnclaveSettings { stored }
+    static var afterLoad: (() -> Void)?
+    static func load() -> EnclaveSettings {
+        let snapshot = stored
+        let change = afterLoad
+        afterLoad = nil
+        change?()
+        return snapshot
+    }
     static func answerKey(for: EnclaveSettings) -> String? { nil }
 }
 enum BuiltinAPI {
@@ -61,13 +71,14 @@ enum BuiltinAPI {
 }
 struct LLMClient {
     var settings: EnclaveSettings, apiKey: String?
-    static var calls = [String]()
-    func stream(_ messages: [ChatMessage]) { Self.calls.append(settings.baseURL) }
+    static var calls = [String](), answerClassification = false
+    static var onStream: (() -> Void)?
+    func stream(_ messages: [ChatMessage]) { Self.calls.append(settings.baseURL); Self.onStream?() }
 }
 typealias ChatMessage = String
 struct EditSession { struct ReplySource {} }
-enum SessionStore { static func isValid(_ session: EditSession) -> Bool { true } }
-struct SearchProvider {}
+enum SessionStore { static var valid = true; static func isValid(_ session: EditSession) -> Bool { valid } }
+enum SearchProvider { case test, other }
 final class Model {
     var controller: Controller? = Controller()
     var settings = EnclaveSettings(), debugUnblocked = false, hasFullAccess = true
@@ -95,12 +106,21 @@ final class Model {
         isRunning = true
         runToken += 1
         client.stream(messages)
+        if LLMClient.answerClassification {
+            let kind = AskMode.answer
+            var handOff = false
+            repeat {
+""" + section("                            if kind == .answer && mayHandOff", "                            guard show") + r"""
+            } while false
+            if handOff, let answerClient { answerClient.stream(messages) }
+        }
         AIAccess.recordUse()
     }
     init(_ partial: Bool, _ kind: String) {
         if partial { partialResult = "partial" }
         let ask = kind == "main" ? nil : AskRequest(question: "fixture",
-            forced: kind == "auto" ? nil : kind == "rewrite" ? .rewrite : .answer, fallbackAnswer: true)
+            forced: ["auto", "onPolish"].contains(kind) ? nil : kind == "rewrite" ? .rewrite : .answer,
+            fallbackAnswer: true, answerOnPolish: kind == "onPolish")
         lastRun = (["fixture"], EditSession(), ask, nil, ask == nil ? .polish : .ask, false)
     }
 }
@@ -111,6 +131,8 @@ var failures = 0, checks = 0
 for partial in [false, true] {
     func fresh(_ kind: String) -> Model {
         SettingsStore.stored = EnclaveSettings()
+        SettingsStore.afterLoad = nil; SessionStore.valid = true
+        LLMClient.answerClassification = false; LLMClient.onStream = nil
         Keychain.syncsToICloud = false; Keychain.pending = ""
         PrivacyConsent.isAgreed = true; AIAccess.current.allowsAI = true
         ConsentStore.revoke(); ConsentStore.grant("old.invalid")
@@ -123,7 +145,7 @@ for partial in [false, true] {
     }
     func check(_ name: String, _ expected: [String] = [], _ condition: Bool = true) {
         checks += 1
-        if !condition || LLMClient.calls != expected || BuiltinAPI.debits != expected.count || AIAccess.uses != expected.count {
+        if !condition || LLMClient.calls != expected || BuiltinAPI.debits != expected.count || AIAccess.uses != (expected.isEmpty ? 0 : 1) {
             failures += 1
             print("FAIL", partial ? "partial" : "error", name, "requests", LLMClient.calls.count,
                   "builtin", BuiltinAPI.debits, "uses", AIAccess.uses)
@@ -164,6 +186,36 @@ for partial in [false, true] {
     check("two grants", [], both.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
     both.acceptConsent()
     check("both approved", [SettingsStore.stored.answerBaseURL])
+    for kind in ["rewrite", "onPolish", "auto"] {
+        let m = fresh(kind)
+        m.settings = SettingsStore.stored
+        LLMClient.answerClassification = true
+        if kind == "auto" { ConsentStore.grant("answer.invalid") }
+        tap(m, partial)
+        let routes = kind == "auto" ? [SettingsStore.stored.baseURL, SettingsStore.stored.answerBaseURL]
+                                   : [SettingsStore.stored.baseURL]
+        check("classification " + kind, routes)
+    }
+    for change in ["revoked", "moved"] {
+        let m = fresh("auto")
+        m.settings = SettingsStore.stored
+        ConsentStore.grant("answer.invalid")
+        LLMClient.answerClassification = true
+        LLMClient.onStream = {
+            if change == "revoked" { ConsentStore.revoke() }
+            else { SettingsStore.stored.answerBaseURL = "https://other.invalid" }
+        }
+        tap(m, partial)
+        check("during handoff " + change, [SettingsStore.stored.baseURL])
+    }
+    let moved = fresh("answer"); tap(moved, partial)
+    SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }
+    moved.acceptConsent()
+    check("moved while accepting", [], moved.gate == .consent(endpoint: "second.invalid", previous: nil, purpose: .answer))
+    moved.acceptConsent()
+    check("moved re-approved", ["https://second.invalid"])
+    let deleted = fresh("main"); SessionStore.valid = false; tap(deleted, partial)
+    check("deleted before retry")
     for event in ["privacy", "quota", "full", "address", "newRun", "cancel"] {
         let m = fresh("answer"); tap(m, partial)
         switch event {
@@ -182,8 +234,9 @@ for partial in [false, true] {
 print("F01", checks - failures, "/", checks)
 exit(failures == 0 ? 0 : 1)
 """
-with tempfile.TemporaryDirectory(prefix="retry-") as folder:
-    src, exe = Path(folder) / "main.swift", Path(folder) / "retry"
-    src.write_text(code)
-    subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", str(Path(folder) / "modules"), str(src), "-o", str(exe)], check=True)
-    raise SystemExit(subprocess.run([str(exe)]).returncode)
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="retry-") as folder:
+        src, exe = Path(folder) / "main.swift", Path(folder) / "retry"
+        src.write_text(code)
+        subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", str(Path(folder) / "modules"), str(src), "-o", str(exe)], check=True)
+        raise SystemExit(subprocess.run([str(exe)]).returncode)

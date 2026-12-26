@@ -182,7 +182,7 @@ enum AIHistory {
     static let maxEntries = 1000
     private static let enabledKey = "history.enabled"
     private static let retentionKey = "history.retentionDays"
-    /// App 和键盘都会写这个文件，按顺序一个个来，不在主线程读写。
+    /// 队列只管进程内的先后。App 和键盘之间靠与 SessionStore 共用的文件锁串行读改写。
     private static let queue = DispatchQueue(label: "enclave.history")
 
     /// 「记录润色和问答」，默认开。
@@ -204,52 +204,62 @@ enum AIHistory {
 
     /// 新的在前。读不到就是空的。
     static func load() -> [AIHistoryEntry] {
-        queue.sync { read() }
+        queue.sync { SharedPrivacyLock.history.withLock(or: []) { read() } }
     }
 
-    /// 键盘每存一次会话调一次：同一轮更新原来那条，新的一轮加在最前。关着记录时不写。
+    /// 排队后 App 可能刚好删了这条或清空历史。必须在实际写文件时再核对原会话。
     static func record(_ session: EditSession) {
-        guard let entry = AIHistoryEntry(session: session) else { return }
-        record(entry)
-    }
-
-    /// 帮回（T16）直接给一条：同一次帮回更新原来那条。
-    static func record(_ entry: AIHistoryEntry) {
-        guard isEnabled else { return }
+        guard isEnabled, let entry = AIHistoryEntry(session: session) else { return }
         queue.async {
-            var entries = read()
-            if let index = entries.firstIndex(where: { $0.id == entry.id }) {
-                entries[index] = entry
-            } else {
-                entries.insert(entry, at: 0)
+            SharedPrivacyLock.history.withLock {
+                guard isEnabled, SessionStore.isValidLocked(session) else { return }
+                var entries = read()
+                if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+                    entries[index] = entry
+                } else {
+                    entries.insert(entry, at: 0)
+                }
+                write(pruned(entries))
             }
-            write(pruned(entries))
         }
     }
 
     static func delete(_ id: String) {
-        queue.sync { write(read().filter { $0.id != id }) }
+        queue.sync {
+            SharedPrivacyLock.history.withLock {
+                SessionStore.revokeLocked(id: id)
+                write(read().filter { $0.id != id })
+            }
+        }
     }
 
     /// 备份恢复（B3）：整份换成给的这些（已经合并好的）。
     static func replaceAll(_ entries: [AIHistoryEntry]) {
-        queue.sync { write(Array(entries.sorted { $0.date > $1.date }.prefix(maxEntries))) }
+        queue.sync {
+            SharedPrivacyLock.history.withLock {
+                write(Array(entries.sorted { $0.date > $1.date }.prefix(maxEntries)))
+            }
+        }
     }
 
-    /// 清空历史（历史页 ⋯、设置 › 隐私）：帮回后打的字的记号一起删（0.99 复审 #279 Y1）。
+    /// 历史页、历史记录设置、隐私页走同一路径，同时撤销所有在途旧会话。
     static func clear() {
         queue.sync {
-            if let url = fileURL { try? FileManager.default.removeItem(at: url) }
+            SharedPrivacyLock.history.withLock {
+                SessionStore.revokeLocked()
+                if let url = fileURL { try? FileManager.default.removeItem(at: url) }
+            }
         }
-        ReplyTyping.save(nil)
     }
 
     /// 打开历史页时按保留时间删一次过期的。
     static func prune() {
         queue.sync {
-            let entries = read()
-            let kept = pruned(entries)
-            if kept.count != entries.count { write(kept) }
+            SharedPrivacyLock.history.withLock {
+                let entries = read()
+                let kept = pruned(entries)
+                if kept.count != entries.count { write(kept) }
+            }
         }
     }
 

@@ -41,26 +41,102 @@ enum CommonWordStore {
         }
     }
 
-    /// 键盘上次读到的系统「文本替换」和通讯录人名。
-    static var lexicon: [CommonWord] {
-        get {
-            guard let data = SharedStorage.defaults.data(forKey: lexiconKey) else { return [] }
-            return (try? JSONDecoder().decode([CommonWord].self, from: data)) ?? []
+    /// 每个来源各有一个开启代号。关闭再开启后，旧的系统词典回调不能替新授权写数据。
+    struct LexiconSources: Equatable {
+        var contacts: String?
+        var replacements: String?
+
+        var isEmpty: Bool { contacts == nil && replacements == nil }
+
+        func includes(_ source: CommonWord.Source) -> Bool {
+            (source == .contact && contacts != nil) || (source == .textReplacement && replacements != nil)
         }
-        set {
-            if let data = try? JSONEncoder().encode(newValue) { SharedStorage.defaults.set(data, forKey: lexiconKey) }
+
+        func intersection(_ current: Self) -> Self {
+            Self(contacts: contacts == current.contacts ? contacts : nil,
+                 replacements: replacements == current.replacements ? replacements : nil)
         }
     }
 
-    /// 系统「文本替换」和通讯录人名默认不用，用户在常用词页里自己打开。
+    private static func sourcesLocked() -> LexiconSources {
+        func grant(_ key: String) -> String? {
+            guard SharedStorage.defaults.object(forKey: key) as? Bool == true else { return nil }
+            return SharedStorage.defaults.string(forKey: key + ".grant") ?? "legacy"
+        }
+        return LexiconSources(contacts: grant(contactsKey), replacements: grant(textReplacementKey))
+    }
+
+    static var lexiconSources: LexiconSources {
+        SharedPrivacyLock.lexicon.withLock(or: LexiconSources()) { sourcesLocked() }
+    }
+
+    private static func writeLocked(_ words: [CommonWord]) {
+        if words.isEmpty {
+            SharedStorage.defaults.removeObject(forKey: lexiconKey)
+        } else if let data = try? JSONEncoder().encode(words) {
+            SharedStorage.defaults.set(data, forKey: lexiconKey)
+        }
+    }
+
+    /// 清理升级前可能混存的另一类来源，用户手动和导入的词另存，不碰那份。
+    private static func readLocked(_ sources: LexiconSources) -> [CommonWord] {
+        guard let data = SharedStorage.defaults.data(forKey: lexiconKey) else { return [] }
+        guard !sources.isEmpty, let old = try? JSONDecoder().decode([CommonWord].self, from: data) else {
+            writeLocked([])
+            return []
+        }
+        let kept = old.filter { sources.includes($0.source) }
+        if kept.count != old.count { writeLocked(kept) }
+        return kept
+    }
+
+    static var lexicon: [CommonWord] {
+        SharedPrivacyLock.lexicon.withLock(or: []) { readLocked(sourcesLocked()) }
+    }
+
+    /// 只更新本次查询获准的部分。另一来源在等待期间刚开启或重新获准时，保留它的新快照。
+    static func commitLexicon(_ words: [CommonWord], requested: LexiconSources) -> [CommonWord] {
+        SharedPrivacyLock.lexicon.withLock(or: []) {
+            let current = sourcesLocked()
+            let old = readLocked(current)
+            let allowed = requested.intersection(current)
+            guard !allowed.isEmpty else { return old }
+            let next = old.filter { !allowed.includes($0.source) } + words.filter { allowed.includes($0.source) }
+            // 每次生成的 id 都不同，按内容比较，避免键盘每次弹出都重新编码。
+            let unchanged = old.elementsEqual(next) {
+                $0.text == $1.text && $0.pinyin == $1.pinyin && $0.shortcut == $1.shortcut && $0.source == $1.source
+            }
+            if !unchanged { writeLocked(next) }
+            return next
+        }
+    }
+
+    private static func setSource(_ key: String, enabled: Bool) {
+        SharedPrivacyLock.lexicon.withLock {
+            let before = sourcesLocked()
+            let defaults = SharedStorage.defaults
+            // 打开前也按旧授权清一次，防止旧版混入的词被本次打开带回来。
+            if enabled {
+                _ = readLocked(before)
+                if defaults.object(forKey: key) as? Bool != true {
+                    defaults.set(UUID().uuidString, forKey: key + ".grant")
+                }
+            } else {
+                defaults.removeObject(forKey: key + ".grant")
+            }
+            defaults.set(enabled, forKey: key)
+            if !enabled { _ = readLocked(sourcesLocked()) }
+        }
+    }
+
     static var usesTextReplacement: Bool {
-        get { SharedStorage.defaults.object(forKey: textReplacementKey) as? Bool ?? false }
-        set { SharedStorage.defaults.set(newValue, forKey: textReplacementKey) }
+        get { lexiconSources.replacements != nil }
+        set { setSource(textReplacementKey, enabled: newValue) }
     }
 
     static var usesContacts: Bool {
-        get { SharedStorage.defaults.object(forKey: contactsKey) as? Bool ?? false }
-        set { SharedStorage.defaults.set(newValue, forKey: contactsKey) }
+        get { lexiconSources.contacts != nil }
+        set { setSource(contactsKey, enabled: newValue) }
     }
 
     private static let phrasesKey = "commonWords.keyboard.v2"
@@ -111,9 +187,8 @@ enum CommonWordStore {
 
     /// 键盘这次要用的全部常用词：自己加的、导入的，加上打开了开关的系统来源。
     static func active(lexicon: [CommonWord]) -> [CommonWord] {
-        load() + lexicon.filter {
-            ($0.source == .textReplacement && usesTextReplacement) || ($0.source == .contact && usesContacts)
-        }
+        let allowed = lexiconSources
+        return load() + lexicon.filter { allowed.includes($0.source) }
     }
 
     static func containsHanzi(_ text: String) -> Bool {
