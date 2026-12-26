@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T143 F04: run the real history/session stores and keyboard save paths on fake files."""
+"""T143 F04: run real history/session stores, reply markers and keyboard save paths in isolation."""
 
 from pathlib import Path
 import re
@@ -20,6 +20,18 @@ def between(source, start, end):
 
 def method(source, name):
     return between(source, "func " + name + "(", "\n    }") + "\n    }"
+
+
+def reply_marker_source():
+    # Keep production encoding, storage and checks. Exclude all credential access
+    # and supply a deterministic placeholder digest for the fixed fake field.
+    reply = read("Shared/ReplyTyping.swift")
+    source = between(reply, "struct ReplyTyping:", "    static func digest(")
+    source += '    static func digest(_ text: String) -> String { "fixture" }\n}\n'
+    source += reply[reply.index("extension ReplyTyping: Codable"):]
+    if "Keychain." in source or "HMAC<" in source:
+        raise ValueError("no credential access in the marker fixture")
+    return source
 
 
 def production():
@@ -46,7 +58,17 @@ def production():
         raise ValueError("expected history list, settings and delete actions")
     privacy_clear = between(privacy, "case .history:\n", "case .learning:")
     model = "\n".join(method(keyboard, name) for name in (
-        "showVersion", "finishCardEdit", "markSessionUsed"))
+        "showVersion", "finishCardEdit", "markSessionUsed", "markReplyTyping",
+        "persistReplyTyping", "storeReplyTyping", "reloadReplyTypingIfCleared",
+        "replyTypingApplies", "replyTypingHidingNotice", "compareReplyTyping",
+        "replyTypingFieldUnknown", "dropStaleSessionOnAppear", "reappearReplyTyping",
+        "finishAppearAfterKey"))
+    session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
+    # Pause inside the actual completion path, immediately before the marker starts.
+    finish = between(keyboard, "guard SessionStore.save(updated)", "// 帮回过一次")
+    if finish.count("self.markReplyTyping(") != 1:
+        raise ValueError("check the reply completion boundary")
+    finish = finish.replace("self.markReplyTyping(", "interrupt()\nself.markReplyTyping(")
     # Stop just before writing to the real pasteboard. The save has already run.
     copy = between(keyboard, "func copy() {", "UIPasteboard.general.string = text")
     if "SessionStore.save(" not in copy:
@@ -56,7 +78,7 @@ def production():
         raise ValueError("check the reappearance path")
     return "\n".join([
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
-        read("Shared/EditSession.swift"), history,
+        read("Shared/EditSession.swift"), history, read("Shared/PrivacyConsent.swift"), reply_marker_source(),
         "var onMerge: (() -> Void)?",
         "enum BackupMerge {", between(merge, "    enum Mode:", "\n"), merge_logic, "}",
         "func restore(_ history: [AIHistoryEntry]?, _ mode: BackupMerge.Mode) {", merge_step, "_ = added" if "let added =" in merge_step else "", "} }",
@@ -70,7 +92,9 @@ def production():
         'case "privacy": ' + privacy_clear.split("case .history:")[1],
         'case "delete": store.delete(entry.id)',
         'default: fatalError("route") } }',
-        KEYBOARD, model, copy, "_ = text }",
+        KEYBOARD, session, model, copy, "_ = text }",
+        "func complete(_ updated: EditSession, interrupt: () -> Void) throws {",
+        "let reply: FakeReply? = FakeReply(); let requestDocument = hostDocumentLive", finish, "}",
         "func reopen() { session = SessionStore.load() }",
         "func replace() { markSessionUsed(.replaced) }", "}",
     ])
@@ -80,18 +104,32 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
+    // Keep marker bytes in memory, other synthetic records in the existing
+    // temporary fixture. Count even writes later erased on keyboard reappearance.
+    static var marker: Data?
+    static var writes = 0
     @discardableResult func synchronize() -> Bool { true }
     private func url(_ key: String) -> URL { fixture.appendingPathComponent(key) }
     func object(forKey key: String) -> Any? {
+        if key == ReplyTyping.key { return Self.marker }
         guard let data = try? Data(contentsOf: url(key)) else { return nil }
         return try! PropertyListSerialization.propertyList(from: data, format: nil)
     }
     func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
+    func integer(forKey key: String) -> Int { object(forKey: key) as? Int ?? 0 }
     func set(_ value: Any, forKey key: String) {
+        if key == ReplyTyping.key {
+            Self.marker = value as? Data
+            Self.writes += 1
+            return
+        }
         let data = try! PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0)
         try! data.write(to: url(key), options: .atomic)
     }
-    func removeObject(forKey key: String) { try? FileManager.default.removeItem(at: url(key)) }
+    func removeObject(forKey key: String) {
+        if key == ReplyTyping.key { Self.marker = nil; return }
+        try? FileManager.default.removeItem(at: url(key))
+    }
 }
 enum SharedStorage {
     static let defaults = FakeDefaults()
@@ -100,7 +138,16 @@ enum SharedStorage {
     static func container(_ id: String) -> URL? { fixture }
 }
 func L(_ zh: String, _ en: String, _ ja: String) -> String { en }
-struct ReplyTyping { static func save(_ value: ReplyTyping?) {} }
+enum UIPasteboard {
+    static let general = FakeReply()
+}
+struct FakeReply { let changeCount = 12 }
+enum ReplyTypingKey {
+    static let isLoaded = true
+    static func current() -> Int { 0 }
+    static var removals = 0
+    static func remove() { removals += 1 }
+}
 """
 
 KEYBOARD = r"""
@@ -108,7 +155,14 @@ final class Keyboard {
     enum Target { case card, host }
     enum ResultUse { case replaced, inserted }
     enum Coach { case versions }
-    var session: EditSession?
+    static var replyTyping: ReplyTyping?
+    var replyTypingVerdict = true, replyTypingAwaitingKey = false, replyTypingParked = false
+    var hostDocumentID: UUID?, hostDocumentLive: UUID?
+    var appearToken = 0
+    let replyTypingUnused = true, hostCleared = false
+    func hostField() -> ReplyTyping.Field? { "fixture field" }
+    func aiLabelMayChange() {}
+    func dropStaleSessionAfterAppear() {} // the synthetic host never changes fields
     var target = Target.host, restingTarget = Target.host
     var resultStale = false
     var cardSelection: Int?, cardMenu: Int?, resultUse: ResultUse?
@@ -266,6 +320,110 @@ var edited = ongoing
 edited.append("synthetic history disabled")
 SessionStore.save(edited)
 check(AIHistory.load().first?.versions.count == 2 && SessionStore.load() == edited, "disabled/session-kept")
+print("F04 original \(checks - failures)/\(checks) passed")
+let previousChecks = checks, previousFailures = failures
+AIHistory.isEnabled = true
+
+func resetMarkerTest() {
+    AIHistory.clear()
+    PrivacyConsent.agree()
+    Keyboard.replyTyping = nil
+    precondition(!ReplyTyping.stored)
+}
+func replySession() -> EditSession {
+    var session = EditSession(mode: .polish, original: "sample")
+    session.append("synthetic reply")
+    session.markReply(.init(message: "synthetic request"))
+    return session
+}
+func interrupt(_ event: String, _ session: EditSession) {
+    // Privacy withdrawal removes the marker but leaves pre-existing history
+    // and the saved session intact. Compare those separately from the marker.
+    if event == "revoke" { PrivacyConsent.revoke() }
+    else { remove(event, session.historyID!) }
+    precondition(!ReplyTyping.stored)
+}
+func newReply() -> EditSession {
+    let session = replySession()
+    try! Keyboard().complete(session) {}
+    precondition(ReplyTyping.load()?.belongs(to: session) == true)
+    return session
+}
+for event in ["list", "settings", "privacy", "delete", "revoke"] {
+    resetMarkerTest()
+    let old = replySession(), keyboard = Keyboard()
+    var reached = false
+    var histories = [AIHistoryEntry](), saved: EditSession?
+    var writes = 0, removals = 0
+    try! keyboard.complete(old) {
+        precondition(SessionStore.load()?.historyID == old.historyID && ids() == [old.historyID!])
+        interrupt(event, old)
+        reached = true
+        histories = AIHistory.load()
+        saved = SessionStore.load()
+        writes = FakeDefaults.writes
+        removals = ReplyTypingKey.removals
+    }
+    precondition(reached)
+    let label = "marker/\(event)"
+    let lateStart = FakeDefaults.writes - writes
+    check(lateStart == 0 && !ReplyTyping.stored && ReplyTypingKey.removals == removals,
+          "\(label)/late-start writes=\(lateStart) stored=\(ReplyTyping.stored)")
+    check(Keyboard.replyTyping == nil, "\(label)/late-in-memory")
+    let afterStart = FakeDefaults.writes
+    keyboard.storeReplyTyping(park: true)
+    let laterUpdates = FakeDefaults.writes - afterStart
+    check(laterUpdates == 0, "\(label)/park writes=\(laterUpdates)")
+    let reopening = Keyboard()
+    reopening.dropStaleSessionOnAppear(document: nil)
+    check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "\(label)/reopen")
+    check(AIHistory.load() == histories && SessionStore.load() == saved, "\(label)/history-session-unchanged")
+
+    // A second keyboard has completed a valid new round before a delayed
+    // start/park from the first keyboard. It owns both the marker and its key.
+    for action in ["start", "update"] {
+        resetMarkerTest()
+        let original = replySession(), first = Keyboard()
+        var fresh: EditSession!
+        func replaceWhileWaiting() {
+            interrupt(event, original)
+            if event == "revoke" { PrivacyConsent.agree() }
+            let suspended = Keyboard.replyTyping
+            Keyboard.replyTyping = nil
+            fresh = newReply()
+            Keyboard.replyTyping = suspended
+            writes = FakeDefaults.writes
+            removals = ReplyTypingKey.removals
+        }
+        if action == "start" {
+            try! first.complete(original, interrupt: replaceWhileWaiting)
+        } else {
+            try! first.complete(original) {}
+            replaceWhileWaiting()
+            first.storeReplyTyping(park: true)
+        }
+        check(ReplyTyping.load()?.belongs(to: fresh) == true && writes == FakeDefaults.writes
+              && removals == ReplyTypingKey.removals, "\(label)/stale-\(action)-over-fresh")
+        check(SessionStore.load()?.historyID == fresh.historyID && ids().contains(fresh.historyID!),
+              "\(label)/fresh-history-session-\(action)")
+    }
+}
+resetMarkerTest()
+let unrelated = save("unrelated"), active = replySession(), keyboard = Keyboard()
+try! keyboard.complete(active) { remove("delete", unrelated.historyID!) }
+check(ReplyTyping.load()?.belongs(to: active) == true, "marker/delete-other/start")
+keyboard.storeReplyTyping(park: true)
+keyboard.dropStaleSessionOnAppear(document: nil)
+check(ReplyTyping.load()?.belongs(to: active) == true && Keyboard.replyTyping?.belongs(to: active) == true,
+      "marker/delete-other/park-reopen")
+PrivacyConsent.revoke()
+keyboard.storeReplyTyping(park: false)
+check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "marker/revoke/existing")
+PrivacyConsent.agree()
+let allowed = newReply()
+check(ReplyTyping.load()?.belongs(to: allowed) == true && ids().contains(allowed.historyID!), "marker/regrant/new")
+let markerChecks = checks - previousChecks
+print("F04 marker \(markerChecks - failures + previousFailures)/\(markerChecks) passed")
 print("F04 \(checks - failures)/\(checks) passed")
 exit(failures == 0 ? 0 : 1)
 """
