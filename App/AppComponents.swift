@@ -77,19 +77,35 @@ struct IconRow: View {
     }
 }
 
-/// 拼音词库现在的状态，首页、设置、词库页都用。
+/// 首页和键盘页共用状态与优先级。就绪后仍保留首页的模型和扩展数量。
 struct PinyinStatus {
-    var text: String
-    var color: Color
+    let text: String
+    let color: Color
 
     @MainActor
-    static func current(_ deployer: RimeDeployer) -> PinyinStatus {
-        switch deployer.state {
-        case .deploying: return PinyinStatus(text: L("正在部署", "Installing", "インストール中"), color: .orange)
-        case .failed: return PinyinStatus(text: L("部署失败", "Install failed", "インストール失敗"), color: .red)
-        default:
-            return deployer.needsDeploy ? PinyinStatus(text: L("未部署", "Not installed", "未インストール"), color: .orange) : PinyinStatus(text: L("已就绪", "Ready", "準備完了"), color: .green)
+    static func current(_ state: DeploymentPresentation, includeExtras: Bool = false) -> PinyinStatus {
+        let badge: GrammarBadge.Kind
+        switch state.summary {
+        case .dictionary(.running):
+            return PinyinStatus(text: L("部署中", "Installing", "インストール中"), color: DashColor.system)
+        case .dictionary(.longWait):
+            return PinyinStatus(text: L("部署用时较长", "Installation taking longer", "インストールに時間がかかっています"), color: GrammarBadge.Kind.longWait.text)
+        case .dictionary(.checking):
+            return PinyinStatus(text: L("正在确认部署状态", "Checking status", "状態を確認中"), color: DashColor.system)
+        case .dictionary(.waiting): badge = .waiting
+        case .dictionary(.interrupted): badge = .interrupted
+        case .dictionary(.failed), .model(.retained): badge = .deploymentFailed
+        case .dictionary(.ready):
+            var text = GrammarBadge.Kind.ready.title
+            if includeExtras {
+                let count = ExtDict.activeCount
+                if state.model == .enabled { text += L(" · 整句模型", " · Sentence model", "・文章モデル") }
+                if count > 0 { text += L(" · 扩展 \(count)", " · +\(count) extra", "・拡張 \(count)") }
+            }
+            return PinyinStatus(text: text, color: DashColor.ok)
+        case .model(let model): badge = .model(model)
         }
+        return PinyinStatus(text: badge.title, color: badge.text)
     }
 }
 

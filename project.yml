@@ -234,6 +234,7 @@ targets:
       - path: Keyboard/DropdownMetrics.swift
       - path: App/Provider.swift
       - path: App/StorefrontRegion.swift
+      - path: App/DeploymentPresentation.swift
       - path: App/SingleRun.swift
       - path: App/Backup/BackupArchive.swift
       - path: App/Backup/BackupCrypto.swift

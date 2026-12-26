@@ -52,7 +52,11 @@ final class GrammarDownloader: NSObject, ObservableObject {
     nonisolated private static let lineKey = "grammar.line"
     nonisolated private static let progressKey = "grammar.progress"
 
-    private var task: URLSessionDownloadTask?
+    private var task: URLSessionDownloadTask? {
+        didSet { reportedTotal = nil }
+    }
+    /// 仅用于本次下载的显示。持久化进度的 expected 可能来自清单估值，不能用于百分比。
+    private(set) var reportedTotal: Int64?
     /// 这一轮自动重试了几次；人点下载、继续、重试或成功后清零。
     private var retries = 0
     /// 每次开始、暂停加一：从头下之前要先拉清单，拉回来时对不上就是中途被暂停或换了线路，不再开任务。
@@ -660,6 +664,7 @@ extension GrammarDownloader: URLSessionDownloadDelegate {
         MainActor.assumeIsolated {
             guard downloadTask === task else { return }
             let line = downloadTask.taskDescription.flatMap(GrammarLine.init(rawValue:)) ?? self.line
+            reportedTotal = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : nil
             let expected = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
             if case .downloading = state {} else { state = .downloading }
             // 每多 2 MB 才写一次 UserDefaults；界面上的进度每次都更新。开始时记下的 sha256、版本照旧带着。

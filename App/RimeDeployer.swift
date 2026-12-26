@@ -25,6 +25,8 @@ final class RimeDeployer: ObservableObject {
     private(set) var foreground: Bool
     // 本轮快照，不跟随途中到达的模型改变。只供本机状态判断，不记入诊断。
     private(set) var runningModelTag: String?
+    /// 供卡片区分连续应用新目标与手动重装。round 只表示进程内序号。
+    private(set) var applyingLatestSettings = false
     private var round = 0
     private static let worker = DispatchQueue(label: "enclave.rime.deployment", qos: .userInitiated)
 
@@ -181,6 +183,7 @@ final class RimeDeployer: ObservableObject {
         let start = Date()
         startedAt = start
         isLongWaiting = false
+        applyingLatestSettings = continuing
         deployment = RimeDeployment(round: number, foreground: foreground, recovering: recovering, at: start)
         record(.preparing)
         runningModelTag = grammar ? modelTag : nil
