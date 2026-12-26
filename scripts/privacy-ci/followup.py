@@ -1,5 +1,6 @@
 """Replay production continuations with an injected classification and a fake search prompt."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -99,4 +100,9 @@ with tempfile.TemporaryDirectory(prefix="followup-") as folder:
     src.write_text(swift)
     subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", str(Path(folder) / "modules"),
                     str(src), "-o", str(exe)], check=True)
-    raise SystemExit(subprocess.run([str(exe)], timeout=20).returncode)
+    result = subprocess.run([str(exe)], timeout=20)
+    if result.returncode:
+        raise SystemExit(result.returncode)
+
+# Also run the real prompt and the two production search branches without a network.
+raise SystemExit(subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("search.py"))]).returncode)
