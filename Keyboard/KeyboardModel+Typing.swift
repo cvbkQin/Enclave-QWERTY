@@ -221,15 +221,17 @@ extension KeyboardModel {
         // 选了候选：前面打的拼音键都没按错，算进手指习惯。
         TouchCalibration.confirm()
         let segmented = !engine.selections.isEmpty
+        // 只上屏的补充表情不记作选词，随即退格也不应触发删词学习。
+        let supplementary = (engine as? QueuedEngine)?.isSupplementaryEmoji(index) == true
         let text = engine.select(index)
         // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
         let shown = text.map { outputText(expandPhrase($0)) }
         if let shown { commit(shown) }
-        if let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
+        if !supplementary, let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
         syncEngine()
         recordChoice(from: before)
         // 一次点完、不是首选的词才记：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-        if let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
+        if !supplementary, let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
             recentPick = RecentPick(word: text, caret: commitCaret(shown), time: Date())
         }
         if let text, let shown, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
@@ -1019,7 +1021,7 @@ extension KeyboardModel {
         if !remaining.isEmpty { open += (remaining.hasPrefix("'") ? "" : "'") + remaining }
         let raw = selected.isEmpty || selected.hasSuffix("'") ? selected + open : selected + "'" + open
         let before = choiceState
-        engine.replaceInput(raw, keeping: kept)
+        engine.choosePinyin(raw, keeping: kept)
         syncEngine()
         recordChoice(from: before)
     }

@@ -219,6 +219,152 @@ func emoji() throws {
 }
 
 #if !REFERENCE
+// 临时用户目录。对同一拼写分别走一般重输和真正的九宫格手选入口。
+struct HandPicked: Encodable {
+  var syllables = 0
+  var additions = [String: Int]()
+  var before = [String: [[String]]]()
+  var after = [String: [[String]]]()
+}
+
+func handPickedEmoji(_ mode: String) throws {
+  let inner = RimeEngine.shared
+  let q = QueuedEngine.shared
+  let keyboard: InputEngine = q
+  precondition(inner.prepare(schema: RimeStore.nineKeySchemaID, useShared: true))
+  func enter(_ digits: String) {
+    q.reset()
+    for digit in digits { _ = q.input(String(digit)) }
+  }
+  func choose(_ spelling: String, manual: Bool = true) {
+    if manual { keyboard.choosePinyin(spelling, keeping: []) }
+    else { keyboard.replaceInput(spelling, keeping: []) }
+  }
+  func slot() -> Int? {
+    let slots = q.candidates.indices.filter(q.isInsertedCandidate)
+    precondition(slots.count <= 1 && slots.first != 0)
+    var words = q.candidates
+    if let i = slots.first { words.remove(at: i) }
+    precondition(words == inner.candidates)
+    return slots.first
+  }
+  defer {
+    inner.closeSession()
+    enclave_rime_finalize()
+  }
+  if mode == "handPicked" {
+    var report = HandPicked()
+    for syllable in PinyinTable.syllables.sorted() {
+      let digits = NineKeyContext.digits(syllable)
+      enter(digits)
+      let direct = q.candidates
+      choose(syllable, manual: false)
+      let old = q.candidates
+      let previous = slot()
+      let originalWords = inner.candidates
+      enter(digits)
+      choose(syllable)
+      report.syllables += 1
+      let index = slot()
+      precondition(originalWords == inner.candidates)
+      if previous == nil {
+        let expected = originalWords.indices.prefix(6).dropFirst(4).first { i in
+          guard let icon = EmojiTable.emoji(for: originalWords[i]), !originalWords.contains(icon) else { return false }
+          return inner.canAttachEmoji(at: i, raw: syllable)
+        }
+        precondition(index == expected.map { $0 + 1 }, "manual coverage: " + syllable)
+      }
+      if previous != nil || index == nil {
+        precondition(q.candidates == old)
+        if let index { precondition(!q.isSupplementaryEmoji(index)) }
+        continue
+      }
+      let at = index!
+      precondition((at == 5 || at == 6) && q.isSupplementaryEmoji(at))
+      let menu = q.candidates
+      let icon = menu[at]
+      precondition(icon == EmojiTable.emoji(for: menu[at - 1]))
+      precondition(inner.canAttachEmoji(at: at - 1, raw: syllable))
+      precondition(!q.deleteCandidate(at) && q.candidates == menu)
+      q.loadMoreCandidates()
+      precondition(q.candidates.starts(with: menu) && slot() == at)
+      // 点图标不能学到来源文字。数字和手选两种复输的整页都必须不变。
+      precondition(q.select(at) == icon && !q.isComposing && q.rawInput.isEmpty)
+      enter(digits)
+      precondition(q.candidates == direct)
+      choose(syllable)
+      precondition(q.candidates == menu)
+      report.additions[syllable] = at
+      q.inputLater("2")
+      _ = q.drain()
+      precondition(!q.candidates.indices.contains(where: q.isSupplementaryEmoji))
+      precondition(q.backspace())
+      if q.rawInput == syllable { precondition(q.candidates == menu) }
+      q.replaceInput(digits, keeping: [])
+      precondition(q.candidates == direct)
+      EmojiTable.enabled = false
+      choose(syllable)
+      precondition(q.candidates == originalWords && slot() == nil)
+      EmojiTable.enabled = true
+      choose(syllable, manual: false)
+      precondition(q.candidates == old)
+    }
+    // 30 个此前未直接命中的目标，逐音节尝试。后缀仍为数字时不得扩大范围。
+    for sample in input.tests {
+      let parts = sample.py.split(separator: " ").map(String.init)
+      for manual in [false, true] {
+        enter(NineKeyContext.digits(sample.py))
+        var pairs = [[String]]()
+        for end in 1...parts.count {
+          let suffix = NineKeyContext.digits(parts.dropFirst(end).joined())
+          let raw = parts.prefix(end).joined(separator: "'") + (suffix.isEmpty ? "" : "'" + suffix)
+          choose(raw, manual: manual)
+          if let i = slot() {
+            if parts.count > 1 { precondition(!q.isSupplementaryEmoji(i)) }
+            pairs.append([q.candidates[i - 1], q.candidates[i]])
+          }
+        }
+        if manual { report.after[sample.id] = pairs } else { report.before[sample.id] = pairs }
+      }
+    }
+    try JSONEncoder().encode(report).write(to: path("result.json"))
+    return
+  }
+
+  // 每种操作各跑两份空白用户词库，比较点选/删除的实际返回和学习后的文字菜单。
+  let manual = mode.hasPrefix("withIcon")
+  var rows = [[String]]()
+  for test in input.tests {
+    let at = Int(test.id)!
+    let digits = NineKeyContext.digits(test.py)
+    enter(digits)
+    choose(test.py, manual: manual)
+    precondition(slot() == (manual ? at : nil))
+    let source = mode.hasSuffix("Source") ? at - 1 : at
+    let shown = manual && source >= at ? source + 1 : source
+    let word = inner.candidates[source]
+    precondition(q.candidates[shown] == word)
+    if mode.hasSuffix("Delete") {
+      rows.append([word, String(q.deleteCandidate(shown))] + inner.candidates)
+    } else {
+      precondition(q.select(shown) == word && !q.isComposing)
+      rows.append([word])
+    }
+    enter(digits)
+    rows.append(inner.candidates)
+    choose(test.py, manual: manual)
+    rows.append(inner.candidates)
+  }
+  // 已有表情仍和点来源字一样学习。
+  enter("53")
+  let icon = slot()!
+  precondition(!q.isSupplementaryEmoji(icon) && q.candidates[icon] == "🉑")
+  precondition(q.select(manual ? icon : icon - 1) == (manual ? "🉑" : "可"))
+  enter("53")
+  rows.append(inner.candidates)
+  try JSONEncoder().encode(rows).write(to: path("result.json"))
+}
+
 func interactions() throws {
   // Production engine, queue, snapshot and emoji matching. No host or keyboard install.
   let inner = RimeEngine.shared
@@ -408,6 +554,9 @@ case "learning": try learning()
 case "emoji": try emoji()
 #if !REFERENCE
 case "interactions": try interactions()
+case "handPicked", "withIconSource", "withoutIconSource", "withIconNext", "withoutIconNext",
+     "withIconDelete", "withoutIconDelete":
+  try handPickedEmoji(CommandLine.arguments[3])
 #endif
 default: fatalError("Unknown test")
 }

@@ -77,6 +77,12 @@ final class QueuedEngine: InputEngine {
         vDigits == nil && state.extras.contains { $0.index == index }
     }
 
+    func isSupplementaryEmoji(_ index: Int) -> Bool {
+        guard vDigits == nil, let extra = state.extras.first(where: { $0.index == index }) else { return false }
+        if case .supplementaryEmoji = extra.kind { return true }
+        return false
+    }
+
     var selections: [InputSelection] { state.selections }
     var lastCorrection: CommittedCorrection? { state.lastCorrection }
     var pendingCorrection: PendingCorrection? { state.pendingCorrection }
@@ -204,7 +210,8 @@ final class QueuedEngine: InputEngine {
                 case .emoji(let word, let source):
                     let commit = engine.select(source)
                     return commit == word ? extra.text : commit
-                case .text:
+                // 补查到的表情只提交图标。选中它不代表用户想提升排在第五或第六的字。
+                case .supplementaryEmoji, .text:
                     engine.reset()
                     return extra.text
                 }
@@ -225,7 +232,7 @@ final class QueuedEngine: InputEngine {
     /// index 是在候选栏上的位置，按从小到大排。
     fileprivate struct Extra {
         /// emoji：word 是它跟着的那个词，source 是那个词在 Rime 候选里的下标。
-        enum Kind { case emoji(word: String, source: Int), text }
+        enum Kind { case emoji(word: String, source: Int), supplementaryEmoji, text }
         var index: Int
         var text: String
         var kind: Kind
@@ -242,10 +249,12 @@ final class QueuedEngine: InputEngine {
             }
         } else if EmojiTable.enabled,
                   let match = EmojiCandidate.match(in: engine.candidates, nineKey: engine.usesNineKey,
+                                                    choseSyllable: engine.chosenSyllable == raw,
                                                     lookup: EmojiTable.emoji(for:),
                                                     complete: { engine.canAttachEmoji(at: $0, raw: raw) }) {
             let source = match.source
-            result.append(Extra(index: source + 1, text: match.emoji, kind: .emoji(word: engine.candidates[source], source: source)))
+            let kind: Extra.Kind = match.learnsWord ? .emoji(word: engine.candidates[source], source: source) : .supplementaryEmoji
+            result.append(Extra(index: source + 1, text: match.emoji, kind: kind))
         }
         return result
     }
@@ -273,6 +282,11 @@ final class QueuedEngine: InputEngine {
     func replaceInput(_ raw: String, keeping selections: [InputSelection]) {
         vDigits = nil
         run { $0.replaceInput(raw, keeping: selections) }
+    }
+
+    func choosePinyin(_ raw: String, keeping selections: [InputSelection]) {
+        vDigits = nil
+        run { $0.choosePinyin(raw, keeping: selections) }
     }
 
     func loadMoreCandidates() {
