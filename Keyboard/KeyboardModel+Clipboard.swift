@@ -70,21 +70,23 @@ extension KeyboardModel {
             return markClipboardSensitive(count)
         }
         // 同一次复制已经在查了（轮询和打开面板撞在一起）：不重复查。
-        guard let request = clipboardCapture.begin(changeCount: count, auto: auto) else { return }
-        // 纯数字（验证码、手机号）：系统判断，不读内容、不弹横幅。查不出来就当能存。
-        // T143 修正上一条的旧规则：只有系统明确排除数字时才可继续。
+        guard let request = clipboardCapture.begin(changeCount: count, auto: auto,
+                                                  autoSaveActive: ClipboardHistory.autoSaveActive,
+                                                  consentAt: ClipboardHistory.autoSaveConsentAt) else { return }
+        // 纯数字（验证码、手机号）或系统无法判断时，不读内容、不弹横幅。
         board.detectPatterns(for: [.number]) { [weak self] result in
             let digits = (try? result.get())?.contains(.number) != false
             Task { @MainActor in
                 guard let self else { return }
                 let access = self.hasFullAccess && self.controller?.hasFullAccess == true
                 guard self.clipboardCapture.finish(request, hasFullAccess: access, enabled: ClipboardHistory.isEnabled,
-                                                   autoSaveActive: auto && ClipboardHistory.autoSaveActive),
+                                                   autoSaveActive: auto && ClipboardHistory.autoSaveActive,
+                                                   consentAt: ClipboardHistory.autoSaveConsentAt),
                       auto || self.clipboardPanelShowing, UIPasteboard.general.changeCount == count,
                       ClipboardHistory.lastChangeCount != count else { return }
                 if digits { return self.markClipboardSensitive(count) }
                 // 面板开着时新的一条直接出现在列表最上面，标「新」；没开着就只是存下来。
-                self.captureClipboard(count: count, auto: auto)
+                self.captureClipboard(request)
             }
         }
     }
@@ -104,11 +106,16 @@ extension KeyboardModel {
     /// 读出新复制的文字，存成第一条（和已有的一条相同时挪到最前），记下 changeCount。不上屏。图片之类不存。
     /// 被拒（读出 nil）不记 changeCount，见 noteClipboardRefused（bug #51）。空字符串照旧算看过。
     @discardableResult
-    private func captureClipboard(count: Int, auto: Bool) -> Bool {
+    private func captureClipboard(_ request: ClipboardCapture.Request) -> Bool {
+        let count = request.changeCount
+        let auto = request.column == nil
         let board = UIPasteboard.general
         func mayRead() -> Bool {
             guard hasFullAccess, controller?.hasFullAccess == true, ClipboardHistory.isEnabled,
-                  board.changeCount == count, clipboardSensitiveCount != count else { return false }
+                  clipboardCapture.isCurrent(request, autoSaveActive: auto && ClipboardHistory.autoSaveActive,
+                                             consentAt: ClipboardHistory.autoSaveConsentAt),
+                  auto || clipboardPanelShowing, board.changeCount == count,
+                  ClipboardHistory.lastChangeCount != count, clipboardSensitiveCount != count else { return false }
             let types = board.types
             guard !types.isEmpty, !ClipboardHistory.isConcealed(types: types) else {
                 markClipboardSensitive(count)

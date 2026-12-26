@@ -699,18 +699,49 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertTrue(gone.left)
     }
 
+    /// 这些用例创建真实的标记和关联会话，保存的虚构会话不进历史。
+    private func prepareMarkerStore() {
+        let defaults = SharedStorage.defaults
+        let keys = ["privacy.agreedVersion", "privacy.agreedAt", "privacy.seenVersion", "privacy.authorizationID",
+                    "session.v1", "session.revision", "history.generation", "history.deletedIDs",
+                    "replyTyping.v1", ReplyTyping.key, ReplyTypingKey.checkedKey]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        addTeardownBlock {
+            for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) }
+        }
+        PrivacyConsent.agree()
+        SessionStore.save(nil)
+    }
+
+    @discardableResult
+    private func startMarker() -> ReplyTyping {
+        var session = EditSession(mode: .polish, original: "示例")
+        session.historyID = nil
+        session.append("示例回复")
+        session.markReply(.init(message: "示例消息"))
+        XCTAssertTrue(SessionStore.save(session))
+        let t = ReplyTyping(startedAt: session.startedAt, historyID: nil, index: session.currentIndex,
+                            document: doc, seen: "改到周五", changeCount: 7)
+        XCTAssertTrue(ReplyTyping.start(t, for: session, authorizationID: PrivacyConsent.authorizationID))
+        return t
+    }
+
     /// Y1：会话没了、清除 AI 历史、撤回同意时存盘的那条删掉。
     func testClearedWithSessionAndHistory() {
-        ReplyTyping.save(typing(seen: "改到周五"))
+        prepareMarkerStore()
+        startMarker()
         XCTAssertNotNil(ReplyTyping.load())
         SessionStore.save(nil)
         XCTAssertNil(ReplyTyping.load())
-        ReplyTyping.save(typing(seen: "改到周五"))
+        XCTAssertFalse(ReplyTyping.stored)
+        startMarker()
         AIHistory.clear()
         XCTAssertNil(ReplyTyping.load())
-        ReplyTyping.save(typing(seen: "改到周五"))
+        XCTAssertFalse(ReplyTyping.stored)
+        startMarker()
         PrivacyConsent.revoke()
         XCTAssertNil(ReplyTyping.load())
+        XCTAssertFalse(ReplyTyping.stored)
     }
 
     /// Z6：摘要加了只在本机的密钥，不是光看字就能算出来的 SHA-256；同一把密钥算出来的一样，换了密钥就对不上。
@@ -726,17 +757,11 @@ final class ReplyTypingTests: XCTestCase {
 
     /// Z7、Z10：盘上那条被删了（清除 AI 历史、撤回同意）就不写回；整条删时开发中存过字的 v1 一起删。
     func testUpdateSkipsDeletedRecord() {
+        prepareMarkerStore()
         let defaults = SharedStorage.defaults
-        let keys = ["privacy.agreedVersion", "privacy.agreedAt", "privacy.seenVersion"]
-        let saved = keys.map { defaults.object(forKey: $0) }
-        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
-
-        let t = typing(seen: "改到周五")
-        PrivacyConsent.agree()
-        ReplyTyping.save(nil)
-        XCTAssertFalse(ReplyTyping.update(t))
+        XCTAssertFalse(ReplyTyping.update(typing(seen: "改到周五")))
         XCTAssertNil(ReplyTyping.load())
-        ReplyTyping.start(t)
+        let t = startMarker()
         XCTAssertTrue(ReplyTyping.update(t))
         XCTAssertNotNil(ReplyTyping.load())
         PrivacyConsent.revoke()
@@ -744,18 +769,17 @@ final class ReplyTypingTests: XCTestCase {
         XCTAssertNil(ReplyTyping.load())
 
         defaults.set(Data("改到周五".utf8), forKey: "replyTyping.v1")
-        ReplyTyping.save(nil)
+        SessionStore.save(nil)
         XCTAssertNil(defaults.object(forKey: "replyTyping.v1"))
     }
 
     /// AA9、AB8：重装后第一次打开 App（App Group 里没有「查过」的标记）时，盘上没有帮回的记号就删掉钥匙串里留下的密钥；
     /// 有记号时不删；只查一次（之后键盘新一次帮回刚写的钥匙不会被 App 删掉）。
     func testKeyRemovedWhenUnused() {
+        prepareMarkerStore()
         let defaults = SharedStorage.defaults
         defaults.removeObject(forKey: ReplyTypingKey.checkedKey)
-        defer { defaults.removeObject(forKey: ReplyTypingKey.checkedKey) }
-        ReplyTyping.save(nil)
-        ReplyTyping.save(typing(seen: "改到周五"))
+        startMarker()
         let kept = ReplyTyping.digest("好的")
         ReplyTypingKey.removeIfUnused()
         XCTAssertEqual(ReplyTyping.digest("好的"), kept)

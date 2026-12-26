@@ -94,6 +94,38 @@ enum CommonWordStore {
         SharedPrivacyLock.lexicon.withLock(or: []) { readLocked(sourcesLocked()) }
     }
 
+    /// 排到引擎队首时取一份当前授权与原始快照。解码、转码和生成三份表都在锁外。
+    struct PhraseLexicon: Equatable {
+        private let sources: LexiconSources
+        private let data: Data?
+
+        private static func readLocked() -> Self {
+            let sources = sourcesLocked()
+            return Self(sources: sources, data: sources.isEmpty ? nil : SharedStorage.defaults.data(forKey: lexiconKey))
+        }
+
+        static func current() -> Self? {
+            SharedPrivacyLock.lexicon.withLock(or: nil) { readLocked() }
+        }
+
+        var words: [CommonWord] {
+            guard !sources.isEmpty, let data,
+                  let decoded = try? JSONDecoder().decode([CommonWord].self, from: data) else { return [] }
+            return decoded.filter { sources.includes($0.source) }
+        }
+
+        enum WriteResult { case written, changed, unavailable }
+
+        /// 与 App 切换来源、键盘更新快照共用同一把锁，授权代次和内容均未变才能落盘。
+        func writeIfCurrent(_ write: () -> Void) -> WriteResult {
+            SharedPrivacyLock.lexicon.withLock(or: .unavailable) {
+                guard self == Self.readLocked() else { return .changed }
+                write()
+                return .written
+            }
+        }
+    }
+
     /// 只更新本次查询获准的部分。另一来源在等待期间刚开启或重新获准时，保留它的新快照。
     static func commitLexicon(_ words: [CommonWord], requested: LexiconSources) -> [CommonWord] {
         SharedPrivacyLock.lexicon.withLock(or: []) {

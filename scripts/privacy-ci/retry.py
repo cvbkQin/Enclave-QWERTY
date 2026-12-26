@@ -34,7 +34,7 @@ enum Keychain {
     static var syncsToICloud = false, pending = ""
     static func isPending(_ name: String) -> Bool { name == pending }
 }
-enum PrivacyConsent { static var isAgreed = true }
+enum PrivacyConsent { static var isAgreed = true, authorizationID: String? = "first" }
 enum AIAccess {
     struct Current { var allowsAI = true }
     static var current = Current(), uses = 0
@@ -78,7 +78,11 @@ struct LLMClient {
 typealias ChatMessage = String
 struct EditSession { struct ReplySource {} }
 enum SessionStore { static var valid = true; static func isValid(_ session: EditSession) -> Bool { valid } }
-enum SearchProvider { case test, other }
+enum SearchProvider {
+    case test, other
+    var builtin: Bool { self == .other }
+    var name: String { "fixture" }
+}
 final class Model {
     var controller: Controller? = Controller()
     var settings = EnclaveSettings(), debugUnblocked = false, hasFullAccess = true
@@ -106,10 +110,12 @@ final class Model {
 ]) + r"""
         isRunning = true
         runToken += 1
+        let token = runToken, requestAuthorization = PrivacyConsent.authorizationID
         beforeDispatch?()
         do {
             try { [weak self] in
                 let forceNow = false, answerLocked = ask?.forced == .answer
+                let builtinApproval: SearchApproval? = nil
                 var initialChargePending = true
 """ + (section("                while true {", "                    raw =").split("while true {", 1)[1]
        if "mayContinueRequest(" in model else "") + r"""
@@ -137,6 +143,9 @@ final class Model {
 func tap(_ model: Model, _ partial: Bool) {
     if partial { """ + actions[1] + " } else { " + actions[0] + r""" }
 }
+enum WebSearch {
+    static func isConsented(_ provider: SearchProvider) -> Bool { false }
+}
 var failures = 0, checks = 0
 for partial in [false, true] {
     func fresh(_ kind: String) -> Model {
@@ -144,7 +153,7 @@ for partial in [false, true] {
         SettingsStore.afterLoad = nil; SessionStore.valid = true
         LLMClient.answerClassification = false; LLMClient.onStream = nil
         Keychain.syncsToICloud = false; Keychain.pending = ""
-        PrivacyConsent.isAgreed = true; AIAccess.current.allowsAI = true
+        PrivacyConsent.isAgreed = true; PrivacyConsent.authorizationID = "first"; AIAccess.current.allowsAI = true
         ConsentStore.revoke(); ConsentStore.grant("old.invalid")
         BuiltinAPI.debits = 0; AIAccess.uses = 0; LLMClient.calls = []
         if kind != "main" {
@@ -206,14 +215,18 @@ for partial in [false, true] {
                                    : [SettingsStore.stored.baseURL]
         check("classification " + kind, routes)
     }
-    for change in ["revoked", "moved"] {
+    for change in ["revoked", "moved", "regranted", "obsolete"] {
         let m = fresh("auto")
         m.settings = SettingsStore.stored
         ConsentStore.grant("answer.invalid")
         LLMClient.answerClassification = true
         LLMClient.onStream = {
-            if change == "revoked" { ConsentStore.revoke() }
-            else { SettingsStore.stored.answerBaseURL = "https://other.invalid" }
+            switch change {
+            case "revoked": ConsentStore.revoke()
+            case "regranted": PrivacyConsent.authorizationID = "second"
+            case "obsolete": m.runToken += 1
+            default: SettingsStore.stored.answerBaseURL = "https://other.invalid"
+            }
         }
         tap(m, partial)
         check("during handoff " + change, [SettingsStore.stored.baseURL])
