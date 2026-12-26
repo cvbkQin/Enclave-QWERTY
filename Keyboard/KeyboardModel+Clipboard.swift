@@ -36,8 +36,14 @@ extension KeyboardModel {
 
     /// 剪贴板一栏露出来了（ClipboardList 出现）：记录开着、有新复制的文字就读出来存成第一条，不粘贴（方案 A）。
     /// 收起成竖条时这一栏不在，不读；点竖条恢复后才读。像密码或验证码的不读，留虚线行等用户点。
-    func clipboardColumnShown() {
-        captureNewClipboard(auto: false)
+    func clipboardColumnShown() -> UUID {
+        let id = clipboardCapture.showColumn()
+        // 等一帧再查。中间如果已经切回常用语、收起了栏或重新打开，旧任务不启动。
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.clipboardCapture.visibleColumn == id, self.clipboardPanelShowing else { return }
+            self.captureNewClipboard(auto: false)
+        }
+        return id
     }
 
     /// 「自动保存复制的内容」开着（方案 B，CA2）：键盘出现时、每秒轮询发现 changeCount 变了时调用，
@@ -62,16 +68,17 @@ extension KeyboardModel {
                                              refused: auto ? ClipboardHistory.refusedChangeCount : nil) else { return }
         if ClipboardHistory.isConcealed(types: board.types) { return markClipboardSensitive(count) }
         // 同一次复制已经在查了（轮询和打开面板撞在一起）：不重复查。
-        guard clipboardChecking != count else { return }
-        clipboardChecking = count
+        guard let request = clipboardCapture.begin(changeCount: count, auto: auto) else { return }
         // 纯数字（验证码、手机号）：系统判断，不读内容、不弹横幅。查不出来就当能存。
         board.detectPatterns(for: [.number]) { [weak self] result in
             let digits = (try? result.get())?.contains(.number) == true
             Task { @MainActor in
                 guard let self else { return }
-                if self.clipboardChecking == count { self.clipboardChecking = nil }
-                let stillThere = auto ? ClipboardHistory.autoSaveActive : self.clipboardPanelShowing
-                guard UIPasteboard.general.changeCount == count, stillThere else { return }
+                let access = self.hasFullAccess && self.controller?.hasFullAccess == true
+                guard self.clipboardCapture.finish(request, hasFullAccess: access, enabled: ClipboardHistory.isEnabled,
+                                                   autoSaveActive: auto && ClipboardHistory.autoSaveActive),
+                      auto || self.clipboardPanelShowing, UIPasteboard.general.changeCount == count,
+                      ClipboardHistory.lastChangeCount != count else { return }
                 if digits { return self.markClipboardSensitive(count) }
                 // 面板开着时新的一条直接出现在列表最上面，标「新」；没开着就只是存下来。
                 self.captureClipboard(count: count, auto: auto)
@@ -128,6 +135,7 @@ extension KeyboardModel {
 
     /// 离开面板（返回、点常用语上屏、收起键盘）：记下时间，之后再存的下次标「新」。
     func noteClipboardPanelLeft() {
+        clipboardCapture.hideColumn()
         ClipboardHistory.panelLeftAt = Date()
     }
 
@@ -181,6 +189,7 @@ extension KeyboardModel {
 
     /// 拖完分割线、点竖条恢复：记下比例，下次打开照旧。
     func setQuickSplit(_ split: CGFloat) {
+        if QuickSplit.collapsedSide(split) == .clipboard { clipboardCapture.hideColumn() }
         quickSplit = split
         SharedStorage.defaults.set(Double(split), forKey: Self.splitKey)
     }
