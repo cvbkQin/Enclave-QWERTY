@@ -19,16 +19,20 @@ struct AlternatesRow: Equatable {
         let selected: Int
         let minX: CGFloat
 
-        /// iPad 宽键上偏着按，浮条弹出时触点可能已经落在邻格。
-        /// 比起邻格中心，手指离原触点更近时仍选默认项。其余键按原来的格子边界选。
+        /// 有下滑小字的 iPad 宽键：浮条弹出时，手指可能已在邻格，动态热区甚至会让它越过邻格中心。
+        /// 先横滑过原触点与相邻格中心的中点，至少留 6 pt 防抖。以后每多滑一格才允许多选一格。
+        /// 仍以实际落入的格子为限，滑回键心或原触点都恢复默认。
         func index(atX x: CGFloat, cellWidth: CGFloat, originX: CGFloat? = nil) -> Int {
             let raw = Int(((x - minX) / cellWidth).rounded(.down))
             let index = min(max(raw, 0), options.count - 1)
-            if let originX, index != selected {
-                let center = minX + (CGFloat(index) + 0.5) * cellWidth
-                if abs(x - originX) < abs(x - center) { return selected }
-            }
-            return index
+            guard let originX, index != selected else { return index }
+            let direction = index > selected ? 1 : -1
+            let neighborX = minX + (CGFloat(selected + direction) + 0.5) * cellWidth
+            let firstStep = max(6, (neighborX - originX) * CGFloat(direction) / 2)
+            let travel = (x - originX) * CGFloat(direction)
+            guard travel > firstStep else { return selected }
+            let steps = 1 + Int((travel - firstStep) / cellWidth)
+            return selected + direction * min(steps, abs(index - selected))
         }
     }
 

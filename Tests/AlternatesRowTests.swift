@@ -141,6 +141,26 @@ final class AlternatesRowTests: XCTestCase {
         XCTAssertEqual(layout.index(atX: center + 35, cellWidth: 56), layout.selected + 1)
     }
 
+    func testPadWideKeyEdgeAndPinyinRetargetedTouch() {
+        let row = AlternatesRow(main: "@", left: ["a"], right: ["ā", "á", "ǎ", "à"])
+        for width: CGFloat in [1366, 1376] {
+            let pitch = (width - 8) / 12.8, center = pitch * 2.4
+            let layout = row.arranged(centerX: center, cellWidth: 56, containerWidth: width - 8)
+            for direction: CGFloat in [-1, 1] {
+                // 键帽边缘、触框边缘、动态热区判到相邻键（起点可能已在相邻格心之外）。
+                for bias in [pitch / 2 - 4, pitch / 2 - 0.1, 55, 56, 57, 65, 94] {
+                    let origin = center + direction * bias
+                    func hit(_ dx: CGFloat) -> Int { layout.index(atX: origin + dx, cellWidth: 56, originX: origin) }
+                    for drift: CGFloat in [-6, -3.5, 0, 3.5, 6] { XCTAssertEqual(hit(drift), layout.selected) }
+                    XCTAssertEqual(hit(14 * direction), layout.selected + Int(direction))
+                    XCTAssertEqual(hit(-width), 0)
+                    XCTAssertEqual(hit(width), layout.options.count - 1)
+                    XCTAssertEqual(hit(0), layout.selected)
+                }
+            }
+        }
+    }
+
     /// 一边放不下：多出来的接到另一边后面，默认那格不动。
     func testOverflowGoesToOtherSide() {
         let row = AlternatesRow(main: "x", left: ["1", "2", "3"], right: ["a"])
