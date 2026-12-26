@@ -1,0 +1,14 @@
+: keep-alive
+
+data: {"id":"d1","object":"chat.completion.chunk","created":1765090000,"model":"deepseek-flash","choices":[{"index":0,"delta":{"role":"assistant","content":""},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"d1","object":"chat.completion.chunk","created":1765090000,"model":"deepseek-flash","choices":[{"index":0,"delta":{"content":"不好意思，"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"d1","object":"chat.completion.chunk","created":1765090000,"model":"deepseek-flash","choices":[{"index":0,"delta":{"content":"明天的会我可能"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"d1","object":"chat.completion.chunk","created":1765090000,"model":"deepseek-flash","choices":[{"index":0,"delta":{"content":"参加不了。"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"d1","object":"chat.completion.chunk","created":1765090000,"model":"deepseek-flash","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":312,"completion_tokens":14,"total_tokens":326}}
+
+data: [DONE]
+

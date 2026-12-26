@@ -17,36 +17,43 @@ import org.junit.runner.RunWith
 class ModelDownloadTest {
     @Test
     fun sourcesRespond() {
-        var anyOk = false
-        for (base in SenseVoiceModel.baseUrls) {
-            for (spec in SenseVoiceModel.files) {
-                val conn = (URL(base + spec.name).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "HEAD"
-                    connectTimeout = 15_000
-                    readTimeout = 15_000
+        for (m in VoiceModel.entries) {
+            // 每个模型：有一个地址每个文件都对（状态 200、大小对上）就算能下。
+            val ok = m.baseUrls.any { base ->
+                m.files.all { spec ->
+                    val conn = (URL(base + spec.name).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "HEAD"
+                        // 和 ModelInstaller 一样要原样的字节：X-ASR 的 tokens.txt 不是 LFS 文件，默认 gzip 传，Content-Length 就没了。
+                        setRequestProperty("Accept-Encoding", "identity")
+                        connectTimeout = 15_000
+                        readTimeout = 15_000
+                    }
+                    val (code, len) = try { conn.responseCode to conn.contentLengthLong } catch (e: Exception) { -1 to -1L } finally { conn.disconnect() }
+                    SenseVoiceRecognizerTest.report("source ${base}${spec.name}", "HTTP $code len=$len")
+                    code == 200 && len == spec.size
                 }
-                val (code, len) = try { conn.responseCode to conn.contentLengthLong } catch (e: Exception) { -1 to -1L } finally { conn.disconnect() }
-                SenseVoiceRecognizerTest.report("source ${base}${spec.name}", "HTTP $code len=$len")
-                if (code == 200 && len == spec.size) anyOk = true
             }
+            assertTrue("${m.id} 没有一个下载地址能用", ok)
         }
-        assertTrue("没有一个下载地址能用", anyOk)
     }
 
     @Test
     fun downloadsTokensWithChecksum() {
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "dl-test")
-        dir.deleteRecursively()
-        val spec = SenseVoiceModel.files.first { it.name == "tokens.txt" }
-        val target = File(SenseVoiceModel.dir(dir), spec.name)
-        // 只下 tokens.txt：先把模型文件伪装成已下好（大小对上即跳过），省掉 200 多 MB。
-        val model = SenseVoiceModel.files.first { it.name != "tokens.txt" }
-        File(SenseVoiceModel.dir(dir), model.name).apply {
-            parentFile!!.mkdirs()
-            java.io.RandomAccessFile(this, "rw").use { it.setLength(model.size) }
+        for (m in VoiceModel.entries) {
+            val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "dl-test")
+            dir.deleteRecursively()
+            val spec = m.files.first { it.name == "tokens.txt" }
+            val target = m.file(dir, spec.name)
+            // 只下 tokens.txt：先把别的文件伪装成已下好（大小对上即跳过），省掉一两百 MB。
+            for (other in m.files.filter { it.name != "tokens.txt" }) {
+                m.file(dir, other.name).apply {
+                    parentFile!!.mkdirs()
+                    java.io.RandomAccessFile(this, "rw").use { it.setLength(other.size) }
+                }
+            }
+            ModelInstaller(dir, m).download { _, _, _ -> }
+            assertTrue("${m.id} tokens.txt", target.isFile && target.length() == spec.size)
+            dir.deleteRecursively()
         }
-        ModelInstaller(dir).download { _, _, _ -> }
-        assertTrue(target.isFile && target.length() == spec.size)
-        dir.deleteRecursively()
     }
 }
