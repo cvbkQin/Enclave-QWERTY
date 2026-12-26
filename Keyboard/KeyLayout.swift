@@ -428,14 +428,14 @@ enum KeyLayout {
     }
 
     /// 全键盘长按弹出的备选（T92）：默认那格正对按键，左右两串见 AlternatesRow。
-    /// 字母：第一行带数字，元音带声调和变音；声调朝键盘中间排，数字朝外边排。
+    /// 字母：iPad 四排优先键帽小字，其余第一行带数字。声调和变音朝键盘中间排。
     /// containerWidth：键区宽，用来看按键在左半边还是右半边。
     static func alternates(for key: KeySpec, chinese: Bool, containerWidth: CGFloat) -> AlternatesRow? {
         switch key.kind {
         case .letter(let letter):
             let digit = letterRows[0].firstIndex(of: letter).map { digits[$0] }
             return AlternatesRow.letter(letter, digit: digit, accents: accents[letter] ?? [],
-                                        onLeftHalf: key.cap.midX < containerWidth / 2)
+                                        onLeftHalf: key.cap.midX < containerWidth / 2, flick: key.flick)
         case .symbol(","):
             // 只用英文时底栏的逗号键：长按出常用英文标点。
             return .englishComma

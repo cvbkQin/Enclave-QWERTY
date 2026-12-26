@@ -86,6 +86,81 @@ final class AlternatesRowTests: XCTestCase {
         XCTAssertEqual(row, AlternatesRow(main: "U", left: ["Ū", "Ú"], right: ["7"]))
     }
 
+    func testPadFlickReplacesMainAndKeepsLetterAndAccents() throws {
+        let a = try XCTUnwrap(AlternatesRow.letter("a", digit: nil, accents: ["ā", "á", "ǎ", "à"],
+                                                   onLeftHalf: true, flick: "@"))
+        XCTAssertEqual(a, AlternatesRow(main: "@", left: ["a"], right: ["ā", "á", "ǎ", "à"]))
+        XCTAssertEqual(a.uppercased(), AlternatesRow(main: "@", left: ["A"], right: ["Ā", "Á", "Ǎ", "À"]))
+        let n = AlternatesRow.letter("n", digit: nil, accents: ["ñ"], onLeftHalf: false, flick: "；")
+        XCTAssertEqual(n, AlternatesRow(main: "；", left: ["ñ"], right: ["n"]))
+        for symbol in ["¥", "$"] {
+            let d = AlternatesRow.letter("d", digit: nil, accents: [], onLeftHalf: true, flick: symbol)
+            XCTAssertEqual(d, AlternatesRow(main: symbol, left: ["d"], right: []))
+        }
+        XCTAssertNil(AlternatesRow.letter("d", digit: nil, accents: [], onLeftHalf: true, flick: nil))
+    }
+
+    func testPadFirstRowHasOneDigitEvenAtWindowEdges() throws {
+        for width: CGFloat in [496, 816, 1172] {
+            for (i, pair) in zip("qwertyuiop", "1234567890").enumerated() {
+                let letter = String(pair.0), digit = String(pair.1)
+                let center = (1.9 + CGFloat(i)) * width / 12.8
+                let accents = letter == "e" ? ["ē", "é", "ě", "è", "ê"] : []
+                let row = try XCTUnwrap(AlternatesRow.letter(letter, digit: digit, accents: accents,
+                                                             onLeftHalf: center < width / 2, flick: digit))
+                let layout = row.arranged(centerX: center, cellWidth: 56, containerWidth: width)
+                XCTAssertEqual(layout.options[layout.selected], digit)
+                XCTAssertEqual(layout.options.filter { $0 == digit }.count, 1)
+                XCTAssertEqual(layout.options.count, 2 + accents.count)
+                XCTAssertTrue(layout.options.contains(letter))
+                XCTAssertEqual(layout.minX + (CGFloat(layout.selected) + 0.5) * 56, center, accuracy: 0.01)
+                XCTAssertGreaterThanOrEqual(layout.minX, 0)
+                XCTAssertLessThanOrEqual(layout.minX + CGFloat(layout.options.count) * 56, width)
+                if width == 496, letter == "q" { XCTAssertEqual(layout.options, ["1", "q"]) }
+                if width == 496, letter == "p" { XCTAssertEqual(layout.options, ["p", "0"]) }
+            }
+        }
+    }
+
+    func testPadOffCenterHoldStaysOnHintUntilSliding() {
+        let row = AlternatesRow(main: "@", left: ["a"], right: ["ā", "á", "ǎ", "à"])
+        let center: CGFloat = 1172 * 2.4 / 12.8
+        let layout = row.arranged(centerX: center, cellWidth: 56, containerWidth: 1172)
+        for offset: CGFloat in [-49, -41, -35, -29, 0, 29, 35, 41, 49] {
+            let origin = center + offset
+            func hit(_ x: CGFloat) -> Int { layout.index(atX: x, cellWidth: 56, originX: origin) }
+            for dx: CGFloat in [-2, 0, 2] { XCTAssertEqual(hit(origin + dx), layout.selected) }
+            for i in layout.options.indices {
+                XCTAssertEqual(hit(layout.minX + (CGFloat(i) + 0.5) * 56), i)
+                XCTAssertEqual(hit(origin), layout.selected)
+            }
+            XCTAssertEqual(hit(-1), 0)
+            XCTAssertEqual(hit(1200), layout.options.count - 1)
+        }
+        // 没有小字时仍按绝对横坐标取格。
+        XCTAssertEqual(layout.index(atX: center + 35, cellWidth: 56), layout.selected + 1)
+    }
+
+    func testPadWideKeyEdgeAndPinyinRetargetedTouch() {
+        let row = AlternatesRow(main: "@", left: ["a"], right: ["ā", "á", "ǎ", "à"])
+        for width: CGFloat in [1366, 1376] {
+            let pitch = (width - 8) / 12.8, center = pitch * 2.4
+            let layout = row.arranged(centerX: center, cellWidth: 56, containerWidth: width - 8)
+            for direction: CGFloat in [-1, 1] {
+                // 键帽边缘、触框边缘、动态热区判到相邻键（起点可能已在相邻格心之外）。
+                for bias in [pitch / 2 - 4, pitch / 2 - 0.1, 55, 56, 57, 65, 94] {
+                    let origin = center + direction * bias
+                    func hit(_ dx: CGFloat) -> Int { layout.index(atX: origin + dx, cellWidth: 56, originX: origin) }
+                    for drift: CGFloat in [-6, -3.5, 0, 3.5, 6] { XCTAssertEqual(hit(drift), layout.selected) }
+                    XCTAssertEqual(hit(14 * direction), layout.selected + Int(direction))
+                    XCTAssertEqual(hit(-width), 0)
+                    XCTAssertEqual(hit(width), layout.options.count - 1)
+                    XCTAssertEqual(hit(0), layout.selected)
+                }
+            }
+        }
+    }
+
     /// 一边放不下：多出来的接到另一边后面，默认那格不动。
     func testOverflowGoesToOtherSide() {
         let row = AlternatesRow(main: "x", left: ["1", "2", "3"], right: ["a"])

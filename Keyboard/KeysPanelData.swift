@@ -12,25 +12,26 @@ enum KeysPanel: Equatable {
 /// 默认那格正对按键中心、一弹出就选中，其余往两边排（T92，AlternatesRow）。
 struct AlternatesPopup: Equatable {
     let key: KeySpec
+    private let arranged: AlternatesRow.Arranged
+    private let originX: CGFloat?
     /// 从左到右。
-    let options: [String]
+    var options: [String] { arranged.options }
     let containerWidth: CGFloat
     /// 一开始是默认那格。
     var selected: Int
     /// 整排左边的 x。
-    let minX: CGFloat
+    var minX: CGFloat { arranged.minX }
 
     /// iPad 全宽键盘（PK8 ①）：每格 56×60，跟着 iPad 的键大一号。
     static var cellWidth: CGFloat { KeyboardMetrics.pad == nil ? 34 : 56 }
     static var height: CGFloat { KeyboardMetrics.pad == nil ? 48 : 60 }
 
-    init(key: KeySpec, row: AlternatesRow, containerWidth: CGFloat) {
-        let arranged = row.arranged(centerX: key.cap.midX, cellWidth: Self.cellWidth, containerWidth: containerWidth)
+    init(key: KeySpec, row: AlternatesRow, containerWidth: CGFloat, originX: CGFloat? = nil) {
+        arranged = row.arranged(centerX: key.cap.midX, cellWidth: Self.cellWidth, containerWidth: containerWidth)
         self.key = key
-        self.options = arranged.options
+        self.originX = originX
         self.containerWidth = containerWidth
         self.selected = arranged.selected
-        self.minX = arranged.minX
     }
 
     /// 按键正上方一排。
@@ -45,8 +46,7 @@ struct AlternatesPopup: Equatable {
     }
 
     func index(atX x: CGFloat) -> Int {
-        let raw = Int(((x - frame.minX) / Self.cellWidth).rounded(.down))
-        return min(max(raw, 0), options.count - 1)
+        arranged.index(atX: x, cellWidth: Self.cellWidth, originX: originX)
     }
 }
 

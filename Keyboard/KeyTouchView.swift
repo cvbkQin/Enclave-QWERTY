@@ -312,14 +312,16 @@ final class KeyTouchView: UIView {
         }
     }
 
-    /// 字符键按住 0.4 秒弹出备选（九宫格的字母和数字、标点，全键盘的数字和带调字母）。
+    /// 字符键按住 0.4 秒弹出备选。下滑已生效时，即使计时回调已排队也不再开浮条。
     private func scheduleAlternates(_ state: Tracking) {
         state.timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self, weak state] _ in
             Task { @MainActor in
-                guard let self, let state, !state.fired,
-                      self.tracking.values.contains(where: { $0 === state }),
-                      self.model?.showAlternates(for: state.key, containerWidth: self.bounds.width,
-                                                              origin: state.start, held: true) == true else { return }
+                guard let self, let state, !state.fired, !state.flickDown,
+                      let touch = self.tracking.first(where: { $0.value === state })?.key else { return }
+                // 按住到弹出前手指也可能挪动。下滑小字从浮条出现那一刻的触点开始选。
+                let origin = state.key.flick == nil ? state.start : touch.location(in: self)
+                guard self.model?.showAlternates(for: state.key, containerWidth: self.bounds.width,
+                                                 origin: origin, held: true) == true else { return }
                 state.alternates = true
                 state.fired = true
             }
