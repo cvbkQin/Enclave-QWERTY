@@ -546,7 +546,7 @@ final class GrammarDownloader: NSObject, ObservableObject {
     /// 下完的文件挪不过去（空间不够等）：说明按 App 里选的语言写，带错误码。
     private func failSaving(_ error: Error) {
         let code = errorCode(error)
-        fail(L("没能保存下载的文件（错误 \(code)）。检查一下手机剩余空间，再重试。",
+        fail(L("没能保存下载的文件（错误 \(code)）。\(DeviceName.checkStorageZh)，再重试。",
                "Couldn't save the downloaded file (error \(code)). Check your free storage and retry.",
                "ダウンロードしたファイルを保存できませんでした（エラー \(code)）。空き容量を確認して、もう一度お試しください。"))
     }
