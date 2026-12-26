@@ -1043,6 +1043,7 @@ struct AlternatesView: View {
 /// 没开完全访问时读不了剪贴板，换成说明卡。
 struct ClipboardList: View {
     @ObservedObject var model: KeyboardModel
+    @State private var columnID: UUID?
     /// 这一栏左边、右边到键盘边还有多宽：长按菜单比栏宽时往左伸，不出键盘。
     var leadingRoom: CGFloat = 0
     var trailingRoom: CGFloat = 0
@@ -1076,7 +1077,10 @@ struct ClipboardList: View {
             }
         }
         // 露出来以后才读，不压在面板弹出前。
-        .onAppear { DispatchQueue.main.async { model.clipboardColumnShown() } }
+        .onAppear { columnID = model.clipboardColumnShown() }
+        .onDisappear {
+            if let columnID { model.clipboardCapture.hideColumn(columnID) }
+        }
     }
 
     private var content: some View {

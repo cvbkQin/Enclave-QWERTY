@@ -343,8 +343,8 @@ final class KeyboardModel: ObservableObject {
     var clipboardSensitiveCount: Int?
     /// 这次打开面板时，上次离开面板的时间：比它晚存进来的记录标「新」。
     var clipNewAfter = Date.distantFuture
-    /// 正在用 detectPatterns 查是不是验证码的那次复制（changeCount），免得轮询和打开面板各查一遍、存两次。
-    var clipboardChecking: Int?
+    /// 正在检查的复制计数和这次打开的剪贴板栏（T97、PK17）。
+    var clipboardCapture = ClipboardCapture()
     /// 「常用 / 剪贴板」面板（对齐清单第 62 条）：左栏的常用语（打开面板时读一次）、显示方式、左栏占的比例。
     @Published var quickPhrases: [KeyboardPhrase] = []
     @Published var phraseDisplay: PhraseDisplay = .both
@@ -570,6 +570,14 @@ final class KeyboardModel: ObservableObject {
         KeyboardMetrics.padBase = newPad
         KeyboardMetrics.floating = floating
         guard metricsChanged || value != landscape || newPad != pad else { return }
+        if padNine, newPad == nil, padMiddle == .quick {
+            clipboardCapture.hideColumn()
+        }
+        if candidatesExpanded, PadKeyboardPolicy.collapseCandidates(wasFullWidth: pad != nil,
+                                                                    fullWidth: newPad != nil, nineGrid: nineGrid) {
+            // 切回中区即可，保留正在选的音、词和组字。
+            candidatesExpanded = false
+        }
         landscape = value
         pad = newPad
         heightMayChange?()

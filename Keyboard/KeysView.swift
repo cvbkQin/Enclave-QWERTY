@@ -793,6 +793,8 @@ struct KeyPopup: View {
         switch key.kind {
         case .letter(let letter): return uppercase ? letter.uppercased() : letter
         case .symbol(let symbol): return symbol
+        // 26 键进入宿主的数字输入框：显示轻点打出的句点，方向划仍交给十字托盘。
+        case .digitPunct: return "."
         case .quickPunct(let chinese): return QuickPunct.tap(chinese: chinese)
         default: return ""
         }
