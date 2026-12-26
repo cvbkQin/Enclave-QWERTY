@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 
 /// 设置主页「数据」分区里的那一行（BK1）。开着 iCloud 同步时小字写「iCloud 同步 · 已开」（IC 说明）。
 struct BackupSettingsRow: View {
+    @Environment(\.featureBadges) private var badges
     /// 同步开始、结束、关掉时刷新小字。
     @ObservedObject private var monitor = ICloudSyncMonitor.shared
 
@@ -14,10 +15,8 @@ struct BackupSettingsRow: View {
         HStack(spacing: 12) {
             TintIcon(systemName: "arrow.triangle.2.circlepath.icloud", color: BackupView.green)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(L("同步与备份", "Sync & Backup", "同期とバックアップ"))
-                    NewBadge()
-                }
+                FeatureTitle(L("同步与备份", "Sync & Backup", "同期とバックアップ"),
+                             isNew: badges.visible.contains(.backup))
                 Text(ICloudSync.isSwitchOn
                      ? (ICloudSync.isPaused
                         ? L("iCloud 同步 · 已暂停", "iCloud Sync · Paused", "iCloud 同期 · 一時停止中")

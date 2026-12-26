@@ -341,7 +341,10 @@ struct PadQuickMiddle: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                tab(L("常用语", "Phrases", "定型文"), selected: !clipboard) { clipboard = false }
+                tab(L("常用语", "Phrases", "定型文"), selected: !clipboard) {
+                    model.clipboardCapture.hideColumn()
+                    clipboard = false
+                }
                 tab(L("剪贴板", "Clipboard", "クリップボード"), selected: clipboard) { clipboard = true }
                 Spacer(minLength: 4)
                 trailing

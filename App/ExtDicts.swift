@@ -223,7 +223,7 @@ enum ExtDict {
 // MARK: - 在线词库清单
 
 /// enclavekb.cn/dicts/catalog.json：名称、内容、词条数、大小、许可、版本、sha256、下载地址。
-/// 打开热门词库页时拉一次；「自动更新词库」开着时约 7 天自动拉一次（DictAutoUpdate）。拉不到用上次的，第一次用 App 里带的这份。
+/// 「自动更新词库」开着时打开热门词库页拉一次、约 7 天自动拉一次（DictAutoUpdate）；关着时只在「检查更新」、下载整句模型（中国大陆线路）时拉。拉不到用上次的，第一次用 App 里带的这份。
 /// schema 2（第 99 条）加了 updated、grammar（整句模型的版本和两条线路的地址）、builtinUpdates（内置词库的新版）；
 /// builtinUpdates 不能放进 dicts，不然老版本 App 会把内置词库当成「可以下载」的显示。
 struct ExtDictCatalog: Codable, Equatable {
@@ -466,16 +466,17 @@ final class ExtDictStore: NSObject, ObservableObject {
             case .imported:
                 detail = Self.entryText(item.entries) + " · " + (item.fileName ?? "")
             default:
-                detail = Self.entryText(item.entries) + " · " + Self.sizeText(item.size) + " · " + Self.versionText(item.version)
+                // 热门词库页每行最多两行字：第二行只写「约 x 词 · 版本日期」，大小、来源挪到详情（DP1 ②）。
+                detail = Self.entryText(item.entries) + " · " + Self.versionText(item.version)
             }
             return Row(id: item.id, kind: item.kind, name: displayName(item), subtitle: detail, entries: item.entries,
                        enabled: !off.contains(item.id), hasUpdate: update(for: item) != nil)
         }
-        // 内置的副本跟着服务器更新（第 99 条）：副标题写现在用的那份的版本日期，不再写「随 App 更新」。
+        // 内置的副本跟着服务器更新（第 99 条）：副标题写现在用的那份的版本日期，不再写「随 App 更新」；来源（THUOCL 等）挪到详情（DP1 ②）。
         let builtin = ExtDict.availableBuiltins.filter { !removedBuiltins.contains($0.id) }.map { pack -> Row in
             let copy = builtinCopies[pack.id]
             let entries = copy?.entries ?? 0
-            let parts = [pack.category, Self.entryText(entries), copy.map { Self.versionText($0.version) } ?? ""].filter { !$0.isEmpty }
+            let parts = [Self.entryText(entries), copy.map { Self.versionText($0.version) } ?? ""].filter { !$0.isEmpty }
             return Row(id: pack.id, kind: .builtin, name: pack.name, subtitle: parts.joined(separator: " · "), entries: entries,
                        enabled: !off.contains(pack.id), hasUpdate: builtinUpdate(for: pack.id) != nil)
         }
@@ -559,6 +560,33 @@ final class ExtDictStore: NSObject, ObservableObject {
                           aliases: item.aliases ?? [], state: showsInstalled(item.id) ? .installed : .available, heat: 100 + index)
         }
         return builtins + online
+    }
+
+    /// 热门词库页的所有项（DP1、DP2）：装着的（刚下完、等部署的不算，还留在「可以下载」里）、删掉的内置、清单里没装的。
+    /// 游戏的照游戏词库页的热度排（内置的照 01 清单，下载的照清单顺序），别的照现在列表的顺序。fresh 是没看过的新词库（标「新」）。
+    func hotEntries(fresh: Set<String>) -> [HotDictEntry] {
+        var result: [HotDictEntry] = []
+        for row in rows(.hot) where !settling.contains(row.id) {
+            let item = catalogItem(row.id)
+            let builtin = ExtDict.builtins.first { $0.id == row.id }
+            result.append(HotDictEntry(id: row.id, name: item?.displayName ?? row.name, section: section(of: row.id), family: family(of: row.id),
+                                       summary: item?.summary?.value, aliases: builtin?.aliases ?? item?.aliases ?? [],
+                                       state: .installed, enabled: row.enabled, entries: row.entries))
+        }
+        for pack in removedBuiltinPacks {
+            result.append(HotDictEntry(id: pack.id, name: pack.name, section: pack.section, family: family(of: pack.id),
+                                       aliases: pack.aliases, state: .removed, entries: builtinCopies[pack.id]?.entries ?? 0))
+        }
+        for item in catalog.dicts where !showsInstalled(item.id) {
+            result.append(HotDictEntry(id: item.id, name: item.displayName, section: item.section, family: item.familyID,
+                                       summary: item.summary?.value, aliases: item.aliases ?? [], state: .available,
+                                       entries: item.entries, isNew: fresh.contains(item.id)))
+        }
+        let heat = Dictionary(gameEntries.map { ($0.id, $0.heat) }, uniquingKeysWith: { a, _ in a })
+        let games = result.enumerated().filter { $0.element.section == .game }
+            .sorted { (heat[$0.element.id] ?? Int.max, $0.offset) < (heat[$1.element.id] ?? Int.max, $1.offset) }
+            .map(\.element)
+        return result.filter { $0.section != .game } + games
     }
 
     // MARK: 排队下载（工业品「下载其余 N 个」）
@@ -690,6 +718,13 @@ final class ExtDictStore: NSObject, ObservableObject {
         }
     }
 
+    /// 打开热门词库页、游戏词库页时拉一次清单，显示「有更新」「新」：同意了隐私政策、「自动更新词库」开着才拉（bug #56、复审 AM1）。
+    /// 关着时不连服务器，用上次拉到的清单；点「检查更新」、下载时照旧连。
+    func refreshCatalogOnOpen() async {
+        guard DictUpdatePolicy.fetchesCatalogOnOpen(agreed: PrivacyConsent.isAgreed, autoUpdate: DictAutoUpdate.shared.enabled) else { return }
+        await refreshCatalog()
+    }
+
     /// 拉一次清单。拉到了返回 true（304 也算）。
     @discardableResult
     func refreshCatalog() async -> Bool {
@@ -789,14 +824,15 @@ final class ExtDictStore: NSObject, ObservableObject {
         do {
             let data = try Data(contentsOf: location)
             // 先占住原来的位置：下载完不马上跳到「已装」，原地写「部署中」，部署完再挪过去。
-            settling.insert(id)
+            // 只管第一次装的：已装的更新本来就在「已装」里，原地等部署，不挪去「可以下载」，详情页也不变回没装的样子。
+            if !isDownloaded(id) { settling.insert(id) }
             try install(item, data: data, keepOff: false)
             scheduleDeploy(.hot)
         } catch {
             settling.remove(id)
             // 我们自己的错误按 App 语言写好了；系统的错误只带错误码（系统的说明跟系统语言，会和 App 语言混在一起）。
             downloadError = errorText(error) {
-                L("没能装上词库（错误 \($0)）。检查一下手机剩余空间，再试一次。",
+                L("没能装上词库（错误 \($0)）。\(DeviceName.checkStorageZh)，再试一次。",
                   "Couldn't install the dictionary (error \($0)). Check your free storage and try again.",
                   "辞書をインストールできませんでした（エラー \($0)）。空き容量を確認して、もう一度お試しください。")
             }

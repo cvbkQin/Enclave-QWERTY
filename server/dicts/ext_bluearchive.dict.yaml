@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_bluearchive
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 蔚蓝档案	wei lan dang an	9
@@ -12,12 +12,16 @@ sort: by_weight
 阿罗娜	a luo na	9
 普拉娜	pu la na	9
 格黑娜	ge hei na	9
+圣三一	sheng san yi	9
 千年科学学园	qian nian ke xue xue yuan	8
 百鬼夜行	bai gui ye xing	8
 红冬	hong dong	8
 对策委员会	dui ce wei yuan hui	8
+风纪委员会	feng ji wei yuan hui	8
+万魔殿	wan mo dian	8
 游戏开发部	you xi kai fa bu	8
 补习部	bu xi bu	8
+小鸟游星野	xiao niao you xing ye	8
 砂狼白子	sha lang bai zi	8
 十六夜野宫	shi liu ye ye gong	7
 黑见芹香	hei jian qin xiang	7

@@ -45,20 +45,28 @@ final class HistoryStore: ObservableObject {
         }
     }
 
+    // 清空、单删与回前台重读可能交错，旧的异步结果不能盖回列表。
+    private var loadRevision = 0
+
     func reload() async {
+        loadRevision &+= 1
+        let revision = loadRevision
         enabled = AIHistory.isEnabled
-        entries = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry] in
+        let loaded = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry] in
             AIHistory.prune()
             return AIHistory.load()
         }.value
+        if revision == loadRevision { entries = loaded }
     }
 
     func delete(_ id: String) {
+        loadRevision &+= 1
         AIHistory.delete(id)
         entries.removeAll { $0.id == id }
     }
 
     func clear() {
+        loadRevision &+= 1
         AIHistory.clear()
         entries = []
     }
@@ -258,7 +266,7 @@ struct HistoryListView: View {
                 Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
                 Button(L("清空", "Clear", "消去"), role: .destructive) { store.clear() }
             } message: {
-                Text(L("这台 \(DeviceName.current) 上的润色和问答记录都会删除。", "All polish and Q&A records on this \(DeviceName.current) will be deleted.", "この \(DeviceName.current) の整える・質問の記録がすべて削除されます。"))
+                Text(L("这台 \(DeviceName.current) 上的全部 AI 历史和键盘当前这一轮都会删除。", "All AI history on this \(DeviceName.current) and the current keyboard session will be deleted.", "この \(DeviceName.current) のすべての AI 履歴とキーボードの現在のセッションが削除されます。"))
             }
     }
 
@@ -945,9 +953,9 @@ struct HistorySettingsView: View {
             Section {
                 Toggle(L("记录润色和问答", "Keep Polish and Q&A History", "整える・質問を記録"), isOn: $store.enabled)
             } footer: {
-                Text(L("关掉后不再记录新的，已有的留着，可以手动清空。键盘里正在用的这一轮（结果卡上的几版）不受影响。",
-                       "When off, nothing new is recorded; existing records stay until you clear them. The round in use on the keyboard (the versions on the result card) isn't affected.",
-                       "オフにすると新しい記録はされません。既存の記録は残り、手動で消去できます。キーボードで使用中の回（結果カードの各版）には影響しません。"))
+                Text(L("关闭后不再记录，已有历史和键盘当前这一轮会保留。清空历史时，当前这一轮也会删除。",
+                       "Turning this off stops new entries and keeps your history and current keyboard session. Clearing history also deletes the current session.",
+                       "オフにすると新しい履歴は記録されず、これまでの履歴とキーボードの現在のセッションは残ります。履歴を消去すると、現在のセッションも削除されます。"))
             }
             Section {
                 ForEach(AIHistory.Retention.allCases) { option in
@@ -984,7 +992,7 @@ struct HistorySettingsView: View {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
             Button(L("清空", "Clear", "消去"), role: .destructive) { store.clear() }
         } message: {
-            Text(L("这台 \(DeviceName.current) 上的润色和问答记录都会删除。", "All polish and Q&A records on this \(DeviceName.current) will be deleted.", "この \(DeviceName.current) の整える・質問の記録がすべて削除されます。"))
+            Text(L("这台 \(DeviceName.current) 上的全部 AI 历史和键盘当前这一轮都会删除。", "All AI history on this \(DeviceName.current) and the current keyboard session will be deleted.", "この \(DeviceName.current) のすべての AI 履歴とキーボードの現在のセッションが削除されます。"))
         }
     }
 }

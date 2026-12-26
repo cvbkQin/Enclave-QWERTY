@@ -483,6 +483,7 @@ final class KeyboardViewController: UIInputViewController {
         Self.appearCount += 1
         hiddenCleanupDone = false
         keyboardHidden = false
+        model.clipboardCapture.showKeyboard()
         let willStart = CACurrentMediaTime()
         // 收起时拆掉了宿主，同一个控制器再弹出时重新装上。
         installHost(placeholder: snapshotOn)
@@ -698,6 +699,8 @@ final class KeyboardViewController: UIInputViewController {
         // 这期间又弹出新控制器（下滑收起时这个控制器约 1 秒后才释放）的话，新旧两个计时器会同时处理同一次复制，
         // 「询问」时问两遍。再弹出时 viewDidAppear 会重新开始。
         keyboardHidden = true
+        // 立即作废正在等待系统检测或粘贴许可的请求，不能等延迟收尾或下次弹出。
+        model.clipboardCapture.hideKeyboard()
         stopClipboardPoll()
         let count = Self.appearCount
         let done = DispatchSemaphore(value: 0)

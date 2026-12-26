@@ -12,6 +12,8 @@ final class QueuedEngine: InputEngine {
     struct Snapshot {
         var composition = ""
         var candidates: [String] = []
+        // 点击和删除沿用显示时的插入位置，不因时间、开关或再次查询而串位。
+        fileprivate var extras: [Extra] = []
         var rawInput = ""
         var selections: [InputSelection] = []
         var lastCorrection: CommittedCorrection?
@@ -70,6 +72,17 @@ final class QueuedEngine: InputEngine {
     func inputNumberKey(_ key: String) {
         vDigits = (vDigits ?? "") + key
     }
+
+    func isInsertedCandidate(_ index: Int) -> Bool {
+        vDigits == nil && state.extras.contains { $0.index == index }
+    }
+
+    func isSupplementaryEmoji(_ index: Int) -> Bool {
+        guard vDigits == nil, let extra = state.extras.first(where: { $0.index == index }) else { return false }
+        if case .supplementaryEmoji = extra.kind { return true }
+        return false
+    }
+
     var selections: [InputSelection] { state.selections }
     var lastCorrection: CommittedCorrection? { state.lastCorrection }
     var pendingCorrection: PendingCorrection? { state.pendingCorrection }
@@ -156,8 +169,10 @@ final class QueuedEngine: InputEngine {
         }
     }
 
-    func updatePhrases(_ entries: [(text: String, code: String)], priority: [(text: String, code: String)] = []) {
-        queue.async { [inner] in inner.updatePhrases(entries, priority: priority) }
+    func updatePhrases(_ current: @escaping () -> RimeEngine.PhraseUpdate?) {
+        queue.async { [inner] in
+            if let update = current() { inner.updatePhrases(update) }
+        }
     }
 
     // MARK: - 同步（先处理完排着的键）
@@ -187,15 +202,18 @@ final class QueuedEngine: InputEngine {
             return chosen
         }
         guard !idle else { return nil }
+        syncPendingKeys()
+        guard state.candidates.indices.contains(index) else { return nil }
+        let extras = state.extras
         return run { engine in
-            let extras = Self.extras(of: engine)
             if let extra = extras.first(where: { $0.index == index }) {
                 switch extra.kind {
                 // 选 emoji = 选它前面那个词（Rime 照常学词），上屏的换成 emoji。
                 case .emoji(let word, let source):
                     let commit = engine.select(source)
                     return commit == word ? extra.text : commit
-                case .text:
+                // 补查到的表情只提交图标。选中它不代表用户想提升排在第五或第六的字。
+                case .supplementaryEmoji, .text:
                     engine.reset()
                     return extra.text
                 }
@@ -206,36 +224,39 @@ final class QueuedEngine: InputEngine {
 
     func deleteCandidate(_ index: Int) -> Bool {
         guard vDigits == nil, !idle else { return false }
-        return run { engine in
-            let extras = Self.extras(of: engine)
-            guard !extras.contains(where: { $0.index == index }) else { return false }
-            return engine.deleteCandidate(index - extras.filter { $0.index < index }.count)
-        }
+        syncPendingKeys()
+        guard state.candidates.indices.contains(index), !isInsertedCandidate(index) else { return false }
+        let source = index - state.extras.filter { $0.index < index }.count
+        return run { $0.deleteCandidate(source) }
     }
 
     /// 插进 Rime 候选里的：emoji（紧跟在前几个候选里第一个 emoji 词表里的词后面，见 EmojiTable），rq、sj、xq 的日期时间（见 QuickInput）。
     /// index 是在候选栏上的位置，按从小到大排。
-    private struct Extra {
+    fileprivate struct Extra {
         /// emoji：word 是它跟着的那个词，source 是那个词在 Rime 候选里的下标。
-        enum Kind { case emoji(word: String, source: Int), text }
+        enum Kind { case emoji(word: String, source: Int), supplementaryEmoji, text }
         var index: Int
         var text: String
         var kind: Kind
     }
 
-    private static func extras(of engine: RimeEngine) -> [Extra] {
+    private static func extras(of engine: RimeEngine, raw: String) -> [Extra] {
+        guard engine.offersEmoji, !raw.isEmpty else { return [] }
         var result: [Extra] = []
         var count = engine.candidates.count
-        if engine.offersEmoji, let dates = QuickInput.dateCandidates(for: engine.rawInput) {
+        if let dates = QuickInput.dateCandidates(for: raw) {
             for (offset, text) in dates.enumerated() where !engine.candidates.contains(text) {
                 result.append(Extra(index: min(1 + offset, count), text: text, kind: .text))
                 count += 1
             }
-        } else if engine.offersEmoji,
-                  let source = engine.candidates.prefix(EmojiTable.lookahead).firstIndex(where: { EmojiTable.emoji(for: $0) != nil }),
-                  let emoji = EmojiTable.emoji(for: engine.candidates[source]),
-                  !engine.candidates.contains(emoji) {
-            result.append(Extra(index: source + 1, text: emoji, kind: .emoji(word: engine.candidates[source], source: source)))
+        } else if EmojiTable.enabled,
+                  let match = EmojiCandidate.match(in: engine.candidates, nineKey: engine.usesNineKey,
+                                                    choseSyllable: engine.chosenSyllable == raw,
+                                                    lookup: EmojiTable.emoji(for:),
+                                                    complete: { engine.canAttachEmoji(at: $0, raw: raw) }) {
+            let source = match.source
+            let kind: Extra.Kind = match.learnsWord ? .emoji(word: engine.candidates[source], source: source) : .supplementaryEmoji
+            result.append(Extra(index: source + 1, text: match.emoji, kind: kind))
         }
         return result
     }
@@ -265,14 +286,24 @@ final class QueuedEngine: InputEngine {
         run { $0.replaceInput(raw, keeping: selections) }
     }
 
+    func choosePinyin(_ raw: String, keeping selections: [InputSelection]) {
+        vDigits = nil
+        run { $0.choosePinyin(raw, keeping: selections) }
+    }
+
     func loadMoreCandidates() {
         // 还有键没算完：候选马上就要换，不用补。
         guard pending == 0 else { return }
         run { $0.loadMoreCandidates() }
     }
 
+    private func syncPendingKeys() {
+        guard pending > 0 else { return }
+        if let willSync { willSync() } else { _ = drain() }
+    }
+
     private func run<T>(_ body: (RimeEngine) -> T) -> T {
-        if pending > 0 { willSync?() }
+        syncPendingKeys()
         let (value, snapshot) = queue.sync { (body(inner), Self.snapshot(of: inner)) }
         state = snapshot
         return value
@@ -280,8 +311,10 @@ final class QueuedEngine: InputEngine {
 
     private static func snapshot(of engine: RimeEngine) -> Snapshot {
         var candidates = engine.candidates
-        for extra in extras(of: engine) { candidates.insert(extra.text, at: extra.index) }
-        return Snapshot(composition: engine.composition, candidates: candidates, rawInput: engine.rawInput,
+        let raw = engine.rawInput
+        let extras = extras(of: engine, raw: raw)
+        for extra in extras { candidates.insert(extra.text, at: extra.index) }
+        return Snapshot(composition: engine.composition, candidates: candidates, extras: extras, rawInput: raw,
                  selections: engine.selections, lastCorrection: engine.lastCorrection,
                  pendingCorrection: engine.pendingCorrection)
     }

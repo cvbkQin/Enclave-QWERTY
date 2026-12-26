@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_valorant
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 无畏契约	wu wei qi yue	9
@@ -10,6 +10,7 @@ sort: by_weight
 雷兹	lei zi	9
 猎枭	lie xiao	9
 斯凯	si kai	8
+夜露	ye lu	8
 尚勃勒	shang bo le	8
 盖可	gai ke	8
 壹决	yi jue	8

@@ -13,6 +13,11 @@ void enclave_rime_finalize(void);
 /// 部署（编译词库），会阻塞到完成，只在主 App 里调用。
 bool enclave_rime_deploy(const char *shared_dir, const char *user_dir, const char *log_dir);
 
+/// 维护通知在引擎线程触发，只报告开始和结束，不回调引擎。返回前已等待线程退出并解绑。
+typedef void (*EnclaveDeployObserver)(void *context, bool finished);
+bool enclave_rime_deploy_observed(const char *shared_dir, const char *user_dir, const char *log_dir,
+                                  EnclaveDeployObserver observer, void *context);
+
 /// 同步用户词库（librime 的 sync_user_data），会阻塞到完成，只在主 App 里调用（备份与恢复 B3）：
 /// 先把同步目录（用户目录下 sync/）里所有快照合并进用户词库（两边都有的词取权重大的），再把当前词库导出成快照
 /// sync/<installation_id>/<词库>.userdb.txt。调用前键盘不能开着会话（LevelDB 的锁）。
@@ -46,6 +51,8 @@ char *enclave_rime_get_input(uint64_t session);
 size_t enclave_rime_get_candidates(uint64_t session, char **out, size_t limit);
 /// 从第 start 个候选词开始取，最多 limit 个；用来在候选栏滑到头、展开整页时再往后取。
 size_t enclave_rime_get_candidates_from(uint64_t session, char **out, size_t start, size_t limit);
+/// 仅完整覆盖当前输入的候选返回拼写，由调用者 free。旧方案无此属性时返回 NULL。
+char *enclave_rime_complete_preedit(uint64_t session, size_t index);
 bool enclave_rime_select_candidate(uint64_t session, size_t index);
 // 删掉用户词库里学到的这个候选（librime 的 delete_candidate）。词库自带的词删不掉，只会降回原来的位置。
 bool enclave_rime_delete_candidate(uint64_t session, size_t index);

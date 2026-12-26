@@ -113,7 +113,6 @@ struct PrivacyView: View {
                 switch target {
                 case .history:
                     // 历史页的记录和键盘里正在用的这一轮一起清。
-                    SessionStore.save(nil)
                     HistoryStore.shared.clear()
                 case .learning: RimeStore.clearLearning()
                 case .stats: UsageStats.clearStats()
@@ -471,7 +470,7 @@ struct LicensesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Wikidata").font(.headline)
                     Text(ExtDictAttribution.wikidata).font(.subheadline)
-                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人和化学品词库。", "The built-in places dictionary, place names in English suggestions, and the online people and chemicals dictionaries.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名辞書と化学品辞書。"))
+                    Text(L("内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。", "The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.", "内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Link("creativecommons.org/publicdomain/zero/1.0", destination: URL(string: "https://creativecommons.org/publicdomain/zero/1.0/")!).font(.footnote)
                 }

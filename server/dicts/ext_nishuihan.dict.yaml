@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_nishuihan
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 逆水寒手游	ni shui han shou you	9
@@ -16,6 +16,8 @@ sort: by_weight
 苏梦枕	su meng zhen	7
 王小石	wang xiao shi	7
 白愁飞	bai chou fei	6
+息红泪	xi hong lei	6
 雷纯	lei chun	6
+神侯府	shen hou fu	5
 金风细雨楼	jin feng xi yu lou	4
 六分半堂	liu fen ban tang	4

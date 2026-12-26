@@ -334,16 +334,22 @@ enum KeyLayout {
     /// 😀   .,: 0 空格 （换行占两行）
     /// 点「更多」后左列上三格换成可上下滑的运算符。
     private static func digitPad(_ state: State, size: CGSize) -> KeyLayoutResult {
-        let slot = KeyboardMetrics.nineRowPitch
+        // 全宽非九键布局进入数字输入框时，四排数字须排满实际键区（13 寸字母页有五排）。
+        let padRows = state.pad.map {
+            PadKeyboardPolicy.DigitRows(height: size.height, top: $0.top, bottom: $0.bottom,
+                                        gap: $0.gap, bottomKeyHeight: $0.bottomKeyHeight)
+        }
+        let slot = padRows?.pitch ?? KeyboardMetrics.nineRowPitch
         let top = KeyboardMetrics.nineTopOffset
         let edge = KeyboardMetrics.nineSideMargin - KeyboardMetrics.sidePadding - KeyboardMetrics.nineKeyInsetX
         let column = (size.width - edge * 2) / 5
         var keys: [KeySpec] = []
         func add(_ id: String, _ kind: KeyKind, col: Int, row: Int, rows: Int = 1) {
             let (x, width) = columnSpan(state, col: col, cols: 1, edge: edge, column: column, width: size.width)
+            let height = padRows?.height(row: row, rows: rows) ?? slot * CGFloat(rows)
             var key = KeySpec(id: id, kind: kind,
                               frame: CGRect(x: x, y: top + CGFloat(row) * slot,
-                                            width: width, height: slot * CGFloat(rows)))
+                                            width: width, height: height))
             key.insetX = KeyboardMetrics.nineKeyInsetX
             key.insetY = KeyboardMetrics.nineKeyInsetY
             keys.append(key)
@@ -422,14 +428,14 @@ enum KeyLayout {
     }
 
     /// 全键盘长按弹出的备选（T92）：默认那格正对按键，左右两串见 AlternatesRow。
-    /// 字母：第一行带数字，元音带声调和变音；声调朝键盘中间排，数字朝外边排。
+    /// 字母：iPad 四排优先键帽小字，其余第一行带数字。声调和变音朝键盘中间排。
     /// containerWidth：键区宽，用来看按键在左半边还是右半边。
     static func alternates(for key: KeySpec, chinese: Bool, containerWidth: CGFloat) -> AlternatesRow? {
         switch key.kind {
         case .letter(let letter):
             let digit = letterRows[0].firstIndex(of: letter).map { digits[$0] }
             return AlternatesRow.letter(letter, digit: digit, accents: accents[letter] ?? [],
-                                        onLeftHalf: key.cap.midX < containerWidth / 2)
+                                        onLeftHalf: key.cap.midX < containerWidth / 2, flick: key.flick)
         case .symbol(","):
             // 只用英文时底栏的逗号键：长按出常用英文标点。
             return .englishComma

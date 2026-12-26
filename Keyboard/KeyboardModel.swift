@@ -11,10 +11,9 @@ final class KeyboardModel: ObservableObject {
             if stoppedAnswer != nil, session?.currentIndex != oldValue?.currentIndex || session?.versions.count != oldValue?.versions.count {
                 stoppedAnswer = nil
             }
-            // 会话没了、换成别的一轮：帮回后打的字的记号连存盘一起删（0.99 复审 #279 Y1）。
+            // 会话没了、换成别的一轮：丢弃内存副本。存盘记号由 SessionStore 换会话时一起删。
             if let typing = Self.replyTyping, !(session.map { typing.belongs(to: $0) } ?? false) {
                 Self.replyTyping = nil
-                ReplyTyping.save(nil)
             }
         }
     }
@@ -97,7 +96,7 @@ final class KeyboardModel: ObservableObject {
     @Published var askSearching = false
     /// 模型说要联网、还没允许时，回答框换成这张选择框（见 searchAllowed）。
     @Published var searchPrompt: SearchPrompt?
-    private var searchReply: CheckedContinuation<Bool, Never>?
+    private var searchReply: CheckedContinuation<SearchApproval?, Never>?
 
     struct SearchPrompt: Equatable {
         var provider: SearchProvider
@@ -204,6 +203,9 @@ final class KeyboardModel: ObservableObject {
     @Published var digitsMore = false
     @Published var shift: ShiftState = .off
     @Published var chineseMode = true
+    /// 工具栏旧点按的失效标记，以及用户从九宫格按「中/英」切到英文的次数。
+    var quickEntryGeneration: UInt = 0
+    var nineToEnglishSwitches: UInt = 0
     /// 英文补全：点补全词时先删掉光标前这么多个字母（正在打的半个词）；联想下一个词时为 0。
     var predictionReplaces = 0
     /// 上次弹出时用的「主要语言」，用来判断设置是不是刚改过。
@@ -340,8 +342,8 @@ final class KeyboardModel: ObservableObject {
     var clipboardSensitiveCount: Int?
     /// 这次打开面板时，上次离开面板的时间：比它晚存进来的记录标「新」。
     var clipNewAfter = Date.distantFuture
-    /// 正在用 detectPatterns 查是不是验证码的那次复制（changeCount），免得轮询和打开面板各查一遍、存两次。
-    var clipboardChecking: Int?
+    /// 正在检查的复制计数和这次打开的剪贴板栏（T97、PK17）。
+    var clipboardCapture = ClipboardCapture()
     /// 「常用 / 剪贴板」面板（对齐清单第 62 条）：左栏的常用语（打开面板时读一次）、显示方式、左栏占的比例。
     @Published var quickPhrases: [KeyboardPhrase] = []
     @Published var phraseDisplay: PhraseDisplay = .both
@@ -362,6 +364,8 @@ final class KeyboardModel: ObservableObject {
     @Published var cross: CrossPopup?
     /// 回答卡里按住回车弹出的「上润色、左问答」十字（第 70 条）。
     @Published var enterCross: EnterCrossPopup?
+    /// 帮回正在判断这份剪贴板能否安全读取。取消或再次点击后丢弃旧回调。
+    var helpClipboardCheck: UUID?
     /// AI 帮回（帮回并入润色）：有「待回的复制」（剪贴板换了新内容、不是链接或纯数字、复制后 1 分钟内、还没帮回过）。
     /// 弹出的帮回键、润色键换帮回图标、下拉框里帮回那一行的浅绿底都看它（T96）。
     @Published var helpPending = false
@@ -567,6 +571,14 @@ final class KeyboardModel: ObservableObject {
         KeyboardMetrics.padBase = newPad
         KeyboardMetrics.floating = floating
         guard metricsChanged || value != landscape || newPad != pad else { return }
+        if padNine, newPad == nil, padMiddle == .quick {
+            clipboardCapture.hideColumn()
+        }
+        if candidatesExpanded, PadKeyboardPolicy.collapseCandidates(wasFullWidth: pad != nil,
+                                                                    fullWidth: newPad != nil, nineGrid: nineGrid) {
+            // 切回中区即可，保留正在选的音、词和组字。
+            candidatesExpanded = false
+        }
         landscape = value
         pad = newPad
         heightMayChange?()
@@ -659,37 +671,40 @@ final class KeyboardModel: ObservableObject {
             applyCommonWords(CommonWordStore.active(lexicon: CommonWordStore.lexicon))
             return
         }
-        // 两个开关都关着就不读系统词，也清掉上次的快照。
-        guard CommonWordStore.usesTextReplacement || CommonWordStore.usesContacts else {
-            CommonWordStore.lexicon = []
-            applyCommonWords(CommonWordStore.load())
+        let requested = CommonWordStore.lexiconSources
+        guard !requested.isEmpty else {
+            // 升级前可能还留有已停用来源的快照。读取时会一并清除。
+            applyCommonWords(CommonWordStore.active(lexicon: CommonWordStore.lexicon))
             return
         }
-        controller.requestSupplementaryLexicon { lexicon in
+        controller.requestSupplementaryLexicon { [weak self] lexicon in
             let raw = lexicon.entries.map { (input: $0.userInput, text: $0.documentText) }
-            // 转拼音（每个中文名一次 CFStringTransform）、比对和重写快照都放到后台：冷启动时缓存是空的，
-            // 通讯录一多，原来在主线程上要算好一阵，正好压在键盘刚弹出、用户开始打字的时候。
-            DispatchQueue.global(qos: .utility).async {
+            // 转拼音和比对快照继续放在后台。开始处理和实际写入时分别检查来源，关过再开的按新授权处理。
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let allowed = requested.intersection(CommonWordStore.lexiconSources)
                 var seen = Set<String>()
                 var words: [CommonWord] = []
                 for entry in raw {
-                    // 文本替换：输入码是缩写（yx → 邮箱）；人名：输入码就是名字本身，中文名按拼音打。
-                    let isName = entry.input == entry.text
+                    let source: CommonWord.Source = entry.input == entry.text ? .contact : .textReplacement
+                    guard allowed.includes(source) else { continue }
                     let hanzi = CommonWordStore.containsHanzi(entry.input)
-                    guard !isName || hanzi, seen.insert(entry.input + "\t" + entry.text).inserted else { continue }
+                    guard source != .contact || hanzi, seen.insert(entry.input + "\t" + entry.text).inserted else { continue }
                     words.append(CommonWord(text: entry.text,
                                             pinyin: hanzi ? ContactPinyin.of(entry.input) : "",
-                                            shortcut: hanzi ? "" : entry.input,
-                                            source: isName ? .contact : .textReplacement))
+                                            shortcut: hanzi ? "" : entry.input, source: source))
                 }
-                // 快照没变就不重写（每次弹出都会读一遍，通讯录多时编码、写共享存储都不便宜）。
-                // CommonWord 每次都带新的 id，按内容比。
-                func signature(_ list: [CommonWord]) -> [String] {
-                    list.map { "\($0.text)\t\($0.pinyin)\t\($0.shortcut)\t\($0.source.rawValue)" }
+                let snapshot = CommonWordStore.commitLexicon(words, requested: allowed)
+                // 快照可能同时保留另一进程新获准的来源，当前请求不能把它带进稍后的旧回调。
+                let active = CommonWordStore.load() + snapshot.filter { allowed.includes($0.source) }
+                DispatchQueue.main.async { [weak self] in
+                    // 主队列等待期间来源又变了，改用现在的快照。
+                    guard let self else { return }
+                    if allowed == CommonWordStore.lexiconSources {
+                        self.applyCommonWords(active)
+                    } else {
+                        self.applyCommonWords(CommonWordStore.active(lexicon: CommonWordStore.lexicon))
+                    }
                 }
-                if signature(CommonWordStore.lexicon) != signature(words) { CommonWordStore.lexicon = words }
-                let active = CommonWordStore.active(lexicon: words)
-                DispatchQueue.main.async { [weak self] in self?.applyCommonWords(active) }
             }
         }
     }
@@ -721,7 +736,35 @@ final class KeyboardModel: ObservableObject {
         signature += entries.map { (entry: (text: String, code: String)) -> String in "\(entry.text)\t\(entry.code)" }
         guard signature != lastPhraseSignature else { return }
         lastPhraseSignature = signature
-        QueuedEngine.shared.updatePhrases(entries, priority: priority)
+        // 队列等待中来源可能撤回，甚至关过又开。只沿用用户自己的词，系统词从当前快照重取。
+        let queuedSignature = signature
+        let local = words.filter { !$0.isReadOnly }
+        let invalidate: (Bool) -> Void = { [weak self] reload in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.lastPhraseSignature == queuedSignature else { return }
+                self.lastPhraseSignature = nil
+                if reload {
+                    self.reloadCommonWords()
+                } else {
+                    // 无法核验共享授权时只保留自有词，避免反复排队，下一次正常刷新再试。
+                    self.commonWordTexts = Set(local.map(\.text)).union(priority.map(\.text))
+                }
+            }
+        }
+        QueuedEngine.shared.updatePhrases {
+            guard let snapshot = CommonWordStore.PhraseLexicon.current() else {
+                invalidate(false)
+                return nil
+            }
+            let current = CommonWordStore.phraseEntries(local + snapshot.words)
+            return RimeEngine.PhraseUpdate(entries: current, priority: priority) { write in
+                let committed = snapshot.writeIfCurrent(write)
+                // 生成期间又改了来源时丢弃旧表，重新排队。排队前后内容不同时也同步候选和去重签名。
+                if committed != .written || !current.elementsEqual(entries, by: ==) {
+                    invalidate(committed != .unavailable)
+                }
+            }
+        }
     }
 
     /// 选中的候选是填了简码的常用语：换回带换行的原文。
@@ -807,6 +850,52 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
+    /// 重试和异步操作回到主线程时，只刷新发送条件，保留失败卡及原来的输入状态。
+    func refreshRequestSettings() {
+        hasFullAccess = controller?.hasFullAccess ?? false
+        settings = SettingsStore.load()
+    }
+
+    /// 本次请求的决定。自动放行不能在模式切为「每次询问」后当作用户已点允许。
+    struct SearchApproval {
+        let provider: SearchProvider
+        let forced: Bool
+        let automatic: Bool
+        let remember: Bool
+
+        func allows(_ latest: EnclaveSettings) -> Bool {
+            let mode = latest.webSearchMode ?? .off
+            guard latest.answerSearch == provider, mode != .off else { return false }
+            return !automatic || ((forced || mode == .on) && WebSearch.isConsented(provider))
+        }
+    }
+
+    /// 分类、联网确认和搜索都可能等很久。后续请求仍须满足原地址和本轮授权，不在半途改投其他接口。
+    private func mayContinueRequest(_ snapshot: EnclaveSettings, pending: EditSession, keys: KeyUse,
+                                    search: SearchApproval? = nil) -> Bool {
+        let latest = SettingsStore.load()
+        guard controller?.hasFullAccess == true, PrivacyConsent.isAgreed, AIAccess.current.allowsAI,
+              snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys),
+              let main = ConsentStore.endpoint(of: latest.baseURL), ConsentStore.isConsented(main) else { return false }
+        if keys != .polish {
+            guard let answer = ConsentStore.endpoint(of: latest.forAnswers.baseURL),
+                  ConsentStore.isConsented(answer) else { return false }
+        }
+        if let search, !search.allows(latest) { return false }
+        return SessionStore.isValid(pending)
+    }
+
+    private var consentRunToken: Int?
+
+    /// 在实际要发出第一条请求时才计次，排队期间撤权、取消或拒绝强制联网不消耗额度。
+    private func takeInitialQuota(_ kind: BuiltinAPI.Kind, key: String?) throws {
+        guard BuiltinAPI.take(kind, key: key) else {
+            errorMessage = BuiltinAPI.limitMessage(kind)
+            if quickStatus == .running { endQuickMode(.failed) }
+            throw CancellationError()
+        }
+    }
+
     /// 能不能现在发给模型；不能时弹出对应的提示卡，返回 false。
     func passGate(purpose: GatePurpose = .polish, keys: KeyUse = .polish, then action: @escaping () -> Void) -> Bool {
         if !hasFullAccess && !debugUnblocked {
@@ -832,6 +921,7 @@ final class KeyboardModel: ObservableObject {
         guard settings.isConfigured, let endpoint = ConsentStore.endpoint(of: settings.baseURL),
               !ConsentStore.isConsented(endpoint) else { return true }
         gate = .consent(endpoint: endpoint, previous: ConsentStore.consented?.endpoint, purpose: purpose)
+        consentRunToken = runToken
         afterConsent = action
         return false
     }
@@ -847,14 +937,23 @@ final class KeyboardModel: ObservableObject {
     func passAnswerConsent(then action: @escaping () -> Void) -> Bool {
         guard answerConsentNeeded, let endpoint = ConsentStore.endpoint(of: settings.forAnswers.baseURL) else { return true }
         gate = .consent(endpoint: endpoint, previous: nil, purpose: .answer)
+        consentRunToken = runToken
         afterConsent = action
         return false
     }
 
     /// 确认卡上的「同意并润色」：记下这个地址，接着做刚才那一步。卡上写了联网那一行时，联网问答也算同意了。
     func acceptConsent() {
-        guard case .consent(let endpoint, _, _) = gate else { return }
-        ConsentStore.grant(endpoint)
+        guard case .consent(let endpoint, _, let purpose) = gate else { return }
+        guard consentRunToken == runToken else { return dismissGate() }
+        refreshRequestSettings()
+        let address = purpose == .answer ? settings.forAnswers.baseURL : settings.baseURL
+        // 确认卡可能跨过撤权或配置变更。只给卡上仍在使用的地址授权，后续操作会重走检查。
+        if hasFullAccess, PrivacyConsent.isAgreed, purpose != .answer || settings.usesAnswerEndpoint,
+           ConsentStore.endpoint(of: address) == endpoint {
+            let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
+            ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired))
+        }
         let action = afterConsent
         dismissGate()
         action?()
@@ -863,10 +962,13 @@ final class KeyboardModel: ObservableObject {
     /// 模型说要联网：开着、这一家同意过就直接联；否则回答框换成选择框，等用户点。
     /// 开着但第一次用这一家时点允许，记下同意，以后不再问；每次询问只算这一次。
     /// forced：点了「使用联网查询」，按钮本身就算这一次允许；这一家第一次联网时仍要先过同意卡。
-    func searchAllowed(_ provider: SearchProvider, forced: Bool = false) async -> Bool {
-        let mode = settings.webSearchMode ?? .off
-        if mode == .on && WebSearch.isConsented(provider) { return true }
-        if forced && mode != .off && WebSearch.isConsented(provider) { return true }
+    func searchAllowed(_ provider: SearchProvider, forced: Bool = false) async -> SearchApproval? {
+        // 分类期间 App 可能只改了联网模式，接口地址和键盘持有的旧设置都没变。
+        let mode = SettingsStore.load().webSearchMode ?? .off
+        if settings.webSearchMode != mode { settings.webSearchMode = mode }
+        if mode != .off, forced || mode == .on, WebSearch.isConsented(provider) {
+            return SearchApproval(provider: provider, forced: forced, automatic: true, remember: false)
+        }
         resolveSearchPrompt(allow: false)
         return await withCheckedContinuation { reply in
             searchReply = reply
@@ -880,9 +982,14 @@ final class KeyboardModel: ObservableObject {
         let reply = searchReply
         searchPrompt = nil
         searchReply = nil
-        let allowed = allow && prompt?.disabled == false
-        if allowed, let prompt, settings.webSearchMode == .on || prompt.forced { WebSearch.grantConsent(prompt.provider) }
-        reply?.resume(returning: allowed)
+        guard allow, let prompt, !prompt.disabled else {
+            reply?.resume(returning: nil)
+            return
+        }
+        // 从「禁止」回到键盘后卡片可能已刷新。是否记住取决于用户点允许时看到的模式。
+        let remember = settings.webSearchMode == .on || prompt.forced
+        reply?.resume(returning: SearchApproval(provider: prompt.provider, forced: prompt.forced,
+                                                automatic: false, remember: remember))
     }
 
     /// 回到键盘时重新读了设置：在 App 里把禁止改成了开或每次询问，选择框跟着变成「允许 / 拒绝」。
@@ -960,11 +1067,11 @@ final class KeyboardModel: ObservableObject {
         let from = session.currentIndex
         session.append(cardDraft, edited: true)
         session.noteEdit(from: from)
+        guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
         self.session = session
         resultUse = nil
         resultUses = []
         resultStale = false
-        SessionStore.save(session)
     }
 
     /// 取消修改：丢掉这次改的，回到进入前那一版。
@@ -1141,6 +1248,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     func dismissGate() {
+        consentRunToken = nil
         afterConsent = nil
         // 看完提示卡回来，小手指引导的 10 秒重新算。
         if coach != nil { coachTouched = true }
@@ -1226,11 +1334,32 @@ final class KeyboardModel: ObservableObject {
     /// polish：这是一次 ✨ 润色（不是帮我写、按要求改）。接在帮我写的会话后面时，历史里这一版标「润」，不进帮我写的多轮对话。
     func run(_ messages: [ChatMessage], pending: EditSession, ask: AskRequest? = nil, reply: ReplyRequest? = nil,
              polish: Bool = false) {
-        // 开着 Key 的 iCloud 同步时，别的设备换的接口可能在键盘开着时同步进来了，手上的设置还是旧地址：
-        // 先换成存着的最新地址再取 Key（Key 按最新地址配对，见 Keychain），不拿新 Key 请求旧地址。没开同步时不读。
-        if Keychain.syncsToICloud {
-            let stored = SettingsStore.load()
-            if !settings.sameEndpoint(as: stored) { settings.adoptEndpoint(from: stored) }
+        // 首次和两个重试入口共用最后一次检查。在拿 Key、扣次前锁定同一份设置，
+        // 不再在同意后另行换用 iCloud 刚同步的地址。
+        guard !isRunning, SessionStore.isValid(pending) else { return }
+        refreshRequestSettings()
+        let origin = runOrigin ?? .polish
+        let previousRun = runToken
+        let resume = { [weak self] in
+            guard let self, self.runToken == previousRun, !self.isRunning else { return }
+            self.start(from: origin) {
+                self.run(messages, pending: pending, ask: ask, reply: reply, polish: polish)
+            }
+        }
+        // 手动改写和指定在润色接口作答的帮回不转交问答。自动识意可能用到两路。
+        let canAnswer = ask != nil && ask?.forced != .rewrite && ask?.answerOnPolish != true
+        // 单独设置的问答被删除后，forAnswers 会回落主接口。此时不能把旧问答改投润色。
+        if canAnswer && settings.separateAnswer && !settings.usesAnswerEndpoint {
+            gate = .noKey
+            return
+        }
+        let keys: KeyUse = canAnswer ? (ask?.forced == .answer ? .answer : .either) : .polish
+        guard passGate(keys: keys, then: resume),
+              !canAnswer || passAnswerConsent(then: resume) else { return }
+        guard ConsentStore.endpoint(of: settings.baseURL) != nil,
+              !canAnswer || ConsentStore.endpoint(of: settings.forAnswers.baseURL) != nil else {
+            gate = .noKey
+            return
         }
         // 这一次从头到尾用这一份地址和 Key（04 复审 A 可选 4）：后面联网再问时不再重新读，免得 App 在后台换了接口和配对，
         // 拿新 Key 请求这一份的旧地址。
@@ -1238,19 +1367,14 @@ final class KeyboardModel: ObservableObject {
         let polishKey = SettingsStore.apiKey
         let answerKey = SettingsStore.answerKey(for: runSettings)
         // 手动选了问答就直接找问答模型；自动时先用润色的快模型判断，判断是问答再换问答模型重问（answerClient）。
-        let answerClient = runSettings.usesAnswerEndpoint
+        let answerClient = canAnswer && runSettings.usesAnswerEndpoint
             ? LLMClient(settings: runSettings.forAnswers, apiKey: answerKey) : nil
         var client = ask?.forced == .answer ? (answerClient ?? LLMClient(settings: runSettings, apiKey: polishKey))
             : LLMClient(settings: runSettings, apiKey: polishKey)
-        var mayHandOff = answerClient != nil && ask != nil && ask?.forced != .answer && ask?.answerOnPolish != true
+        var mayHandOff = canAnswer && answerClient != nil && ask?.forced != .answer
         // 内测版用自带的 Key：润色每天 100 次、问答 50 次，到了就不调。
         let firstKind: BuiltinAPI.Kind = ask?.forced == .answer ? .answer : .polish
         let firstKey = firstKind == .answer ? answerKey : polishKey
-        guard BuiltinAPI.take(firstKind, key: firstKey) else {
-            errorMessage = BuiltinAPI.limitMessage(firstKind)
-            if quickStatus == .running { endQuickMode(.failed) }
-            return
-        }
         let handOffKey = answerKey
         isRunning = true
         clearFailure()
@@ -1267,6 +1391,8 @@ final class KeyboardModel: ObservableObject {
         // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
         // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
         let requestDocument = hostDocumentLive
+        let requestContext = SessionStore.requestContext()
+        let requestAuthorization = requestContext?.authorizationID
         let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
@@ -1296,8 +1422,10 @@ final class KeyboardModel: ObservableObject {
             var reply = reply
             // 模型第一行写「联网」时停下这一轮，按三档决定联不联网，再问一次（只联网一次）。
             var maySearch = ask?.search != nil
+            var builtinApproval: SearchApproval?
             // 点了「使用联网查询」：第一轮不问模型，直接去搜。
             var forceNow = ask?.forceSearch == true && ask?.search != nil
+            var initialChargePending = true
             var searchedBy: String?
             // 历史时间线：联网搜索开始的时间、是不是自动联网（没在键盘上问）。
             var searchAt: Date?
@@ -1308,6 +1436,18 @@ final class KeyboardModel: ObservableObject {
             func decide(_ split: (answer: Bool, body: String)) -> AskMode { answerLocked || split.answer ? .answer : .rewrite }
             do {
                 while true {
+                    try Task.checkCancellation()
+                    // 同一循环也负责改用问答、转帮回、联网后再问和拒绝联网后的直接回答。
+                    let requiredKeys: KeyUse = initialChargePending ? keys : (answerLocked ? .answer : .polish)
+                    guard self?.runToken == token, requestAuthorization != nil,
+                          requestAuthorization == PrivacyConsent.authorizationID,
+                          self?.mayContinueRequest(runSettings, pending: pending, keys: requiredKeys, search: builtinApproval) == true else {
+                        throw CancellationError()
+                    }
+                    if initialChargePending && !forceNow {
+                        try self?.takeInitialQuota(firstKind, key: firstKey)
+                        initialChargePending = false
+                    }
                     raw = ""
                     var wantsSearch = false
                     var handOff = false
@@ -1350,7 +1490,12 @@ final class KeyboardModel: ObservableObject {
                             // 快模型判断是问答：停下，交给问答模型重新回答。内置 Key 的问答次数用完了就不换，
                             // 让润色模型接着答完（0.99 复审 #277 W7：原来先停下再看次数，用完了留下截断的一两个字）。
                             if kind == .answer && mayHandOff {
-                                if BuiltinAPI.take(.answer, key: handOffKey) { handOff = true; break }
+                                if self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
+                                   self.mayContinueRequest(runSettings, pending: pending, keys: .answer),
+                                   BuiltinAPI.take(.answer, key: handOffKey) {
+                                    handOff = true
+                                    break
+                                }
                                 mayHandOff = false
                             }
                             guard show || self.aiExpanded else { continue }
@@ -1376,6 +1521,9 @@ final class KeyboardModel: ObservableObject {
                     }
                     // 转帮回（T6）：同一个润色接口接着发帮回的请求，不另算一次；不联网、不换问答模型。
                     if toReply, let followUp = ask?.replyFollowUp {
+                        guard self?.mayContinueRequest(runSettings, pending: pending, keys: .polish) == true else {
+                            throw CancellationError()
+                        }
                         ask = nil
                         reply = followUp.reply
                         messages = followUp.messages
@@ -1396,15 +1544,17 @@ final class KeyboardModel: ObservableObject {
                         continue
                     }
                     guard wantsSearch, let ask, let provider = ask.search, let self else { break }
+                    guard canAnswer, self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
+                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer) else {
+                        throw CancellationError()
+                    }
                     maySearch = false
                     answerLocked = true
                     // 联网之后的回答也交给问答模型。
                     if let answerClient { client = answerClient; mayHandOff = false; answeredByAnswerAPI = separateAnswer }
                     // 联网的一定是问答：展开抽屉。三档：开且这一家同意过就直接联网，否则回答框里先问（禁止时提示去开启）。
                     self.askDecided(.answer)
-                    let mode = self.settings.webSearchMode ?? .off
-                    let auto = WebSearch.isConsented(provider) && (mode == .on || (ask.forceSearch && mode != .off))
-                    guard await self.searchAllowed(provider, forced: ask.forceSearch) else {
+                    guard let approval = await self.searchAllowed(provider, forced: ask.forceSearch) else {
                         try Task.checkCancellation()
                         // 点按钮联网又没同意：原来的回答不动。
                         if ask.forceSearch { throw CancellationError() }
@@ -1412,11 +1562,27 @@ final class KeyboardModel: ObservableObject {
                                                answerStyle: answerStyle)
                         continue
                     }
+                    // 允许走外部搜索和服务商自带搜索。拒绝走上面 continue，下一轮发出前同样复核。
+                    guard self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
+                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer, search: approval) else {
+                        throw CancellationError()
+                    }
+                    try Task.checkCancellation()
+                    // 同意卡只回复这一次。等地址、授权、会话和模式都重新核对后，才可记住服务商。
+                    if approval.remember, approval.forced || SettingsStore.load().webSearchMode == .on {
+                        WebSearch.grantConsent(provider)
+                    }
+                    if initialChargePending && !provider.builtin {
+                        try self.takeInitialQuota(firstKind, key: firstKey)
+                        initialChargePending = false
+                    }
                     searchedBy = provider.name
                     searchAt = Date()
-                    searchAuto = auto
+                    searchAuto = approval.automatic
                     try Task.checkCancellation()
                     if provider.builtin {
+                        // 服务商自带搜索在下一轮 stream 才真正发出，届时复核并扣首次额度。
+                        builtinApproval = approval
                         // 千问、智谱：打开服务商自带的联网，只带问题原文再问一次。搜索在服务商那边，出字前流光小字写「正在用 … 联网搜索…」。
                         self.askSearching = true
                         client = LLMClient(settings: runSettings.forAnswers, apiKey: answerKey, webSearch: true)
@@ -1455,12 +1621,6 @@ final class KeyboardModel: ObservableObject {
                     self.endQuickMode(.failed)
                     record(ok: false, error: UsageStats.Request.Failure.empty)
                 } else {
-                    record(ok: true)
-                    // 问答页每条问答风格的本周次数。
-                    if self.askKind == .answer, let id = answerStyle?.id { DailyStats.add("answer.style.\(id.uuidString)"); DailyStats.flush() }
-                    // 试用结束后只有成功拿到结果才算一次；没网、报错、点停止都不算。
-                    AIAccess.recordUse()
-                    self.refreshAIAccess()
                     var updated = pending
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
                     let redo = ask.map { ask in !ask.forceSearch && (pending.askSources?.values.contains { $0.question == ask.question } ?? false) } ?? false
@@ -1485,13 +1645,23 @@ final class KeyboardModel: ObservableObject {
                     if updated.mode == .write, ask == nil, reply == nil, !polish {
                         updated.conversation.append(.assistant(result))
                     }
+                    // 清空或单删可能发生在生成期间。在写入被接受前不展示结果，也不自动替换宿主文字。
+                    guard SessionStore.save(updated, request: requestContext) else { throw CancellationError() }
+                    // 被撤回、清除或新结果取代的旧请求不计成功次数。
+                    record(ok: true)
+                    if self.askKind == .answer, let id = answerStyle?.id {
+                        DailyStats.add("answer.style.\(id.uuidString)")
+                        DailyStats.flush()
+                    }
+                    AIAccess.recordUse()
+                    self.refreshAIAccess()
                     self.session = updated
                     self.resultUse = nil
                     self.resultUses = []
                     self.resultStale = false
                     // 帮回这一版出来了：从这一刻起在这个键盘上打的字算「我想说的意思」（U3）。
-                    self.markReplyTyping(updated, reply: reply != nil, copyCount: reply?.changeCount, document: requestDocument)
-                    SessionStore.save(updated)
+                    self.markReplyTyping(updated, reply: reply != nil, copyCount: reply?.changeCount, document: requestDocument,
+                                         authorizationID: requestAuthorization)
                     // 帮回过一次，这份复制就算用过：识意框的按钮收起，润色键变回紫色、logo 变回 ✨。
                     if let count = reply?.changeCount { self.markHelpCopyUsed(count: count) }
                     var replaced = false
@@ -1508,7 +1678,16 @@ final class KeyboardModel: ObservableObject {
                     if !mismatched { self.celebrate(replaced: replaced) }
                 }
             } catch is CancellationError {
-                // 点「使用联网查询」后又拒绝了联网：什么都不改，原来的回答留着。
+                // 不清掉随后开始的新请求。授权失效时不保留中间文字或等待中的快速替换。
+                if let self, self.runToken == token, !Task.isCancelled {
+                    self.quickSource = nil
+                    if self.quickStatus == .running { self.clearQuickStatus() }
+                    self.streamingText = ""
+                    if !SessionStore.isValid(pending) {
+                        self.lastRun = nil
+                        self.session = SessionStore.load()
+                    }
+                }
             } catch is ForcedSearchFailed {
                 if !Task.isCancelled, let self {
                     record(ok: false, error: UsageStats.Request.Failure.search)
@@ -1569,9 +1748,8 @@ final class KeyboardModel: ObservableObject {
 
     /// 出错卡、没写完那一行的「重试」：把上一次的请求原样再发一次，结果作为新的一版进翻页。
     func retryLastRun() {
+        // 只有 run 真正通过检查、开始请求后才收起原失败卡。
         guard let last = lastRun, !isRunning else { return }
-        errorMessage = nil
-        clearFailure()
         start(from: last.origin) { run(last.messages, pending: last.pending, ask: last.ask, reply: last.reply, polish: last.polish) }
     }
 
@@ -1794,10 +1972,10 @@ final class KeyboardModel: ObservableObject {
         let index = session.currentIndex + offset
         guard session.versions.indices.contains(index) else { return }
         session.currentIndex = index
+        guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
         self.session = session
         resultUse = nil
         resultUses = []
-        SessionStore.save(session)
     }
 
     /// 输入框的文字变了（系统通知）：和当前结果对不上就把卡片变灰。
@@ -1835,13 +2013,18 @@ final class KeyboardModel: ObservableObject {
     /// 回同一句（中间没有新复制才会回同一句）接着上一版帮回的起点。原来按结果出来那一刻记，等待、生成期间复制的话被当成旧的，
     /// 之后回车、润色还改回旧消息的那条（回错人）。
     /// document：请求发出时对方输入框的编号（这一次系统真给的，AC2）。
-    func markReplyTyping(_ session: EditSession, reply: Bool, copyCount: Int? = nil, document: UUID? = nil) {
+    func markReplyTyping(_ session: EditSession, reply: Bool, copyCount: Int? = nil, document: UUID? = nil,
+                         authorizationID: String?) {
         guard reply else {
             // 出的不是帮回（识意改写、问答）：不再记字，记号留着、记成离开（0.99 复审 #280 Z9：原来整条删掉，
             // ▲ 翻回帮回那一版时剪贴板的起点没了，又复制了别的话也认不出，⌄「帮回」仍回旧消息）。
             guard var typing = Self.replyTyping, typing.belongs(to: session), !typing.left else { return }
             typing.leave()
-            persistReplyTyping(typing)
+            if ReplyTyping.update(typing, after: session, authorizationID: authorizationID) {
+                Self.replyTyping = typing
+            } else {
+                reloadReplyTypingIfCleared()
+            }
             return
         }
         let previous = Self.replyTyping.flatMap { $0.belongs(to: session) ? $0.changeCount : nil }
@@ -1854,13 +2037,16 @@ final class KeyboardModel: ObservableObject {
         // 请求时那个框不给编号、结果出来时键盘开着在一个给编号的框里（AD3）：认不出哪个是原来的框，不拿现在这个当起点
         // （原来第一次比较就从这里接着认、还记下它的编号，在这个框里打的字被当成回原来那条的意思）。回到原来的框也只会灰。
         if !replyTypingParked, document == nil, hostDocumentLive != nil { typing.fieldConfirmed = false }
+        guard ReplyTyping.start(typing, for: session, authorizationID: authorizationID) else {
+            reloadReplyTypingIfCleared()
+            return
+        }
         Self.replyTyping = typing
         // 不在请求时那个框里的，卡先灰着（AE2：原来先亮，第一次比较碰上正在打拼音、读不到框，就照这个亮着）。
         replyTypingVerdict = !elsewhere
         // 弹出时还在后台读密钥：那是上一条记号的事，读完回来不再接着做（AB5）。
         replyTypingAwaitingKey = false
         appearToken &+= 1
-        ReplyTyping.start(typing)
     }
 
     /// 键盘收起（park）、退后台时：先按现在的输入框认一次（这时和输入框还连着），存一份（只有摘要，见 ReplyTyping）。
@@ -1868,6 +2054,7 @@ final class KeyboardModel: ObservableObject {
     /// 盘上那条已经被 App 删了（清除 AI 历史、撤回同意）就不写回去，内存里的也丢掉（Z7）。
     func storeReplyTyping(park: Bool) {
         guard var typing = Self.replyTyping else { return }
+        guard typing.isCurrent else { Self.replyTyping = nil; return }
         var unchecked = false
         if !typing.left, !replyTypingParked, !replyTypingAwaitingKey, replyTypingApplies(typing), replyTypingUnused {
             if let field = hostField(), !replyTypingHidingNotice(typing, field: field) {
@@ -1901,9 +2088,9 @@ final class KeyboardModel: ObservableObject {
         if !ReplyTyping.update(typing) { Self.replyTyping = nil }
     }
 
-    /// 回前台时（App 里可能清除了 AI 历史、撤回了同意）：盘上那条没了，内存里的也丢掉（Z7）。
+    /// 回前台时盘上那条没了或已换成另一条，内存里的旧副本也丢掉（Z7）。
     func reloadReplyTypingIfCleared() {
-        if Self.replyTyping != nil, !ReplyTyping.stored { Self.replyTyping = nil }
+        if let typing = Self.replyTyping, !typing.isCurrent { Self.replyTyping = nil }
     }
 
     /// 对方输入框里光标前后两截；正在打拼音、选中了字时不算（nil：标记区、选中的字各家给法不一样）。
@@ -2072,7 +2259,7 @@ final class KeyboardModel: ObservableObject {
             return false
         }
         self.session = nil
-        SessionStore.save(nil)
+        SessionStore.removeIfCurrent(session)
         return true
     }
 
@@ -2092,7 +2279,6 @@ final class KeyboardModel: ObservableObject {
         if let typing = Self.replyTyping {
             if !(session.map { typing.belongs(to: $0) } ?? false) {
                 Self.replyTyping = nil
-                ReplyTyping.save(nil)
             } else if !typing.left, replyTypingApplies(typing), replyTypingUnused {
                 // 要拿摘要比、这个键盘进程还没读过密钥：钥匙串放到后台读，不压在弹出路上（AA11），读好了再比、再决定丢不丢会话。
                 if typing.digest != nil, !ReplyTypingKey.isLoaded {
@@ -2246,6 +2432,7 @@ final class KeyboardModel: ObservableObject {
     @discardableResult
     func replace() -> Bool {
         endCoach()
+        if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return false }
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return false }
         let field = readField()
         if field.isSelection {
@@ -2271,6 +2458,7 @@ final class KeyboardModel: ObservableObject {
     /// 在光标处插入当前版本。
     func insert() {
         endCoach()
+        if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return }
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
         // 写之前读光标前后（0.99 审查 B3）；选中了字时 insertText 会把它盖掉，记成原来的字，撤销时放回去。
         let around = currentAround(proxy)
@@ -2425,14 +2613,15 @@ final class KeyboardModel: ObservableObject {
 
     /// 卡片上的复制图标：复制当前版本。
     func copy() {
+        if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return }
         guard let text = stoppedAnswer ?? (hasResult ? session?.current : nil)
         else { return }
         markAskUsed()
         // 复制卡上这一版也算用过（多半是拿去别处粘贴发出去）：之后识意、润色不再接着改它（0.99 复审 #276 U6）。
         if stoppedAnswer == nil, var session, !session.currentCopied {
             session.markCurrentCopied()
+            guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
             self.session = session
-            SessionStore.save(session)
         }
         UIPasteboard.general.string = text
         noteOwnCopy()
@@ -2465,8 +2654,8 @@ final class KeyboardModel: ObservableObject {
     private func markSessionUsed(_ use: ResultUse?) {
         guard var session, session.current != nil else { return }
         session.markCurrentUsed(use.map { $0 == .replaced ? "replaced" : "inserted" })
+        guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
         self.session = session
-        SessionStore.save(session)
     }
 
     /// 撤销、重做只在光标还停在 AI 改的那段后面时能点（bug #59）：改完以后又打了字、点了别处、选了字，按记下的字数删会删错地方，

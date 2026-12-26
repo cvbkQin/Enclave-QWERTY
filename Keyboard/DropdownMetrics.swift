@@ -34,9 +34,11 @@ enum DropdownMetrics {
         inset * 2 + (help ? helpHeight : 0) + CGFloat(count) * itemHeight + addHeight
     }
 
-    /// 最矮能缩到多高：帮回一行（有的话）、一条风格、「添加」。再矮就要被裁了。
+    /// 最矮能缩到多高：上下 6 + 帮回一行（有的话）+ 一条风格，带帮回 90.5、不带 48。「添加」不算：它在列表里，
+    /// 放不下时滑到底就看到（有渐隐和滚动条）。原来算上「添加」（126.5），iPhone 横屏九宫格键下面只剩约 107，
+    /// 框只好往上挪、盖住问答、帮回键下半截（02 安卓核对 dc02547 建议 1，安卓同一个数）。
     static func minimumHeight(help: Bool) -> CGFloat {
-        naturalHeight(count: 1, help: help)
+        inset * 2 + (help ? helpHeight : 0) + itemHeight
     }
 
     /// 列表那一块（帮回一行不算，它不跟着滑）上面、下面还有没有被遮住的。

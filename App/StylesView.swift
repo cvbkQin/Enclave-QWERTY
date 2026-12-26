@@ -813,6 +813,7 @@ struct StyleEditor: View {
 /// 提示词框下面一行：「✨ AI 优化」，生成中显示转圈，出错写一行红字。
 /// 问答风格（PT4）：第一次带橙色「新」小标签，下面一行灰字说明。
 struct PromptOptimizeButton: View {
+    @Environment(\.featureBadges) private var badges
     @ObservedObject var optimizer: PromptOptimizer
     let prompt: String
     let name: String
@@ -840,13 +841,15 @@ struct PromptOptimizeButton: View {
                     } else {
                         Image(systemName: "sparkles")
                         Text(answer ? L("AI 优化", "Improve with AI", "AI で改善") : L("AI 优化提示词", "Improve with AI", "AI で改善"))
-                        if answer && !answerOptimizeSeen {
+                        if badges.showsAnswerOptimization(answer: answer, seen: answerOptimizeSeen, running: optimizer.running) {
                             Text(L("新", "New", "新"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1.5)
                                 .background(Capsule().fill(Color.orange))
+                                .fixedSize()
+                                .allowsHitTesting(false)
                         }
                     }
                 }

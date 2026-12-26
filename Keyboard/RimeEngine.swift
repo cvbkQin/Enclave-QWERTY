@@ -12,21 +12,32 @@ final class RimeEngine: InputEngine {
     private var remainder: String?
     /// 候选能不能插 emoji：没有分段选过的词、首选不是整句剩下的部分（选首选就是整段上屏）。
     var offersEmoji: Bool { remainder == nil && selections.isEmpty }
+    var usesNineKey: Bool { schema == RimeStore.nineKeySchemaID }
+
+    /// 仅记当前组字中主动选定的完整单音。补打数字期间不生效，退回原样才恢复。
+    private(set) var chosenSyllable: String?
+
+    /// 只读当前方案最终菜单的输入范围。纠错词来自另一个会话，不能拿它的位置查原菜单。
+    func canAttachEmoji(at index: Int, raw: String) -> Bool {
+        guard session != 0, offersEmoji, candidates.indices.contains(index), index != correction?.index,
+              let spelling = takeString(enclave_rime_complete_preedit(session, rimeIndex(index))) else { return false }
+        return EmojiCandidate.matchesInput(raw, spelling: spelling, single: candidates[index].count == 1,
+                                           nineKey: usesNineKey, doublePinyin: doublePinyin, mixFull: doublePinyinMixFull)
+    }
+
     private var hintOffset: Int { remainder == nil ? 0 : 1 }
-    /// 纠错层（0.94）插进候选的纠正词；选它时把输入换成改过的串再选（见 selectCorrection）。
-    private var correction: Correction?
+    /// 纠正词与同码重组共用一个插入位置，纠正词优先。
+    private var correction: Insertion?
     /// 填了简码的键盘常用语（候选里的样子）：打简码时排第一，纠错不把它挤下去（九宫格 4739 会被猜成别的串）。
     private var priorityPhrases: Set<String> = []
-    private struct Correction {
+    private struct Insertion {
         /// 在 candidates 里的位置。
         var index: Int
         var text: String
-        /// 改过的按键串。
-        var input: String
         /// Rime 原来候选里和它重复、被拿掉的那个的位置（Rime 自己的编号）。
         var removed: Int?
-        /// 给拼音行的：原样按的键、放第几位、改过的串的拼写。
-        var shown: PendingCorrection
+        /// 同码重组不改键，不能记作纠错或触发撤销纠错。
+        var shown: PendingCorrection?
     }
     var pendingCorrection: PendingCorrection? { correction?.shown }
     /// 全键盘、九宫格各一个纠错器（词库自带的表没生成时为 nil，就不纠）。
@@ -46,6 +57,8 @@ final class RimeEngine: InputEngine {
     private var probeSchema = ""
     /// 选纠正词时重输改过的串，这期间不再纠。
     private var correcting = false
+    /// 主动选回原首选后，本次键盘会话不再提升同一串。只保留最近一次的进程内哈希。
+    private var declinedContext: Int?
     /// 设置里的「自动纠错」开关（键盘弹出时从 CorrectionMemory 读）。
     static var correctsQwerty = true
     static var correctsNineKey = true
@@ -90,10 +103,10 @@ final class RimeEngine: InputEngine {
         (useShared && RimeStore.isDeployed) || RimeStore.bundled != nil
     }
 
-    /// 把常用词写成两份短语表（全拼、九宫格数字）放进现在用的用户目录。内容变了就重建会话，让引擎重新读。
+    /// 把常用词写入全拼、九宫格数字和九宫格拼音表。内容变了就重建会话，让引擎重新读。
     /// priority：填了简码的键盘常用语，权重高一点，同一个编码排在常用词前面。
-    func updatePhrases(_ entries: [(text: String, code: String)], priority: [(text: String, code: String)] = []) {
-        priorityPhrases = Set(priority.map(\.text))
+    func updatePhrases(_ update: PhraseUpdate) {
+        let entries = update.entries, priority = update.priority
         guard let (paths, version) = location() else { return }
         var changed = false
         let files = [
@@ -104,11 +117,14 @@ final class RimeEngine: InputEngine {
             // 同一个词有全拼和简码时只记第一个（全拼）。
             ("enclave_phrase_t9_pinyin", firstCodes(priority + entries).map { "\($0.text)\t\($0.code)" }.joined(separator: "\n") + "\n"),
         ]
-        for (name, table) in files {
-            let url = paths.user.appendingPathComponent(name + ".txt")
-            guard (try? String(contentsOf: url, encoding: .utf8)) != table else { continue }
-            try? table.write(to: url, atomically: true, encoding: .utf8)
-            changed = true
+        update.commit {
+            priorityPhrases = Set(priority.map(\.text))
+            for (name, table) in files {
+                let url = paths.user.appendingPathComponent(name + ".txt")
+                guard (try? String(contentsOf: url, encoding: .utf8)) != table else { continue }
+                try? table.write(to: url, atomically: true, encoding: .utf8)
+                changed = true
+            }
         }
         if changed && session != 0 {
             enclave_rime_destroy_session(session)
@@ -116,6 +132,12 @@ final class RimeEngine: InputEngine {
             // 马上重建，免得下一个按键等它。
             _ = prepare()
         }
+    }
+
+    struct PhraseUpdate {
+        let entries: [(text: String, code: String)]
+        let priority: [(text: String, code: String)]
+        let commit: (_ write: () -> Void) -> Void
     }
 
     private func firstCodes(_ entries: [(text: String, code: String)]) -> [(text: String, code: String)] {
@@ -209,9 +231,22 @@ final class RimeEngine: InputEngine {
         guard session != 0, index >= 0 else { return nil }
         if remainder != nil && index == 0 { return selectRemainder() }
         lastCorrection = nil
-        if let correction, index == correction.index { return selectCorrection(correction) }
+        if let correction, index == correction.index {
+            if let shown = correction.shown { return selectCorrection(shown, text: correction.text) }
+            // 原菜单已有的候选仍交给 Rime 学习。重组句没有对应下标，不能误选相邻词。
+            if let source = correction.removed {
+                enclave_rime_select_candidate(session, source)
+                return refresh()
+            }
+            let text = correction.text
+            reset()
+            return text
+        }
         // 纠正的词放在首选，却选了原样的首选（在第二位）：这个输入以后难纠一点。
-        if let correction, correction.index == 0, index == 1 { CorrectionMemory.declined(rawInput) }
+        if let correction, correction.index == 0, index == 1 {
+            if correction.shown != nil { CorrectionMemory.declined(rawInput) }
+            else { declinedContext = rawInput.hashValue }
+        }
         let top = candidates.first
         let chosen = candidates.indices.contains(index) ? candidates[index] : nil
         let rimeIndex = self.rimeIndex(index)
@@ -249,14 +284,14 @@ final class RimeEngine: InputEngine {
     }
 
     /// 选了纠正词：把输入换成改过的串，在它的候选里选同样的字（Rime 照常学词、上屏）。
-    private func selectCorrection(_ chosen: Correction) -> String? {
+    private func selectCorrection(_ chosen: PendingCorrection, text: String) -> String? {
         let typed = rawInput
         CorrectionMemory.accepted(typed)
         correcting = true
         defer { correcting = false }
-        replaceInput(chosen.input, keeping: [])
+        replaceInput(chosen.corrected, keeping: [])
         loadMoreCandidates()
-        guard let index = candidates.firstIndex(of: chosen.text) else { return nil }
+        guard let index = candidates.firstIndex(of: text) else { return nil }
         enclave_rime_select_candidate(session, index)
         let commit = refresh()
         if let commit, composition.isEmpty { lastCorrection = CommittedCorrection(typed: typed, text: commit) }
@@ -274,8 +309,15 @@ final class RimeEngine: InputEngine {
     }
 
     func deleteCandidate(_ index: Int) -> Bool {
-        guard session != 0, index >= hintOffset, correction?.index != index else { return false }
-        let deleted = enclave_rime_delete_candidate(session, rimeIndex(index))
+        guard session != 0, index >= hintOffset, candidates.indices.contains(index) else { return false }
+        let source: Int
+        if let correction, index == correction.index {
+            guard correction.shown == nil, let removed = correction.removed else { return false }
+            source = removed
+        } else {
+            source = rimeIndex(index)
+        }
+        let deleted = enclave_rime_delete_candidate(session, source)
         remainder = nil
         _ = refresh()
         return deleted
@@ -298,14 +340,21 @@ final class RimeEngine: InputEngine {
         return takeString(enclave_rime_get_input(session)) ?? ""
     }
 
+    func choosePinyin(_ raw: String, keeping kept: [InputSelection]) {
+        let full = usesNineKey && kept.isEmpty && offersEmoji && EmojiCandidate.isFullChoice(raw, replacing: rawInput)
+        replaceInput(raw, keeping: kept)
+        if full, rawInput == raw { chosenSyllable = raw }
+    }
+
     func replaceInput(_ raw: String, keeping kept: [InputSelection]) {
+        chosenSyllable = nil
         guard session != 0 else { return }
         remainder = nil
         enclave_rime_clear(session)
         for scalar in raw.unicodeScalars {
             enclave_rime_process_key(session, Int32(scalar.value), 0)
         }
-        _ = refresh()
+        _ = refresh(allowContext: kept.isEmpty)
         // 把分段选过的词按原来的位置再选一遍：同样的字、选完停在原来的位置（后面多了分词符也算）。
         for selection in kept {
             loadMoreCandidates()
@@ -320,6 +369,8 @@ final class RimeEngine: InputEngine {
     /// 扩展被挂起时还锁着共享容器里的文件，系统会直接杀掉（0xDEAD10CC），下次在别的 App 里弹出时可能等不到我们、换成系统键盘。
     /// 会话一关，librime 里最后一个引用放掉，用户词库随之关闭、解锁；下次弹出时 prepare 再建会话。
     func closeSession() {
+        chosenSyllable = nil
+        declinedContext = nil
         if session != 0 {
             enclave_rime_destroy_session(session)
             session = 0
@@ -336,6 +387,7 @@ final class RimeEngine: InputEngine {
     }
 
     func reset() {
+        chosenSyllable = nil
         if session != 0 { enclave_rime_clear(session) }
         composition = ""
         candidates = []
@@ -346,13 +398,19 @@ final class RimeEngine: InputEngine {
     }
 
     /// 读出上屏文字、拼写和候选词。
-    private func refresh() -> String? {
+    private func refresh(allowContext: Bool = true) -> String? {
         let commit = takeString(enclave_rime_get_commit(session))
         composition = takeString(enclave_rime_get_preedit(session)) ?? ""
         candidates = composition.isEmpty ? [] : fetchCandidates(from: 0, limit: Self.firstPage)
         selections = composition.isEmpty ? [] : readSelections()
+        if let chosenSyllable, composition.isEmpty || !selections.isEmpty || !rawInput.hasPrefix(chosenSyllable) {
+            self.chosenSyllable = nil
+        }
         correction = nil
-        if let remainder { candidates.insert(remainder, at: 0) } else { applyCorrection() }
+        if let remainder { candidates.insert(remainder, at: 0) } else {
+            applyCorrection()
+            if allowContext { applyContext() }
+        }
         return commit
     }
 
@@ -370,11 +428,26 @@ final class RimeEngine: InputEngine {
         guard let merged = CorrectionMerge.merge(candidates, input: raw, guess: guess, correctedTop: probed?.top) else { return }
         candidates = merged.candidates
         let shown = PendingCorrection(typed: raw, corrected: guess.corrected, place: guess.place, reading: probed?.spelling ?? "")
-        correction = Correction(index: merged.index, text: candidates[merged.index], input: guess.corrected, removed: merged.removed, shown: shown)
+        correction = Insertion(index: merged.index, text: candidates[merged.index], removed: merged.removed, shown: shown)
     }
 
-    /// 在第二个会话里打一遍改过的串，看首选是什么、拼写是什么。
-    private func probeInput(_ input: String) -> (top: String, spelling: String)? {
+    /// 复用纠错层的插入和去重下标。手选、分隔、纠错、常用语都优先。
+    private func applyContext() {
+        guard schema == RimeStore.nineKeySchemaID, !correcting, correction == nil,
+              selections.isEmpty, let top = candidates.first, !priorityPhrases.contains(top) else { return }
+        let raw = rawInput
+        guard declinedContext == nil || raw.hashValue != declinedContext,
+              let item = NineKeyContext.suggest(raw: raw, current: .init(spelling: composition, words: candidates),
+                                                lookup: { probeMenu($0, limit: $1) }) else { return }
+        let index = item.index
+        let duplicate = candidates.firstIndex(of: item.text)
+        if let duplicate { candidates.remove(at: duplicate) }
+        candidates.insert(item.text, at: index)
+        if index == 0 { composition = item.spelling }
+        correction = Insertion(index: index, text: item.text, removed: duplicate, shown: nil)
+    }
+
+    private func probeMenu(_ input: String, limit: Int) -> NineKeyContext.Menu? {
         // 换过方案（全键盘 ↔ 九宫格）就换一个会话。
         if probe != 0, probeSchema != schema || !enclave_rime_session_alive(probe) {
             enclave_rime_destroy_session(probe)
@@ -391,14 +464,22 @@ final class RimeEngine: InputEngine {
             enclave_rime_process_key(probe, Int32(scalar.value), 0)
         }
         let spelling = takeString(enclave_rime_get_preedit(probe)) ?? ""
-        var buffer = [UnsafeMutablePointer<CChar>?](repeating: nil, count: 1)
-        let count = enclave_rime_get_candidates(probe, &buffer, 1)
-        let top = count > 0 ? takeString(buffer[0]) : nil
+        var buffer = [UnsafeMutablePointer<CChar>?](repeating: nil, count: limit)
+        let count = enclave_rime_get_candidates(probe, &buffer, limit)
+        let words = buffer.prefix(count).compactMap { takeString($0) }
         enclave_rime_clear(probe)
+        return NineKeyContext.Menu(spelling: spelling, words: words)
+    }
+
+    /// 在第二个会话里打一遍改过的串，看首选是什么、拼写是什么。
+    private func probeInput(_ input: String) -> (top: String, spelling: String)? {
+        guard let menu = probeMenu(input, limit: 1) else { return nil }
+        let spelling = menu.spelling
+        let top = menu.words.first
         return top.map { ($0, spelling) }
     }
 
-    /// 九宫格方案的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。全键盘方案没有，是空的。
+    /// 两套方案共用的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。
     private func readSelections() -> [InputSelection] {
         guard let value = takeString(enclave_rime_get_property(session, "enclave_selected")) else { return [] }
         return value.split(separator: "\n").compactMap { line in

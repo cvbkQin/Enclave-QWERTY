@@ -7,6 +7,11 @@ import UIKit
 /// 这台设备叫什么：「只存在这台 iPad 上」（PA2 ④）。
 enum DeviceName {
     static var current: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+
+    /// 中文存储错误沿用 iPhone 上的「手机」，iPad 分屏时仍按设备称呼。
+    static var checkStorageZh: String {
+        current == "iPad" ? "检查一下 iPad 的剩余空间" : "检查一下手机剩余空间"
+    }
 }
 
 /// 右栏（两栏的右边、一列的宽屏页）内容最宽 640，居中（PA1–PA4）；解锁页 560。

@@ -1,0 +1,95 @@
+name: Input quality
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/input-quality.yml"
+      - "scripts/input-ci/**"
+      - "scripts/*dict*"
+      - "scripts/*emoji*"
+      - "scripts/test_brand_guards.py"
+      - "scripts/ext-dicts/**"
+      - "scripts/fetch-rime.sh"
+      - "scripts/correction/**"
+      - "server/dicts/**"
+      - "Configs/ExtDicts/**"
+      - "Configs/Rime/**"
+      - "Tests/Correction/**"
+      - "Keyboard/*Engine.swift"
+      - "Keyboard/Emoji*/**"
+      - "Keyboard/EmojiTable.swift"
+      - "Keyboard/KeysPanelData.swift"
+      - "Keyboard/QuickInput.swift"
+      - "Shared/NineKey*.swift"
+      - "Shared/Correction/**"
+      - "Shared/DoublePinyin.swift"
+      - "Shared/ExtDictFormat.swift"
+      - "Shared/GrammarModel.swift"
+      - "Shared/EmojiCandidate.swift"
+      - "Shared/Rime/**"
+      - "App/RimeDeployer.swift"
+  workflow_dispatch:
+    inputs:
+      full:
+        type: boolean
+        description: Include QWERTY and both double-pinyin layouts
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: input-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dictionaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check manifests, reviewed removals, brand and emoji generators
+        run: python3 -B -u scripts/input-ci/fixtures.py
+
+  simulator:
+    needs: dictionaries
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: ${{ fromJSON((inputs.full || github.head_ref == 'codex/t135-cloud-checks' || github.head_ref == 'claude/project-thread-flm3u8' || contains(github.event.pull_request.title, '[input-full]')) && '["t9","brands","letters"]' || '["t9","brands"]') }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select newest Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+          uname -m
+      - uses: actions/cache@v4
+        with:
+          path: Vendor
+          key: vendor-${{ hashFiles('scripts/fetch-rime.sh', 'scripts/build-dict.py', 'Configs/Rime/**') }}
+      - name: Prepare librime, Wanxiang dictionaries and KeyLM
+        run: bash scripts/fetch-rime.sh
+      - uses: actions/cache@v4
+        with:
+          path: .ci-model
+          key: input-grammar-${{ hashFiles('server/dicts/catalog.json') }}
+      - name: Compare real menus, selections, learning and emoji
+        run: |
+          python3 -B -u scripts/input-ci/simulator.py --group "${{ matrix.group }}" --report "$RUNNER_TEMP/input-report.json"
+      - name: Upload aggregate metrics and failing case IDs only
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: input-quality-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/input-report.json
+          if-no-files-found: error
+          retention-days: 7

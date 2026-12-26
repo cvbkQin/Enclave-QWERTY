@@ -69,6 +69,10 @@ NAMES = {
     "dota2": "Dota 2",
     "genshin": "原神",
     "hpjy": "和平精英",
+    "starrail": "崩坏：星穹铁道",
+    "zzz": "绝区零",
+    "wuwa": "鸣潮",
+    "delta": "三角洲行动",
 }
 CREDITS = {
     "lol": "英雄联盟国服官网（lol.qq.com）公开数据，Riot Data Dragon zh_CN 补充",
@@ -76,6 +80,10 @@ CREDITS = {
     "dota2": "Dota 2 官网（dota2.com）datafeed 简体中文",
     "genshin": "米游社「观测枢」原神官方维基（bbs.mihoyo.com/ys/obc）",
     "hpjy": "和平精英官网（gp.qq.com）「游戏资料」枪械、载具，加上飞地整理的常用说法",
+    "starrail": "飞地输入法整理的短表，加上米游社「观测枢」星穹铁道官方维基（bbs.mihoyo.com/sr/wiki）",
+    "zzz": "飞地输入法整理的短表，加上米游社「观测枢」绝区零官方维基（bbs.mihoyo.com/zzz/wiki）",
+    "wuwa": "飞地输入法整理的短表，加上库洛「库街区」鸣潮官方维基（wiki.kurobbs.com）",
+    "delta": "飞地输入法整理的短表，加上三角洲行动官网（df.qq.com）公开的干员、地图、载具、武器和地图工具里的区域名",
 }
 # 观测枢「图鉴」里要收的子栏目，按这个顺序排（越靠前词频越高）；栏目名完全一样才收。
 # 不收：角色逸闻 / 彩蛋、成就、任务、活动、地图文本、书籍、名片、教程、洞天摆设等（多是标题或句子，不是名字）。
@@ -238,7 +246,137 @@ def parse_hpjy(f):
             + [v.get("name") for v in vehicles] + HPJY_EXTRA)
 
 
-PARSERS = {"lol": parse_lol, "wzry": parse_wzry, "dota2": parse_dota2, "genshin": parse_genshin, "hpjy": parse_hpjy}
+# MARK: - 星穹铁道、绝区零、鸣潮、三角洲行动（用户 12-16：游戏的内容、物品太少）
+# 原始数据在 Mac 上下载（云端连不上），放在 <原始数据目录>/<游戏>/：
+#   starrail  米游社「观测枢」星穹铁道官方维基：.../blackboard/sr_wiki/v1/home/content/list?app_sn=sr_wiki&channel_id=17 → channel-17.json
+#   zzz       米游社「观测枢」绝区零官方维基：.../blackboard/zzz_wiki/v1/home/content/list?app_sn=zzz_wiki&channel_id=<2,6,13,24,30> → channel-<id>.json
+#   wuwa      库洛「库街区」鸣潮官方维基：api.kurobbs.com/wiki/core/catalogue/config/getTree（getTree.json）、
+#             .../catalogue/item/getPage?catalogueId=<id>（<id>.json），POST，请求头 wiki_type: 9
+#   delta     三角洲行动官网 df.qq.com 首页和地图工具页里的公开数据，整理成 names.json：{栏目: [名字]}
+# 这几个游戏原来的词表是飞地按官方中文名自己整理的短表（scripts/ext-dicts/<游戏>.txt），整理时短表放在前面，官方数据接在后面。
+
+# 要收的栏目（名字完全一样才收），按这个顺序排。不收：任务、成就、活动、攻略、阅读物、家具、装扮、视频、壁纸这类标题或句子。
+OBC_GAMES = {
+    "starrail": ["角色", "黄金裔", "光锥", "遗器", "敌对物种", "随宠", "养成材料", "其他材料", "消耗品", "贵重物"],
+    "zzz": ["代理人", "邦布", "音擎", "驱动盘", "阵营", "街道", "地图", "敌人", "录像带", "材料"],
+}
+WUWA_WANT = ["共鸣者", "武器", "声骸", "合鸣效果", "敌人", "名词注释-背景", "万象见闻", "探索报告", "资源", "素材", "可合成道具"]
+DELTA_WANT = ["干员", "技能和道具", "地图", "载具", "武器", "区域", "点位"]
+# 不是名字的：地图栏里的「××密友同行」是活动关卡标题。
+GAME_DENY_SUFFIX = ("密友同行",)
+
+
+def name_forms(name):
+    """「丹恒•饮月」「蜕生·特佩什」：连起来的全名，加上各段（两个字以上）。「瑝珑-梦州-玄方城」这类路径只收各段。"""
+    if not isinstance(name, str):
+        return []
+    name = re.sub(r"[（(【\[].*?[)）】\]]", "", name)
+    if "-" in name:
+        return [part for part in name.split("-") if part]
+    parts = [p for p in re.split(r"[·・•]", name) if p]
+    return ([name] if len(parts) > 1 else []) + parts
+
+
+def obc_channels(data):
+    """观测枢的栏目树：{栏目名: [条目标题]}，子栏目也展开。"""
+    channels = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("name") and isinstance(node.get("list"), list):
+                channels.setdefault(node["name"], []).extend(item.get("title") for item in node["list"] if isinstance(item, dict))
+            for child in node.get("children") or []:
+                walk(child)
+            for child in (node.get("data") or {}).get("list", []) if isinstance(node.get("data"), dict) else []:
+                walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    walk(data)
+    return channels
+
+
+def self_list(game):
+    path = OUT / f"{game}.txt"
+    if not path.exists():
+        return []
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
+
+
+def parse_obc(game):
+    def parser(f):
+        channels = {}
+        for path in sorted(f.glob("channel-*.json")):
+            for name, titles in obc_channels(json.loads(path.read_text(encoding="utf-8"))).items():
+                channels.setdefault(name, []).extend(titles)
+        words = self_list(game)
+        for name in OBC_GAMES[game]:
+            for title in channels.get(name, []):
+                words += name_forms(title)
+        return words
+    return parser
+
+
+def wuwa_records(data):
+    """库街区 getPage 的条目：列表里带 name 的字典（字段名不固定，name、title、entryName 都试）。"""
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key in ("records", "results", "list", "items"):
+                if isinstance(node.get(key), list):
+                    for item in node[key]:
+                        if isinstance(item, dict):
+                            title = next((item[k] for k in ("name", "title", "entryName", "itemName") if isinstance(item.get(k), str)), None)
+                            if title:
+                                found.append(title)
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    walk(data)
+    return found
+
+
+def parse_wuwa(f):
+    tree = load(f, "getTree.json")
+    names = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "id" in node and "name" in node:
+                names[str(node["id"])] = node["name"]
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    walk(tree)
+    channels = {}
+    for path in f.glob("*.json"):
+        if path.stem in names:
+            channels.setdefault(names[path.stem], []).extend(wuwa_records(json.loads(path.read_text(encoding="utf-8"))))
+    words = self_list("wuwa")
+    for name in WUWA_WANT:
+        for title in channels.get(name, []):
+            words += name_forms(title)
+    return words
+
+
+def parse_delta(f):
+    data = load(f, "names.json") or {}
+    words = self_list("delta")
+    for name in DELTA_WANT:
+        for title in data.get(name, []):
+            words += name_forms(title)
+    return words
+
+
+PARSERS = {"lol": parse_lol, "wzry": parse_wzry, "dota2": parse_dota2, "genshin": parse_genshin, "hpjy": parse_hpjy,
+           "starrail": parse_obc("starrail"), "zzz": parse_obc("zzz"), "wuwa": parse_wuwa, "delta": parse_delta}
 
 
 def parse(raw):
@@ -251,6 +389,8 @@ def parse(raw):
         seen, words = set(), []
         for w in parser(folder):
             w = clean(w)
+            if w and w.endswith(GAME_DENY_SUFFIX):
+                continue
             if w and w not in seen:
                 seen.add(w)
                 words.append(w)
