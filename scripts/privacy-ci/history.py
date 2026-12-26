@@ -93,8 +93,8 @@ def production():
         'case "delete": store.delete(entry.id)',
         'default: fatalError("route") } }',
         KEYBOARD, session, model, copy, "_ = text }",
-        "func complete(_ updated: EditSession, interrupt: () -> Void) throws {",
-        "let reply: FakeReply? = FakeReply(); let requestDocument = hostDocumentLive", finish, "}",
+        "func complete(_ updated: EditSession, isReply: Bool = true, interrupt: () -> Void) throws {",
+        "let reply: FakeReply? = isReply ? FakeReply() : nil; let requestDocument = hostDocumentLive", finish, "}",
         "func reopen() { session = SessionStore.load() }",
         "func replace() { markSessionUsed(.replaced) }", "}",
     ])
@@ -104,30 +104,24 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
-    // Keep marker bytes in memory, other synthetic records in the existing
-    // temporary fixture. Count even writes later erased on keyboard reappearance.
-    static var marker: Data?
+    // The two processes share only this disposable fixture. Count marker writes
+    // by this process, including any later erased on keyboard reappearance.
     static var writes = 0
-    @discardableResult func synchronize() -> Bool { true }
+    static var accessible = true
+    @discardableResult func synchronize() -> Bool { Self.accessible }
     private func url(_ key: String) -> URL { fixture.appendingPathComponent(key) }
     func object(forKey key: String) -> Any? {
-        if key == ReplyTyping.key { return Self.marker }
         guard let data = try? Data(contentsOf: url(key)) else { return nil }
         return try! PropertyListSerialization.propertyList(from: data, format: nil)
     }
     func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
     func integer(forKey key: String) -> Int { object(forKey: key) as? Int ?? 0 }
     func set(_ value: Any, forKey key: String) {
-        if key == ReplyTyping.key {
-            Self.marker = value as? Data
-            Self.writes += 1
-            return
-        }
+        if key == ReplyTyping.key { Self.writes += 1 }
         let data = try! PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0)
         try! data.write(to: url(key), options: .atomic)
     }
     func removeObject(forKey key: String) {
-        if key == ReplyTyping.key { Self.marker = nil; return }
         try? FileManager.default.removeItem(at: url(key))
     }
 }
@@ -191,12 +185,30 @@ extension AIHistory {
 }
 let staleFile = fixture.appendingPathComponent("stale-fixture.json")
 if CommandLine.arguments.count > 2 {
-    if CommandLine.arguments[2] == "restart" {
+    switch CommandLine.arguments[2] {
+    case "restart":
         let old = try! JSONDecoder().decode(EditSession.self, from: Data(contentsOf: staleFile))
         SessionStore.save(old)
         AIHistory.record(old)
         _ = AIHistory.load()
-    } else {
+    case "regrant":
+        PrivacyConsent.revoke()
+        PrivacyConsent.agree()
+    case "newer", "same-index":
+        var updated = SessionStore.load()!
+        if CommandLine.arguments[2] == "newer" {
+            updated.append("synthetic next version")
+            updated.markReply(.init(message: "synthetic next request"))
+        } else {
+            PrivacyConsent.revoke()
+            PrivacyConsent.agree()
+        }
+        let model = Keyboard()
+        model.hostDocumentLive = UUID()
+        try! model.complete(updated) {}
+        precondition(ReplyTyping.load()?.document == model.hostDocumentLive)
+        _ = AIHistory.load()
+    default:
         remove(CommandLine.arguments[2], CommandLine.arguments[3])
     }
     exit(0)
@@ -422,6 +434,66 @@ check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "marker/revoke/existin
 PrivacyConsent.agree()
 let allowed = newReply()
 check(ReplyTyping.load()?.belongs(to: allowed) == true && ids().contains(allowed.historyID!), "marker/regrant/new")
+
+// The old process still has the same history ID, version and consent level.
+// Re-consent must not confer permission on a callback from before withdrawal.
+resetMarkerTest()
+let waiting = replySession(), suspended = Keyboard()
+let beforeRegrant = FakeDefaults.writes
+try! suspended.complete(waiting) { app("regrant", waiting) }
+check(FakeDefaults.writes == beforeRegrant && !ReplyTyping.stored && Keyboard.replyTyping == nil,
+      "marker/regrant/old-start")
+check(SessionStore.load() == waiting && PrivacyConsent.isAgreed, "marker/regrant/keep-session")
+for route in ["newer", "same-index"] {
+    for action in ["start", "park", "background", "reload", "drop"] {
+        resetMarkerTest()
+        let first = Keyboard(), old = replySession()
+        var writes = 0, removals = 0, fresh: ReplyTyping?
+        func compete() {
+            app(route, old)
+            fresh = ReplyTyping.load()
+            precondition(fresh?.document != nil && fresh?.historyID == old.historyID)
+            writes = FakeDefaults.writes
+            removals = ReplyTypingKey.removals
+        }
+        if action == "start" {
+            try! first.complete(old, interrupt: compete)
+        } else {
+            try! first.complete(old) {}
+            compete()
+            switch action {
+            case "park", "background": first.storeReplyTyping(park: action == "park")
+            case "reload": first.reloadReplyTypingIfCleared()
+            case "drop": first.session = nil
+            default: fatalError()
+            }
+        }
+        let label = "marker/process/\(route)/\(action)"
+        check(ReplyTyping.load() == fresh && FakeDefaults.writes == writes && ReplyTypingKey.removals == removals,
+              "\(label)/preserve-current")
+        check(Keyboard.replyTyping == nil, "\(label)/drop-old")
+    }
+}
+resetMarkerTest()
+let blocked = replySession()
+try! Keyboard().complete(blocked) { FakeDefaults.accessible = false }
+FakeDefaults.accessible = true
+check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "marker/lock-unavailable")
+resetMarkerTest()
+var hidden = replySession()
+hidden.historyID = nil
+let local = Keyboard()
+AIHistory.isEnabled = false
+try! local.complete(hidden) {}
+local.storeReplyTyping(park: true)
+local.dropStaleSessionOnAppear(document: nil)
+check(ids().isEmpty && SessionStore.load() == hidden && Keyboard.replyTyping?.belongs(to: hidden) == true,
+      "marker/no-history/park-reopen")
+hidden.append("synthetic non-reply")
+try! local.complete(hidden, isReply: false) {}
+check(ReplyTyping.load()?.left == true && ReplyTyping.load()?.changeCount == 12,
+      "marker/no-history/non-reply-keeps-copy-count")
+AIHistory.isEnabled = true
 let markerChecks = checks - previousChecks
 print("F04 marker \(markerChecks - failures + previousFailures)/\(markerChecks) passed")
 print("F04 \(checks - failures)/\(checks) passed")

@@ -168,6 +168,20 @@ run(cases + r'''
             check(newAuto ? "auto/reconsent" : "auto/to-panel", m,
                   !m.clipboardSensitive && board.reads == 1 && ClipboardHistory.saved == [board.value!])
         }
+        // SwiftUI may deliver the old view's onAppear while the keyboard
+        // is hidden. Its next-turn callback cannot inspect the new keyboard.
+        ClipboardHistory.autoSaveActive = false
+        let (m, board) = fresh()
+        m.hideKeyboard()
+        _ = m.clipboardColumnShown()
+        m.showKeyboard()
+        await nextTurn()
+        await board.finish()
+        check("panel/stale-show", m, board.reads == 0 && suppressed(m))
+        _ = m.clipboardColumnShown()
+        await nextTurn()
+        await board.finish()
+        check("panel/current-show", m, board.reads == 1 && ClipboardHistory.saved == [board.value!])
     }
     static func main() async {
         for auto in [true, false] {
