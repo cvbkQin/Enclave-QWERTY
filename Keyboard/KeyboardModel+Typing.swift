@@ -1101,8 +1101,15 @@ extension KeyboardModel {
             keyFeedback(for: .space)
             return true
         }
-        guard let row = KeyLayout.alternates(for: key, chinese: chineseMode, containerWidth: containerWidth) else { return false }
-        alternates = AlternatesPopup(key: key, row: shift == .off ? row : row.uppercased(), containerWidth: containerWidth)
+        // 双拼提示占据字母小字的位置时仍用原备选。这里只改浮条副本，不影响下滑。
+        // 中文引号在弹出时按下滑规则配对，松手直接输入高亮项，不再配对一次。
+        var popupKey = key
+        if case .letter = key.kind, let flick = key.flick {
+            popupKey.flick = keyCapContext.hintScheme == nil ? pairedQuote(flick) : nil
+        }
+        guard let row = KeyLayout.alternates(for: popupKey, chinese: chineseMode, containerWidth: containerWidth) else { return false }
+        alternates = AlternatesPopup(key: key, row: shift == .off ? row : row.uppercased(), containerWidth: containerWidth,
+                                     originX: popupKey.flick == nil ? nil : origin?.x)
         keyFeedback(for: .space)
         return true
     }

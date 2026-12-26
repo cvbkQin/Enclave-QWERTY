@@ -6,7 +6,7 @@ import Foundation
 /// 一边排到键区边上放不下，多出来的接到另一边后面继续往外排，默认那格不动。
 /// 这样手指不挪就是默认那格，一挪就从它旁边那格开始换，不会先跳一下。
 struct AlternatesRow: Equatable {
-    /// 默认那格：点一下就打的那个。
+    /// 默认那格：长按后不滑动、松手就打的那个。
     let main: String
     /// 默认那格左边的，从近到远。
     let left: [String]
@@ -18,6 +18,18 @@ struct AlternatesRow: Equatable {
         let options: [String]
         let selected: Int
         let minX: CGFloat
+
+        /// iPad 宽键上偏着按，浮条弹出时触点可能已经落在邻格。
+        /// 比起邻格中心，手指离原触点更近时仍选默认项。其余键按原来的格子边界选。
+        func index(atX x: CGFloat, cellWidth: CGFloat, originX: CGFloat? = nil) -> Int {
+            let raw = Int(((x - minX) / cellWidth).rounded(.down))
+            let index = min(max(raw, 0), options.count - 1)
+            if let originX, index != selected {
+                let center = minX + (CGFloat(index) + 0.5) * cellWidth
+                if abs(x - originX) < abs(x - center) { return selected }
+            }
+            return index
+        }
     }
 
     /// centerX：按键中心；containerWidth：键区宽（一排不出 0…containerWidth）。
@@ -45,14 +57,17 @@ struct AlternatesRow: Equatable {
         AlternatesRow(main: main.uppercased(), left: left.map { $0.uppercased() }, right: right.map { $0.uppercased() })
     }
 
-    /// 全键盘字母：声调 / 变音朝键盘中间排（离手指最近的是一声），数字朝外边排。
+    /// 全键盘字母：声调 / 变音朝键盘中间排，数字朝外边排。
+    /// iPad 四排有下滑小字时，小字居中，原字母排到外侧。首排数字已经是小字，不重复放。
     /// onLeftHalf：按键中心在键区左半边。
-    static func letter(_ letter: String, digit: String?, accents: [String], onLeftHalf: Bool) -> AlternatesRow? {
-        guard digit != nil || !accents.isEmpty else { return nil }
-        let digits = digit.map { [$0] } ?? []
+    static func letter(_ letter: String, digit: String?, accents: [String], onLeftHalf: Bool,
+                       flick: String? = nil) -> AlternatesRow? {
+        let main = flick ?? letter
+        let outer = (flick == nil ? digit : letter).map { [$0] } ?? []
+        guard !outer.isEmpty || !accents.isEmpty else { return nil }
         return onLeftHalf
-            ? AlternatesRow(main: letter, left: digits, right: accents)
-            : AlternatesRow(main: letter, left: accents, right: digits)
+            ? AlternatesRow(main: main, left: outer, right: accents)
+            : AlternatesRow(main: main, left: accents, right: outer)
     }
 
     /// 只用英文时底栏的逗号键：! ? ［,］ '。
