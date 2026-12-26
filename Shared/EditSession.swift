@@ -25,6 +25,8 @@ struct EditSession: Codable, Equatable {
     var searchedVersions: [String: String]?
     /// 历史记录（AIHistory）里这一轮的编号和开始时间。新开一轮时生成；旧数据里没有，就不进历史。
     var historyID: String? = UUID().uuidString
+    /// 在发起请求前固定。第一次清空前为 nil，兼容还没有这个字段的旧会话。
+    let historyGeneration: String?
     var startedAt: Date? = Date()
     /// 每一版用的风格和服务商（版本序号 → ），历史页显示。旧数据里没有。
     var versionInfo: [String: VersionInfo]?
@@ -35,6 +37,13 @@ struct EditSession: Codable, Equatable {
     /// 用卡上的复制图标复制过的版本序号（0.99 复审 #276 U6）：自己粘贴发出去也算用过，之后识意、润色不再接着改它。
     /// 不进历史（历史只标替换、插入）。旧数据里没有。
     var copiedVersions: [String]?
+
+    init(mode: Mode, original: String) {
+        self.mode = mode
+        self.original = original
+        // 只在新建时取，解码旧会话不会给它现在的代号，也不会在锁内再次取锁。
+        historyGeneration = SessionStore.generation()
+    }
 
     struct VersionInfo: Codable, Equatable {
         var style: String?
@@ -251,21 +260,75 @@ struct EditSession: Codable, Equatable {
 
 enum SessionStore {
     private static let key = "session.v1"
+    private static let generationKey = "history.generation"
+    private static let deletedKey = "history.deletedIDs"
 
-    static func load() -> EditSession? {
+    /// 每次清空都换一个代号，连第一版尚未返回、还没有落盘的会话也会失效。
+    /// 取不到锁时给一个不会匹配存储的代号，禁止这次结果以后补写。
+    static func generation() -> String? {
+        SharedPrivacyLock.history.withLock(or: UUID().uuidString) {
+            SharedStorage.defaults.object(forKey: generationKey) as? String
+        }
+    }
+
+    static func isValid(_ session: EditSession) -> Bool {
+        SharedPrivacyLock.history.withLock(or: false) { isValidLocked(session) }
+    }
+
+    /// 以下 Locked 方法与 AIHistory 共用一把跨进程锁，不重复加锁。
+    static func isValidLocked(_ session: EditSession) -> Bool {
+        let defaults = SharedStorage.defaults
+        guard session.historyGeneration == (defaults.object(forKey: generationKey) as? String) else { return false }
+        guard let id = session.historyID else { return true }
+        return (defaults.object(forKey: deletedKey) as? [String])?.contains(id) != true
+    }
+
+    /// 单删只记被删的编号，不留原文，不影响其他会话。整批清空后旧编号已全部失效，无需再留。
+    static func revokeLocked(id: String? = nil) {
+        let defaults = SharedStorage.defaults
+        if let id {
+            var deleted = defaults.object(forKey: deletedKey) as? [String] ?? []
+            if !deleted.contains(id) {
+                deleted.append(id)
+                defaults.set(deleted, forKey: deletedKey)
+            }
+            guard storedLocked()?.historyID == id else { return }
+        } else {
+            defaults.set(UUID().uuidString, forKey: generationKey)
+            defaults.removeObject(forKey: deletedKey)
+        }
+        removeLocked()
+    }
+
+    private static func removeLocked() {
+        SharedStorage.defaults.removeObject(forKey: key)
+        ReplyTyping.save(nil)
+    }
+
+    private static func storedLocked() -> EditSession? {
         guard let data = SharedStorage.defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(EditSession.self, from: data)
     }
 
-    /// 存一份正在用的会话；同时把这一轮更新进历史记录（关着记录时不写）。
-    /// nil：会话没了（键盘丢掉会话、清除 AI 历史）：帮回后打的字的记号一起删（0.99 复审 #279 Y1）。
-    static func save(_ session: EditSession?) {
-        if let session, let data = try? JSONEncoder().encode(session) {
+    static func load() -> EditSession? {
+        SharedPrivacyLock.history.withLock(or: nil) {
+            guard let session = storedLocked(), isValidLocked(session) else { return nil }
+            return session
+        }
+    }
+
+    /// 键盘结束会话传 nil，只丢当前这一轮，不清空历史。失效的旧副本也不能覆盖后来新建的会话。
+    @discardableResult
+    static func save(_ session: EditSession?) -> Bool {
+        SharedPrivacyLock.history.withLock(or: false) {
+            guard let session else {
+                removeLocked()
+                return true
+            }
+            guard isValidLocked(session), let data = try? JSONEncoder().encode(session) else { return false }
             SharedStorage.defaults.set(data, forKey: key)
             AIHistory.record(session)
-        } else {
-            SharedStorage.defaults.removeObject(forKey: key)
-            ReplyTyping.save(nil)
+            return true
         }
     }
 }

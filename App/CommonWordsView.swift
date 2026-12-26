@@ -38,10 +38,16 @@ final class CommonWordsModel: ObservableObject {
     }
     @Published private(set) var lexicon = CommonWordStore.lexicon
     @Published var usesTextReplacement = CommonWordStore.usesTextReplacement {
-        didSet { CommonWordStore.usesTextReplacement = usesTextReplacement }
+        didSet {
+            CommonWordStore.usesTextReplacement = usesTextReplacement
+            lexicon = CommonWordStore.lexicon
+        }
     }
     @Published var usesContacts = CommonWordStore.usesContacts {
-        didSet { CommonWordStore.usesContacts = usesContacts }
+        didSet {
+            CommonWordStore.usesContacts = usesContacts
+            lexicon = CommonWordStore.lexicon
+        }
     }
 
     /// 只列出打开了开关的系统来源。

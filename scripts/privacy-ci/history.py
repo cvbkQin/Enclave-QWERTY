@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""T143 F04: run the real history/session stores and keyboard save paths on fake files."""
+
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def between(source, start, end):
+    first = source.index(start)
+    return source[first:source.index(end, first + len(start))]
+
+
+def method(source, name):
+    return between(source, "func " + name + "(", "\n    }") + "\n    }"
+
+
+def production():
+    view = read("App/HistoryView.swift")
+    # Inject a competing deletion exactly after the merge has its local snapshot.
+    merge = read("App/Backup/BackupMerge.swift")
+    merge_step = between(read("App/Backup/Backup.swift"), "        // 7. AI 历史。", "            report.rows.append")
+    merge_logic = between(merge, "    struct HistoryResult:", "    /// 设置里属于")
+    merge_logic = merge_logic.replace("guard mode == .merge", "onMerge?()\n        guard mode == .merge")
+    privacy = read("App/Legal/LegalViews.swift")
+    keyboard = read("Keyboard/KeyboardModel.swift")
+    history = read("Shared/AIHistory.swift")
+    # The only filesystem substitution is the app group container. No entitlements,
+    # defaults suite, pasteboard or client are used even when run on a developer Mac.
+    container = "FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)"
+    if container not in history:
+        raise ValueError("update the test's App Group substitution")
+    lock = ROOT / "Shared/SharedPrivacyLock.swift"
+    if lock.exists():
+        history += "\n" + lock.read_text(encoding="utf-8")
+    history = history.replace(container, "SharedStorage.container(id)")
+    buttons = re.findall(r"role: \.destructive\) \{ (store\.clear\(\)) \}", view)
+    if len(buttons) != 2 or "store.delete(entry.id)" not in view:
+        raise ValueError("expected history list, settings and delete actions")
+    privacy_clear = between(privacy, "case .history:\n", "case .learning:")
+    model = "\n".join(method(keyboard, name) for name in (
+        "showVersion", "finishCardEdit", "markSessionUsed"))
+    # Stop just before writing to the real pasteboard. The save has already run.
+    copy = between(keyboard, "func copy() {", "UIPasteboard.general.string = text")
+    if "SessionStore.save(" not in copy:
+        raise ValueError("check the copy save path")
+    restore = between(keyboard, "func dropStaleSessionOnAppear(", "session = SessionStore.load()")
+    if not restore:
+        raise ValueError("check the reappearance path")
+    return "\n".join([
+        between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
+        read("Shared/EditSession.swift"), history,
+        "var onMerge: (() -> Void)?",
+        "enum BackupMerge {", between(merge, "    enum Mode:", "\n"), merge_logic, "}",
+        "func restore(_ history: [AIHistoryEntry]?, _ mode: BackupMerge.Mode) {", merge_step, "_ = added" if "let added =" in merge_step else "", "} }",
+        "final class HistoryStore { static let shared = HistoryStore()",
+        "var entries: [AIHistoryEntry] = []; var loadRevision = 0",
+        method(view, "delete"), method(view, "clear"), "}",
+        "func remove(_ route: String, _ id: String) { let store = HistoryStore.shared",
+        "store.entries = AIHistory.load(); let entry = store.entries.first { $0.id == id }!",
+        'switch route { case "list": ' + buttons[0],
+        'case "settings": ' + buttons[1],
+        'case "privacy": ' + privacy_clear.split("case .history:")[1],
+        'case "delete": store.delete(entry.id)',
+        'default: fatalError("route") } }',
+        KEYBOARD, model, copy, "_ = text }",
+        "func reopen() { session = SessionStore.load() }",
+        "func replace() { markSessionUsed(.replaced) }", "}",
+    ])
+
+
+FIXTURES = r"""
+import Foundation
+let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+struct FakeDefaults {
+    @discardableResult func synchronize() -> Bool { true }
+    private func url(_ key: String) -> URL { fixture.appendingPathComponent(key) }
+    func object(forKey key: String) -> Any? {
+        guard let data = try? Data(contentsOf: url(key)) else { return nil }
+        return try! PropertyListSerialization.propertyList(from: data, format: nil)
+    }
+    func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
+    func set(_ value: Any, forKey key: String) {
+        let data = try! PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0)
+        try! data.write(to: url(key), options: .atomic)
+    }
+    func removeObject(forKey key: String) { try? FileManager.default.removeItem(at: url(key)) }
+}
+enum SharedStorage {
+    static let defaults = FakeDefaults()
+    static let appGroupID: String? = "invalid.fixture"
+    static let isShared = true
+    static func container(_ id: String) -> URL? { fixture }
+}
+func L(_ zh: String, _ en: String, _ ja: String) -> String { en }
+struct ReplyTyping { static func save(_ value: ReplyTyping?) {} }
+"""
+
+KEYBOARD = r"""
+final class Keyboard {
+    enum Target { case card, host }
+    enum ResultUse { case replaced, inserted }
+    enum Coach { case versions }
+    var session: EditSession?
+    var target = Target.host, restingTarget = Target.host
+    var resultStale = false
+    var cardSelection: Int?, cardMenu: Int?, resultUse: ResultUse?
+    var resultUses: Set<ResultUse> = []
+    var stoppedAnswer: String?
+    var hasResult: Bool { session?.current != nil }
+    var cardDraft = "synthetic edit"
+    func coachTapped(_ step: Coach) {}
+    func finishComposition() {}
+    func markAskUsed() {}
+"""
+
+CASES = r"""
+// Stall only the keyboard's private queue so the App can delete while a real
+// AIHistory.record is queued. The production lock and queue remain unchanged.
+extension AIHistory {
+    static func pauseWrites() -> DispatchSemaphore {
+        let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+        queue.async {
+            entered.signal()
+            precondition(resume.wait(timeout: .now() + 10) == .success)
+        }
+        precondition(entered.wait(timeout: .now() + 10) == .success)
+        return resume
+    }
+}
+let staleFile = fixture.appendingPathComponent("stale-fixture.json")
+if CommandLine.arguments.count > 2 {
+    if CommandLine.arguments[2] == "restart" {
+        let old = try! JSONDecoder().decode(EditSession.self, from: Data(contentsOf: staleFile))
+        SessionStore.save(old)
+        AIHistory.record(old)
+        _ = AIHistory.load()
+    } else {
+        remove(CommandLine.arguments[2], CommandLine.arguments[3])
+    }
+    exit(0)
+}
+var failures = 0, checks = 0
+func check(_ ok: Bool, _ label: String) {
+    checks += 1
+    if !ok { print("FAIL F04 \(label)"); failures += 1 }
+}
+func save(_ label: String) -> EditSession {
+    var seed = EditSession(mode: .polish, original: label)
+    seed.append("synthetic v1")
+    seed.append("synthetic v2")
+    SessionStore.save(seed)
+    precondition(AIHistory.load().contains { $0.id == seed.historyID })
+    return seed
+}
+func app(_ route: String, _ session: EditSession) {
+    // Meanwhile, keep the keyboard process alive with its original in-memory session.
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+    task.arguments = [fixture.path, route, session.historyID!]
+    try! task.run()
+    task.waitUntilExit()
+    precondition(task.terminationStatus == 0)
+}
+func ids() -> Set<String> { Set(AIHistory.load().map(\.id)) }
+// A pre-upgrade session may have neither an ID nor a clear generation.
+let legacy = try! JSONDecoder().decode(EditSession.self, from: Data(#"{"mode":"write","original":"fixture","versions":["v1"],"currentIndex":0,"conversation":[]}"#.utf8))
+SessionStore.save(legacy)
+check(ids().isEmpty && SessionStore.load() == legacy, "legacy/before-first-clear")
+AIHistory.clear()
+SessionStore.save(legacy)
+check(ids().isEmpty && SessionStore.load() == nil, "legacy/after-clear")
+for route in ["list", "settings", "privacy", "delete"] {
+    for action in ["reopen", "version", "edit", "copy", "replace", "late", "record"] {
+        AIHistory.clear()
+        let other = save("other")
+        let old = save("old")
+        let model = Keyboard()
+        model.session = old
+        app(route, old)
+        let expected: Set<String> = route == "delete" ? [other.historyID!] : []
+        let name = "\(route)/\(action)"
+        precondition(ids() == expected)
+        switch action {
+        case "reopen": model.reopen()
+        case "version": model.showVersion(offset: -1)
+        case "edit": model.target = .card; model.finishCardEdit()
+        case "copy": model.copy()
+        case "replace": model.replace()
+        case "late":
+            var updated = old
+            updated.append("synthetic late result")
+            SessionStore.save(updated)
+        case "record": AIHistory.record(old)
+        default: fatalError()
+        }
+        let absent = ids() == expected
+        let forgotten = SessionStore.load() == nil
+        check(absent && forgotten && (action != "reopen" || model.session == nil),
+              "\(name) historyAbsent=\(absent) storedSessionAbsent=\(forgotten)")
+    }
+    AIHistory.clear()
+    var queued = save("queued")
+    queued.append("queued update")
+    let resume = AIHistory.pauseWrites()
+    SessionStore.save(queued)
+    app(route, queued)
+    resume.signal()
+    check(ids().isEmpty && SessionStore.load() == nil, "\(route)/queued")
+    try! JSONEncoder().encode(queued).write(to: staleFile)
+    app("restart", queued)
+    check(ids().isEmpty && SessionStore.load() == nil, "\(route)/restart")
+    AIHistory.clear()
+    let old = save("previous")
+    var pending = EditSession(mode: .write, original: "synthetic first request")
+    app(route, old)
+    pending.append("synthetic delayed result")
+    SessionStore.save(pending)
+    let expected: Set<String> = route == "delete" ? [pending.historyID!] : []
+    check(ids() == expected && SessionStore.load()?.historyID == expected.first, "\(route)/firstInFlight")
+    let fresh = save("fresh")
+    SessionStore.save(old)
+    check(ids() == expected.union([fresh.historyID!]) && SessionStore.load() == fresh, "\(route)/fresh-survives-stale")
+}
+AIHistory.clear()
+let old = save("unrelated")
+let current = save("current")
+app("delete", old)
+check(ids() == [current.historyID!] && SessionStore.load() == current, "delete/unrelated")
+var fixtureSession = EditSession(mode: .write, original: "backup-only")
+fixtureSession.append("fictional result")
+let backupOnly = AIHistoryEntry(session: fixtureSession)!
+for route in ["list", "delete"] {
+    AIHistory.clear()
+    let local = save("local-only")
+    let done = DispatchGroup()
+    onMerge = {
+        // If the restore is serialized, deletion waits for the commit. Otherwise it
+        // completes before the old merge writes back. In either order it must stick.
+        done.enter()
+        DispatchQueue.global().async {
+            if route == "list" { AIHistory.clear() } else { AIHistory.delete(local.historyID!) }
+            done.leave()
+        }
+        _ = done.wait(timeout: .now() + 0.5)
+    }
+    restore([backupOnly], .merge)
+    precondition(done.wait(timeout: .now() + 5) == .success)
+    onMerge = nil
+    check(!ids().contains(local.historyID!), "restore/\(route)/local-only")
+    if route == "delete" { check(ids() == [backupOnly.id], "restore/keep-independent") }
+    restore([backupOnly], .replace)
+    check(ids() == [backupOnly.id], "restore/\(route)/explicit")
+}
+AIHistory.clear()
+let ongoing = save("disabled-current")
+AIHistory.isEnabled = false
+var edited = ongoing
+edited.append("synthetic history disabled")
+SessionStore.save(edited)
+check(AIHistory.load().first?.versions.count == 2 && SessionStore.load() == edited, "disabled/session-kept")
+print("F04 \(checks - failures)/\(checks) passed")
+exit(failures == 0 ? 0 : 1)
+"""
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="t143-history-") as directory:
+        root = Path(directory)
+        source = root / "main.swift"
+        binary = root / "history-test"
+        source.write_text(FIXTURES + production() + CASES, encoding="utf-8")
+        subprocess.run(["swiftc", "-module-cache-path", root / "modules", source, "-o", binary],
+                       check=True)
+        return subprocess.run([binary, root], timeout=60).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

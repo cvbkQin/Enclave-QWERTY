@@ -17,6 +17,14 @@ jobs:
           latest=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
           sudo xcode-select -s "$latest"
           xcodebuild -version
+      - name: Privacy and authorization regressions (isolated fixtures)
+        run: |
+          python3 -B scripts/privacy-ci/retry.py
+          python3 -B scripts/privacy-ci/followup.py
+          python3 -B scripts/privacy-ci/clipboard.py
+          python3 -B scripts/privacy-ci/capture.py
+          python3 -B scripts/privacy-ci/common_words.py
+          python3 -B scripts/privacy-ci/history.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Cache Rime engine and dictionary

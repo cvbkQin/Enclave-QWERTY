@@ -113,7 +113,6 @@ struct PrivacyView: View {
                 switch target {
                 case .history:
                     // 历史页的记录和键盘里正在用的这一轮一起清。
-                    SessionStore.save(nil)
                     HistoryStore.shared.clear()
                 case .learning: RimeStore.clearLearning()
                 case .stats: UsageStats.clearStats()
