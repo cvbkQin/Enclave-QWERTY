@@ -8,7 +8,7 @@ import subprocess as sp
 import tempfile
 from pathlib import Path
 
-from fixtures import (BASE, HERE, PACKS, ROOT, SUGGEST, EMOJI, cases,
+from fixtures import (BASE, HERE, PACKS, ROOT, SUGGEST, EMOJI, DIGITS, cases,
                       check, emoji_cases, git, prepare, sha, table, verify)
 
 VENDOR = ROOT / "Vendor"
@@ -214,7 +214,36 @@ def emoji(run, reference, candidate, fixed):
     hit = sum(new[f"target-{i}"][1:3] == [word, icon] for i, (_, word, icon) in enumerate(wanted))
     check(not changed and hit >= 114, f"T132 emoji {hit}/144, changed IDs: {changed}")
     print(f"T132 {hit}/144, 617 sources and slots verified")
-    return hit
+    # 仅对实际未直接命中的目标逐步选音。用目标编号核对拼写与原数字串。
+    readings = table("emoji-readings", 30)
+    missing = {str(i) for i, (_, word, icon) in enumerate(wanted)
+               if new[f"target-{i}"][1:3] != [word, icon]}
+    check({i for i, _ in readings} == missing, "unexpected T132 direct misses")
+    for i, py in readings:
+        check(py.translate(DIGITS) == wanted[int(i)][0], f"wrong reading {i}")
+    result = run(candidate, "handPicked", [(i, "", py) for i, py in readings])
+    before, after = [{i for i, pairs in result[phase].items() if wanted[int(i)][1:3] in pairs}
+                     for phase in ("before", "after")]
+    check(before <= after and hit + len(before) >= 135 and hit + len(after) >= 138,
+          f"manual reach: {hit + len(before)} -> {hit + len(after)}, lost {sorted(before - after)}")
+    check({"yu", "hou", "ya"} <= {py for i, py in readings if i in after - before},
+          "missing new T132 hits")
+    additions = result["additions"]
+    check(result["syllables"] == 412 and len(additions) >= 16, "incomplete manual syllable coverage")
+    print(f"T132 manual {hit + len(before)} -> {hit + len(after)}/144, "
+          f"{len(additions)} additions in {result['syllables']} syllables, emoji replay unchanged")
+    return hit, additions, dict(before=hit + len(before), after=hit + len(after),
+                                syllables=result["syllables"], additions=len(additions))
+
+
+def hand_picked_learning(run, exe, additions):
+    trials = [(str(slot), "", syllable) for syllable, slot in sorted(additions.items())]
+    for action in ("Source", "Next", "Delete"):
+        control, changed = [run(exe, prefix + action, trials) for prefix in ("withoutIcon", "withIcon")]
+        check(len(control) == 3 * len(trials) + 1 and changed == control,
+              f"T132 {action}: word selection or learning changed")
+    print("T132 source, next word, delete and replay matched controls:", len(trials))
+    return len(trials)
 
 
 def learn(run, exe, model):
@@ -265,8 +294,10 @@ def run_suite(tmp, group, rows):
                     if layout == "t9":
                         rows.append(compare(run, reference, candidate, contrast, model,
                                             [CONTRAST[enabled][state]] * 3, label + " contrast"))
-                        rows[-1]["emoji"] = emoji(run, reference, candidate, fixed)
+                        hit, additions, selected = emoji(run, reference, candidate, fixed)
+                        rows[-1].update(emoji=hit, selected=selected)
                         if enabled:
+                            selected["learning_pairs"] = hand_picked_learning(run, candidate, additions)
                             actions = run(candidate, "interactions", [])
                             check(len(actions) >= 20, "incomplete selection test")
                             rows[-1]["actions"] = len(actions)

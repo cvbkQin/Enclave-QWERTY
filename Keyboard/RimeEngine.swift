@@ -14,6 +14,9 @@ final class RimeEngine: InputEngine {
     var offersEmoji: Bool { remainder == nil && selections.isEmpty }
     var usesNineKey: Bool { schema == RimeStore.nineKeySchemaID }
 
+    /// 仅记当前组字中主动选定的完整单音。补打数字期间不生效，退回原样才恢复。
+    private(set) var chosenSyllable: String?
+
     /// 只读当前方案最终菜单的输入范围。纠错词来自另一个会话，不能拿它的位置查原菜单。
     func canAttachEmoji(at index: Int, raw: String) -> Bool {
         guard session != 0, offersEmoji, candidates.indices.contains(index), index != correction?.index,
@@ -328,7 +331,14 @@ final class RimeEngine: InputEngine {
         return takeString(enclave_rime_get_input(session)) ?? ""
     }
 
+    func choosePinyin(_ raw: String, keeping kept: [InputSelection]) {
+        let full = usesNineKey && kept.isEmpty && offersEmoji && EmojiCandidate.isFullChoice(raw, replacing: rawInput)
+        replaceInput(raw, keeping: kept)
+        if full, rawInput == raw { chosenSyllable = raw }
+    }
+
     func replaceInput(_ raw: String, keeping kept: [InputSelection]) {
+        chosenSyllable = nil
         guard session != 0 else { return }
         remainder = nil
         enclave_rime_clear(session)
@@ -350,6 +360,7 @@ final class RimeEngine: InputEngine {
     /// 扩展被挂起时还锁着共享容器里的文件，系统会直接杀掉（0xDEAD10CC），下次在别的 App 里弹出时可能等不到我们、换成系统键盘。
     /// 会话一关，librime 里最后一个引用放掉，用户词库随之关闭、解锁；下次弹出时 prepare 再建会话。
     func closeSession() {
+        chosenSyllable = nil
         declinedContext = nil
         if session != 0 {
             enclave_rime_destroy_session(session)
@@ -367,6 +378,7 @@ final class RimeEngine: InputEngine {
     }
 
     func reset() {
+        chosenSyllable = nil
         if session != 0 { enclave_rime_clear(session) }
         composition = ""
         candidates = []
@@ -382,6 +394,9 @@ final class RimeEngine: InputEngine {
         composition = takeString(enclave_rime_get_preedit(session)) ?? ""
         candidates = composition.isEmpty ? [] : fetchCandidates(from: 0, limit: Self.firstPage)
         selections = composition.isEmpty ? [] : readSelections()
+        if let chosenSyllable, composition.isEmpty || !selections.isEmpty || !rawInput.hasPrefix(chosenSyllable) {
+            self.chosenSyllable = nil
+        }
         correction = nil
         if let remainder { candidates.insert(remainder, at: 0) } else {
             applyCorrection()

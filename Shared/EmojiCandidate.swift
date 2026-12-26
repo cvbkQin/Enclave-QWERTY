@@ -2,15 +2,31 @@ import Foundation
 
 /// T132：只给完整的文字候选加一枚表情，返回原文字的下标。范围由引擎确认，纯逻辑不试选。
 enum EmojiCandidate {
-    static func match(in words: [String], nineKey: Bool, lookup: (String) -> String?,
-                      complete: (Int) -> Bool) -> (source: Int, emoji: String)? {
-        var single: (source: Int, emoji: String)?
-        // 九宫格第四名后的图标通常还在首屏。全拼、双拼维持前三。
-        for index in words.prefix(nineKey ? 4 : 3).indices {
+    struct Match {
+        let source: Int
+        let emoji: String
+        let learnsWord: Bool
+    }
+
+    /// 只从选音动作调用。须恰好把整串九宫格数字换成一个完整音节，不能靠拼写里有字母推断。
+    static func isFullChoice(_ syllable: String, replacing raw: String) -> Bool {
+        syllables.contains(syllable) && raw.utf8.elementsEqual(syllable.utf8) { $0 == digits[$1] }
+    }
+
+    static func match(in words: [String], nineKey: Bool, choseSyllable: Bool = false,
+                      lookup: (String) -> String?, complete: (Int) -> Bool) -> Match? {
+        let limit = nineKey ? 4 : 3
+        let extend = nineKey && choseSyllable
+        var single: Match?
+        // 前四项照旧按完整词优先。已有单字命中时也不让后两项抢占图标。
+        for index in words.prefix(extend ? 6 : limit).indices {
+            let extra = index >= limit
+            if extra, let single { return single }
             let word = words[index]
             guard let emoji = lookup(word), !words.contains(emoji), complete(index) else { continue }
-            if word.count > 1 { return (index, emoji) }
-            if single == nil { single = (index, emoji) }
+            let match = Match(source: index, emoji: emoji, learnsWord: !extra)
+            if extra || word.count > 1 { return match }
+            if single == nil { single = match }
         }
         return single
     }
