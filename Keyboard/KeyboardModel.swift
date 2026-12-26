@@ -687,7 +687,8 @@ final class KeyboardModel: ObservableObject {
                                             shortcut: hanzi ? "" : entry.input, source: source))
                 }
                 let snapshot = CommonWordStore.commitLexicon(words, requested: allowed)
-                let active = CommonWordStore.load() + snapshot
+                // 快照可能同时保留另一进程新获准的来源，当前请求不能把它带进稍后的旧回调。
+                let active = CommonWordStore.load() + snapshot.filter { allowed.includes($0.source) }
                 DispatchQueue.main.async { [weak self] in
                     // 主队列等待期间来源又变了，改用现在的快照。
                     guard let self else { return }
@@ -835,6 +836,17 @@ final class KeyboardModel: ObservableObject {
         return SessionStore.isValid(pending)
     }
 
+    private var consentRunToken: Int?
+
+    /// 在实际要发出第一条请求时才计次，排队期间撤权、取消或拒绝强制联网不消耗额度。
+    private func takeInitialQuota(_ kind: BuiltinAPI.Kind, key: String?) throws {
+        guard BuiltinAPI.take(kind, key: key) else {
+            errorMessage = BuiltinAPI.limitMessage(kind)
+            if quickStatus == .running { endQuickMode(.failed) }
+            throw CancellationError()
+        }
+    }
+
     /// 能不能现在发给模型；不能时弹出对应的提示卡，返回 false。
     func passGate(purpose: GatePurpose = .polish, keys: KeyUse = .polish, then action: @escaping () -> Void) -> Bool {
         if !hasFullAccess && !debugUnblocked {
@@ -860,6 +872,7 @@ final class KeyboardModel: ObservableObject {
         guard settings.isConfigured, let endpoint = ConsentStore.endpoint(of: settings.baseURL),
               !ConsentStore.isConsented(endpoint) else { return true }
         gate = .consent(endpoint: endpoint, previous: ConsentStore.consented?.endpoint, purpose: purpose)
+        consentRunToken = runToken
         afterConsent = action
         return false
     }
@@ -875,6 +888,7 @@ final class KeyboardModel: ObservableObject {
     func passAnswerConsent(then action: @escaping () -> Void) -> Bool {
         guard answerConsentNeeded, let endpoint = ConsentStore.endpoint(of: settings.forAnswers.baseURL) else { return true }
         gate = .consent(endpoint: endpoint, previous: nil, purpose: .answer)
+        consentRunToken = runToken
         afterConsent = action
         return false
     }
@@ -882,10 +896,12 @@ final class KeyboardModel: ObservableObject {
     /// 确认卡上的「同意并润色」：记下这个地址，接着做刚才那一步。卡上写了联网那一行时，联网问答也算同意了。
     func acceptConsent() {
         guard case .consent(let endpoint, _, let purpose) = gate else { return }
+        guard consentRunToken == runToken else { return dismissGate() }
         refreshRequestSettings()
         let address = purpose == .answer ? settings.forAnswers.baseURL : settings.baseURL
         // 确认卡可能跨过撤权或配置变更。只给卡上仍在使用的地址授权，后续操作会重走检查。
-        if hasFullAccess, PrivacyConsent.isAgreed, ConsentStore.endpoint(of: address) == endpoint {
+        if hasFullAccess, PrivacyConsent.isAgreed, purpose != .answer || settings.usesAnswerEndpoint,
+           ConsentStore.endpoint(of: address) == endpoint {
             let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
             ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired))
         }
@@ -1175,6 +1191,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     func dismissGate() {
+        consentRunToken = nil
         afterConsent = nil
         // 看完提示卡回来，小手指引导的 10 秒重新算。
         if coach != nil { coachTouched = true }
@@ -1274,6 +1291,11 @@ final class KeyboardModel: ObservableObject {
         }
         // 手动改写和指定在润色接口作答的帮回不转交问答。自动识意可能用到两路。
         let canAnswer = ask != nil && ask?.forced != .rewrite && ask?.answerOnPolish != true
+        // 单独设置的问答被删除后，forAnswers 会回落主接口。此时不能把旧问答改投润色。
+        if canAnswer && settings.separateAnswer && !settings.usesAnswerEndpoint {
+            gate = .noKey
+            return
+        }
         let keys: KeyUse = canAnswer ? (ask?.forced == .answer ? .answer : .either) : .polish
         guard passGate(keys: keys, then: resume),
               !canAnswer || passAnswerConsent(then: resume) else { return }
@@ -1296,11 +1318,6 @@ final class KeyboardModel: ObservableObject {
         // 内测版用自带的 Key：润色每天 100 次、问答 50 次，到了就不调。
         let firstKind: BuiltinAPI.Kind = ask?.forced == .answer ? .answer : .polish
         let firstKey = firstKind == .answer ? answerKey : polishKey
-        guard BuiltinAPI.take(firstKind, key: firstKey) else {
-            errorMessage = BuiltinAPI.limitMessage(firstKind)
-            if quickStatus == .running { endQuickMode(.failed) }
-            return
-        }
         let handOffKey = answerKey
         isRunning = true
         clearFailure()
@@ -1348,6 +1365,7 @@ final class KeyboardModel: ObservableObject {
             var maySearch = ask?.search != nil
             // 点了「使用联网查询」：第一轮不问模型，直接去搜。
             var forceNow = ask?.forceSearch == true && ask?.search != nil
+            var initialChargePending = true
             var searchedBy: String?
             // 历史时间线：联网搜索开始的时间、是不是自动联网（没在键盘上问）。
             var searchAt: Date?
@@ -1360,9 +1378,13 @@ final class KeyboardModel: ObservableObject {
                 while true {
                     try Task.checkCancellation()
                     // 同一循环也负责改用问答、转帮回、联网后再问和拒绝联网后的直接回答。
-                    guard self?.mayContinueRequest(runSettings, pending: pending,
-                                                   keys: answerLocked ? .answer : .polish) == true else {
+                    let requiredKeys: KeyUse = initialChargePending ? keys : (answerLocked ? .answer : .polish)
+                    guard self?.mayContinueRequest(runSettings, pending: pending, keys: requiredKeys) == true else {
                         throw CancellationError()
+                    }
+                    if initialChargePending && !forceNow {
+                        try self?.takeInitialQuota(firstKind, key: firstKey)
+                        initialChargePending = false
                     }
                     raw = ""
                     var wantsSearch = false
@@ -1481,6 +1503,11 @@ final class KeyboardModel: ObservableObject {
                     guard self.mayContinueRequest(runSettings, pending: pending, keys: .answer, search: provider) else {
                         throw CancellationError()
                     }
+                    try Task.checkCancellation()
+                    if initialChargePending {
+                        try self.takeInitialQuota(firstKind, key: firstKey)
+                        initialChargePending = false
+                    }
                     searchedBy = provider.name
                     searchAt = Date()
                     searchAuto = auto
@@ -1581,7 +1608,7 @@ final class KeyboardModel: ObservableObject {
                 // 不清掉随后开始的新请求。授权失效时不保留中间文字或等待中的快速替换。
                 if let self, self.runToken == token, !Task.isCancelled {
                     self.quickSource = nil
-                    self.clearQuickStatus()
+                    if self.quickStatus == .running { self.clearQuickStatus() }
                     self.streamingText = ""
                     if !SessionStore.isValid(pending) {
                         self.lastRun = nil

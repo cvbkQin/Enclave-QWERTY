@@ -24,6 +24,11 @@ def method(source, name):
 
 def production():
     view = read("App/HistoryView.swift")
+    # Inject a competing deletion exactly after the merge has its local snapshot.
+    merge = read("App/Backup/BackupMerge.swift")
+    merge_step = between(read("App/Backup/Backup.swift"), "        // 7. AI 历史。", "            report.rows.append")
+    merge_logic = between(merge, "    struct HistoryResult:", "    /// 设置里属于")
+    merge_logic = merge_logic.replace("guard mode == .merge", "onMerge?()\n        guard mode == .merge")
     privacy = read("App/Legal/LegalViews.swift")
     keyboard = read("Keyboard/KeyboardModel.swift")
     history = read("Shared/AIHistory.swift")
@@ -52,6 +57,9 @@ def production():
     return "\n".join([
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
         read("Shared/EditSession.swift"), history,
+        "var onMerge: (() -> Void)?",
+        "enum BackupMerge {", between(merge, "    enum Mode:", "\n"), merge_logic, "}",
+        "func restore(_ history: [AIHistoryEntry]?, _ mode: BackupMerge.Mode) {", merge_step, "_ = added" if "let added =" in merge_step else "", "} }",
         "final class HistoryStore { static let shared = HistoryStore()",
         "var entries: [AIHistoryEntry] = []; var loadRevision = 0",
         method(view, "delete"), method(view, "clear"), "}",
@@ -226,8 +234,35 @@ let old = save("unrelated")
 let current = save("current")
 app("delete", old)
 check(ids() == [current.historyID!] && SessionStore.load() == current, "delete/unrelated")
+var fixtureSession = EditSession(mode: .write, original: "backup-only")
+fixtureSession.append("fictional result")
+let backupOnly = AIHistoryEntry(session: fixtureSession)!
+for route in ["list", "delete"] {
+    AIHistory.clear()
+    let local = save("local-only")
+    let done = DispatchGroup()
+    onMerge = {
+        // If the restore is serialized, deletion waits for the commit. Otherwise it
+        // completes before the old merge writes back. In either order it must stick.
+        done.enter()
+        DispatchQueue.global().async {
+            if route == "list" { AIHistory.clear() } else { AIHistory.delete(local.historyID!) }
+            done.leave()
+        }
+        _ = done.wait(timeout: .now() + 0.5)
+    }
+    restore([backupOnly], .merge)
+    precondition(done.wait(timeout: .now() + 5) == .success)
+    onMerge = nil
+    check(!ids().contains(local.historyID!), "restore/\(route)/local-only")
+    if route == "delete" { check(ids() == [backupOnly.id], "restore/keep-independent") }
+    restore([backupOnly], .replace)
+    check(ids() == [backupOnly.id], "restore/\(route)/explicit")
+}
+AIHistory.clear()
+let ongoing = save("disabled-current")
 AIHistory.isEnabled = false
-var edited = current
+var edited = ongoing
 edited.append("synthetic history disabled")
 SessionStore.save(edited)
 check(AIHistory.load().first?.versions.count == 2 && SessionStore.load() == edited, "disabled/session-kept")

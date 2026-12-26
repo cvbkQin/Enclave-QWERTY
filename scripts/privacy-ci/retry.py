@@ -85,6 +85,7 @@ final class Model {
     var gate: AIGate?, afterConsent: (() -> Void)?, coach: Int?, coachTouched = false
     var errorMessage: String? = "error", partialResult: String?, runOrigin: RunOrigin?
     var isRunning = false, runToken = 42
+    var beforeDispatch: (() -> Void)?
     enum Status { case running, failed }
     var quickStatus: Status?
     func endQuickMode(_ status: Status) {}
@@ -105,6 +106,15 @@ final class Model {
 ]) + r"""
         isRunning = true
         runToken += 1
+        beforeDispatch?()
+        do {
+            try { [weak self] in
+                let forceNow = false, answerLocked = ask?.forced == .answer
+                var initialChargePending = true
+""" + (section("                while true {", "                    raw =").split("while true {", 1)[1]
+       if "mayContinueRequest(" in model else "") + r"""
+            }()
+        } catch { return }
         client.stream(messages)
         if LLMClient.answerClassification {
             let kind = AskMode.answer
@@ -214,6 +224,29 @@ for partial in [false, true] {
     check("moved while accepting", [], moved.gate == .consent(endpoint: "second.invalid", previous: nil, purpose: .answer))
     moved.acceptConsent()
     check("moved re-approved", ["https://second.invalid"])
+    let incomplete = fresh("answer")
+    SettingsStore.stored.answerBaseURL = ""
+    tap(incomplete, partial)
+    check("missing dedicated interface", [], incomplete.gate == .noKey)
+    let disappeared = fresh("answer")
+    tap(disappeared, partial); SettingsStore.stored.answerBaseURL = ""; disappeared.acceptConsent()
+    check("dedicated interface deleted while confirming", [], disappeared.gate == .noKey)
+    for change in ["privacy", "full", "quota", "session", "moved", "auto"] {
+        let m = fresh(change == "auto" ? "auto" : "main")
+        if change == "auto" { ConsentStore.grant("answer.invalid") }
+        m.beforeDispatch = { [weak m] in
+            switch change {
+            case "privacy": PrivacyConsent.isAgreed = false
+            case "full": m?.controller?.hasFullAccess = false
+            case "quota": AIAccess.current.allowsAI = false
+            case "session": SessionStore.valid = false
+            case "auto": ConsentStore.revoke(); ConsentStore.grant("old.invalid")
+            default: SettingsStore.stored.baseURL = "https://later.invalid"
+            }
+        }
+        tap(m, partial)
+        check("before dispatch " + change)
+    }
     let deleted = fresh("main"); SessionStore.valid = false; tap(deleted, partial)
     check("deleted before retry")
     for event in ["privacy", "quota", "full", "address", "newRun", "cancel"] {
@@ -228,6 +261,7 @@ for partial in [false, true] {
         }
         m.acceptConsent()
         check("late " + event)
+        if event == "newRun" { check("obsolete grant", [], !ConsentStore.isConsented("answer.invalid")) }
         if event == "address" { m.acceptConsent(); check("moved approved", ["https://moved.invalid"]) }
     }
 }

@@ -171,6 +171,22 @@ struct Regression {
         pending.finish()
         verify("fresh after off/on", both)
 
+        // A requested names only. B adds replacements while A is in flight. The App
+        // then disables replacements after A commits, but before the main queue runs.
+        app.usesTextReplacement = false
+        let a = KeyboardModel(), b = KeyboardModel()
+        a.refreshCommonWords()
+        app.usesTextReplacement = true
+        b.refreshCommonWords()
+        b.finish()
+        a.controller?.returnNow()
+        DispatchQueue.worker.drain()
+        app.usesTextReplacement = false
+        DispatchQueue.main.drain()
+        expect(system(a.candidates) == [.contact], "stale merged snapshot not delivered")
+        app.usesTextReplacement = true
+        b.refreshCommonWords()
+        b.finish()
         let stale = stored()
         restore(["commonWords.useTextReplacement": true])
         verify("restore settings", [.textReplacement])

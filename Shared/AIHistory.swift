@@ -233,11 +233,13 @@ enum AIHistory {
         }
     }
 
-    /// 备份恢复（B3）：整份换成给的这些（已经合并好的）。
-    static func replaceAll(_ entries: [AIHistoryEntry]) {
+    /// 主动恢复的合并或替换规则仍由 App 提供。读取、合并和写回不能与清空或单删交错。
+    static func restore(_ merge: ([AIHistoryEntry]) -> (entries: [AIHistoryEntry], added: Int)) -> Int {
         queue.sync {
-            SharedPrivacyLock.history.withLock {
-                write(Array(entries.sorted { $0.date > $1.date }.prefix(maxEntries)))
+            SharedPrivacyLock.history.withLock(or: 0) {
+                let result = merge(read())
+                write(Array(result.entries.sorted { $0.date > $1.date }.prefix(maxEntries)))
+                return result.added
             }
         }
     }

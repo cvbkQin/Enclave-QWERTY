@@ -445,9 +445,11 @@ enum BackupService {
 
         // 7. AI 历史。
         if let history {
-            let result = BackupMerge.history(current: AIHistory.load(), backup: history, mode: mode)
-            AIHistory.replaceAll(result.entries)
-            report.rows.append(.init(title: BackupItem.history.title, value: L("+\(result.added) 条", "+\(result.added)", "+\(result.added) 件")))
+            let added = AIHistory.restore { local in
+                let merged = BackupMerge.history(current: local, backup: history, mode: mode)
+                return (merged.entries, merged.added)
+            }
+            report.rows.append(.init(title: BackupItem.history.title, value: L("+\(added) 条", "+\(added)", "+\(added) 件")))
         }
 
         // 8. Key：「我的预设」的 Key 只给现在还在的那几条。

@@ -19,7 +19,7 @@ extension Model {
     func handOverToReply(_ followUp: ReplyFollowUp, pending: EditSession) {}
     func searchAllowed(_ provider: SearchProvider, forced: Bool) async -> Bool {
         if route != "external" { mutate() }
-        return route != "refused"
+        return route != "refused" && route != "forceDenied"
     }
     func mutate() {
         switch event {
@@ -35,10 +35,11 @@ extension Model {
     }
     func follow() async throws {
         let runSettings = settings, pending = EditSession()
+        let forced = route.hasPrefix("force")
         let answerClient: LLMClient? = LLMClient(settings: runSettings.forAnswers, apiKey: nil)
         var client = LLMClient(settings: runSettings, apiKey: nil)
         var reply: ReplyRequest?
-        var ask: AskRequest? = AskRequest(question: "fixture", forced: nil, fallbackAnswer: true, search: .test,
+        var ask: AskRequest? = AskRequest(question: "fixture", forced: nil, fallbackAnswer: true, search: .test, forceSearch: forced,
               replyFollowUp: ReplyFollowUp(messages: ["fixture"], reply: ReplyRequest(source: .init())))
         var messages = ["fixture"], maySearch = true, mayHandOff = true
         var handedToReply = false, answerLocked = false, answeredByAnswerAPI = false
@@ -46,6 +47,9 @@ extension Model {
         let toReply = route == "reply", wantsSearch = !toReply
         try await Task { [weak self] in
             var first = true
+            var initialChargePending = forced
+            let forceNow = forced, keys = forced ? Model.KeyUse.answer : .either
+            let firstKind: BuiltinAPI.Kind = forced ? .answer : .polish, firstKey: String? = nil
 """ + section("                while true {", "                    raw =") + r"""
                     if !first {
                         client.stream(messages)
@@ -67,9 +71,9 @@ extension Model {
     }
 }
 var event = "", route = "", searches = 0, checks = 0, failures = 0
-for kind in ["before", "allowed", "refused", "reply", "external"] {
+for kind in ["before", "allowed", "refused", "reply", "external", "forceAllowed", "forceDenied"] {
     for change in ["access", "privacy", "quota", "endpoint", "address", "session", "valid", "searchOff"] {
-        if change == "searchOff" && !["allowed", "before"].contains(kind) { continue }
+        if change == "searchOff" && !["allowed", "before", "forceAllowed"].contains(kind) { continue }
         route = kind; event = change; searches = 0
         let m = Model(false, "auto")
         m.settings.separateAnswer = true; m.settings.answerBaseURL = "https://answer.invalid/v1"
@@ -79,9 +83,9 @@ for kind in ["before", "allowed", "refused", "reply", "external"] {
         BuiltinAPI.debits = 0; LLMClient.calls = []
         // For external search, apply the change at the end of the simulated network wait.
         do { try await m.follow() } catch is CancellationError {} catch { fatalError("unexpected error") }
-        let expected = change == "valid" ? [kind == "reply" ? m.settings.baseURL : m.settings.answerBaseURL] : []
+        let expected = change == "valid" && kind != "forceDenied" ? [kind == "reply" ? m.settings.baseURL : m.settings.answerBaseURL] : []
         checks += 1
-        if LLMClient.calls != expected || BuiltinAPI.debits != 0 || searches != (kind == "external" ? 1 : 0) {
+        if LLMClient.calls != expected || BuiltinAPI.debits != (kind == "forceAllowed" && change == "valid" ? 1 : 0) || searches != (kind == "external" ? 1 : 0) {
             print("FAIL", kind, change, "next streams", LLMClient.calls.count)
             failures += 1
         }
