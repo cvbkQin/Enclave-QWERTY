@@ -27,7 +27,7 @@ def reply_marker_source():
     # and supply a deterministic placeholder digest for the fixed fake field.
     reply = read("Shared/ReplyTyping.swift")
     source = between(reply, "struct ReplyTyping:", "    static func digest(")
-    source += '    static func digest(_ text: String) -> String { "fixture" }\n}\n'
+    source += '    static func digest(_ text: String) -> String { text == "sample" ? "fixture" : "other" }\n}\n'
     source += reply[reply.index("extension ReplyTyping: Codable"):]
     if "Keychain." in source or "HMAC<" in source:
         raise ValueError("no credential access in the marker fixture")
@@ -62,11 +62,16 @@ def production():
         "persistReplyTyping", "storeReplyTyping", "reloadReplyTypingIfCleared",
         "replyTypingApplies", "replyTypingHidingNotice", "compareReplyTyping",
         "replyTypingFieldUnknown", "dropStaleSessionOnAppear", "reappearReplyTyping",
-        "finishAppearAfterKey"))
+        "finishAppearAfterKey", "dropStaleSessionAfterAppear", "dropSession"))
+    model += "\n" + between(keyboard, "var fieldContinuesReply: Bool {", "\n    }") + "\n    }"
     session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
     request = between(keyboard, "let requestDocument = hostDocumentLive", "let styleID =")
     # Pause inside the actual completion path, immediately before the marker starts.
-    finish = between(keyboard, "guard SessionStore.save(updated)", "// 帮回过一次")
+    result = between(keyboard, "// 问答页每条问答风格的本周次数。", "// 帮回过一次")
+    # Preserve the actual order of quota use and acceptance. The synthetic
+    # response is already built, so only the result construction is omitted.
+    result = result.replace(between(result, "var updated = pending", "guard SessionStore.save(updated"), "")
+    finish = result[min(result.index("guard SessionStore.save(updated"), result.index("AIAccess.recordUse()")):]
     if finish.count("self.markReplyTyping(") != 1:
         raise ValueError("check the reply completion boundary")
     finish = finish.replace("self.markReplyTyping(", "interrupt()\nself.markReplyTyping(")
@@ -74,9 +79,11 @@ def production():
     copy = between(keyboard, "func copy() {", "UIPasteboard.general.string = text")
     if "SessionStore.save(" not in copy:
         raise ValueError("check the copy save path")
-    restore = between(keyboard, "func dropStaleSessionOnAppear(", "session = SessionStore.load()")
-    if not restore:
+    restore = between(model, "func dropStaleSessionOnAppear(", "Self.replyTyping = ReplyTyping.load()")
+    if restore.count("session = SessionStore.load()") != 1:
         raise ValueError("check the reappearance path")
+    model = model.replace(restore, restore.replace("session = SessionStore.load()",
+                                                  "session = SessionStore.load()\nafterSessionLoad?()"))
     return "\n".join([
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
         read("Shared/EditSession.swift"), history, read("Shared/PrivacyConsent.swift"), reply_marker_source(),
@@ -94,8 +101,9 @@ def production():
         'case "delete": store.delete(entry.id)',
         'default: fatalError("route") } }',
         KEYBOARD, session, model, copy, "_ = text }",
-        "func complete(_ updated: EditSession, isReply: Bool = true, interrupt: () -> Void) throws {",
-        "let reply: FakeReply? = isReply ? FakeReply() : nil", request, finish, "}",
+        "func complete(_ updated: EditSession, isReply: Bool = true, beforeSave: () -> Void = {},",
+        "              interrupt: () -> Void) throws {",
+        "let reply: FakeReply? = isReply ? FakeReply() : nil", request, "beforeSave()", finish, "}",
         "func reopen() { session = SessionStore.load() }",
         "func replace() { markSessionUsed(.replaced) }", "}",
     ])
@@ -137,9 +145,18 @@ enum UIPasteboard {
     static let general = FakeReply()
 }
 struct FakeReply { let changeCount = 12 }
+enum AIAccess {
+    static var uses = 0
+    static func recordUse() { uses += 1 }
+}
 enum ReplyTypingKey {
-    static let isLoaded = true
-    static func current() -> Int { 0 }
+    static var isLoaded = true
+    static let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+    static func current() -> Int {
+        entered.signal()
+        precondition(resume.wait(timeout: .now() + 10) == .success)
+        return 0
+    }
     static var removals = 0
     static func remove() { removals += 1 }
 }
@@ -155,9 +172,14 @@ final class Keyboard {
     var hostDocumentID: UUID?, hostDocumentLive: UUID?
     var appearToken = 0
     let replyTypingUnused = true, hostCleared = false
-    func hostField() -> ReplyTyping.Field? { "fixture field" }
+    var fieldText = "sample", instruction = "synthetic"
+    var refreshes = 0
+    func refreshAIAccess() { refreshes += 1 }
+    var afterSessionLoad: (() -> Void)?
+    func hostField() -> ReplyTyping.Field? { readField() }
+    func readField() -> ReplyTyping.Field { .init(before: fieldText) }
+    func setInstruction(_ value: String) { instruction = value }
     func aiLabelMayChange() {}
-    func dropStaleSessionAfterAppear() {} // the synthetic host never changes fields
     var target = Target.host, restingTarget = Target.host
     var resultStale = false
     var cardSelection: Int?, cardMenu: Int?, resultUse: ResultUse?
@@ -195,11 +217,16 @@ if CommandLine.arguments.count > 2 {
     case "regrant":
         PrivacyConsent.revoke()
         PrivacyConsent.agree()
-    case "newer", "same-index":
+    case "fresh":
+        _ = newReply()
+        _ = AIHistory.load()
+    case "newer", "same-index", "same-page":
         var updated = SessionStore.load()!
         if CommandLine.arguments[2] == "newer" {
             updated.append("synthetic next version")
             updated.markReply(.init(message: "synthetic next request"))
+        } else if CommandLine.arguments[2] == "same-page" {
+            updated.versions[updated.currentIndex] = "synthetic replacement"
         } else {
             PrivacyConsent.revoke()
             PrivacyConsent.agree()
@@ -521,6 +548,123 @@ check(local.session?.currentIsReply == true && Keyboard.replyTyping?.left == tru
 AIHistory.isEnabled = true
 let markerChecks = checks - previousChecks
 print("F04 marker \(markerChecks - failures + previousFailures)/\(markerChecks) passed")
+let beforeAppearance = checks, priorFailures = failures
+// A stale keyboard can finish reopening after another process changed the session.
+// Exercise both the gap between the two reads and the real asynchronous callback.
+for point in ["between-loads", "during-key"] {
+    for route in ["list", "settings", "privacy", "delete", "newer", "unchanged"] {
+        resetMarkerTest()
+        let original = Keyboard(), old = replySession()
+        original.hostDocumentLive = UUID()
+        try! original.complete(old) {}
+        precondition(ids() == [old.historyID!] && ReplyTyping.load()?.digest != nil)
+        let reopening = Keyboard()
+        reopening.fieldText = "unrelated field"
+        Keyboard.replyTyping = nil
+        ReplyTypingKey.isLoaded = point != "during-key"
+        var expected: EditSession?, marker: ReplyTyping?, histories = [AIHistoryEntry]()
+        var removals = 0
+        func compete() {
+            if route == "newer" {
+                app(route, old)
+            } else if route != "unchanged" {
+                app(route, old)
+                app("fresh", old)
+            }
+            expected = SessionStore.load()
+            marker = ReplyTyping.load()
+            histories = AIHistory.load()
+            removals = ReplyTypingKey.removals
+            precondition(expected != nil && marker != nil && (expected == old) == (route == "unchanged"))
+        }
+        if point == "between-loads" { reopening.afterSessionLoad = compete }
+        reopening.dropStaleSessionOnAppear(document: UUID())
+        if point == "during-key" {
+            precondition(reopening.replyTypingAwaitingKey && reopening.session == old)
+            precondition(ReplyTypingKey.entered.wait(timeout: .now() + 5) == .success)
+            compete()
+            ReplyTypingKey.isLoaded = true
+            ReplyTypingKey.resume.signal()
+            let deadline = Date().addingTimeInterval(5)
+            while reopening.replyTypingAwaitingKey && Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+            precondition(!reopening.replyTypingAwaitingKey)
+        }
+        let label = "appearance/\(point)/\(route)"
+        check(reopening.session == nil && reopening.instruction.isEmpty && Keyboard.replyTyping == nil,
+              "\(label)/local-drop")
+        check(AIHistory.load() == histories, "\(label)/history")
+        if route == "unchanged" {
+            check(SessionStore.load() == nil && !ReplyTyping.stored && ReplyTypingKey.removals == removals + 1,
+                  "\(label)/cleanup")
+        } else {
+            check(SessionStore.load() == expected, "\(label)/session")
+            check(ReplyTyping.load() == marker && ReplyTypingKey.removals == removals, "\(label)/marker")
+        }
+    }
+}
+let appearances = checks - beforeAppearance
+print("F04 appearance \(appearances - failures + priorFailures)/\(appearances) passed")
+let beforeResults = checks, previousResultFailures = failures
+// The stream is still open, so neither the result nor its marker has been saved.
+for kind in ["reply", "ordinary"] {
+    for event in ["revoke", "regrant", "regrant-fresh", "fresh", "newer", "same-page",
+                  "delete-current", "delete-other", "created-then-deleted", "manual", "clear", "unchanged"] {
+        resetMarkerTest()
+        let previous = event == "created-then-deleted" ? replySession() : newReply(), sender = Keyboard()
+        let uses = AIAccess.uses
+        var pending = event == "delete-other" || event == "fresh" ? replySession() : previous
+        pending.append("synthetic delayed result")
+        if kind == "reply" { pending.markReply(.init(message: "synthetic delayed request")) }
+        var saved: EditSession?, marker: ReplyTyping?, histories = [AIHistoryEntry]()
+        var removals = 0, writes = 0, cancelled = false
+        do {
+            try sender.complete(pending, isReply: kind == "reply", beforeSave: {
+                switch event {
+                case "revoke": PrivacyConsent.revoke()
+                case "regrant-fresh": app("regrant", previous); app("fresh", previous)
+                case "delete-current", "delete-other": app("delete", previous)
+                case "created-then-deleted":
+                    app("fresh", previous)
+                    app("delete", SessionStore.load()!)
+                case "manual":
+                    let editor = Keyboard()
+                    editor.session = previous
+                    editor.target = .card
+                    editor.finishCardEdit()
+                    precondition(SessionStore.load()?.current == editor.cardDraft)
+                case "clear": app("list", previous)
+                case "unchanged": break
+                default: app(event, previous)
+                }
+                saved = SessionStore.load()
+                marker = ReplyTyping.load()
+                histories = AIHistory.load()
+                removals = ReplyTypingKey.removals
+                writes = FakeDefaults.writes
+            }) {}
+        } catch is CancellationError { cancelled = true }
+        catch { fatalError("unexpected result error") }
+        let label = "result/\(kind)/\(event)"
+        if event == "unchanged" || event == "delete-other" {
+            check(AIAccess.uses == uses + 1 && sender.refreshes == 1, "\(label)/one-use")
+            check(!cancelled && sender.session == pending && SessionStore.load() == pending &&
+                  ids().contains(pending.historyID!), "\(label)/accepted")
+            if kind == "reply" {
+                check(ReplyTyping.load()?.belongs(to: pending) == true, "\(label)/new-marker")
+            }
+        } else {
+            check(AIAccess.uses == uses && sender.refreshes == 0, "\(label)/no-use")
+            check(cancelled && sender.session == nil, "\(label)/discard")
+            check(SessionStore.load() == saved && AIHistory.load() == histories, "\(label)/preserve-session-history")
+            check(ReplyTyping.load() == marker && ReplyTypingKey.removals == removals && FakeDefaults.writes == writes,
+                  "\(label)/preserve-marker")
+        }
+    }
+}
+let results = checks - beforeResults
+print("F04 result \(results - failures + previousResultFailures)/\(results) passed")
 print("F04 \(checks - failures)/\(checks) passed")
 exit(failures == 0 ? 0 : 1)
 """
