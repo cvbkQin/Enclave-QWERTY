@@ -3,6 +3,7 @@ import SwiftUI
 /// App › 键盘 › 「剪贴板」组（B1，CB4；T97 CA3）：开关「剪贴板记录」、「自动保存复制的内容」、「最多保存条数」10 / 20 / 50 / 100、
 /// 红字「清除剪贴板记录」（右边条数，要确认）。关掉记录：不再记录，已有的一起删掉，自动保存也跟着关。
 struct ClipboardSettingsSection: View {
+    @Environment(\.featureBadges) private var badges
     /// 回到前台时换一个值，重新数一遍条数（键盘那边可能刚存过）。
     var refresh: UUID
 
@@ -88,10 +89,8 @@ struct ClipboardSettingsSection: View {
             autoSave = value
         })) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(L("自动保存复制的内容", "Auto-Save Copied Text", "コピーした内容を自動保存"))
-                    NewBadge()
-                }
+                FeatureTitle(L("自动保存复制的内容", "Auto-Save Copied Text", "コピーした内容を自動保存"),
+                             isNew: badges.visible.contains(.clipboardAutoSave))
                 Text(enabled ? L("键盘显示时，新复制的文字自动存进记录，不用点开剪贴板",
                                  "Saves new copied text while the keyboard is showing, no need to open the clipboard",
                                  "キーボード表示中に、新しくコピーしたテキストを自動で履歴に保存します")

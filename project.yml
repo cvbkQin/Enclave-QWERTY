@@ -235,6 +235,8 @@ targets:
       - path: App/Provider.swift
       - path: App/StorefrontRegion.swift
       - path: App/DeploymentPresentation.swift
+      - path: App/FeatureBadges.swift
+      - path: App/FeatureBadgeViews.swift
       - path: App/SingleRun.swift
       - path: App/Backup/BackupArchive.swift
       - path: App/Backup/BackupCrypto.swift

@@ -919,6 +919,7 @@ struct KeyboardTab: View {
 
 /// 键盘标签的内容：主要语言、中文布局、拼音、英文、按键、词库和常用词。AI 相关的三组在 AI 标签（KeyboardAISection）。
 struct KeyboardSettingsView: View {
+    @Environment(\.featureBadges) private var badges
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var deployment = DeploymentStatus.shared
@@ -1109,13 +1110,11 @@ struct KeyboardSettingsView: View {
                     CorrectionToggles()
                     PredictionToggle()
                     EmojiToggle()
-                    // B5：拼音组最后一行（TC1），默认关，第一个版本带「新」。
+                    // B5：拼音组最后一行（TC1），默认关。
                     Toggle(isOn: $store.settings.traditionalOutput) {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(L("繁体输出", "Traditional Chinese output", "繁体字で出力"))
-                                NewBadge()
-                            }
+                            FeatureTitle(L("繁体输出", "Traditional Chinese output", "繁体字で出力"),
+                                         isNew: badges.visible.contains(.traditionalOutput))
                             Text(L("候选和上屏都是繁体字，例：输入法 → 輸入法", "Candidates and typed text use Traditional characters, e.g. 输入法 → 輸入法",
                                    "候補と確定する文字が繁体字になります。例：输入法 → 輸入法"))
                                 .font(.caption).foregroundStyle(.secondary)
@@ -1156,7 +1155,8 @@ struct KeyboardSettingsView: View {
                 }
                 Toggle(isOn: $store.settings.keyPopup) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("按键气泡", "Key pop-ups", "キーポップアップ"))
+                        FeatureTitle(L("按键气泡", "Key pop-ups", "キーポップアップ"),
+                                     isNew: badges.visible.contains(.keyPopups))
                         Text(L("关闭后，按下字符键时只变色", "When off, character keys only change color when pressed",
                                "オフにすると、文字キーを押したときは色だけが変わります"))
                             .font(.caption).foregroundStyle(.secondary)
@@ -1188,7 +1188,15 @@ struct KeyboardSettingsView: View {
                     DashRow(icon: "text.book.closed", color: DashColor.input, title: L("常用词", "My Words", "ユーザ辞書"), value: "\(words.all.count)")
                 }
                 NavigationLink(value: AppRouter.KeyboardPage.keyboardWords) {
-                    DashRow(icon: "star.fill", color: DashColor.phrase, title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), value: "\(phrases.phrases.count)")
+                    let count = "\(phrases.phrases.count)"
+                    if badges.visible.contains(.phraseShortcut) {
+                        HStack(spacing: 12) {
+                            TintIcon(systemName: "star.fill", color: DashColor.phrase)
+                            PhraseShortcutLabel(count: count)
+                        }
+                    } else {
+                        DashRow(icon: "star.fill", color: DashColor.phrase, title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), value: count)
+                    }
                 }
             }
             ClipboardSettingsSection(refresh: refresh)

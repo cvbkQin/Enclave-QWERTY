@@ -12,6 +12,8 @@ final class UnlockStore: ObservableObject {
     @Published private(set) var product: Product?
     @Published private(set) var trialProduct: Product?
     @Published private(set) var purchasing = false
+    /// 供功能标记判断本次运行的渠道。只复用下方已验证的环境，不从上次安装的缓存推断。
+    @Published private(set) var verifiedProduction = false
     /// 购买或恢复之后给用户的一句话；用户在系统弹窗里取消时不提示。
     @Published var message: Message? {
         didSet { messageProduct = nil }
@@ -79,6 +81,7 @@ final class UnlockStore: ObservableObject {
     /// App 启动和回到前台时调用：读试用开始了没有、买过没有，更新键盘能看到的记录。
     func refresh() async {
         if case .verified(let app) = try? await AppTransaction.shared {
+            verifiedProduction = app.environment == .production && app.bundleID == Bundle.main.bundleIdentifier
             AIAccess.recordStoreEnvironment(app.environment.rawValue)
             #if !DEBUG
             // 沙盒（TestFlight、App 审核）也按 App Store 的记录走，不再自动算已解锁：审核要能看到试用和购买流程，
