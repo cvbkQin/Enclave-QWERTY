@@ -221,11 +221,14 @@ enum AIHistory {
     }
 
     /// 新的在前。读不到时只给列表空值，写入者不能拿这个值覆盖原文件。
-    static func load() -> [AIHistoryEntry] {
+    static func load() -> [AIHistoryEntry] { loadIfReadable() ?? [] }
+
+    /// 读不到（拿不到锁、文件打不开）是 nil，和没有记录分开：历史页据此留着已经显示的。
+    static func loadIfReadable() -> [AIHistoryEntry]? {
         #if ENCLAVE_AI_TRACE
         AITrace.historyLoad.emit()
         #endif
-        return queue.sync { SharedPrivacyLock.history.withFileLock(or: []) { read() ?? [] } }
+        return queue.sync { SharedPrivacyLock.history.withFileLock(or: nil) { read() } }
     }
 
     /// SessionStore 存下会话时在同一把锁里调。先记下「还没写」，再排队写文件：写之前键盘被系统结束，
@@ -291,7 +294,9 @@ enum AIHistory {
         enqueue(missed.entry, missed.session, missed.revision, recovering: true)
     }
 
-    static func delete(_ id: String) {
+    /// 返回删掉没有。记下编号就算：文件暂时写不进时，之后读取都会滤掉这一条，下次写成时去掉。
+    @discardableResult
+    static func delete(_ id: String) -> Bool {
         queue.sync {
             SharedPrivacyLock.history.change {
                 SessionStore.revokeLocked(id: id)
@@ -316,9 +321,12 @@ enum AIHistory {
     }
 
     /// 历史页、历史记录设置、隐私页走同一路径，同时撤销所有在途旧会话。
-    static func clear() {
+    /// 返回清掉没有：拿不到锁，或文件删不掉时是 false，记录都还在。
+    @discardableResult
+    static func clear() -> Bool {
         queue.sync {
-            SharedPrivacyLock.history.change {
+            var removed = true
+            let changed = SharedPrivacyLock.history.change {
                 SessionStore.revokeLocked()
                 if let url = fileURL {
                     do {
@@ -326,9 +334,10 @@ enum AIHistory {
                         SharedStorage.defaults.removeObject(forKey: pendingKey)
                     } catch CocoaError.fileNoSuchFile {
                         SharedStorage.defaults.removeObject(forKey: pendingKey)
-                    } catch { return }
+                    } catch { removed = false }
                 }
             }
+            return changed && removed
         }
     }
 

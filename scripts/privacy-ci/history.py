@@ -53,10 +53,12 @@ def production():
     if lock.exists():
         history += "\n" + lock.read_text(encoding="utf-8")
     history = history.replace(container, "SharedStorage.container(id)")
-    buttons = re.findall(r"role: \.destructive\) \{ (store\.clear\(\)) \}", view)
-    if len(buttons) != 2 or "store.delete(entry.id)" not in view:
+    buttons = re.findall(r"role: \.destructive\) \{ (HistoryRemoval\.all\.run\(failure: \$failure\)) \}", view)
+    delete = "HistoryRemoval.entry(entry.id).run(failure: $failure)"
+    if len(buttons) != 2 or view.count("{ " + delete + " }") != 2:
         raise ValueError("expected history list, settings and delete actions")
-    privacy_clear = between(privacy, "case .history:\n", "case .learning:")
+    privacy_clear = between(privacy, "case .history:\n", "case .learning:").replace("$historyFailure", "$failure")
+    removal = between(view, "enum HistoryRemoval: Equatable {", "    /// ")
     model = "\n".join(method(keyboard, name) for name in (
         "showVersion", "finishCardEdit", "markSessionUsed", "markReplyTyping",
         "persistReplyTyping", "storeReplyTyping", "reloadReplyTypingIfCleared",
@@ -94,12 +96,19 @@ def production():
         "final class HistoryStore { static let shared = HistoryStore()",
         "var entries: [AIHistoryEntry] = []; var loadRevision = 0",
         method(view, "delete"), method(view, "clear"), "}",
+        # SwiftUI's binding and the privacy page's "cleared" mark, without the views.
+        "struct Binding<Value> { let get: () -> Value; let set: (Value) -> Void",
+        "var wrappedValue: Value { get { get() } nonmutating set { set(newValue) } } }",
+        "enum ClearTarget { case history }",
+        "var cleared: Set<ClearTarget> = [], removalFailure: HistoryRemoval?",
+        removal, method(view, "run"), "}",
         "func remove(_ route: String, _ id: String) { let store = HistoryStore.shared",
+        "let failure = Binding<HistoryRemoval?>(get: { removalFailure }, set: { removalFailure = $0 })",
         "store.entries = AIHistory.load(); let entry = store.entries.first { $0.id == id }!",
-        'switch route { case "list": ' + buttons[0],
-        'case "settings": ' + buttons[1],
-        'case "privacy": ' + privacy_clear.split("case .history:")[1],
-        'case "delete": store.delete(entry.id)',
+        'switch route { case "list": ' + buttons[0].replace("$", ""),
+        'case "settings": ' + buttons[1].replace("$", ""),
+        'case "privacy": ' + privacy_clear.split("case .history:")[1].replace("$", ""),
+        'case "delete": ' + delete.replace("$", ""),
         'default: fatalError("route") } }',
         KEYBOARD, session, model, copy, "_ = text }",
         "func complete(_ updated: EditSession, isReply: Bool = true, beforeSave: () -> Void = {},",
@@ -749,7 +758,7 @@ precondition(ids().isEmpty)
 // The user loaded the App list before the failure. The selected row is still present.
 let screen = HistoryStore.shared
 screen.entries = [intentionalRestore]
-screen.delete(faultSession.historyID!)
+_ = screen.delete(faultSession.historyID!)
 check(!SessionStore.isValid(faultSession) && SessionStore.load() == nil, "history/delete/invalidates-before-read")
 permissions(historyURL, 0o600)
 check(try! Data(contentsOf: historyURL) == intact, "history/delete/original-bytes")
