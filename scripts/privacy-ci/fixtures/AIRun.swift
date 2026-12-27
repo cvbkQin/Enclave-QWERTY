@@ -452,6 +452,30 @@ for event in ["host", "composing", "cancel", "empty", "host-only", "instruction-
     check(m.lastRunAccepted == sent && LLMClient.calls.count == (sent ? 1 : 0)
           && m.proxy?.sent == (event == "host" ? "\n" : ""), m, "target", event)
 }
+// F05: only a separate answer API is set up. Asking uses it alone. Rewriting still needs the main API.
+for route in ["ask", "left", "enter", "center", "polish", "up", "reply"] {
+    for event in ["consented", "new", "unusable"] {
+        let m = fresh(route)
+        SettingsStore.stored.baseURL = ""
+        SettingsStore.stored.separateAnswer = true
+        SettingsStore.stored.answerBaseURL = event == "unusable" ? "" : "https://b.invalid"
+        ConsentStore.revoke()
+        if event == "consented" { ConsentStore.grant("b.invalid") }
+        LLMClient.output = "问答\n合成结果"
+        m.reload()
+        await m.dispatch(route)
+        let asks = ["ask", "left", "enter", "center"].contains(route) && event != "unusable"
+        if asks && event == "new" {
+            check(m.gate == .consent(endpoint: "b.invalid", previous: nil, purpose: .answer) && LLMClient.calls.isEmpty
+                  && BuiltinAPI.debits == 0, m, route, "answer-only-ask-first")
+            m.acceptConsent()
+            await m.task?.value
+        }
+        check(LLMClient.calls == (asks ? ["https://b.invalid"] : []) && BuiltinAPI.debits == (asks ? 1 : 0)
+              && m.lastRunAccepted == asks && (!asks || m.session?.currentIsAnswer == true)
+              && (asks || m.gate != nil || m.errorMessage != nil), m, route, "answer-only-" + event)
+    }
+}
 // Another keyboard saved a newer session while this request was running. Keep the newer one.
 for route in ["enter", "ask", "polish"] {
     let m = fresh(route)
