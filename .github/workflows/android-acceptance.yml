@@ -1,0 +1,123 @@
+name: Android acceptance
+
+# 安卓装机前的模拟器验收：同一台机器上用同一把临时 debug 签名编旧版和新版，再由 android/acceptance/run.sh 走覆盖升级、
+# 结束进程、删除、关闭记录、刚弹出就复制这几步。步骤要结束进程、覆盖安装，android.yml 里那种一次跑完的仪器测试做不到。
+# 只在改到验收文件的 PR 上跑，不用任何 Secret，不出安装包。
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - claude/project-thread-fitol6
+    paths:
+      - android/acceptance/**
+      - android/app/src/androidTest/kotlin/cn/enclavekb/enclave/ime/AcceptanceTest.kt
+      - .github/workflows/android-acceptance.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 对照的旧版：0.1_21。
+  OLD_SHA: 5e70269121fc2b8f626e0183675dfeb3419ecf7d
+
+jobs:
+  acceptance:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'claude/project-thread-qilda9'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install NDK
+        run: |
+          ndk=$(sed -n 's/^enclave\.ndkVersion=//p' gradle.properties)
+          echo "NDK_VERSION=$ndk" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          command -v ninja || { sudo apt-get update -q; sudo apt-get install -y ninja-build; }
+      # 和 android.yml 用同样的键，有缓存就不重编。
+      - name: librime cache
+        id: librime
+        uses: actions/cache@v5
+        with:
+          path: android/engine/prebuilt
+          key: librime-android-${{ env.NDK_VERSION }}-${{ hashFiles('scripts/build-librime-android.sh') }}
+      - name: Build librime (NDK)
+        if: steps.librime.outputs.cache-hit != 'true'
+        run: bash ../scripts/build-librime-android.sh
+      - name: Assets
+        run: |
+          bash ../scripts/fetch-rime-android.sh
+          bash ../scripts/fetch-logic-android.sh
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/enclave-sherpa-onnx
+          key: sherpa-onnx-android-${{ hashFiles('scripts/build-sherpa-onnx-android.sh') }}
+      - name: sherpa-onnx libs
+        working-directory: .
+        run: bash scripts/build-sherpa-onnx-android.sh
+
+      # 两版的引擎、语音库、词库脚本都一样，同一个工作目录里先编新版、再换到旧版编，下载的东西和 debug 签名共用。
+      - name: Build new and old debug APKs
+        run: |
+          git diff --quiet "$OLD_SHA" HEAD -- ../scripts engine voice gradle.properties || echo "::warning::两版的引擎、语音或脚本不一样，对照要留意"
+          keep() {
+            mkdir -p "$RUNNER_TEMP/$1"
+            cp app/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/$1/app.apk"
+            cp app/build/outputs/apk/androidTest/debug/*.apk "$RUNNER_TEMP/$1/test.apk"
+            rm -rf app/build/outputs/apk
+          }
+          build() { for i in 1 2 3; do ./gradlew assembleDebug assembleDebugAndroidTest && return; sleep $((i * 60)); done; return 1; }
+          test=app/src/androidTest/kotlin/cn/enclavekb/enclave/ime/AcceptanceTest.kt
+          build; keep new
+          cp "$test" acceptance/run.sh "$RUNNER_TEMP/"
+          git checkout --detach "$OLD_SHA"
+          cp "$RUNNER_TEMP/AcceptanceTest.kt" "$test"
+          build; keep old
+          for v in old new; do
+            "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging "$RUNNER_TEMP/$v/app.apk" | head -1
+          done
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Acceptance on emulator
+        timeout-minutes: 80
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "$RUNNER_TEMP/run.sh" "$RUNNER_TEMP/old" "$RUNNER_TEMP/new" "$RUNNER_TEMP/out"
+      # 构建产物的下载域名云端会话连不上，截图和日志同时打进日志里。
+      - name: Results in log
+        if: always()
+        run: |
+          [ -d "$RUNNER_TEMP/out" ] || exit 0
+          echo "::group::acceptance base64"
+          tar -C "$RUNNER_TEMP/out" -czf - . | base64 -w 3000 | sed 's/^/ACCEPTANCE:/'
+          echo "::endgroup::"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-acceptance-${{ github.sha }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 30
