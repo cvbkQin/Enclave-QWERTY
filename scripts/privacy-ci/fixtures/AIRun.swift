@@ -476,6 +476,31 @@ for route in ["ask", "left", "enter", "center", "polish", "up", "reply"] {
               && (asks || m.gate != nil || m.errorMessage != nil), m, route, "answer-only-" + event)
     }
 }
+// F05: revoking the answer address blocks the next question. Consent to it never covers rewriting.
+for route in ["ask", "enter"] {
+    let m = fresh(route)
+    SettingsStore.stored.baseURL = ""
+    SettingsStore.stored.separateAnswer = true
+    SettingsStore.stored.answerBaseURL = "https://b.invalid"
+    ConsentStore.revoke(); ConsentStore.grant("b.invalid")
+    LLMClient.output = "问答\n合成结果"
+    m.reload()
+    await m.dispatch(route)
+    ConsentStore.revoke()
+    await m.dispatch(route)
+    check(LLMClient.calls == ["https://b.invalid"] && BuiltinAPI.debits == 1
+          && m.gate == .consent(endpoint: "b.invalid", previous: nil, purpose: .answer), m, route, "answer-only-revoked")
+}
+for route in ["polish", "up", "reply"] {
+    let m = fresh(route)
+    SettingsStore.stored.separateAnswer = true
+    SettingsStore.stored.answerBaseURL = "https://b.invalid"
+    ConsentStore.revoke(); ConsentStore.grant("b.invalid")
+    m.reload()
+    await m.dispatch(route)
+    check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
+          && m.gate == .consent(endpoint: "a.invalid", previous: "b.invalid", purpose: .polish), m, route, "answer-consent-only")
+}
 // Another keyboard saved a newer session while this request was running. Keep the newer one.
 for route in ["enter", "ask", "polish"] {
     let m = fresh(route)
