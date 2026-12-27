@@ -495,7 +495,8 @@ extension KeyboardModel {
         let parsed = CommandParser.parse(readField(remember: true).text)
         if !again { dropSession(unlessItBelongsTo: parsed.content) }
         let (messages, reply) = helpReplyPlan(message: message, changeCount: changeCount, style: override, field: parsed, again: again)
-        let pending = session ?? EditSession(mode: .polish, original: parsed.content)
+        // 新的一句另开一条。原来那条先留在卡上，等结果存成了再换（没成功的话卡上还是它）。
+        let pending = EditSession.forReply(to: message, original: parsed.content, current: session, again: again)
         if askSelected { askSelected = false }
         // 结果出在回答卡上（HW1 第 1 条：原来收着时结果直接进输入框的做法不用了）。
         if !aiExpanded { setAIExpanded(true) }

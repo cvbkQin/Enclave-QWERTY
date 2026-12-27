@@ -418,6 +418,26 @@ for route in ["enter", "ask", "polish"] {
     check(m.session?.current == "第二个结果" && SessionStore.load() == m.session
           && BuiltinAPI.debits == 2 && AIAccess.uses == 2 && LLMClient.calls.count == 2, m, route, "next")
 }
+// An empty field always matches the last session. A reply to a new message must still open its own entry.
+for route in ["ask", "polish"] {
+    let m = fresh(route)
+    if route == "ask" { m.host = "" }
+    await m.dispatch(route)
+    let earlier = m.session
+    m.host = ""
+    LLMClient.output = ""
+    await m.dispatch("reply")
+    check(earlier != nil && m.errorMessage != nil && m.session == earlier && SessionStore.load() == earlier,
+          m, route, "failed reply keeps card")
+    LLMClient.output = "新的回复"
+    await m.dispatch("reply")
+    let reply = m.session
+    check(reply?.versions == ["新的回复"] && reply?.currentIsReply == true && reply?.historyID != earlier?.historyID
+          && SessionStore.load() == reply, m, route, "reply opens entry")
+    LLMClient.output = "同一句再回"
+    await m.dispatch("reply")
+    check(m.session?.versions == ["新的回复", "同一句再回"] && m.session?.historyID == reply?.historyID, m, route, "same message")
+}
 for event in ["host", "composing", "cancel", "empty", "host-only", "instruction-only"] {
     let m = fresh("ask")
     switch event {

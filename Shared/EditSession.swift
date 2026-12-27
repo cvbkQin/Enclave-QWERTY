@@ -94,6 +94,19 @@ struct EditSession: Codable, Equatable {
         replySources = (replySources ?? [:]).merging([String(currentIndex): source]) { $1 }
     }
 
+    /// 帮回接在哪条会话后面：回的还是最近回过的那句（重写、加要求）就接着，回另一句话就新开一条，历史按这次的时间排。
+    /// 不能只看输入框对不对得上：帮回时输入框多半空着，空的总算对得上，隔多久的帮回都会接到上一次的问答、润色后面
+    ///（12-27 cvbk：22:25 的帮回出现在 21:11 那条问答里）。
+    static func forReply(to message: String, original: String, current: EditSession?, again: Bool) -> EditSession {
+        if let current, again || current.lastReplyMessage == message { return current }
+        return EditSession(mode: .polish, original: original)
+    }
+
+    /// 最近一次帮回回的那句话。
+    private var lastReplyMessage: String? {
+        replySources?.max { (Int($0.key) ?? 0) < (Int($1.key) ?? 0) }?.value.message
+    }
+
     /// 刚出的这一版是用哪个风格、哪家服务商生成的，怎么来的、用了多久。
     mutating func noteCurrent(style: String?, provider: String?, source: String? = nil, ms: Int? = nil,
                               searchAt: Date? = nil, searchAuto: Bool? = nil, at: Date = Date()) {
