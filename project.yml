@@ -29,6 +29,9 @@ targetTemplates:
   Rime:
     settings:
       base:
+        # T147 仅直装开发版。两目标共用，不依赖 DEBUG 或版本号。可在命令行传 AI_TRACE_Release_YES= 关闭。
+        AI_TRACE_Release_YES: ENCLAVE_AI_TRACE
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(AI_TRACE_$(CONFIGURATION)_$(DEV_BUILD))"
         SWIFT_OBJC_BRIDGING_HEADER: Shared/Rime/Enclave-Bridging-Header.h
         HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/Frameworks/librime.xcframework/ios-arm64/Headers"]
         OTHER_LDFLAGS: ["$(inherited)", "-lc++"]

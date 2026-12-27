@@ -119,7 +119,7 @@ def check(scenario, row):
         assert row == "keyboard false true 0 0 false app 0 false 0 0"
 
 
-def case(dest, exe, scenario, route):
+def case(dest, exe, scenario, route, observe=None):
     folder = dest / (route + scenario)
     folder.mkdir()
     suite = "test.t147." + uuid.uuid4().hex
@@ -130,6 +130,8 @@ def case(dest, exe, scenario, route):
                                 text=True, timeout=15, stdout=subprocess.PIPE)
         if result.returncode:
             raise RuntimeError(action + " " + result.stdout)
+        if observe:
+            return observe(action, result.stdout)
         return result.stdout.strip()
 
     lock = folder / ".history.lock"

@@ -209,7 +209,10 @@ enum AIHistory {
 
     /// 新的在前。读不到时只给列表空值，写入者不能拿这个值覆盖原文件。
     static func load() -> [AIHistoryEntry] {
-        queue.sync { SharedPrivacyLock.history.withFileLock(or: []) { read() ?? [] } }
+        #if ENCLAVE_AI_TRACE
+        AITrace.historyLoad.emit()
+        #endif
+        return queue.sync { SharedPrivacyLock.history.withFileLock(or: []) { read() ?? [] } }
     }
 
     /// 排队后 App 可能刚好删了这条或清空历史。必须在实际写文件时再核对原会话。
@@ -293,16 +296,30 @@ enum AIHistory {
 
     /// 只有文件不存在才从空库开始。文件保护、权限或解码错误保留原文件，等待下次再读。
     private static func read() -> [AIHistoryEntry]? {
-        guard let url = fileURL else { return nil }
+        guard let url = fileURL else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.containerMissing.emit()
+            #endif
+            return nil
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         do {
             let entries = try decoder.decode([AIHistoryEntry].self, from: Data(contentsOf: url))
+            #if ENCLAVE_AI_TRACE
+            AITrace.decoded.emit()
+            #endif
             let pending = Set(pendingDeletes)
             return pending.isEmpty ? entries : entries.filter { !pending.contains($0.id) }
         } catch CocoaError.fileReadNoSuchFile {
+            #if ENCLAVE_AI_TRACE
+            AITrace.missing.emit()
+            #endif
             return []
         } catch {
+            #if ENCLAVE_AI_TRACE
+            (error is DecodingError ? AITrace.undecodable : .unreadable).emit()
+            #endif
             return nil
         }
     }

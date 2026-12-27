@@ -1207,6 +1207,18 @@ struct ResultCard: View {
         AskField(model: model)
     }
 
+    #if ENCLAVE_AI_TRACE
+    private func tracePhase(_ look: Look) -> AITrace {
+        switch look {
+        case .hint: return .placeholder
+        case .waiting: return .waiting
+        case .running: return .running
+        case .fresh, .faded: return .card
+        default: return .other
+        }
+    }
+    #endif
+
     /// 上半格：回答卡。
     private func content(_ look: Look) -> some View {
         Group {
@@ -1221,6 +1233,10 @@ struct ResultCard: View {
             case .waiting(let wait): HelpWaitCardBody(model: model, wait: wait, leading: textLeading)
             }
         }
+        #if ENCLAVE_AI_TRACE
+        .onAppear { [phase = tracePhase(look)] in phase.emit() }
+        .onChange(of: tracePhase(look)) { $0.emit() }
+        #endif
         // 帮回等待条到位（二之三第 4 条）：卡头 0.2 秒换成「AI 正在帮回…」，原话虚掉，不是一下跳过去。
         .animation(.easeOut(duration: 0.2), value: model.helpWait == nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
