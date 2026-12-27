@@ -9,6 +9,7 @@ struct EnclaveApp: App {
     @StateObject private var store = AppStore()
 
     init() {
+        SharedStorage.defaults.prepareHistoryCheck()
         // 内测版：收崩溃、卡死记录，只存本机。
         CrashLog.shared.start(source: "app")
         // 上次备份 / 恢复做到一半被杀时留下的词库副本，启动时清掉（后台做）。

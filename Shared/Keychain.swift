@@ -181,9 +181,11 @@ enum Keychain {
 
     /// 同步把别的设备的接口配置写进本机时调：本机从此配这些 Key。
     static func bind(_ fingerprints: [String: String]) {
-        var all = (SharedStorage.defaults.dictionary(forKey: bindingsKey) as? [String: String]) ?? [:]
-        all.merge(fingerprints) { _, new in new }
-        SharedStorage.defaults.set(all, forKey: bindingsKey)
+        SharedStorage.defaults.enforceAIChange {
+            var all = (SharedStorage.defaults.dictionary(forKey: bindingsKey) as? [String: String]) ?? [:]
+            all.merge(fingerprints) { _, new in new }
+            SharedStorage.defaults.setAI(all, forKey: bindingsKey)
+        }
     }
 
     /// 从 8118b83 升级上来的测试机（04 复审 A 可选 7）：那时开着同步但还没有配对表，升级后所有 Key 都读成没有。
@@ -243,7 +245,7 @@ enum Keychain {
             bindings[account] = fingerprint(local)
         }
         bind(bindings)
-        SharedStorage.defaults.set(true, forKey: syncDefaultsKey)
+        SharedStorage.defaults.saveAI(true, forKey: syncDefaultsKey)
         return true
     }
 
@@ -260,7 +262,7 @@ enum Keychain {
             guard write(value, account: account, synced: false), read(account, synced: false) == value else { return false }
             copied.append(account)
         }
-        SharedStorage.defaults.set(false, forKey: syncDefaultsKey)
+        SharedStorage.defaults.saveAI(false, forKey: syncDefaultsKey)
         // 开始等同步的时间一起清：重开 Key 同步后从头算，不会马上显示「过了 24 小时」（04 四审可选 6）。
         SharedStorage.defaults.removeObject(forKey: pendingSinceKey)
         if removeFromICloud {

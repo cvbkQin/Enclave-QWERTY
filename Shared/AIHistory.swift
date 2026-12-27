@@ -193,12 +193,12 @@ enum AIHistory {
     /// 「记录润色和问答」，默认开。
     static var isEnabled: Bool {
         get { SharedStorage.defaults.object(forKey: enabledKey) as? Bool ?? true }
-        set { SharedStorage.defaults.set(newValue, forKey: enabledKey) }
+        set { SharedStorage.defaults.saveAI(newValue, forKey: enabledKey) }
     }
 
     static var retention: Retention {
         get { Retention(rawValue: SharedStorage.defaults.object(forKey: retentionKey) as? Int ?? 30) ?? .month }
-        set { SharedStorage.defaults.set(newValue.rawValue, forKey: retentionKey) }
+        set { SharedStorage.defaults.saveAI(newValue.rawValue, forKey: retentionKey) }
     }
 
     static var fileURL: URL? {
@@ -234,13 +234,15 @@ enum AIHistory {
 
     static func delete(_ id: String) {
         queue.sync {
-            SharedPrivacyLock.history.withLock {
+            let revoked = SharedPrivacyLock.history.withLock(or: false) {
+                guard SharedStorage.defaults.beginAIWrite() else { return false }
                 SessionStore.revokeLocked(id: id)
                 let pending = pendingDeletes
-                if !pending.contains(id) { SharedStorage.defaults.set(pending + [id], forKey: pendingKey) }
-                guard let entries = read() else { return }
-                write(entries)
+                if !pending.contains(id) { SharedStorage.defaults.setAI(pending + [id], forKey: pendingKey) }
+                if let entries = read() { write(entries) }
+                return true
             }
+            if !revoked { SharedStorage.defaults.invalidateAIWrite() }
         }
     }
 
@@ -259,17 +261,20 @@ enum AIHistory {
     /// 历史页、历史记录设置、隐私页走同一路径，同时撤销所有在途旧会话。
     static func clear() {
         queue.sync {
-            SharedPrivacyLock.history.withLock {
+            let revoked = SharedPrivacyLock.history.withLock(or: false) {
+                guard SharedStorage.defaults.beginAIWrite() else { return false }
                 SessionStore.revokeLocked()
                 if let url = fileURL {
                     do {
                         try FileManager.default.removeItem(at: url)
-                        SharedStorage.defaults.removeObject(forKey: pendingKey)
+                        SharedStorage.defaults.setAI(nil, forKey: pendingKey)
                     } catch CocoaError.fileNoSuchFile {
-                        SharedStorage.defaults.removeObject(forKey: pendingKey)
-                    } catch { return }
+                        SharedStorage.defaults.setAI(nil, forKey: pendingKey)
+                    } catch { return true } // 会话已失效，文件处理沿用原有语义。
                 }
+                return true
             }
+            if !revoked { SharedStorage.defaults.invalidateAIWrite() }
         }
     }
 
@@ -334,7 +339,7 @@ enum AIHistory {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             // 键盘没解锁时也要能写（锁屏下用键盘），文件保护放宽到第一次解锁后。
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            if !pendingDeletes.isEmpty { SharedStorage.defaults.removeObject(forKey: pendingKey) }
+            if !pendingDeletes.isEmpty { SharedStorage.defaults.setAI(nil, forKey: pendingKey) }
             return true
         } catch { return false }
     }

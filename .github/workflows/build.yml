@@ -27,6 +27,7 @@ jobs:
           python3 -B scripts/privacy-ci/history.py
           python3 -B scripts/privacy-ci/ai_run.py
           python3 -B scripts/privacy-ci/trace.py
+          python3 -B scripts/privacy-ci/group.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Cache Rime engine and dictionary

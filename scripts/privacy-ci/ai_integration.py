@@ -29,9 +29,16 @@ def source():
                           "!denyBoth, CFPreferencesAppSynchronize(id as CFString)")
     hooks = hooks.replace("let cached = defaults.dictionaryRepresentation()",
                           "Ordering.afterDomainRead()\n        let cached = defaults.dictionaryRepresentation()")
+    # New quota writers take the same lock. The history thread must yield at
+    # the actual attempt to take it. Older revisions still wait for the write.
+    attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
+        if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
     hooks = hooks.replace("AIAccess.recordUse()",
-                          "Ordering.beforeCount(); AIAccess.recordUse(); Ordering.afterCount()")
+                          "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
     history = read("Shared/AIHistory.swift").replace(container, "SharedStorage.container(id)")
+    if "checkedHistory(" in hooks:
+        history += "\n" + read("Shared/HistoryCheck.swift").replace(container, "SharedStorage.container(id)")
+        history = history.replace("needed: !defaults.synchronize()", "needed: !syncResult(defaults)")
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
     reload = part(host, "    func reload() async {", "    func delete(_ id:")
