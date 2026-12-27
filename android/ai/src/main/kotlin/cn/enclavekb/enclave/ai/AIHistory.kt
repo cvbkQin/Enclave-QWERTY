@@ -1,6 +1,11 @@
 package cn.enclavekb.enclave.ai
 
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -60,6 +65,13 @@ data class AIHistoryEntry(
     val searched: Boolean get() = versions.any { it.searchedBy != null }
     val isLegacy: Boolean get() = versions.none { it.at != null }
     val endDate: Double? get() = (versions.mapNotNull { it.usedAt } + versions.mapNotNull { it.at }).maxOrNull()
+
+    /** 同一条里，这份比另一份新：版本更多，或最后一步更晚。 */
+    fun isLater(than: AIHistoryEntry): Boolean {
+        if (versions.size != than.versions.size) return versions.size > than.versions.size
+        return (endDate ?: return false) > (than.endDate ?: return false)
+    }
+
     val hasReply: Boolean get() = kind == Kind.REPLY || versions.any { it.isReply }
 
     fun matches(query: String): Boolean {
@@ -170,85 +182,141 @@ class AIHistory(private val file: File, private val store: AiStore) {
     /** 「记录润色和问答」，默认开。 */
     var isEnabled: Boolean
         get() = store.getBoolean(ENABLED_KEY) ?: true
-        set(value) = store.putBoolean(ENABLED_KEY, value)
+        set(value) {
+            store.putBoolean(ENABLED_KEY, value)
+            // 关掉以后再打开，也不补关掉之前漏的。
+            if (!value) store.putString(UNRECORDED_KEY, null)
+        }
 
     var retention: Retention
         get() = store.getString(RETENTION_KEY)?.toIntOrNull()?.let { d -> Retention.entries.firstOrNull { it.days == d } } ?: Retention.MONTH
         set(value) = store.putString(RETENTION_KEY, value.days.toString())
 
+    /** 新的在前。读不出来时只给列表空值，要写的地方不能拿它覆盖原文件（见 [read]）。 */
     @Synchronized
-    fun load(): List<AIHistoryEntry> = read()
+    fun load(): List<AIHistoryEntry> = read().orEmpty()
 
     // 清空前交给后台的写入，即使在清空后才拿到锁也不能落盘。
-    private var generation = 0L
+    private val generation = AtomicLong()
 
-    @Synchronized
-    fun pendingWrite(session: EditSession): () -> Unit {
-        val queuedAt = generation
+    /** 单删过的编号：排着队的写入、键盘里还留着的那张卡都不能再把它写回来。 */
+    private val revoked = ConcurrentHashMap.newKeySet<String>()
+
+    fun isRevoked(id: String?): Boolean = id != null && id in revoked
+
+    /** 单删时原文件读不出或写不进，只记编号，下次写成时一起去掉（iOS history.pendingDeleteIDs）。 */
+    private var pendingDeletes: Set<String>
+        get() = store.getString(PENDING_DELETES_KEY)?.split('\n')?.toSet().orEmpty()
+        set(value) {
+            if (value != pendingDeletes) store.putString(PENDING_DELETES_KEY, value.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        }
+
+    /**
+     * 排队写历史要用的一次凭证，不等文件锁（主线程调）。补写时先拿凭证、再读存着的会话，中间清空过就不写。
+     * 返回的函数在后台跑，返回 true 表示这一次有结果了、不用再补（写成了，或已经关掉记录、清空、删掉）。
+     */
+    fun ticket(): (EditSession, Boolean) -> Boolean {
+        val queuedAt = generation.get()
         val enabled = isEnabled
-        return {
+        return { session, recovering ->
             synchronized(this) {
-                if (enabled && queuedAt == generation) record(session)
+                if (!enabled || queuedAt != generation.get()) true
+                else AIHistoryEntry.of(session)?.let { record(it, recovering) } ?: true
             }
         }
     }
+
+    fun pendingWrite(session: EditSession): () -> Boolean = ticket().let { write -> { write(session, false) } }
 
     /** 键盘每存一次会话调一次：同一轮更新原来那条，新的一轮加在最前。关着记录时不写。 */
     fun record(session: EditSession) {
         AIHistoryEntry.of(session)?.let { record(it) }
     }
 
+    /** 返回 false 只有一种情况：这次没写成，之后要补。[recovering]：补写，历史里已经有更新的一份就不动。 */
     @Synchronized
-    fun record(entry: AIHistoryEntry) {
-        if (!isEnabled) return
-        val entries = read().toMutableList()
+    fun record(entry: AIHistoryEntry, recovering: Boolean = false): Boolean {
+        if (!isEnabled || isRevoked(entry.id)) return true
+        val entries = read()?.toMutableList() ?: return false
         val index = entries.indexOfFirst { it.id == entry.id }
-        if (index >= 0) entries[index] = entry else entries.add(0, entry)
-        write(pruned(entries))
+        if (index >= 0) {
+            if (recovering && (entries[index] == entry || entries[index].isLater(entry))) return true
+            entries[index] = entry
+        } else {
+            entries.add(0, entry)
+        }
+        return write(pruned(entries))
     }
 
     @Synchronized
-    fun delete(id: String) = write(read().filter { it.id != id })
+    fun delete(id: String) {
+        revoked.add(id)
+        pendingDeletes = pendingDeletes + id
+        read()?.let(::write)
+    }
 
+    /** 恢复备份后整份写回。现在的历史读不出来时不动它，返回 false。 */
     @Synchronized
-    fun replaceAll(entries: List<AIHistoryEntry>): Boolean { write(entries.sortedByDescending { it.date }.take(MAX_ENTRIES)); return true }
+    fun replaceAll(entries: List<AIHistoryEntry>): Boolean {
+        if (read() == null) return false
+        if (!write(entries.sortedByDescending { it.date }.take(MAX_ENTRIES))) return false
+        revoked.removeAll(entries.map { it.id }.toSet())
+        return true
+    }
 
     @Synchronized
     fun clear() {
-        generation++
-        file.delete()
+        generation.incrementAndGet()
+        temporary.delete()
+        // 删不掉时退一步写成空的。
+        if (file.delete() || !file.exists() || write(emptyList())) pendingDeletes = emptySet()
     }
 
     @Synchronized
     fun prune() {
-        val entries = read()
+        val entries = read() ?: return
         val kept = pruned(entries)
-        if (kept.size != entries.size) write(kept)
+        if (kept.size != entries.size || pendingDeletes.isNotEmpty()) write(kept)
     }
 
     fun pruned(entries: List<AIHistoryEntry>, now: Double = nowSeconds(), retention: Retention = this.retention): List<AIHistoryEntry> =
         Companion.pruned(entries, now, retention)
 
-    private fun read(): List<AIHistoryEntry> {
-        if (!file.exists()) return emptyList()
-        return runCatching { AiJson.decodeFromString(AIHistoryEntry.listSerializer, file.readText()) }.getOrDefault(emptyList())
+    private val temporary get() = File(file.parentFile, file.name + ".tmp")
+
+    /**
+     * 只有文件不存在（或是空的，里面本来就没有记录）才从空库开始。读不出、解析不了返回 null：
+     * 原文件留着，这时谁都不能写，不然一条新记录就把以前的全盖掉了。
+     */
+    private fun read(): List<AIHistoryEntry>? {
+        if (Files.notExists(file.toPath())) return emptyList()
+        return runCatching {
+            val text = file.readText()
+            val entries = if (text.isEmpty()) emptyList() else AiJson.decodeFromString(AIHistoryEntry.listSerializer, text)
+            val deleted = pendingDeletes
+            if (deleted.isEmpty()) entries else entries.filter { it.id !in deleted }
+        }.getOrNull()
     }
 
-    private fun write(entries: List<AIHistoryEntry>) {
+    /** 先写临时文件、落盘，再一步换过去：中途断掉时原来那份还是完整的。 */
+    private fun write(entries: List<AIHistoryEntry>): Boolean = runCatching {
         file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(AiJson.encodeToString(AIHistoryEntry.listSerializer, entries))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            tmp.renameTo(file)
+        FileOutputStream(temporary).use {
+            it.write(AiJson.encodeToString(AIHistoryEntry.listSerializer, entries).toByteArray())
+            it.fd.sync()
         }
-    }
+        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        pendingDeletes = emptySet()
+    }.onFailure { temporary.delete() }.isSuccess
 
     companion object {
         const val MAX_ENTRIES = 1000
         const val ENABLED_KEY = "history.enabled"
         const val RETENTION_KEY = "history.retentionDays"
         const val FILE_NAME = "ai-history.json"
+        private const val PENDING_DELETES_KEY = "history.pendingDeleteIDs"
+        /** 已存下、还没写进历史的那一次会话（[SessionStore]）。 */
+        internal const val UNRECORDED_KEY = "ai.session.unrecorded"
 
         /** 超过保留时间的删掉，最多留 1,000 条（满了先删最早的）。 */
         fun pruned(entries: List<AIHistoryEntry>, now: Double, retention: Retention): List<AIHistoryEntry> {

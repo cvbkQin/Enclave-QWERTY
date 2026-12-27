@@ -89,8 +89,8 @@ object BackupService {
         )
     }
 
-    /** 恢复后写回：设置、那几个开关、常用词、常用语、Key；恢复了 AI 历史时（[history]）写回历史。 */
-    suspend fun save(data: BackupData, history: Boolean = false) {
+    /** 恢复后写回：设置、那几个开关、常用词、常用语、Key；恢复了 AI 历史时（[history]）写回历史，没写成返回 false。 */
+    suspend fun save(data: BackupData, history: Boolean = false): Boolean {
         val savedBefore = Prefs.snapshot[PrefKeys.savedApisRaw]?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
         Prefs.edit { prefs ->
             prefs[stringPreferencesKey(EnclaveSettings.KEY)] = data.settings.encode()
@@ -110,7 +110,7 @@ object BackupService {
             data.keys.forEach { (a, v) -> if (a in accounts) store.set(a, v) }
             BackupFormat.droppedSavedKeyAccounts(savedBefore, data.savedApis).forEach(store::remove)
         }
-        if (history && AiServices.isReady) data.history?.let(AiServices.history::replaceAll)
+        return !history || !AiServices.isReady || data.history?.let(AiServices.history::replaceAll) != false
     }
 
     fun deviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
@@ -177,7 +177,10 @@ object BackupService {
                 val added = BackupFormat.learnedCount(merged) - (if (replace) 0 else before)
                 report = listOf(ReportRow(ReportRow.Kind.LEARNED_WORDS, added = maxOf(0, added))) + report
             }
-            save(parsed.data, history = parsed.report.any { it.kind == ReportRow.Kind.HISTORY })
+            // 现在的历史读不出来时不覆盖它：历史没恢复，数目写 0（iOS AIHistory.restore 同样返回 0）。
+            if (!save(parsed.data, history = parsed.report.any { it.kind == ReportRow.Kind.HISTORY })) {
+                report = report.map { if (it.kind == ReportRow.Kind.HISTORY) it.copy(added = 0) else it }
+            }
             BackupFormat.RestoreResult(parsed.data, report, parsed.keysRestored, parsed.learnedWords)
         }
 

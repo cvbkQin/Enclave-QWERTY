@@ -183,7 +183,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     /** 识意框里的字全选着：直接打字就覆盖。 */
     var askSelected by mutableStateOf(false)
         private set
-    var session by mutableStateOf<EditSession?>(AiServices.loadSession())
+    var session by mutableStateOf<EditSession?>(AiServices.sessions.load())
         private set
     var streamingText by mutableStateOf("")
         private set
@@ -429,6 +429,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun onShown(restarting: Boolean = false) {
         reload()
         if (privateField) return
+        // 上次出了结果却没写进历史的，趁会话还在先补上（iOS dropStaleSessionOnAppear 同样先补再丢）。
+        AiServices.sessions.recoverLater()
         // 照 iOS 每次弹出（KeyboardViewController viewWillAppear）：上一个输入框停下的回答不带过来；
         // 输入框里已经是别的文字，就丢掉上一次的会话、清空识意框（iOS dropStaleSessionOnAppear）。
         // 原来不比：换到别的 App 打开键盘，回答卡还是上一个 App 的结果和要求。
@@ -1688,7 +1690,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     private fun applySession(updated: EditSession?) {
         session = updated
-        AiServices.saveSession(updated)
+        AiServices.sessions.save(updated)
     }
 
     fun stop() {

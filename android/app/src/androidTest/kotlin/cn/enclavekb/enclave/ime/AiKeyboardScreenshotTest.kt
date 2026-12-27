@@ -417,7 +417,26 @@ class AiKeyboardScreenshotTest {
             }
             assertEquals("输入框里是别的字，弹出时丢掉上一次的会话", null, service.ai.session)
             assertEquals("识意框一起清空", "", service.ai.instruction)
-            assertEquals("存着的会话也清掉，键盘重启不再读回来", null, AiServices.loadSession())
+            assertEquals("存着的会话也清掉，键盘重启不再读回来", null, AiServices.sessions.load())
+        }
+    }
+
+    /** 在 App 里删掉键盘上正留着的那一条：卡片和存着的会话一起清掉，之后再弹键盘也不会把它记回来。 */
+    @Test
+    fun deletingShownEntryDropsSession() {
+        val result = "文件我看过了，整体没问题。"
+        withFakeModel(listOf(result)) { scenario, service ->
+            setField(scenario, service, "那个文件我看了一下大概没啥问题")
+            main { service.ai.polishKeyTapped() }
+            waitFor("润色结束，会话存下") { service.ai.session?.takeIf { !service.ai.isRunning && it.current == result } }
+            val id = service.ai.session!!.historyID!!
+            waitFor("历史里有这一条") { AiServices.history.load().firstOrNull { it.id == id } }
+            main { AiServices.deleteHistory(id) }
+            assertEquals("键盘上的会话一起清掉", null, service.ai.session)
+            assertEquals("存着的会话也清掉", null, AiServices.sessions.load())
+            main { service.ai.onShown() }
+            AiServices.sessions.recover()
+            assertTrue("删掉的不再出现", AiServices.history.load().none { it.id == id })
         }
     }
 

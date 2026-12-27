@@ -258,7 +258,7 @@ class QuickPolishHostTest {
                 assertFalse(service.ai.canUndo)
                 main { AiServices.clearHistory() }
                 assertTrue(AiServices.history.load().isEmpty())
-                assertTrue(AiServices.loadSession() == null)
+                assertTrue(AiServices.sessions.load() == null)
                 assertTrue(service.ai.session == null)
                 return
             }

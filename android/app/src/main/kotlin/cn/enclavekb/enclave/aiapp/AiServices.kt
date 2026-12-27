@@ -12,11 +12,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.ai.AiStore
-import cn.enclavekb.enclave.ai.EditSession
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.Loc
 import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.SecretStore
+import cn.enclavekb.enclave.ai.SessionStore
 import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
@@ -65,6 +65,7 @@ object AiServices {
         store = PrefsAiStore()
         secrets = KeystoreSecrets(File(app.noBackupFilesDir, "secrets/api-keys.json"))
         history = AIHistory(File(app.filesDir, "History/${AIHistory.FILE_NAME}"), store)
+        sessions = SessionStore(store, history, java.util.concurrent.Executors.newSingleThreadExecutor())
         // 「我的预设」：和 iOS 备份里的 savedAPIs 同一份 JSON（备份已经原样带着 backup.savedAPIs.raw）。
         savedApis = SavedApis(
             read = { store.getString(PrefKeys.savedApisRaw.name) },
@@ -129,25 +130,19 @@ object AiServices {
 
     // MARK: 当前会话（iOS SessionStore）：键盘被系统回收后回来还在。
 
-    private const val SESSION_KEY = "ai.session"
-
-    fun loadSession(): EditSession? = EditSession.decode(store.getString(SESSION_KEY))
-
-    private val historyWriter = java.util.concurrent.Executors.newSingleThreadExecutor()
+    lateinit var sessions: SessionStore
+        private set
 
     /** 两处清空入口都在主线程调用，先切断键盘中的生成、编辑和重试，再清落盘记录。 */
     fun clearHistory() {
         cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai?.clearHistory()
-        saveSession(null)
-        history.clear()
+        sessions.clear()
     }
 
-    fun saveSession(session: EditSession?) {
-        store.putString(SESSION_KEY, session?.let(EditSession::encode))
-        if (session != null) {
-            val write = history.pendingWrite(session)
-            historyWriter.execute { runCatching(write) }
-        }
+    /** 删一条历史（主线程）。键盘里留着的正是这一轮时一起清掉，不然翻版、复制、替换会把它又记回来。 */
+    fun deleteHistory(id: String) {
+        cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai?.let { if (it.session?.historyID == id) it.clearHistory() }
+        sessions.delete(id)
     }
 }
 

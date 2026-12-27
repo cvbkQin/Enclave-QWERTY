@@ -737,7 +737,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     var menu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { history.prune(); history.load() } }
+    LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { AiServices.sessions.recover(); history.prune(); history.load() } }
     Page(
         L("历史", "History", "履歴"), onBack = null, caption = historyCaption(history), bottomBar = bottomBar,
         actions = {
@@ -998,7 +998,7 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
         }
         Group {
             ActionRow(L("删除这条", "Delete", "削除"), destructive = true) {
-                history.delete(id)
+                AiServices.deleteHistory(id)
                 onBack()
             }
         }
