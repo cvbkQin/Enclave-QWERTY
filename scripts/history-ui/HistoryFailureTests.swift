@@ -9,7 +9,7 @@ final class HistoryFailureTests: XCTestCase {
     private var lock: URL { group.appendingPathComponent(".history.lock") }
     private var folder: URL { group.appendingPathComponent("History") }
     private let files = FileManager.default
-    private let row = "预算略超", other = "多余的"
+    private let row = "预算略超", other = "多云转小雨"
 
     override func setUp() {
         continueAfterFailure = false
