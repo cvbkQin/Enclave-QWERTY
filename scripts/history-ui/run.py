@@ -43,6 +43,23 @@ def device(kind):
     return sh("xcrun", "simctl", "create", "HistoryUI", item["deviceTypeIdentifier"], key).strip()
 
 
+def stop_store(udid):
+    """The App reads its purchase from the App Store whenever it comes to the front. A simulator has no account, so
+    the system covers the App with a sign-in prompt, and cancelling that brings the App to the front again: no end.
+    Without the store service the App gets an error at once, the same as without a connection."""
+    def launchctl(*command):
+        done = subprocess.run(["xcrun", "simctl", "spawn", udid, "launchctl", *command], text=True, capture_output=True)
+        return done.returncode, (done.stdout + done.stderr).strip()
+    for label in ("com.apple.storekitd", "com.apple.storekitagent"):
+        for domain in ("system", "user/501", "gui/501"):
+            launchctl("disable", f"{domain}/{label}")
+            code, text = launchctl("bootout", f"{domain}/{label}")
+            if code == 0:
+                print("stopped:", domain, label, flush=True)
+    left = [line for line in launchctl("list")[1].splitlines() if "store" in line.lower()]
+    print("store services left:", left, flush=True)
+
+
 def xcodebuild(log, *arguments, **options):
     done = subprocess.run(["xcodebuild", *map(str, arguments)], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
     log.write_text(done.stdout)
@@ -83,6 +100,7 @@ def main():
             bundle, group = info["CFBundleIdentifier"], info["EnclaveAppGroup"]
             sh("xcrun", "simctl", "boot", udid)
             sh("xcrun", "simctl", "bootstatus", udid)
+            stop_store(udid)
             sh("xcrun", "simctl", "install", udid, app)
             container = sh("xcrun", "simctl", "get_app_container", udid, bundle, group).strip()
             assert Path(container).is_dir(), container
@@ -92,6 +110,7 @@ def main():
             test = xcodebuild(shots / "test.log", "test", "-project", folder / "HistoryUI.xcodeproj", "-scheme", "HistoryUI",
                               "-destination", f"id={udid}", "-derivedDataPath", folder / "tests",
                               "-resultBundlePath", folder / "result.xcresult",
+                              "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "300", "-default-test-execution-time-allowance", "300",
                               *(f"-only-testing:HistoryUI/HistoryFailureTests/{name}" for name in sys.argv[2:]),
                               env={**os.environ, "TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_GROUP_DIR": container})
             print("\n".join(l for l in test.stdout.splitlines() if re.search(r"^SCREEN |error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))

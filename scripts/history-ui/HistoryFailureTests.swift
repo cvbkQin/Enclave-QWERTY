@@ -64,17 +64,6 @@ final class HistoryFailureTests: XCTestCase {
         app.launchArguments = ["-privacy", "agree", "-setupGuide", "seen", "-tour", "seen",
                                "-AppleLanguages", "(\(language))"] + arguments
         app.launch()
-        // The App asks the App Store about purchases when it opens. A simulator has no account, so the
-        // system asks for one, on top of everything, and no tap reaches the App until it is cancelled.
-        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        var quiet = Date().addingTimeInterval(8)
-        while Date() < quiet {
-            let cancel = system.alerts.buttons.matching(NSPredicate(format: "label IN {'Cancel', '取消', 'キャンセル'}")).firstMatch
-            if cancel.exists {
-                cancel.tap()
-                quiet = Date().addingTimeInterval(4)
-            }
-        }
     }
 
     private func openHistory(language: String = "zh-Hans", _ more: [String] = []) {
