@@ -57,6 +57,7 @@ final class HistoryStore: ObservableObject {
         enabled = AIHistory.isEnabled
         readingEnabled = false
         let loaded = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry] in
+            AIHistory.recover()
             AIHistory.prune()
             return AIHistory.load()
         }.value
