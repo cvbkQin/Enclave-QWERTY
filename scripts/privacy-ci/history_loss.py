@@ -7,6 +7,7 @@ and does not explain an AI key that does nothing: every case here shows a card.
 
   python3 -B scripts/privacy-ci/history_loss.py            the correct behaviour is required
   python3 -B scripts/privacy-ci/history_loss.py 9e93daab   report an older revision, no verdict
+                                                           (99203 needs the scripts of that revision)
   HISTORY_LOSS_KNOWN=1 ...                                 the losses in KNOWN must still occur,
                                                            everything else must be correct
 Remove a case from KNOWN together with its fix.
@@ -36,6 +37,9 @@ CASES = {
     "suspended": (ROUTES, False, SAVED),
     "countFails": (ROUTES, True, SAVED),
     "sideWrite": (ROUTES, True, SAVED),
+    # The App changes a setting after the card, and the keyboard sees it or does not see it yet.
+    "appChange": (ROUTES, True, SAVED),
+    "staleVersion": (ROUTES, True, SAVED),
     "unreadable": (ROUTES, False, SAVED),
     "writeFails": (ROUTES, False, SAVED),
     # Continuing a draft that was started before the retention cutoff.
@@ -45,7 +49,7 @@ CASES = {
     "lateDelete": (ROUTES, False, LOST),
     "lateClear": (ROUTES, False, "app 0 false 1 1"),
 }
-KNOWN = {name: LOST for name in ("refreshFails", "suspended", "countFails", "sideWrite", "unreadable", "writeFails")}
+KNOWN = {name: LOST for name in ("suspended", "staleVersion", "unreadable", "writeFails")}
 KNOWN["expired"] = "app 0 false 1 1"
 
 
@@ -56,7 +60,7 @@ def swap(text, old, new):
 
 def instrumented():
     swift = source()
-    swift = swap(swift, 'scenario == "syncDenied" || failAtSave', 'scenario == "syncDenied" || failAtSave || Loss.denied')
+    swift = swap(swift, 'var denyBoth: Bool { scenario == "syncDenied"', 'var denyBoth: Bool { Loss.denied || scenario == "syncDenied"')
     swift = swap(swift, "static func inHistory() {", "static func inHistory() {\n        Loss.inHistory()")
     swift = swap(swift, "static func afterCount() {", "static func afterCount() {\n        Loss.afterCount()")
     # A stopped extension never drains its queue, so do not wait for it here.
@@ -68,18 +72,21 @@ def instrumented():
     }
     _ = AIHistory.load()
     precondition(!m.isRunning""")
-    paired = "checkedHistory(" in swift
+    # Builds since T147 let the App publish a version that the keyboard compares.
+    paired = "private var seenVersion: String?" in swift
     prepare = "break"
     if paired:
-        swift = swap(swift, "CFPreferencesSynchronize(id as CFString,",
-                     "!Loss.exactDenied, CFPreferencesSynchronize(id as CFString,")
-        swift = swap(swift, "let persisted = store.persistentDomain(",
-                     "Loss.afterExactRead(), let persisted = store.persistentDomain(")
-        swift = swap(swift, "expected[key] = value\n        store.set(value, forKey: key)",
-                     "expected[key] = value\n        store.set(value, forKey: key)\n        Loss.afterSet(key)")
-        prepare = "failAtSave = true; defaults.prepareHistoryCheck(); failAtSave = false"
+        swift = swap(swift, "private var seenVersion: String? {", "private var seenVersion: String? { Loss.stale ? nil :")
+        prepare = "SharedPrivacyLock.history.change {}"
+    after_count = "SharedStorage.defaults.set(used + 1, forKey: usesCountKey)"
+    if after_count in swift:
+        swift = swap(swift, after_count, after_count + "\n        Loss.afterSet(usesCountKey)")
+    swift = swap(swift, "static func afterDomainRead() {", "static func afterDomainRead() {\n        Loss.afterRead()")
     swift = swap(swift, 'switch action {\ncase "agree":', f"""switch action {{
 case "prepare": {prepare}
+case "appChange":
+    AIHistory.retention = .forever
+    defaults.synchronize()
 case "age":
     var old = SessionStore.load()!
     old.original = "示例通知" // The text now in the field, so the next run continues it.
@@ -114,7 +121,7 @@ def replay(dest, exe, scenario, route, paired):
         run("seed", "normal")
         if paired:
             run("prepare", "normal")
-            assert (folder / ".history.check").exists()
+            assert (folder / ".history.version").exists()
         if scenario == "expired":
             run("age", "normal")
         blocked = {"unreadable": (history / "ai-history.json", 0o000, 0o600), "writeFails": (history, 0o500, 0o700)}

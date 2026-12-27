@@ -3,34 +3,35 @@
 enum Loss {
     private static let thread = "test.t147.loss"
     private static let never = DispatchSemaphore(value: 0)
-    /// The pinned preference domain cannot be read for a moment.
-    static var exactDenied = false
-    /// Both ordinary refreshes fail, on the history writer's thread only.
-    static var denied: Bool { scenario == "refreshFails" && onHistoryThread }
+    private static var quotaUnconfirmed = false
+    /// Ordinary refreshes fail, on the history writer's thread or while the quota is written.
+    static var denied: Bool { scenario == "refreshFails" && onHistoryThread || quotaUnconfirmed }
+    /// The App's latest change has not reached this process.
+    static var stale: Bool { scenario == "staleVersion" && onHistoryThread }
     private static var onHistoryThread: Bool { Thread.current.threadDictionary[thread] != nil }
 
     static func inHistory() {
         switch scenario {
         case "suspended": never.wait() // The extension is stopped before the queue gets a turn.
         case "countFails": precondition(Ordering.counted.wait(timeout: .now() + 5) == .success)
-        case "refreshFails", "sideWrite": Thread.current.threadDictionary[thread] = true
+        case "appChange": app(scenario)
+        case "refreshFails", "sideWrite", "staleVersion": Thread.current.threadDictionary[thread] = true
         default: break
         }
     }
 
-    /// Quota values reached the store, but the check that follows cannot confirm them.
+    /// Quota values reached the store, but refreshing it fails until the count is finished.
     static func afterSet(_ key: String) {
-        if scenario == "countFails", key == "aiAccess.usesCount" { exactDenied = true }
+        if scenario == "countFails", key == "aiAccess.usesCount" { quotaUnconfirmed = true }
     }
 
-    static func afterCount() { exactDenied = false }
+    static func afterCount() { quotaUnconfirmed = false }
 
     /// The trial reminder is written without the lock when a keyboard appears.
-    static func afterExactRead() -> Bool {
+    static func afterRead() {
         if scenario == "sideWrite", onHistoryThread {
             Thread.current.threadDictionary.removeObject(forKey: thread)
             AIAccess.markReminderShown()
         }
-        return true
     }
 }
