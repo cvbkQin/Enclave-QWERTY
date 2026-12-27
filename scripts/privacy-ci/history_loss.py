@@ -49,7 +49,20 @@ CASES = {
     "lateDelete": (ROUTES, False, LOST),
     "lateClear": (ROUTES, False, "app 0 false 1 1"),
 }
+# The extension stops before its queue runs, then these happen before the App reads history.
+# Name: (actions before the keyboard, actions after it, expected App row).
+RECOVERY = {
+    # The keyboard returns in another field. It must recover before it drops the old session.
+    "keyboardBack": ([], ["appear"], SAVED),
+    "openedTwice": ([], ["verify"], SAVED),
+    # Recovery must respect everything the user did, before or after the loss.
+    "offThenOn": ([], ["paused", "on"], LOST),
+    "offAtSave": (["paused"], ["on"], LOST),
+    "clearedAfter": ([], ["lateClear"], "app 0 false 1 1"),
+    "deletedAfter": ([], ["verify", "lateDelete"], LOST),
+}
 KNOWN = {name: LOST for name in ("suspended", "staleVersion", "unreadable", "writeFails")}
+KNOWN.update(keyboardBack=LOST, openedTwice=LOST)
 KNOWN["expired"] = "app 0 false 1 1"
 
 
@@ -93,6 +106,19 @@ case "age":
     old.startedAt = Date(timeIntervalSinceNow: -31 * 86_400)
     defaults.set(try JSONEncoder().encode(old), forKey: "session.v1")
     defaults.synchronize()
+case "on":
+    AIHistory.isEnabled = true
+    defaults.synchronize()
+case "appear":
+    // Another message is in the field, so the previous session is dropped.
+    let back = Controller()
+    let shown = Model()
+    shown.controller = back
+    shown.host = "完全无关的另一段文字"
+    shown.reload()
+    precondition(shown.dropSession(unlessItBelongsTo: shown.host))
+    _ = AIHistory.load()
+    withExtendedLifetime(back) {{}}
 case "again":
     // Any later save of the same session, such as turning a page on the card.
     print("saved", SessionStore.load().map {{ SessionStore.save($0) }} ?? false)
@@ -105,7 +131,7 @@ case "agree":""")
     return swift, paired
 
 
-def replay(dest, exe, scenario, route, paired):
+def replay(dest, exe, scenario, route, paired, before=(), after_loss=()):
     """Returns the keyboard row, the App row, and the App row after one more save."""
     folder = dest / f"{scenario}-{route}-{uuid.uuid4().hex[:8]}"
     folder.mkdir()
@@ -124,6 +150,8 @@ def replay(dest, exe, scenario, route, paired):
             assert (folder / ".history.version").exists()
         if scenario == "expired":
             run("age", "normal")
+        for action in before:
+            run(action, "normal")
         blocked = {"unreadable": (history / "ai-history.json", 0o000, 0o600), "writeFails": (history, 0o500, 0o700)}
         if scenario in blocked:
             path, during, after = blocked[scenario]
@@ -133,11 +161,32 @@ def replay(dest, exe, scenario, route, paired):
         finally:
             if scenario in blocked:
                 path.chmod(after)
+        for action in after_loss:
+            run(action, "normal")
         app = run("verify", "normal")
         saved = run("again", "normal")
         return keyboard, app, saved + " " + run("verify", "normal")
     finally:
         run("cleanup", "normal")
+
+
+def upgraded(dest, exe):
+    """A session saved by an older build has no sign that it was meant to be recorded."""
+    folder = dest / "upgraded"
+    folder.mkdir()
+    suite = "test.t147." + uuid.uuid4().hex
+
+    def run(action):
+        return subprocess.run([exe, folder, suite, action, "normal"], check=True, text=True, timeout=20,
+                              stdout=subprocess.PIPE,
+                              env=dict(os.environ, HOME=str(dest), CFFIXED_USER_HOME=str(dest))).stdout.strip()
+
+    try:
+        run("seed")
+        (folder / "History/ai-history.json").unlink()
+        return run("verify")
+    finally:
+        run("cleanup")
 
 
 def natural(dest, exe, paired, rounds=25):
@@ -165,9 +214,22 @@ def main(dest):
             groups.setdefault(replay(dest, exe, scenario, route, paired), []).append(route)
         for (keyboard, app, later), names in groups.items():
             ok = keyboard == SHOWN and app == expected
+            if app == SAVED:  # Saving again updates the entry, it never adds a second one.
+                ok = ok and later == "saved true " + SAVED
             wrong += 0 if ok else len(names)
             print(f"{scenario:13} {'as expected' if ok else 'UNEXPECTED '} {'lost' if app != correct else 'correct':8}"
                   f"{','.join(names):24} {keyboard} | {app} | after next save: {later}", flush=True)
+    for scenario, (before, after, correct) in RECOVERY.items():
+        expected = KNOWN.get(scenario, correct) if known else correct
+        for route in ROUTES:
+            keyboard, app, _ = replay(dest, exe, "suspended", route, False, before, after)
+            ok = keyboard == SHOWN and app == expected
+            wrong += not ok
+            print(f"{scenario:13} {'as expected' if ok else 'UNEXPECTED '} "
+                  f"{'lost' if app != correct else 'correct':8}{route:24} {keyboard} | {app}", flush=True)
+    row = upgraded(dest, exe)
+    wrong += row != "app 0 false 0 0"
+    print("older session, history file absent:", row, flush=True)
     for paired in (False, True)[:1 + can_pair]:
         lost, total = natural(dest, exe, paired)
         wrong += lost
