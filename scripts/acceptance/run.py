@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 import service
 
@@ -128,6 +129,10 @@ def prepare(udid, app, host, port):
          {"settings.v1": json.dumps(settings).encode(), "featureTour.seen": True, "setupGuide.seen": True})
     boot(udid)
     stop_store(udid)
+    # The very first launch on a new simulator can take longer than XCTest waits.
+    simctl("launch", udid, bundle)
+    time.sleep(15)
+    simctl("terminate", udid, bundle)
     return {"TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_HOST_BUNDLE": HOST, "TEST_RUNNER_GROUP_DIR": str(shared)}
 
 

@@ -43,6 +43,22 @@ final class AcceptanceTests: XCTestCase {
         super.record(issue)
     }
 
+    /// A row in Settings, by the start of its name. Each page is let in fully before the next tap.
+    private func openSetting(_ name: String) {
+        Thread.sleep(forTimeInterval: 2)
+        let kinds = [XCUIElement.ElementType.button, .cell].map { settings.descendants(matching: $0) }
+        let rows = kinds.map { $0.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
+            + [settings.cells.containing(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch]
+        for _ in 0..<6 {
+            if let row = rows.first(where: { $0.exists && $0.isHittable }) {
+                row.tap()
+                return
+            }
+            settings.swipeUp()
+        }
+        XCTFail("no \(name) in Settings")
+    }
+
     private func openApp(_ arguments: [String] = []) {
         app.launchArguments = arguments
         app.launch()
@@ -162,9 +178,7 @@ final class AcceptanceTests: XCTestCase {
         shot("0-app")
         open.tap()
         XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20))
-        let keyboards = settings.descendants(matching: .any).matching(NSPredicate(format: "label == '键盘'")).firstMatch
-        XCTAssertTrue(keyboards.waitForExistence(timeout: 20), "no keyboard row in Settings")
-        keyboards.tap()
+        for name in ["通用", "键盘", "键盘", "飞地"] { openSetting(name) }
         let access = settings.switches.matching(NSPredicate(format: "label CONTAINS '允许完全访问'")).firstMatch
         XCTAssertTrue(access.waitForExistence(timeout: 10), "no full access switch")
         if access.value as? String != "1" {
