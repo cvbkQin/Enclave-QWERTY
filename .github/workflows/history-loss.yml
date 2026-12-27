@@ -2,8 +2,6 @@
 name: History loss
 
 on:
-  push:
-    branches: [claude/project-thread-eyyw8b]
   pull_request:
     paths:
       - Shared/AIHistory.swift
@@ -24,17 +22,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Select newest Xcode
         run: |
           latest=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
           sudo xcode-select -s "$latest"
       - name: Current source, known losses pinned
         run: HISTORY_LOSS_KNOWN=1 python3 -B scripts/privacy-ci/history_loss.py
-      - name: 99202 for comparison
-        if: always()
-        run: python3 -B scripts/privacy-ci/history_loss.py 9e93daab
-      - name: 99201 for comparison
-        if: always()
-        run: python3 -B scripts/privacy-ci/history_loss.py 23451a36
