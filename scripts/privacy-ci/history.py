@@ -680,6 +680,56 @@ for kind in ["reply", "ordinary"] {
 let results = checks - beforeResults
 print("F04 result \(results - failures + previousResultFailures)/\(results) passed")
 print("F04 \(checks - failures)/\(checks) passed")
+
+// T147: a blank list can be a read failure. The original bytes must survive a
+// concurrent new result, pruning, a delete of another item and backup merge.
+let priorChecks = checks, oldFailures = failures
+AIHistory.clear()
+let keptEntry = save("retained")
+let deletedEntry = save("deleted")
+app("delete", deletedEntry)
+let retained = keptEntry.historyID!
+let historyURL = AIHistory.fileURL!
+let retainedBytes = try! Data(contentsOf: historyURL)
+let lockURL = fixture.appendingPathComponent(".history.lock")
+func permissions(_ url: URL, _ mode: Int) {
+    try! FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+}
+FakeDefaults.accessible = false
+check(ids() == [retained], "history/read-independent-of-preferences")
+FakeDefaults.accessible = true
+permissions(lockURL, 0o400)
+check(ids() == [retained], "history/readonly-lock")
+permissions(lockURL, 0o600)
+check((try! Data(contentsOf: historyURL)) == retainedBytes, "history/readonly-bytes")
+var newcomer = EditSession(mode: .polish, original: "synthetic other")
+newcomer.append("synthetic answer")
+for failure in ["unreadable", "undecodable"] {
+    for action in ["record", "delete", "merge", "prune"] {
+        let before = failure == "unreadable" ? retainedBytes : Data("incomplete-fixture".utf8)
+        try! before.write(to: historyURL, options: .atomic)
+        if failure == "unreadable" { permissions(historyURL, 0) }
+        precondition(ids().isEmpty)
+        switch action {
+        case "record": AIHistory.record(newcomer)
+        case "delete": AIHistory.delete(deletedEntry.historyID!)
+        case "merge": restore([backupOnly], .merge)
+        default: AIHistory.prune()
+        }
+        _ = AIHistory.load() // Wait for the real serial queue before checking bytes.
+        permissions(historyURL, 0o600)
+        let bytes = try! Data(contentsOf: historyURL)
+        check(before == bytes, "history/\(failure)/\(action)/unchanged")
+        if failure == "unreadable" {
+            check(ids() == [retained], "history/return/\(action)")
+        }
+    }
+}
+try! retainedBytes.write(to: historyURL, options: .atomic)
+AIHistory.record(deletedEntry)
+AIHistory.record(newcomer)
+check(ids() == [retained, newcomer.historyID!], "history/recovery/keep-and-no-revival")
+print("T147 history \(checks - priorChecks - failures + oldFailures)/\(checks - priorChecks) passed")
 exit(failures == 0 ? 0 : 1)
 """
 
