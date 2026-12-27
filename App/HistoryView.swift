@@ -61,9 +61,9 @@ final class HistoryStore: ObservableObject {
             AIHistory.prune()
             return AIHistory.loadIfReadable()
         }.value
-        // 这次读不到就留着已经显示的，不变成「还没有记录」。
-        if let loaded, revision == loadRevision {
-            entries = loaded
+        if revision == loadRevision {
+            // 这次读不到就留着已经显示的，不变成「还没有记录」。
+            if let loaded { entries = loaded }
             #if ENCLAVE_AI_TRACE
             AITrace.historyPublished.emit()
             #endif
