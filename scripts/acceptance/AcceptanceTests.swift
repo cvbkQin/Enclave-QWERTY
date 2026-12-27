@@ -8,6 +8,7 @@ final class AcceptanceTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: AcceptanceTests.environment["APP_BUNDLE"]!)
     private let host = XCUIApplication(bundleIdentifier: AcceptanceTests.environment["HOST_BUNDLE"]!)
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     private let group = URL(fileURLWithPath: AcceptanceTests.environment["GROUP_DIR"]!)
 
     override func setUp() { continueAfterFailure = false }
@@ -34,12 +35,27 @@ final class AcceptanceTests: XCTestCase {
 
     /// The labels on screen go to the log when a step cannot be carried out.
     override func record(_ issue: XCTIssue) {
-        for (name, target) in [("host", host), ("app", app), ("system", springboard)] where target.state == .runningForeground {
+        for (name, target) in [("host", host), ("app", app), ("settings", settings), ("system", springboard)] where target.state == .runningForeground {
             let lines = target.debugDescription.split(separator: "\n").filter { $0.contains("label: '") || $0.contains("identifier: '") }
             attach("tree-" + name, lines.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n"))
         }
         shot("stopped")
         super.record(issue)
+    }
+
+    /// The App asks the App Store about purchases when it opens. A simulator has no account, so the
+    /// system asks for one, on top of everything. Cancel, as a person without an account would.
+    private func openApp(_ arguments: [String] = []) {
+        app.launchArguments = arguments
+        app.launch()
+        var quiet = Date().addingTimeInterval(8)
+        while Date() < quiet {
+            let cancel = springboard.alerts.buttons["取消"].firstMatch
+            if cancel.exists {
+                cancel.tap()
+                quiet = Date().addingTimeInterval(4)
+            }
+        }
     }
 
     // MARK: Keyboard
@@ -71,7 +87,18 @@ final class AcceptanceTests: XCTestCase {
 
     private func focus(_ field: String) {
         host.textFields[field].tap()
-        XCTAssertTrue(key("英").waitForExistence(timeout: 30), "the Enclave keyboard did not open")
+        XCTAssertTrue(opened(tries: 4), "the Enclave keyboard did not open")
+    }
+
+    /// The system may start with its own keyboard. The globe key goes to the next one.
+    private func opened(tries: Int) -> Bool {
+        for _ in 0..<tries {
+            if key("英").waitForExistence(timeout: 8) { return true }
+            let globe = host.buttons.matching(NSPredicate(format: "label IN {'下一个键盘', 'Next keyboard'}")).firstMatch
+            guard globe.exists else { continue }
+            globe.tap()
+        }
+        return false
     }
 
     private func useEnglish() {
@@ -121,8 +148,7 @@ final class AcceptanceTests: XCTestCase {
     }
 
     private func openHistory(expecting answer: String, shot name: String) {
-        app.launchArguments = ["-appTab", "history"]
-        app.launch()
+        openApp(["-appTab", "history"])
         _ = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", answer)).firstMatch.waitForExistence(timeout: 20)
         shot(name)
     }
@@ -136,13 +162,28 @@ final class AcceptanceTests: XCTestCase {
     // MARK: Steps
 
     func test0_FirstLaunch() {
-        app.launch()
+        openApp()
         let agree = app.buttons["同意"]
         XCTAssertTrue(agree.waitForExistence(timeout: 60), "no privacy page")
         shot("0-privacy")
         agree.tap()
-        XCTAssertFalse(agree.waitForExistence(timeout: 3))
+        let open = app.buttons["去设置中开启"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the App does not ask for full access")
         shot("0-app")
+        open.tap()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20))
+        let keyboards = settings.descendants(matching: .any).matching(NSPredicate(format: "label == '键盘'")).firstMatch
+        XCTAssertTrue(keyboards.waitForExistence(timeout: 20), "no keyboard row in Settings")
+        keyboards.tap()
+        let access = settings.switches.matching(NSPredicate(format: "label CONTAINS '允许完全访问'")).firstMatch
+        XCTAssertTrue(access.waitForExistence(timeout: 10), "no full access switch")
+        if access.value as? String != "1" {
+            access.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            let allow = settings.alerts.buttons["允许"]
+            if allow.waitForExistence(timeout: 5) { allow.tap() }
+        }
+        XCTAssertEqual(access.value as? String, "1", "full access stayed off")
+        shot("0-settings")
         openHost()
         focus("normal")
         shot("0-keyboard")
@@ -193,10 +234,8 @@ final class AcceptanceTests: XCTestCase {
     }
 
     private func setSuggestions(_ on: Bool) {
-        app.launchArguments = ["-appPage", "keyboard"]
-        app.launch()
+        openApp(["-appPage", "keyboard"])
         let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS '单词补全和联想'")).firstMatch
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         for _ in 0..<12 where !toggle.isHittable { app.swipeUp() }
         XCTAssertTrue(toggle.exists, "no suggestion switch")
         if (toggle.value as? String == "1") != on { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
@@ -205,29 +244,35 @@ final class AcceptanceTests: XCTestCase {
     }
 
     /// 2. Unknown words typed in an email field, or with suggestions off, never come back as a suggestion.
-    func test2_WordsAreNotLearned() {
-        // Without this the other two could pass because suggestions do not work here at all.
+    /// First the opposite: without it the next two could pass because suggestions do not work here at all.
+    func test2_WordsAreLearnedInPlainField() {
         teach("wuzzelby", in: "normal")
         XCTAssertTrue(suggests("wuzzelby"), "a word from the plain field is not suggested either")
+    }
+
+    func test3_WordsInEmailField() {
         teach("zorvaneq", in: "email")
-        let email = suggests("zorvaneq")
-        verdict("2a-email", !email, email ? "普通输入框里出现了邮箱框打过的词" : "没有出现")
+        let found = suggests("zorvaneq")
+        verdict("2a-email", !found, found ? "普通输入框里出现了邮箱框打过的词" : "没有出现")
+    }
+
+    func test4_WordsWithSuggestionsOff() {
         setSuggestions(false)
         teach("quimblax", in: "normal")
         setSuggestions(true)
-        let off = suggests("quimblax")
-        verdict("2b-suggestions-off", !off, off ? "重新打开联想后出现了关闭时打的词" : "没有出现")
+        let found = suggests("quimblax")
+        verdict("2b-suggestions-off", !found, found ? "重新打开联想后出现了关闭时打的词" : "没有出现")
     }
 
     /// 3. Leaves as soon as the answer shows. The answer is in the history once.
-    func test3_CloseRightAfterAnswer() {
+    func test5_CloseRightAfterAnswer() {
         ask("水在多少度会沸腾", answer: "标准大气压下是一百摄氏度")
         let seen = Date()
         host.buttons["收起键盘"].tap()
         checkOnce("标准大气压下是一百摄氏度", "3a-close", after: seen)
     }
 
-    func test4_LeaveRightAfterAnswer() {
+    func test6_LeaveRightAfterAnswer() {
         ask("一年有几个节气", answer: "一共有二十四个节气")
         let seen = Date()
         XCUIDevice.shared.press(.home)

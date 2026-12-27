@@ -15,7 +15,6 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -90,17 +89,8 @@ def edit(path, values):
     path.write_bytes(plistlib.dumps(current | values, fmt=plistlib.FMT_BINARY))
 
 
-def allow_full_access(data, keyboard):
-    """The switch in Settings › Keyboards › Allow Full Access, in this disposable simulator."""
-    with sqlite3.connect(data / "Library/TCC/TCC.db") as db:
-        columns = [row[1] for row in db.execute("pragma table_info(access)")]
-        values = {"service": "kTCCServiceKeyboardNetwork", "client": keyboard, "client_type": 0, "auth_value": 2, "auth_reason": 2, "auth_version": 1}
-        assert set(values) <= set(columns), columns
-        db.execute(f"insert or replace into access ({','.join(values)}) values ({','.join('?' * len(values))})", list(values.values()))
-
-
 def prepare(udid, app, host, port):
-    """What a person does once after installing: add the keyboard, allow full access, fill in the address of the service."""
+    """What a person does once after installing: add the keyboard and fill in the address of the service."""
     info = plistlib.loads((app / "Info.plist").read_bytes())
     print("App:", info["CFBundleShortVersionString"], info["CFBundleVersion"], info.get("EnclaveDevLabel"), flush=True)
     bundle, group = info["CFBundleIdentifier"], info["EnclaveAppGroup"]
@@ -113,13 +103,12 @@ def prepare(udid, app, host, port):
     simctl("shutdown", udid)
     data = Path.home() / "Library/Developer/CoreSimulator/Devices" / udid / "data"
     edit(data / "Library/Preferences/.GlobalPreferences.plist",
-         {"AppleKeyboards": [keyboard], "AppleKeyboardsExpanded": 1, "AppleLanguages": ["zh-Hans-CN"], "AppleLocale": "zh_CN"})
+         {"AppleKeyboards": [keyboard, "en_US@sw=QWERTY;hw=Automatic"], "AppleKeyboardsExpanded": 1, "AppleLanguages": ["zh-Hans-CN"], "AppleLocale": "zh_CN"})
     edit(data / "Library/Preferences/com.apple.keyboard.preferences.plist",
          {"KeyboardLastUsed": keyboard, "DidShowContinuousPathIntroduction": True})
     settings = {"baseURL": f"http://127.0.0.1:{port}/v1", "model": "acceptance", "webSearchMode": "off"}
     edit(shared / f"Library/Preferences/{group}.plist",
          {"settings.v1": json.dumps(settings).encode(), "featureTour.seen": True, "setupGuide.seen": True})
-    allow_full_access(data, keyboard)
     boot(udid)
     return {"TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_HOST_BUNDLE": HOST, "TEST_RUNNER_GROUP_DIR": str(shared)}
 
@@ -130,9 +119,12 @@ def evidence(result, shots):
     sh("xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", raw)
     texts = {}
     for test in json.loads((raw / "manifest.json").read_text()):
+        number = re.search(r"test(\d)", test["testIdentifier"]).group(1)
         for item in test["attachments"]:
             name = re.sub(r"_\d+_[0-9A-F-]{36}.*$", "", item["suggestedHumanReadableName"])
             file = raw / item["exportedFileName"]
+            if name in ("shot-stopped", "tree-host", "tree-app", "tree-settings", "tree-system"):
+                name = f"{name}-test{number}"
             if name.startswith("shot-"):
                 small = shots / f"{name[5:]}.jpg"
                 sh("sips", "-s", "format", "jpeg", "-s", "formatOptions", "60", "-Z", "1100", file, "--out", small)
