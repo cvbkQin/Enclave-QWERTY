@@ -289,21 +289,20 @@ extension KeyboardModel {
             notePastedAsRequest(item.text, count: nil)
             pasteText(item.text)
         case .addToPhrases:
-            // 存进常用词（拼音按词自动生成，英文、数字没有拼音就空着，用户可以在 App 里补），也放到键盘常用语。
-            var words = CommonWordStore.load()
-            if !words.contains(where: { $0.text == item.text }) {
-                words.append(CommonWord(text: item.text, pinyin: CommonWordStore.pinyin(of: item.text)))
-                CommonWordStore.save(words)
-            }
+            // 只存常用语（F13，用户 12-27 定）：原来还悄悄存一份到常用词，删了常用语那份还在。以前存进常用词的不动。
+            // 新加的没有简码，不进候选，不用重写短语表。
             var phrases = CommonWordStore.keyboardPhrases
-            if !phrases.contains(where: { $0.text == item.text }) {
+            if phrases.contains(where: { $0.text == item.text }) {
+                quickPhrases = phrases
+                showKeysToast(L("★ 常用语里已有这条", "★ Already in your phrases", "★ すでに定型文にあります"))
+            } else {
                 phrases.append(KeyboardPhrase(text: item.text))
                 CommonWordStore.keyboardPhrases = phrases
+                quickPhrases = phrases
+                showKeysToast(L("★ 已加到常用语", "★ Added to phrases", "★ 定型文に追加しました"),
+                              detail: L("可在 App 里加标题和简码", "Add a title or shortcut in the app", "タイトルと略語はアプリで設定できます"),
+                              duration: 2.5)
             }
-            quickPhrases = phrases
-            refreshCandidatesAfterPhraseChange()
-            showKeysToast(L("★ 已加到常用语，可在 App 里改拼音和简码", "★ Added to phrases. Edit pinyin and shortcut in the app.",
-                            "★ 定型文に追加しました。読みと短縮はアプリで変更できます"))
             objectWillChange.send()
         case .copy:
             UIPasteboard.general.string = item.text
@@ -328,7 +327,7 @@ extension KeyboardModel {
         }
     }
 
-    /// detail：第二行（只有粘贴权限提示用，KeysToast 有第二行时换成两行的圆角矩形）。
+    /// detail：第二行（粘贴权限、已加到常用语的提示用，KeysToast 有第二行时换成两行的圆角矩形）。
     func showKeysToast(_ text: String, detail: String? = nil, duration: TimeInterval = 1.8) {
         withAnimation(.easeOut(duration: 0.15)) { keysToast = KeysToastMessage(text: text, detail: detail) }
         keysToastTimer?.cancel()
