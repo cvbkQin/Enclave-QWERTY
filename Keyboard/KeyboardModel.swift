@@ -2330,6 +2330,8 @@ final class KeyboardModel: ObservableObject {
         hostDocumentID = document
         hostDocumentLive = document
         replyTypingParked = false
+        // 上次出了结果却没写进历史的，趁会话还在先补上。
+        AIHistory.recoverLater()
         session = SessionStore.load()
         // 帮回后打的字：从收起时存的那份接着认（只有摘要）。不是这个会话的整条删；收起前那个框里的字对得上才接着认，
         // 认不出是不是原来那个框、框里又对不上的，离开帮回或说不准（X1、X8、Y1、Y4、Z4、Z5）。

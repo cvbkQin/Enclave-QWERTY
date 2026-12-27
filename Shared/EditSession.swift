@@ -263,6 +263,7 @@ enum SessionStore {
     private static let revisionKey = "session.revision"
     private static let generationKey = "history.generation"
     private static let deletedKey = "history.deletedIDs"
+    private static let unrecordedKey = "session.unrecorded"
 
     /// 开始生成时一起读取，等结果回来时两项都必须仍然一致。
     struct RequestContext {
@@ -277,8 +278,18 @@ enum SessionStore {
         }
     }
 
-    private static var revisionLocked: String? {
+    static var revisionLocked: String? {
         SharedStorage.defaults.object(forKey: revisionKey) as? String
+    }
+
+    /// 已存盘、还没写进历史的那一次（revision）。只有开着记录时存的才有，写成了就清掉（AIHistory.record、recover）。
+    /// 不放进 EditSession：它的相等比较用来认是不是同一份结果。
+    static var unrecordedRevision: String? {
+        get { SharedStorage.defaults.object(forKey: unrecordedKey) as? String }
+        set {
+            if let newValue { SharedStorage.defaults.set(newValue, forKey: unrecordedKey) }
+            else if unrecordedRevision != nil { SharedStorage.defaults.removeObject(forKey: unrecordedKey) }
+        }
     }
 
     /// 每次清空都换一个代号，连第一版尚未返回、还没有落盘的会话也会失效。
@@ -320,6 +331,7 @@ enum SessionStore {
 
     private static func removeLocked() {
         SharedStorage.defaults.removeObject(forKey: key)
+        SharedStorage.defaults.removeObject(forKey: unrecordedKey)
         ReplyTyping.clearLocked()
     }
 

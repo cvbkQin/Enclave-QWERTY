@@ -20,7 +20,7 @@ import tempfile
 import uuid
 
 from ai_integration import source
-from ai_run import revision, root
+from ai_run import part, read, revision, root
 
 ROUTES = ["polish", "ask", "wait", "center"]
 SHOWN = "keyboard true false 1 1 true"
@@ -61,9 +61,7 @@ RECOVERY = {
     "clearedAfter": ([], ["lateClear"], "app 0 false 1 1"),
     "deletedAfter": ([], ["verify", "lateDelete"], LOST),
 }
-KNOWN = {name: LOST for name in ("suspended", "staleVersion", "unreadable", "writeFails")}
-KNOWN.update(keyboardBack=LOST, openedTwice=LOST)
-KNOWN["expired"] = "app 0 false 1 1"
+KNOWN = {"expired": "app 0 false 1 1"}
 
 
 def swap(text, old, new):
@@ -76,6 +74,14 @@ def instrumented():
     swift = swap(swift, 'var denyBoth: Bool { scenario == "syncDenied"', 'var denyBoth: Bool { Loss.denied || scenario == "syncDenied"')
     swift = swap(swift, "static func inHistory() {", "static func inHistory() {\n        Loss.inHistory()")
     swift = swap(swift, "static func afterCount() {", "static func afterCount() {\n        Loss.afterCount()")
+    # The production start of an appearance, up to where the old session may be dropped.
+    model = read("Keyboard/KeyboardModel.swift")
+    appear = part(model, "    func dropStaleSessionOnAppear(", "    }\n\n    /// 弹出时帮回")
+    begin = part(appear, "        replyTypingParked = false\n", "        // 帮回后打的字")
+    begin = begin.split("\n", 1)[1]
+    assert "session = SessionStore.load()" in begin
+    swift = swap(swift, "    func dispatch(_ route: String) async {",
+                 "    func beginAppear() {\n" + begin + "    }\n    func dispatch(_ route: String) async {")
     # A stopped extension never drains its queue, so do not wait for it here.
     swift = swap(swift, "    _ = AIHistory.load()\n    precondition(!m.isRunning", """
     if scenario == "suspended" {
@@ -115,7 +121,7 @@ case "appear":
     let shown = Model()
     shown.controller = back
     shown.host = "完全无关的另一段文字"
-    shown.reload()
+    shown.beginAppear()
     precondition(shown.dropSession(unlessItBelongsTo: shown.host))
     _ = AIHistory.load()
     withExtendedLifetime(back) {{}}
