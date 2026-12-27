@@ -215,27 +215,11 @@ enum AIHistory {
     static func record(_ s: EditSession) { records += 1 }
 }
 final class Defaults {
-    func beginAIWrite() -> Bool { true }
-    func enforceAIChange(_ body: () -> Void) { body() }
-    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T {
-        synced ? body() : fallback
-    }
-    func changeAI(_ body: () -> Void) { body() }
-    func setAI(_ value: Any?, forKey key: String) { values[key] = value }
-    func saveAI(_ value: Any?, forKey key: String) { setAI(value, forKey: key) }
-    var values = [String: Any](), syncOK = true, groupOK = true, stale = false
-    var override: [String: Any]?
+    var values = [String: Any](), syncOK = true
     @discardableResult func synchronize() -> Bool { syncOK }
-    func refreshedGroupDomain(_ id: String) -> [String: Any]? {
-        guard groupOK, id == SharedStorage.appGroupID else { return nil }
-        var snapshot = override ?? values
-        if stale { snapshot["privacy.agreedVersion"] = nil }
-        return snapshot
-    }
     func set(_ v: Any, forKey k: String) { values[k] = v }
     func removeObject(forKey k: String) { values[k] = nil }
     func object(forKey k: String) -> Any? { values[k] }
-    func dictionaryRepresentation() -> [String: Any] { values }
     func integer(forKey k: String) -> Int { values[k] as? Int ?? 0 }
     func data(forKey k: String) -> Data? { values[k] as? Data }
     func string(forKey k: String) -> String? { values[k] as? String }
@@ -247,15 +231,33 @@ enum SharedStorage {
     static var root = folder
     static func container(_ id: String) -> URL? { root }
 }
+enum Role {
+    static var keyboard = true
+    // The App publishes a change. With unseen, the keyboard keeps its old values.
+    static func app(unseen: Bool = false, _ change: () -> Void) {
+        let before = SharedStorage.defaults.values
+        keyboard = false
+        change()
+        keyboard = true
+        if unseen { SharedStorage.defaults.values = before }
+    }
+    static func forget() {
+        try? FileManager.default.removeItem(at: SharedStorage.folder.appendingPathComponent(".history.version"))
+    }
+}
 
 var checks = 0, failures = 0
 let routes = ["enter", "ask", "polish", "reply", "up", "left", "center"]
+var publishes = false
 @MainActor func fresh(_ route: String) -> Model {
     SharedStorage.defaults = Defaults()
     SharedStorage.root = SharedStorage.folder
     SettingsStore.stored = EnclaveSettings()
+    Role.forget()
     PrivacyConsent.agree()
     ConsentStore.grant("a.invalid")
+    // Both an install that never published a change and one that did are used by the cases.
+    if publishes { Role.app { PrivacyConsent.agree() } }
     let model = Model()
     model.setInstruction(route == "wait" ? "" : "示例要求")
     AIHistory.records = 0; AIAccess.uses = 0; UsageStats.success = 0; BuiltinAPI.debits = 0
@@ -274,16 +276,19 @@ let routes = ["enter", "ask", "polish", "reply", "up", "left", "center"]
     }
 }
 let lockFile = SharedStorage.folder.appendingPathComponent(".history.lock")
+let versionFile = SharedStorage.folder.appendingPathComponent(".history.version")
 for route in routes + ["wait"] {
-    for event in ["normal", "sync", "saveSync", "readOnly"] {
+    for event in ["normal", "sync", "saveSync", "readOnly", "app-sync", "app-saveSync"] {
+        publishes = event.hasPrefix("app-")
+        defer { publishes = false }
         let model = fresh(route)
         switch event {
-        case "sync": SharedStorage.defaults.syncOK = false
+        case "sync", "app-sync": SharedStorage.defaults.syncOK = false
         case "readOnly":
             // Same inode as the older build. Reading and taking flock must suffice.
             if !FileManager.default.fileExists(atPath: lockFile.path) { try! Data().write(to: lockFile) }
             try! FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: lockFile.path)
-        case "saveSync": LLMClient.onStream = { SharedStorage.defaults.syncOK = false }
+        case "saveSync", "app-saveSync": LLMClient.onStream = { SharedStorage.defaults.syncOK = false }
         default: break
         }
         await model.dispatch(route)
@@ -301,20 +306,27 @@ for route in routes + ["wait"] {
     }
 }
 extension Model {
+    var pendingID: String? { lastRun?.pending.historyID }
     var lastRunAccepted: Bool { AIAccess.uses == 1 && UsageStats.success == 1 && BuiltinAPI.debits == 1 && AIHistory.records == 1 }
 }
 print("T147 available/recovered \(checks - failures)/\(checks)")
 let beforeBlocks = checks, earlierFailures = failures
 for route in routes + ["wait"] {
-    for event in ["open", "unverified", "stale", "access", "privacy", "denied"] {
+    for event in ["open", "damaged", "lost", "unseen", "unseen-sync", "access", "privacy", "denied"] {
+        publishes = event != "open"
+        defer { publishes = false }
         let model = fresh(route)
         switch event {
         case "open": SharedStorage.root = SharedStorage.folder.appendingPathComponent("missing")
-        case "unverified": SharedStorage.defaults.syncOK = false; SharedStorage.defaults.groupOK = false
-        case "stale": SharedStorage.defaults.syncOK = false; SharedStorage.defaults.stale = true
+        case "damaged": try! Data("x".utf8).write(to: versionFile)
+        case "lost": Role.app { SharedPrivacyLock.history.change {} }; Role.forget()
+        case "unseen", "unseen-sync":
+            // The App withdrew consent. The keyboard still reads the old agreement.
+            Role.app(unseen: true) { PrivacyConsent.revoke() }
+            SharedStorage.defaults.syncOK = event == "unseen"
         case "access": model.controller?.hasFullAccess = false; model.hasFullAccess = false
-        case "privacy": PrivacyConsent.revoke()
-        case "denied": ConsentStore.revoke()
+        case "privacy": Role.app { PrivacyConsent.revoke() }
+        case "denied": Role.app { ConsentStore.revoke() }
         default: fatalError()
         }
         await model.dispatch(route)
@@ -322,9 +334,19 @@ for route in routes + ["wait"] {
         model.dismissGate()
         check(denied && !model.isRunning && model.session == nil && LLMClient.calls.isEmpty && AIHistory.records == 0
               && UsageStats.success == 0 && BuiltinAPI.debits == 0 && AIAccess.uses == 0, model, route, event)
-        if ["open", "unverified", "stale"].contains(event) {
+        if ["open", "damaged", "lost", "unseen"].contains(event) {
             SharedStorage.root = SharedStorage.folder
-            SharedStorage.defaults.syncOK = true; SharedStorage.defaults.stale = false
+            var reset = false
+            // Opening the App repairs an unfinished change. Consent has to be given again unless
+            // only the version file is missing.
+            Role.app {
+                reset = SharedPrivacyLock.history.recover { PrivacyConsent.resetLocked() }
+                if event == "damaged" || event == "unseen" {
+                    precondition(!PrivacyConsent.isAgreed && PrivacyConsent.needsPrompt)
+                    PrivacyConsent.agree()
+                }
+            }
+            check(reset == (event == "damaged" || event == "unseen"), model, route, event + "-recover")
             await model.dispatch(route)
             check(model.lastRunAccepted && model.session?.current == "合成结果", model, route, event + "-new-tap")
         }
@@ -338,33 +360,33 @@ for key in ["webSearch.consented", "webSearch.consented.kimi", "webSearch.consen
     let m = fresh("ask")
     let defaults = SharedStorage.defaults
     defaults.syncOK = false
-    defaults.override = defaults.values
-    defaults.values[key] = true // The App removed a permission still present in the keyboard's cache.
+    defaults.values[key] = true
+    // The App removed a permission still present in the keyboard's cache.
+    Role.app(unseen: true) { SharedPrivacyLock.history.change { defaults.removeObject(forKey: key) } }
     await m.dispatch("ask")
     check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0 && m.session == nil, m, key, "stale")
 }
 for route in ["enter", "ask", "polish"] {
-    for event in ["stop", "access", "revoke", "moved", "stale-grant", "stale-clear", "stale-delete", "stale-revision"] {
+    for event in ["stop", "access", "revoke", "moved", "stale-grant", "stale-clear", "stale-delete", "seen-grant", "seen-clear", "seen-delete"] {
         let m = fresh(route)
         m.tap(route)
         let pending = m.task
         // No actor suspension between key press and the simulated change in the App.
-        var domain = SharedStorage.defaults.values
+        let unseen = event.hasPrefix("stale")
         switch event {
         case "stop": m.tap(route)
         case "access": m.controller?.hasFullAccess = false
-        case "revoke": PrivacyConsent.revoke()
+        case "revoke": Role.app { PrivacyConsent.revoke() }
         case "moved": SettingsStore.stored.baseURL = "https://b.invalid"
-        case "stale-grant": domain["privacy.authorizationID"] = "revoked-and-regranted"
-        case "stale-clear": domain["history.generation"] = "cleared"
-        case "stale-delete": domain["history.deletedIDs"] = ["removed"]
-        case "stale-revision": domain["session.revision"] = "newer"
+        case "stale-grant", "seen-grant": Role.app(unseen: unseen) { PrivacyConsent.revoke(); PrivacyConsent.agree() }
+        case "stale-clear", "seen-clear":
+            Role.app(unseen: unseen) { SharedPrivacyLock.history.change { SessionStore.revokeLocked() } }
+        case "stale-delete", "seen-delete":
+            let id = m.pendingID!
+            Role.app(unseen: unseen) { SharedPrivacyLock.history.change { SessionStore.revokeLocked(id: id) } }
         default: fatalError()
         }
-        if event.hasPrefix("stale") {
-            SharedStorage.defaults.syncOK = false
-            SharedStorage.defaults.override = domain
-        }
+        SharedStorage.defaults.syncOK = false
         await pending?.value
         check(pending != nil && !m.isRunning && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
               && AIHistory.records == 0 && AIAccess.uses == 0 && m.session == nil, m, route, event)
@@ -410,11 +432,20 @@ for event in ["host", "composing", "cancel", "empty", "host-only", "instruction-
     check(m.lastRunAccepted == sent && LLMClient.calls.count == (sent ? 1 : 0)
           && m.proxy?.sent == (event == "host" ? "\n" : ""), m, "target", event)
 }
+// Another keyboard saved a newer session while this request was running. Keep the newer one.
+for route in ["enter", "ask", "polish"] {
+    let m = fresh(route)
+    SharedStorage.defaults.syncOK = false
+    LLMClient.onStream = { SharedStorage.defaults.values["session.revision"] = "newer" }
+    await m.dispatch(route)
+    check(!m.isRunning && LLMClient.calls.count == 1 && m.session == nil && AIHistory.records == 0
+          && AIAccess.uses == 0, m, route, "newer-revision")
+}
 let deniedWait = fresh("wait")
 deniedWait.tap("wait")
 await withCheckedContinuation { c in DispatchQueue.main.async { c.resume() } }
 let wasWaiting = deniedWait.helpWait != nil
-PrivacyConsent.revoke()
+Role.app { PrivacyConsent.revoke() }
 deniedWait.runHelpWait(landed: true)
 await deniedWait.task?.value
 check(wasWaiting && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0, deniedWait, "wait", "withdraw")
@@ -430,29 +461,5 @@ await locked.dispatch("enter")
 check(locked.lastRunAccepted && FileManager.default.fileExists(atPath: noCreation.appendingPathComponent(".history.lock").path),
       locked, "lock", "first-create")
 print("T147 transitions \(checks - beforeEdges - failures + blockedFailures)/\(checks - beforeEdges)")
-#if GROUP_DOMAIN
-// Never use an App Group or the application's defaults. Exercise Foundation's real
-// refresh on disposable, uniquely named domains with conflicting synthetic values.
-func isolatedSuiteProbe() -> Bool {
-    let id = "test.ai." + UUID().uuidString, other = id + ".other"
-    let a = UserDefaults(suiteName: id)!, b = UserDefaults(suiteName: other)!
-    defer {
-        a.removePersistentDomain(forName: id)
-        b.removePersistentDomain(forName: other)
-    }
-    let key = "privacy.authorizationID"
-    a.set("old", forKey: key)
-    b.set("unrelated", forKey: key)
-    guard a.refreshedGroupDomain(id)?[key] as? String == "old",
-          b.refreshedGroupDomain(other)?[key] as? String == "unrelated" else { return false }
-    let writer = UserDefaults(suiteName: id)!
-    writer.set("revoked", forKey: key)
-    return a.refreshedGroupDomain(id)?[key] as? String == "revoked"
-        && b.refreshedGroupDomain(other)?[key] as? String == "unrelated"
-}
-let probe = isolatedSuiteProbe()
-check(probe, Model(), "suite", "isolated")
-print("T147 isolated domain", probe ? "passed" : "failed")
-#endif
 print("T147 AI routes \(checks - failures)/\(checks) passed")
 exit(failures == 0 ? 0 : 1)

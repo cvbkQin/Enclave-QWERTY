@@ -21,8 +21,7 @@ enum SharedPrivacyLock: String {
             #endif
             return body()
         }
-        guard let id = SharedStorage.appGroupID,
-              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) else {
+        guard let folder = Self.folder else {
             #if ENCLAVE_AI_TRACE
             if self == .history { AITrace.containerMissing.emit() }
             #endif
@@ -80,58 +79,80 @@ enum SharedPrivacyLock: String {
         return fd
     }
 
-    /// 共享偏好整体同步失败时，只为历史会话复核实际 App Group 域。不能以旧缓存放行，
-    /// 也不能把另一个进程撤权、清空、单删或保存的新结果当成本次会话。
-    private enum Refresh { case synchronized, unavailable, mismatch }
+    // MARK: - 主 App 改动的代号
 
-    private func refreshDefaults() -> Refresh {
-        let defaults = SharedStorage.defaults
-        if defaults.synchronize() { return .synchronized }
-        #if ENCLAVE_AI_TRACE
-        if self == .history { AITrace.syncFailed.emit() }
-        #endif
-        guard self == .history, let id = SharedStorage.appGroupID,
-              let domain = defaults.refreshedGroupDomain(id) else {
-            #if ENCLAVE_AI_TRACE
-            if self == .history { AITrace.unverified.emit() }
-            #endif
-            return .unavailable
-        }
-        // 两边的键都要查，撤销后共享域不再有的键也要发现。覆盖按服务商和按日期生成的键。
-        let cached = defaults.dictionaryRepresentation()
-        for key in Set(domain.keys).union(cached.keys) where Self.protectedKey(key) {
-            if domain[key] as? NSObject != cached[key] as? NSObject {
-                #if ENCLAVE_AI_TRACE
-                AITrace.mismatch.emit()
-                #endif
-                return .mismatch
-            }
-        }
-        #if ENCLAVE_AI_TRACE
-        AITrace.verified.emit()
-        #endif
-        return .synchronized
+    /// 撤权、换址、清空等只由主 App 改。每改一次换一个随机代号，先写进容器里的文件，再改偏好，最后把同一个代号写进偏好。
+    /// 键盘读到两边一致，就说明已经看到主 App 最近一次改动的全部内容；不一致就是还在用旧值，不能继续。
+    /// 不看 synchronize() 的返回值：iOS 27.3 真机上值能正常读写，它仍可能返回 false（T147），Apple 也已不建议依赖它。
+    /// 文件里只有代号，没有内容、地址或摘要。
+    private enum Version { case none, known(String), damaged, unreadable }
+
+    private var versionKey: String { self == .history ? "history.stateVersion" : "commonWords.stateVersion" }
+    private var versionFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).version", isDirectory: false) }
+    private var seenVersion: String? { SharedStorage.defaults.object(forKey: versionKey) as? String }
+
+    /// 键盘可能没有共享容器的写权限，也可能看不到主 App 刚写的偏好，不能替主 App 换代号。
+    static let isKeyboard = Bundle.main.bundlePath.hasSuffix(".appex")
+
+    private static var folder: URL? {
+        guard let id = SharedStorage.appGroupID else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)
     }
 
-    static func protectedKey(_ key: String) -> Bool {
-        let prefixes = ["privacy.", "consent.", "webSearch.consented", "aiAccess.", "builtin.",
-                        "sync.key", "settings.v1", "history.", "session.", "replyTyping."]
-        return prefixes.contains(where: key.hasPrefix)
+    /// 只有文件确实不存在才算没换过代号。没权限、还没解锁读不了，不能当成没有。
+    private var storedVersion: Version {
+        guard let file = versionFile else { return .unreadable }
+        do {
+            let data = try Data(contentsOf: file)
+            guard let text = String(data: data, encoding: .utf8), UUID(uuidString: text) != nil else { return .damaged }
+            return .known(text)
+        } catch CocoaError.fileReadNoSuchFile {
+            return .none
+        } catch {
+            return .unreadable
+        }
+    }
+
+    /// 从没换过代号的旧安装，两边都没有，照常使用。
+    var isCurrent: Bool {
+        guard SharedStorage.isShared else { return true }
+        switch storedVersion {
+        case .none: return seenVersion == nil
+        case .known(let version): return seenVersion == version
+        case .damaged, .unreadable: return false
+        }
+    }
+
+    private func publish(_ version: String) {
+        guard let file = versionFile else { return }
+        do {
+            try Data(version.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.versionUnsaved.emit() }
+            #endif
+            // 写不进新代号时让旧代号失效。偏好里有代号而文件没有，键盘同样会停下。
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     func withLock<T>(or fallback: T, _ body: () -> T) -> T {
         withFileLock(or: fallback) {
             guard SharedStorage.isShared else { return body() }
-            let synced = refreshDefaults()
-            guard synced != .mismatch else { return fallback }
-            if self == .history {
-                return SharedStorage.defaults.checkedHistory(synced: synced == .synchronized, or: fallback) {
-                    defer { _ = refreshDefaults() }
-                    return body()
-                }
+            let synced = SharedStorage.defaults.synchronize()
+            #if ENCLAVE_AI_TRACE
+            if !synced, self == .history { AITrace.syncFailed.emit() }
+            #endif
+            guard isCurrent else {
+                #if ENCLAVE_AI_TRACE
+                if self == .history { AITrace.mismatch.emit() }
+                #endif
+                return fallback
             }
-            guard synced == .synchronized else { return fallback }
-            defer { _ = refreshDefaults() }
+            #if ENCLAVE_AI_TRACE
+            if !synced, self == .history { AITrace.verified.emit() }
+            #endif
+            defer { SharedStorage.defaults.synchronize() }
             return body()
         }
     }
@@ -139,12 +160,55 @@ enum SharedPrivacyLock: String {
     func withLock(_ body: () -> Void) {
         withLock(or: (), body)
     }
-}
 
-private extension UserDefaults {
-    /// 同一临界区内只重试一次。不能用标准偏好或跨域搜索的结果代替指定套件。
-    func refreshedGroupDomain(_ id: String) -> [String: Any]? {
-        guard self !== UserDefaults.standard, CFPreferencesAppSynchronize(id as CFString) else { return nil }
-        return persistentDomain(forName: id)
+    /// 改授权、地址、开关或删除记录。主 App 改完换代号，正在用旧值的键盘会停下，等看到新值再继续。
+    /// 键盘里点的同意只在看到的是最新状态时才写。返回是否已执行。
+    @discardableResult
+    func change(_ body: () -> Void) -> Bool {
+        if Self.isKeyboard {
+            return withLock(or: false) { body(); return true }
+        }
+        return withFileLock(or: false) {
+            guard SharedStorage.isShared else { body(); return true }
+            SharedStorage.defaults.synchronize()
+            // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
+            let intact = isCurrent
+            let version = UUID().uuidString
+            publish(version)
+            body()
+            if intact { SharedStorage.defaults.set(version, forKey: versionKey) }
+            SharedStorage.defaults.synchronize()
+            return true
+        }
+    }
+
+    /// 撤回、关闭这类收紧的改动，拿不到锁也要生效。
+    func enforce(_ body: () -> Void) {
+        if !change(body), !Self.isKeyboard { body() }
+    }
+
+    /// 主 App 打开和回到前台时调。上次改动中途被打断，就不知道撤回有没有写进去：按已撤回处理，由用户重新同意。
+    /// 只是代号文件不见了（偏好还在）时补一份，不动授权。返回是否重置过。
+    func recover(_ reset: () -> Void) -> Bool {
+        guard SharedStorage.isShared, !Self.isKeyboard else { return false }
+        return withFileLock(or: false) {
+            SharedStorage.defaults.synchronize()
+            guard !isCurrent else { return false }
+            let lost: Bool
+            switch storedVersion {
+            case .unreadable: return false
+            case .none: lost = false
+            case .known, .damaged: lost = true
+            }
+            // 开机后还没解锁时偏好整个读不到，这时不能判断。
+            if lost, SharedStorage.defaults.object(forKey: versionKey) == nil,
+               SharedStorage.defaults.object(forKey: "settings.v1") == nil { return false }
+            let version = UUID().uuidString
+            publish(version)
+            if lost { reset() }
+            SharedStorage.defaults.set(version, forKey: versionKey)
+            SharedStorage.defaults.synchronize()
+            return lost
+        }
     }
 }

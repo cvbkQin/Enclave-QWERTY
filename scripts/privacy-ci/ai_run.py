@@ -41,6 +41,11 @@ def production():
         container = "FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)"
         assert lock.count(container) == 1
         lock = lock.replace(container, "SharedStorage.container(id)")
+        # The process role decides who may publish a change. The fixtures switch it.
+        role = 'static let isKeyboard = Bundle.main.bundlePath.hasSuffix(".appex")'
+        if "func recover(" in lock:
+            assert lock.count(role) == 1
+            lock = lock.replace(role, "static var isKeyboard: Bool { Role.keyboard }")
     # Only the protocol values, output cleanup and message construction. No transport.
     output = block(client, "enum ModelOutput {", "\n}")
     assert "URLSession" not in output
@@ -87,8 +92,7 @@ def replay(folder):
     dest = pathlib.Path(folder)
     src, exe = dest / "main.swift", dest / "replay"
     src.write_text("import Foundation\nimport CoreGraphics\n" + production())
-    options = ["-D", "GROUP_DOMAIN"] if "private extension UserDefaults" in src.read_text() else []
-    subprocess.run(["swiftc", *options, "-suppress-warnings", "-module-cache-path", str(dest / "modules"),
+    subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", str(dest / "modules"),
                     str(src), "-o", str(exe)], check=True)
     env = dict(os.environ, HOME=folder, CFFIXED_USER_HOME=folder)
     sys.exit(subprocess.run([str(exe), folder], env=env, timeout=30).returncode)

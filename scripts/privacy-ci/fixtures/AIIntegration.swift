@@ -1,8 +1,12 @@
 // macOS host-only substitutes. The keyboard and host app have separate lifetimes.
 extension SharedStorage {
     static func container(_ id: String) -> URL? {
-        URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        // Losing the lock is a real failure to save, unlike a false synchronize().
+        failAtSave ? nil : URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     }
+}
+enum Role {
+    static let keyboard = ["polish", "ask", "wait", "center"].contains(CommandLine.arguments[3])
 }
 enum UIUserInterfaceStyle { case unspecified, light, dark }
 enum FuzzyPinyin: String, Codable { case example }
@@ -27,7 +31,7 @@ enum DailyStats {
 let id = CommandLine.arguments[2], action = CommandLine.arguments[3]
 let scenario = CommandLine.arguments[4]
 var failAtSave = false
-var denyBoth: Bool { scenario == "syncDenied" || failAtSave }
+var denyBoth: Bool { scenario == "syncDenied" }
 
 // Wait at existing boundaries, not for a wall-clock interval. 'ordered' forces
 // quota use to land precisely between the two real reads of the test suite.

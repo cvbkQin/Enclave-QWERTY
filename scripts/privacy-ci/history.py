@@ -115,25 +115,11 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
-    func invalidateAIWrite() {}
-    func beginAIWrite() -> Bool { true }
-    func enforceAIChange(_ body: () -> Void) {
-        if !SharedPrivacyLock.history.withLock(or: false, { body(); return true }) { body() }
-    }
-    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T {
-        synced ? body() : fallback
-    }
-    func setAI(_ value: Any?, forKey key: String) {
-        if let value { set(value, forKey: key) } else { removeObject(forKey: key) }
-    }
-    func saveAI(_ value: Any?, forKey key: String) { setAI(value, forKey: key) }
     // The two processes share only this disposable fixture. Count marker writes
     // by this process, including any later erased on keyboard reappearance.
     static var writes = 0
     static var accessible = true
     @discardableResult func synchronize() -> Bool { Self.accessible }
-    func refreshedGroupDomain(_ id: String) -> [String: Any]? { nil }
-    func dictionaryRepresentation() -> [String: Any] { fatalError("unverified domain") }
     private func url(_ key: String) -> URL { fixture.appendingPathComponent(key) }
     func object(forKey key: String) -> Any? {
         guard let data = try? Data(contentsOf: url(key)) else { return nil }
@@ -154,7 +140,9 @@ enum SharedStorage {
     static let defaults = FakeDefaults()
     static let appGroupID: String? = "invalid.fixture"
     static let isShared = true
-    static func container(_ id: String) -> URL? { fixture }
+    // T147: a false synchronize() no longer means "unavailable". Lose the lock itself instead.
+    static var reachable = true
+    static func container(_ id: String) -> URL? { reachable ? fixture : nil }
 }
 func L(_ zh: String, _ en: String, _ ja: String) -> String { en }
 enum UIPasteboard {
@@ -549,9 +537,19 @@ try! earlier.complete(nonReply, isReply: false) {
 check(ReplyTyping.load() == laterMarker && Keyboard.replyTyping?.left == false, "marker/late-non-reply")
 resetMarkerTest()
 let blocked = replySession()
-try! Keyboard().complete(blocked) { FakeDefaults.accessible = false }
-FakeDefaults.accessible = true
+try! Keyboard().complete(blocked) { SharedStorage.reachable = false }
+SharedStorage.reachable = true
 check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "marker/lock-unavailable")
+// The same completion with only synchronize() reporting failure, as on the phone.
+resetMarkerTest()
+let unconfirmed = replySession()
+FakeDefaults.accessible = false
+try! Keyboard().complete(unconfirmed) {}
+check(ReplyTyping.load()?.belongs(to: unconfirmed) == true && SessionStore.load() == unconfirmed,
+      "marker/sync-false-still-saves")
+AIHistory.clear()
+check(ids().isEmpty && SessionStore.load() == nil && !SessionStore.isValid(unconfirmed), "marker/sync-false-still-clears")
+FakeDefaults.accessible = true
 resetMarkerTest()
 var hidden = replySession()
 hidden.historyID = nil
