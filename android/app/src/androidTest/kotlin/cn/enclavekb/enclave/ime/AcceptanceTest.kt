@@ -174,7 +174,7 @@ class AcceptanceTest {
     }
 
     private fun polish(service: EnclaveImeService, answer: String) {
-        startPolish(service, "$answer啊", answer)
+        startPolish(service, "${answer}啊", answer)
         waitFor("润色结束（提示卡=${service.ai.gate} 出错=${service.ai.errorMessage}）") {
             (!service.ai.isRunning && service.ai.session?.current == answer).takeIf { it }
         }
@@ -301,7 +301,7 @@ class AcceptanceTest {
             thread(isDaemon = true) { synchronized(AiServices.history) { held.countDown(); Thread.sleep(600_000) } }
             held.await()
         }
-        startPolish(service, "$text啊", text)
+        startPolish(service, "${text}啊", text)
         val deadline = SystemClock.uptimeMillis() + 30_000
         while (service.ai.session?.current != text) {
             check(SystemClock.uptimeMillis() < deadline) { "没出结果：提示卡=${service.ai.gate} 出错=${service.ai.errorMessage}" }
