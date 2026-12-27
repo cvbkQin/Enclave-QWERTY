@@ -350,6 +350,9 @@ class AcceptanceTest {
 
     @Test
     fun checkRecorded() {
+        // 诊断：这个进程刚起来、界面还没开时，盘上还剩什么。
+        val disk = java.io.File(context.filesDir, "datastore/enclave.preferences_pb").readBytes().decodeToString()
+        Log.i(TAG, "DISK|$text|会话在=${text in disk} 记号在=${"ai.session.unrecorded" in disk} 历史里有=${inFile(text)}")
         val atStart = inFile(text)
         openHistory()
         val n = poll(8_000) { count(text).takeIf { it > 0 } } ?: 0

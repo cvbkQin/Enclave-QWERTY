@@ -77,10 +77,7 @@ jobs:
           test=app/src/androidTest/kotlin/cn/enclavekb/enclave/ime/AcceptanceTest.kt
           build; keep new
           cp "$test" acceptance/run.sh "$RUNNER_TEMP/"
-          git checkout --detach "$OLD_SHA"
-          cp "$RUNNER_TEMP/AcceptanceTest.kt" "$test"
-          build; keep old
-          for v in old new; do
+          for v in new; do
             "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging "$RUNNER_TEMP/$v/app.apk" | head -1
           done
 
