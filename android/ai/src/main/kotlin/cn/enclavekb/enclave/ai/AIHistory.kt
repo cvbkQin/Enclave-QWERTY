@@ -211,7 +211,7 @@ class AIHistory(private val file: File, private val store: AiStore) {
     fun delete(id: String) = write(read().filter { it.id != id })
 
     @Synchronized
-    fun replaceAll(entries: List<AIHistoryEntry>) = write(entries.sortedByDescending { it.date }.take(MAX_ENTRIES))
+    fun replaceAll(entries: List<AIHistoryEntry>): Boolean { write(entries.sortedByDescending { it.date }.take(MAX_ENTRIES)); return true }
 
     @Synchronized
     fun clear() {
