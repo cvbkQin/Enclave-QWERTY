@@ -195,7 +195,8 @@ extension UserDefaults {
 
     /// 先拿锁再看文件，不能拿本地缓存中没有版本当作旧版。
     func changeAI<T>(or fallback: T, _ body: () -> T) -> T {
-        guard SharedStorage.isShared, HistoryCheck.current == nil else { return body() }
+        // 无共享容器时仍需保留进程内互斥，尤其是撤权与帮回记号写入。
+        guard HistoryCheck.current == nil else { return body() }
         return SharedPrivacyLock.history.withLock(or: fallback, body)
     }
 

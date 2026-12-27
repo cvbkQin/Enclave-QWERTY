@@ -16,7 +16,7 @@ BLOCKED = ["wrongGroup", "staleConsent", "staleAccess", "staleQuota", "staleKey"
            "staleSearch", "staleMarker", "stalePrivacy", "noScope", "pending", "wrongVersion",
            "damaged", "missing"]
 CONTROLS = ["single", "replacement", "stopped", "denyClear", "denySingle", "denyRevoke",
-            "settingsUnavailable", "lost", "refund"]
+            "settingsUnavailable", "lost", "refund", "localRevoke"]
 
 
 def source():
@@ -58,8 +58,18 @@ var failAtSave = false
     if "checkedHistory(" in swift:
         swift = swift.replace("broadFailure || failAtSave", 'broadFailure || failAtSave || Thread.current.threadDictionary["fail"] != nil')
         faults = Path(__file__).with_name("fixtures").joinpath("GroupFaults.swift").read_text()
+        # Keep an isolated suite even while testing the no-container path.
+        swift = swift.replace("static let isShared: Bool = {",
+                              'static let isShared: Bool = {\n        if CommandLine.arguments[3] == "localRevoke" { return false }')
+        swift = swift.replace("if isShared, let id = appGroupID, let shared = UserDefaults(",
+                              'if isShared || CommandLine.arguments[3] == "localRevoke", '
+                              'let id = appGroupID, let shared = UserDefaults(')
         swift = swift.replace('switch action {\ncase "agree":', faults + r"""
 switch action {
+case "localRevoke":
+    precondition(!SharedStorage.isShared && PrivacyConsent.isAgreed)
+    PrivacyConsent.revoke()
+    precondition(!PrivacyConsent.isAgreed)
 case "probeState": controls()
 case "single": AIHistory.delete("old")
 case "replacement":
@@ -176,6 +186,10 @@ def replay(dest, exe, scenario, route):
     try:
         run("seed")
         assert not marker.exists()
+        if scenario == "localRevoke":
+            stages, _ = run(scenario)
+            assert "C01" in stages and not marker.exists(), "local withdrawal must hold the process lock"
+            return "protected"
         if scenario in ("launchWrites", "keyboardFirst"):
             run(scenario)
             run("unconfirmed")
