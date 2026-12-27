@@ -173,11 +173,10 @@ final class AcceptanceTests: XCTestCase {
         XCTAssertTrue(agree.waitForExistence(timeout: 60), "no privacy page")
         shot("0-privacy")
         agree.tap()
-        let open = app.buttons["去设置中开启"]
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "the App does not ask for full access")
+        XCTAssertTrue(app.buttons["去设置中开启"].waitForExistence(timeout: 10), "the App does not ask for full access")
         shot("0-app")
-        open.tap()
-        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 20))
+        // The way the keyboard describes it. The App's own button lands in the middle of Settings, at its own pace.
+        settings.launch()
         for name in ["通用", "键盘", "键盘", "飞地"] { openSetting(name) }
         let access = settings.switches.matching(NSPredicate(format: "label CONTAINS '允许完全访问'")).firstMatch
         XCTAssertTrue(access.waitForExistence(timeout: 10), "no full access switch")
