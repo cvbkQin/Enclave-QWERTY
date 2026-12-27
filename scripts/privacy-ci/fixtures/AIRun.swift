@@ -26,7 +26,7 @@
     var editProxy: Proxy? { proxy }
     enum Target { case instruction, host, card }
     enum Status { case running, failed, replaced, changed }
-    enum Coach { case run, ask }
+    enum Coach { case run, ask, versions }
     enum Feedback { case space }
     func readField(remember: Bool = false) -> Field { Field(text: host) }
     func setInstruction(_ s: String) { instruction = s; SharedStorage.defaults.set(s, forKey: Self.instructionKey) }
@@ -216,10 +216,18 @@ enum AIHistory {
 }
 final class Defaults {
     var values = [String: Any](), syncOK = true, groupOK = true, stale = false
+    var override: [String: Any]?
     @discardableResult func synchronize() -> Bool { syncOK }
+    func refreshedGroupDomain(_ id: String) -> [String: Any]? {
+        guard groupOK, id == SharedStorage.appGroupID else { return nil }
+        var snapshot = override ?? values
+        if stale { snapshot["privacy.agreedVersion"] = nil }
+        return snapshot
+    }
     func set(_ v: Any, forKey k: String) { values[k] = v }
     func removeObject(forKey k: String) { values[k] = nil }
     func object(forKey k: String) -> Any? { values[k] }
+    func dictionaryRepresentation() -> [String: Any] { values }
     func integer(forKey k: String) -> Int { values[k] as? Int ?? 0 }
     func data(forKey k: String) -> Data? { values[k] as? Data }
     func string(forKey k: String) -> String? { values[k] as? String }
@@ -315,5 +323,128 @@ for route in routes + ["wait"] {
     }
 }
 print("T147 required blocks and explicit new taps \(checks - beforeBlocks - failures + earlierFailures)/\(checks - beforeBlocks)")
+let beforeEdges = checks, blockedFailures = failures
+for key in ["webSearch.consented", "webSearch.consented.kimi", "webSearch.consented.qwen",
+            "webSearch.consented.glm", "webSearch.consented.hunyuan", "aiAccess.unlocked", "aiAccess.usesDay",
+            "aiAccess.trialStartedAt", "aiAccess.usesCount", "builtin.answer.2001-01-01", "sync.keyBindings"] {
+    let m = fresh("ask")
+    let defaults = SharedStorage.defaults
+    defaults.syncOK = false
+    defaults.override = defaults.values
+    defaults.values[key] = true // The App removed a permission still present in the keyboard's cache.
+    await m.dispatch("ask")
+    check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0 && m.session == nil, m, key, "stale")
+}
+for route in ["enter", "ask", "polish"] {
+    for event in ["stop", "access", "revoke", "moved", "stale-grant", "stale-clear", "stale-delete", "stale-revision"] {
+        let m = fresh(route)
+        m.tap(route)
+        let pending = m.task
+        // No actor suspension between key press and the simulated change in the App.
+        var domain = SharedStorage.defaults.values
+        switch event {
+        case "stop": m.tap(route)
+        case "access": m.controller?.hasFullAccess = false
+        case "revoke": PrivacyConsent.revoke()
+        case "moved": SettingsStore.stored.baseURL = "https://b.invalid"
+        case "stale-grant": domain["privacy.authorizationID"] = "revoked-and-regranted"
+        case "stale-clear": domain["history.generation"] = "cleared"
+        case "stale-delete": domain["history.deletedIDs"] = ["removed"]
+        case "stale-revision": domain["session.revision"] = "newer"
+        default: fatalError()
+        }
+        if event.hasPrefix("stale") {
+            SharedStorage.defaults.syncOK = false
+            SharedStorage.defaults.override = domain
+        }
+        await pending?.value
+        check(pending != nil && !m.isRunning && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
+              && AIHistory.records == 0 && AIAccess.uses == 0 && m.session == nil, m, route, event)
+    }
+    for event in ["new-address", "decline", "old-confirmation"] {
+        let m = fresh(route)
+        SettingsStore.stored.baseURL = "https://b.invalid"
+        m.reload()
+        m.tap(route)
+        let asked = m.gate != nil && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
+        if event == "decline" { m.dismissGate() }
+        else {
+            if event == "old-confirmation" { SettingsStore.stored.baseURL = "https://c.invalid" }
+            m.acceptConsent()
+        }
+        await m.task?.value
+        let allowed = event == "new-address"
+        check(asked && LLMClient.calls == (allowed ? ["https://b.invalid"] : [])
+              && BuiltinAPI.debits == (allowed ? 1 : 0) && m.lastRunAccepted == allowed
+              && !ConsentStore.isConsented("c.invalid"), m, route, event)
+    }
+    let m = fresh(route)
+    await m.dispatch(route)
+    LLMClient.output = "第二个结果"
+    await m.dispatch(route)
+    m.showVersion(offset: -1)
+    check(m.session?.current == "合成结果", m, route, "previous")
+    m.showVersion(offset: 1)
+    check(m.session?.current == "第二个结果" && SessionStore.load() == m.session
+          && BuiltinAPI.debits == 2 && AIAccess.uses == 2 && LLMClient.calls.count == 2, m, route, "next")
+}
+for event in ["host", "composing", "cancel", "empty", "host-only", "instruction-only"] {
+    let m = fresh("ask")
+    switch event {
+    case "host": m.target = .host; m.returnKey()
+    case "composing": m.isComposing = true; m.returnKey()
+    case "cancel": m.tap("cancel")
+    case "empty": m.setInstruction(""); m.host = ""; m.returnKey()
+    case "host-only": m.setInstruction(""); await m.dispatch("ask")
+    default: m.host = ""; await m.dispatch("ask")
+    }
+    let sent = event.hasSuffix("-only")
+    check(m.lastRunAccepted == sent && LLMClient.calls.count == (sent ? 1 : 0)
+          && m.proxy?.sent == (event == "host" ? "\n" : ""), m, "target", event)
+}
+let deniedWait = fresh("wait")
+deniedWait.tap("wait")
+await withCheckedContinuation { c in DispatchQueue.main.async { c.resume() } }
+let wasWaiting = deniedWait.helpWait != nil
+PrivacyConsent.revoke()
+deniedWait.runHelpWait(landed: true)
+await deniedWait.task?.value
+check(wasWaiting && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0, deniedWait, "wait", "withdraw")
+let locked = fresh("enter")
+let noCreation = SharedStorage.folder.appendingPathComponent("no-creation")
+try! FileManager.default.createDirectory(at: noCreation, withIntermediateDirectories: false)
+try! FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: noCreation.path)
+SharedStorage.root = noCreation
+await locked.dispatch("enter")
+check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0, locked, "lock", "creation-denied")
+try! FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: noCreation.path)
+await locked.dispatch("enter")
+check(locked.lastRunAccepted && FileManager.default.fileExists(atPath: noCreation.appendingPathComponent(".history.lock").path),
+      locked, "lock", "first-create")
+print("T147 transitions \(checks - beforeEdges - failures + blockedFailures)/\(checks - beforeEdges)")
+#if GROUP_DOMAIN
+// Never use an App Group or the application's defaults. Exercise Foundation's real
+// refresh on disposable, uniquely named domains with conflicting synthetic values.
+func isolatedSuiteProbe() -> Bool {
+    let id = "test.ai." + UUID().uuidString, other = id + ".other"
+    let a = UserDefaults(suiteName: id)!, b = UserDefaults(suiteName: other)!
+    defer {
+        a.removePersistentDomain(forName: id)
+        b.removePersistentDomain(forName: other)
+    }
+    let key = "privacy.authorizationID"
+    a.set("old", forKey: key)
+    b.set("unrelated", forKey: key)
+    guard a.refreshedGroupDomain(id)?[key] as? String == "old",
+          b.refreshedGroupDomain(other)?[key] as? String == "unrelated" else { return false }
+    let writer = UserDefaults(suiteName: id)!
+    writer.set("revoked", forKey: key)
+    return a.refreshedGroupDomain(id)?[key] as? String == "revoked"
+        && b.refreshedGroupDomain(other)?[key] as? String == "unrelated"
+}
+let probe = isolatedSuiteProbe()
+check(probe, Model(), "suite", "isolated")
+print("T147 isolated domain", probe ? "passed" : "failed")
+#endif
 print("T147 AI routes \(checks - failures)/\(checks) passed")
 exit(failures == 0 ? 0 : 1)

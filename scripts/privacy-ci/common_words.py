@@ -26,6 +26,8 @@ final class MemoryDefaults {
     var values = [String: Any]()
     var syncAvailable = true
     @discardableResult func synchronize() -> Bool { syncAvailable }
+    func refreshedGroupDomain(_ id: String) -> [String: Any]? { fatalError("unexpected history lookup") }
+    func dictionaryRepresentation() -> [String: Any] { fatalError("unexpected history lookup") }
     func set(_ value: Any?, forKey key: String) { values[key] = value }
     func data(forKey key: String) -> Data? { values[key] as? Data }
     func object(forKey key: String) -> Any? { values[key] }

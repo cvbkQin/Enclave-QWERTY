@@ -120,6 +120,8 @@ struct FakeDefaults {
     static var writes = 0
     static var accessible = true
     @discardableResult func synchronize() -> Bool { Self.accessible }
+    func refreshedGroupDomain(_ id: String) -> [String: Any]? { nil }
+    func dictionaryRepresentation() -> [String: Any] { fatalError("unverified domain") }
     private func url(_ key: String) -> URL { fixture.appendingPathComponent(key) }
     func object(forKey key: String) -> Any? {
         guard let data = try? Data(contentsOf: url(key)) else { return nil }
@@ -729,6 +731,25 @@ try! retainedBytes.write(to: historyURL, options: .atomic)
 AIHistory.record(deletedEntry)
 AIHistory.record(newcomer)
 check(ids() == [retained, newcomer.historyID!], "history/recovery/keep-and-no-revival")
+let faultSession = save("single-delete-during-fault")
+let intentionalRestore = AIHistoryEntry(session: faultSession)!
+let intact = try! Data(contentsOf: historyURL)
+permissions(historyURL, 0)
+precondition(ids().isEmpty)
+// The user loaded the App list before the failure. The selected row is still present.
+let screen = HistoryStore.shared
+screen.entries = [intentionalRestore]
+screen.delete(faultSession.historyID!)
+check(!SessionStore.isValid(faultSession) && SessionStore.load() == nil, "history/delete/invalidates-before-read")
+permissions(historyURL, 0o600)
+check(try! Data(contentsOf: historyURL) == intact, "history/delete/original-bytes")
+check(ids() == [retained, newcomer.historyID!], "history/delete/hidden-on-next-read")
+try! JSONEncoder().encode(faultSession).write(to: staleFile)
+app("restart", faultSession)
+check(ids() == [retained, newcomer.historyID!] && SessionStore.load() == nil, "history/delete/reject-late")
+restore([intentionalRestore], .merge)
+check(ids() == [retained, newcomer.historyID!, faultSession.historyID!] && !SessionStore.isValid(faultSession),
+      "history/delete/explicit-restore-only")
 print("T147 history \(checks - priorChecks - failures + oldFailures)/\(checks - priorChecks) passed")
 exit(failures == 0 ? 0 : 1)
 """

@@ -2,6 +2,7 @@
 An optional local Git revision allows the same test to be run on a previous build.
 """
 import functools
+import os
 import pathlib
 import subprocess
 import sys
@@ -66,6 +67,7 @@ def production():
         part(model, "    func dismissGate()", "    /// 出错卡的「去设置」"),
         part(model, "    func start(from origin:", "    /// 输入框里光标前后"),
         block(model, "func dropSession(unlessItBelongsTo"),
+        block(model, "func showVersion("),
         block(model, "func reload()"),
         part(ask, "    var canAsk:", "    /// 点 AI 栏上固定的风格键"),
         part(ask, "    struct EnterAI:", "    func commitEnterCross()"),
@@ -85,6 +87,8 @@ with tempfile.TemporaryDirectory(prefix="ai-trigger-") as folder:
     dest = pathlib.Path(folder)
     src, exe = dest / "main.swift", dest / "replay"
     src.write_text("import Foundation\nimport CoreGraphics\n" + production())
-    subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", str(dest / "modules"),
+    options = ["-D", "GROUP_DOMAIN"] if "private extension UserDefaults" in src.read_text() else []
+    subprocess.run(["swiftc", *options, "-suppress-warnings", "-module-cache-path", str(dest / "modules"),
                     str(src), "-o", str(exe)], check=True)
-    sys.exit(subprocess.run([str(exe), folder], timeout=30).returncode)
+    env = dict(os.environ, HOME=folder, CFFIXED_USER_HOME=folder)
+    sys.exit(subprocess.run([str(exe), folder], env=env, timeout=30).returncode)
