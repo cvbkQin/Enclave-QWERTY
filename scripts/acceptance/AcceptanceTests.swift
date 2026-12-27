@@ -43,19 +43,9 @@ final class AcceptanceTests: XCTestCase {
         super.record(issue)
     }
 
-    /// The App asks the App Store about purchases when it opens. A simulator has no account, so the
-    /// system asks for one, on top of everything. Cancel, as a person without an account would.
     private func openApp(_ arguments: [String] = []) {
         app.launchArguments = arguments
         app.launch()
-        var quiet = Date().addingTimeInterval(8)
-        while Date() < quiet {
-            let cancel = springboard.alerts.buttons["取消"].firstMatch
-            if cancel.exists {
-                cancel.tap()
-                quiet = Date().addingTimeInterval(4)
-            }
-        }
     }
 
     // MARK: Keyboard

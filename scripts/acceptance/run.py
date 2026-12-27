@@ -83,6 +83,23 @@ def boot(udid):
     simctl("bootstatus", udid)
 
 
+def stop_store(udid):
+    """The App reads its purchase from the App Store whenever it comes to the front. A simulator has no account, so
+    the system covers the App with a sign-in prompt, and cancelling that brings the App to the front again: no end.
+    Without the store service the App gets an error at once, the same as without a connection."""
+    def launchctl(*command):
+        done = subprocess.run(["xcrun", "simctl", "spawn", udid, "launchctl", *command], text=True, capture_output=True)
+        return done.returncode, (done.stdout + done.stderr).strip()
+    for label in ("com.apple.storekitd", "com.apple.storekitagent"):
+        for domain in ("system", "user/501", "gui/501"):
+            launchctl("disable", f"{domain}/{label}")
+            code, text = launchctl("bootout", f"{domain}/{label}")
+            if code == 0:
+                print("stopped:", domain, label, flush=True)
+    left = [line for line in launchctl("list")[1].splitlines() if "store" in line.lower()]
+    print("store services left:", left, flush=True)
+
+
 def edit(path, values):
     current = plistlib.loads(path.read_bytes()) if path.exists() else {}
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,6 +127,7 @@ def prepare(udid, app, host, port):
     edit(shared / f"Library/Preferences/{group}.plist",
          {"settings.v1": json.dumps(settings).encode(), "featureTour.seen": True, "setupGuide.seen": True})
     boot(udid)
+    stop_store(udid)
     return {"TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_HOST_BUNDLE": HOST, "TEST_RUNNER_GROUP_DIR": str(shared)}
 
 
@@ -169,6 +187,7 @@ def main():
             udid = simulator()
             environment = prepare(udid, app, folder / "tests/Build/Products/Debug-iphonesimulator/Host.app", server.server_port)
             test = subprocess.run([str(c) for c in (*xcodebuild, "test-without-building", "-destination", f"id={udid}", "-resultBundlePath", folder / "result.xcresult",
+                                                    "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "420", "-default-test-execution-time-allowance", "420",
                                                     *(f"-only-testing:Acceptance/AcceptanceTests/{name}" for name in options.only))],
                                   text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, **environment})
             (shots / "test.log").write_text(test.stdout)
