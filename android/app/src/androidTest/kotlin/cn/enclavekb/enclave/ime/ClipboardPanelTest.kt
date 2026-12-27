@@ -332,8 +332,15 @@ class ClipboardPanelTest {
             val sinceShown = SystemClock.uptimeMillis() - service.inputViewStartedAt
             copy("弹出后马上复制的一句")
             val copiedAt = SystemClock.uptimeMillis()
-            waitFor("自动保存（弹出 $sinceShown 毫秒后复制），现在是 ${records()}", 1_500) {
-                records().takeIf { "弹出后马上复制的一句" in it }
+            // 复制事件在主线程上排队，键盘刚弹出时主线程偶尔要忙两三秒（android/acceptance 里重复测过）：只是存得晚，不是没存，等 10 秒。
+            // 排在它后面的这一下记下主线程多久才轮到，失败时一看就知道是晚了还是真没存。
+            val mainRanAt = java.util.concurrent.atomic.AtomicLong()
+            android.os.Handler(android.os.Looper.getMainLooper()).post { mainRanAt.set(SystemClock.uptimeMillis()) }
+            try {
+                waitFor("自动保存", 10_000) { records().takeIf { "弹出后马上复制的一句" in it } }
+            } catch (e: AssertionError) {
+                val queued = mainRanAt.get().let { if (it == 0L) "一直没轮到" else "${it - copiedAt} 毫秒" }
+                throw AssertionError("${e.message}（弹出 $sinceShown 毫秒后复制，主线程排队 $queued），现在是 ${records()}", e)
             }
             waitFor("帮回键亮", 1_500) { service.ai.helpShowsPending.takeIf { it } }
             android.util.Log.i("ClipboardPanelTest", "弹出 $sinceShown ms 后复制，${SystemClock.uptimeMillis() - copiedAt} ms 内存下、帮回键亮")
