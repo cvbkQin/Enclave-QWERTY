@@ -42,7 +42,7 @@ def source():
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
     reload = part(host, "    func reload() async {", "    func delete(_ id:")
-    assert "AIHistory.prune()" in reload and "AIHistory.load()" in reload
+    assert "AIHistory.prune()" in reload and "AIHistory.loadIfReadable()" in reload
     store = part(host, "final class HistoryStore:", "    func delete(_ id:") + "\n}"
     hooks = hooks.replace("var controller: Controller? = Controller(), settings = EnclaveSettings()",
                           "weak var controller: Controller?\n" +
