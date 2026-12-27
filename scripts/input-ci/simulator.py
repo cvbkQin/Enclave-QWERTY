@@ -1,5 +1,6 @@
 """T132/T134: use a disposable iOS simulator, never the App Group or a signed IPA."""
 import argparse
+import importlib.util
 import json
 import platform
 import re
@@ -15,8 +16,8 @@ VENDOR = ROOT / "Vendor"
 MODEL = "wanxiang-lts-zh-hans.gram"
 MODEL_SHA = "e9ddd501b7d536bc5ea1346f8f900ae49a719a05be349e0a17cb27e717143ca5"
 KEYLM = {
-    "qw": "1d89ff42db3831135d01c96d78f48f4079dbfec8d6bc39ec33d5972a2866ffe5",
-    "t9": "bf14c41e614e2cbb880d2b1d37b52a3db42bb88691a7bd77d9b000ceb2494e28",
+    "qw": "72d11fae5f914960cd7c04c149b2f32120a8ed4e295374f73716c013e0e88db2",
+    "t9": "f9596cd9896b37fc09088424128d796edddf6f2947eb729d5741ffff1b6d9d25",
 }
 # Fixed 675 top 1/3/5. Each pair is grammar off/on. Numbers describe the combined T134 version.
 FLOORS = {
@@ -118,6 +119,21 @@ def reference_tree(dest):
             (dest / name).write_bytes(git("show", f"{rev}:{name}"))
 
 
+def base_table():
+    spec = importlib.util.spec_from_file_location("build_dict", ROOT / "scripts/build-dict.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def restore_base(shared):
+    # Undo the reviewed readings and added words. Everything else stays identical.
+    build = base_table()
+    path = shared / "cn_dicts/jichu.dict.yaml"
+    old, new = build.corrections()
+    build.write_dict(path, "jichu", build.swap_rows(list(build.entries(path)), new, old))
+
+
 def install_packs(shared, brands, enabled):
     folder = shared / "ext_dicts"
     folder.mkdir(exist_ok=True)
@@ -159,11 +175,13 @@ def run_job(udid, exe, folder, layout, mode, model, tests, packs=()):
         return json.loads((folder / "result.json").read_bytes())
 
 
-def session(udid, scratch, src, brands, exe, layout, enabled, model):
+def session(udid, scratch, src, brands, exe, layout, enabled, model, previous=False):
     # A fresh writable user directory for every run. Keep the deployed template immutable.
     shared = scratch / "shared"
     shutil.copytree(VENDOR / "RimeData", shared)
     shutil.copyfile(src / "Configs/Rime/lua/enclave_t9_state.lua", shared / "lua/enclave_t9_state.lua")
+    if previous:
+        restore_base(shared)
     packs = install_packs(shared, brands, enabled)
     if model:
         (scratch / MODEL).symlink_to(model)
@@ -204,7 +222,25 @@ def compare(run, reference, candidate, samples, model, floors, name):
                lower=lost, misses=[i for i, rank in new.items() if rank != 1])
     print(name, len(samples), row["baseline"], "->", row["actual"], "lower ranks", len(lost))
     row["passed"] = not lost and all(n >= floor for n, floor in zip(row["actual"], floors))
-    return row
+    return row, new
+
+
+def compare_tables(run, program, samples, model, current, name, limit):
+    # Same engine, same inputs, only the reviewed base-table rows differ.
+    old = ranks(run(program, "score", samples), samples, model)
+    build = base_table()
+    readings = {text for text, *_ in build.READING_FIXES}
+    added = {text for text, *_ in build.ADDED_WORDS}
+    targets = {text: current[i] for i, text, _ in samples if text in readings | added}
+    late = {text: rank for text, rank in targets.items() if rank > (2 if text in readings else limit)}
+    check(len(targets) >= 20, "missing base-table targets")
+    lost = [i for i, rank in old.items() if rank <= 5 and current[i] > rank]
+    counts = [[sum(v <= n for v in r.values()) for n in (1, 3, 5)] for r in (old, current)]
+    changed = {i: [old[i], current[i]] for i in old if old[i] != current[i]}
+    print(name, len(samples), counts[0], "->", counts[1], "lower ranks", lost, "late", late)
+    print("  changed", json.dumps(changed))
+    return dict(suite=name, total=len(samples), baseline=counts[0], actual=counts[1], lower=lost,
+                changed=changed, passed=not lost and not late)
 
 
 def emoji(run, reference, candidate, fixed):
@@ -290,10 +326,13 @@ def run_suite(tmp, group, rows):
                 print(label)
                 with tempfile.TemporaryDirectory(dir=tmp) as work:
                     run = session(udid, Path(work), src, brands, candidate, layout, enabled, model)
-                    rows.append(compare(run, reference, candidate, fixed, model, floors[state], label + " fixed"))
+                    row, current = compare(run, reference, candidate, fixed, model, floors[state], label + " fixed")
+                    rows.append(row)
                     if layout == "t9":
-                        rows.append(compare(run, reference, candidate, contrast, model,
-                                            [CONTRAST[enabled][state]] * 3, label + " contrast"))
+                        row, extra = compare(run, reference, candidate, contrast, model,
+                                             [CONTRAST[enabled][state]] * 3, label + " contrast")
+                        rows.append(row)
+                        current.update(extra)
                         hit, additions, selected = emoji(run, reference, candidate, fixed)
                         rows[-1].update(emoji=hit, selected=selected)
                         if enabled:
@@ -302,9 +341,14 @@ def run_suite(tmp, group, rows):
                             check(len(actions) >= 20, "incomplete selection test")
                             rows[-1]["actions"] = len(actions)
                             rows[-1]["learning"] = learn(run, candidate, model)
+                with tempfile.TemporaryDirectory(dir=tmp) as work:
+                    run = session(udid, Path(work), src, brands, candidate, layout, enabled, model, True)
+                    samples = fixed + contrast if layout == "t9" else fixed
+                    rows.append(compare_tables(run, candidate, samples, model, current, label + " base table",
+                                               3 if layout == "t9" else 2))
     finally:
         sp.run(["xcrun", "simctl", "shutdown", udid], check=True)
-    check(len(rows) == (6 if group == "letters" else 4), "missing configuration")
+    check(len(rows) == (12 if group == "letters" else 6), "missing configuration")
     failures = [r["suite"] for r in rows if not r["passed"]]
     check(not failures, "regressions: " + repr(failures))
     print("All input checks passed", len(rows))
