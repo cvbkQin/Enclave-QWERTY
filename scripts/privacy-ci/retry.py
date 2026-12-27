@@ -279,6 +279,39 @@ for partial in [false, true] {
         tap(m, partial)
         check("answer only before dispatch " + change)
     }
+    // F14：两个接口都同意过，只撤回其中一个。另一个的同意留着，重新确认时不写「原来是」。
+    for revoked in ["old.invalid", "answer.invalid"] {
+        let m = fresh("main")
+        SettingsStore.stored.separateAnswer = true; SettingsStore.stored.answerBaseURL = answerAPI
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        ConsentStore.revoke(revoked)
+        tap(m, partial)
+        let main = revoked == "old.invalid"
+        check("revoke \(revoked) polish", main ? [] : [SettingsStore.stored.baseURL],
+              m.gate == (main ? .consent(endpoint: "old.invalid", previous: nil, purpose: .polish) : nil)
+              && ConsentStore.isConsented(main ? "answer.invalid" : "old.invalid") && !ConsentStore.isConsented(revoked))
+    }
+    for kind in ["answer", "auto"] {
+        let m = fresh(kind)
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid"); ConsentStore.revoke("answer.invalid")
+        tap(m, partial)
+        check("revoke answer " + kind, [], m.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+        m.acceptConsent(); m.acceptConsent()
+        check("revoke answer regranted " + kind, [kind == "answer" ? answerAPI : SettingsStore.stored.baseURL],
+              ConsentStore.isConsented("old.invalid"))
+    }
+    let solo = answerOnly("answer")
+    ConsentStore.grant("old.invalid", retaining: "answer.invalid"); ConsentStore.revoke("old.invalid"); tap(solo, partial)
+    check("revoke polish answer only", [answerAPI], solo.gate == nil)
+    for (kind, revoked) in [("auto", "answer.invalid"), ("auto", "old.invalid")] {
+        let m = fresh(kind)
+        m.settings = SettingsStore.stored
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        LLMClient.answerClassification = true
+        LLMClient.onStream = { ConsentStore.revoke(revoked) }
+        tap(m, partial)
+        check("revoke \(revoked) during handoff", [SettingsStore.stored.baseURL])
+    }
     let moved = fresh("answer"); tap(moved, partial)
     SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }
     moved.acceptConsent()

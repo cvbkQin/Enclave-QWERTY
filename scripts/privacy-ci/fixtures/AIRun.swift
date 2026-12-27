@@ -499,7 +499,7 @@ for route in ["polish", "up", "reply"] {
     m.reload()
     await m.dispatch(route)
     check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
-          && m.gate == .consent(endpoint: "a.invalid", previous: "b.invalid", purpose: .polish), m, route, "answer-consent-only")
+          && m.gate == .consent(endpoint: "a.invalid", previous: nil, purpose: .polish), m, route, "answer-consent-only")
 }
 // Another keyboard saved a newer session while this request was running. Keep the newer one.
 for route in ["enter", "ask", "polish"] {

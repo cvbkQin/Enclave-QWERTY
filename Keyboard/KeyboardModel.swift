@@ -937,7 +937,8 @@ final class KeyboardModel: ObservableObject {
         }
         guard settings.isConfigured, let endpoint = ConsentStore.endpoint(of: settings.baseURL),
               !ConsentStore.isConsented(endpoint) else { return true }
-        gate = .consent(endpoint: endpoint, previous: ConsentStore.consented?.endpoint, purpose: purpose)
+        let answer = settings.usesAnswerEndpoint ? ConsentStore.endpoint(of: settings.forAnswers.baseURL) : nil
+        gate = .consent(endpoint: endpoint, previous: ConsentStore.replaced(besides: answer), purpose: purpose)
         consentRunToken = runToken
         afterConsent = action
         return false
