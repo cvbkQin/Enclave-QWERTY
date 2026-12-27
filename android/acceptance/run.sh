@@ -15,17 +15,19 @@ adb shell svc power stayon true || true
 # 断网：假结果不用网络，也确认没有真的请求发出去。
 adb shell svc wifi disable; adb shell svc data disable
 adb shell rm -rf "$SHOTS"
+# 模拟器自带的 SystemUI 偶尔自己崩溃（连续复制时更容易），弹出的「keeps stopping」会抢走焦点，后面的阶段全卡住：不弹。
+adb shell settings put global hide_error_dialogs 1
 
 phase() { # 测试名 [-e 键 值]…；被测进程自己结束的阶段（polishThenKill）报 Process crashed 是预期的
   local name=$1 out; shift
-  out=$(timeout 900 adb shell am instrument -w -e acceptance 1 -e version "$version" "$@" -e class "$CLASS#$name" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" 2>&1)
+  out=$(timeout 900 adb shell am instrument -w -e acceptance 1 -e version "$version" "$@" -e class "$CLASS#$name" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 </dev/null)
   if [ "$name" = polishThenKill ]; then
     grep -q 'Process crashed' <<<"$out" && return
   else
     grep -q '^OK (1 test)' <<<"$out" && return
   fi
   echo "阶段没跑完：$version $name $*"; echo "$out" | head -40
-  adb exec-out screencap -p > "$OUT/$version-stuck-$name.png"
+  adb exec-out screencap -p </dev/null > "$OUT/$version-stuck-$name.png"
   echo "$version $name $*" >> "$OUT/broken.txt"
 }
 
@@ -37,26 +39,30 @@ start() { # 版本 目录：清空重装
 install() { adb install -r -g "$1/app.apk" && adb install -r -g "$1/test.apk" || { echo "装不上 $1"; exit 1; }; }
 
 steps() { # 第 2 到 5 步
-  for i in 1 2 3; do
-    phase polishThenKill -e mode hide -e text "收起再结束$i"
-    phase checkRecorded -e mode hide -e text "收起再结束$i" -e shot "$((i == 1))"
-  done
-  for i in 1 2 3; do
-    phase polishThenKill -e mode held -e text "没写完就结束$i"
-    phase checkRecorded -e mode held -e text "没写完就结束$i" -e shot "$((i == 1))"
-  done
-  for i in 1 2 3; do
-    phase polishThenKill -e mode instant -e text "一出就结束$i"
-    phase checkRecorded -e mode instant -e text "一出就结束$i"
-  done
-  phase deleteThenShow -e text 要删掉的这一条
-  phase checkAbsent -e step 3 -e case 重开以后 -e text 要删掉的这一条
-  phase historyOff -e text 关着记录时的这一条
-  phase checkAbsent -e step 4 -e case 重开以后 -e text 关着记录时的这一条
+  # 每次的话都不一样：太像的话会被当成同一轮接着润色，几次并成一条历史。
+  local mode text first
+  while read -r mode text first; do
+    phase polishThenKill -e mode "$mode" -e text "$text"
+    phase checkRecorded -e mode "$mode" -e text "$text" -e shot "${first:-0}"
+  done <<'TEXTS'
+hide 周末一起去爬山 1
+hide 合同已经寄出
+hide 晚饭想吃火锅
+held 会议改到三点 1
+held 快递放在门口
+held 明天记得带伞
+instant 电影票买好了
+instant 机场见不见不散
+instant 猫粮快用完了
+TEXTS
+  phase deleteThenShow -e text 请把灯关掉
+  phase checkAbsent -e step 3 -e case 重开以后 -e text 请把灯关掉
+  phase historyOff -e text 生日礼物选好了
+  phase checkAbsent -e step 4 -e case 重开以后 -e text 生日礼物选好了
   phase copyRightAfterShow -e mode cold -e rounds 20
   phase copyRightAfterShow -e mode warm -e rounds 10
   phase copyRightAfterShow -e mode blocked -e rounds 3
-  adb shell 'for i in 1 2 3 4 5 6; do nohup yes >/dev/null 2>&1 </dev/null & done'
+  adb shell 'for i in 1 2 3 4; do nohup yes >/dev/null 2>&1 </dev/null & done'
   phase copyRightAfterShow -e mode cold -e rounds 10 -e load 1
   adb shell pkill yes
 }

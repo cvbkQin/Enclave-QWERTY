@@ -174,7 +174,7 @@ class AcceptanceTest {
     }
 
     private fun polish(service: EnclaveImeService, answer: String) {
-        startPolish(service, "原文：$answer", answer)
+        startPolish(service, "$answer啊", answer)
         waitFor("润色结束（提示卡=${service.ai.gate} 出错=${service.ai.errorMessage}）") {
             (!service.ai.isRunning && service.ai.session?.current == answer).takeIf { it }
         }
@@ -216,13 +216,12 @@ class AcceptanceTest {
         SystemClock.sleep(1_500)
     }
 
-    /** 从飞地 App 一路返回到输入框。 */
+    /** 从飞地 App 切回刚才那个输入框（同一个页面、里面的字还在），像从最近任务里切回去。 */
     private fun backToHost(): EnclaveImeService {
-        repeat(8) {
-            poll(2_500) { hostService() }?.let { SystemClock.sleep(1_000); return it }
-            shell("input keyevent KEYCODE_BACK")
-        }
-        throw AssertionError("回不到输入框")
+        context.startActivity(
+            Intent(context, ImeHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+        )
+        return waitFor("切回输入框") { hostService() }.also { SystemClock.sleep(1_000) }
     }
 
     private fun count(answer: String) = AiServices.history.load().count { e -> e.versions.any { it.text == answer } }
@@ -302,7 +301,7 @@ class AcceptanceTest {
             thread(isDaemon = true) { synchronized(AiServices.history) { held.countDown(); Thread.sleep(600_000) } }
             held.await()
         }
-        startPolish(service, "原文：$text", text)
+        startPolish(service, "$text啊", text)
         val deadline = SystemClock.uptimeMillis() + 30_000
         while (service.ai.session?.current != text) {
             check(SystemClock.uptimeMillis() < deadline) { "没出结果：提示卡=${service.ai.gate} 出错=${service.ai.errorMessage}" }
@@ -322,7 +321,8 @@ class AcceptanceTest {
         val atStart = inFile(text)
         openHistory()
         val n = poll(8_000) { count(text).takeIf { it > 0 } } ?: 0
-        val seen = findText(text) != null
+        val seen = poll(5_000) { findText(text) } != null
+        if (n == 1 && !seen) shot("2-not-seen-$text")
         result(2, args.getString("mode")!!, n == 1 && seen, "$text：历史里 $n 条，页面上${if (seen) "有" else "没有"}，打开历史页前文件里有=$atStart")
         if (args.getString("shot") == "1") shot("2-${args.getString("mode")}")
     }
@@ -438,6 +438,7 @@ class AcceptanceTest {
             Handler(Looper.getMainLooper()).post { mainAt.set(SystemClock.uptimeMillis()) }
             val saved = poll(15_000) { SystemClock.uptimeMillis().takeIf { ClipboardRecords.load().any { r -> r.text == line } } }
             val pending = poll(1_500) { true.takeIf { service.ai.helpShowsPending } } ?: false
+            poll(3_000) { true.takeIf { mainAt.get() != 0L && eventAt.get() != 0L } }
             val queued = mainAt.get().let { if (it == 0L) "一直没轮到" else "${it - copiedAt} ms" }
             val event = eventAt.get().let { if (it == 0L) "没来" else "${it - copiedAt} ms" }
             if (saved != null) times += saved - copiedAt else lost++
