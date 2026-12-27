@@ -112,6 +112,17 @@ case "age":
     old.startedAt = Date(timeIntervalSinceNow: -31 * 86_400)
     defaults.set(try JSONEncoder().encode(old), forKey: "session.v1")
     defaults.synchronize()
+case "staleView":
+    // The App still sees the previous save as unrecorded, while history has a later one.
+    let previous = SessionStore.load()!
+    var latest = previous
+    latest.append("更新的一版")
+    precondition(SessionStore.save(latest))
+    _ = AIHistory.load()
+    defaults.set(try JSONEncoder().encode(previous), forKey: "session.v1")
+    defaults.set(defaults.string(forKey: "session.revision"), forKey: "session.unrecorded")
+    await HistoryStore.shared.reload()
+    print("versions", AIHistory.load().first {{ $0.id == previous.historyID }}!.versions.count == latest.versions.count)
 case "on":
     AIHistory.isEnabled = true
     defaults.synchronize()
@@ -176,9 +187,10 @@ def replay(dest, exe, scenario, route, paired, before=(), after_loss=()):
         run("cleanup", "normal")
 
 
-def upgraded(dest, exe):
-    """A session saved by an older build has no sign that it was meant to be recorded."""
-    folder = dest / "upgraded"
+def without_keyboard(dest, exe, kind):
+    """upgraded: a session from an older build has no sign that it was meant to be recorded.
+    staleView: an older view of the session must not replace a later history entry."""
+    folder = dest / kind
     folder.mkdir()
     suite = "test.t147." + uuid.uuid4().hex
 
@@ -189,6 +201,8 @@ def upgraded(dest, exe):
 
     try:
         run("seed")
+        if kind == "staleView":
+            return run(kind)
         (folder / "History/ai-history.json").unlink()
         return run("verify")
     finally:
@@ -233,7 +247,10 @@ def main(dest):
             wrong += not ok
             print(f"{scenario:13} {'as expected' if ok else 'UNEXPECTED '} "
                   f"{'lost' if app != correct else 'correct':8}{route:24} {keyboard} | {app}", flush=True)
-    row = upgraded(dest, exe)
+    row = without_keyboard(dest, exe, "staleView")
+    wrong += row != "versions true"
+    print("older session view, later history entry kept:", row, flush=True)
+    row = without_keyboard(dest, exe, "upgraded")
     wrong += row != "app 0 false 0 0"
     print("older session, history file absent:", row, flush=True)
     for paired in (False, True)[:1 + can_pair]:

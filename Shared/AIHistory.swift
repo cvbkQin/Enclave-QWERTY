@@ -67,6 +67,13 @@ struct AIHistoryEntry: Codable, Identifiable, Equatable {
         (versions.compactMap(\.usedAt) + versions.compactMap(\.at)).max()
     }
 
+    /// 同一条里，这份比另一份新：版本更多，或最后一步更晚。
+    func isLater(than other: AIHistoryEntry) -> Bool {
+        if versions.count != other.versions.count { return versions.count > other.versions.count }
+        guard let end = endDate, let otherEnd = other.endDate else { return false }
+        return end > otherEnd
+    }
+
     /// 搜索：原文、上下文、所有版本，大小写不敏感。
     func matches(_ query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -233,17 +240,20 @@ enum AIHistory {
         enqueue(entry, session, revision)
     }
 
-    private static func enqueue(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?) {
+    private static func enqueue(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?, recovering: Bool = false) {
         queue.async {
-            SharedPrivacyLock.history.withLock { storeLocked(entry, session, revision) }
+            SharedPrivacyLock.history.withLock { storeLocked(entry, session, revision, recovering: recovering) }
         }
     }
 
     /// 排队后 App 可能刚好删了这条或清空历史。必须在实际写文件时再核对原会话。
-    private static func storeLocked(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?) {
+    /// recovering：补写。主 App 可能还没看到键盘最近存的会话，历史里已经有更新的就不动。
+    private static func storeLocked(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?,
+                                    recovering: Bool = false) {
         guard isEnabled, SessionStore.isValidLocked(session) else { return }
         guard var entries = read() else { return }
         if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+            if recovering, entries[index].isLater(than: entry) { return }
             entries[index] = entry
         } else {
             entries.insert(entry, at: 0)
@@ -269,7 +279,7 @@ enum AIHistory {
         queue.sync {
             SharedPrivacyLock.history.withLock {
                 guard let missed = unrecordedLocked() else { return }
-                storeLocked(missed.entry, missed.session, missed.revision)
+                storeLocked(missed.entry, missed.session, missed.revision, recovering: true)
             }
         }
     }
@@ -278,7 +288,7 @@ enum AIHistory {
     static func recoverLater() {
         guard SessionStore.unrecordedRevision != nil,
               let missed = SharedPrivacyLock.history.withLock(or: nil, { unrecordedLocked() }) else { return }
-        enqueue(missed.entry, missed.session, missed.revision)
+        enqueue(missed.entry, missed.session, missed.revision, recovering: true)
     }
 
     static func delete(_ id: String) {
