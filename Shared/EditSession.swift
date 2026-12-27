@@ -308,18 +308,18 @@ enum SessionStore {
             var deleted = defaults.object(forKey: deletedKey) as? [String] ?? []
             if !deleted.contains(id) {
                 deleted.append(id)
-                defaults.setAI(deleted, forKey: deletedKey)
+                defaults.set(deleted, forKey: deletedKey)
             }
             guard storedLocked()?.historyID == id else { return }
         } else {
-            defaults.setAI(UUID().uuidString, forKey: generationKey)
-            defaults.setAI(nil, forKey: deletedKey)
+            defaults.set(UUID().uuidString, forKey: generationKey)
+            defaults.removeObject(forKey: deletedKey)
         }
         removeLocked()
     }
 
     private static func removeLocked() {
-        SharedStorage.defaults.setAI(nil, forKey: key)
+        SharedStorage.defaults.removeObject(forKey: key)
         ReplyTyping.clearLocked()
     }
 
@@ -367,8 +367,7 @@ enum SessionStore {
     }
 
     private static func saveLocked(_ session: EditSession) -> Bool {
-        guard isValidLocked(session), let data = try? JSONEncoder().encode(session),
-              SharedStorage.defaults.beginAIWrite() else { return false }
+        guard isValidLocked(session), let data = try? JSONEncoder().encode(session) else { return false }
         // 只有真正换掉存盘会话的这一端能清旧记号。另一端稍后丢弃内存副本时，
         // 当前会话可能已经又换过，不能再无条件删除记号和密钥。
         if let marker = ReplyTyping.loadLocked(), !marker.belongs(to: session) {
@@ -376,8 +375,8 @@ enum SessionStore {
         }
         // 每次写入换代。删除时保留上次写入代号，避免从无到有再删除后误认没变过。
         // 清空和单删由 isValidLocked 另行核对，删掉无关旧记录不打断正在生成的第一版。
-        SharedStorage.defaults.setAI(UUID().uuidString, forKey: revisionKey)
-        SharedStorage.defaults.setAI(data, forKey: key)
+        SharedStorage.defaults.set(UUID().uuidString, forKey: revisionKey)
+        SharedStorage.defaults.set(data, forKey: key)
         AIHistory.record(session)
         return true
     }

@@ -9,7 +9,7 @@ struct EnclaveApp: App {
     @StateObject private var store = AppStore()
 
     init() {
-        SharedStorage.defaults.prepareHistoryCheck()
+        PrivacyRecovery.run()
         // 内测版：收崩溃、卡死记录，只存本机。
         CrashLog.shared.start(source: "app")
         // 上次备份 / 恢复做到一半被杀时留下的词库副本，启动时清掉（后台做）。
@@ -81,6 +81,8 @@ struct EnclaveApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     // 键盘里改的设置（iPad 9 键换边、长按中/英换布局）存在共用设置里：回到前台重读一次（第 86 条）。
                     store.reloadSettings()
+                    // 开机后还没解锁时启动的，回到前台再收尾一次。
+                    if PrivacyRecovery.run() { router.privacyReset() }
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
@@ -478,6 +480,14 @@ final class AppRouter: ObservableObject {
         PrivacyConsent.revoke()
         privacyAgreed = false
         // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 上次撤回可能没写完，已按撤回处理：重新显示说明页。
+    func privacyReset() {
+        privacyAgreed = false
+        showsPrivacyWelcome = PrivacyConsent.needsPrompt
         DictAutoUpdate.shared.privacyChanged()
         stopDownloadsWithoutConsent()
     }

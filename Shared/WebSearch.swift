@@ -30,7 +30,9 @@ struct WebSearch {
     static func isConsented(_ provider: SearchProvider) -> Bool {
         SharedStorage.defaults.bool(forKey: key(provider)) || (provider == .kimi && SharedStorage.defaults.bool(forKey: legacyKey))
     }
-    static func grantConsent(_ provider: SearchProvider) { SharedStorage.defaults.saveAI(true, forKey: key(provider)) }
+    static func grantConsent(_ provider: SearchProvider) {
+        SharedPrivacyLock.history.change { SharedStorage.defaults.set(true, forKey: key(provider)) }
+    }
 
     /// 确认卡上那一行：发什么、发给谁、谁收费。
     static func consentNote(_ provider: SearchProvider) -> String {

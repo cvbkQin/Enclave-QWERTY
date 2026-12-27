@@ -54,15 +54,21 @@ enum AIAccess: Equatable {
 
     /// App 读 App Store 的试用商品记录后调用：有记录写购买日，没有（或退款了）清掉。
     static func recordTrial(start: Date?) {
-        if let start {
-            SharedStorage.defaults.saveAI(start, forKey: trialStartKey, routine: true)
-        } else {
-            SharedStorage.defaults.saveAI(nil, forKey: trialStartKey, routine: true)
+        guard trialStart != start else { return }
+        SharedPrivacyLock.history.enforce {
+            if let start {
+                SharedStorage.defaults.set(start, forKey: trialStartKey)
+            } else {
+                SharedStorage.defaults.removeObject(forKey: trialStartKey)
+            }
         }
     }
 
+    /// 每次回到前台都会调。没变就不写，不打断键盘里正在进行的请求。
     static func recordPurchase(unlocked: Bool, date: Date?) {
-        SharedStorage.defaults.saveAI(unlocked, forKey: unlockedKey, routine: true)
+        if SharedStorage.defaults.bool(forKey: unlockedKey) != unlocked {
+            SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(unlocked, forKey: unlockedKey) }
+        }
         if let date { SharedStorage.defaults.set(date, forKey: purchaseDateKey) }
     }
 
@@ -98,7 +104,7 @@ enum AIAccess: Equatable {
 
     /// 截图和测试用：-aiAccess notStarted / expired / unlocked / days:2。
     static func setDebug(_ value: String?) {
-        SharedStorage.defaults.saveAI(value, forKey: debugKey)
+        SharedStorage.defaults.set(value, forKey: debugKey)
     }
 
     /// 测试用的购买状态什么时候算数：模拟器 Debug 截图；开发者版装机（DEV_BUILD=YES）且不是 App Store 正式环境。
@@ -115,21 +121,20 @@ enum AIAccess: Equatable {
     static var storeEnvironment: String? { SharedStorage.defaults.string(forKey: storeEnvironmentKey) }
 
     static func recordStoreEnvironment(_ value: String) {
-        SharedStorage.defaults.saveAI(value, forKey: storeEnvironmentKey, routine: true)
+        guard storeEnvironment != value else { return }
+        SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(value, forKey: storeEnvironmentKey) }
     }
 
     /// 开发者版第一次启动、还没在设置里选过：默认已解锁，和用户手上一直用的一样。之后选「跟随真实」也不会再改回去。
     static func applyDevDefault() {
         guard BuiltinAPI.isDevBuild, !SharedStorage.defaults.bool(forKey: devDefaultedKey) else { return }
         SharedStorage.defaults.set(true, forKey: devDefaultedKey)
-        if debugValue == nil {
-            SharedStorage.defaults.saveAI("unlocked", forKey: debugKey, routine: true)
-        }
+        if debugValue == nil { setDebug("unlocked") }
     }
 
     /// 测试用：今天已用的次数清零。
     static func resetUsesToday() {
-        SharedStorage.defaults.saveAI(nil, forKey: usesCountKey)
+        SharedStorage.defaults.removeObject(forKey: usesCountKey)
     }
 
     static var debugValue: String? { SharedStorage.defaults.string(forKey: debugKey) }
@@ -165,14 +170,12 @@ enum AIAccess: Equatable {
 
     /// 按每天次数走时（没开始试用、试用到期）每成功拿到一次 AI 结果调用一次；失败和取消不算，试用中和已解锁不计数。
     static func recordUse() {
-        SharedStorage.defaults.changeAI {
-            guard current.usesDailyQuota else { return }
-            let today = dayStamp(Date())
-            let used = SharedStorage.defaults.string(forKey: usesDayKey) == today
-                ? SharedStorage.defaults.integer(forKey: usesCountKey) : 0
-            SharedStorage.defaults.setAI(today, forKey: usesDayKey)
-            SharedStorage.defaults.setAI(used + 1, forKey: usesCountKey)
-        }
+        guard current.usesDailyQuota else { return }
+        let today = dayStamp(Date())
+        let used = SharedStorage.defaults.string(forKey: usesDayKey) == today
+            ? SharedStorage.defaults.integer(forKey: usesCountKey) : 0
+        SharedStorage.defaults.set(today, forKey: usesDayKey)
+        SharedStorage.defaults.set(used + 1, forKey: usesCountKey)
     }
 
     // MARK: - 键盘里最后几天的轻提示：每天最多一次，关掉当天不再出

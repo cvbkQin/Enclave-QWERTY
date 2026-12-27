@@ -181,10 +181,10 @@ enum Keychain {
 
     /// 同步把别的设备的接口配置写进本机时调：本机从此配这些 Key。
     static func bind(_ fingerprints: [String: String]) {
-        SharedStorage.defaults.enforceAIChange {
+        SharedPrivacyLock.history.enforce {
             var all = (SharedStorage.defaults.dictionary(forKey: bindingsKey) as? [String: String]) ?? [:]
             all.merge(fingerprints) { _, new in new }
-            SharedStorage.defaults.setAI(all, forKey: bindingsKey)
+            SharedStorage.defaults.set(all, forKey: bindingsKey)
         }
     }
 
@@ -245,7 +245,7 @@ enum Keychain {
             bindings[account] = fingerprint(local)
         }
         bind(bindings)
-        SharedStorage.defaults.saveAI(true, forKey: syncDefaultsKey)
+        SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(true, forKey: syncDefaultsKey) }
         return true
     }
 
@@ -262,7 +262,7 @@ enum Keychain {
             guard write(value, account: account, synced: false), read(account, synced: false) == value else { return false }
             copied.append(account)
         }
-        SharedStorage.defaults.saveAI(false, forKey: syncDefaultsKey)
+        SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(false, forKey: syncDefaultsKey) }
         // 开始等同步的时间一起清：重开 Key 同步后从头算，不会马上显示「过了 24 小时」（04 四审可选 6）。
         SharedStorage.defaults.removeObject(forKey: pendingSinceKey)
         if removeFromICloud {

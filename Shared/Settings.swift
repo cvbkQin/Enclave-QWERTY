@@ -404,11 +404,18 @@ enum SettingsStore {
 
     static func save(_ settings: EnclaveSettings) {
         if let data = try? JSONEncoder().encode(settings) {
+            func write() { SharedStorage.defaults.set(data, forKey: settingsKey) }
+            // 键盘整份写回。没看到主 App 刚改的地址时不写，免得用旧地址盖掉。
+            if SharedPrivacyLock.isKeyboard {
+                if SharedPrivacyLock.history.isCurrent { write() }
+                return
+            }
             let previous = SharedStorage.defaults.data(forKey: settingsKey)
                 .flatMap { try? JSONDecoder().decode(EnclaveSettings.self, from: $0) }
-            let routine = previous.map { settings.sameEndpoint(as: $0) && settings.webSearchMode == $0.webSearchMode }
+            // 布局、风格等不影响发给谁，不换代号。
+            let sameTarget = previous.map { settings.sameEndpoint(as: $0) && settings.webSearchMode == $0.webSearchMode }
                 ?? (!settings.isConfigured && !settings.usesAnswerEndpoint)
-            SharedStorage.defaults.saveAI(data, forKey: settingsKey, routine: routine)
+            if sameTarget { write() } else { SharedPrivacyLock.history.enforce(write) }
         }
     }
 
