@@ -51,6 +51,9 @@ hide 晚饭想吃火锅
 held 会议改到三点 1
 held 快递放在门口
 held 明天记得带伞
+gap 新鞋有点磨脚
+gap 楼下超市打折
+gap 钥匙忘在公司
 instant 电影票买好了
 instant 机场见不见不散
 instant 猫粮快用完了
@@ -91,9 +94,9 @@ timeout 120 adb pull "$SHOTS" "$OUT/shots" >/dev/null
 for v in old new; do echo "== $v"; grep -oE '(RESULT|KILL|CLIP|NOTE)\|.*' "$OUT/$v.log"; done
 echo "== 判断"
 [ -f "$OUT/broken.txt" ] && { bad=1; echo "有阶段没跑完："; cat "$OUT/broken.txt"; }
-# instant 只看不判：结果一出来就断电一样地结束，会话本身都可能没落盘。
-if grep -E 'RESULT\|.*\|NO\|' "$OUT/new.log" | grep -v '|instant|'; then bad=1; echo "新版有不符合预期的"; fi
-[ "$(grep -c 'RESULT|' "$OUT/new.log")" -eq 21 ] || { bad=1; echo "新版结果条数不对"; }
+# instant、gap 只看不判：结果一出来几十毫秒内就断电一样地结束，会话或「还没写」的记号都可能没落盘。
+if grep -E 'RESULT\|.*\|NO\|' "$OUT/new.log" | grep -vE '\|(instant|gap)\|'; then bad=1; echo "新版有不符合预期的"; fi
+[ "$(grep -c 'RESULT|' "$OUT/new.log")" -eq 24 ] || { bad=1; echo "新版结果条数不对"; }
 grep -q 'RESULT|2|held|NO' "$OUT/old.log" || { bad=1; echo "旧版没有重现「漏记」：第 2 步没打到问题"; }
 grep -q 'RESULT|3|删掉后再点一次插入|NO' "$OUT/old.log" || { bad=1; echo "旧版没有重现「删掉又回来」：第 3 步没打到问题"; }
 [ $bad = 0 ] && echo "都符合预期"

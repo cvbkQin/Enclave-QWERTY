@@ -80,7 +80,13 @@ class AcceptanceTest {
     }
 
     private fun <T : Any> waitFor(what: String, timeoutMs: Long = 30_000, check: () -> T?): T =
-        poll(timeoutMs, check) ?: throw AssertionError("等不到：$what")
+        poll(timeoutMs, check) ?: run {
+            // 阶段一结束，被测 App 的页面就没了，要在这里截。
+            shell("screencap -p $DIR/${args.getString("version")}-fail-${SystemClock.uptimeMillis()}.png")
+            val focus = shell("dumpsys window displays").lineSequence().firstOrNull { "mCurrentFocus" in it }?.trim()
+            val s = EnclaveImeService.active
+            throw AssertionError("等不到：$what（$focus 键盘开着=${s?.isInputViewActive} 连着=${s?.currentInputEditorInfo?.privateImeOptions}）")
+        }
 
     private fun result(step: Int, case: String, ok: Boolean, detail: String) {
         Log.i(TAG, "RESULT|$step|$case|${if (ok) "YES" else "NO"}|$detail")
@@ -146,9 +152,17 @@ class AcceptanceTest {
         context.startActivity(
             Intent(context, ImeHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        return waitFor("键盘连上输入框") {
-            hostService()?.takeIf { SystemClock.uptimeMillis() - it.inputViewStartedAt > 500 }
+        return keyboardOnHost()
+    }
+
+    /** 等键盘连上输入框并稳下来。页面刚切过来时系统偶尔不理它弹键盘的请求，几秒没弹就照人的做法点一下输入框。 */
+    private fun keyboardOnHost(): EnclaveImeService {
+        repeat(4) {
+            poll(5_000) { hostService()?.takeIf { SystemClock.uptimeMillis() - it.inputViewStartedAt > 1_000 } }?.let { return it }
+            note("键盘没自己弹出，点一下输入框")
+            find { it.className == "android.widget.EditText" }?.let(::tap)
         }
+        return waitFor("键盘连上输入框") { hostService() }
     }
 
     private fun startPolish(service: EnclaveImeService, source: String, answer: String) {
@@ -156,11 +170,17 @@ class AcceptanceTest {
             service.ai.reload()
             service.ai.updateExpanded(false)
             service.ai.clientFactoryForTest = { c, k, w -> LLMClient(c, k, w, http = fakeHttp(answer)) }
-            service.currentInputConnection?.deleteSurroundingText(2000, 2000)
-            service.currentInputConnection?.commitText(source, 1)
         }
         waitFor("显示润色键") { service.ai.showsPolishKey.takeIf { it } }
-        waitFor("输入框里有原文") { field(service).takeIf { it == source } }
+        // 刚连上时系统偶尔重连一次，写进旧连接的字会丢：没写进去就再写。
+        waitFor("输入框里有原文") {
+            if (field(service) != source) main {
+                service.currentInputConnection?.deleteSurroundingText(2000, 2000)
+                service.currentInputConnection?.commitText(source, 1)
+            }
+            SystemClock.sleep(200)
+            field(service).takeIf { it == source }
+        }
         main { service.ai.polishKeyTapped() }
     }
 
@@ -221,7 +241,7 @@ class AcceptanceTest {
         context.startActivity(
             Intent(context, ImeHostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
         )
-        return waitFor("切回输入框") { hostService() }.also { SystemClock.sleep(1_000) }
+        return keyboardOnHost()
     }
 
     private fun count(answer: String) = AiServices.history.load().count { e -> e.versions.any { it.text == answer } }
@@ -230,6 +250,9 @@ class AcceptanceTest {
 
     /** 当前会话已经写到盘上（两版都是这个键）。 */
     private fun sessionLanded(answer: String) = answer in Prefs.snapshot[stringPreferencesKey("ai.session")].orEmpty()
+
+    /** 「这一次还没写进历史」的记号已经写到盘上（0.1_22 才有这个键，0.1_21 一直是 false）。 */
+    private fun markLanded() = Prefs.snapshot[stringPreferencesKey("ai.session.unrecorded")] != null
 
     // MARK: 第 1 步：覆盖升级
 
@@ -288,7 +311,8 @@ class AcceptanceTest {
     /**
      * mode：
      * - hide：出结果，收起键盘，然后结束进程（照步骤做，手能做到的最快大约就是这样）。
-     * - held：扣住历史的锁，会话存下了、历史还没写就结束进程（每次都能打到漏记的那一刻）。
+     * - held：扣住历史的锁，会话存下半秒后、历史还没写就结束进程（每次都能打到漏记的那一刻）。
+     * - gap：同样扣住历史的锁，但会话一存下就结束，不等「还没写」的记号落盘（只看会怎样）。
      * - instant：一出结果就结束进程，不等任何东西落盘（人做不到，只看会怎样）。
      */
     @Test
@@ -296,7 +320,7 @@ class AcceptanceTest {
         configure()
         val service = openHost()
         val mode = args.getString("mode")
-        if (mode == "held") {
+        if (mode == "held" || mode == "gap") {
             val held = CountDownLatch(1)
             thread(isDaemon = true) { synchronized(AiServices.history) { held.countDown(); Thread.sleep(600_000) } }
             held.await()
@@ -309,10 +333,18 @@ class AcceptanceTest {
         val shownAt = SystemClock.uptimeMillis()
         when (mode) {
             "hide" -> hide(service)
-            "held" -> waitFor("会话存下") { sessionLanded(text).takeIf { it } }
+            "held", "gap" -> {
+                while (!sessionLanded(text)) check(SystemClock.uptimeMillis() < deadline) { "会话没存下" }
+                val landedAt = SystemClock.uptimeMillis()
+                if (mode == "held") {
+                    val marked = poll(500) { SystemClock.uptimeMillis().takeIf { markLanded() } }
+                    note("$text：会话出结果后 ${landedAt - shownAt} ms 落盘，记号${marked?.let { "再过 ${it - landedAt} ms 落盘" } ?: "没有"}")
+                    SystemClock.sleep(maxOf(0L, landedAt + 500 - SystemClock.uptimeMillis()))
+                }
+            }
         }
         val written = inFile(text)
-        Log.i(TAG, "KILL|$mode|$text|出结果后 ${SystemClock.uptimeMillis() - shownAt} ms 结束，结束前历史文件里有=$written 会话已存=${sessionLanded(text)}")
+        Log.i(TAG, "KILL|$mode|$text|出结果后 ${SystemClock.uptimeMillis() - shownAt} ms 结束，结束前历史文件里有=$written 会话已存=${sessionLanded(text)} 记号已存=${markLanded()}")
         Process.killProcess(Process.myPid())
     }
 
