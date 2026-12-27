@@ -179,6 +179,36 @@ final class AIHistoryTests: XCTestCase {
         XCTAssertFalse(english.continues(in: "Are you free for lunch on Friday?"))
     }
 
+    /// 12-27 cvbk：先问答，隔一阵输入框空着帮回，新帮回接进了旧问答那条，排在旧时间下面。
+    /// 回新的一句另开一条、排在前面；回同一句（重写、再复制一遍）接着；后面的润色照旧接在这次帮回里。
+    func testReplyToNewMessageStartsNewEntry() throws {
+        var answer = EditSession(mode: .write, original: "猴子爱吃什么")
+        answer.startedAt = Date(timeIntervalSinceNow: -4000)
+        answer.appendAsk("香蕉。", answer: true, replacingLast: false, source: .init(question: "猴子爱吃什么", context: ""))
+        XCTAssertTrue(answer.continues(in: ""))
+
+        var first = EditSession.forReply(to: "周末一起买吗", original: "", current: answer, again: false)
+        XCTAssertNotEqual(first.historyID, answer.historyID)
+        XCTAssertTrue(first.versions.isEmpty)
+        first.append("好，我看看。")
+        first.markReply(.init(message: "周末一起买吗"))
+        let old = try XCTUnwrap(AIHistoryEntry(session: answer)), new = try XCTUnwrap(AIHistoryEntry(session: first))
+        XCTAssertEqual(new.kind, .reply)
+        XCTAssertEqual(new.original, "周末一起买吗")
+        XCTAssertEqual(old.versions.count, 1)
+        XCTAssertEqual(AIHistory.pruned([old, new], retention: .forever).map(\.id), [new.id, old.id])
+
+        XCTAssertEqual(EditSession.forReply(to: "周末一起买吗", original: "", current: first, again: false), first)
+        first.append("好的，我看看。")
+        XCTAssertEqual(EditSession.forReply(to: "周末一起买吗", original: "", current: first, again: false), first)
+
+        let second = EditSession.forReply(to: "那几点见", original: "", current: first, again: false)
+        XCTAssertNotEqual(second.historyID, first.historyID)
+        XCTAssertTrue(second.versions.isEmpty)
+        // 接着卡上这一版重写的，总接着这一条。
+        XCTAssertEqual(EditSession.forReply(to: "那几点见", original: "", current: first, again: true), first)
+    }
+
     /// 0.99 复审 #276 U5：帮回重写时输入框里留着的「我想说的意思」算这次会话的字（只认整段一样）。
     func testReplyMeaningBelongsToSession() {
         var session = EditSession(mode: .polish, original: "")
