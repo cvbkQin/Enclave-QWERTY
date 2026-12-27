@@ -235,6 +235,9 @@ extension KeyboardModel {
     func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil,
                         onCard: Bool = false) {
         helpClipboardCheck = nil
+        #if ENCLAVE_AI_TRACE
+        AITrace.reply.emit()
+        #endif
         endCelebration()
         if isRunning { stop(); return }
         if !keepPin { lastRunPin = fromPin ? Self.helpPinID : nil }
@@ -442,6 +445,9 @@ extension KeyboardModel {
     /// 不等了，用等着的那句回（走满、再点帮回键、停下后写好要求点帮回或回车、写了要求点润色）。
     func runHelpWait(landed: Bool = false, style: StylePreset? = nil) {
         guard let wait = helpWait else { return }
+        #if ENCLAVE_AI_TRACE
+        AITrace.waitEnded.emit()
+        #endif
         helpWaitTimer?.cancel()
         helpWaitTimer = nil
         helpWait = nil

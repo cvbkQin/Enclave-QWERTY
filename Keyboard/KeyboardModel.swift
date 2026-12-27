@@ -120,7 +120,14 @@ final class KeyboardModel: ObservableObject {
     /// 输入框又改过，当前结果和输入对不上：卡片同样变灰。
     @Published private(set) var resultStale = false
     /// 点「润色」「再润」时先要过的一关：没开完全访问出提示卡，还没同意过当前接口地址出确认卡。
-    @Published private(set) var gate: AIGate? { didSet { heightMayChange?() } }
+    @Published private(set) var gate: AIGate? {
+        didSet {
+            #if ENCLAVE_AI_TRACE
+            if gate != nil { AITrace.gated.emit() }
+            #endif
+            heightMayChange?()
+        }
+    }
     /// 第一次发送前确认卡是替谁问的（11-08，RG9）：润色（帮回也是润色的一种，用这张）、问答（单独的接口）。
     enum GatePurpose: Equatable { case polish, answer }
 
@@ -898,6 +905,9 @@ final class KeyboardModel: ObservableObject {
 
     /// 能不能现在发给模型；不能时弹出对应的提示卡，返回 false。
     func passGate(purpose: GatePurpose = .polish, keys: KeyUse = .polish, then action: @escaping () -> Void) -> Bool {
+        #if ENCLAVE_AI_TRACE
+        AITrace.checking.emit()
+        #endif
         if !hasFullAccess && !debugUnblocked {
             gate = .fullAccess
             return false
@@ -1336,7 +1346,15 @@ final class KeyboardModel: ObservableObject {
              polish: Bool = false) {
         // 首次和两个重试入口共用最后一次检查。在拿 Key、扣次前锁定同一份设置，
         // 不再在同意后另行换用 iCloud 刚同步的地址。
-        guard !isRunning, SessionStore.isValid(pending) else { return }
+        #if ENCLAVE_AI_TRACE
+        AITrace.entered.emit()
+        #endif
+        guard !isRunning, SessionStore.isValid(pending) else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.unavailable.emit()
+            #endif
+            return
+        }
         refreshRequestSettings()
         let origin = runOrigin ?? .polish
         let previousRun = runToken
@@ -1363,6 +1381,9 @@ final class KeyboardModel: ObservableObject {
         }
         // 这一次从头到尾用这一份地址和 Key（04 复审 A 可选 4）：后面联网再问时不再重新读，免得 App 在后台换了接口和配对，
         // 拿新 Key 请求这一份的旧地址。
+        #if ENCLAVE_AI_TRACE
+        AITrace.authorized.emit()
+        #endif
         let runSettings = settings
         let polishKey = SettingsStore.apiKey
         let answerKey = SettingsStore.answerKey(for: runSettings)
@@ -1393,6 +1414,9 @@ final class KeyboardModel: ObservableObject {
         let requestDocument = hostDocumentLive
         let requestContext = SessionStore.requestContext()
         let requestAuthorization = requestContext?.authorizationID
+        #if ENCLAVE_AI_TRACE
+        (requestContext == nil ? AITrace.noContext : .context).emit()
+        #endif
         let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
@@ -1415,6 +1439,9 @@ final class KeyboardModel: ObservableObject {
         let token = runToken
         task = Task { [weak self] in
             var raw = ""
+            #if ENCLAVE_AI_TRACE
+            AITrace.task.emit()
+            #endif
             var shownAt = Date.distantPast
             var messages = messages
             // 帮回卡上的识意判成改写（T6）：这一次接着当帮回跑，ask 换成 nil、reply 换成转过去的那条。
@@ -1442,6 +1469,9 @@ final class KeyboardModel: ObservableObject {
                     guard self?.runToken == token, requestAuthorization != nil,
                           requestAuthorization == PrivacyConsent.authorizationID,
                           self?.mayContinueRequest(runSettings, pending: pending, keys: requiredKeys, search: builtinApproval) == true else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.recheckDenied.emit()
+                        #endif
                         throw CancellationError()
                     }
                     if initialChargePending && !forceNow {
@@ -1463,6 +1493,9 @@ final class KeyboardModel: ObservableObject {
                         wantsSearch = true
                         slowWatch.cancel()
                     } else {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.stream.emit()
+                    #endif
                     for try await piece in client.stream(messages) {
                         raw += piece
                         slowWatch.cancel()
@@ -1612,6 +1645,9 @@ final class KeyboardModel: ObservableObject {
                 // 中途点了停止：流在取消时可能正常结束、不抛错，已出的半截不能当结果存进历史或替换输入框。
                 try Task.checkCancellation()
                 guard let self else { return }
+                #if ENCLAVE_AI_TRACE
+                AITrace.result.emit()
+                #endif
                 let cleaned = ModelOutput.clean(raw)
                 let split = ask.map { Prompts.splitAsk(cleaned, final: true, fallback: $0.fallbackAnswer || answerLocked) } ?? nil
                 let result = reply == nil ? split?.body ?? cleaned : HelpReply.single(cleaned)
@@ -1620,6 +1656,9 @@ final class KeyboardModel: ObservableObject {
                     self.errorMessage = L("模型没有返回内容。", "The model returned nothing.", "モデルから応答がありませんでした。")
                     self.endQuickMode(.failed)
                     record(ok: false, error: UsageStats.Request.Failure.empty)
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.empty.emit()
+                    #endif
                 } else {
                     var updated = pending
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
@@ -1646,8 +1685,19 @@ final class KeyboardModel: ObservableObject {
                         updated.conversation.append(.assistant(result))
                     }
                     // 清空或单删可能发生在生成期间。在写入被接受前不展示结果，也不自动替换宿主文字。
-                    guard SessionStore.save(updated, request: requestContext) else { throw CancellationError() }
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.saving.emit()
+                    #endif
+                    guard SessionStore.save(updated, request: requestContext) else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.rejected.emit()
+                        #endif
+                        throw CancellationError()
+                    }
                     // 被撤回、清除或新结果取代的旧请求不计成功次数。
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.saved.emit()
+                    #endif
                     record(ok: true)
                     if self.askKind == .answer, let id = answerStyle?.id {
                         DailyStats.add("answer.style.\(id.uuidString)")
@@ -1656,6 +1706,9 @@ final class KeyboardModel: ObservableObject {
                     AIAccess.recordUse()
                     self.refreshAIAccess()
                     self.session = updated
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.assigned.emit()
+                    #endif
                     self.resultUse = nil
                     self.resultUses = []
                     self.resultStale = false
@@ -1678,6 +1731,9 @@ final class KeyboardModel: ObservableObject {
                     if !mismatched { self.celebrate(replaced: replaced) }
                 }
             } catch is CancellationError {
+                #if ENCLAVE_AI_TRACE
+                AITrace.cancelled.emit()
+                #endif
                 // 不清掉随后开始的新请求。授权失效时不保留中间文字或等待中的快速替换。
                 if let self, self.runToken == token, !Task.isCancelled {
                     self.quickSource = nil
@@ -1690,11 +1746,17 @@ final class KeyboardModel: ObservableObject {
                 }
             } catch is ForcedSearchFailed {
                 if !Task.isCancelled, let self {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.failed.emit()
+                    #endif
                     record(ok: false, error: UsageStats.Request.Failure.search)
                     self.errorMessage = L("联网搜索失败", "Web search failed", "ウェブ検索に失敗しました")
                 }
             } catch {
                 if !Task.isCancelled, let self {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.failed.emit()
+                    #endif
                     record(ok: false, error: UsageStats.Request.Failure.of(error))
                     let kind = LLMFailure.of(error)
                     let provider = client.settings.providerName

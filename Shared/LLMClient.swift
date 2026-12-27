@@ -266,9 +266,15 @@ struct LLMClient {
         let session = BuiltinAPI.session(for: apiKey)
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
+                #if ENCLAVE_AI_TRACE
+                AITrace.transport.emit()
+                #endif
                 let (bytes, response) = try await session.bytes(for: request)
                 activity.touch()
                 let http = response as? HTTPURLResponse
+                #if ENCLAVE_AI_TRACE
+                AITrace.headers.emit()
+                #endif
                 if let http, !(200..<300).contains(http.statusCode) {
                     var body = ""
                     for try await line in bytes.lines {

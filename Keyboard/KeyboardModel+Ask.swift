@@ -226,6 +226,9 @@ extension KeyboardModel {
     /// 输入框里没有字（也没有手改过的一版）时不调用 AI，只提示一句（AK3）。生成中点了是停止。
     func polishKeyTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.polish.emit()
+        #endif
         if isRunning { stop(); return }
         lastRunPin = nil
         // 「复制后弹出帮回键」关着、有待回的复制、输入框空（T96 图 ⑤）：润色键换成了帮回图标，点了就帮回。
@@ -283,6 +286,9 @@ extension KeyboardModel {
     /// 收着时：回答卡展开，把输入框里的话当问题回答，这句同时填进识意框（输入框不动）；输入框也空就只展开、光标进识意框。
     func askKeyTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.answer.emit()
+        #endif
         if isRunning { stop(); return }
         lastRunPin = nil
         runAsk()
@@ -416,6 +422,9 @@ extension KeyboardModel {
     /// 点回车（不管点在哪一段）= 识意：识意框的话交给 AI 自己判断改写还是回答。执行中点了是停止（第 67 条）。
     func enterAskTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.automatic.emit()
+        #endif
         if isRunning { stop(); return }
         // 帮回等着、或停下来写好了要求：识意框里的回车就是「帮回」（HW1 ④）。
         // 接着帮回的两条路：从弹出的帮回键发起的，执行动效留在那颗键上，键也不收（0.99 复审 #275 T9）；

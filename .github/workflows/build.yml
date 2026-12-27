@@ -26,6 +26,7 @@ jobs:
           python3 -B scripts/privacy-ci/common_words.py
           python3 -B scripts/privacy-ci/history.py
           python3 -B scripts/privacy-ci/ai_run.py
+          python3 -B scripts/privacy-ci/trace.py
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Cache Rime engine and dictionary
@@ -69,6 +70,10 @@ jobs:
             fi
           done < <(find "$app" -type f \( -perm -u+x -o -name '*.dylib' \) -print0)
           exit "$found"
+      # 开发版额外编译仅由标明诊断验收的任务 PR 触发。默认产物不带诊断。
+      - name: Verify AI trace channel isolation and unsigned development Release
+        if: contains(github.event.pull_request.title, '[ai-trace]')
+        run: python3 -B scripts/privacy-ci/trace_build.py
       # 单元测试（Tests/ 下的 EnclaveTests，不挂 App、不链拼音引擎）：有一个挂了这一步就失败，PR 标红。
       - name: Unit tests
         run: |

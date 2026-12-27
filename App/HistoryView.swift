@@ -56,7 +56,12 @@ final class HistoryStore: ObservableObject {
             AIHistory.prune()
             return AIHistory.load()
         }.value
-        if revision == loadRevision { entries = loaded }
+        if revision == loadRevision {
+            entries = loaded
+            #if ENCLAVE_AI_TRACE
+            AITrace.historyPublished.emit()
+            #endif
+        }
     }
 
     func delete(_ id: String) {

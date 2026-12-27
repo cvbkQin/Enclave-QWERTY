@@ -15,32 +15,67 @@ enum SharedPrivacyLock: String {
         local.lock()
         defer { local.unlock() }
         // 没有共享容器时，两端各用自己的 defaults。
-        guard SharedStorage.isShared else { return body() }
+        guard SharedStorage.isShared else {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.localOnly.emit() }
+            #endif
+            return body()
+        }
         guard let id = SharedStorage.appGroupID,
-              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) else { return fallback }
+              let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) else {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.containerMissing.emit() }
+            #endif
+            return fallback
+        }
         // 锁住不替换的独立文件，历史 JSON 本身会原子替换或删除。
         let file = folder.appendingPathComponent(".\(rawValue).lock", isDirectory: false)
-        let fd = Self.openLock(file.path)
+        let fd = openLock(file.path)
         guard fd >= 0 else { return fallback }
         defer { close(fd) }
         var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return fallback }
+        guard fstat(fd, &info) == 0 else {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.Fault.stat.emit() }
+            #endif
+            return fallback
+        }
+        guard info.st_mode & S_IFMT == S_IFREG else {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.invalidFile.emit() }
+            #endif
+            return fallback
+        }
         while flock(fd, LOCK_EX) != 0 {
-            if errno != EINTR { return fallback }
+            if errno != EINTR {
+                #if ENCLAVE_AI_TRACE
+                if self == .history { AITrace.Fault.flock.emit() }
+                #endif
+                return fallback
+            }
         }
         defer { flock(fd, LOCK_UN) }
+        #if ENCLAVE_AI_TRACE
+        if self == .history { AITrace.locked.emit() }
+        #endif
         return body()
     }
 
     /// flock 锁的是文件本身，不改锁文件内容。已有文件不要求写权限，不删除或更换旧锁。
-    private static func openLock(_ path: String) -> Int32 {
+    private func openLock(_ path: String) -> Int32 {
         let flags = O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK
         var fd: Int32
         repeat {
             fd = open(path, O_RDWR | O_CREAT | flags, S_IRUSR | S_IWUSR)
         } while fd < 0 && errno == EINTR
+        #if ENCLAVE_AI_TRACE
+        if fd < 0, self == .history { AITrace.Fault.open.emit() }
+        #endif
         if fd < 0, errno == EACCES || errno == EPERM || errno == EROFS {
             repeat { fd = open(path, O_RDONLY | flags) } while fd < 0 && errno == EINTR
+            #if ENCLAVE_AI_TRACE
+            if fd < 0, self == .history { AITrace.Fault.openReadOnly.emit() }
+            #endif
         }
         return fd
     }
@@ -50,15 +85,31 @@ enum SharedPrivacyLock: String {
     private func refreshDefaults() -> Bool {
         let defaults = SharedStorage.defaults
         if defaults.synchronize() { return true }
+        #if ENCLAVE_AI_TRACE
+        if self == .history { AITrace.syncFailed.emit() }
+        #endif
         guard self == .history, let id = SharedStorage.appGroupID,
-              let domain = defaults.refreshedGroupDomain(id) else { return false }
+              let domain = defaults.refreshedGroupDomain(id) else {
+            #if ENCLAVE_AI_TRACE
+            if self == .history { AITrace.unverified.emit() }
+            #endif
+            return false
+        }
         // 两边的键都要查，撤销后共享域不再有的键也要发现。覆盖按服务商和按日期生成的键。
         let cached = defaults.dictionaryRepresentation()
         let prefixes = ["privacy.", "consent.", "webSearch.consented", "aiAccess.", "builtin.",
                         "sync.key", "settings.v1", "history.", "session.", "replyTyping."]
         for key in Set(domain.keys).union(cached.keys) where prefixes.contains(where: key.hasPrefix) {
-            if domain[key] as? NSObject != cached[key] as? NSObject { return false }
+            if domain[key] as? NSObject != cached[key] as? NSObject {
+                #if ENCLAVE_AI_TRACE
+                AITrace.mismatch.emit()
+                #endif
+                return false
+            }
         }
+        #if ENCLAVE_AI_TRACE
+        AITrace.verified.emit()
+        #endif
         return true
     }
 
