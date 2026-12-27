@@ -27,6 +27,8 @@ FLOORS = {
     ("flypy", True): ((572, 593, 597), (577, 598, 602)),
     ("ziranma", True): ((572, 593, 597), (577, 598, 602)),
 }
+# 帮我大哥定位 and 帮我发个定位 share nine-key digits. The added everyday phrase now wins on purpose.
+ACCEPTED = {"t9": {"X35"}}
 CONTRAST = {False: (15, 12), True: (26, 19)}
 
 
@@ -225,7 +227,7 @@ def compare(run, reference, candidate, samples, model, floors, name):
     return row, new
 
 
-def compare_tables(run, program, samples, model, current, name, limit):
+def compare_tables(run, program, samples, model, current, name, limit, accepted):
     # Same engine, same inputs, only the reviewed base-table rows differ.
     old = ranks(run(program, "score", samples), samples, model)
     build = base_table()
@@ -237,10 +239,11 @@ def compare_tables(run, program, samples, model, current, name, limit):
     lost = [i for i, rank in old.items() if rank <= 5 and current[i] > rank]
     counts = [[sum(v <= n for v in r.values()) for n in (1, 3, 5)] for r in (old, current)]
     changed = {i: [old[i], current[i]] for i in old if old[i] != current[i]}
-    print(name, len(samples), counts[0], "->", counts[1], "lower ranks", lost, "late", late)
+    print(name, len(samples), counts[0], "->", counts[1], "lower ranks", lost,
+          "accepted", sorted(accepted), "late", late)
     print("  changed", json.dumps(changed))
     return dict(suite=name, total=len(samples), baseline=counts[0], actual=counts[1], lower=lost,
-                changed=changed, passed=not lost and not late)
+                changed=changed, passed=not set(lost) - accepted and not late)
 
 
 def emoji(run, reference, candidate, fixed):
@@ -345,7 +348,7 @@ def run_suite(tmp, group, rows):
                     run = session(udid, Path(work), src, brands, candidate, layout, enabled, model, True)
                     samples = fixed + contrast if layout == "t9" else fixed
                     rows.append(compare_tables(run, candidate, samples, model, current, label + " base table",
-                                               3 if layout == "t9" else 2))
+                                               3 if layout == "t9" else 2, ACCEPTED.get(layout, set())))
     finally:
         sp.run(["xcrun", "simctl", "shutdown", udid], check=True)
     check(len(rows) == (12 if group == "letters" else 6), "missing configuration")

@@ -61,15 +61,18 @@ ADDED_WORDS = [
     ("在吗", "zai ma", 3000),  # 九宫格和「在哪、在那」同码，排在它们后面
     ("等我一下", "deng wo yi xia", 60),
     ("回头再聊", "hui tou zai liao", 60),
+    ("回头再聊吧", "hui tou zai liao ba", 60),  # 有了上一条，九宫格会把后面的「吧」单独拼成「把」
     ("在线会议", "zai xian hui yi", 60),
     ("麻烦确认", "ma fan que ren", 60),
     ("稍后回复", "shao hou hui fu", 60),
     ("发个定位", "fa ge ding wei", 60),
     ("飞地输入法", "fei di shu ru fa", 60),
+    ("想打空调", "xiang da kong tiao", 60),  # 不补的话，「我想打空调」会变成「我想大空调」
     # 同码词
     ("不好睡觉", "bu hao shui jiao", 120),
     ("大空调", "da kong tiao", 120),
     ("回头再见", "hui tou zai jian", 120),
+    ("回头再见吧", "hui tou zai jian ba", 120),
     ("拿到确认", "na dao que ren", 120),
     ("前后回复", "qian hou hui fu", 120),
 ]
