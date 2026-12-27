@@ -1728,11 +1728,16 @@ extension KeyboardModel {
         return before.suffix { $0.isASCII && ($0.isLetter || $0 == "'") }
     }
 
+    /// 这个输入框里能不能补全、学英文词：开关关着、或在网址和邮箱框里都不（F06：原来只是不显示，照样在本机记词）。
+    private var englishWordsAllowed: Bool {
+        Predictor.englishEnabled && hostKeyboardType != .URL && hostKeyboardType != .emailAddress
+    }
+
     /// 英文状态下：正在打一个词时给补全；刚打完一个词加空格时给它后面常跟的词。
     func updateEnglishSuggestions() {
-        guard !chineseMode, target == .host, layer == .letters, Predictor.englishEnabled,
+        guard !chineseMode, target == .host, layer == .letters,
               keysPanel != .quickWords || quickPanelEntry == nil,
-              hostKeyboardType != .URL, hostKeyboardType != .emailAddress else {
+              englishWordsAllowed else {
             predictionReplaces = 0
             dismissPredictions()
             return
@@ -1772,7 +1777,7 @@ extension KeyboardModel {
         case .space, .symbol, .quickPunct, .padSymbol, .tab, .returnKey: break
         default: return
         }
-        guard target == .host else { return }
+        guard target == .host, englishWordsAllowed else { return }
         let word = currentEnglishWord
         if word.count >= 2 { EnglishPredictor.learn(String(word)) }
     }
