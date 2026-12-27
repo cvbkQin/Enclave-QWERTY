@@ -4,14 +4,8 @@ name: Android acceptance
 # 结束进程、删除、关闭记录、刚弹出就复制这几步。步骤要结束进程、覆盖安装，android.yml 里那种一次跑完的仪器测试做不到。
 # 只在改到验收文件的 PR 上跑，不用任何 Secret，不出安装包。
 on:
-  workflow_dispatch:
-  pull_request:
-    branches:
-      - claude/project-thread-fitol6
-    paths:
-      - android/acceptance/**
-      - android/app/src/androidTest/kotlin/cn/enclavekb/enclave/ime/AcceptanceTest.kt
-      - .github/workflows/android-acceptance.yml
+  push:
+    branches: [claude/android-session-mark-check]
 
 permissions:
   contents: read
@@ -21,12 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # 对照的旧版：0.1_21。
-  OLD_SHA: 5e70269121fc2b8f626e0183675dfeb3419ecf7d
+  # 对照的旧版：0.1_22。
+  OLD_SHA: d041587a5578f00c7c80bed40f9ee0c527e7df95
 
 jobs:
   acceptance:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'claude/project-thread-qilda9'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     defaults:
@@ -97,7 +90,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Acceptance on emulator
-        timeout-minutes: 80
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
