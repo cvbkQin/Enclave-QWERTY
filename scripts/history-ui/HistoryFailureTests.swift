@@ -27,6 +27,14 @@ final class HistoryFailureTests: XCTestCase {
         app.terminate()
     }
 
+    /// What is on screen at the first failure goes to the log, since the pictures are only in the artifact.
+    override func record(_ issue: XCTIssue) {
+        for line in app.debugDescription.split(separator: "\n") where line.contains("label: '") {
+            print("SCREEN", line.trimmingCharacters(in: .whitespaces))
+        }
+        super.record(issue)
+    }
+
     // MARK: Faults
 
     /// The App cannot take the history lock, so nothing is deleted.
@@ -65,7 +73,9 @@ final class HistoryFailureTests: XCTestCase {
 
     private func clearFromMenu(menu: String = "筛选和更多", item: String = "清空全部历史", confirm: String = "清空") {
         app.buttons[menu].tap()
+        XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 5), "the menu did not open")
         app.buttons[item].tap()
+        XCTAssertTrue(app.alerts.buttons[confirm].waitForExistence(timeout: 5), "nothing asked to confirm")
         app.alerts.buttons[confirm].tap()
     }
 
@@ -146,6 +156,7 @@ final class HistoryFailureTests: XCTestCase {
         for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
         breakLock()
         clear.tap()
+        XCTAssertTrue(app.alerts.buttons["清除"].waitForExistence(timeout: 5), "nothing asked to confirm")
         app.alerts.buttons["清除"].tap()
         expect(clearFailed.0, clearFailed.1, shot: "clear-privacy")
         XCTAssertFalse(app.staticTexts["已清除"].exists)
@@ -153,6 +164,7 @@ final class HistoryFailureTests: XCTestCase {
         XCTAssertTrue(clear.isEnabled, "the row says it is done")
         repair()
         clear.tap()
+        XCTAssertTrue(app.alerts.buttons["清除"].waitForExistence(timeout: 5), "nothing asked to confirm")
         app.alerts.buttons["清除"].tap()
         let done = app.buttons.matching(NSPredicate(format: "label CONTAINS '清除 AI 历史' AND label CONTAINS '已清除'")).firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))

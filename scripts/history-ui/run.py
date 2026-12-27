@@ -79,7 +79,7 @@ def main():
                               "-resultBundlePath", folder / "result.xcresult",
                               *(f"-only-testing:HistoryUI/HistoryFailureTests/{name}" for name in sys.argv[2:]),
                               env={**os.environ, "TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_GROUP_DIR": container})
-            print("\n".join(l for l in test.stdout.splitlines() if re.search(r"error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))
+            print("\n".join(l for l in test.stdout.splitlines() if re.search(r"^SCREEN |error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))
             if "Executed" not in test.stdout:
                 print(test.stdout[-4000:])
             subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(folder / "result.xcresult"),
