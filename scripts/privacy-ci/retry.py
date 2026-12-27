@@ -21,9 +21,6 @@ assert len(actions) == 2, "Both the error and partial-result cards must use the 
 preflight = section("    func run(_ messages:", "        isRunning = true")
 code = (root / "Shared/Consent.swift").read_text() + r"""
 final class Defaults {
-    func changeAI(_ body: () -> Void) { body() }
-    func enforceAIChange(_ body: () -> Void) { body() }
-    func setAI(_ value: Any?, forKey key: String) { values[key] = value }
     var values = [String: Any]()
     func set(_ v: Any, forKey k: String) { values[k] = v }
     func removeObject(forKey k: String) { values[k] = nil }
@@ -32,6 +29,12 @@ final class Defaults {
     func stringArray(forKey k: String) -> [String]? { values[k] as? [String] }
 }
 enum SharedStorage { static let defaults = Defaults() }
+// Locking and staleness are covered by ai_run.py and group.py with the real type.
+enum SharedPrivacyLock {
+    case history
+    func change(_ body: () -> Void) { body() }
+    func enforce(_ body: () -> Void) { body() }
+}
 final class Controller { var hasFullAccess = true }
 enum Keychain {
     static var syncsToICloud = false, pending = ""

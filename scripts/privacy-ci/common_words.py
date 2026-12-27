@@ -23,13 +23,9 @@ func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
 extension Notification.Name { static let enclaveSyncDidApply = Notification.Name("fake") }
 
 final class MemoryDefaults {
-    func saveAI(_ value: Any?, forKey key: String) { set(value, forKey: key) }
-    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T { fatalError("unexpected history lookup") }
     var values = [String: Any]()
     var syncAvailable = true
     @discardableResult func synchronize() -> Bool { syncAvailable }
-    func refreshedGroupDomain(_ id: String) -> [String: Any]? { fatalError("unexpected history lookup") }
-    func dictionaryRepresentation() -> [String: Any] { fatalError("unexpected history lookup") }
     func set(_ value: Any?, forKey key: String) { values[key] = value }
     func data(forKey key: String) -> Data? { values[key] as? Data }
     func object(forKey key: String) -> Any? { values[key] }
@@ -41,9 +37,10 @@ final class MemoryDefaults {
 enum SharedStorage {
     static let defaults = MemoryDefaults()
     static let isShared = true
+    static var reachable = true
     static let appGroupID: String? = "fixture"
     static func containerURL(forSecurityApplicationGroupIdentifier id: String) -> URL? {
-        guard id == appGroupID else { return nil }
+        guard id == appGroupID, reachable else { return nil }
         return URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
     }
 }
@@ -159,6 +156,10 @@ struct Regression {
         MemoryPath.writes.removeAll()
         QueuedEngine.shared = QueuedEngine()
         SharedStorage.defaults.values = [:]
+        for name in [".history.version", ".lexicon.version"] {
+            try? FileManager.default.removeItem(at: SharedStorage.containerURL(forSecurityApplicationGroupIdentifier: "fixture")!
+                .appendingPathComponent(name))
+        }
         CommonWordStore.save(local)
         let model = CommonWordsModel()
         model.usesContacts = sources.contains(.contact)
@@ -305,13 +306,13 @@ struct Regression {
             keyboard.refreshCommonWords()
             keyboard.finish(holdRime: true)
             app.usesContacts = false
-            if phase == "before-read" { SharedStorage.defaults.syncAvailable = false }
-            else { DoublePinyin.onBuild = { SharedStorage.defaults.syncAvailable = false } }
+            if phase == "before-read" { SharedStorage.reachable = false }
+            else { DoublePinyin.onBuild = { SharedStorage.reachable = false } }
             DispatchQueue.rime.drain()
             DispatchQueue.main.drain()
             expect(MemoryPath.writes.isEmpty && DispatchQueue.rime.jobs.isEmpty, phase + "/no-write-or-spin")
             expect(keyboard.commonWordTexts == Set(local.map(\.text)), phase + "/local-only")
-            SharedStorage.defaults.syncAvailable = true
+            SharedStorage.reachable = true
             app.usesContacts = true
             keyboard.refreshCommonWords()
             keyboard.finish()
@@ -319,6 +320,31 @@ struct Regression {
                 $0.contains("虚拟甲") && $0.contains("示例替换")
             }, phase + "/fresh")
         }
+    }
+
+    // T147. synchronize() keeps returning false although reads and writes work.
+    // Switching a source on and off must still take effect, and an unseen or
+    // interrupted switch must not leave a revoked source in use.
+    @MainActor
+    static func unconfirmedChecks() {
+        SharedStorage.defaults.syncAvailable = false
+        defer { SharedStorage.defaults.syncAvailable = true }
+        let app = prepare(both)
+        let keyboard = KeyboardModel()
+        keyboard.refreshCommonWords()
+        keyboard.finish()
+        verify("sync false/on", both)
+        app.usesContacts = false
+        verify("sync false/off", [.textReplacement])
+        // The App has moved on, this process still sees the old switch.
+        let before = SharedStorage.defaults.values
+        app.usesTextReplacement = false
+        SharedStorage.defaults.values = before
+        expect(CommonWordStore.lexiconSources.isEmpty && CommonWordStore.lexicon.isEmpty, "sync false/unseen switch")
+        // The same state after an interrupted write. Opening the App turns both off, manual words stay.
+        expect(SharedPrivacyLock.lexicon.recover { CommonWordStore.disableSourcesLocked() }, "sync false/recover")
+        verify("sync false/recovered", [])
+        expect(!SharedPrivacyLock.lexicon.recover { fatalError("already recovered") }, "sync false/recover once")
     }
 
     @MainActor
@@ -410,6 +436,7 @@ struct Regression {
         phraseChecks()
         delayedGrantChecks()
         unavailableLockChecks()
+        unconfirmedChecks()
         print("F03 \(total - failed)/\(total) passed, \(failed) failed")
         if failed != 0 { exit(1) }
     }

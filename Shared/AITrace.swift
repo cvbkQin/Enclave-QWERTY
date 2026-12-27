@@ -6,7 +6,7 @@ import os
 /// 不访问共享容器、偏好、诊断文件或网络。码表见 scripts/privacy-ci/T147.md。
 enum AITrace: String {
     case localOnly = "C01", containerMissing = "C02", locked = "C03", invalidFile = "C04"
-    case syncFailed = "D01", unverified = "D02", mismatch = "D03", verified = "D04"
+    case syncFailed = "D01", versionUnsaved = "D02", mismatch = "D03", verified = "D04"
     case historyLoad = "H01", decoded = "H02", missing = "H03", unreadable = "H04"
     case undecodable = "H05", historyPublished = "H06"
     case polish = "K01", answer = "K02", reply = "K03", automatic = "K04", waitEnded = "K05"

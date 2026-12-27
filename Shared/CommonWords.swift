@@ -144,7 +144,7 @@ enum CommonWordStore {
     }
 
     private static func setSource(_ key: String, enabled: Bool) {
-        SharedPrivacyLock.lexicon.withLock {
+        func update() {
             let before = sourcesLocked()
             let defaults = SharedStorage.defaults
             // 打开前也按旧授权清一次，防止旧版混入的词被本次打开带回来。
@@ -159,6 +159,17 @@ enum CommonWordStore {
             defaults.set(enabled, forKey: key)
             if !enabled { _ = readLocked(sourcesLocked()) }
         }
+        // 关闭必须生效，打开要等确认写得进去。
+        if enabled { SharedPrivacyLock.lexicon.change(update) } else { SharedPrivacyLock.lexicon.enforce(update) }
+    }
+
+    /// 不知道上次关闭有没有写进去：两类系统来源都关掉，由用户重新打开。
+    static func disableSourcesLocked() {
+        for key in [contactsKey, textReplacementKey] {
+            SharedStorage.defaults.removeObject(forKey: key + ".grant")
+            SharedStorage.defaults.set(false, forKey: key)
+        }
+        writeLocked([])
     }
 
     static var usesTextReplacement: Bool {

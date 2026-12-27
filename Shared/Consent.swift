@@ -29,23 +29,25 @@ enum ConsentStore {
     }
 
     static func grant(_ endpoint: String, retaining paired: String? = nil) {
-        SharedStorage.defaults.changeAI {
+        SharedPrivacyLock.history.change {
             // 独立问答连续换址时，保留当前仍获准的主接口，反之亦然。不能替另一路授予新同意。
             var previous = endpoints.filter { $0 != endpoint }
             if let paired, paired != endpoint, isConsented(paired) { previous = [paired] }
-            SharedStorage.defaults.setAI(endpoint, forKey: endpointKey)
-            SharedStorage.defaults.setAI(Date(), forKey: dateKey)
+            SharedStorage.defaults.set(endpoint, forKey: endpointKey)
+            SharedStorage.defaults.set(Date(), forKey: dateKey)
             // 只留润色、问答最近用的两个，换了地址的旧地址要重新确认。
             let kept = Array((previous + [endpoint]).suffix(2))
-            SharedStorage.defaults.setAI(kept, forKey: endpointsKey)
+            SharedStorage.defaults.set(kept, forKey: endpointsKey)
         }
     }
 
     static func revoke() {
-        SharedStorage.defaults.enforceAIChange {
-            SharedStorage.defaults.setAI(nil, forKey: endpointKey)
-            SharedStorage.defaults.setAI(nil, forKey: dateKey)
-            SharedStorage.defaults.setAI(nil, forKey: endpointsKey)
-        }
+        SharedPrivacyLock.history.enforce { revokeLocked() }
+    }
+
+    static func revokeLocked() {
+        SharedStorage.defaults.removeObject(forKey: endpointKey)
+        SharedStorage.defaults.removeObject(forKey: dateKey)
+        SharedStorage.defaults.removeObject(forKey: endpointsKey)
     }
 }

@@ -18,7 +18,8 @@ enum PrivacyConsent {
     /// 同意了当前这一版。App Group 不可用时键盘读不到 App 里的选择，只能放行（免费签名的开发版才会这样）。
     static var isAgreed: Bool {
         if !SharedStorage.isShared && Bundle.main.bundlePath.hasSuffix(".appex") { return true }
-        return agreedVersion >= currentVersion
+        // 键盘还没看到主 App 最近一次改动时不算同意，出原有的「先同意」卡，打开 App 后恢复。
+        return agreedVersion >= currentVersion && SharedPrivacyLock.history.isCurrent
     }
 
     /// 请求发出前留一份。撤回后即使又同意了，也不能把新授权套在旧回调上。
@@ -44,37 +45,44 @@ enum PrivacyConsent {
     }
 
     static func agree() {
-        SharedPrivacyLock.history.withLock {
+        SharedPrivacyLock.history.change {
             let defaults = SharedStorage.defaults
-            defaults.setAI(currentVersion, forKey: agreedVersionKey)
-            defaults.setAI(Date(), forKey: agreedDateKey)
-            defaults.setAI(currentVersion, forKey: seenVersionKey)
+            defaults.set(currentVersion, forKey: agreedVersionKey)
+            defaults.set(Date(), forKey: agreedDateKey)
+            defaults.set(currentVersion, forKey: seenVersionKey)
         }
     }
 
     /// 「仅使用基础功能」：记下看过，不再每次弹；AI 关着。
     static func useBasicOnly() {
         revoke()
-        SharedStorage.defaults.saveAI(currentVersion, forKey: seenVersionKey)
+        SharedStorage.defaults.set(currentVersion, forKey: seenVersionKey)
     }
 
     /// 撤回同意：回到基础功能，设置、常用词和接口都留着。
     static func revoke() {
-        func withdraw() {
-            let defaults = SharedStorage.defaults
-            defaults.setAI(nil, forKey: agreedVersionKey)
-            defaults.setAI(nil, forKey: agreedDateKey)
-            defaults.setAI(UUID().uuidString, forKey: authorizationKey)
-            ReplyTyping.clearLocked()
-        }
         // 与两端的标记创建、更新互斥。共享容器暂时不可用时，仍优先撤回本地授权。
-        SharedStorage.defaults.enforceAIChange { withdraw() }
+        SharedPrivacyLock.history.enforce { withdrawLocked() }
+    }
+
+    private static func withdrawLocked() {
+        let defaults = SharedStorage.defaults
+        defaults.removeObject(forKey: agreedVersionKey)
+        defaults.removeObject(forKey: agreedDateKey)
+        defaults.set(UUID().uuidString, forKey: authorizationKey)
+        ReplyTyping.clearLocked()
+    }
+
+    /// 不知道上次撤回有没有写进去：当作没同意过，打开 App 时重新显示说明页。
+    static func resetLocked() {
+        withdrawLocked()
+        SharedStorage.defaults.removeObject(forKey: seenVersionKey)
     }
 
     #if DEBUG
     static func resetForTesting() {
         revoke()
-        SharedStorage.defaults.saveAI(nil, forKey: seenVersionKey)
+        SharedStorage.defaults.removeObject(forKey: seenVersionKey)
     }
     #endif
 }

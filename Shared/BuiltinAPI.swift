@@ -96,12 +96,10 @@ enum BuiltinAPI {
     /// 用内置 Key 时，这次还能不能调；能的话记一次。不是内置 Key 一律放行。
     static func take(_ kind: Kind, key: String?) -> Bool {
         guard isBuiltin(key) else { return true }
-        return SharedStorage.defaults.changeAI(or: false) {
-            let count = used(kind)
-            guard count < kind.limit else { return false }
-            SharedStorage.defaults.setAI(count + 1, forKey: countKey(kind))
-            return true
-        }
+        let count = used(kind)
+        guard count < kind.limit else { return false }
+        SharedStorage.defaults.set(count + 1, forKey: countKey(kind))
+        return true
     }
 
     /// 内测版接口页锁着，换不了 Key，只能等明天。

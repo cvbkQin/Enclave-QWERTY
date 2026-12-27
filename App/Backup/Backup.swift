@@ -401,9 +401,10 @@ enum BackupService {
                 CommonWordStore.usesContacts = defaults["commonWords.useContacts"] as? Bool ?? false
                 CommonWordStore.usesTextReplacement = defaults["commonWords.useTextReplacement"] as? Bool ?? false
                 for key in settingsDefaultsKeys where key != "commonWords.useContacts" && key != "commonWords.useTextReplacement" {
-                    if key == "history.enabled" || key == "history.retentionDays" {
-                        SharedStorage.defaults.saveAI(defaults[key], forKey: key)
-                    } else if let value = defaults[key] { SharedStorage.defaults.set(value, forKey: key) } else { SharedStorage.defaults.removeObject(forKey: key) }
+                    func write() {
+                        if let value = defaults[key] { SharedStorage.defaults.set(value, forKey: key) } else { SharedStorage.defaults.removeObject(forKey: key) }
+                    }
+                    if key.hasPrefix("history.") { SharedPrivacyLock.history.enforce(write) } else { write() }
                 }
             }
             if let saved = settingsObject["savedAPIs"],

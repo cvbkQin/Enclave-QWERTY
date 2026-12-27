@@ -63,8 +63,8 @@ def run(root):
         "v7": "G01 G02", "upgrade": "G05 S04", "failedUpgrade": "E01 E02 G02",
         "lockDenied": "E01 E02 G04", "keyboardDenied": "E01 E02 G04",
         "hostPrepared": "C03 S04", "readOnly": "E01 C03 S04",
-        "syncRetry": "D01 D04 S04", "syncDenied": "D01 D02 G04",
-        "saveDenied": "R02 S01 D02 S02 R07",
+        "syncRetry": "D01 D04 S04", "syncDenied": "D01 D04 G05 R02 S04",
+        "saveDenied": "R02 S01 C02 S02 R07",
         "revoked": "R01 G08 R07", "regranted": "R01 G08 R07",
         "cleared": "R01 G08 R07", "changed": "R01 G08 R07", "afterStream": "R02 S01 S02 R07",
     }

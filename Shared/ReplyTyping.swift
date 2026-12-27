@@ -537,7 +537,7 @@ extension ReplyTyping {
 
     /// 以下 Locked 方法与 SessionStore、PrivacyConsent 共用 history 锁，不重复加锁。
     static func loadLocked() -> ReplyTyping? {
-        if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.setAI(nil, forKey: oldKey) }
+        if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.removeObject(forKey: oldKey) }
         guard let data = SharedStorage.defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(ReplyTyping.self, from: data)
     }
@@ -574,7 +574,7 @@ extension ReplyTyping {
         SharedPrivacyLock.history.withLock(or: false) {
             guard let authorizationID, PrivacyConsent.authorizationIDLocked == authorizationID,
                   typing.belongs(to: session), typing.index == session.currentIndex, session.currentIsReply,
-                  SessionStore.loadLocked() == session, SharedStorage.defaults.beginAIWrite() else { return false }
+                  SessionStore.loadLocked() == session else { return false }
             ReplyTypingKey.remove()
             return writeLocked(typing)
         }
@@ -596,15 +596,15 @@ extension ReplyTyping {
 
     private static func writeLocked(_ typing: ReplyTyping) -> Bool {
         guard let data = try? JSONEncoder().encode(typing) else { return false }
-        SharedStorage.defaults.setAI(data, forKey: key)
+        SharedStorage.defaults.set(data, forKey: key)
         return true
     }
 
     /// 整条删（会话没了、清除 AI 历史、撤回同意），v1 和密钥一起删（Z10）。
     static func clearLocked() {
-        if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.setAI(nil, forKey: oldKey) }
-        guard stored, SharedStorage.defaults.beginAIWrite() else { return }
-        SharedStorage.defaults.setAI(nil, forKey: key)
+        if SharedStorage.defaults.object(forKey: oldKey) != nil { SharedStorage.defaults.removeObject(forKey: oldKey) }
+        guard stored else { return }
+        SharedStorage.defaults.removeObject(forKey: key)
         ReplyTypingKey.remove()
     }
 

@@ -29,6 +29,9 @@ def source():
                           "!denyBoth, CFPreferencesAppSynchronize(id as CFString)")
     hooks = hooks.replace("let cached = defaults.dictionaryRepresentation()",
                           "Ordering.afterDomainRead()\n        let cached = defaults.dictionaryRepresentation()")
+    # The current build compares one version instead of the whole domain.
+    hooks = hooks.replace("let synced = syncResult(SharedStorage.defaults)\n",
+                          "let synced = syncResult(SharedStorage.defaults)\n            Ordering.afterDomainRead()\n")
     # New quota writers take the same lock. The history thread must yield at
     # the actual attempt to take it. Older revisions still wait for the write.
     attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
@@ -36,9 +39,6 @@ def source():
     hooks = hooks.replace("AIAccess.recordUse()",
                           "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
     history = read("Shared/AIHistory.swift").replace(container, "SharedStorage.container(id)")
-    if "checkedHistory(" in hooks:
-        history += "\n" + read("Shared/HistoryCheck.swift").replace(container, "SharedStorage.container(id)")
-        history = history.replace("needed: !defaults.synchronize()", "needed: !syncResult(defaults)")
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
     reload = part(host, "    func reload() async {", "    func delete(_ id:")
@@ -81,7 +81,7 @@ def replay(dest):
     if "static func requestContext()" in src.read_text():
         cases += ["revoked", "regranted", "cleared", "changed", "afterStream"]
     if os.environ.get("T147_HISTORY_RACE") == "1":
-        assert "private extension UserDefaults" in src.read_text()
+        assert "Ordering.afterDomainRead()" in src.read_text()
         cases = ["paused", "lateClear", "lateDelete", "ordered"]
     print("keyboard: loaded-old, gate, tasks, simulated calls, displayed | app: history count, old, recent, uses")
     for scenario in cases:
@@ -98,6 +98,10 @@ def check(scenario, row):
     # Report blocked paths separately. A zero-call result is never a successful trigger.
     ok = "keyboard true false 1 1 true app 2 true 1 1"
     if scenario in ("normal", "upgrade", "hostPrepared"):
+        assert row == ok
+    # A preference API that only reports failure is not a withdrawal. This was the
+    # required block up to 99203 and is what stopped every entry on the phone.
+    if scenario == "syncDenied" and not revision:
         assert row == ok
     if revision and "T147_HISTORY_RACE" not in os.environ:
         return
@@ -116,7 +120,7 @@ def check(scenario, row):
         assert row == "keyboard true false 1 0 false app 0 false 0 0"
     if scenario in ("afterStream", "saveDenied"):
         assert row == "keyboard true false 1 1 false app 1 true 0 0"
-    if scenario in ("syncDenied", "keyboardDenied"):
+    if scenario == "keyboardDenied":
         assert row == "keyboard false false 0 0 false app 1 true 0 0"
     if scenario == "v7":
         assert row == "keyboard true true 0 0 false app 1 true 0 0"
