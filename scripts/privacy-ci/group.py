@@ -19,7 +19,7 @@ OK = "keyboard true false 1 1 true app 2 true 1 1"
 AGAIN = "keyboard false false 1 1 true app 2 true 1 1"
 RETRIED = "keyboard true false 2 2 true app 2 true 2 1"
 
-AVAILABLE = {"normal": OK, "phone": OK, "regranted": OK, "reopened": OK, "refreshDuring": OK,
+AVAILABLE = {"normal": OK, "phone": OK, "agreedAgain": OK, "reopened": OK, "refreshDuring": OK,
              "leftover": OK, "fileGone": OK, "errorRetry": RETRIED, "partialRetry": RETRIED}
 INTERRUPTED = ["interrupted", "otherVersion", "damaged"]
 CONTROLS = ["single", "clear", "revoke", "readdress", "replacement", "staleSave", "quiet"]
@@ -180,7 +180,7 @@ def replay(dest, exe, scenario, route):
             stages, _ = run(scenario)
             assert "C01" in stages and not version.exists(), "local withdrawal must hold the process lock"
             return "passed"
-        if scenario in ("regranted", "reopened", "fileGone", "refreshDuring", "quiet", "staleSave", *INTERRUPTED):
+        if scenario in ("agreedAgain", "reopened", "fileGone", "refreshDuring", "quiet", "staleSave", *INTERRUPTED):
             run("storeRefresh")  # The first recorded environment is a change and publishes.
             run("regranted")
             assert uuid.UUID(version.read_text())
