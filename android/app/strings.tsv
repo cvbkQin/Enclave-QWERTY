@@ -48,7 +48,7 @@ setup_continue	继续设置	Continue setup	設定を続ける
 caption_double_pinyin	双拼	Double pinyin	双拼
 home_none_yet	还没有	None yet	まだありません
 home_fuzzy_off	模糊拼音未开启	Fuzzy pinyin off	あいまいピンインはオフ
-home_fuzzy_on	模糊拼音 %1$s 组	-	-
+home_fuzzy_on	模糊拼音 %1$s 组	Fuzzy pinyin: %1$s	あいまい入力 %1$s 組
 home_try_typing	试打和启用状态	Try typing & setup status	試し入力と設定状況
 home_ext_count	扩展 %1$s	+%1$s extra	拡張 %1$s
 home_with_grammar	整句模型	sentence model	文モデル
@@ -157,13 +157,13 @@ fuzzy_preset_nasal	前后鼻音不分	-	-
 fuzzy_preset_southern	南方口音	-	-
 fuzzy_apply	应用并重新部署词库	-	-
 fuzzy_applied	已生效，切回键盘就能用。	-	-
-fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	-	-
+fuzzy_pending	改动后要重新部署一次词库才生效，%1$s。	Changes take effect after reinstalling the dictionary, %1$s.	変更は辞書の再インストール後に反映されます（%1$s）。
 # 词库
 deploy_running	正在部署…	-	-
-deploy_failed	部署失败	-	-
-deploy_error_code	部署出错了（错误 %1$s）。检查一下手机剩余空间，再部署一次。	-	-
+deploy_failed	部署失败	Install failed	インストール失敗
+deploy_error_code	部署出错了（错误 %1$s）。检查一下手机剩余空间，再部署一次。	Deployment failed (error %1$s). Check your free storage and deploy again.	デプロイに失敗しました（エラー %1$s）。空き容量を確認して、もう一度デプロイしてください。
 deploy_compile_failed	词库编译失败。	-	-
-deploy_needed	需要重新部署	-	-
+deploy_needed	需要重新部署	Needs reinstall	再インストールが必要
 deploy_ready	已就绪	-	-
 # 键盘页「词库」一行右边的状态（iOS KeyboardSettingsView.pinyinStatus 写「部署中…」，按钮上还是「正在部署…」）
 deploy_status_running	部署中…	-	-
@@ -190,12 +190,12 @@ dicts_download	下载	-	-
 dicts_update	更新	-	-
 dicts_rename	改名	Rename	名前を変更
 # 词库页两层（07-6，对照清单第 4 条）：三张卡、扩展词库两行，点进热门词库、导入的词库
-dicts_status_deploying	正在部署	-	-
-dicts_status_needed	未部署	-	-
+dicts_status_deploying	正在部署	Installing	インストール中
+dicts_status_needed	未部署	Not installed	未インストール
 dicts_deployed_on	%1$s 部署	-	-
 dicts_about_size	约 %1$s	About %1$s	約 %1$s
-dicts_fuzzy_count	模糊拼音 %1$s 组	-	-
-dicts_wanxiang_license	万象拼音词库，CC BY 4.0	-	-
+dicts_fuzzy_count	模糊拼音 %1$s 组	Fuzzy pinyin: %1$s	あいまい入力 %1$s 組
+dicts_wanxiang_license	万象拼音词库，CC BY 4.0	Wanxiang Pinyin, CC BY 4.0	万象ピンイン、CC BY 4.0
 dicts_english	英文词库	-	-
 dicts_builtin_note	已内置	-	-
 dicts_english_count	6 万	-	-
@@ -211,14 +211,14 @@ dicts_deploying_short	部署中…	-	-
 dicts_imported_sub	%1$s · 细胞词库、Rime 词库	%1$s · cell and Rime dictionaries	%1$s · セル辞書、Rime 辞書
 dicts_imported_empty_sub	细胞词库（.scel）、Rime 词库（.dict.yaml）	-	-
 dicts_imported_none	未导入	-	-
-ext_deploy_banner	正在把新词加进键盘…	-	-
+ext_deploy_banner	正在把新词加进键盘…	Adding the new words to the keyboard…	新しい語をキーボードに追加中…
 ext_deploy_left	还要%1$s	%1$s left	残り%1$s
-ext_deploy_almost	快好了	-	-
+ext_deploy_almost	快好了	Almost done	まもなく完了
 ext_deploy_note	可以离开这页，也可以先用键盘打字；部署完新词才会出现。	-	-
 deploy_about_seconds	约 %1$s 秒	-	-
 deploy_about_minutes	约 %1$s 分钟	-	-
 dicts_auto_update_header	自动更新	-	-
-dicts_auto_update_sub	每 7 天检查一次，有新版就自动下载	-	-
+dicts_auto_update_sub	每 7 天检查一次，有新版就自动下载	Checks every 7 days and downloads new versions	7 日ごとに確認し、新しい版を自動でダウンロード
 dicts_auto_update_on_footer	只更新你装着的词库，内置的也算；新词库不会自动装。下完马上自动装进键盘。	Only dictionaries you have are updated, built-in ones included; new dictionaries are never installed automatically. Updates go into the keyboard as soon as they're downloaded.	入っている辞書だけを更新します（内蔵も含む）。新しい辞書は自動では入りません。更新はダウンロード後すぐにキーボードへ反映されます。
 dicts_auto_update_off_footer	关掉后不自动检查。有新版时那一行写「有新版本」，点一下手动更新；也可以点「检查更新」。	Nothing is checked automatically. Dictionaries with a new version say New version; tap one to update it, or tap Check Now.	自動では確認しません。新しい版がある辞書には「新しい版があります」と表示されるので、タップして手動で更新するか「今すぐ確認」をタップしてください。
 dicts_last_check	上次检查	-	-
@@ -268,7 +268,7 @@ dict_diming	地名	-	-
 dict_caijing	财经	-	-
 dict_lvyou	景点、机场、地标	-	-
 license_own	飞地输入法整理	Compiled by Enclave	Enclave 編集
-license_thuocl	THUOCL 清华大学开放中文词库 · MIT	-	-
+license_thuocl	THUOCL 清华大学开放中文词库 · MIT	THUOCL (Tsinghua University) · MIT	THUOCL（清華大学）· MIT
 license_wiki	维基百科 · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0	Wikipedia · CC BY-SA 4.0
 license_wikidata	Wikidata · CC0	Wikidata · CC0	Wikidata · CC0
 license_osm	OpenStreetMap · ODbL	OpenStreetMap · ODbL	OpenStreetMap · ODbL
@@ -279,7 +279,7 @@ grammar_delete	删除模型	-	-
 grammar_downloading	正在下载	-	-
 grammar_pause	暂停	-	-
 grammar_corrupt	下载的文件不完整，请再试一次。	-	-
-grammar_network	网络断了	-	-
+grammar_network	网络断了	Connection lost	接続が切れました
 grammar_line	下载线路	-	-
 grammar_line_cn	中国大陆	-	-
 grammar_line_global	非中国大陆	-	-
@@ -287,7 +287,7 @@ grammar_download	下载	-	-
 grammar_badge_not_downloaded	未下载	-	-
 grammar_badge_paused	已暂停	-	-
 grammar_badge_failed	下载失败	-	-
-grammar_badge_installing	正在装进词库	-	-
+grammar_badge_installing	正在装进词库	Installing	辞書に追加中
 grammar_badge_installed	已下载	-	-
 grammar_badge_off	已关闭	-	-
 grammar_about	按词和词常在一起出现的统计挑出最通顺的整句，整句打完首选更准。完全在本机运行，不联网。	Picks the most natural sentence from statistics of which words go together, so whole sentences come out right more often. Runs fully on your phone, offline.	語と語のつながりの統計から自然な文を選ぶので、文をまとめて入力したときの第一候補が正確になります。すべて端末内で動作し、通信しません。
@@ -296,8 +296,8 @@ grammar_line_name_global	非中国大陆线路	-	-
 grammar_line_name_cn	中国大陆线路	-	-
 grammar_resume_button	继续下载	-	-
 grammar_retry	重试	-	-
-grammar_switch_to_cn	换到中国大陆线路下载	-	-
-grammar_switch_to_global	换到非中国大陆线路下载	-	-
+grammar_switch_to_cn	换到中国大陆线路下载	Switch to Mainland China source	中国本土から再ダウンロード
+grammar_switch_to_global	换到非中国大陆线路下载	Switch to outside-Mainland source	中国本土以外から再ダウンロード
 grammar_installing	还要%1$s，装好后键盘就能用上。可以离开这页，也可以先用键盘打字。	Time left: %1$s. The keyboard can use it once it's in; you can leave this page or keep typing meanwhile.	あと%1$sで、キーボードで使えるようになります。このページを離れても、先に入力していても大丈夫です。
 grammar_use	使用整句模型	-	-
 grammar_downloaded_on	%1$s下载	-	-
@@ -515,7 +515,7 @@ diag_kind_crash	闪退	Crash	クラッシュ
 diag_kind_native	闪退（引擎）	Crash (engine)	クラッシュ（エンジン）
 diag_kind_anr	无响应	Not responding	応答なし
 diag_kind_other	异常退出	Abnormal exit	異常終了
-feedback_title	反馈问题	-	-
+feedback_title	反馈问题	Send feedback	フィードバック
 feedback_bug	遇到问题	-	-
 feedback_suggestion	功能建议	-	-
 feedback_bug_placeholder	说说遇到了什么：在哪个 App 里、做了什么、出了什么问题	-	-
@@ -559,8 +559,8 @@ licenses_wanxiang	万象拼音	-	-
 attribution_wikidata	景点、机场、地标、餐厅、名人、化学品、品牌、产品和游戏名词库：词条名称来自 Wikidata（wikidata.org），按 CC0 1.0 公有领域贡献使用。拼音标注、筛选和整理由飞地输入法完成。	Places, airports, landmarks, restaurants, people, chemicals, brands, products and game titles dictionaries: entry names from Wikidata (wikidata.org), used under CC0 1.0. Pinyin, filtering and curation by Enclave.	観光地・空港・ランドマーク・レストラン・人名・化学品・ブランド・製品・ゲームタイトル辞書：項目名は Wikidata（wikidata.org）から CC0 1.0 のもとで使用しています。ピンインの付与、選別、整理は Enclave が行っています。
 licenses_wikidata_scope	内置的景点、机场、地标、餐厅词库和英文补全里的地名，在线的名人、化学品、品牌与公司、产品与应用词库，以及游戏名词库里的部分游戏名。	The built-in places dictionary, place names in English suggestions, the online people, chemicals, brands and products dictionaries, and some of the names in the game titles dictionary.	内蔵の観光地辞書、英語の候補に出る地名、オンラインの人名・化学品・ブランド・製品辞書、ゲームタイトル辞書の一部の名前。
 # 许可页「词库数据」另外四条（05 12-16 定：照 iOS App/Legal 原样搬）：百科词库、网红打卡、政府公开目录、OpenStreetMap
-attribution_wiki_cn	词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	-	-
-attribution_wiki_global	词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	-	-
+attribution_wiki_cn	词条来自中文百科各位贡献者，由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	Entries by encyclopedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.	百科事典の寄稿者による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。
+attribution_wiki_global	词条来自维基百科贡献者（Wikipedia contributors），由 fcitx5-pinyin-zhwiki 项目（github.com/felixonmars/fcitx5-pinyin-zhwiki）整理，飞地输入法转换为 Rime 格式并做了筛选。以 CC BY-SA 4.0 许可发布。	Entries by Wikipedia contributors, compiled by fcitx5-pinyin-zhwiki (github.com/felixonmars/fcitx5-pinyin-zhwiki); converted to Rime format and filtered by Enclave. Released under CC BY-SA 4.0.	ウィキペディアの寄稿者（Wikipedia contributors）による項目を fcitx5-pinyin-zhwiki（github.com/felixonmars/fcitx5-pinyin-zhwiki）がまとめ、Enclave が Rime 形式に変換して絞り込みました。CC BY-SA 4.0 で公開。
 licenses_as_is	原作品按现状提供，不附带任何担保；改动由飞地输入法做出，与原作者无关。	-	-
 licenses_trending	网红打卡：飞地输入法整理	-	-
 licenses_gov	政府公开目录	-	-
@@ -573,13 +573,13 @@ licenses_android	安卓组件	Android components	Android コンポーネント
 dict_section_common	常用	-	-
 dict_section_pop	明星和热梗	-	-
 dict_section_game	游戏	Games	ゲーム
-dict_section_industry	行业词库	-	-
+dict_section_industry	行业词库	Industry	業界の辞書
 dict_none_installed	还没装	-	-
 dict_section_summary	已装 %1$s 个，约 %2$s	%1$s installed, about %2$s	%1$s 個インストール済み、約 %2$s
 dict_installed_count	已装 %1$s 个	%1$s installed	%1$s 個インストール済み
 dict_about	约 %1$s	About %1$s	約 %1$s
 dict_edition	%1$s版	%1$s edition	%1$s版
-dict_builtin_restorable	内置词库 · 删掉后可以恢复	-	-
+dict_builtin_restorable	内置词库 · 删掉后可以恢复	Built in · can be restored	内蔵辞書 · 削除後も戻せます
 dict_groups_footer	专业名词。用不到的不用装，装了平时打字也可能多出几个专业词。\n\n「内置」随 App 带着，也会跟着服务器更新；下载的是你下的。都能开关；关掉的不出候选，删掉的内置在原来那组里点「恢复」。新词库只在你点「下载」时下载，不上传任何内容。列表里没有的，可以回到上一页「导入的词库」里从文件导入。	Specialist terms. Skip the ones you don't need; installed ones may add a few specialist words while you type.\n\nBuilt-in dictionaries come with the app and also update from the server; the others are ones you downloaded. You can turn any of them off; ones that are off don't show up as candidates, and deleted built-in ones can be restored with Restore in their group. New dictionaries are downloaded only when you tap Download, and nothing is uploaded. For anything not listed, go back and import a file under Imported dictionaries.	専門用語です。使わないものは入れなくて大丈夫です。入れると普段の入力でも専門用語が少し出ることがあります。\n\n内蔵辞書はアプリに同梱され、サーバーからも更新されます。それ以外はダウンロードしたものです。どれもオン・オフでき、オフにすると候補に出ません。削除した内蔵辞書は元のグループで「戻す」を押すと戻ります。新しい辞書は「ダウンロード」を押したときだけダウンロードし、何もアップロードしません。一覧にないものは、前のページの「読み込んだ辞書」でファイルから読み込めます。
 dict_groups_downloading	正在下载，下完自动校验，切回键盘就能用。	Downloading. It's verified automatically and ready when you switch back to the keyboard.	ダウンロード中です。自動で検証し、キーボードに戻ると使えます。
 dict_game_family	游戏词库	Game dictionaries	ゲーム辞書
@@ -870,7 +870,7 @@ dp_practice_missed	这组按错的	-	-
 dp_practice_again	再来一组	-	-
 dp_practice_try	去练「%1$s」	-	-
 dp_practice_min_sec	%1$s 分 %2$s 秒	-	-
-dp_practice_sec	%1$s 秒	-	-
+dp_practice_sec	%1$s 秒	%1$ss	%1$s 秒
 # 首页摘要（07-10，iOS HomeView）
 home_summary	摘要	-	-
 home_ai_not_connected	AI 还没连上	-	-
@@ -1005,7 +1005,7 @@ feedback_meta_providers	润色 / 问答	-	-
 feedback_attach_recent	附上最近的诊断记录	-	-
 feedback_attach_detail	%1$s 条 · 闪退和卡顿记录，不含你输入的文字	-	-
 feedback_meta_footer_ios	用来排查问题。不会发送 API Key、接口地址，也不包含你输入过的任何文字。	-	-
-feedback_overseas	我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。	-	-
+feedback_overseas	我同意将以上反馈信息传输至境外，由开发者使用的 Google 邮箱（Google LLC，美国）接收处理。	I agree that this feedback is sent outside mainland China, to the developer's Google mailbox (Google LLC, USA).	上記のフィードバックが中国本土の外へ送られ、開発者が使う Google のメール（Google LLC、米国）で受け取られることに同意します。
 feedback_sending	正在提交…	-	-
 feedback_send_again	重新提交	-	-
 feedback_policy_prefix	提交即表示你同意按	By sending, you agree that this is handled under the	送信すると、
