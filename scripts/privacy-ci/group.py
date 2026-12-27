@@ -11,9 +11,12 @@ from trace import instrumented, read
 ROUTES = ["polish", "ask", "wait", "center"]
 
 RECOVER = ["normal", "generation", "context", "send", "history", "legacyReply", "upgrade",
-           "restart", "unfinished", "denyInit", "launchWrites", "keyboardFirst", "foreground"]
+           "restart", "unfinished", "denyInit", "launchWrites", "keyboardFirst", "foreground",
+           # 99203 on the phone: the keyboard cannot confirm the suite by any API, although it reads
+           # the right values. Nothing was withdrawn, so all four entries must still work.
+           "noScope"]
 BLOCKED = ["wrongGroup", "staleConsent", "staleAccess", "staleQuota", "staleKey", "staleSession",
-           "staleSearch", "staleMarker", "stalePrivacy", "noScope", "pending", "wrongVersion",
+           "staleSearch", "staleMarker", "stalePrivacy", "pending", "wrongVersion",
            "damaged", "missing"]
 CONTROLS = ["single", "replacement", "stopped", "denyClear", "denySingle", "denyRevoke",
             "settingsUnavailable", "lost", "refund", "localRevoke"]
