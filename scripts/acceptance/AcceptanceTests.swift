@@ -118,15 +118,26 @@ final class AcceptanceTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "the keyboard stayed open")
     }
 
-    /// The first request to an address asks for consent on the keyboard; the first read of a copied text asks for permission.
+    /// The system asks before the keyboard reads what another App copied, and the keyboard stands still until
+    /// then. Asking the host App for its elements would wait just as long, so look at the system's own window only.
+    private func allowPaste() {
+        let paste = springboard.alerts.buttons["允许粘贴"].firstMatch
+        var quiet = Date().addingTimeInterval(8)
+        while Date() < quiet {
+            if paste.exists {
+                paste.tap()
+                quiet = Date().addingTimeInterval(8)
+            }
+        }
+    }
+
+    /// The first request to an address asks for consent on the keyboard.
     private func waitForAnswer(_ answer: String) {
         let deadline = Date().addingTimeInterval(40)
         while Date() < deadline {
             if labelled(answer).exists { return }
             let agree = host.buttons.matching(NSPredicate(format: "label BEGINSWITH '同意'")).firstMatch
             if agree.exists { agree.tap() }
-            let paste = springboard.buttons.matching(NSPredicate(format: "label IN {'允许粘贴', 'Allow Paste'}")).firstMatch
-            if paste.exists { paste.tap() }
         }
         XCTFail("no answer \(answer)")
     }
@@ -201,8 +212,10 @@ final class AcceptanceTests: XCTestCase {
         host.textFields["normal"].buttons.firstMatch.tap()
         XCTAssertEqual(host.textFields["normal"].value as? String, "普通输入框", "the field is not empty")
         host.buttons["复制对方发来的话"].tap()
+        allowPaste()
         let help = labelled("帮回刚复制的那句话")
         press(help, "帮回")
+        allowPaste()
         waitForAnswer(reply)
         shot("1b-reply")
         closeKeyboard()
