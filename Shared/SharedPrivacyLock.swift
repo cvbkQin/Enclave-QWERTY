@@ -82,9 +82,11 @@ enum SharedPrivacyLock: String {
 
     /// 共享偏好整体同步失败时，只为历史会话复核实际 App Group 域。不能以旧缓存放行，
     /// 也不能把另一个进程撤权、清空、单删或保存的新结果当成本次会话。
-    private func refreshDefaults() -> Bool {
+    private enum Refresh { case synchronized, unavailable, mismatch }
+
+    private func refreshDefaults() -> Refresh {
         let defaults = SharedStorage.defaults
-        if defaults.synchronize() { return true }
+        if defaults.synchronize() { return .synchronized }
         #if ENCLAVE_AI_TRACE
         if self == .history { AITrace.syncFailed.emit() }
         #endif
@@ -93,30 +95,42 @@ enum SharedPrivacyLock: String {
             #if ENCLAVE_AI_TRACE
             if self == .history { AITrace.unverified.emit() }
             #endif
-            return false
+            return .unavailable
         }
         // 两边的键都要查，撤销后共享域不再有的键也要发现。覆盖按服务商和按日期生成的键。
         let cached = defaults.dictionaryRepresentation()
-        let prefixes = ["privacy.", "consent.", "webSearch.consented", "aiAccess.", "builtin.",
-                        "sync.key", "settings.v1", "history.", "session.", "replyTyping."]
-        for key in Set(domain.keys).union(cached.keys) where prefixes.contains(where: key.hasPrefix) {
+        for key in Set(domain.keys).union(cached.keys) where Self.protectedKey(key) {
             if domain[key] as? NSObject != cached[key] as? NSObject {
                 #if ENCLAVE_AI_TRACE
                 AITrace.mismatch.emit()
                 #endif
-                return false
+                return .mismatch
             }
         }
         #if ENCLAVE_AI_TRACE
         AITrace.verified.emit()
         #endif
-        return true
+        return .synchronized
+    }
+
+    static func protectedKey(_ key: String) -> Bool {
+        let prefixes = ["privacy.", "consent.", "webSearch.consented", "aiAccess.", "builtin.",
+                        "sync.key", "settings.v1", "history.", "session.", "replyTyping."]
+        return prefixes.contains(where: key.hasPrefix)
     }
 
     func withLock<T>(or fallback: T, _ body: () -> T) -> T {
         withFileLock(or: fallback) {
             guard SharedStorage.isShared else { return body() }
-            guard refreshDefaults() else { return fallback }
+            let synced = refreshDefaults()
+            guard synced != .mismatch else { return fallback }
+            if self == .history {
+                return SharedStorage.defaults.checkedHistory(synced: synced == .synchronized, or: fallback) {
+                    defer { _ = refreshDefaults() }
+                    return body()
+                }
+            }
+            guard synced == .synchronized else { return fallback }
             defer { _ = refreshDefaults() }
             return body()
         }

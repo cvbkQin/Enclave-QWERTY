@@ -215,6 +215,14 @@ enum AIHistory {
     static func record(_ s: EditSession) { records += 1 }
 }
 final class Defaults {
+    func beginAIWrite() -> Bool { true }
+    func enforceAIChange(_ body: () -> Void) { body() }
+    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T {
+        synced ? body() : fallback
+    }
+    func changeAI(_ body: () -> Void) { body() }
+    func setAI(_ value: Any?, forKey key: String) { values[key] = value }
+    func saveAI(_ value: Any?, forKey key: String) { setAI(value, forKey: key) }
     var values = [String: Any](), syncOK = true, groupOK = true, stale = false
     var override: [String: Any]?
     @discardableResult func synchronize() -> Bool { syncOK }

@@ -35,8 +35,9 @@ final class HistoryStore: ObservableObject {
     static let shared = HistoryStore()
 
     @Published private(set) var entries: [AIHistoryEntry] = []
+    private var readingEnabled = false
     @Published var enabled = AIHistory.isEnabled {
-        didSet { AIHistory.isEnabled = enabled }
+        didSet { if !readingEnabled { AIHistory.isEnabled = enabled } }
     }
     @Published var retention = AIHistory.retention {
         didSet {
@@ -51,7 +52,10 @@ final class HistoryStore: ObservableObject {
     func reload() async {
         loadRevision &+= 1
         let revision = loadRevision
+        // 重读不等于用户改了开关，不能把刷新时看到的旧状态写回。
+        readingEnabled = true
         enabled = AIHistory.isEnabled
+        readingEnabled = false
         let loaded = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry] in
             AIHistory.prune()
             return AIHistory.load()

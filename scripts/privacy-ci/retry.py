@@ -21,6 +21,9 @@ assert len(actions) == 2, "Both the error and partial-result cards must use the 
 preflight = section("    func run(_ messages:", "        isRunning = true")
 code = (root / "Shared/Consent.swift").read_text() + r"""
 final class Defaults {
+    func changeAI(_ body: () -> Void) { body() }
+    func enforceAIChange(_ body: () -> Void) { body() }
+    func setAI(_ value: Any?, forKey key: String) { values[key] = value }
     var values = [String: Any]()
     func set(_ v: Any, forKey k: String) { values[k] = v }
     func removeObject(forKey k: String) { values[k] = nil }

@@ -106,7 +106,10 @@ case "seed":
     let settings = #"{"baseURL":"https://a.invalid/v1","model":"fixture","webSearchMode":"off"}"#
     defaults.set(Data(settings.utf8), forKey: "settings.v1")
     defaults.set(["v7", "upgrade", "failedUpgrade"].contains(scenario) ? 7 : 8, forKey: "privacy.agreedVersion")
-    ConsentStore.grant("a.invalid")
+    // Old releases did not know about the new lock or receipt.
+    defaults.set("a.invalid", forKey: "consent.endpoint")
+    defaults.set(["a.invalid"], forKey: "consent.endpoints")
+    defaults.set(Date(), forKey: "consent.date")
     let legacy = #"{"historyID":"old","mode":"polish","original":"old","versions":["text"],"currentIndex":0,"conversation":[]}"#
     defaults.set(Data(legacy.utf8), forKey: "session.v1")
     let path = AIHistory.fileURL!

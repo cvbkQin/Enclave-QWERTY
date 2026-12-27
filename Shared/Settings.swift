@@ -404,7 +404,11 @@ enum SettingsStore {
 
     static func save(_ settings: EnclaveSettings) {
         if let data = try? JSONEncoder().encode(settings) {
-            SharedStorage.defaults.set(data, forKey: settingsKey)
+            let previous = SharedStorage.defaults.data(forKey: settingsKey)
+                .flatMap { try? JSONDecoder().decode(EnclaveSettings.self, from: $0) }
+            let routine = previous.map { settings.sameEndpoint(as: $0) && settings.webSearchMode == $0.webSearchMode }
+                ?? (!settings.isConfigured && !settings.usesAnswerEndpoint)
+            SharedStorage.defaults.saveAI(data, forKey: settingsKey, routine: routine)
         }
     }
 

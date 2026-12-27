@@ -46,37 +46,35 @@ enum PrivacyConsent {
     static func agree() {
         SharedPrivacyLock.history.withLock {
             let defaults = SharedStorage.defaults
-            defaults.set(currentVersion, forKey: agreedVersionKey)
-            defaults.set(Date(), forKey: agreedDateKey)
-            defaults.set(currentVersion, forKey: seenVersionKey)
+            defaults.setAI(currentVersion, forKey: agreedVersionKey)
+            defaults.setAI(Date(), forKey: agreedDateKey)
+            defaults.setAI(currentVersion, forKey: seenVersionKey)
         }
     }
 
     /// 「仅使用基础功能」：记下看过，不再每次弹；AI 关着。
     static func useBasicOnly() {
         revoke()
-        SharedStorage.defaults.set(currentVersion, forKey: seenVersionKey)
+        SharedStorage.defaults.saveAI(currentVersion, forKey: seenVersionKey)
     }
 
     /// 撤回同意：回到基础功能，设置、常用词和接口都留着。
     static func revoke() {
         func withdraw() {
             let defaults = SharedStorage.defaults
-            defaults.removeObject(forKey: agreedVersionKey)
-            defaults.removeObject(forKey: agreedDateKey)
-            defaults.set(UUID().uuidString, forKey: authorizationKey)
+            defaults.setAI(nil, forKey: agreedVersionKey)
+            defaults.setAI(nil, forKey: agreedDateKey)
+            defaults.setAI(UUID().uuidString, forKey: authorizationKey)
             ReplyTyping.clearLocked()
         }
         // 与两端的标记创建、更新互斥。共享容器暂时不可用时，仍优先撤回本地授权。
-        if !SharedPrivacyLock.history.withLock(or: false, { withdraw(); return true }) {
-            withdraw()
-        }
+        SharedStorage.defaults.enforceAIChange { withdraw() }
     }
 
     #if DEBUG
     static func resetForTesting() {
         revoke()
-        SharedStorage.defaults.removeObject(forKey: seenVersionKey)
+        SharedStorage.defaults.saveAI(nil, forKey: seenVersionKey)
     }
     #endif
 }

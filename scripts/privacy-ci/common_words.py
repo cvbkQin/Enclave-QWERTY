@@ -23,6 +23,8 @@ func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
 extension Notification.Name { static let enclaveSyncDidApply = Notification.Name("fake") }
 
 final class MemoryDefaults {
+    func saveAI(_ value: Any?, forKey key: String) { set(value, forKey: key) }
+    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T { fatalError("unexpected history lookup") }
     var values = [String: Any]()
     var syncAvailable = true
     @discardableResult func synchronize() -> Bool { syncAvailable }

@@ -115,6 +115,18 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
+    func invalidateAIWrite() {}
+    func beginAIWrite() -> Bool { true }
+    func enforceAIChange(_ body: () -> Void) {
+        if !SharedPrivacyLock.history.withLock(or: false, { body(); return true }) { body() }
+    }
+    func checkedHistory<T>(synced: Bool, or fallback: T, _ body: () -> T) -> T {
+        synced ? body() : fallback
+    }
+    func setAI(_ value: Any?, forKey key: String) {
+        if let value { set(value, forKey: key) } else { removeObject(forKey: key) }
+    }
+    func saveAI(_ value: Any?, forKey key: String) { setAI(value, forKey: key) }
     // The two processes share only this disposable fixture. Count marker writes
     // by this process, including any later erased on keyboard reappearance.
     static var writes = 0
