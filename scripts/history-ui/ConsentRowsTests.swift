@@ -8,12 +8,10 @@ final class ConsentRowsTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
-        XCUIDevice.shared.appearance = .light
     }
 
     override func tearDown() {
         app.terminate()
-        XCUIDevice.shared.appearance = .light
     }
 
     /// What is on screen at the first failure goes to the log.
@@ -51,6 +49,16 @@ final class ConsentRowsTests: XCTestCase {
     private func waitGone(_ element: XCUIElement) {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "the row stayed")
+    }
+
+    /// Average of the whole screen, 0 to 255.
+    private func brightness() -> Int {
+        var pixel: UInt8 = 0
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+        context.interpolationQuality = .high
+        context.draw(XCUIScreen.main.screenshot().image.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Int(pixel)
     }
 
     func testWithdrawOneByOne() {
@@ -106,11 +114,12 @@ final class ConsentRowsTests: XCTestCase {
     }
 
     func testEnglishDark() {
-        XCUIDevice.shared.appearance = .dark
-        open("two", language: "en")
+        // XCUIDevice.appearance does not reach the App here, so the demo uses the App's own setting.
+        open("dark", language: "en")
         reach(app.buttons["Withdraw " + answer])
         XCTAssertTrue(text("Used for Polish").exists)
         XCTAssertTrue(text("Used for Q&A · Dec 20, 2026").exists)
+        XCTAssertLessThan(brightness(), 80, "the page is not dark")
         shot("consent-english-dark")
     }
 

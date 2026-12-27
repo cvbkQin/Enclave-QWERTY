@@ -45,15 +45,17 @@ struct EnclaveApp: App {
         if let index = args.firstIndex(of: "-storefront"), args.indices.contains(index + 1) {
             Storefront.debugOverride(args[index + 1])
         }
-        // -consentDemo two / old：隐私页「AI 发送」截图和界面用例用的虚构地址。two 是润色、问答各一个，old 是换过接口、旧地址还有效。
+        // -consentDemo two / dark / old：隐私页「AI 发送」截图和界面用例用的虚构地址。two 是润色、问答各一个，dark 同 two 但用夜间，
+        // old 是换过接口、旧地址还有效。
         if let index = args.firstIndex(of: "-consentDemo"), args.indices.contains(index + 1) {
-            let two = args[index + 1] == "two"
+            let two = args[index + 1] != "old"
             var settings = SettingsStore.load()
             settings.baseURL = two ? "https://api.example.com/v1" : "https://gateway.company-internal.example.com:8443/v1"
             settings.model = "demo"
             settings.separateAnswer = two
             settings.answerBaseURL = two ? "https://ask.example.net/v1" : ""
             settings.answerModel = two ? "demo" : ""
+            settings.appearance = args[index + 1] == "dark" ? .dark : .system
             SettingsStore.save(settings)
             let addresses = two ? ["api.example.com", "ask.example.net"] : ["old.example.org", "gateway.company-internal.example.com:8443"]
             ConsentStore.seedLegacyForTesting(addresses, date: Date(timeIntervalSince1970: 1_797_739_200))
