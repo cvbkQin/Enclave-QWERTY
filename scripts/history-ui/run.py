@@ -4,6 +4,7 @@
 
 Needs a generated Enclave.xcodeproj. Failure pictures and screenshots go to $SHOTS.
 """
+import base64
 import json
 import os
 from pathlib import Path
@@ -48,6 +49,20 @@ def xcodebuild(log, *arguments, **options):
     return done
 
 
+def pictures(shots):
+    """Small copies of the screenshots, readable from the log as well."""
+    for test in json.loads((shots / "manifest.json").read_text()):
+        for item in test["attachments"]:
+            name = re.sub(r"_\d+_[0-9A-F-]{36}.*$", "", item["suggestedHumanReadableName"])
+            if not re.fullmatch(r"(clear|delete|stopped|english|japanese)-[\w-]+", name):
+                continue
+            small = shots / f"{name}.jpg"
+            sh("sips", "-s", "format", "jpeg", "-s", "formatOptions", "60", "-Z", "1100", shots / item["exportedFileName"], "--out", small)
+            text = base64.b64encode(small.read_bytes()).decode()
+            for start in range(0, len(text), 8000):
+                print(f"PICTURE {small.name} {text[start:start + 8000]}")
+
+
 def main():
     kind = sys.argv[1] if len(sys.argv) > 1 else "iPhone"
     shots = Path(os.environ.get("SHOTS") or tempfile.mkdtemp())
@@ -84,6 +99,7 @@ def main():
                 print(test.stdout[-4000:])
             subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(folder / "result.xcresult"),
                             "--output-path", str(shots)], stdout=subprocess.DEVNULL)
+            pictures(shots)
             return 1 if test.returncode else 0
         finally:
             subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)

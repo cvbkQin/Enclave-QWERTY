@@ -27,11 +27,15 @@ final class HistoryFailureTests: XCTestCase {
         app.terminate()
     }
 
-    /// What is on screen at the first failure goes to the log, since the pictures are only in the artifact.
+    /// What is on screen at the first failure goes to the log.
     override func record(_ issue: XCTIssue) {
         for line in app.debugDescription.split(separator: "\n") where line.contains("label: '") {
             print("SCREEN", line.trimmingCharacters(in: .whitespaces))
         }
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "stopped-" + name.filter(\.isLetter)
+        picture.lifetime = .keepAlways
+        add(picture)
         super.record(issue)
     }
 
@@ -60,6 +64,17 @@ final class HistoryFailureTests: XCTestCase {
         app.launchArguments = ["-privacy", "agree", "-setupGuide", "seen", "-tour", "seen",
                                "-AppleLanguages", "(\(language))"] + arguments
         app.launch()
+        // The App asks the App Store about purchases when it opens. A simulator has no account, so the
+        // system asks for one, on top of everything, and no tap reaches the App until it is cancelled.
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        var quiet = Date().addingTimeInterval(8)
+        while Date() < quiet {
+            let cancel = system.alerts.buttons.matching(NSPredicate(format: "label IN {'Cancel', '取消', 'キャンセル'}")).firstMatch
+            if cancel.exists {
+                cancel.tap()
+                quiet = Date().addingTimeInterval(4)
+            }
+        }
     }
 
     private func openHistory(language: String = "zh-Hans", _ more: [String] = []) {
@@ -153,7 +168,7 @@ final class HistoryFailureTests: XCTestCase {
     func testClearFromPrivacy() {
         launch(["-appPage", "privacy"])
         let clear = app.buttons["清除 AI 历史"]
-        for _ in 0..<5 where !clear.isHittable { app.swipeUp() }
+        for _ in 0..<5 where !clear.exists || !clear.isHittable { app.swipeUp() }
         breakLock()
         clear.tap()
         XCTAssertTrue(app.alerts.buttons["清除"].waitForExistence(timeout: 5), "nothing asked to confirm")
@@ -204,8 +219,8 @@ final class HistoryFailureTests: XCTestCase {
         openHistory()
         record(row).tap()
         let delete = app.buttons["删除这条记录"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
-        for _ in 0..<5 where !delete.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !delete.exists || !delete.isHittable { app.swipeUp() }
         breakLock()
         delete.tap()
         app.alerts.buttons["删除"].tap()
