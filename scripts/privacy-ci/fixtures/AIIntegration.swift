@@ -1,0 +1,152 @@
+// macOS host-only substitutes. The keyboard and host app have separate lifetimes.
+extension SharedStorage {
+    static func container(_ id: String) -> URL? {
+        URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+    }
+}
+enum UIUserInterfaceStyle { case unspecified, light, dark }
+enum FuzzyPinyin: String, Codable { case example }
+enum DoublePinyin: String, Codable { case example }
+enum DoublePinyinHintMode: String, Codable { case fixed, off }
+enum QuickPunctSide: String, Codable { case right }
+enum NineKeySide: String, Codable { case right }
+enum SavedAPIStore {
+    static func name(baseURL: String, model: String) -> String? { nil }
+}
+enum Keychain {
+    static var syncsToICloud = false
+    static func isPending(_ key: String) -> Bool { false }
+    static func get(_ key: String) -> String? { "fixture" }
+    static func set(_ value: String?, for key: String) {}
+}
+enum DailyStats {
+    static func add(_ name: String, _ delta: Int = 1) {}
+    static func flush() {}
+}
+
+let id = CommandLine.arguments[2], action = CommandLine.arguments[3]
+let scenario = CommandLine.arguments[4]
+var failAtSave = false
+var denyBoth: Bool { scenario == "syncDenied" || failAtSave }
+
+// Wait at existing boundaries, not for a wall-clock interval. 'ordered' forces
+// quota use to land precisely between the two real reads of the test suite.
+enum Ordering {
+    static let snapshot = DispatchSemaphore(value: 0)
+    static let counted = DispatchSemaphore(value: 0)
+    static let key = "test.t147.record"
+    static func inHistory() {
+        if scenario == "ordered" { Thread.current.threadDictionary[key] = true }
+        if ["paused", "lateClear", "lateDelete"].contains(scenario) {
+            precondition(counted.wait(timeout: .now() + 5) == .success)
+        }
+    }
+    static func afterDomainRead() {
+        guard Thread.current.threadDictionary[key] != nil else { return }
+        Thread.current.threadDictionary.removeObject(forKey: key)
+        snapshot.signal()
+        precondition(counted.wait(timeout: .now() + 5) == .success)
+    }
+    static func beforeCount() {
+        if scenario == "ordered" { precondition(snapshot.wait(timeout: .now() + 5) == .success) }
+    }
+    static func afterCount() {
+        if ["paused", "lateClear", "lateDelete"].contains(scenario) { app(scenario) }
+        counted.signal()
+    }
+}
+@discardableResult func syncResult(_ store: UserDefaults) -> Bool {
+    if denyBoth || ["ordered", "syncRetry"].contains(scenario) { return false }
+    return store.synchronize()
+}
+func app(_ operation: String) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+    process.arguments = [CommandLine.arguments[1], id, operation, scenario]
+    // waitUntilExit can pump the main run loop and let the keyboard task race ahead.
+    let ended = DispatchSemaphore(value: 0)
+    process.terminationHandler = { _ in ended.signal() }
+    try! process.run()
+    precondition(ended.wait(timeout: .now() + 5) == .success)
+    precondition(process.terminationStatus == 0)
+}
+precondition(id.hasPrefix("test.t147.") && id.count == 42)
+let defaults = SharedStorage.defaults
+precondition(defaults !== UserDefaults.standard)
+func recent() -> Int { UsageStats.polishRecent.count + UsageStats.answerRecent.count }
+
+switch action {
+case "agree":
+    PrivacyConsent.agree()
+    defaults.synchronize()
+case "changed":
+    var settings = SettingsStore.load()
+    settings.baseURL = "https://b.invalid/v1"
+    SettingsStore.save(settings)
+    defaults.synchronize()
+case "revoked", "regranted", "afterStream":
+    PrivacyConsent.revoke()
+    if action == "regranted" { PrivacyConsent.agree() }
+    defaults.synchronize()
+case "paused":
+    AIHistory.isEnabled = false
+    defaults.synchronize()
+case "lateDelete":
+    AIHistory.delete(SessionStore.load()!.historyID!)
+    defaults.synchronize()
+case "cleared", "lateClear":
+    AIHistory.clear()
+    defaults.synchronize()
+case "cleanup":
+    defaults.removePersistentDomain(forName: id)
+    defaults.synchronize()
+case "seed":
+    // A previous release has recorded consent but no generation, revision or authorization token.
+    // The same legacy payload (in particular, no keyPopup) is read by all versions.
+    let settings = #"{"baseURL":"https://a.invalid/v1","model":"fixture","webSearchMode":"off"}"#
+    defaults.set(Data(settings.utf8), forKey: "settings.v1")
+    defaults.set(["v7", "upgrade", "failedUpgrade"].contains(scenario) ? 7 : 8, forKey: "privacy.agreedVersion")
+    ConsentStore.grant("a.invalid")
+    let legacy = #"{"historyID":"old","mode":"polish","original":"old","versions":["text"],"currentIndex":0,"conversation":[]}"#
+    defaults.set(Data(legacy.utf8), forKey: "session.v1")
+    let path = AIHistory.fileURL!
+    let entry = AIHistoryEntry(id: "old", kind: .polish, date: Date(), original: "old",
+                               context: "", versions: [.init(text: "text")])
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    encoder.dateEncodingStrategy = .secondsSince1970
+    try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try encoder.encode([entry]).write(to: path, options: .atomic)
+    if !defaults.synchronize() { print("temporary suite unavailable"); exit(2) }
+case "verify":
+    await HistoryStore.shared.reload()
+    let records = HistoryStore.shared.entries
+    print("app", records.count, records.contains { $0.id == "old" }, recent(), AIAccess.usesToday)
+default:
+    let controller = Controller()
+    let m = Model()
+    m.controller = controller
+    m.reload()
+    let legacy = m.session?.historyID == "old"
+    m.setInstruction(action == "wait" ? "" : "示例要求")
+    LLMClient.output = action == "ask" ? "问答\n合成结果" : action == "center" ? "改写\n合成结果" : "合成结果"
+    if scenario == "afterStream" { LLMClient.onStream = { app(scenario) } }
+    if scenario == "saveDenied" { LLMClient.onStream = { failAtSave = true } }
+    if ["revoked", "regranted", "cleared", "changed"].contains(scenario) {
+        m.tap(action)
+        if action == "wait" {
+            await withCheckedContinuation { c in DispatchQueue.main.async { c.resume() } }
+            if m.helpWait != nil { m.runHelpWait(landed: true) }
+        }
+        app(scenario)
+        precondition(LLMClient.calls.isEmpty)
+        await m.task?.value
+    } else {
+        await m.dispatch(action)
+    }
+    _ = AIHistory.load()
+    precondition(!m.isRunning && LLMClient.calls.allSatisfy { $0 == "https://a.invalid/v1" })
+    print("keyboard", legacy, m.gate != nil, m.runToken, LLMClient.calls.count, m.session?.current == "合成结果")
+    withExtendedLifetime(controller) {}
+    defaults.synchronize()
+}

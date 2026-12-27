@@ -83,7 +83,7 @@ def production():
     ])
 
 
-with tempfile.TemporaryDirectory(prefix="ai-trigger-") as folder:
+def replay(folder):
     dest = pathlib.Path(folder)
     src, exe = dest / "main.swift", dest / "replay"
     src.write_text("import Foundation\nimport CoreGraphics\n" + production())
@@ -92,3 +92,8 @@ with tempfile.TemporaryDirectory(prefix="ai-trigger-") as folder:
                     str(src), "-o", str(exe)], check=True)
     env = dict(os.environ, HOME=folder, CFFIXED_USER_HOME=folder)
     sys.exit(subprocess.run([str(exe), folder], env=env, timeout=30).returncode)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="ai-trigger-") as folder:
+        replay(folder)
