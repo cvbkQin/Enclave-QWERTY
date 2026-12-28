@@ -9,7 +9,7 @@ import UIKit
 /// - 「自动更新词库」默认开：打开 App、回到前台时距上次成功检查满 7 天就查一次；系统后台刷新也会查（DictUpdateScheduler）。
 ///   同意隐私政策以前不自动查、不排后台任务（bug #56）；同意时到期就马上查一次，撤回同意后又停下。
 ///   检查失败不算一次检查，过 1 天再试。关掉后不自动查、不排后台任务，打开热门词库页也不拉清单（复审 AM1），只能手动「检查更新」。
-/// - 以服务器 dicts/catalog.json 为清单，按 sha256 判断有没有更新：下载过的（关着的也更新文件，保持关着）和内置的都更新；
+/// - 以词库线路（DictLine，一边不行自动换另一边）上的 catalog.json 为清单，内容变了、版本更新的才算有更新：下载过的（关着的也更新文件，保持关着）和内置的都更新；
 ///   服务器新加的不自动装（「可以下载」里标「新」），撤掉的不删。
 /// - 低数据模式下不自动下载（手动「检查更新」照常）。请求里没有设备、用户编号（05 合规条件 4）。
 /// - 在前台下完合并成一次部署；在后台只换文件，回到前台时 EnclaveApp 调 deployIfNeeded 部署。不发系统通知。
@@ -143,7 +143,8 @@ final class DictAutoUpdate: ObservableObject {
         resetStatus?.cancel()
         status = .checking
         let store = ExtDictStore.shared
-        let fetchedCatalog = await ExtDictCatalog.fetch()
+        let lines = ExtDictCatalog.lineOrder(byUser: manual)
+        let fetchedCatalog = await ExtDictCatalog.fetch(from: lines)
         // 拉清单的时候撤回了同意：停在这里，不算失败（0.99 审查 B1）。
         guard PrivacyConsent.isAgreed else {
             status = .idle
@@ -153,7 +154,8 @@ final class DictAutoUpdate: ObservableObject {
             fail()
             return .failed
         }
-        store.setCatalog(fresh)
+        ExtDictCatalog.remember(fresh.line)
+        store.reloadCatalog()
         let pending = store.pendingUpdates
         let count = pending.dicts.count + pending.builtins.count
         guard count > 0 else {
@@ -177,6 +179,9 @@ final class DictAutoUpdate: ObservableObject {
         // 下到一半撤回了隐私同意（privacyChanged 取消了这次）：剩下的不再连网，撤回之后才下完的那个也不装；
         // 已经装好的照旧部署（不连网）。不算失败：不记失败、不显示「没连上服务器」（0.99 审查 B1）。
         var stopped = false
+        // 清单和词库从同一条线路拿：刚拉到清单的那条先用；换过去以后先拉那边的清单（这次只拉一次）。
+        var run = DictLineRun(startingWith: fresh.line, lines: lines)
+        var catalogs = [fresh.line: fresh.value]
         /// 每下一个之前看一次：没同意了就停（stopped），被取消了（后台刷新时间到了）算失败。
         /// 先看同意：撤回同意时 privacyChanged 也取消了这次，不能算成失败。
         func mayGoOn() -> Bool {
@@ -189,16 +194,15 @@ final class DictAutoUpdate: ObservableObject {
         }
         for item in pending.dicts {
             guard mayGoOn() else { break }
-            guard let url = ExtDictCatalog.downloadURL(item) else { failed = true; continue }
-            let fetched = await Self.fetch(url, constrained: manual)
+            let fetched = await Self.fetch(item, in: { $0.dicts }, run: &run, catalogs: &catalogs, constrained: manual)
             // 下的时候撤回了同意：这个也不装。只是被取消的，下面按没下成算（和原来一样）。
             guard PrivacyConsent.isAgreed else { stopped = true; break }
-            if fetched == .constrained { deferred = true; break }
-            guard case .data(let data) = fetched else { failed = true; continue }
+            if case .constrained = fetched { deferred = true; break }
+            guard case .success(let file, let data) = fetched else { failed = true; continue }
             do {
-                let result = try store.install(item, data: data, keepOff: true)
+                let result = try store.install(file, data: data, keepOff: true)
                 let name = store.installed.first { $0.id == item.id }.map(store.displayName) ?? item.displayName
-                items.append(Recent.Item(id: item.id, name: name, version: item.version, added: result.new - (result.old ?? result.new), builtin: false))
+                items.append(Recent.Item(id: item.id, name: name, version: file.version, added: result.new - (result.old ?? result.new), builtin: false))
             } catch {
                 failed = true
             }
@@ -206,15 +210,14 @@ final class DictAutoUpdate: ObservableObject {
         }
         for update in pending.builtins where !deferred && !stopped {
             guard mayGoOn() else { break }
-            guard let url = ExtDictCatalog.resolve(update.url) else { failed = true; continue }
-            let fetched = await Self.fetch(url, constrained: manual)
+            let fetched = await Self.fetch(update, in: { $0.builtinUpdates ?? [] }, run: &run, catalogs: &catalogs, constrained: manual)
             guard PrivacyConsent.isAgreed else { stopped = true; break }
-            if fetched == .constrained { deferred = true; break }
-            guard case .data(let data) = fetched else { failed = true; continue }
+            if case .constrained = fetched { deferred = true; break }
+            guard case .success(let file, let data) = fetched else { failed = true; continue }
             do {
-                let result = try store.installBuiltin(update, data: data)
+                let result = try store.installBuiltin(file, data: data)
                 let name = ExtDict.builtins.first { $0.id == update.id }?.name ?? update.id
-                items.append(Recent.Item(id: update.id, name: name, version: update.version, added: result.new - (result.old ?? result.new), builtin: true))
+                items.append(Recent.Item(id: update.id, name: name, version: file.version, added: result.new - (result.old ?? result.new), builtin: true))
             } catch {
                 failed = true
             }
@@ -276,28 +279,62 @@ final class DictAutoUpdate: ObservableObject {
         }
     }
 
-    private enum Fetched: Equatable {
-        case data(Data)
+    private enum Fetched<File> {
+        /// 下好、校验过的，file 是下它的那条线路清单里的那一份。
+        case success(File, Data)
         /// 低数据模式下不让下（只有自动的会碰上）。
         case constrained
         case failed
     }
 
-    /// 下一个词库文件。constrained：低数据模式下能不能下（手动的能）。
-    private static func fetch(_ url: URL, constrained: Bool) async -> Fetched {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 30
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.allowsConstrainedNetworkAccess = constrained
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return .failed }
-            return .data(data)
-        } catch let error as URLError where error.networkUnavailableReason == .constrained {
-            return .constrained
-        } catch {
-            return .failed
-        }
+    /// 下一个词库文件，这边不行就换另一边（两边的清单、文件不混用），每边最多试一次。constrained：低数据模式下能不能下（手动的能）。
+    private static func fetch<File: ExtDictCatalogFile>(_ wanted: File, in files: (ExtDictCatalog) -> [File], run: inout DictLineRun,
+                                                        catalogs: inout [DictLine: ExtDictCatalog], constrained: Bool) async -> Fetched<File> {
+        var next = run
+        var known = catalogs
+        var blocked = false
+        let result = await DictLine.firstSuccess(run.candidates, mayGoOn: {
+            DictUpdatePolicy.step(agreed: PrivacyConsent.isAgreed, cancelled: Task.isCancelled) == .go
+        }, attempt: { line, hasOther -> DictLine.Attempt<(File, Data)> in
+            if known[line] == nil {
+                guard let catalog = await ExtDictCatalog.load(line, timeout: hasOther ? DictLine.stallTimeout : 10) else {
+                    next.markUnreachable(line)
+                    return .tryOther
+                }
+                known[line] = catalog
+                ExtDictStore.shared.reloadCatalog()
+                guard PrivacyConsent.isAgreed, !Task.isCancelled else { return .stop }
+            }
+            guard let file = known[line].flatMap({ files($0).first { $0.id == wanted.id } }),
+                  DictUpdatePolicy.canReplace(version: file.version, wanted: wanted.version),
+                  let url = ExtDictCatalog.resolve(file.url, line: line) else { return .tryOther }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = hasOther ? DictLine.stallTimeout : 30
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            request.allowsConstrainedNetworkAccess = constrained
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { return .tryOther }
+                _ = try ExtDictStore.verified(data, id: file.id, sha256: file.sha256)
+                return .success((file, data))
+            } catch let error as URLError where error.networkUnavailableReason == .constrained {
+                blocked = true
+                return .stop
+            } catch is URLError {
+                if Task.isCancelled { return .stop }
+                next.markUnreachable(line)
+                return .tryOther
+            } catch {
+                return .tryOther
+            }
+        })
+        if let result { next.succeeded(result.line) }
+        run = next
+        catalogs = known
+        if blocked { return .constrained }
+        guard let result else { return .failed }
+        ExtDictCatalog.remember(result.line)
+        return .success(result.value.0, result.value.1)
     }
 
     /// 后台刷新时间到了：停下（下了一半的不换，下次再来）。
