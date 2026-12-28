@@ -1,4 +1,4 @@
-"""Pictures of the notes for a refused edit: the real App and keyboard, in another App whose field takes 10 characters.
+"""Pictures of the notes for a refused edit: the real App and keyboard, in another App whose field takes 14 characters.
 
     python3 -B scripts/limit-ci/shots.py ["iPhone SE"|iPad]
 

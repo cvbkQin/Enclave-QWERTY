@@ -1,6 +1,6 @@
 import XCTest
 
-/// The real App and its real keyboard, in another App with a field limited to 10 characters. The App's debug options
+/// The real App and its real keyboard, in another App with a field limited to 14 characters. The App's debug options
 /// give the keyboard three made-up versions of a sentence, all longer than that. No AI, no key.
 final class NoteTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: ProcessInfo.processInfo.environment["APP_BUNDLE"]!)
@@ -47,8 +47,10 @@ final class NoteTests: XCTestCase {
         key.tap()
         let note = host.staticTexts[text]
         XCTAssertTrue(note.waitForExistence(timeout: 3), "\(name): the note does not appear")
+        // The card must not turn grey, also not a moment later.
+        sleep(1)
         shot(name)
-        XCTAssertEqual(host.textFields["field"].value as? String, "明天开会去不了了")
+        XCTAssertEqual(host.textFields["field"].value as? String, "那个明天的会我可能去不了")
         XCTAssertFalse(key.label.contains("已用过") || key.label.contains("used"), "\(name): the key is marked as used")
     }
 

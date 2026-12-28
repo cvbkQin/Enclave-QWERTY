@@ -1,6 +1,6 @@
 import UIKit
 
-/// One field that takes 10 characters, with 8 already in it. Refuses longer text the way test field 7 in App/HostCompatBench.swift does.
+/// One field that takes 14 characters. It holds the sentence that the made-up versions are of, so the card belongs to it. Refuses longer text the way test field 7 in App/HostCompatBench.swift does.
 final class Controller: UIViewController, UITextFieldDelegate {
     private let field = UITextField()
 
@@ -9,7 +9,7 @@ final class Controller: UIViewController, UITextFieldDelegate {
         view.backgroundColor = .systemBackground
         field.borderStyle = .roundedRect
         field.delegate = self
-        field.text = "明天开会去不了了"
+        field.text = "那个明天的会我可能去不了"
         field.accessibilityIdentifier = "field"
         field.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(field)
@@ -26,7 +26,7 @@ final class Controller: UIViewController, UITextFieldDelegate {
     }
 
     func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
-        ((textField.text ?? "") as NSString).replacingCharacters(in: range, with: string).count <= 10
+        ((textField.text ?? "") as NSString).replacingCharacters(in: range, with: string).count <= 14
     }
 }
 
