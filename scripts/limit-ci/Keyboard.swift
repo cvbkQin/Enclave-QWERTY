@@ -37,6 +37,8 @@ final class KeyboardViewController: UIInputViewController {
         super.textDidChange(textInput)
         guard playing else { return }
         noteDocument()
+        let before = textDocumentProxy.documentContextBeforeInput ?? "", after = textDocumentProxy.documentContextAfterInput ?? ""
+        probe.notice("PROBE \(self.model.number) keyboard sees \(before.count)+\(after.count) …\(before.suffix(6), privacy: .public)|\(after.prefix(6), privacy: .public)")
         model.refreshUndoState()
     }
 

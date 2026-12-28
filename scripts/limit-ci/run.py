@@ -395,7 +395,7 @@ def main():
         revision, words = words[1], words[2:]
     if words[:1] == ["-p"]:
         (part, parts), words = map(int, words[1].split("/")), words[2:]
-    chosen = [n for n, s in enumerate(SCENARIOS) if not words or any(word in s["name"] for word in words)][part - 1::parts]
+    chosen = [n for n, s in enumerate(SCENARIOS) if not words or any(word in s["name"] for word in words)][part - 1::parts] * int(os.environ.get("LIMIT_REPEAT", 1))
     shots = pathlib.Path(os.environ.get("LIMIT_SHOTS") or tempfile.mkdtemp())
     shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
@@ -421,7 +421,7 @@ def main():
                         print("        ", item)
                 for problem in problems:
                     print("        ", problem)
-                if problems:
+                if problems or 'LIMIT_REPEAT' in os.environ:
                     print("\n".join("          | " + item for item in lines[-40:]))
                 sys.stdout.flush()
                 # Do not spend half an hour on finding out that the probe is broken.
