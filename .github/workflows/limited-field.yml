@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [read, wait]
+        mode: [read, wait, nudge, step]
     name: timing (${{ matrix.mode }})
     steps:
       - uses: actions/checkout@v4

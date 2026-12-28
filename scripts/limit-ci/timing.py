@@ -3,9 +3,10 @@
 Same probe as run.py, with the App's text field in many forms: UIKit, slow, web, not UIKit, and Apps that
 refuse, cut, put back or rewrite the text. Measures only; nothing here is a pass or a failure.
 
-    python3 -B scripts/limit-ci/timing.py [read|wait]
+    python3 -B scripts/limit-ci/timing.py [read|wait|nudge|step]
 
 read: the keyboard keeps reading the field. wait: it reads only when told of a change and at fixed times.
+nudge, step: like wait, and moves the caret after 100 ms, by 0 or by -1 and 1.
 Exit 2: a case did not run.
 """
 import pathlib
@@ -20,6 +21,7 @@ from run import HOST, build, boot, enable_keyboard, sh, simulator
 STEPS = {"甲": "replace 8 with 10", "乙": "replace 8 with 11", "丙": "insert 2", "丁": "insert 3", "戊": "replace 90 with 110"}
 OPEN, LIMITED = "乙丁戊", "甲乙丙丁"
 KINDS = [("field", OPEN), ("view", OPEN), ("slow", OPEN), ("web", OPEN), ("own", OPEN),
+         ("controlled", OPEN), ("noisy", OPEN),
          ("fieldLimit", LIMITED), ("viewLimit", LIMITED), ("slowLimit", LIMITED), ("webMax", LIMITED), ("webRestore", LIMITED),
          ("ownLimit", LIMITED), ("trim", LIMITED), ("trimLater", LIMITED), ("restoreLater", LIMITED), ("rewrite", "甲丙")]
 
@@ -54,7 +56,8 @@ def table(lines):
 
 
 def main():
-    reads = sys.argv[1:] != ["wait"]
+    mode = sys.argv[1] if len(sys.argv) > 1 else "read"
+    mark = {"read": "春", "wait": "秋", "nudge": "夏", "step": "冬"}[mode]
     failed = 0
     with tempfile.TemporaryDirectory() as folder:
         app = build(pathlib.Path(folder), {"Host.swift": "TimingHost.swift", "Keyboard.swift": "TimingKeyboard.swift"})
@@ -66,8 +69,8 @@ def main():
             sh("xcrun", "simctl", "install", udid, str(app))
             enable_keyboard(udid)
             for kind, steps in KINDS:
-                for step in steps:
-                    text = step + ("春" if reads else "秋") + ("东西南北上下左右，" * 10 if step == "戊" else "东西南北上下")
+                for step in steps if mode in ("read", "wait") else [s for s in steps if s in "乙丁"]:
+                    text = step + mark + ("东西南北上下左右，" * 10 if step == "戊" else "东西南北上下")
                     text = text[:90]
                     lines = run(udid, kind, text)
                     ran = "keyboard done" in lines

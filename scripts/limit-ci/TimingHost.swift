@@ -9,7 +9,7 @@ func clock() -> String { String(format: "%.1f", CACurrentMediaTime() * 1000) }
 
 /// The ways an App can treat text from a keyboard. Limits are 10 characters.
 enum Kind: String {
-    case field, view, slow, web, own
+    case field, view, slow, web, own, controlled, noisy
     case fieldLimit, viewLimit, slowLimit, webMax, webRestore, ownLimit, trim, trimLater, restoreLater, rewrite
 
     var limit: Int { [.fieldLimit, .viewLimit, .slowLimit].contains(self) ? 10 : .max }
@@ -54,6 +54,17 @@ final class Controller: UIViewController, UITextFieldDelegate, UITextViewDelegat
             web.loadHTMLString(page, baseURL: nil)
         } else {
             input.becomeFirstResponder()
+            if kind == .noisy {
+                // A busy App that keeps telling the system about its field, also between a write and its own look at it.
+                Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+                    guard let self else { return }
+                    Thread.sleep(forTimeInterval: 0.04)
+                    self.field.inputDelegate?.selectionWillChange(self.field)
+                    self.field.inputDelegate?.textWillChange(self.field)
+                    self.field.inputDelegate?.textDidChange(self.field)
+                    self.field.inputDelegate?.selectionDidChange(self.field)
+                }
+            }
             Timer.scheduledTimer(withTimeInterval: 0.002, repeats: true) { [weak self] _ in self?.look() }
         }
     }
@@ -93,6 +104,8 @@ final class Controller: UIViewController, UITextFieldDelegate, UITextViewDelegat
     @objc private func changed() {
         let now = field.text ?? ""
         switch kind {
+        case .controlled:
+            field.text = now
         case .trim:
             if now.count > 10 { field.text = String(now.prefix(10)) }
         case .trimLater:

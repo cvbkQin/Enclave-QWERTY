@@ -7,6 +7,7 @@ let probe = Logger(subsystem: "app.limitprobe", category: "keyboard")
 /// The field's own first characters say what to do, because they reach the keyboard in every kind of field:
 /// 甲 replace, short; 乙 replace, long; 丙 insert, short; 丁 insert, long; 戊 replace a long text.
 /// Then 春: keep reading. 秋: read only when the system reports a change, and at a few fixed times.
+/// 夏 and 冬 read like 秋, and after 100 ms ask for the caret to move, by nothing (夏) or back and forth (冬): does that bring the truth?
 @objc(KeyboardViewController)
 final class KeyboardViewController: UIInputViewController {
     private lazy var model = KeyboardModel(controller: self)
@@ -60,7 +61,7 @@ final class KeyboardViewController: UIInputViewController {
         }
         let ten = "一二三四五六七八九十"
         guard let step = text.first, text.count > 1 else { return say("no text") }
-        let reads = Array(text)[1] == "春"
+        let mode = Array(text)[1]
         look("start")
         switch step {
         case "甲": model.answer(ten)
@@ -74,7 +75,7 @@ final class KeyboardViewController: UIInputViewController {
         if step == "丙" || step == "丁" { model.insert() } else { model.replace() }
         say(String(format: "wrote=%.1f returned=%.1f", wrote, now()))
         look("returned")
-        if reads {
+        if mode == "春" {
             while now() - wrote < 2000 {
                 look()
                 await pause(0.004)
@@ -83,6 +84,9 @@ final class KeyboardViewController: UIInputViewController {
             for milliseconds in [50.0, 100, 200, 300, 500, 1000, 2000] {
                 await pause(max(0, (wrote + milliseconds - now()) / 1000))
                 look("\(Int(milliseconds))ms")
+                guard milliseconds == 100, mode == "夏" || mode == "冬" else { continue }
+                say("moves the caret")
+                for offset in mode == "夏" ? [0] : [-1, 1] { textDocumentProxy.adjustTextPosition(byCharacterOffset: offset) }
             }
         }
         let use = model.resultUse.map { "\($0)" } ?? "none"
