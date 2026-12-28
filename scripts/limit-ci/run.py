@@ -334,7 +334,9 @@ class Log:
         return self.file.stat().st_size
 
     def since(self, start):
-        return self.file.read_bytes()[start:].decode(errors="ignore")
+        """In the order it happened: lines from the App and from the keyboard can arrive a little out of order."""
+        lines = self.file.read_bytes()[start:].decode(errors="ignore").splitlines()
+        return "\n".join(sorted(lines, key=lambda line: line[:23]))
 
 
 def run(udid, number, shots, log):
