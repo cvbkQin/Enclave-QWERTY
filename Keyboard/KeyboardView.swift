@@ -1247,7 +1247,8 @@ struct ResultCard: View {
                 Text(note.text)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    // 日文「没写进去」那两句约 311 宽，320 宽的屏上只有约 231，0.8 会截断。
+                    .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
