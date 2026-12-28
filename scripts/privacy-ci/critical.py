@@ -1,0 +1,74 @@
+"""T149. Production request loop, version publication and two-process late history writes.
+Only the transport, preferences, test directory, and delay are synthetic.
+"""
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from ai_run import block, part, production, read, root
+import history
+
+
+def fixture(name):
+    return (root / "scripts/privacy-ci/fixtures" / (name + ".swift")).read_text()
+
+
+def model():
+    return "import Foundation\nimport CoreGraphics\n" + production().split('for route in routes + ["wait"] {', 1)[0]
+
+
+def retry():
+    # Include the real error classifier and retry loop normally replaced in AIRun.
+    client = read("Shared/LLMClient.swift")
+    failure = part(client, "enum LLMFailure:", "    /// 要去 App 接口页")
+    delay = "try? await Task.sleep(nanoseconds: 1_500_000_000)"
+    stream = block(client, "    func stream(_ messages:")
+    assert delay in stream
+    stream = stream.replace(delay, "await MainActor.run { Self.inBackoff?() }")
+    mocks = fixture("RetryTransport").replace("// FAILURE", failure)
+    mocks = mocks.replace("// LOOP", stream + "\n" + block(client, "    private final class Flag:"))
+    code = model()
+    return code.replace(part(code, "enum LLMError {", "enum SearchProvider {"), mocks + "\n") + fixture("RetryChecks")
+
+
+def late():
+    # Freeze the keyboard's preference view, but leave the shared files and flock real.
+    storage = history.FIXTURES.replace("fixture.appendingPathComponent(key)",
+                                       'fixture.appendingPathComponent("prefs").appendingPathComponent(key)')
+    storage = storage.replace("struct FakeDefaults {",
+                              "var frozen: [String: Any]?\nstruct FakeDefaults {")
+    storage = storage.replace("guard let data = try? Data(contentsOf: url(key))",
+                              "if let frozen { return frozen[key] }\n        guard let data = try? Data(contentsOf: url(key))")
+    return storage + history.production() + history.CASES.split("let staleFile")[0] + fixture("LateHistory")
+
+
+def main(folder):
+    failures = []
+    for name, code, cases in [
+        ("retry", retry(), ["transport"]),
+        ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
+        ("history", late(), ["delete", "clear", "delete-blocked", "clear-blocked",
+                             "recover-delete-blocked", "recover-clear-blocked"]),
+    ]:
+        assert "URLSession" not in code and "SecItemCopyMatching" not in code
+        src = folder / "main.swift"
+        src.write_text(code)
+        exe = folder / name
+        subprocess.run(["swiftc", "-suppress-warnings", "-module-cache-path", folder / "modules",
+                        src, "-o", exe], check=True)
+        for scenario in cases:
+            dest = folder / ("data-" + scenario)
+            dest.mkdir()
+            res = subprocess.run([exe, dest], timeout=60,
+                                 env=dict(os.environ, HOME=str(folder), CFFIXED_USER_HOME=str(folder),
+                                          T149_CASE=scenario))
+            if res.returncode:
+                failures.append(scenario)
+    if failures:
+        raise SystemExit("T149 failed: " + ", ".join(failures))
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory(prefix="privacy-t149-") as temp:
+        main(Path(temp))
