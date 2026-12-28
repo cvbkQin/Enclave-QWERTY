@@ -1,0 +1,37 @@
+# AI 结果写进输入框以后，键盘说的和实际是不是一致：在模拟器的真实键盘扩展里跑现有的替换、插入、撤销、重做代码，
+# 对着限长、反应慢、频繁更新、网页和非系统的输入框。只用虚构文字和固定结果。
+name: Limited field
+
+on:
+  pull_request:
+    paths:
+      - Keyboard/KeyboardModel.swift
+      - Keyboard/FieldSpan.swift
+      - scripts/limit-ci/**
+      - .github/workflows/limited-field.yml
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)
+          sudo xcode-select -s "$latest"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Replace, insert, quick polish, undo and redo
+        env:
+          LIMIT_SHOTS: ${{ runner.temp }}/shots
+        run: python3 -B scripts/limit-ci/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: limited-field
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
