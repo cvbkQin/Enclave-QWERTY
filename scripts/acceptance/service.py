@@ -4,7 +4,7 @@ import json
 import threading
 import time
 
-ANSWERS = {"高铁": "大约四个半小时。", "爬山": "好呀，周六上午可以。", "沸腾": "标准大气压下是一百摄氏度。", "节气": "一共有二十四个节气。"}
+ANSWERS = {"机场": "国内航班建议提前两小时。", "高铁": "大约四个半小时。", "爬山": "好呀，周六上午可以。", "沸腾": "标准大气压下是一百摄氏度。", "节气": "一共有二十四个节气。"}
 
 
 class Handler(BaseHTTPRequestHandler):

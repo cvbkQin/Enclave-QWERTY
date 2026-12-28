@@ -178,14 +178,13 @@ final class AcceptanceTests: XCTestCase {
 
     // MARK: Steps
 
-    func test0_FirstLaunch() {
+    /// 0. This phone agreed to the previous policy. Until the person agrees to the new one, AI stops and says why.
+    /// Right after that it answers, without another step.
+    func test0_AgreeToNewPolicy() {
         openApp()
         let agree = app.buttons["同意"]
         XCTAssertTrue(agree.waitForExistence(timeout: 60), "no privacy page")
         shot("0-privacy")
-        agree.tap()
-        XCTAssertTrue(app.buttons["去设置中开启"].waitForExistence(timeout: 10), "the App does not ask for full access")
-        shot("0-app")
         // The way the keyboard describes it. The App's own button lands in the middle of Settings, at its own pace.
         settings.launch()
         for name in ["通用", "键盘", "键盘", "飞地"] { openSetting(name) }
@@ -198,10 +197,25 @@ final class AcceptanceTests: XCTestCase {
         }
         XCTAssertEqual(access.value as? String, "1", "full access stayed off")
         shot("0-settings")
-        openHost()
+        let question = "去机场要提前多久", answer = "国内航班建议提前两小时"
+        openHost(text: question)
         focus("normal")
-        shot("0-keyboard")
         attach("tree-keyboard", host.debugDescription)
+        press(host.buttons["问答"], "问答")
+        let explained = labelled("先同意隐私政策").waitForExistence(timeout: 15)
+        Thread.sleep(forTimeInterval: 3)
+        let answered = labelled(answer).exists
+        shot("0-stopped")
+        closeKeyboard()
+        openApp()
+        XCTAssertTrue(agree.waitForExistence(timeout: 20), "the privacy page did not come back")
+        agree.tap()
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: agree)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "the privacy page stayed")
+        shot("0-app")
+        ask(question, answer: answer)
+        shot("0-agreed")
+        verdict("0-new-policy", explained && !answered, "同意前：\(explained ? "有提示" : "没有提示")，\(answered ? "有回答" : "没有回答")；同意后回答正常")
     }
 
     /// 1. Ask, clear the field, copy a new message, Help Reply: the new record stands alone on top.

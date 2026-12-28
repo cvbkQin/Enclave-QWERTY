@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 HOST = "app.acceptance.host"
 # Seen in 0.99.2_5: Help Reply continued the old record (#346), words were learned everywhere (#348).
 OLD = {"1-reply-alone", "2a-email", "2b-suggestions-off"}
-VERDICTS = ["1-reply-alone", "2a-email", "2b-suggestions-off", "3a-close", "3b-home"]
+VERDICTS = ["0-new-policy", "1-reply-alone", "2a-email", "2b-suggestions-off", "3a-close", "3b-home"]
 PROJECT = f"""
 name: Acceptance
 options: {{deploymentTarget: {{iOS: "16.0"}}}}
@@ -107,7 +107,7 @@ def edit(path, values):
     path.write_bytes(plistlib.dumps(current | values, fmt=plistlib.FMT_BINARY))
 
 
-def prepare(udid, app, host, port):
+def prepare(udid, app, host, port, policy):
     """What a person does once after installing: add the keyboard and fill in the address of the service."""
     info = plistlib.loads((app / "Info.plist").read_bytes())
     print("App:", info["CFBundleShortVersionString"], info["CFBundleVersion"], info.get("EnclaveDevLabel"), flush=True)
@@ -126,7 +126,9 @@ def prepare(udid, app, host, port):
          {"KeyboardLastUsed": keyboard, "DidShowContinuousPathIntroduction": True})
     settings = {"baseURL": f"http://127.0.0.1:{port}/v1", "model": "acceptance", "webSearchMode": "off"}
     edit(shared / f"Library/Preferences/{group}.plist",
-         {"settings.v1": json.dumps(settings).encode(), "featureTour.seen": True, "setupGuide.seen": True})
+         {"settings.v1": json.dumps(settings).encode(), "featureTour.seen": True, "setupGuide.seen": True,
+          # As after an update: the person agreed to the policy before this one.
+          "privacy.agreedVersion": policy - 1, "privacy.seenVersion": policy - 1})
     boot(udid)
     stop_store(udid)
     # The very first launch on a new simulator can take longer than XCTest waits.
@@ -189,10 +191,12 @@ def main():
             sh("xcodegen", "generate", "--quiet", cwd=folder)
             xcodebuild = ["xcodebuild", "-project", folder / "Acceptance.xcodeproj", "-scheme", "Acceptance", "-derivedDataPath", folder / "tests"]
             sh(*xcodebuild, "build-for-testing", "-destination", "generic/platform=iOS Simulator", "ARCHS=arm64")
+            policy = int(re.search(r"currentVersion = (\d+)", (options.product / "Shared/PrivacyConsent.swift").read_text()).group(1))
+            print("privacy policy:", policy, flush=True)
             udid = simulator()
-            environment = prepare(udid, app, folder / "tests/Build/Products/Debug-iphonesimulator/Host.app", server.server_port)
+            environment = prepare(udid, app, folder / "tests/Build/Products/Debug-iphonesimulator/Host.app", server.server_port, policy)
             test = subprocess.run([str(c) for c in (*xcodebuild, "test-without-building", "-destination", f"id={udid}", "-resultBundlePath", folder / "result.xcresult",
-                                                    "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "420", "-default-test-execution-time-allowance", "420",
+                                                    "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "600", "-default-test-execution-time-allowance", "600",
                                                     *(f"-only-testing:Acceptance/AcceptanceTests/{name}" for name in options.only))],
                                   text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, **environment})
             (shots / "test.log").write_text(test.stdout)
@@ -209,6 +213,10 @@ def main():
             print(f"--- {name}\n{text}")
     print("requests to the pretend service (question, had a key):", server.requests)
     stuck, wrong = test.returncode != 0, False
+    early = [name for name, _ in server.requests].count("机场")
+    if not options.only and early != 1:
+        print(f"FAIL     the question asked before and after agreeing was sent {early} times, expected 1")
+        wrong = True
     for name in VERDICTS:
         verdict = texts.get("verdict-" + name)
         if verdict is None:
