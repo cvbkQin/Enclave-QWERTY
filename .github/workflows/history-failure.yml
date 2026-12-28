@@ -1,0 +1,60 @@
+# 清空或单删历史失败时，界面不能显示已删。逻辑用例跑真实的存取代码，界面用例在模拟器里点真实的 App。
+name: History failure
+
+on:
+  pull_request:
+    paths:
+      - App/HistoryView.swift
+      - App/Legal/LegalViews.swift
+      - Shared/AIHistory.swift
+      - Shared/SharedPrivacyLock.swift
+      - scripts/privacy-ci/history.py
+      - scripts/privacy-ci/history_failure.py
+      - scripts/history-ui/**
+      - .github/workflows/history-failure.yml
+
+permissions:
+  contents: read
+
+jobs:
+  logic:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)"
+      - run: python3 -B scripts/privacy-ci/history_failure.py
+
+  screens:
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone
+            tests: ""
+          - device: iPad
+            tests: testClearFromList testDeleteBySwipe testClearFromPrivacy
+    name: screens (${{ matrix.device }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)"
+      - run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: Vendor
+          key: vendor-${{ hashFiles('scripts/fetch-rime.sh', 'scripts/build-dict.py', 'Configs/Rime/**') }}
+      - run: bash scripts/fetch-rime.sh
+      - run: xcodegen generate
+      - name: Tap through every entry
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+        run: python3 -B scripts/history-ui/run.py ${{ matrix.device }} ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-${{ matrix.device }}
+          path: ${{ runner.temp }}/shots

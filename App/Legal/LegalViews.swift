@@ -10,6 +10,7 @@ struct PrivacyView: View {
     @State private var consent = ConsentStore.consented
     @State private var confirm: ClearTarget?
     @State private var cleared: Set<ClearTarget> = []
+    @State private var historyFailure: HistoryRemoval?
     @State private var confirmsRevoke = false
     @State private var syncDevices: [ICloudSync.Device] = []
 
@@ -113,7 +114,8 @@ struct PrivacyView: View {
                 switch target {
                 case .history:
                     // 历史页的记录和键盘里正在用的这一轮一起清。
-                    HistoryStore.shared.clear()
+                    HistoryRemoval.all.run(failure: $historyFailure) { cleared.insert(.history) }
+                    return
                 case .learning: RimeStore.clearLearning()
                 case .stats: UsageStats.clearStats()
                 case .clipboard: ClipboardHistory.clear()
@@ -123,6 +125,7 @@ struct PrivacyView: View {
         } message: {
             if clearsAllDevices { Text(allDevicesMessage) }
         }
+        .historyRemovalAlert($historyFailure) { cleared.insert(.history) }
     }
 
     /// 开着 iCloud 同步时清除拼音学习记录：所有设备一起清（IC4 ⑬）。
