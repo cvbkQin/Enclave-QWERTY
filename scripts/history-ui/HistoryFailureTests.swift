@@ -16,8 +16,8 @@ final class HistoryFailureTests: XCTestCase {
         repair()
         try? files.removeItem(at: folder)
         XCUIDevice.shared.orientation = .portrait
-        XCUIDevice.shared.appearance = .light
-        launch(["-historyDemo", "-appTab", "history"])
+        // -consentDemo also puts the App's own day and night setting back, which stays from one test to the next.
+        launch(["-historyDemo", "-consentDemo", "two", "-appTab", "history"])
         XCTAssertTrue(record(row).waitForExistence(timeout: 30))
         app.terminate()
     }
@@ -227,9 +227,36 @@ final class HistoryFailureTests: XCTestCase {
 
     // MARK: Languages, dark mode, large text
 
+    /// XCUIDevice.appearance does not reach the App here, so these use the App's own setting (-consentDemo dark).
+    private let dark = ["-consentDemo", "dark"]
+
+    func testDark() {
+        openHistory(dark)
+        XCTAssertLessThan(brightness(), 80, "the page is not dark")
+        breakLock()
+        record(row).swipeLeft()
+        app.buttons["删除"].tap()
+        expect(deleteFailed.0, deleteFailed.1, shot: "delete-dark").buttons["好"].tap()
+        clearFromMenu()
+        expect(clearFailed.0, clearFailed.1, shot: "clear-dark").buttons["好"].tap()
+        assertRowsStay()
+    }
+
+    func testPrivacyDark() {
+        launch(["-appPage", "privacy"] + dark)
+        let clear = app.buttons["清除 AI 历史"]
+        for _ in 0..<5 where !clear.exists || !clear.isHittable { app.swipeUp() }
+        XCTAssertLessThan(brightness(), 80, "the page is not dark")
+        breakLock()
+        clear.tap()
+        XCTAssertTrue(app.alerts.buttons["清除"].waitForExistence(timeout: 5), "nothing asked to confirm")
+        app.alerts.buttons["清除"].tap()
+        expect(clearFailed.0, clearFailed.1, shot: "clear-privacy-dark")
+    }
+
     func testEnglishDark() {
-        XCUIDevice.shared.appearance = .dark
-        openHistory(language: "en")
+        openHistory(language: "en", dark)
+        XCTAssertLessThan(brightness(), 80, "the page is not dark")
         breakLock()
         clearFromMenu(menu: "Filter and more", item: "Clear All History", confirm: "Clear")
         XCTAssertTrue(expect("Couldn't clear history", "Your history is still here.", shot: "english-dark").buttons["Try Again"].exists)

@@ -40,6 +40,7 @@ jobs:
           - device: iPad
             tests: >-
               HistoryFailureTests/testClearFromList HistoryFailureTests/testDeleteBySwipe HistoryFailureTests/testClearFromPrivacy
+              HistoryFailureTests/testDark HistoryFailureTests/testPrivacyDark
               ConsentRowsTests/testWithdrawOneByOne
     name: screens (${{ matrix.device }})
     steps:
