@@ -887,8 +887,22 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 分类、联网确认和搜索都可能等很久。后续请求仍须满足原地址和本轮授权，不在半途改投其他接口。
-    private func mayContinueRequest(_ snapshot: EnclaveSettings, pending: EditSession, keys: KeyUse,
+    /// 授权、地址、同意是分几次读的，读的途中主 App 可能刚好撤权、换址（#344 审查 P2-1）：先记下代号，
+    /// 最后在同一把锁里确认代号没变，再核对本轮授权和会话。中间改过就从头读一遍，无关的改动不耽误这次请求。
+    private func mayContinueRequest(_ snapshot: EnclaveSettings, pending: EditSession, authorization: String?, keys: KeyUse,
                                     search: SearchApproval? = nil) -> Bool {
+        guard let authorization else { return false }
+        let lock = SharedPrivacyLock.history
+        for _ in 0..<3 {
+            guard let mark = lock.mark(), allowsRequest(snapshot, keys: keys, search: search) else { return false }
+            if let valid = lock.ifUnchanged(since: mark, {
+                PrivacyConsent.authorizationIDLocked == authorization && SessionStore.isValidLocked(pending)
+            }) { return valid }
+        }
+        return false
+    }
+
+    private func allowsRequest(_ snapshot: EnclaveSettings, keys: KeyUse, search: SearchApproval?) -> Bool {
         let latest = SettingsStore.load()
         guard controller?.hasFullAccess == true, PrivacyConsent.isAgreed, AIAccess.current.allowsAI,
               snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys) else { return false }
@@ -899,8 +913,7 @@ final class KeyboardModel: ObservableObject {
             guard let answer = ConsentStore.endpoint(of: latest.forAnswers.baseURL),
                   ConsentStore.isConsented(answer) else { return false }
         }
-        if let search, !search.allows(latest) { return false }
-        return SessionStore.isValid(pending)
+        return search?.allows(latest) ?? true
     }
 
     private var consentRunToken: Int?
@@ -1479,9 +1492,9 @@ final class KeyboardModel: ObservableObject {
                     try Task.checkCancellation()
                     // 同一循环也负责改用问答、转帮回、联网后再问和拒绝联网后的直接回答。
                     let requiredKeys: KeyUse = initialChargePending ? keys : (answerLocked ? .answer : .polish)
-                    guard self?.runToken == token, requestAuthorization != nil,
-                          requestAuthorization == PrivacyConsent.authorizationID,
-                          self?.mayContinueRequest(runSettings, pending: pending, keys: requiredKeys, search: builtinApproval) == true else {
+                    guard self?.runToken == token,
+                          self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                   keys: requiredKeys, search: builtinApproval) == true else {
                         #if ENCLAVE_AI_TRACE
                         AITrace.recheckDenied.emit()
                         #endif
@@ -1536,8 +1549,8 @@ final class KeyboardModel: ObservableObject {
                             // 快模型判断是问答：停下，交给问答模型重新回答。内置 Key 的问答次数用完了就不换，
                             // 让润色模型接着答完（0.99 复审 #277 W7：原来先停下再看次数，用完了留下截断的一两个字）。
                             if kind == .answer && mayHandOff {
-                                if self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                                   self.mayContinueRequest(runSettings, pending: pending, keys: .answer),
+                                if self.runToken == token,
+                                   self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization, keys: .answer),
                                    BuiltinAPI.take(.answer, key: handOffKey) {
                                     handOff = true
                                     break
@@ -1567,7 +1580,8 @@ final class KeyboardModel: ObservableObject {
                     }
                     // 转帮回（T6）：同一个润色接口接着发帮回的请求，不另算一次；不联网、不换问答模型。
                     if toReply, let followUp = ask?.replyFollowUp {
-                        guard self?.mayContinueRequest(runSettings, pending: pending, keys: .polish) == true else {
+                        guard self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                       keys: .polish) == true else {
                             throw CancellationError()
                         }
                         ask = nil
@@ -1590,8 +1604,8 @@ final class KeyboardModel: ObservableObject {
                         continue
                     }
                     guard wantsSearch, let ask, let provider = ask.search, let self else { break }
-                    guard canAnswer, self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer) else {
+                    guard canAnswer, self.runToken == token,
+                          self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization, keys: .answer) else {
                         throw CancellationError()
                     }
                     maySearch = false
@@ -1609,8 +1623,9 @@ final class KeyboardModel: ObservableObject {
                         continue
                     }
                     // 允许走外部搜索和服务商自带搜索。拒绝走上面 continue，下一轮发出前同样复核。
-                    guard self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer, search: approval) else {
+                    guard self.runToken == token,
+                          self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                  keys: .answer, search: approval) else {
                         throw CancellationError()
                     }
                     try Task.checkCancellation()
