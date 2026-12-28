@@ -19,28 +19,39 @@ import datetime
 import fcntl
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
 import shutil
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE = "https://raw.githubusercontent.com/cvbkQin/Enclave-QWERTY/dict-release/dicts/"
-# 备用线路：GitHub 的 API，另一个域名。大陆服务器连 raw 时断时续，连不上就换着试。
+# 平时下整个发布分支的压缩包：一次提交一个包，清单和词库一定是同一版。2026-12-28 在服务器上实测，
+# codeload 约 60 KB/s 能下，raw.githubusercontent.com 连不上，cdn.jsdelivr.net 约 600 KB/s。
+TARBALL = "https://codeload.github.com/cvbkQin/Enclave-QWERTY/tar.gz/dict-release"
+# 压缩包下不来时逐个下。jsDelivr 不是 GitHub，只用来下词库文件：SHA256SUMS 只从 GitHub 拿，对不上就不用。
+CDN_BASE = "https://cdn.jsdelivr.net/gh/cvbkQin/Enclave-QWERTY@dict-release/dicts/"
+RAW_BASE = "https://raw.githubusercontent.com/cvbkQin/Enclave-QWERTY/dict-release/dicts/"
 API_BASE = "https://api.github.com/repos/cvbkQin/Enclave-QWERTY/contents/dicts/"
 SITE = "/var/www/enclavekb/dicts"
 STATE = "/var/lib/enclavekb"
 OWNER = "enclave-dict-sync"
 NAME = re.compile(r"(builtin/)?ext_[a-z0-9_]+\.dict\.yaml|LICENSE-[A-Za-z0-9-]+\.txt|catalog\.json")
 MAX_FILE = 20 * 1024 * 1024
+MAX_TOTAL = 200 * 1024 * 1024
+# 每隔这么多秒至少要下到这么多字节，不然当成卡住，断开重连。
+STALL_SECONDS, STALL_BYTES = 30, 64 * 1024
+TARBALL_ATTEMPTS = 4
+TARBALL_REUSE = 3600
 MAX_FILES = 500
 KEEP_BACKUPS = 5
-ATTEMPTS = 12
+ATTEMPTS = 6
 
 
 class Stop(Exception):
@@ -127,39 +138,97 @@ def verify(sums, catalog_files, sizes):
             raise Stop(f"{name} 和清单写的 sha256 或大小不一样")
 
 
+def receive(url, name, data=b"", headers=None):
+    """下一次。返回（内容，断开的原因或 None）：断了也把已经下到的带回去。慢的时候报进度。"""
+    headers = {"User-Agent": OWNER, "Cache-Control": "no-cache", **(headers or {})}
+    if data:
+        headers["Range"] = f"bytes={len(data)}-"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as response:
+            if response.status != 206 or not (response.headers.get("Content-Range") or "").startswith(f"bytes {len(data)}-"):
+                data = b""  # 不支持续传，从头来
+            length = response.headers.get("Content-Length")
+            expected = len(data) + int(length) if length else None
+            mark, size = time.monotonic(), len(data)
+            while chunk := response.read1(65536):
+                data += chunk
+                if len(data) > MAX_FILE:
+                    raise Stop(f"文件太大：{name}")
+                if time.monotonic() - mark >= STALL_SECONDS:
+                    if len(data) - size < STALL_BYTES:
+                        raise OSError("太慢，当成卡住")
+                    print(f"  {name}：已下 {len(data) // 1024} KB", flush=True)
+                    mark, size = time.monotonic(), len(data)
+        if expected is not None and len(data) != expected:
+            raise OSError("没下完")
+        return data, None
+    except (OSError, http.client.HTTPException, ValueError) as error:  # URLError、超时、断开都是 OSError
+        return data, error
+
+
 def fetch(bases, name, query=""):
-    """几条线路轮着试。断了从断的地方接着下；内容对不对由调用的地方按 sha256 查。"""
-    data = b""
+    """几条线路轮着试，断了从断的地方接着下。内容对不对由调用的地方按 sha256 查。"""
+    data, missing = b"", set()
     for attempt in range(ATTEMPTS):
         base = bases[attempt % len(bases)]
+        if base in missing:
+            continue
         api = base.startswith("https://api.github.com/")
-        headers = {"User-Agent": OWNER, "Cache-Control": "no-cache"}
-        if api:
-            headers["Accept"] = "application/vnd.github.raw+json"
-        if data:
-            headers["Range"] = f"bytes={len(data)}-"
         url = base + name + ("?ref=dict-release" if api else query)
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as response:
-                if response.status != 206 or not (response.headers.get("Content-Range") or "").startswith(f"bytes {len(data)}-"):
-                    data = b""  # 不支持续传，从头来
-                length = response.headers.get("Content-Length")
-                expected = len(data) + int(length) if length else None
-                while chunk := response.read1(65536):
-                    data += chunk
-                    if len(data) > MAX_FILE:
-                        raise Stop(f"文件太大：{name}")
-            if expected is not None and len(data) != expected:
-                raise OSError("没下完")
+        host = url.split("/")[2]
+        data, error = receive(url, name, data, {"Accept": "application/vnd.github.raw+json"} if api else None)
+        if error is None:
             return data
-        except (OSError, http.client.HTTPException, ValueError) as error:  # URLError、超时、断开都是 OSError
-            code = error.code if isinstance(error, urllib.error.HTTPError) else None
-            if code == 416:
-                data = b""
-            if code == 404 or attempt == ATTEMPTS - 1:
-                raise Stop(f"下载失败：{name}（{error}）") from None
-            print(f"  {name} 第 {attempt + 1} 次没下完（已有 {len(data) // 1024} KB），接着试", flush=True)
-            time.sleep(min(2 * (attempt + 1), 15))
+        code = error.code if isinstance(error, urllib.error.HTTPError) else None
+        if code == 416:
+            data = b""
+        if code == 404:
+            missing.add(base)
+        print(f"  {name} 从 {host} 没下完（{error}），已有 {len(data) // 1024} KB", flush=True)
+        if len(missing) == len(set(bases)):
+            break
+        time.sleep(min(2 * (attempt + 1), 15))
+    raise Stop(f"下载失败：{name}")
+
+
+def unpack(data):
+    """压缩包里 dicts/ 下面的文件：文件名 → 内容。只在内存里读，不解到磁盘上。"""
+    files, total = {}, 0
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        for member in tar:
+            name = member.name.partition("/dicts/")[2]
+            if not member.isfile() or not (NAME.fullmatch(name) or name == "SHA256SUMS"):
+                continue
+            total += member.size
+            if member.size > MAX_FILE or total > MAX_TOTAL or len(files) > MAX_FILES:
+                raise Stop("压缩包里的文件太大或者太多")
+            files[name] = tar.extractfile(member).read()
+    if "SHA256SUMS" not in files:
+        raise Stop("压缩包里没有 SHA256SUMS")
+    return files
+
+
+def fetch_tarball(url, saved):
+    """下不来返回 None，换逐个下。--check 下好的留着，一小时内正式更新时直接用。"""
+    try:
+        if time.time() - saved.stat().st_mtime < TARBALL_REUSE:
+            return unpack(saved.read_bytes())
+    except (OSError, EOFError, tarfile.TarError, Stop):
+        pass
+    for attempt in range(TARBALL_ATTEMPTS):
+        print(f"从 GitHub 下载词库压缩包（约 6 MB，第 {attempt + 1} 次）", flush=True)
+        data, error = receive(url, "压缩包")
+        if error is None:
+            try:
+                files = unpack(data)
+                write(saved, data)
+                return files
+            except (OSError, EOFError, tarfile.TarError) as broken:
+                error = broken
+        print(f"  没下完（{error}）", flush=True)
+        time.sleep(2 * (attempt + 1))
+    print("压缩包下不来，改成逐个下载", flush=True)
+    return None
 
 
 def write(path, data):
@@ -230,7 +299,7 @@ def install(site, state, files):
     return backup
 
 
-def sync(bases, site, state, check=False):
+def sync(site, state, check=False, tarball=None, sums_bases=(), file_bases=()):
     site, state = Path(site), Path(state)
     online_data = read(site / "catalog.json")
     if online_data is None:
@@ -245,7 +314,9 @@ def sync(bases, site, state, check=False):
             print("上一次还没跑完，这次不跑。", file=sys.stderr)
             raise SystemExit(75) from None
 
-        sums = parse_sums(fetch(bases, "SHA256SUMS"))
+        saved = work / "release.tar.gz"
+        bundle = fetch_tarball(tarball, saved) if tarball else None
+        sums = parse_sums(bundle["SHA256SUMS"] if bundle else fetch(sums_bases, "SHA256SUMS"))
 
         def get(name):
             """线上的或上次下好的内容一样就不再下载：网络慢时下次能接着来。"""
@@ -254,9 +325,22 @@ def sync(bases, site, state, check=False):
                 data = read(path)
                 if data is not None and digest(data) == sha:
                     return data
-            data = fetch(bases, name, f"?v={sha[:8]}")
-            if digest(data) != sha:
-                raise Stop(f"{name} 下载下来的 sha256 不对（刚发布时可能是 GitHub 的缓存还没更新，下次再试）")
+            if bundle:
+                data = bundle.get(name, b"")
+                if digest(data) != sha:
+                    raise Stop(f"压缩包里的 {name} 和 SHA256SUMS 对不上")
+                return data
+            # 一条线路给的内容不对（比如刚发布、缓存还没更新）就换下一条。
+            for base in file_bases:
+                try:
+                    data = fetch([base], name, f"?v={sha[:8]}")
+                except Stop:
+                    continue
+                if digest(data) == sha:
+                    break
+                print(f"  {name} 从 {base.split('/')[2]} 下到的 sha256 不对", flush=True)
+            else:
+                raise Stop(f"{name} 下载失败，或者 sha256 不对")
             write(cache / sha, data)
             return data
 
@@ -293,6 +377,7 @@ def sync(bases, site, state, check=False):
             print(f"换好了：{catalog['updated']}，换了 {len(changed)} 个文件：{'、'.join(sorted(changed))}")
             print(f"换之前的文件在 {backup}")
         shutil.rmtree(cache, ignore_errors=True)
+        saved.unlink(missing_ok=True)
 
 
 def pack(source, target):
@@ -332,11 +417,15 @@ def main(argv):
             return 0
         parser = argparse.ArgumentParser(description="从 GitHub 拉热门词库")
         parser.add_argument("--check", action="store_true", help="只下载和核对，不改网站")
-        parser.add_argument("--base", action="append", help="换下载地址，可以给几个")
+        parser.add_argument("--base", action="append", help="不下压缩包，从这些地址逐个下")
+        parser.add_argument("--tarball", default=TARBALL)
         parser.add_argument("--site", default=SITE)
         parser.add_argument("--state", default=STATE)
         args = parser.parse_args(argv)
-        sync(args.base or [BASE, API_BASE], args.site, args.state, args.check)
+        if args.base:
+            sync(args.site, args.state, args.check, None, args.base, args.base)
+        else:
+            sync(args.site, args.state, args.check, args.tarball, [API_BASE, RAW_BASE], [CDN_BASE, API_BASE, RAW_BASE])
         return 0
     except (Stop, OSError) as error:
         print(f"停下了，线上词库没有变：{error}", file=sys.stderr)

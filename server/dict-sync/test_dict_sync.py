@@ -7,6 +7,7 @@ import io
 import json
 import shutil
 import sys
+import tarfile
 import tempfile
 import threading
 import unittest
@@ -193,6 +194,57 @@ class SyncTest(unittest.TestCase):
     def test_second_source(self):
         good, self.base = self.base, "http://127.0.0.1:1/"
         self.assertEqual(self.run_sync("--base", good)[0], 0)
+
+    def bundle(self, *drop):
+        """像 codeload 那样打包：最外面一层是仓库名。"""
+        target = self.release / "release.tar.gz"
+        with tarfile.open(target, "w:gz") as tar:
+            for path in sorted(p for p in self.release.rglob("*") if p.is_file() and p != target):
+                name = str(path.relative_to(self.release))
+                if name not in drop:
+                    tar.add(path, f"Enclave-QWERTY-dict-release/dicts/{name}")
+        return target
+
+    def run_tarball(self, *extra):
+        with mock.patch.multiple(ds, API_BASE=self.base, RAW_BASE=self.base, CDN_BASE="http://127.0.0.1:1/"):
+            base, self.base = self.base, None
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = ds.main(["--tarball", base + "release.tar.gz", "--site", str(self.site),
+                                "--state", str(self.state), *extra])
+            self.base = base
+        return code, out.getvalue()
+
+    def test_tarball_checked_once_then_installed(self):
+        target = self.bundle()
+        before = self.tree()
+        self.assertEqual(self.run_tarball("--check")[0], 0)
+        self.assertEqual(self.tree(), before)
+        target.unlink()  # 正式更新用检查时下好的那份
+        code, out = self.run_tarball()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("下载词库压缩包", out)
+        self.assertEqual(self.tree()["ext_a.dict.yaml"], b"a2")
+        self.assertFalse((self.state / "dict-sync/release.tar.gz").exists())
+
+    def test_tarball_damaged_or_incomplete(self):
+        self.bundle("ext_d.dict.yaml")
+        before = self.tree()
+        code, out = self.run_tarball()
+        self.assertEqual((code, self.tree()), (1, before), out)
+        self.assertIn("对不上", out)
+
+    def test_falls_back_to_single_files(self):
+        target = self.bundle()
+        target.write_bytes(target.read_bytes()[:100])
+        code, out = self.run_tarball()
+        self.assertEqual(code, 0, out)
+        self.assertIn("改成逐个下载", out)
+        self.assertEqual(self.tree()["ext_a.dict.yaml"], b"a2")
+
+    def test_stalled_download_gives_up(self):
+        with mock.patch.multiple(ds, STALL_SECONDS=0, STALL_BYTES=1 << 20):
+            self.refused("下载失败")
 
     def test_resume_uses_cache(self):
         (self.release / "ext_d.dict.yaml").rename(self.release / "hold")
