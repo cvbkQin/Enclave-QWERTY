@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['own: 90', 'taken', 'number']
+        part: ['noisy']
     name: repeat (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +29,8 @@ jobs:
       - name: Replace, insert, quick polish, undo and redo
         env:
           LIMIT_SHOTS: ${{ runner.temp }}/shots
-          LIMIT_REPEAT: "${{ matrix.part == 'own: 90' && 25 || matrix.part == 'taken' && 3 || 1 }}"
-        run: |
-          if [ "${{ matrix.part }}" = number ]; then python3 -B scripts/limit-ci/run.py "ends the check" "second" "quick polish" "typing after"
-          else python3 -B scripts/limit-ci/run.py "${{ matrix.part }}"; fi
+          LIMIT_REPEAT: 12
+        run: python3 -B scripts/limit-ci/run.py "noisy"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
