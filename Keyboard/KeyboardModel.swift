@@ -2771,6 +2771,8 @@ final class KeyboardModel: ObservableObject {
         static let hold = 0.2
         /// 读到旧内容以后，还要一直是这样多久。
         static let confirm = 0.5
+        /// 这段时间里对方还在一次次通知、内容却没变：App 忙，新的字可能还没轮到。接着等，最多等到读到旧内容以后这么久。
+        static let busy = 2.0
         /// 变空可能是发送后清空的，也可能是没写进去，读到的一样。人来不及这么快点发送：写完这么久以内变空的才当没写进去。
         static let instant = 0.3
         /// 一共看多久。
@@ -2785,7 +2787,7 @@ final class KeyboardModel: ObservableObject {
         let around: FieldSpan.Around?
         /// 还没看出结果：勾、动效、撤销键先照写之前的显示。
         var held = true
-        var doubt: (what: Doubt, look: FieldLook)?
+        var doubt: (what: Doubt, look: FieldLook, since: Date, notices: Int)?
         /// 已经按没写进去处理，接着看对方会不会晚一步又写进去。
         var failed = false
         /// 核对期间对方输入框变过。
@@ -2922,7 +2924,10 @@ final class KeyboardModel: ObservableObject {
         }
         writeCheck?.changed = true
         // 还是刚才那个样子：接着等，不重新计时。
-        if let doubt = check.doubt, doubt.look == look { return }
+        if let doubt = check.doubt, doubt.look == look {
+            writeCheck?.doubt?.notices += 1
+            return
+        }
         guard let doubt = writeDoubt(check, look, hasText: proxy.hasText) else {
             guard check.doubt != nil else { return }
             writeCheck?.doubt = nil
@@ -2930,13 +2935,23 @@ final class KeyboardModel: ObservableObject {
             if Date().timeIntervalSince(check.started) >= WriteCheck.watch { writeCheck = nil }
             return
         }
-        writeCheck?.doubt = (doubt, look)
+        let since = Date()
+        writeCheck?.doubt = (doubt, look, since, 0)
+        confirmDoubt(check.id, since: since)
+    }
+
+    /// 过 confirm 秒还是旧内容，才算没写进去。
+    private func confirmDoubt(_ id: UUID, since: Date) {
         DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.confirm) { [weak self] in
-            guard let self, let now = self.writeCheck, now.id == check.id, !now.failed, let still = now.doubt,
-                  still.what == doubt, still.look == look, let proxy = self.proxy else { return }
+            guard let self, let check = self.writeCheck, check.id == id, !check.failed, let doubt = check.doubt,
+                  doubt.since == since, let proxy = self.proxy else { return }
             // 对方没通知但已经变了，或者正在打拼音：不算。
-            guard self.fieldLook(proxy) == look, !self.isComposing else { return self.settleWrite() }
-            self.writeFailed(doubt)
+            guard self.fieldLook(proxy) == doubt.look, !self.isComposing else { return self.settleWrite() }
+            if doubt.notices >= 3, Date().timeIntervalSince(since) < WriteCheck.busy {
+                self.writeCheck?.doubt?.notices = 0
+                return self.confirmDoubt(id, since: since)
+            }
+            self.writeFailed(doubt.what)
         }
     }
 
