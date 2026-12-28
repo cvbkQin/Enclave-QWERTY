@@ -1,6 +1,6 @@
-"""Build the App for a simulator and run HistoryFailureTests against it.
+"""Build the App for a simulator and run the tests in this folder against it.
 
-    python3 -B scripts/history-ui/run.py [iPhone|iPad] [test method ...]
+    python3 -B scripts/history-ui/run.py [iPhone|iPad] [Class/testMethod ...]
 
 Needs a generated Enclave.xcodeproj. Failure pictures and screenshots go to $SHOTS.
 """
@@ -23,7 +23,7 @@ targets:
   HistoryUI:
     type: bundle.ui-testing
     platform: iOS
-    sources: [HistoryFailureTests.swift]
+    sources: [Tests]
     settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: app.historyui.tests, GENERATE_INFOPLIST_FILE: "YES",
                       CODE_SIGN_IDENTITY: "-", SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1,2"}}
 schemes:
@@ -71,7 +71,7 @@ def pictures(shots):
     for test in json.loads((shots / "manifest.json").read_text()):
         for item in test["attachments"]:
             name = re.sub(r"_\d+_[0-9A-F-]{36}.*$", "", item["suggestedHumanReadableName"])
-            if not re.fullmatch(r"(clear|delete|stopped|english|japanese)-[\w-]+", name):
+            if not re.fullmatch(r"(clear|delete|stopped|english|japanese|consent)-[\w-]+", name):
                 continue
             small = shots / f"{name}.jpg"
             sh("sips", "-s", "format", "jpeg", "-s", "formatOptions", "60", "-Z", "1100", shots / item["exportedFileName"], "--out", small)
@@ -105,13 +105,15 @@ def main():
             container = sh("xcrun", "simctl", "get_app_container", udid, bundle, group).strip()
             assert Path(container).is_dir(), container
             (folder / "project.yml").write_text(PROJECT)
-            (folder / "HistoryFailureTests.swift").write_text((HERE / "HistoryFailureTests.swift").read_text())
+            (folder / "Tests").mkdir()
+            for source in HERE.glob("*.swift"):
+                (folder / "Tests" / source.name).write_text(source.read_text())
             sh("xcodegen", "generate", "--quiet", cwd=folder)
             test = xcodebuild(shots / "test.log", "test", "-project", folder / "HistoryUI.xcodeproj", "-scheme", "HistoryUI",
                               "-destination", f"id={udid}", "-derivedDataPath", folder / "tests",
                               "-resultBundlePath", folder / "result.xcresult",
                               "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "300", "-default-test-execution-time-allowance", "300",
-                              *(f"-only-testing:HistoryUI/HistoryFailureTests/{name}" for name in sys.argv[2:]),
+                              *(f"-only-testing:HistoryUI/{name}" for name in sys.argv[2:]),
                               env={**os.environ, "TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_GROUP_DIR": container})
             print("\n".join(l for l in test.stdout.splitlines() if re.search(r"^SCREEN |error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))
             if "Executed" not in test.stdout:

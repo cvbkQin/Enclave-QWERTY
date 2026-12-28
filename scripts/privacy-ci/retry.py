@@ -206,11 +206,17 @@ for partial in [false, true] {
     }
     let rewrite = fresh("rewrite"); tap(rewrite, partial)
     check("explicit rewrite only", [SettingsStore.stored.baseURL])
-    let both = fresh("answer"); SettingsStore.stored.baseURL = "https://new.invalid"
+    // 自动识意两个地址都会用到，逐个确认。指定问答只用问答地址（用户 2026-12-28 定）。
+    let both = fresh("auto"); SettingsStore.stored.baseURL = "https://new.invalid"
     tap(both, partial); both.acceptConsent()
     check("two grants", [], both.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
     both.acceptConsent()
-    check("both approved", [SettingsStore.stored.answerBaseURL])
+    check("both approved", [SettingsStore.stored.baseURL])
+    let direct = fresh("answer"); SettingsStore.stored.baseURL = "https://new.invalid"
+    tap(direct, partial)
+    check("answer ignores new main", [], direct.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+    direct.acceptConsent()
+    check("answer leaves main unapproved", [SettingsStore.stored.answerBaseURL], !ConsentStore.isConsented("new.invalid"))
     for kind in ["rewrite", "onPolish", "auto"] {
         let m = fresh(kind)
         m.settings = SettingsStore.stored
@@ -278,6 +284,48 @@ for partial in [false, true] {
         }
         tap(m, partial)
         check("answer only before dispatch " + change)
+    }
+    // F14：两个接口都同意过，只撤回其中一个。另一个的同意留着，重新确认时不写「原来是」。
+    for revoked in ["old.invalid", "answer.invalid"] {
+        let m = fresh("main")
+        SettingsStore.stored.separateAnswer = true; SettingsStore.stored.answerBaseURL = answerAPI
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        ConsentStore.revoke(revoked)
+        tap(m, partial)
+        let main = revoked == "old.invalid"
+        check("revoke \(revoked) polish", main ? [] : [SettingsStore.stored.baseURL],
+              m.gate == (main ? .consent(endpoint: "old.invalid", previous: nil, purpose: .polish) : nil)
+              && ConsentStore.isConsented(main ? "answer.invalid" : "old.invalid") && !ConsentStore.isConsented(revoked))
+    }
+    for kind in ["answer", "auto"] {
+        let m = fresh(kind)
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid"); ConsentStore.revoke("answer.invalid")
+        tap(m, partial)
+        check("revoke answer " + kind, [], m.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+        m.acceptConsent(); m.acceptConsent()
+        check("revoke answer regranted " + kind, [kind == "answer" ? answerAPI : SettingsStore.stored.baseURL],
+              ConsentStore.isConsented("old.invalid"))
+    }
+    for kind in ["answer", "auto", "rewrite", "onPolish"] {
+        let m = fresh(kind)
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid"); ConsentStore.revoke("old.invalid")
+        tap(m, partial)
+        let asks = kind != "answer"
+        check("revoke polish " + kind, asks ? [] : [answerAPI],
+              m.gate == (asks ? .consent(endpoint: "old.invalid", previous: nil, purpose: .polish) : nil) && !ConsentStore.isConsented("old.invalid"))
+    }
+    let solo = answerOnly("answer")
+    ConsentStore.grant("old.invalid", retaining: "answer.invalid"); ConsentStore.revoke("old.invalid"); tap(solo, partial)
+    check("revoke polish answer only", [answerAPI], solo.gate == nil)
+    for (kind, revoked) in [("auto", "answer.invalid"), ("auto", "old.invalid")] {
+        let m = fresh(kind)
+        m.settings = SettingsStore.stored
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        LLMClient.answerClassification = true
+        LLMClient.onStream = { ConsentStore.revoke(revoked) }
+        tap(m, partial)
+        // 已经判断成问答、要换问答接口了：只看问答地址还同不同意。
+        check("revoke \(revoked) during handoff", [SettingsStore.stored.baseURL] + (revoked == "old.invalid" ? [answerAPI] : []))
     }
     let moved = fresh("answer"); tap(moved, partial)
     SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }
