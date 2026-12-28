@@ -176,6 +176,8 @@ def replay(dest, exe, scenario, route):
     try:
         run("seed")
         assert run("open")[1] == "open false true true 1" and not version.exists(), "an upgrade alone changes nothing"
+        if scenario != "localRevoke":
+            assert (folder / ".history.first").exists(), "opening the App leaves the first mark"
         if scenario == "localRevoke":
             stages, _ = run(scenario)
             assert "C01" in stages and not version.exists(), "local withdrawal must hold the process lock"
