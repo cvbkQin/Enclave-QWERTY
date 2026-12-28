@@ -2818,7 +2818,7 @@ final class KeyboardModel: ObservableObject {
         WriteRecord(use: resultUse, uses: resultUses, stale: resultStale, askUsed: lastAsk?.used ?? false, undo: undoStack, redo: redoStack,
                     span: readSpan, spanTyped: readSpanTyped, session: session?.historyID, version: session?.currentIndex,
                     usedVersions: session?.usedVersions, usedTimes: session?.usedTimes,
-                    used: resultUse != nil || session?.currentUsed == true || session?.currentCopied == true)
+                    used: currentResultUsed)
     }
 
     private func restore(_ record: WriteRecord) {

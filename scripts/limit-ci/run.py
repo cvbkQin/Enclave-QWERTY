@@ -4,7 +4,7 @@ Copies the current replace, insert, undo and redo code out of KeyboardModel.swif
 extension and runs it in a simulator against real text fields: some refuse long text, some are slow, busy, on
 a web page, or not made with UIKit. Synthetic text, fixed answers, no network, no App Group.
 
-    python3 -B scripts/limit-ci/run.py [-r git revision] [words in a scenario name ...]
+    python3 -B scripts/limit-ci/run.py [-r git revision] [-p part/parts] [words in a scenario name ...]
 
 Exit 0: as expected. Exit 1: text was lost, a refused edit was reported as done, or a good one as refused.
 Exit 2: the probe itself did not run, which says nothing about the product.
@@ -95,6 +95,7 @@ def production():
     var lastAsk: LastAsk?
     var resultUse: ResultUse?
     var resultUses: Set<ResultUse> = []
+    var currentResultUsed: Bool { resultUse != nil || session?.currentUsed == true }
     var resultStale = false, unseenResult = false, isComposing = false, isRunning = false
     var canUndo = false, canRedo = false
     var quickSource: String?, quickStatus: QuickStatus?
@@ -372,10 +373,12 @@ def build(folder):
 
 def main():
     global revision
-    words = sys.argv[1:]
+    words, part, parts = sys.argv[1:], 1, 1
     if words[:1] == ["-r"]:
         revision, words = words[1], words[2:]
-    chosen = [n for n, s in enumerate(SCENARIOS) if not words or any(word in s["name"] for word in words)]
+    if words[:1] == ["-p"]:
+        (part, parts), words = map(int, words[1].split("/")), words[2:]
+    chosen = [n for n, s in enumerate(SCENARIOS) if not words or any(word in s["name"] for word in words)][part - 1::parts]
     shots = pathlib.Path(os.environ.get("LIMIT_SHOTS") or tempfile.mkdtemp())
     shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
