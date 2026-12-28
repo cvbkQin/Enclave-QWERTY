@@ -227,7 +227,8 @@ case("the second quick polish is refused, the first can be undone",
      ["quick " + FITS, "wait 0.1", "quick " + OVER, "wait 1.5", seen(FITS, undo=True, said="refused", quick="replaced,celebrated,changed"),
       "undo", "wait 1", dict(text=T, undo=False)], limit=10)
 
-RETURN_KEYS, CAPITALS, KEYBOARDS = [0, 1, 4, 6, 7, 9], [0, 1, 2, 3], [0, 3, 10]
+# Not the web search keyboard (10): it brings its own return key and capitals, so the number would be lost.
+RETURN_KEYS, CAPITALS, KEYBOARDS = [0, 1, 4, 6, 7, 9], [0, 1, 2, 3], [0, 3, 1]
 
 
 def swift():
