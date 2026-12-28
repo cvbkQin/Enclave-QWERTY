@@ -52,8 +52,16 @@ final class KeyboardViewController: UIInputViewController {
         if playing { model.settleWrite() }
     }
 
+    /// Nil while the keyboard goes away or changes to another field, which Swift's own bridging does not survive.
+    /// Read the way KeyboardViewController does.
+    private var hostDocument: UUID? {
+        let name = NSSelectorFromString("documentIdentifier")
+        guard textDocumentProxy.responds(to: name) else { return nil }
+        return (textDocumentProxy.perform(name)?.takeUnretainedValue() as? NSUUID).map { $0 as UUID }
+    }
+
     private func noteDocument() {
-        let now = textDocumentProxy.documentIdentifier
+        let now = hostDocument
         if let document, document != now {
             probe.notice("PROBE \(self.model.number) keyboard another document")
             model.settleWrite()
@@ -70,7 +78,7 @@ final class KeyboardViewController: UIInputViewController {
             probe.notice("PROBE - keyboard unknown scenario return=\(proxy.returnKeyType?.rawValue ?? -1) capitals=\(proxy.autocapitalizationType?.rawValue ?? -1) keyboard=\(proxy.keyboardType?.rawValue ?? -1)")
             return
         }
-        document = proxy.documentIdentifier
+        document = hostDocument
         model.number = number
         note()
         for step in scenarios[number].steps {

@@ -110,7 +110,10 @@ final class Controller: UIViewController, UITextFieldDelegate, UITextViewDelegat
             switch then.what {
             case "send": field.text = ""
             case "switch": other.becomeFirstResponder()
-            case "dismiss": view.endEditing(true)
+            case "dismiss":
+                view.endEditing(true)
+                // The system stops a closed keyboard. Open it again, so that it can say how it went.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.field.becomeFirstResponder() }
             default: break
             }
         }
