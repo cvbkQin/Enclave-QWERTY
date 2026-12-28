@@ -334,7 +334,9 @@ class AcceptanceTest {
         when (mode) {
             "hide" -> hide(service)
             "held", "gap" -> {
-                while (!sessionLanded(text)) check(SystemClock.uptimeMillis() < deadline) { "会话没存下" }
+                // DataStore 先更新内存里的值、再把临时文件换成正式文件：gap 要看真正的文件，不然会杀在换文件之前。
+                val file = java.io.File(context.filesDir, "datastore/enclave.preferences_pb")
+                while (if (mode == "gap") text !in file.readBytes().decodeToString() else !sessionLanded(text)) check(SystemClock.uptimeMillis() < deadline) { "会话没存下" }
                 val landedAt = SystemClock.uptimeMillis()
                 if (mode == "held") {
                     val marked = poll(500) { SystemClock.uptimeMillis().takeIf { markLanded() } }

@@ -41,8 +41,9 @@ install() { adb install -r -g "$1/app.apk" && adb install -r -g "$1/test.apk" ||
 steps() { # 第 2 到 5 步
   # 每次的话都不一样：太像的话会被当成同一轮接着润色，几次并成一条历史。
   local mode text first
-  local a b
-  for a in 新鞋 楼下 钥匙 电影票 机场 猫粮 会议 快递; do
+  local a b heads="新鞋 楼下 钥匙 电影票 机场 猫粮 会议 快递"
+  [ "$version" = old ] && heads="新鞋 楼下 钥匙 电影票"
+  for a in $heads; do
     for b in 有点磨脚 正在打折 忘在公司 明天再说 昨天丢了; do
       phase polishThenKill -e mode gap -e text "$a$b"
       phase checkRecorded -e mode gap -e text "$a$b"
@@ -58,11 +59,19 @@ collect() { # 版本
 }
 
 adb logcat -c
+start old "$OLD"
+steps
+collect old
+
 start new "$NEW"
 steps
 collect new
 timeout 120 adb pull "$SHOTS" "$OUT/shots" >/dev/null
 
-grep -oE '(DISK|RESULT|KILL)\|.*' "$OUT/new.log"
-echo "历史里 0 条：$(grep -c '历史里 0 条' "$OUT/new.log") / $(grep -c 'RESULT|' "$OUT/new.log")"
-exit 0
+for v in old new; do
+  echo "== $v"; grep -oE '(DISK|RESULT|KILL)\|.*' "$OUT/$v.log"
+  echo "$v 没补回：$(grep -c '历史里 0 条' "$OUT/$v.log") / $(grep -c 'RESULT|' "$OUT/$v.log")"
+done
+[ -f "$OUT/broken.txt" ] && { cat "$OUT/broken.txt"; exit 1; }
+# 改前要能重现，改后一次也不丢（页面上看不看得到由截图核对，这里只数历史）。
+[ "$(grep -c 'RESULT|.*历史里 1 条' "$OUT/new.log")" -eq 40 ] && grep -q '历史里 0 条' "$OUT/old.log"
