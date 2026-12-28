@@ -341,11 +341,18 @@ class Log:
 
 def warm(udid, number, log):
     """The first page and the first keyboard on a new simulator can take longer than a scenario may. Run one that does not count."""
-    start, end = log.size(), time.time() + 120
+    start, began = log.size(), time.time()
+    # This launch alone can take minutes. The page and the keyboard get their time after it.
     sh("xcrun", "simctl", "launch", udid, HOST, "-scenario", str(number))
-    while time.time() < end and not re.search(rf"PROBE (?:{number}|-) keyboard done", log.since(start)):
+    launched, done = time.time(), None
+    while time.time() < launched + 120 and not done:
         time.sleep(0.5)
-    print(f"warm-up: {time.time() + 120 - end:.0f}s", flush=True)
+        done = re.search(rf"PROBE (?:{number}|-) keyboard done", log.since(start))
+    # Its keyboard goes on for a while after the App is gone, and would report into the first scenario.
+    sh("xcrun", "simctl", "terminate", udid, HOST)
+    subprocess.run(["pkill", "-f", "LimitKeyboard.appex"])
+    time.sleep(3)
+    print(f"warm-up: launched in {launched - began:.0f}s, {'done' if done else 'NOT done'}", flush=True)
 
 
 def run(udid, number, shots, log):
