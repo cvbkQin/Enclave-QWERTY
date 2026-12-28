@@ -857,9 +857,9 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
-    /// 这一次要不要润色接口：只配了独立问答接口、又明确是问答时不要（F05），别的都要。
+    /// 这一次要不要润色接口和它的同意。问答单独设了接口、又明确是问答时，文字只发到问答地址，不要（F05、F14）；别的都要。
     static func needsMainAPI(_ settings: EnclaveSettings, uses: KeyUse) -> Bool {
-        settings.isConfigured || !settings.usesAnswerEndpoint || uses != .answer
+        !settings.usesAnswerEndpoint || uses != .answer
     }
 
     /// 重试和异步操作回到主线程时，只刷新发送条件，保留失败卡及原来的输入状态。
@@ -935,8 +935,8 @@ final class KeyboardModel: ObservableObject {
             gate = .quotaUsed
             return false
         }
-        guard settings.isConfigured, let endpoint = ConsentStore.endpoint(of: settings.baseURL),
-              !ConsentStore.isConsented(endpoint) else { return true }
+        guard settings.isConfigured, Self.needsMainAPI(settings, uses: keys),
+              let endpoint = ConsentStore.endpoint(of: settings.baseURL), !ConsentStore.isConsented(endpoint) else { return true }
         let answer = settings.usesAnswerEndpoint ? ConsentStore.endpoint(of: settings.forAnswers.baseURL) : nil
         gate = .consent(endpoint: endpoint, previous: ConsentStore.replaced(besides: answer), purpose: purpose)
         consentRunToken = runToken
