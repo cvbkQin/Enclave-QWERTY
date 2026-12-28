@@ -227,7 +227,8 @@ case("the second quick polish is refused, the first can be undone",
      ["quick " + FITS, "wait 0.1", "quick " + OVER, "wait 1.5", seen(FITS, undo=True, said="refused", quick="replaced,celebrated,changed"),
       "undo", "wait 1", dict(text=T, undo=False)], limit=10)
 
-RETURN_KEYS, CAPITALS, KEYBOARDS = [0, 1, 4, 6, 7, 9], [0, 1, 2, 3], [0, 3, 10]
+# Not the web search keyboard (10): it brings its own return key and capitals, so the number would be lost.
+RETURN_KEYS, CAPITALS, KEYBOARDS = [0, 1, 4, 6, 7, 9], [0, 1, 2, 3], [0, 3, 1]
 
 
 def swift():
@@ -317,22 +318,38 @@ def enable_keyboard(udid, keyboard=KEYBOARD):
     boot(udid)
 
 
-def run(udid, number, shots):
+class Log:
+    """What the App and the keyboard report, as it happens. Asking the system for its log afterwards takes many seconds each time."""
+
+    def __init__(self, udid, file):
+        self.file = file
+        self.stream = subprocess.Popen(["xcrun", "simctl", "spawn", udid, "log", "stream", "--style", "compact", "--level", "default",
+                                        "--predicate", 'subsystem == "app.limitprobe"'], stdout=file.open("w"), stderr=subprocess.STDOUT)
+        time.sleep(3)
+
+    def size(self):
+        return self.file.stat().st_size
+
+    def since(self, start):
+        return self.file.read_bytes()[start:].decode(errors="ignore")
+
+
+def run(udid, number, shots, log):
     waits = sum(float(step.split()[1]) for step in SCENARIOS[number]["steps"] if step.startswith("wait"))
     lines = []
     for attempt in range(2):
-        started = time.strftime("%Y-%m-%d %H:%M:%S")
+        start = log.size()
         sh("xcrun", "simctl", "launch", "--terminate-running-process", udid, HOST, "-scenario", str(number))
-        time.sleep(waits + 2)
-        for _ in range(8):
-            output = sh("xcrun", "simctl", "spawn", udid, "log", "show", "--start", started, "--style", "compact",
-                        "--predicate", 'subsystem == "app.limitprobe"')
-            lines = re.findall(rf"PROBE (?:{number}|-) (.+)", output)
+        end = time.time() + waits + 15
+        while time.time() < end:
+            time.sleep(0.5)
+            lines = re.findall(rf"PROBE (?:{number}|-) (.+)", log.since(start))
             if "keyboard done" in lines:
                 return lines
-            time.sleep(1.5)
         sh("xcrun", "simctl", "io", udid, "screenshot", str(shots / f"{number}-{attempt}.png"))
-    return lines
+        # Start the next one with a new keyboard process, whatever this one is waiting for.
+        subprocess.run(["pkill", "-f", "LimitKeyboard.appex"])
+    return re.findall(r"PROBE (.+)", log.since(start))
 
 
 def judge(scenario, lines):
@@ -385,15 +402,16 @@ def main():
         app = build(pathlib.Path(folder))
         if not app:
             return 2
-        udid = simulator()
+        udid, log = simulator(), None
         try:
             boot(udid)
             sh("xcrun", "simctl", "install", udid, str(app))
             enable_keyboard(udid)
+            log = Log(udid, shots / "probe.log")
             missing, failed = 0, 0
             for number in chosen:
                 scenario = SCENARIOS[number]
-                lines = run(udid, number, shots)
+                lines = run(udid, number, shots, log)
                 ran, problems = judge(scenario, lines)
                 missing += not ran
                 failed += bool(ran and problems)
@@ -411,6 +429,8 @@ def main():
                     print("stopped after 3 that did not run")
                     break
         finally:
+            if log:
+                log.stream.terminate()
             subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
             subprocess.run(["xcrun", "simctl", "delete", udid], capture_output=True)
     print(f"{revision or 'working tree'}: {len(chosen)} scenarios, {failed} wrong, {missing} did not run")
