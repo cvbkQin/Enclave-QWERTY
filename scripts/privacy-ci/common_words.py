@@ -156,7 +156,7 @@ struct Regression {
         MemoryPath.writes.removeAll()
         QueuedEngine.shared = QueuedEngine()
         SharedStorage.defaults.values = [:]
-        for name in [".history.version", ".lexicon.version"] {
+        for name in [".history.version", ".lexicon.version", ".history.first", ".lexicon.first"] {
             try? FileManager.default.removeItem(at: SharedStorage.containerURL(forSecurityApplicationGroupIdentifier: "fixture")!
                 .appendingPathComponent(name))
         }
@@ -345,6 +345,29 @@ struct Regression {
         expect(SharedPrivacyLock.lexicon.recover { CommonWordStore.disableSourcesLocked() }, "sync false/recover")
         verify("sync false/recovered", [])
         expect(!SharedPrivacyLock.lexicon.recover { fatalError("already recovered") }, "sync false/recover once")
+        firstSwitchChecks()
+    }
+
+    // The first switch ever, and its version cannot be written: a file cannot replace a folder.
+    @MainActor
+    static func firstSwitchChecks() {
+        let app = prepare(both)
+        let keyboard = KeyboardModel()
+        keyboard.refreshCommonWords()
+        keyboard.finish()
+        let folder = SharedStorage.containerURL(forSecurityApplicationGroupIdentifier: "fixture")!
+        let version = folder.appendingPathComponent(".lexicon.version")
+        // As on a phone whose sources were on before versions existed.
+        try? FileManager.default.removeItem(at: version)
+        SharedStorage.defaults.values["commonWords.stateVersion"] = nil
+        verify("first switch/upgraded", both)
+        expect(!SharedPrivacyLock.lexicon.recover { fatalError("nothing to repair") }, "first switch/open")
+        verify("first switch/opened", both)
+        try! FileManager.default.createDirectory(at: version, withIntermediateDirectories: false)
+        let before = SharedStorage.defaults.values
+        app.usesContacts = false
+        SharedStorage.defaults.values = before
+        expect(CommonWordStore.lexiconSources.isEmpty && CommonWordStore.lexicon.isEmpty, "first switch/unseen")
     }
 
     @MainActor

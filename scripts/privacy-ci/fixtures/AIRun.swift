@@ -261,7 +261,9 @@ enum Role {
         if unseen { SharedStorage.defaults.values = before }
     }
     static func forget() {
-        try? FileManager.default.removeItem(at: SharedStorage.folder.appendingPathComponent(".history.version"))
+        for name in [".history.version", ".history.first"] {
+            try? FileManager.default.removeItem(at: SharedStorage.folder.appendingPathComponent(name))
+        }
     }
 }
 
@@ -593,6 +595,98 @@ for (point, change) in [("access", "withdrawn"), ("access", "regranted"), ("addr
           m, "enter", "during-handoff-\(point)-\(change)")
 }
 print("Changes during the last check \(checks - beforeRaces - failures + otherFailures)/\(checks - beforeRaces)")
+// The very first change on this phone, and its version cannot be written. The keyboard still reads the old values.
+let files = FileManager.default
+let firstFile = SharedStorage.folder.appendingPathComponent(".history.first")
+/// Files cannot be written over a folder. The production code can still remove it, as on a full disk.
+func failing(_ file: URL, _ body: () -> Void) {
+    try? files.removeItem(at: file)
+    try! files.createDirectory(at: file, withIntermediateDirectories: false)
+    body()
+    try? files.removeItem(at: file)
+}
+/// Opening the App. Nothing was interrupted, so nothing may be reset.
+func openApp(unseen: Bool = false) {
+    Role.app(unseen: unseen) {
+        precondition(!SharedPrivacyLock.history.recover { fatalError("nothing to repair") })
+    }
+}
+let beforeFirst = checks, raceFailures = failures
+for route in routes + ["wait"] {
+    for event in ["revoked", "regranted", "address", "cleared", "no-lock", "no-lock-published", "no-lock-unwritten"] {
+        publishes = event == "no-lock-published"
+        defer { publishes = false }
+        let m = fresh(route)
+        openApp()
+        let change = {
+            Role.app(unseen: true) {
+                switch event {
+                case "regranted": PrivacyConsent.revoke(); PrivacyConsent.agree()
+                case "address": ConsentStore.revoke("a.invalid")
+                case "cleared": SharedPrivacyLock.history.enforce { SessionStore.revokeLocked() }
+                default: PrivacyConsent.revoke()
+                }
+            }
+        }
+        switch event {
+        case "no-lock", "no-lock-published": failing(lockFile, change)
+        case "no-lock-unwritten": failing(lockFile) { failing(versionFile, change) }
+        default: failing(versionFile, change)
+        }
+        await m.dispatch(route)
+        m.dismissGate()
+        check(!m.isRunning && m.session == nil && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
+              && AIAccess.uses == 0 && AIHistory.records == 0, m, route, "first-change-" + event)
+        // Opening the App, and agreeing again if it asks, brings every entry back.
+        Role.app {
+            _ = SharedPrivacyLock.history.recover { PrivacyConsent.resetLocked() }
+            PrivacyConsent.agree()
+            ConsentStore.grant("a.invalid")
+        }
+        await m.dispatch(route)
+        check(m.lastRunAccepted && m.session?.current == "合成结果", m, route, "first-change-" + event + "-new-tap")
+    }
+    // Nobody changed anything. Whatever happens to the first mark, all entries keep working.
+    for event in ["marked", "marked-twice", "unseen", "unseen-later", "unwritten", "unreadable", "sync", "agreed-again", "seen-change"] {
+        let m = fresh(route)
+        switch event {
+        case "marked-twice": openApp(); openApp()
+        case "unseen": openApp(unseen: true)
+        // The file is there, the preference comes back only at the next opening.
+        case "unseen-later": openApp(unseen: true); openApp()
+        case "unwritten":
+            if !files.fileExists(atPath: lockFile.path) { try! Data().write(to: lockFile) }
+            try! files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: SharedStorage.folder.path)
+            openApp()
+            try! files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: SharedStorage.folder.path)
+            precondition(!files.fileExists(atPath: firstFile.path))
+        case "unreadable":
+            openApp()
+            try? files.setAttributes([.posixPermissions: 0], ofItemAtPath: firstFile.path)
+        case "sync": SharedStorage.defaults.syncOK = false; openApp()
+        case "agreed-again": openApp(); Role.app { PrivacyConsent.agree() }
+        case "seen-change": openApp(); Role.app { SharedPrivacyLock.history.change {} }; openApp()
+        default: openApp()
+        }
+        await m.dispatch(route)
+        check(m.lastRunAccepted && m.session?.current == "合成结果" && m.gate == nil && LLMClient.calls == ["https://a.invalid/v1"],
+              m, route, "never-changed-" + event)
+    }
+    // A new version of the policy: stop until the person agrees to it, then go on at once.
+    for event in ["not-opened", "opened", "unseen"] {
+        let m = fresh(route)
+        SharedStorage.defaults.values["privacy.agreedVersion"] = PrivacyConsent.currentVersion - 1
+        if event != "not-opened" { openApp(unseen: event == "unseen") }
+        await m.dispatch(route)
+        let stopped = m.gate != nil || m.errorMessage != nil || m.notice != nil
+        m.dismissGate()
+        check(stopped && LLMClient.calls.isEmpty && BuiltinAPI.debits == 0 && m.session == nil, m, route, "new-policy-" + event)
+        Role.app { PrivacyConsent.agree() }
+        await m.dispatch(route)
+        check(m.lastRunAccepted && m.session?.current == "合成结果", m, route, "new-policy-agreed-" + event)
+    }
+}
+print("First mark \(checks - beforeFirst - failures + raceFailures)/\(checks - beforeFirst)")
 let deniedWait = fresh("wait")
 deniedWait.tap("wait")
 await withCheckedContinuation { c in DispatchQueue.main.async { c.resume() } }

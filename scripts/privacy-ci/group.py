@@ -40,10 +40,10 @@ def source():
     swap("    return store.synchronize()\n}",
          '    let done = store.synchronize()\n    return scenario == "normal" ? done : false\n}')
     # Stop the App between publishing the new version and the actual change.
-    swap("            body()\n            if intact {", """\
-            if action == "interrupted" { return true }
-            body()
-            if intact {""")
+    swap("        body()\n        if intact {", """\
+        if action == "interrupted" { return }
+        body()
+        if intact {""")
     # Keep an isolated suite even while testing the no-container path.
     swap("static let isShared: Bool = {",
          'static let isShared: Bool = {\n        if CommandLine.arguments[3] == "localRevoke" { return false }')
@@ -176,6 +176,8 @@ def replay(dest, exe, scenario, route):
     try:
         run("seed")
         assert run("open")[1] == "open false true true 1" and not version.exists(), "an upgrade alone changes nothing"
+        if scenario != "localRevoke":
+            assert (folder / ".history.first").exists(), "opening the App leaves the first mark"
         if scenario == "localRevoke":
             stages, _ = run(scenario)
             assert "C01" in stages and not version.exists(), "local withdrawal must hold the process lock"
