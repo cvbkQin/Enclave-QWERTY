@@ -272,7 +272,7 @@ struct ResultKey: View {
         action == .replace ? .replaced : .inserted
     }
 
-    private func used(_ action: ResultKeyAction) -> Bool { model.resultUses.contains(use(action)) }
+    private func used(_ action: ResultKeyAction) -> Bool { model.shownUses.contains(use(action)) }
 
     /// 用过的：字的右下角一个小绿圈勾；滑动中（手指按着、露出两个功能时）图标也换成同样大小的勾。
     private func face(_ action: ResultKeyAction, color: Color, large: Bool? = nil, swiping: Bool? = nil) -> some View {
@@ -355,7 +355,7 @@ struct ResultKey: View {
                 ? L("\(p)，按住上滑\(o)", "\(p). Hold and slide up to \(o.lowercased())", "\(p)。長押しで上にスライドすると\(o)")
                 : L("\(p)，按住下滑\(o)", "\(p). Hold and slide down to \(o.lowercased())", "\(p)。長押しで下にスライドすると\(o)")
         }
-        return model.resultUses.isEmpty ? label : label + L("（已用过）", " (used)", "（使用済み）")
+        return model.shownUses.isEmpty ? label : label + L("（已用过）", " (used)", "（使用済み）")
     }
 }
 

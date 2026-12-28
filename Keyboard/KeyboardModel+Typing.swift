@@ -587,6 +587,7 @@ extension KeyboardModel {
     }
 
     func keyPressed(_ key: KeySpec, feedback: Bool = true) {
+        settleWrite()
         // 开始打字就把提示卡收起来。
         if gate != nil { dismissGate() }
         // 开始打字，小手指引导就结束。
@@ -671,7 +672,10 @@ extension KeyboardModel {
     func setTrackpad(_ active: Bool) {
         if !active { flushCursorMove() }
         trackpadActive = active
-        if active { keyFeedback(for: .space) }
+        if active {
+            settleWrite()
+            keyFeedback(for: .space)
+        }
         // 拖的时候对方输入框的通知都跳过了（见 KeyboardViewController），松手补一次。
         if !active {
             recordHostCaret()
@@ -1463,6 +1467,8 @@ extension KeyboardModel {
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。
     func noteHostDocument(_ id: UUID?) {
+        // 换了输入框：刚才那次写入不再核对。
+        if let live = hostDocumentLive, live != id { settleWrite() }
         // 键盘开着时从帮回那个框换到不给编号的框（搜索框之类）、又回来：在那边打的字不算这个框的，
         // 离开前在这个框里打了还没比到的留着（0.99 复审 #283 AB2、#284 AC3）。
         // 帮回那个框不给编号的，反过来：换到给编号的框、又回来（#287 AE2）。
@@ -1613,8 +1619,15 @@ extension KeyboardModel {
             case "key:pop": debugResultKey(swipe: .pop)
             case "key:rolled", "key:popped": debugResultKeyPose = String(option.dropFirst(4))
             // 截图用：替换后「只替换了读到的一段」、去 App 设置的提示，停住不消失。
-            case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNotes(partial: true)
-            case "openAppFailed": debugShowNotes(partial: false)
+            case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNote(.partial)
+            case "openAppFailed": debugShowAppHint()
+            // 截图用：替换、插入、撤销、重做没写进去的提示，停住不消失（放在 lang: 之后）。
+            case "note:refused": debugShowNote(.refused)
+            case "note:notInserted": debugShowNote(.notInserted)
+            case "note:lost": debugShowNote(.lost)
+            case "toast:undoRefused", "toast:redoRefused", "toast:fieldChanged":
+                let toast = option == "toast:undoRefused" ? Self.undoRefused : option == "toast:redoRefused" ? Self.redoRefused : Self.fieldChanged
+                showKeysToast(toast.text, detail: toast.detail, duration: 600)
             // 截图用：读剪贴板被拒的提示条停住不消失，看在窄键盘上会不会被截断（PR #153）。最长的是 iPhone 中文、App 英文
             // （App 名是「飞地输入法」，配英文路径），配 lang:en；iPhone 是英文时 App 名是较短的 Enclave。
             // 放在 lang:ja 之类后面，先换界面语言再出提示。

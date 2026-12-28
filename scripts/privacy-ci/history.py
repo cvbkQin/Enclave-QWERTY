@@ -212,6 +212,7 @@ final class Keyboard {
     var cardDraft = "synthetic edit"
     func coachTapped(_ step: Coach) {}
     func finishComposition() {}
+    func settleWrite() {}
     func markAskUsed() {}
 """
 

@@ -99,6 +99,7 @@ final class Model {
     enum Status { case running, failed }
     var quickStatus: Status?
     func endQuickMode(_ status: Status) {}
+    func settleWrite() {}
     func endCelebration() {}
     func cancelHelpWait() {}
     func clearFailure() { partialResult = nil }
