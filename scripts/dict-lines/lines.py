@@ -15,6 +15,9 @@ import threading
 from urllib.parse import parse_qsl, urlsplit
 
 DEFAULT = {"catalog": "ok", "file": "ok", "version": "2026-10-31", "updated": "2026-10-31T10:00:00+08:00"}
+# The sentence model never arrives: only where it is asked for matters.
+GRAMMAR = {"version": "2026-11-18", "size": 1000000, "sha256": "0" * 64,
+           "urls": {"cn": "http://localhost:8765/gram", "global": "http://localhost:8766/gram"}}
 state, log = {}, []
 lock = threading.Lock()
 
@@ -27,7 +30,7 @@ def dictionary(version):
 def catalog(line):
     version, data = state[line]["version"], dictionary(state[line]["version"])
     sha = hashlib.sha256(data).hexdigest()
-    return json.dumps({"schema": 2, "updated": state[line]["updated"], "builtinUpdates": [], "dicts": [{
+    return json.dumps({"schema": 2, "grammar": GRAMMAR, "updated": state[line]["updated"], "builtinUpdates": [], "dicts": [{
         "id": "alpha", "name": {"zh": "测试词库"}, "license": "own", "entries": 16, "size": len(data), "version": version,
         "sha256": sha, "url": f"ext_alpha.dict.yaml?v={sha[:8]}", "group": "common"}]}).encode()
 
@@ -58,6 +61,10 @@ class Quiet(BaseHTTPRequestHandler):
 def line_handler(line):
     class Line(Quiet):
         def do_GET(self):
+            if self.path == "/gram":
+                with lock:
+                    log.append(f"{line} model")
+                return self.hang()
             kind = "catalog" if "catalog.json" in self.path else "file"
             with lock:
                 log.append(f"{line} {kind}")

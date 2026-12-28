@@ -61,10 +61,10 @@ final class DictLinesTests: XCTestCase {
 
     // MARK: the App
 
-    private func open(_ page: String, mainland: Bool, privacy: String = "agree") {
+    private func open(_ page: String, mainland: Bool, privacy: String = "agree", _ more: [String] = []) {
         app.launchArguments = ["-privacy", privacy, "-setupGuide", "seen", "-tour", "seen", "-appPage", page,
                                "-storefront", mainland ? "CHN" : "USA", "-AppleLanguages", "(zh-Hans)",
-                               "-extDictBase", "http://localhost:8765/", "-extDictGitHubBase", "http://localhost:8766/"]
+                               "-extDictBase", "http://localhost:8765/", "-extDictGitHubBase", "http://localhost:8766/"] + more
         app.launch()
     }
 
@@ -114,6 +114,45 @@ final class DictLinesTests: XCTestCase {
         open("ext-hot", mainland: false, privacy: "basic")
         Thread.sleep(forTimeInterval: 12)
         XCTAssertEqual(requests, [])
+    }
+
+    private func turnAutoUpdateOff() {
+        let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "自动更新词库")).firstMatch
+        for _ in 0..<6 where !toggle.exists || !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        waitUntil(5, "auto update off") { toggle.value as? String == "0" }
+    }
+
+    /// The list on the phone is from our server, as after an upgrade, and nothing has refreshed it since.
+    func testUpgradeAbroadAsksGitHubFirst() {
+        open("ext-hot", mainland: true)
+        waitUntil(30, "the list") { requests.contains("cn catalog") }
+        turnAutoUpdateOff()
+        open("ext:alpha", mainland: false)
+        tapDownload()
+        waitUntil(20, "installed") { installed == "2026-10-31" }
+        XCTAssertEqual(requests, ["github catalog", "github file"])
+    }
+
+    /// The sentence model from the mainland source reads our server's list, and dictionaries stay with GitHub.
+    func testSentenceModelLeavesDictionariesAlone() {
+        open("ext-hot", mainland: false)
+        waitUntil(30, "the list") { requests.contains("github catalog") }
+        turnAutoUpdateOff()
+        set("cn", newer)
+        open("pinyin", mainland: false, ["-grammar.line", "cn"])
+        let start = app.buttons["下载"].firstMatch
+        for _ in 0..<8 where !start.exists || !start.isHittable { app.swipeUp() }
+        waitUntil(180, "the model can be downloaded") { start.isEnabled }
+        control("clear")
+        start.tap()
+        waitUntil(20, "the model") { requests.contains("cn model") }
+        XCTAssertEqual(requests, ["cn catalog", "cn model"])
+        open("ext:alpha", mainland: false, ["-grammar.line", "cn"])
+        tapDownload()
+        waitUntil(20, "installed") { installed != "none" }
+        XCTAssertEqual(installed, "2026-10-31")
+        XCTAssertEqual(requests.filter { $0.hasPrefix("github") || $0.hasSuffix("file") }, ["github file"])
     }
 
     // MARK: switching
