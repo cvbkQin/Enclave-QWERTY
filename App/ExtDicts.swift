@@ -335,12 +335,12 @@ struct ExtDictCatalog: Codable, Equatable {
 
     /// 手上这份清单是从哪条线路拿的，词库从同一条下。以前的版本只有飞地服务器，没记过就是它。
     static var line: DictLine {
-        UserDefaults.standard.string(forKey: lineKey).flatMap(DictLine.init) ?? .cn
+        DictLine.source(recorded: UserDefaults.standard.string(forKey: lineKey))
     }
 
     /// 拉清单先试哪条、再试哪条：上次成功的在前，没有就按 App Store 地区。
     static func lineOrder(byUser: Bool) -> [DictLine] {
-        DictLine.order(remembered: UserDefaults.standard.string(forKey: rememberedKey).flatMap(DictLine.init),
+        DictLine.order(remembered: UserDefaults.standard.string(forKey: rememberedKey).flatMap(DictLine.init(rawValue:)),
                        mainland: Storefront.isMainlandChina, byUser: byUser)
     }
 
@@ -386,33 +386,53 @@ struct ExtDictCatalog: Codable, Equatable {
 
     /// 从一条线路拉清单。手上这份就是从它拿的话带上次的 ETag（If-None-Match），没变时服务器只回 304，用缓存的那份。拉不到返回 nil。
     /// 另一条线路的清单比手上的旧时不存（DictUpdatePolicy.acceptsCatalog）。
-    /// 请求里只有地址和 URLSession 默认的头，不带设备、用户编号（05 合规条件 4）。
     static func load(_ line: DictLine, timeout: TimeInterval) async -> ExtDictCatalog? {
-        var request = URLRequest(url: baseURL(line).appendingPathComponent("catalog.json"))
-        request.timeoutInterval = timeout
-        request.cachePolicy = .reloadIgnoringLocalCacheData
         let defaults = UserDefaults.standard
         let hasCache = defaults.data(forKey: cacheKey) != nil
-        if hasCache, line == Self.line, let etag = defaults.string(forKey: etagKey) {
-            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
-        }
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              let http = response as? HTTPURLResponse else { return nil }
+        let etag = hasCache && line == Self.line ? defaults.string(forKey: etagKey) : nil
+        guard let (data, http) = await request(line, timeout: timeout, etag: etag) else { return nil }
         if http.statusCode == 304 { return cached }
-        guard http.statusCode == 200, var catalog = try? JSONDecoder().decode(ExtDictCatalog.self, from: data) else { return nil }
+        guard http.statusCode == 200, let catalog = try? JSONDecoder().decode(ExtDictCatalog.self, from: data) else { return nil }
         if hasCache, !DictUpdatePolicy.acceptsCatalog(sameLine: line == Self.line, updated: catalog.updated, current: cached.updated) {
             return catalog
         }
         // 少了整句模型那一段的清单：留着手上的，整句模型的地址、校验值不丢。
-        if catalog.grammar == nil, hasCache, let grammar = cached.grammar {
-            catalog.grammar = grammar
-            defaults.set((try? JSONEncoder().encode(catalog)) ?? data, forKey: cacheKey)
-        } else {
-            defaults.set(data, forKey: cacheKey)
-        }
+        let kept = catalog.grammar == nil ? defaults.data(forKey: cacheKey).flatMap { takingGrammar(from: $0, into: data) } : nil
+        defaults.set(kept ?? data, forKey: cacheKey)
         defaults.set(http.value(forHTTPHeaderField: "ETag"), forKey: etagKey)
         defaults.set(line.rawValue, forKey: lineKey)
         return catalog
+    }
+
+    /// 下载「中国大陆」线路的整句模型之前，从飞地服务器拿它的地址、校验值。热门词库也在用飞地服务器时就是平常那样拉一次清单；
+    /// 在用 GitHub 时只取整句模型那一段，词库的清单和线路都不动。拉不到返回 false。
+    static func loadGrammar() async -> Bool {
+        if DictLine.grammarListServesDicts(source: line, order: lineOrder(byUser: true)) { return await load(.cn, timeout: 10) != nil }
+        guard let (data, http) = await request(.cn, timeout: 10, etag: nil), http.statusCode == 200 else { return false }
+        // 还没拉过词库清单的，放进 App 自带的那份。
+        guard let current = UserDefaults.standard.data(forKey: cacheKey) ?? (try? JSONEncoder().encode(fallback)),
+              let merged = takingGrammar(from: data, into: current) else { return false }
+        UserDefaults.standard.set(merged, forKey: cacheKey)
+        return true
+    }
+
+    /// 把 source 里整句模型那一段放进 target，别的一字不改（重新编码会丢掉这版 App 不认识的条目）。source 里没有时返回 nil。
+    private static func takingGrammar(from source: Data, into target: Data) -> Data? {
+        guard let grammar = (try? JSONSerialization.jsonObject(with: source) as? [String: Any])?["grammar"],
+              var object = try? JSONSerialization.jsonObject(with: target) as? [String: Any] else { return nil }
+        object["grammar"] = grammar
+        return try? JSONSerialization.data(withJSONObject: object)
+    }
+
+    /// 请求里只有地址和 URLSession 默认的头，不带设备、用户编号（05 合规条件 4）。
+    private static func request(_ line: DictLine, timeout: TimeInterval, etag: String?) async -> (Data, HTTPURLResponse)? {
+        var request = URLRequest(url: baseURL(line).appendingPathComponent("catalog.json"))
+        request.timeoutInterval = timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return nil }
+        return (data, http)
     }
 
     /// 相对地址按清单所在目录解析。
@@ -787,14 +807,15 @@ final class ExtDictStore: NSObject, ObservableObject {
     /// 关着时不连服务器，用上次拉到的清单；点「检查更新」、下载时照旧连。
     func refreshCatalogOnOpen() async {
         guard DictUpdatePolicy.fetchesCatalogOnOpen(agreed: PrivacyConsent.isAgreed, autoUpdate: DictAutoUpdate.shared.enabled) else { return }
-        await refreshCatalog(from: ExtDictCatalog.lineOrder(byUser: false))
+        guard let fetched = await ExtDictCatalog.fetch(from: ExtDictCatalog.lineOrder(byUser: false)) else { return }
+        ExtDictCatalog.remember(fetched.line)
+        reloadCatalog()
     }
 
-    /// 拉一次清单。拉到了返回 true（304 也算）。不写线路时只连飞地服务器：整句模型的「中国大陆」线路下载前用，不跟着词库换线路。
+    /// 下载「中国大陆」线路的整句模型之前调：只连飞地服务器，不影响热门词库用哪条线路。拿到了返回 true。
     @discardableResult
-    func refreshCatalog(from lines: [DictLine] = [.cn]) async -> Bool {
-        guard let fetched = await ExtDictCatalog.fetch(from: lines) else { return false }
-        if lines.count > 1 { ExtDictCatalog.remember(fetched.line) }
+    func refreshCatalog() async -> Bool {
+        guard PrivacyConsent.isAgreed, await ExtDictCatalog.loadGrammar() else { return false }
         reloadCatalog()
         return true
     }
@@ -861,15 +882,22 @@ final class ExtDictStore: NSObject, ObservableObject {
 
     func download(_ item: ExtDictCatalog.Item) {
         // 没同意隐私政策不连服务器（bug #56）。页面上的按钮先弹「先同意」，这里兜底。
-        let line = ExtDictCatalog.line
-        guard PrivacyConsent.isAgreed, active[item.id] == nil, let url = ExtDictCatalog.resolve(item.url, line: line) else { return }
+        guard PrivacyConsent.isAgreed, active[item.id] == nil, let url = ExtDictCatalog.downloadURL(item) else { return }
         guard ExtDict.folder != nil else {
             downloadError = ImportError.noAppGroup.errorDescription
             return
         }
         downloadError = nil
-        active[item.id] = Download(item: item, line: line, others: ExtDictCatalog.lineOrder(byUser: true).filter { $0 != line })
-        startTask(item.id, url: url)
+        let lines = ExtDictCatalog.lineOrder(byUser: true)
+        downloads[item.id] = (0, item.size)
+        if let first = lines.first, DictLine.canUseList(from: ExtDictCatalog.line, order: lines) {
+            active[item.id] = Download(item: item, line: first, others: Array(lines.dropFirst()))
+            startTask(item.id, url: url)
+        } else {
+            // 手上的清单不是从该用的那条线路拿的（比如从只有飞地服务器的旧版升级上来）：先拉那边的清单，再从那边下。
+            active[item.id] = Download(item: item, line: ExtDictCatalog.line, others: lines)
+            nextLine(item.id)
+        }
     }
 
     private func startTask(_ id: String, url: URL) {
@@ -884,15 +912,19 @@ final class ExtDictStore: NSObject, ObservableObject {
         task.resume()
     }
 
-    /// 这条线路没下成：换另一边接着下，先拉那边的清单，词库从同一边下。两边都试过了才报错，报第一次的错。
+    /// 这条线路没下成：换另一边接着下。两边都试过了才报错，报第一次的错。
     private func switchLine(_ id: String, error message: String) {
+        if active[id]?.error == nil { active[id]?.error = message }
+        nextLine(id)
+    }
+
+    /// 从还没试过的下一条线路下：先拉那边的清单，词库从同一边下。没有可试的了就报错。
+    private func nextLine(_ id: String) {
         guard let current = active[id] else { return }
-        let message = current.error ?? message
         guard PrivacyConsent.isAgreed, let next = current.others.first else {
-            fail(id, message)
+            fail(id, current.error ?? L("没连上服务器", "Couldn't reach the server", "サーバーに接続できません"))
             return
         }
-        active[id]?.error = message
         active[id]?.others.removeFirst()
         active[id]?.task = nil
         active[id]?.switching = Task { [weak self] in
@@ -908,7 +940,7 @@ final class ExtDictStore: NSObject, ObservableObject {
             guard let item = fetched?.dicts.first(where: { $0.id == id }),
                   DictUpdatePolicy.canReplace(version: item.version, wanted: current.item.version),
                   let url = ExtDictCatalog.resolve(item.url, line: next) else {
-                self.switchLine(id, error: message)
+                self.nextLine(id)
                 return
             }
             self.active[id]?.switching = nil

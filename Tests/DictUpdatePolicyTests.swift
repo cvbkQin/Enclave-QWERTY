@@ -110,6 +110,26 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertEqual(DictLine.remembering(.cn, mainland: false), .cn)
     }
 
+    /// 从只有飞地服务器的旧版升级：没记过清单从哪来，海外用户点下载先拉 GitHub 的清单，大陆用户和以前一样直接下。
+    func testUpgradeFromSingleLineVersion() {
+        let source = DictLine.source(recorded: nil)
+        XCTAssertEqual(source, .cn)
+        XCTAssertFalse(DictLine.canUseList(from: source, order: DictLine.order(remembered: nil, mainland: false, byUser: true)))
+        XCTAssertTrue(DictLine.canUseList(from: source, order: DictLine.order(remembered: nil, mainland: true, byUser: true)))
+        // 拉过 GitHub 的清单以后就能直接下。
+        XCTAssertTrue(DictLine.canUseList(from: DictLine.source(recorded: "github"), order: DictLine.order(remembered: nil, mainland: false, byUser: true)))
+    }
+
+    /// 选「中国大陆」线路下整句模型：词库在用 GitHub 的，清单和线路都不动；本来就用飞地服务器的和以前一样。
+    func testGrammarDownloadKeepsTheDictionaryLine() {
+        let abroad = DictLine.order(remembered: nil, mainland: false, byUser: true)
+        let mainland = DictLine.order(remembered: nil, mainland: true, byUser: true)
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .github, order: abroad))
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .cn, order: abroad))
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .github, order: mainland))
+        XCTAssertTrue(DictLine.grammarListServesDicts(source: .cn, order: mainland))
+    }
+
     /// 跑一遍换线路，返回连过哪几条、最后成功的是哪条。
     @MainActor
     private func tryLines(_ lines: [DictLine], mayGoOn: () -> Bool = { true },

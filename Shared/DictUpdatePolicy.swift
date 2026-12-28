@@ -123,6 +123,17 @@ enum DictLine: String, CaseIterable {
         success == defaultLine(mainland: mainland) ? nil : success
     }
 
+    /// 手上的清单是从哪条线路拿的。没记过的是只有飞地服务器的旧版留下的，或者还没拉过。
+    static func source(recorded: String?) -> DictLine { recorded.flatMap(DictLine.init(rawValue:)) ?? .cn }
+
+    /// 点「下载」能不能直接照手上的清单下：是从该先用的那条线路拿的才行，不然先拉那边的清单。
+    static func canUseList(from source: DictLine, order: [DictLine]) -> Bool { source == order.first }
+
+    /// 下整句模型前从飞地服务器拉的清单能不能顺便当词库的清单：词库本来就在用飞地服务器才行，不然只取整句模型那一段。
+    static func grammarListServesDicts(source: DictLine, order: [DictLine]) -> Bool {
+        source == .cn && order.first == .cn
+    }
+
     /// 试一条线路的结果。
     enum Attempt<Value> {
         case success(Value)
