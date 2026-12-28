@@ -109,7 +109,7 @@ case "seed":
     // The same legacy payload (in particular, no keyPopup) is read by all versions.
     let settings = #"{"baseURL":"https://a.invalid/v1","model":"fixture","webSearchMode":"off"}"#
     defaults.set(Data(settings.utf8), forKey: "settings.v1")
-    defaults.set(["v7", "upgrade", "failedUpgrade"].contains(scenario) ? 7 : 8, forKey: "privacy.agreedVersion")
+    defaults.set(["v7", "upgrade", "failedUpgrade"].contains(scenario) ? 7 : PrivacyConsent.currentVersion, forKey: "privacy.agreedVersion")
     // Old releases did not know about the new lock or receipt.
     defaults.set("a.invalid", forKey: "consent.endpoint")
     defaults.set(["a.invalid"], forKey: "consent.endpoints")

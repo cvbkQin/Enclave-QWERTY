@@ -1,6 +1,6 @@
 import XCTest
 
-/// 对齐清单第 99 条：热门词库自动更新的时间判断、按 sha256 判断更新、版本比大小、内置词库用哪一份、整句模型线路。
+/// 对齐清单第 99 条：热门词库自动更新的时间判断、按内容和版本判断更新、版本比大小、词库线路、内置词库用哪一份、整句模型线路。
 final class DictUpdatePolicyTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let day: TimeInterval = 86400
@@ -39,13 +39,159 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertFalse(DictUpdatePolicy.isDue(now: now, lastCheck: now - 3600, lastFailure: now - 2 * 3600, enabled: true, agreed: true))
     }
 
-    func testNewerBySHAThenVersion() {
-        // 两边都有 sha256：只看变没变，日期一样也算更新；日期新了但内容没变不算。
-        XCTAssertTrue(DictUpdatePolicy.isNewer(remoteSHA: "abc", remoteVersion: "2026-10-31", localSHA: "def", localVersion: "2026-10-31"))
+    func testNewerNeedsChangedContentAndNewerVersion() {
+        // 内容变了、版本更新：算更新。撤掉问题词以后词少了，也是新版本，照样收得到。
+        XCTAssertTrue(DictUpdatePolicy.isNewer(remoteSHA: "abc", remoteVersion: "2026-12-28", localSHA: "def", localVersion: "2026-10-31"))
+        XCTAssertTrue(DictUpdatePolicy.isNewer(remoteSHA: "abc", remoteVersion: "2026-12-28.2", localSHA: "def", localVersion: "2026-12-28"))
+        // 日期新了但内容没变：不算。
         XCTAssertFalse(DictUpdatePolicy.isNewer(remoteSHA: "ABC", remoteVersion: "2026-11-26", localSHA: "abc", localVersion: "2026-10-31"))
         // 老记录没有 sha256：按版本比。
         XCTAssertTrue(DictUpdatePolicy.isNewer(remoteSHA: "abc", remoteVersion: "2026-11-26", localSHA: nil, localVersion: "2026-10-31"))
         XCTAssertFalse(DictUpdatePolicy.isNewer(remoteSHA: "abc", remoteVersion: "2026-10-31", localSHA: nil, localVersion: "2026-10-31"))
+    }
+
+    /// 两条线路一边先发、一边后发：来回换线路，新词库不会被旧清单换回去。
+    func testSwitchingLinesNeverGoesBackToAnOlderDictionary() {
+        let ahead = (sha: "new", version: "2026-12-28"), behind = (sha: "old", version: "2026-10-31")
+        var local = behind
+        var updates = 0
+        for remote in [behind, ahead, behind, ahead, behind] {
+            guard DictUpdatePolicy.isNewer(remoteSHA: remote.sha, remoteVersion: remote.version,
+                                           localSHA: local.sha, localVersion: local.version) else { continue }
+            local = remote
+            updates += 1
+        }
+        XCTAssertEqual(local.sha, "new")
+        XCTAssertEqual(updates, 1)
+    }
+
+    /// 两边版本号一样、内容却不一样：分不出谁新，都不换，留着已经装的那份；等哪边发了更新的版本号再更新。
+    func testSameVersionWithDifferentContentIsNotAnUpdate() {
+        for (remote, local) in [("a", "b"), ("b", "a")] {
+            XCTAssertFalse(DictUpdatePolicy.isNewer(remoteSHA: remote, remoteVersion: "2026-12-28", localSHA: local, localVersion: "2026-12-28"))
+        }
+        XCTAssertTrue(DictUpdatePolicy.isNewer(remoteSHA: "c", remoteVersion: "2026-12-28.2", localSHA: "a", localVersion: "2026-12-28"))
+    }
+
+    /// 换线路时清单跟着换，但那边还没跟上（更旧）就留着手上的；同一条线路的照收。
+    func testOlderCatalogFromTheOtherLineIsNotKept() {
+        let old = "2026-12-06T09:45:36+08:00", new = "2026-12-28T10:00:00+08:00"
+        XCTAssertFalse(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: old, current: new))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: new, current: old))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: new, current: new))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: true, updated: old, current: new))
+        // 时区写法不同，比的是同一刻。
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: "2026-12-28T02:00:00Z", current: new))
+        XCTAssertFalse(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: "2026-12-28T01:59:59Z", current: new))
+        // App 自带的清单没写时间。
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: new, current: nil))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: nil, current: new))
+    }
+
+    /// 换到另一边下时，那边只有更旧的一份就不下。
+    func testOtherLineCannotReplaceWithAnOlderFile() {
+        XCTAssertFalse(DictUpdatePolicy.canReplace(version: "2026-10-31", wanted: "2026-12-28"))
+        XCTAssertTrue(DictUpdatePolicy.canReplace(version: "2026-12-28", wanted: "2026-12-28"))
+        XCTAssertTrue(DictUpdatePolicy.canReplace(version: "2026-12-28.2", wanted: "2026-12-28"))
+    }
+
+    func testDictLineOrder() {
+        for byUser in [true, false] {
+            XCTAssertEqual(DictLine.order(remembered: nil, mainland: true, byUser: byUser), [.cn, .github])
+            XCTAssertEqual(DictLine.order(remembered: nil, mainland: false, byUser: byUser), [.github, .cn])
+            // 上次成功的那边在前。
+            XCTAssertEqual(DictLine.order(remembered: .github, mainland: true, byUser: byUser), [.github, .cn])
+            XCTAssertEqual(DictLine.order(remembered: .cn, mainland: false, byUser: byUser), [.cn, .github])
+        }
+        // 成功的就是默认那边：不用记，换了商店地区还能跟着变。
+        XCTAssertNil(DictLine.remembering(.cn, mainland: true))
+        XCTAssertNil(DictLine.remembering(.github, mainland: false))
+        XCTAssertEqual(DictLine.remembering(.github, mainland: true), .github)
+        XCTAssertEqual(DictLine.remembering(.cn, mainland: false), .cn)
+    }
+
+    /// 从只有飞地服务器的旧版升级：没记过清单从哪来，海外用户点下载先拉 GitHub 的清单，大陆用户和以前一样直接下。
+    func testUpgradeFromSingleLineVersion() {
+        let source = DictLine.source(recorded: nil)
+        XCTAssertEqual(source, .cn)
+        XCTAssertFalse(DictLine.canUseList(from: source, order: DictLine.order(remembered: nil, mainland: false, byUser: true)))
+        XCTAssertTrue(DictLine.canUseList(from: source, order: DictLine.order(remembered: nil, mainland: true, byUser: true)))
+        // 拉过 GitHub 的清单以后就能直接下。
+        XCTAssertTrue(DictLine.canUseList(from: DictLine.source(recorded: "github"), order: DictLine.order(remembered: nil, mainland: false, byUser: true)))
+    }
+
+    /// 选「中国大陆」线路下整句模型：词库在用 GitHub 的，清单和线路都不动；本来就用飞地服务器的和以前一样。
+    func testGrammarDownloadKeepsTheDictionaryLine() {
+        let abroad = DictLine.order(remembered: nil, mainland: false, byUser: true)
+        let mainland = DictLine.order(remembered: nil, mainland: true, byUser: true)
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .github, order: abroad))
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .cn, order: abroad))
+        XCTAssertFalse(DictLine.grammarListServesDicts(source: .github, order: mainland))
+        XCTAssertTrue(DictLine.grammarListServesDicts(source: .cn, order: mainland))
+    }
+
+    /// 跑一遍换线路，返回连过哪几条、最后成功的是哪条。
+    @MainActor
+    private func tryLines(_ lines: [DictLine], mayGoOn: () -> Bool = { true },
+                          _ answer: (DictLine) -> DictLine.Attempt<String>) async -> (tried: [DictLine], success: DictLine?) {
+        var tried: [DictLine] = []
+        let result = await DictLine.firstSuccess(lines, mayGoOn: mayGoOn) { line, hasOther -> DictLine.Attempt<String> in
+            XCTAssertEqual(hasOther, line != lines.last)
+            tried.append(line)
+            return answer(line)
+        }
+        return (tried, result?.line)
+    }
+
+    @MainActor
+    func testSwitchesOnceAndStops() async {
+        let good = await tryLines([.cn, .github]) { _ in .success("x") }
+        XCTAssertEqual(good.tried, [.cn])
+        XCTAssertEqual(good.success, .cn)
+        let switched = await tryLines([.cn, .github]) { $0 == .cn ? .tryOther : .success("x") }
+        XCTAssertEqual(switched.tried, [.cn, .github])
+        XCTAssertEqual(switched.success, .github)
+        // 没网：两边各试一次就停。
+        let offline = await tryLines([.github, .cn]) { _ in .tryOther }
+        XCTAssertEqual(offline.tried, [.github, .cn])
+        XCTAssertNil(offline.success)
+        // 低数据模式、手机存不下：不换。
+        let stopped = await tryLines([.cn, .github]) { _ in .stop }
+        XCTAssertEqual(stopped.tried, [.cn])
+        XCTAssertNil(stopped.success)
+    }
+
+    /// 没同意隐私政策：两边都不连。第一边试到一半撤回同意、被取消：不换另一边。
+    @MainActor
+    func testNoSwitchWithoutConsentOrAfterCancel() async {
+        for start in [DictUpdatePolicy.step(agreed: false, cancelled: false), DictUpdatePolicy.step(agreed: true, cancelled: true)] {
+            let none = await tryLines([.cn, .github], mayGoOn: { start == .go }) { _ in .success("x") }
+            XCTAssertEqual(none.tried, [])
+            XCTAssertNil(none.success)
+        }
+        var agreed = true
+        let withdrawn = await tryLines([.cn, .github], mayGoOn: { agreed }) { _ in
+            agreed = false
+            return .tryOther
+        }
+        XCTAssertEqual(withdrawn.tried, [.cn])
+        XCTAssertNil(withdrawn.success)
+    }
+
+    /// 一次自动更新：换过去以后剩下的接着用那边；连不上的不再试；两边都连不上就没有可试的了。
+    func testDictLineRun() {
+        var run = DictLineRun(startingWith: .cn, lines: [.cn, .github])
+        XCTAssertEqual(run.candidates, [.cn, .github])
+        run.succeeded(.github)
+        XCTAssertEqual(run.candidates, [.github, .cn])
+        run.markUnreachable(.cn)
+        XCTAssertEqual(run.candidates, [.github])
+        run.markUnreachable(.github)
+        XCTAssertEqual(run.candidates, [])
+        // 只有一条线路：和以前一样，一个没下成接着下下一个。
+        var single = DictLineRun(startingWith: .cn, lines: [.cn])
+        single.markUnreachable(.cn)
+        XCTAssertEqual(single.candidates, [.cn])
     }
 
     func testSameDaySecondVersionIsNewer() {

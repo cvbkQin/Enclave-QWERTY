@@ -49,4 +49,26 @@ final class PrivacyConsentTests: XCTestCase {
         XCTAssertTrue(PrivacyConsent.needsPrompt)
         XCTAssertTrue(PrivacyConsent.isUpdate)
     }
+
+    /// 从第 8 版（热门词库只有飞地服务器）升级：重新同意第 9 版之前，自动检查、打开热门词库页都不连，两条线路一条也不试。
+    @MainActor
+    func testNoDictionaryLineBeforeAgreeingToTheTwoLinePolicy() async {
+        SharedStorage.defaults.set(8, forKey: "privacy.agreedVersion")
+        SharedStorage.defaults.set(8, forKey: "privacy.seenVersion")
+        XCTAssertFalse(PrivacyConsent.isAgreed)
+        XCTAssertFalse(DictUpdatePolicy.isDue(now: Date(), lastCheck: nil, lastFailure: nil, enabled: true, agreed: PrivacyConsent.isAgreed))
+        XCTAssertFalse(DictUpdatePolicy.fetchesCatalogOnOpen(agreed: PrivacyConsent.isAgreed, autoUpdate: true))
+        var tried: [DictLine] = []
+        let attempt: (DictLine, Bool) async -> DictLine.Attempt<Int> = { line, _ in
+            tried.append(line)
+            return .success(1)
+        }
+        let before = await DictLine.firstSuccess(DictLine.allCases, mayGoOn: { PrivacyConsent.isAgreed }, attempt: attempt)
+        XCTAssertNil(before)
+        XCTAssertEqual(tried, [])
+        PrivacyConsent.agree()
+        let after = await DictLine.firstSuccess(DictLine.allCases, mayGoOn: { PrivacyConsent.isAgreed }, attempt: attempt)
+        XCTAssertEqual(after?.line, .cn)
+        XCTAssertEqual(tried, [.cn])
+    }
 }
