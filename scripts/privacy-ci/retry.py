@@ -88,7 +88,11 @@ struct LLMClient {
 }
 typealias ChatMessage = String
 struct EditSession { struct ReplySource {} }
-enum SessionStore { static var valid = true; static func isValidLocked(_ session: EditSession) -> Bool { valid } }
+enum SessionStore {
+    static var valid = true
+    static func isValid(_ session: EditSession) -> Bool { valid }
+    static func isValidLocked(_ session: EditSession) -> Bool { valid }
+}
 enum SearchProvider {
     case test, other
     var builtin: Bool { self == .other }
