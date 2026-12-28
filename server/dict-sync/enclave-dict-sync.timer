@@ -1,0 +1,10 @@
+[Unit]
+Description=Enclave dictionaries: daily pull
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Asia/Shanghai
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
