@@ -6,6 +6,7 @@ final class UpgradeTests: XCTestCase {
     private static let environment = ProcessInfo.processInfo.environment
     private let app = XCUIApplication(bundleIdentifier: UpgradeTests.environment["APP_BUNDLE"]!)
     private let host = XCUIApplication(bundleIdentifier: UpgradeTests.environment["HOST_BUNDLE"]!)
+    private let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     private let local = ["-extDictBase", "http://localhost:8765/", "-extDictGitHubBase", "http://localhost:8766/", "-storefront", "USA"]
 
     override func setUp() { continueAfterFailure = false }
@@ -18,7 +19,7 @@ final class UpgradeTests: XCTestCase {
     }
 
     override func record(_ issue: XCTIssue) {
-        for (name, target) in [("host", host), ("app", app)] where target.state == .runningForeground {
+        for (name, target) in [("host", host), ("app", app), ("settings", settings)] where target.state == .runningForeground {
             let item = XCTAttachment(string: target.debugDescription)
             item.name = "tree-" + name
             item.lifetime = .keepAlways
@@ -64,6 +65,37 @@ final class UpgradeTests: XCTestCase {
         app.launch()
     }
 
+    /// A row in Settings, by the start of its name. Each page is let in fully before the next tap.
+    private func openSetting(_ name: String) {
+        Thread.sleep(forTimeInterval: 2)
+        let kinds = [XCUIElement.ElementType.button, .cell].map { settings.descendants(matching: $0) }
+        let rows = kinds.map { $0.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch }
+            + [settings.cells.containing(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch]
+        for _ in 0..<6 {
+            if let row = rows.first(where: { $0.exists && $0.isHittable }) {
+                row.tap()
+                return
+            }
+            settings.swipeUp()
+        }
+        XCTFail("no \(name) in Settings")
+    }
+
+    /// The keyboard reads the dictionaries the App has put in place only with full access.
+    private func allowFullAccess() {
+        settings.launch()
+        for name in ["通用", "键盘", "键盘", "飞地"] { openSetting(name) }
+        let access = settings.switches.matching(NSPredicate(format: "label CONTAINS '允许完全访问'")).firstMatch
+        XCTAssertTrue(access.waitForExistence(timeout: 10), "no full access switch")
+        if access.value as? String != "1" {
+            access.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            let allow = settings.alerts.buttons["允许"]
+            if allow.waitForExistence(timeout: 5) { allow.tap() }
+        }
+        XCTAssertEqual(access.value as? String, "1", "full access stayed off")
+        settings.terminate()
+    }
+
     func test1_Upgrade() {
         // The page is there in every language.
         for (language, agree) in [("en", "Agree"), ("ja", "同意する"), ("zh-Hans", "同意")] {
@@ -72,6 +104,8 @@ final class UpgradeTests: XCTestCase {
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'GitHub'")).firstMatch.exists, "nothing about GitHub")
             shot("update-\(language)")
         }
+        allowFullAccess()
+        app.activate()
         // Also long enough for the dictionaries that come with the App to be put in place.
         Thread.sleep(forTimeInterval: 90)
         XCTAssertEqual(requests, [])
@@ -92,7 +126,11 @@ final class UpgradeTests: XCTestCase {
             if typed == "你好" { break }
             print("typed", typed)
             host.textFields["normal"].buttons.firstMatch.tap()
-            Thread.sleep(forTimeInterval: 15)
+            // The dictionaries may still be on their way, and that goes on only while the App is in front.
+            app.activate()
+            Thread.sleep(forTimeInterval: 40)
+            host.activate()
+            openKeyboard()
         }
         shot("typed")
         XCTAssertEqual(typed, "你好")
