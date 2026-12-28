@@ -47,4 +47,30 @@ final class WebSearchProbeTests: XCTestCase {
         XCTAssertEqual(WebSearchProbe.stored(baseURL: "https://example-probe.test/v1", model: "m1"), .online)
         XCTAssertNil(WebSearchProbe.stored(baseURL: url, model: "m2"))
     }
+
+    /// F11：首页和键盘用的 answerSearch 跟着实测走。测过不能联网的没有，没测过按服务商，换模型不沿用上一个的结果。
+    func testAnswerSearchFollowsProbe() {
+        let url = "https://f11-probe.dashscope.aliyuncs.com/compatible-mode/v1"
+        var settings = EnclaveSettings()
+        settings.baseURL = "https://api.deepseek.com/v1"
+        settings.model = "main"
+        settings.separateAnswer = true
+        settings.answerBaseURL = url
+        settings.answerModel = "f11-a"
+        WebSearchProbe.store(.offline, baseURL: url, model: "f11-a")
+        WebSearchProbe.store(.online, baseURL: url, model: "f11-c")
+        XCTAssertNil(settings.answerSearch)
+        settings.answerModel = "f11-b"
+        XCTAssertEqual(settings.answerSearch, .qwen)
+        settings.answerModel = "f11-c"
+        XCTAssertEqual(settings.answerSearch, .qwen)
+        WebSearchProbe.store(.online, baseURL: url, model: "f11-a")
+        settings.answerModel = "f11-a"
+        XCTAssertEqual(settings.answerSearch, .qwen)
+        // 不认得的服务商，存过「可联网」也没有联网接口可用。
+        WebSearchProbe.store(.online, baseURL: "https://f11-probe.invalid/v1", model: "x")
+        settings.answerBaseURL = "https://f11-probe.invalid/v1"
+        settings.answerModel = "x"
+        XCTAssertNil(settings.answerSearch)
+    }
 }
