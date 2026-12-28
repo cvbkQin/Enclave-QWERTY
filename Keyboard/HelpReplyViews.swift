@@ -46,7 +46,7 @@ struct HelpPopKey: View {
 
     var body: some View {
         let key = KeyboardModel.AIKey.pin(KeyboardModel.helpPinID)
-        let running = model.isRunning && model.lastRunPin == KeyboardModel.helpPinID
+        let running = (model.isRunning || model.quickLanding) && model.lastRunPin == KeyboardModel.helpPinID
         let failed = !running && model.quickStatus == .failed && model.lastRunPin == KeyboardModel.helpPinID
         let success = model.keySuccess?.key == key ? model.keySuccess?.at : nil
         let glowing = model.settings.polishAnimation && !reduceMotion

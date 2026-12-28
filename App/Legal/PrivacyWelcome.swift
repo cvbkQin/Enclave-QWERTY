@@ -17,8 +17,8 @@ struct PrivacyWelcomeView: View {
                 VStack(spacing: 0) {
                     if updated {
                         // 隐私政策更新后再弹（同意过旧版的人才看到），首次安装不显示。
-                        // 第 7 版（0.99）：帮回在本机暂存的状态、帮回发送的是输入框中的文字、使用统计。
-                        Text(L("隐私说明有更新：补充了欧洲经济区、英国和瑞士用户的说明，提交反馈前都要勾选同意跨境传输", "Privacy notice updated: added information for users in the EEA, the UK and Switzerland; sending feedback now always asks for consent to the transfer", "プライバシーの説明を更新しました：欧州経済領域・英国・スイスのお客様への説明を追加し、フィードバック送信前に必ず越境移転への同意を確認するようにしました"))
+                        // 第 9 版：热门词库两条下载线路。商店用户上次看的是第 7 版，第 8 版（欧洲经济区等说明、反馈跨境同意）一起写。
+                        Text(L("隐私说明有更新：热门词库新增 GitHub 下载线路，必要时会在 GitHub 和我们位于中国大陆的服务器之间自动切换，所连的服务器会看到您的 IP 地址；补充了欧洲经济区、英国和瑞士用户的说明，提交反馈前都要勾选同意跨境传输", "Privacy notice updated: popular dictionaries can now also be downloaded from GitHub, and the app may switch automatically between GitHub and our server in mainland China. The server it connects to can see your IP address. We also added information for users in the EEA, the UK and Switzerland; sending feedback now always asks for consent to the transfer", "プライバシーの説明を更新しました：人気の辞書を GitHub からもダウンロードできるようになり、必要に応じて GitHub と中国本土にある当方のサーバーを自動で切り替えます。接続先のサーバーには IP アドレスが伝わります。また、欧州経済領域・英国・スイスのお客様への説明を追加し、フィードバック送信前に必ず越境移転への同意を確認するようにしました"))
                             .font(.system(size: 13))
                             .foregroundStyle(Color(red: 0x4A / 255, green: 0x3B / 255, blue: 0xD6 / 255))
                             .padding(.vertical, 8)

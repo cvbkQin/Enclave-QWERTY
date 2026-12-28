@@ -123,6 +123,19 @@ enum SharedPrivacyLock: String {
         }
     }
 
+    /// 看到主 App 最近一次改动以后读到的代号，从没换过是空的。看不到、拿不到锁时是 nil，不能继续。
+    func mark() -> String? {
+        withLock(or: nil) { currentMark }
+    }
+
+    /// 记下 mark 以后主 App 有没有又改过：没改过就在同一把锁里做最后的核对。改过、看不到最新改动或拿不到锁时是 nil。
+    func ifUnchanged(since mark: String, _ body: () -> Bool) -> Bool? {
+        withLock(or: nil) { currentMark == mark ? body() : nil }
+    }
+
+    /// 只在 withLock 里读：两边代号一致，读偏好里的就行。
+    private var currentMark: String { SharedStorage.isShared ? seenVersion ?? "" : "" }
+
     private func publish(_ version: String) {
         guard let file = versionFile else { return }
         do {

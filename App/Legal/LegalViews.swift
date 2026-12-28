@@ -7,9 +7,12 @@ import UIKit
 /// 隐私政策（离线全文）、同意情况和撤回 / 阅读并同意（CP4、CP5），已同意的接口地址，本机记录的清除。
 struct PrivacyView: View {
     @EnvironmentObject private var router: AppRouter
-    @State private var consent = ConsentStore.consented
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var consents = ConsentStore.records
     @State private var confirm: ClearTarget?
     @State private var cleared: Set<ClearTarget> = []
+    @State private var historyFailure: HistoryRemoval?
     @State private var confirmsRevoke = false
     @State private var syncDevices: [ICloudSync.Device] = []
 
@@ -64,19 +67,22 @@ struct PrivacyView: View {
             }
 
             // 按接口地址的发送确认（键盘里首次发送前那张卡），隐私政策写了可以在这里撤回。
-            if let consent {
-                Section(L("AI 发送", "AI sending", "AI の送信")) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("已同意发送到", "Allowed to send to", "送信を許可した API"))
-                        Text("\(consent.endpoint) · \(Loc.fullDate(consent.date))")
-                            .font(.footnote.monospaced())
-                            .foregroundStyle(.secondary)
+            if router.privacyAgreed || !consents.isEmpty {
+                Section {
+                    if consents.isEmpty {
+                        Text(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません")).foregroundStyle(.secondary)
                     }
-                    Button(L("撤回这个地址", "Withdraw for this address", "このアドレスへの許可を撤回"), role: .destructive) {
-                        ConsentStore.revoke()
-                        self.consent = nil
-                    }
-                    .foregroundStyle(Color(hex: 0xFF3B30))
+                    ForEach(ConsentRow.rows(consents, settings: store.settings)) { consentRow($0) }
+                } header: {
+                    Text(L("AI 发送", "AI sending", "AI の送信"))
+                } footer: {
+                    Text(consents.isEmpty
+                        ? L("文字只会发送到你同意的地址。下次用 AI 时会先问你。",
+                            "Text is only sent to addresses you've allowed. You'll be asked the next time you use AI.",
+                            "文章は許可したアドレスにだけ送信されます。次に AI を使うときに確認します。")
+                        : L("文字只会发送到你同意的地址。撤回后，下次用到它时会先问你。",
+                            "Text is only sent to addresses you've allowed. After you withdraw one, you'll be asked before it's used again.",
+                            "文章は許可したアドレスにだけ送信されます。撤回すると、次に使うときに確認します。"))
                 }
             }
 
@@ -97,7 +103,9 @@ struct PrivacyView: View {
         }
         .navigationTitle(L("隐私", "Privacy", "プライバシー"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { consent = ConsentStore.consented }
+        .onAppear { consents = ConsentStore.records }
+        // 键盘里刚同意过再切回 App：跟着更新。
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in consents = ConsentStore.records }
         // 清除弹窗里列的设备：读状态文件和每台设备的记录，放到后台先读好（04 复审 B13）。
         .task { if ICloudSync.isEnabled { syncDevices = await ICloudSync.devices() } }
         .alert(L("撤回同意？", "Withdraw consent?", "同意を撤回しますか？"), isPresented: $confirmsRevoke) {
@@ -113,7 +121,8 @@ struct PrivacyView: View {
                 switch target {
                 case .history:
                     // 历史页的记录和键盘里正在用的这一轮一起清。
-                    HistoryStore.shared.clear()
+                    HistoryRemoval.all.run(failure: $historyFailure) { cleared.insert(.history) }
+                    return
                 case .learning: RimeStore.clearLearning()
                 case .stats: UsageStats.clearStats()
                 case .clipboard: ClipboardHistory.clear()
@@ -123,6 +132,7 @@ struct PrivacyView: View {
         } message: {
             if clearsAllDevices { Text(allDevicesMessage) }
         }
+        .historyRemovalAlert($historyFailure) { cleared.insert(.history) }
     }
 
     /// 开着 iCloud 同步时清除拼音学习记录：所有设备一起清（IC4 ⑬）。
@@ -171,6 +181,31 @@ struct PrivacyView: View {
         case .clipboard: return L("清除剪贴板记录？键盘「常用 › 剪贴板」里的记录会全部删除。", "Clear clipboard history? Everything under Phrases › Clipboard on the keyboard will be deleted.",
                                   "クリップボード履歴を消去しますか？キーボードの「定型文 › クリップボード」の記録がすべて削除されます。")
         case nil: return ""
+        }
+    }
+
+    /// 一个已同意的地址，右边只撤回它自己。长地址换行，辅助功能大字号时「撤回」放到下一行。
+    private func consentRow(_ row: ConsentRow) -> some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.endpoint)
+                Text(row.detail).font(.footnote).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(role: .destructive) {
+                ConsentStore.revoke(row.endpoint)
+                consents = ConsentStore.records
+            } label: {
+                Text(L("撤回", "Withdraw", "撤回"))
+                    .foregroundStyle(Color(hex: 0xFF3B30))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            // 只有按钮能点，点地址不算。
+            .buttonStyle(.borderless)
+            .accessibilityLabel(L("撤回 ", "Withdraw ", "撤回 ") + row.endpoint)
         }
     }
 

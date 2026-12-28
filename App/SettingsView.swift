@@ -1304,7 +1304,7 @@ struct KeyboardAISection: View {
                                  set: { on in if on { confirmLongText = true } else { store.settings.longText = false } })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("处理长文本", "Process long text", "長い文章も処理"))
-                    Text(L("关着时 AI 只读光标前约 100 字", "When off, AI reads about 100 characters before the cursor", "オフのとき AI はカーソル前の約 100 字だけを読みます"))
+                    Text(L("关着时，100 字以内全部读；更长时只读光标前约 100 字", "Off: reads all of it up to 100 characters; if longer, only about 100 before the cursor", "オフのとき：100 字以内はすべて、それより長いとカーソル前の約 100 字だけを読みます"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -1317,18 +1317,18 @@ struct KeyboardAISection: View {
         } header: {
             Text(L("键盘里的 AI", "AI on the keyboard", "キーボードの AI"))
         } footer: {
-            Text(L("没选中文字时，AI 只处理光标前约 100 字，按整句截取；打开「处理长文本」后约 200 字。文字越长越慢、越容易改错，替换前请看一遍结果。替换只换送去处理的那一段，其余不动；要处理整段，先全选再点 ✨。",
-                   "With nothing selected, AI handles about 100 characters before the cursor, cut at whole sentences; about 200 with Process long text on. Longer text is slower and easier to get wrong, so check the result first. Replace only changes the part that was sent; to handle a whole passage, select it first, then tap ✨.",
-                   "何も選択していないとき、AI はカーソル前の約 100 字を文単位で処理します。「長い文章も処理」がオンなら約 200 字。長いほど遅く、誤りやすいので、置き換える前に結果を確認してください。置き換えは送った部分だけで、残りはそのままです。全体は全選択してから ✨ をタップします。"))
+            Text(L("没选中文字时，光标前后加起来不超过 100 字就全部处理，光标后的也算；更长时只处理光标前约 100 字，按整句截取。打开「处理长文本」后，两处都按 200 字算。选中了文字，就只处理选中的。\n文字越长越慢、越容易改错，替换前请看一遍结果。替换只换送去处理的那一段，其余不动；要处理整段，先全选再点 ✨。",
+                   "With nothing selected, AI handles everything around the cursor, including text after it, if it's 100 characters or fewer in total. If it's longer, AI handles only about 100 characters before the cursor, cut at whole sentences. With Process long text on, both limits are 200. With text selected, AI handles only the selection.\nLonger text is slower and easier to get wrong, so check the result first. Replace only changes the part that was sent; to handle a whole passage, select it first, then tap ✨.",
+                   "何も選択していないとき、カーソルの前後を合わせて 100 字以内なら、カーソルの後ろも含めてすべて処理します。それより長いときは、カーソル前の約 100 字だけを文単位で処理します。「長い文章も処理」がオンのときは、どちらも 200 字になります。選択しているときは、選択した部分だけを処理します。\n長いほど遅く、誤りやすいので、置き換える前に結果を確認してください。置き換えは送った部分だけで、残りはそのままです。全体を処理するには、すべて選択してから ✨ をタップしてください。"))
         }
         .tint(AppColor.purple)
         .alert(L("打开「处理长文本」？", "Turn on Process long text?", "「長い文章も処理」をオンにしますか？"), isPresented: $confirmLongText) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
             Button(L("打开", "Turn On", "オンにする")) { store.settings.longText = true }
         } message: {
-            Text(L("AI 每次会读光标前约 200 字。文字越长，生成越慢、越容易改错，替换的范围也越大。替换前请先看一遍结果，不对可以撤销。",
-                   "AI will read about 200 characters before the cursor. Longer text is slower, more likely to be changed by mistake, and Replace changes more at once. Check the result before replacing; you can undo.",
-                   "AI はカーソル前の約 200 字を読みます。長いほど時間がかかり、誤って書き換えられやすく、置き換える範囲も広くなります。置き換える前に結果を確認してください。取り消しもできます。"))
+            Text(L("光标前后加起来不超过 200 字时，AI 会全部读取，光标后的也算；更长时读光标前约 200 字。文字越长，生成越慢、越容易改错，替换的范围也越大。替换前请先看一遍结果，不对可以撤销。",
+                   "AI will read everything around the cursor, including text after it, if it's 200 characters or fewer. If it's longer, AI reads about 200 characters before the cursor. Longer text is slower, more likely to be changed by mistake, and Replace changes more at once. Check the result before replacing; you can undo.",
+                   "カーソルの前後を合わせて 200 字以内なら、カーソルの後ろも含めてすべて読みます。それより長いときは、カーソル前の約 200 字を読みます。長いほど時間がかかり、誤って書き換えられやすく、置き換える範囲も広くなります。置き換える前に結果を確認してください。取り消しもできます。"))
         }
     }
 

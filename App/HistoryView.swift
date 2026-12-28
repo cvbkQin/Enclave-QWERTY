@@ -56,29 +56,33 @@ final class HistoryStore: ObservableObject {
         readingEnabled = true
         enabled = AIHistory.isEnabled
         readingEnabled = false
-        let loaded = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry] in
+        let loaded = await Task.detached(priority: .userInitiated) { () -> [AIHistoryEntry]? in
             AIHistory.recover()
             AIHistory.prune()
-            return AIHistory.load()
+            return AIHistory.loadIfReadable()
         }.value
         if revision == loadRevision {
-            entries = loaded
+            // 这次读不到就留着已经显示的，不变成「还没有记录」。
+            if let loaded { entries = loaded }
             #if ENCLAVE_AI_TRACE
             AITrace.historyPublished.emit()
             #endif
         }
     }
 
-    func delete(_ id: String) {
+    /// 没删成时列表不动，返回 false，由界面提示（HistoryRemoval）。
+    func delete(_ id: String) -> Bool {
+        guard AIHistory.delete(id) else { return false }
         loadRevision &+= 1
-        AIHistory.delete(id)
         entries.removeAll { $0.id == id }
+        return true
     }
 
-    func clear() {
+    func clear() -> Bool {
+        guard AIHistory.clear() else { return false }
         loadRevision &+= 1
-        AIHistory.clear()
         entries = []
+        return true
     }
 
     func entry(_ id: String) -> AIHistoryEntry? { entries.first { $0.id == id } }
@@ -171,6 +175,58 @@ final class HistoryStore: ObservableObject {
     #endif
 }
 
+/// 清空全部，或者删一条。没删成弹「没能清空历史」「没能删除这条记录」，可以再试（design/history-delete-failure）。
+enum HistoryRemoval: Equatable {
+    case all, entry(String)
+
+    /// 都从确认、失败弹窗或菜单的按钮里调：等它收起再弹失败，不然新的弹窗可能出不来。done 只在删成后调。
+    @MainActor
+    func run(failure: Binding<HistoryRemoval?>, done: () -> Void = {}) {
+        let removed: Bool
+        switch self {
+        case .all: removed = HistoryStore.shared.clear()
+        case .entry(let id): removed = HistoryStore.shared.delete(id)
+        }
+        guard !removed else { return done() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { failure.wrappedValue = self }
+    }
+
+    fileprivate var title: String {
+        switch self {
+        case .all: return L("没能清空历史", "Couldn't clear history", "履歴を消去できませんでした")
+        case .entry: return L("没能删除这条记录", "Couldn't delete this record", "この記録を削除できませんでした")
+        }
+    }
+
+    fileprivate var message: String {
+        let device = DeviceName.current
+        switch self {
+        case .all:
+            return L("历史记录都还在。请再试一次；还是不行，可以重启 \(device) 后再试。",
+                     "Your history is still here. Try again. If it still doesn't work, restart your \(device) and try once more.",
+                     "履歴はまだ残っています。もう一度お試しください。それでもできない場合は、\(device) を再起動してからお試しください。")
+        case .entry:
+            return L("这条记录还在历史里。请再试一次；还是不行，可以重启 \(device) 后再试。",
+                     "This record is still in your history. Try again. If it still doesn't work, restart your \(device) and try once more.",
+                     "この記録はまだ履歴に残っています。もう一度お試しください。それでもできない場合は、\(device) を再起動してからお試しください。")
+        }
+    }
+}
+
+extension View {
+    /// 没删成的弹窗。done：点「再试一次」删成以后要做的（详情页返回、隐私页标「已清除」）。
+    func historyRemovalAlert(_ failure: Binding<HistoryRemoval?>, done: @escaping () -> Void = {}) -> some View {
+        alert(failure.wrappedValue?.title ?? "",
+              isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
+              presenting: failure.wrappedValue) { removal in
+            Button(L("好", "OK", "OK"), role: .cancel) {}
+            Button(L("再试一次", "Try Again", "もう一度試す"), role: .destructive) { removal.run(failure: failure, done: done) }
+        } message: { removal in
+            Text(removal.message)
+        }
+    }
+}
+
 extension AIHistoryEntry {
     var kindTitle: String {
         switch kind {
@@ -240,6 +296,7 @@ struct HistoryListView: View {
     /// 一次显示 50 条，滑到底再加载。
     @State private var limit = 50
     @State private var confirmsClear = false
+    @State private var failure: HistoryRemoval?
 
     private var filtered: [AIHistoryEntry] {
         // 「帮回」= 有帮回写的版本的记录（帮回并入润色后，帮回的版本和润色、问答在同一条里）。
@@ -274,10 +331,11 @@ struct HistoryListView: View {
             .onChange(of: search.filter) { _ in limit = 50 }
             .alert(L("清空全部历史？", "Clear all history?", "履歴をすべて消去しますか？"), isPresented: $confirmsClear) {
                 Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
-                Button(L("清空", "Clear", "消去"), role: .destructive) { store.clear() }
+                Button(L("清空", "Clear", "消去"), role: .destructive) { HistoryRemoval.all.run(failure: $failure) }
             } message: {
                 Text(L("这台 \(DeviceName.current) 上的全部 AI 历史和键盘当前这一轮都会删除。", "All AI history on this \(DeviceName.current) and the current keyboard session will be deleted.", "この \(DeviceName.current) のすべての AI 履歴とキーボードの現在のセッションが削除されます。"))
             }
+            .historyRemovalAlert($failure)
     }
 
     @ViewBuilder
@@ -307,7 +365,7 @@ struct HistoryListView: View {
                             .listRowBackground(padSplit && router.historySelection == entry.id ? AppColor.chipSelectedFill : nil)
                             .listRowInsets(EdgeInsets(top: 9, leading: 16, bottom: 9, trailing: 16))
                             .swipeActions(edge: .trailing) {
-                                Button(L("删除", "Delete", "削除"), role: .destructive) { store.delete(entry.id) }
+                                Button(L("删除", "Delete", "削除"), role: .destructive) { HistoryRemoval.entry(entry.id).run(failure: $failure) }
                             }
                             .contextMenu {
                                 Button { AppClipboard.copy(entry.shown) } label: {
@@ -316,7 +374,7 @@ struct HistoryListView: View {
                                 Button { AppClipboard.copy(entry.original) } label: {
                                     Label(L("复制原文", "Copy Original", "元の文をコピー"), systemImage: "text.quote")
                                 }
-                                Button(role: .destructive) { store.delete(entry.id) } label: {
+                                Button(role: .destructive) { HistoryRemoval.entry(entry.id).run(failure: $failure) } label: {
                                     Label(L("删除", "Delete", "削除"), systemImage: "trash")
                                 }
                             }
@@ -620,6 +678,7 @@ struct HistoryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = HistoryStore.shared
     @State private var confirmsDelete = false
+    @State private var failure: HistoryRemoval?
 
     var body: some View {
         Group {
@@ -676,10 +735,10 @@ struct HistoryDetailView: View {
         .alert(L("删除这条记录？", "Delete this record?", "この記録を削除しますか？"), isPresented: $confirmsDelete) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
             Button(L("删除", "Delete", "削除"), role: .destructive) {
-                store.delete(id)
-                dismiss()
+                HistoryRemoval.entry(id).run(failure: $failure) { dismiss() }
             }
         }
+        .historyRemovalAlert($failure) { dismiss() }
     }
 }
 
@@ -752,7 +811,7 @@ extension AIHistoryEntry {
                                      time: date, text: original))
             if !context.isEmpty {
                 steps.append(HistoryStep(dot: .gray, title: L("一起发送的上下文", "Context sent with it", "一緒に送った文脈"),
-                                         note: legacy ? nil : L("光标前的文字", "Text before the cursor", "カーソルの前の文"),
+                                         note: legacy ? nil : L("输入框里的文字", "From the text field", "入力欄の文章"),
                                          time: date, text: context, secondary: true))
             }
         }
@@ -957,6 +1016,7 @@ private struct HistoryCopyButton: View {
 struct HistorySettingsView: View {
     @ObservedObject private var store = HistoryStore.shared
     @State private var confirmsClear = false
+    @State private var failure: HistoryRemoval?
 
     var body: some View {
         Form {
@@ -1000,9 +1060,10 @@ struct HistorySettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .alert(L("清空全部历史？", "Clear all history?", "履歴をすべて消去しますか？"), isPresented: $confirmsClear) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
-            Button(L("清空", "Clear", "消去"), role: .destructive) { store.clear() }
+            Button(L("清空", "Clear", "消去"), role: .destructive) { HistoryRemoval.all.run(failure: $failure) }
         } message: {
             Text(L("这台 \(DeviceName.current) 上的全部 AI 历史和键盘当前这一轮都会删除。", "All AI history on this \(DeviceName.current) and the current keyboard session will be deleted.", "この \(DeviceName.current) のすべての AI 履歴とキーボードの現在のセッションが削除されます。"))
         }
+        .historyRemovalAlert($failure)
     }
 }

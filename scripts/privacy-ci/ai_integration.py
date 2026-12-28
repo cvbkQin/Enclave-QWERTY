@@ -42,7 +42,7 @@ def source():
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
     reload = part(host, "    func reload() async {", "    func delete(_ id:")
-    assert "AIHistory.prune()" in reload and "AIHistory.load()" in reload
+    assert "AIHistory.prune()" in reload and "AIHistory.loadIfReadable()" in reload
     store = part(host, "final class HistoryStore:", "    func delete(_ id:") + "\n}"
     hooks = hooks.replace("var controller: Controller? = Controller(), settings = EnclaveSettings()",
                           "weak var controller: Controller?\n" +
@@ -54,9 +54,17 @@ def source():
                                                                "instructionKey = SettingsStore.instructionKey")
     settings = read("Shared/Settings.swift").replace("import UIKit", "")
     settings = settings.replace(part(settings, "    // MARK: - 通过剪贴板同步", "extension EnclaveSettings {"), "}\n")
+    probe = ""
+    if "WebSearchProbe" in settings:
+        # Only the stored verdicts. The network test itself is never compiled in.
+        real = read("Shared/WebSearchProbe.swift")
+        probe = "\n".join(["enum WebSearchProbe {", block(real, "    enum Verdict:"),
+                           part(real, "    private static let storeKey", "    /// 什么时候测的"), "}",
+                           "extension SavedAPIStore {",
+                           block(read("Shared/SavedAPIs.swift"), "    static func normalized("), "}"])
     main = "\n".join([
         "import Foundation\nimport CoreGraphics\nimport Combine",
-        hooks, group, settings, read("Shared/DateOrder.swift"), read("Shared/AIAccess.swift"),
+        hooks, group, settings, probe, read("Shared/DateOrder.swift"), read("Shared/AIAccess.swift"),
         history, "@MainActor " + store,
         "enum BuiltinAPI { static let isDevBuild = false, isInternalBuild = false",
         'static let model = "", baseURL = "", apiKey = "", answerModel = "", answerBaseURL = "", answerApiKey = ""',

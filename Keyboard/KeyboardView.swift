@@ -1098,7 +1098,7 @@ struct ResultCard: View {
         if model.session?.current != nil {
             // 用过了就变灰：替换、插入过（键盘重新弹出也算），用卡上的复制图标复制过也算（用户 12-14 定 W5：复制了多半是拿去别处粘贴）。
             // 和识意、润色怎么接着走（currentResultUsed）一致，原来复制过、重新弹出后卡还是亮的，看着还能接着改。
-            return model.currentResultUsed || model.resultStale ? .faded : .fresh
+            return model.shownResultUsed || model.resultStale ? .faded : .fresh
         }
         return .hint(model.notice)
     }
@@ -1244,9 +1244,7 @@ struct ResultCard: View {
         .background { HelpWaitBrush(model: model, openEdge: brushOpenEdge) }
         .overlay(alignment: .bottom) {
             if let note = model.replaceNote {
-                Text(note == .partial
-                     ? L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
-                     : L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください"))
+                Text(note.text)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -1934,16 +1932,17 @@ struct ResultCard: View {
 
     /// 首次使用：没开完全访问或没配置 API 时，卡片位置列出还差的几步，✨ 置灰，打字不受影响。
     private var checklist: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let configured = model.settings.isConfigured || model.settings.usesAnswerEndpoint
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
                 SparkleMark(size: 12, color: Brand.purpleText)
                 Text(L("还差几步就能用 AI，打字不受影响", "A few steps to use AI. Typing works now", "あと数ステップで AI が使えます。入力はすぐに使えます")).font(.system(size: 13, weight: .semibold))
             }
             checkRow(1, L("打开「允许完全访问」", "Turn on Allow Full Access", "「フルアクセスを許可」をオン"), done: model.hasFullAccess)
             HStack {
-                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: model.settings.isConfigured)
+                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: configured)
                 Spacer(minLength: 0)
-                if !model.settings.isConfigured && SharedStorage.usesClipboardConfig {
+                if !configured && SharedStorage.usesClipboardConfig {
                     Button { model.importConfigFromPasteboard() } label: {
                         Text(L("从剪贴板导入", "Import from clipboard", "クリップボードから読み込む"))
                             .font(.system(size: 12, weight: .semibold))

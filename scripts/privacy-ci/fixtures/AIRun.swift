@@ -42,6 +42,8 @@
     func syncEngine() { isComposing = false }
     func commit(_ s: String) { setInstruction(instruction + s) }
     func replace() -> Bool { false }
+    func settleWrite() {}
+    func whenWriteSettles(_ action: @escaping (Bool) -> Void) { action(true) }
     func replyTypingApplies(_ t: ReplyTyping) -> Bool { false }
     func markReplyTyping(_ s: EditSession, reply: Bool, copyCount: Int?, document: UUID?, authorizationID: String? = nil) {}
     func markHelpCopyUsed(count: Int) {}
@@ -150,7 +152,11 @@ enum BuiltinAPI {
 }
 enum AIAccess {
     struct Current { var allowsAI = true }
-    static var current = Current(), uses = 0, reminderDueToday = false
+    static var stored = Current(), uses = 0, reminderDueToday = false
+    static var current: Current {
+        defer { Between.fire("access") }
+        return stored
+    }
     static func recordUse() { uses += 1 }
     static func markReminderShown() {}
 }
@@ -223,7 +229,20 @@ final class Defaults {
     func integer(forKey k: String) -> Int { values[k] as? Int ?? 0 }
     func data(forKey k: String) -> Data? { values[k] as? Data }
     func string(forKey k: String) -> String? { values[k] as? String }
-    func stringArray(forKey k: String) -> [String]? { values[k] as? [String] }
+    func stringArray(forKey k: String) -> [String]? {
+        let value = values[k] as? [String]
+        if k == "consent.endpoints" { Between.fire("address") }
+        return value
+    }
+}
+/// Runs once, between two reads of the check that comes right before a request.
+enum Between {
+    static var point = "", change: (() -> Void)?
+    static func fire(_ now: String) {
+        guard now == point, let run = change else { return }
+        change = nil
+        run()
+    }
 }
 enum SharedStorage {
     static var defaults = Defaults(), appGroupID: String? = "invalid.fixture", isShared = true
@@ -261,7 +280,7 @@ var publishes = false
     let model = Model()
     model.setInstruction(route == "wait" ? "" : "示例要求")
     AIHistory.records = 0; AIAccess.uses = 0; UsageStats.success = 0; BuiltinAPI.debits = 0
-    LLMClient.onStream = nil; LLMClient.calls = []; LLMClient.messages = []
+    LLMClient.onStream = nil; LLMClient.calls = []; LLMClient.messages = []; Between.change = nil
     LLMClient.output = ["ask", "left"].contains(route) ? "问答\n合成结果" :
                        ["enter", "center"].contains(route) ? "改写\n合成结果" : "合成结果"
     return model
@@ -452,6 +471,62 @@ for event in ["host", "composing", "cancel", "empty", "host-only", "instruction-
     check(m.lastRunAccepted == sent && LLMClient.calls.count == (sent ? 1 : 0)
           && m.proxy?.sent == (event == "host" ? "\n" : ""), m, "target", event)
 }
+// F05: only a separate answer API is set up. Asking uses it alone. Rewriting still needs the main API.
+for route in ["ask", "left", "enter", "center", "polish", "up", "reply"] {
+    for event in ["consented", "new", "unusable"] {
+        let m = fresh(route)
+        SettingsStore.stored.baseURL = ""
+        SettingsStore.stored.separateAnswer = true
+        SettingsStore.stored.answerBaseURL = event == "unusable" ? "" : "https://b.invalid"
+        ConsentStore.revoke()
+        if event == "consented" { ConsentStore.grant("b.invalid") }
+        LLMClient.output = "问答\n合成结果"
+        m.reload()
+        await m.dispatch(route)
+        let asks = ["ask", "left", "enter", "center"].contains(route) && event != "unusable"
+        if asks && event == "new" {
+            check(m.gate == .consent(endpoint: "b.invalid", previous: nil, purpose: .answer) && LLMClient.calls.isEmpty
+                  && BuiltinAPI.debits == 0, m, route, "answer-only-ask-first")
+            m.acceptConsent()
+            await m.task?.value
+        }
+        check(LLMClient.calls == (asks ? ["https://b.invalid"] : []) && BuiltinAPI.debits == (asks ? 1 : 0)
+              && m.lastRunAccepted == asks && (!asks || m.session?.currentIsAnswer == true)
+              && (asks || m.gate != nil || m.errorMessage != nil), m, route, "answer-only-" + event)
+    }
+}
+// F05: revoking the answer address blocks the next question.
+for route in ["ask", "enter"] {
+    let m = fresh(route)
+    SettingsStore.stored.baseURL = ""
+    SettingsStore.stored.separateAnswer = true
+    SettingsStore.stored.answerBaseURL = "https://b.invalid"
+    ConsentStore.revoke(); ConsentStore.grant("b.invalid")
+    LLMClient.output = "问答\n合成结果"
+    m.reload()
+    await m.dispatch(route)
+    ConsentStore.revoke()
+    await m.dispatch(route)
+    check(LLMClient.calls == ["https://b.invalid"] && BuiltinAPI.debits == 1
+          && m.gate == .consent(endpoint: "b.invalid", previous: nil, purpose: .answer), m, route, "answer-only-revoked")
+}
+// F14: with both APIs set up and only the answer address allowed, an explicit question goes there alone.
+// Rewriting, replies and automatic detection use the polish address, so they ask first.
+for route in ["polish", "up", "reply", "ask", "enter", "center", "left"] {
+    let m = fresh(route)
+    SettingsStore.stored.separateAnswer = true
+    SettingsStore.stored.answerBaseURL = "https://b.invalid"
+    ConsentStore.revoke(); ConsentStore.grant("b.invalid")
+    m.reload()
+    await m.dispatch(route)
+    if ["ask", "left"].contains(route) {
+        check(LLMClient.calls == ["https://b.invalid"] && BuiltinAPI.debits == 1 && m.gate == nil
+              && m.session?.currentIsAnswer == true && !ConsentStore.isConsented("a.invalid"), m, route, "answer-consent-only")
+        continue
+    }
+    check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
+          && m.gate == .consent(endpoint: "a.invalid", previous: nil, purpose: .polish), m, route, "answer-consent-only")
+}
 // Another keyboard saved a newer session while this request was running. Keep the newer one.
 for route in ["enter", "ask", "polish"] {
     let m = fresh(route)
@@ -461,6 +536,63 @@ for route in ["enter", "ask", "polish"] {
     check(!m.isRunning && LLMClient.calls.count == 1 && m.session == nil && AIHistory.records == 0
           && AIAccess.uses == 0, m, route, "newer-revision")
 }
+// The App finishes a change while the keyboard is still going through the check right before the request.
+func changeInApp(_ change: String) {
+    Role.app {
+        switch change {
+        case "withdrawn": PrivacyConsent.revoke()
+        case "regranted": PrivacyConsent.revoke(); PrivacyConsent.agree()
+        case "moved": SharedPrivacyLock.history.change { SettingsStore.stored.baseURL = "https://b.invalid" }
+        case "address": ConsentStore.revoke("a.invalid")
+        default: PrivacyConsent.agree()
+        }
+    }
+}
+let beforeRaces = checks, otherFailures = failures
+for published in [false, true] {
+    for route in routes where route != "reply" {
+        for (point, change) in [("access", "withdrawn"), ("access", "regranted"), ("access", "moved"), ("address", "withdrawn"),
+                                ("address", "regranted"), ("address", "moved"), ("address", "address"),
+                                ("access", "unrelated"), ("address", "unrelated")] {
+            publishes = published
+            defer { publishes = false }
+            let m = fresh(route)
+            m.tap(route)
+            let pending = m.task
+            Between.point = point
+            Between.change = { changeInApp(change) }
+            await pending?.value
+            let event = "during-check-\(point)-\(change)"
+            if change == "unrelated" {
+                check(pending != nil && Between.change == nil && m.lastRunAccepted && LLMClient.calls.count == 1, m, route, event)
+                continue
+            }
+            check(pending != nil && Between.change == nil && !m.isRunning && m.session == nil && LLMClient.calls.isEmpty
+                  && BuiltinAPI.debits == 0 && AIAccess.uses == 0 && AIHistory.records == 0, m, route, event)
+        }
+    }
+}
+// The same while the first answer is being handed over to the answer API: no second debit, no second request.
+for (point, change) in [("access", "withdrawn"), ("access", "regranted"), ("address", "withdrawn"), ("address", "regranted"),
+                        ("access", "unrelated")] {
+    let m = fresh("enter")
+    SettingsStore.stored.separateAnswer = true
+    SettingsStore.stored.answerBaseURL = "https://c.invalid"
+    ConsentStore.grant("c.invalid", retaining: "a.invalid")
+    m.reload()
+    LLMClient.output = "问答\n合成结果"
+    LLMClient.onStream = {
+        LLMClient.onStream = nil
+        Between.point = point
+        Between.change = { changeInApp(change) }
+    }
+    await m.dispatch("enter")
+    let goesOn = change == "unrelated"
+    check(Between.change == nil && !m.isRunning && LLMClient.calls == ["https://a.invalid/v1"] + (goesOn ? ["https://c.invalid"] : [])
+          && BuiltinAPI.debits == (goesOn ? 2 : 1) && (m.session != nil) == goesOn && AIHistory.records == (goesOn ? 1 : 0),
+          m, "enter", "during-handoff-\(point)-\(change)")
+}
+print("Changes during the last check \(checks - beforeRaces - failures + otherFailures)/\(checks - beforeRaces)")
 let deniedWait = fresh("wait")
 deniedWait.tap("wait")
 await withCheckedContinuation { c in DispatchQueue.main.async { c.resume() } }

@@ -24,6 +24,7 @@ struct StyleKey: View {
         let open = !locked && model.aiRow == row
         let running = model.isRunning && model.lastRunPin == nil
             && model.runOrigin == (answer ? KeyboardModel.RunOrigin.ask : KeyboardModel.RunOrigin.polish)
+            || !answer && model.quickLanding && model.lastRunPin == nil
         let failed = !answer && !running && model.quickStatus == .failed && model.lastRunPin == nil
         let success = model.keySuccess?.key == key ? model.keySuccess?.at : nil
         // 「复制后弹出帮回键」关着、有待回的复制（T96 图 ⑤⑥）：只把 ✨ 换成彩色帮回 logo，底色、字都不变。
@@ -263,7 +264,7 @@ struct PinnedStyleKey: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let running = model.isRunning && model.lastRunPin == style.id
+        let running = (model.isRunning || !answer && model.quickLanding) && model.lastRunPin == style.id
         let locked = !model.hasFullAccess
         let key = KeyboardModel.AIKey.pin(style.id)
         // 快速模式失败（只有改写类会走快速模式）：晃一下、红底「↻ 重试」，点它照常重来（对齐清单第 61 条）。
