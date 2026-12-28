@@ -406,6 +406,10 @@ def main():
                 if problems:
                     print("\n".join("          | " + item for item in lines[-40:]))
                 sys.stdout.flush()
+                # Do not spend half an hour on finding out that the probe is broken.
+                if missing == 3:
+                    print("stopped after 3 that did not run")
+                    break
         finally:
             subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
             subprocess.run(["xcrun", "simctl", "delete", udid], capture_output=True)

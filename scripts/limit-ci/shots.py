@@ -79,24 +79,28 @@ def main():
             sh("xcodegen", "generate", "--quiet", cwd=folder)
             boot(udid)
             sh("xcrun", "simctl", "install", udid, str(app))
-            enable_keyboard(udid, keyboard)
-            ui.stop_store(udid)
-            # The very first launch on a new simulator can take longer than XCTest waits.
-            sh("xcrun", "simctl", "launch", udid, bundle)
-            time.sleep(15)
-            sh("xcrun", "simctl", "terminate", udid, bundle)
             failed = False
-            for look, tests in [("light", ["testRefused", "testTexts", "testLandscape"]), ("dark", ["testDark"])]:
+            for language, look, tests in [("ja", "light", ["testTexts", "testLandscape"]), ("en", "light", ["testTexts", "testLandscape"]),
+                                          ("zh-Hans", "light", ["testRefused", "testTexts", "testLandscape"]), ("zh-Hans", "dark", ["testTexts"])]:
+                # Without full access the keyboard follows the language of the phone, not the one chosen in the App.
+                sh("xcrun", "simctl", "spawn", udid, "defaults", "write", "-g", "AppleLanguages", "-array", language)
+                enable_keyboard(udid, keyboard)
+                ui.stop_store(udid)
                 sh("xcrun", "simctl", "ui", udid, "appearance", look)
-                result, out = folder / f"{look}.xcresult", shots / look
+                # The first launches on a new simulator can take longer than XCTest waits.
+                sh("xcrun", "simctl", "launch", udid, bundle)
+                time.sleep(12)
+                sh("xcrun", "simctl", "terminate", udid, bundle)
+                name = f"{language}-{look}"
+                result, out = folder / f"{name}.xcresult", shots / name
                 out.mkdir()
-                test = ui.xcodebuild(shots / f"{look}.log", "test", "-project", folder / "LimitShots.xcodeproj", "-scheme", "LimitShots",
+                test = ui.xcodebuild(shots / f"{name}.log", "test", "-project", folder / "LimitShots.xcodeproj", "-scheme", "LimitShots",
                                      "-destination", f"id={udid}", "-derivedDataPath", folder / "tests", "-resultBundlePath", result,
-                                     "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "900",
-                                     "-default-test-execution-time-allowance", "900",
-                                     *(f"-only-testing:LimitShots/NoteTests/{name}" for name in tests),
-                                     env={**os.environ, "TEST_RUNNER_APP_BUNDLE": bundle})
-                print("\n".join(l for l in test.stdout.splitlines() if re.search(r"^SCREEN |^ .*(Button|StaticText), |error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))
+                                     "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "600",
+                                     "-default-test-execution-time-allowance", "600",
+                                     *(f"-only-testing:LimitShots/NoteTests/{test}" for test in tests),
+                                     env={**os.environ, "TEST_RUNNER_APP_BUNDLE": bundle, "TEST_RUNNER_SHOT": name})
+                print("\n".join(l for l in test.stdout.splitlines() if re.search(r"error:|Test Case .*(passed|failed)|Executed \d+ tests", l)))
                 if "Executed" not in test.stdout:
                     print(test.stdout[-4000:])
                 failed = failed or test.returncode != 0

@@ -7,8 +7,8 @@ let probe = Logger(subsystem: "app.limitprobe", category: "keyboard")
 /// by run.py) against the real UITextDocumentProxy. The model's answers are fixed strings in the scenario.
 @objc(KeyboardViewController)
 final class KeyboardViewController: UIInputViewController {
-    /// The keyboard can come up again during a scenario. Only the first one plays it.
-    private static var started = false
+    /// The keyboard can come up again during a scenario. Only the first one plays it. (The system keeps the process for the next scenario.)
+    private static var busy = false
     private lazy var model = KeyboardModel(controller: self)
     private var playing = false
     private var document: UUID?
@@ -21,10 +21,14 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !Self.started else { return }
-        Self.started = true
+        guard !Self.busy else { return }
+        Self.busy = true
         playing = true
-        Task { @MainActor in await run() }
+        Task { @MainActor in
+            await run()
+            playing = false
+            Self.busy = false
+        }
     }
 
     // The same hooks as in the product: another field, a change in the field, the keyboard goes away.
