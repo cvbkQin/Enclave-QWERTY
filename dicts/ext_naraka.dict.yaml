@@ -1,0 +1,22 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_naraka
+version: "2026-12-03"
+sort: by_weight
+...
+永劫无间	yong jie wu jian	9
+聚窟洲	ju ku zhou	9
+宁红夜	ning hong ye	9
+季沧海	ji cang hai	9
+崔三娘	cui san niang	8
+顾清寒	gu qing han	8
+武田信忠	wu tian xin zhong	8
+殷紫萍	yin zi ping	8
+沈妙	shen miao	8
+季莹莹	ji ying ying	8
+魏轻	wei qing	7
+刘炼	liu lian	7
+阔刀	kuo dao	7
+振刀	zhen dao	4
+魂玉	hun yu	3

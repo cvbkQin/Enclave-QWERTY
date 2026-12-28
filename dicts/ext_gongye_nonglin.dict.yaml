@@ -1,0 +1,579 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_nonglin
+version: "2026-12-03"
+sort: by_weight
+...
+生麻	sheng ma	9
+糖料	tang liao	9
+未加工烟草	wei jia gong yan cao	9
+饲料作物	si liao zuo wu	9
+农作物副产品	nong zuo wu fu chan pin	9
+花草种	hua cao zhong	9
+香料原料	xiang liao yuan liao	9
+木材采伐产品	mu cai cai fa chan pin	9
+竹材采伐产品	zhu cai cai fa chan pin	9
+活牲畜	huo sheng chu	9
+活家禽	huo jia qin	9
+捕获野生动物	bu huo ye sheng dong wu	9
+海水养殖产品	hai shui yang zhi chan pin	9
+海水养殖产品种苗	hai shui yang zhi chan pin zhong miao	9
+海水捕捞产品	hai shui bu lao chan pin	9
+淡水养殖产品	dan shui yang zhi chan pin	9
+淡水养殖产品种苗	dan shui yang zhi chan pin zhong miao	9
+淡水捕捞产品	dan shui bu lao chan pin	9
+胡麻籽	hu ma zi	9
+干蚕豆	gan can dou	9
+饲料牧草	si liao mu cao	9
+切枝	qie zhi	9
+花卉种球	hua hui zhong qiu	9
+花卉种子	hua hui zhong zi	9
+花卉种苗	hua hui zhong miao	9
+食用坚果	shi yong jian guo	9
+调味香料	tiao wei xiang liao	9
+小规格木材	xiao gui ge mu cai	9
+栲胶原料	kao jiao yuan liao	9
+编结用原料	bian jie yong yuan liao	9
+野生植物活体	ye sheng zhi wu huo ti	9
+野生植物采集产品	ye sheng zhi wu cai ji chan pin	9
+活鸭	huo ya	9
+活鹅	huo e	9
+活火鸡	huo huo ji	9
+活珍珠鸡	huo zhen zhu ji	9
+生奶	sheng nai	9
+生毛皮	sheng mao pi	9
+制刷用兽毛	zhi shua yong shou mao	9
+蛙类动物	wa lei dong wu	9
+鹦形目鸟	ying xing mu niao	9
+海水养殖鱼	hai shui yang zhi yu	9
+海水养殖虾	hai shui yang zhi xia	9
+海水养殖蟹	hai shui yang zhi xie	9
+海水养殖鱼苗	hai shui yang zhi yu miao	9
+海水养殖虾种苗	hai shui yang zhi xia zhong miao	9
+海水养殖蟹苗	hai shui yang zhi xie miao	9
+海水养殖贝类种苗	hai shui yang zhi bei lei zhong miao	9
+海水养殖藻类育苗	hai shui yang zhi zao lei yu miao	9
+海水捕捞鲜鱼	hai shui bu lao xian yu	9
+海水捕捞虾	hai shui bu lao xia	9
+海水捕捞蟹	hai shui bu lao xie	9
+海水捕捞软体水生动物	hai shui bu lao ruan ti shui sheng dong wu	9
+养殖淡水鱼	yang zhi dan shui yu	9
+淡水养殖虾	dan shui yang zhi xia	9
+淡水养殖蟹	dan shui yang zhi xie	9
+淡水鱼苗	dan shui yu miao	9
+淡水养殖虾苗	dan shui yang zhi xia miao	9
+淡水养殖蟹种苗	dan shui yang zhi xie zhong miao	9
+淡水养殖贝壳种苗	dan shui yang zhi bei ke zhong miao	9
+淡水养殖藻类种苗	dan shui yang zhi zao lei zhong miao	9
+捕捞淡水鱼	bu lao dan shui yu	9
+淡水捕捞鲜虾	dan shui bu lao xian xia	9
+淡水捕捞蟹	dan shui bu lao xie	9
+淡水捕捞鲜软体动物	dan shui bu lao xian ruan ti dong wu	9
+中籼稻	zhong xian dao	9
+软质小麦	ruan zhi xiao mai	9
+红粒高粱	hong li gao liang	9
+白粒高粱	bai li gao liang	9
+裸大麦	luo da mai	9
+皮大麦	pi da mai	9
+带壳花生	dai ke hua sheng	9
+双低油菜籽	shuang di you cai zi	9
+食葵	shi kui	9
+黄芝麻	huang zhi ma	9
+明绿豆	ming lv dou	9
+毛绿豆	mao lv dou	9
+绿豌豆	lv wan dou	9
+麻豌豆	ma wan dou	9
+叶菜类蔬菜	ye cai lei shu cai	9
+白菜类蔬菜	bai cai lei shu cai	9
+甘蓝类蔬菜	gan lan lei shu cai	9
+根茎类蔬菜	gen jing lei shu cai	9
+瓜菜类蔬菜	gua cai lei shu cai	9
+豆类蔬菜	dou lei shu cai	9
+茄果类蔬菜	qie guo lei shu cai	9
+葱蒜类蔬菜	cong suan lei shu cai	9
+水生蔬菜	shui sheng shu cai	9
+养植蔬菜	yang zhi shu cai	9
+盆栽观叶植物	pen zai guan ye zhi wu	9
+柑橘类水果	gan ju lei shui guo	9
+瓜类水果	gua lei shui guo	9
+干制水果	gan zhi shui guo	9
+水果籽	shui guo zi	9
+针叶乔木树种种子	zhen ye qiao mu shu zhong zhong zi	9
+阔叶乔木树种种子	kuo ye qiao mu shu zhong zhong zi	9
+灌木种子	guan mu zhong zi	9
+藤木种子	teng mu zhong zi	9
+灌木树苗	guan mu shu miao	9
+针叶原木	zhen ye yuan mu	9
+非针叶原木	fei zhen ye yuan mu	9
+成鸭	cheng ya	9
+成鹅	cheng e	9
+雏火鸡	chu huo ji	9
+成火鸡	cheng huo ji	9
+雏珍珠鸡	chu zhen zhu ji	9
+成珍珠鸡	cheng zhen zhu ji	9
+整张生牛皮	zheng zhang sheng niu pi	9
+整张绵羊生皮	zheng zhang mian yang sheng pi	9
+整张山羊生皮	zheng zhang shan yang sheng pi	9
+非种用家兔	fei zhong yong jia tu	9
+养殖淡水观赏鱼	yang zhi dan shui guan shang yu	9
+硬谷子	ying gu zi	9
+糯谷子	nuo gu zi	9
+皮燕麦	pi yan mai	9
+甜荞麦	tian qiao mai	9
+硬糜子	ying mei zi	9
+糯糜子	nuo mei zi	9
+鲜木薯	xian mu shu	9
+木薯干	mu shu gan	9
+甘薯干	gan shu gan	9
+油橄榄果	you gan lan guo	9
+油茶籽	you cha zi	9
+青大豆	qing da dou	9
+褐红大豆	he hong da dou	9
+双青豆	shuang qing dou	9
+青仁乌豆	qing ren wu dou	9
+灰白小豆	hui bai xiao dou	9
+狸小豆	li xiao dou	9
+大粒小扁豆	da li xiao bian dou	9
+小粒小扁豆	xiao li xiao bian dou	9
+细绒棉皮棉	xi rong mian pi mian	9
+长绒棉皮棉	chang rong mian pi mian	9
+生亚麻	sheng ya ma	9
+生苎麻	sheng zhu ma	9
+生黄红麻	sheng huang hong ma	9
+生线麻	sheng xian ma	9
+生苘麻	sheng qing ma	9
+生大麻	sheng da ma	9
+生剑麻	sheng jian ma	9
+未去梗烤烟叶	wei qu geng kao yan ye	9
+未去梗晒烟叶	wei qu geng shai yan ye	9
+未去梗晾烟叶	wei qu geng liang yan ye	9
+未去梗白肋烟	wei qu geng bai le yan	9
+苜蓿干草	mu xu gan cao	9
+饲料作物用种子	si liao zuo wu yong zhong zi	9
+席草	xi cao	9
+谷子秸	gu zi jie	9
+高粱秸	gao liang jie	9
+薯藤	shu teng	9
+大豆秸	da dou jie	9
+花生蔓	hua sheng man	9
+油菜籽秆	you cai zi gan	9
+向日葵秆	xiang ri kui gan	9
+棉花秆	mian hua gan	9
+烟秆	yan gan	9
+普通白菜	pu tong bai cai	9
+乌榻菜	wu ta cai	9
+紫菜薹	zi cai tai	9
+榨菜头	zha cai tou	9
+荚豆	jia dou	9
+薤菜	xie cai	9
+蔬菜籽	shu cai zi	9
+黄背木耳	huang bei mu er	9
+窄叶小草	zhai ye xiao cao	9
+独尾草	du wei cao	8
+盆栽贝母	pen zai bei mu	8
+观音兰	guan yin lan	8
+水仙头	shui xian tou	8
+老虎莲	lao hu lian	8
+盆栽菊花	pen zai ju hua	8
+花烛属	hua zhu shu	8
+伽兰菜	ga lan cai	8
+新几内亚凤仙	xin ji nei ya feng xian	8
+花坛花卉	hua tan hua hui	8
+木本盆花	mu ben pen hua	8
+肾蕨	shen jue	8
+银芽柳	yin ya liu	8
+马拉巴栗	ma la ba li	8
+变叶木	bian ye mu	8
+盆栽散尾葵	pen zai san wei kui	8
+花叶万年青	hua ye wan nian qing	8
+苜蓿草种	mu xu cao zhong	8
+箭舌豌豆草种	jian she wan dou cao zhong	8
+红豆草草种	hong dou cao cao zhong	8
+草木犀草种	cao mu xi cao zhong	8
+燕麦草种	yan mai cao zhong	8
+多花黑麦草草种	duo hua hei mai cao cao zhong	8
+披碱草草种	pi jian cao cao zhong	8
+柠挑草种	ning tiao cao zhong	8
+沙打旺草种	sha da wang cao zhong	8
+锦鸡儿草种	jin ji er cao zhong	8
+老芒麦草种	lao mang mai cao zhong	8
+羊柴草种	yang chai cao zhong	8
+唐菖蒲种球	tang chang pu zhong qiu	8
+百合种球	bai he zhong qiu	8
+水仙种球	shui xian zhong qiu	8
+马蹄莲种球	ma ti lian zhong qiu	8
+大丽花种球	da li hua zhong qiu	8
+美人蕉种球	mei ren jiao zhong qiu	8
+风信子种球	feng xin zi zhong qiu	8
+小苍兰种球	xiao cang lan zhong qiu	8
+球根鸢尾种球	qiu gen yuan wei zhong qiu	8
+晚香玉种球	wan xiang yu zhong qiu	8
+一串红种子	yi chuan hong zhong zi	8
+矮牵牛种子	ai qian niu zhong zi	8
+万寿菊种子	wan shou ju zhong zi	8
+凤仙花种子	feng xian hua zhong zi	8
+鸡冠花种子	ji guan hua zhong zi	8
+三色堇种子	san se jin zhong zi	8
+金鱼草种子	jin yu cao zhong zi	8
+石竹种子	shi zhu zhong zi	8
+翠菊种子	cui ju zhong zi	8
+四季秋海棠种子	si ji qiu hai tang zhong zi	8
+香石竹种苗	xiang shi zhu zhong miao	8
+菊花种苗	ju hua zhong miao	8
+非洲菊种苗	fei zhou ju zhong miao	8
+月季种苗	yue ji zhong miao	8
+火鹤种苗	huo he zhong miao	8
+兰花种苗	lan hua zhong miao	8
+君子兰种苗	jun zi lan zhong miao	8
+红富士苹果	hong fu shi ping guo	8
+国光苹果	guo guang ping guo	8
+秦冠苹果	qin guan ping guo	8
+元帅苹果	yuan shuai ping guo	8
+新红星苹果	xin hong xing ping guo	8
+黄冠梨	huang guan li	8
+绿宝石梨	lv bao shi li	8
+冬果梨	dong guo li	8
+贡梨	gong li	8
+宽皮柑橘	kuan pi gan ju	8
+金柑	jin gan	8
+玫瑰香葡萄	mei gui xiang pu tao	8
+龙眼葡萄	long yan pu tao	8
+木纳格葡萄	mu na ge pu tao	8
+红提葡萄	hong ti pu tao	8
+酿造葡萄	niang zao pu tao	8
+伊利沙白瓜	yi li sha bai gua	8
+椰子干	ye zi gan	8
+丹东栗	dan dong li	8
+阿月浑子果	a yue hun zi guo	8
+巴旦杏	ba dan xing	8
+夏威夷果	xia wei yi guo	8
+八椒	ba jiao	8
+枯茗子	ku ming zi	8
+杜松果	du song guo	8
+薄菏油	bao he you	8
+罂粟杆	ying su gan	8
+鱼藤根	yu teng gen	8
+元胡	yuan hu	8
+莲翘	lian qiao	8
+辛荑	xin ti	8
+杉树种子	shan shu zhong zi	8
+柏树种子	bai shu zhong zi	8
+松树种子	song shu zhong zi	8
+银杏种子	yin xing zhong zi	8
+槭树类种子	qi shu lei zhong zi	8
+枫树类种子	feng shu lei zhong zi	8
+冬青树类种子	dong qing shu lei zhong zi	8
+桦树类种子	hua shu lei zhong zi	8
+木棉树类种子	mu mian shu lei zhong zi	8
+榛树类种子	zhen shu lei zhong zi	8
+榆树类种子	yu shu lei zhong zi	8
+楠木类种子	nan mu lei zhong zi	8
+樟树类种子	zhang shu lei zhong zi	8
+相思类种子	xiang si lei zhong zi	8
+壳斗科类种子	ke dou ke lei zhong zi	8
+蕃荔枝类灌木种子	fan li zhi lei guan mu zhong zi	8
+夹竹桃类灌木种子	jia zhu tao lei guan mu zhong zi	8
+冬青类灌木种子	dong qing lei guan mu zhong zi	8
+小檗类灌木种子	xiao bo lei guan mu zhong zi	8
+榛树类灌木种子	zhen shu lei guan mu zhong zi	8
+胡枝子灌木种子	hu zhi zi guan mu zhong zi	8
+沙棘类灌木种子	sha ji lei guan mu zhong zi	8
+马棘类灌木种子	ma ji lei guan mu zhong zi	8
+棕榈藤种子	zong lv teng zhong zi	8
+杉树树苗	shan shu shu miao	8
+柏树树苗	bai shu shu miao	8
+松树树苗	song shu shu miao	8
+槭树类树苗	qi shu lei shu miao	8
+枫树类树苗	feng shu lei shu miao	8
+冬青树类树苗	dong qing shu lei shu miao	8
+桦树类树苗	hua shu lei shu miao	8
+木棉树类树苗	mu mian shu lei shu miao	8
+榛树类树苗	zhen shu lei shu miao	8
+杨树类树苗	yang shu lei shu miao	8
+柳树类树苗	liu shu lei shu miao	8
+樟树类树苗	zhang shu lei shu miao	8
+楠木类树苗	nan mu lei shu miao	8
+榆树类树苗	yu shu lei shu miao	8
+相思类树苗	xiang si lei shu miao	8
+壳斗科类树苗	ke dou ke lei shu miao	8
+苹果树苗	ping guo shu miao	8
+梨树苗	li shu miao	8
+葡萄树苗	pu tao shu miao	8
+柑橘树苗	gan ju shu miao	8
+桃树苗	tao shu miao	8
+毛竹苗	mao zhu miao	8
+撑蒿竹苗	cheng hao zhu miao	8
+水竹苗	shui zhu miao	8
+淡竹苗	dan zhu miao	8
+慈竹苗	ci zhu miao	8
+红壳竹苗	hong ke zhu miao	8
+绿竹苗	lv zhu miao	8
+蕃荔枝类灌木树苗	fan li zhi lei guan mu shu miao	8
+夹竹桃类灌木树苗	jia zhu tao lei guan mu shu miao	8
+冬青类灌木树苗	dong qing lei guan mu shu miao	8
+小檗类灌木树苗	xiao bo lei guan mu shu miao	8
+红松原木	hong song yuan mu	8
+樟子松原木	zhang zi song yuan mu	8
+辐射松原木	fu she song yuan mu	8
+落叶松原木	luo ye song yuan mu	8
+马尾松原木	ma wei song yuan mu	8
+云南松原木	yun nan song yuan mu	8
+杉木原条	sha mu yuan tiao	8
+山毛榉木原木	shan mao ju mu yuan mu	8
+楠木原木	nan mu yuan mu	8
+樟木原木	zhang mu yuan mu	8
+泡桐木原木	pao tong mu yuan mu	8
+杨树原木	yang shu yuan mu	8
+水曲柳原木	shui qu liu yuan mu	8
+胡桃楸原木	hu tao qiu yuan mu	8
+柞木原木	zuo mu yuan mu	8
+桦木原木	hua mu yuan mu	8
+柳木原木	liu mu yuan mu	8
+椴木原木	duan mu yuan mu	8
+桉树原木	an shu yuan mu	8
+针叶木小规格木材	zhen ye mu xiao gui ge mu cai	8
+撑蒿竹	cheng hao zhu	8
+红壳竹	hong ke zhu	8
+天然橡胶乳	tian ran xiang jiao ru	8
+烟胶片	yan jiao pian	8
+胶清片	jiao qing pian	8
+白皱片	bai zhou pian	8
+褐胶片	he jiao pian	8
+标准胶片	biao zhun jiao pian	8
+天然生漆	tian ran sheng qi	8
+天然松脂	tian ran song zhi	8
+落叶松树皮	luo ye song shu pi	8
+油柑树皮	you gan shu pi	8
+木麻黄树皮	mu ma huang shu pi	8
+黑荆树皮	hei jing shu pi	8
+橡碗	xiang wan	8
+化香果	hua xiang guo	8
+油桐籽	you tong zi	8
+油棕果	you zong guo	8
+乌桕子	wu jiu zi	8
+山苍籽	shan cang zi	8
+黑椋子	hei liang zi	8
+麻风树果	ma feng shu guo	8
+黄连木果	huang lian mu guo	8
+柠条	ning tiao	8
+桑条	sang tiao	8
+葵叶	kui ye	8
+薯茛	shu gen	8
+野生乔木	ye sheng qiao mu	8
+野生灌木	ye sheng guan mu	8
+野生藤木	ye sheng teng mu	8
+野生植物根	ye sheng zhi wu gen	8
+野生植物茎	ye sheng zhi wu jing	8
+野生植物叶	ye sheng zhi wu ye	8
+野生植物花	ye sheng zhi wu hua	8
+野生植物果实	ye sheng zhi wu guo shi	8
+未加工天然软木	wei jia gong tian ran ruan mu	8
+棕片	zong pian	8
+黄柏桕	huang bo jiu	8
+山苍子	shan cang zi	8
+中猪	zhong zhu	7
+能繁殖母猪	neng fan zhi mu zhu	7
+能繁殖母牛	neng fan zhi mu niu	7
+种驴	zhong lv	7
+半细毛羊	ban xi mao yang	7
+种绵羊	zhong mian yang	7
+能繁殖母绵羊	neng fan zhi mu mian yang	7
+种山羊	zhong shan yang	7
+种绒山羊	zhong rong shan yang	7
+能繁殖母山羊	neng fan zhi mu shan yang	7
+能繁殖母羊	neng fan zhi mu yang	7
+种蛋鸡	zhong dan ji	7
+种雏鸡	zhong chu ji	7
+种肉鸡	zhong rou ji	7
+生羊奶	sheng yang nai	7
+生马奶	sheng ma nai	7
+天然蜂蜜	tian ran feng mi	7
+桑蚕茧	sang can jian	7
+柞蚕茧	zha can jian	7
+蓖麻蚕茧	bi ma can jian	7
+半细羊毛	ban xi yang mao	7
+山羊粗毛	shan yang cu mao	7
+粗牦牛毛	cu mao niu mao	7
+骆驼粗毛	luo tuo cu mao	7
+整张黄牛生皮	zheng zhang huang niu sheng pi	7
+整张水牛生皮	zheng zhang shui niu sheng pi	7
+整张带毛绵羊生皮	zheng zhang dai mao mian yang sheng pi	7
+整张不带毛绵羊生皮	zheng zhang bu dai mao mian yang sheng pi	7
+整张山羊板皮	zheng zhang shan yang ban pi	7
+整张生猪皮	zheng zhang sheng zhu pi	7
+整张生马皮	zheng zhang sheng ma pi	7
+整张爬行动物皮	zheng zhang pa xing dong wu pi	7
+整张羔羊生毛皮	zheng zhang gao yang sheng mao pi	7
+整张水貂生毛皮	zheng zhang shui diao sheng mao pi	7
+整张狐生毛皮	zheng zhang hu sheng mao pi	7
+整张兔生毛皮	zheng zhang tu sheng mao pi	7
+制刷用山羊毛	zhi shua yong shan yang mao	7
+食用爬行动物	shi yong pa xing dong wu	7
+改良种用蛙苗	gai liang zhong yong wa miao	7
+毛兔	mao tu	7
+皮兔	pi tu	7
+肉兔	rou tu	7
+改良种用鹦形目鸟	gai liang zhong yong ying xing mu niao	7
+非种用鹦形目鸟	fei zhong yong ying xing mu niao	7
+海水养殖观赏鱼	hai shui yang zhi guan shang yu	7
+海水养殖鲈鱼	hai shui yang zhi lu yu	7
+海水养殖石斑鱼	hai shui yang zhi shi ban yu	7
+海水养殖美国红鱼	hai shui yang zhi mei guo hong yu	7
+海水养殖鲆鱼	hai shui yang zhi ping yu	7
+海水养殖大黄鱼	hai shui yang zhi da huang yu	7
+海水养殖军曹鱼	hai shui yang zhi jun cao yu	7
+海水养殖鲷鱼	hai shui yang zhi diao yu	7
+海水养殖鲽鱼	hai shui yang zhi die yu	7
+海水养殖中国对虾	hai shui yang zhi zhong guo dui xia	7
+海水养殖南美白对虾	hai shui yang zhi nan mei bai dui xia	7
+海水养殖斑节对虾	hai shui yang zhi ban jie dui xia	7
+海水养殖日本对虾	hai shui yang zhi ri ben dui xia	7
+海水养殖龙虾	hai shui yang zhi long xia	7
+海水养殖梭子蟹	hai shui yang zhi suo zi xie	7
+海水养殖青蟹	hai shui yang zhi qing xie	7
+海水养殖牡蛎	hai shui yang zhi mu li	7
+海水养殖扇贝	hai shui yang zhi shan bei	7
+海水养殖贻贝	hai shui yang zhi yi bei	7
+海水养殖江珧	hai shui yang zhi jiang yao	7
+海水养殖鲍	hai shui yang zhi bao	7
+海水养殖螺	hai shui yang zhi luo	7
+海水养殖蚶	hai shui yang zhi han	7
+海水养殖蛤	hai shui yang zhi ha	7
+海水养殖蛏	hai shui yang zhi cheng	7
+海水养殖海带	hai shui yang zhi hai dai	7
+海水养殖紫菜	hai shui yang zhi zi cai	7
+海水养殖裙带菜	hai shui yang zhi qun dai cai	7
+海水养殖江蓠	hai shui yang zhi jiang li	7
+海水养殖麒麟菜	hai shui yang zhi qi lin cai	7
+海水养殖石花菜	hai shui yang zhi shi hua cai	7
+海水养殖羊栖菜	hai shui yang zhi yang qi cai	7
+海水养殖苔菜	hai shui yang zhi tai cai	7
+海水养殖海参	hai shui yang zhi hai shen	7
+海水养殖海胆	hai shui yang zhi hai dan	7
+海水养殖珍珠	hai shui yang zhi zhen zhu	7
+海水养殖海蜇	hai shui yang zhi hai zhe	7
+海水养殖军曹鱼苗	hai shui yang zhi jun cao yu miao	7
+海水养殖鲷鱼苗	hai shui yang zhi diao yu miao	7
+海水养殖大黄鱼苗	hai shui yang zhi da huang yu miao	7
+海水养殖鲆鱼苗	hai shui yang zhi ping yu miao	7
+海水养殖鲽鱼苗	hai shui yang zhi die yu miao	7
+海水养殖鳎鱼苗	hai shui yang zhi ta yu miao	7
+海水养殖对虾种苗	hai shui yang zhi dui xia zhong miao	7
+海水养殖中国对虾种苗	hai shui yang zhi zhong guo dui xia zhong miao	7
+海水养殖斑节对虾种苗	hai shui yang zhi ban jie dui xia zhong miao	7
+海水养殖日本对虾种苗	hai shui yang zhi ri ben dui xia zhong miao	7
+海水养殖龙虾种苗	hai shui yang zhi long xia zhong miao	7
+海水养殖梭子蟹苗	hai shui yang zhi suo zi xie miao	7
+海水养殖青蟹苗	hai shui yang zhi qing xie miao	7
+海水养殖牡蛎种苗	hai shui yang zhi mu li zhong miao	7
+海水养殖扇贝种苗	hai shui yang zhi shan bei zhong miao	7
+海水养殖贻贝种苗	hai shui yang zhi yi bei zhong miao	7
+海水养殖江珧种苗	hai shui yang zhi jiang yao zhong miao	7
+海水养殖鲍种苗	hai shui yang zhi bao zhong miao	7
+海水养殖螺种苗	hai shui yang zhi luo zhong miao	7
+海水养殖蚶种苗	hai shui yang zhi han zhong miao	7
+海水养殖蛤种苗	hai shui yang zhi ha zhong miao	7
+海水养殖蛏种苗	hai shui yang zhi cheng zhong miao	7
+海水养殖海带苗	hai shui yang zhi hai dai miao	7
+海水养殖紫菜苗	hai shui yang zhi zi cai miao	7
+海水养殖裙带菜苗	hai shui yang zhi qun dai cai miao	7
+海水养殖江蓠苗	hai shui yang zhi jiang li miao	7
+海水养殖麒麟菜苗	hai shui yang zhi qi lin cai miao	7
+海水养殖石花菜苗	hai shui yang zhi shi hua cai miao	7
+海水养殖羊栖菜苗	hai shui yang zhi yang qi cai miao	7
+海水养殖苔菜苗	hai shui yang zhi tai cai miao	7
+海水养殖海参苗	hai shui yang zhi hai shen miao	7
+海水养殖海胆苗	hai shui yang zhi hai dan miao	7
+海水养殖珍珠蚌	hai shui yang zhi zhen zhu bang	7
+海水养殖海蜇苗	hai shui yang zhi hai zhe miao	7
+鳎鱼	ta yu	7
+长鳍金枪鱼	chang qi jin qiang yu	7
+黄鳍金枪鱼	huang qi jin qiang yu	7
+大眼金枪鱼	da yan jin qiang yu	7
+蓝鳍金枪鱼	lan qi jin qiang yu	7
+黑线鳕鱼	hei xian xue yu	7
+大马哈鱼	da ma ha yu	7
+绿青鲳鱼	lv qing chang yu	6
+白姑鱼	bai gu yu	6
+黄姑鱼	huang gu yu	6
+梅童鱼	mei tong yu	6
+方头鱼	fang tou yu	6
+玉筋鱼	yu jin yu	6
+日本对虾	ri ben dui xia	6
+鹰爪虾	ying zhao xia	6
+养殖淡水鳟鱼	yang zhi dan shui zun yu	6
+养殖淡水鳗鲡	yang zhi dan shui man li	6
+养殖淡水鲤鱼	yang zhi dan shui li yu	6
+养殖淡水草鱼	yang zhi dan shui cao yu	6
+养殖淡水鳙鱼	yang zhi dan shui yong yu	6
+养殖淡水鲟鱼	yang zhi dan shui xun yu	6
+养殖淡水罗非鱼	yang zhi dan shui luo fei yu	6
+养殖淡水青鱼	yang zhi dan shui qing yu	6
+养殖淡水鲢鱼	yang zhi dan shui lian yu	6
+养殖淡水鲫鱼	yang zhi dan shui ji yu	6
+养殖淡水鳊鲂	yang zhi dan shui bian fang	6
+养殖淡水鲶鱼	yang zhi dan shui nian yu	6
+养殖淡水黄颡鱼	yang zhi dan shui huang sang yu	6
+养殖淡水鲑鱼	yang zhi dan shui gui yu	6
+养殖淡水池沼公鱼	yang zhi dan shui chi zhao gong yu	6
+养殖淡水银鱼	yang zhi dan shui yin yu	6
+养殖淡水短盖巨脂鲤	yang zhi dan shui duan gai ju zhi li	6
+养殖淡水黄鳝	yang zhi dan shui huang shan	6
+养殖淡水鳜鱼	yang zhi dan shui gui yu	6
+养殖淡水鲈鱼	yang zhi dan shui lu yu	6
+养殖淡水乌鳢	yang zhi dan shui wu li	6
+养殖淡水泥鳅	yang zhi dan shui ni qiu	6
+淡水养殖罗氏沼虾	dan shui yang zhi luo shi zhao xia	6
+淡水养殖青虾	dan shui yang zhi qing xia	6
+淡水养殖克氏原鳌虾	dan shui yang zhi ke shi yuan ao xia	6
+淡水养殖南美白对虾	dan shui yang zhi nan mei bai dui xia	6
+淡水养殖活河蟹	dan shui yang zhi huo he xie	6
+淡水养殖河蚌	dan shui yang zhi he bang	6
+淡水养殖螺	dan shui yang zhi luo	6
+淡水养殖蚬	dan shui yang zhi xian	6
+淡水养殖螺旋藻	dan shui yang zhi luo xuan zao	6
+淡水养殖龟	dan shui yang zhi gui	6
+淡水养殖鳖	dan shui yang zhi bie	6
+淡水养殖蛙	dan shui yang zhi wa	6
+淡水养殖珍珠	dan shui yang zhi zhen zhu	6
+鳟鱼苗	zun yu miao	6
+鲤鱼苗	li yu miao	6
+草鱼鱼苗	cao yu yu miao	6
+鳙鱼鱼苗	yong yu yu miao	6
+鲟鱼苗	xun yu miao	6
+罗非鱼苗	luo fei yu miao	6
+青鱼苗	qing yu miao	6
+鲢鱼苗	lian yu miao	6
+鲫鱼苗	ji yu miao	5
+鳊鱼苗	bian yu miao	5
+鲶鱼苗	nian yu miao	5
+黄颡鱼苗	huang sang yu miao	5
+鲑鱼苗	gui yu miao	5
+池沼公鱼苗	chi zhao gong yu miao	5
+银鱼苗	yin yu miao	5
+短盖巨脂鲤苗	duan gai ju zhi li miao	5
+黄鳝苗	huang shan miao	5
+鳜鱼苗	gui yu miao	5
+鲈鱼苗	lu yu miao	5
+乌鳢苗	wu li miao	5
+泥鳅苗	ni qiu miao	5
+罗氏沼虾苗	luo shi zhao xia miao	5
+青虾苗	qing xia miao	5
+克氏原鳌虾苗	ke shi yuan ao xia miao	5
+南美白对虾苗	nan mei bai dui xia miao	5
+中华绒毛蟹	zhong hua rong mao xie	5
+河蚌种苗	he bang zhong miao	5
+螺种苗	luo zhong miao	5
+蚬种苗	xian zhong miao	5
+螺旋藻种苗	luo xuan zao zhong miao	5
+稚龟种苗	zhi gui zhong miao	5
+稚鳖种苗	zhi bie zhong miao	5
+幼蛙种苗	you wa zhong miao	5
+珍珠蚌种苗	zhen zhu bang zhong miao	5
+鳊鲂	bian fang	4
+黄颡鱼	huang sang yu	4
+池沼公鱼	chi zhao gong yu	4
+罗氏沼虾	luo shi zhao xia	3
+克氏螯虾	ke shi ao xia	3
+淡水捕捞螺旋藻	dan shui bu lao luo xuan zao	2

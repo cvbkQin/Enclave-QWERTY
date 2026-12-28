@@ -1,0 +1,67 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_terraria
+version: "2026-12-03"
+sort: by_weight
+...
+泰拉瑞亚	tai la rui ya	9
+克苏鲁之眼	ke su lu zhi yan	9
+史莱姆王	shi lai mu wang	9
+世界吞噬怪	shi jie tun shi guai	9
+克苏鲁之脑	ke su lu zhi nao	9
+血肉墙	xue rou qiang	9
+史莱姆皇后	shi lai mu huang hou	9
+鹿角怪	lu jiao guai	9
+双子魔眼	shuang zi mo yan	9
+机械骷髅王	ji xie ku lou wang	9
+世纪之花	shi ji zhi hua	9
+猪龙鱼公爵	zhu long yu gong jue	9
+光之女皇	guang zhi nv huang	9
+拜月教邪教徒	bai yue jiao xie jiao tu	9
+月亮领主	yue liang ling zhu	9
+天顶剑	tian ding jian	9
+泰拉刃	tai la ren	8
+永夜刃	yong ye ren	8
+真永夜刃	zhen yong ye ren	8
+断钢剑	duan gang jian	8
+真断钢剑	zhen duan gang jian	8
+狂星之怒	kuang xing zhi nu	8
+星怒	xing nu	8
+吸血鬼刀	xi xue gui dao	8
+彩虹猫之刃	cai hong mao zhi ren	8
+生命水晶	sheng ming shui jing	8
+魔力水晶	mo li shui jing	8
+腐化之地	fu hua zhi di	8
+猩红之地	xing hong zhi di	8
+神圣之地	shen sheng zhi di	8
+地下世界	di xia shi jie	8
+丛林神庙	cong lin shen miao	8
+发光蘑菇地	fa guang mo gu di	8
+爆破专家	bao po zhuan jia	8
+染料商	ran liao shang	8
+哥布林工匠	ge bu lin gong jiang	8
+派对女孩	pai dui nv hai	7
+蒸汽朋克人	zheng qi peng ke ren	7
+税收官	shui shou guan	7
+旅商	lv shang	7
+酒馆老板	jiu guan lao ban	7
+困难模式	kun nan mo shi	7
+专家模式	zhuan jia mo shi	7
+大师模式	da shi mo shi	7
+南瓜月	nan gua yue	6
+哥布林军队	ge bu lin jun dui	6
+火星暴乱	huo xing bao luan	6
+月亮事件	yue liang shi jian	6
+撒旦军队	sa dan jun dui	6
+神圣锭	shen sheng ding	6
+叶绿锭	ye lv ding	6
+夜明锭	ye ming ding	5
+铂金锭	bo jin ding	5
+钯金锭	ba jin ding	5
+山铜锭	shan tong ding	5
+精金锭	jing jin ding	4
+钛金锭	tai jin ding	4
+狱石锭	yu shi ding	4
+魔矿锭	mo kuang ding	3
+猩红矿锭	xing hong kuang ding	2

@@ -1,0 +1,33 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_supercell
+version: "2026-12-03"
+sort: by_weight
+...
+部落冲突	bu luo chong tu	9
+皇室战争	huang shi zhan zheng	9
+荒野乱斗	huang ye luan dou	9
+部落城堡	bu luo cheng bao	9
+暗黑重油	an hei zhong you	9
+皮卡超人	pi ka chao ren	8
+野猪骑士	ye zhu qi shi	8
+掘地矿工	jue di kuang gong	8
+戈仑石人	ge lun shi ren	8
+雷电飞龙	lei dian fei long	8
+巨石投手	ju shi tou shou	8
+寒冰巨人	han bing ju ren	8
+弓箭女皇	gong jian nv huang	7
+大守护者	da shou hu zhe	7
+飞盾战神	fei dun zhan shen	7
+战争机器	zhan zheng ji qi	7
+骷髅军团	ku lou jun tuan	7
+迷你皮卡	mi ni pi ka	6
+电法师	dian fa shi	6
+冰法师	bing fa shi	6
+地狱飞龙	di yu fei long	6
+哥布林飞桶	ge bu lin fei tong	6
+皇家巨人	huang jia ju ren	6
+皇家卫队	huang jia wei dui	5
+三个火枪手	san ge huo qiang shou	5
+黑暗巫师	hei an wu shi	5

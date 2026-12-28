@@ -1,0 +1,2186 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_huagong
+version: "2026-12-03"
+sort: by_weight
+...
+人造原油	ren zao yuan you	9
+无机基础化学原料	wu ji ji chu hua xue yuan liao	9
+有机化学原料	you ji hua xue yuan liao	9
+贵金属化合物	gui jin shu hua he wu	9
+化学农药	hua xue nong yao	9
+专项化学用品	zhuan xiang hua xue yong pin	9
+林产化学产品	lin chan hua xue chan pin	9
+信息化学品	xin xi hua xue pin	9
+焊接用制品	han jie yong zhi pin	9
+口腔清洁护理用品	kou qiang qing jie hu li yong pin	9
+化学纤维用浆粕	hua xue xian wei yong jiang po	9
+化学纤维加工丝	hua xue xian wei jia gong si	9
+油类残渣	you lei can zha	9
+合成液体燃料	he cheng ye ti ran liao	9
+矿物焦油	kuang wu jiao you	9
+非金属无机氧化物	fei jin shu wu ji yang hua wu	9
+金属氢氧化物	jin shu qing yang hua wu	9
+金属氧化物	jin shu yang hua wu	9
+无环烃	wu huan ting	9
+芳香烃卤化衍生物	fang xiang ting lu hua yan sheng wu	9
+环醇	huan chun	9
+含氮基化合物	han dan ji hua he wu	9
+醚醇	mi chun	9
+环聚醛	huan ju quan	9
+醌基化合物	kun ji hua he wu	9
+亚磷酸酯	ya lin suan zhi	9
+非金属基础化学品	fei jin shu ji chu hua xue pin	9
+稀土化合物	xi tu hua he wu	9
+中量元素肥料	zhong liang yuan su fei liao	9
+微量元素肥料	wei liang yuan su fei liao	9
+微生物肥料	wei sheng wu fei liao	9
+化学农药原药	hua xue nong yao yuan yao	9
+生物农药制剂	sheng wu nong yao zhi ji	9
+非水性涂料	fei shui xing tu liao	9
+建筑涂料	jian zhu tu liao	9
+涂料辅助材料	tu liao fu zhu cai liao	9
+植物性着色料	zhi wu xing zhe se liao	9
+非定型密封材料	fei ding xing mi feng cai liao	9
+定形密封材料	ding xing mi feng cai liao	9
+密封用粘胶品	mi feng yong nian jiao pin	9
+初级形态塑料	chu ji xing tai su liao	9
+合成纤维单体	he cheng xian wei dan ti	9
+合成纤维聚合物	he cheng xian wei ju he wu	9
+离子交换树脂	li zi jiao huan shu zhi	9
+油脂类高分子聚合物	you zhi lei gao fen zi ju he wu	9
+调制粘合剂	tiao zhi nian he ji	9
+功能高分子材料	gong neng gao fen zi cai liao	9
+钻井用助剂	zuan jing yong zhu ji	9
+建工建材用化学助剂	jian gong jian cai yong hua xue zhu ji	9
+生物化学制剂	sheng wu hua xue zhi ji	9
+油田用化学制剂	you tian yong hua xue zhi ji	9
+矿物油用配制添加剂	kuang wu you yong pei zhi tian jia ji	9
+化学陶瓷	hua xue tao ci	9
+金属表面处理剂	jin shu biao mian chu li ji	9
+工业用脂肪醇	gong ye yong zhi fang chun	9
+工业用脂肪酸	gong ye yong zhi fang suan	9
+工业用脂肪胺	gong ye yong zhi fang an	9
+松节油类产品	song jie you lei chan pin	9
+松香类产品	song xiang lei chan pin	9
+五倍子单宁产品	wu bei zi dan ning chan pin	9
+紫胶类产品	zi jiao lei chan pin	9
+竹材热解产品	zhu cai re jie chan pin	9
+烟火制品	yan huo zhi pin	9
+焰火制品	yan huo zhi pin	9
+感光胶片	gan guang jiao pian	9
+空白磁带	kong bai ci dai	9
+空白磁盘	kong bai ci pan	9
+电子半导体材料	dian zi ban dao ti cai liao	9
+污水处理化学药剂	wu shui chu li hua xue yao ji	9
+污水处理生物药剂	wu shui chu li sheng wu yao ji	9
+污水处理材料	wu shui chu li cai liao	9
+空气污染治理材料	kong qi wu ran zhi li cai liao	9
+动物炭黑	dong wu tan hei	9
+动物胶	dong wu jiao	9
+明胶衍生物	ming jiao yan sheng wu	9
+金属材料制焊料	jin shu cai liao zhi han liao	9
+焊接辅助剂	han jie fu zhu ji	9
+合成洗涤剂	he cheng xi di ji	9
+表面活性剂	biao mian huo xing ji	9
+清洁类化妆品	qing jie lei hua zhuang pin	9
+护肤用化妆品	hu fu yong hua zhuang pin	9
+护发用化妆品	hu fa yong hua zhuang pin	9
+天然香料	tian ran xiang liao	9
+生物技术香料	sheng wu ji shu xiang liao	9
+合成香料	he cheng xiang liao	9
+光洁用品	guang jie yong pin	9
+动物用化妆盥洗品	dong wu yong hua zhuang guan xi pin	9
+人造纤维短纤维	ren zao xian wei duan xian wei	9
+人造纤维长丝	ren zao xian wei chang si	9
+维纶纤维	wei lun xian wei	9
+氯纶纤维	lv lun xian wei	9
+氨纶纤维	an lun xian wei	9
+腈氯纶纤维	jing lv lun xian wei	9
+人造纤维长丝纱	ren zao xian wei chang si sha	9
+锦纶加工丝	jin lun jia gong si	9
+涤纶加工丝	di lun jia gong si	9
+维纶纤维加工丝	wei lun xian wei jia gong si	9
+丙纶纤维加工丝	bing lun xian wei jia gong si	9
+橡胶轮胎外胎	xiang jiao lun tai wai tai	9
+子午线轮胎外胎	zi wu xian lun tai wai tai	9
+橡胶内胎	xiang jiao nei tai	9
+力车胎	li che tai	9
+翻新橡胶轮胎	fan xin xiang jiao lun tai	9
+橡胶输送带	xiang jiao shu song dai	9
+橡胶传动带	xiang jiao chuan dong dai	9
+纯胶管	chun jiao guan	9
+金属合制橡胶管	jin shu he zhi xiang jiao guan	9
+纺织材料合制橡胶管	fang zhi cai liao he zhi xiang jiao guan	9
+涂胶纺织物	tu jiao fang zhi wu	9
+橡胶粘带	xiang jiao nian dai	9
+未硫化复合橡胶	wei liu hua fu he xiang jiao	9
+未硫化橡胶制品	wei liu hua xiang jiao zhi pin	9
+初级形状再生橡胶	chu ji xing zhuang zai sheng xiang jiao	9
+日用橡胶制品	ri yong xiang jiao zhi pin	9
+充气橡胶制品	chong qi xiang jiao zhi pin	9
+橡胶减震制品	xiang jiao jian zhen zhi pin	9
+硬质橡胶	ying zhi xiang jiao	9
+硬质橡胶制品	ying zhi xiang jiao zhi pin	9
+塑料零件	su liao ling jian	9
+建筑用塑料制品	jian zhu yong su liao zhi pin	9
+日用塑料制品	ri yong su liao zhi pin	9
+降解塑料制品	jiang jie su liao zhi pin	9
+塑料粒料	su liao li liao	9
+液化石油气	ye hua shi you qi	9
+生物燃油	sheng wu ran you	9
+按焦炭原料分	an jiao tan yuan liao fen	9
+按焦炭工艺分	an jiao tan gong yi fen	9
+多磷酸	duo lin suan	9
+氟酸	fu suan	9
+氯化酸	lv hua suan	9
+硼氧化物	peng yang hua wu	9
+硫氧化物	liu yang hua wu	9
+硅氧化物	gui yang hua wu	9
+硒氧化物	xi yang hua wu	9
+磷氧化物	lin yang hua wu	9
+砷氧化物	shen yang hua wu	9
+非金属卤化物	fei jin shu lu hua wu	9
+非金属氯氧化物	fei jin shu lv yang hua wu	9
+非金属硫化物	fei jin shu liu hua wu	9
+铬氧化物	ge yang hua wu	9
+氧化钽	yang hua tan	9
+钴氧化物	gu yang hua wu	9
+钛氧化物	tai yang hua wu	9
+铅氧化物	qian yang hua wu	9
+钒氧化物	fan yang hua wu	9
+钼氧化物	mu yang hua wu	9
+锑氧化物	ti yang hua wu	9
+氧化钨	yang hua wu	9
+锡氧化物	xi yang hua wu	9
+金属超氧化物	jin shu chao yang hua wu	9
+金属硫化物	jin shu liu hua wu	9
+金属多硫化物	jin shu duo liu hua wu	9
+金属硫酸盐	jin shu liu suan yan	9
+硫代硫酸盐	liu dai liu suan yan	9
+过硫酸盐	guo liu suan yan	9
+钼酸盐	mu suan yan	9
+钨酸盐	wu suan yan	9
+钛酸盐	tai suan yan	9
+钒酸盐	fan suan yan	9
+锌酸盐	xin suan yan	9
+锡酸盐	xi suan yan	9
+锑酸盐	ti suan yan	9
+锆酸盐	gao suan yan	9
+铼酸盐	lai suan yan	9
+焦磷酸盐	jiao lin suan yan	9
+偏磷酸盐	pian lin suan yan	9
+缩聚磷酸盐	suo ju lin suan yan	9
+磷酸复盐	lin suan fu yan	9
+氟硅酸盐	fu gui suan yan	9
+碘酸盐	dian suan yan	9
+过硼酸盐	guo peng suan yan	9
+二元醇	er yuan chun	9
+一元酚	yi yuan fen	9
+多元酚	duo yuan fen	9
+苯甲酸衍生物	ben jia suan yan sheng wu	9
+邻苯二甲酸酯	lin ben er jia suan zhi	9
+无环单胺	wu huan dan an	9
+无环多胺	wu huan duo an	9
+环芳香单胺	huan fang xiang dan an	9
+芳香多胺	fang xiang duo an	9
+含氧基氨基化合物	han yang ji an ji hua he wu	9
+腈基化合物	jing ji hua he wu	9
+环己基氨基磺酸钠	huan ji ji an ji huang suan na	9
+酞菁铜	tai jing tong	9
+精硅	jing gui	9
+胶态贵金属	jiao tai gui jin shu	9
+单一稀土氧化物	dan yi xi tu yang hua wu	9
+氯化稀土化合物	lv hua xi tu hua he wu	9
+氟化稀土化合物	fu hua xi tu hua he wu	9
+碳酸稀土化合物	tan suan xi tu hua he wu	9
+硝酸稀土化合物	xiao suan xi tu hua he wu	9
+硫酸稀土化合物	liu suan xi tu hua he wu	9
+叠氮化物	die dan hua wu	9
+一般气体	yi ban qi ti	9
+有机硫化合物	you ji liu hua he wu	9
+有机汞化合物	you ji gong hua he wu	9
+有机硅化合物	you ji gui hua he wu	9
+化学钾肥	hua xue jia fei	9
+合成复合肥料	he cheng fu he fei liao	9
+复混	fu hun	9
+农用微生物菌剂	nong yong wei sheng wu jun ji	9
+解磷类微生物菌剂	jie lin lei wei sheng wu jun ji	9
+杀菌剂原药	sha jun ji yuan yao	9
+除草剂原药	chu cao ji yuan yao	9
+汽车水性涂料	qi che shui xing tu liao	9
+木器水性涂料	mu qi shui xing tu liao	9
+铁路水性涂料	tie lu shui xing tu liao	9
+公路水性涂料	gong lu shui xing tu liao	9
+轻工水性涂料	qing gong shui xing tu liao	9
+船舶水性涂料	chuan bo shui xing tu liao	9
+防腐水性涂料	fang fu shui xing tu liao	9
+卷材水性涂料	juan cai shui xing tu liao	9
+绝缘水性涂料	jue yuan shui xing tu liao	9
+电子办公用品水性涂料	dian zi ban gong yong pin shui xing tu liao	9
+汽车非水性涂料	qi che fei shui xing tu liao	9
+木器非水性涂料	mu qi fei shui xing tu liao	9
+铁路非水性涂料	tie lu fei shui xing tu liao	9
+公路非水性涂料	gong lu fei shui xing tu liao	9
+轻工非水性涂料	qing gong fei shui xing tu liao	9
+船舶非水性涂料	chuan bo fei shui xing tu liao	9
+防腐非水性涂料	fang fu fei shui xing tu liao	9
+卷材非水性涂料	juan cai fei shui xing tu liao	9
+绝缘非水性涂料	jue yuan fei shui xing tu liao	9
+墙面涂料	qiang mian tu liao	9
+印刷用油	yin shua yong you	9
+印刷用助剂	yin shua yong zhu ji	9
+酞菁类颜料	tai jing lei yan liao	9
+国画颜料	guo hua yan liao	9
+冰染染料	bing ran ran liao	9
+阳离子染料	yang li zi ran liao	9
+稀土发光材料	xi tu fa guang cai liao	9
+荧光增白剂	ying guang zeng bai ji	9
+增感染料	zeng gan ran liao	9
+合成高分子密封材料	he cheng gao fen zi mi feng cai liao	9
+改性沥青密封材料	gai xing li qing mi feng cai liao	9
+防水胶泥	fang shui jiao ni	9
+防水嵌缝密封条	fang shui qian feng mi feng tiao	9
+防水胶粘带	fang shui jiao nian dai	9
+乙烯聚合物	yi xi ju he wu	9
+苯乙烯聚合物	ben yi xi ju he wu	9
+初级形状丙烯酸聚合物	chu ji xing zhuang bing xi suan ju he wu	9
+初级形状聚缩醛	chu ji xing zhuang ju suo quan	9
+初级形状聚醚树脂	chu ji xing zhuang ju mi shu zhi	9
+聚氨酯塑料	ju an zhi su liao	9
+有机硅树脂	you ji gui shu zhi	9
+热塑丁苯橡胶	re su ding ben xiang jiao	9
+异戊二烯橡胶	yi wu er xi xiang jiao	9
+氯磺化聚乙烯橡胶	lv huang hua ju yi xi xiang jiao	9
+聚氨酯橡胶	ju an zhi xiang jiao	9
+阴离子交换树脂	yin li zi jiao huan shu zhi	9
+阳离子交换树脂	yang li zi jiao huan shu zhi	9
+合成粘合剂	he cheng nian he ji	9
+无机粘合剂	wu ji nian he ji	9
+热溶胶	re rong jiao	9
+改性淀粉调制胶	gai xing dian fen tiao zhi jiao	9
+石油精制用催化剂	shi you jing zhi yong cui hua ji	9
+石油化工用催化剂	shi you hua gong yong cui hua ji	9
+高分叠合用催化剂	gao fen die he yong cui hua ji	9
+无机化工用催化剂	wu ji hua gong yong cui hua ji	9
+有机化工用催化剂	you ji hua gong yong cui hua ji	9
+防治公害用催化剂	fang zhi gong hai yong cui hua ji	9
+塑料增塑剂	su liao zeng su ji	9
+塑料复合稳定剂	su liao fu he wen ding ji	9
+纺织品整饰材料	fang zhi pin zheng shi cai liao	9
+润滑制品	run hua zhi pin	9
+建筑防水剂	jian zhu fang shui ji	9
+黄腐酸制剂	huang fu suan zhi ji	9
+耐磨炉黑	nai mo lu hei	9
+通用炉黑	tong yong lu hei	9
+油田缓蚀剂	you tian huan shi ji	9
+钻井泥浆增稠剂	zuan jing ni jiang zeng chou ji	9
+原油破乳剂	yuan you po ru ji	9
+固井外加剂	gu jing wai jia ji	9
+压裂用化学品	ya lie yong hua xue pin	9
+原油添加剂	yuan you tian jia ji	9
+燃油添加剂	ran you tian jia ji	9
+润滑油用添加剂	run hua you yong tian jia ji	9
+有机合成鞣料	you ji he cheng rou liao	9
+鞣料制剂	rou liao zhi ji	9
+酶制品	mei zhi pin	9
+氧化物陶瓷	yang hua wu tao ci	9
+碳化物陶瓷	tan hua wu tao ci	9
+氮化物陶瓷	dan hua wu tao ci	9
+碳纤维增强复合材料	tan xian wei zeng qiang fu he cai liao	9
+硼纤维增强复合材料	peng xian wei zeng qiang fu he cai liao	9
+金属清洗剂	jin shu qing xi ji	9
+金属表面酸洗剂	jin shu biao mian suan xi ji	9
+金属表面磷化剂	jin shu biao mian lin hua ji	9
+电镀用化学品	dian du yong hua xue pin	9
+松节油深加工产品	song jie you shen jia gong chan pin	9
+改性松香	gai xing song xiang	9
+松香衍生物	song xiang yan sheng wu	9
+紫胶深加工产品	zi jiao shen jia gong chan pin	9
+木材热解产品	mu cai re jie chan pin	9
+木材水解产品	mu cai shui jie chan pin	9
+植物沥青	zhi wu li qing	9
+火器用发射药	huo qi yong fa she yao	9
+火箭用发射药	huo jian yong fa she yao	9
+硝铵炸药	xiao an zha yao	9
+索类火工品	suo lei huo gong pin	9
+技术用烟火制品	ji shu yong yan huo zhi pin	9
+烟火制品元件	yan huo zhi pin yuan jian	9
+普通照相胶片	pu tong zhao xiang jiao pian	9
+照相制版用胶卷	zhao xiang zhi ban yong jiao juan	9
+幻灯胶片	huan deng jiao pian	9
+摄影感光纸	she ying gan guang zhi	9
+摄影感光纸板	she ying gan guang zhi ban	9
+摄影感光纺织物	she ying gan guang fang zhi wu	9
+摄影用化学制剂	she ying yong hua xue zhi ji	9
+空白录音带	kong bai lu yin dai	9
+空白录像带	kong bai lu xiang dai	9
+单晶硅片	dan jing gui pian	9
+水处理缓蚀剂	shui chu li huan shi ji	9
+清洗预膜剂	qing xi yu mo ji	9
+阻垢分散剂	zu gou fen san ji	9
+水质稳定剂	shui zhi wen ding ji	9
+锅炉水处理剂	guo lu shui chu li ji	9
+水处理复合药剂	shui chu li fu he yao ji	9
+杀菌灭藻剂	sha jun mie zao ji	9
+有机混凝剂	you ji hun ning ji	9
+无机混凝剂	wu ji hun ning ji	9
+焊粉	han fen	9
+合成洗衣粉	he cheng xi yi fen	9
+液体洗涤剂	ye ti xi di ji	9
+阴离子表面活性剂	yin li zi biao mian huo xing ji	9
+阳离子表面活性剂	yang li zi biao mian huo xing ji	9
+动物用清洗剂	dong wu yong qing xi ji	9
+粘胶短纤维	nian jiao duan xian wei	9
+粘胶纤维长丝	nian jiao xian wei chang si	9
+醋酸纤维长丝	cu suan xian wei chang si	9
+人造纤维长丝单丝	ren zao xian wei chang si dan si	9
+涤纶短纤维	di lun duan xian wei	9
+腈纶短纤维	jing lun duan xian wei	9
+丙纶纤维长丝	bing lun xian wei chang si	9
+涤纶变形纱线	di lun bian xing sha xian	9
+乘用车橡胶轮胎外胎	cheng yong che xiang jiao lun tai wai tai	9
+载货汽车橡胶轮胎外胎	zai huo qi che xiang jiao lun tai wai tai	9
+客车橡胶轮胎外胎	ke che xiang jiao lun tai wai tai	9
+机动车橡胶内胎	ji dong che xiang jiao nei tai	9
+力车橡胶胎外胎	li che xiang jiao tai wai tai	9
+力车橡胶胎内胎	li che xiang jiao tai nei tai	9
+金属材料抗拉层输送带	jin shu cai liao kang la ceng shu song dai	9
+纤维材料抗拉层输送带	xian wei cai liao kang la ceng shu song dai	9
+环形同步带	huan xing tong bu dai	9
+橡胶胶布	xiang jiao jiao bu	9
+聚丙烯酸酯类塑料薄膜	ju bing xi suan zhi lei su liao bao mo	9
+聚酯塑料薄膜	ju zhi su liao bao mo	9
+纤维素衍生物塑料薄膜	xian wei su yan sheng wu su liao bao mo	9
+聚酰胺塑料薄膜	ju xian an su liao bao mo	9
+塑料硬管	su liao ying guan	9
+塑料单丝	su liao dan si	9
+塑料扁条	su liao bian tiao	9
+塑料编织袋	su liao bian zhi dai	9
+聚乙烯泡沫塑料	ju yi xi pao mo su liao	9
+聚苯乙烯泡沫塑料	ju ben yi xi pao mo su liao	9
+聚氯乙烯泡沫塑料	ju lv yi xi pao mo su liao	9
+聚氨酯泡沫塑料	ju an zhi pao mo su liao	9
+塑料人造革	su liao ren zao ge	9
+塑料合成革	su liao he cheng ge	9
+塑料铺地制品	su liao pu di zhi pin	9
+塑料类防水卷材	su liao lei fang shui juan cai	9
+塑料糊墙品	su liao hu qiang pin	9
+医疗卫生用塑料制品	yi liao wei sheng yong su liao zhi pin	9
+生物分解塑料制品	sheng wu fen jie su liao zhi pin	9
+生物基塑料制品	sheng wu ji su liao zhi pin	9
+专用车用汽油	zhuan yong che yong qi you	9
+专用柴油	zhuan yong chai you	9
+重柴油	zhong chai you	9
+全损耗系统用油	quan sun hao xi tong yong you	9
+脱模油	tuo mo you	9
+齿轮用油	chi lun yong you	9
+压缩机用油	ya suo ji yong you	9
+内燃机用油	nei ran ji yong you	9
+液压系统用油	ye ya xi tong yong you	9
+金属加工油	jin shu jia gong you	9
+电器绝缘油	dian qi jue yuan you	9
+热传导油	re chuan dao you	9
+汽轮机用油	qi lun ji yong you	9
+热处理用油	re chu li yong you	9
+工艺用油	gong yi yong you	9
+蒸汽汽缸用油	zheng qi qi gang yong you	9
+船用燃料油	chuan yong ran liao you	9
+工业用燃料油	gong ye yong ran liao you	9
+轻石脑油	qing shi nao you	9
+橡胶溶剂油	xiang jiao rong ji you	9
+油漆溶剂油	you qi rong ji you	9
+抽提溶剂油	chou ti rong ji you	9
+钙基润滑脂	gai ji run hua zhi	9
+钠基润滑脂	na ji run hua zhi	9
+钙钠基润滑脂	gai na ji run hua zhi	9
+复合钙基润滑脂	fu he gai ji run hua zhi	9
+锂基润滑脂	li ji run hua zhi	9
+复合锂基润滑脂	fu he li ji run hua zhi	9
+脲基润滑脂	niao ji run hua zhi	9
+烃基润滑脂	ting ji run hua zhi	9
+皂基润滑脂	zao ji run hua zhi	9
+合成润滑脂	he cheng run hua zhi	9
+润滑油基础油	run hua you ji chu you	9
+打火机用丁烷气	da huo ji yong ding wan qi	9
+精炼石蜡	jing lian shi la	9
+食品石蜡	shi pin shi la	9
+皂蜡	zao la	9
+微晶石蜡	wei jing shi la	9
+未煅烧石油焦	wei duan shao shi you jiao	9
+已煅烧石油焦	yi duan shao shi you jiao	9
+道路沥青	dao lu li qing	9
+建筑沥青	jian zhu li qing	9
+专用沥青	zhuan yong li qing	9
+页岩原油	ye yan yuan you	9
+煤炼油	mei lian you	9
+秸秆制燃油	jie gan zhi ran you	9
+林木生物制燃油	lin mu sheng wu zhi ran you	9
+生物丁醇	sheng wu ding chun	9
+生物氢气	sheng wu qing qi	9
+生物质致密成型燃料	sheng wu zhi zhi mi cheng xing ran liao	9
+甲醇汽油	jia chun qi you	9
+煤制焦炭	mei zhi jiao tan	9
+沥青焦	li qing jiao	9
+机焦	ji jiao	9
+型焦	xing jiao	9
+土焦	tu jiao	9
+磺硝酸	huang xiao suan	9
+氯磺酸	lv huang suan	9
+亚磷酸	ya lin suan	9
+次磷酸	ci lin suan	9
+偏磷酸	pian lin suan	9
+多聚磷酸	duo ju lin suan	9
+焦磷酸亚锡	jiao lin suan ya xi	9
+无水氢氟酸	wu shui qing fu suan	9
+氟硅酸	fu gui suan	9
+氟硼酸	fu peng suan	9
+氢硫酸	qing liu suan	9
+偏钛酸	pian tai suan	9
+氯铀酸	lv you suan	9
+偏锡酸	pian xi suan	9
+辛酸亚锡	xin suan ya xi	9
+氧化硼	yang hua peng	9
+三氧化二硫	san yang hua er liu	9
+二氧化硒	er yang hua xi	9
+亚硒酸	ya xi suan	9
+五氧化二砷	wu yang hua er shen	9
+氧化氘	yang hua dao	9
+一氯化硫	yi lv hua liu	9
+二氯化硫	er lv hua liu	9
+三氯化砷	san lv hua shen	9
+五氯化磷	wu lv hua lin	9
+氯化碘	lv hua dian	9
+三氯化碘	san lv hua dian	9
+三溴化磷	san xiu hua lin	9
+五溴化磷	wu xiu hua lin	9
+三溴氧磷	san xiu yang lin	9
+五氟化磷	wu fu hua lin	9
+氯化亚砜	lv hua ya feng	9
+氧氯化磷	yang lv hua lin	9
+碳酰二氯	tan xian er lv	9
+二氯氧化硒	er lv yang hua xi	9
+氯氧化氮	lv yang hua dan	9
+二硫化硅	er liu hua gui	9
+二硫化二砷	er liu hua er shen	9
+三硫化二砷	san liu hua er shen	9
+五硫化二砷	wu liu hua er shen	9
+三硫化四磷	san liu hua si lin	9
+液体烧碱	ye ti shao jian	9
+固体烧碱	gu ti shao jian	9
+离子膜法烧碱	li zi mo fa shao jian	9
+轻质碳酸钠	qing zhi tan suan na	9
+重质碳酸钠	zhong zhi tan suan na	9
+氢氧化锶	qing yang hua si	9
+氢氧化铬	qing yang hua ge	9
+氢氧化钴	qing yang hua gu	9
+氢氧化钼	qing yang hua mu	9
+氢氧化钨	qing yang hua wu	9
+氢氧化锌	qing yang hua xin	9
+氢氧化锆	qing yang hua gao	9
+氧化锶	yang hua si	9
+三氧化二锰	san yang hua er meng	9
+高纯级氧化钽	gao chun ji yang hua tan	9
+普通级氧化钽	pu tong ji yang hua tan	9
+四氧化三钴	si yang hua san gu	9
+五氧化二钒	wu yang hua er fan	9
+镍氧化物	nie yang hua wu	9
+锗氧化物	zhe yang hua wu	9
+三氧化钼	san yang hua mu	9
+五氧化二锑	wu yang hua er ti	9
+三氧化钨	san yang hua wu	9
+蓝色氧化钨	lan se yang hua wu	9
+黄色氧化钨	huang se yang hua wu	9
+紫色氧化钨	zi se yang hua wu	9
+氧化亚锡	yang hua ya xi	9
+二氧化锡	er yang hua xi	9
+过氧化钾	guo yang hua jia	9
+过氧化镁	guo yang hua mei	9
+过氧化锶	guo yang hua si	9
+过氧化锌	guo yang hua xin	9
+超氧化钠	chao yang hua na	9
+硫氢化钠	liu qing hua na	9
+硫化锌	liu hua xin	9
+硫化镉	liu hua ge	9
+硫化锑	liu hua ti	9
+硫化钴	liu hua gu	9
+硫化钡	liu hua bei	9
+硫化钙	liu hua gai	9
+硫化铝	liu hua lv	9
+硫化锡	liu hua xi	9
+硫化砷	liu hua shen	9
+硫化锶	liu hua si	9
+硫化亚铁	liu hua ya tie	9
+硫化氢铵	liu hua qing an	9
+二硫化钨	er liu hua wu	9
+多硫化钠	duo liu hua na	9
+多硫化钡	duo liu hua bei	9
+十水硫酸钠	shi shui liu suan na	9
+二硫酸二钠	er liu suan er na	9
+硫酸镍	liu suan nie	9
+沉淀硫酸钡	chen dian liu suan bei	9
+硫酸肼	liu suan jing	9
+硫酸锆	liu suan gao	9
+三盐基硫酸铅	san yan ji liu suan qian	9
+硫酸铁铵	liu suan tie an	9
+硫酸铁钾	liu suan tie jia	9
+硫酸铬钾	liu suan ge jia	9
+硫酸铝铵	liu suan lv an	9
+硫酸亚锡	liu suan ya xi	9
+次亚硫酸钠	ci ya liu suan na	9
+连二亚硫酸钾	lian er ya liu suan jia	9
+连二亚硫酸钙	lian er ya liu suan gai	9
+连二亚硫酸镁	lian er ya liu suan mei	9
+二亚硫酸二钠	er ya liu suan er na	9
+亚硫酸铵	ya liu suan an	9
+亚硫酸氢钾	ya liu suan qing jia	9
+二亚硫酸二钾	er ya liu suan er jia	9
+中性亚硫酸钙	zhong xing ya liu suan gai	9
+亚硫酸锌	ya liu suan xin	9
+硫代硫酸铵	liu dai liu suan an	9
+硫代硫酸钙	liu dai liu suan gai	9
+硫代硫酸钡	liu dai liu suan bei	9
+过硫酸钠	guo liu suan na	9
+过硫酸钾	guo liu suan jia	9
+硝酸钴	xiao suan gu	9
+硝酸铋	xiao suan bi	9
+硝酸铬	xiao suan ge	9
+硝酸钍	xiao suan tu	9
+硝酸锶	xiao suan si	9
+亚硝酸钡	ya xiao suan bei	9
+铝酸钾	lv suan jia	9
+铝酸钙	lv suan gai	9
+铝酸铬	lv suan ge	9
+铝酸钴	lv suan gu	9
+铝酸锌	lv suan xin	9
+铝酸钡	lv suan bei	9
+铝酸铅	lv suan qian	9
+铬酸锌	ge suan xin	9
+铬酸钠	ge suan na	9
+铬酸铵	ge suan an	9
+重铬酸铵	zhong ge suan an	9
+铬酸钙	ge suan gai	9
+铬酸锰	ge suan meng	9
+铬酸铁	ge suan tie	9
+铬酸锶	ge suan si	9
+过铬酸盐	guo ge suan yan	9
+锰酸钠	meng suan na	9
+锰酸钾	meng suan jia	9
+锰酸钡	meng suan bei	9
+钼酸铵	mu suan an	9
+钼酸钠	mu suan na	9
+钼酸钙	mu suan gai	9
+钼酸钡	mu suan bei	9
+钨酸钠	wu suan na	9
+钨酸钙	wu suan gai	9
+钨酸铵	wu suan an	9
+仲钨酸铵	zhong wu suan an	9
+仲钨酸钠	zhong wu suan na	9
+偏钨酸铵	pian wu suan an	9
+原钛酸盐	yuan tai suan yan	9
+偏钛酸盐	pian tai suan yan	9
+过钛酸盐	guo tai suan yan	9
+钒酸铵	fan suan an	9
+钠钒酸盐	na fan suan yan	9
+铁酸盐	tie suan yan	9
+高铁酸盐	gao tie suan yan	9
+锌酸钠	xin suan na	9
+锌酸铁	xin suan tie	9
+锌酸钴	xin suan gu	9
+锌酸钡	xin suan bei	9
+锡酸钠	xi suan na	9
+锡酸铝	xi suan lv	9
+锡酸铬	xi suan ge	9
+锡酸钴	xi suan gu	9
+锡酸铜	xi suan tong	9
+锡酸锌	xi suan xin	9
+羟基锡酸锌	qiang ji xi suan xin	9
+锡酸钾	xi suan jia	9
+氨基磺酸亚锡	an ji huang suan ya xi	9
+硫醇甲基锡	liu chun jia ji xi	9
+硫醇丁基锡	liu chun ding ji xi	9
+四丁基锡	si ding ji xi	9
+二丁基二氯化锡	er ding ji er lv hua xi	9
+二丁基氧化锡	er ding ji yang hua xi	9
+甲基磺酸亚锡	jia ji huang suan ya xi	9
+偏锑酸钠	pian ti suan na	9
+锑酸氢钾	ti suan qing jia	9
+锑酸钠	ti suan na	9
+锑酸铅	ti suan qian	9
+锆酸钠	gao suan na	9
+铼酸钾	lai suan jia	9
+高铅酸盐	gao qian suan yan	9
+磷化钙	lin hua gai	9
+磷化镁	lin hua mei	9
+磷化硼	lin hua peng	9
+磷化钼	lin hua mu	9
+磷化镓	lin hua jia	9
+磷化铝	lin hua lv	9
+三氯氧磷	san lv yang lin	9
+三氯硫磷	san lv liu lin	9
+次磷酸钠	ci lin suan na	9
+次磷酸钙	ci lin suan gai	9
+次磷酸铵	ci lin suan an	9
+次磷酸铁	ci lin suan tie	9
+次磷酸铅	ci lin suan qian	9
+亚磷酸铵	ya lin suan an	9
+亚磷酸钠	ya lin suan na	9
+亚磷酸钾	ya lin suan jia	9
+亚磷酸钙	ya lin suan gai	9
+次亚磷酸钠	ci ya lin suan na	9
+次磷酸二氢钠	ci lin suan er qing na	9
+正磷酸氢钙	zheng lin suan qing gai	9
+磷酸铜钙	lin suan tong gai	9
+磷酸钙钾	lin suan gai jia	9
+磷酸铵钾	lin suan an jia	9
+磷酸一铵	lin suan yi an	9
+磷酸三铵	lin suan san an	9
+镍磷铁	nie lin tie	9
+磷酸钡	lin suan bei	9
+磷酸锌	lin suan xin	9
+磷酸铜	lin suan tong	9
+磷酸铬	lin suan ge	9
+单氟磷酸钠	dan fu lin suan na	9
+酸式磷酸锰	suan shi lin suan meng	9
+磷酸二氢铝	lin suan er qing lv	9
+磷酸二氢锌	lin suan er qing xin	9
+磷酸镁	lin suan mei	9
+磷酸氢镁	lin suan qing mei	9
+焦磷酸钠	jiao lin suan na	9
+焦磷酸铜	jiao lin suan tong	9
+焦磷酸镁	jiao lin suan mei	9
+焦磷酸钴	jiao lin suan gu	9
+焦磷酸铅	jiao lin suan qian	9
+焦磷酸铁	jiao lin suan tie	9
+焦磷酸镍	jiao lin suan nie	9
+偏磷酸钾	pian lin suan jia	9
+偏磷酸钙	pian lin suan gai	9
+偏磷酸铵	pian lin suan an	9
+焦偏磷酸钠	jiao pian lin suan na	9
+三偏磷酸钠	san pian lin suan na	9
+三磷酸钠	san lin suan na	9
+多磷酸铵	duo lin suan an	9
+二盐基性亚磷酸铅	er yan ji xing ya lin suan qian	9
+多聚磷酸钠	duo ju lin suan na	9
+三聚磷酸钾	san ju lin suan jia	9
+聚磷酸铝	ju lin suan lv	9
+酸式磷酸铝钠	suan shi lin suan lv na	9
+碱式磷酸铝钠	jian shi lin suan lv na	9
+氯化磷酸三钠	lv hua lin suan san na	9
+氟化氢钾	fu hua qing jia	9
+氟化氢钠	fu hua qing na	9
+氟化氢铵	fu hua qing an	9
+全氟化碳	quan fu hua tan	9
+氟硅酸钾	fu gui suan jia	9
+氟硅酸钠	fu gui suan na	9
+氟硅酸镁	fu gui suan mei	9
+六氟铝酸钠	liu fu lv suan na	9
+氟铝酸钠	fu lv suan na	9
+氟锆酸钾	fu gao suan jia	9
+氯化钴	lv hua gu	9
+氯化锶	lv hua si	9
+氯化镉	lv hua ge	9
+三氯化锑	san lv hua ti	9
+商品液氯	shang pin ye lv	9
+无水四氯化锡	wu shui si lv hua xi	9
+无水氯化亚锡	wu shui lv hua ya xi	9
+高氯酸钾	gao lv suan jia	9
+漂粉精	piao fen jing	9
+亚氯酸钠	ya lv suan na	9
+氯氧化铜	lv yang hua tong	9
+氢氧基氯化铜	qing yang ji lv hua tong	9
+氢氧基氯化铝	qing yang ji lv hua lv	9
+氯氧化锆	lv yang hua gao	9
+氯氧化铬	lv yang hua ge	9
+氯氧化锡	lv yang hua xi	9
+氯氧化锑	lv yang hua ti	9
+氯氧化铅	lv yang hua qian	9
+氢氧基氯化铅	qing yang ji lv hua qian	9
+溴化铜	xiu hua tong	9
+溴化亚铜	xiu hua ya tong	9
+亚溴酸钠	ya xiu suan na	9
+碘化汞	dian hua gong	9
+碘化锂	dian hua li	9
+碘酸钠	dian suan na	9
+碘酸钡	dian suan bei	9
+氧氰化钠	yang qing hua na	9
+氰化锌	qing hua xin	9
+氰化亚铜	qing hua ya tong	9
+氰氨化钙	qing an hua gai	9
+氰化钙	qing hua gai	9
+氰化镍	qing hua nie	9
+氰化亚金钾	qing hua ya jin jia	9
+氰化银钾	qing hua yin jia	9
+铁氰化钠	tie qing hua na	9
+亚铁氰化钠	ya tie qing hua na	9
+氰络合物	qing luo he wu	9
+氰酸钠	qing suan na	9
+氰酸铵	qing suan an	9
+氰酸钾	qing suan jia	9
+硫氰酸钠	liu qing suan na	9
+硫氰酸铵	liu qing suan an	9
+硫氰酸钾	liu qing suan jia	9
+硅化锂	gui hua li	9
+硅化钙	gui hua gai	9
+硅化镁	gui hua mei	9
+硅化铁	gui hua tie	9
+硅化硼	gui hua peng	9
+氟硅化钠	fu gui hua na	9
+硅酸钾	gui suan jia	9
+硅酸钾钠	gui suan jia na	9
+硅酸锂	gui suan li	9
+硅酸铅	gui suan qian	9
+硅酸镁	gui suan mei	9
+硅酸铝	gui suan lv	9
+硼化钙	peng hua gai	9
+硼化铝	peng hua lv	9
+偏硼酸钡	pian peng suan bei	9
+偏硼酸铅	pian peng suan qian	9
+硼酸锌	peng suan xin	9
+硼酸锰	peng suan meng	9
+硼酸铅	peng suan qian	9
+过硼酸钠	guo peng suan na	9
+过硼酸镁	guo peng suan mei	9
+过硼酸钾	guo peng suan jia	9
+过硼酸铵	guo peng suan an	9
+碳化硼	tan hua peng	9
+碳化钛	tan hua tai	9
+碳化锆	tan hua gao	9
+碳化钒	tan hua fan	9
+碳化铌	tan hua ni	9
+碳化钽	tan hua tan	9
+碳化铬	tan hua ge	9
+碳化钼	tan hua mu	9
+碳化铁	tan hua tie	9
+重质碳酸钙	zhong zhi tan suan gai	9
+活性碳酸钙	huo xing tan suan gai	9
+碳酸铅	tan suan qian	9
+碳酸锶	tan suan si	9
+轻质碳酸镁	qing zhi tan suan mei	9
+重质碳酸镁	zhong zhi tan suan mei	9
+碱式碳酸铅	jian shi tan suan qian	9
+中性碳酸铅	zhong xing tan suan qian	9
+碳酸镍	tan suan nie	9
+碳酸锰	tan suan meng	9
+碳酸铷	tan suan ru	9
+碳酸铯	tan suan se	9
+过碳酸盐	guo tan suan yan	9
+异辛烷	yi xin wan	9
+丙二烯	bing er xi	9
+甲基丁二烯	jia ji ding er xi	9
+异戊烯	yi wu xi	9
+双戊烯	shuang wu xi	9
+溶解乙炔	rong jie yi que	9
+醋酸乙炔	cu suan yi que	9
+环氧丁烷	huan yang ding wan	9
+环十二烷	huan shi er wan	9
+二聚环戊二烯	er ju huan wu er xi	8
+茨烯	ci xi	8
+粗甲苯	cu jia ben	8
+粗二甲苯	cu er jia ben	8
+混合二甲苯	hun he er jia ben	8
+三甲苯	san jia ben	8
+重质苯	zhong zhi ben	8
+二乙苯	er yi ben	8
+甲基苯乙烯	jia ji ben yi xi	8
+二乙烯苯	er yi xi ben	8
+重烷基苯	zhong wan ji ben	8
+甲基萘	jia ji nai	8
+二甲基萘	er jia ji nai	8
+四氢萘	si qing nai	8
+十二烷基苯	shi er wan ji ben	8
+精蒽	jing en	8
+三氯乙烷	san lv yi wan	8
+六氯乙烷	liu lv yi wan	8
+氯丙烯	lv bing xi	8
+三氯丙烯	san lv bing xi	8
+溴丙烷	xiu bing wan	8
+碘乙烷	dian yi wan	8
+三氟溴甲烷	san fu xiu jia wan	8
+四溴丁烷	si xiu ding wan	8
+二溴戊烷	er xiu wu wan	8
+二碘代甲烷	er dian dai jia wan	8
+三碘代甲烷	san dian dai jia wan	8
+三氯氟甲烷	san lv fu jia wan	8
+二氯二氟甲烷	er lv er fu jia wan	8
+三氯三氟乙烷	san lv san fu yi wan	8
+二氯四氟乙烷	er lv si fu yi wan	8
+二氯五氟乙烷	er lv wu fu yi wan	8
+氯三氟甲烷	lv san fu jia wan	8
+五氯氟乙烷	wu lv fu yi wan	8
+四氯二氟乙烷	si lv er fu yi wan	8
+七氯氟丙烷	qi lv fu bing wan	8
+六氯二氟丙烷	liu lv er fu bing wan	8
+五氯三氟丙烷	wu lv san fu bing wan	8
+四氯四氟丙烷	si lv si fu bing wan	8
+三氯五氟丙烷	san lv wu fu bing wan	8
+二氯六氟丙烷	er lv liu fu bing wan	8
+二氯七氟丙烷	er lv qi fu bing wan	8
+一氟三氯甲烷	yi fu san lv jia wan	8
+二氟一氯甲烷	er fu yi lv jia wan	8
+二氟一氯乙烷	er fu yi lv yi wan	8
+氯化苯	lv hua ben	8
+邻二氯苯	lin er lv ben	8
+六氯苯	liu lv ben	8
+三氯乙醛	san lv yi quan	8
+苯磺酰氯	ben huang xian lv	8
+烷基苯磺酸	wan ji ben huang suan	8
+对氨基苯磺酰氯	dui an ji ben huang xian lv	8
+甲苯磺酸	jia ben huang suan	8
+二甲苯磺酸	er jia ben huang suan	8
+苯二磺酸	ben er huang suan	8
+萘磺酸	nai huang suan	8
+二硝基甲苯	er xiao ji jia ben	8
+硝基氯化苯	xiao ji lv hua ben	8
+二硝基氯化苯	er xiao ji lv hua ben	8
+三氯硝基甲烷	san lv xiao ji jia wan	8
+一硝基甲烷	yi xiao ji jia wan	8
+邻硝基甲苯	lin xiao ji jia ben	8
+对硝基甲苯	dui xiao ji jia ben	8
+邻硝基氯苯	lin xiao ji lv ben	8
+对硝基氯苯	dui xiao ji lv ben	8
+二硝基氯苯	er xiao ji lv ben	8
+精甲醇	jing jia chun	8
+异戊醇	yi wu chun	8
+叔戊醇	shu wu chun	8
+正辛醇	zheng xin chun	8
+异辛醇	yi xin chun	8
+仲辛醇	zhong xin chun	8
+丁辛醇	ding xin chun	8
+十二烷醇	shi er wan chun	8
+十六烷醇	shi liu wan chun	8
+十八烷醇	shi ba wan chun	8
+香叶醇	xiang ye chun	8
+橙花醇	cheng hua chun	8
+香茅醇	xiang mao chun	8
+芳樟醇	fang zhang chun	8
+烯丙醇	xi bing chun	8
+二甲基乙二醇	er jia ji yi er chun	8
+一缩二丙二醇	yi suo er bing er chun	8
+一缩二乙二醇	yi suo er yi er chun	8
+三乙二醇	san yi er chun	8
+多缩丙二醇	duo suo bing er chun	8
+甲基异丁基甲醇	jia ji yi ding ji jia chun	8
+丙烯二醇	bing xi er chun	8
+丁炔二醇	ding que er chun	8
+三羟基甲基丙烷	san qiang ji jia ji bing wan	8
+高碳数脂肪醇	gao tan shu zhi fang chun	8
+甲基环己醇	jia ji huan ji chun	8
+二甲基环己醇	er jia ji huan ji chun	8
+环己六醇	huan ji liu chun	8
+萜品醇	tie pin chun	8
+杂醇油	za chun you	8
+苯酚钠	ben fen na	8
+间甲酚	jian jia fen	8
+邻甲酚	lin jia fen	8
+合成甲酚	he cheng jia fen	8
+三混甲酚	san hun jia fen	8
+甲酚盐	jia fen yan	8
+壬基酚	ren ji fen	8
+辛基酚	xin ji fen	8
+二甲苯酚	er jia ben fen	8
+邻仲丁基酚	lin zhong ding ji fen	8
+邻异丙基酚	lin yi bing ji fen	8
+对苯二酚盐	dui ben er fen yan	8
+酚醇	fen chun	8
+邻氯苯酚	lin lv ben fen	8
+二氯苯酚	er lv ben fen	8
+对氯苯硫酚	dui lv ben liu fen	8
+硫酚	liu fen	8
+对氨基苯酚	dui an ji ben fen	8
+对氨基硫酚	dui an ji liu fen	8
+对氟苯硫酚	dui fu ben liu fen	8
+对羧基苯硫酚	dui suo ji ben liu fen	8
+对硝基苯酚	dui xiao ji ben fen	8
+对硝基酚钠	dui xiao ji fen na	8
+邻硝基对甲酚	lin xiao ji dui jia fen	8
+邻硝基苯硫酚	lin xiao ji ben liu fen	8
+甲酸钙	jia suan gai	8
+甲酸镍	jia suan nie	8
+甲酸苄酯	jia suan bian zhi	8
+甲酸冰片酯	jia suan bing pian zhi	8
+乙酸钴	yi suan gu	8
+乙酸汞	yi suan gong	8
+乙酸乙烯酯	yi suan yi xi zhi	8
+乙酸正丁酯	yi suan zheng ding zhi	8
+乙酸甲酯	yi suan jia zhi	8
+氯代乙酸	lv dai yi suan	8
+二氯乙酸	er lv yi suan	8
+丙酸盐	bing suan yan	8
+丙酸酯	bing suan zhi	8
+正丁酸	zheng ding suan	8
+丁酸酐	ding suan gan	8
+苯基丁酸	ben ji ding suan	8
+顺丁烯二酸	shun ding xi er suan	8
+顺丁烯二酸酐	shun ding xi er suan gan	8
+反丁烯二酸	fan ding xi er suan	8
+异戊酸	yi wu suan	8
+戊酸酯	wu suan zhi	8
+硬脂酸钙	ying zhi suan gai	8
+硬脂酸镁	ying zhi suan mei	8
+硬脂酸铝	ying zhi suan lv	8
+硬脂酸铜	ying zhi suan tong	8
+硬脂酸铅	ying zhi suan qian	8
+棕榈酸钙	zong lv suan gai	8
+棕榈酸铝	zong lv suan lv	8
+甲基丙烯酸盐	jia ji bing xi suan yan	8
+甲基丙烯酸酯	jia ji bing xi suan zhi	8
+油酸盐	you suan yan	8
+油酸酯	you suan zhi	8
+亚油酸盐	ya you suan yan	8
+亚油酸酯	ya you suan zhi	8
+亚麻酸盐	ya ma suan yan	8
+亚麻酸酯	ya ma suan zhi	8
+苯甲酸铵	ben jia suan an	8
+苯甲酸钙	ben jia suan gai	8
+苯甲酸萘酯	ben jia suan nai zhi	8
+苯甲酸甲酯	ben jia suan jia zhi	8
+苯甲酸乙酯	ben jia suan yi zhi	8
+过氧化苯甲酰	guo yang hua ben jia xian	8
+苯甲酰氯	ben jia xian lv	8
+邻甲基苯甲酸	lin jia ji ben jia suan	8
+苯乙酸盐	ben yi suan yan	8
+苯乙酸酯	ben yi suan zhi	8
+草酸钴	cao suan gu	8
+草酸铁	cao suan tie	8
+草酸钾钠	cao suan jia na	8
+草酸二甲酯	cao suan er jia zhi	8
+草酸二乙酯	cao suan er yi zhi	8
+己二酸铵	ji er suan an	8
+己二酸二辛酯	ji er suan er xin zhi	8
+癸二酸	gui er suan	8
+癸二酸盐	gui er suan yan	8
+癸二酸二辛酯	gui er suan er xin zhi	8
+壬二酸	ren er suan	8
+壬二酸盐	ren er suan yan	8
+壬二酸酯	ren er suan zhi	8
+邻苯二甲酸二丁酯	lin ben er jia suan er ding zhi	8
+邻苯二甲酸二辛酯	lin ben er jia suan er xin zhi	8
+邻苯二甲酸二壬酯	lin ben er jia suan er ren zhi	8
+邻苯二甲酸二癸酯	lin ben er jia suan er gui zhi	8
+邻苯二甲酸酐	lin ben er jia suan gan	8
+对苯二甲酸盐	dui ben er jia suan yan	8
+乳酸酯	ru suan zhi	8
+葡糖酸	pu tang suan	8
+葡糖酸盐	pu tang suan yan	8
+葡糖酸酯	pu tang suan zhi	8
+苯乙醇酸	ben yi chun suan	8
+苯乙醇酸盐	ben yi chun suan yan	8
+苯乙醇酸酯	ben yi chun suan zhi	8
+环烷酸钴	huan wan suan gu	8
+环烷酸	huan wan suan	8
+一乙胺	yi yi an	8
+二正丙胺	er zheng bing an	8
+异丙胺	yi bing an	8
+乙二胺盐	yi er an yan	8
+己二酸己二胺盐	ji er suan ji er an yan	8
+六亚甲基四胺	liu ya jia ji si an	8
+环已胺	huan yi an	8
+二甲氨基环已胺	er jia an ji huan yi an	8
+苯胺盐	ben an yan	8
+邻甲苯胺	lin jia ben an	8
+苯萘胺	ben nai an	8
+甲萘胺	jia nai an	8
+对异丙基苯胺	dui yi bing ji ben an	8
+对硝基苯胺	dui xiao ji ben an	8
+邻苯二胺	lin ben er an	8
+三乙醇胺盐	san yi chun an yan	8
+乙基二乙醇胺	yi ji er yi chun an	8
+甲基二乙醇胺	jia ji er yi chun an	8
+美沙酮中间体	mei sha tong zhong jian ti	8
+对氯氰苄	dui lv qing bian	8
+间苯二甲腈	jian ben er jia jing	8
+苯乙腈	ben yi jing	8
+苯基重氮酸	ben ji zhong dan suan	8
+氯化重氮苯	lv hua zhong dan ben	8
+重氮甲烷	zhong dan jia wan	8
+重氮基醋酸乙酯	zhong dan ji cu suan yi zhi	8
+重氮丝氨酸	zhong dan si an suan	8
+重氮氨基苯	zhong dan an ji ben	8
+二硝基重氮酚	er xiao ji zhong dan fen	8
+偶氮二异丁	ou dan er yi ding	8
+偶氮二异庚腈	ou dan er yi geng jing	8
+偶氮二甲酰胺	ou dan er jia xian an	8
+偶氮二碳酸二异内酯	ou dan er tan suan er yi nei zhi	8
+甲苯肼	jia ben jing	8
+甲基苯基肼	jia ji ben ji jing	8
+溴苯肼	xiu ben jing	8
+苄基苯肼	bian ji ben jing	8
+丁二酮肟	ding er tong wo	8
+苯基葡糖脒	ben ji pu tang mi	8
+苯酮肟	ben tong wo	8
+乙醛苯腙	yi quan ben zong	8
+乙醛肟	yi quan wo	8
+乙酰苯肟	yi xian ben wo	8
+丙酮肟	bing tong wo	8
+苯醛半缩	ben quan ban suo	8
+苯甲醛肟	ben jia quan wo	8
+苯亚甲基丙酮肟	ben ya jia ji bing tong wo	8
+异羟肟酸	yi qiang wo suan	8
+二苯卡巴肼	er ben ka ba jing	8
+氨基脲	an ji niao	8
+羧酸酰肼	suo suan xian jing	8
+酰肼定	xian jing ding	8
+二甲苯二异氰酸酯	er jia ben er yi qing suan zhi	8
+二苯基甲烷二异氰酸酯	er ben ji jia wan er yi qing suan zhi	8
+六亚甲基二异氰酸酯	liu ya jia ji er yi qing suan zhi	8
+二烷氨基膦酰二卤	er wan an ji lin xian er lu	8
+二烷氨基膦酸二烷酯	er wan an ji lin suan er wan zhi	8
+二氯乙醚	er lv yi mi	8
+二异丙醚	er yi bing mi	8
+二丁醚	er ding mi	8
+二戊醚	er wu mi	8
+甲乙醚	jia yi mi	8
+乙基异丙基醚	yi ji yi bing ji mi	8
+乙基丁基醚	yi ji ding ji mi	8
+乙基戊基醚	yi ji wu ji mi	8
+多元醇缩水甘油醚	duo yuan chun suo shui gan you mi	8
+甘油醚	gan you mi	8
+环萜烯醚	huan tie xi mi	8
+茴香醚	hui xiang mi	8
+苯乙醚	ben yi mi	8
+二苯醚	er ben mi	8
+茴香脑	hui xiang nao	8
+二苄醚	er bian mi	8
+硝基苯乙醚	xiao ji ben yi mi	8
+硝基茴香醚	xiao ji hui xiang mi	8
+间甲酚甲醚	jian jia fen jia mi	8
+丁基间甲酚甲醚	ding ji jian jia fen jia mi	8
+苯基甲苯基醚	ben ji jia ben ji mi	8
+二甲苯基醚	er jia ben ji mi	8
+苄基乙基醚	bian ji yi ji mi	8
+甲基叔丁基醚	jia ji shu ding ji mi	8
+间甲基二苯醚	jian jia ji er ben mi	8
+乙二醇单甲醚	yi er chun dan jia mi	8
+二甘醇单甲醚	er gan chun dan jia mi	8
+乙二醇单丁醚	yi er chun dan ding mi	8
+二甘醇单丁醚	er gan chun dan ding mi	8
+二丁醇	er ding chun	8
+间苯氧基苄醇	jian ben yang ji bian chun	8
+醚酚	mi fen	8
+醚醇酚	mi chun fen	8
+焦儿茶酚单乙醚	jiao er cha fen dan yi mi	8
+乙过醇	yi guo chun	8
+过氧化二乙基	guo yang hua er yi ji	8
+过氧醚	guo yang mi	8
+十一醛	shi yi quan	8
+十二醛	shi er quan	8
+柠檬醛	ning meng quan	8
+香茅醛	xiang mao quan	8
+紫苏醛	zi su quan	8
+藏花醛	cang hua quan	8
+铃兰醛	ling lan quan	8
+苯乙醛	ben yi quan	8
+乙醇醛	yi chun quan	8
+羟基香茅醛	qiang ji xiang mao quan	8
+乙基香草醛	yi ji xiang cao quan	8
+水杨醛	shui yang quan	8
+茴香醛	hui xiang quan	8
+三聚甲醛	san ju jia quan	8
+三聚乙醛	san ju yi quan	8
+四聚乙醛	si ju yi quan	8
+莱基化氧	lai ji hua yang	8
+佛尔酮	fo er tong	8
+假紫罗酮	jia zi luo tong	8
+假甲基紫罗酮	jia jia ji zi luo tong	8
+联乙酰	lian yi xian	8
+乙酰丙酮	yi xian bing tong	8
+丙酮基丙酮	bing tong ji bing tong	8
+甲基环己酮	jia ji huan ji tong	8
+乙烯酮	yi xi tong	8
+双乙烯酮	shuang yi xi tong	8
+甲基芷香酮	jia ji zhi xiang tong	8
+紫罗酮	zi luo tong	8
+甲基紫罗酮	jia ji zi luo tong	8
+葑酮	feng tong	8
+鸢尾酮	yuan wei tong	8
+茉莉酮	mo li tong	8
+香芹酮	xiang qin tong	8
+薄荷酮	bo he tong	8
+苯丙酮	ben bing tong	8
+甲基萘基酮	jia ji nai ji tong	8
+亚苄基丙酮	ya bian ji bing tong	8
+苯基乙基	ben ji yi ji	8
+甲基苯乙酮	jia ji ben yi tong	8
+丁基二甲基苯乙酮	ding ji er jia ji ben yi tong	8
+苯并蒽酮	ben bing en tong	8
+苯基丙酮	ben ji bing tong	8
+过氧化环己酮	guo yang hua huan ji tong	8
+酮醛	tong quan	8
+酮酚	tong fen	8
+二氢苊醌	er qing e kun	8
+柯嗪	ke qin	8
+溶剂法酞菁铜	rong ji fa tai jing tong	8
+固相法酞菁铜	gu xiang fa tai jing tong	8
+甘油磷酸	gan you lin suan	8
+肌醇六磷酸	ji chun liu lin suan	8
+肌醇六磷酸盐	ji chun liu lin suan yan	8
+磷酸三丁酯	lin suan san ding zhi	8
+磷酸三苯酯	lin suan san ben zhi	8
+磷酸三甲苯酯	lin suan san jia ben zhi	8
+磷酸二甲酯	lin suan er jia zhi	8
+磷酸三甲酯	lin suan san jia zhi	8
+磷酸三乙酯	lin suan san yi zhi	8
+磷酸二辛酯	lin suan er xin zhi	8
+磷酸愈创木酯	lin suan yu chuang mu zhi	8
+乳磷酸盐	ru lin suan yan	8
+乳磷酸酯	ru lin suan zhi	8
+二甲基硫代磷酸酯	er jia ji liu dai lin suan zhi	8
+硫酸氢甲酯	liu suan qing jia zhi	8
+硫酸氢乙酯	liu suan qing yi zhi	8
+硫酸二乙酯	liu suan er yi zhi	8
+亚磷酸三甲酯	ya lin suan san jia zhi	8
+亚磷酸三乙酯	ya lin suan san yi zhi	8
+亚磷酸二甲酯	ya lin suan er jia zhi	8
+亚磷酸二乙酯	ya lin suan er yi zhi	8
+亚硝酸酯	ya xiao suan zhi	8
+碳酸二愈创木酯	tan suan er yu chuang mu zhi	8
+碳酸二苯酯	tan suan er ben zhi	8
+二甘醇双烯丙基碳酸酯	er gan chun shuang xi bing ji tan suan zhi	8
+原碳酸四乙酯	yuan tan suan si yi zhi	8
+过氧化二碳酸双	guo yang hua er tan suan shuang	8
+硅酸乙酯	gui suan yi zhi	8
+粉状活性炭	fen zhuang huo xing tan	8
+颗粒活性炭	ke li huo xing tan	8
+精制硫磺	jing zhi liu huang	8
+电子工业用单晶硅棒	dian zi gong ye yong dan jing gui bang	8
+金属砷	jin shu shen	8
+黄砷	huang shen	8
+亚硝酸银	ya xiao suan yin	8
+硫化银	liu hua yin	8
+氧化金	yang hua jin	8
+氧化亚金	yang hua ya jin	8
+氯化亚金	lv hua ya jin	8
+三氯化金	san lv hua jin	8
+四氯金	si lv jin	8
+硫化金	liu hua jin	8
+胶态银	jiao tai yin	8
+胶态金	jiao tai jin	8
+胶态铂	jiao tai bo	8
+氧化谱	yang hua pu	8
+氧化钇	yang hua yi	8
+氧化镧	yang hua lan	8
+氧化钕	yang hua nv	8
+氧化铕	yang hua you	8
+氧化钐	yang hua shan	8
+氧化钆	yang hua ga	8
+氧化镝	yang hua di	8
+氧化钬	yang hua huo	8
+氧化铒	yang hua er	8
+氧化铥	yang hua diu	8
+氧化钪	yang hua kang	8
+混合氯化稀土	hun he lv hua xi tu	8
+混合氟化稀土	hun he fu hua xi tu	8
+混合碳酸稀土	hun he tan suan xi tu	8
+氢化铝锂	qing hua lv li	8
+氢化锆	qing hua gao	8
+氢化钙	qing hua gai	8
+氢化钛	qing hua tai	8
+氮化镁	dan hua mei	8
+氮化铝	dan hua lv	8
+氮化锂	dan hua li	8
+氮化磷	dan hua lin	8
+共晶氮化铅	gong jing dan hua qian	8
+叠氮化铅	die dan hua qian	8
+二硫代碳酸盐	er liu dai tan suan yan	8
+硫代氨基甲酸酯	liu dai an ji jia suan zhi	8
+二硫代氨基甲酸酯	er liu dai an ji jia suan zhi	8
+双巯丙氨酸	shuang qiu bing an suan	8
+硫甲醇	liu jia chun	8
+二乙汞	er yi gong	8
+二苯汞	er ben gong	8
+乙酸苯汞	yi suan ben gong	8
+乙基三氯硅烷	yi ji san lv gui wan	8
+三乙基硅醇	san yi ji gui chun	8
+三苯基硅醇	san ben ji gui chun	8
+六甲基二硅氧烷	liu jia ji er gui yang wan	8
+八甲基三硅氧烷	ba jia ji san gui yang wan	8
+八甲基环四硅氧烷	ba jia ji huan si gui yang wan	8
+十甲基环戊硅氧烷	shi jia ji huan wu gui yang wan	8
+十二甲基环己硅氧烷	shi er jia ji huan ji gui yang wan	8
+脱氧核糖核酸	tuo yang he tang he suan	8
+石灰氮	shi hui dan	8
+重过磷酸钙	zhong guo lin suan gai	8
+钙镁磷钾肥	gai mei lin jia fei	8
+硫酸钾镁肥	liu suan jia mei fei	8
+钾钙肥	jia gai fei	8
+钙肥	gai fei	8
+镁肥	mei fei	8
+硫肥	liu fei	8
+铁肥	tie fei	8
+钼肥	mu fei	8
+铜肥	tong fei	8
+锌肥	xin fei	8
+锰肥	meng fei	8
+硼肥	peng fei	8
+硝酸磷肥	xiao suan lin fei	8
+硝铵钾肥	xiao an jia fei	8
+氮磷钾三元复混肥料	dan lin jia san yuan fu hun fei liao	8
+氮磷二元复混肥料	dan lin er yuan fu hun fei liao	8
+氮钾二元复混肥料	dan jia er yuan fu hun fei liao	8
+商品有机肥料	shang pin you ji fei liao	8
+根瘤菌菌剂	gen liu jun jun ji	8
+固氮菌菌剂	gu dan jun jun ji	8
+硅酸盐微生物菌剂	gui suan yan wei sheng wu jun ji	8
+有机物料腐熟剂	you ji wu liao fu shu ji	8
+光合细菌菌剂	guang he xi jun jun ji	8
+促生菌剂	cu sheng jun ji	8
+菌根菌剂	jun gen jun ji	8
+生物修复菌剂	sheng wu xiu fu jun ji	8
+生物有机肥	sheng wu you ji fei	8
+灰肥	hui fei	8
+有机磷杀虫剂原药	you ji lin sha chong ji yuan yao	8
+氨基甲酸酯杀虫剂原药	an ji jia suan zhi sha chong ji yuan yao	8
+拟除虫菊酯杀虫剂原药	ni chu chong ju zhi sha chong ji yuan yao	8
+有机氯杀虫剂原药	you ji lv sha chong ji yuan yao	8
+熏蒸剂原药	xun zheng ji yuan yao	8
+杀螨剂原药	sha man ji yuan yao	8
+沙蚕毒类杀虫剂原药	sha can du lei sha chong ji yuan yao	8
+杂环类杀虫剂	za huan lei sha chong ji	8
+取代脲类杀虫剂	qu dai niao lei sha chong ji	8
+有机硫杀菌剂原药	you ji liu sha jun ji yuan yao	8
+取代苯类杀菌剂原药	qu dai ben lei sha jun ji yuan yao	8
+杂环类杀菌剂原药	za huan lei sha jun ji yuan yao	8
+唑类杀菌剂原药	zuo lei sha jun ji yuan yao	8
+无机杀菌剂原药	wu ji sha jun ji yuan yao	8
+杀线虫剂原药	sha xian chong ji yuan yao	8
+苯类除草剂	ben lei chu cao ji	8
+酰胺类除草剂原药	xian an lei chu cao ji yuan yao	8
+取代脲类除草剂原药	qu dai niao lei chu cao ji yuan yao	8
+有机磷类除草剂原药	you ji lin lei chu cao ji yuan yao	8
+二苯醚类除草剂原药	er ben mi lei chu cao ji yuan yao	8
+三氮苯类除草剂原药	san dan ben lei chu cao ji yuan yao	8
+苯氧羧酸类除草剂原药	ben yang suo suan lei chu cao ji yuan yao	8
+磺酰脲类除草剂原药	huang xian niao lei chu cao ji yuan yao	8
+杂环类除草剂原药	za huan lei chu cao ji yuan yao	8
+植物生长调节剂原药	zhi wu sheng zhang tiao jie ji yuan yao	8
+杀鼠剂原药	sha shu ji yuan yao	8
+化学农药制剂	hua xue nong yao zhi ji	8
+生物除草剂制剂	sheng wu chu cao ji zhi ji	8
+生物杀虫剂制剂	sheng wu sha chong ji zhi ji	8
+生物杀菌剂制剂	sheng wu sha jun ji zhi ji	8
+微生物农药	wei sheng wu nong yao	8
+通用水性涂料	tong yong shui xing tu liao	8
+硝基纤维素	xiao ji xian wei su	8
+通用非水性涂料	tong yong fei shui xing tu liao	8
+功能性建筑涂料	gong neng xing jian zhu tu liao	8
+溶剂型涂料	rong ji xing tu liao	8
+合成树脂乳液内墙涂料	he cheng shu zhi ru ye nei qiang tu liao	8
+合成树脂乳液外墙涂料	he cheng shu zhi ru ye wai qiang tu liao	8
+无机外墙涂料	wu ji wai qiang tu liao	8
+地坪涂料	di ping tu liao	8
+聚氯乙烯弹性防水涂料	ju lv yi xi tan xing fang shui tu liao	8
+涂料用复合充量剂	tu liao yong fu he chong liang ji	8
+涂料配套腻子	tu liao pei tao ni zi	8
+平版油墨	ping ban you mo	8
+凸版油墨	tu ban you mo	8
+网孔版油墨	wang kong ban you mo	8
+柔性版油墨	rou xing ban you mo	8
+水性柔印油墨	shui xing rou yin you mo	8
+金属印刷油墨	jin shu yin shua you mo	8
+紫外线固化油墨	zi wai xian gu hua you mo	8
+水基喷印油墨	shui ji pen yin you mo	8
+溶剂基喷印油墨	rong ji ji pen yin you mo	8
+电子油墨	dian zi you mo	8
+白燥油	bai zao you	8
+红燥油	hong zao you	8
+维利油	wei li you	8
+防潮油	fang chao you	8
+调金油	diao jin you	8
+调墨油	diao mo you	8
+印刷用稀释剂	yin shua yong xi shi ji	8
+印刷用干燥剂	yin shua yong gan zao ji	8
+印刷用冲淡剂	yin shua yong chong dan ji	8
+钼铬红	mu ge hong	8
+锌钡白	xin bei bai	8
+锌铬黄	xin ge huang	8
+氧化铁绿	yang hua tie lv	8
+氧化铁红	yang hua tie hong	8
+氧化铁黄	yang hua tie huang	8
+铁兰	tie lan	8
+氧化铁黑	yang hua tie hei	8
+氧化铁棕	yang hua tie zong	8
+亚硝基类颜料	ya xiao ji lei yan liao	8
+偶氮类颜料	ou dan lei yan liao	8
+色淀类颜料	se dian lei yan liao	8
+酞菁兰	tai jing lan	8
+土红	tu hong	8
+特级朱砂	te ji zhu sha	8
+一级朱砂	yi ji zhu sha	8
+二级朱砂	er ji zhu sha	8
+页岩黑	ye yan hei	8
+硅黑	gui hei	8
+锌灰	xin hui	8
+苏木精	su mu jing	8
+工业用调制颜料	gong ye yong tiao zhi yan liao	8
+工业用遮光剂	gong ye yong zhe guang ji	8
+工业用着色剂	gong ye yong zhuo se ji	8
+釉底料	you di liao	8
+搪瓷玻璃料	tang ci bo li liao	8
+成套水彩颜料	cheng tao shui cai yan liao	8
+散装水彩颜料	san zhuang shui cai yan liao	8
+成套水粉颜料	cheng tao shui fen yan liao	8
+散装水粉颜料	san zhuang shui fen yan liao	8
+固体水彩画颜料	gu ti shui cai hua yan liao	8
+成套油画颜料	cheng tao you hua yan liao	8
+散装油画颜料	san zhuang you hua yan liao	8
+成套国画颜料	cheng tao guo hua yan liao	8
+散装国画颜料	san zhuang guo hua yan liao	8
+调色料	diao se liao	8
+美工塑型用膏	mei gong su xing yong gao	8
+酸性粒子元青	suan xing li zi yuan qing	8
+碱性玫瑰精	jian xing mei gui jing	8
+碱性品红	jian xing pin hong	8
+碱性品绿	jian xing pin lv	8
+直接桃红	zhi jie tao hong	8
+还原靛蓝	huan yuan dian lan	8
+稀土荧光粉	xi tu ying guang fen	8
+稀土激光材料	xi tu ji guang cai liao	8
+荧光红	ying guang hong	8
+荧光透明红	ying guang tou ming hong	8
+荧光探伤液	ying guang tan shang ye	8
+生物染色剂	sheng wu ran se ji	8
+染料指示剂	ran liao zhi shi ji	8
+聚硫密封膏	ju liu mi feng gao	8
+聚氨筑密封膏	ju an zhu mi feng gao	8
+硅酮密封膏	gui tong mi feng gao	8
+丙烯酸酯密封膏	bing xi suan zhi mi feng gao	8
+氯丁胶防水嵌缝油膏	lv ding jiao fang shui qian feng you gao	8
+丁基橡胶密封膏	ding ji xiang jiao mi feng gao	8
+氯磺化聚乙烯密封膏	lv huang hua ju yi xi mi feng gao	8
+橡胶改性聚酯密封膏	xiang jiao gai xing ju zhi mi feng gao	8
+丁苯橡胶密封膏	ding ben xiang jiao mi feng gao	8
+橡胶沥青防水嵌缝膏	xiang jiao li qing fang shui qian feng gao	8
+桐油沥青改性防水油膏	tong you li qing gai xing fang shui you gao	8
+聚氯乙烯胶泥防水带	ju lv yi xi jiao ni fang shui dai	8
+带胶三聚氰胺纸封边条	dai jiao san ju qing an zhi feng bian tiao	8
+自粘性橡胶密封带	zi zhan xing xiang jiao mi feng dai	8
+石膏型粘胶品	shi gao xing nian jiao pin	8
+甘油型粘胶品	gan you xing nian jiao pin	8
+低密度聚乙烯树脂	di mi du ju yi xi shu zhi	8
+高密度聚乙烯树脂	gao mi du ju yi xi shu zhi	8
+线型低密度聚乙烯树脂	xian xing di mi du ju yi xi shu zhi	8
+中密度聚乙烯树脂	zhong mi du ju yi xi shu zhi	8
+超高分子量聚乙烯	chao gao fen zi liang ju yi xi	8
+聚丙烯树脂	ju bing xi shu zhi	8
+聚异丁烯	ju yi ding xi	8
+丙烯共聚物	bing xi gong ju wu	8
+聚丁二烯树脂	ju ding er xi shu zhi	8
+聚苯乙烯树脂	ju ben yi xi shu zhi	8
+聚氯乙烯树脂	ju lv yi xi shu zhi	8
+聚氯乙烯糊树脂	ju lv yi xi hu shu zhi	8
+氯化聚乙烯树脂	lv hua ju yi xi shu zhi	8
+氯化聚丙烯	lv hua ju bing xi	8
+过氯乙烯树脂	guo lv yi xi shu zhi	8
+聚氟乙烯	ju fu yi xi	8
+聚三氟氯乙烯	ju san fu lv yi xi	8
+偏二氯乙烯聚合物	pian er lv yi xi ju he wu	8
+聚甲基丙烯酸甲酯	ju jia ji bing xi suan jia zhi	8
+聚丙烯酸甲酯	ju bing xi suan jia zhi	8
+聚乙醛	ju yi quan	8
+聚醚树脂	ju mi shu zhi	8
+阻火聚醚	zu huo ju mi	8
+线性聚脂聚醚	xian xing ju zhi ju mi	8
+聚苯醚	ju ben mi	8
+聚苯硫醚环氧树脂	ju ben liu mi huan yang shu zhi	8
+酚醛环氧树脂	fen quan huan yang shu zhi	8
+尿素树脂	niao su shu zhi	8
+硫尿树脂	liu niao shu zhi	8
+蜜胺树脂	mi an shu zhi	8
+聚氨基甲酸酯	ju an ji jia suan zhi	8
+呋喃树脂	fu nan shu zhi	8
+糠酮树脂	kang tong shu zhi	8
+聚砜树脂	ju feng shu zhi	8
+室温硫化硅橡胶	shi wen liu hua gui xiang jiao	8
+热硫化硅橡胶	re liu hua gui xiang jiao	8
+模具用硫化硅橡胶	mu ju yong liu hua gui xiang jiao	8
+醋酸纤维素塑料	cu suan xian wei su su liao	8
+硝酸纤维素树脂	xiao suan xian wei su shu zhi	8
+碳素纤维素树脂	tan su xian wei su shu zhi	8
+聚苯硫醚树脂	ju ben liu mi shu zhi	8
+聚醚醚酮	ju mi mi tong	8
+聚醚砜树脂	ju mi feng shu zhi	8
+丁苯橡胶胶乳	ding ben xiang jiao jiao ru	8
+未加工丁苯橡胶	wei jia gong ding ben xiang jiao	8
+充油丁苯橡胶	chong you ding ben xiang jiao	8
+初级形状羧基丁苯橡胶	chu ji xing zhuang suo ji ding ben xiang jiao	8
+初级形状丁二烯橡胶	chu ji xing zhuang ding er xi xiang jiao	8
+初级形状丁基橡胶	chu ji xing zhuang ding ji xiang jiao	8
+初级形状卤代丁基橡胶	chu ji xing zhuang lu dai ding ji xiang jiao	8
+初级形状乙丙橡胶	chu ji xing zhuang yi bing xiang jiao	8
+氯丁橡胶胶乳	lv ding xiang jiao jiao ru	8
+初级形状氯丁橡胶	chu ji xing zhuang lv ding xiang jiao	8
+丁腈橡胶胶乳	ding jing xiang jiao jiao ru	8
+初级形状丁腈橡胶	chu ji xing zhuang ding jing xiang jiao	8
+初级形状异戊二烯橡胶	chu ji xing zhuang yi wu er xi xiang jiao	8
+氯磺化聚乙烯橡胶胶乳	lv huang hua ju yi xi xiang jiao jiao ru	8
+氟橡胶胶乳	fu xiang jiao jiao ru	8
+初级形状氟橡胶	chu ji xing zhuang fu xiang jiao	8
+初级形状聚氨酯橡胶	chu ji xing zhuang ju an zhi xiang jiao	8
+精对苯二甲酸	jing dui ben er jia suan	8
+对苯二甲酸二甲酯	dui ben er jia suan er jia zhi	8
+聚酰胺切片	ju xian an qie pian	8
+乙基含氢硅油	yi ji han qing gui you	8
+乙基硅油	yi ji gui you	8
+二甲基硅油	er jia ji gui you	8
+甲基含氢硅油	jia ji han qing gui you	8
+苯甲基硅油	ben jia ji gui you	8
+环甲基硅油	huan jia ji gui you	8
+氨基硅油	an ji gui you	8
+抗水性食品级硅脂	kang shui xing shi pin ji gui zhi	8
+含氟油	han fu you	8
+酯类油	zhi lei you	8
+聚醚型油	ju mi xing you	8
+聚酰胺粘合剂	ju xian an nian he ji	8
+环氧树脂粘合剂	huan yang shu zhi nian he ji	8
+丙烯酸酯粘合剂	bing xi suan zhi nian he ji	8
+聚氨脂粘合剂	ju an zhi nian he ji	8
+氯丁橡胶粘合剂	lv ding xiang jiao nian he ji	8
+聚氯乙烯粘合剂	ju lv yi xi nian he ji	8
+磷酸盐型粘合剂	lin suan yan xing nian he ji	8
+硼酸盐型粘合剂	peng suan yan xing nian he ji	8
+硅酸盐型粘合剂	gui suan yan xing nian he ji	8
+共聚酰胺热溶胶	gong ju xian an re rong jiao	8
+聚酯热溶胶	ju zhi re rong jiao	8
+聚烯烃耐高温热溶胶	ju xi ting nai gao wen re rong jiao	8
+糊精胶	hu jing jiao	8
+淀粉胶	dian fen jiao	8
+沥青粘合剂	li qing nian he ji	8
+导电高分子材料	dao dian gao fen zi cai liao	8
+电致发光高分子材料	dian zhi fa guang gao fen zi cai liao	8
+医用高分子材料	yi yong gao fen zi cai liao	8
+水溶性聚合物	shui rong xing ju he wu	8
+高吸水性树脂	gao xi shui xing shu zhi	8
+智能高分子聚合物	zhi neng gao fen zi ju he wu	8
+金属化合物试剂	jin shu hua he wu shi ji	8
+非金属化合物试剂	fei jin shu hua he wu shi ji	8
+铵化合物试剂	an hua he wu shi ji	8
+有机化合物试剂	you ji hua he wu shi ji	8
+催化重整催化剂	cui hua chong zheng cui hua ji	8
+加氢精制催化剂	jia qing jing zhi cui hua ji	8
+油品精制催化剂	you pin jing zhi cui hua ji	8
+重油加氢精制催化剂	zhong you jia qing jing zhi cui hua ji	8
+炼油用降凝抗氧催化剂	lian you yong jiang ning kang yang cui hua ji	8
+脱氢催化剂	tuo qing cui hua ji	8
+裂解汽油加氢催化剂	lie jie qi you jia qing cui hua ji	8
+丙烯腈催化剂	bing xi jing cui hua ji	8
+乙苯脱氢催化剂	yi ben tuo qing cui hua ji	8
+相转移催化剂	xiang zhuan yi cui hua ji	8
+异构化催化剂	yi gou hua cui hua ji	8
+苯胺催化剂	ben an cui hua ji	8
+烷烃脱氢催化剂	wan ting tuo qing cui hua ji	8
+锰型脱氧催化剂	meng xing tuo yang cui hua ji	8
+高效氟化催化剂	gao xiao fu hua cui hua ji	8
+非晶态合金催化剂	fei jing tai he jin cui hua ji	8
+固体乙炔净化剂	gu ti yi que jing hua ji	8
+聚乙烯催化剂	ju yi xi cui hua ji	8
+聚丙烯催化剂	ju bing xi cui hua ji	8
+大孔强酸树脂催化剂	da kong qiang suan shu zhi cui hua ji	8
+自硬树脂催化剂	zi ying shu zhi cui hua ji	8
+石油树脂催化剂	shi you shu zhi cui hua ji	8
+钯炭催化剂	ba tan cui hua ji	8
+氧化锌脱硫剂	yang hua xin tuo liu ji	8
+贵金属催化剂	gui jin shu cui hua ji	8
+脱硫催化剂	tuo liu cui hua ji	8
+高效脱硫剂	gao xiao tuo liu ji	8
+氨合成用催化剂	an he cheng yong cui hua ji	8
+碳酸钙脱硫剂	tan suan gai tuo liu ji	8
+硫醇硫醚精脱硫剂	liu chun liu mi jing tuo liu ji	8
+低温变换催化剂	di wen bian huan cui hua ji	8
+中温变换催化剂	zhong wen bian huan cui hua ji	8
+高温变换催化剂	gao wen bian huan cui hua ji	8
+宽温耐硫变换催化剂	kuan wen nai liu bian huan cui hua ji	8
+硫酸用催化剂	liu suan yong cui hua ji	8
+甲烷化催化剂	jia wan hua cui hua ji	8
+脱砷催化剂	tuo shen cui hua ji	8
+转化吸收型精脱硫剂	zhuan hua xi shou xing jing tuo liu ji	8
+加氢转化催化剂	jia qing zhuan hua cui hua ji	8
+镁基脱硫剂	mei ji tuo liu ji	8
+甲醇合成催化剂	jia chun he cheng cui hua ji	8
+乙烯腈催化剂	yi xi jing cui hua ji	8
+聚氯乙烯催化剂	ju lv yi xi cui hua ji	8
+萘氧化催化剂	nai yang hua cui hua ji	8
+苯酐催化剂	ben gan cui hua ji	8
+顺酐催化剂	shun gan cui hua ji	8
+四苯基氯化膦	si ben ji lv hua lin	8
+聚酞菁钴催化剂	ju tai jing gu cui hua ji	8
+异丙醚催化剂	yi bing mi cui hua ji	8
+铜铋催化剂	tong bi cui hua ji	8
+氯化汞触媒	lv hua gong chu mei	8
+脱烷基制苯催化剂	tuo wan ji zhi ben cui hua ji	8
+一氧化碳助燃剂	yi yang hua tan zhu ran ji	8
+活性白土	huo xing bai tu	8
+氧化铝载体	yang hua lv zai ti	8
+尾气净化催化剂	wei qi jing hua cui hua ji	8
+气体净化催化剂	qi ti jing hua cui hua ji	8
+橡胶促进剂	xiang jiao cu jin ji	8
+橡胶防老剂	xiang jiao fang lao ji	8
+橡胶抗氧制剂	xiang jiao kang yang zhi ji	8
+橡胶润滑剂	xiang jiao run hua ji	8
+橡胶脱膜剂	xiang jiao tuo mo ji	8
+橡胶隔离剂	xiang jiao ge li ji	8
+橡胶再生胶活化剂	xiang jiao zai sheng jiao huo hua ji	8
+胶乳专用配合剂	jiao ru zhuan yong pei he ji	8
+橡胶补强剂	xiang jiao bu qiang ji	8
+邻苯二甲酸仲辛酯	lin ben er jia suan zhong xin zhi	8
+邻苯二甲酸七九酯	lin ben er jia suan qi jiu zhi	8
+邻苯二甲酸甲氧基乙酯	lin ben er jia suan jia yang ji yi zhi	8
+邻苯二甲酸丁苄酯	lin ben er jia suan ding bian zhi	8
+邻苯二甲酸二异癸酯	lin ben er jia suan er yi gui zhi	8
+邻苯二甲酸混合酯	lin ben er jia suan hun he zhi	8
+对苯二甲酸二辛酯	dui ben er jia suan er xin zhi	8
+癸二酸二丁酯	gui er suan er ding zhi	8
+癸二酸二辛酯增塑剂	gui er suan er xin zhi zeng su ji	8
+烷基磺酸苯酯	wan ji huang suan ben zhi	8
+氯化石蜡	lv hua shi la	8
+亚磷酸三苯酯	ya lin suan san ben zhi	8
+亚磷酸二丁酯	ya lin suan er ding zhi	8
+塑料抗氧剂	su liao kang yang ji	8
+三盐基性硫酸铅	san yan ji xing liu suan qian	8
+农药乳化剂	nong yao ru hua ji	8
+印染用匀染剂	yin ran yong yun ran ji	8
+印染用交联剂	yin ran yong jiao lian ji	8
+印染用防缩水剂	yin ran yong fang suo shui ji	8
+印染用分散剂	yin ran yong fen san ji	8
+印染用消泡剂	yin ran yong xiao pao ji	8
+印染用染抗静电剂	yin ran yong ran kang jing dian ji	8
+印染用渗透剂	yin ran yong shen tou ji	8
+印染用防染盐	yin ran yong fang ran yan	8
+印染用媒染剂	yin ran yong mei ran ji	8
+印染用连二亚硫酸钠	yin ran yong lian er ya liu suan na	8
+纺织上浆剂	fang zhi shang jiang ji	8
+增重剂	zeng zhong ji	8
+防垢整理剂	fang gou zheng li ji	8
+防皱折剂不毡合剂	fang zhou zhe ji bu zhan he ji	8
+不毡合剂	bu zhan he ji	8
+抗水剂	kang shui ji	8
+聚丙烯酸酯浆料	ju bing xi suan zhi jiang liao	8
+苯丙烯乳胶	ben bing xi ru jiao	8
+毛绒胶	mao rong jiao	8
+静电植绒粘合剂	jing dian zhi rong nian he ji	8
+喷胶棉粘合剂	pen jiao mian nian he ji	8
+低温涂料印花粘合剂	di wen tu liao yin hua nian he ji	8
+纺织定型树脂	fang zhi ding xing shu zhi	8
+造纸用粘合剂	zao zhi yong nian he ji	8
+造纸上浆剂	zao zhi shang jiang ji	8
+上浆添加剂	shang jiang tian jia ji	8
+增湿剂	zeng shi ji	8
+助留剂	zhu liu ji	8
+造纸用成型剂	zao zhi yong cheng xing ji	8
+制革用粘合剂	zhi ge yong nian he ji	8
+软皮剂	ruan pi ji	8
+皮革防水剂	pi ge fang shui ji	8
+矿物油制润滑剂	kuang wu you zhi run hua ji	8
+非矿物油制润滑剂	fei kuang wu you zhi run hua ji	8
+纺织用润滑制剂	fang zhi yong run hua zhi ji	8
+皮革用润滑制剂	pi ge yong run hua zhi ji	8
+钻井用破乳剂	zuan jing yong po ru ji	8
+泥浆用助剂	ni jiang yong zhu ji	8
+钻井用注水剂	zuan jing yong zhu shui ji	8
+钻井用降粘剂	zuan jing yong jiang zhan ji	8
+抗裂防水剂	kang lie fang shui ji	8
+防水促凝剂	fang shui cu ning ji	8
+避水浆	bi shui jiang	8
+混凝土泡沫剂	hun ning tu pao mo ji	8
+混凝土膨胀剂	hun ning tu peng zhang ji	8
+高效无声破碎剂	gao xiao wu sheng po sui ji	8
+无收缩高强灌浆材料	wu shou suo gao qiang guan jiang cai liao	8
+灌注桩膨胀剂	guan zhu zhuang peng zhang ji	8
+流化剂	liu hua ji	8
+抗酸添加剂	kang suan tian jia ji	8
+混凝土防冻剂	hun ning tu fang dong ji	8
+建工建材用交联剂	jian gong jian cai yong jiao lian ji	8
+快速堵漏剂	kuai su du lou ji	8
+大豆重茬剂	da dou zhong cha ji	8
+克黄枯	ke huang ku	8
+稻香素	dao xiang su	8
+丰抗剂	feng kang ji	8
+花生宝	hua sheng bao	8
+稳定性二氧化氯	wen ding xing er yang hua lv	8
+中超耐磨炉黑	zhong chao nai mo lu hei	8
+高耐磨炉黑	gao nai mo lu hei	8
+高结构通用炉黑	gao jie gou tong yong lu hei	8
+低结构通用炉黑	di jie gou tong yong lu hei	8
+色素炭黑	se su tan hei	8
+喷雾炭黑	pen wu tan hei	8
+增炭剂	zeng tan ji	8
+完井固井液	wan jing gu jing ye	8
+水泥外加剂	shui ni wai jia ji	8
+油井水泥不渗透剂	you jing shui ni bu shen tou ji	8
+磷酸酯凝析油	lin suan zhi ning xi you	8
+酸化用化学品	suan hua yong hua xue pin	8
+防止石蜡凝结化学品	fang zhi shi la ning jie hua xue pin	8
+防腐蚀添加剂	fang fu shi tian jia ji	8
+抗震剂	kang zhen ji	8
+金属钝化剂	jin shu dun hua ji	8
+防冰剂	fang bing ji	8
+抗烧蚀剂	kang shao shi ji	8
+流动改进剂	liu dong gai jin ji	8
+燃油防腐蚀剂	ran you fang fu shi ji	8
+消烟剂	xiao yan ji	8
+防胶剂	fang jiao ji	8
+十六烷值改进剂	shi liu wan zhi gai jin ji	8
+清净分散剂	qing jing fen san ji	8
+热安定剂	re an ding ji	8
+润滑油用粘度改良剂	run hua you yong nian du gai liang ji	8
+润滑油用倾点下降剂	run hua you yong qing dian xia jiang ji	8
+润滑油用氧化抑制剂	run hua you yong yang hua yi zhi ji	8
+润滑油用耐特压添加剂	run hua you yong nai te ya tian jia ji	8
+润滑油用去垢剂	run hua you yong qu gou ji	7
+润滑油用分散剂	run hua you yong fen san ji	7
+润滑油用防锈剂	run hua you yong fang xiu ji	7
+润滑油用消泡剂	run hua you yong xiao pao ji	7
+解冻剂	jie dong ji	7
+萘磺酸甲醛缩合物	nai huang suan jia quan suo he wu	7
+氨基树脂鞣剂	an ji shu zhi rou ji	7
+无机鞣料	wu ji rou liao	7
+预鞣酶制剂	yu rou mei zhi ji	7
+粗制凝乳酶	cu zhi ning ru mei	7
+碱性脂肪酶	jian xing zhi fang mei	7
+麦芽糖酶	mai ya tang mei	7
+木瓜蛋白酶	mu gua dan bai mei	7
+菠萝蛋白酶	bo luo dan bai mei	7
+无花果蛋白酶	wu hua guo dan bai mei	7
+葡萄糖异构酶	pu tao tang yi gou mei	7
+脱氧核糖核酸酶	tuo yang he tang he suan mei	7
+工业用酶制剂	gong ye yong mei zhi ji	7
+氧化铝陶瓷	yang hua lv tao ci	7
+氧化锆陶瓷	yang hua gao tao ci	7
+氧化铍陶瓷	yang hua pi tao ci	7
+氧化镁陶瓷	yang hua mei tao ci	7
+碳化硅陶瓷	tan hua gui tao ci	7
+碳化硼陶瓷	tan hua peng tao ci	7
+碳化钛陶瓷	tan hua tai tao ci	7
+氮化硅陶瓷	dan hua gui tao ci	7
+氮化硼陶瓷	dan hua peng tao ci	7
+氮化铝陶瓷	dan hua lv tao ci	7
+氮化钛陶瓷	dan hua tai tao ci	7
+氟化物陶瓷	fu hua wu tao ci	7
+碳纤维增强摩擦材料	tan xian wei zeng qiang mo ca cai liao	7
+碳纤维增强塑料	tan xian wei zeng qiang su liao	7
+硼纤维增强塑料	peng xian wei zeng qiang su liao	7
+碳化硅纤维增强塑料	tan hua gui xian wei zeng qiang su liao	7
+磷酸锆类离子交换剂	lin suan gao lei li zi jiao huan ji	7
+磷酸铝系分子筛	lin suan lv xi fen zi shai	7
+高温除油剂	gao wen chu you ji	7
+鳞皮清除剂	lin pi qing chu ji	7
+金属表面调整剂	jin shu biao mian tiao zheng ji	7
+酸洗钝化剂	suan xi dun hua ji	7
+酸洗抑制剂	suan xi yi zhi ji	7
+金属酸洗膏	jin shu suan xi gao	7
+锌系磷化剂	xin xi lin hua ji	7
+防锈磷化剂	fang xiu lin hua ji	7
+锰系磷化剂	meng xi lin hua ji	7
+拉伸磷化剂	la shen lin hua ji	7
+金属表面防锈油	jin shu biao mian fang xiu you	7
+金属表面防锈剂	jin shu biao mian fang xiu ji	7
+铜酸洗光亮剂	tong suan xi guang liang ji	7
+镀镍光亮剂	du nie guang liang ji	7
+氰化镀铜光亮剂	qing hua du tong guang liang ji	7
+防铜变色剂	fang tong bian se ji	7
+电镀添加剂	dian du tian jia ji	7
+沥青抗剥落剂	li qing kang bo luo ji	7
+退锡剂	tui xi ji	7
+二乙胺基丙炔胺	er yi an ji bing que an	7
+乙氧基丙炔醇	yi yang ji bing que chun	7
+二乙氧基丁炔二醇	er yi yang ji ding que er chun	7
+氨基磺酸铵	an ji huang suan an	7
+聚二硫丙基磺酸钠	ju er liu bing ji huang suan na	7
+无氰镀锌添加剂	wu qing du xin tian jia ji	7
+氨基磺酸镍	an ji huang suan nie	7
+工业用增塑剂醇	gong ye yong zeng su ji chun	7
+工业用椰子油	gong ye yong ye zi you	7
+工业用棕榈油脂肪酸	gong ye yong zong lv you zhi fang suan	7
+工业用油酸	gong ye yong you suan	7
+工业用妥尔油脂肪酸	gong ye yong tuo er you zhi fang suan	7
+工业用合成脂肪酸	gong ye yong he cheng zhi fang suan	7
+工业用脂肪烷基伯胺	gong ye yong zhi fang wan ji bo an	7
+工业用脂肪烷基仲胺	gong ye yong zhi fang wan ji zhong an	7
+工业用脂肪烷基叔胺	gong ye yong zhi fang wan ji shu an	7
+脂松节油	zhi song jie you	7
+木松节油	mu song jie you	7
+浮油松节油	fu you song jie you	7
+硫酸盐松节油	liu suan yan song jie you	7
+萜烯油	tie xi you	7
+粗制二聚戊烯	cu zhi er ju wu xi	7
+对异丙基苯甲烷	dui yi bing ji ben jia wan	7
+萜稀树脂	tie xi shu zhi	7
+松油醇	song you chun	7
+松油精	song you jing	7
+脂松香	zhi song xiang	7
+木松香	mu song xiang	7
+浮油松香	fu you song xiang	7
+氢化松香	qing hua song xiang	7
+歧化松香	qi hua song xiang	7
+聚合松香	ju he song xiang	7
+马来松香	ma lai song xiang	7
+歧化松香钾造	qi hua song xiang jia zao	7
+酚醛改性松香	fen quan gai xing song xiang	7
+酚醛改性松香甘油酯	fen quan gai xing song xiang gan you zhi	7
+树脂酸	shu zhi suan	7
+酯胶	zhi jiao	7
+松香精	song xiang jing	7
+松香油	song xiang you	7
+水解类单宁栲胶	shui jie lei dan ning kao jiao	7
+凝缩类单宁栲胶	ning suo lei dan ning kao jiao	7
+天然樟脑	tian ran zhang nao	7
+合成樟脑	he cheng zhang nao	7
+合成冰片	he cheng bing pian	7
+工业单宁酸	gong ye dan ning suan	7
+工业没食子酸	gong ye mo shi zi suan	7
+焦性没食子酸	jiao xing mo shi zi suan	7
+药用草柔酸	yao yong cao rou suan	7
+普通紫胶片	pu tong zi jiao pian	7
+专用紫胶片	zhuan yong zi jiao pian	7
+脱色紫胶片	tuo se zi jiao pian	7
+改性紫胶片	gai xing zi jiao pian	7
+漂白紫胶片	piao bai zi jiao pian	7
+脱醋紫胶片	tuo cu zi jiao pian	7
+焦木水	jiao mu shui	7
+松焦油	song jiao you	7
+水解饲料酵母	shui jie si liao jiao mu	7
+松香沥青	song xiang li qing	7
+硫酸盐沥青	liu suan yan li qing	7
+林产色素	lin chan se su	7
+林产蜡	lin chan la	7
+桃胶粉	tao jiao fen	7
+无烟药	wu yan yao	7
+复合药	fu he yao	7
+均相发射药	jun xiang fa she yao	7
+复合发射药	fu he fa she yao	7
+铵油类炸药	an you lei zha yao	7
+铵锑类炸药	an ti lei zha yao	7
+谢德炸药	xie de zha yao	7
+火雷管	huo lei guan	7
+磁电雷管	ci dian lei guan	7
+导爆管雷管	dao bao guan lei guan	7
+塑料导爆管	su liao dao bao guan	7
+引信火帽	yin xin huo mao	7
+底火火帽	di huo huo mao	7
+药筒火帽	yao tong huo mao	7
+摩擦火帽	mo ca huo mao	7
+撞击火帽	zhuang ji huo mao	7
+电底火	dian di huo	7
+切割索	qie ge suo	7
+电引爆器	dian yin bao qi	7
+化学引爆器	hua xue yin bao qi	7
+震源药柱	zhen yuan yao zhu	7
+聚能射孔弹	ju neng she kong dan	7
+复合射孔器	fu he she kong qi	7
+聚能切割弹	ju neng qie ge dan	7
+高能气体压裂弹	gao neng qi ti ya lie dan	7
+平炉出钢口穿孔弹	ping lu chu gang kou chuan kong dan	7
+彩光弹	cai guang dan	7
+降雨火箭	jiang yu huo jian	7
+抗冰雹火箭	kang bing bao huo jian	7
+抗冰雹弹	kang bing bao dan	7
+烟雾发生器	yan wu fa sheng qi	7
+救生索火箭	jiu sheng suo huo jian	7
+彩光元件	cai guang yuan jian	7
+导向元件	dao xiang yuan jian	7
+地面烟花	di mian yan hua	7
+玩具烟花	wan ju yan hua	7
+架子烟花	jia zi yan hua	7
+水上烟花	shui shang yan hua	7
+彩色电影胶片	cai se dian ying jiao pian	7
+黑白电影胶片	hei bai dian ying jiao pian	7
+彩色照相胶片	cai se zhao xiang jiao pian	7
+彩色照相胶卷	cai se zhao xiang jiao juan	7
+黑白照相胶片	hei bai zhao xiang jiao pian	7
+黑白照相胶卷	hei bai zhao xiang jiao juan	7
+一次成像感光胶片	yi ci cheng xiang gan guang jiao pian	7
+激光照排胶片	ji guang zhao pai jiao pian	7
+激光影像胶片	ji guang ying xiang jiao pian	7
+激光照排片	ji guang zhao pai pian	7
+彩色幻灯胶片	cai se huan deng jiao pian	7
+黑白幻灯胶片	hei bai huan deng jiao pian	7
+彩色缩微胶卷	cai se suo wei jiao juan	7
+黑白缩微胶卷	hei bai suo wei jiao juan	7
+彩色微型胶卷	cai se wei xing jiao juan	7
+彩色摄影用感光纸	cai se she ying yong gan guang zhi	7
+非彩色摄影用感光纸	fei cai se she ying yong gan guang zhi	7
+彩色摄影用感光纸板	cai se she ying yong gan guang zhi ban	7
+非彩色摄影用感光纸板	fei cai se she ying yong gan guang zhi ban	7
+彩色摄影用感光纺织物	cai se she ying yong gan guang fang zhi wu	7
+醋酸纤维素片基	cu suan xian wei su pian ji	7
+聚酯片基	ju zhi pian ji	7
+摄影用感光乳液	she ying yong gan guang ru ye	7
+摄影用显影剂	she ying yong xian ying ji	7
+摄影用漂白剂	she ying yong piao bai ji	7
+摄影用定影剂	she ying yong ding ying ji	7
+摄影用增厚剂	she ying yong zeng hou ji	7
+摄影用减薄剂	she ying yong jian bao ji	7
+摄影用调色剂	she ying yong tiao se ji	7
+摄影用去污渍剂	she ying yong qu wu zi ji	7
+摄影用消泡剂	she ying yong xiao pao ji	7
+摄影用成色剂	she ying yong cheng se ji	7
+摄影用坚膜剂	she ying yong jian mo ji	7
+摄影用稳定剂	she ying yong wen ding ji	7
+摄影用增粘剂	she ying yong zeng zhan ji	7
+摄影用增墨剂	she ying yong zeng mo ji	7
+摄影用表面活性剂	she ying yong biao mian huo xing ji	7
+摄影用光刻胶	she ying yong guang ke jiao	7
+复印机用化学制剂	fu yin ji yong hua xue zhi ji	7
+未录制录音带	wei lu zhi lu yin dai	7
+未录制录像带	wei lu zhi lu xiang dai	7
+计算机用空白磁带	ji suan ji yong kong bai ci dai	7
+空白光盘	kong bai guang pan	7
+空白唱盘	kong bai chang pan	7
+未灌	wei guan	7
+多晶硅片	duo jing gui pian	7
+硅外延片	gui wai yan pian	7
+单晶锗片	dan jing zhe pian	7
+砷化镓单晶片	shen hua jia dan jing pian	7
+砷化镓外延片	shen hua jia wai yan pian	7
+铌酸锂单晶片	ni suan li dan jing pian	7
+钽酸锂单晶片	tan suan li dan jing pian	7
+水解聚马来酸酐	shui jie ju ma lai suan gan	7
+氨基三亚甲基膦酸	an ji san ya jia ji lin suan	7
+羟基亚乙基二膦酸	qiang ji ya yi ji er lin suan	7
+二氧化氯消毒剂	er yang hua lv xiao du ji	7
+溴类杀菌剂	xiu lei sha jun ji	7
+杀菌粘泥剥离剂	sha jun nian ni bo li ji	7
+复合非氧化性杀菌剂	fu he fei yang hua xing sha jun ji	7
+聚丙烯酸	ju bing xi suan	7
+水处理工程用菌剂	shui chu li gong cheng yong jun ji	7
+生物混凝剂	sheng wu hun ning ji	7
+生物脱色剂	sheng wu tuo se ji	7
+生物除臭剂	sheng wu chu chou ji	7
+有机滤料	you ji lv liao	7
+无机滤料	wu ji lv liao	7
+电渗析膜	dian shen xi mo	7
+玻璃纤维滤料	bo li xian wei lv liao	7
+合成纤维滤料	he cheng xian wei lv liao	7
+骨炭黑	gu tan hei	7
+血炭黑	xue tan hei	7
+皮炭黑	pi tan hei	7
+角炭黑	jiao tan hei	7
+皮胶	pi jiao	7
+筋胶	jin jiao	7
+腱胶	jian jiao	7
+鞣酸明胶	rou suan ming jiao	7
+溴化鞣酸明胶	xiu hua rou suan ming jiao	7
+银铜焊粉	yin tong han fen	7
+锡合金焊粉	xi he jin han fen	7
+无铅焊粉	wu qian han fen	7
+焊膏	han gao	7
+银铜焊丝	yin tong han si	7
+低合金焊丝	di he jin han si	7
+不锈钢焊丝	bu xiu gang han si	7
+焊嘴防堵剂	han zui fang du ji	7
+低碳铌铁	di tan ni tie	7
+搪锡助焊剂	tang xi zhu han ji	7
+焊条粘接剂	han tiao zhan jie ji	7
+普通洗衣皂	pu tong xi yi zao	7
+复合洗衣皂	fu he xi yi zao	7
+普通香皂	pu tong xiang zao	7
+功能性香皂	gong neng xing xiang zao	7
+普通洗衣粉	pu tong xi yi fen	7
+浓缩洗衣粉	nong suo xi yi fen	7
+工业用洗衣粉	gong ye yong xi yi fen	7
+家居清洁护理剂	jia ju qing jie hu li ji	7
+工业清洗剂	gong ye qing xi ji	7
+烷基苯磺酸盐	wan ji ben huang suan yan	7
+烷基硫酸盐	wan ji liu suan yan	7
+脂肪醇醚硫酸盐	zhi fang chun mi liu suan yan	7
+烯基磺酸盐	xi ji huang suan yan	7
+脂肪酸甲酯磺酸盐	zhi fang suan jia zhi huang suan yan	7
+烷基磷酸酯盐	wan ji lin suan zhi yan	7
+烷基醚磷酸酯盐	wan ji mi lin suan zhi yan	7
+烷基甲基季铵盐	wan ji jia ji ji an yan	7
+双酯基乙基甲基季铵盐	shuang zhi ji yi ji jia ji ji an yan	7
+咪唑啉型季铵盐	mi zuo lin xing ji an yan	7
+非离子型表面活性剂	fei li zi xing biao mian huo xing ji	7
+沐浴用制剂	mu yu yong zhi ji	7
+剃须用制剂	ti xu yong zhi ji	7
+护肤膏霜	hu fu gao shuang	7
+护肤乳液	hu fu ru ye	7
+护甲水	hu jia shui	7
+眼用护肤膏	yan yong hu fu gao	7
+唇用化妆品	chun yong hua zhuang pin	7
+眼用化妆品	yan yong hua zhuang pin	7
+口腔喷雾剂	kou qiang pen wu ji	7
+口腔香水	kou qiang xiang shui	7
+牙齿增白品	ya chi zeng bai pin	7
+香柠檬油	xiang ning meng you	7
+柠檬油	ning meng you	7
+白柠檬油	bai ning meng you	7
+老鹳草油	lao guan cao you	7
+茉莉净油	mo li jing you	7
+岩兰草油	yan lan cao you	7
+八角茴香油	ba jiao hui xiang you	7
+山苍子油	shan cang zi you	7
+玫瑰油	mei gui you	7
+白兰花油	bai lan hua you	7
+白兰叶油	bai lan ye you	7
+树兰花油	shu lan hua you	7
+椒样薄荷油	jiao yang bo he you	7
+广藿香油	guang huo xiang you	7
+柏木油	bai mu you	7
+白兰浸膏	bai lan jin gao	7
+赖百当浸膏	lai bai dang jin gao	7
+茉莉浸膏	mo li jin gao	7
+鸢尾凝脂	yuan wei ning zhi	7
+枣子酊	zao zi ding	7
+油树脂	you shu zhi	7
+杭白菊浸膏	hang bai ju jin gao	7
+大花茉莉浸膏	da hua mo li jin gao	7
+天然薄荷脑	tian ran bo he nao	7
+发酵法丁二酮	fa jiao fa ding er tong	7
+复盆子酮	fu pen zi tong	7
+呋喃酮	fu nan tong	7
+乙酸苄酯	yi suan bian zhi	7
+己酸乙酯	ji suan yi zhi	7
+乳酸乙酯	ru suan yi zhi	7
+甲基柏木酮	jia ji bai mu tong	7
+二氢月桂烯醇	er qing yue gui xi chun	7
+结晶玫瑰	jie jing mei gui	7
+甲基吡嗪	jia ji bi qin	7
+食品用香精	shi pin yong xiang jing	7
+酒用香精	jiu yong xiang jing	7
+烟用香精	yan yong xiang jing	7
+日用香精	ri yong xiang jing	7
+饲料用香精	si liao yong xiang jing	7
+室内空气清新剂	shi nei kong qi qing xin ji	7
+房间用除臭剂	fang jian yong chu chou ji	7
+鞋靴油	xie xue you	7
+皮夹克油	pi jia ke you	7
+木制家具用上光剂	mu zhi jia ju yong shang guang ji	7
+汽车用上光剂	qi che yong shang guang ji	7
+玻璃用光洁剂	bo li yong guang jie ji	7
+金属用光洁剂	jin shu yong guang jie ji	7
+擦洗膏	ca xi gao	7
+宠物猫狗用清洗剂	chong wu mao gou yong qing xi ji	7
+普通火柴	pu tong huo chai	7
+工艺火柴	gong yi huo chai	7
+化纤棉绒浆粕	hua xian mian rong jiang po	7
+化纤木浆粕	hua xian mu jiang po	7
+粘胶棉型短纤维	nian jiao mian xing duan xian wei	7
+粘胶毛型短纤维	nian jiao mao xing duan xian wei	7
+醋酸纤维短纤	cu suan xian wei duan xian	7
+粘胶纤维高强力丝	nian jiao xian wei gao qiang li si	7
+粘胶纤维单丝	nian jiao xian wei dan si	7
+铜氨纤维长丝	tong an xian wei chang si	7
+二醋酸纤维长丝	er cu suan xian wei chang si	6
+三醋酸纤维长丝	san cu suan xian wei chang si	6
+醋酸纤维单丝	cu suan xian wei dan si	6
+锦纶短纤维	jin lun duan xian wei	6
+锦纶高强力丝	jin lun gao qiang li si	6
+锦纶纤维长丝单丝	jin lun xian wei chang si dan si	6
+综丝	zong si	6
+涤纶棉型短纤维	di lun mian xing duan xian wei	6
+涤纶毛型短纤维	di lun mao xing duan xian wei	6
+涤纶高强力丝	di lun gao qiang li si	6
+腈纶棉型短纤维	jing lun mian xing duan xian wei	6
+腈纶毛型短纤维	jing lun mao xing duan xian wei	6
+腈纶长纤丝束	jing lun zhang xian si shu	6
+维纶纤维短纤维	wei lun xian wei duan xian wei	6
+维纶纤维长丝	wei lun xian wei chang si	6
+丙纶短纤维	bing lun duan xian wei	6
+丙纶高强力丝	bing lun gao qiang li si	6
+丙纶长丝单丝	bing lun chang si dan si	6
+氯纶短纤维	lv lun duan xian wei	6
+氯纶长丝	lv lun chang si	6
+氨纶纤维短纤维	an lun xian wei duan xian wei	6
+氨纶纤维长丝	an lun xian wei chang si	6
+腈氯纶短纤维	jing lv lun duan xian wei	6
+腈氯纶长纤丝束	jing lv lun zhang xian si shu	6
+人造纤维长丝变形纱	ren zao xian wei chang si bian xing sha	6
+锦纶弹力丝	jin lun tan li si	6
+锦纶纤维长丝变形纱线	jin lun xian wei chang si bian xing sha xian	6
+涤纶弹力丝	di lun tan li si	6
+维纶牵切纱	wei lun qian qie sha	6
+丙纶弹力丝	bing lun tan li si	6
+丙纶长丝变形纱线	bing lun chang si bian xing sha xian	6
+乘用车斜交线轮胎外胎	cheng yong che xie jiao xian lun tai wai tai	6
+客车斜交线轮胎外胎	ke che xie jiao xian lun tai wai tai	6
+航空器斜交线轮胎外胎	hang kong qi xie jiao xian lun tai wai tai	6
+乘用车子午线轮胎外胎	cheng yong che zi wu xian lun tai wai tai	6
+客车子午线轮胎外胎	ke che zi wu xian lun tai wai tai	6
+航空器子午线轮胎外胎	hang kong qi zi wu xian lun tai wai tai	6
+乘用车橡胶内胎	cheng yong che xiang jiao nei tai	6
+载货汽车橡胶内胎	zai huo qi che xiang jiao nei tai	6
+客车橡胶内胎	ke che xiang jiao nei tai	6
+工程机械用橡胶内胎	gong cheng ji xie yong xiang jiao nei tai	6
+航空器用橡胶内胎	hang kong qi yong xiang jiao nei tai	6
+摩托车用橡胶内胎	mo tuo che yong xiang jiao nei tai	6
+航空器用导电实心轮胎	hang kong qi yong dao dian shi xin lun tai	6
+航空器用耐油实心轮胎	hang kong qi yong nai you shi xin lun tai	6
+机动车用导电实心轮胎	ji dong che yong dao dian shi xin lun tai	6
+机动车用耐油实心轮胎	ji dong che yong nai you shi xin lun tai	6
+自行车充气橡胶轮胎	zi xing che chong qi xiang jiao lun tai	6
+自行车用橡胶内胎	zi xing che yong xiang jiao nei tai	6
+乘用车用翻新橡胶轮胎	cheng yong che yong fan xin xiang jiao lun tai	6
+客车用翻新橡胶轮胎	ke che yong fan xin xiang jiao lun tai	6
+航空器用翻新橡胶轮胎	hang kong qi yong fan xin xiang jiao lun tai	6
+钢丝绳芯输送带	gang si sheng xin shu song dai	6
+钢缆牵引输送带	gang lan qian yin shu song dai	6
+折迭式输送带	she die shi shu song dai	6
+普通输送带	pu tong shu song dai	6
+尼龙输送带	ni long shu song dai	6
+塑料加强橡胶输送带	su liao jia qiang xiang jiao shu song dai	6
+海绵橡胶制板	hai mian xiang jiao zhi ban	6
+非海绵橡胶制板	fei hai mian xiang jiao zhi ban	6
+橡胶绳	xiang jiao sheng	6
+耐酸胶布	nai suan jiao bu	6
+耐碱胶布	nai jian jiao bu	6
+隔热胶布	ge re jiao bu	6
+耐油胶布	nai you jiao bu	6
+硅橡胶自粘带	gui xiang jiao zi zhan dai	6
+未硫化复合橡胶溶液	wei liu hua fu he xiang jiao rong ye	6
+未硫化橡胶异型材	wei liu hua xiang jiao yi xing cai	6
+未硫化橡胶管	wei liu hua xiang jiao guan	6
+未硫化橡胶线	wei liu hua xiang jiao xian	6
+活塞杆密封	huo sai gan mi feng	6
+活塞密封	huo sai mi feng	6
+基础密封	ji chu mi feng	6
+旋转密封	xuan zhuan mi feng	6
+往复密封	wang fu mi feng	6
+再生橡胶制板	zai sheng xiang jiao zhi ban	6
+再生橡胶制片	zai sheng xiang jiao zhi pian	6
+再生橡胶制带	zai sheng xiang jiao zhi dai	6
+再生胶粉	zai sheng jiao fen	6
+医用橡胶手套	yi yong xiang jiao shou tao	6
+检查用橡胶手套	jian cha yong xiang jiao shou tao	6
+家用橡胶手套	jia yong xiang jiao shou tao	6
+工业用橡胶手套	gong ye yong xiang jiao shou tao	6
+医疗用橡胶制衣着用品	yi liao yong xiang jiao zhi yi zhuo yong pin	6
+橡胶制潜水衣	xiang jiao zhi qian shui yi	6
+橡胶制雨衣	xiang jiao zhi yu yi	6
+橡胶门垫	xiang jiao men dian	6
+乳胶平板海绵	ru jiao ping ban hai mian	6
+乳胶海绵制品	ru jiao hai mian zhi pin	6
+橡胶充气筏	xiang jiao chong qi fa	6
+橡胶充气浮桥	xiang jiao chong qi fu qiao	6
+橡胶救生圈	xiang jiao jiu sheng quan	6
+橡胶充气床垫	xiang jiao chong qi chuang dian	6
+橡胶空气弹簧	xiang jiao kong qi tan huang	6
+可曲挠橡胶接头	ke qu nao xiang jiao jie tou	6
+泡沫硬质橡胶	pao mo ying zhi xiang jiao	6
+硬质橡胶制槽	ying zhi xiang jiao zhi cao	6
+硬质橡胶制大桶	ying zhi xiang jiao zhi da tong	6
+硬质橡胶制管状物品	ying zhi xiang jiao zhi guan zhuang wu pin	6
+硬质橡胶制柄状物品	ying zhi xiang jiao zhi bing zhuang wu pin	6
+聚乙烯塑料电池隔膜	ju yi xi su liao dian chi ge mo	6
+聚乙烯塑料包装用薄膜	ju yi xi su liao bao zhuang yong bao mo	6
+聚乙烯塑料防水薄膜	ju yi xi su liao fang shui bao mo	6
+聚乙烯塑料土工膜	ju yi xi su liao tu gong mo	6
+聚丙烯塑料电池隔膜	ju bing xi su liao dian chi ge mo	6
+聚碳酸酯塑料薄膜	ju tan suan zhi su liao bao mo	6
+钢纸制塑料薄膜	gang zhi zhi su liao bao mo	6
+醋酸纤维素塑料薄膜	cu suan xian wei su su liao bao mo	6
+聚酰亚胺塑料薄膜	ju xian ya an su liao bao mo	6
+氨基树脂塑料薄膜	an ji shu zhi su liao bao mo	6
+酚醛树脂塑料薄膜	fen quan shu zhi su liao bao mo	6
+聚四氟乙烯薄膜	ju si fu yi xi bao mo	6
+聚醚醚酮塑料薄膜	ju mi mi tong su liao bao mo	6
+异相阴离子交换膜	yi xiang yin li zi jiao huan mo	6
+异相阳离子交换膜	yi xiang yang li zi jiao huan mo	6
+共挤塑薄膜	gong ji su bao mo	6
+层合薄膜	ceng he bao mo	6
+涂布薄膜	tu bu bao mo	6
+聚乙烯塑料农用薄膜	ju yi xi su liao nong yong bao mo	6
+聚氯乙烯塑料农用薄膜	ju lv yi xi su liao nong yong bao mo	6
+聚乙烯塑料硬管	ju yi xi su liao ying guan	6
+聚丙烯塑料硬管	ju bing xi su liao ying guan	6
+聚氯乙烯塑料硬管	ju lv yi xi su liao ying guan	6
+塑料软管	su liao ruan guan	6
+人造肠衣	ren zao chang yi	6
+塑料制管子接头	su liao zhi guan zi jie tou	6
+塑料制管子肘管	su liao zhi guan zi zhou guan	6
+塑料制法兰	su liao zhi fa lan	6
+聚乙烯塑料型材	ju yi xi su liao xing cai	6
+聚乙烯塑料异型材	ju yi xi su liao yi xing cai	6
+聚氯乙烯塑料型材	ju lv yi xi su liao xing cai	6
+聚氯乙烯塑料异型材	ju lv yi xi su liao yi xing cai	6
+聚乙烯塑料单丝	ju yi xi su liao dan si	6
+聚氯乙烯塑料单丝	ju lv yi xi su liao dan si	6
+聚酰胺塑料单丝	ju xian an su liao dan si	6
+聚乙烯塑料绳	ju yi xi su liao sheng	6
+聚丙烯塑料绳	ju bing xi su liao sheng	6
+聚酯塑料扁条	ju zhi su liao bian tiao	6
+纤维素衍生物塑料扁条	xian wei su yan sheng wu su liao bian tiao	6
+聚酰胺塑料扁条	ju xian an su liao bian tiao	6
+氨基塑料扁条	an ji su liao bian tiao	5
+酚醛塑料扁条	fen quan su liao bian tiao	5
+聚四氟乙烯扁条	ju si fu yi xi bian tiao	5
+塑料带状物品	su liao dai zhuang wu pin	5
+聚乙烯塑料编织袋	ju yi xi su liao bian zhi dai	5
+聚丙烯塑料编织袋	ju bing xi su liao bian zhi dai	5
+聚乙烯塑料袋	ju yi xi su liao dai	5
+塑料编织布	su liao bian zhi bu	5
+聚乙烯泡沫塑料板	ju yi xi pao mo su liao ban	5
+聚乙烯泡沫塑料片	ju yi xi pao mo su liao pian	5
+聚乙烯泡沫塑料膜	ju yi xi pao mo su liao mo	5
+聚乙烯泡沫模塑制品	ju yi xi pao mo mo su zhi pin	5
+聚苯乙烯泡沫塑料板	ju ben yi xi pao mo su liao ban	5
+聚苯乙烯泡沫塑料片	ju ben yi xi pao mo su liao pian	5
+聚苯乙烯泡沫塑料膜	ju ben yi xi pao mo su liao mo	5
+聚苯乙烯泡沫模塑制品	ju ben yi xi pao mo mo su zhi pin	5
+聚氯乙烯泡沫塑料板	ju lv yi xi pao mo su liao ban	5
+聚氯乙烯泡沫塑料片	ju lv yi xi pao mo su liao pian	5
+聚氯乙烯泡沫塑料膜	ju lv yi xi pao mo su liao mo	5
+聚氯乙烯泡沫模塑制品	ju lv yi xi pao mo mo su zhi pin	5
+聚氨酯泡沫塑料板	ju an zhi pao mo su liao ban	5
+聚氨酯泡沫塑料片	ju an zhi pao mo su liao pian	5
+聚氨酯泡沫塑料膜	ju an zhi pao mo su liao mo	5
+聚氨酯泡沫模塑制品	ju an zhi pao mo mo su zhi pin	5
+硬质聚氨酯泡沫塑料管	ying zhi ju an zhi pao mo su liao guan	5
+聚氯乙烯人造革	ju lv yi xi ren zao ge	5
+聚氨酯干法人造革	ju an zhi gan fa ren zao ge	5
+聚氨酯合成革	ju an zhi he cheng ge	5
+超细纤维合成革	chao xi xian wei he cheng ge	5
+塑料周转箱	su liao zhou zhuan xiang	5
+钙塑瓦楞箱	gai su wa leng xiang	5
+塑料整理箱	su liao zheng li xiang	5
+塑料磁带盒	su liao ci dai he	5
+塑料囤	su liao tun	5
+塑料柜	su liao gui	5
+塑料密封制品	su liao mi feng zhi pin	5
+塑料紧固件	su liao jin gu jian	5
+成卷聚氯乙烯塑料地板	cheng juan ju lv yi xi su liao di ban	5
+聚氯乙烯塑料地板块	ju lv yi xi su liao de ban kuai	5
+非聚氯乙烯塑料地板块	fei ju lv yi xi su liao de ban kuai	5
+聚氯乙烯塑料糊墙品	ju lv yi xi su liao hu qiang pin	5
+塑料门	su liao men	5
+塑料窗	su liao chuang	5
+塑料窗框	su liao chuang kuang	5
+塑料窗板	su liao chuang ban	5
+塑料百叶窗帘	su liao bai ye chuang lian	5
+普通塑料碗	pu tong su liao wan	5
+普通塑料杯	pu tong su liao bei	5
+微波炉用塑料碗	wei bo lu yong su liao wan	5
+微波炉用塑料杯	wei bo lu yong su liao bei	5
+塑料浴缸	su liao yu gang	5
+塑料淋浴盘	su liao lin yu pan	5
+塑料坐浴盆	su liao zuo yu pen	4
+塑料盥洗盆	su liao guan xi pen	4
+塑料卫生桶	su liao wei sheng tong	4
+塑料坐便器水箱	su liao zuo bian qi shui xiang	4
+塑料腰带	su liao yao dai	4
+塑料手套	su liao shou tao	4
+塑料制安全头盔	su liao zhi an quan tou kui	4
+非塑料制安全头盔	fei su liao zhi an quan tou kui	4
+塑料游泳帽	su liao you yong mao	4
+橡胶游泳帽	xiang jiao you yong mao	4
+医疗用塑料盥洗用具	yi liao yong su liao guan xi yong ju	4
+日用塑料装饰品	ri yong su liao zhuang shi pin	4
+光降解塑料制品	guang jiang jie su liao zhi pin	4
+热氧降解塑料制品	re yang jiang jie su liao zhi pin	4
+淀粉基塑料制品	dian fen ji su liao zhi pin	4
+植物纤维基塑料制品	zhi wu xian wei ji su liao zhi pin	4
+胶囊型反光膜	jiao nang xing fan guang mo	4
+塑料胶粘板	su liao jiao nian ban	4
+塑料胶粘带	su liao jiao nian dai	4
+塑料胶粘片	su liao jiao nian pian	3
+塑料电缆料颗粒	su liao dian lan liao ke li	3
+塑料色母料颗粒	su liao se mu liao ke li	3
+塑料填充母料颗粒	su liao tian chong mu liao ke li	3
+塑料功能母料颗粒	su liao gong neng mu liao ke li	3
+填充改性塑料颗粒	tian chong gai xing su liao ke li	3
+共混改性塑料颗粒	gong hun gai xing su liao ke li	3
+增强改性塑料颗粒	zeng qiang gai xing su liao ke li	3
+功能改性塑料颗粒	gong neng gai xing su liao ke li	2
+塑料热塑性弹性体颗粒	su liao re su xing tan xing ti ke li	2
+再生塑料颗粒	zai sheng su liao ke li	2

@@ -1,0 +1,75 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_pokemon
+version: "2026-12-03"
+sort: by_weight
+...
+伊布	yi bu	9
+妙蛙种子	miao wa zhong zi	9
+雷丘	lei qiu	9
+巴大蝶	ba da die	9
+穿山鼠	chuan shan shu	9
+尼多兰	ni duo lan	9
+猴怪	hou guai	9
+卡蒂狗	ka di gou	9
+蚊香蝌蚪	wen xiang ke dou	9
+玛瑙水母	ma nao shui mu	9
+臭泥	chou ni	9
+大岩蛇	da yan she	8
+催眠貘	cui mian mo	8
+大钳蟹	da qian xie	8
+霹雳电球	pi li dian qiu	8
+飞腿郎	fei tui lang	8
+快拳郎	kuai quan lang	8
+独角犀牛	du jiao xi niu	8
+袋兽	dai shou	8
+墨海马	mo hai ma	8
+魔墙人偶	mo qiang ren ou	8
+飞天螳螂	fei tian tang lang	8
+雷伊布	lei yi bu	8
+化石翼龙	hua shi yi long	8
+玛力露	ma li lu	8
+拉鲁拉丝	la lu la si	8
+艾路雷朵	ai lu lei duo	8
+班基拉斯	ban ji la si	8
+洛奇亚	luo qi ya	8
+时拉比	shi la bi	8
+木守宫	mu shou gong	8
+水跃鱼	shui yue yu	8
+烈咬陆鲨	lie yao lu sha	8
+路卡利欧	lu ka li ou	8
+帝牙卢卡	di ya lu ka	8
+帕路奇亚	pa lu qi ya	7
+骑拉帝纳	qi la di na	7
+阿尔宙斯	a er zhou si	7
+达克莱伊	da ke lai yi	7
+谢米	xie mi	7
+小火焰猴	xiao huo yan hou	7
+暖暖猪	nuan nuan zhu	7
+捷克罗姆	jie ke luo mu	7
+哈力栗	ha li li	7
+呱呱泡蛙	gua gua pao wa	7
+甲贺忍蛙	jia he ren wa	7
+伊裴尔塔尔	yi pei er ta er	7
+基格尔德	ji ge er de	7
+索尔迦雷欧	suo er jia lei ou	7
+露奈雅拉	lu nai ya la	7
+谜拟丘	mi ni qiu	7
+敲音猴	qiao yin hou	7
+炎兔儿	yan tu er	7
+泪眼蜥	lei yan xi	7
+苍响	cang xiang	7
+藏玛然特	cang ma ran te	7
+无极汰那	wu ji tai na	6
+新叶喵	xin ye miao	6
+呆火鳄	dai huo e	6
+润水鸭	run shui ya	6
+故勒顿	gu le dun	6
+密勒顿	mi le dun	6
+宝可梦中心	bao ke meng zhong xin	6
+超级进化	chao ji jin hua	6
+关都	guan du	5
+城都	cheng du	5
+阿罗拉	a luo la	5
+帕底亚	pa di ya	4

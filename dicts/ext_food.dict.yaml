@@ -1,0 +1,5303 @@
+# 飞地输入法扩展词库 · 来源：THUOCL 清华大学开放中文词库（github.com/thunlp/THUOCL），MIT 许可，Copyright (c) 2018 THUNLP
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_food
+version: "2026-12-02"
+sort: by_weight
+...
+莱姆	lai mu	9
+贵州茅台	gui zhou mao tai	9
+柑桔	gan ju	9
+泸州老窖	lu zhou lao jiao	8
+新红	xin hong	8
+港红	gang hong	8
+力存	li cun	8
+重庆火锅	chong qing huo guo	8
+色香味俱全	se xiang wei ju quan	8
+基摩	ji mo	8
+上清饮	shang qing yin	8
+天果	tian guo	8
+果佳	guo jia	8
+白豆	bai dou	8
+武昌鱼	wu chang yu	8
+金耳	jin er	8
+利嘉	li jia	8
+道酒	dao jiu	8
+菠萝蜜	bo luo mi	8
+桂林米粉	gui lin mi fen	8
+金华火腿	jin hua huo tui	8
+壳聚糖	ke ju tang	8
+葡萄糖酸钙	pu tao tang suan gai	8
+巧克力蛋糕	qiao ke li dan gao	8
+非常可乐	fei chang ke le	7
+皮蛋瘦肉粥	pi dan shou rou zhou	7
+黄面	huang mian	7
+珠江啤酒	zhu jiang pi jiu	7
+广州酒家	guang zhou jiu jia	7
+黄山毛峰	huang shan mao feng	7
+爱尔兰咖啡	ai er lan ka fei	7
+狗不理包子	gou bu li bao zi	7
+南美白对虾	nan mei bai dui xia	7
+加去	jia qu	7
+浓缩果汁	nong suo guo zhi	7
+刀狼	dao lang	7
+西湖醋	xi hu cu	7
+叫化鸡	jiao hua ji	7
+话李	hua li	7
+大白兔奶糖	da bai tu nai tang	7
+四川火锅	si chuan huo guo	7
+黄板	huang ban	7
+硬脂酸镁	ying zhi suan mei	7
+硅酸铝	gui suan lv	7
+乳酸菌饮料	ru suan jun yin liao	7
+灯影牛肉	deng ying niu rou	7
+营养强化剂	ying yang qiang hua ji	7
+鹿角胶	lu jiao jiao	7
+强果	qiang guo	7
+葡萄籽提取物	pu tao zi ti qu wu	7
+萝卜丝饼	luo bo si bing	7
+味源	wei yuan	7
+班他	ban ta	7
+威林	wei lin	7
+仙灵脾	xian ling pi	7
+黄则	huang ze	7
+君山银针	jun shan yin zhen	7
+二苯醚	er ben mi	7
+王老吉凉茶	wang lao ji liang cha	7
+阳光地带	yang guang di dai	7
+麻辣牛肉干	ma la niu rou gan	7
+华珍	hua zhen	7
+鲜荔枝	xian li zhi	7
+鱼头火锅	yu tou huo guo	7
+德国啤酒	de guo pi jiu	7
+庐山云雾	lu shan yun wu	7
+红烧狮子头	hong shao shi zi tou	7
+库尔勒香梨	ku er le xiang li	7
+狗肉火锅	gou rou huo guo	7
+卡布基诺	ka bu ji nuo	7
+龙井虾仁	long jing xia ren	7
+凤凰展翅	feng huang zhan chi	7
+农夫果园	nong fu guo yuan	7
+科飞	ke fei	7
+德州扒鸡	de zhou pa ji	7
+弥猴桃	mi hou tao	7
+羊肉火锅	yang rou huo guo	7
+鱼包	yu bao	7
+朝鲜冷面	chao xian leng mian	7
+老火靓汤	lao huo liang tang	7
+刺玫瑰	ci mei gui	7
+白蘑	bai mo	7
+网清茶	wang qing cha	7
+平遥牛肉	ping yao niu rou	7
+意大利美食	yi da li mei shi	7
+草莓奶油蛋糕	cao mei nai you dan gao	7
+银鳕鱼	yin xue yu	7
+过氧化苯甲酰	guo yang hua ben jia xian	7
+森参	sen can	7
+木瓜蛋白酶	mu gua dan bai mei	7
+夏威夷果	xia wei yi guo	7
+鲜奶蛋糕	xian nai dan gao	7
+奶干	nai gan	7
+冰糖燕窝	bing tang yan wo	7
+番茄鸡蛋	fan qie ji dan	7
+晒青毛茶	shai qing mao cha	7
+博普	bo pu	7
+兰州牛肉面	lan zhou niu rou mian	7
+蘑菇罐头	mo gu guan tou	7
+己酸乙酯	ji suan yi zhi	7
+新奥尔良烤翅	xin ao er liang kao chi	7
+慕尼黑啤酒	mu ni hei pi jiu	6
+红烧牛肉面	hong shao niu rou mian	6
+冰淇淋蛋糕	bing qi lin dan gao	6
+倒巴	dao ba	6
+小葱拌豆腐	xiao cong ban dou fu	6
+油炸臭豆腐	you zha chou dou fu	6
+黑森林蛋糕	hei sen lin dan gao	6
+临安山核桃	lin an shan he tao	6
+沾化冬枣	zhan hua dong zao	6
+李杏	li xing	6
+灰树	hui shu	6
+东坡肘子	dong po zhou zi	6
+杨梅罐头	yang mei guan tou	6
+葡萄糖酸亚铁	pu tao tang suan ya tie	6
+十全大补汤	shi quan da bu tang	6
+起司蛋糕	qi si dan gao	6
+吐鲁番葡萄	tu lu fan pu tao	6
+考维	kao wei	6
+乐蟹	le xie	6
+洛阳水席	luo yang shui xi	6
+蛋白混合饮料	dan bai hun he yin liao	6
+巴旦杏	ba dan xing	6
+思朗	si lang	6
+辣子鸡丁	la zi ji ding	6
+西红柿炒蛋	xi hong shi chao dan	6
+合梅	he mei	6
+李连贵	li lian gui	6
+奥德曼	ao de man	6
+杭州龙井	hang zhou long jing	6
+庐山云雾茶	lu shan yun wu cha	6
+道口烧鸡	dao kou shao ji	6
+宜良烤鸭	yi liang kao ya	6
+香草蛋糕	xiang cao dan gao	6
+砂锅鱼头	sha guo yu tou	6
+屯绿	tun lv	6
+喜立	xi li	6
+果冻布丁	guo dong bu ding	6
+拉萨啤酒	la sa pi jiu	6
+牛水	niu shui	6
+清风送爽	qing feng song shuang	6
+馨华	xin hua	6
+天津包子	tian jin bao zi	6
+泮溪酒家	pan xi jiu jia	6
+喜品	xi pin	6
+四川泡菜	si chuan pao cai	6
+杨梅干	yang mei gan	6
+风干牛肉	feng gan niu rou	6
+柠檬油	ning meng you	6
+鸡纵	ji zong	6
+联苯醚	lian ben mi	6
+康师傅冰红茶	kang shi fu bing hong cha	6
+春蕊	chun rui	6
+藻蓝	zao lan	6
+奶酪蛋糕	nai lao dan gao	6
+直港大道	zhi gang da dao	6
+西安饭庄	xi an fan zhuang	6
+生煎馒头	sheng jian man tou	6
+挂炉烤鸭	gua lu kao ya	6
+瓜酒	gua jiu	6
+豪坊	hao fang	6
+耳朵眼炸糕	er duo yan zha gao	6
+籽瓜	zi gua	6
+酸辣土豆丝	suan la tu dou si	6
+兴隆咖啡	xing long ka fei	6
+伊府面	yi fu mian	6
+番茄蛋汤	fan qie dan tang	6
+乌江鱼	wu jiang yu	6
+科劳	ke lao	6
+杨裕兴	yang yu xing	6
+哥伦比亚咖啡	ge lun bi ya ka fei	6
+色果子	se guo zi	6
+社饭	she fan	6
+烟熏排骨	yan xun pai gu	6
+羧甲基纤维素钠	suo jia ji xian wei su na	6
+金糕	jin gao	6
+鑫鼎	xin ding	6
+陈麻婆豆腐	chen ma po dou fu	6
+都匀毛尖	du yun mao jian	6
+蟹粉小笼	xie fen xiao long	6
+卡滋	ka zi	6
+麦芽酚	mai ya fen	6
+蒜泥白肉	suan ni bai rou	6
+聚丁烯	ju ding xi	6
+萝卜泡菜	luo bo pao cai	6
+硫酸锰	liu suan meng	6
+曼顿	man dun	6
+肉类罐头	rou lei guan tou	6
+酪蛋白磷酸肽	lao dan bai lin suan tai	6
+赤鳞鱼	chi lin yu	6
+嘉兴粽子	jia xing zong zi	6
+柏龙	bai long	6
+毛肚火锅	mao du huo guo	6
+仁用杏	ren yong xing	6
+葱烧海参	cong shao hai shen	6
+八珍糕	ba zhen gao	6
+马苏里拉	ma su li la	6
+咖哩鸡	ka li ji	6
+乳酒	ru jiu	6
+糖醋小排	tang cu xiao pai	6
+风封	feng feng	6
+珍露	zhen lou	6
+龙翅	long chi	6
+芳樟醇	fang zhang chun	6
+雪菜肉丝	xue cai rou si	6
+福建乌龙	fu jian wu long	6
+瓜萎	gua wei	6
+氧化铁红	yang hua tie hong	6
+开水白菜	kai shui bai cai	6
+黄桥烧饼	huang qiao shao bing	6
+伊牛	yi niu	6
+烘糕	hong gao	6
+菠萝罐头	bo luo guan tou	6
+宋嫂鱼羹	song sao yu geng	6
+方便米粉	fang bian mi fen	6
+马肉米粉	ma rou mi fen	6
+南京盐水鸭	nan jing yan shui ya	6
+紫背天葵	zi bei tian kui	6
+荷叶粉蒸肉	he ye fen zheng rou	6
+番茄炒鸡蛋	fan qie chao ji dan	6
+香辣鸡翅	xiang la ji chi	6
+松江鲈鱼	song jiang lu yu	6
+护国寺小吃	hu guo si xiao chi	6
+干煸四季豆	gan bian si ji dou	6
+血糕	xue gao	6
+珍珠丸子	zhen zhu wan zi	6
+紫菜蛋花汤	zi cai dan hua tang	6
+磷酸镁	lin suan mei	6
+松露巧克力	song lu qiao ke li	6
+蚁酒	yi jiu	6
+南泌	nan mi	6
+排骨年糕	pai gu nian gao	6
+厚德福	hou de fu	6
+鱼皮花生	yu pi hua sheng	6
+南京板鸭	nan jing ban ya	6
+红薯粉丝	hong shu fen si	6
+柳泉居	liu quan ju	6
+炭烧咖啡	tan shao ka fei	6
+五芳斋粽子	wu fang zhai zong zi	6
+德发长	de fa zhang	6
+台蘑	tai mo	6
+金华酥饼	jin hua su bing	6
+云腿月饼	yun tui yue bing	6
+老八大	lao ba da	6
+土豆炖牛肉	tu dou dun niu rou	6
+孝感麻糖	xiao gan ma tang	6
+岐山臊子面	qi shan sao zi mian	6
+西印度樱桃	xi yin du ying tao	6
+李连贵熏肉大饼	li lian gui xun rou da bing	6
+叶醇	ye chun	6
+小笼馒头	xiao long man tou	6
+汤羊	tang yang	6
+植物饮料	zhi wu yin liao	6
+铁板牛肉	tie ban niu rou	6
+上海老饭店	shang hai lao fan dian	6
+东北酒	dong bei jiu	6
+金杏	jin xing	6
+炖狗	dun gou	6
+玫瑰露酒	mei gui lu jiu	6
+维也纳咖啡	wei ye na ka fei	6
+冰糖莲子	bing tang lian zi	6
+水晶肘子	shui jing zhou zi	6
+西芹百合	xi qin bai he	6
+皇家咖啡	huang jia ka fei	6
+青岛纯生	qing dao chun sheng	6
+蒙古烤肉	meng gu kao rou	6
+聚异丁烯	ju yi ding xi	6
+白肠	bai chang	6
+五加皮酒	wu jia pi jiu	6
+蓝莓蛋糕	lan mei dan gao	6
+肉松面包	rou song mian bao	6
+拔丝苹果	ba si ping guo	6
+五香豆腐干	wu xiang dou fu gan	6
+蔬菜饼干	shu cai bing gan	6
+鱼鲞	yu xiang	6
+黄糕	huang gao	6
+云针	yun zhen	6
+中华猕猴桃	zhong hua mi hou tao	6
+黑椒牛柳	hei jiao niu liu	6
+新奥尔良烤鸡腿堡	xin ao er liang kao ji tui bao	6
+冰激凌蛋糕	bing ji ling dan gao	6
+麝香草酚	she xiang cao fen	6
+泽合	ze he	6
+巴西棕榈蜡	ba xi zong lv la	6
+南翔小笼包	nan xiang xiao long bao	6
+粉利	fen li	6
+比利时巧克力	bi li shi qiao ke li	6
+抗浪鱼	kang lang yu	6
+丁香酚	ding xiang fen	6
+秦椒	qin jiao	6
+连雾	lian wu	6
+生物碳酸钙	sheng wu tan suan gai	6
+恋爱豆腐	lian ai dou fu	6
+山东煎饼	shan dong jian bing	6
+凉拌豆腐	liang ban dou fu	6
+太仓肉松	tai cang rou song	6
+咸蛋蒸肉饼	xian dan zheng rou bing	6
+圣嘉	sheng jia	6
+梨脯	li pu	6
+生姜羊肉汤	sheng jiang yang rou tang	6
+恋爱豆腐果	lian ai dou fu guo	6
+武汉热干面	wu han re gan mian	6
+西湖藕粉	xi hu ou fen	6
+姜黄粉	jiang huang fen	6
+巧克力慕斯	qiao ke li mu si	6
+乳酸链球菌素	ru suan lian qiu jun su	6
+土耳其咖啡	tu er qi ka fei	6
+夏威夷果仁	xia wei yi guo ren	6
+芦笋罐头	lu sun guan tou	6
+植酸钠	zhi suan na	6
+凉拌海带	liang ban hai dai	6
+清汤牛肉面	qing tang niu rou mian	6
+风味小炒	feng wei xiao chao	6
+贾三灌汤包	jia san guan tang bao	6
+谢村黄酒	xie cun huang jiu	6
+芝麻汤圆	zhi ma tang yuan	6
+劲爆鸡米花	jin bao ji mi hua	6
+葱爆羊肉	cong bao yang rou	6
+八公山豆腐	ba gong shan dou fu	6
+卤水拼盘	lu shui pin pan	6
+津威	jin wei	6
+果汁软糖	guo zhi ruan tang	6
+羧甲基淀粉钠	suo jia ji dian fen na	6
+卷煎	juan jian	6
+崂山啤酒	lao shan pi jiu	6
+威臣	wei chen	6
+墨西哥鸡肉卷	mo xi ge ji rou juan	6
+酸性红	suan xing hong	6
+硬脂酸钙	ying zhi suan gai	6
+麻芝	ma zhi	6
+婺绿	wu lv	6
+农夫茶	nong fu cha	6
+毛家红烧肉	mao jia hong shao rou	6
+水晶虾饺	shui jing xia jiao	6
+日本酱油	ri ben jiang you	6
+哈尔滨红肠	ha er bin hong chang	6
+红油抄手	hong you chao shou	6
+红薯粉条	hong shu fen tiao	6
+黄山毛峰茶	huang shan mao feng cha	6
+风猪	feng zhu	6
+南翔馒头	nan xiang man tou	6
+清炖蟹粉狮子头	qing dun xie fen shi zi tou	6
+蔗糖酯	zhe tang zhi	6
+农家小炒肉	nong jia xiao chao rou	5
+奶油炸糕	nai you zha gao	5
+土豆烧排骨	tu dou shao pai gu	5
+西湖牛肉羹	xi hu niu rou geng	5
+小麦啤酒	xiao mai pi jiu	5
+君山银针茶	jun shan yin zhen cha	5
+菊花火锅	ju hua huo guo	5
+糯米丸子	nuo mi wan zi	5
+黄金堡	huang jin bao	5
+盐饼	yan bing	5
+干煸牛肉丝	gan bian niu rou si	5
+焦磷酸钠	jiao lin suan na	5
+卤水鹅掌	lu shui e zhang	5
+响铃儿	xiang ling er	5
+烤鸡肉串	kao ji rou chuan	5
+圪坨	ge tuo	5
+豆腐丸子	dou fu wan zi	5
+秦镇凉皮	qin zhen liang pi	5
+豆沙月饼	dou sha yue bing	5
+酸度调节剂	suan du tiao jie ji	5
+泥鳅钻豆腐	ni qiu zuan dou fu	5
+米冻	mi dong	5
+甜醅	tian pei	5
+桑寄生茶	sang ji sheng cha	5
+火腿月饼	huo tui yue bing	5
+玉米馒头	yu mi man tou	5
+牛肉馅饼	niu rou xian bing	5
+秋禾	qiu he	5
+虫茶	chong cha	5
+五香茶叶蛋	wu xiang cha ye dan	5
+东北乱炖	dong bei luan dun	5
+拔丝地瓜	ba si di gua	5
+乳酸乙酯	ru suan yi zhi	5
+水晶肴肉	shui jing yao rou	5
+香辣鸡腿堡	xiang la ji tui bao	5
+五柳鱼	wu liu yu	5
+吴裕泰茶庄	wu yu tai cha zhuang	5
+烟熏三文鱼	yan xun san wen yu	5
+桂发祥麻花	gui fa xiang ma hua	5
+紫光液	zi guang ye	5
+面粉处理剂	mian fen chu li ji	5
+云猪手	yun zhu shou	5
+苹果脯	ping guo fu	5
+清炖羊肉	qing dun yang rou	5
+粉汤饺子	fen tang jiao zi	5
+阿里山高山茶	a li shan gao shan cha	5
+海鲜拼盘	hai xian pin pan	5
+西班牙海鲜饭	xi ban ya hai xian fan	5
+比利时啤酒	bi li shi pi jiu	5
+鲫鱼豆腐汤	ji yu dou fu tang	5
+金枪鱼沙拉	jin qiang yu sha la	5
+沙朗牛排	sha lang niu pai	5
+客家酿豆腐	ke jia niang dou fu	5
+天使蛋糕	tian shi dan gao	5
+欧式蛋糕	ou shi dan gao	5
+拔丝山药	ba si shan yao	5
+锦芳小吃店	jin fang xiao chi dian	5
+三丁包子	san ding bao zi	5
+香茅草烤鱼	xiang mao cao kao yu	5
+稍美	shao mei	5
+凉拌苦瓜	liang ban ku gua	5
+牦牛火锅	mao niu huo guo	5
+碣滩茶	jie tan cha	5
+松油醇	song you chun	5
+臭桂鱼	chou gui yu	5
+庐山石鱼	lu shan shi yu	5
+炒西兰花	chao xi lan hua	5
+鲜肉小笼	xian rou xiao long	5
+葡聚糖酶	pu ju tang mei	5
+白菜豆腐汤	bai cai dou fu tang	5
+松子鱼	song zi yu	5
+陈皮牛肉	chen pi niu rou	5
+蜂糕	feng gao	5
+老椰	lao ye	5
+吹肝	chui gan	5
+肉馕	rou nang	5
+皇岭	huang ling	5
+绍兴腐乳	shao xing fu ru	5
+炉鸭	lu ya	5
+凯撒沙拉	kai sa sha la	5
+聚葡萄糖	ju pu tao tang	5
+奶油饼干	nai you bing gan	5
+香叶醇	xiang ye chun	5
+八角茴香油	ba jiao hui xiang you	5
+云南咖啡	yun nan ka fei	5
+门钉肉饼	men ding rou bing	5
+韭菜合子	jiu cai he zi	5
+鲜饼	xian bing	5
+萝卜牛腩	luo bo niu nan	5
+酸辣白菜	suan la bai cai	5
+中华药膳	zhong hua yao shan	5
+花草堂	hua cao tang	5
+阿拉伯咖啡	a la bo ka fei	5
+庐山石鸡	lu shan shi ji	5
+方便粥	fang bian zhou	5
+清汤柳叶燕菜	qing tang liu ye yan cai	5
+马祥兴	ma xiang xing	5
+滇绿	dian lv	5
+酸辣豆花	suan la dou hua	5
+纳仁	na ren	5
+海带排骨汤	hai dai pai gu tang	5
+台湾青枣	tai wan qing zao	5
+单县羊肉汤	shan xian yang rou tang	5
+栗子球	li zi qiu	5
+蓝色珊瑚礁	lan se shan hu jiao	5
+电解质饮料	dian jie zhi yin liao	5
+冬果梨	dong guo li	5
+蛎饼	li bing	5
+蛇餐馆	she can guan	5
+雪蛋	xue dan	5
+六必居酱菜	liu bi ju jiang cai	5
+大叶乌龙	da ye wu long	5
+金钱肉	jin qian rou	5
+锅巴肉片	guo ba rou pian	5
+无锡水蜜桃	wu xi shui mi tao	5
+美味牛肉	mei wei niu rou	5
+姜奶	jiang nai	5
+双皮刀鱼	shuang pi dao yu	5
+香蕉蛋糕	xiang jiao dan gao	5
+宫饼	gong bing	5
+六必居酱园	liu bi ju jiang yuan	5
+原壳鲍鱼	yuan ke bao yu	5
+沸腾可乐	fei teng ke le	5
+礼品蛋糕	li pin dan gao	5
+脆皮乳鸽	cui pi ru ge	5
+水分保持剂	shui fen bao chi ji	5
+煌佳	huang jia	5
+雪顶咖啡	xue ding ka fei	5
+沙棘黄	sha ji huang	5
+巧克力奶茶	qiao ke li nai cha	5
+水产罐头	shui chan guan tou	5
+悠泡水	you pao shui	5
+萝卜红	luo bo hong	5
+高邮咸鸭蛋	gao you xian ya dan	5
+盐局鸡	yan ju ji	5
+霉干菜烧肉	mei gan cai shao rou	5
+拔丝香蕉	ba si xiang jiao	5
+一品豆腐	yi pin dou fu	5
+胶姆糖基础剂	jiao mu tang ji chu ji	5
+怪味胡豆	guai wei hu dou	5
+闪子	shan zi	5
+异抗坏血酸	yi kang huai xue suan	5
+大叶芹	da ye qin	5
+方豆腐	fang dou fu	5
+鲜肉包子	xian rou bao zi	5
+红烧牛腩	hong shao niu nan	5
+夏威夷风光	xia wei yi feng guang	5
+湖南腊肉	hu nan la rou	5
+沙米粉	sha mi fen	5
+广东粽子	guang dong zong zi	5
+马蹄酥	ma ti su	5
+南翔小笼馒头	nan xiang xiao long man tou	5
+东江盐焗鸡	dong jiang yan ju ji	5
+深州蜜桃	shen zhou mi tao	5
+酥火烧	su huo shao	5
+景扬楼	jing yang lou	5
+茶馓	cha san	5
+聚二甲基硅氧烷	ju er jia ji gui yang wan	5
+异麦芽酮糖	yi mai ya tong tang	5
+绿茶蛋糕	lv cha dan gao	5
+呈味核苷酸二钠	cheng wei he gan suan er na	5
+黑椒牛扒	hei jiao niu pa	5
+土豆烧肉	tu dou shao rou	5
+香茅醇	xiang mao chun	5
+柠檬酸铁铵	ning meng suan tie an	5
+沙茶牛肉	sha cha niu rou	5
+海城馅饼	hai cheng xian bing	5
+法国红磨坊	fa guo hong mo fang	5
+红烧海参	hong shao hai shen	5
+水盆羊肉	shui pen yang rou	5
+面粉改良剂	mian fen gai liang ji	5
+巧克力奶昔	qiao ke li nai xi	5
+冰泉豆浆	bing quan dou jiang	5
+糖醋白菜	tang cu bai cai	5
+酱椒鱼头	jiang jiao yu tou	5
+状元及第粥	zhuang yuan ji di zhou	5
+邮亭鲫鱼	you ting ji yu	5
+三合汤	san he tang	5
+香茅醛	xiang mao quan	5
+酸菜牛	suan cai niu	5
+菊花锅	ju hua guo	5
+雀巢淡奶油	que chao dan nai you	5
+椒盐排骨	jiao yan pai gu	5
+哲司	zhe si	5
+泡椒墨鱼仔	pao jiao mo yu zai	5
+酥合	su he	5
+翡翠豆腐	fei cui dou fu	5
+酸菜牛肉	suan cai niu rou	5
+四川榨菜	si chuan zha cai	5
+广州星群	guang zhou xing qun	5
+乙酸丁酯	yi suan ding zhi	5
+芥末墩儿	jie mo dun er	5
+上杭萝卜干	shang hang luo bo gan	5
+莲子糕	lian zi gao	5
+豆花米线	dou hua mi xian	5
+贾三灌汤包子	jia san guan tang bao zi	5
+羊腥汤	yang xing tang	5
+特级橄榄油	te ji gan lan you	5
+青海带	qing hai dai	5
+秦镇米皮	qin zhen mi pi	5
+荠菜饺	ji cai jiao	5
+杂糖	za tang	5
+灌汤小笼包	guan tang xiao long bao	5
+乙二胺四乙酸二钠	yi er an si yi suan er na	5
+长春卷	zhang chun juan	5
+雷州狗肉煲	lei zhou gou rou bao	5
+西红柿牛肉汤	xi hong shi niu rou tang	5
+羊柳	yang liu	5
+得莫利炖活鱼	de mo li dun huo yu	5
+番茄蛋花汤	fan qie dan hua tang	5
+草莓慕斯	cao mei mu si	5
+温泉鸡	wen quan ji	5
+糖油粑	tang you ba	5
+麦辣鸡翅	mai la ji chi	5
+益胃汤	yi wei tang	5
+宜宾燃面	yi bin ran mian	5
+泰山赤鳞鱼	tai shan chi lin yu	5
+酸菜炒米	suan cai chao mi	5
+油炸青苔	you zha qing tai	5
+婚庆蛋糕	hun qing dan gao	5
+布丁蛋糕	bu ding dan gao	5
+杨麻子	yang ma zi	5
+连城地瓜干	lian cheng di gua gan	5
+蓬莱小面	peng lai xiao mian	5
+葡萄糖酸内酯	pu tao tang suan nei zhi	5
+老妈蹄花	lao ma ti hua	5
+黑肠	hei chang	5
+白市驿板鸭	bai shi yi ban ya	5
+喝螺	he luo	5
+全家富	quan jia fu	5
+酥皮月饼	su pi yue bing	5
+咸鸭烧黄豆	xian ya shao huang dou	5
+黄桂柿子饼	huang gui shi zi bing	5
+车厘哥夫	che li ge fu	5
+凤尾鱼罐头	feng wei yu guan tou	5
+素烩	su hui	5
+骨髓壮	gu sui zhuang	5
+沛县狗肉	pei xian gou rou	5
+氧化铁黑	yang hua tie hei	5
+圣诞布丁	sheng dan bu ding	5
+柑桔黄	gan ju huang	5
+泰山女儿茶	tai shan nv er cha	5
+绍兴麻鸭	shao xing ma ya	5
+醋粟	cu su	5
+槐豆胶	huai dou jiao	5
+玉液泉	yu ye quan	5
+甜玉米罐头	tian yu mi guan tou	5
+蟹壳黄烧饼	xie ke huang shao bing	5
+清蒸加吉鱼	qing zheng jia ji yu	5
+皮条鳝鱼	pi tiao shan yu	5
+天水呱呱	tian shui gua gua	5
+姊妹团子	zi mei tuan zi	5
+玉米热狗	yu mi re gou	5
+大理石蛋糕	da li shi dan gao	5
+雪花羊肉	xue hua yang rou	5
+葡萄鱼	pu tao yu	5
+紫罗兰酮	zi luo lan tong	5
+蟹黄鱼翅	xie huang yu chi	5
+酒肠	jiu chang	5
+黑椒牛仔骨	hei jiao niu zai gu	5
+海米冬瓜	hai mi dong gua	5
+薄荷素油	bo he su you	5
+金针菇罐头	jin zhen gu guan tou	5
+鲔鱼三明治	wei yu san ming zhi	5
+苏州茉莉花茶	su zhou mo li hua cha	5
+薄脆饼干	bao cui bing gan	5
+宁化老鼠干	ning hua lao shu gan	5
+荷叶糍粑	he ye ci ba	5
+广藿香油	guang huo xiang you	5
+香蒜面包	xiang suan mian bao	5
+重庆老火锅	chong qing lao huo guo	5
+贴饽饽熬小鱼	tie bo bo ao xiao yu	5
+城隍庙五香豆	cheng huang miao wu xiang dou	5
+老孙家羊肉泡	lao sun jia yang rou pao	5
+蒙自过桥米线	meng zi guo qiao mi xian	5
+独山盐酸菜	du shan yan suan cai	5
+叶绿素铜钠盐	ye lv su tong na yan	5
+面包改良剂	mian bao gai liang ji	5
+孔府糕点	kong fu gao dian	5
+马谛氏	ma di shi	5
+遵义毛峰	zun yi mao feng	5
+抹茶冰淇淋	mo cha bing qi lin	5
+单硬脂酸甘油酯	dan ying zhi suan gan you zhi	5
+武平猪胆干	wu ping zhu dan gan	5
+重庆辣子鸡	chong qing la zi ji	5
+扬州酱菜	yang zhou jiang cai	5
+松子糕	song zi gao	5
+富硒酵母	fu xi jiao mu	5
+外婆家醉鱼	wai po jia zui yu	5
+小月担仔面	xiao yue dan zai mian	5
+萧山花边	xiao shan hua bian	5
+韭菜炒肉	jiu cai chao rou	5
+度小月担仔面	du xiao yue dan zai mian	5
+扒原壳鲍鱼	ba yuan ke bao yu	5
+印度奶茶	yin du nai cha	5
+芦蒿炒香干	lu hao chao xiang gan	5
+宜兴百合	yi xing bai he	5
+大雪枣	da xue zao	5
+南昌米粉	nan chang mi fen	5
+太师面	tai shi mian	5
+燕窝酥	yan wo su	5
+对羟基苯甲酸酯	dui qiang ji ben jia suan zhi	5
+菠菜猪肝汤	bo cai zhu gan tang	5
+萝卜鱼	luo bo yu	5
+怀远石榴	huai yuan shi liu	5
+冰糖莲子汤	bing tang lian zi tang	5
+清蒸石斑鱼	qing zheng shi ban yu	5
+帕尔玛火腿	pa er ma huo tui	5
+白果烧鸡	bai guo shao ji	5
+糖心蛋	tang xin dan	5
+御珍	yu zhen	5
+白玉翡翠	bai yu fei cui	5
+沃凯诺	wo kai nuo	5
+迷迭香提取物	mi die xiang ti qu wu	5
+天麻酒	tian ma jiu	5
+杜康牌	du kang pai	5
+南山庄园	nan shan zhuang yuan	5
+脆皮炸鸡	cui pi zha ji	5
+玉米汁饮料	yu mi zhi yin liao	5
+酪蛋白钙肽	lao dan bai gai tai	5
+绍兴香糕	shao xing xiang gao	5
+扭结糖	niu jie tang	5
+红烧大虾	hong shao da xia	5
+米粉蒸肉	mi fen zheng rou	5
+麦辣鸡腿汉堡	mai la ji tui han bao	5
+千层蛋	qian ceng dan	5
+风鸭	feng ya	5
+蔗糖脂肪酸酯	zhe tang zhi fang suan zhi	5
+白云凤爪	bai yun feng zhua	5
+香菇鸡肉粥	xiang gu ji rou zhou	5
+乙酰磺胺酸钾	yi xian huang an suan jia	5
+胆钙化醇	dan gai hua chun	5
+异抗坏血酸钠	yi kang huai xue suan na	5
+当归鸡	dang gui ji	5
+菊花鲈鱼	ju hua lu yu	5
+宝庆猪血丸子	bao qing zhu xie wan zi	5
+蒸江团	zheng jiang tuan	5
+油卵	you luan	5
+瓤豆腐	rang dou fu	5
+硒化卡拉胶	xi hua ka la jiao	5
+庐山石耳	lu shan shi er	5
+清蒸海鲜	qing zheng hai xian	5
+毛哥老鸭汤	mao ge lao ya tang	5
+乳糖醇	ru tang chun	5
+干烧鱼翅	gan shao yu chi	5
+天然薄荷脑	tian ran bo he nao	5
+凤尾酥	feng wei su	5
+酥角	su jiao	5
+芙蓉鲜蔬汤	fu rong xian shu tang	5
+异麦芽酮糖醇	yi mai ya tong tang chun	5
+柑橘黄	gan ju huang	5
+芝麻豆腐	zhi ma dou fu	5
+空心果	kong xin guo	5
+黑米稀饭	hei mi xi fan	5
+东莞腊肠	dong guan la chang	5
+六味斋酱肉	liu wei zhai jiang rou	5
+卡夫奇妙酱	ka fu qi miao jiang	5
+玫瑰大头菜	mei gui da tou cai	5
+清蒸江团	qing zheng jiang tuan	5
+蜂蜜麻糖	feng mi ma tang	5
+海鲫鱼	hai ji yu	5
+毛毛面	mao mao mian	5
+梅干菜烧肉	mei gan cai shao rou	5
+南京雨花茶	nan jing yu hua cha	5
+赖氨酸盐酸盐	lai an suan yan suan yan	5
+锅塌豆腐	guo ta dou fu	5
+珍珠元子	zhen zhu yuan zi	5
+圣杞乐	sheng qi le	5
+凉拌折耳根	liang ban zhe er gen	5
+威士忌苏打	wei shi ji su da	5
+菊花酿鱼肚	ju hua niang yu du	5
+花生枣	hua sheng zao	5
+简阳羊肉汤	jian yang yang rou tang	5
+蜂蜜凉粽子	feng mi liang zong zi	5
+炖梅	dun mei	5
+沟帮子熏鸡	gou bang zi xun ji	5
+虾肉小笼	xia rou xiao long	5
+美国蛇果	mei guo she guo	5
+四季美汤包	si ji mei tang bao	5
+广东月饼	guang dong yue bing	5
+凤翔腊驴肉	feng xiang la lv rou	5
+零点咖啡	ling dian ka fei	5
+番茄豆腐	fan qie dou fu	5
+芝麻酥糖	zhi ma su tang	5
+泡油糕	pao you gao	5
+环状糊精	huan zhuang hu jing	5
+红芽歪尾桃	hong ya wai wei tao	5
+丙酸乙酯	bing suan yi zhi	5
+茅粮	mao liang	5
+小红头	xiao hong tou	5
+饮料罐头	yin liao guan tou	5
+腌酸鱼	a suan yu	5
+蝴蝶海参	hu die hai shen	5
+苯基苯酚	ben ji ben fen	5
+威宁火腿	wei ning huo tui	5
+马烧麦	ma shao mai	5
+火局鸡	huo ju ji	5
+荣乐园	rong le yuan	5
+昌化山核桃	chang hua shan he tao	5
+矮人松糕	ai ren song gao	5
+巧酥	qiao su	5
+山城小汤圆	shan cheng xiao tang yuan	5
+清蒸排骨	qing zheng pai gu	5
+聚乙酸乙烯酯	ju yi suan yi xi zhi	5
+日本南瓜	ri ben nan gua	5
+毛峰熏鲥鱼	mao feng xun shi yu	5
+折耳根炒腊肉	zhe er gen chao la rou	5
+龙凤饼	long feng bing	5
+水煎包子	shui jian bao zi	5
+开洋干丝	kai yang gan si	5
+蔬果搭配	shu guo da pei	5
+蒜泥黄瓜	suan ni huang gua	5
+豆花粉	dou hua fen	5
+毕节汤圆	bi jie tang yuan	5
+煎灌肠	jian guan chang	5
+四川腊肉	si chuan la rou	5
+和味牛杂萝卜	he wei niu za luo bo	5
+大理砂锅鱼	da li sha guo yu	5
+高纤维椰果	gao xian wei ye guo	5
+千张包子	qian zhang bao zi	5
+芙蓉鲫鱼	fu rong ji yu	5
+三文治火腿	san wen zhi huo tui	5
+赤藓红	chi xian hong	5
+鸡粉调味料	ji fen tiao wei liao	5
+鲜花玫瑰饼	xian hua mei gui bing	5
+鱼肉汉堡	yu rou han bao	5
+莴笋叶子	wo sun ye zi	5
+龙眼酥	long yan su	5
+九华毛峰	jiu hua mao feng	5
+平湖糟蛋	ping hu zao dan	5
+翠梅酸辣鱼	cui mei suan la yu	5
+特色炒饭	te se chao fan	5
+烙糕	lao gao	5
+太白鸭	tai bai ya	5
+王鸭子	wang ya zi	5
+岐山哨子面	qi shan shao zi mian	5
+盐水菜心	yan shui cai xin	5
+沙溪凉茶	sha xi liang cha	5
+扬州干丝	yang zhou gan si	5
+神仙鸭子	shen xian ya zi	5
+沧州冬菜	cang zhou dong cai	5
+雷家豆腐圆子	lei jia dou fu yuan zi	5
+小笼蒸牛肉	xiao long zheng niu rou	5
+海鲜小豆腐	hai xian xiao dou fu	5
+山鸡片	shan ji pian	5
+柴沟堡熏肉	chai gou bu xun rou	5
+油脆	you cui	5
+重庆水煮鱼	chong qing shui zhu yu	5
+白金针	bai jin zhen	5
+柠檬蛋糕	ning meng dan gao	5
+红枣年糕	hong zao nian gao	5
+炉猪	lu zhu	5
+鹌鹑蛋罐头	an chun dan guan tou	5
+萝卜饺子	luo bo jiao zi	5
+烧肺	shao fei	5
+火鸡三明治	huo ji san ming zhi	5
+口袋豆腐	kou dai dou fu	5
+上海水蜜桃	shang hai shui mi tao	5
+醋椒鱼	cu jiao yu	5
+姜汁饼	jiang zhi bing	5
+红烧蹄筋	hong shao ti jin	5
+条酥	tiao su	5
+玉林牛巴	yu lin niu ba	5
+清蒸鸭子	qing zheng ya zi	5
+特丁基对苯二酚	te ding ji dui ben er fen	5
+麦德乐	mai de le	5
+苔菜小方烤	tai cai xiao fang kao	5
+扒驼掌	ba tuo zhang	5
+青城茶	qing cheng cha	5
+玛琪琳	ma qi lin	5
+洞顶乌龙	dong ding wu long	5
+奶油五香豆	nai you wu xiang dou	5
+宋嫂面	song sao mian	5
+干炸丸子	gan zha wan zi	5
+麻巧	ma qiao	5
+老巴布	lao ba bu	5
+唐纳滋	tang na zi	5
+海天金标生抽	hai tian jin biao sheng chou	5
+散饭	san fan	5
+荷兰粉	he lan fen	5
+桂平西山茶	gui ping xi shan cha	5
+麝香猫咖啡	she xiang mao ka fei	5
+石竹茶	shi zhu cha	5
+蛋黄莲蓉月饼	dan huang lian rong yue bing	5
+糖水荔枝罐头	tang shui li zhi guan tou	5
+满城香	man cheng xiang	5
+丝路春	si lu chun	5
+腐皮包黄鱼	fu pi bao huang yu	5
+南岳云雾茶	nan yue yun wu cha	5
+磷脂酰乙醇胺	lin zhi xian yi chun an	5
+翠云水煮鱼	cui yun shui zhu yu	5
+得莫利炖鱼	de mo li dun yu	5
+干煸肉丝	gan bian rou si	5
+甲基丁酸	jia ji ding suan	5
+胭脂虫红	yan zhi chong hong	5
+韭菜包子	jiu cai bao zi	5
+毡酒	zhan jiu	5
+乙氧基喹	yi yang ji kui	5
+高粱饭	gao liang fan	5
+开洋葱油面	kai yang cong you mian	5
+马铃薯沙拉	ma ling shu sha la	5
+轻乳酪蛋糕	qing ru lao dan gao	4
+五彩雪花扇贝	wu cai xue hua shan bei	4
+摩根斯特	mo gen si te	4
+云梦鱼面	yun meng yu mian	4
+噻苯咪唑	sai ben mi zuo	4
+环己基氨基磺酸钠	huan ji ji an ji huang suan na	4
+螺丝鸡	luo si ji	4
+太安鱼	tai an yu	4
+苹果蛋糕	ping guo dan gao	4
+鹿肉汤	lu rou tang	4
+洋葱炒蛋	yang cong chao dan	4
+邻苯基苯酚	lin ben ji ben fen	4
+咖啡饼干	ka fei bing gan	4
+冰糖银耳羹	bing tang yin er geng	4
+米面皮子	mi mian pi zi	4
+酸萝卜老鸭汤	suan luo bo lao ya tang	4
+石子饼	shi zi bing	4
+雅丽嘉	ya li jia	4
+即食鲍鱼	ji shi bao yu	4
+马打滚	ma da gun	4
+枣泥山药糕	zao ni shan yao gao	4
+生榨米粉	sheng zha mi fen	4
+黑胡椒牛柳	hei hu jiao niu liu	4
+香草奶昔	xiang cao nai xi	4
+枣卷	zao juan	4
+蒙古包子	meng gu bao zi	4
+酥羊肉	su yang rou	4
+小笼灌汤包	xiao long guan tang bao	4
+鸭油酥烧饼	ya you su shao bing	4
+榆林豆腐	yu lin dou fu	4
+凉拌皮蛋	liang ban pi dan	4
+麻烘糕	ma hong gao	4
+老正兴菜馆	lao zheng xing cai guan	4
+珍珠粥	zhen zhu zhou	4
+油炒粉	you chao fen	4
+红烧五花肉	hong shao wu hua rou	4
+水晶蛋糕	shui jing dan gao	4
+火宫殿臭豆腐	huo gong dian chou dou fu	4
+酸菜粉丝汤	suan cai fen si tang	4
+淡糟香螺片	dan zao xiang luo pian	4
+梨丸	li wan	4
+芝麻鱼	zhi ma yu	4
+甘露酥	gan lu su	4
+金银馒头	jin yin man tou	4
+瓯江凤尾鱼	ou jiang feng wei yu	4
+天水杂烩	tian shui za hui	4
+扣鸡	kou ji	4
+烧雏鸡	shao chu ji	4
+纤扬茶	xian yang cha	4
+凉拌鱼腥草	liang ban yu xing cao	4
+玉米色拉	yu mi se la	4
+火腿炖甲鱼	huo tui dun jia yu	4
+锅烧鸭	guo shao ya	4
+登瀛楼饭庄	deng ying lou fan zhuang	4
+庐洲	lu zhou	4
+泡菜牛肚丝	pao cai niu du si	4
+珠山茶	zhu shan cha	4
+胡萝卜蛋糕	hu luo bo dan gao	4
+卡通蛋糕	ka tong dan gao	4
+可可咖啡	ke ke ka fei	4
+川菜回锅肉	chuan cai hui guo rou	4
+炸鱼丸	zha yu wan	4
+新南轩	xin nan xuan	4
+萝卜炖羊肉	luo bo dun yang rou	4
+灌肺	guan fei	4
+糖醋脆皮鱼	tang cu cui pi yu	4
+曹操鸡	cao cao ji	4
+芥菜圆子	jie cai yuan zi	4
+红烧梭子蟹	hong shao suo zi xie	4
+水煮羊肉	shui zhu yang rou	4
+奶油生菜	nai you sheng cai	4
+蒜泥茄子	suan ni qie zi	4
+对羟基苯甲酸乙酯	dui qiang ji ben jia suan yi zhi	4
+白运章包子	bai yun zhang bao zi	4
+荷包饭	he bao fan	4
+金华兔头煲	jin hua tu tou bao	4
+手抓羊排	shou zhua yang pai	4
+干煸土豆丝	gan bian tu dou si	4
+红烧兔头	hong shao tu tou	4
+千层牛肉饼	qian ceng niu rou bing	4
+巧克力泡芙	qiao ke li pao fu	4
+腰果鸡丁	yao guo ji ding	4
+果冻三明治	guo dong san ming zhi	4
+九江煎堆	jiu jiang jian dui	4
+甜菜红	tian cai hong	4
+意大利千层面	yi da li qian ceng mian	4
+酒醉河田鸡	jiu zui he tian ji	4
+摩卡薄荷咖啡	mo ka bo he ka fei	4
+糖藕片	tang ou pian	4
+意大利饺子	yi da li jiao zi	4
+瑞士咖啡人	rui shi ka fei ren	4
+白橙糖	bai cheng tang	4
+老鼎丰糕点	lao ding feng gao dian	4
+咖喱牛肉汤	ga li niu rou tang	4
+华顶云雾茶	hua ding yun wu cha	4
+福州茉莉花茶	fu zhou mo li hua cha	4
+清水白菜	qing shui bai cai	4
+辣子炒薰肉	la zi chao xun rou	4
+潮糕	chao gao	4
+俄式咖啡	e shi ka fei	4
+凉瓜排骨	liang gua pai gu	4
+家常海参	jia chang hai shen	4
+清蒸羊羔肉	qing zheng yang gao rou	4
+果汁伴侣	guo zhi ban lv	4
+肉丝炒年糕	rou si chao nian gao	4
+秦安肚丝汤	qin an du si tang	4
+火炼金身	huo lian jin shen	4
+炖菜核	dun cai he	4
+环宇牌	huan yu pai	4
+绿兰莎	lv lan sha	4
+虫草炖鸡	chong cao dun ji	4
+咸鱼茄子煲	xian yu qie zi bao	4
+金黄蜜枣	jin huang mi zao	4
+芝兰斋糕干	zhi lan zhai gao gan	4
+那不勒斯风味咖啡	na bu le si feng wei ka fei	4
+香菇肉丝	xiang gu rou si	4
+鸡尾杯	ji wei bei	4
+萝卜丝鲫鱼汤	luo bo si ji yu tang	4
+油煎毛豆腐	you jian mao dou fu	4
+李锦记蒸鱼豉油	li jin ji zheng yu chi you	4
+蓝色香槟	lan se xiang bin	4
+秦安麻腐馍	qin an ma fu mo	4
+谢凉粉	xie liang fen	4
+汤丸王	tang wan wang	4
+淀粉软糖	dian fen ruan tang	4
+荠菜春卷	ji cai chun juan	4
+天一坊	tian yi fang	4
+原平锅魁	yuan ping guo kui	4
+酱烧茄子	jiang shao qie zi	4
+赤藻糖醇	chi zao tang chun	4
+宴春酒楼	yan chun jiu lou	4
+天人有机	tian ren you ji	4
+芙蓉餐厅	fu rong can ting	4
+火腿豆焖饭	huo tui dou men fan	4
+罗汉大虾	luo han da xia	4
+包谷粑粑	bao gu ba ba	4
+玉林茶泡	yu lin cha pao	4
+抗坏血酸钙	kang huai xue suan gai	4
+仲丁胺	zhong ding an	4
+豆乳饮料	dou ru yin liao	4
+山之韵	shan zhi yun	4
+甘油脂肪酸酯	gan you zhi fang suan zhi	4
+抹茶星冰乐	mo cha xing bing le	4
+红枣茯苓粥	hong zao fu ling zhou	4
+菊花鱿鱼	ju hua you yu	4
+鱼丝面	yu si mian	4
+老山记海城馅饼	lao shan ji hai cheng xian bing	4
+峨蕊茶	e rui cha	4
+黄米粽子	huang mi zong zi	4
+四条包子	si tiao bao zi	4
+李鸿章杂烩	li hong zhang za hui	4
+延边苹果梨	yan bian ping guo li	4
+酱玉瓜	jiang yu gua	4
+炒粉鱼	chao fen yu	4
+金华汤包	jin hua tang bao	4
+半胱氨酸盐酸盐	ban guang an suan yan suan yan	4
+黄山炖鸽	huang shan dun ge	4
+油炸臭豆腐干	you zha chou dou fu gan	4
+鸟苷酸二钠	niao gan suan er na	4
+培根火腿	pei gen huo tui	4
+神仙钵	shen xian bo	4
+虎皮蛋糕	hu pi dan gao	4
+遵义豆花面	zun yi dou hua mian	4
+商芝肉	shang zhi rou	4
+可可蛋糕	ke ke dan gao	4
+西芹虾仁	xi qin xia ren	4
+碗耳糕	wan er gao	4
+鳎目鱼	ta mu yu	4
+黄松糕	huang song gao	4
+排冬菜	pai dong cai	4
+特级板烧鸡腿堡	te ji ban shao ji tui bao	4
+哈达饼	ha da bing	4
+盘餐市	pan can shi	4
+亚麻籽胶	ya ma zi jiao	4
+满台飞	man tai fei	4
+栀子蓝	zhi zi lan	4
+藏花素	cang hua su	4
+小花片	xiao hua pian	4
+早白尖	zao bai jian	4
+清汤鱼翅	qing tang yu chi	4
+酸辣凤爪	suan la feng zhua	4
+贵妃鸡翅	gui fei ji chi	4
+青城泡菜	qing cheng pao cai	4
+桉叶素	an ye su	4
+天麻汽锅鸡	tian ma qi guo ji	4
+猪肝绿豆粥	zhu gan lv dou zhou	4
+乙酸芳樟酯	yi suan fang zhang zhi	4
+甜橙油	tian cheng you	4
+玫瑰魅力	mei gui mei li	4
+海萝胶	hai luo jiao	4
+徽州臭豆腐	hui zhou chou dou fu	4
+鹿肉片	lu rou pian	4
+菠菜鸡蛋汤	bo cai ji dan tang	4
+乐而美汉堡	le er mei han bao	4
+红烧野鸭	hong shao ye ya	4
+大理三道茶	da li san dao cha	4
+锅渣	guo zha	4
+四喜蒸饺	si xi zheng jiao	4
+金丝琥珀蜜枣	jin si hu po mi zao	4
+成都餐厅	cheng du can ting	4
+香菇肉酱	xiang gu rou jiang	4
+扬州蛋炒饭	yang zhou dan chao fan	4
+蔬菜比萨	shu cai bi sa	4
+龙须糕	long xu gao	4
+抹茶慕斯	mo cha mu si	4
+小炒牛肉	xiao chao niu rou	4
+荞麦饭	qiao mai fan	4
+韭黄肉丝	jiu huang rou si	4
+马赛鱼羹	ma sai yu geng	4
+星巴克月饼	xing ba ke yue bing	4
+岐山挂面	qi shan gua mian	4
+银鱼柳	yin yu liu	4
+杭州刺绣	hang zhou ci xiu	4
+忻州瓦酥	xin zhou wa su	4
+粉皮子	fen pi zi	4
+啤酒鸭火锅	pi jiu ya huo guo	4
+麻辣火锅底	ma la huo guo di	4
+扒板	ba ban	4
+祁红茶	qi hong cha	4
+虫草汽锅鸡	chong cao qi guo ji	4
+油燃面	you ran mian	4
+荷叶肉	he ye rou	4
+顺庆羊肉粉	shun qing yang rou fen	4
+台湾卤肉饭	tai wan lu rou fan	4
+高桥松饼	gao qiao song bing	4
+清汤牛腩	qing tang niu nan	4
+神池麻花	shen chi ma hua	4
+没食子酸丙酯	mo shi zi suan bing zhi	4
+菊花枸杞茶	ju hua gou qi cha	4
+梓潼酥饼	zi tong su bing	4
+敬亭绿雪茶	jing ting lv xue cha	4
+卤子鹅	lu zi e	4
+酸菜猪肉炖粉条	suan cai zhu rou dun fen tiao	4
+老童家腊羊肉	lao tong jia la yang rou	4
+脱乙酰甲壳素	tuo yi xian jia qiao su	4
+洋茉莉醛	yang mo li quan	4
+豆花火锅	dou hua huo guo	4
+白蜂糕	bai feng gao	4
+古丈毛尖茶	gu zhang mao jian cha	4
+大福来锅巴菜	da fu lai guo ba cai	4
+锅烧鸡	guo shao ji	4
+八宝壶	ba bao hu	4
+高平烧豆腐	gao ping shao dou fu	4
+松子酥	song zi su	4
+镇宁波波糖	zhen ning bo bo tang	4
+金鱼饺	jin yu jiao	4
+泰安煎饼	tai an jian bing	4
+继光饼	ji guang bing	4
+金锣火腿肠	jin luo huo tui chang	4
+毫崩	hao beng	4
+玉米排骨汤	yu mi pai gu tang	4
+葱花炒蛋	cong hua chao dan	4
+麻辣水煮鱼	ma la shui zhu yu	4
+牛肉蛋花粥	niu rou dan hua zhou	4
+枣泥酥饼	zao ni su bing	4
+淮饺	huai jiao	4
+秋菊傲霜	qiu ju ao shuang	4
+三色龙虾	san se long xia	4
+新疆杏	xin jiang xing	4
+蝙蝠包	bian fu bao	4
+桃片糕	tao pian gao	4
+炖莲子	dun lian zi	4
+铁板茄子	tie ban qie zi	4
+家乡肉	jia xiang rou	4
+卡依之	ka yi zhi	4
+长寿糕	chang shou gao	4
+巧克力布朗尼	qiao ke li bu lang ni	4
+紫草红	zi cao hong	4
+什锦凉米线	shi jin liang mi xian	4
+牛肉炒粉	niu rou chao fen	4
+高原露	gao yuan lou	4
+蜂窝土豆	feng wo tu dou	4
+治德号	zhi de hao	4
+脱氢乙酸	tuo qing yi suan	4
+肌苷酸二钠	ji gan suan er na	4
+蜜桔皮	mi ju pi	4
+泮塘马蹄糕	pan tang ma ti gao	4
+沛公狗肉	pei gong gou rou	4
+汉中米面皮	han zhong mi mian pi	4
+白月饼	bai yue bing	4
+番茄鱼片	fan qie yu pian	4
+金汉斯烤肉	jin han si kao rou	4
+海藻酸钾	hai zao suan jia	4
+新竹贡丸	xin zhu gong wan	4
+铁狮子头	tie shi zi tou	4
+捻捻转	nian nian zhuan	4
+菊花猪肝汤	ju hua zhu gan tang	4
+元宝酥	yuan bao su	4
+潮州老婆饼	chao zhou lao po bing	4
+脆松糖	cui song tang	4
+干锅狗肉	gan guo gou rou	4
+糟辣脆皮鱼	zao la cui pi yu	4
+芦笋手卷	lu sun shou juan	4
+二氯苯氧乙酸	er lv ben yang yi suan	4
+松香甘油酯	song xiang gan you zhi	4
+翠坪银针茶	cui ping yin zhen cha	4
+浆水鱼鱼	jiang shui yu yu	4
+海天海鲜酱	hai tian hai xian jiang	4
+燎花	liao hua	4
+焜锅馍	kun guo mo	4
+宝宝福	bao bao fu	4
+木金肉丸	mu jin rou wan	4
+香辣肉丝	xiang la rou si	4
+三鲜莲花酥	san xian lian hua su	4
+马义兴	ma yi xing	4
+金奖惠明茶	jin jiang hui ming cha	4
+斑鱼汤	ban yu tang	4
+雪花豆腐	xue hua dou fu	4
+文楼汤包	wen lou tang bao	4
+海兔酱	hai tu jiang	4
+帕尔木丁	pa er mu ding	4
+鲜花豆腐	xian hua dou fu	4
+牛头糕	niu tou gao	4
+香辣蹄花	xiang la ti hua	4
+笼茶	long cha	4
+糖醋咕噜肉	tang cu gu lu rou	4
+水晶酥	shui jing su	4
+炸八块	zha ba kuai	4
+烩白菜	hui bai cai	4
+木耳炒肉片	mu er chao rou pian	4
+遵义鸡蛋糕	zun yi ji dan gao	4
+淮安茶馓	huai an cha san	4
+凤阳酿豆腐	feng yang niang dou fu	4
+鸡丝燕窝	ji si yan wo	4
+巧克力沙司	qiao ke li sha si	4
+红米红	hong mi hong	4
+一卵孵双凤	yi luan fu shuang feng	4
+萝卜干炒腊肉	luo bo gan chao la rou	4
+什锦苏盘儿	shi jin su pan er	4
+抗坏血酸棕榈酸酯	kang huai xue suan zong lv suan zhi	4
+鲜肉汤团	xian rou tang tuan	4
+越橘红	yue ju hong	4
+特级金标生抽	te ji jin biao sheng chou	4
+特级金标生抽王	te ji jin biao sheng chou wang	4
+红枣菊花粥	hong zao ju hua zhou	4
+生肖蛋糕	sheng xiao dan gao	4
+黄石港饼	huang shi gang bing	4
+百合罐头	bai he guan tou	4
+麻辣牛肉丝	ma la niu rou si	4
+怪味兔头	guai wei tu tou	4
+鸡茸蘑菇汤	ji rong mo gu tang	4
+水晶软糖	shui jing ruan tang	4
+果酱三明治	guo jiang san ming zhi	4
+海参羹	hai shen geng	4
+蟹肉罐头	xie rou guan tou	4
+鸡西冷面	ji xi leng mian	4
+白肉罩火烧	bai rou zhao huo shao	4
+麻辣香水鱼	ma la xiang shui yu	4
+酸菜火锅	suan cai huo guo	4
+苹果啤酒	ping guo pi jiu	4
+金鱼鸭掌	jin yu ya zhang	4
+草莓芝士饼	cao mei zhi shi bing	4
+麻油干丝	ma you gan si	4
+硫酸铝铵	liu suan lv an	4
+油炸牛皮	you zha niu pi	4
+摩卡冰咖啡	mo ka bing ka fei	4
+紫米八宝饭	zi mi ba bao fan	4
+绥阳空心面	sui yang kong xin mian	4
+油锄片	you chu pian	4
+海天海鲜酱油	hai tian hai xian jiang you	4
+清汤抄手	qing tang chao shou	4
+玉楼东酒家	yu lou dong jiu jia	4
+蟹黄灌汤包	xie huang guan tang bao	4
+乙酸苄酯	yi suan bian zhi	4
+柚子蜂蜜	you zi feng mi	4
+马祥兴菜馆	ma xiang xing cai guan	4
+葱油酥饼	cong you su bing	4
+辛癸酸甘油酯	xin gui suan gan you zhi	4
+凉拌金针菇	liang ban jin zhen gu	4
+豆沙锅饼	dou sha guo bing	4
+浓情香鸡翼	nong qing xiang ji yi	4
+葵花虾饼	kui hua xia bing	4
+烧大葱	shao da cong	4
+恩施玉露茶	en shi yu lu cha	4
+虎皮毛豆腐	hu pi mao dou fu	4
+肉丸胡辣汤	rou wan hu la tang	4
+蜜汁叉烧包	mi zhi cha shao bao	4
+红虾酥心糖	hong xia su xin tang	4
+蜜桃片	mi tao pian	4
+静宁烧鸡	jing ning shao ji	4
+海参酥	hai shen su	4
+酸辣牛肉	suan la niu rou	4
+黄坦糖	huang tan tang	4
+天源酱园	tian yuan jiang yuan	4
+油葱果	you cong guo	4
+丁基羟基茴香醚	ding ji qiang ji hui xiang mi	4
+姜汁排叉儿	jiang zhi pai cha er	4
+苹果软糖	ping guo ruan tang	4
+拌银耳	ban yin er	4
+菊花烧卖	ju hua shao mai	4
+首乌肝片	shou wu gan pian	4
+油酥米花糖	you su mi hua tang	4
+干烧冬笋	gan shao dong sun	4
+红松宝	hong song bao	4
+常熟叫化鸡	chang shu jiao hua ji	4
+城隍庙梨膏糖	cheng huang miao li gao tang	4
+开心蔬麦	kai xin shu mai	4
+红椒酿肉	hong jiao niang rou	4
+鼎湖山茶饼	ding hu shan cha bing	4
+总统鱼	zong tong yu	4
+临潼火晶柿子	lin tong huo jing shi zi	4
+广汉缠丝兔	guang han chan si tu	4
+酸豆角炒肉末	suan dou jiao chao rou mo	4
+棉花糕	mian hua gao	4
+太极干巴菌	tai ji gan ba jun	4
+冬瓜鳖裙羹	dong gua bie qun geng	4
+葡萄糖酸锰	pu tao tang suan meng	4
+云南春卷	yun nan chun juan	4
+鱼三味	yu san wei	4
+牛肉夹馍	niu rou jia mo	4
+福建炒饭	fu jian chao fan	4
+油鸡纵	you ji zong	4
+龙身凤尾虾	long shen feng wei xia	4
+喜歪歪	xi wai wai	4
+枸杞海参鸽蛋	gou qi hai shen ge dan	4
+沙湾姜撞奶	sha wan jiang zhuang nai	4
+安富丽	an fu li	4
+惠如楼	hui ru lou	4
+扒面筋	ba mian jin	4
+猪肝菠菜汤	zhu gan bo cai tang	4
+黄金豆腐	huang jin dou fu	4
+酸辣肚丝汤	suan la du si tang	4
+脆皮大肠	cui pi da chang	4
+白蜜食	bai mi shi	4
+肉丝春卷	rou si chun juan	4
+发酵饼干	fa jiao bing gan	4
+枣之礼	zao zhi li	4
+麦芽粥	mai ya zhou	4
+松仁糕	song ren gao	4
+脆皮鲜奶	cui pi xian nai	4
+百果糕	bai guo gao	4
+灯影牛肉干	deng ying niu rou gan	4
+斜桥榨菜	xie qiao zha cai	4
+乾州锅盔	qian zhou guo kui	4
+腊肉火锅	la rou huo guo	4
+南瓜团子	nan gua tuan zi	4
+玉米粒罐头	yu mi li guan tou	4
+花旗参炖竹丝鸡	hua qi shen dun zhu si ji	4
+格林斯通	ge lin si tong	4
+大湖鱼	da hu yu	4
+天门冬酰胺酶	tian men dong xian an mei	4
+砂仁羊肉汤	sha ren yang rou tang	4
+桑椹红	sang shen hong	4
+山霉	shan mei	4
+硬脂酰乳酸钠	ying zhi xian ru suan na	4
+核桃粘	he tao nian	4
+生炒海蚌	sheng chao hai bang	4
+花煎饼	hua jian bing	4
+白糖伦教糕	bai tang lun jiao gao	4
+甲基香豆素	jia ji xiang dou su	4
+烹白肉	peng bai rou	4
+曲园酒家	qu yuan jiu jia	4
+澳洲牛柳	ao zhou niu liu	4
+三丝眉毛酥	san si mei mao su	4
+小猫脚	xiao mao jiao	4
+火腿饼	huo tui bing	4
+天主堂鸡片	tian zhu tang ji pian	4
+酥理玛	su li ma	4
+盐酸硫胺素	yan suan liu an su	4
+生爆盐煎肉	sheng bao yan jian rou	4
+无核桔	wu he ju	4
+水糍粑	shui ci ba	4
+火烧猪肉	huo shao zhu rou	4
+凉拌藕片	liang ban ou pian	4
+海参炖瘦肉	hai shen dun shou rou	4
+甜麻花	tian ma hua	4
+年轮蛋糕	nian lun dan gao	4
+御膳粥	yu shan zhou	4
+恩尼艾斯	en ni ai si	4
+郭杜林月饼	guo du lin yue bing	4
+百里香叶	bai li xiang ye	4
+油馍馍	you mo mo	4
+广州文昌鸡	guang zhou wen chang ji	4
+龙胆酒	long dan jiu	4
+紫胶红	zi jiao hong	4
+鸳鸯酥	yuan yang su	4
+佛山盲公饼	fo shan mang gong bing	4
+龙脊茶	long ji cha	4
+方腊鱼	fang la yu	4
+宁波粽子	ning bo zong zi	4
+抹茶咖啡	mo cha ka fei	4
+尖蜜拉	jian mi la	4
+甜酒汤圆	tian jiu tang yuan	4
+汇泉饭店	hui quan fan dian	4
+闻喜饼	wen xi bing	4
+蜜汁红芋	mi zhi hong yu	4
+细花糕	xi hua gao	4
+一品烧饼	yi pin shao bing	4
+树根蛋糕	shu gen dan gao	4
+上清饮凉茶	shang qing yin liang cha	4
+凉拌粉丝	liang ban fen si	4
+尼姑素面	ni gu su mian	4
+酸辣蹄筋	suan la ti jin	4
+坦洋工夫茶	tan yang gong fu cha	4
+扁豆糕	bian dou gao	4
+双流老妈兔头	shuang liu lao ma tu tou	4
+德懋恭水晶饼	de mao gong shui jing bing	4
+蒲江米花糖	pu jiang mi hua tang	4
+大山牌	da shan pai	4
+桂花糖年糕	gui hua tang nian gao	4
+百合糕	bai he gao	4
+贵妃饼	gui fei bing	4
+椰汁红豆糕	ye zhi hong dou gao	4
+生鱼葛菜汤	sheng yu ge cai tang	4
+毛毛虫面包	mao mao chong mian bao	4
+拌鸭掌	ban ya zhang	4
+荷包豆腐	he bao dou fu	4
+八王寺汽水	ba wang si qi shui	4
+樱桃蕃茄	ying tao fan qie	4
+焦磷酸二氢二钠	jiao lin suan er qing er na	4
+试量狗肉	shi liang gou rou	4
+时辰包子	shi chen bao zi	4
+木瓜牛乳	mu gua niu ru	4
+快乐搭档	kuai le da dang	4
+凉瓜炒蛋	liang gua chao dan	4
+白灵菇罐头	bai ling gu guan tou	4
+自来红月饼	zi lai hong yue bing	4
+纽约芝士蛋糕	niu yue zhi shi dan gao	4
+澳洲带子	ao zhou dai zi	4
+酱爆牛肉	jiang bao niu rou	4
+奶油小蛋糕	nai you xiao dan gao	4
+玉堂酱菜	yu tang jiang cai	4
+周村大酥烧饼	zhou cun da su shao bing	4
+油锅盔	you guo kui	4
+百寿桃	bai shou tao	4
+薄皮鲜虾饺	bao pi xian xia jiao	4
+煨豆腐	wei dou fu	4
+八块鸡	ba kuai ji	4
+雁荡毛峰茶	yan dang mao feng cha	4
+虫草炖水鸭	chong cao dun shui ya	4
+马乃司	ma nai si	4
+深海鳕鱼条	shen hai xue yu tiao	4
+台北牛肉面	tai bei niu rou mian	4
+肉丝汤面	rou si tang mian	4
+三原蓼花	san yuan liao hua	4
+金桔花	jin ju hua	4
+三原蓼花糖	san yuan liao hua tang	4
+包谷稀饭	bao gu xi fan	4
+成都担担面	cheng du dan dan mian	4
+甲基丁香酚	jia ji ding xiang fen	4
+稳定态二氧化氯	wen ding tai er yang hua lv	4
+热带暴风雨	re dai bao feng yu	4
+酱汁排骨	jiang zhi pai gu	4
+炸肥肠	zha fei chang	4
+芒果色拉	mang guo se la	4
+小豆糕	xiao dou gao	4
+小炒黄牛肉	xiao chao huang niu rou	4
+川味牛肉	chuan wei niu rou	4
+枣泥蛋糕	zao ni dan gao	4
+李锦记叉烧酱	li jin ji cha shao jiang	4
+千层馒头	qian ceng man tou	4
+鸡蛋紫菜汤	ji dan zi cai tang	4
+戊基肉桂醛	wu ji rou gui quan	4
+烩豌豆	hui wan dou	4
+洋芋饼	yang yu bing	4
+水泡饼干	shui pao bing gan	4
+芙蓉海参	fu rong hai shen	4
+喹啉黄	kui lin huang	4
+无核小葡萄	wu he xiao pu tao	4
+一品南乳肉	yi pin nan ru rou	4
+耕之灵	geng zhi ling	4
+重庆毛血旺	chong qing mao xue wang	4
+桂花鲜栗羹	gui hua xian li geng	4
+朝包子	chao bao zi	4
+田菁胶	tian jing jiao	4
+炕炕馍	kang kang mo	4
+炖禾虫	dun he chong	4
+普陀山佛茶	pu tuo shan fo cha	4
+皇盾	huang dun	4
+烩小吃	hui xiao chi	4
+米花茶	mi hua cha	4
+鱼头豆腐煲	yu tou dou fu bao	4
+漆油茶	qi you cha	4
+琼酱	qiong jiang	4
+新长发糖炒栗子	xin chang fa tang chao li zi	4
+牛奶朱古力	niu nai zhu gu li	4
+干锅鸡杂	gan guo ji za	4
+全麦芽啤酒	quan mai ya pi jiu	4
+聚甘油脂肪酸酯	ju gan you zhi fang suan zhi	4
+太后火锅	tai hou huo guo	4
+麒麟桂鱼	qi lin gui yu	4
+文君茶	wen jun cha	4
+果子肉	guo zi rou	4
+酥盒子	su he zi	4
+拨御面	bo yu mian	4
+香辣盆盆虾	xiang la pen pen xia	4
+红烧牛肉罐头	hong shao niu rou guan tou	4
+绿柳居菜馆	lv liu ju cai guan	4
+二丁基羟基甲苯	er ding ji qiang ji jia ben	4
+三丝牛肉卷	san si niu rou juan	4
+鸳鸯饼	yuan yang bing	4
+西塘八珍糕	xi tang ba zhen gao	4
+芹菜拌腐竹	qin cai ban fu zhu	4
+炸石鸡	zha shi ji	4
+包浆豆腐	bao jiang dou fu	4
+三北藕丝糖	san bei ou si tang	4
+白糖杨梅	bai tang yang mei	4
+鸡豌豆凉粉	ji wan dou liang fen	4
+金刚脐	jin gang qi	4
+橙糕	cheng gao	4
+潮州鱼蛋粉	chao zhou yu dan fen	4
+金牌蒜香骨	jin pai suan xiang gu	4
+伊斯兰烧饼	yi si lan shao bing	4
+卵石鲜鱼汤	luan shi xian yu tang	4
+硬蛋糕	ying dan gao	4
+严州干菜鸭	yan zhou gan cai ya	4
+荷叶排骨	he ye pai gu	4
+叶耳粑	ye er ba	4
+菊花豆腐	ju hua dou fu	4
+扒澳洲牛柳	ba ao zhou niu liu	4
+王兴记馄饨	wang xing ji hun tun	4
+北京水煮鱼	bei jing shui zhu yu	4
+菊花青鱼	ju hua qing yu	4
+干锅带皮牛肉	gan guo dai pi niu rou	4
+炝青蛤	qiang qing ha	4
+香德利	xiang de li	4
+小桃园煨汤	xiao tao yuan wei tang	4
+鸭血豆腐汤	ya xue dou fu tang	4
+烤小鸡	kao xiao ji	4
+珍珠豆腐	zhen zhu dou fu	4
+芙蓉燕菜	fu rong yan cai	4
+绿草牛	lv cao niu	4
+野菜窝头	ye cai wo tou	4
+松鹤楼菜馆	song he lou cai guan	4
+源和堂蜜饯	yuan he tang mi jian	4
+琵琶大虾	pi pa da xia	4
+维也纳冰咖啡	wei ye na bing ka fei	4
+辣椒油树脂	la jiao you shu zhi	4
+炒饵丝	chao er si	4
+清汤海参	qing tang hai shen	4
+摩卡蛋糕	mo ka dan gao	4
+醉蚌肉	zui bang rou	4
+烟台焖子	yan tai men zi	4
+骨痛药酒	gu tong yao jiu	4
+斗糕	dou gao	4
+带皮黄牛肉	dai pi huang niu rou	4
+蜜饯海棠	mi jian hai tang	4
+过桥抄手	guo qiao chao shou	4
+吞拿鱼罐头	tun na yu guan tou	4
+沐丹阳	mu dan yang	4
+羊肉蒸饺	yang rou zheng jiao	4
+葱爆牛柳	cong bao niu liu	4
+剁椒蒸芋头	duo jiao zheng yu tou	4
+麻辣鸭脖子	ma la ya bo zi	4
+清蒸火腿	qing zheng huo tui	4
+培根面包	pei gen mian bao	4
+羊筋菜	yang jin cai	4
+望海天天渔港	wang hai tian tian yu gang	4
+酒石酸氢胆碱	jiu shi suan qing dan jian	4
+珍珠海参	zhen zhu hai shen	4
+酸辣蕨根粉	suan la jue gen fen	4
+沙县馄饨	sha xian hun tun	4
+海南椰子船	hai nan ye zi chuan	4
+水果奶油蛋糕	shui guo nai you dan gao	4
+冰拿铁咖啡	bing na tie ka fei	4
+粤香村	yue xiang cun	4
+猪肝水	zhu gan shui	4
+应记云吞面	ying ji yun tun mian	4
+酸奶黄瓜	suan nai huang gua	4
+酸辣鸡杂	suan la ji za	4
+干锅牛肉	gan guo niu rou	4
+小蒸包	xiao zheng bao	4
+虎皮花生	hu pi hua sheng	4
+熘鱼脯	liu yu pu	4
+蜀风园	shu feng yuan	4
+甲基苯乙酮	jia ji ben yi tong	4
+徽州饼	hui zhou bing	4
+红扒鱼翅	hong ba yu chi	4
+双花饮	shuang hua yin	4
+天麻鱼头汤	tian ma yu tou tang	4
+南山白毛茶	nan shan bai mao cha	4
+烀肉	hu rou	4
+龙爪肉丝	long zhao rou si	4
+香天液	xiang tian ye	4
+干煽牛肉丝	gan shan niu rou si	4
+香芹酮	xiang qin tong	4
+白皮酥	bai pi su	4
+雪菜大汤黄鱼	xue cai da tang huang yu	4
+拖叶	tuo ye	4
+烤鹿脯	kao lu pu	4
+丁香榄	ding xiang lan	4
+酿枇杷	niang pi pa	4
+小黄玉	xiao huang yu	4
+酱炒萝卜糕	jiang chao luo bo gao	4
+神农牌	shen nong pai	4
+什锦豆腐脑	shi jin dou fu nao	4
+同安封肉	tong an feng rou	4
+龙凤面	long feng mian	4
+喜洲鱼	xi zhou yu	4
+锦山牛肉干	jin shan niu rou gan	4
+怀远三绝	huai yuan san jue	4
+黄油曲奇	huang you qu qi	4
+格仔饼	ge zai bing	4
+五彩炒蛇丝	wu cai chao she si	4
+巧克力甜甜圈	qiao ke li tian tian quan	4
+麻籽茶	ma zi cha	4
+羊肉焖饼	yang rou men bing	4
+蛋黄饼干	dan huang bing gan	4
+麻仁酥	ma ren su	4
+内江蜜饯	nei jiang mi jian	4
+硬壳火腿饼	ying ke huo tui bing	4
+庄里合儿饼	zhuang li he er bing	4
+干烧辽参	gan shao liao shen	4
+如意回卤干	ru yi hui lu gan	4
+红烧冬瓜	hong shao dong gua	4
+虾仁酥	xia ren su	4
+麒麟鲈鱼	qi lin lu yu	4
+炒糊饽	chao hu bo	4
+高三酱肉	gao san jiang rou	4
+清补羊肉汤	qing bu yang rou tang	4
+莫干黄芽茶	mo gan huang ya cha	4
+炸脂盖	zha zhi gai	4
+柴把鱼	chai ba yu	4
+还童茶	hai tong cha	4
+炸藕合	zha ou he	4
+咖喱鸡丁	ga li ji ding	4
+冬瓜炖排骨	dong gua dun pai gu	4
+茶叶粥	cha ye zhou	4
+绿豆丸子	lv dou wan zi	4
+祭灶果	ji zao guo	4
+郑州烤鸭	zheng zhou kao ya	4
+自来白月饼	zi lai bai yue bing	4
+贴饽饽熬鱼	tie bo bo ao yu	4
+梧州蜜枣	wu zhou mi zao	4
+大麦茶饮料	da mai cha yin liao	4
+油炸糖糕	you zha tang gao	4
+鄱阳湖狮子头	po yang hu shi zi tou	4
+凉拌豇豆	liang ban jiang dou	4
+大盘肚	da pan du	4
+糟烩鞭笋	zao hui bian sun	4
+糯米凉糕	nuo mi liang gao	4
+李锦记海鲜酱	li jin ji hai xian jiang	4
+常州大麻糕	chang zhou da ma gao	4
+抓抓粉	zhua zhua fen	4
+百花串酱菜	bai hua chuan jiang cai	4
+六安篮茶	lu an lan cha	4
+博望锅盔	bo wang guo kui	4
+月宫饼	yue gong bing	4
+盐饼子	yan bing zi	4
+井冈山烟笋烧肉	jing gang shan yan sun shao rou	4
+椰蓉面包	ye rong mian bao	4
+酥合子	su he zi	4
+梁渡银针	liang du yin zhen	4
+乙酸龙脑酯	yi suan long nao zhi	4
+辛酸乙酯	xin suan yi zhi	4
+西部牛仔烧烤城	xi bu niu zai shao kao cheng	4
+蚕豆罐头	can dou guan tou	4
+金钱海参	jin qian hai shen	4
+玫瑰蜜饯	mei gui mi jian	4
+姜汁热窝鸡	jiang zhi re wo ji	4
+新加坡肉骨茶	xin jia po rou gu cha	4
+酥皮莲蓉包	su pi lian rong bao	4
+桐蛋	tong dan	4
+炒胡萝卜酱	chao hu luo bo jiang	4
+多味果	duo wei guo	4
+牛肚火锅	niu du huo guo	4
+桂林田螺	gui lin tian luo	4
+凤凰鱼翅	feng huang yu chi	4
+南沙饼	nan sha bing	4
+宵米	xiao mi	4
+鼎泰丰小笼包	ding tai feng xiao long bao	4
+面筋百叶	mian jin bai ye	4
+装饰饼干	zhuang shi bing gan	4
+汾酒牛肉	fen jiu niu rou	4
+拌鸡块	ban ji kuai	4
+广州凉粉	guang zhou liang fen	4
+羟丙基淀粉	qiang bing ji dian fen	4
+蜂蜜花生	feng mi hua sheng	4
+桂花酒酿元宵	gui hua jiu niang yuan xiao	4
+豆腐芝士蛋糕	dou fu zhi shi dan gao	4
+青海月饼	qing hai yue bing	4
+新一代长城	xin yi dai chang cheng	4
+大边炉	da bian lu	4
+果汁鱼块	guo zhi yu kuai	4
+核桃冻	he tao dong	4
+蟹肉汤包	xie rou tang bao	4
+鹅肝酱牛排	e gan jiang niu pai	4
+老汤姆金酒	lao tang mu jin jiu	4
+猪脏面	zhu zang mian	4
+震远同玫瑰酥糖	zhen yuan tong mei gui su tang	4
+老鼎丰月饼	lao ding feng yue bing	4
+喇嘛糕	la ma gao	4
+罐头梨	guan tou li	4
+凉瓜牛肉	liang gua niu rou	4
+三河米饺	san he mi jiao	4
+三花减肥茶	san hua jian fei cha	4
+羊肉松	yang rou song	4
+海带茶	hai dai cha	4
+米果汁	mi guo zhi	4
+牛羊肉煮馍	niu yang rou zhu mo	4
+水管面	shui guan mian	4
+谈炎记水饺	tan yan ji shui jiao	4
+糖醋瓦块鱼	tang cu wa kuai yu	4
+绿茵白兔饺	lv yin bai tu jiao	4
+复元汤	fu yuan tang	4
+砂子饼	sha zi bing	4
+咖啡欧蕾	ka fei ou lei	4
+鲜肉蒸馄饨	xian rou zheng hun tun	4
+梳子百页	shu zi bai ye	4
+溜腰花	liu yao hua	4
+椒盐粽子	jiao yan zong zi	4
+原笼玉簪	yuan long yu zan	4
+乐满家	le man jia	4
+贾家灌汤包	jia jia guan tang bao	4
+麒麟石斑鱼	qi lin shi ban yu	4
+邻氨基苯甲酸甲酯	lin an ji ben jia suan jia zhi	4
+晒炉肉	shai lu rou	4
+粒粒脆	li li cui	4
+小笼粉蒸牛肉	xiao long fen zheng niu rou	4
+香煎牛仔骨	xiang jian niu zai gu	4
+面鱼子	mian yu zi	4
+水盆大肉	shui pen da rou	4
+硬脂酸钾	ying zhi suan jia	4
+锅贴鱼	guo tie yu	4
+川贝雪梨猪肺汤	chuan bei xue li zhu fei tang	4
+乙酸异戊酯	yi suan yi wu zhi	4
+苞芦松	bao lu song	4
+烩番薯	hui fan shu	4
+荷叶糯米鸡	he ye nuo mi ji	4
+海藻酸丙二醇酯	hai zao suan bing er chun zhi	4
+酒酿棉子圆	jiu niang mian zi yuan	4
+狼牙蜜	lang ya mi	4
+磷酸三钾	lin suan san jia	4
+东江豆腐煲	dong jiang dou fu bao	4
+肉片烧茄子	rou pian shao qie zi	4
+燕面揉揉	yan mian rou rou	4
+鱼茸乳扇卷	yu rong ru shan juan	4
+白水羊肉	bai shui yang rou	4
+树花炖土鸡	shu hua dun tu ji	4
+清汤柴把鸭	qing tang chai ba ya	4
+邢台道口烧鸡	xing tai dao kou shao ji	4
+水煮笋罐头	shui zhu sun guan tou	4
+火腿大头菜酥	huo tui da tou cai su	4
+甜藕粥	tian ou zhou	4
+草莓果泥	cao mei guo ni	4
+筱筱火勺	xiao xiao huo shao	4
+香草凤尾虾	xiang cao feng wei xia	4
+牌坊面	pai fang mian	4
+铜仁绿豆粉	tong ren lv dou fen	4
+青椒回锅肉	qing jiao hui guo rou	4
+西乡牛肉干	xi xiang niu rou gan	4
+砂锅羊肉	sha guo yang rou	4
+酸辣大白菜	suan la da bai cai	4
+樱桃羹	ying tao geng	4
+屯溪醉蟹	tun xi zui xie	4
+鱼香牛肉丝	yu xiang niu rou si	4
+醋溜黄瓜	cu liu huang gua	4
+糖腿破酥包子	tang tui po su bao zi	4
+五指山茶	wu zhi shan cha	4
+清油盘丝饼	qing you pan si bing	4
+油炸馄饨	you zha hun tun	4
+甲基环戊烯醇酮	jia ji huan wu xi chun tong	4
+铁板黑椒牛柳	tie ban hei jiao niu liu	4
+丰城冻米糖	feng cheng dong mi tang	4
+鸡丝虎掌菌	ji si hu zhang jun	4
+容美茶	rong mei cha	4
+小孩酥糖	xiao hai su tang	4
+蒜蓉粉丝蒸扇贝	suan rong fen si zheng shan bei	4
+宁波猪油汤团	ning bo zhu you tang tuan	4
+捶肉	chui rou	4
+鱼腩煲	yu nan bao	4
+鱼头窝	yu tou wo	4
+巧克力夹心蛋糕	qiao ke li jia xin dan gao	4
+婺源茗眉茶	wu yuan ming mei cha	4
+油鸡棕	you ji zong	4
+沙茶烤肉串	sha cha kao rou chuan	4
+青椒牛肉丝	qing jiao niu rou si	4
+火腿白菜	huo tui bai cai	4
+加州庄园	jia zhou zhuang yuan	4
+劲霸青芥辣	jin ba qing jie la	4
+黄石溪毛峰	huang shi xi mao feng	4
+麦角钙化醇	mai jiao gai hua chun	4
+栗子黄焖鸡	li zi huang men ji	4
+冰蓼花	bing liao hua	4
+水晶南瓜	shui jing nan gua	4
+桐叶粑粑	tong ye ba ba	4
+合水西瓜	he shui xi gua	4
+加味二妙散	jia wei er miao san	4
+酱汁瓦块鱼	jiang zhi wa kuai yu	4
+酸辣狗肉	suan la gou rou	4
+空心拉面	kong xin la mian	4
+赛鲍鱼	sai bao yu	4
+偶氮甲酰胺	ou dan jia xian an	4
+桔阳	ju yang	4
+窝子油糕	wo zi you gao	4
+罗汉果冲剂	luo han guo chong ji	4
+馏鱼片	liu yu pian	4
+土豆排骨汤	tu dou pai gu tang	4
+鱼儿粉	yu er fen	4
+巧克力新地	qiao ke li xin di	4
+南昌炒粉	nan chang chao fen	4
+蟹黄虾盅	xie huang xia zhong	4
+遂川狗牯脑	sui chuan gou gu nao	4
+郭汤圆	guo tang yuan	4
+豫尔	yu er	4
+烩水果	hui shui guo	4
+平安茶	ping an cha	4
+号腐干	hao fu gan	4
+富春江鲥鱼	fu chun jiang shi yu	4
+冰糖核桃	bing tang he tao	4
+猪油夹沙粽子	zhu you jia sha zong zi	4
+荞剁面	qiao duo mian	4
+黄金香肉脯	huang jin xiang rou fu	4
+豆付干	dou fu gan	4
+古月胡三合泥	gu yue hu san he ni	4
+倍半碳酸钠	bei ban tan suan na	4
+石屏烧豆腐	shi ping shao dou fu	4
+煎碗坨	jian wan tuo	4
+魔芋糕	mo yu gao	4
+野生酸枣汁	ye sheng suan zao zhi	4
+绣球鱼翅	xiu qiu yu chi	4
+山楂荷叶茶	shan zha he ye cha	4
+西瓜汁饮料	xi gua zhi yin liao	4
+海南嘉积鸭	hai nan jia ji ya	4
+乌发汤	wu fa tang	4
+伏岭玫瑰酥	fu ling mei gui su	4
+蜜桔罐头	mi ju guan tou	4
+酵粿	jiao guo	4
+杏源	xing yuan	4
+三鲜木樨汤	san xian mu xi tang	4
+脆皮卷	cui pi juan	4
+拔丝元宵	ba si yuan xiao	4
+豆鼓鱼	dou gu yu	4
+腾冲大救驾	teng chong da jiu jia	4
+爆炒羊羔肉	bao chao yang gao rou	4
+火山鸣	huo shan ming	4
+黄豆炖猪脚	huang dou dun zhu jiao	4
+鸿兴泰	hong xing tai	4
+劲脆鸡腿堡	jin cui ji tui bao	4
+普宁豆干	pu ning dou gan	4
+奶油草莓蛋糕	nai you cao mei dan gao	4
+七境堂绿茶	qi jing tang lv cha	4
+乐福园酒店	le fu yuan jiu dian	4
+糖荸荠	tang bi qi	4
+宣威土豆	xuan wei tu dou	4
+蜜饯樱桃	mi jian ying tao	4
+煎封鲳鱼	jian feng chang yu	4
+大面白	da mian bai	4
+甜椒肉丝	tian jiao rou si	4
+桂林酥糖	gui lin su tang	4
+杏瓣儿	xing ban er	4
+库克洛夫	ku ke luo fu	4
+吴家熏肉	wu jia xun rou	4
+圣诞面包	sheng dan mian bao	4
+吉利虾	ji li xia	4
+腌苤蓝丝儿	a pie lan si er	3
+杞子炖羊脑	qi zi dun yang nao	3
+鲜蔬足尊牛堡	xian shu zu zun niu bao	3
+荞面包	qiao mian bao	3
+锅塌菠菜	guo ta bo cai	3
+樱桃巧克力蛋糕	ying tao qiao ke li dan gao	3
+茴香醇	hui xiang chun	3
+豆鼓鲇鱼	dou gu nian yu	3
+西瓜冻	xi gua dong	3
+八步红瓜子	ba bu hong gua zi	3
+猴脑汤	hou nao tang	3
+一品香饭店	yi pin xiang fan dian	3
+红烧草鱼	hong shao cao yu	3
+烧臆子	shao yi zi	3
+双球冰淇淋	shuang qiu bing qi lin	3
+杜称奇火烧	du cheng qi huo shao	3
+洪江鸭	hong jiang ya	3
+在家做蛋糕	zai jia zuo dan gao	3
+粑粑卷	ba ba juan	3
+炝茭白	qiang jiao bai	3
+油炸螺丝糕	you zha luo si gao	3
+海南椰子盅	hai nan ye zi zhong	3
+酥皮龙虾	su pi long xia	3
+兰花豆干	lan hua dou gan	3
+麻辣狗肉	ma la gou rou	3
+西湖天竺筷	xi hu tian zhu kuai	3
+凤凰水仙茶	feng huang shui xian cha	3
+聚甘油单硬脂酸酯	ju gan you dan ying zhi suan zhi	3
+炒肉片儿	chao rou pian er	3
+草莓绿豆粥	cao mei lv dou zhou	3
+天香鲍鱼	tian xiang bao yu	3
+咖喱牛排	ga li niu pai	3
+鲤鱼粥	li yu zhou	3
+猪柳蛋汉堡	zhu liu dan han bao	3
+川红茶	chuan hong cha	3
+秤管糖	cheng guan tang	3
+卤肉夹锅魁	lu rou jia guo kui	3
+猪灌肠	zhu guan chang	3
+杂菇煲	za gu bao	3
+番茄炒豆腐	fan qie chao dou fu	3
+锅烧鳗	guo shao man	3
+灵芝饮料	ling zhi yin liao	3
+巧克力小蛋糕	qiao ke li xiao dan gao	3
+虫胶红	chong jiao hong	3
+海水煮海鱼	hai shui zhu hai yu	3
+文楼蟹黄汤包	wen lou xie huang tang bao	3
+京东馅饼	jing dong xian bing	3
+岐山锅盔	qi shan guo kui	3
+苹果冻	ping guo dong	3
+香酥糕	xiang su gao	3
+特级红辣椒	te ji hong la jiao	3
+奶泡咖啡	nai pao ka fei	3
+咸馓子	xian san zi	3
+开洋葱油拌面	kai yang cong you ban mian	3
+水煮鱼头	shui zhu yu tou	3
+果蒸棕	guo zheng zong	3
+玻璃鱿鱼	bo li you yu	3
+贵妃鸡火锅	gui fei ji huo guo	3
+酿雪梨	niang xue li	3
+酿冬瓜	niang dong gua	3
+茉莉浸膏	mo li jin gao	3
+樽皇酒具	zun huang jiu ju	3
+津兆尹	jin zhao yin	3
+禹城扒鸡	yu cheng pa ji	3
+大救架	da jiu jia	3
+酿藕	niang ou	3
+蚝油鲜菇	hao you xian gu	3
+凯撒沙律	kai sa sha lv	3
+揽饭	lan fan	3
+徽州桃脂烧肉	hui zhou tao zhi shao rou	3
+凉拌莲藕	liang ban lian ou	3
+扒三样	ba san yang	3
+杨裕兴面条	yang yu xing mian tiao	3
+浓缩果酱	nong suo guo jiang	3
+马蹄松	ma ti song	3
+果条筒	guo tiao tong	3
+奶油蟹肉	nai you xie rou	3
+清蒸荷包红鲤鱼	qing zheng he bao hong li yu	3
+豆蓉糯米饭	dou rong nuo mi fan	3
+蚝油网鲍片	hao you wang bao pian	3
+平遥碗脱则	ping yao wan tuo ze	3
+三聚甘油单硬脂酸酯	san ju gan you dan ying zhi suan zhi	3
+醋熘鳜鱼	cu liu gui yu	3
+潮州粿条	chao zhou guo tiao	3
+酸黄菜	suan huang cai	3
+己烯醛	ji xi quan	3
+粉蒸牛羊肉	fen zheng niu yang rou	3
+水豆鼓	shui dou gu	3
+伍仁酥	wu ren su	3
+玫瑰酥饼	mei gui su bing	3
+莲子猪心汤	lian zi zhu xin tang	3
+拆烩大鱼头	chai hui da yu tou	3
+牛杂萝卜汤	niu za luo bo tang	3
+浪花天香鱼	lang hua tian xiang yu	3
+薰衣草饼干	xun yi cao bing gan	3
+墨西哥玉米片	mo xi ge yu mi pian	3
+藕片汤	ou pian tang	3
+马牙肉	ma ya rou	3
+己酸烯丙酯	ji suan xi bing zhi	3
+味窖板	wei jiao ban	3
+荷叶粉蒸鸡	he ye fen zheng ji	3
+什锦素菜包	shi jin su cai bao	3
+二甲基聚硅氧烷	er jia ji ju gui yang wan	3
+蜜饯青梅	mi jian qing mei	3
+鸡棕酥	ji zong su	3
+腊兔肉	la tu rou	3
+草菇西兰花	cao gu xi lan hua	3
+厦门薄饼	xia men bao bing	3
+地瓜糖	di gua tang	3
+炖鸡汁	dun ji zhi	3
+炸木耳	zha mu er	3
+叉烧包子	cha shao bao zi	3
+椰蓉包	ye rong bao	3
+火烧冬笋	huo shao dong sun	3
+魔力冰淇淋咖啡	mo li bing qi lin ka fei	3
+开屏柴把桂鱼	kai ping chai ba gui yu	3
+啤酒汤	pi jiu tang	3
+蒜子瑶柱脯	suan zi yao zhu pu	3
+燕皮丝	yan pi si	3
+皖西黄大茶	wan xi huang da cha	3
+发财好事	fa cai hao shi	3
+养血安胎汤	yang xue an tai tang	3
+九层塔煎蛋	jiu ceng ta jian dan	3
+介休贯馅糖	jie xiu guan xian tang	3
+柿子包	shi zi bao	3
+清汤火锅底	qing tang huo guo di	3
+范关酒	fan guan jiu	3
+糖醋鱼卷	tang cu yu juan	3
+庚酸乙酯	geng suan yi zhi	3
+山东包子	shan dong bao zi	3
+唐场豆腐乳	tang chang dou fu ru	3
+七星丸	qi xing wan	3
+新兴牛肉丸	xin xing niu rou wan	3
+饺子粑	jiao zi ba	3
+山梨醇酐单油酸酯	shan li chun gan dan you suan zhi	3
+斩鱼圆	zhan yu yuan	3
+香柚蜂蜜茶	xiang you feng mi cha	3
+葡萄仿	pu tao fang	3
+如意酥	ru yi su	3
+济南肴鸡	ji nan yao ji	3
+糖水黄桃罐头	tang shui huang tao guan tou	3
+青岛高粱饴	qing dao gao liang yi	3
+炸豆腐丸子	zha dou fu wan zi	3
+参麦团鱼	can mai tuan yu	3
+白醋鸡蛋	bai cu ji dan	3
+小锅卤饵块	xiao guo lu er kuai	3
+龙虎凤烩	long hu feng hui	3
+蜜蜡肘子	mi la zhou zi	3
+和合腰子	he he yao zi	3
+红庙酥饼	hong miao su bing	3
+烩银耳	hui yin er	3
+利口葡萄酒	li kou pu tao jiu	3
+菊花冬笋	ju hua dong sun	3
+灵芝恋玉蝉	ling zhi lian yu chan	3
+超级至尊比萨	chao ji zhi zun bi sa	3
+硅铝酸钠	gui lv suan na	3
+成都子鸡	cheng du zi ji	3
+功德林蔬食处	gong de lin shu shi chu	3
+浆水汤	jiang shui tang	3
+丁酸丁酯	ding suan ding zhi	3
+皇后双皮奶	huang hou shuang pi nai	3
+冬瓜煲汤	dong gua bao tang	3
+山药百合大枣粥	shan yao bai he da zao zhou	3
+荔枝鱿鱼	li zhi you yu	3
+汉中米皮	han zhong mi pi	3
+砂锅狗肉	sha guo gou rou	3
+白扒鲍鱼	bai ba bao yu	3
+爆焖羊羔肉	bao men yang gao rou	3
+麻辣诱惑蛙	ma la you huo wa	3
+炒藤菜	chao teng cai	3
+酱黑菜	jiang hei cai	3
+清汤银耳	qing tang yin er	3
+酸汤米线	suan tang mi xian	3
+风味羊腿	feng wei yang tui	3
+爆炒羊肚	bao chao yang du	3
+叙府陈年糟蛋	xu fu chen nian zao dan	3
+龙俐鱼	long li yu	3
+白菜锅子	bai cai guo zi	3
+薄饼羊肉	bao bing yang rou	3
+黄焖狗肉	huang men gou rou	3
+鲜果布丁	xian guo bu ding	3
+府陈年糟蛋	fu chen nian zao dan	3
+白芦笋罐头	bai lu sun guan tou	3
+溜藕片	liu ou pian	3
+火腿鸡杂饵丝	huo tui ji za er si	3
+新兴园蒸饺	xin xing yuan zheng jiao	3
+香心菜	xiang xin cai	3
+果酱夹心饼	guo jiang jia xin bing	3
+柠檬酸亚锡二钠	ning meng suan ya xi er na	3
+苯乙醛	ben yi quan	3
+泥钉冻	ni ding dong	3
+火腿鸡丝卷	huo tui ji si juan	3
+玫瑰米凉虾	mei gui mi liang xia	3
+双桥毛尖	shuang qiao mao jian	3
+木犀糕	mu xi gao	3
+酥炸牛肉卷	su zha niu rou juan	3
+偏酒石酸	pian jiu shi suan	3
+原叶冰红茶	yuan ye bing hong cha	3
+徐舍小酥糖	xu she xiao su tang	3
+鸳鸯鱼枣	yuan yang yu zao	3
+瓶装金针菇	ping zhuang jin zhen gu	3
+苯乙酸甲酯	ben yi suan jia zhi	3
+洪都鸡	hong du ji	3
+镶碗	xiang wan	3
+肉丁辣酱	rou ding la jiang	3
+黑胡椒酱汁	hei hu jiao jiang zhi	3
+上海蜜饯	shang hai mi jian	3
+长子炒饼	zhang zi chao bing	3
+芥茉鸭掌	jie mo ya zhang	3
+五盖山米茶	wu gai shan mi cha	3
+锅贴鱼片	guo tie yu pian	3
+豹骨酒	bao gu jiu	3
+木瓜生鱼汤	mu gua sheng yu tang	3
+闽生果	min sheng guo	3
+茶香骨	cha xiang gu	3
+糯米八宝饭	nuo mi ba bao fan	3
+脆皮炸鲜奶	cui pi zha xian nai	3
+葱爆肉丝	cong bao rou si	3
+沙锅鱼头豆腐	sha guo yu tou dou fu	3
+莴笋肉丝	wo sun rou si	3
+江北熊鸭子	jiang bei xiong ya zi	3
+长武锅盔	chang wu guo kui	3
+流蜞蛋	liu qi dan	3
+八宝茶汤	ba bao cha tang	3
+改性大豆磷脂	gai xing da dou lin zhi	3
+苦瓜酿肉	ku gua niang rou	3
+烧紫盖儿	shao zi gai er	3
+鳝鱼凉米线	shan yu liang mi xian	3
+木赛来斯	mu sai lai si	3
+脱氢乙酸钠	tuo qing yi suan na	3
+抗衰老啤酒	kang shuai lao pi jiu	3
+葡萄糖酸铜	pu tao tang suan tong	3
+御福坊	yu fu fang	3
+兰花春笋	lan hua chun sun	3
+凤尾吐司虾片	feng wei tu si xia pian	3
+醉活虾	zui huo xia	3
+清炖狼山鸡	qing dun lang shan ji	3
+牛奶太妃	niu nai tai fei	3
+白银如意	bai yin ru yi	3
+红果茶	hong guo cha	3
+肉罐肉	rou guan rou	3
+银丝酥	yin si su	3
+藕丝糕	ou si gao	3
+煎芋饼	jian yu bing	3
+红烧栗子鸡	hong shao li zi ji	3
+煨鱿鱼	wei you yu	3
+西北凉皮	xi bei liang pi	3
+福寿糕	fu shou gao	3
+金雀舌	jin que she	3
+香甜粟米棒	xiang tian su mi bang	3
+德盛园	de sheng yuan	3
+桃仁鸡丁	tao ren ji ding	3
+酿海参	niang hai shen	3
+大京果	da jing guo	3
+南涧锅巴豆粉	nan jian guo ba dou fen	3
+冯了性药酒	feng le xing yao jiu	3
+瑶柱汤	yao zhu tang	3
+文蛤饼	wen ge bing	3
+奇峰阁	qi feng ge	3
+海螺罐头	hai luo guan tou	3
+浙江榨菜	zhe jiang zha cai	3
+陕北红小豆	shan bei hong xiao dou	3
+油闷春笋	you men chun sun	3
+菠萝鸡丁	bo luo ji ding	3
+王家核桃馍	wang jia he tao mo	3
+黄焖鳗	huang men man	3
+桑芽茶	sang ya cha	3
+莲花卷	lian hua juan	3
+山楂核桃茶	shan zha he tao cha	3
+漆油炖鸡	qi you dun ji	3
+咖喱鱿鱼	ga li you yu	3
+南浔香大头菜	nan xun xiang da tou cai	3
+罗汉饼	luo han bing	3
+炒榛子酱	chao zhen zi jiang	3
+阿胶炖肉	e jiao dun rou	3
+香露苹果	xiang lou ping guo	3
+萧山杨梅	xiao shan yang mei	3
+甑子糕	zeng zi gao	3
+烩蟹肉	hui xie rou	3
+银花薄荷饮	yin hua bo he yin	3
+清蒸牛蹄筋	qing zheng niu ti jin	3
+金钩挂玉牌	jin gou gua yu pai	3
+无核糖枣	wu he tang zao	3
+绿豆兜	lv dou dou	3
+太后御膳泡泡糕	tai hou yu shan pao pao gao	3
+脆皮石鱼卷	cui pi shi yu juan	3
+丽江火腿粑粑	li jiang huo tui ba ba	3
+复盆子酮	fu pen zi tong	3
+余姚瀑布茶	yu yao pu bu cha	3
+信远斋酸梅汤	xin yuan zhai suan mei tang	3
+葫芦巴胶	hu lu ba jiao	3
+巧克力芝士蛋糕	qiao ke li zhi shi dan gao	3
+卓资山熏鸡	zhuo zi shan xun ji	3
+金华玉树鸡	jin hua yu shu ji	3
+真味珍	zhen wei zhen	3
+海参三大件	hai shen san da jian	3
+清汤冬瓜	qing tang dong gua	3
+阿焕鸭面	a huan ya mian	3
+南湖蟹粉	nan hu xie fen	3
+泰德马帝	tai de ma di	3
+菠菜金钩豆腐汤	bo cai jin gou dou fu tang	3
+曲靖韭菜花	qu jing jiu cai hua	3
+泥鳅煮酸菜	ni qiu zhu suan cai	3
+博山烤肉	bo shan kao rou	3
+落汤糍	luo tang ci	3
+果酱夹心饼干	guo jiang jia xin bing gan	3
+麻辣猪肉干	ma la zhu rou gan	3
+海南萝卜糕	hai nan luo bo gao	3
+富贵有鱼	fu gui you yu	3
+西式月饼	xi shi yue bing	3
+森林木盒	sen lin mu he	3
+八宝榛子酱	ba bao zhen zi jiang	3
+青城苦丁茶	qing cheng ku ding cha	3
+豆沙凉糕	dou sha liang gao	3
+片鸡粉	pian ji fen	3
+沙律海鲜卷	sha lv hai xian juan	3
+鱼翅四大件	yu chi si da jian	3
+巧克力蛋卷	qiao ke li dan juan	3
+青菠面	qing bo mian	3
+陈春麻辣粉	chen chun ma la fen	3
+炝竹笋	qiang zhu sun	3
+烤鸭条	kao ya tiao	3
+一品玉带糕	yi pin yu dai gao	3
+象形拼盘	xiang xing pin pan	3
+潇湘猪手	xiao xiang zhu shou	3
+炒肝片	chao gan pian	3
+艾蒿糕	ai hao gao	3
+鲜虾荷叶饭	xian xia he ye fan	3
+冰卡布奇诺	bing ka bu qi nuo	3
+安泽火腿	an ze huo tui	3
+辣子脆肠	la zi cui chang	3
+朴枳果	piao zhi guo	3
+沙参玉竹老鸭汤	sha shen yu zhu lao ya tang	3
+桂花赤豆汤	gui hua chi dou tang	3
+白面锅魁	bai mian guo kui	3
+玫瑰茄红	mei gui qie hong	3
+高峰云雾茶	gao feng yun wu cha	3
+韭菜炒河虾	jiu cai chao he xia	3
+夫妻肺片店	fu qi fei pian dian	3
+大茴香醛	da hui xiang quan	3
+永安笋干	yong an sun gan	3
+孔府地锅一绝	kong fu di guo yi jue	3
+辣菜饼	la cai bing	3
+富万利	fu wan li	3
+李锦记卤水汁	li jin ji lu shui zhi	3
+凤凰社饭	feng huang she fan	3
+桉叶糖	an ye tang	3
+萍乡花果	ping xiang hua guo	3
+桂花核桃冻	gui hua he tao dong	3
+响铃海参	xiang ling hai shen	3
+印度香米饭	yin du xiang mi fan	3
+甘草酸三钾	gan cao suan san jia	3
+野鸭菜饭	ye ya cai fan	3
+庞德咖啡	pang de ka fei	3
+桂花糖大栗	gui hua tang da li	3
+软炸鲜贝	ruan zha xian bei	3
+桂花糖芋艿	gui hua tang yu nai	3
+麦穗包	mai sui bao	3
+烩酸蕾	hui suan lei	3
+芦笋牛肉	lu sun niu rou	3
+洋河敦煌	yang he dun huang	3
+云腿豆焖饭	yun tui dou men fan	3
+脂油雪花儿菜	zhi you xue hua er cai	3
+百合莲子浆	bai he lian zi jiang	3
+痣胡子龙眼包子	zhi hu zi long yan bao zi	3
+煮饽饽锅子	zhu bo bo guo zi	3
+扒海羊	ba hai yang	3
+杭州老鸭煲	hang zhou lao ya bao	3
+枸杞银耳汤	gou qi yin er tang	3
+烩肥肠	hui fei chang	3
+鸡蛋炒菠菜	ji dan chao bo cai	3
+广式五仁月饼	guang shi wu ren yue bing	3
+金针菇肉丝	jin zhen gu rou si	3
+西瓜酱罐头	xi gua jiang guan tou	3
+素炝春不老	su qiang chun bu lao	3
+菊花鱼丸	ju hua yu wan	3
+屯溪徽	tun xi hui	3
+素锅盔	su guo kui	3
+蒙古手把肉	meng gu shou ba rou	3
+赣州麻通	gan zhou ma tong	3
+洱海弓鱼	er hai gong yu	3
+陶陶居上月	tao tao ju shang yue	3
+熘脊髓	liu ji sui	3
+堂煎牛仔骨	tang jian niu zai gu	3
+天然苋菜红	tian ran xian cai hong	3
+火焙豆腐	huo bei dou fu	3
+菊花龙虎凤蛇羹	ju hua long hu feng she geng	3
+酿山药	niang shan yao	3
+柠檬酸一钠	ning meng suan yi na	3
+玉桂叶	yu gui ye	3
+潮州春饼	chao zhou chun bing	3
+八代鱼	ba dai yu	3
+酱菜四品	jiang cai si pin	3
+黄瓜炒肉丝	huang gua chao rou si	3
+芜湖瓜子	wu hu gua zi	3
+莲蓬鱼	lian peng yu	3
+菠菜丸子汤	bo cai wan zi tang	3
+兴义耳块粑	xing yi er kuai ba	3
+虎跑素火腿	hu pao su huo tui	3
+粗黑胡椒粉	cu hei hu jiao fen	3
+干炸赤鳞鱼	gan zha chi lin yu	3
+鸡蛋肉松卷	ji dan rou song juan	3
+珍珠贝肉	zhen zhu bei rou	3
+武功镇起花面	wu gong zhen qi hua mian	3
+奶白葡萄	nai bai pu tao	3
+南通跳面	nan tong tiao mian	3
+蟹黄小汤包	xie huang xiao tang bao	3
+酒糟汤圆	jiu zao tang yuan	3
+岐山面皮	qi shan mian pi	3
+绣球乾贝	xiu qiu qian bei	3
+海鲜水果沙拉	hai xian shui guo sha la	3
+爆炒肉片	bao chao rou pian	3
+格瓦斯饮料	ge wa si yin liao	3
+玉兔海参	yu tu hai shen	3
+茉莉雀舌毫	mo li que she hao	3
+枣泥锅饼	zao ni guo bing	3
+金钱鸡塔	jin qian ji ta	3
+牛肉荞面	niu rou qiao mian	3
+醉鸡翅	zui ji chi	3
+澄江藕粉	cheng jiang ou fen	3
+蛋黄麻花	dan huang ma hua	3
+东古一品鲜	dong gu yi pin xian	3
+会友发包子	hui you fa bao zi	3
+奉化摇蜡	feng hua yao la	3
+酥皮鸡饺	su pi ji jiao	3
+鸡汤煮千丝	ji tang zhu qian si	3
+大荔带把肘子	da li dai ba zhou zi	3
+陆稿荐卤肉	lu gao jian lu rou	3
+康家脆哨面	kang jia cui shao mian	3
+机粽	ji zong	3
+樱桃蜜饯	ying tao mi jian	3
+酸豆角肉沫	suan dou jiao rou mo	3
+汁鲫鱼	zhi ji yu	3
+芥兰牛肉	jie lan niu rou	3
+红焖海参	hong men hai shen	3
+葵醛	kui quan	3
+文昌按粑	wen chang an ba	3
+豆腐老鼠	dou fu lao shu	3
+龙凤柔情	long feng rou qing	3
+菊花卷	ju hua juan	3
+羟基硬脂精	qiang ji ying zhi jing	3
+鱼片蒸水蛋	yu pian zheng shui dan	3
+巴山银芽	ba shan yin ya	3
+叉烤鳜鱼	cha kao gui yu	3
+参芪母鸡汤	shen qi mu ji tang	3
+酸菜黑圪条	suan cai hei ge tiao	3
+银耳大枣汤	yin er da zao tang	3
+罗锅肉	luo guo rou	3
+和味炒田螺	he wei chao tian luo	3
+虫草鸽	chong cao ge	3
+乙酸薄荷酯	yi suan bo he zhi	3
+扒肘条	ba zhou tiao	3
+上海饼干	shang hai bing gan	3
+车前草茶	che qian cao cha	3
+宣城蜜枣	xuan cheng mi zao	3
+滑肉汤	hua rou tang	3
+糊涂鸡	hu tu ji	3
+佛手排骨	fo shou pai gu	3
+清拌腰丝儿	qing ban yao si er	3
+潮州烧雁鹅	chao zhou shao yan e	3
+植物炭黑	zhi wu tan hei	3
+炝肉	qiang rou	3
+黑玫瑰咖啡	hei mei gui ka fei	3
+红酒猪排	hong jiu zhu pai	3
+蛋黄面包	dan huang mian bao	3
+乳酪大会	ru lao da hui	3
+黄花菜瘦肉汤	huang hua cai shou rou tang	3
+蜜饯四品	mi jian si pin	3
+蒜爆肉	suan bao rou	3
+清真酱牛肉	qing zhen jiang niu rou	3
+萝卜烧排骨	luo bo shao pai gu	3
+聚丰德饭店	ju feng de fan dian	3
+梅花蛋糕	mei hua dan gao	3
+保定府三件宝	bao ding fu san jian bao	3
+花椒鱼片	hua jiao yu pian	3
+鱼香荷包蛋	yu xiang he bao dan	3
+冬菜肉末	dong cai rou mo	3
+秦川牌	qin chuan pai	3
+天红宝	tian hong bao	3
+桂花甜酒酿	gui hua tian jiu niang	3
+四川辣子鸡	si chuan la zi ji	3
+沙湾白饼	sha wan bai bing	3
+浏阳茴饼	liu yang hui bing	3
+烟鸽子蛋	yan ge zi dan	3
+酱螺蛳	jiang luo si	3
+亚铁氰化钠	ya tie qing hua na	3
+栗子炒子鸡	li zi chao zi ji	3
+炸子蟹	zha zi xie	3
+糯米藕片	nuo mi ou pian	3
+芝麻汤团	zhi ma tang tuan	3
+枸杞食品	gou qi shi pin	3
+烀烂甲鱼	hu lan jia yu	3
+海天草菇老抽	hai tian cao gu lao chou	3
+甘露饼	gan lu bing	3
+龙眼虾仁	long yan xia ren	3
+己烯醇	ji xi chun	3
+醋烟肉片儿	cu yan rou pian er	3
+桂林松糕	gui lin song gao	3
+芹菜牛肉丝	qin cai niu rou si	3
+砂钵狗肉	sha bo gou rou	3
+丙二醇脂肪酸酯	bing er chun zhi fang suan zhi	3
+小豆羹	xiao dou geng	3
+桥头火锅店	qiao tou huo guo dian	3
+插根儿	cha gen er	3
+两香问政山笋	liang xiang wen zheng shan sun	3
+乙酸松油酯	yi suan song you zhi	3
+凤炖牡丹	feng dun mu dan	3
+氽灌肠	tun guan chang	3
+木耳圪贝	mu er ge bei	3
+安定堡	an ding bao	3
+豆汁粥	dou zhi zhou	3
+葫芦大吉翅子	hu lu da ji chi zi	3
+荔枝酥	li zhi su	3
+香菇肉酱罐头	xiang gu rou jiang guan tou	3
+柠檬夹心蛋糕	ning meng jia xin dan gao	3
+干烧大虾	gan shao da xia	3
+炒二冬	chao er dong	3
+红烧猪蹄子	hong shao zhu ti zi	3
+老科曼	lao ke man	3
+水晶蟹粉卷	shui jing xie fen juan	3
+羟丙基淀粉醚	qiang bing ji dian fen mi	3
+洋钱饼	yang qian bing	3
+金针菇培根	jin zhen gu pei gen	3
+广州甜品	guang zhou tian pin	3
+锦江烤鸭	jin jiang kao ya	3
+欧蕾冰咖啡	ou lei bing ka fei	3
+清汤丸子	qing tang wan zi	3
+葡达	pu da	3
+县前汤团	xian qian tang tuan	3
+三鲜小馄饨	san xian xiao hun tun	3
+大佛白龙井	da fo bai long jing	3
+剁椒大鱼头	duo jiao da yu tou	3
+核桃红米饭	he tao hong mi fan	3
+红苕泥	hong shao ni	3
+鸡火酥	ji huo su	3
+异戊酸异戊酯	yi wu suan yi wu zhi	3
+滇味炒面	dian wei chao mian	3
+西湖桂花藕粉	xi hu gui hua ou fen	3
+苹果马提尼	ping guo ma ti ni	3
+海南椰丝包	hai nan ye si bao	3
+龙抄手餐厅	long chao shou can ting	3
+肉骨茶煲鸡	rou gu cha bao ji	3
+峨眉糕	e mei gao	3
+小米沙拉	xiao mi sha la	3
+鸭黄豆腐	ya huang dou fu	3
+富春鸡	fu chun ji	3
+酷梨	ku li	3
+绿沁园	lv qin yuan	3
+烟刀鱼	yan dao yu	3
+午时粑	wu shi ba	3
+海参武昌鱼	hai shen wu chang yu	3
+干煸冬笋	gan bian dong sun	3
+广安烘糕	guang an hong gao	3
+熘蟹黄	liu xie huang	3
+上海炒年糕	shang hai chao nian gao	3
+家乡莲藕饼	jia xiang lian ou bing	3
+柳林芝麻饼	liu lin zhi ma bing	3
+凤眼秋波	feng yan qiu bo	3
+糖醋软熘鲤鱼焙面	tang cu ruan liu li yu bei mian	3
+灵丘熏鸡	ling qiu xun ji	3
+糖佛手	tang fo shou	3
+池塘莲花	chi tang lian hua	3
+虎山茶	hu shan cha	3
+翅子汤	chi zi tang	3
+麻仁鹿肉串	ma ren lu rou chuan	3
+竹叶抗氧化物	zhu ye kang yang hua wu	3
+椰奶布丁	ye nai bu ding	3
+琥珀酸二钠	hu po suan er na	3
+吉祥顶呱呱	ji xiang ding gua gua	3
+牛王庙怪味面	niu wang miao guai wei mian	3
+豇豆糕	jiang dou gao	3
+柳州酸	liu zhou suan	3
+板粟烧鸡	ban su shao ji	3
+老徐炒糕粿	lao xu chao gao guo	3
+香菇瘦肉粥	xiang gu shou rou zhou	3
+盒子酥	he zi su	3
+佛手海参	fo shou hai shen	3
+肉片焖扁豆	rou pian men bian dou	3
+麦仔茶	mai zai cha	3
+上海冷面	shang hai leng mian	3
+椰汁板兰糕	ye zhi ban lan gao	3
+猪柳麦满分	zhu liu mai man fen	3
+安铺鸡饭	an pu ji fan	3
+树叶饼	shu ye bing	3
+扒栗子	ba li zi	3
+化核加应子	hua he jia ying zi	3
+菜香源川菜馆	cai xiang yuan chuan cai guan	3
+青蛋糕	qing dan gao	3
+芝麻酱拌面	zhi ma jiang ban mian	3
+窝丝糖	wo si tang	3
+油豆泡	you dou pao	3
+莫斯科红菜汤	mo si ke hong cai tang	3
+西藏酥油茶	xi zang su you cha	3
+甜盘子	tian pan zi	3
+压韭茄子	ya jiu qie zi	3
+熏斑鸠	xun ban jiu	3
+益阳松花皮蛋	yi yang song hua pi dan	3
+牛奶太妃冰淇淋	niu nai tai fei bing qi lin	3
+乾县豆腐脑	qian xian dou fu nao	3
+玉蕊茶	yu rui cha	3
+跳水田鸡	tiao shui tian ji	3
+珊瑚雪花鸡	shan hu xue hua ji	3
+火腿鱼	huo tui yu	3
+茴香粥	hui xiang zhou	3
+番茄松鼠鱼	fan qie song shu yu	3
+腐皮肉卷	fu pi rou juan	3
+泰式咖哩螃蟹	tai shi ka li pang xie	3
+木樨菜	mu xi cai	3
+乾果四品	qian guo si pin	3
+油炸肺	you zha fei	3
+烹丁香	peng ding xiang	3
+扒燕窝	ba yan wo	3
+奶香玉米饼	nai xiang yu mi bing	3
+甜薯片	tian shu pian	3
+牛腩莲藕煲	niu nan lian ou bao	3
+西施团圆饼	xi shi tuan yuan bing	3
+茄子晒炉肉	qie zi shai lu rou	3
+果酱酥	guo jiang su	3
+琵琶鱼肚	pi pa yu du	3
+巧克力爆米花	qiao ke li bao mi hua	3
+火锅牛肉粉	huo guo niu rou fen	3
+意式香浓菜汤	yi shi xiang nong cai tang	3
+李锦记排骨酱	li jin ji pai gu jiang	3
+竹筒粉蒸肠	zhu tong fen zheng chang	3
+异戊酸乙酯	yi wu suan yi zhi	3
+野鸭桃仁丁	ye ya tao ren ding	3
+泰式酸辣凤爪	tai shi suan la feng zhua	3
+咸金枣	xian jin zao	3
+烹大肉	peng da rou	3
+灯笼泡椒	deng long pao jiao	3
+什锦麻花	shi jin ma hua	3
+十八烷酸	shi ba wan suan	3
+罗村竹笋	luo cun zhu sun	3
+竹筒煮汤	zhu tong zhu tang	3
+台湾古早味	tai wan gu zao wei	3
+消暑冬瓜盅	xiao shu dong gua zhong	3
+新疆凉面	xin jiang liang mian	3
+烹芽韭	peng ya jiu	3
+酸辣羹	suan la geng	3
+虾肉小笼包	xia rou xiao long bao	3
+平阴梨丸子	ping yin li wan zi	3
+老世泰糕点	lao shi tai gao dian	3
+师友面	shi you mian	3
+西班牙海鲜烩饭	xi ban ya hai xian hui fan	3
+藕丝羹	ou si geng	3
+咸鱼片片	xian yu pian pian	3
+奇味酱	qi wei jiang	3
+大方豆腐	da fang dou fu	3
+肥肠米粉	fei chang mi fen	3
+烩脐肚	hui qi du	3
+双孢蘑菇罐头	shuang bao mo gu guan tou	3
+清炒莴笋丝	qing chao wo sun si	3
+奶汤鸡脯	nai tang ji pu	3
+鱼腥草煲猪肺	yu xing cao bao zhu fei	3
+双味珍珠元子	shuang wei zhen zhu yuan zi	3
+少林八宝酥	shao lin ba bao su	3
+拌稂子	ban lang zi	3
+鲜虾腐皮卷	xian xia fu pi juan	3
+脂肪酸蔗糖酯	zhi fang suan zhe tang zhi	3
+沔城莲藕	mian cheng lian ou	3
+山珍刺龙芽	shan zhen ci long ya	3
+扒鸡块儿	pa ji kuai er	3
+风车酥	feng che su	3
+鹅黄肉	e huang rou	3
+芡实百合芋头煲	qian shi bai he yu tou bao	3
+清真全羊席	qing zhen quan yang xi	3
+大福果	da fu guo	3
+汉中梆梆面	han zhong bang bang mian	3
+怡味莲	yi wei lian	3
+单辛酸甘油酯	dan xin suan gan you zhi	3
+清拌粉皮儿	qing ban fen pi er	3
+玫瑰锅炸	mei gui guo zha	3
+荞坨	qiao tuo	3
+福字瓜烧里脊	fu zi gua shao li ji	3
+老槐树烧饼	lao huai shu shao bing	3
+烧连帖	shao lian tie	3
+莴苣鳝鱼片	wo ju shan yu pian	3
+熊猫品竹	xiong mao pin zhu	3
+踵鱼翅	zhong yu chi	3
+红萝卜排骨汤	hong luo bo pai gu tang	3
+蛋松果	dan song guo	3
+熘鱼焙面	liu yu bei mian	3
+接骨糯	jie gu nuo	3
+李圪抓	li ge zhua	3
+天津火腿肠	tian jin huo tui chang	3
+柠檬起司蛋糕	ning meng qi si dan gao	3
+江米枣	jiang mi zao	3
+炒子蟹	chao zi xie	3
+萝卜板	luo bo ban	3
+金钱鱼肚	jin qian yu du	3
+干锅啤酒鸭	gan guo pi jiu ya	3
+莫基多	mo ji duo	3
+通草鲫鱼汤	tong cao ji yu tang	3
+杜梅酥	du mei su	3
+蜜枣核桃	mi zao he tao	3
+李锦记豆瓣酱	li jin ji dou ban jiang	3
+彩虹冰咖啡	cai hong bing ka fei	3
+海东雪梨	hai dong xue li	3
+开远小卷粉	kai yuan xiao juan fen	3
+义盛永熏鸡	yi sheng yong xun ji	3
+鲜虾鸡蛋卷	xian xia ji dan juan	3
+海白米	hai bai mi	3
+肉丝炒饼	rou si chao bing	3
+百果佳	bai guo jia	3
+炝冬笋	qiang dong sun	3
+仙鹤鲍鱼	xian he bao yu	3
+核桃松糕	he tao song gao	3
+雀巢冰咖啡	que chao bing ka fei	3
+蟹粉豆腐羹	xie fen dou fu geng	3
+绿园居	lv yuan ju	3
+恩济堂秋梨膏	en ji tang qiu li gao	3
+鹿大哈	lu da ha	3
+广东文昌鸡	guang dong wen chang ji	3
+果糖饮料	guo tang yin liao	3
+橘瓣鱼圆	ju ban yu yuan	3
+黄鱼丝	huang yu si	3
+炒虾黄	chao xia huang	3
+炸花件儿	zha hua jian er	3
+芝麻肉丝	zhi ma rou si	3
+果粒悬浮饮料	guo li xuan fu yin liao	3
+十二台菜	shi er tai cai	3
+吴招治	wu zhao zhi	3
+杨家吊沪饼	yang jia diao hu bing	3
+清宫御膳银丝杂面	qing gong yu shan yin si za mian	3
+密蒙黄	mi meng huang	3
+苏州酱汁肉	su zhou jiang zhi rou	3
+猪油米花糖	zhu you mi hua tang	3
+齐山毛尖	qi shan mao jian	3
+培根蔬菜卷	pei gen shu cai juan	3
+撒子麻花	sa zi ma hua	3
+糖水葡萄罐头	tang shui pu tao guan tou	3
+抹茶红豆戚风	mo cha hong dou qi feng	3
+长城饽椤饼	chang cheng bo luo bing	3
+烩节子	hui jie zi	3
+黏糊肉	nian hu rou	3
+东江东坡宴	dong jiang dong po yan	3
+家乐番茄沙司	jia le fan qie sha si	3
+酱酥桃仁	jiang su tao ren	3
+李大同双炊糕	li da tong shuang chui gao	3
+雪花豆腐羹	xue hua dou fu geng	3
+姜汁热味鸡	jiang zhi re wei ji	3
+家常炒面	jia chang chao mian	3
+雪山蛋糕	xue shan dan gao	3
+水煮蹄花	shui zhu ti hua	3
+冬虫夏草鸭	dong chong xia cao ya	3
+捶鸡	chui ji	3
+棒棒肉	bang bang rou	3
+艺术糕团	yi shu gao tuan	3
+雪花桃泥	xue hua tao ni	3
+荷包蟹肉	he bao xie rou	3
+巨记	ju ji	3
+双色玫瑰鱼	shuang se mei gui yu	3
+道口烧鸡罐头	dao kou shao ji guan tou	3
+轻身减肥茶	qing shen jian fei cha	3
+羊肉火烧	yang rou huo shao	3
+荔枝鱿鱼卷	li zhi you yu juan	3
+甑山银毫	zeng shan yin hao	3
+炸烹儿	zha peng er	3
+酸辣鸡丁	suan la ji ding	3
+小炒螃蟹	xiao chao pang xie	3
+炸绣球	zha xiu qiu	3
+蝴蝶瓜	hu die gua	3
+干锅泥鳅	gan guo ni qiu	3
+荷叶蒸鱼	he ye zheng yu	3
+盛百威包装	sheng bai wei bao zhuang	3
+粟米菜花汤	su mi cai hua tang	3
+凤吞翅	feng tun chi	3
+牛排罐头	niu pai guan tou	3
+红烧下巴	hong shao xia ba	3
+小麦草蛋挞	xiao mai cao dan ta	3
+汝城板鸭	ru cheng ban ya	3
+铜仁社饭	tong ren she fan	3
+香菇包子	xiang gu bao zi	3
+苹果炖鱼	ping guo dun yu	3
+硬脂酰乳酸钙	ying zhi xian ru suan gai	3
+大鱼头豆腐汤	da yu tou dou fu tang	3
+奶油花生米	nai you hua sheng mi	3
+蒲城椽头蒸馍	pu cheng chuan tou zheng mo	3
+广饼	guang bing	3
+香菇西兰花	xiang gu xi lan hua	3
+石狮甜果	shi shi tian guo	3
+藏心鱼圆	cang xin yu yuan	3
+杨记糕点	yang ji gao dian	3
+双色糕	shuang se gao	3
+飞龙脯	fei long pu	3
+八宝葫芦鸡	ba bao hu lu ji	3
+珊瑚桂鱼	shan hu gui yu	3
+红烧咕噜肉	hong shao gu lu rou	3
+天目青顶茶	tian mu qing ding cha	3
+番茄牛肉羹	fan qie niu rou geng	3
+豇豆烧肉	jiang dou shao rou	3
+铁板猪杂	tie ban zhu za	3
+烤羊方	kao yang fang	3
+海天特级草菇老抽	hai tian te ji cao gu lao chou	3
+厦门春饼	xia men chun bing	3
+加蟹小笼包	jia xie xiao long bao	3
+丹灶慈菇	dan zao ci gu	3
+翡翠鱼珠	fei cui yu zhu	3
+糖麻圆	tang ma yuan	3
+花生鸡脚汤	hua sheng ji jiao tang	3
+巧克力鸡尾酒	qiao ke li ji wei jiu	3
+烩三丝鱼翅	hui san si yu chi	3
+南瓜干儿糕	nan gua gan er gao	3
+水果一品	shui guo yi pin	3
+橄榄炖鸡	gan lan dun ji	3
+古劳银针	gu lao yin zhen	3
+薯粉糕	shu fen gao	3
+天然果蔬饮料	tian ran guo shu yin liao	3
+凤尾金鱼	feng wei jin yu	3
+厦门沙茶面	xia men sha cha mian	3
+爆三脆	bao san cui	3
+豆面汤圆	dou mian tang yuan	3
+如皋肉松	ru gao rou song	3
+台湾盐酥鸡	tai wan yan su ji	3
+矿泉水冷面	kuang quan shui leng mian	3
+夜香冬瓜盅	ye xiang dong gua zhong	3
+香水梨干	xiang shui li gan	3
+银丝圆	yin si yuan	3
+御扇豆黄	yu shan dou huang	3
+凤梨烩排骨	feng li hui pai gu	3
+糯米大枣粥	nuo mi da zao zhou	3
+红烧全狗	hong shao quan gou	3
+鸭丝掐菜	ya si qia cai	3
+黑豆鲤鱼汤	hei dou li yu tang	3
+芡实果	qian shi guo	3
+激情海岸	ji qing hai an	3
+王家核桃饼	wang jia he tao bing	3
+五香酱驴肉	wu xiang jiang lv rou	3
+什锦田鸡油	shen jin tian ji you	3
+杏仁塔	xing ren ta	3
+香辣霸王肘	xiang la ba wang zhou	3
+金银枣	jin yin zao	3
+虾皮豆腐汤	xia pi dou fu tang	3
+毫糯索	hao nuo suo	3
+丰年果糖	feng nian guo tang	3
+羊肉炒面片	yang rou chao mian pian	3
+炸软巾	zha ruan jin	3
+豆瓣海参	dou ban hai shen	3
+鲜菇虾丸汤	xian gu xia wan tang	3
+龙舟镢鱼	long zhou jue yu	3
+云腿罐头	yun tui guan tou	3
+水晶银菊糕	shui jing yin ju gao	3
+白虾干	bai xia gan	3
+翡翠水晶龙珠饺	fei cui shui jing long zhu jiao	3
+应州牛腰	ying zhou niu yao	3
+草石蚕田鸡汤	cao shi can tian ji tang	3
+山药桂圆炖甲鱼	shan yao gui yuan dun jia yu	3
+酸枣露	suan zao lou	3
+莲蓉芝麻球	lian rong zhi ma qiu	3
+硝酸硫胺素	xiao suan liu an su	3
+清蒸福寿鱼	qing zheng fu shou yu	3
+炊石榴鸡	chui shi liu ji	3
+大理石芝士蛋糕	da li shi zhi shi dan gao	3
+海派罗宋汤	hai pai luo song tang	3
+陇县马蹄酥	long xian ma ti su	3
+绍子烘蛋	shao zi hong dan	3
+黑糯米八宝饭	hei nuo mi ba bao fan	3
+苔菜千层酥	tai cai qian ceng su	3
+活钻鲤鱼	huo zuan li yu	3
+烧槟子	shao bin zi	3
+爆竹鸡	bao zhu ji	3
+南荠草莓饼	nan ji cao mei bing	3
+温泉菜	wen quan cai	3
+香滑鲈鱼球	xiang hua lu yu qiu	3
+小林煎饼	xiao lin jian bing	3
+鬼马牛肉	gui ma niu rou	3
+红豆鲤鱼汤	hong dou li yu tang	3
+川贝炖鹧鸪	chuan bei dun zhe gu	3
+荠菜鱼卷	ji cai yu juan	3
+株洲什锦菜	zhu zhou shi jin cai	3
+松花淡菜粥	song hua dan cai zhou	3
+油浸鸡	you jin ji	3
+金钱洋芋饼	jin qian yang yu bing	3
+司陶特啤酒	si tao te pi jiu	3
+雪梨炖燕窝	xue li dun yan wo	3
+仲景羊肉汤	zhong jing yang rou tang	3
+猪肚黄芪汤	zhu du huang qi tang	3
+黄狮茶	huang shi cha	3
+合阳页面	he yang ye mian	3
+干烧鸡翅	gan shao ji chi	3
+冷冻牛肝	leng dong niu gan	3
+肉末烧茄子	rou mo shao qie zi	3
+桂花大头菜	gui hua da tou cai	3
+酸奶果冻	suan nai guo dong	3
+巧克力冰糕	qiao ke li bing gao	3
+荞面合络	qiao mian he luo	3
+新奥尔良腌制料	xin ao er liang yan zhi liao	3
+太白庄园	tai bai zhuang yuan	3
+兢山泉	jing shan quan	3
+爆鱼丁	bao yu ding	3
+蚝油西兰花	hao you xi lan hua	3
+空心鱼丸汤	kong xin yu wan tang	3
+苏稽米花糖	su ji mi hua tang	3
+玫瑰豆沙月饼	mei gui dou sha yue bing	3
+午餐三明治	wu can san ming zhi	3
+汤岗子矿泉水	tang gang zi kuang quan shui	3
+无锡肉排	wu xi rou pai	3
+腰果虾球	yao guo xia qiu	3
+鸡蹄花	ji ti hua	3
+鱿鱼鲞	you yu xiang	3
+苏州话梅	su zhou hua mei	3
+氽鲤鱼	tun li yu	3
+茄团	qie tuan	3
+橄榄沙拉	gan lan sha la	3
+番茄腰柳	fan qie yao liu	3
+春风减肥茶	chun feng jian fei cha	3
+鸡汁油豆腐	ji zhi you dou fu	3
+陈醋焖咸蛋	chen cu men xian dan	3
+火腿大白饼	huo tui da bai bing	3
+六安酱鸭	lu an jiang ya	3
+回记绿豆糕	hui ji lv dou gao	3
+金针豆腐	jin zhen dou fu	3
+油泼青鱼	you po qing yu	3
+菊花酥饼	ju hua su bing	3
+干煸茭白	gan bian jiao bai	3
+硫代二丙酸二月桂	liu dai er bing suan er yue gui	3
+采芝斋糖果	cai zhi zhai tang guo	3
+小葱饼	xiao cong bing	3
+双糯玫瑰糕	shuang nuo mei gui gao	3
+咸菜鸭	xian cai ya	3
+草莓千层派	cao mei qian ceng pai	3
+海米拌黄瓜	hai mi ban huang gua	3
+捶肉丸	chui rou wan	3
+肉酱茄子	rou jiang qie zi	3
+子姜鸭	zi jiang ya	3
+炸鱼卷	zha yu juan	3
+清汤鲍鱼	qing tang bao yu	3
+北京辣菜	bei jing la cai	3
+千层肉饼	qian ceng rou bing	3
+蟹黄海参	xie huang hai shen	3
+鲜柠脆虾球	xian ning cui xia qiu	3
+蜜饯菠萝	mi jian bo luo	3
+锅魁夹卤肉	guo kui jia lu rou	3
+日式炸猪排	ri shi zha zhu pai	3
+双林姑嫂饼	shuang lin gu sao bing	3
+莼菜黄鱼羹	chun cai huang yu geng	3
+南国恋曲冰咖啡	nan guo lian qu bing ka fei	3
+锅塌蒲菜	guo ta pu cai	3
+芙蓉大虾	fu rong da xia	3
+潮州薄饼	chao zhou bao bing	3
+湖州肉粽	hu zhou rou zong	3
+邢黄牛腐干	xing huang niu fu gan	3
+竟成园	jing cheng yuan	3
+宁强王家核桃饼	ning qiang wang jia he tao bing	3
+文山鸡丁	wen shan ji ding	3
+天水凉粉	tian shui liang fen	3
+莲子鸡丁	lian zi ji ding	3
+冬笋里脊丝	dong sun li ji si	3
+梁英记裹蒸粽	liang ying ji guo zheng zong	3
+香菇醉鸡	xiang gu zui ji	3
+玉笋蕨菜	yu sun jue cai	3
+营养藕粉	ying yang ou fen	3
+万字麻辣肚丝	wan zi ma la du si	3
+烧烤二品	shao kao er pin	3
+扣肉梅菜	kou rou mei cai	3
+告别香茗	gao bie xiang ming	3
+香芹片	xiang qin pian	3
+白灼响螺片	bai zhuo xiang luo pian	3
+炒肉团	chao rou tuan	3
+炒肺片	chao fei pian	3
+广式蜜饯	guang shi mi jian	3
+清流笋干	qing liu sun gan	3
+杞子南枣煲鸡蛋	qi zi nan zao bao ji dan	3
+洋县枣糕馍	yang xian zao gao mo	3
+山西腐乳	shan xi fu ru	3
+维族烤羊肉	wei zu kao yang rou	3
+上海炒饭	shang hai chao fan	3
+白糖莲心粥	bai tang lian xin zhou	3
+砂锅煨鹿筋	sha guo wei lu jin	3
+油旋子锅魁	you xuan zi guo kui	3
+咸蛋节瓜鱼尾汤	xian dan jie gua yu wei tang	3
+安阳三熏	an yang san xun	3
+上海锅贴	shang hai guo tie	3
+干锅黄骨鱼	gan guo huang gu yu	3
+豆黄糕	dou huang gao	3
+紫米四喜汤圆	zi mi si xi tang yuan	3
+喜年来食品	xi nian lai shi pin	3
+原味双皮奶	yuan wei shuang pi nai	3
+硫代二丙酸二月桂酯	liu dai er bing suan er yue gui zhi	3
+江口豆腐干	jiang kou dou fu gan	3
+红油鸭子	hong you ya zi	3
+泥风鸡	ni feng ji	3
+三色蛋糕	san se dan gao	3
+朱古力慕丝	zhu gu li mu si	3
+通海豆末糖	tong hai dou mo tang	3
+青蒜炒腊肉	qing suan chao la rou	3
+日本豆腐煲	ri ben dou fu bao	3
+红烧赤贝	hong shao chi bei	3
+番茄黄骨鱼汤	fan qie huang gu yu tang	3
+金丝海蟹	jin si hai xie	3
+冰花雪莲	bing hua xue lian	3
+红袍莲子	hong pao lian zi	3
+清炒笋尖	qing chao sun jian	3
+洪字鸡丝黄瓜	hong zi ji si huang gua	3
+百合糯米粥	bai he nuo mi zhou	3
+蛤蜊鲫鱼	ge li ji yu	3
+周村酥烧饼	zhou cun su shao bing	3
+炸晃虾	zha huang xia	3
+云南回饼	yun nan hui bing	3
+炒四宝	chao si bao	3
+枸杞小米粥	gou qi xiao mi zhou	3
+高丽豆沙	gao li dou sha	3
+炸蛋包	zha dan bao	3
+泰安三美豆腐	tai an san mei dou fu	3
+四川板鸭	si chuan ban ya	3
+椒盐八宝鸡	jiao yan ba bao ji	3
+卡拉什尼科夫伏特加	ka la shen ni ke fu fu te jia	3
+欧查果	ou cha guo	3
+牡丹虾仁	mu dan xia ren	3
+湘江鱼头王	xiang jiang yu tou wang	3
+重酥烧饼	zhong su shao bing	3
+羟基香茅醛	qiang ji xiang mao quan	3
+陈皮兔肉	chen pi tu rou	3
+对羟基苯甲酸甲酯钠	dui qiang ji ben jia suan jia zhi na	3
+溜黄菜	liu huang cai	3
+什锦豆腐汤	shi jin dou fu tang	3
+煎扒鲭鱼头尾	jian ba qing yu tou wei	3
+酿倭瓜	niang wo gua	3
+龙凤鲜汤	long feng xian tang	3
+鱼匹子	yu pi zi	3
+野山椒牛肉丝	ye shan jiao niu rou si	3
+鸭肾汤	ya shen tang	3
+年字口蘑发菜	nian zi kou mo fa cai	3
+金钱香菇	jin qian xiang gu	3
+韩国人参鸡	han guo ren shen ji	3
+莲蓉酥饼	lian rong su bing	3
+雪菜笋丝汤	xue cai sun si tang	3
+八仙瑶池聚会	ba xian yao chi ju hui	3
+姜太公柿饼	jiang tai gong shi bing	3
+农家白切鸡	nong jia bai qie ji	3
+砸棕	za zong	3
+叉烧猪肉	cha shao zhu rou	3
+教场门饸饹	jiao chang men he le	3
+彩椒炒香肠	cai jiao chao xiang chang	3
+甜丸卵	tian wan luan	3
+生牛肉河粉	sheng niu rou he fen	3
+主席红烧肉	zhu xi hong shao rou	3
+芜爆里脊	wu bao li ji	3
+福建年糕	fu jian nian gao	3
+香蕉软糖	xiang jiao ruan tang	3
+梧州豆浆	wu zhou dou jiang	3
+虫草鸭舌	chong cao ya she	3
+奶汤火腿大鱼头	nai tang huo tui da yu tou	3
+氽毛豆	tun mao dou	3
+南瓜鲜虾沙拉	nan gua xian xia sha la	3
+降脂益寿茶	jiang zhi yi shou cha	3
+哈特啤酒	ha te pi jiu	3
+辣味红酒烤羊排	la wei hong jiu kao yang pai	3
+地中海沙拉	di zhong hai sha la	3
+辣豆瓣鱼	la dou ban yu	3
+猴头菇炖竹丝鸡	hou tou gu dun zhu si ji	3
+红松鳜鱼	hong song gui yu	3
+豆瓣肘子	dou ban zhou zi	3
+香辣黄瓜条	xiang la huang gua tiao	3
+翡翠银耳	fei cui yin er	3
+珍珠鲤鱼	zhen zhu li yu	3
+胡椒博士	hu jiao bo shi	3
+临朐全羊宴	lin qu quan yang yan	3
+椒盐海豹蛇	jiao yan hai bao she	3
+红梅牌脆松糖	hong mei pai cui song tang	3
+扒擦	ba ca	3
+李锦记桂林辣椒酱	li jin ji gui lin la jiao jiang	3
+南瓜咕老虾	nan gua gu lao xia	3
+花菇鸭掌	hua gu ya zhang	3
+香炸云雾	xiang zha yun wu	3
+白汁鲳鱼	bai zhi chang yu	3
+人参枸杞酒	ren shen gou qi jiu	3
+白汁全鱼	bai zhi quan yu	3
+曲阜熏豆腐	qu fu xun dou fu	3
+九记路边鸡	jiu ji lu bian ji	3
+酥皮奶油蛤蜊汤	su pi nai you ge li tang	3
+玫瑰杨梅	mei gui yang mei	3
+草莓优酪乳	cao mei you lao ru	3
+鸡血面	ji xie mian	3
+鸡心豆	ji xin dou	3
+降红木素	jiang hong mu su	3
+木耳黄瓜	mu er huang gua	3
+虫草饭	chong cao fan	3
+黄米切糕	huang mi qie gao	3
+丁香鸭	ding xiang ya	3
+陡门头灯盏糕	dou men tou deng zhan gao	3
+酱核桃	jiang he tao	3
+草香园	cao xiang yuan	3
+黑菌蘑菇汤	hei jun mo gu tang	3
+芙蓉百花鲍	fu rong bai hua bao	3
+凉拌红萝卜	liang ban hong luo bo	3
+葱辣鱼	cong la yu	3
+冰激凌水果沙拉	bing ji ling shui guo sha la	3
+椒盐蹄膀	jiao yan ti bang	3
+雪里红肉沫	xue li hong rou mo	3
+姜丝肉蟹	jiang si rou xie	3
+烤花揽桂鱼	kao hua lan gui yu	3
+葱油黄鱼	cong you huang yu	3
+怪味腰果	guai wei yao guo	3
+四川风味土豆烧排骨	si chuan feng wei tu dou shao pai gu	3
+猪油百果松糕	zhu you bai guo song gao	3
+奶白鲫鱼汤	nai bai ji yu tang	3
+白汁鳜鱼	bai zhi gui yu	3
+牛尾汤罐头	niu wei tang guan tou	3
+甜香玉米杯	tian xiang yu mi bei	3
+鹿鞭壮阳汤	lu bian zhuang yang tang	3
+巧手烧雁鸢	qiao shou shao yan yuan	3
+洪山桥光饼	hong shan qiao guang bing	3
+虎掌金丝面	hu zhang jin si mian	3
+泰式榴莲酥	tai shi liu lian su	3
+一掌雪	yi zhang xue	3
+红烧猪肚	hong shao zhu du	3
+滑溜鹌鹑	hua liu an chun	3
+吉安薄酥饼	ji an bao su bing	3
+龟山茶	gui shan cha	3
+馋酥	chan su	3
+凉拌牛肚	liang ban niu du	3
+深渡包袱	shen du bao fu	3
+围炉火锅	wei lu huo guo	3
+冬瓜虾皮汤	dong gua xia pi tang	3
+爆乌花	bao wu hua	3
+米冻糕	mi dong gao	3
+面薄汤	mian bao tang	3
+宣堡小馄饨	xuan bao xiao hun tun	3
+咖啡蛋糕卷	ka fei dan gao juan	3
+百合熘鸡片	bai he liu ji pian	3
+蟹柳沙拉	xie liu sha la	3
+新竹肉圆	xin zhu rou yuan	3
+詹王瑶柱汁	zhan wang yao zhu zhi	3
+尝酥饼	chang su bing	3
+玉板蟹	yu ban xie	3
+蛋黄千层糕	dan huang qian ceng gao	3
+小脑壳烧烤	xiao nao ke shao kao	3
+南海里水冬瓜	nan hai li shui dong gua	3
+冰泉滴珠豆浆	bing quan di zhu dou jiang	3
+腊肉炒菜苔	la rou chao cai tai	3
+鼠曲果	shu qu guo	3
+蜜枣羊肉	mi zao yang rou	3
+酱烧茭白	jiang shao jiao bai	3
+凤凰趴窝	feng huang pa wo	3
+糜子粉	mei zi fen	3
+豆腐大菜糕	dou fu da cai gao	3
+上海春卷	shang hai chun juan	3
+茶叶熏鸡	cha ye xun ji	3
+干酱肉	gan jiang rou	3
+建郡扁肉	jian jun bian rou	3
+豆角炒肉片	dou jiao chao rou pian	3
+粢毛团	zi mao tuan	3
+临晋玉瓜	lin jin yu gua	3
+奇峰阁酒家	qi feng ge jiu jia	3
+清蒸山药	qing zheng shan yao	3
+红丝菜	hong si cai	3
+豆糕粿	dou gao guo	3
+香糟田螺	xiang zao tian luo	3
+蛋卷饼干	dan juan bing gan	3
+龙炒手	long chao shou	3
+酱爆青蟹	jiang bao qing xie	3
+鲜豆苗	xian dou miao	3
+鲜肉猫耳朵	xian rou mao er duo	3
+山珍刺五加	shan zhen ci wu jia	3
+果瓣子	guo ban zi	3
+果酱巧克力	guo jiang qiao ke li	3
+鸡蛋米浆粑粑	ji dan mi jiang ba ba	3
+雪花龙须面	xue hua long xu mian	3
+胡萝卜排骨汤	hu luo bo pai gu tang	3
+奶油曲奇饼	nai you qu qi bing	3
+父子同欢	fu zi tong huan	3
+白俄罗斯鸡尾酒	bai e luo si ji wei jiu	3
+罗汉鸭	luo han ya	3
+蟹黄灌汤饺	xie huang guan tang jiao	3
+折耳根炒肉丝	zhe er gen chao rou si	3
+肉酿生麸圆	rou niang sheng fu yuan	3
+拆冻鲫鱼	chai dong ji yu	3
+氽节子	tun jie zi	3
+火爆荔枝腰	huo bao li zhi yao	3
+李锦记柱侯酱	li jin ji zhu hou jiang	3
+萝卜连锅汤	luo bo lian guo tang	3
+龙井金鱼	long jing jin yu	3
+鸭掌包	ya zhang bao	3
+湖彩蛋	hu cai dan	3
+乌狼鲞烤肉	wu lang xiang kao rou	3
+奶香海苔吐司	nai xiang hai tai tu si	3
+草莓夹心面包	cao mei jia xin mian bao	3
+茄汁鱼罐头	qie zhi yu guan tou	3
+干锅鸡翅	gan guo ji chi	3
+蚕蛹罐头	can yong guan tou	3
+榨广椒	zha guang jiao	3
+恩发德蒸饺	en fa de zheng jiao	3
+阳城肉罐肉	yang cheng rou guan rou	3
+养生吐司春卷	yang sheng tu si chun juan	3
+聊城铁公鸡	liao cheng tie gong ji	3
+肉丝两面黄	rou si liang mian huang	3
+芝麻杏仁糊	zhi ma xing ren hu	3
+猴银鱼	hou yin yu	3
+高密蜜枣	gao mi mi zao	3
+富平太后饼	fu ping tai hou bing	3
+炖人参汤	dun ren shen tang	3
+大山合牌	da shan he pai	3
+龙川矿泉水	long chuan kuang quan shui	3
+芋儿鸡火锅	yu er ji huo guo	3
+琉璃藕	liu li ou	3
+平都牛肉松	ping dou niu rou song	3
+酒醋汁	jiu cu zhi	3
+云娜水果捞	yun na shui guo lao	3
+茶树菇烧鸡	cha shu gu shao ji	3
+玉兔白菜	yu tu bai cai	3
+冰焦糖玛奇朵	bing jiao tang ma qi duo	3
+巴拉塔树胶	ba la ta shu jiao	3
+糖水杏罐头	tang shui xing guan tou	3
+荷花鱼翅	he hua yu chi	3
+金糕卷	jin gao juan	3
+茶叶鲫鱼汤	cha ye ji yu tang	3
+炸鸡肉串	zha ji rou chuan	3
+鸡汤三鲜馄饨	ji tang san xian hun tun	3
+铭雄明	ming xiong ming	3
+嘉义的鸡肉饭	jia yi de ji rou fan	3
+三色糯米饭	san se nuo mi fan	3
+泡椒猪肝	pao jiao zhu gan	3
+春笋炒步鱼	chun sun chao bu yu	3
+樟茶鸡	zhang cha ji	3
+薄玉茶	bao yu cha	3
+箩粉鱼头豆腐汤	luo fen yu tou dou fu tang	3
+龙眼洋参饮	long yan yang shen yin	3
+宝矿力饮料	bao kuang li yin liao	3
+燕禾金	yan he jin	3
+普宁面线	pu ning mian xian	3
+魔芋锅巴炒肉丝	mo yu guo ba chao rou si	3
+好味鸡	hao wei ji	3
+白宫城	bai gong cheng	3
+孔府一品锅	kong fu yi pin guo	3
+杜本内	du ben nei	3
+宁海望海茶	ning hai wang hai cha	3
+南瓜炒虾米	nan gua chao xia mi	3
+兔肉炖鸡脚	tu rou dun ji jiao	3
+云腿奶糖	yun tui nai tang	3
+麻城肉糕	ma cheng rou gao	3
+泰式凉拌海鲜	tai shi liang ban hai xian	3
+黑麻酥	hei ma su	3
+丁酸异戊酯	ding suan yi wu zhi	3
+鲑鱼奶油冻	gui yu nai you dong	3
+蛋形巧克力	dan xing qiao ke li	3
+爆炒鳝片	bao chao shan pian	3
+狗不理饭庄	gou bu li fan zhuang	3
+杏仁海绵蛋糕	xing ren hai mian dan gao	3
+重庆口水鸡	chong qing kou shui ji	3
+玉带酥	yu dai su	3
+金柑饼	jin gan bing	3
+糖醋小萝卜	tang cu xiao luo bo	3
+牛展汤	niu zhan tang	3
+富贵黄金卷	fu gui huang jin juan	3
+泰式酸辣虾汤	tai shi suan la xia tang	3
+辽阳塔糖	liao yang ta tang	3
+清炖兔子	qing dun tu zi	3
+糖醋面筋	tang cu mian jin	3
+蓝莓果泥	lan mei guo ni	3
+水果夹心蛋糕	shui guo jia xin dan gao	3
+藏族酸奶	zang zu suan nai	3
+天津馄饨	tian jin hun tun	3
+好胃到	hao wei dao	3
+炒麦穗花鱿	chao mai sui hua you	3
+豆芽咸菜	dou ya xian cai	3
+乙萘酚	yi nai fen	3
+丁香姜糖	ding xiang jiang tang	3
+成都蛋汤	cheng du dan tang	3
+那不勒斯咖啡	na bu le si ka fei	3
+大白菜水饺	da bai cai shui jiao	3
+四喜鸭子	si xi ya zi	3
+米酒茶香鸭	mi jiu cha xiang ya	3
+迪凯堡	di kai bao	3
+甜酸乳瓜	tian suan ru gua	3
+煎紫米藕夹	jian zi mi ou jia	3
+附片归杞炖羊肉	fu pian gui qi dun yang rou	3
+天目烘青豆	tian mu hong qing dou	3
+曲奇香奶冰淇淋	qu qi xiang nai bing qi lin	3
+火腿炒茄瓜	huo tui chao qie gua	3
+酸菜小豆汤	suan cai xiao dou tang	3
+可得然胶	ke de ran jiao	3
+香芋油鸭煲	xiang yu you ya bao	3
+辣炒鱿鱼丝	la chao you yu si	3
+红烧卷鸡	hong shao juan ji	3
+连城番薯干	lian cheng fan shu gan	3
+雅诗轩	ya shi xuan	3
+石家鱼丸	shi jia yu wan	3
+春笋白拌鸡	chun sun bai ban ji	3
+扶风鹿糕馍	fu feng lu gao mo	3
+酥炸禾花雀	su zha he hua que	3
+干炒牛肉丝	gan chao niu rou si	3
+蒜香鲶鱼	suan xiang nian yu	3
+南宋定胜糕	nan song ding sheng gao	3
+硅铝酸钙	gui lv suan gai	3
+台式卤肉酥	tai shi lu rou su	3
+泰式咖哩鸡	tai shi ka li ji	3
+天津锅巴	tian jin guo ba	3
+安多面片	an duo mian pian	3
+白封肉	bai feng rou	3
+红颜汤	hong yan tang	3
+蟾蜍水蛇粥	chan chu shui she zhou	3
+乐昌白毛茶	le chang bai mao cha	3
+柠檬乳酪饼	ning meng ru lao bing	3
+锅塌黄鱼	guo ta huang yu	3
+豆浆挂面	dou jiang gua mian	3
+麻辣烤肉	ma la kao rou	3
+鸳鸯火锅底	yuan yang huo guo di	3
+双色马蹄糕	shuang se ma ti gao	3
+绿茶慕斯	lv cha mu si	3
+海米白菜汤	hai mi bai cai tang	3
+干菜饺	gan cai jiao	3
+八宝百合	ba bao bai he	3
+迎宾楼菜馆	ying bin lou cai guan	3
+益力宝	yi li bao	3
+青菜肉丸汤	qing cai rou wan tang	3
+野无花果	ye wu hua guo	3
+桃仁山鸡丁	tao ren shan ji ding	3
+宝玉鱼唇	bao yu yu chun	3
+什锦人参果	shi jin ren shen guo	3
+壶壶油茶	hu hu you cha	3
+金枪鱼面包	jin qiang yu mian bao	3
+咸味奶油糖	xian wei nai you tang	3
+醋溜藕片	cu liu ou pian	3
+鲜柚子汁	xian you zi zhi	3
+曲沃腊牛肉	qu wo la niu rou	3
+面包环	mian bao huan	3
+鲜奶蘑菇	xian nai mo gu	3
+竹笋香菇汤	zhu sun xiang gu tang	3
+麦打滚	mai da gun	3
+超益	chao yi	3
+天府花生酥糖	tian fu hua sheng su tang	3
+米果食	mi guo shi	3
+柠檬沙冰	ning meng sha bing	3
+辣子牛肉	la zi niu rou	3
+冰糖蒸鸡胆	bing tang zheng ji dan	3
+杨梅糕	yang mei gao	3
+玫瑰猪油大方糕	mei gui zhu you da fang gao	3
+焦糖咖啡星冰乐	jiao tang ka fei xing bing le	3
+奶层糕	nai ceng gao	3
+酥皮麻饼	su pi ma bing	3
+延寿堂药糕	yan shou tang yao gao	3
+松香季戊四醇酯	song xiang ji wu si chun zhi	3
+上海蟹壳黄	shang hai xie ke huang	3
+丝瓜炖豆腐	si gua dun dou fu	3
+铁板鱿鱼须	tie ban you yu xu	3
+艾西姆桑扎	ai xi mu sang zha	3
+潇湘五元龟	xiao xiang wu yuan gui	3
+白切虾	bai qie xia	3
+摩卡奶油蛋糕	mo ka nai you dan gao	3
+长清大素包	zhang qing da su bao	3
+太原酱肘花	tai yuan jiang zhou hua	3
+富油包	fu you bao	3
+田园汤	tian yuan tang	3
+拿破伦酥	na po lun su	3
+火腿萝卜丝酥饼	huo tui luo bo si su bing	3
+张川羊羔肉	zhang chuan yang gao rou	3
+蓝莓罐头	lan mei guan tou	3
+乒乓馃	ping pang guo	3
+豉汁泰椒浸海螺	chi zhi tai jiao jin hai luo	3
+轻糖杏脯	qing tang xing fu	3
+柠汁炸软鸡	ning zhi zha ruan ji	3
+郁滋客来	yu zi ke lai	3
+油煎鸡蛋蘸蜂蜜	you jian ji dan zhan feng mi	2
+松丝汤包	song si tang bao	2
+豆腐排骨	dou fu pai gu	2
+葱豉豆腐汤	cong chi dou fu tang	2
+镇平道口烧鸡	zhen ping dao kou shao ji	2
+依幼鱼丸	yi you yu wan	2
+烧填鸭	shao tian ya	2
+干窝带皮蛇	gan wo dai pi she	2
+原味腌制料	yuan wei yan zhi liao	2
+荞串	qiao chuan	2
+甜合锦	tian he jin	2
+拉丝烙饼	la si lao bing	2
+三义园牛肉焦饼	san yi yuan niu rou jiao bing	2
+山楂凉茶	shan zha liang cha	2
+黄果冻	huang guo dong	2
+乙酸香叶酯	yi suan xiang ye zhi	2
+摔饼	shuai bing	2
+煎连壳蟹	jian lian ke xie	2
+酸辣肘子	suan la zhou zi	2
+馄饨千层饼	hun tun qian ceng bing	2
+葱油桃酥	cong you tao su	2
+蜜饯葡萄	mi jian pu tao	2
+醪糟小汤圆	lao zao xiao tang yuan	2
+好乐门蛋黄酱	hao le men dan huang jiang	2
+荷花豆腐大虾	he hua dou fu da xia	2
+榕树茶	rong shu cha	2
+乾坤蒸狗	qian kun zheng gou	2
+维西豆腐	wei xi dou fu	2
+玻璃鲜墨	bo li xian mo	2
+醪糟罐头	lao zao guan tou	2
+芡实猪肚汤	qian shi zhu du tang	2
+春城鲜虾饺	chun cheng xian xia jiao	2
+生炊麒麟鱼	sheng chui qi lin yu	2
+柠檬小蛋糕	ning meng xiao dan gao	2
+磨浆果	mo jiang guo	2
+姜葱蚬芥蒸鱼云	jiang cong xian jie zheng yu yun	2
+桂花楂糕	gui hua zha gao	2
+乙酸异丁酸蔗糖酯	yi suan yi ding suan zhe tang zhi	2
+强化麦乳精	qiang hua mai ru jing	2
+猪油松子酥	zhu you song zi su	2
+兰花大虾	lan hua da xia	2
+什锦麦胚饼	shi jin mai pei bing	2
+沙拉船	sha la chuan	2
+梅花青豆糁	mei hua qing dou san	2
+天津炸酱面	tian jin zha jiang mian	2
+炸鳝段	zha shan duan	2
+乙酸二甲基苄基原酯	yi suan er jia ji bian ji yuan zhi	2
+香油米花糖	xiang you mi hua tang	2
+洞庭水岸	dong ting shui an	2
+冬菇汤包	dong gu tang bao	2
+正明斋糕点	zheng ming zhai gao dian	2
+雪花鱼翅	xue hua yu chi	2
+滇八件糕点	dian ba jian gao dian	2
+黑白冰咖啡	hei bai bing ka fei	2
+糖胶树胶	tang jiao shu jiao	2
+喷火林宝坚尼	pen huo lin bao jian ni	2
+彩带鱼头	cai dai yu tou	2
+扒鲍鱼芦笋	ba bao yu lu sun	2
+黄州烧梅	huang zhou shao mei	2
+张川锅盔	zhang chuan guo kui	2
+肉花卷	rou hua juan	2
+荠菜肉馄饨	ji cai rou hun tun	2
+知味小笼包	zhi wei xiao long bao	2
+白米酥	bai mi su	2
+芒果果泥	mang guo guo ni	2
+豆沙方糕	dou sha fang gao	2
+黑珍珠汤圆	hei zhen zhu tang yuan	2
+意大利调料	yi da li tiao liao	2
+软哨面	ruan shao mian	2
+蓬菜小面	peng cai xiao mian	2
+秦镇皮子	qin zhen pi zi	2
+徽州状元饭	hui zhou zhuang yuan fan	2
+红辣椒爆炒鳝片	hong la jiao bao chao shan pian	2
+鲜菊酥	xian ju su	2
+香菇烧菜心	xiang gu shao cai xin	2
+冬菇鸡脚汤	dong gu ji jiao tang	2
+上岗子面茶	shang gang zi mian cha	2
+鲜奶鱼	xian nai yu	2
+三鲜冰豆腐	san xian bing dou fu	2
+夹沙荞糕	jia sha qiao gao	2
+红万寿	hong wan shou	2
+生鱼面	sheng yu mian	2
+川鱼头火锅	chuan yu tou huo guo	2
+叉烧炒面	cha shao chao mian	2
+浓香鸡块	nong xiang ji kuai	2
+仁寿芝麻糕	ren shou zhi ma gao	2
+水晶扣肉	shui jing kou rou	2
+怪味核桃	guai wei he tao	2
+泡椒黄辣丁	pao jiao huang la ding	2
+原笼牛肉	yuan long niu rou	2
+什锦蜂窝豆腐	shi jin feng wo dou fu	2
+庐江小红头	lu jiang xiao hong tou	2
+清真什锦细点	qing zhen shi jin xi dian	2
+屯溪徽菜馆	tun xi hui cai guan	2
+陈皮鹅	chen pi e	2
+卷筒蛋糕	juan tong dan gao	2
+菜豆腐稀饭	cai dou fu xi fan	2
+八卦鱼肚	ba gua yu du	2
+地胆头炖猪月展	di dan tou dun zhu yue zhan	2
+豆渣猪头	dou zha zhu tou	2
+榆皮面饸咯	yu pi mian he lo	2
+奶油桂鱼	nai you gui yu	2
+团圆汤	tuan yuan tang	2
+苔干羊肉丝	tai gan yang rou si	2
+冻冻肉	dong dong rou	2
+豆面酥糖	dou mian su tang	2
+沙黄蛋角酥	sha huang dan jiao su	2
+乙基愈创木酚	yi ji yu chuang mu fen	2
+搅醋丝	jiao cu si	2
+荷兰沙司	he lan sha si	2
+油茶炒面	you cha chao mian	2
+百合牛肉	bai he niu rou	2
+意式拉花	yi shi la hua	2
+奇力元	qi li yuan	2
+凉拌芫荽	liang ban yan sui	2
+老冬瓜荷叶汤	lao dong gua he ye tang	2
+三杯脚鱼	san bei jiao yu	2
+龙眼甜烧白	long yan tian shao bai	2
+奶油小饼干	nai you xiao bing gan	2
+琅琊酥糖	lang ya su tang	2
+银耳汽锅鸡	yin er qi guo ji	2
+奶汁角	nai zhi jiao	2
+甜酸海蜇	tian suan hai zhe	2
+挂炉沙板鸡	gua lu sha ban ji	2
+南霞泥鳅粉干	nan xia ni qiu fen gan	2
+首乌鸡丁	shou wu ji ding	2
+豆茸酿枇杷	dou rong niang pi pa	2
+豆沙苹果	dou sha ping guo	2
+莲蓉甘露酥	lian rong gan lu su	2
+海天老抽王	hai tian lao chou wang	2
+翡冷翠提拉米苏	fei leng cui ti la mi su	2
+混糖锅魁	hun tang guo kui	2
+羟甲基淀粉钠	qiang jia ji dian fen na	2
+翡翠鸡翅	fei cui ji chi	2
+绒鸡待哺	rong ji dai bu	2
+芝麻酥心糖	zhi ma su xin tang	2
+洪洞醪糟	hong tong lao zao	2
+沙市甜独蒜头	sha shi tian du suan tou	2
+淮杞鸡脚响螺汤	huai qi ji jiao xiang luo tang	2
+单县四君子酒	shan xian si jun zi jiu	2
+烟肉蛋麦满分	yan rou dan mai man fen	2
+夏茂芋包	xia mao yu bao	2
+宫廷小黄瓜	gong ting xiao huang gua	2
+峡州碧峰茶	xia zhou bi feng cha	2
+汾宁白糖棉花糕	fen ning bai tang mian hua gao	2
+花式酥	hua shi su	2
+篮球鸽蛋	lan qiu ge dan	2
+猪油松糕	zhu you song gao	2
+松树猴头	song shu hou tou	2
+水浒肉	shui hu rou	2
+虫草鹌鹑	chong cao an chun	2
+牛肉末炒芹菜	niu rou mo chao qin cai	2
+蕃茄鸡煲	fan qie ji bao	2
+熟栗糕	shu li gao	2
+决明胶	jue ming jiao	2
+生炒面	sheng chao mian	2
+冬菇蒸滑鸡	dong gu zheng hua ji	2
+峨秀糕	e xiu gao	2
+库车汤面	ku che tang mian	2
+癸酸乙酯	gui suan yi zhi	2
+杨梅虾球	yang mei xia qiu	2
+鸡茸笔架鱼肚	ji rong bi jia yu du	2
+牛蒡糕	niu bang gao	2
+油脂肠	you zhi chang	2
+青苔童鸭糁	qing tai tong ya san	2
+油条烩鳝鱼	you tiao hui shan yu	2
+姜茸柠檬锔鸡腿	jiang rong ning meng ju ji tui	2
+劲霸鲍鱼汁	jin ba bao yu zhi	2
+札干	zha gan	2
+海带焖饭	hai dai men fan	2
+九洞矿泉水	jiu dong kuang quan shui	2
+青海名菜	qing hai ming cai	2
+黑京果	hei jing guo	2
+御泉杏仁露	yu quan xing ren lu	2
+藕粉饺	ou fen jiao	2
+李咸饼	li xian bing	2
+詹王火腿汁	zhan wang huo tui zhi	2
+米冻蜂	mi dong feng	2
+北杏猪肺汤	bei xing zhu fei tang	2
+参芪红枣乳鸽汤	shen qi hong zao ru ge tang	2
+当归百合兔	dang gui bai he tu	2
+大理雪茶	da li xue cha	2
+丁酸苄酯	ding suan bian zhi	2
+粟米香菇排骨汤	su mi xiang gu pai gu tang	2
+塞上香哪	sai shang xiang na	2
+豆沙奶卷	dou sha nai juan	2
+湘西外婆菜	xiang xi wai po cai	2
+虾须牛肉	xia xu niu rou	2
+枸杞牛鞭汤	gou qi niu bian tang	2
+腊味芋头糕	la wei yu tou gao	2
+叉子火食	cha zi huo shi	2
+红苕饼	hong shao bing	2
+酱桃仁	jiang tao ren	2
+蜜饯苹果	mi jian ping guo	2
+含羞果	han xiu guo	2
+辣味肉皮冻	la wei rou pi dong	2
+烙糕子	lao gao zi	2
+黄蜀葵胶	huang shu kui jiao	2
+什锦点心	shi jin dian xin	2
+宫廷风味糕点	gong ting feng wei gao dian	2
+新都桂花糕	xin du gui hua gao	2
+海带萝卜汤	hai dai luo bo tang	2
+东阴宫	dong yin gong	2
+芙蓉藿香饺	fu rong huo xiang jiao	2
+小鸡煮稀饭	xiao ji zhu xi fan	2
+辣椒橙	la jiao cheng	2
+板栗焖仔鸡	ban li men zi ji	2
+大块煮羊肉	da kuai zhu yang rou	2
+沙蒿胶	sha hao jiao	2
+蜜饯瓜条	mi jian gua tiao	2
+土豆粑粑	tu dou ba ba	2
+蚝油叉烧包	hao you cha shao bao	2
+白羊肾羹	bai yang shen geng	2
+杏仁小饼干	xing ren xiao bing gan	2
+徽州蒸鸡	hui zhou zheng ji	2
+乳膳萨其马	ru shan sa qi ma	2
+灵山粗粉	ling shan cu fen	2
+鹿茸牛肉卷	lu rong niu rou juan	2
+白芷汤	bai zhi tang	2
+赖桃酥	lai tao su	2
+金樱子棕	jin ying zi zong	2
+椿芽焖蛋	chun ya men dan	2
+墨鱼羹	mo yu geng	2
+地栗糕	de li gao	2
+剁椒小芋头	duo jiao xiao yu tou	2
+香蕉锅炸	xiang jiao guo zha	2
+德式土豆泥	de shi tu dou ni	2
+翡翠鸳鸯带	fei cui yuan yang dai	2
+太极发财燕	tai ji fa cai yan	2
+清炒小花菇	qing chao xiao hua gu	2
+长治山楂饼	chang zhi shan zha bing	2
+木糖醇酐单硬脂酸酯	mu tang chun gan dan ying zhi suan zhi	2
+奶油西兰花	nai you xi lan hua	2
+豆角干煲鲩鱼尾	dou jiao gan bao huan yu wei	2
+生熏大黄鱼	sheng xun da huang yu	2
+玛瑙团	ma nao tuan	2
+夹心虾糕	jia xin xia gao	2
+凤尾群翅	feng wei qun chi	2
+慈禧小窝头	ci xi xiao wo tou	2
+鹤庆米糕	he qing mi gao	2
+黄焖鸭肝	huang men ya gan	2
+金钩翡翠	jin gou fei cui	2
+培根奶油蛋汁	pei gen nai you dan zhi	2
+果胶酶制剂	guo jiao mei zhi ji	2
+蜜饯莱阳梨	mi jian lai yang li	2
+蔊菜雪梨冰糖汁	han cai xue li bing tang zhi	2
+意大利式米饭	yi da li shi mi fan	2
+糖醋素排骨	tang cu su pai gu	2
+冰糖金耳鸽蛋	bing tang jin er ge dan	2
+红薯宽粉	hong shu kuan fen	2
+金牌叉烧酥	jin pai cha shao su	2
+冰镇番茄汁	bing zhen fan qie zhi	2
+鲜肉榨菜月饼	xian rou zha cai yue bing	2
+雪花鸡汤	xue hua ji tang	2
+乌梅糕	wu mei gao	2
+蒲公英节	pu gong ying jie	2
+珍珠肠粉	zhen zhu chang fen	2
+百草梨膏糖	bai cao li gao tang	2
+己基间苯二酚	ji ji jian ben er fen	2
+长治腊驴肉	chang zhi la lv rou	2
+鸡丝伊府面	ji si yi fu mian	2
+可可桃仁	ke ke tao ren	2
+恭城柿饼	gong cheng shi bing	2
+香脆锅巴	xiang cui guo ba	2
+鱼头酸笋汤	yu tou suan sun tang	2
+鲜百合煎酿绿豆	xian bai he jian niang lv dou	2
+响铃球	xiang ling qiu	2
+碱酥饼	jian su bing	2
+王家核桃烧饼	wang jia he tao shao bing	2
+土豆松糕	tu dou song gao	2
+泰山豆腐面	tai shan dou fu mian	2
+香炸雪梨	xiang zha xue li	2
+白玉藏珠	bai yu cang zhu	2
+葱烧鲨鱼皮	cong shao sha yu pi	2
+肉蓉玉米羹	rou rong yu mi geng	2
+五华尊	wu hua zun	2
+四喜乾果	si xi qian guo	2
+广东省海南省	guang dong sheng hai nan sheng	2
+新南轩酒家	xin nan xuan jiu jia	2
+连理双味鱼	lian li shuang wei yu	2
+金钱口蘑汤	jin qian kou mo tang	2
+鸡蛋春饼	ji dan chun bing	2
+沙河蛋糕	sha he dan gao	2
+晶糕肉片	jing gao rou pian	2
+西湖蜜皇彩花	xi hu mi huang cai hua	2
+炒虾丝	chao xia si	2
+出口马蹄	chu kou ma ti	2
+热水藕	re shui ou	2
+油糊角	you hu jiao	2
+肉片炒莴笋	rou pian chao wo sun	2
+油泡鱼青丸	you pao yu qing wan	2
+可可麦乳精	ke ke mai ru jing	2
+砂锅炖驴肉	sha guo dun lv rou	2
+随上薄饼	sui shang bao bing	2
+海米珍珠笋	hai mi zhen zhu sun	2
+山药鲫鱼豆腐汤	shan yao ji yu dou fu tang	2
+酥油太花盏	su you tai hua zhan	2
+法式红酒焗蜗牛	fa shi hong jiu ju wo niu	2
+佛豆柠檬枇	fo dou ning meng pi	2
+香蕉蛋奶饼	xiang jiao dan nai bing	2
+细馓子	xi san zi	2
+鸽戏牛蛙	ge xi niu wa	2
+琵琶酥	pi pa su	2
+太平猴魁绿茶	tai ping hou kui lv cha	2
+七彩什锦煲	qi cai shi jin bao	2
+红烧猪腰	hong shao zhu yao	2
+黑豆焖猪蹄	hei dou men zhu ti	2
+糖化酶制剂	tang hua mei zhi ji	2
+东坡茄子	dong po qie zi	2
+蟹黄肉包	xie huang rou bao	2
+香滑椰汁糕	xiang hua ye zhi gao	2
+菊花黄浸膏	ju hua huang jin gao	2
+莲子银耳梨	lian zi yin er li	2
+酸辣鱿鱼丝	suan la you yu si	2
+芋儿烧排骨	yu er shao pai gu	2
+八宝黑米粥	ba bao hei mi zhou	2
+姊妹七辣	zi mei qi la	2
+潮州腐乳饼	chao zhou fu ru bing	2
+明珠香芋饼	ming zhu xiang yu bing	2
+桂花栗饼	gui hua li bing	2
+冰豌豆粉	bing wan dou fen	2
+油豆腐镶肉	you dou fu xiang rou	2
+济南香肠	ji nan xiang chang	2
+白巧克力冰淇淋	bai qiao ke li bing qi lin	2
+椒油扁豆	jiao you bian dou	2
+肉末胡萝卜	rou mo hu luo bo	2
+泡椒河鳗	pao jiao he man	2
+椒河鳗	jiao he man	2
+脆皮马蹄糕	cui pi ma ti gao	2
+桂圆羊肉煲	gui yuan yang rou bao	2
+牙牙饭	ya ya fan	2
+芦笋炒牛肉	lu sun chao niu rou	2
+鲎馃	hou guo	2
+水晶梅花包	shui jing mei hua bao	2
+曹马芝麻糖	cao ma zhi ma tang	2
+萝卜煮肉丸	luo bo zhu rou wan	2
+高倍果汁	gao bei guo zhi	2
+红枣薏仁粥	hong zao yi ren zhou	2
+苗家粉蒸肉	miao jia fen zheng rou	2
+珍珠粉耙	zhen zhu fen ba	2
+炸大扁	zha da bian	2
+蚕豆炒虾仁	can dou chao xia ren	2
+甘麦红枣汤	gan mai hong zao tang	2
+绩溪一品锅	ji xi yi pin guo	2
+双色软糖	shuang se ruan tang	2
+御香源	yu xiang yuan	2
+朴枳粿	piao zhi guo	2
+铁板鸡杂	tie ban ji za	2
+蒸鸡蛋肉卷	zheng ji dan rou juan	2
+叉烧鸭子	cha shao ya zi	2
+冰糖哈士蟆	bing tang ha shi ma	2
+火爆腰块	huo bao yao kuai	2
+漆油炒米酒	qi you chao mi jiu	2
+抚仙湖抗浪鱼	fu xian hu kang lang yu	2
+铜井巷素面	tong jing xiang su mian	2
+天水搅团	tian shui jiao tuan	2
+凉拌牛蒡	liang ban niu bang	2
+酥盐鸡块	su yan ji kuai	2
+三鲜紫米蛋糕	san xian zi mi dan gao	2
+薏仁猪肚汤	yi ren zhu du tang	2
+蜜汁金枣	mi zhi jin zao	2
+大叶苦茶	da ye ku cha	2
+糖醋鸡圆	tang cu ji yuan	2
+雪蛤膏专门店	xue ha gao zhuan men dian	2
+老二位麻酱烧饼	lao er wei ma jiang shao bing	2
+花草木三友茶	hua cao mu san you cha	2
+鸡蛋熨斗糕	ji dan yun dou gao	2
+河南卤面	he nan lu mian	2
+甜酱萝葡	tian jiang luo pu	2
+蘑菇窝窝面	mo gu wo wo mian	2
+脆皮桂鱼	cui pi gui yu	2
+烧鸡酥	shao ji su	2
+鲤鱼补血汤	li yu bu xue tang	2
+莲香脱骨鸡	lian xiang tuo gu ji	2
+香菇素鸡	xiang gu su ji	2
+三年陈花雕酒	san nian chen hua diao jiu	2
+炸熘黄鱼	zha liu huang yu	2
+低脂芝士蛋糕	di zhi zhi shi dan gao	2
+小林黄姜	xiao lin huang jiang	2
+水晶枇杷	shui jing pi pa	2
+奶油回饼	nai you hui bing	2
+枣泥松糕	zao ni song gao	2
+西式酥饼	xi shi su bing	2
+毛豆煎臭豆腐	mao dou jian chou dou fu	2
+安康窝窝面	an kang wo wo mian	2
+金万利香橙酒	jin wan li xiang cheng jiu	2
+姜汁扁豆	jiang zhi bian dou	2
+通草排骨汤	tong cao pai gu tang	2
+爆炒猪血丸子	bao chao zhu xie wan zi	2
+玻璃蛋糕	bo li dan gao	2
+西安油酥饼	xi an you su bing	2
+直腰虾仁	zhi yao xia ren	2
+素脆鳝	su cui shan	2
+香焙核桃挞	xiang bei he tao ta	2
+香酥凤腿	xiang su feng tui	2
+蟹肉西兰花	xie rou xi lan hua	2
+菜豆腐节节	cai dou fu jie jie	2
+青萝卜陈皮煲鸭汤	qing luo bo chen pi bao ya tang	2
+吴常昌牛巴	wu chang chang niu ba	2
+油爆鱿鱼卷	you bao you yu juan	2
+干烹仔鸡	gan peng zi ji	2
+梅兰锡咖啡	mei lan xi ka fei	2
+兼善餐厅	jian shan can ting	2
+詹王猪骨汁	zhan wang zhu gu zhi	2
+罗卜红	luo bo hong	2
+清汤米线	qing tang mi xian	2
+美味葱油饼	mei wei cong you bing	2
+桂花辣酱芥	gui hua la jiang jie	2
+梅竹山石	mei zhu shan shi	2
+板栗仔鸡	ban li zi ji	2
+花江炒粉	hua jiang chao fen	2
+原只木瓜炖雪蛤	yuan zhi mu gua dun xue ha	2
+生呛梭子蟹	sheng qiang suo zi xie	2
+桔烧巴	ju shao ba	2
+青瓜皮蛋汤	qing gua pi dan tang	2
+双色绿茶饼干	shuang se lv cha bing gan	2
+红薯酸奶	hong shu suan nai	2
+温江酥糖	wen jiang su tang	2
+上汤虾丸	shang tang xia wan	2
+绿豆小米稀饭	lv dou xiao mi xi fan	2
+萍踪叠影	ping zong die ying	2
+杏仁银肺汤	xing ren yin fei tang	2
+姜拌藕	jiang ban ou	2
+一品酥方	yi pin su fang	2
+大西洋珍鲑比萨	da xi yang zhen gui bi sa	2
+虾仁吐司	xia ren tu si	2
+韭菜鲜鱿	jiu cai xian you	2
+核桃鸡汤	he tao ji tang	2
+正宗涮羊肉	zheng zong shuan yang rou	2
+沙司牛尾	sha si niu wei	2
+麻花酥鲫鱼	ma hua su ji yu	2
+希腊雪花粥	xi la xue hua zhou	2
+猪皮萝卜	zhu pi luo bo	2
+秦邮全鸭宴	qin you quan ya yan	2
+柯尔克孜族烤全羊	ke er ke zi zu kao quan yang	2
+桂花炒米糕	gui hua chao mi gao	2
+明顺斋烧饼	ming shun zhai shao bing	2
+绿豆乳饮料	lv dou ru yin liao	2
+美味蛋包饭	mei wei dan bao fan	2
+麻辣萝卜丝	ma la luo bo si	2
+豆腐蛎	dou fu li	2
+椒盐肘子	jiao yan zhou zi	2
+象眼鸽蛋	xiang yan ge dan	2
+斜切通心粉沙拉	xie qie tong xin fen sha la	2
+豉汁凉瓜炆蟹	chi zhi liang gua wen xie	2
+龙凤瓦酥	long feng wa su	2
+辽牛	liao niu	2
+锅煽豆腐	guo shan dou fu	2
+金腿烧圆鱼	jin tui shao yuan yu	2
+翠竹粉蒸鱼	cui zhu fen zheng yu	2
+金溪藕丝糖	jin xi ou si tang	2
+豆瓣鲜鱿	dou ban xian you	2
+牛柳炒白蘑	niu liu chao bai mo	2
+西洋烩鸡	xi yang hui ji	2
+菠萝软糖	bo luo ruan tang	2
+回族碾馔儿	hui zu nian zhuan er	2
+欧利伐	ou li fa	2
+希乐夫	xi le fu	2
+干连福海参	gan lian fu hai shen	2
+鸳鸯夹心饼	yuan yang jia xin bing	2
+金牌手撕鸭	jin pai shou si ya	2
+食嘉益	shi jia yi	2
+甜酸豆腐	tian suan dou fu	2
+烧卖酥	shao mai su	2
+氢化松香甘油酯	qing hua song xiang gan you zhi	2
+碧波田鸡	bi bo tian ji	2
+桂花栗子酥	gui hua li zi su	2
+西瓜奶酪	xi gua nai lao	2
+虎皮梳子肉	hu pi shu zi rou	2
+鱼米羹	yu mi geng	2
+明炉梅子鸭	ming lu mei zi ya	2
+五香辣味牛肉干	wu xiang la wei niu rou gan	2
+椰香咖喱鸡	ye xiang ga li ji	2
+鱼胶圆肉炖水鸭	yu jiao yuan rou dun shui ya	2
+新鲜木瓜南北杏炖雪耳	xin xian mu gua nan bei xing dun xue er	2
+芦笋鲍鱼汤	lu sun bao yu tang	2
+上汤奶白菜	shang tang nai bai cai	2
+炒豌豆夹	chao wan dou jia	2
+莲花蛋糕	lian hua dan gao	2
+严州雪梨	yan zhou xue li	2
+干贝萝卜汤	gan bei luo bo tang	2
+水晶翡翠饺	shui jing fei cui jiao	2
+凉瓜浸田鸡	liang gua jin tian ji	2
+根面角	gen mian jiao	2
+新郑丁家粉蒸肉	xin zheng ding jia fen zheng rou	2
+酸辣萝卜干	suan la luo bo gan	2
+刺云实胶	ci yun shi jiao	2
+海参碗鱼	hai shen wan yu	2
+花色酥点	hua se su dian	2
+酸枣色	suan zao se	2
+美国香瓜	mei guo xiang gua	2
+石屏荔枝酥	shi ping li zhi su	2
+白岘吊瓜子	bai xian diao gua zi	2
+鯮鱼饼	zong yu bing	2
+柠檬薏米水	ning meng yi mi shui	2
+一品蒸黄鱼	yi pin zheng huang yu	2
+醉蟹清炖鸡	zui xie qing dun ji	2
+绿豆冬瓜汤	lv dou dong gua tang	2
+沙维康	sha wei kang	2
+李派林急汁	li pai lin ji zhi	2
+萝卜氽鲫鱼	luo bo tun ji yu	2
+小稀瓜瓜	xiao xi gua gua	2
+花旗参炖水鸭	hua qi shen dun shui ya	2
+麻花腰子	ma hua yao zi	2
+稀珍黑米粥	xi zhen hei mi zhou	2
+冬瓜连锅汤	dong gua lian guo tang	2
+甜玉米饮料	tian yu mi yin liao	2
+海参肘子	hai shen zhou zi	2
+两英番薯粥	liang ying fan shu zhou	2
+含羞丸子	han xiu wan zi	2
+锅散丹	guo san dan	2
+法式芝香烤翅	fa shi zhi xiang kao chi	2
+蛋酥炒面	dan su chao mian	2
+薄荷叶松香	bo he ye song xiang	2
+鱼香牛腩	yu xiang niu nan	2
+珍珠豆腐羹	zhen zhu dou fu geng	2
+网包鳜鱼	wang bao gui yu	2
+燕窝炖雪梨	yan wo dun xue li	2
+木瓜煲老鸭	mu gua bao lao ya	2
+皖古王	wan gu wang	2
+什锦蛋卷	shi jin dan juan	2
+盐焗鹌鹑蛋	yan ju an chun dan	2
+上海汤圆	shang hai tang yuan	2
+龙衔海棠	long xian hai tang	2
+茶绿色素	cha lv se su	2
+菊花佛手酥	ju hua fo shou su	2
+淳安辣椒酱	chun an la jiao jiang	2
+奇异果煎虾沙拉	qi yi guo jian xia sha la	2
+羊耳鸡塔	yang er ji ta	2
+菠菜炒生鱼片	bo cai chao sheng yu pian	2
+宁夏酿皮子	ning xia niang pi zi	2
+日式戚风	ri shi qi feng	2
+兰度鸽脯	lan du ge pu	2
+裹烧茭白	guo shao jiao bai	2
+五寨猪黑肉炖粉	wu zhai zhu hei rou dun fen	2
+翡翠玉扇	fei cui yu shan	2
+宫保兔肉	gong bao tu rou	2
+糖醋包菜	tang cu bao cai	2
+墨鱼香菇冬笋粥	mo yu xiang gu dong sun zhou	2
+莲蓉小鸡	lian rong xiao ji	2
+蕃茄马蹄	fan qie ma ti	2
+活血药酒	huo xue yao jiu	2
+太平糕	tai ping gao	2
+奶油花蛋糕	nai you hua dan gao	2
+酱蜜汁烤鸭脯	jiang mi zhi kao ya pu	2
+酸辣岩水豆花	suan la yan shui dou hua	2
+晋城炒凉粉	jin cheng chao liang fen	2
+气磺蛋	qi huang dan	2
+麦胚饼干	mai pei bing gan	2
+酸笋焖鱼	suan sun men yu	2
+抹茶轻乳酪蛋糕	mo cha qing ru lao dan gao	2
+浦江蟹羹	pu jiang xie geng	2
+劲霸辣椒汁	jin ba la jiao zhi	2
+岳南泡糖	yue nan pao tang	2
+土豆烧肉丁	tu dou shao rou ding	2
+木三对	mu san dui	2
+混堂锅魁	hun tang guo kui	2
+劲霸橙汁	jin ba cheng zhi	2
+酸包菜炒粉皮	suan bao cai chao fen pi	2
+稀豆粉油条	xi dou fen you tiao	2
+精莜面	jing you mian	2
+玻璃酥鸡	bo li su ji	2
+沙县豆腐丸	sha xian dou fu wan	2
+肌醇六磷酸钠	ji chun liu lin suan na	2
+镇远陈年道菜	zhen yuan chen nian dao cai	2
+干锅飘香手撕鸡	gan guo piao xiang shou si ji	2
+三色鸡鱼丸	san se ji yu wan	2
+矮子斋	ai zi zhai	2
+南瓜小点	nan gua xiao dian	2
+干煸鳝鱼丝	gan bian shan yu si	2
+果胶裂解酶	guo jiao lie jie mei	2
+炒三脆	chao san cui	2
+龟鹤延年汤	gui he yan nian tang	2
+黑豆叶菜	hei dou ye cai	2
+龙眼莲子羹	long yan lian zi geng	2
+老大房月饼	lao da fang yue bing	2
+面筋皮子	mian jin pi zi	2
+蜜饯马蹄	mi jian ma ti	2
+湖南腊鱼	hu nan la yu	2
+圆白菜炒腊肉	yuan bai cai chao la rou	2
+甘笋蒸饼	gan sun zheng bing	2
+福山烧小鸡	fu shan shao xiao ji	2
+龙凤炒饭	long feng chao fan	2
+水晶蹄膀香肴肉	shui jing ti bang xiang yao rou	2
+糖醋软熘黄河鲤鱼	tang cu ruan liu huang he li yu	2
+一品豆腐汤	yi pin dou fu tang	2
+锅榻腰盒	guo ta yao he	2
+二仙烧羊肉	er xian shao yang rou	2
+沙茶粿	sha cha guo	2
+荷叶新凤鸡	he ye xin feng ji	2
+香菜芯	xiang cai xin	2
+保德碗托	bao de wan tuo	2
+火腿酥腰	huo tui su yao	2
+潮州肉冻	chao zhou rou dong	2
+羊尾桃	yang wei tao	2
+百合灵芝	bai he ling zhi	2
+棉城鲎	mian cheng hou	2
+芪蛇汤	qi she tang	2
+羊肉合面	yang rou he mian	2
+酱爆肉酥饼	jiang bao rou su bing	2
+海天上等蚝油	hai tian shang deng hao you	2
+参芪炖白凤	shen qi dun bai feng	2
+虾籽管廷	xia zi guan ting	2
+金华馒头	jin hua man tou	2
+牛膝炖猪蹄	niu xi dun zhu ti	2
+红杞活鱼	hong qi huo yu	2
+虾皮炒冬瓜	xia pi chao dong gua	2
+西柚三文鱼	xi you san wen yu	2
+补血酥糖	bu xue su tang	2
+香爆螺盏	xiang bao luo zhan	2
+千岛汁鸡球	qian dao zhi ji qiu	2
+怀胎桂鱼	huai tai gui yu	2
+秋梨膏的做法	qiu li gao de zuo fa	2
+麻雀肉饼	ma que rou bing	2
+热带杂果罐头	re dai za guo guan tou	2
+芥末鸭膀	jie mo ya bang	2
+茄汁菜包	qie zhi cai bao	2
+踏绿波	ta lv bo	2
+酥心脆糖	su xin cui tang	2
+牡丹蝎托	mu dan xie tuo	2
+五彩炒驼峰	wu cai chao tuo feng	2
+卡蕾多儿	ka lei duo er	2
+烧三味	shao san wei	2
+西式烤面包	xi shi kao mian bao	2
+桂林粽子	gui lin zong zi	2
+上海炸猪排	shang hai zha zhu pai	2
+真如白切羊肉	zhen ru bai qie yang rou	2
+苦瓜黑鱼汤	ku gua hei yu tang	2
+荞麦面扒糕	qiao mai mian pa gao	2
+虾羹汤	xia geng tang	2
+熘豆芽	liu dou ya	2
+馄饨鸭子	hun tun ya zi	2
+红豆百合糖水	hong dou bai he tang shui	2
+小羊羹	xiao yang geng	2
+鲜果羹	xian guo geng	2
+烟熏三文鱼沙拉	yan xun san wen yu sha la	2
+白沙井水煮白扎肉	bai sha jing shui zhu bai zha rou	2
+白浇鳙鱼头	bai jiao yong yu tou	2
+北京美晶	bei jing mei jing	2
+落叶琵琶虾	luo ye pi pa xia	2
+木洞晒枣	mu dong shai zao	2
+酥卷佛手	su juan fo shou	2
+韩式烤鱿鱼	han shi kao you yu	2
+草莓薏仁优格	cao mei yi ren you ge	2
+羊肉扁食	yang rou bian shi	2
+苣荬菜包子	qu mai cai bao zi	2
+奶汤元鱼	nai tang yuan yu	2
+德国乳酪蛋糕	de guo ru lao dan gao	2
+聚氧乙烯山梨醇酐单月桂酸酯	ju yang yi xi shan li chun gan dan yue gui suan zhi	2
+八公山雪月银球	ba gong shan xue yue yin qiu	2
+美式炭烤排骨	mei shi tan kao pai gu	2
+杭式榴莲酥	hang shi liu lian su	2
+秦安米黄	qin an mi huang	2
+鲜肉抄手	xian rou chao shou	2
+清江鱼茄子煲	qing jiang yu qie zi bao	2
+芝香鸡肉酥	zhi xiang ji rou su	2
+帕玛森芝士	pa ma sen zhi shi	2
+锦州什锦小菜	jin zhou shi jin xiao cai	2
+五香松花蛋	wu xiang song hua dan	2
+松子枣泥拉糕	song zi zao ni la gao	2
+真豆咖啡	zhen dou ka fei	2
+砂钵黄陂三合	sha bo huang pi san he	2
+盐菜回锅肉	yan cai hui guo rou	2
+怡神饮料	yi shen yin liao	2
+暇油黄瓜	xia you huang gua	2
+景芝三盖饼	jing zhi san gai bing	2
+烧罗汉面筋	shao luo han mian jin	2
+咯嗒面	lo da mian	2
+小炒白菜	xiao chao bai cai	2
+炖口蘑龙凤珠	dun kou mo long feng zhu	2
+巍山蜜饯	wei shan mi jian	2
+乾州豆腐脑	qian zhou dou fu nao	2
+杂瓣海参	za ban hai shen	2
+绿茶糯米卷	lv cha nuo mi juan	2
+香芒心太软	xiang mang xin tai ruan	2
+天麻全鸡	tian ma quan ji	2
+芙蓉烧麦	fu rong shao mai	2
+葡皇世家	pu huang shi jia	2
+串烧海鲜	chuan shao hai xian	2
+文昌空心煎堆	wen chang kong xin jian dui	2
+炝玉龙片	qiang yu long pian	2
+双烤肉	shuang kao rou	2
+鲜果馅汤元	xian guo xian tang yuan	2
+溜锅板	liu guo ban	2
+酸腌菜炒藕	suan yan cai chao ou	2
+鱼头粉丝煲	yu tou fen si bao	2
+温江程抄手	wen jiang cheng chao shou	2
+溪口香蕉	xi kou xiang jiao	2
+生炒蒜苔肉	sheng chao suan tai rou	2
+香草绿豆糕	xiang cao lv dou gao	2
+南乳小排	nan ru xiao pai	2
+维也纳巧克力杏仁蛋糕	wei ye na qiao ke li xing ren dan gao	2
+田纳西黑泥	tian na xi hei ni	2
+鸡蓉奶油羹	ji rong nai you geng	2
+八宝炒年糕	ba bao chao nian gao	2
+巧克力松露蛋糕	qiao ke li song lu dan gao	2
+枸杞香蛋	gou qi xiang dan	2
+炒绵羊丝	chao mian yang si	2
+氏丸子	shi wan zi	2
+油汆排骨年糕	you cuan pai gu nian gao	2
+香芒冰情	xiang mang bing qing	2
+纳溪泡糖	na xi pao tang	2
+蛏溜奇	cheng liu qi	2
+芝麻鱼卷	zhi ma yu juan	2
+荤罗汉	hun luo han	2
+红烧猪脑	hong shao zhu nao	2
+紫盖肉	zi gai rou	2
+土豆火腿沙拉	tu dou huo tui sha la	2
+临汝药酒	lin ru yao jiu	2
+山珍蕨菜	shan zhen jue cai	2
+蓝圣斯	lan sheng si	2
+二块粑炒火腿	er kuai ba chao huo tui	2
+泰国炸鱼	tai guo zha yu	2
+肉茸菠菜	rou rong bo cai	2
+鱼香油菜苔	yu xiang you cai tai	2
+湘式酥点	xiang shi su dian	2
+新疆琉璃葡萄	xin jiang liu li pu tao	2
+五彩蟹盒	wu cai xie he	2
+炸佛手通脊	zha fo shou tong ji	2
+八宝膳粥	ba bao shan zhou	2
+阆中白糖蒸馍	lang zhong bai tang zheng mo	2
+刀鱼羹卤子面	dao yu geng lu zi mian	2
+对羟基苯甲酸丙酯钠	dui qiang ji ben jia suan bing zhi na	2
+李锦记财神蚝油	li jin ji cai shen hao you	2
+芝葱饼	zhi cong bing	2
+白果南杏生鱼汤	bai guo nan xing sheng yu tang	2
+蜜汁一品肉	mi zhi yi pin rou	2
+烫面油饼	tang mian you bing	2
+疆字红油百叶	jiang zi hong you bai ye	2
+五花肉炒豆腐泡菜	wu hua rou chao dou fu pao cai	2
+兔耳草醛	tu er cao quan	2
+泡椒乳鸽	pao jiao ru ge	2
+清炖萝卜牛肉	qing dun luo bo niu rou	2
+何首乌山鸡	he shou wu shan ji	2
+宰羔肉	zai gao rou	2
+西式米花糕	xi shi mi hua gao	2
+糯米砣	nuo mi tuo	2
+碧玉豌豆仁	bi yu wan dou ren	2
+山楂牛肉干	shan zha niu rou gan	2
+奶油火腿馅饼	nai you huo tui xian bing	2
+冬菇炒面	dong gu chao mian	2
+尖椒耗儿鱼	jian jiao hao er yu	2
+阿胶养阴粥	e jiao yang yin zhou	2
+豆苗蘑菇汤	dou miao mo gu tang	2
+万字珊瑚白菜	wan zi shan hu bai cai	2
+千岛湖红烧鱼头	qian dao hu hong shao yu tou	2
+百果提浆饼	bai guo ti jiang bing	2
+菊花海鲜锅	ju hua hai xian guo	2
+蛋黄凤尾白玉卷	dan huang feng wei bai yu juan	2
+兰州烤羊肉	lan zhou kao yang rou	2
+奶油蘑菇鸡	nai you mo gu ji	2
+野生大鱼坊	ye sheng da yu fang	2
+椒盐锅盔	jiao yan guo kui	2
+铁素四色球	tie su si se qiu	2
+锡包银鳕鱼	xi bao yin xue yu	2
+南疆水晶无花果	nan jiang shui jing wu hua guo	2
+雁荡白云茶	yan dang bai yun cha	2
+无字盐水牛肉	wu zi yan shui niu rou	2
+扶风鹿羔馍	fu feng lu gao mo	2
+姜丝牛肉	jiang si niu rou	2
+肉未烧饼	rou wei shao bing	2
+清蒸西瓜鸡	qing zheng xi gua ji	2
+玉林牛腩米粉	yu lin niu nan mi fen	2
+蜜汁肥桃	mi zhi fei tao	2
+孝义火烧	xiao yi huo shao	2
+淡菜紫菜瘦肉汤	dan cai zi cai shou rou tang	2
+剁椒胖鱼头	duo jiao pang yu tou	2
+炊莲花鸡	chui lian hua ji	2
+之江鲈莼羹	zhi jiang lu chun geng	2
+炒腰脑	chao yao nao	2
+党参黄芪炖鸡汤	dang shen huang qi dun ji tang	2
+杨长子火腿肠	yang zhang zi huo tui chang	2
+新红铝色淀	xin hong lv se dian	2
+文成拉面	wen cheng la mian	2
+莲篷豆腐	lian peng dou fu	2
+炸豆奶	zha dou nai	2
+葱辣鱼脯	cong la yu pu	2
+炸吉利排骨	zha ji li pai gu	2
+鲜奶泡夫	xian nai pao fu	2
+菜烩面	cai hui mian	2
+关爷宫前尖米丸	guan ye gong qian jian mi wan	2
+蛋白果汁饮料	dan bai guo zhi yin liao	2
+山梨醇酐单硬脂酸酯	shan li chun gan dan ying zhi suan zhi	2
+三色鸡丁	san se ji ding	2
+孔府烤花搅鲑鱼	kong fu kao hua jiao gui yu	2
+家常旺	jia chang wang	2
+粉丝海米芹菜汤	fen si hai mi qin cai tang	2
+干火靠大虾	gan huo kao da xia	2
+糖醋猪腰	tang cu zhu yao	2
+柠檬黄铝色淀	ning meng huang lv se dian	2
+通草炖猪脚	tong cao dun zhu jiao	2
+卧龙戏珠	wo long xi zhu	2
+果酱蛋糕卷	guo jiang dan gao juan	2
+川冬菜炒鲜蚕豆	chuan dong cai chao xian can dou	2
+罗望子多糖胶	luo wang zi duo tang jiao	2
+玉林肉蛋	yu lin rou dan	2
+香脂醋风味烤鸡	xiang zhi cu feng wei kao ji	2
+泡菜炒肉末	pao cai chao rou mo	2
+麻滋粿	ma zi guo	2
+红糟鱼丝	hong zao yu si	2
+基本戚风蛋糕	ji ben qi feng dan gao	2
+枣仁龙眼粥	zao ren long yan zhou	2
+木耳红枣粥	mu er hong zao zhou	2
+桑椹红枣汤	sang shen hong zao tang	2
+干锅带皮黄牛肉	gan guo dai pi huang niu rou	2
+肉丸豆腐	rou wan dou fu	2
+淮杞炖羊肉	huai qi dun yang rou	2
+田艾板	tian ai ban	2
+千层发糕	qian ceng fa gao	2
+普斯福特	pu si fu te	2
+罐儿蹄	guan er ti	2
+水晶明虾球	shui jing ming xia qiu	2
+素桃酥	su tao su	2
+己基肉桂醛	ji ji rou gui quan	2
+豆沙松糕	dou sha song gao	2
+蜜芙蓉	mi fu rong	2
+蟹粉西兰花	xie fen xi lan hua	2
+黄豆猪肝汤	huang dou zhu gan tang	2
+泸州鱼头火锅	lu zhou yu tou huo guo	2
+赣州三鱼	gan zhou san yu	2
+芦笋大虾	lu sun da xia	2
+大理翠梅酸辣鱼	da li cui mei suan la yu	2
+大石四季仔	da shi si ji zai	2
+二甲基苄基原醇	er jia ji bian ji yuan chun	2
+八珍月饼	ba zhen yue bing	2
+八宝银耳羹	ba bao yin er geng	2
+贡品麻花	gong pin ma hua	2
+肉苁蓉炖羊肉	rou cong rong dun yang rou	2
+肉苁蓉炖羊肾	rou cong rong dun yang shen	2
+夏威夷冰咖啡	xia wei yi bing ka fei	2
+鲜椒嫩仔鸡	xian jiao nen zi ji	2
+金银鸽肉	jin yin ge rou	2
+杞忧烘皮肘	qi you hong pi zhou	2
+美式洋葱圈	mei shi yang cong quan	2
+苦麦菜鲩鱼片滚豆腐	ku mai cai huan yu pian gun dou fu	2
+银耳香菇鸡肉汤	yin er xiang gu ji rou tang	2
+干烧萝卜	gan shao luo bo	2
+持炉珍珠鸡	chi lu zhen zhu ji	2
+仪征雀脯菜	yi zheng que pu cai	2
+玉竹心子	yu zhu xin zi	2
+熟鱼面	shu yu mian	2
+凤凰萝卜	feng huang luo bo	2
+随上荷叶卷	sui shang he ye juan	2
+西洋菜蜜枣鲫鱼汤	xi yang cai mi zao ji yu tang	2
+歙县豆腐脑髓	she xian dou fu nao sui	2
+糖醋莴笋	tang cu wo sun	2
+花生酥心糖	hua sheng su xin tang	2
+醋椒活鱼	cu jiao huo yu	2
+香煎柠檬鸭	xiang jian ning meng ya	2
+甘甜黑巧克力	gan tian hei qiao ke li	2
+海天老抽豉油皇	hai tian lao chou chi you huang	2
+鸡丝炒年糕	ji si chao nian gao	2
+哈尔滨熏鸡	ha er bin xun ji	2
+醋辣白菜梗	cu la bai cai geng	2
+桂花红烧肉	gui hua hong shao rou	2
+陈年菜脯鸡	chen nian cai pu ji	2
+鲜牛奶煮鱼	xian niu nai zhu yu	2
+抹茶冰淇淋蛋糕	mo cha bing qi lin dan gao	2
+清蒸杞甲鱼	qing zheng qi jia yu	2
+广式腊味煲仔饭	guang shi la wei bao zai fan	2
+津八件	jin ba jian	2
+山梨醇酐单月桂酸酯	shan li chun gan dan yue gui suan zhi	2
+酸汤龙骨面	suan tang long gu mian	2
+胡桃豆腐羹	hu tao dou fu geng	2
+绿豆团	lv dou tuan	2
+回族麦芽糖	hui zu mai ya tang	2
+脆署饼	cui shu bing	2
+重庆火锅鱼	chong qing huo guo yu	2
+桃杞鸡卷	tao qi ji juan	2
+天冬蜜饯	tian dong mi jian	2
+粉丝香菇蛋汤	fen si xiang gu dan tang	2
+海鲜豆腐羹	hai xian dou fu geng	2
+抹茶椰奶凉糕	mo cha ye nai liang gao	2
+干锅腊味河蚌	gan guo la wei he bang	2
+老妈子带鱼	lao ma zi dai yu	2
+龙岭五炒粉	long ling wu chao fen	2
+豉椒炒牛肉	chi jiao chao niu rou	2
+翡翠瑶柱羹	fei cui yao zhu geng	2
+上海蒸鱼	shang hai zheng yu	2
+玫瑰凉糍粑	mei gui liang ci ba	2
+炸蒸肉	zha zheng rou	2
+清炸黄河刀鱼	qing zha huang he dao yu	2
+木耳酱	mu er jiang	2
+芙蓉海底	fu rong hai di	2
+宜春松花皮蛋	yi chun song hua pi dan	2
+红烧麒麟面	hong shao qi lin mian	2
+龙城狗肉	long cheng gou rou	2
+玫瑰薄荷茶	mei gui bo he cha	2
+番茄煮黄豆	fan qie zhu huang dou	2
+甜蒲桃	tian pu tao	2
+鹿邑孔集卤鸡	lu yi kong ji lu ji	2
+一品薯包	yi pin shu bao	2
+青豆牛肉末	qing dou niu rou mo	2
+提丝发糕	ti si fa gao	2
+麻仁酥鸭	ma ren su ya	2
+天水浆水面	tian shui jiang shui mian	2
+烧椒拌皮蛋	shao jiao ban pi dan	2
+乳酪蒸虾仁	ru lao zheng xia ren	2
+豉汁蟠龙鳝	chi zhi pan long shan	2
+苯基苯酚钠	ben ji ben fen na	2
+南式细点	nan shi xi dian	2
+枇杷肝	pi pa gan	2
+寺前馄饨	si qian hun tun	2
+支竹羊腩煲	zhi zhu yang nan bao	2
+泡菜肉末	pao cai rou mo	2
+睁眼辣子	zheng yan la zi	2
+法式桃子布丁	fa shi tao zi bu ding	2
+奶黄雪蛤酥	nai huang xue ha su	2
+北方嘉宾	bei fang jia bin	2
+米茸芋丝虾煲	mi rong yu si xia bao	2
+长春鹿鞭汤	chang chun lu bian tang	2
+湖州大馄饨	hu zhou da hun tun	2
+葡萄雪鸡	pu tao xue ji	2
+莘塍豆腐干	shen cheng dou fu gan	2
+葡萄菠萝杏汁	pu tao bo luo xing zhi	2
+新疆抓饭烧麦	xin jiang zhua fan shao mai	2
+得心斋酝猪蹄	de xin zhai yun zhu ti	2
+螃蟹酥	pang xie su	2
+济南扁食	ji nan bian shi	2
+旺得芬	wang de fen	2
+鸡鸭饸饹	ji ya he le	2
+黄精炖肉	huang jing dun rou	2
+松树猴头蘑	song shu hou tou mo	2
+新疆丝路明珠	xin jiang si lu ming zhu	2
+白梨凤脯	bai li feng pu	2
+咖喱焖鸡	ga li men ji	2
+橙酒汁	cheng jiu zhi	2
+秀山雪枣	xiu shan xue zao	2
+马铃薯冷汤	ma ling shu leng tang	2
+红咖喱金瓜加积鸭	hong ga li jin gua jia ji ya	2
+青豆色拉	qing dou se la	2
+红蜻蜓鱼头火锅	hong qing ting yu tou huo guo	2
+芝麻田鸡	zhi ma tian ji	2
+小肉面	xiao rou mian	2
+锅贴石斑夹	guo tie shi ban jia	2
+虾肉月饼	xia rou yue bing	2
+非常男士	fei chang nan shi	2
+崇州荞面	chong zhou qiao mian	2
+水煮白扎肉	shui zhu bai zha rou	2
+怿味胡豆	yi wei hu dou	2
+桑叶眉豆卷	sang ye mei dou juan	2
+苕酥糖	shao su tang	2
+李锦记精选生抽	li jin ji jing xuan sheng chou	2
+大米蛋糕	da mi dan gao	2
+章鱼焖花腩	zhang yu men hua nan	2
+玛瑙银杏	ma nao yin xing	2
+嫦娥奔月饼	chang e ben yue bing	2
+亮蓝铝色淀	liang lan lv se dian	2
+麻食子	ma si zi	2
+渭南水晶饼	wei nan shui jing bing	2
+二仙居碗坨	er xian ju wan tuo	2
+鲫鱼黄瓜汤	ji yu huang gua tang	2
+北芪瘦肉	bei qi shou rou	2
+彭州九尺板鸭	peng zhou jiu chi ban ya	2
+樊记肉加馍	fan ji rou jia mo	2
+太子参百合田鸡汤	tai zi shen bai he tian ji tang	2
+宫廷小窝头	gong ting xiao wo tou	2
+茄子三明治	qie zi san ming zhi	2
+甘草抗氧化物	gan cao kang yang hua wu	2
+南瓜蒸肉	nan gua zheng rou	2
+紫萝牛肉	zi luo niu rou	2
+四宝上汤	si bao shang tang	2
+苹果菠萝生姜汁	ping guo bo luo sheng jiang zhi	2
+雪花鱼肚	xue hua yu du	2
+棠花吐蕊	tang hua tu rui	2
+鱼云酥	yu yun su	2
+四季美小笼汤包	si ji mei xiao long tang bao	2
+烩乌龟蛋	hui wu gui dan	2
+蜜汁三文鱼	mi zhi san wen yu	2
+小葱烧财鱼	xiao cong shao cai yu	2
+白蜜黄螺	bai mi huang luo	2
+鸡蛋包藕	ji dan bao ou	2
+鸡肠饼	ji chang bing	2
+豆苗虾仁	dou miao xia ren	2
+网油凤肝卷	wang you feng gan juan	2
+馄饨香蕉卷	hun tun xiang jiao juan	2
+宜宾肺片	yi bin fei pian	2
+红喜包	hong xi bao	2
+百果馅酒酿圆子	bai guo xian jiu niang yuan zi	2
+香酥竹荪鱼	xiang su zhu sun yu	2
+甜薯羹	tian shu geng	2
+桂花白糖饼	gui hua bai tang bing	2
+凤庆粑粑卷	feng qing ba ba juan	2
+温州黄汤茶	wen zhou huang tang cha	2
+香辣腌制料	xiang la yan zhi liao	2
+荞蕨象生梨	qiao jue xiang sheng li	2
+金牌猪手王	jin pai zhu shou wang	2
+担担鸡	dan dan ji	2
+萨其马桃	sa qi ma tao	2
+花雕醉虾	hua diao zui xia	2
+鸡肉沙拉口袋饼	ji rou sha la kou dai bing	2
+哈尔滨风干口条	ha er bin feng gan kou tiao	2
+狍子脊	pao zi ji	2
+欢心美	huan xin mei	2
+高桥松糕	gao qiao song gao	2
+韭菜馃	jiu cai guo	2
+茶熏八爪鱼	cha xun ba zhua yu	2
+水晶团子	shui jing tuan zi	2
+炸蚕蛹鸡	zha can yong ji	2
+西班牙土豆煎蛋	xi ban ya tu dou jian dan	2
+花生大枣猪蹄汤	hua sheng da zao zhu ti tang	2
+烤牌子	kao pai zi	2
+鱼腥草蒸鸡	yu xing cao zheng ji	2
+老汤黄狗猪头肉	lao tang huang gou zhu tou rou	2
+葱爆兔肉	cong bao tu rou	2
+烧鸡丁辣子	shao ji ding la zi	2
+锅盔辣子	guo kui la zi	2
+三丝驼峰	san si tuo feng	2
+贵妃松花饼	gui fei song hua bing	2
+干巴月饼	gan ba yue bing	2
+良友橄榄	liang you gan lan	2
+糖醋嫩藕	tang cu nen ou	2
+八宝桂鱼	ba bao gui yu	2
+红枣红糖煮南瓜	hong zao hong tang zhu nan gua	2
+干锅青笋腊肉	gan guo qing sun la rou	2
+老竹大方茶	lao zhu da fang cha	2
+糖熘鲤鱼	tang liu li yu	2
+宝箱豆腐	bao xiang dou fu	2
+红烧浮皮	hong shao fu pi	2
+西兰花浓汤	xi lan hua nong tang	2
+北杏参地老鸭汤	bei xing can di lao ya tang	2
+路易歌德	lu yi ge de	2
+滨州锅子饼	bin zhou guo zi bing	2
+红枣炖梨	hong zao dun li	2
+煎豆腐鱼烙	jian dou fu yu lao	2
+云耳西芹炒肉片	yun er xi qin chao rou pian	2
+金腿鲫鱼	jin tui ji yu	2
+沙锅散丹	sha guo san dan	2
+大顺斋糕点厂	da shun zhai gao dian chang	2
+锥栗罐头	zhui li guan tou	2
+红油抄手酱	hong you chao shou jiang	2
+山药煮豆腐	shan yao zhu dou fu	2
+番茄泡蛋汤	fan qie pao dan tang	2
+葱辣鱼条	cong la yu tiao	2
+莲茸层层酥	lian rong ceng ceng su	2
+李锦记草菇老抽	li jin ji cao gu lao chou	2
+长寿龙须面	chang shou long xu mian	2
+绿芦笋罐头	lv lu sun guan tou	2
+炒良乡栗子	chao liang xiang li zi	2
+八宝肉辣子	ba bao rou la zi	2
+云南油茶	yun nan you cha	2
+腰果芹心	yao guo qin xin	2
+拔丝蜜桔	ba si mi ju	2
+果酱咖啡	guo jiang ka fei	2
+铁板泥鳅	tie ban ni qiu	2
+上海油鸡	shang hai you ji	2
+李锦记幼滑虾酱	li jin ji you hua xia jiang	2
+金色咖啡茶	jin se ka fei cha	2
+破酥缸炉	po su gang lu	2
+山城棒棒鸡	shan cheng bang bang ji	2
+湘西辣椒	xiang xi la jiao	2
+白果桂花羹	bai guo gui hua geng	2
+聚甘油蓖麻醇酯	ju gan you bi ma chun zhi	2
+雾洞茶	wu dong cha	2
+淮杞塘虱鱼汤	huai qi tang shi yu tang	2
+凤穿金衣	feng chuan jin yi	2
+红枣酥肉	hong zao su rou	2
+艄公号子鱼	shao gong hao zi yu	2
+青蟹粉丝煲	qing xie fen si bao	2
+牡蛎蒸米饭	mu li zheng mi fan	2
+五香脆皮鸡	wu xiang cui pi ji	2
+芝麻肉片	zhi ma rou pian	2
+抗坏血酸磷酸酯镁	kang huai xue suan lin suan zhi mei	2
+脆皮咕噜肉	cui pi gu lu rou	2
+玉兰花糕	yu lan hua gao	2
+猪油夹沙球	zhu you jia sha qiu	2
+过桥牛百叶	guo qiao niu bai ye	2
+一品配方	yi pin pei fang	2
+天山烘绿	tian shan hong lv	2
+疙瘩油茶	ge da you cha	2
+牛膝蹄筋	niu xi ti jin	2
+明顺斋什锦烧饼	ming shun zhai shi jin shao bing	2
+陆家浜糖枣	lu jia bang tang zao	2
+荣华麻香酥	rong hua ma xiang su	2
+藏式面条	cang shi mian tiao	2
+敬奉环浆	jing feng huan jiang	2
+绿茶软糖	lv cha ruan tang	2
+四喜鱼卷	si xi yu juan	2
+知味斋水爆肚	zhi wei zhai shui bao du	2
+醋拌莲藕	cu ban lian ou	2
+高维苏肠	gao wei su chang	2
+巴国玉米糕	ba guo yu mi gao	2
+西梅酿羊排	xi mei niang yang pai	2
+甜艾团	tian ai tuan	2
+满天香贯香寸	man tian xiang guan xiang cun	2
+五香牛筋斗	wu xiang niu jin dou	2
+鲍汁百龄菇	bao zhi bai ling gu	2
+红椒爆鲜虾	hong jiao bao xian xia	2
+牛奶煮平菇	niu nai zhu ping gu	2
+洋烧排骨	yang shao pai gu	2
+雷家豆腐元子	lei jia dou fu yuan zi	2
+红酒牛腩	hong jiu niu nan	2
+金腿脊梅炖腰酥	jin tui ji mei dun yao su	2
+百合冰咖啡	bai he bing ka fei	2
+松脆海蜇皮	song cui hai zhe pi	2
+清炒鸭掌	qing chao ya zhang	2
+蟹黄大生翅	xie huang da sheng chi	2
+油浸鲳鱼	you jin chang yu	2
+巧克力收蛋泡盏	qiao ke li shou dan pao zhan	2
+西红柿肉片汤	xi hong shi rou pian tang	2
+蟹黄扒芦笋	xie huang ba lu sun	2
+栗子焖羊肉	li zi men yang rou	2
+尧王饼	yao wang bing	2
+红茶海绵蛋糕	hong cha hai mian dan gao	2
+茄汤焗香鸡	qie tang ju xiang ji	2
+鹌鹑枸杞粥	an chun gou qi zhou	2
+滑肉烩鲜竹	hua rou hui xian zhu	2
+漆蜡妙食	qi la miao shi	2
+银耳雪梨柚子蜜	yin er xue li you zi mi	2
+炖豆腐猪蹄香菇	dun dou fu zhu ti xiang gu	2
+煎金钱牛柳	jian jin qian niu liu	2
+冻豆腐金针	dong dou fu jin zhen	2
+清明艾饺	qing ming ai jiao	2
+金樱子杜仲煲猪尾	jin ying zi du zhong bao zhu wei	2
+金针菇肉丝汤	jin zhen gu rou si tang	2
+什锦水果羹	shi jin shui guo geng	2
+蜜桂花生糖	mi gui hua sheng tang	2
+清炖开凌梭	qing dun kai ling suo	2
+金狮绣球	jin shi xiu qiu	2
+果汁煎肉脯	guo zhi jian rou fu	2
+炝豆腐	qiang dou fu	2
+麻麻豆豆	ma ma dou dou	2
+烩金银丝	hui jin yin si	2
+红茶饼干	hong cha bing gan	2
+青椒炒子鸡	qing jiao chao zi ji	2
+迟菜心滚肉片汤	chi cai xin gun rou pian tang	2
+香肠芥兰	xiang chang jie lan	2
+八宝蛋炸食	ba bao dan zha shi	2
+奶油菠萝冻	nai you bo luo dong	2
+秘制国药中华鳖	mi zhi guo yao zhong hua bie	2
+香蕉芝士蛋糕	xiang jiao zhi shi dan gao	2
+猪头方肉	zhu tou fang rou	2
+蜜瓜螺头鸡汤	mi gua luo tou ji tang	2
+砂仁糕	sha ren gao	2
+什锦多维玉米面粥	shi jin duo wei yu mi mian zhou	2
+玉溪水晶蜜饯	yu xi shui jing mi jian	2
+灰树花保健饮料	hui shu hua bao jian yin liao	2
+梧州月饼	wu zhou yue bing	2
+核桃香脆	he tao xiang cui	2
+普米饭肠	pu mi fan chang	2
+李锦记蒸鱼豆豉	li jin ji zheng yu dou chi	2
+香蕉果炸	xiang jiao guo zha	2
+糖醋蜜肉	tang cu mi rou	2
+嘉兴鲜肉粽子	jia xing xian rou zong zi	2
+公爵樱桃	gong jue ying tao	2
+酒香椒盐肘子	jiu xiang jiao yan zhou zi	2
+生烧筋尾舌	sheng shao jin wei she	2
+三涧料酒	san jian liao jiu	2
+红茶法式薄饼	hong cha fa shi bao bing	2
+软脂糕	ruan zhi gao	2
+济南蜜三刀	ji nan mi san dao	2
+十二酸乙酯	shi er suan yi zhi	2
+锅熠银鱼	guo yi yin yu	2
+党参麦冬瘦肉汤	dang shen mai dong shou rou tang	2
+木瓜粟米花生生鱼汤	mu gua su mi hua sheng sheng yu tang	2
+回手面	hui shou mian	2
+洋葱炒鳝糊	yang cong chao shan hu	2
+桂花橄榄	gui hua gan lan	2
+金柑桔饼	jin gan ju bing	2
+奶酪软糖	nai lao ruan tang	2
+椰蓉马卡隆	ye rong ma ka long	2
+鸿起顺饭馆	hong qi shun fan guan	2
+虾枣汤	xia zao tang	2
+银杏蚬鸭煲	yin xing xian ya bao	2
+香蘑炖鸡	xiang mo dun ji	2
+阿胶牛肉汤	e jiao niu rou tang	2
+金山时雨茶	jin shan shi yu cha	2
+山珍大叶芹	shan zhen da ye qin	2
+香酥蛋塔盅	xiang su dan ta zhong	2
+渭南时晨包子	wei nan shi chen bao zi	2
+万能烤箱	wan neng kao xiang	2
+干菜擦酥饼	gan cai ca su bing	2
+蜜辣椒	mi la jiao	2
+榄仁猪油糕	lan ren zhu you gao	2
+酱爆螺片	jiang bao luo pian	2
+劲霸牛肉汁	jin ba niu rou zhi	2
+猴头蘑烩凤片	hou tou mo hui feng pian	2
+风鸡斩肉	feng ji zhan rou	2
+稻香春南味食品	dao xiang chun nan wei shi pin	2
+银芽韭菜花	yin ya jiu cai hua	2
+小茶糕	xiao cha gao	2
+素枣糕	su zao gao	2
+江南丸	jiang nan wan	2
+炒山药泥	chao shan yao ni	2
+干焙洋芋丝	gan bei yang yu si	2
+酥炸嫩鸡	su zha nen ji	2
+蓝锭果红	lan ding guo hong	2
+什锦水果羔	shi jin shui guo gao	2
+白鹅煨淡菜	bai e wei dan cai	2
+天津烧肉	tian jin shao rou	2
+西芹鸡肫	xi qin ji zhun	2
+猪肉烧卖	zhu rou shao mai	2
+软炸子鸡	ruan zha zi ji	2
+桑普莉	sang pu li	2
+熊猫蟹肉	xiong mao xie rou	2
+翡翠烧买	fei cui shao mai	2
+火炙糕	huo zhi gao	2
+大花蛋糕	da hua dan gao	2
+葱油发面饼	cong you fa mian bing	2
+椰香红豆糕	ye xiang hong dou gao	2
+葱油草菇	cong you cao gu	2
+水晶菊花酥	shui jing ju hua su	2
+百子冬瓜	bai zi dong gua	2
+高丽香蕉	gao li xiang jiao	2
+金华豆豉	jin hua dou chi	2
+去皮番茄罐头	qu pi fan qie guan tou	2
+澳大利亚的芒果	ao da li ya de mang guo	2
+鱼香酥青豆	yu xiang su qing dou	2
+常州德泰恒	chang zhou de tai heng	2
+基斯乐	ji si le	2
+烤牛骨	kao niu gu	2
+摩利菌	mo li jun	2
+核桃葡萄干面包	he tao pu tao gan mian bao	2
+虹桥绿豆糕	hong qiao lv dou gao	2
+生态咖啡调糖	sheng tai ka fei diao tang	2
+金钱干贝	jin qian gan bei	2
+五彩牛肉丝	wu cai niu rou si	2
+凉拌茭白	liang ban jiao bai	2
+沙参心肺汤	sha shen xin fei tang	2
+龙宫照宝鸭	long gong zhao bao ya	2
+牛奶千层蛋糕	niu nai qian ceng dan gao	2
+冷冻鸭掌	leng dong ya zhang	2
+五味明虾片	wu wei ming xia pian	2
+紫香乾	zi xiang qian	2
+箬叶芝麻糖细卷	ruo ye zhi ma tang xi juan	2
+薯粉果	shu fen guo	2
+烤鱼扇	kao yu shan	2
+落葵红	luo kui hong	2
+三鲜龙凤球	san xian long feng qiu	2
+油酥小水果	you su xiao shui guo	2
+甜辣乾	tian la qian	2
+长寿薄脆	chang shou bao cui	2
+黑樱桃烧鸭脯	hei ying tao shao ya pu	2
+东北一锅出	dong bei yi guo chu	2
+海带鸭子汤	hai dai ya zi tang	2
+西安包子	xi an bao zi	2
+柳城云片糕	liu cheng yun pian gao	2
+莳萝芦笋三文鱼面	shi luo lu sun san wen yu mian	2
+椰蓉杏仁饼	ye rong xing ren bing	2
+寿字五香大虾	shou zi wu xiang da xia	2
+茄子煮花甲	qie zi zhu hua jia	2
+糖酱鱼	tang jiang yu	2
+老鸭炖虫草	lao ya dun chong cao	2
+莲童牌冬瓜条	lian tong pai dong gua tiao	2
+干贝水晶鸡	gan bei shui jing ji	2
+炒鸡米	chao ji mi	2
+鲤鱼苦瓜汤	li yu ku gua tang	2
+红扒排翅	hong ba pai chi	2
+紫桂焖大排	zi gui men da pai	2
+虾米笋馃	xia mi sun guo	2
+金枪鱼三文治	jin qiang yu san wen zhi	2
+泡菜鹅肠	pao cai e chang	2
+川味沸腾鱼	chuan wei fei teng yu	2
+玉竹百合猪瘦肉汤	yu zhu bai he zhu shou rou tang	2
+奶油核桃糕	nai you he tao gao	2
+苏八件	su ba jian	2
+卡布罗尔巴西烤肉	ka bu luo er ba xi kao rou	2
+干煸豇豆	gan bian jiang dou	2
+猪脊鸡肫粥	zhu ji ji zhun zhou	2
+芥兰炒香肠	jie lan chao xiang chang	2
+麻婆豆腐餐厅	ma po dou fu can ting	2
+火鞭牛肉	huo bian niu rou	2
+豆芽罐头	dou ya guan tou	2
+笨月饼	ben yue bing	2
+钱江鲈鱼	qian jiang lu yu	2
+手撕火焙鱼	shou si huo bei yu	2
+麻蓉炸糕	ma rong zha gao	2
+苁蓉羊肉羹	cong rong yang rou geng	2
+枸杞牛肝汤	gou qi niu gan tang	2
+酱烧冬瓜条	jiang shao dong gua tiao	2
+虎皮香肉	hu pi xiang rou	2
+双仁浮皮	shuang ren fu pi	2
+洋参雪耳炖燕窝	yang shen xue er dun yan wo	2
+香油膳糊	xiang you shan hu	2
+广州白切鸡	guang zhou bai qie ji	2
+南通甜包瓜	nan tong tian bao gua	2
+罗汉鱼首	luo han yu shou	2
+网油腰卷	wang you yao juan	2
+川味蟹	chuan wei xie	2
+松子黄干糕	song zi huang gan gao	2
+肉末洋葱	rou mo yang cong	2
+鲜莲炒子鸡	xian lian chao zi ji	2
+修水双井茶	xiu shui shuang jing cha	2
+玛加列	ma jia lie	2
+豆鼓肉	dou gu rou	2
+竹桶粽子	zhu tong zong zi	2
+白汁甘笋	bai zhi gan sun	2
+仙度氏咖啡	xian du shi ka fei	2
+酱油嫩鸡	jiang you nen ji	2
+油炸卤制花干	you zha lu zhi hua gan	2
+野鸭脯	ye ya pu	2
+糖水洋梨罐头	tang shui yang li guan tou	2
+丁果糖	ding guo tang	2
+炸鸳鸯嘎渣	zha yuan yang ga zha	2
+红糖锅盔	hong tang guo kui	2
+黄金咖喱角	huang jin ga li jiao	2
+薄荷蔬菜沙拉	bo he shu cai sha la	2
+百叶酥	bai ye su	2
+金牛鸭子	jin niu ya zi	2
+天一坊饭庄	tian yi fang fan zhuang	2
+荷花蛋糕	he hua dan gao	2
+自酥饼	zi su bing	2
+凯司令蛋糕	kai si ling dan gao	2
+双椒烘蛋	shuang jiao hong dan	2
+山楂云卷糕	shan zha yun juan gao	2
+砂锅山海	sha guo shan hai	2
+水煮回头鱼	shui zhu hui tou yu	2
+干锅飘香鸡	gan guo piao xiang ji	2
+花茹田鸡	hua ru tian ji	2
+牛肉丝炒芹菜	niu rou si chao qin cai	2
+三色蛋卷	san se dan juan	2
+肝糕汤	gan gao tang	2
+豆苗炒虾片	dou miao chao xia pian	2
+香菇豆角	xiang gu dou jiao	2
+李锦记豉油鸡汁	li jin ji chi you ji zhi	2
+王婆麻辣鸡	wang po ma la ji	2
+大厨来豆瓣酱	da chu lai dou ban jiang	2
+云河段霄	yun he duan xiao	2
+枣泥米糕	zao ni mi gao	2
+荞面包子	qiao mian bao zi	2
+吗啉脂肪酸盐果蜡	ma lin zhi fang suan yan guo la	2
+干锅野猪肉	gan guo ye zhu rou	2
+豉椒墨鱼球	chi jiao mo yu qiu	2
+脆青梅	cui qing mei	2
+白汁菜心	bai zhi cai xin	2
+赤小豆粟米须生鱼汤	chi xiao dou su mi xu sheng yu tang	2
+太子参无花果瘦肉汤	tai zi shen wu hua guo shou rou tang	2
+面筋萨其马	mian jin sa qi ma	2
+大蛋散	da dan san	2
+原盅炖北菇	yuan zhong dun bei gu	2
+八宝糯米鸡	ba bao nuo mi ji	2
+青椒豇豆	qing jiao jiang dou	2
+大厨来蒜蓉辣椒酱	da chu lai suan rong la jiao jiang	2
+荷叶米粉鸡	he ye mi fen ji	2
+丝瓜白菜猪瘦肉汤	si gua bai cai zhu shou rou tang	2
+氽银耳鸭舌	tun yin er ya she	2
+刀削油泼面	dao xiao you po mian	2
+白炒墨鱼卷	bai chao mo yu juan	2
+猪脾枣米粥	zhu pi zao mi zhou	2
+红枣枸杞奶	hong zao gou qi nai	2
+香草话梅	xiang cao hua mei	2
+蜜汁辣黄瓜	mi zhi la huang gua	2
+熬乳茶	ao ru cha	2
+干炸黄雀	gan zha huang que	2
+黄鱼鱼肚汤	huang yu yu du tang	2
+荷包桂花糯	he bao gui hua nuo	2
+日式照烧鸡腿	ri shi zhao shao ji tui	2
+李锦记精选老抽	li jin ji jing xuan lao chou	2
+酸奶芝士蛋糕	suan nai zhi shi dan gao	2
+慧娟火腿笋干老鸭面	hui juan huo tui sun gan lao ya mian	2
+清蒸冬瓜鸡块	qing zheng dong gua ji kuai	2
+草莓摩司	cao mei mo si	2
+香菇茭白汤	xiang gu jiao bai tang	2
+粉汤彩饺	fen tang cai jiao	2
+果仁夹心蛋糕	guo ren jia xin dan gao	2
+软炸石鸡	ruan zha shi ji	2
+炸元葱	zha yuan cong	2
+雪耳炖白鸽	xue er dun bai ge	2
+金鱼角	jin yu jiao	2
+海天味极鲜	hai tian wei ji xian	2
+三文鱼寿司卷	san wen yu shou si juan	2
+担担油茶	dan dan you cha	2
+香橙糕	xiang cheng gao	2
+油淋鸽子	you lin ge zi	2
+通三益秋梨膏	tong san yi qiu li gao	2
+海鲜粉干	hai xian fen gan	2
+西红柿煎蛋汤	xi hong shi jian dan tang	2
+蜜瓜脆鳝	mi gua cui shan	2
+象生雪梨	xiang sheng xue li	2
+西府酿皮	xi fu niang pi	2
+炒香舌片	chao xiang she pian	2
+广式烧填鸭	guang shi shao tian ya	2
+乡村小炒鸡	xiang cun xiao chao ji	2
+火爆猪肝	huo bao zhu gan	2
+姜丝焗肉蟹	jiang si ju rou xie	2
+宿松雪枣	su song xue zao	2
+昆布鸡腿汤	kun bu ji tui tang	2
+松花饼干	song hua bing gan	2
+板栗月饼	ban li yue bing	2
+猪肉韭菜馅水饺	zhu rou jiu cai xian shui jiao	2
+银杞明目汤	yin qi ming mu tang	2
+固体乳胶	gu ti ru jiao	2
+绿豆小煎饼	lv dou xiao jian bing	2
+烤鳗鱼鸡蛋卷	kao man yu ji dan juan	2
+金牛牌奶油蛋卷	jin niu pai nai you dan juan	2
+打头道	da tou dao	2
+炸鸡蛋包	zha ji dan bao	2
+山药薏仁茯苓粳米粥	shan yao yi ren fu ling jing mi zhou	2
+赤藓红铝色淀	chi xian hong lv se dian	2
+五通桥叶儿耙	wu tong qiao ye er ba	2
+番茄海蜇	fan qie hai zhe	2
+耀华西餐厅	yao hua xi can ting	2
+生地排骨汤	sheng di pai gu tang	2
+鹅肝坯	e gan pi	2
+果汁牛肉片	guo zhi niu rou pian	2
+大枣百合汤	da zao bai he tang	2
+栗子莲子猪腰汤	li zi lian zi zhu yao tang	2
+鱼鳞酥	yu lin su	2
+鱿鱼蒜头酱	you yu suan tou jiang	2
+毛豆结	mao dou jie	2
+三角火烧	san jiao huo shao	2
+水饺豆沙煎饼	shui jiao dou sha jian bing	2
+拔丝楂糕	ba si zha gao	2
+人参枣汁	ren shen zao zhi	2
+四色片糕	si se pian gao	2
+吉祥干贝	ji xiang gan bei	2
+砂煲鱼头	sha bao yu tou	2
+川味口水鸡	chuan wei kou shui ji	2
+咸鱼茄瓜煲	xian yu qie gua bao	2
+蜜汁蕃茄	mi zhi fan qie	2
+聚氧乙烯木糖醇酐单硬脂酸酯	ju yang yi xi mu tang chun gan dan ying zhi suan zhi	2
+自贡水煮牛肉	zi gong shui zhu niu rou	2
+金钱牛排	jin qian niu pai	2
+铁板日本豆腐	tie ban ri ben dou fu	2
+清水滑子蘑罐头	qing shui hua zi mo guan tou	2
+香肠烧菜花	xiang chang shao cai hua	2
+酷蛋白酸钠	ku dan bai suan na	2
+珊瑚鱼丁	shan hu yu ding	2
+莲子营养粉	lian zi ying yang fen	2
+清蒸鹌鹑	qing zheng an chun	2
+美式煮鱼	mei shi zhu yu	2
+葡式烩饭	pu shi hui fan	2
+蛋黄甘露酥	dan huang gan lu su	2
+夷陵春卷	yi ling chun juan	2
+鹿茸炖羊肾	lu rong dun yang shen	2
+豉汁鱼云	chi zhi yu yun	2
+栗子淮山煲鸡脚	li zi huai shan bao ji jiao	2
+海参木耳汤	hai shen mu er tang	2
+人参核桃仁粥	ren shen he tao ren zhou	2
+松子河虾仁	song zi he xia ren	2
+虫草八卦汤	chong cao ba gua tang	2
+棒骨土豆地饵汤	bang gu tu dou de er tang	2
+卡布奇诺冰咖啡	ka bu qi nuo bing ka fei	2
+莲子百合糯米粥	lian zi bai he nuo mi zhou	2
+白丰糕	bai feng gao	2
+菜心炒猪肝	cai xin chao zhu gan	2
+炒素腰花	chao su yao hua	2
+壬酸乙酯	ren suan yi zhi	2
+群虾戏荷	qun xia xi he	2
+五神饮	wu shen yin	2
+古陈仓牌	gu chen cang pai	2
+怪味花仁	guai wei hua ren	2
+苹果粟米鸡肉羹	ping guo su mi ji rou geng	2
+苹果沙司罐头	ping guo sha si guan tou	2
+飘香猪脆骨	piao xiang zhu cui gu	2
+虎皮核桃仁	hu pi he tao ren	2
+十全炆补汤	shi quan wen bu tang	2
+德式生汁香蕉卷	de shi sheng zhi xiang jiao juan	2
+海蜇头子	hai zhe tou zi	2
+鸡焖蟹煲	ji men xie bao	2
+咖喱焗肉蟹	ga li ju rou xie	2
+鲜花藤萝饼	xian hua teng luo bing	2
+炒双泥	chao shuang ni	2
+龙虾酥糖	long xia su tang	2
+雷公山天麻	lei gong shan tian ma	2
+荷香糯米排骨	he xiang nuo mi pai gu	2
+越蔓橘	yue man ju	2
+凉拌冬瓜	liang ban dong gua	2
+葱爆羊肉丁	cong bao yang rou ding	2
+香辣毛豆	xiang la mao dou	2
+条头糕薄荷糕	tiao tou gao bo he gao	2
+黑胡椒溜肉	hei hu jiao liu rou	2
+百合枣仁汤	bai he zao ren tang	2
+热蔗汁	re zhe zhi	2
+武汉猪肉干	wu han zhu rou gan	2
+海参饼	hai shen bing	2
+海米烧萝卜	hai mi shao luo bo	2
+荤油米糕	hun you mi gao	2
+罗马风味起士蛋花汤	luo ma feng wei qi shi dan hua tang	2
+沙窝椒汁大鱼头	sha wo jiao zhi da yu tou	2
+拌豆腐干丝	ban dou fu gan si	2
+蒜香烟肉蒸扇贝	suan xiang yan rou zheng shan bei	2
+枸杞炖羊脑	gou qi dun yang nao	2
+茄汁斑鱼块	qie zhi ban yu kuai	2
+樱桃土豆	ying tao tu dou	2
+独蒜烧虾仁	du suan shao xia ren	2
+清炒海蚌	qing chao hai bang	2
+八宝鸭羹	ba bao ya geng	2
+丙酸苄酯	bing suan bian zhi	2
+首乌熟地炖兔肉	shou wu shu di dun tu rou	2
+鹅石板江湖菜	e shi ban jiang hu cai	2
+广灵五香瓜子	guang ling wu xiang gua zi	2
+冷冻牛肚	leng dong niu du	2
+鲜哈蜜瓜汁	xian ha mi gua zhi	2
+酸辣猪肚	suan la zhu du	2
+豌豆炸酱面	wan dou zha jiang mian	2
+佛手广肚	fo shou guang du	2
+锅贴鸭方	guo tie ya fang	2
+问荆茶	wen jing cha	2
+金镶玉板	jin xiang yu ban	2
+车前子茶	che qian zi cha	2
+风情羊柳	feng qing yang liu	2
+韭菜炒莴笋丝	jiu cai chao wo sun si	2
+墨西哥鸡肉玉米汤	mo xi ge ji rou yu mi tang	2
+麦芽山楂饮	mai ya shan zha yin	2
+鲜蘑炒肉片	xian mo chao rou pian	2
+辣味过江鸡	la wei guo jiang ji	2
+聚氧乙烯山梨醇酐单油酸酯	ju yang yi xi shan li chun gan dan you suan zhi	2
+杏仁香片酥	xing ren xiang pian su	2
+油酥火焙鱼	you su huo bei yu	2
+鸡翅羊肚菌	ji chi yang du jun	2
+熟色拉米肠	shu se la mi chang	2
+芦笋炒鸡柳	lu sun chao ji liu	2
+糖江脐	tang jiang qi	2
+金盏松茸	jin zhan song rong	2
+胡椒西红柿	hu jiao xi hong shi	2
+异构化乳糖液	yi gou hua ru tang ye	2
+糖柑饼	tang gan bing	2
+太子麦蕉	tai zi mai jiao	2
+定边羊羔肉	ding bian yang gao rou	2
+鲜奶鱼茸羹	xian nai yu rong geng	2
+捶烩鸡片	chui hui ji pian	2
+辣味特级板烧鸡腿堡	la wei te ji ban shao ji tui bao	2
+芹黄烧鱼条	qin huang shao yu tiao	2
+凉拌三色	liang ban san se	2
+红葱烧腊肉	hong cong shao la rou	2
+姜堰酥饼	jiang yan su bing	2
+花胶瘦肉羹	hua jiao shou rou geng	2
+香辣脆皮明虾	xiang la cui pi ming xia	2
+碎米鸡丁	sui mi ji ding	2
+陈皮爆河虾	chen pi bao he xia	2
+炝糟五花肉	qiang zao wu hua rou	2
+山葵烤牛排	shan kui kao niu pai	2
+蟹黄养汤烧卖	xie huang yang tang shao mai	2
+白豪银针茶	bai hao yin zhen cha	2
+烤腹脊牛肉	kao fu ji niu rou	2
+可乐土豆饼	ke le tu dou bing	2
+清凉的钵仔糕	qing liang de bo zai gao	2
+香葱苏打饼干	xiang cong su da bing gan	2
+煎蒸黄鱼	jian zheng huang yu	2
+鱼柳烩杂海鲜	yu liu hui za hai xian	2
+参茸鸡肉汤	shen rong ji rou tang	2
+桔子柠檬布丁	ju zi ning meng bu ding	2
+白汁五柳鱼	bai zhi wu liu yu	2
+靖江牛肉脯	jing jiang niu rou fu	2
+炝莲白卷	qiang lian bai juan	2
+聚氧乙烯聚氧丙烯季戊四醇醚	ju yang yi xi ju yang bing xi ji wu si chun mi	2
+景星碧绿茶	jing xing bi lv cha	2
+曲曲汤	qu qu tang	2
+徽州园子	hui zhou yuan zi	2
+泡椒蒸水鱼	pao jiao zheng shui yu	2
+凤凰鱼肚	feng huang yu du	2
+什大酥烧饼	shen da su shao bing	2
+醒脑安神冬瓜汤	xing nao an shen dong gua tang	2
+炒螺丝面	chao luo si mian	2
+十二烷基二甲基溴化铵	shi er wan ji er jia ji xiu hua an	2
+皂荚糖胶	zao jia tang jiao	2
+桂花白糖甜菜条	gui hua bai tang tian cai tiao	2
+圣诞老人蛋糕	sheng dan lao ren dan gao	2
+石花菜鲍鱼汤	shi hua cai bao yu tang	2
+小白菜苡米粥	xiao bai cai yi mi zhou	2
+花生支竹鱼头汤	hua sheng zhi zhu yu tou tang	2
+牛油蜜糖玉米	niu you mi tang yu mi	2
+白油肉片	bai you rou pian	2
+崂山矿啤	lao shan kuang pi	2
+南通油饼	nan tong you bing	2
+巧克力无花果球	qiao ke li wu hua guo qiu	2
+罗汉果爽喉茶	luo han guo shuang hou cha	2
+脂肪酸单甘油脂	zhi fang suan dan gan you zhi	2
+二氢香豆素	er qing xiang dou su	2
+沙勿来	sha wu lai	2
+三丝拌糟鸡	san si ban zao ji	2
+冬菇炖鸡汤	dong gu dun ji tang	2
+昆特香精	kun te xiang jing	2
+农家乐元	nong jia le yuan	2
+三鲜锅粑	san xian guo ba	2
+鲫鱼汆白玉	ji yu cuan bai yu	2
+雪山潭虾	xue shan tan xia	2
+川辣黄瓜	chuan la huang gua	2
+凤梨蟹柳	feng li xie liu	2
+葱油核桃鱼卷	cong you he tao yu juan	2
+锦城露芽	jin cheng lou ya	2
+口味鳝片	kou wei shan pian	2
+秘制肘子	mi zhi zhou zi	2
+乌骨鸡归黄汤	wu gu ji gui huang tang	2
+脆炸火龙果	cui zha huo long guo	2
+东方蒙特尔	dong fang meng te er	2
+杏仁椰奶果果丁	xing ren ye nai guo guo ding	2
+倭井潭硬糕	wo jing tan ying gao	2
+辣味炸鸡翅	la wei zha ji chi	2
+辣汁酱香肘	la zhi jiang xiang zhou	2
+三丝面疙瘩	san si mian ge da	2
+韭菜墨鱼丝	jiu cai mo yu si	2
+锅酥牛肉	guo su niu rou	2
+解热清滞汤	jie re qing zhi tang	2
+空心琉璃丸子	kong xin liu li wan zi	2
+海米拌菜花	hai mi ban cai hua	2
+温酒醉虾	wen jiu zui xia	2
+冰汁杏淖	bing zhi xing nao	2
+新都姜糖	xin du jiang tang	2
+炒鸡什件	chao ji shen jian	2
+酱香萝卜皮	jiang xiang luo bo pi	2
+桔花晶	ju hua jing	2
+统管糖	tong guan tang	2
+青苔童鸭豆糁	qing tai tong ya dou san	2
+芝麻小白菜	zhi ma xiao bai cai	2
+冷冻牛舌	leng dong niu she	2
+醉鹅掌	zui e zhang	2
+什锦冬瓜帽	shi jin dong gua mao	2
+贝丝扒菜胆	bei si ba cai dan	2
+药膳煲水鱼	yao shan bao shui yu	2
+甘柠芝麻虾	gan ning zhi ma xia	2
+雀巢黑椒牛柳	que chao hei jiao niu liu	2
+香酥牛柳卷	xiang su niu liu juan	2
+咖喱焖羊腩	ga li men yang nan	2
+芥菜咸蛋鱼头汤	jie cai xian dan yu tou tang	2
+雄鸡雪莲盅	xiong ji xue lian zhong	2
+巧克力汽酒	qiao ke li qi jiu	2
+红花檀香茶	hong hua tan xiang cha	2
+宁氏鳝丝	ning shi shan si	2
+干煸莲藕	gan bian lian ou	2
+奶黄冰皮月饼	nai huang bing pi yue bing	2
+芝士蛋堡餐	zhi shi dan bao can	2
+杏仁炖肉	xing ren dun rou	2
+上海猪肉灌肠	shang hai zhu rou guan chang	2
+鹦鹉莴笋	ying wu wo sun	2
+紫色沙拉	zi se sha la	2
+风味南美螺	feng wei nan mei luo	2
+淮山薏米羊肾汤	huai shan yi mi yang shen tang	2
+黑麦金笋面	hei mai jin sun mian	2
+法式烩鱼汤	fa shi hui yu tang	2
+尊尼沃加	zun ni wo jia	2
+桔瓣鱼汆	ju ban yu cuan	2
+丝瓜猪肝瘦肉汤	si gua zhu gan shou rou tang	2
+酸枣仁枸杞茶	suan zao ren gou qi cha	2
+豆腐蟹肉忌廉汤	dou fu xie rou ji lian tang	2
+奶油洋菇浓汤	nai you yang gu nong tang	2
+蜜饯香蕉	mi jian xiang jiao	2
+麦精酥	mai jing su	2
+兔肝鸡蛋汤	tu gan ji dan tang	2
+碳酸氢三钠	tan suan qing san na	2
+芒香西番莲	mang xiang xi fan lian	2
+狼牙生菜	lang ya sheng cai	2
+海绵糕	hai mian gao	2
+嗡山药	weng shan yao	2
+韩式辣酱鱿鱼丝	han shi la jiang you yu si	2
+辛烯基琥珀酸铝淀粉	xin xi ji hu po suan lv dian fen	2
+鱼香菜心	yu xiang cai xin	2
+萝卜牛百叶汤	luo bo niu bai ye tang	2
+精制番薯粥	jing zhi fan shu zhou	2
+肉末白菜	rou mo bai cai	2
+兰花金钱酿发菜	lan hua jin qian niang fa cai	2
+仲夏野莓冰淇淋	zhong xia ye mei bing qi lin	2
+荷塘莲香	he tang lian xiang	2
+侉炖羊肉	kua dun yang rou	2
+状元卤味	zhuang yuan lu wei	2
+太极双泥	tai ji shuang ni	2
+肉松三文治	rou song san wen zhi	2
+乡宁油糕	xiang ning you gao	2
+芙蓉鹿尾	fu rong lu wei	2
+仙城束沙	xian cheng shu sha	2
+菜干鸭肾蜜枣汤	cai gan ya shen mi zao tang	2
+虎皮烩鸡丁	hu pi hui ji ding	2
+香菇肉末烧卖	xiang gu rou mo shao mai	2
+泡莱鲫鱼	pao lai ji yu	2
+大厨来桂林辣椒酱	da chu lai gui lin la jiao jiang	2
+苋菜红铝色淀	xian cai hong lv se dian	2
+粗花糕	cu hua gao	2
+空心南瓜饼	kong xin nan gua bing	2
+杭州绿豆糕	hang zhou lv dou gao	2
+旱蒸贝母鸡	han zheng bei mu ji	2
+米老鼠蛋糕	mi lao shu dan gao	2
+水饺元	shui jiao yuan	2
+芝麻鱼球	zhi ma yu qiu	2
+茄汁鳕鱼	qie zhi xue yu	2
+大荆石莲糊	da jing shi lian hu	2
+辣椒炒肚片	la jiao chao du pian	2
+火烧头尾	huo shao tou wei	2
+湘味方肉	xiang wei fang rou	2
+乳鸽瓤猪肚	ru ge rang zhu du	2
+紫菜蛋皮卷	zi cai dan pi juan	2
+墨西哥凉面	mo xi ge liang mian	2
+葡萄柚沙拉	pu tao you sha la	2
+野山椒河蚌炖猪脚	ye shan jiao he bang dun zhu jiao	2
+白干煮三丝	bai gan zhu san si	2
+上杂拌	shang za ban	2
+鸡丁干粉	ji ding gan fen	2
+杏花楼广式月饼	xing hua lou guang shi yue bing	2
+得奖英国老黑啤	de jiang ying guo lao hei pi	2
+软炸菜花	ruan zha cai hua	2
+香辣咖哩面包	xiang la ka li mian bao	2
+山毛榉坚果	shan mao ju jian guo	2
+罗汉果焖瓜子鸡	luo han guo men gua zi ji	2
+猪肝枸杞子汤	zhu gan gou qi zi tang	2
+云长玉浆饺	yun chang yu jiang jiao	2
+鸡里爆	ji li bao	2
+莜面栳栳	you mian lao lao	2
+印度咖喱焖羊腩	yin du ga li men yang nan	2
+鲜瑶柱牛肉	xian yao zhu niu rou	2
+偶氮玉红	ou dan yu hong	2
+烤花揽鳜鱼	kao hua lan gui yu	2
+红枣炖鲫鱼汤	hong zao dun ji yu tang	2
+韩城羊肉臊子饸饹	han cheng yang rou sao zi he le	2
+清汤玉带鸡	qing tang yu dai ji	2
+太极芋头	tai ji yu tou	2
+香脆葡萄塔	xiang cui pu tao ta	2
+白焯响螺	bai chao xiang luo	2
+永州炒血鸭	yong zhou chao xue ya	2
+绿豆豆沙包	lv dou dou sha bao	2
+灌蟹鱼圆	guan xie yu yuan	2
+潮汕卤水鹅掌	chao shan lu shui e zhang	2
+口蘑小包	kou mo xiao bao	2
+西红柿起司沙拉	xi hong shi qi si sha la	2
+普罗旺斯大蒜西红柿面	pu luo wang si da suan xi hong shi mian	2
+麻香酥鸭	ma xiang su ya	2
+茄汁牛肉汤	qie zhi niu rou tang	2
+天水麻食	tian shui ma shi	2
+翡翠剔尖	fei cui ti jian	2
+干贝云丝豆腐汤	gan bei yun si dou fu tang	2
+随滑飞龙	sui hua fei long	2
+韭菜炒绿豆芽	jiu cai chao lv dou ya	2
+意式香脂醋酱拌田园沙拉	yi shi xiang zhi cu jiang ban tian yuan sha la	2
+虾片粥	xia pian zhou	2
+红豆圆仔汤	hong dou yuan zai tang	2
+日落黄铝色淀	ri luo huang lv se dian	2
+烙韭菜馅饼	lao jiu cai xian bing	2
+酒酿斑鸠	jiu niang ban jiu	2
+彩色肉丝	cai se rou si	2
+蒲州清柿	pu zhou qing shi	2
+绿波廊船点	lv bo lang chuan dian	2
+宁式苔菜月饼	ning shi tai cai yue bing	2
+枸杞百合粥	gou qi bai he zhou	2
+桃盐桃片	tao yan tao pian	2
+蕨根粉煮鳝鱼	jue gen fen zhu shan yu	2
+亚洲辣牛肉和葡萄	ya zhou la niu rou he pu tao	2
+叶子面包	ye zi mian bao	2
+土豆罐焖鸡	tu dou guan men ji	2
+糖醋红柿椒	tang cu hong shi jiao	2
+香煎莲藕饼	xiang jian lian ou bing	2
+油淋笋鸡	you lin sun ji	2
+鱼羊炖时蔬	yu yang dun shi shu	2
+平遥熟牛肉	ping yao shou niu rou	2
+番茄薯仔牛尾汤	fan qie shu zai niu wei tang	2
+聚三鲜	ju san xian	2
+海带清热汤	hai dai qing re tang	2
+蓬莱仙芝茶	peng lai xian zhi cha	2
+海米萝卜汤	hai mi luo bo tang	2
+香炸南瓜饼	xiang zha nan gua bing	2
+椒盐肚尖	jiao yan du jian	2
+椒盐麻饼	jiao yan ma bing	2
+橙味蛋黄	cheng wei dan huang	2
+彩虹水晶球	cai hong shui jing qiu	2
+玉盏龙眼	yu zhan long yan	2
+花菇田鸡	hua gu tian ji	2
+豆面球	dou mian qiu	2
+玉馅酥	yu xian su	2
+什锦豆腐煲	shi jin dou fu bao	2
+虾仁拌莼菜	xia ren ban chun cai	2
+茄汁薯枣	qie zhi shu zao	2
+香粽烧排骨	xiang zong shao pai gu	2
+翠柳凤丝	cui liu feng si	2
+蜜三果	mi san guo	2
+桃子色拉	tao zi se la	2
+豆瓣卿鱼	dou ban qing yu	2
+竹影海参	zhu ying hai shen	2
+宫廷小萝葡	gong ting xiao luo pu	2
+剁椒大白菜	duo jiao da bai cai	2
+奇异天空	qi yi tian kong	2
+苦地胆猪瘦肉汤	ku de dan zhu shou rou tang	2
+金丝玉兔	jin si yu tu	2
+奥地利式烤牛肉扒	ao di li shi kao niu rou ba	2
+龙凤双锤	long feng shuang chui	2
+杭州地方小吃	hang zhou di fang xiao chi	2
+上海馄饨汤	shang hai hun tun tang	2
+甜菊绿茶	tian ju lv cha	2
+奶油花生糖	nai you hua sheng tang	2
+叶绿素铜钾盐	ye lv su tong jia yan	2
+猪肚煲咸菜	zhu du bao xian cai	2
+牛蒡沙拉	niu bang sha la	2
+五彩抄手	wu cai chao shou	2
+豆腐排骨豆芽汤	dou fu pai gu dou ya tang	2
+砂锅螃蟹	sha guo pang xie	2
+唯我鼎边	wei wo ding bian	2
+白菜木须	bai cai mu xu	2
+多彩冰皮月饼	duo cai bing pi yue bing	2
+徽式炒面	hui shi chao mian	2
+油爆鱼芹	you bao yu qin	2
+开封套四宝	kai feng tao si bao	2
+西西里面包	xi xi li mian bao	2
+玫瑰百果蜜糕	mei gui bai guo mi gao	2
+沙拉海鲜卷	sha la hai xian juan	2
+白术猪肚汤	bai zhu zhu du tang	2
+龙眼咸烧白	long yan xian shao bai	2
+蒜拌空心菜	suan ban kong xin cai	2
+夹沙月饼	jia sha yue bing	2
+蟹肉青瓜沙律	xie rou qing gua sha lv	2
+竹笋西瓜皮鲤鱼汤	zhu sun xi gua pi li yu tang	2
+海鲜铁锅烧	hai xian tie guo shao	2
+圆黄蛋糕	yuan huang dan gao	2
+酥蜜鲜果夹	su mi xian guo jia	2
+养胃酥	yang wei su	2
+冰结构蛋白	bing jie gou dan bai	2
+布里芝士	bu li zhi shi	2
+环己基丙酸烯丙酯	huan ji ji bing suan xi bing zhi	2
+干蒸百合	gan zheng bai he	2
+菁岛啤酒	jing dao pi jiu	2
+金华五仁月饼	jin hua wu ren yue bing	2
+喀什馕坑肉	ka shi nang keng rou	2
+脆皮鸳鸯糕	cui pi yuan yang gao	2
+蜜汁江米藕	mi zhi jiang mi ou	2
+欧式重乳酪蛋糕	ou shi zhong ru lao dan gao	2
+薏美酥	yi mei su	2
+绿茶糕点	lv cha gao dian	2
+剁椒蒸芋头仔	duo jiao zheng yu tou zai	2
+鲜蘑蒸鸡	xian mo zheng ji	2
+北京蜜饯果脯	bei jing mi jian guo fu	2
+葱油苦瓜	cong you ku gua	2
+金锋鲁肉饭	jin feng lu rou fan	2
+李锦记金标生抽	li jin ji jin biao sheng chou	2
+葡萄干炒饭	pu tao gan chao fan	2
+鲜味大虾	xian wei da xia	2
+冬菇藕夹	dong gu ou jia	2
+葱油大烧	cong you da shao	2
+蚝皇蒸凤爪	hao huang zheng feng zhua	2
+卡真调料	ka zhen tiao liao	2
+味之臾	wei zhi yu	2
+豆豉烧中段	dou chi shao zhong duan	2
+粉丝焗膏蟹	fen si ju gao xie	2
+沙嗲羊肉串	sha dia yang rou chuan	2
+汤团缸鸭狗	tang tuan gang ya gou	2
+汀州伊面	ting zhou yi mian	2
+玄酒一杯	xuan jiu yi bei	2
+耗子洞樟茶鸭	hao zi dong zhang cha ya	2
+三驱田凉粉	san qu tian liang fen	2
+炒葱椒鸡	chao cong jiao ji	2
+韭菜炒黄鳝	jiu cai chao huang shan	2
+火腿豆豉	huo tui dou chi	2
+蒜香煎海虾	suan xiang jian hai xia	2
+蜜青梅	mi qing mei	2
+如意乌龙	ru yi wu long	2
+芦笋煎黄菜	lu sun jian huang cai	2
+澳洲万格红	ao zhou wan ge hong	2
+海天鲜味生抽	hai tian xian wei sheng chou	2
+乡村玉米饼	xiang cun yu mi bing	2
+丹参黄豆汤	dan shen huang dou tang	2
+宁波豆酥糖	ning bo dou su tang	2
+烧五丝	shao wu si	2
+土豆蛋糕	tu dou dan gao	2
+八宝青蟹饭	ba bao qing xie fan	2
+炒禾花雀	chao he hua que	2
+铺层馍馍	pu ceng mo mo	2
+爱尔香	ai er xiang	2
+里水金丝虾	li shui jin si xia	2
+咖喱鸡丝羹	ga li ji si geng	2
+挪威水果布丁	nuo wei shui guo bu ding	2
+芙蓉菜心	fu rong cai xin	2
+上海茶叶蛋	shang hai cha ye dan	2
+楚宝桂花赤豆汤	chu bao gui hua chi dou tang	2
+番茄奶油土豆团	fan qie nai you tu dou tuan	2
+彝家醉虾	yi jia zui xia	2
+炝黄瓜衣	qiang huang gua yi	2
+番茄煮红衫鱼	fan qie zhu hong shan yu	2
+竹节鸡盅	zhu jie ji zhong	2
+姜茶乌梅粥	jiang cha wu mei zhou	2
+清补凉乳鸽汤	qing bu liang ru ge tang	2
+如皋萝卜粒	ru gao luo bo li	2
+红脸烧饼	hong lian shao bing	2
+薄荷薰衣草茶	bo he xun yi cao cha	2
+鲜虾扒豆苗	xian xia ba dou miao	2
+风味腊肠卷	feng wei la chang juan	2
+牛肉蔬菜浓汤	niu rou shu cai nong tang	2
+雀巢鸟窝	que chao niao wo	2
+韩城羊肉饸饹	han cheng yang rou he le	2
+海带猪骨汤	hai dai zhu gu tang	2
+雪梨兔肉羹	xue li tu rou geng	2
+红豆莲枣粽	hong dou lian zao zong	2
+我爱烧烤	wo ai shao kao	2
+肉丁黄瓜酱	rou ding huang gua jiang	2
+酿银瓜	niang yin gua	2
+黄金肉丸	huang jin rou wan	2
+天津五香猪肉干	tian jin wu xiang zhu rou gan	2
+成都毛风鸡	cheng du mao feng ji	2
+鲫鱼蘑菇汤	ji yu mo gu tang	2
+宣威洋芋	xuan wei yang yu	2
+烤芒果虾	kao mang guo xia	2
+蓝莓冻芝士蛋糕	lan mei dong zhi shi dan gao	2
+五香牛肉松	wu xiang niu rou song	2
+上海蜜汁小肉	shang hai mi zhi xiao rou	2
+鲜贝冬瓜球	xian bei dong gua qiu	2
+滑炒山药	hua chao shan yao	2
+麻辣冬瓜	ma la dong gua	2
+东坡春鸠脍	dong po chun jiu kuai	2
+油煎南瓜饼	you jian nan gua bing	2
+芦笋虾球	lu sun xia qiu	2
+宁波腊鸭	ning bo la ya	2
+椒盐虾仁	jiao yan xia ren	2
+低糖蜜饯	di tang mi jian	2
+广州鸡仔饼	guang zhou ji zai bing	2
+参茸葛仙米	shen rong ge xian mi	2
+素酿南瓜	su niang nan gua	2
+炒白鸽	chao bai ge	2
+牛蒡排骨汤	niu bang pai gu tang	2
+香甜滋润玻璃肉饭	xiang tian zi run bo li rou fan	2
+煎云吞	jian yun tun	2
+植物添银花	zhi wu tian yin hua	2
+鸡汁燕窝	ji zhi yan wo	2
+清汤银耳素鸽蛋	qing tang yin er su ge dan	2
+茅麓旗枪	mao lu qi qiang	2
+安神首乌粥	an shen shou wu zhou	2
+本斋清真肉饼	ben zhai qing zhen rou bing	2
+老面大包	lao mian da bao	2
+胡椒海参汤	hu jiao hai shen tang	2
+南通文蛤	nan tong wen ge	2
+鹿宛茶	lu wan cha	2
+脆嫩味辣炒鱿鱼丝	cui nen wei la chao you yu si	2
+南瓜花粥	nan gua hua zhou	2
+莲子血糯饭	lian zi xue nuo fan	2
+东山坞豆腐皮	dong shan wu dou fu pi	2
+佛山柱侯酱	fo shan zhu hou jiang	2
+鸡汤浸时蔬	ji tang jin shi shu	2
+家常烤鸡	jia chang kao ji	2
+猴头四宝	hou tou si bao	2
+南乳小凤饼	nan ru xiao feng bing	2
+聪喝识	cong he shi	2
+乾州鸡面	qian zhou ji mian	2
+蜜佛手	mi fo shou	2
+参果炖瘦肉	can guo dun shou rou	2
+豆豉剁辣椒	dou chi duo la jiao	2
+酥皮芋蓉盅	su pi yu rong zhong	2
+果酱白蜂糕	guo jiang bai feng gao	2
+昌顺干货	chang shun gan huo	2
+菠菜蛋蓉	bo cai dan rong	2
+黄花酥	huang hua su	2
+口蘑鹿肉	kou mo lu rou	2
+酥炸春花肉	su zha chun hua rou	2
+辣椒叶鸡蛋汤	la jiao ye ji dan tang	2
+白八粿	bai ba guo	2
+烙司松饼	lao si song bing	2
+素炒鸡丁	su chao ji ding	2
+红糖米花糖	hong tang mi hua tang	2
+乔家栅粽子	qiao jia zha zong zi	2
+香葱咖喱面包	xiang cong ga li mian bao	2
+银牙韭菜花	yin ya jiu cai hua	2
+回族蒸艾叶	hui zu zheng ai ye	2
+哈尔滨干肠	ha er bin gan chang	2
+金钩包子	jin gou bao zi	2
+豆香斋牛肉香圈	dou xiang zhai niu rou xiang quan	2
+鸡丝月饼	ji si yue bing	2
+砍花糖	kan hua tang	2
+一品酸辣鸡	yi pin suan la ji	2
+空心酥饼	kong xin su bing	2
+人参鸡肉汤	ren shen ji rou tang	2
+酸菜饵块粑	suan cai er kuai ba	2
+四季鱼头王	si ji yu tou wang	2
+黄尖笋	huang jian sun	2
+黄瓜鸡杂汤	huang gua ji za tang	2
+葱白姜糖汤	cong bai jiang tang tang	2
+花果黄鱼	hua guo huang yu	2
+扛糟鸡	kang zao ji	2
+无锡酱烧肝	wu xi jiang shao gan	2
+燕影金蔬	yan ying jin shu	2
+桃花米线	tao hua mi xian	2
+夹沙条头糕	jia sha tiao tou gao	2
+枸杞田螺汤	gou qi tian luo tang	2
+潮式老婆饼	chao shi lao po bing	2
+秘制口味蛇	mi zhi kou wei she	2
+生敲膳丝	sheng qiao shan si	2
+宰羊羔肉	zai yang gao rou	2
+八宝甜粽	ba bao tian zong	2
+生煎肉包	sheng jian rou bao	2
+奶油条酥	nai you tiao su	2
+冬菇虫草炖鲍参	dong gu chong cao dun bao can	2
+烤薄脆	kao bao cui	2
+怪味果仁	guai wei guo ren	2
+姜汁拌菠菜	jiang zhi ban bo cai	2
+水煮凤片	shui zhu feng pian	2
+深圳盐田海鲜街	shen zhen yan tian hai xian jie	2
+糖拌菜心	tang ban cai xin	2
+口感盐煎肉	kou gan yan jian rou	2
+清炖姜归羊肉汤	qing dun jiang gui yang rou tang	2
+糌粑粥	zan ba zhou	2
+咖喱樱桃	ga li ying tao	2
+参婆千子	can po qian zi	2
+古县蕨菜	gu xian jue cai	2
+樱桃酒咖啡	ying tao jiu ka fei	2
+淳安猕猴桃	chun an mi hou tao	2
+鼓板龙蟹	gu ban long xie	2
+茯苓饼干	fu ling bing gan	2
+博爱浆面条	bo ai jiang mian tiao	2
+金瓜酥	jin gua su	2
+亨氏骨髓蔬菜泥	heng shi gu sui shu cai ni	2
+菜远卤牛肉	cai yuan lu niu rou	2
+豆香麻糍	dou xiang ma ci	2
+话梅手剥笋	hua mei shou bo sun	2
+玉竹沙参鹧鸪汤	yu zhu sha shen zhe gu tang	2
+葡萄白兰瓜配薄荷汁沙拉	pu tao bai lan gua pei bo he zhi sha la	2
+花菇石鸡	hua gu shi ji	2
+西米银耳羹	xi mi yin er geng	2
+蒲江猪油米花糖	pu jiang zhu you mi hua tang	2
+卢氏麻片	lu shi ma pian	2
+河岔口咸鸭蛋	he cha kou xian ya dan	2
+菠萝龙眼鱼	bo luo long yan yu	2
+水泡鱼元	shui pao yu yuan	2
+红楼糕点	hong lou gao dian	2
+川辣蟹	chuan la xie	2
+花生桂圆红枣汤	hua sheng gui yuan hong zao tang	2
+香酥丹麦曲奇	xiang su dan mai qu qi	2
+豆瓣鱼条	dou ban yu tiao	2
+昔阳头脑	xi yang tou nao	2
+山药蒸鲫鱼	shan yao zheng ji yu	2
+鲜肉香菇烧麦	xian rou xiang gu shao mai	2
+黄芪南枣黄鳝汤	huang qi nan zao huang shan tang	2
+香卤猪肘	xiang lu zhu zhou	2
+薏米膳继	yi mi shan ji	2
+湖南油淋鸡	hu nan you lin ji	2
+高梁肉	gao liang rou	2
+红烧猴头蘑	hong shao hou tou mo	2
+美极基围虾	mei ji ji wei xia	2
+香浓黑巧克力蛋糕	xiang nong hei qiao ke li dan gao	2
+靛蓝铝色淀	dian lan lv se dian	2
+脆皮锅魁	cui pi guo kui	2
+金钱鸡卷	jin qian ji juan	2
+烤网油签	kao wang you qian	2
+蜜桂芳米花糖	mi gui fang mi hua tang	2
+麻辣兔火锅	ma la tu huo guo	2
+三文一品汤包	san wen yi pin tang bao	2
+黄墩湖腊豆	huang dun hu la dou	2
+奶油乳酪蛋糕	nai you ru lao dan gao	2
+诱惑红铝色淀	you huo hong lv se dian	2
+广味源生抽王	guang wei yuan sheng chou wang	2
+香煎翘鱼	xiang jian qiao yu	2
+天水里脊	tian shui li ji	2
+肉末土豆丝	rou mo tu dou si	2
+浙南鱼面	zhe nan yu mian	2
+麻酱拌豆腐	ma jiang ban dou fu	2
+魔芋烧鱼	mo yu shao yu	2
+拔丝桔子	ba si ju zi	2
+香菠血糯饭	xiang bo xue nuo fan	2
+吊炉饼鸡蛋羹	diao lu bing ji dan geng	2
+参麦雪梨瘦肉汤	can mai xue li shou rou tang	2
+火腿萝卜丝汤	huo tui luo bo si tang	2
+黑玉米饮料	hei yu mi yin liao	2
+香煎黄糕粑	xiang jian huang gao ba	2
+杨梅醛	yang mei quan	2
+风车苹果派	feng che ping guo pai	2
+独蒜烧虾	du suan shao xia	2
+翠绿玉米	cui lv yu mi	2
+果酱烧饼	guo jiang shao bing	2
+口味金牛蹄	kou wei jin niu ti	2
+清汤圆子	qing tang yuan zi	2
+白芨冰糖燕窝	bai ji bing tang yan wo	2
+腐皮虾包	fu pi xia bao	2
+枸杞菊花煲排骨	gou qi ju hua bao pai gu	2
+橙花排骨	cheng hua pai gu	2
+茭白炒毛豆	jiao bai chao mao dou	2
+法国奶油蟹肉黑麦金笋面	fa guo nai you xie rou hei mai jin sun mian	2
+白圆蛋糕	bai yuan dan gao	2
+花篮白菜	hua lan bai cai	2
+荪角四宝汤	sun jiao si bao tang	2
+镶竹荪	xiang zhu sun	2
+闷炉烧饼	men lu shao bing	2
+粉白美人茶	fen bai mei ren cha	2
+白炒刀鱼丝	bai chao dao yu si	2
+鸽子玻璃糕	ge zi bo li gao	2
+海米烧菜花	hai mi shao cai hua	2
+什锦烩面	shi jin hui mian	2
+火爆猪肚	huo bao zhu du	2
+油爆鸭舌	you bao ya she	2
+醒胃腌椰菜花	xing wei a ye cai hua	2
+承德凉粉	cheng de liang fen	2
+马蹄蛋糕	ma ti dan gao	2
+鞍山肉枣	an shan rou zao	2
+同江赫哲族生鱼片	tong jiang he zhe zu sheng yu pian	2
+蒿杆炒鳝丝	hao gan chao shan si	2
+凉拌辣味螺	liang ban la wei luo	2
+意大利小松饼	yi da li xiao song bing	2
+酸辣臊子蹄筋	suan la sao zi ti jin	2
+檀扇鸭掌	tan shan ya zhang	2
+笋丝百叶	sun si bai ye	2
+银丝仔乌汤	yin si zai wu tang	2
+阴菜牛展汤	yin cai niu zhan tang	2
+泰式凉拌花枝	tai shi liang ban hua zhi	2
+煎转鲫鱼	jian zhuan ji yu	2
+翡翠鱼丁	fei cui yu ding	2
+老姜枸杞羊肉汤	lao jiang gou qi yang rou tang	2
+丰收龙舟	feng shou long zhou	2
+李锦记沙茶酱	li jin ji sha cha jiang	2
+彭集红烧肘子	peng ji hong shao zhou zi	2
+法式乳酪蛋糕	fa shi ru lao dan gao	2
+混合胡椒粉	hun he hu jiao fen	2
+白果海鲜羹	bai guo hai xian geng	2
+扒龙须鲍鱼	ba long xu bao yu	2
+煨牛肉月饼	wei niu rou yue bing	2
+绿盛源	lv sheng yuan	2
+水芝士	shui zhi shi	2
+胡椒生姜滚猪瘦肉	hu jiao sheng jiang gun zhu shou rou	2
+晶玉海棠	jing yu hai tang	2
+生嗜鸡块	sheng shi ji kuai	2
+乡宁白面油糕	xiang ning bai mian you gao	2
+桃仁饮	tao ren yin	2
+建德烧饼	jian de shao bing	2
+香肠炒油菜	xiang chang chao you cai	2
+鳝鱼煮馍	shan yu zhu mo	2
+洋县猪白血	yang xian zhu bai xue	2
+美的青春茶	mei de qing chun cha	2
+花生酱葱花饼	hua sheng jiang cong hua bing	2
+雪衣红沙	xue yi hong sha	2
+酸辣海参锅巴	suan la hai shen guo ba	2
+什锦一品锅	shi jin yi pin guo	2
+苗乡酸汤水饺	miao xiang suan tang shui jiao	2
+甲基邻氨基苯甲酸甲酯	jia ji lin an ji ben jia suan jia zhi	2
+咸真酥	xian zhen su	2
+法式牛油炸鱼	fa shi niu you zha yu	2
+清汤炸肚	qing tang zha du	2
+花样馃子	hua yang guo zi	2
+蜜食果	mi shi guo	2
+脆皮鱼香牛肉	cui pi yu xiang niu rou	2
+银鱼肉丝	yin yu rou si	2
+巴巴莱拉	ba ba lai la	2
+虾仁盒子	xia ren he zi	2
+天门冬酰苯氨酸甲酯	tian men dong xian ben an suan jia zhi	2
+里水霸王鸭	li shui ba wang ya	2
+师爷盒	shi ye he	2
+苹果白兰地咖啡	ping guo bai lan di ka fei	2
+红白果仁汤	hong bai guo ren tang	2
+板栗煲老鸡	ban li bao lao ji	2
+抹茶起司蛋糕	mo cha qi si dan gao	2
+拼杂烩	pin za hui	2
+四味山药膏	si wei shan yao gao	2
+仙鹤望金桥	xian he wang jin qiao	2
+冬虫草炖水鱼	dong chong cao dun shui yu	2
+巧克力刺猬	qiao ke li ci wei	2
+进士糕和状元饼	jin shi gao he zhuang yuan bing	2
+壬内酯	ren nei zhi	2
+毫吉阿	hao ji a	2
+肉碎豉椒炒豇豆	rou sui chi jiao chao jiang dou	2
+口镇顺香斋南肠	kou zhen shun xiang zhai nan chang	2
+大厨来海鲜酱	da chu lai hai xian jiang	2
+豉椒蒸腊肉	chi jiao zheng la rou	2
+清炖蚌肉	qing dun bang rou	2
+酥香凤翅	su xiang feng chi	2
+薏仁苦瓜粥	yi ren ku gua zhou	2
+萝卜丝油墩子	luo bo si you dun zi	2
+鸳鸯哺乳	yuan yang bu ru	2
+明心糖	ming xin tang	2
+芝士海鲜盏	zhi shi hai xian zhan	2
+扒素子双菇	ba su zi shuang gu	2
+泡椒响螺片	pao jiao xiang luo pian	2
+银耳保健饮料	yin er bao jian yin liao	2
+震运同玫瑰酥糖	zhen yun tong mei gui su tang	2
+草莓龙舌兰	cao mei long she lan	2
+香煎菜脯蛋	xiang jian cai pu dan	2
+熟地山药粥	shu di shan yao zhou	2
+敦煌榆钱	dun huang yu qian	2
+双色核桃饼干	shuang se he tao bing gan	2
+蟹肉圆子	xie rou yuan zi	2
+水桃酥	shui tao su	2
+清凉漱口剂	qing liang shu kou ji	2
+炸冬瓜丸子	zha dong gua wan zi	2
+清炒三丁	qing chao san ding	2
+百合炒西兰花	bai he chao xi lan hua	2
+珍珠南瓜	zhen zhu nan gua	2
+油酥蛋卷	you su dan juan	2
+香片辫子包	xiang pian bian zi bao	2

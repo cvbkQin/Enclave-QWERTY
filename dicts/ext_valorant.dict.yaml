@@ -1,0 +1,33 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_valorant
+version: "2026-12-03"
+sort: by_weight
+...
+无畏契约	wu wei qi yue	9
+捷风	jie feng	9
+雷兹	lei zi	9
+猎枭	lie xiao	9
+斯凯	si kai	8
+尚勃勒	shang bo le	8
+盖可	gai ke	8
+壹决	yi jue	8
+幻棱	huan leng	8
+维斯	wei si	8
+控场者	kong chang zhe	7
+哨卫	shao wei	7
+源工重镇	yuan gong zhong zhen	7
+霓虹町	ni hong ting	7
+亚海悬城	ya hai xuan cheng	7
+微风岛屿	wei feng dao yu	7
+森寒冬港	sen han dong gang	6
+隐世修所	yin shi xiu suo	6
+裂变峡谷	lie bian xia gu	6
+深海明珠	shen hai ming zhu	6
+莲华古城	lian hua gu cheng	6
+日落之城	ri luo zhi cheng	6
+幽邃地窟	you sui di ku	5
+爆能器	bao neng qi	5
+强起局	qiang qi ju	3
+全起	quan qi	2

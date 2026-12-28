@@ -1,0 +1,30 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_nintendo
+version: "2026-12-03"
+sort: by_weight
+...
+集合啦动物森友会	ji he la dong wu sen you hui	9
+狸克	li ke	9
+西施惠	xi shi hui	9
+豆狸	dou li	9
+粒狸	li li	9
+傅珂	fu ke	9
+曹卖	cao mai	8
+狐利	hu li	8
+狸端机	li duan ji	8
+星之卡比	xing zhi ka bi	8
+帝帝帝大王	di di di da wang	8
+魅塔骑士	mei ta qi shi	8
+瓦豆鲁迪	wa dou lu di	7
+斯普拉遁	si pu la dun	7
+涂地对战	tu di dui zhan	7
+真格对战	zhen ge dui zhan	7
+鲑鱼跑	gui yu pao	7
+任天堂明星大乱斗	ren tian tang ming xing da luan dou	6
+异度神剑	yi du shen jian	6
+火焰纹章	huo yan wen zhang	5
+路易吉洋馆	lu yi ji yang guan	5
+奇诺比奥	qi nuo bi ao	3
+库巴	ku ba	3

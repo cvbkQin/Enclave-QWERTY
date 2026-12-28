@@ -1,0 +1,32 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_persona_fe
+version: "2026-12-03"
+sort: by_weight
+...
+女神异闻录	nv shen yi wen lu	9
+心之怪盗团	xin zhi guai dao tuan	9
+人格面具	ren ge mian ju	9
+印象空间	yin xiang kong jian	9
+天鹅绒房间	tian e rong fang jian	9
+摩尔加纳	mo er jia na	8
+雨宫莲	yu gong lian	8
+坂本龙司	ban ben long si	8
+喜多川祐介	xi duo chuan you jie	8
+佐仓双叶	zuo cang shuang ye	8
+奥村春	ao cun chun	8
+明智吾郎	ming zhi wu lang	8
+芳泽霞	fang ze xia	7
+结城理	jie cheng li	7
+鸣上悠	ming shang you	7
+伊格尔	yi ge er	7
+火焰纹章	huo yan wen zhang	7
+贝雷特	bei lei te	6
+贝雷丝	bei lei si	6
+艾黛尔贾特	ai dai er jia te	6
+帝弥托利	di mi tuo li	6
+黑鹫学级	hei jiu xue ji	5
+青狮学级	qing shi xue ji	4
+金鹿学级	jin lu xue ji	4
+索提斯	suo ti si	3

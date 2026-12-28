@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_zelda
+version: "2026-12-03"
+sort: by_weight
+...
+塞尔达传说	sai er da chuan shuo	9
+旷野之息	kuang ye zhi xi	9
+王国之泪	wang guo zhi lei	9
+林克	lin ke	9
+加侬	jia nong	9
+盖侬多夫	gai nong duo fu	8
+希卡石板	xi ka shi ban	8
+大师之剑	da shi zhi jian	8
+海利亚之盾	hai li ya zhi dun	8
+克洛格	ke luo ge	8
+卡卡利科村	ka ka li ke cun	8
+卓拉	zhuo la	8
+力巴尔	li ba er	7
+米法	mi fa	7
+达尔克尔	da er ke er	7
+乌尔波扎	wu er bo zha	7
+波克布林	bo ke bu lin	7
+莫力布林	mo li bu lin	6
+莱尼尔	lai ni er	6
+通天术	tong tian shu	5
+三角力量	san jiao li liang	3

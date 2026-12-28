@@ -1,0 +1,313 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_meme
+version: "2026-12-02"
+sort: by_weight
+...
+盘它	pan ta	9
+尾款人	wei kuan ren	9
+特种兵旅游	te zhong bing lv you	9
+特种兵式旅游	te zhong bing shi lv you	9
+多巴胺穿搭	duo ba an chuan da	9
+城市漫步	cheng shi man bu	9
+发疯文学	fa feng wen xue	9
+孔乙己文学	kong yi ji wen xue	9
+脆皮大学生	cui pi da xue sheng	9
+小镇做题家	xiao zhen zuo ti jia	9
+水灵灵地	shui ling ling de	9
+主打一个	zhu da yi ge	9
+哈基米	ha ji mi	9
+无语子	wu yu zi	9
+疯狂星期四	feng kuang xing qi si	9
+命运的齿轮开始转动	ming yun de chi lun kai shi zhuan dong	9
+古希腊掌管	gu xi la zhang guan	9
+搭子社交	da zi she jiao	9
+旅游搭子	lv you da zi	9
+健身搭子	jian shen da zi	9
+数字游民	shu zi you min	9
+反向旅游	fan xiang lv you	9
+公主请上车	gong zhu qing shang che	9
+吸猫	xi mao	9
+那很有生活了	na hen you sheng huo le	9
+赛博功德	sai bo gong de	9
+比赛第一友谊第十四	bi sai di yi you yi di shi si	9
+已老实求放过	yi lao shi qiu fang guo	9
+那咋了	na za le	9
+天命人	tian ming ren	9
+浓人	nong ren	9
+淡人	dan ren	9
+尔滨	er bin	9
+家人们谁懂啊	jia ren men shui dong a	9
+你人还怪好的	ni ren hai guai hao de	9
+公园二十分钟	gong yuan er shi fen zhong	9
+主打一个陪伴	zhu da yi ge pei ban	9
+主打一个真实	zhu da yi ge zhen shi	9
+一整个爱住	yi zheng ge ai zhu	9
+一整个无语住	yi zheng ge wu yu zhu	9
+爱住了	ai zhu le	9
+无语住了	wu yu zhu le	9
+很难绷	hen nan beng	9
+好绷	hao beng	9
+有点绷	you dian beng	9
+我已老实	wo yi lao shi	9
+闹麻了	nao ma le	9
+不想努力了	bu xiang nu li le	9
+给我整不会了	gei wo zheng bu hui le	9
+但我大受震撼	dan wo da shou zhen han	9
+震撼我妈	zhen han wo ma	9
+世界参差	shi jie cen ci	9
+事业脑	shi ye nao	9
+阳过	yang guo	9
+数字藏品	shu zi cang pin	9
+续航焦虑	xu hang jiao lv	9
+刘海屏	liu hai ping	9
+扫地机器人	sao di ji qi ren	9
+外卖无人机	wai mai wu ren ji	9
+文生视频	wen sheng shi pin	9
+跑模型	pao mo xing	9
+国产替代	guo chan ti dai	9
+啊对对对	a dui dui dui	9
+秋天的第一杯奶茶	qiu tian de di yi bei nai cha	9
+遛狗搭子	liu gou da zi	9
+美拉德穿搭	mei la de chuan da	9
+公园二十分钟效应	gong yuan er shi fen zhong xiao ying	9
+村排	cun pai	9
+首发经济	shou fa jing ji	9
+冰雪经济	bing xue jing ji	9
+演唱会经济	yan chang hui jing ji	9
+跟着演出去旅行	gen zhe yan chu qu lv xing	9
+南方小土豆	nan fang xiao tu dou	9
+冻梨切盘	dong li qie pan	9
+甘肃天水麻辣烫	gan su tian shui ma la tang	9
+淄博烧烤	zi bo shao kao	9
+进淄赶烤	jin zi gan kao	9
+天水麻辣烫	tian shui ma la tang	9
+开封王婆	kai feng wang po	9
+王婆说媒	wang po shuo mei	9
+情绪消费	qing xu xiao fei	9
+悦己消费	yue ji xiao fei	9
+谷子经济	gu zi jing ji	9
+新中式穿搭	xin zhong shi chuan da	9
+博物馆文创	bo wu guan wen chuang	9
+文物也疯狂	wen wu ye feng kuang	9
+考古热	kao gu re	9
+博物馆热	bo wu guan re	9
+非遗热	fei yi re	9
+非遗传承人	fei yi chuan cheng ren	9
+雨女无瓜	yu nv wu gua	9
+好嗨哟	hao hai yo	9
+夺笋	duo sun	9
+精致穷	jing zhi qiong	9
+带薪摸鱼	dai xin mo yu	9
+卷不动	juan bu dong	9
+向上管理	xiang shang guan li	9
+被毕业	bei bi ye	9
+宇宙尽头是编制	yu zhou jin tou shi bian zhi	9
+准时下班	zhun shi xia ban	9
+职场小白	zhi chang xiao bai	9
+职场话术	zhi chang hua shu	9
+职场潜规则	zhi chang qian gui ze	9
+整顿职场	zheng dun zhi chang	9
+补班	bu ban	9
+假期综合征	jia qi zong he zheng	9
+节后综合征	jie hou zong he zheng	9
+周一综合征	zhou yi zong he zheng	9
+地铁通勤	di tie tong qin	9
+确认过眼神	que ren guo yan shen	9
+隐形贫困人口	yin xing pin kun ren kou	9
+你品你细品	ni pin ni xi pin	9
+七天无理由	qi tian wu li you	9
+大牌平替	da pai ping ti	9
+贵替	gui ti	9
+网红同款	wang hong tong kuan	9
+带货主播	dai huo zhu bo	9
+三二一上链接	san er yi shang lian jie	9
+买买买	mai mai mai	9
+冲鸭	chong ya	9
+秒没	miao mei	9
+清空购物车	qing kong gou wu che	9
+中样	zhong yang	9
+无限回购	wu xian hui gou	9
+雷品	lei pin	9
+宝藏好物	bao zang hao wu	9
+拔草机	ba cao ji	9
+扎心了老铁	zha xin le lao tie	9
+皮皮虾我们走	pi pi xia wo men zou	9
+你的良心不会痛吗	ni de liang xin bu hui tong ma	9
+惊不惊喜意不意外	jing bu jing xi yi bu yi wai	9
+老铁没毛病	lao tie mei mao bing	9
+朋克养生	peng ke yang sheng	9
+中年少女	zhong nian shao nv	9
+宝藏博主	bao zang bo zhu	9
+网红餐厅	wang hong can ting	9
+咖啡续命	ka fei xu ming	9
+肥宅快乐水	fei zhai kuai le shui	9
+躺平式	tang ping shi	9
+精致露营	jing zhi lu ying	9
+城市骑行	cheng shi qi xing	9
+夜爬	ye pa	9
+旅行搭子	lv xing da zi	9
+狗奴	gou nu	9
+宠物博主	chong wu bo zhu	9
+起床困难户	qi chuang kun nan hu	9
+选择困难症	xuan ze kun nan zheng	9
+自律给我自由	zi lv gei wo zi you	9
+小白一枚	xiao bai yi mei	9
+接锅	jie guo	9
+小镇青年	xiao zhen qing nian	9
+脆皮年轻人	cui pi nian qing ren	9
+精神状态堪忧	jing shen zhuang tai kan you	9
+发疯日常	fa feng ri chang	9
+摆烂人	bai lan ren	9
+躺平族	tang ping zu	9
+蹲族	dun zu	9
+废物本废	fei wu ben fei	9
+社恐人	she kong ren	9
+嘴硬王者	zui ying wang zhe	9
+气氛担当	qi fen dan dang	9
+智商担当	zhi shang dan dang	8
+友谊的小船说翻就翻	you yi de xiao chuan shuo fan jiu fan	8
+定一个小目标	ding yi ge xiao mu biao	8
+你咋不上天呢	ni za bu shang tian ne	8
+站姐	zhan jie	8
+本担	ben dan	8
+同担	tong dan	8
+拒同担	ju tong dan	8
+糊咖	hu ka	8
+嗑糖	ke tang	8
+打投	da tou	8
+轮博	lun bo	8
+饭撕	fan si	8
+妈粉	ma fen	8
+黑通稿	hei tong gao	8
+糊穿地心	hu chuan di xin	8
+饭拍	fan pai	8
+官摄	guan she	8
+饭圈女孩	fan quan nv hai	8
+追星女孩	zhui xing nv hai	8
+星妈	xing ma	8
+外娱	wai yu	8
+补剧	bu ju	8
+尬演	ga yan	8
+瞪眼式演技	deng yan shi yan ji	8
+心动信号	xin dong xin hao	8
+官宣恋情	guan xuan lian qing	8
+秀恩爱分得快	xiu en ai fen de kuai	8
+甜甜的恋爱	tian tian de lian ai	8
+甜度超标	tian du chao biao	8
+爱情的酸臭味	ai qing de suan chou wei	8
+恋爱综艺	lian ai zong yi	8
+心动嘉宾	xin dong jia bin	8
+帽子戏法	mao zi xi fa	8
+瓜田里的猹	gua tian li de cha	8
+吃瓜的猹	chi gua de cha	8
+做一条咸鱼	zuo yi tiao xian yu	8
+社会我鹅哥	she hui wo e ge	8
+拆家狂魔	chai jia kuang mo	8
+柯基腿	ke ji tui	8
+修猫	xiu mao	8
+小狗勾	xiao gou gou	8
+狗勾	gou gou	8
+修勾	xiu gou	8
+布丁狗	bu ding gou	8
+萌兰	meng lan	8
+和花	he hua	8
+情绪稳定的水豚	qing xu wen ding de shui tun	8
+胖橘	pang ju	8
+橘座	ju zuo	8
+吓死宝宝了	xia si bao bao le	8
+主要看气质	zhu yao kan qi zhi	8
+世界那么大我想去看看	shi jie na me da wo xiang qu kan kan	8
+内心几乎是崩溃的	nei xin ji hu shi beng kui de	8
+宝宝心里苦	bao bao xin li ku	8
+明明可以靠脸吃饭	ming ming ke yi kao lian chi fan	8
+最强王者	zui qiang wang zhe	8
+大吉大利今晚吃鸡	da ji da li jin wan chi ji	8
+落地成盒	luo di cheng he	8
+天命圈	tian ming quan	8
+魂类	hun lei	8
+刷本	shua ben	8
+满命	man ming	8
+二游	er you	8
+下饭操作	xia fan cao zuo	8
+演我	yan wo	8
+版本之子	ban ben zhi zi	8
+退环境	tui huan jing	8
+刮痧师傅	gua sha shi fu	8
+毕业装	bi ye zhuang	8
+抽满	chou man	8
+保段	bao duan	8
+学酥	xue su	8
+学弱	xue ruo	8
+期末周	qi mo zhou	8
+图书馆占座	tu shu guan zhan zuo	8
+熬夜复习	ao ye fu xi	8
+课代表来了	ke dai biao lai le	8
+冲就完了	chong jiu wan le	8
+在线等挺急的	zai xian deng ting ji de	8
+狠狠心疼	hen hen xin teng	8
+狠狠爱了	hen hen ai le	8
+磕死我了	ke si wo le	7
+慕了	mu le	7
+尬住了	ga zhu le	7
+大型社死现场	da xing she si xian chang	7
+大无语事件	da wu yu shi jian	7
+大型翻车现场	da xing fan che xian chang	7
+翻车现场	fan che xian chang	7
+我也是醉了	wo ye shi zui le	7
+也是蛮拼的	ye shi man pin de	7
+有钱就是任性	you qian jiu shi ren xing	7
+挖掘机技术哪家强	wa jue ji ji shu na jia qiang	7
+我读书少你别骗我	wo du shu shao ni bie pian wo	7
+时间都去哪儿了	shi jian dou qu na er le	7
+纸片人老公	zhi pian ren lao gong	7
+吃谷	chi gu	7
+漫圈	man quan	7
+爆更	bao geng	7
+鸽了	ge le	7
+鸽子精	ge zi jing	7
+养肥再看	yang fei zai kan	7
+坑品	keng pin	7
+作画崩坏	zuo hua beng huai	7
+端盒	duan he	7
+抽盒	chou he	7
+说多了都是泪	shuo duo le dou shi lei	7
+微信体	wei xin ti	7
+你们城里人真会玩	ni men cheng li ren zhen hui wan	7
+中国式过马路	zhong guo shi guo ma lu	7
+舌尖上的中国	she jian shang de zhong guo	7
+躺着也中枪	tang zhe ye zhong qiang	7
+然后就没有然后了	ran hou jiu mei you ran hou le	7
+贼拉	zei la	7
+嘎哈	ga ha	7
+咋滴	za di	7
+安排得明明白白	an pai de ming ming bai bai	7
+我和我的小伙伴们都惊呆了	wo he wo de xiao huo ban men dou jing dai le	7
+神马都是浮云	shen ma dou shi fu yun	7
+豆你玩	dou ni wan	6
+姜你军	jiang ni jun	6
+前排围观	qian pai wei guan	6
+冲浪达人	chong lang da ren	6
+屏蔽朋友圈	ping bi peng you quan	6
+仅三天可见	jin san tian ke jian	6
+消息免打扰	xiao xi mian da rao	6
+爆款视频	bao kuan shi pin	5
+大数据杀熟	da shu ju sha shou	5
+熬夜冲浪	ao ye chong lang	5
+互联网嘴替	hu lian wang zui ti	5
+弹幕文化	dan mu wen hua	5
+评论区人才	ping lun qu ren cai	5
+高手在民间	gao shou zai min jian	5
+肿么了	zhong me le	5
+肿么办	zhong me ban	5
+介个	jie ge	5
+尊嘟	zun du	4
+假嘟	jia du	4
+泰裤辣	tai ku la	4
+萌哒	meng da	4
+斯国一	si guo yi	3
+搜嘎	sou ga	3
+米娜桑	mi na sang	3
+好鸭	hao ya	2
+可以鸭	ke yi ya	2

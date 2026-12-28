@@ -1,0 +1,43 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_zzz
+version: "2026-12-03"
+sort: by_weight
+...
+新艾利都	xin ai li du	9
+以骸	yi hai	9
+邦布	bang bu	9
+绳匠	sheng jiang	9
+音擎	yin qing	9
+伊埃斯	yi ai si	9
+六分街	liu fen jie	9
+狡兔屋	jiao tu wu	9
+维多利亚家政	wei duo li ya jia zheng	9
+白祇重工	bai qi zhong gong	8
+卡吕冬之子	ka lv dong zhi zi	8
+对空洞特别行动部第六课	dui kong dong te bie xing dong bu di liu ke	8
+新艾利都治安局	xin ai li du zhi an ju	8
+奥波勒斯小队	ao bo le si xiao dui	8
+安比	an bi	8
+猫宫又奈	mao gong you nai	8
+可琳	ke lin	8
+艾莲	ai lian	8
+莱卡恩	lai ka en	8
+珂蕾妲	ke lei da	8
+格莉丝	ge li si	8
+苍角	cang jiao	7
+朱鸢	zhu yuan	7
+星见雅	xing jian ya	7
+浅羽悠真	qian yu you zhen	7
+悠真	you zhen	7
+月城柳	yue cheng liu	7
+柏妮思	bai ni si	6
+凯撒	kai sa	6
+派派	pai pai	6
+伊芙琳	yi fu lin	5
+耀嘉音	yao jia yin	5
+波可娜	bo ke na	5
+零号空洞	ling hao kong dong	4
+旧都陷落	jiu du xian luo	4
+随便观	sui bian guan	2

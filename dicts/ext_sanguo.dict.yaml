@@ -1,0 +1,36 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_sanguo
+version: "2026-12-03"
+sort: by_weight
+...
+李典	li dian	9
+王异	wang yi	9
+典满	dian man	9
+程普	cheng pu	9
+朱桓	zhu huan	9
+吕范	lv fan	9
+张苞	zhang bao	9
+吴懿	wu yi	9
+严颜	yan yan	8
+马腾	ma teng	8
+张梁	zhang liang	8
+朱儁	zhu jun	8
+许劭	xu shao	8
+郭图	guo tu	8
+逢纪	feng ji	8
+翼德	yi de	8
+汉升	han sheng	8
+文长	wen chang	8
+伯约	bo yue	8
+伯言	bo yan	8
+冢虎	zhong hu	8
+江东小霸王	jiang dong xiao ba wang	8
+合肥之战	he fei zhi zhan	6
+温酒斩华雄	wen jiu zhan hua xiong	6
+三英战吕布	san ying zhan lv bu	6
+青龙偃月刀	qing long yan yue dao	5
+丈八蛇矛	zhang ba she mao	5
+雌雄双股剑	ci xiong shuang gu jian	4
+诸葛连弩	zhu ge lian nu	3

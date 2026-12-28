@@ -1,0 +1,23 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_mario
+version: "2026-12-03"
+sort: by_weight
+...
+碧琪公主	bi qi gong zhu	9
+库巴	ku ba	9
+奇诺比奥	qi nuo bi ao	9
+瓦路易吉	wa lu yi ji	8
+栗宝宝	li bao bao	8
+慢慢龟	man man gui	8
+吞食花	tun shi hua	8
+嘿呼	hei hu	7
+蘑菇王国	mo gu wang guo	7
+超级蘑菇	chao ji mo gu	7
+无敌星	wu di xing	6
+问号砖块	wen hao zhuan kuai	6
+马力欧赛车	ma li ou sai che	5
+马力欧派对	ma li ou pai dui	5
+超级马力欧兄弟	chao ji ma li ou xiong di	4
+罗莎塔	luo sha ta	3

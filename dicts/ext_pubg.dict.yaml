@@ -1,0 +1,17 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_pubg
+version: "2026-12-03"
+sort: by_weight
+...
+绝地求生	jue di qiu sheng	9
+艾伦格	ai lun ge	9
+萨诺	sa nuo	9
+维寒迪	wei han di	9
+帝斯顿	di si dun	8
+泰戈	tai ge	8
+荣都	rong du	8
+卡拉金	ka la jin	8
+帕拉莫	pa la mo	8
+海文	hai wen	8

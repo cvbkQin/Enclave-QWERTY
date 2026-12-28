@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_poe
+version: "2026-12-03"
+sort: by_weight
+...
+流放之路	liu fang zhi lu	9
+流放之路二	liu fang zhi lu er	9
+瓦尔克拉斯	wa er ke la si	9
+异界地图	yi jie di tu	9
+塑界者	su jie zhe	8
+崇高石	chong gao shi	8
+神圣石	shen sheng shi	8
+瓦尔宝珠	wa er bao zhu	8
+剥离石	bo li shi	7
+链结石	lian jie shi	7
+幻色石	huan se shi	7
+工匠石	gong jiang shi	7
+富豪石	fu hao shi	6
+机会石	ji hui shi	6
+后悔石	hou hui shi	6
+改造石	gai zao shi	6
+增幅石	zeng fu shi	5
+蜕变石	tui bian shi	5
+知识卷轴	zhi shi juan zhou	4
+传送卷轴	chuan song juan zhou	4
+制图钉	zhi tu ding	3

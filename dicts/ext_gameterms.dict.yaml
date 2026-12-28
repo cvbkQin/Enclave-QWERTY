@@ -1,0 +1,36 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gameterms
+version: "2026-12-03"
+sort: by_weight
+...
+停服维护	ting fu wei hu	9
+周常	zhou chang	9
+野图	ye tu	9
+刷本	shua ben	9
+自动寻路	zi dong xun lu	9
+限定池	xian ding chi	9
+常驻池	chang zhu chi	9
+满命	man ming	9
+传说皮肤	chuan shuo pi fu	8
+限定皮肤	xian ding pi fu	8
+技能冷却	ji neng leng que	8
+冷却缩减	leng que suo jian	8
+暴击伤害	bao ji shang hai	8
+真实伤害	zhen shi shang hai	8
+控龙	kong long	8
+排眼	pai yan	8
+分推	fen tui	8
+毕业装备	bi ye zhuang bei	7
+快速存档	kuai su cun dang	7
+类肉鸽	lei rou ge	7
+类魂	lei hun	7
+银河恶魔城	yin he e mo cheng	7
+生存建造	sheng cun jian zao	7
+卡牌构筑	ka pai gou zhu	6
+动作角色扮演	dong zuo jue se ban yan	6
+即时战略	ji shi zhan lve	6
+视觉小说	shi jue xiao shuo	6
+恋爱模拟	lian ai mo ni	6
+二次元游戏	er ci yuan you xi	6

@@ -1,0 +1,2192 @@
+# 飞地输入法扩展词库 · 来源：名称整理自国家统计局《统计用产品分类目录》（2010）等公开发布的政府文件；只取名称，拼音标注、筛选和整理由飞地输入法完成；与发布机关无关
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_gongye_yejin
+version: "2026-12-03"
+sort: by_weight
+...
+液化天然气	ye hua tian ran qi	9
+天然气水合物	tian ran qi shui he wu	9
+铬矿石	ge kuang shi	9
+常用有色金属矿	chang yong you se jin shu kuang	9
+贵金属矿	gui jin shu kuang	9
+稀有稀土金属矿	xi you xi tu jin shu kuang	9
+放射性金属矿	fang she xing jin shu kuang	9
+建筑用天然石料	jian zhu yong tian ran shi liao	9
+天然石墨	tian ran shi mo	9
+水泥混凝土制品	shui ni hun ning tu zhi pin	9
+纤维增强水泥制品	xian wei zeng qiang shui ni zhi pin	9
+建筑陶瓷制品	jian zhu tao ci zhi pin	9
+玻璃制光学元件	bo li zhi guang xue yuan jian	9
+玻璃包装容器	bo li bao zhuang rong qi	9
+日用玻璃制品	ri yong bo li zhi pin	9
+纤维增强塑料制品	xian wei zeng qiang su liao zhi pin	9
+卫生陶瓷制品	wei sheng tao ci zhi pin	9
+技术陶瓷制品	ji shu tao ci zhi pin	9
+日用陶瓷制品	ri yong tao ci zhi pin	9
+园林艺术陶瓷制品	yuan lin yi shu tao ci zhi pin	9
+陈设艺术陶瓷制品	chen she yi shu tao ci zhi pin	9
+耐火材料制品	nai huo cai liao zhi pin	9
+直接还原铁	zhi jie huan yuan tie	9
+熔融还原铁	rong rong huan yuan tie	9
+十种有色金属	shi zhong you se jin shu	9
+稀有稀土金属	xi you xi tu jin shu	9
+有色金属合金	you se jin shu he jin	9
+铜压延加工材	tong ya yan jia gong cai	9
+铝压延加工材	lv ya yan jia gong cai	9
+铅压延加工材	qian ya yan jia gong cai	9
+锌压延加工材	xin ya yan jia gong cai	9
+镍压延加工材	nie ya yan jia gong cai	9
+锡压延加工材	xi ya yan jia gong cai	9
+贵金属压延加工材	gui jin shu ya yan jia gong cai	9
+包覆贵金属金属材料	bao fu gui jin shu jin shu cai liao	9
+洗块煤	xi kuai mei	9
+洗粒级煤	xi li ji mei	9
+洗混末煤	xi hun mo mei	9
+洗中煤	xi zhong mei	9
+筛选块煤	shai xuan kuai mei	9
+铁矿石原矿	tie kuang shi yuan kuang	9
+铁矿石成品矿	tie kuang shi cheng pin kuang	9
+人造富铁矿	ren zao fu tie kuang	9
+人造富锰矿	ren zao fu meng kuang	9
+铬矿石成品矿	ge kuang shi cheng pin kuang	9
+人造富铬矿	ren zao fu ge kuang	9
+汞矿	gong kuang	9
+铋矿	bi kuang	9
+钛矿	tai kuang	9
+钠矿	na kuang	9
+独居石混合精矿	du ju shi hun he jing kuang	9
+磷钇矿	lin yi kuang	9
+钍矿	tu kuang	9
+铍矿	pi kuang	9
+铯矿	se kuang	9
+钽矿	tan kuang	9
+铌矿	ni kuang	9
+钛钽铌矿	tai tan ni kuang	9
+钒矿	fan kuang	9
+锆矿	gao kuang	9
+耐火粘土	nai huo nian tu	9
+耐火粘土熟料	nai huo nian tu shu liao	9
+粘土	nian tu	9
+硅质土	gui zhi tu	9
+钾矿	jia kuang	9
+硼矿	peng kuang	9
+湖盐	hu yan	9
+井矿盐	jing kuang yan	9
+晶质石墨	jing zhi shi mo	9
+天然宝石类矿	tian ran bao shi lei kuang	9
+天然玉石类矿	tian ran yu shi lei kuang	9
+彩石类矿	cai shi lei kuang	9
+磨料矿	mo liao kuang	9
+硅酸盐水泥熟料	gui suan yan shui ni shu liao	9
+水泥混凝土排水管	shui ni hun ning tu pai shui guan	9
+水泥混凝土压力管	shui ni hun ning tu ya li guan	9
+水泥混凝土电杆	shui ni hun ning tu dian gan	9
+预应力混凝土桩	yu ying li hun ning tu zhuang	9
+水泥混凝土预制构件	shui ni hun ning tu yu zhi gou jian	9
+水泥混凝土装饰制品	shui ni hun ning tu zhuang shi zhi pin	9
+石棉水泥制品	shi mian shui ni zhi pin	9
+纤维增强硅酸钙板	xian wei zeng qiang gui suan gai ban	9
+无石棉纤维水泥制品	wu shi mian xian wei shui ni zhi pin	9
+石膏龙骨	shi gao long gu	9
+轻质隔墙条板	qing zhi ge qiang tiao ban	9
+建筑砌块	jian zhu qi kuai	9
+炻瓷砖	shi ci zhuan	9
+细炻砖	xi shi zhuan	9
+炻质砖	shi zhi zhuan	9
+陶质砖	tao zhi zhuan	9
+陶瓷马赛克	tao ci ma sai ke	9
+陶瓷耐酸砖	tao ci nai suan zhuan	9
+建筑陶瓷装饰物	jian zhu tao ci zhuang shi wu	9
+专用人造石建筑用制品	zhuan yong ren zao shi jian zhu yong zhi pin	9
+蜡石制成品	la shi zhi cheng pin	9
+水磨石建筑制成品	shui mo shi jian zhu zhi cheng pin	9
+石材复合板	shi cai fu he ban	9
+自粘防水卷材	zi zhan fang shui juan cai	9
+建筑用沥青制品	jian zhu yong li qing zhi pin	9
+高分子防水卷	gao fen zi fang shui juan	9
+矿物材料制品	kuang wu cai liao zhi pin	9
+技术玻璃	ji shu bo li	9
+特种玻璃	te zhong bo li	9
+玻璃陶瓷型材	bo li tao ci xing cai	9
+光学元件毛坯	guang xue yuan jian mao pi	9
+眼镜用光学玻璃坯件	yan jing yong guang xue bo li pi jian	9
+光学仪器用玻璃	guang xue yi qi yong bo li	9
+信号玻璃器	xin hao bo li qi	9
+玻璃饮料瓶	bo li yin liao ping	9
+玻璃食品瓶	bo li shi pin ping	9
+玻璃啤酒瓶	bo li pi jiu ping	9
+玻璃白酒容器	bo li bai jiu rong qi	9
+玻璃输液瓶	bo li shu ye ping	9
+餐饮用玻璃器皿	can yin yong bo li qi min	9
+盥洗用玻璃器具	guan xi yong bo li qi ju	9
+玻璃保温容器	bo li bao wen rong qi	9
+玻璃保温瓶胆	bo li bao wen ping dan	9
+玻璃纤维工业用玻璃球	bo li xian wei gong ye yong bo li qiu	9
+玻璃纤维纱	bo li xian wei sha	9
+短切玻璃纤维	duan qie bo li xian wei	9
+玻璃纤维布	bo li xian wei bu	9
+玻璃纤维毡	bo li xian wei zhan	9
+玻璃纤维带	bo li xian wei dai	9
+玻璃纤维套管	bo li xian wei tao guan	9
+纤维增强塑料卫浴制品	xian wei zeng qiang su liao wei yu zhi pin	9
+玻璃制绝缘子	bo li zhi jue yuan zi	9
+未封口玻璃外壳	wei feng kou bo li wai ke	9
+工业用玻璃制品	gong ye yong bo li zhi pin	9
+陶瓷制卫生设备	tao ci zhi wei sheng she bei	9
+陶瓷制卫生设备辅	tao ci zhi wei sheng she bei fu	9
+结构陶瓷制品	jie gou tao ci zhi pin	9
+功能陶瓷制品	gong neng tao ci zhi pin	9
+生物陶瓷制品	sheng wu tao ci zhi pin	9
+日用陶瓷餐具	ri yong tao ci can ju	9
+厨房用陶瓷器具	chu fang yong tao ci qi ju	9
+盥洗用陶瓷器具	guan xi yong tao ci qi ju	9
+陶瓷制果皮箱	tao ci zhi guo pi xiang	9
+陶瓷制花盆	tao ci zhi hua pen	9
+陶瓷制塑像	tao ci zhi su xiang	9
+陶瓷制加热器	tao ci zhi jia re qi	9
+已加工石棉纤维	yi jia gong shi mian xian wei	9
+已加工云母	yi jia gong yun mu	9
+云母制品	yun mu zhi pin	9
+致密定形耐火制品	zhi mi ding xing nai huo zhi pin	9
+隔热耐火制品	ge re nai huo zhi pin	9
+不定形耐火制品	bu ding xing nai huo zhi pin	9
+耐火陶瓷制品	nai huo tao ci zhi pin	9
+石墨制品	shi mo zhi pin	9
+炭制品	tan zhi pin	9
+炭素新材料	tan su xin cai liao	9
+固结磨具	gu jie mo ju	9
+天然石制磨具	tian ran shi zhi mo ju	9
+超硬材料制品	chao ying cai liao zhi pin	9
+普通磨料	pu tong mo liao	9
+沥青混合物	li qing hun he wu	9
+泥炭制品	ni tan zhi pin	9
+铸造生铁	zhu zao sheng tie	9
+直接还原铁按用途分	zhi jie huan yuan tie an yong tu fen	9
+直接还原铁按工艺分	zhi jie huan yuan tie an gong yi fen	9
+直接还原铁按品种分	zhi jie huan yuan tie an pin zhong fen	9
+铸铁直管	zhu tie zhi guan	9
+粗钢按化学成分分	cu gang an hua xue cheng fen fen	9
+非合金钢粗钢	fei he jin gang cu gang	9
+低合金钢粗钢	di he jin gang cu gang	9
+合金钢粗钢	he jin gang cu gang	9
+不锈钢粗钢	bu xiu gang cu gang	9
+粗钢按状态分	cu gang an zhuang tai fen	9
+粗钢按脱氧程度分	cu gang an tuo yang cheng du fen	9
+粗钢按冶炼方法分	cu gang an ye lian fang fa fen	9
+转炉钢	zhuan lu gang	9
+感应电炉钢	gan ying dian lu gang	9
+非合金钢钢坯	fei he jin gang gang pi	9
+低合金钢钢坯	di he jin gang gang pi	9
+合金钢钢坯	he jin gang gang pi	9
+不锈钢钢坯	bu xiu gang gang pi	9
+轧制坯	zha zhi pi	9
+方坯	fang pi	9
+矩形坯	ju xing pi	9
+板坯	ban pi	9
+铁道用钢材	tie dao yong gang cai	9
+大型型钢	da xing xing gang	9
+中小型型钢	zhong xiao xing xing gang	9
+特厚板	te hou ban	9
+中厚宽钢带	zhong hou kuan gang dai	9
+热轧薄宽钢带	re zha bao kuan gang dai	9
+冷轧薄宽钢带	leng ya bao kuan gang dai	9
+热轧窄钢带	re zha zhai gang dai	9
+冷轧窄钢带	leng ya zhai gang dai	9
+镀层板带	du ceng ban dai	9
+涂层板带	tu ceng ban dai	9
+电工钢板带	dian gong gang ban dai	9
+普通铁合金	pu tong tie he jin	9
+特种铁合金	te zhong tie he jin	9
+阳极铜	yang ji tong	9
+粗铅	cu qian	9
+电镍	dian nie	9
+锑品	ti pin	9
+单一稀土金属	dan yi xi tu jin shu	9
+混合稀土金属	hun he xi tu jin shu	9
+常用有色金属合金	chang yong you se jin shu he jin	9
+稀有稀土金属合金	xi you xi tu jin shu he jin	9
+贵金属合金	gui jin shu he jin	9
+铜盘条	tong pan tiao	9
+铝盘条	lv pan tiao	9
+铅材	qian cai	9
+锌材	xin cai	9
+镍材	nie cai	9
+锡材	xi cai	9
+镁材	mei cai	9
+镉材	ge cai	9
+锑材	ti cai	9
+金加工材	jin jia gong cai	9
+银材	yin cai	9
+铂加工材	bo jia gong cai	9
+钯材	ba cai	9
+铑加工材	lao jia gong cai	9
+铱加工材	yi jia gong cai	9
+锇加工材	e jia gong cai	9
+钌加工材	liao jia gong cai	9
+包金金属材料	bao jin jin shu cai liao	9
+包银金属材料	bao yin jin shu cai liao	9
+包铂金属材料	bao bo jin shu cai liao	9
+钨加工材	wu jia gong cai	9
+钼加工材	mu jia gong cai	9
+钽加工材	tan jia gong cai	9
+锆加工材	gao jia gong cai	9
+铌加工材	ni jia gong cai	9
+镓加工材	jia jia gong cai	9
+铪加工材	ha jia gong cai	9
+铟加工材	yin jia gong cai	9
+铼加工材	lai jia gong cai	9
+熔炼用废钢	rong lian yong fei gang	9
+熔炼用废铁	rong lian yong fei tie	9
+纺织品废料	fang zhi pin fei liao	9
+橡胶废料	xiang jiao fei liao	9
+一般烟煤	yi ban yan mei	9
+炼焦用洗精煤	lian jiao yong xi jing mei	9
+锡贫中矿	xi pin zhong kuang	9
+铝精矿	lv jing kuang	9
+铝原矿	lv yuan kuang	9
+钠精矿	na jing kuang	9
+钠原矿	na yuan kuang	9
+钨原矿	wu yuan kuang	9
+铀精矿	you jing kuang	9
+铀原矿砂	you yuan kuang sha	9
+钍精矿	tu jing kuang	9
+钍原矿砂	tu yuan kuang sha	9
+锂原矿	li yuan kuang	9
+铍原矿	pi yuan kuang	9
+绿堆石精矿	lv dui shi jing kuang	9
+钽原矿	tan yuan kuang	9
+铌原矿	ni yuan kuang	9
+钛钽铌原矿	tai tan ni yuan kuang	9
+钛钽铌精矿	tai tan ni jing kuang	9
+钒原矿	fan yuan kuang	9
+钒精矿	fan jing kuang	9
+膨润土	peng run tu	9
+膨润土粉	peng run tu fen	9
+强度等级水泥	qiang du deng ji shui ni	9
+通用硅酸盐水泥	tong yong gui suan yan shui ni	9
+专用水泥	zhuan yong shui ni	9
+特性水泥	te xing shui ni	9
+化学熟石膏	hua xue shu shi gao	9
+普通水泥混凝土板	pu tong shui ni hun ning tu ban	9
+钢筋混凝土预制结构件	gang jin hun ning tu yu zhi jie gou jian	9
+钢筋混凝土预制框架	gang jin hun ning tu yu zhi kuang jia	9
+水泥混凝土砖	shui ni hun ning tu zhuan	9
+水泥混凝土瓦	shui ni hun ning tu wa	9
+混凝土路缘石	hun ning tu lu yuan shi	9
+石棉水泥瓦	shi mian shui ni wa	9
+石棉硅酸钙板	shi mian gui suan gai ban	9
+无石棉硅酸钙板	wu shi mian gui suan gai ban	9
+无石棉纤维水泥平板	wu shi mian xian wei shui ni ping ban	9
+无石棉纤维水泥披迭板	wu shi mian xian wei shui ni pi die ban	9
+无石棉纤维水泥波瓦	wu shi mian xian wei shui ni bo wa	9
+无石棉纤维水泥管	wu shi mian xian wei shui ni guan	9
+混合石膏板	hun he shi gao ban	9
+绝热轻型复合夹芯板	jue re qing xing fu he jia xin ban	9
+钢丝网架水泥夹芯板	gang si wang jia shui ni jia xin ban	9
+天然轻骨料	tian ran qing gu liao	9
+人工轻骨料	ren gong qing gu liao	9
+烧结粘土砖	shao jie nian tu zhuan	9
+蒸压砖	zheng ya zhuan	9
+蒸养砖	zheng yang zhuan	9
+烧结瓦	shao jie wa	9
+蒸压瓦	zheng ya wa	9
+建筑墙体用混凝土砌块	jian zhu qiang ti yong hun ning tu qi kuai	9
+水工市政用混凝土砌块	shui gong shi zheng yong hun ning tu qi kuai	9
+蒸压硅酸盐制品块材	zheng ya gui suan yan zhi pin kuai cai	9
+建筑琉璃制品	jian zhu liu li zhi pin	9
+人造石板材	ren zao shi ban cai	9
+仿大理石制成品	fang da li shi zhi cheng pin	9
+仿花岗岩制成品	fang hua gang yan zhi cheng pin	9
+石油沥青防水卷材	shi you li qing fang shui juan cai	9
+改性沥青防水卷材	gai xing li qing fang shui juan cai	9
+橡胶防水卷	xiang jiao fang shui juan	9
+合成树脂类防水卷	he cheng shu zhi lei fang shui juan	9
+矿物棉	kuang wu mian	9
+膨胀矿物材料	peng zhang kuang wu cai liao	9
+玻璃棉制品	bo li mian zhi pin	9
+矿棉吸音板	kuang mian xi yin ban	9
+膨胀蛭石制品	peng zhang zhi shi zhi pin	9
+膨胀珍珠岩制品	peng zhang zhen zhu yan zhi pin	9
+硅酸铝纤维制品	gui suan lv xian wei zhi pin	9
+硅酸钙绝热制品	gui suan gai jue re zhi pin	9
+泡沫玻璃绝热制品	pao mo bo li jue re zhi pin	9
+镀膜玻璃	du mo bo li	9
+镜子原片	jing zi yuan pian	9
+建筑装饰玻璃	jian zhu zhuang shi bo li	9
+建筑用玻璃制品	jian zhu yong bo li zhi pin	9
+石英玻璃制品	shi ying bo li zhi pin	9
+餐饮用玻璃杯	can yin yong bo li bei	9
+室内用玻璃器具	shi nei yong bo li qi ju	9
+室内装饰用玻璃器具	shi nei zhuang shi yong bo li qi ju	9
+无碱玻璃纤维纱	wu jian bo li xian wei sha	9
+中碱玻璃纤维纱	zhong jian bo li xian wei sha	9
+耐碱玻璃纤维纱	nai jian bo li xian wei sha	9
+特种玻璃纤维纱	te zhong bo li xian wei sha	9
+无碱玻璃纤维布	wu jian bo li xian wei bu	9
+中碱玻璃纤维布	zhong jian bo li xian wei bu	9
+电子管玻璃外壳	dian zi guan bo li wai ke	9
+陶瓷制便器	tao ci zhi bian qi	9
+陶瓷制洗涤器	tao ci zhi xi di qi	9
+仿瓷制卫生设备	fang ci zhi wei sheng she bei	9
+玻璃陶瓷制卫生设备	bo li tao ci zhi wei sheng she bei	9
+实验室用陶瓷制品	shi yan shi yong tao ci zhi pin	9
+纺织用陶瓷件	fang zhi yong tao ci jian	9
+耐磨陶瓷件	nai mo tao ci jian	9
+陶瓷密封件	tao ci mi feng jian	9
+陶瓷金属化瓷件	tao ci jin shu hua ci jian	9
+集成电路陶瓷基片	ji cheng dian lu tao ci ji pian	9
+陶瓷管	tao ci guan	9
+石棉隔热保温制品	shi mian ge re bao wen zhi pin	9
+石棉密封垫板	shi mian mi feng dian ban	9
+无石棉密封垫板	wu shi mian mi feng dian ban	9
+特种石棉制品	te zhong shi mian zhi pin	9
+石棉摩擦材料	shi mian mo ca cai liao	9
+无石棉摩擦材料	wu shi mian mo ca cai liao	9
+粘土质砖	nian tu zhi zhuan	9
+镁质砖	mei zhi zhuan	9
+高铝质砖	gao lv zhi zhuan	9
+硅质砖	gui zhi zhuan	9
+特种耐火制品	te zhong nai huo zhi pin	9
+炭块	tan kuai	9
+炭电极	tan dian ji	9
+炭糊	tan hu	9
+特种石墨制品	te zhong shi mo zhi pin	9
+热解石墨制品	re jie shi mo zhi pin	9
+石墨热交换器	shi mo re jiao huan qi	9
+柔性石墨制品	rou xing shi mo zhi pin	9
+电炭产品	dian tan chan pin	9
+手用磨石	shou yong mo shi	9
+布基	bu ji	9
+纸基	zhi ji	9
+涂附磨具异型产品	tu fu mo ju yi xing chan pin	9
+超硬材料磨具	chao ying cai liao mo ju	9
+金刚石钻探工具	jin gang shi zuan tan gong ju	9
+人造刚玉	ren zao gang yu	9
+碳化硅磨料	tan hua gui mo liao	9
+人造金刚石	ren zao jin gang shi	9
+立方氮化硼	li fang dan hua peng	9
+铸铁直管按工艺分	zhu tie zhi guan an gong yi fen	9
+铸铁直管按品种分	zhu tie zhi guan an pin zhong fen	9
+铸铁直管按规格分	zhu tie zhi guan an gui ge fen	9
+普通质量非合金钢	pu tong zhi liang fei he jin gang	9
+优质非合金钢	you zhi fei he jin gang	9
+特殊质量非合金钢	te shu zhi liang fei he jin gang	9
+普通质量低合金钢	pu tong zhi liang di he jin gang	9
+优质低合金钢	you zhi di he jin gang	9
+特殊质量低合金钢	te shu zhi liang di he jin gang	9
+优质合金钢	you zhi he jin gang	9
+特殊质量合金钢	te shu zhi liang he jin gang	9
+铁道用钢材按品种分	tie dao yong gang cai an pin zhong fen	9
+重轨	zhong gui	9
+铁道用非合金钢	tie dao yong fei he jin gang	9
+铁道用低合金钢	tie dao yong di he jin gang	9
+大型型钢按品种分	da xing xing gang an pin zhong fen	9
+大型型钢按化学成分分	da xing xing gang an hua xue cheng fen fen	9
+非合金钢大型型钢	fei he jin gang da xing xing gang	9
+低合金钢大型型钢	di he jin gang da xing xing gang	9
+合金钢大型型钢	he jin gang da xing xing gang	9
+不锈钢大型型钢	bu xiu gang da xing xing gang	9
+大型型钢按加工工艺分	da xing xing gang an jia gong gong yi fen	9
+中小型型钢按品种分	zhong xiao xing xing gang an pin zhong fen	9
+非合金钢中小型型钢	fei he jin gang zhong xiao xing xing gang	9
+低合金钢中小型型钢	di he jin gang zhong xiao xing xing gang	9
+合金钢中小型型钢	he jin gang zhong xiao xing xing gang	9
+不锈钢中小型型钢	bu xiu gang zhong xiao xing xing gang	9
+棒材按化学成分分	bang cai an hua xue cheng fen fen	9
+非合金钢棒材	fei he jin gang bang cai	9
+低合金钢棒材	di he jin gang bang cai	9
+合金钢棒材	he jin gang bang cai	9
+不锈钢棒材	bu xiu gang bang cai	9
+棒材按品种分	bang cai an pin zhong fen	9
+棒材按生产工艺分	bang cai an sheng chan gong yi fen	9
+钢筋按品种分	gang jin an pin zhong fen	9
+钢筋按规格分	gang jin an gui ge fen	9
+钢筋按化学成分分	gang jin an hua xue cheng fen fen	9
+非合金钢钢筋	fei he jin gang gang jin	9
+低合金钢钢筋	di he jin gang gang jin	9
+合金钢钢筋	he jin gang gang jin	9
+不锈钢钢筋	bu xiu gang gang jin	9
+钢筋按生产工艺分	gang jin an sheng chan gong yi fen	9
+热轧钢筋	re zha gang jin	9
+线材按规格分	xian cai an gui ge fen	9
+线材按用途分	xian cai an yong tu fen	9
+制品原料用高碳钢线材	zhi pin yuan liao yong gao tan gang xian cai	9
+线材按化学成分分	xian cai an hua xue cheng fen fen	9
+非合金钢线材	fei he jin gang xian cai	9
+低合金钢线材	di he jin gang xian cai	9
+合金钢线材	he jin gang xian cai	9
+不锈钢线材	bu xiu gang xian cai	9
+线材按生产设备分	xian cai an sheng chan she bei fen	9
+特厚板按用途分	te hou ban an yong tu fen	9
+容器用特厚钢板	rong qi yong te hou gang ban	9
+特厚板按化学成分分	te hou ban an hua xue cheng fen fen	9
+非合金钢特厚板	fei he jin gang te hou ban	9
+低合金钢特厚板	di he jin gang te hou ban	9
+合金钢特厚板	he jin gang te hou ban	9
+不锈钢特厚板	bu xiu gang te hou ban	9
+厚钢板按用途分	hou gang ban an yong tu fen	9
+容器用厚钢板	rong qi yong hou gang ban	9
+管线用厚钢板	guan xian yong hou gang ban	9
+厚钢板按化学成分分	hou gang ban an hua xue cheng fen fen	9
+非合金钢厚钢板	fei he jin gang hou gang ban	9
+低合金钢厚钢板	di he jin gang hou gang ban	9
+合金钢厚钢板	he jin gang hou gang ban	9
+不锈钢厚钢板	bu xiu gang hou gang ban	9
+中板按用途分	zhong ban an yong tu fen	9
+容器用中板	rong qi yong zhong ban	9
+管线用中板	guan xian yong zhong ban	9
+中板按化学成分分	zhong ban an hua xue cheng fen fen	9
+非合金钢中板	fei he jin gang zhong ban	9
+低合金钢中板	di he jin gang zhong ban	9
+合金钢中板	he jin gang zhong ban	9
+不锈钢中板	bu xiu gang zhong ban	9
+中板按规格分	zhong ban an gui ge fen	9
+中板按生产设备分	zhong ban an sheng chan she bei fen	9
+热轧薄板按规格分	re zha bao ban an gui ge fen	9
+热轧薄板按化学成分分	re zha bao ban an hua xue cheng fen fen	9
+非合金钢热轧薄板	fei he jin gang re zha bao ban	9
+低合金钢热轧薄板	di he jin gang re zha bao ban	9
+合金钢热轧薄板	he jin gang re zha bao ban	9
+不锈钢热轧薄板	bu xiu gang re zha bao ban	9
+热轧薄板按用途分	re zha bao ban an yong tu fen	9
+热轧薄板按生产设备分	re zha bao ban an sheng chan she bei fen	9
+热轧薄板按表面处理分	re zha bao ban an biao mian chu li fen	9
+冷轧薄板按规格分	leng ya bao ban an gui ge fen	9
+冷轧薄板按化学成分分	leng ya bao ban an hua xue cheng fen fen	9
+非合金钢冷轧薄板	fei he jin gang leng ya bao ban	9
+低合金钢冷轧薄板	di he jin gang leng ya bao ban	9
+合金钢冷轧薄板	he jin gang leng ya bao ban	9
+不锈钢冷轧薄板	bu xiu gang leng ya bao ban	9
+冷轧薄板按用途分	leng ya bao ban an yong tu fen	9
+汽车用冷轧薄板	qi che yong leng ya bao ban	9
+冷轧薄板按生产设备分	leng ya bao ban an sheng chan she bei fen	9
+中厚宽钢带按规格分	zhong hou kuan gang dai an gui ge fen	9
+非合金钢中厚宽钢带	fei he jin gang zhong hou kuan gang dai	9
+低合金钢中厚宽钢带	di he jin gang zhong hou kuan gang dai	9
+合金钢中厚宽钢带	he jin gang zhong hou kuan gang dai	9
+不锈钢中厚宽钢带	bu xiu gang zhong hou kuan gang dai	9
+中厚宽钢带按用途分	zhong hou kuan gang dai an yong tu fen	9
+管线用中厚宽钢带	guan xian yong zhong hou kuan gang dai	9
+热轧薄宽钢带按规格分	re zha bao kuan gang dai an gui ge fen	9
+非合金钢热轧薄宽钢带	fei he jin gang re zha bao kuan gang dai	9
+低合金钢热轧薄宽钢带	di he jin gang re zha bao kuan gang dai	9
+合金钢热轧薄宽钢带	he jin gang re zha bao kuan gang dai	9
+不锈钢热轧薄宽钢带	bu xiu gang re zha bao kuan gang dai	9
+热轧薄宽钢带按用途分	re zha bao kuan gang dai an yong tu fen	9
+冷轧薄宽钢带按规格分	leng ya bao kuan gang dai an gui ge fen	9
+非合金钢冷轧薄宽钢带	fei he jin gang leng ya bao kuan gang dai	9
+低合金钢冷轧薄宽钢带	di he jin gang leng ya bao kuan gang dai	9
+合金钢冷轧薄宽钢带	he jin gang leng ya bao kuan gang dai	9
+不锈钢冷轧薄宽钢带	bu xiu gang leng ya bao kuan gang dai	9
+冷轧薄宽钢带按用途分	leng ya bao kuan gang dai an yong tu fen	9
+热轧窄钢带按规格分	re zha zhai gang dai an gui ge fen	9
+非合金钢热轧窄钢带	fei he jin gang re zha zhai gang dai	9
+低合金钢热轧窄钢带	di he jin gang re zha zhai gang dai	9
+合金钢热轧窄钢带	he jin gang re zha zhai gang dai	9
+不锈钢热轧窄钢带	bu xiu gang re zha zhai gang dai	9
+热轧窄钢带按用途分	re zha zhai gang dai an yong tu fen	9
+冷轧窄钢带按规格分	leng ya zhai gang dai an gui ge fen	9
+非合金钢冷轧窄钢带	fei he jin gang leng ya zhai gang dai	9
+低合金钢冷轧窄钢带	di he jin gang leng ya zhai gang dai	9
+合金钢冷轧窄钢带	he jin gang leng ya zhai gang dai	9
+不锈钢冷轧窄钢带	bu xiu gang leng ya zhai gang dai	9
+冷轧窄钢带按用途分	leng ya zhai gang dai an yong tu fen	9
+镀层板带按镀层金属分	du ceng ban dai an du ceng jin shu fen	9
+镀锌板带	du xin ban dai	9
+镀层板带按规格分	du ceng ban dai an gui ge fen	9
+镀层板带按用途分	du ceng ban dai an yong tu fen	9
+轻工家电用镀锌板带	qing gong jia dian yong du xin ban dai	9
+包装用镀锡板带	bao zhuang yong du xi ban dai	9
+镀层板带按化学成分分	du ceng ban dai an hua xue cheng fen fen	9
+非合金钢镀层板带	fei he jin gang du ceng ban dai	9
+低合金钢镀层板带	di he jin gang du ceng ban dai	9
+合金钢镀层板带	he jin gang du ceng ban dai	9
+不锈钢镀层板带	bu xiu gang du ceng ban dai	9
+镀层板带按形状分	du ceng ban dai an xing zhuang fen	9
+涂层板带按规格分	tu ceng ban dai an gui ge fen	9
+涂层板带按用途分	tu ceng ban dai an yong tu fen	9
+涂层板带按化学成分分	tu ceng ban dai an hua xue cheng fen fen	9
+非合金钢涂层板带	fei he jin gang tu ceng ban dai	9
+低合金钢涂层板带	di he jin gang tu ceng ban dai	9
+合金钢涂层板带	he jin gang tu ceng ban dai	9
+不锈钢涂层板带	bu xiu gang tu ceng ban dai	9
+涂层板带按形状分	tu ceng ban dai an xing zhuang fen	9
+电工钢板带按品种分	dian gong gang ban dai an pin zhong fen	9
+电工钢板带按规格分	dian gong gang ban dai an gui ge fen	9
+电工钢板带按形状分	dian gong gang ban dai an xing zhuang fen	9
+无缝钢管按生产工艺分	wu feng gang guan an sheng chan gong yi fen	9
+无缝钢管按用途分	wu feng gang guan an yong tu fen	9
+复合无缝钢管	fu he wu feng gang guan	9
+无缝钢管按规格分	wu feng gang guan an gui ge fen	9
+无缝钢管按化学成分分	wu feng gang guan an hua xue cheng fen fen	9
+非合金钢无缝钢管	fei he jin gang wu feng gang guan	9
+低合金钢无缝钢管	di he jin gang wu feng gang guan	9
+合金钢无缝钢管	he jin gang wu feng gang guan	9
+不锈钢无缝钢管	bu xiu gang wu feng gang guan	9
+无缝钢管按钢级分	wu feng gang guan an gang ji fen	9
+焊接钢管按生产工艺分	han jie gang guan an sheng chan gong yi fen	9
+焊接钢管按用途分	han jie gang guan an yong tu fen	9
+焊接钢管按规格分	han jie gang guan an gui ge fen	9
+焊接钢管按化学成分分	han jie gang guan an hua xue cheng fen fen	9
+非合金钢焊接钢管	fei he jin gang han jie gang guan	9
+低合金钢焊接钢管	di he jin gang han jie gang guan	9
+合金钢焊接钢管	he jin gang han jie gang guan	9
+不锈钢焊接钢管	bu xiu gang han jie gang guan	9
+焊接钢管按钢级分	han jie gang guan an gang ji fen	9
+冷弯型钢	leng wan xing gang	9
+环件	huan jian	9
+非合金钢其他钢材	fei he jin gang qi ta gang cai	9
+低合金钢其他钢材	di he jin gang qi ta gang cai	9
+合金钢其他钢材	he jin gang qi ta gang cai	9
+不锈钢其他钢材	bu xiu gang qi ta gang cai	9
+高炉铁合金	gao lu tie he jin	9
+电炉普通铁合金	dian lu pu tong tie he jin	9
+电炉硅铁	dian lu gui tie	9
+电炉特种铁合金	dian lu te zhong tie he jin	9
+电炉特种硅合金	dian lu te zhong gui he jin	9
+转炉铁合金	zhuan lu tie he jin	9
+炉外法铁合金	lu wai fa tie he jin	9
+矿产锌	kuang chan xin	9
+再生锌	zai sheng xin	9
+冶金级氧化铝	ye jin ji yang hua lv	9
+矿产镉	kuang chan ge	9
+矿产铋	kuang chan bi	9
+冶炼产金	ye lian chan jin	9
+银矿料产银	yin kuang liao chan yin	9
+金矿料产银	jin kuang liao chan yin	9
+有色料产银	you se liao chan yin	9
+再生银	zai sheng yin	9
+金属铂	jin shu bo	9
+金属钯	jin shu ba	9
+铋合金	bi he jin	9
+稀有金属合金	xi you jin shu he jin	9
+稀土金属合金	xi tu jin shu he jin	9
+铂合金	bo he jin	9
+钯合金	ba he jin	9
+铜板材	tong ban cai	9
+铜带材	tong dai cai	9
+铜箔材	tong bo cai	9
+铜棒材	tong bang cai	9
+铜型材	tong xing cai	9
+铜线材	tong xian cai	9
+铜管材	tong guan cai	9
+片状铜粉末	pian zhuang tong fen mo	9
+铝棒材	lv bang cai	9
+铝带材	lv dai cai	9
+铝箔材	lv bo cai	9
+铝线材	lv xian cai	9
+铝排材	lv pai cai	9
+铝管材	lv guan cai	9
+铅棒材	qian bang cai	9
+铅型材	qian xing cai	9
+铅线材	qian xian cai	9
+铅带	qian dai	9
+锌棒材	xin bang cai	9
+锌型材	xin xing cai	9
+锌线材	xin xian cai	9
+锌带	xin dai	9
+锌箔	xin bo	9
+镍棒材	nie bang cai	9
+镍型材	nie xing cai	9
+镍线材	nie xian cai	9
+镍板材	nie ban cai	9
+镍带材	nie dai cai	9
+镍箔材	nie bo cai	9
+锡棒材	xi bang cai	9
+锡型材	xi xing cai	9
+锡线材	xi xian cai	9
+锡带材	xi dai cai	9
+锡箔材	xi bo cai	9
+金棒材	jin bang cai	9
+银棒材	yin bang cai	9
+银型材	yin xing cai	9
+银板材	yin ban cai	9
+银片材	yin pian cai	9
+银带材	yin dai cai	9
+铂板材	bo ban cai	9
+铂片材	bo pian cai	9
+铂带材	bo dai cai	9
+铂条材	bo tiao cai	9
+铂管材	bo guan cai	9
+钯板材	ba ban cai	9
+钯片材	ba pian cai	9
+钯带材	ba dai cai	9
+钯条材	ba tiao cai	9
+钯管材	ba guan cai	9
+铑板材	lao ban cai	9
+铑片材	lao pian cai	9
+铑带材	lao dai cai	9
+铑条材	lao tiao cai	9
+动物毛废料	dong wu mao fei liao	9
+动物毛回收纤维	dong wu mao hui shou xian wei	9
+废棉	fei mian	9
+化学纤维废料	hua xue xian wei fei liao	9
+一号无烟煤	yi hao wu yan mei	9
+二号无烟煤	er hao wu yan mei	9
+三号无烟煤	san hao wu yan mei	9
+冶炼用炼焦洗精煤	ye lian yong lian jiao xi jing mei	9
+非冶炼用炼焦洗精煤	fei ye lian yong lian jiao xi jing mei	9
+无烟煤洗块煤	wu yan mei xi kuai mei	9
+烟煤洗块煤	yan mei xi kuai mei	9
+褐煤洗块煤	he mei xi kuai mei	9
+无烟煤洗粒级煤	wu yan mei xi li ji mei	9
+烟煤洗粒级煤	yan mei xi li ji mei	9
+褐煤洗粒级煤	he mei xi li ji mei	9
+无烟煤洗混末煤	wu yan mei xi hun mo mei	9
+烟煤洗混末煤	yan mei xi hun mo mei	9
+褐煤洗混末煤	he mei xi hun mo mei	9
+无烟煤洗中煤	wu yan mei xi zhong mei	9
+烟煤洗中煤	yan mei xi zhong mei	9
+褐煤洗中煤	he mei xi zhong mei	9
+无烟煤筛选块煤	wu yan mei shai xuan kuai mei	9
+烟煤筛选块煤	yan mei shai xuan kuai mei	9
+褐煤筛选块煤	he mei shai xuan kuai mei	9
+石煤	shi mei	9
+洗矸	xi gan	9
+天然原油	tian ran yuan you	9
+沥青矿原油	li qing kuang yuan you	9
+炼钢块矿	lian gang kuai kuang	9
+炼铁块矿	lian tie kuai kuang	9
+铁富粉矿	tie fu fen kuang	9
+烧结铁矿	shao jie tie kuang	9
+球团铁矿	qiu tuan tie kuang	9
+锰矿石原矿	meng kuang shi yuan kuang	9
+锰矿石成品矿	meng kuang shi cheng pin kuang	9
+锰块矿	meng kuai kuang	9
+锰粉矿	meng fen kuang	9
+烧结锰矿	shao jie meng kuang	9
+球团锰矿	qiu tuan meng kuang	9
+焙烧锰矿	bei shao meng kuang	9
+富锰渣	fu meng zha	9
+铬矿石原矿	ge kuang shi yuan kuang	9
+富铬块矿	fu ge kuai kuang	9
+铬精矿	ge jing kuang	9
+烧结球团铬矿	shao jie qiu tuan ge kuang	9
+预还原球团铬矿	yu huan yuan qiu tuan ge kuang	9
+天然碳酸镁	tian ran tan suan mei	9
+含铂矿砂	han bo kuang sha	9
+冶金用石灰石	ye jin yong shi hui shi	9
+水泥用石灰石	shui ni yong shi hui shi	9
+石灰用石灰石	shi hui yong shi hui shi	9
+化工用石灰石	hua gong yong shi hui shi	9
+硬石膏	ying shi gao	9
+天然大理石荒料	tian ran da li shi huang liao	9
+天然花岗石荒料	tian ran hua gang shi huang liao	9
+玻璃用石英岩	bo li yong shi ying yan	9
+蜡石	la shi	9
+高铝粘土	gao lv nian tu	9
+硬质粘土	ying zhi nian tu	9
+软质粘土	ruan zhi nian tu	9
+高铝粘土熟料	gao lv nian tu shu liao	9
+硬质粘土熟料	ying zhi nian tu shu liao	9
+铁铝矾土	tie lv fan tu	9
+煅烧白云石	duan shao bai yun shi	9
+煅烧高岭土	duan shao gao ling tu	9
+未煅烧高岭土	wei duan shao gao ling tu	9
+造纸用高岭土	zao zhi yong gao ling tu	9
+搪瓷用高岭土	tang ci yong gao ling tu	9
+橡塑用高岭土	xiang su yong gao ling tu	9
+陶瓷用高岭土	tao ci yong gao ling tu	9
+涂料工业用高岭土	tu liao gong ye yong gao ling tu	9
+钠基膨润土	na ji peng run tu	9
+钙基膨润土	gai ji peng run tu	9
+有机膨润土粉	you ji peng run tu fen	9
+活性膨润土粉	huo xing peng run tu fen	9
+脱色土	tuo se tu	9
+海泡石粘土	hai pao shi nian tu	9
+凹凸棒石粘土	ao tu bang shi nian tu	9
+伊利石粘土	yi li shi nian tu	9
+硫铁矿石	liu tie kuang shi	9
+天然钾盐	tian ran jia yan	9
+天然硼砂	tian ran peng sha	9
+冶金用萤石	ye jin yong ying shi	9
+化工用萤石	hua gong yong ying shi	9
+冰洲晶石	bing zhou jing shi	9
+硫镁矾矿	liu mei fan kuang	9
+天然碱	tian ran jian	9
+芒硝矿	mang xiao kuang	9
+砷矿	shen kuang	9
+海盐食用盐	hai yan shi yong yan	9
+海盐非食用盐	hai yan fei shi yong yan	9
+湖盐食用盐	hu yan shi yong yan	9
+湖盐非食用盐	hu yan fei shi yong yan	9
+井矿盐食用盐	jing kuang yan shi yong yan	9
+井矿盐非食用盐	jing kuang yan fei shi yong yan	9
+液体盐	ye ti yan	9
+温石棉	wen shi mian	9
+片云母	pian yun mu	9
+碎云母	sui yun mu	9
+鳞片状晶质石墨	lin pian zhuang jing zhi shi mo	9
+致密状晶质石墨	zhi mi zhuang jing zhi shi mo	9
+隐晶质石墨	yin jing zhi shi mo	9
+原状滑石	yuan zhuang hua shi	9
+造纸用滑石粉	zao zhi yong hua shi fen	9
+陶瓷用滑石粉	tao ci yong hua shi fen	9
+电缆用滑石粉	dian lan yong hua shi fen	9
+橡胶用滑石粉	xiang jiao yong hua shi fen	9
+塑料用滑石粉	su liao yong hua shi fen	9
+纺织用滑石粉	fang zhi yong hua shi fen	9
+医药用滑石粉	yi yao yong hua shi fen	9
+化学用滑石粉	hua xue yong hua shi fen	9
+食品用滑石粉	shi pin yong hua shi fen	9
+涂料用滑石粉	tu liao yong hua shi fen	9
+未分级钻石	wei fen ji zuan shi	9
+非工业钻石	fei gong ye zuan shi	9
+乾青	qian qing	9
+绿冻石	lv dong shi	9
+巴林石	ba lin shi	9
+含动物化石板页岩	han dong wu hua shi ban ye yan	9
+地沥青石	de li qing shi	9
+工业钻石	gong ye zuan shi	9
+天然石榴石	tian ran shi liu shi	9
+天然金刚砂	tian ran jin gang sha	9
+天然浮石	tian ran fu shi	9
+凹凸棒石	ao tu bang shi	9
+窑外分解窑水泥熟料	yao wai fen jie yao shui ni shu liao	9
+硅酸盐水泥	gui suan yan shui ni	9
+普通硅酸盐水泥	pu tong gui suan yan shui ni	9
+矿渣硅酸盐水泥	kuang zha gui suan yan shui ni	9
+火山灰质硅酸盐水泥	huo shan hui zhi gui suan yan shui ni	9
+粉煤灰硅酸盐水泥	fen mei hui gui suan yan shui ni	9
+复合硅酸盐水泥	fu he gui suan yan shui ni	9
+石灰石硅酸盐水泥	shi hui shi gui suan yan shui ni	9
+白色硅酸盐水泥	bai se gui suan yan shui ni	9
+彩色硅酸盐水泥	cai se gui suan yan shui ni	9
+中热硅酸盐水泥	zhong re gui suan yan shui ni	9
+低热硅酸盐水泥	di re gui suan yan shui ni	9
+低热矿渣硅酸盐水泥	di re kuang zha gui suan yan shui ni	9
+抗硫酸盐硅酸盐水泥	kang liu suan yan gui suan yan shui ni	9
+低热膨胀水泥	di re peng zhang shui ni	9
+型砂水泥	xing sha shui ni	9
+快硬高强铝酸盐水泥	kuai ying gao qiang lv suan yan shui ni	9
+快硬硅酸盐水泥	kuai ying gui suan yan shui ni	9
+快凝快硬硅酸盐水泥	kuai ning kuai ying gui suan yan shui ni	9
+特快硬调凝铝酸盐水泥	te kuai ying diao ning lv suan yan shui ni	9
+快硬硫铝酸盐水泥	kuai ying liu lv suan yan shui ni	9
+快硬铁铝酸盐水泥	kuai ying tie lv suan yan shui ni	9
+自应力硅酸盐水泥	zi ying li gui suan yan shui ni	9
+明矾石膨胀水泥	ming fan shi peng zhang shui ni	9
+石膏矾土膨胀水泥	shi gao fan tu peng zhang shui ni	9
+自应力铝酸盐水泥	zi ying li lv suan yan shui ni	9
+明矾石自应力水泥	ming fan shi zi ying li shui ni	9
+硫铝酸盐水泥	liu lv suan yan shui ni	9
+铁铝酸盐水泥	tie lv suan yan shui ni	9
+膨硅酸盐水泥	peng gui suan yan shui ni	9
+铝酸盐水泥	lv suan yan shui ni	9
+铝酸盐系列耐高温水泥	lv suan yan xi lie nai gao wen shui ni	9
+纯铝酸钙水泥	chun lv suan gai shui ni	9
+磷酸铝水泥	lin suan lv shui ni	9
+道路硅酸盐水泥	dao lu gui suan yan shui ni	9
+钢渣矿渣水泥	gang zha kuang zha shui ni	8
+低碱度硫铝酸盐水泥	di jian du liu lv suan yan shui ni	8
+磷渣硅酸盐水泥	lin zha gui suan yan shui ni	8
+无收缩快硬硅酸盐水泥	wu shou suo kuai ying gui suan yan shui ni	8
+低热钢渣矿渣水泥	di re gang zha kuang zha shui ni	8
+钢渣道路水泥	gang zha dao lu shui ni	8
+钢渣砌筑水泥	gang zha qi zhu shui ni	8
+水硬石灰	shui ying shi hui	8
+建筑熟石膏	jian zhu shu shi gao	8
+脱硫石膏	tuo liu shi gao	8
+盐石膏	yan shi gao	8
+芒硝石膏	mang xiao shi gao	8
+牙科用熟石膏	ya ke yong shou shi gao	8
+商品混凝土	shang pin hun ning tu	8
+钢筋混凝土排水管	gang jin hun ning tu pai shui guan	8
+自应力混凝土输水管	zi ying li hun ning tu shu shui guan	8
+预应力钢筒混凝土管	yu ying li gang tong hun ning tu guan	8
+钢筋混凝土井管	gang jin hun ning tu jing guan	8
+钢筋混凝土烟道管	gang jin hun ning tu yan dao guan	8
+环形钢筋混凝土电杆	huan xing gang jin hun ning tu dian gan	8
+环形预应力混凝土电杆	huan xing yu ying li hun ning tu dian gan	8
+预应力混凝土管桩	yu ying li hun ning tu guan zhuang	8
+预应力混凝土方桩	yu ying li hun ning tu fang zhuang	8
+预应力混凝土水泥轨枕	yu ying li hun ning tu shui ni gui zhen	8
+气垫火车导轨体段	qi dian huo che dao gui ti duan	8
+混凝土轨道板	hun ning tu gui dao ban	8
+预制混凝土空心板	yu zhi hun ning tu kong xin ban	8
+预应力混凝土空心板	yu ying li hun ning tu kong xin ban	8
+架空防水混凝土板屋面	jia kong fang shui hun ning tu ban wu mian	8
+混凝土多孔条板	hun ning tu duo kong tiao ban	8
+混凝土窗台板	hun ning tu chuang tai ban	8
+氯氧镁水泥板块	lv yang mei shui ni ban kuai	8
+水泥预制桁条	shui ni yu zhi heng tiao	8
+钢筋混凝土桩式桥台	gang jin hun ning tu zhuang shi qiao tai	8
+钢筋混凝土结构人防门	gang jin hun ning tu jie gou ren fang men	8
+水泥预制大坝结构件	shui ni yu zhi da ba jie gou jian	8
+水泥预制闸门	shui ni yu zhi zha men	8
+钢筋混凝土房屋结构	gang jin hun ning tu fang wu jie gou	8
+钢筋混凝土框架结构	gang jin hun ning tu kuang jia jie gou	8
+钢筋混凝土预制楼梯	gang jin hun ning tu yu zhi lou ti	8
+混凝土路面砖	hun ning tu lu mian zhuan	8
+水泥混凝土空心砖	shui ni hun ning tu kong xin zhuan	8
+水泥花砖	shui ni hua zhuan	8
+混凝土多排孔砖	hun ning tu duo pai kong zhuan	8
+普通路缘石	pu tong lu yuan shi	8
+复合式路缘石	fu he shi lu yuan shi	8
+无孔波浪形路缘石	wu kong bo lang xing lu yuan shi	8
+开孔波浪形路缘石	kai kong bo lang xing lu yuan shi	8
+艺术路缘石	yi shu lu yuan shi	8
+水泥混凝土制界石	shui ni hun ning tu zhi jie shi	8
+水泥混凝土制墓碑	shui ni hun ning tu zhi mu bei	8
+水泥混凝土制镶边石	shui ni hun ning tu zhi xiang bian shi	8
+水泥混凝土制人形塑像	shui ni hun ning tu zhi ren xing su xiang	8
+水泥混凝土制动物塑像	shui ni hun ning tu zhi dong wu su xiang	8
+水泥混凝土制花瓶	shui ni hun ning tu zhi hua ping	8
+水泥混凝土制花盆	shui ni hun ning tu zhi hua pen	8
+建筑用石棉水泥平板	jian zhu yong shi mian shui ni ping ban	8
+电工用石棉水泥压力板	dian gong yong shi mian shui ni ya li ban	8
+石棉水泥小波瓦	shi mian shui ni xiao bo wa	8
+石棉水泥中波瓦	shi mian shui ni zhong bo wa	8
+石棉水泥波瓦脊瓦	shi mian shui ni bo wa ji wa	8
+钢丝网石棉水泥中波瓦	gang si wang shi mian shui ni zhong bo wa	8
+钢丝网石棉水泥小波瓦	gang si wang shi mian shui ni xiao bo wa	8
+石棉水泥输水管	shi mian shui ni shu shui guan	8
+石棉水泥电缆管	shi mian shui ni dian lan guan	8
+高密度石棉硅酸钙板	gao mi du shi mian gui suan gai ban	8
+中密度石棉硅酸钙板	zhong mi du shi mian gui suan gai ban	8
+低密度石棉硅酸钙板	di mi du shi mian gui suan gai ban	8
+高密度无石棉硅酸钙板	gao mi du wu shi mian gui suan gai ban	8
+中密度无石棉硅酸钙板	zhong mi du wu shi mian gui suan gai ban	8
+低密度无石棉硅酸钙板	di mi du wu shi mian gui suan gai ban	8
+无石棉纤维水泥小波瓦	wu shi mian xian wei shui ni xiao bo wa	8
+无石棉纤维水泥中波瓦	wu shi mian xian wei shui ni zhong bo wa	8
+无石棉纤维水泥电缆管	wu shi mian xian wei shui ni dian lan guan	8
+无石棉纤维水泥通风管	wu shi mian xian wei shui ni tong feng guan	8
+耐水纸面石膏板	nai shui zhi mian shi gao ban	8
+耐火纸面石膏板	nai huo zhi mian shi gao ban	8
+吸声用穿孔石膏板	xi sheng yong chuan kong shi gao ban	8
+纸面石膏板护面纸板	zhi mian shi gao ban hu mian zhi ban	8
+装饰纸面石膏板	zhuang shi zhi mian shi gao ban	8
+石膏纤维板	shi gao xian wei ban	8
+装饰石膏板	zhuang shi shi gao ban	8
+嵌装式装饰石膏板	qian zhuang shi zhuang shi shi gao ban	8
+石膏天花板	shi gao tian hua ban	8
+石膏空心条板	shi gao kong xin tiao ban	8
+石膏复合板	shi gao fu he ban	8
+蒸压加气混凝土板	zheng ya jia qi hun ning tu ban	8
+轻集料混凝土墙板	qing ji liao hun ning tu qiang ban	8
+轻集料条板	qing ji liao tiao ban	8
+轻集料混凝土条板	qing ji liao hun ning tu tiao ban	8
+陶粒无砂大孔隔墙板	tao li wu sha da kong ge qiang ban	8
+金属面聚苯乙烯夹芯板	jin shu mian ju ben yi xi jia xin ban	8
+金属面硬质聚酯夹芯板	jin shu mian ying zhi ju zhi jia xin ban	8
+金属面岩棉夹芯板	jin shu mian yan mian jia xin ban	8
+金属面矿渣棉夹芯板	jin shu mian kuang zha mian jia xin ban	8
+建筑用压型钢板	jian zhu yong ya xing gang ban	8
+钢板网架水泥夹芯板	gang ban wang jia shui ni jia xin ban	8
+火山天然轻骨料	huo shan tian ran qing gu liao	8
+水成天然轻骨料	shui cheng tian ran qing gu liao	8
+页岩陶粒人工轻骨料	ye yan tao li ren gong qing gu liao	8
+粉煤灰陶粒人工轻骨料	fen mei hui tao li ren gong qing gu liao	8
+粘土陶粒人工轻骨料	nian tu tao li ren gong qing gu liao	8
+轻钢墙体龙骨	qing gang qiang ti long gu	8
+轻钢吊顶龙骨	qing gang diao ding long gu	8
+烤漆龙骨	kao qi long gu	8
+烧结空心砖	shao jie kong xin zhuan	8
+烧结空心砌块	shao jie kong xin qi kuai	8
+烧结装饰挂板	shao jie zhuang shi gua ban	8
+烧结粉煤灰砖	shao jie fen mei hui zhuan	8
+烧结硅藻土砖	shao jie gui zao tu zhuan	8
+蒸压灰砂空心砖	zheng ya hui sha kong xin zhuan	8
+蒸压炉渣砖	zheng ya lu zha zhuan	8
+蒸压矿渣砖	zheng ya kuang zha zhuan	8
+粉煤灰轻质蒸养砖	fen mei hui qing zhi zheng yang zhuan	8
+水泥蒸养砖	shui ni zheng yang zhuan	8
+碳化灰砂砖	tan hua hui sha zhuan	8
+烧结粘土平瓦	shao jie nian tu ping wa	8
+烧结粘土小青瓦	shao jie nian tu xiao qing wa	8
+烧结粘土脊瓦	shao jie nian tu ji wa	8
+蒸压炉渣瓦	zheng ya lu zha wa	8
+蒸压矿渣瓦	zheng ya kuang zha wa	8
+蒸压粉煤灰瓦	zheng ya fen mei hui wa	8
+装饰混凝土砌块	zhuang shi hun ning tu qi kuai	8
+复合保温砌块	fu he bao wen qi kuai	8
+预制混凝土护坡砌块	yu zhi hun ning tu hu po qi kuai	8
+蒸压加气混凝土砌块	zheng ya jia qi hun ning tu qi kuai	8
+蒸压灰砂	zheng ya hui sha	8
+蒸压粉煤灰	zheng ya fen mei hui	8
+无釉瓷质砖	wu you ci zhi zhuan	8
+有釉瓷质砖	you you ci zhi zhuan	8
+无釉炻瓷砖	wu you shi ci zhuan	8
+有釉炻瓷砖	you you shi ci zhuan	8
+无釉细炻砖	wu you xi shi zhuan	8
+有釉细炻砖	you you xi shi zhuan	8
+无釉炻质砖	wu you shi zhi zhuan	8
+有釉炻质砖	you you shi zhi zhuan	8
+无釉陶质砖	wu you tao zhi zhuan	8
+有釉陶质砖	you you tao zhi zhuan	8
+无釉陶瓷锦砖	wu you tao ci jin zhuan	8
+有釉陶瓷锦砖	you you tao ci jin zhuan	8
+纳米抗菌陶瓷锦砖	na mi kang jun tao ci jin zhuan	8
+微晶玻璃陶瓷复合砖	wei jing bo li tao ci fu he zhuan	8
+高强致密耐酸砖	gao qiang zhi mi nai suan zhuan	8
+耐温耐酸砖	nai wen nai suan zhuan	8
+耐酸陶瓷砖板	nai suan tao ci zhuan ban	8
+琉璃屋脊	liu li wu ji	8
+琉璃装饰花窗	liu li zhuang shi hua chuang	8
+天然大理石建筑板材	tian ran da li shi jian zhu ban cai	8
+天然花岗石建筑板材	tian ran hua gang shi jian zhu ban cai	8
+天然板石	tian ran ban shi	8
+天然异型装饰石材	tian ran yi xing zhuang shi shi cai	8
+人造石方料	ren zao shi fang liao	8
+人造花岗岩装饰板	ren zao hua gang yan zhuang shi ban	8
+人造花岗岩免烧瓷板	ren zao hua gang yan mian shao ci ban	8
+人造石制异型装饰石材	ren zao shi zhi yi xing zhuang shi shi cai	8
+天然大理石砖	tian ran da li shi zhuan	8
+天然大理石瓦	tian ran da li shi wa	8
+天然大理石染色石粉粒	tian ran da li shi ran se shi fen li	8
+天然大理石方石	tian ran da li shi fang shi	8
+天然大理石墙石	tian ran da li shi qiang shi	8
+天然大理石梯级	tian ran da li shi ti ji	8
+汉白玉栏杆	han bai yu lan gan	8
+天然大理石台面板	tian ran da li shi tai mian ban	8
+天然花岗石砖	tian ran hua gang shi zhuan	8
+天然花岗石瓦	tian ran hua gang shi wa	8
+天然花岗石染色石粉粒	tian ran hua gang shi ran se shi fen li	8
+天然花岗石方石	tian ran hua gang shi fang shi	8
+天然花岗石墙石	tian ran hua gang shi qiang shi	8
+天然花岗石梯级	tian ran hua gang shi ti ji	8
+天然板岩建筑瓦	tian ran ban yan jian zhu wa	8
+天然板岩瓦板石	tian ran ban yan wa ban shi	8
+天然板岩地面板石	tian ran ban yan di mian ban shi	8
+天然板岩墙面板石	tian ran ban yan qiang mian ban shi	8
+天然板岩蘑菇石	tian ran ban yan mo gu shi	8
+仿大理石砖	fang da li shi zhuan	8
+聚酯型人造大理石台面	ju zhi xing ren zao da li shi tai mian	8
+人造大理石制壁炉台	ren zao da li shi zhi bi lu tai	8
+人造大理石浴缸	ren zao da li shi yu gang	8
+人造大理石洗涤槽	ren zao da li shi xi di cao	8
+人造大理石抽水马桶	ren zao da li shi chou shui ma tong	8
+人造花岗岩免烧瓷砖	ren zao hua gang yan mian shao ci zhuan	8
+人造花岗岩制壁炉台	ren zao hua gang yan zhi bi lu tai	8
+天然大理石碑石	tian ran da li shi bei shi	8
+天然花岗岩碑石	tian ran hua gang yan bei shi	8
+人造石制界石	ren zao shi zhi jie shi	8
+人造石制墓碑	ren zao shi zhi mu bei	8
+人造石制镶边石	ren zao shi zhi xiang bian shi	8
+蜡石砖	la shi zhuan	8
+蜡石粉粒	la shi fen li	8
+水磨石地板砖	shui mo shi di ban zhuan	8
+水磨石装饰板	shui mo shi zhuang shi ban	8
+水磨石柱面	shui mo shi zhu mian	8
+常规石材复合板	chang gui shi cai fu he ban	8
+超薄石材复合板	chao bao shi cai fu he ban	8
+大理石日用制品	da li shi ri yong zhi pin	8
+花岗岩日用制品	hua gang yan ri yong zhi pin	8
+石灰石日用制品	shi hui shi ri yong zhi pin	8
+板石日用制品	ban shi ri yong zhi pin	8
+石油沥青纸胎油毡	shi you li qing zhi tai you zhan	8
+石油沥青油纸	shi you li qing you zhi	8
+石油沥青玻璃布胎油毡	shi you li qing bo li bu tai you zhan	8
+铝箔面油毡	lv bo mian you zhan	8
+金属胎油毡	jin shu tai you zhan	8
+自粘橡胶沥青防水卷材	zi zhan xiang jiao li qing fang shui juan cai	8
+玻纤胎沥青瓦	bo xian tai li qing wa	8
+建筑防水沥青嵌缝油膏	jian zhu fang shui li qing qian feng you gao	8
+三元乙丙橡胶防水卷材	san yuan yi bing xiang jiao fang shui juan cai	8
+氯磺化聚乙烯防水卷材	lv huang hua ju yi xi fang shui juan cai	8
+氯丁橡胶防水卷材	lv ding xiang jiao fang shui juan cai	8
+丁基橡胶防水卷材	ding ji xiang jiao fang shui juan cai	8
+再生胶防水卷材	zai sheng jiao fang shui juan cai	8
+氯化聚乙烯防水卷材	lv hua ju yi xi fang shui juan cai	8
+三元丁橡胶防水卷材	san yuan ding xiang jiao fang shui juan cai	8
+聚氯乙烯防水卷材	ju lv yi xi fang shui juan cai	8
+聚乙烯丙纶防水卷材	ju yi xi bing lun fang shui juan cai	8
+热塑性聚烯烃	re su xing ju xi ting	8
+岩石棉	yan shi mian	8
+硅酸铝纤维棉	gui suan lv xian wei mian	8
+煤矸石纤维棉	mei gan shi xian wei mian	8
+高硅氧棉	gao gui yang mian	8
+膨胀珍珠岩	peng zhang zhen zhu yan	8
+岩矿棉板	yan kuang mian ban	8
+岩矿棉管	yan kuang mian guan	8
+岩矿棉玻纤布缝毡	yan kuang mian bo xian bu feng zhan	8
+岩矿棉铁丝网缝毡	yan kuang mian tie si wang feng zhan	8
+岩矿棉带	yan kuang mian dai	8
+防水岩矿棉制品	fang shui yan kuang mian zhi pin	8
+喷涂岩矿棉制品	pen tu yan kuang mian zhi pin	8
+粒状岩矿棉	li zhuang yan kuang mian	8
+粒状玻璃棉	li zhuang bo li mian	8
+微纤维玻璃棉	wei xian wei bo li mian	8
+微纤维玻璃棉隔板	wei xian wei bo li mian ge ban	8
+微纤维玻璃棉真空板	wei xian wei bo li mian zhen kong ban	8
+矿物棉装饰吸声板	kuang wu mian zhuang shi xi sheng ban	8
+矿棉贴面印花天花板	kuang mian tie mian yin hua tian hua ban	8
+膨胀蛭石板	peng zhang zhi shi ban	8
+膨胀蛭石砖	peng zhang zhi shi zhuan	8
+膨胀蛭石管壳	peng zhang zhi shi guan ke	8
+膨胀蛭石异形砖	peng zhang zhi shi yi xing zhuan	8
+膨胀珍珠岩绝热制品	peng zhang zhen zhu yan jue re zhi pin	8
+膨胀珍珠岩装饰吸声板	peng zhang zhen zhu yan zhuang shi xi sheng ban	8
+水玻璃膨胀珍珠岩制品	shui bo li peng zhang zhen zhu yan zhi pin	8
+水泥膨胀珍珠岩制品	shui ni peng zhang zhen zhu yan zhi pin	8
+磷酸镁膨胀珍珠岩制品	lin suan mei peng zhang zhen zhu yan zhi pin	8
+沥青膨胀珍珠岩制品	li qing peng zhang zhen zhu yan zhi pin	8
+硅酸铝纤维毡	gui suan lv xian wei zhan	8
+硅酸铝纤维管	gui suan lv xian wei guan	8
+硅酸铝纤维湿法板	gui suan lv xian wei shi fa ban	8
+硅酸铝纤维背衬板	gui suan lv xian wei bei chen ban	8
+硅酸铝纤维纸	gui suan lv xian wei zhi	8
+硅酸铝纤维布	gui suan lv xian wei bu	8
+硅酸铝纤维盘根	gui suan lv xian wei pan gen	8
+硅酸钙板	gui suan gai ban	8
+硅酸钙管壳	gui suan gai guan ke	8
+泡沫玻璃板	pao mo bo li ban	8
+泡沫玻璃管壳	pao mo bo li guan ke	8
+复合硅酸盐涂料	fu he gui suan yan tu liao	8
+复合硅酸盐毡	fu he gui suan yan zhan	8
+复合硅酸盐管	fu he gui suan yan guan	8
+压延玻璃	ya yan bo li	8
+平拉玻璃	ping la bo li	8
+航空器用钢化玻璃	hang kong qi yong gang hua bo li	8
+航天器用钢化玻璃	hang tian qi yong gang hua bo li	8
+船舶用钢化玻璃	chuan bo yong gang hua bo li	8
+车辆用钢化玻璃	che liang yong gang hua bo li	8
+航空器用夹层玻璃	hang kong qi yong jia ceng bo li	8
+航天器用夹层玻璃	hang tian qi yong jia ceng bo li	8
+船舶用夹层玻璃	chuan bo yong jia ceng bo li	8
+车辆用夹层玻璃	che liang yong jia ceng bo li	8
+建筑用夹层玻璃	jian zhu yong jia ceng bo li	8
+真空玻璃	zhen kong bo li	8
+阳光控制膜玻璃	yang guang kong zhi mo bo li	8
+低辐射膜玻璃	di fu she mo bo li	8
+镀镜玻璃	du jing bo li	8
+镀银镜子原片	du yin jing zi yuan pian	8
+镀铝镜子原片	du lv jing zi yuan pian	8
+喷花玻璃	pen hua bo li	8
+饰面玻璃	shi mian bo li	8
+家具玻璃	jia ju bo li	8
+玻璃马赛克	bo li ma sai ke	8
+透明石英玻璃	tou ming shi ying bo li	8
+不透明石英玻璃	bu tou ming shi ying bo li	8
+合成石英玻璃制品	he cheng shi ying bo li zhi pin	8
+光栅玻璃	guang shan bo li	8
+电子工业用超薄玻璃	dian zi gong ye yong chao bao bo li	8
+太阳能工业用超白玻璃	tai yang neng gong ye yong chao bai bo li	8
+玻璃陶瓷板材	bo li tao ci ban cai	8
+玻璃陶瓷片	bo li tao ci pian	8
+光学元件毛坯型料	guang xue yuan jian mao pi xing liao	8
+光电镜片毛坯	guang dian jing pian mao pi	8
+光学玻璃二次压型毛坯	guang xue bo li er ci ya xing mao pi	8
+平光变色镜片坯件	ping guang bian se jing pian pi jian	8
+显微镜玻璃	xian wei jing bo li	8
+放大镜玻璃	fang da jing bo li	8
+望远镜玻璃	wang yuan jing bo li	8
+照相机镜头玻璃	zhao xiang ji jing tou bo li	8
+反光路标用信号玻璃器	fan guang lu biao yong xin hao bo li qi	8
+玻璃量筒	bo li liang tong	8
+玻璃滴定管	bo li di ding guan	8
+玻璃吸量管	bo li xi liang guan	8
+玻璃温度计	bo li wen du ji	8
+石英玻璃器皿坩埚	shi ying bo li qi min gan guo	8
+石英玻璃烧瓶	shi ying bo li shao ping	8
+石英玻璃烧杯	shi ying bo li shao bei	8
+石英玻璃蒸发皿	shi ying bo li zheng fa min	8
+玻璃烧器类器皿	bo li shao qi lei qi min	8
+玻璃蒸馏类器皿	bo li zheng liu lei qi min	8
+玻璃蒸发类器皿	bo li zheng fa lei qi min	8
+玻璃制安瓿	bo li zhi an bu	8
+餐饮用铅晶质玻璃杯	can yin yong qian jing zhi bo li bei	8
+餐饮用铅晶质玻璃器皿	can yin yong qian jing zhi bo li qi min	8
+餐饮用耐热玻璃器皿	can yin yong nai re bo li qi min	8
+盥洗用铅晶质玻璃器具	guan xi yong qian jing zhi bo li qi ju	8
+室内用铅晶质玻璃器具	shi nei yong qian jing zhi bo li qi ju	8
+玻璃保温瓶	bo li bao wen ping	8
+玻璃保温杯	bo li bao wen bei	8
+玻璃保温盒	bo li bao wen he	8
+玻璃保温桶	bo li bao wen tong	8
+保温瓶用玻璃胆	bao wen ping yong bo li dan	8
+保温杯用玻璃胆	bao wen bei yong bo li dan	8
+无碱玻璃球	wu jian bo li qiu	8
+中碱玻璃球	zhong jian bo li qiu	8
+耐碱玻璃球	nai jian bo li qiu	8
+特种玻璃球	te zhong bo li qiu	8
+无碱玻璃纤维有捻纱	wu jian bo li xian wei you nian sha	8
+无碱玻璃纤维无捻纱	wu jian bo li xian wei wu nian sha	8
+中碱玻璃纤维有捻纱	zhong jian bo li xian wei you nian sha	8
+中碱玻璃纤维无捻纱	zhong jian bo li xian wei wu nian sha	8
+耐碱玻璃纤维有捻纱	nai jian bo li xian wei you nian sha	8
+耐碱玻璃纤维无捻纱	nai jian bo li xian wei wu nian sha	8
+特种玻璃纤维有捻纱	te zhong bo li xian wei you nian sha	8
+特种玻璃纤维无捻纱	te zhong bo li xian wei wu nian sha	8
+无碱玻璃纤维无捻粗纱	wu jian bo li xian wei wu nian cu sha	8
+中碱玻璃纤维无捻粗纱	zhong jian bo li xian wei wu nian cu sha	8
+耐碱玻璃纤维无捻粗纱	nai jian bo li xian wei wu nian cu sha	8
+无碱短切玻璃纤维	wu jian duan qie bo li xian wei	8
+中碱短切玻璃纤维	zhong jian duan qie bo li xian wei	8
+耐碱短切玻璃纤维	nai jian duan qie bo li xian wei	8
+无碱玻璃纤维网格布	wu jian bo li xian wei wang ge bu	8
+中碱玻璃纤维网格布	zhong jian bo li xian wei wang ge bu	8
+特种玻璃纤维布	te zhong bo li xian wei bu	8
+玻璃纤维针刺毡	bo li xian wei zhen ci zhan	8
+玻璃纤维缝编毡	bo li xian wei feng bian zhan	8
+玻璃纤维复合毡	bo li xian wei fu he zhan	8
+玻璃纤维土工格栅	bo li xian wei tu gong ge shan	8
+无碱玻璃纤维带	wu jian bo li xian wei dai	8
+中碱玻璃纤维带	zhong jian bo li xian wei dai	8
+无碱玻璃纤维套管	wu jian bo li xian wei tao guan	8
+中碱玻璃纤维套管	zhong jian bo li xian wei tao guan	8
+纤维增强塑料板材	xian wei zeng qiang su liao ban cai	8
+纤维增强塑料型材	xian wei zeng qiang su liao xing cai	8
+纤维增强塑料水箱	xian wei zeng qiang su liao shui xiang	8
+纤维增强塑料吊顶	xian wei zeng qiang su liao diao ding	8
+纤维增强塑料冷却塔	xian wei zeng qiang su liao leng que ta	8
+纤维增强塑料门	xian wei zeng qiang su liao men	8
+纤维增强塑料窗	xian wei zeng qiang su liao chuang	8
+纤维增强塑料格栅	xian wei zeng qiang su liao ge shan	8
+纤维增强塑料净化槽	xian wei zeng qiang su liao jing hua cao	8
+纤维增强塑料风机	xian wei zeng qiang su liao feng ji	8
+纤维增强塑料贮罐	xian wei zeng qiang su liao zhu guan	8
+纤维增强塑料压力容器	xian wei zeng qiang su liao ya li rong qi	8
+纤维增强塑料塔器	xian wei zeng qiang su liao ta qi	8
+纤维增强塑料输油管	xian wei zeng qiang su liao shu you guan	8
+纤维增强塑料抽油杆	xian wei zeng qiang su liao chou you gan	8
+纤维增强塑料工艺品	xian wei zeng qiang su liao gong yi pin	8
+纤维增强塑料花盆	xian wei zeng qiang su liao hua pen	8
+纤维增强塑料浴缸	xian wei zeng qiang su liao yu gang	8
+纤维增强塑料托水盘	xian wei zeng qiang su liao tuo shui pan	8
+纤维增强塑料防眩板	xian wei zeng qiang su liao fang xuan ban	8
+纤维增强塑料电缆桥架	xian wei zeng qiang su liao dian lan qiao jia	8
+纤维增强塑料电表箱	xian wei zeng qiang su liao dian biao xiang	8
+纤维增强塑料灯杆	xian wei zeng qiang su liao deng gan	8
+纤维增强塑料沼气池	xian wei zeng qiang su liao zhao qi chi	8
+导引式绝缘子	dao yin shi jue yuan zi	8
+刚性绝缘子	gang xing jue yuan zi	8
+电光源用未封口玻璃泡	dian guang yuan yong wei feng kou bo li pao	8
+电光源用未封口玻璃管	dian guang yuan yong wei feng kou bo li guan	8
+无臭氧石英玻璃管外壳	wu xiu yang shi ying bo li guan wai ke	8
+石英玻璃电子管外壳	shi ying bo li dian zi guan wai ke	8
+工业用导电玻璃	gong ye yong dao dian bo li	8
+绝缘子用玻璃伞盘	jue yuan zi yong bo li san pan	8
+玻璃制滑脂杯	bo li zhi hua zhi bei	8
+玻璃制导线器	bo li zhi dao xian qi	8
+玻璃制钟罩	bo li zhi zhong zhao	8
+玻璃制表蒙	bo li zhi biao meng	8
+玻璃制仪器仪表罩	bo li zhi yi qi yi biao zhao	8
+陶瓷制大便器	tao ci zhi da bian qi	8
+陶瓷制小便器	tao ci zhi xiao bian qi	8
+陶瓷制洗面器	tao ci zhi xi mian qi	8
+陶瓷制浴盆	tao ci zhi yu pen	8
+陶瓷制净身器	tao ci zhi jing shen qi	8
+陶瓷制洗涤槽	tao ci zhi xi di cao	8
+仿瓷制便器	fang ci zhi bian qi	8
+仿瓷制洗涤器	fang ci zhi xi di qi	8
+玻璃陶瓷制便器	bo li tao ci zhi bian qi	8
+玻璃陶瓷制洗涤器	bo li tao ci zhi xi di qi	8
+陶瓷过滤器	tao ci guo lv qi	8
+实验用陶瓷小管	shi yan yong tao ci xiao guan	8
+陶瓷泵	tao ci beng	8
+陶瓷阀	tao ci fa	8
+陶瓷汽缸阀门片	tao ci qi gang fa men pian	8
+陶瓷轴承	tao ci zhou cheng	8
+陶瓷辊棒	tao ci gun bang	8
+陶瓷蒸馏器	tao ci zheng liu qi	8
+陶瓷模头	tao ci mo tou	8
+陶瓷引线器	tao ci yin xian qi	8
+氧化铝纺织陶瓷件	yang hua lv fang zhi tao ci jian	8
+氧化铝耐磨陶瓷件	yang hua lv nai mo tao ci jian	8
+氧化锆陶瓷刀具	yang hua gao tao ci dao ju	8
+氮化硅陶瓷刀具	dan hua gui tao ci dao ju	8
+氮化硅陶瓷刃具	dan hua gui tao ci ren ju	8
+碳化硅陶瓷密封件	tan hua gui tao ci mi feng jian	8
+陶瓷金属化基片瓷件	tao ci jin shu hua ji pian ci jian	8
+陶瓷金属化基片瓷管	tao ci jin shu hua ji pian ci guan	8
+陶瓷金属化基片瓷棒	tao ci jin shu hua ji pian ci bang	8
+高技术陶瓷制品	gao ji shu tao ci zhi pin	8
+专门技术用陶瓷制品	zhuan men ji shu yong tao ci zhi pin	8
+压电陶瓷制品	ya dian tao ci zhi pin	8
+陶瓷超导体	tao ci chao dao ti	8
+碳膜电阻瓷件	tan mo dian zu ci jian	8
+金属膜电阻瓷件	jin shu mo dian zu ci jian	8
+片式电阻器陶瓷基片	pian shi dian zu qi tao ci ji pian	8
+电位器陶瓷基片	dian wei qi tao ci ji pian	8
+厚膜集成电路陶瓷基片	hou mo ji cheng dian lu tao ci ji pian	8
+输变电线路绝缘瓷套管	shu bian dian xian lu jue yuan ci tao guan	8
+陶瓷假牙类制品	tao ci jia ya lei zhi pin	8
+陶瓷人造骨骼制品	tao ci ren zao gu ge zhi pin	8
+陶瓷复合管	tao ci fu he guan	8
+氧化铝陶瓷管	yang hua lv tao ci guan	8
+碳化硅陶瓷管	tan hua gui tao ci guan	8
+氧化锆陶瓷管	yang hua gao tao ci guan	8
+微孔陶瓷管	wei kong tao ci guan	8
+瓷质餐具	ci zhi can ju	8
+陶质餐具	tao zhi can ju	8
+炻质餐具	shi zhi can ju	8
+瓷质厨房用器具	ci zhi chu fang yong qi ju	8
+陶质厨房用器具	tao zhi chu fang yong qi ju	8
+炻质厨房用器具	shi zhi chu fang yong qi ju	8
+瓷质盥洗用器具	ci zhi guan xi yong qi ju	8
+陶质盥洗用器具	tao zhi guan xi yong qi ju	8
+炻质盥洗用器具	shi zhi guan xi yong qi ju	8
+耐酸陶瓷容器	nai suan tao ci rong qi	8
+食品用陶瓷容器	shi pin yong tao ci rong qi	8
+瓷制果皮箱	ci zhi guo pi xiang	8
+陶制果皮箱	tao zhi guo pi xiang	8
+瓷制装饰性花盆	ci zhi zhuang shi xing hua pen	8
+瓷制非装饰性花盆	ci zhi fei zhuang shi xing hua pen	8
+陶制装饰性花盆	tao zhi zhuang shi xing hua pen	8
+陶制非装饰性花盆	tao zhi fei zhuang shi xing hua pen	8
+室内陈设艺术陶瓷制品	shi nei chen she yi shu tao ci zhi pin	8
+工艺陶瓷制品	gong yi tao ci zhi pin	8
+陶瓷壁画	tao ci bi hua	8
+瓷制塑像	ci zhi su xiang	8
+陶制塑像	tao zhi su xiang	8
+陶瓷制火炉	tao ci zhi huo lu	8
+非耐火火砖颊板	fei nai huo huo zhuan jia ban	8
+柴炉用陶瓷衬里	chai lu yong tao ci chen li	8
+火炉用陶瓷砖	huo lu yong tao ci zhuan	8
+陶瓷刀柄	tao ci dao bing	8
+散热器用陶瓷湿润器	san re qi yong tao ci shi run qi	8
+农用陶瓷制品	nong yong tao ci zhi pin	8
+陶瓷制弹簧杆塞	tao ci zhi tan huang gan sai	8
+加工石棉纤维	jia gong shi mian xian wei	8
+泡沫石棉	pao mo shi mian	8
+弹性泡沫石棉	tan xing pao mo shi mian	8
+耐水弹性泡沫石棉	nai shui tan xing pao mo shi mian	8
+防水泡沫石棉	fang shui pao mo shi mian	8
+石棉纺织制品	shi mian fang zhi zhi pin	8
+石棉防火服	shi mian fang huo fu	8
+石棉编织带	shi mian bian zhi dai	8
+石棉绝缘带	shi mian jue yuan dai	8
+石棉纸类制品	shi mian zhi lei zhi pin	8
+石棉板类制品	shi mian ban lei zhi pin	8
+石棉管类制品	shi mian guan lei zhi pin	8
+石棉保温砖	shi mian bao wen zhuan	8
+压缩石棉纤维接合材料	ya suo shi mian xian wei jie he cai liao	8
+石棉橡胶板	shi mian xiang jiao ban	8
+耐油石棉橡胶板	nai you shi mian xiang jiao ban	8
+石棉乳胶抄取板	shi mian ru jiao chao qu ban	8
+无石棉橡胶板	wu shi mian xiang jiao ban	8
+耐油无石棉橡胶板	nai you wu shi mian xiang jiao ban	8
+乳胶无石棉抄取板	ru jiao wu shi mian chao qu ban	8
+石棉气缸垫	shi mian qi gang dian	8
+石棉缠绕式垫片	shi mian chan rao shi dian pian	8
+普通石棉冲压垫	pu tong shi mian chong ya dian	8
+耐酸石棉橡胶板	nai suan shi mian xiang jiao ban	8
+耐酸石棉纸板	nai suan shi mian zhi ban	8
+电绝缘石棉纸	dian jue yuan shi mian zhi	8
+除菌过滤石棉纸	chu jun guo lv shi mian zhi	8
+石棉制动器衬片	shi mian zhi dong qi chen pian	8
+石棉离合器面片	shi mian li he qi mian pian	8
+石棉纸基摩擦材料	shi mian zhi ji mo ca cai liao	8
+工业机械用石棉摩擦片	gong ye ji xie yong shi mian mo ca pian	8
+无石棉制动器衬片	wu shi mian zhi dong qi chen pian	8
+无石棉离合器面片	wu shi mian li he qi mian pian	8
+无石棉纸基摩擦材料	wu shi mian zhi ji mo ca cai liao	8
+云母箔	yun mu bo	8
+模制云母制品	mo zhi yun mu zhi pin	8
+云母碎屑制品	yun mu sui xie zhi pin	8
+云母纸制品	yun mu zhi zhi pin	8
+玻璃窑用砖	bo li yao yong zhuan	8
+镁铬砖	mei ge zhuan	8
+镁钙砖	mei gai zhuan	8
+镁铝砖	mei lv zhuan	8
+一般高铝砖	yi ban gao lv zhuan	8
+炼钢电炉顶砖	lian gang dian lu ding zhuan	8
+盛钢桶用砖	sheng gang tong yong zhuan	8
+普通硅质砖	pu tong gui zhi zhuan	8
+玻璃窑用硅质砖	bo li yao yong gui zhi zhuan	8
+焦炉用砖	jiao lu yong zhuan	8
+热风炉用砖	re feng lu yong zhuan	8
+氧化物制品	yang hua wu zhi pin	8
+非氧化物制品	fei yang hua wu zhi pin	8
+熔铸制品	rong zhu zhi pin	8
+含炭制品	han tan zhi pin	8
+粘土质隔热耐火砖	nian tu zhi ge re nai huo zhuan	8
+高铝质隔热耐火砖	gao lv zhi ge re nai huo zhuan	8
+耐火纤维制品	nai huo xian wei zhi pin	8
+捣打料	dao da liao	8
+耐火陶瓷管	nai huo tao ci guan	8
+耐火陶瓷坩埚	nai huo tao ci gan guo	8
+硅质耐火陶瓷制品	gui zhi nai huo tao ci zhi pin	8
+普通功率石墨电极	pu tong gong lv shi mo dian ji	8
+高功率石墨电极	gao gong lv shi mo dian ji	8
+超高功率石墨电极	chao gao gong lv shi mo dian ji	8
+非标准石墨制品	fei biao zhun shi mo zhi pin	8
+不透性石墨	bu tou xing shi mo	8
+普通炭块	pu tong tan kuai	8
+半石墨质炭块	ban shi mo zhi tan kuai	8
+微孔炭块	wei kong tan kuai	8
+炭电阻棒	tan dian zu bang	8
+炭阳极	tan yang ji	8
+焙烧电极毛坯	bei shao dian ji mao pi	8
+阳极糊	yang ji hu	8
+电极糊	dian ji hu	8
+底糊	di hu	8
+密闭糊	mi bi hu	8
+超细结构石墨	chao xi jie gou shi mo	8
+细结构石墨	xi jie gou shi mo	8
+中粗结构石墨	zhong cu jie gou shi mo	8
+粗结构石墨	cu jie gou shi mo	8
+光普纯石墨	guang pu chun shi mo	8
+各向同性石墨	ge xiang tong xing shi mo	8
+热解石墨管	re jie shi mo guan	8
+热解石墨片	re jie shi mo pian	8
+炭纤维	tan xian wei	8
+石墨纤维	shi mo xian wei	8
+预氧丝	yu yang si	8
+炭布	tan bu	8
+炭绳	tan sheng	8
+炭带	tan dai	8
+炭毡	tan zhan	8
+块孔式石墨热交换器	kuai kong shi shi mo re jiao huan qi	8
+径向式石墨热交换器	jing xiang shi shi mo re jiao huan qi	8
+降膜式石墨热交换器	jiang mo shi shi mo re jiao huan qi	8
+列管式石墨热交换器	lie guan shi shi mo re jiao huan qi	8
+柔性石墨密封垫片	rou xing shi mo mi feng dian pian	8
+柔性石墨卷材	rou xing shi mo juan cai	8
+柔性石墨板材	rou xing shi mo ban cai	8
+柔性石墨填料	rou xing shi mo tian liao	8
+柔性石墨填料环	rou xing shi mo tian liao huan	8
+柔性石墨盘根	rou xing shi mo pan gen	8
+镍丝增强柔性石墨盘根	nie si zeng qiang rou xing shi mo pan gen	8
+炭棒	tan bang	8
+炭焊条	tan han tiao	8
+炭精片	tan jing pian	8
+炭精轴承	tan jing zhou cheng	8
+炭精密封环	tan jing mi feng huan	8
+陶瓷制砂轮	tao ci zhi sha lun	8
+手用磨油石	shou yong mo you shi	8
+手用抛光石	shou yong pao guang shi	8
+天然石料制砂轮	tian ran shi liao zhi sha lun	8
+页状砂布	ye zhuang sha bu	8
+卷状砂布	juan zhuang sha bu	8
+带状砂布	dai zhuang sha bu	8
+页状砂纸	ye zhuang sha zhi	8
+卷状砂纸	juan zhuang sha zhi	8
+带状砂纸	dai zhuang sha zhi	8
+刚纸磨片	gang zhi mo pian	8
+纸基不干胶磨片	zhi ji bu gan jiao mo pian	8
+布基不干胶磨片	bu ji bu gan jiao mo pian	8
+砂盘	sha pan	8
+页轮	ye lun	8
+带柄页轮	dai bing ye lun	8
+布轮	bu lun	8
+开丝轮	kai si lun	8
+尼龙大扣	ni long da kou	8
+尼龙抛光轮	ni long pao guang lun	8
+尼龙抛光磨片	ni long pao guang mo pian	8
+无纺布磨块	wu fang bu mo kuai	8
+弹性海绵磨块	tan xing hai mian mo kuai	8
+超硬材料涂附磨具	chao ying cai liao tu fu mo ju	8
+金刚石薄壁钻头	jin gang shi bao bi zuan tou	8
+金刚石石油天然气钻头	jin gang shi shi you tian ran qi zuan tou	8
+金刚石地质勘探钻头	jin gang shi di zhi kan tan zuan tou	8
+天然研磨料	tian ran yan mo liao	8
+白刚玉	bai gang yu	8
+黑碳化硅磨料	hei tan hua gui mo liao	8
+绿碳化硅磨料	lv tan hua gui mo liao	8
+碳化硼	tan hua peng	8
+金刚石单晶	jin gang shi dan jing	8
+金刚石多晶	jin gang shi duo jing	8
+立方氮化硼单晶	li fang dan hua peng dan jing	8
+立方氮化硼多晶	li fang dan hua peng duo jing	8
+普通沥青混合料	pu tong li qing hun he liao	8
+沥青玛蹄脂碎石混合料	li qing ma ti zhi sui shi hun he liao	8
+热拌冷外沥青混合料	re ban leng wai li qing hun he liao	8
+彩色沥青混合料	cai se li qing hun he liao	8
+沥青胶粘剂	li qing jiao nian ji	8
+沥青混凝土	li qing hun ning tu	8
+煤沥青	mei li qing	8
+泥炭制片	ni tan zhi pian	8
+泥炭制气缸壳体	ni tan zhi qi gang ke ti	8
+植物培植盆	zhi wu pei zhi pen	8
+炼钢生铁	lian gang sheng tie	8
+球墨铸铁用铸造生铁	qiu mo zhu tie yong zhu zao sheng tie	8
+含钒生铁	han fan sheng tie	8
+炼钢用直接还原铁	lian gang yong zhi jie huan yuan tie	8
+煤基直接还原铁	mei ji zhi jie huan yuan tie	8
+气基直接还原铁	qi ji zhi jie huan yuan tie	8
+压块铁	ya kuai tie	8
+炼钢用熔融还原铁	lian gang yong rong rong huan yuan tie	8
+高炉生铁产球墨铸铁	gao lu sheng tie chan qiu mo zhu tie	8
+连续式生产铸铁直管	lian xu shi sheng chan zhu tie zhi guan	8
+离心式生产铸铁直管	li xin shi sheng chan zhu tie zhi guan	8
+灰铁铸铁管	hui tie zhu tie guan	8
+大口径铸铁直管	da kou jing zhu tie zhi guan	8
+中口径铸铁直管	zhong kou jing zhu tie zhi guan	8
+小口径铸铁直管	xiao kou jing zhu tie zhi guan	8
+铸铁空心异型管	zhu tie kong xin yi xing guan	8
+一般用途碳素结构钢	yi ban yong tu tan su jie gou gang	8
+优质碳素结构钢	you zhi tan su jie gou gang	8
+电工用非合金钢	dian gong yong fei he jin gang	8
+优质铸造碳素钢	you zhi zhu zao tan su gang	8
+易切削非合金结构钢	yi qie xiao fei he jin jie gou gang	8
+特殊碳素结构钢	te shu tan su jie gou gang	8
+核能用非合金钢	he neng yong fei he jin gang	8
+碳素弹簧钢	tan su tan huang gang	8
+特殊易切削钢	te shu yi qie xiao gang	8
+电磁纯铁	dian ci chun tie	8
+原料纯铁	yuan liao chun tie	8
+一般低合金结构钢	yi ban di he jin jie gou gang	8
+低合金钢筋钢	di he jin gang jin gang	8
+铁道用一般低合金钢	tie dao yong yi ban di he jin gang	8
+优质低合金结构钢	you zhi di he jin jie gou gang	8
+低合金耐候钢	di he jin nai hou gang	8
+特殊低合金结构钢	te shu di he jin jie gou gang	8
+铁道用特殊低合金钢	tie dao yong te shu di he jin gang	8
+核能用低合金钢	he neng yong di he jin gang	8
+低温用低合金钢	di wen yong di he jin gang	8
+一般结构用合金钢	yi ban jie gou yong he jin gang	8
+电工用硅	dian gong yong gui	8
+合金结构钢	he jin jie gou gang	8
+合金钢筋钢	he jin gang jin gang	8
+合金弹簧钢	he jin tan huang gang	8
+合金工具钢	he jin gong ju gang	8
+高合金工具钢	gao he jin gong ju gang	8
+高温合金钢	gao wen he jin gang	8
+精密合金钢	jing mi he jin gang	8
+耐蚀合金钢	nai shi he jin gang	8
+无磁钢	wu ci gang	8
+永磁钢	yong ci gang	8
+铬系不锈钢	ge xi bu xiu gang	8
+铬镍系不锈钢	ge nie xi bu xiu gang	8
+耐热不锈钢	nai re bu xiu gang	8
+大方坯	da fang pi	8
+小方坯	xiao fang pi	8
+大矩形坯	da ju xing pi	8
+小矩形坯	xiao ju xing pi	8
+厚板坯	hou ban pi	8
+圆坯	yuan pi	8
+异形坯	yi xing pi	8
+管坯	guan pi	8
+模铸钢锭	mo zhu gang ding	8
+铸造用液态钢	zhu zao yong ye tai gang	8
+顶吹转炉钢	ding chui zhuan lu gang	8
+底吹转炉钢	di chui zhuan lu gang	8
+侧吹转炉钢	ce chui zhuan lu gang	8
+复合吹炼转炉钢	fu he chui lian zhuan lu gang	8
+普通电弧炉钢	pu tong dian hu lu gang	8
+直流电弧炉钢	zhi liu dian hu lu gang	8
+真空感应电炉钢	zhen kong gan ying dian lu gang	8
+非真空感应电炉钢	fei zhen kong gan ying dian lu gang	8
+连铸坯轧制坯	lian zhu pi zha zhi pi	8
+钢锭轧制坯	gang ding zha zhi pi	8
+锻造坯	duan zao pi	8
+道岔钢轨	dao cha gang gui	8
+钢轨配件	gang gui pei jian	8
+工业用钢轨	gong ye yong gang gui	8
+起重机用钢轨	qi zhong ji yong gang gui	8
+导电钢轨	dao dian gang gui	8
+钢枕	gang zhen	8
+铁道用优质非合金钢	tie dao yong you zhi fei he jin gang	8
+铁道用优质低合金钢	tie dao yong you zhi di he jin gang	8
+大型角钢	da xing jiao gang	8
+矿用型钢	kuang yong xing gang	8
+特殊大型型钢	te shu da xing xing gang	8
+衬板钢	chen ban gang	8
+履带钢	lv dai gang	8
+优质非合金钢大型型钢	you zhi fei he jin gang da xing xing gang	8
+优质低合金钢大型型钢	you zhi di he jin gang da xing xing gang	8
+优质合金钢大型型钢	you zhi he jin gang da xing xing gang	8
+铬系不锈钢大型型钢	ge xi bu xiu gang da xing xing gang	8
+铬镍系不锈钢大型型钢	ge nie xi bu xiu gang da xing xing gang	8
+耐热不锈钢大型型钢	nai re bu xiu gang da xing xing gang	8
+热轧大型型钢	re zha da xing xing gang	8
+中小型角钢	zhong xiao xing jiao gang	8
+矿用支柱钢	kuang yong zhi zhu gang	8
+矿用刮板钢	kuang yong gua ban gang	8
+特殊中小型型钢	te shu zhong xiao xing xing gang	8
+优质合金钢中小型型钢	you zhi he jin gang zhong xiao xing xing gang	8
+铬系不锈钢中小型型钢	ge xi bu xiu gang zhong xiao xing xing gang	8
+耐热不锈钢中小型型钢	nai re bu xiu gang zhong xiao xing xing gang	8
+热轧中小型型钢	re zha zhong xiao xing xing gang	8
+锻压中小型型钢	duan ya zhong xiao xing xing gang	8
+挤压中小型型钢	ji ya zhong xiao xing xing gang	8
+普通质量非合金钢棒材	pu tong zhi liang fei he jin gang bang cai	8
+优质非合金钢棒材	you zhi fei he jin gang bang cai	8
+特殊质量非合金钢棒材	te shu zhi liang fei he jin gang bang cai	8
+普通质量低合金钢棒材	pu tong zhi liang di he jin gang bang cai	8
+优质低合金钢棒材	you zhi di he jin gang bang cai	8
+特殊质量低合金钢棒材	te shu zhi liang di he jin gang bang cai	8
+优质合金钢棒材	you zhi he jin gang bang cai	8
+特殊质量合金钢棒材	te shu zhi liang he jin gang bang cai	8
+铬系不锈钢棒材	ge xi bu xiu gang bang cai	8
+铬镍系不锈钢棒材	ge nie xi bu xiu gang bang cai	8
+耐热不锈钢棒材	nai re bu xiu gang bang cai	8
+大型圆钢	da xing yuan gang	8
+小型圆钢	xiao xing yuan gang	8
+大型方钢	da xing fang gang	8
+小型方钢	xiao xing fang gang	8
+八角钢	ba jiao gang	8
+大型扁钢	da xing bian gang	8
+小型扁钢	xiao xing bian gang	8
+热轧棒材	re zha bang cai	8
+锻压棒材	duan ya bang cai	8
+挤压棒材	ji ya bang cai	8
+普通质量非合金钢钢筋	pu tong zhi liang fei he jin gang gang jin	8
+优质非合金钢钢筋	you zhi fei he jin gang gang jin	8
+特殊质量非合金钢钢筋	te shu zhi liang fei he jin gang gang jin	8
+普通质量低合金钢钢筋	pu tong zhi liang di he jin gang gang jin	8
+优质低合金钢钢筋	you zhi di he jin gang gang jin	8
+特殊质量低合金钢钢筋	te shu zhi liang di he jin gang gang jin	8
+优质合金钢钢筋	you zhi he jin gang gang jin	8
+特殊质量合金钢钢筋	te shu zhi liang he jin gang gang jin	8
+铬系不锈钢钢筋	ge xi bu xiu gang gang jin	8
+铬镍系不锈钢钢筋	ge nie xi bu xiu gang gang jin	8
+耐热不锈钢钢筋	nai re bu xiu gang gang jin	8
+二级钢筋	er ji gang jin	8
+三级钢筋	san ji gang jin	8
+四级钢筋	si ji gang jin	8
+五级钢筋	wu ji gang jin	8
+钢帘线用硬线材	gang lian xian yong ying xian cai	8
+钢纤维用硬线材	gang xian wei yong ying xian cai	8
+钢绞线用硬线材	gang jiao xian yong ying xian cai	8
+拉拔用线材	la ba yong xian cai	8
+电焊条用线材	dian han tiao yong xian cai	8
+弹簧用线材	tan huang yong xian cai	8
+冷镦铆螺用线材	leng dui mao luo yong xian cai	8
+普通质量非合金钢线材	pu tong zhi liang fei he jin gang xian cai	8
+优质非合金钢线材	you zhi fei he jin gang xian cai	8
+特殊质量非合金钢线材	te shu zhi liang fei he jin gang xian cai	8
+普通质量低合金钢线材	pu tong zhi liang di he jin gang xian cai	8
+优质低合金钢线材	you zhi di he jin gang xian cai	8
+特殊质量低合金钢线材	te shu zhi liang di he jin gang xian cai	8
+优质合金钢线材	you zhi he jin gang xian cai	8
+特殊质量合金钢线材	te shu zhi liang he jin gang xian cai	8
+铬系不锈钢线材	ge xi bu xiu gang xian cai	8
+铬镍系不锈钢线材	ge nie xi bu xiu gang xian cai	8
+耐热不锈钢线材	nai re bu xiu gang xian cai	8
+高速无扭轧机产线材	gao su wu niu zha ji chan xian cai	8
+航空用特厚钢板	hang kong yong te hou gang ban	8
+高压容器用特厚钢板	gao ya rong qi yong te hou gang ban	8
+工程机械用特厚钢板	gong cheng ji xie yong te hou gang ban	8
+建筑用特厚钢板	jian zhu yong te hou gang ban	8
+桥梁用特厚钢板	qiao liang yong te hou gang ban	8
+优质非合金钢特厚板	you zhi fei he jin gang te hou ban	8
+优质低合金钢特厚板	you zhi di he jin gang te hou ban	8
+优质合金钢特厚板	you zhi he jin gang te hou ban	8
+特殊质量合金钢特厚板	te shu zhi liang he jin gang te hou ban	8
+铬系不锈钢特厚板	ge xi bu xiu gang te hou ban	8
+铬镍系不锈钢特厚板	ge nie xi bu xiu gang te hou ban	8
+耐热不锈钢特厚板	nai re bu xiu gang te hou ban	8
+航空用厚钢板	hang kong yong hou gang ban	8
+高压容器用厚钢板	gao ya rong qi yong hou gang ban	8
+工程机械用厚钢板	gong cheng ji xie yong hou gang ban	8
+建筑用厚钢板	jian zhu yong hou gang ban	8
+桥梁用厚钢板	qiao liang yong hou gang ban	8
+优质非合金钢厚钢板	you zhi fei he jin gang hou gang ban	8
+优质低合金钢厚钢板	you zhi di he jin gang hou gang ban	8
+优质合金钢厚钢板	you zhi he jin gang hou gang ban	8
+特殊质量合金钢厚钢板	te shu zhi liang he jin gang hou gang ban	8
+铬系不锈钢厚钢板	ge xi bu xiu gang hou gang ban	8
+铬镍系不锈钢厚钢板	ge nie xi bu xiu gang hou gang ban	8
+耐热不锈钢厚钢板	nai re bu xiu gang hou gang ban	8
+造船用中板	zao chuan yong zhong ban	8
+火车车厢用中板	huo che che xiang yong zhong ban	8
+汽车用中板	qi che yong zhong ban	8
+高压容器用中板	gao ya rong qi yong zhong ban	8
+工程机械用中板	gong cheng ji xie yong zhong ban	8
+农机用中板	nong ji yong zhong ban	8
+集装箱用中板	ji zhuang xiang yong zhong ban	8
+建筑用中板	jian zhu yong zhong ban	8
+桥梁用中板	qiao liang yong zhong ban	8
+焊管用中板	han guan yong zhong ban	8
+普通质量非合金钢中板	pu tong zhi liang fei he jin gang zhong ban	8
+优质非合金钢中板	you zhi fei he jin gang zhong ban	8
+特殊质量非合金钢中板	te shu zhi liang fei he jin gang zhong ban	8
+普通质量低合金钢中板	pu tong zhi liang di he jin gang zhong ban	8
+优质低合金钢中板	you zhi di he jin gang zhong ban	8
+特殊质量低合金钢中板	te shu zhi liang di he jin gang zhong ban	8
+优质合金钢中板	you zhi he jin gang zhong ban	8
+特殊质量合金钢中板	te shu zhi liang he jin gang zhong ban	8
+铬系不锈钢中板	ge xi bu xiu gang zhong ban	8
+铬镍系不锈钢中板	ge nie xi bu xiu gang zhong ban	8
+耐热不锈钢中板	nai re bu xiu gang zhong ban	8
+连轧机生产中板	lian zha ji sheng chan zhong ban	8
+炉卷轧机生产中板	lu juan zha ji sheng chan zhong ban	8
+中厚板轧机生产中板	zhong hou ban zha ji sheng chan zhong ban	8
+优质非合金钢热轧薄板	you zhi fei he jin gang re zha bao ban	8
+优质低合金钢热轧薄板	you zhi di he jin gang re zha bao ban	8
+优质合金钢热轧薄板	you zhi he jin gang re zha bao ban	8
+铬系不锈钢热轧薄板	ge xi bu xiu gang re zha bao ban	8
+铬镍系不锈钢热轧薄板	ge nie xi bu xiu gang re zha bao ban	8
+耐热不锈钢热轧薄板	nai re bu xiu gang re zha bao ban	8
+汽车用热轧薄板	qi che yong re zha bao ban	8
+搪瓷用热轧薄板	tang ci yong re zha bao ban	8
+农机用热轧薄板	nong ji yong re zha bao ban	8
+建筑用热轧薄板	jian zhu yong re zha bao ban	8
+集装箱用热轧薄板	ji zhuang xiang yong re zha bao ban	8
+公路用热轧薄板	gong lu yong re zha bao ban	8
+轻工家电用热轧薄板	qing gong jia dian yong re zha bao ban	8
+容器用热轧薄板	rong qi yong re zha bao ban	8
+工程机械用热轧薄板	gong cheng ji xie yong re zha bao ban	8
+焊管用热轧薄板	han guan yong re zha bao ban	8
+连轧机生产热轧薄板	lian zha ji sheng chan re zha bao ban	8
+炉卷轧机生产热轧薄板	lu juan zha ji sheng chan re zha bao ban	8
+酸洗热轧薄板	suan xi re zha bao ban	8
+未经酸洗热轧薄板	wei jing suan xi re zha bao ban	8
+优质非合金钢冷轧薄板	you zhi fei he jin gang leng ya bao ban	8
+优质低合金钢冷轧薄板	you zhi di he jin gang leng ya bao ban	8
+优质合金钢冷轧薄板	you zhi he jin gang leng ya bao ban	8
+铬系不锈钢冷轧薄板	ge xi bu xiu gang leng ya bao ban	8
+铬镍系不锈钢冷轧薄板	ge nie xi bu xiu gang leng ya bao ban	8
+耐热不锈钢冷轧薄板	nai re bu xiu gang leng ya bao ban	8
+轿车面板用冷轧薄板	jiao che mian ban yong leng ya bao ban	8
+火车车厢用冷轧薄板	huo che che xiang yong leng ya bao ban	8
+造船用冷轧薄板	zao chuan yong leng ya bao ban	8
+工程机械用冷轧薄板	gong cheng ji xie yong leng ya bao ban	8
+搪瓷用冷轧薄板	tang ci yong leng ya bao ban	8
+农机用冷轧薄板	nong ji yong leng ya bao ban	8
+建筑用冷轧薄板	jian zhu yong leng ya bao ban	8
+家电用冷轧薄板	jia dian yong leng ya bao ban	8
+集装箱用冷轧薄板	ji zhuang xiang yong leng ya bao ban	8
+钢制家具用冷轧薄板	gang zhi jia ju yong leng ya bao ban	8
+镀锡原板	du xi yuan ban	8
+冷连轧机生产冷轧薄板	leng lian zha ji sheng chan leng ya bao ban	8
+优质合金钢中厚宽钢带	you zhi he jin gang zhong hou kuan gang dai	8
+铬系不锈钢中厚宽钢带	ge xi bu xiu gang zhong hou kuan gang dai	8
+耐热不锈钢中厚宽钢带	nai re bu xiu gang zhong hou kuan gang dai	8
+造船用中厚宽钢带	zao chuan yong zhong hou kuan gang dai	8
+火车车箱用中厚宽钢带	huo che che xiang yong zhong hou kuan gang dai	8
+汽车用中厚宽钢带	qi che yong zhong hou kuan gang dai	8
+航空用中厚宽钢带	hang kong yong zhong hou kuan gang dai	8
+桥梁用中厚宽钢带	qiao liang yong zhong hou kuan gang dai	8
+压力容器用中厚宽钢带	ya li rong qi yong zhong hou kuan gang dai	8
+工程机械用中厚宽钢带	gong cheng ji xie yong zhong hou kuan gang dai	8
+农机用中厚宽钢带	nong ji yong zhong hou kuan gang dai	8
+集装箱用中厚宽钢带	ji zhuang xiang yong zhong hou kuan gang dai	8
+建筑用中厚宽钢带	jian zhu yong zhong hou kuan gang dai	8
+热轧中厚宽钢带	re zha zhong hou kuan gang dai	8
+冷轧中厚宽钢带	leng ya zhong hou kuan gang dai	8
+汽车用热轧薄宽钢带	qi che yong re zha bao kuan gang dai	8
+造船用热轧薄宽钢带	zao chuan yong re zha bao kuan gang dai	8
+搪瓷用热轧薄宽钢带	tang ci yong re zha bao kuan gang dai	8
+农机用热轧薄宽钢带	nong ji yong re zha bao kuan gang dai	8
+建筑用热轧薄宽钢带	jian zhu yong re zha bao kuan gang dai	8
+集装箱用热轧薄宽钢带	ji zhuang xiang yong re zha bao kuan gang dai	8
+公路用热轧薄宽钢带	gong lu yong re zha bao kuan gang dai	8
+容器用热轧薄宽钢带	rong qi yong re zha bao kuan gang dai	8
+焊管用热轧薄宽钢带	han guan yong re zha bao kuan gang dai	8
+酸洗热轧薄宽钢带	suan xi re zha bao kuan gang dai	8
+未经酸洗热轧薄宽钢带	wei jing suan xi re zha bao kuan gang dai	8
+汽车用冷轧薄宽钢带	qi che yong leng ya bao kuan gang dai	8
+造船用冷轧薄宽钢带	zao chuan yong leng ya bao kuan gang dai	8
+搪瓷用冷轧薄宽钢带	tang ci yong leng ya bao kuan gang dai	8
+农机用冷轧薄宽钢带	nong ji yong leng ya bao kuan gang dai	8
+建筑用冷轧薄宽钢带	jian zhu yong leng ya bao kuan gang dai	8
+家电用冷轧薄宽钢带	jia dian yong leng ya bao kuan gang dai	8
+集装箱用冷轧薄宽钢带	ji zhuang xiang yong leng ya bao kuan gang dai	8
+镀锡用冷轧薄宽钢带	du xi yong leng ya bao kuan gang dai	8
+优质合金钢热轧窄钢带	you zhi he jin gang re zha zhai gang dai	8
+铬系不锈钢热轧窄钢带	ge xi bu xiu gang re zha zhai gang dai	8
+耐热不锈钢热轧窄钢带	nai re bu xiu gang re zha zhai gang dai	7
+焊管用热轧窄钢带	han guan yong re zha zhai gang dai	7
+自行车用热轧窄钢带	zi xing che yong re zha zhai gang dai	7
+摩托车用热轧窄钢带	mo tuo che yong re zha zhai gang dai	7
+打包用热轧窄钢带	da bao yong re zha zhai gang dai	7
+优质合金钢冷轧窄钢带	you zhi he jin gang leng ya zhai gang dai	7
+铬系不锈钢冷轧窄钢带	ge xi bu xiu gang leng ya zhai gang dai	7
+耐热不锈钢冷轧窄钢带	nai re bu xiu gang leng ya zhai gang dai	7
+焊管用冷轧窄钢带	han guan yong leng ya zhai gang dai	7
+自行车用冷轧窄钢带	zi xing che yong leng ya zhai gang dai	7
+摩托车用冷轧窄钢带	mo tuo che yong leng ya zhai gang dai	7
+打包用冷轧窄钢带	da bao yong leng ya zhai gang dai	7
+电镀锌板带	dian du xin ban dai	7
+热镀锌板带	re du xin ban dai	7
+镀锡板带	du xi ban dai	7
+镀铬板带	du ge ban dai	7
+镀铅板带	du qian ban dai	7
+镀铝板带	du lv ban dai	7
+汽车用镀锌板带	qi che yong du xin ban dai	7
+耐指纹板带	nai zhi wen ban dai	7
+建筑用镀锌板带	jian zhu yong du xin ban dai	7
+机械用镀锌板带	ji xie yong du xin ban dai	7
+食品罐用镀锡板带	shi pin guan yong du xi ban dai	7
+优质非合金钢镀层板带	you zhi fei he jin gang du ceng ban dai	7
+优质低合金钢镀层板带	you zhi di he jin gang du ceng ban dai	7
+优质合金钢镀层板带	you zhi he jin gang du ceng ban dai	7
+铬系不锈钢镀层板带	ge xi bu xiu gang du ceng ban dai	7
+铬镍系不锈钢镀层板带	ge nie xi bu xiu gang du ceng ban dai	7
+耐热不锈钢镀层板带	nai re bu xiu gang du ceng ban dai	7
+镀层板	du ceng ban	7
+镀层带	du ceng dai	7
+建筑用涂层板带	jian zhu yong tu ceng ban dai	7
+机械用涂层板带	ji xie yong tu ceng ban dai	7
+家电用涂层板带	jia dian yong tu ceng ban dai	7
+家具用涂层板带	jia ju yong tu ceng ban dai	7
+优质非合金钢涂层板带	you zhi fei he jin gang tu ceng ban dai	7
+优质低合金钢涂层板带	you zhi di he jin gang tu ceng ban dai	7
+优质合金钢涂层板带	you zhi he jin gang tu ceng ban dai	7
+铬系不锈钢涂层板带	ge xi bu xiu gang tu ceng ban dai	7
+铬镍系不锈钢涂层板带	ge nie xi bu xiu gang tu ceng ban dai	7
+耐热不锈钢涂层板带	nai re bu xiu gang tu ceng ban dai	7
+涂层板	tu ceng ban	7
+涂层带	tu ceng dai	7
+取向电工钢板带	qu xiang dian gong gang ban dai	7
+无取向电工钢板带	wu qu xiang dian gong gang ban dai	7
+热轧电工钢板带	re zha dian gong gang ban dai	7
+冷轧电工钢板带	leng ya dian gong gang ban dai	7
+电工钢板	dian gong gang ban	7
+电工钢带	dian gong gang dai	7
+石油套管用无缝钢管	shi you tao guan yong wu feng gang guan	7
+石油油管用无缝钢管	shi you you guan yong wu feng gang guan	7
+石油钻杆用无缝钢管	shi you zuan gan yong wu feng gang guan	7
+管线用无缝钢管	guan xian yong wu feng gang guan	7
+输送流体用无缝钢管	shu song liu ti yong wu feng gang guan	7
+结构用无缝钢管	jie gou yong wu feng gang guan	7
+高压锅炉用无缝钢管	gao ya guo lu yong wu feng gang guan	7
+低中压锅炉用无缝钢管	di zhong ya guo lu yong wu feng gang guan	7
+气瓶用无缝钢管	qi ping yong wu feng gang guan	7
+石油裂化用无缝钢管	shi you lie hua yong wu feng gang guan	7
+结构用不锈钢无缝钢管	jie gou yong bu xiu gang wu feng gang guan	7
+汽车半轴套用无缝钢管	qi che ban zhou tao yong wu feng gang guan	7
+轴承用无缝钢管	zhou cheng yong wu feng gang guan	7
+蓄能用无缝钢管	xu neng yong wu feng gang guan	7
+航空用无缝钢管	hang kong yong wu feng gang guan	7
+不锈钢小直径无缝钢管	bu xiu gang xiao zhi jing wu feng gang guan	7
+柴油机用高压无缝钢管	chai you ji yong gao ya wu feng gang guan	7
+冷拔异型钢管	leng ba yi xing gang guan	7
+复杂断面异型钢管	fu za duan mian yi xing gang guan	7
+涂镀层管	tu du ceng guan	7
+电阻焊张力减径钢管	dian zu han zhang li jian jing gang guan	7
+直缝电阻焊接钢管	zhi feng dian zu han jie gang guan	7
+直缝埋弧焊接钢管	zhi feng mai hu han jie gang guan	7
+螺旋缝焊接钢管	luo xuan feng han jie gang guan	7
+石油套管用电阻焊钢管	shi you tao guan yong dian zu han gang guan	7
+石油油管用电阻焊钢管	shi you you guan yong dian zu han gang guan	7
+管线用电阻焊钢管	guan xian yong dian zu han gang guan	7
+管线用螺旋缝焊接钢管	guan xian yong luo xuan feng han jie gang guan	7
+结构用直缝焊接钢管	jie gou yong zhi feng han jie gang guan	7
+结构用螺旋缝焊接钢管	jie gou yong luo xuan feng han jie gang guan	7
+低中压锅炉用电焊钢管	di zhong ya guo lu yong dian han gang guan	7
+换热器用焊接钢管	huan re qi yong han jie gang guan	7
+传动轴用电焊钢管	chuan dong zhou yong dian han gang guan	7
+深井水泵用电焊钢管	shen jing shui beng yong dian han gang guan	7
+普通碳素钢电线套管	pu tong tan su gang dian xian tao guan	7
+装饰用焊接不锈钢管	zhuang shi yong han jie bu xiu gang guan	7
+矿用流体输送电焊钢管	kuang yong liu ti shu song dian han gang guan	7
+双层卷焊钢管	shuang ceng juan han gang guan	7
+不锈钢复合管	bu xiu gang fu he guan	7
+轮件	lun jian	7
+盘件	pan jian	7
+轴件	zhou jian	7
+锻钢件	duan gang jian	7
+热轧其他钢材	re zha qi ta gang cai	7
+锰硅合金	meng gui he jin	7
+高碳铬铁	gao tan ge tie	7
+硅铬合金	gui ge he jin	7
+矿产粗铜	kuang chan cu tong	7
+再生粗铜	zai sheng cu tong	7
+电积铜产粗铜	dian ji tong chan cu tong	7
+矿产阳极铜	kuang chan yang ji tong	7
+再生阳极铜	zai sheng yang ji tong	7
+电积铜产阳极铜	dian ji tong chan yang ji tong	7
+矿产精炼铜	kuang chan jing lian tong	7
+再生精炼铜	zai sheng jing lian tong	7
+电积铜	dian ji tong	7
+直接利用再生铜	zhi jie li yong zai sheng tong	7
+矿产粗铅	kuang chan cu qian	7
+再生粗铅	zai sheng cu qian	7
+矿产铅	kuang chan qian	7
+商品粗锌	shang pin cu xin	7
+水淬镍	shui cui nie	7
+矿产镍	kuang chan nie	7
+再生镍	zai sheng nie	7
+湿法冶炼浸出镍	shi fa ye lian jin chu nie	7
+矿产电锡	kuang chan dian xi	7
+矿产精锡	kuang chan jing xi	7
+再生锡	zai sheng xi	7
+三氧化二锑	san yang hua er ti	7
+高铅锑	gao qian ti	7
+生锑	sheng ti	7
+再生锑	zai sheng ti	7
+重熔用铝锭	chong rong yong lv ding	7
+脱氧铝	tuo yang lv	7
+铝板卷	lv ban juan	7
+铝导杆	lv dao gan	7
+原铝铝合金	yuan lv lv he jin	7
+再生铝锭	zai sheng lv ding	7
+再生铝合金	zai sheng lv he jin	7
+原生镁	yuan sheng mei	7
+再生镁	zai sheng mei	7
+镁环	mei huan	7
+氧化汞	yang hua gong	7
+再生镉	zai sheng ge	7
+再生铋	zai sheng bi	7
+氧化钴	yang hua gu	7
+钴铁	gu tie	7
+矿山成品金	kuang shan cheng pin jin	7
+未锻造铑	wei duan zao lao	7
+未锻造铱	wei duan zao yi	7
+未锻造锇	wei duan zao e	7
+未锻造钌	wei duan zao liao	7
+金属钕	jin shu nv	7
+金属镝	jin shu di	7
+金属镧	jin shu lan	7
+金属钐	jin shu shan	7
+金属铕	jin shu you	7
+金属钆	jin shu ga	7
+金属钪	jin shu kang	7
+金属钇	jin shu yi	7
+金属钬	jin shu huo	7
+金属铒	jin shu er	7
+电池级稀土金属	dian chi ji xi tu jin shu	7
+冶金级稀土金属	ye jin ji xi tu jin shu	7
+铜镍合金	tong nie he jin	7
+铜镍锌合金	tong nie xin he jin	7
+铅锑锡合金	qian ti xi he jin	7
+铅砷合金	qian shen he jin	7
+铅锑合金	qian ti he jin	7
+铅钙合金	qian gai he jin	7
+铅锑镉合金	qian ti ge he jin	7
+铅碲合金	qian di he jin	7
+镍锌合金	nie xin he jin	7
+铝锌铜合金	lv xin tong he jin	7
+铝锰镁合金	lv meng mei he jin	7
+铝镁硅合金	lv mei gui he jin	7
+铝铜镁锰合金	lv tong mei meng he jin	7
+铝稀土合金	lv xi tu he jin	7
+铝锌镁合金	lv xin mei he jin	7
+锡铅合金	xi qian he jin	7
+锡锑合金	xi ti he jin	7
+锡铅锑合金	xi qian ti he jin	7
+锡镉合金	xi ge he jin	7
+镁铝锌合金	mei lv xin he jin	7
+镁锆合金	mei gao he jin	7
+镁锰合金	mei meng he jin	7
+铋铅锡合金	bi qian xi he jin	7
+铋铟铅锡镉合金	bi yin qian xi ge he jin	7
+镉锌合金	ge xin he jin	7
+钴铬钨合金	gu ge wu he jin	7
+钴铁铬合金	gu tie ge he jin	7
+钴铬钼合金	gu ge mu he jin	7
+切削刀片用硬质合金	qie xiao dao pian yong ying zhi he jin	7
+矿用硬质合金	kuang yong ying zhi he jin	7
+钢结合金	gang jie he jin	7
+铍铝合金	pi lv he jin	7
+铍镁合金	pi mei he jin	7
+铌铁合金	ni tie he jin	7
+稀土铜合金	xi tu tong he jin	7
+稀土铝合金	xi tu lv he jin	7
+稀土铅合金	xi tu qian he jin	7
+稀土锌合金	xi tu xin he jin	7
+稀土钪铝合金	xi tu kang lv he jin	7
+稀土钇镁合金	xi tu yi mei he jin	7
+稀土镧合金	xi tu lan he jin	7
+稀土镧镍合金	xi tu lan nie he jin	7
+稀土钕铁合金	xi tu nv tie he jin	7
+稀土钕镁合金	xi tu nv mei he jin	7
+稀土镁铼合金	xi tu mei lai he jin	7
+稀土钕铁硼合金	xi tu nv tie peng he jin	7
+稀土钐钴合金	xi tu shan gu he jin	7
+稀土永磁合金	xi tu yong ci he jin	7
+稀土镝铁合金	xi tu di tie he jin	7
+稀土硅铁合金	xi tu gui tie he jin	7
+电池极合金	dian chi ji he jin	7
+打火石合金	da huo shi he jin	7
+金银合金	jin yin he jin	7
+金银铜合金	jin yin tong he jin	7
+金铜镍合金	jin tong nie he jin	7
+金镍合金	jin nie he jin	7
+金铂合金	jin bo he jin	7
+金银钯铜合金	jin yin ba tong he jin	7
+银铜镉合金	yin tong ge he jin	7
+银铜钛合金	yin tong tai he jin	7
+银铟合金	yin yin he jin	7
+银铜锌合金	yin tong xin he jin	7
+银铜钯合金	yin tong ba he jin	7
+银减磨合金	yin jian mo he jin	7
+烧结银钨合金	shao jie yin wu he jin	7
+银钼合金	yin mu he jin	7
+银铁合金	yin tie he jin	7
+铂铱合金	bo yi he jin	7
+铂钌合金	bo liao he jin	7
+铂铜合金	bo tong he jin	7
+铂钨合金	bo wu he jin	7
+铂钴合金	bo gu he jin	7
+钯钌合金	ba liao he jin	7
+钯铜合金	ba tong he jin	7
+钯铝合金	ba lv he jin	7
+铑铱合金	lao yi he jin	7
+铱锇合金	yi e he jin	7
+铱钨合金	yi wu he jin	7
+紫铜板材	zi tong ban cai	7
+铜锌合金板	tong xin he jin ban	7
+铜锡合金板	tong xi he jin ban	7
+铜镍合金板	tong nie he jin ban	7
+铜镍锌合金板	tong nie xin he jin ban	7
+紫铜带材	zi tong dai cai	7
+铜锌合金带	tong xin he jin dai	7
+铜锡合金带	tong xi he jin dai	7
+铜镍合金带	tong nie he jin dai	7
+铜镍锌合金带	tong nie xin he jin dai	7
+紫铜箔材	zi tong bo cai	7
+铜镍合金箔	tong nie he jin bo	7
+铜镍锌合金箔	tong nie xin he jin bo	7
+紫铜棒材	zi tong bang cai	7
+铜锌合金棒材	tong xin he jin bang cai	7
+铜镍合金棒材	tong nie he jin bang cai	7
+铜镍锌合金棒材	tong nie xin he jin bang cai	7
+紫铜异型材	zi tong yi xing cai	7
+铜锌合金型材	tong xin he jin xing cai	7
+铜镍合金型材	tong nie he jin xing cai	7
+铜镍锌合金型材	tong nie xin he jin xing cai	7
+紫铜线材	zi tong xian cai	7
+铜锌合金线材	tong xin he jin xian cai	7
+铜镍合金线材	tong nie he jin xian cai	7
+铜镍锌合金线材	tong nie xin he jin xian cai	7
+紫铜管材	zi tong guan cai	7
+铜锌合金管	tong xin he jin guan	7
+铜镍合金管	tong nie he jin guan	7
+铜镍锌合金管	tong nie xin he jin guan	7
+紫铜盘条	zi tong pan tiao	7
+铜锌合金盘条	tong xin he jin pan tiao	7
+铜锡合金盘条	tong xi he jin pan tiao	7
+铜镍合金盘条	tong nie he jin pan tiao	7
+铜镍锌合金盘条	tong nie xin he jin pan tiao	7
+紫铜粉	zi tong fen	7
+铜镍锌合金粉	tong nie xin he jin fen	7
+紫铜片状粉末	zi tong pian zhuang fen mo	7
+铜镍合金片状粉末	tong nie he jin pian zhuang fen mo	7
+铜镍锌合金片状粉末	tong nie xin he jin pian zhuang fen mo	7
+非合金铝棒材	fei he jin lv bang cai	7
+铝合金棒材	lv he jin bang cai	7
+铝合金建筑型材	lv he jin jian zhu xing cai	7
+非合金铝板材	fei he jin lv ban cai	7
+铝合金板材	lv he jin ban cai	7
+非合金铝带	fei he jin lv dai	7
+无衬背铝箔	wu chen bei lv bo	7
+有衬背铝箔	you chen bei lv bo	7
+非合金铝线材	fei he jin lv xian cai	7
+铝合金线材	lv he jin xian cai	7
+非合金铝排材	fei he jin lv pai cai	7
+铝合金排材	lv he jin pai cai	7
+非合金铝管	fei he jin lv guan	7
+非合金铝盘条	fei he jin lv pan tiao	7
+铝合金盘条	lv he jin pan tiao	7
+铝非片状粉末	lv fei pian zhuang fen mo	7
+铝片状粉末	lv pian zhuang fen mo	7
+非合金铅棒材	fei he jin qian bang cai	7
+铅合金棒材	qian he jin bang cai	7
+非合金铅型材	fei he jin qian xing cai	7
+铅合金型材	qian he jin xing cai	7
+非合金铅线材	fei he jin qian xian cai	7
+铅合金线材	qian he jin xian cai	7
+非合金铅板	fei he jin qian ban	7
+铅合金板	qian he jin ban	7
+非合金铅片	fei he jin qian pian	7
+铅合金片	qian he jin pian	7
+非合金铅带	fei he jin qian dai	7
+铅合金带	qian he jin dai	7
+非合金铅箔	fei he jin qian bo	7
+铅合金箔	qian he jin bo	7
+铅管	qian guan	7
+铅片状粉末	qian pian zhuang fen mo	7
+非合金锌棒材	fei he jin xin bang cai	7
+锌合金棒材	xin he jin bang cai	7
+非合金锌型材	fei he jin xin xing cai	7
+锌合金型材	xin he jin xing cai	7
+非合金锌线材	fei he jin xin xian cai	7
+锌合金线材	xin he jin xian cai	6
+非合金锌板	fei he jin xin ban	6
+锌合金板	xin he jin ban	6
+非合金锌片	fei he jin xin pian	6
+锌合金片	xin he jin pian	6
+非合金锌带	fei he jin xin dai	6
+锌合金带	xin he jin dai	6
+非合金锌箔	fei he jin xin bo	6
+锌合金箔	xin he jin bo	6
+锌管	xin guan	6
+锌末	xin mo	6
+非合金镍棒材	fei he jin nie bang cai	6
+镍合金棒材	nie he jin bang cai	6
+非合金镍型材	fei he jin nie xing cai	6
+镍合金型材	nie he jin xing cai	6
+非合金镍线材	fei he jin nie xian cai	6
+镍合金线材	nie he jin xian cai	6
+非合金镍板	fei he jin nie ban	6
+镍合金板	nie he jin ban	6
+非合金镍带	fei he jin nie dai	6
+镍合金带	nie he jin dai	6
+非合金镍箔	fei he jin nie bo	6
+镍合金箔	nie he jin bo	6
+非合金镍管	fei he jin nie guan	6
+镍合金管	nie he jin guan	6
+非合金镍材	fei he jin nie cai	6
+镍合金材	nie he jin cai	6
+非合金镍粉	fei he jin nie fen	6
+合金镍粉	he jin nie fen	6
+非合金锡棒材	fei he jin xi bang cai	6
+锡合金棒材	xi he jin bang cai	6
+非锡合金型材	fei xi he jin xing cai	6
+锡合金型材	xi he jin xing cai	6
+非锡合金线材	fei xi he jin xian cai	6
+锡合金线材	xi he jin xian cai	6
+非锡合金带	fei xi he jin dai	6
+锡合金带	xi he jin dai	6
+非锡合金箔	fei xi he jin bo	6
+锡合金箔	xi he jin bo	6
+锡管	xi guan	6
+锡管附件	xi guan fu jian	6
+锡盘	xi pan	6
+锡环	xi huan	6
+非锡合金材	fei xi he jin cai	6
+锡合金材	xi he jin cai	6
+非锡合金锡粉	fei xi he jin xi fen	6
+锡合金锡粉	xi he jin xi fen	6
+镁棒材	mei bang cai	6
+镁型材异型材	mei xing cai yi xing cai	6
+镁板材	mei ban cai	6
+镁带材	mei dai cai	6
+镁箔材	mei bo cai	6
+镁丝材	mei si cai	6
+钛棒材	tai bang cai	6
+钛线材	tai xian cai	6
+钛板材	tai ban cai	6
+钛带	tai dai	6
+钛箔材	tai bo cai	6
+钛管材	tai guan cai	6
+钛锻材	tai duan cai	6
+镉板材	ge ban cai	6
+镉棒材	ge bang cai	6
+锑棒材	ti bang cai	6
+锑板材	ti ban cai	6
+铋材	bi cai	6
+纯金棒材	chun jin bang cai	6
+金合金棒材	jin he jin bang cai	6
+纯银棒	chun yin bang	6
+银合金棒	yin he jin bang	6
+纯银型材	chun yin xing cai	6
+银合金型材	yin he jin xing cai	6
+纯银板	chun yin ban	6
+银合金板	yin he jin ban	6
+纯银片	chun yin pian	6
+银合金片	yin he jin pian	6
+纯银带	chun yin dai	6
+银合金带	yin he jin dai	6
+非合金铂板	fei he jin bo ban	6
+铂合金板	bo he jin ban	6
+非合金铂片	fei he jin bo pian	6
+铂合金片	bo he jin pian	6
+非合金铂带	fei he jin bo dai	6
+铂合金带	bo he jin dai	6
+非合金铂条	fei he jin bo tiao	6
+铂合金条	bo he jin tiao	6
+非合金铂管	fei he jin bo guan	6
+铂合金管	bo he jin guan	6
+非合金钯板	fei he jin ba ban	6
+钯合金板	ba he jin ban	6
+非合金钯片	fei he jin ba pian	6
+钯合金片	ba he jin pian	6
+非合金钯带	fei he jin ba dai	6
+钯合金带	ba he jin dai	6
+非合金钯条	fei he jin ba tiao	6
+钯合金条	ba he jin tiao	6
+非合金钯管材	fei he jin ba guan cai	6
+钯合金管材	ba he jin guan cai	6
+非合金铑板	fei he jin lao ban	6
+铑合金板	lao he jin ban	6
+非合金铑片	fei he jin lao pian	6
+铑合金片	lao he jin pian	6
+非合金铑带	fei he jin lao dai	6
+铑合金带	lao he jin dai	6
+非合金铑条	fei he jin lao tiao	6
+铑合金条	lao he jin tiao	6
+铱板材	yi ban cai	6
+铱片材	yi pian cai	6
+铱薄带材	yi bao dai cai	6
+锇板材	e ban cai	6
+锇片材	e pian cai	6
+钌板材	liao ban cai	6
+钌片材	liao pian cai	6
+钌带材	liao dai cai	6
+包金带	bao jin dai	6
+包金型材	bao jin xing cai	6
+包金丝	bao jin si	6
+包金管	bao jin guan	6
+包银带	bao yin dai	6
+包银型材	bao yin xing cai	6
+包银丝	bao yin si	6
+包银管	bao yin guan	6
+包铂带	bao bo dai	6
+包铂型材	bao bo xing cai	6
+包铂丝	bao bo si	6
+包铂管	bao bo guan	6
+钨棒材	wu bang cai	6
+钨板材	wu ban cai	6
+钨带材	wu dai cai	6
+钨丝材	wu si cai	6
+钨高比重材	wu gao bi zhong cai	6
+钨坩埚	wu gan guo	6
+钨阳极	wu yang ji	6
+钼棒材	mu bang cai	6
+钼板材	mu ban cai	5
+钼带材	mu dai cai	5
+钼箔材	mu bo cai	5
+钼丝材	mu si cai	5
+钼板坯	mu ban pi	5
+钼坩埚	mu gan guo	5
+钼顶头	mu ding tou	5
+钽板材	tan ban cai	5
+钽带	tan dai	5
+钽箔	tan bo	5
+钽管材	tan guan cai	5
+钽丝材	tan si cai	5
+锆板材	gao ban cai	5
+锆棒材	gao bang cai	5
+锆丝材	gao si cai	5
+锆管材	gao guan cai	5
+铌板材	ni ban cai	5
+铌棒材	ni bang cai	5
+铌丝材	ni si cai	5
+铌管材	ni guan cai	5
+镓板材	jia ban cai	5
+镓棒材	jia bang cai	5
+镓丝材	jia si cai	5
+镓管材	jia guan cai	5
+铪板材	ha ban cai	5
+铪棒材	ha bang cai	5
+铪丝材	ha si cai	5
+铪管材	ha guan cai	5
+铟板材	yin ban cai	5
+铟棒材	yin bang cai	5
+铟丝材	yin si cai	5
+铟管材	yin guan cai	5
+铼板材	lai ban cai	5
+铼棒材	lai bang cai	5
+铼丝材	lai si cai	5
+铼管材	lai guan cai	5
+钴加工材	gu jia gong cai	5
+铍加工材	pi jia gong cai	5
+铊加工材	ta jia gong cai	5
+锗加工材	zhe jia gong cai	5
+钒加工材	fan jia gong cai	5
+中型废钢	zhong xing fei gang	5
+小型废钢	xiao xing fei gang	5
+统料型废钢	tong liao xing fei gang	5
+轻料型废钢	qing liao xing fei gang	5
+渣钢	zha gang	5
+优质废铁	you zhi fei tie	5
+合金废铁	he jin fei tie	5
+还原铁	huan yuan tie	5
+含铅淤渣	han qian yu zha	5
+含铅抗震化合物淤渣	han qian kang zhen hua he wu yu zha	4
+铜废碎料	tong fei sui liao	4
+铝废碎料	lv fei sui liao	4
+铅废碎料	qian fei sui liao	4
+锌废碎料	xin fei sui liao	4
+锡废碎料	xi fei sui liao	4
+废原电池	fei yuan dian chi	4
+废蓄电池	fei xu dian chi	4
+原电池废碎料	yuan dian chi fei sui liao	4
+蓄电池废碎料	xu dian chi fei sui liao	4
+废丝	fei si	4
+羊毛废料	yang mao fei liao	4
+动物粗毛废料	dong wu cu mao fei liao	4
+羊毛回收纤维	yang mao hui shou xian wei	4
+废棉纱线	fei mian sha xian	4
+棉回收纤维	mian hui shou xian wei	4
+合成纤维废料	he cheng xian wei fei liao	4
+人造纤维废料	ren zao xian wei fei liao	4
+旧服装	jiu fu zhuang	4
+已分拣纺织材料碎织物	yi fen jian fang zhi cai liao sui zhi wu	3
+未分拣纺织材料碎织物	wei fen jian fang zhi cai liao sui zhi wu	3
+皮革粉末	pi ge fen mo	3
+木浆残余碱液	mu jiang can yu jian ye	3
+橡胶废碎料	xiang jiao fei sui liao	3
+旧充气轮胎	jiu chong qi lun tai	3
+废塑料瓶	fei su liao ping	2
+玻璃废料	bo li fei liao	2
+废旧家电	fei jiu jia dian	2

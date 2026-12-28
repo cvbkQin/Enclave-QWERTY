@@ -1,0 +1,21 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_wangyou
+version: "2026-12-03"
+sort: by_weight
+...
+诛仙世界	zhu xian shi jie	9
+林惊羽	lin jing yu	9
+田灵儿	tian ling er	9
+噬魂棒	shi hun bang	8
+诛仙剑阵	zhu xian jian zhen	8
+草庙村	cao miao cun	8
+天涯明月刀	tian ya ming yue dao	8
+公子羽	gong zi yu	8
+倩女幽魂	qian nv you hun	8
+魅者	mei zhe	7
+影灵	ying ling	6
+蝶客	die ke	6
+大话西游	da hua xi you	5
+同福客栈	tong fu ke zhan	2

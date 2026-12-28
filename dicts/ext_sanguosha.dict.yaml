@@ -1,0 +1,22 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_sanguosha
+version: "2026-12-03"
+sort: by_weight
+...
+三国杀移动版	san guo sha yi dong ban	9
+三国杀十周年	san guo sha shi zhou nian	9
+铁索连环	tie suo lian huan	8
+火杀	huo sha	8
+雷杀	lei sha	8
+诸葛连弩	zhu ge lian nu	8
+雌雄双股剑	ci xiong shuang gu jian	8
+朱雀羽扇	zhu que yu shan	8
+贯石斧	guan shi fu	8
+丈八蛇矛	zhang ba she mao	8
+青龙偃月刀	qing long yan yue dao	8
+白银狮子	bai yin shi zi	8
+遗计	yi ji	7
+结姻	jie yin	5
+枭姬	xiao ji	5

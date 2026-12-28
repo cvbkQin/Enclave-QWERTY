@@ -1,0 +1,23 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_identityv
+version: "2026-12-03"
+sort: by_weight
+...
+第五人格	di wu ren ge	9
+昆虫学者	kun chong xue zhe	8
+黄衣之主	huang yi zhi zhu	7
+宿伞之魂	su san zhi hun	7
+疯眼	feng yan	7
+梦之女巫	meng zhi nv wu	7
+孽蜥	nie xi	7
+蜡像师	la xiang shi	6
+破轮	po lun	6
+圣心医院	sheng xin yi yuan	6
+湖景村	hu jing cun	5
+月亮河公园	yue liang he gong yuan	5
+里奥的回忆	li ao de hui yi	5
+永眠镇	yong mian zhen	5
+不归林	bu gui lin	4
+狂欢之椅	kuang huan zhi yi	3

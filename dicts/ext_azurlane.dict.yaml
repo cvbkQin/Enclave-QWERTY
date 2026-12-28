@@ -1,0 +1,24 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_azurlane
+version: "2026-12-03"
+sort: by_weight
+...
+碧蓝航线	bi lan hang xian	9
+心智魔方	xin zhi mo fang	9
+誓约之戒	shi yue zhi jie	9
+重樱	zhong ying	9
+东煌	dong huang	9
+撒丁帝国	sa ding di guo	9
+北方联合	bei fang lian he	8
+自由鸢尾	zi you yuan wei	8
+维希教廷	wei xi jiao ting	8
+威尔士亲王	wei er shi qin wang	8
+齐柏林伯爵	qi bo lin bo jue	8
+大凤	da feng	8
+信浓	xin nong	7
+能代	neng dai	7
+埃塞克斯	ai sai ke si	6
+伊丽莎白女王	yi li sha bai nv wang	4
+谢菲尔德	xie fei er de	2

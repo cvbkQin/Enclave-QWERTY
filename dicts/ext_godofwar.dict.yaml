@@ -1,0 +1,25 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_godofwar
+version: "2026-12-03"
+sort: by_weight
+...
+阿特柔斯	a te rou si	9
+巴德尔	ba de er	9
+弗蕾雅	fu lei ya	9
+密米尔	mi mi er	8
+辛德里	xin de li	8
+安格尔伯达	an ge er bo da	8
+阿斯加德	a si jia de	8
+赫尔海姆	he er hai mu	8
+尼福尔海姆	ni fu er hai mu	7
+约顿海姆	yue dun hai mu	7
+华纳海姆	hua na hai mu	7
+亚尔夫海姆	ya er fu hai mu	7
+穆斯贝尔海姆	mu si bei er hai mu	6
+斯瓦塔尔夫海姆	si wa ta er fu hai mu	6
+利维坦之斧	li wei tan zhi fu	6
+混沌之刃	hun dun zhi ren	5
+世界之蛇	shi jie zhi she	4
+斯巴达之魂	si ba da zhi hun	4

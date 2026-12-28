@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_onepiece
+version: "2026-12-03"
+sort: by_weight
+...
+航海王热血航线	hang hai wang re xue hang xian	9
+罗罗诺亚索隆	luo luo nuo ya suo long	9
+山治	shan zhi	9
+托尼托尼乔巴	tuo ni tuo ni qiao ba	9
+妮可罗宾	ni ke luo bin	9
+弗兰奇	fu lan qi	9
+夏洛特玲玲	xia luo te ling ling	8
+特拉法尔加罗	te la fa er jia luo	8
+克洛克达尔	ke luo ke da er	8
+多弗朗明哥	duo fu lang ming ge	8
+艾尼路	ai ni lu	8
+贝波	bei bo	7
+草帽海贼团	cao mao hai zei tuan	7
+草帽一伙	cao mao yi huo	7
+恶魔果实	e mo guo shi	7
+橡胶果实	xiang jiao guo shi	7
+伟大航路	wei da hang lu	6
+拉夫德鲁	la fu de lu	6
+阿拉巴斯坦	a la ba si tan	6
+顶上战争	ding shang zhan zheng	5
+德雷斯罗萨	de lei si luo sa	4

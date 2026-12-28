@@ -1,0 +1,18 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_apex
+version: "2026-12-03"
+sort: by_weight
+...
+动力小子	dong li xiao zi	9
+密客	mi ke	9
+艾许	ai xu	8
+疯玛吉	feng ma ji	8
+万蒂奇	wan di qi	8
+卡特莉丝	ka te li si	8
+艾尔特	ai er te	7
+诸王峡谷	zhu wang xia gu	7
+碎裂月球	sui lie yue qiu	6
+补给舱	bu ji cang	4
+复活信标	fu huo xin biao	3

@@ -1,0 +1,108 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_wow
+version: "2026-12-03"
+sort: by_weight
+...
+艾泽拉斯	ai ze la si	9
+卡利姆多	ka li mu duo	9
+东部王国	dong bu wang guo	9
+潘达利亚	pan da li ya	9
+破碎群岛	po sui qun dao	9
+阿古斯	a gu si	9
+库尔提拉斯	ku er ti la si	9
+巨龙群岛	ju long qun dao	9
+卡兹阿加	ka zi a jia	9
+达纳苏斯	da na su si	9
+奥格瑞玛	ao ge rui ma	9
+艾尔文森林	ai er wen sen lin	9
+燃烧平原	ran shao ping yuan	9
+安戈洛环形山	an ge luo huan xing shan	9
+希利苏斯	xi li su si	9
+东瘟疫之地	dong wen yi zhi di	9
+冰冠冰川	bing guan bing chuan	9
+风暴峭壁	feng bao qiao bi	9
+晶歌森林	jing ge sen lin	9
+虚空风暴	xu kong feng bao	9
+翡翠梦境	fei cui meng jing	9
+夜之子	ye zhi zi	8
+虚空精灵	xu kong jing ling	8
+光铸德莱尼	guang zhu de lai ni	8
+黑铁矮人	hei tie ai ren	8
+狐人	hu ren	8
+至高岭牛头人	zhi gao ling niu tou ren	8
+赞达拉巨魔	zan da la ju mo	8
+玛格汉兽人	ma ge han shou ren	8
+库尔提拉斯人	ku er ti la si ren	8
+龙希尔	long xi er	8
+土灵	tu ling	8
+死亡骑士	si wang qi shi	8
+萨满祭司	sa man ji si	8
+唤魔师	huan mo shi	8
+阿尔萨斯	a er sa si	8
+伊利丹	yi li dan	8
+伊利丹怒风	yi li dan nu feng	8
+希尔瓦娜斯	xi er wa na si	8
+安度因	an du yin	8
+格罗姆	ge luo mu	8
+凯尔萨斯	kai er sa si	8
+阿克蒙德	a ke meng de	8
+基尔加丹	ji er jia dan	8
+萨格拉斯	sa ge la si	8
+死亡之翼	si wang zhi yi	8
+奈法利安	nai fa li an	8
+奥妮克希亚	ao ni ke xi ya	8
+阿莱克丝塔萨	a lai ke si ta sa	8
+玛里苟斯	ma li gou si	8
+伊瑟拉	yi se la	8
+诺兹多姆	nuo zi duo mu	8
+尤格萨隆	you ge sa long	8
+拉格纳罗斯	la ge na luo si	8
+玛法里奥	ma fa li ao	8
+瓦斯琪	wa si qi	7
+凯恩血蹄	kai en xue ti	7
+艾露恩	ai lu en	7
+纳鲁	na lu	7
+燃烧军团	ran shao jun tuan	7
+天灾军团	tian zai jun tuan	7
+塞纳里奥议会	sai na li ao yi hui	7
+霜之哀伤	shuang zhi ai shang	7
+灰烬使者	hui jin shi zhe	7
+熔火之心	rong huo zhi xin	7
+黑翼之巢	hei yi zhi chao	7
+安其拉	an qi la	7
+纳克萨玛斯	na ke sa ma si	7
+黑暗神殿	hei an shen dian	7
+冰冠堡垒	bing guan bao lei	7
+奥杜尔	ao du er	6
+火焰之地	huo yan zhi di	6
+巨龙之魂	ju long zhi hun	6
+魔古山宝库	mo gu shan bao ku	6
+雷电王座	lei dian wang zuo	6
+决战奥格瑞玛	jue zhan ao ge rui ma	6
+黑石铸造厂	hei shi zhu zao chang	6
+地狱火堡垒	di yu huo bao lei	6
+翡翠梦魇	fei cui meng yan	6
+暗夜要塞	an ye yao sai	6
+萨格拉斯之墓	sa ge la si zhi mu	6
+安托鲁斯	an tuo lu si	6
+奥迪尔	ao di er	6
+达萨罗之战	da sa luo zhi zhan	6
+永恒王宫	yong heng wang gong	6
+尼奥罗萨	ni ao luo sa	6
+纳斯利亚堡	na si li ya bao	5
+统御圣所	tong yu sheng suo	5
+初诞者圣墓	chu dan zhe sheng mu	5
+化身巨龙牢窟	hua shen ju long lao ku	5
+阿梅达希尔	a mei da xi er	5
+尼鲁巴尔王宫	ni lu ba er wang gong	5
+死亡矿井	si wang kuang jing	5
+血色修道院	xue se xiu dao yuan	5
+黑石深渊	hei shi shen yuan	4
+斯坦索姆	si tan suo mu	4
+通灵学院	tong ling xue yuan	4
+祖尔格拉布	zu er ge la bu	4
+奥特兰克山谷	ao te lan ke shan gu	3
+战歌峡谷	zhan ge xia gu	3
+阿拉希盆地	a la xi pen di	2

@@ -1,0 +1,96 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_starrail
+version: "2026-12-03"
+sort: by_weight
+...
+崩坏星穹铁道	beng huai xing qiong tie dao	9
+星穹铁道	xing qiong tie dao	9
+星穹列车	xing qiong lie che	9
+三月七	san yue qi	9
+丹恒	dan heng	9
+帕姆	pa mu	9
+大黑塔	da hei ta	9
+螺丝咕姆	luo si gu mu	9
+阮梅	ruan mei	9
+艾丝妲	ai si da	9
+布洛妮娅	bu luo ni ya	9
+杰帕德	jie pa de	9
+佩拉	pei la	9
+希露瓦	xi lu wa	9
+玲可	ling ke	9
+桑博	sang bo	9
+符玄	fu xuan	9
+镜流	jing liu	9
+卡芙卡	ka fu ka	9
+艾利欧	ai li ou	9
+素裳	su shang	9
+驭空	yu kong	8
+藿藿	huo huo	8
+彦卿	yan qing	8
+云璃	yun li	8
+椒丘	jiao qiu	8
+飞霄	fei xiao	8
+灵砂	ling sha	8
+貊泽	mo ze	8
+桂乃芬	gui nai fen	8
+托帕	tuo pa	8
+真理医生	zhen li yi sheng	8
+波提欧	bo ti ou	8
+银枝	yin zhi	8
+忘归人	wang gui ren	8
+乱破	luan po	8
+丹恒饮月	dan heng yin yue	8
+饮月君	yin yue jun	8
+持明族	chi ming zu	8
+狐人	hu ren	8
+步离人	bu li ren	8
+丰饶民	feng rao min	8
+云骑军	yun qi jun	8
+十王司	shi wang si	8
+太卜司	tai bu si	8
+天舶司	tian bo si	8
+丹鼎司	dan ding si	8
+地衡司	di heng si	8
+工造司	gong zao si	8
+神策府	shen ce fu	8
+空间站黑塔	kong jian zhan hei ta	8
+雅利洛	ya li luo	8
+仙舟联盟	xian zhou lian meng	8
+仙舟罗浮	xian zhou luo fu	8
+匹诺康尼	pi nuo kang ni	8
+翁法罗斯	weng fa luo si	7
+克里珀堡	ke li po bao	7
+下层区	xia ceng qu	7
+磐岩镇	pan yan zhen	7
+筑城者	zhu cheng zhe	7
+星际和平公司	xing ji he ping gong si	7
+星核猎手	xing he lie shou	7
+天才俱乐部	tian cai ju le bu	7
+假面愚者	jia mian yu zhe	7
+反物质军团	fan wu zhi jun tuan	7
+巡海游侠	xun hai you xia	7
+存护	cun hu	7
+同谐	tong xie	7
+阿基维利	a ji wei li	6
+纳努克	na nu ke	6
+克里珀	ke li po	6
+浮黎	fu li	6
+伊德莉拉	yi de li la	6
+希佩	xi pei	6
+博识尊	bo shi zun	6
+模拟宇宙	mo ni yu zhou	6
+差分宇宙	cha fen yu zhou	5
+忘却之庭	wang que zhi ting	5
+虚构叙事	xu gou xu shi	5
+末日幻影	mo ri huan ying	5
+遗器	yi qi	5
+星琼	xing qiong	5
+星轨专票	xing gui zhuan piao	5
+星轨通票	xing gui tong piao	4
+列车补给凭证	lie che bu ji ping zheng	4
+拟造花萼	ni zao hua e	4
+凝滞虚影	ning zhi xu ying	3
+侵蚀隧洞	qin shi sui dong	3
+历战余响	li zhan yu xiang	2

@@ -1,0 +1,17 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_maplestory
+version: "2026-12-03"
+sort: by_weight
+...
+射手村	she shou cun	9
+魔法密林	mo fa mi lin	9
+勇士部落	yong shi bu luo	9
+废弃都市	fei qi du shi	8
+冰峰雪域	bing feng xue yu	7
+神木村	shen mu cun	7
+彩虹村	cai hong cun	6
+扎昆	zha kun	6
+暗黑龙王	an hei long wang	5
+品克缤	pin ke bin	4

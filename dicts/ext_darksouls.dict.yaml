@@ -1,0 +1,19 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_darksouls
+version: "2026-12-03"
+sort: by_weight
+...
+黑暗之魂	hei an zhi hun	9
+葛温	ge wen	9
+无名王者	wu ming wang zhe	8
+古达	gu da	8
+洛斯里克	luo si li ke	8
+法兰守夜者	fa lan shou ye zhe	7
+深渊监视者	shen yuan jian shi zhe	7
+罗德兰	luo de lan	6
+亚诺尔隆德	ya nuo er long de	6
+史矛	shi mao	6
+翁斯坦	weng si tan	5
+王者的化身	wang zhe de hua shen	3

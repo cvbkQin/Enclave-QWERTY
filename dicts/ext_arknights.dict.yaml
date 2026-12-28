@@ -1,0 +1,88 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_arknights
+version: "2026-12-03"
+sort: by_weight
+...
+阿米娅	a mi ya	9
+推进之王	tui jin zhi wang	9
+伊芙利特	yi fu li te	9
+星熊	xing xiong	9
+塞雷娅	sai lei ya	9
+赫拉格	he la ge	9
+莫斯提马	mo si ti ma	9
+刻俄柏	ke e bo	9
+傀影	kui ying	9
+温蒂	wen di	9
+早露	zao lu	9
+史尔特尔	shi er te er	9
+瑕光	xia guang	9
+浊心斯卡蒂	zhuo xin si ka di	9
+卡涅利安	ka nie li an	9
+灵知	ling zhi	9
+玛恩纳	ma en na	9
+归溟幽灵鲨	gui ming you ling sha	9
+艾丽妮	ai li ni	9
+澄闪	cheng shan	9
+重岳	zhong yue	9
+焰影苇草	yan ying wei cao	9
+伺夜	si ye	8
+维什戴尔	wei shi dai er	8
+阿斯卡纶	a si ka lun	8
+斥罪	chi zui	8
+德克萨斯	de ke sa si	8
+拉普兰德	la pu lan de	8
+白面鸮	bai mian xiao	8
+华法琳	hua fa lin	8
+蓝毒	lan du	8
+狮蝎	shi xie	8
+槐琥	huai hu	8
+临光	lin guang	8
+赫默	he mo	8
+崖心	ya xin	8
+讯使	xun shi	8
+古米	gu mi	8
+蛇屠箱	she tu xiang	8
+末药	mo yao	8
+嘉维尔	jia wei er	8
+夜烟	ye yan	8
+缠丸	chan wan	8
+暗索	an suo	8
+深海色	shen hai se	8
+格雷伊	ge lei yi	8
+苏苏洛	su su luo	8
+克洛丝	ke luo si	7
+炎熔	yan rong	7
+翎羽	ling yu	7
+玫兰莎	mei lan sha	7
+卡缇	ka ti	7
+史都华德	shi dou hua de	7
+安德切尔	an de qie er	7
+泡普卡	pao pu ka	7
+月见夜	yue jian ye	7
+梓兰	zi lan	7
+特蕾西娅	te lei xi ya	7
+特雷西斯	te lei xi si	7
+霜星	shuang xing	7
+整合运动	zheng he yun dong	7
+喀兰贸易	ka lan mao yi	7
+莱茵生命	lai yin sheng ming	7
+龙门近卫局	long men jin wei ju	6
+深海猎人	shen hai lie ren	6
+切尔诺伯格	qie er nuo bo ge	6
+炎国	yan guo	6
+乌萨斯	wu sa si	6
+卡兹戴尔	ka zi dai er	6
+拉特兰	la te lan	6
+谢拉格	xie la ge	6
+雷姆必拓	lei mu bi tuo	5
+卡西米尔	ka xi mi er	5
+源石	yuan shi	5
+矿石病	kuang shi bing	5
+源石技艺	yuan shi ji yi	5
+至纯源石	zhi chun yuan shi	4
+寻访凭证	xun fang ping zheng	4
+剿灭作战	jiao mie zuo zhan	4
+危机合约	wei ji he yue	3
+集成战略	ji cheng zhan lve	3

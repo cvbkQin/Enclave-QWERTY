@@ -1,0 +1,39 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_redalert
+version: "2026-12-03"
+sort: by_weight
+...
+红色警戒	hong se jing jie	9
+尤里	you li	9
+尤里的复仇	you li de fu chou	9
+光棱坦克	guang leng tan ke	9
+天启坦克	tian qi tan ke	9
+犀牛坦克	xi niu tan ke	9
+灰熊坦克	hui xiong tan ke	9
+磁暴线圈	ci bao xian quan	9
+磁暴步兵	ci bao bu bing	8
+基洛夫空艇	ji luo fu kong ting	8
+恐怖机器人	kong bu ji qi ren	8
+多功能步兵车	duo gong neng bu bing che	8
+爱国者导弹	ai guo zhe dao dan	8
+天气控制机	tian qi kong zhi ji	8
+核弹发射井	he dan fa she jing	8
+超时空传送仪	chao shi kong chuan song yi	8
+铁幕装置	tie mu zhuang zhi	8
+心灵控制	xin ling kong zhi	7
+狂兽人	kuang shou ren	7
+神经突袭车	shen jing tu xi che	7
+精神控制车	jing shen kong zhi che	7
+心灵控制塔	xin ling kong zhi ta	7
+武装采矿车	wu zhuang cai kuang che	7
+超时空矿车	chao shi kong kuang che	7
+作战实验室	zuo zhan shi yan shi	6
+战车工厂	zhan che gong chang	6
+磁能反应炉	ci neng fan ying lu	6
+夜鹰直升机	ye ying zhi sheng ji	5
+无畏级战舰	wu wei ji zhan jian	4
+海蝎	hai xie	4
+巨型乌贼	ju xing wu zei	3
+台风级攻击潜艇	tai feng ji gong ji qian ting	2

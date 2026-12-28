@@ -1,0 +1,23 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_hearthstone
+version: "2026-12-03"
+sort: by_weight
+...
+炉石传说	lu shi chuan shuo	9
+酒馆战棋	jiu guan zhan qi	9
+经典模式	jing dian mo shi	9
+史诗卡	shi shi ka	9
+奥术之尘	ao shu zhi chen	9
+法力水晶	fa li shui jing	8
+超级风怒	chao ji feng nu	8
+法术伤害	fa shu shang hai	8
+英雄技能	ying xiong ji neng	7
+武器牌	wu qi pai	7
+雷克萨	lei ke sa	6
+安度因	an du yin	5
+玛法里奥	ma fa li ao	5
+伊利丹	yi li dan	4
+旅店老板	lv dian lao ban	4
+酒馆老板	jiu guan lao ban	2

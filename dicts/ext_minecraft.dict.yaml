@@ -1,0 +1,111 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_minecraft
+version: "2026-12-03"
+sort: by_weight
+...
+凋灵	diao ling	9
+凋灵骷髅	diao ling ku lou	9
+恶魂	e hun	9
+岩浆怪	yan jiang guai	9
+洞穴蜘蛛	dong xue zhi zhu	9
+远古守卫者	yuan gu shou wei zhe	9
+唤魔者	huan mo zhe	9
+劫掠兽	jie lve shou	9
+恼鬼	nao gui	9
+幻翼	huan yi	9
+溺尸	ni shi	9
+尸壳	shi ke	9
+猪灵	zhu ling	9
+猪灵蛮兵	zhu ling man bing	9
+僵尸猪灵	jiang shi zhu ling	9
+疣猪兽	you zhu shou	9
+僵尸疣猪兽	jiang shi you zhu shou	9
+炽足兽	chi zu shou	9
+监守者	jian shou zhe	9
+悦灵	yue ling	9
+嘎枝	ga zhi	9
+旋风人	xuan feng ren	9
+沼骸	zhao hai	9
+流浪商人	liu lang shang ren	9
+美西螈	mei xi yuan	9
+发光鱿鱼	fa guang you yu	9
+嗅探兽	xiu tan shou	9
+行商羊驼	xing shang yang tuo	9
+下界合金	xia jie he jin	9
+下界合金锭	xia jie he jin ding	9
+远古残骸	yuan gu can hai	8
+红石粉	hong shi fen	8
+红石火把	hong shi huo ba	8
+红石中继器	hong shi zhong ji qi	8
+红石比较器	hong shi bi jiao qi	8
+末影珍珠	mo ying zhen zhu	8
+末影之眼	mo ying zhi yan	8
+烈焰粉	lie yan fen	8
+恶魂之泪	e hun zhi lei	8
+不死图腾	bu si tu teng	8
+酿造台	niang zao tai	8
+潜影盒	qian ying he	8
+粘性活塞	nian xing huo sai	8
+绊线钩	ban xian gou	8
+命令方块	ming ling fang kuai	8
+结构方块	jie gou fang kuai	8
+迷之炖菜	mi zhi dun cai	8
+紫颂果	zi song guo	8
+紫珀块	zi po kuai	8
+末地石	mo di shi	8
+下界岩	xia jie yan	8
+灵魂土	ling hun tu	8
+海晶灯	hai jing deng	8
+苔藓块	tai xian kuai	8
+深板岩	shen ban yan	8
+幽匿块	you ni kuai	7
+幽匿感测体	you ni gan ce ti	7
+幽匿尖啸体	you ni jian xiao ti	7
+绯红菌柄	fei hong jun bing	7
+诡异菌柄	gui yi jun bing	7
+金合欢木	jin he huan mu	7
+红树木	hong shu mu	7
+末地城	mo di cheng	7
+末地船	mo di chuan	7
+下界要塞	xia jie yao sai	7
+堡垒遗迹	bao lei yi ji	7
+海底神殿	hai di shen dian	7
+沙漠神殿	sha mo shen dian	7
+丛林神庙	cong lin shen miao	7
+远古城市	yuan gu cheng shi	7
+试炼密室	shi lian mi shi	7
+废弃矿井	fei qi kuang jing	7
+掠夺者前哨站	lve duo zhe qian shao zhan	7
+繁花森林	fan hua sen lin	6
+樱花树林	ying hua shu lin	6
+红树林沼泽	hong shu lin zhao ze	6
+冰刺之地	bing ci zhi di	6
+蘑菇岛	mo gu dao	6
+深暗之域	shen an zhi yu	6
+繁茂洞穴	fan mao dong xue	6
+下界荒地	xia jie huang di	6
+绯红森林	fei hong sen lin	6
+诡异森林	gui yi sen lin	6
+灵魂沙峡谷	ling hun sha xia gu	6
+玄武岩三角洲	xuan wu yan san jiao zhou	6
+精准采集	jing zhun cai ji	6
+经验修补	jing yan xiu bu	6
+火焰附加	huo yan fu jia	6
+摔落缓冲	shuai luo huan chong	5
+水下呼吸	shui xia hu xi	5
+深海探索者	shen hai tan suo zhe	5
+冰霜行者	bing shuang xing zhe	5
+多重射击	duo zhong she ji	5
+快速装填	kuai su zhuang tian	5
+灵魂疾行	ling hun ji xing	5
+迅捷潜行	xun jie qian xing	5
+消失诅咒	xiao shi zu zhou	4
+绑定诅咒	bang ding zu zhou	4
+生存模式	sheng cun mo shi	4
+创造模式	chuang zao mo shi	4
+极限模式	ji xian mo shi	4
+冒险模式	mao xian mo shi	3
+旁观模式	pang guan mo shi	3
+红石电路	hong shi dian lu	2

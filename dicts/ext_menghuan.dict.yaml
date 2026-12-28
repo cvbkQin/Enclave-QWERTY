@@ -1,0 +1,29 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_menghuan
+version: "2026-12-03"
+sort: by_weight
+...
+梦幻西游	meng huan xi you	9
+梦幻西游手游	meng huan xi you shou you	9
+大唐官府	da tang guan fu	9
+女儿村	nv er cun	9
+凌波城	ling bo cheng	9
+女魃墓	nv ba mu	8
+天机城	tian ji cheng	8
+九黎城	jiu li cheng	8
+飞燕女	fei yan nv	8
+英女侠	ying nv xia	8
+虎头怪	hu tou guai	8
+龙太子	long tai zi	8
+舞天姬	wu tian ji	8
+巫蛮儿	wu man er	7
+羽灵神	yu ling shen	7
+偃无师	yan wu shi	7
+鬼潇潇	gui xiao xiao	7
+长寿村	chang shou cun	7
+江南野外	jiang nan ye wai	6
+师门任务	shi men ren wu	6
+封妖	feng yao	5
+门派闯关	men pai chuang guan	4

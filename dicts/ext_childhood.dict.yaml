@@ -1,0 +1,28 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_childhood
+version: "2026-12-03"
+sort: by_weight
+...
+赛尔	sai er	9
+雷伊	lei yi	9
+卡修斯	ka xiu si	9
+魔焰猩猩	mo yan xing xing	9
+烈焰猩猩	lie yan xing xing	9
+布布草	bu bu cao	8
+布布花	bu bu hua	8
+伊优	yi you	8
+精灵胶囊	jing ling jiao nang	8
+克洛斯星	ke luo si xing	8
+赫尔卡星	he er ka xing	8
+迪莫	di mo	7
+圣光迪莫	sheng guang di mo	7
+洛克贝贝	luo ke bei bei	7
+摩尔庄园	mo er zhuang yuan	6
+超级拉姆	chao ji la mu	6
+摩尔勇士	mo er yong shi	5
+奥比	ao bi	5
+森林冰火人	sen lin bing huo ren	4
+黄金矿工	huang jin kuang gong	3
+合金弹头	he jin dan tou	3

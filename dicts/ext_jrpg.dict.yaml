@@ -1,0 +1,25 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_jrpg
+version: "2026-12-03"
+sort: by_weight
+...
+最终幻想	zui zhong huan xiang	9
+最终幻想七	zui zhong huan xiang qi	9
+最终幻想十四	zui zhong huan xiang shi si	9
+最终幻想十六	zui zhong huan xiang shi liu	9
+萨菲罗斯	sa fei luo si	9
+尤菲	you fei	8
+诺克提斯	nuo ke ti si	8
+莱特宁	lai te ning	8
+提达	ti da	8
+尤娜	you na	8
+莫古力	mo gu li	7
+巴哈姆特	ba ha mu te	7
+伊弗利特	yi fu li te	7
+利维亚桑	li wei ya sang	7
+神罗公司	shen luo gong si	6
+米德加	mi de jia	6
+艾欧泽亚	ai ou ze ya	5
+罗特	luo te	3

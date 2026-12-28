@@ -1,0 +1,20 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_witcher
+version: "2026-12-03"
+sort: by_weight
+...
+希里	xi li	9
+叶奈法	ye nai fa	9
+丹德里恩	dan de li en	9
+维瑟米尔	wei se mi er	8
+凯尔莫罕	kai er mo han	8
+诺维格瑞	nuo wei ge rui	8
+威伦	wei lun	8
+史凯利杰	shi kai li jie	7
+陶森特	tao sen te	7
+恩希尔	en xi er	6
+艾瑞汀	ai rui ting	5
+雷吉斯	lei ji si	4
+巴伦	ba lun	3

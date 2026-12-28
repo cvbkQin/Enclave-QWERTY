@@ -1,0 +1,54 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_pvz
+version: "2026-12-03"
+sort: by_weight
+...
+豌豆射手	wan dou she shou	9
+樱桃炸弹	ying tao zha dan	9
+土豆地雷	tu dou di lei	9
+寒冰射手	han bing she shou	9
+双发射手	shuang fa she shou	9
+阳光菇	yang guang gu	9
+墓碑吞噬者	mu bei tun shi zhe	9
+魅惑菇	mei huo gu	9
+毁灭菇	hui mie gu	9
+三线射手	san xian she shou	8
+缠绕水草	chan rao shui cao	8
+火爆辣椒	huo bao la jiao	8
+火炬树桩	huo ju shu zhuang	8
+海蘑菇	hai mo gu	8
+路灯花	lu deng hua	8
+裂荚射手	lie jia she shou	8
+卷心菜投手	juan xin cai tou shou	8
+玉米投手	yu mi tou shou	8
+叶子保护伞	ye zi bao hu san	8
+西瓜投手	xi gua tou shou	8
+双子向日葵	shuang zi xiang ri kui	8
+忧郁菇	you yu gu	7
+冰西瓜投手	bing xi gua tou shou	7
+吸金磁	xi jin ci	7
+地刺王	di ci wang	7
+玉米加农炮	yu mi jia nong pao	7
+路障僵尸	lu zhang jiang shi	7
+铁桶僵尸	tie tong jiang shi	7
+撑杆僵尸	cheng gan jiang shi	7
+读报僵尸	du bao jiang shi	7
+铁栅门僵尸	tie zha men jiang shi	7
+橄榄球僵尸	gan lan qiu jiang shi	6
+舞王僵尸	wu wang jiang shi	6
+伴舞僵尸	ban wu jiang shi	6
+冰车僵尸	bing che jiang shi	6
+雪橇僵尸小队	xue qiao jiang shi xiao dui	6
+海豚骑士僵尸	hai tun qi shi jiang shi	6
+小丑僵尸	xiao chou jiang shi	6
+气球僵尸	qi qiu jiang shi	5
+矿工僵尸	kuang gong jiang shi	5
+跳跳僵尸	tiao tiao jiang shi	5
+雪人僵尸	xue ren jiang shi	5
+蹦极僵尸	beng ji jiang shi	5
+扶梯僵尸	fu ti jiang shi	4
+投篮僵尸	tou lan jiang shi	4
+巨人僵尸	ju ren jiang shi	4
+小鬼僵尸	xiao gui jiang shi	3

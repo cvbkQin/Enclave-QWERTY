@@ -1,0 +1,21 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_nishuihan
+version: "2026-12-03"
+sort: by_weight
+...
+逆水寒手游	ni shui han shou you	9
+碎梦	sui meng	9
+神相	shen xiang	9
+九灵	jiu ling	9
+沧澜	cang lan	8
+潮光	chao guang	8
+顾惜朝	gu xi chao	8
+雷损	lei sun	7
+苏梦枕	su meng zhen	7
+王小石	wang xiao shi	7
+白愁飞	bai chou fei	6
+雷纯	lei chun	6
+金风细雨楼	jin feng xi yu lou	4
+六分半堂	liu fen ban tang	4

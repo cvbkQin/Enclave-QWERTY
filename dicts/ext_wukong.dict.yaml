@@ -1,0 +1,16 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_wukong
+version: "2026-12-03"
+sort: by_weight
+...
+天命人	tian ming ren	9
+广谋	guang mou	8
+灵虚子	ling xu zi	8
+紫蛛儿	zi zhu er	8
+石先锋	shi xian feng	7
+如意金箍棒	ru yi jin gu bang	6
+聚形散气	ju xing san qi	5
+安身法	an shen fa	4
+大圣残躯	da sheng can qu	2

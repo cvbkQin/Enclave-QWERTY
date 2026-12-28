@@ -1,0 +1,13 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_xuanyuan
+version: "2026-12-03"
+sort: by_weight
+...
+轩辕剑天之痕	xuan yuan jian tian zhi hen	9
+陈靖仇	chen jing chou	9
+张烈	zhang lie	8
+陈辅	chen fu	8
+慕容诗	mu rong shi	8
+冰璃	bing li	7

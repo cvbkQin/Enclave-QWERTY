@@ -1,0 +1,60 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_qipai
+version: "2026-12-03"
+sort: by_weight
+...
+反春	fan chun	9
+飞机带翅膀	fei ji dai chi bang	9
+连对	lian dui	9
+地主牌	di zhu pai	9
+杠上开花	gang shang kai hua	9
+九莲宝灯	jiu lian bao deng	9
+四暗刻	si an ke	9
+地胡	di hu	9
+平胡	ping hu	9
+抢杠胡	qiang gang hu	9
+明杠	ming gang	9
+补杠	bu gang	9
+血战到底	xue zhan dao di	9
+四川麻将	si chuan ma jiang	9
+广东麻将	guang dong ma jiang	9
+国标麻将	guo biao ma jiang	9
+日本麻将	ri ben ma jiang	9
+照将	zhao jiang	8
+顺炮	shun pao	8
+列炮	lie pao	8
+起马局	qi ma ju	8
+楚河汉界	chu he han jie	8
+马走日	ma zou ri	8
+炮打隔子	pao da ge zi	8
+枷吃	jia chi	8
+倒扑	dao pu	8
+中盘胜	zhong pan sheng	8
+业余五段	ye yu wu duan	7
+王车易位	wang che yi wei	7
+吃过路兵	chi guo lu bing	7
+兵升变	bing sheng bian	7
+后翼弃兵	hou yi qi bing	7
+西西里防御	xi xi li fang yu	7
+法兰西防御	fa lan xi fang yu	7
+卡罗康防御	ka luo kang fang yu	7
+意大利开局	yi da li kai ju	7
+西班牙开局	xi ban ya kai ju	7
+国王印度防御	guo wang yin du fang yu	7
+长将	chang jiang	7
+皇家同花顺	huang jia tong hua shun	7
+高牌	gao pai	7
+红十	hong shi	6
+二十一点	er shi yi dian	6
+明手	ming shou	6
+无将	wu jiang	6
+加倍再加倍	jia bei zai jia bei	6
+三三禁手	san san jin shou	5
+四四禁手	si si jin shou	5
+长连禁手	chang lian jin shou	5
+活三	huo san	5
+冲四	chong si	5
+活四	huo si	5
+翻转棋	fan zhuan qi	4

@@ -1,0 +1,48 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_dnf
+version: "2026-12-03"
+sort: by_weight
+...
+阿拉德大陆	a la de da lu	9
+赫顿玛尔	he dun ma er	9
+艾尔文防线	ai er wen fang xian	9
+格兰之森	ge lan zhi sen	9
+天帷巨兽	tian wei ju shou	9
+诺斯玛尔	nuo si ma er	9
+根特	gen te	9
+斯顿雪域	si dun xue yu	9
+巴卡尔	ba ka er	9
+赛丽亚	sai li ya	9
+卡恩	ka en	9
+狄瑞吉	di rui ji	9
+罗特斯	luo te si	8
+暗夜使者	an ye shi zhe	8
+魔枪士	mo qiang shi	8
+枪剑士	qiang jian shi	8
+驭剑士	yu jian shi	8
+契魔者	qi mo zhe	8
+暗殿骑士	an dian qi shi	8
+刃影	ren ying	8
+漫游枪手	man you qiang shou	8
+弹药专家	dan yao zhuan jia	8
+战斗法师	zhan dou fa shi	7
+魔道学者	mo dao xue zhe	7
+元素爆破师	yuan su bao po shi	7
+冰结师	bing jie shi	7
+次元行者	ci yuan xing zhe	7
+蓝拳圣使	lan quan sheng shi	7
+异端审判者	yi duan shen pan zhe	7
+诱魔者	you mo zhe	7
+死灵术士	si ling shu shi	6
+精灵骑士	jing ling qi shi	6
+混沌魔灵	hun dun mo ling	6
+征战者	zheng zhan zhe	6
+决战者	jue zhan zhe	6
+暗枪士	an qiang shi	5
+战线佣兵	zhan xian yong bing	5
+源能专家	yuan neng zhuan jia	5
+暗刃	an ren	5
+深渊派对	shen yuan pai dui	4
+时空之门	shi kong zhi men	2

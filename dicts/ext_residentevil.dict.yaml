@@ -1,0 +1,14 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_residentevil
+version: "2026-12-03"
+sort: by_weight
+...
+生化危机	sheng hua wei ji	9
+保护伞公司	bao hu san gong si	9
+艾达王	ai da wang	8
+艾希莉	ai xi li	7
+伊森	yi sen	6
+米娅	mi ya	6
+贝克一家	bei ke yi jia	5

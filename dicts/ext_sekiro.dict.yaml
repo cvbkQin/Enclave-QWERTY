@@ -1,0 +1,15 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_sekiro
+version: "2026-12-03"
+sort: by_weight
+...
+苇名一心	wei ming yi xin	9
+蝴蝶夫人	hu die fu ren	8
+怨恨之鬼	yuan hen zhi gui	7
+苇名城	wei ming cheng	7
+不死斩	bu si zhan	6
+楔丸	xie wan	5
+义手	yi shou	5
+影逝二度	ying shi er du	3

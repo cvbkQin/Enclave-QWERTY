@@ -1,0 +1,12 @@
+# 飞地输入法扩展词库 · 来源：飞地输入法整理
+# 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
+---
+name: ext_xianjian
+version: "2026-12-03"
+sort: by_weight
+...
+仙剑奇侠传	xian jian qi xia chuan	9
+赵灵儿	zhao ling er	9
+柳梦璃	liu meng li	7
+苏媚	su mei	6
+沈欺霜	shen qi shuang	6
