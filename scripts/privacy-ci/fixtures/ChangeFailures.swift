@@ -50,7 +50,61 @@ for route in ["polish", "ask", "wait", "center"] {
               && AIHistory.records == count && (m.session?.current != nil) == accepted, m, route, event)
         // Separate installations must not inherit each other's lock contents.
         try? files.removeItem(at: lockFile)
+        try? files.removeItem(at: SharedStorage.folder.appendingPathComponent(".history.interrupted"))
     }
 }
 print("T149 publication \(checks - failures)/\(checks)")
+let baseline = checks, errors = failures
+for route in ["polish", "ask", "wait", "center"] {
+    for event in ["bothPrivacy", "bothAddress", "bothGeneration", "missingDomain", "readOnlyAll", "afterInterruption"] {
+        publishes = true
+        let m = fresh(route)
+        let d = SharedStorage.defaults
+        d.syncOK = false
+        let old = d.values
+        let versionBefore = try Data(contentsOf: versionFile)
+        if event == "readOnlyAll" {
+            for f in [lockFile, versionFile] { try files.setAttributes([.posixPermissions: 0o400], ofItemAtPath: f.path) }
+            try files.setAttributes([.posixPermissions: 0o500], ofItemAtPath: SharedStorage.folder.path)
+            Role.app(unseen: true) { PrivacyConsent.revoke() }
+        } else if event == "afterInterruption" {
+            try files.removeItem(at: lockFile)
+            try files.createDirectory(at: lockFile, withIntermediateDirectories: false)
+            Role.app { PrivacyConsent.revoke() }
+            try files.removeItem(at: lockFile)
+            Role.app {
+                precondition(SharedPrivacyLock.history.recover { PrivacyConsent.resetLocked(); ConsentStore.revokeLocked() })
+                precondition(!PrivacyConsent.isAgreed)
+                PrivacyConsent.agree()
+                ConsentStore.grant("a.invalid")
+            }
+        } else if event == "missingDomain" {
+            d.snapshot = [:]
+            Role.app { _ = SharedPrivacyLock.history.recover { fatalError("transient read reset valid permission") } }
+        } else {
+            Role.app {
+                if event == "bothAddress" { ConsentStore.revoke("a.invalid") }
+                else if event == "bothGeneration" { SharedPrivacyLock.history.change { SessionStore.revokeLocked() } }
+                else { PrivacyConsent.revoke() }
+            }
+            d.snapshot = d.values
+            d.values = old
+            for key in ["history.stateVersion", "history.completedVersion"] { d.values[key] = d.snapshot?[key] }
+        }
+        await m.dispatch(route)
+        let n = event == "afterInterruption" ? 1 : 0
+        check(LLMClient.calls.count == n && AIAccess.uses == n && BuiltinAPI.debits == n, m, route, event)
+        if event == "readOnlyAll" {
+            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: SharedStorage.folder.path)
+            for f in [lockFile, versionFile] { try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path) }
+        }
+        if event == "missingDomain" {
+            d.snapshot = nil
+            m.dismissGate()
+            await m.dispatch(route)
+            check(LLMClient.calls.count == 1 && (try? Data(contentsOf: versionFile)) == versionBefore, m, route, "domain restored")
+        }
+    }
+}
+print("T149 publication edges \(checks - baseline - failures + errors)/\(checks - baseline)")
 exit(failures == 0 ? 0 : 1)

@@ -60,7 +60,7 @@ enum SharedPrivacyLock: String {
         return body()
     }
 
-    /// flock 锁的是文件本身，不改锁文件内容。已有文件不要求写权限，不删除或更换旧锁。
+    /// 从不删除或替换锁的 inode。读者可以只读方式加锁。
     private func openLock(_ path: String) -> Int32 {
         let flags = O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK
         var fd: Int32
@@ -82,14 +82,21 @@ enum SharedPrivacyLock: String {
     // MARK: - 主 App 改动的代号
 
     /// 撤权、换址、清空等只由主 App 改。每改一次换一个随机代号，先写进容器里的文件，再改偏好，最后把同一个代号写进偏好。
-    /// 键盘读到两边一致，就说明已经看到主 App 最近一次改动的全部内容；不一致就是还在用旧值，不能继续。
+    /// 代号不同说明改动还没到齐。只有受同一把锁保护的写端可以发布代号。
     /// 不看 synchronize() 的返回值：iOS 27.3 真机上值能正常读写，它仍可能返回 false（T147），Apple 也已不建议依赖它。
     /// 文件里只有代号，没有内容、地址或摘要。
     private enum Version { case none, known(String), damaged, unreadable }
 
     private var versionKey: String { self == .history ? "history.stateVersion" : "commonWords.stateVersion" }
     private var versionFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).version", isDirectory: false) }
+    private var lockFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).lock", isDirectory: false) }
+    private var interruptedFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).interrupted", isDirectory: false) }
     private var seenVersion: String? { SharedStorage.defaults.object(forKey: versionKey) as? String }
+    private static let completionKey = "history.completedVersion"
+    private static let checkedKeys = [
+        "privacy.agreedVersion", "privacy.authorizationID", "consent.endpoint", "consent.endpoints",
+        "history.generation", "history.deletedIDs", "history.enabled", "settings.v1"
+    ]
 
     /// 键盘可能没有共享容器的写权限，也可能看不到主 App 刚写的偏好，不能替主 App 换代号。
     static let isKeyboard = Bundle.main.bundlePath.hasSuffix(".appex")
@@ -100,10 +107,11 @@ enum SharedPrivacyLock: String {
     }
 
     /// 只有文件确实不存在才算没换过代号。没权限、还没解锁读不了，不能当成没有。
-    private var storedVersion: Version {
-        guard let file = versionFile else { return .unreadable }
+    private func readVersion(_ url: URL?, emptyIsLegacy: Bool = false) -> Version {
+        guard let file = url else { return .unreadable }
         do {
             let data = try Data(contentsOf: file)
+            if emptyIsLegacy && data.isEmpty { return .none }
             guard let text = String(data: data, encoding: .utf8), UUID(uuidString: text) != nil else { return .damaged }
             return .known(text)
         } catch CocoaError.fileReadNoSuchFile {
@@ -113,12 +121,64 @@ enum SharedPrivacyLock: String {
         }
     }
 
+    /// 旧锁为空。父目录不可写时原锁文件本身仍可能可写，非空后以它为准。
+    /// 未能读出有效版本时不能再退回可能已经过期的 .version。
+    private var storedVersion: Version {
+        guard self == .history else { return readVersion(versionFile) }
+        switch readVersion(lockFile, emptyIsLegacy: true) {
+        case .none: return readVersion(versionFile)
+        case let state: return state
+        }
+    }
+
+    private var interrupted: Bool {
+        guard self == .history else { return false }
+        if case .none = readVersion(interruptedFile) { return false }
+        return true
+    }
+
+    // 主文件和预留的锁文件都不能写时，旧值无法证明没有发生撤回。
+    // 任一可写即可，保留已有只读锁、只有目录暂时只读两种正常路径。
+    private var canPublish: Bool {
+        guard let folder = Self.folder, let lockFile else { return false }
+        return access(folder.path, W_OK) == 0 || access(lockFile.path, W_OK) == 0
+    }
+
+    private func paired(_ version: String) -> Bool {
+        seenVersion == "v2:" + version && SharedStorage.defaults.object(forKey: Self.completionKey) as? String == version
+    }
+
+    // 旧版只有一份代号。新提交将完成标记放在业务更新之后，读到单独的新代号不能继续。
+    // 同时核对指定套件中一次取得的关键值和将实际使用的值，不靠 synchronize 的返回码。
+    private func matches(_ version: String) -> Bool {
+        guard let seen = seenVersion else { return false }
+        if seen == version { return self == .lexicon || SharedStorage.defaults.object(forKey: Self.completionKey) == nil }
+        guard self == .history, paired(version), let id = SharedStorage.appGroupID,
+              let values = SharedStorage.defaults.persistentDomain(forName: id),
+              values[versionKey] as? String == seen, values[Self.completionKey] as? String == version else { return false }
+        return Self.checkedKeys.allSatisfy { key in
+            values[key] as? NSObject == SharedStorage.defaults.object(forKey: key) as? NSObject
+        }
+    }
+
+    private func complete(_ version: String) {
+        if self == .history {
+            SharedStorage.defaults.set("v2:" + version, forKey: versionKey)
+            SharedStorage.defaults.synchronize()
+            SharedStorage.defaults.set(version, forKey: Self.completionKey)
+        } else {
+            SharedStorage.defaults.set(version, forKey: versionKey)
+        }
+    }
+
     /// 从没换过代号的旧安装，两边都没有，照常使用。
     var isCurrent: Bool {
         guard SharedStorage.isShared else { return true }
+        guard !interrupted else { return false }
         switch storedVersion {
-        case .none: return seenVersion == nil
-        case .known(let version): return seenVersion == version
+        case .none:
+            return seenVersion == nil && (self != .history || SharedStorage.defaults.object(forKey: Self.completionKey) == nil)
+        case .known(let version): return matches(version)
         case .damaged, .unreadable: return false
         }
     }
@@ -136,16 +196,43 @@ enum SharedPrivacyLock: String {
     /// 只在 withLock 里读：两边代号一致，读偏好里的就行。
     private var currentMark: String { SharedStorage.isShared ? seenVersion ?? "" : "" }
 
-    private func publish(_ version: String) {
-        guard let file = versionFile else { return }
+    /// 锁已持有。只原位写固定长度随机版本，绝不在旧版本可用时截空锁。
+    /// 写入不完整或未能读回时绝不开始删除。
+    private func publishInLock(_ version: String) -> Bool {
+        guard let path = lockFile?.path else { return false }
+        let fd = open(path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return false }
+        let bytes = Array(version.utf8)
+        let count = bytes.withUnsafeBytes { pwrite(fd, $0.baseAddress, $0.count, 0) }
+        guard count == bytes.count, ftruncate(fd, off_t(count)) == 0, fsync(fd) == 0,
+              case .known(version) = storedVersion else { return false }
+        return true
+    }
+
+    private func publish(_ version: String) -> Bool {
+        guard let file = versionFile else { return false }
+        if self == .history {
+            guard case .none = readVersion(lockFile, emptyIsLegacy: true) else { return publishInLock(version) }
+        }
         do {
             try Data(version.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            if self == .lexicon { return true }
+            guard case .known(version) = storedVersion else { return false }
+            return true
         } catch {
+            // 词源沿用原发布逻辑，独立于 AI 的版本和锁内后备标记。
+            if self == .lexicon {
+                try? FileManager.default.removeItem(at: file)
+                return true
+            }
+            if publishInLock(version) { return true }
             #if ENCLAVE_AI_TRACE
             if self == .history { AITrace.versionUnsaved.emit() }
             #endif
-            // 写不进新代号时让旧代号失效。偏好里有代号而文件没有，键盘同样会停下。
-            try? FileManager.default.removeItem(at: file)
+            return false
         }
     }
 
@@ -156,7 +243,8 @@ enum SharedPrivacyLock: String {
             #if ENCLAVE_AI_TRACE
             if !synced, self == .history { AITrace.syncFailed.emit() }
             #endif
-            guard isCurrent else {
+            // 文件能否更新只在实际拿到锁后判定。尚未创建锁不等于用户撤回同意。
+            guard isCurrent, self != .history || canPublish else {
                 #if ENCLAVE_AI_TRACE
                 if self == .history { AITrace.mismatch.emit() }
                 #endif
@@ -187,17 +275,21 @@ enum SharedPrivacyLock: String {
             // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
             let intact = isCurrent
             let version = UUID().uuidString
-            publish(version)
+            guard publish(version) else { return false }
             body()
-            if intact { SharedStorage.defaults.set(version, forKey: versionKey) }
+            if intact { complete(version) }
             SharedStorage.defaults.synchronize()
             return true
         }
     }
 
-    /// 撤回、关闭这类收紧的改动，拿不到锁也要生效。
+    /// 拿不到锁时不能并发改锁内版本。先留下独立的未完成标志，只允许主 App 恢复时清掉。
     func enforce(_ body: () -> Void) {
-        if !change(body), !Self.isKeyboard { body() }
+        guard !change(body), !Self.isKeyboard else { return }
+        if self == .history, let file = interruptedFile {
+            try? Data(UUID().uuidString.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        body()
     }
 
     /// 主 App 打开和回到前台时调。上次改动中途被打断，就不知道撤回有没有写进去：按已撤回处理，由用户重新同意。
@@ -208,19 +300,25 @@ enum SharedPrivacyLock: String {
             SharedStorage.defaults.synchronize()
             guard !isCurrent else { return false }
             let lost: Bool
+            let wasInterrupted = interrupted
             switch storedVersion {
             case .unreadable: return false
-            case .none: lost = false
-            case .known, .damaged: lost = true
+            case .none: lost = wasInterrupted
+            case .known(let saved):
+                // 配对已完成、仅套件一时不可读或有分歧，等下次重读，不重置用户授权。
+                if self == .history && !wasInterrupted && paired(saved) { return false }
+                lost = true
+            case .damaged: lost = true
             }
             // 开机后还没解锁时偏好整个读不到，这时不能判断。
             if lost, SharedStorage.defaults.object(forKey: versionKey) == nil,
                SharedStorage.defaults.object(forKey: "settings.v1") == nil { return false }
             let version = UUID().uuidString
-            publish(version)
+            guard publish(version) else { return false }
             if lost { reset() }
-            SharedStorage.defaults.set(version, forKey: versionKey)
+            complete(version)
             SharedStorage.defaults.synchronize()
+            if wasInterrupted, let file = interruptedFile { try? FileManager.default.removeItem(at: file) }
             return lost
         }
     }

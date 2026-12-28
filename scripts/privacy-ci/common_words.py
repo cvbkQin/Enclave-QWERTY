@@ -23,6 +23,7 @@ func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
 extension Notification.Name { static let enclaveSyncDidApply = Notification.Name("fake") }
 
 final class MemoryDefaults {
+    func persistentDomain(forName name: String) -> [String: Any]? { values }
     var values = [String: Any]()
     var syncAvailable = true
     @discardableResult func synchronize() -> Bool { syncAvailable }

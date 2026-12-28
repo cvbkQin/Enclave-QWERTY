@@ -25,6 +25,22 @@ func save(_ name: String) -> EditSession {
 }
 let retained = save("keep")
 var old = save("old")
+if scenario.hasSuffix("unwritable") {
+    let lock = fixture.appendingPathComponent(".history.lock")
+    let marker = fixture.appendingPathComponent(".history.version")
+    let original = try Data(contentsOf: AIHistory.fileURL!)
+    for f in [lock, marker] { try fm.setAttributes([.posixPermissions: 0o400], ofItemAtPath: f.path) }
+    try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: fixture.path)
+    let done = single ? AIHistory.delete(old.historyID!) : AIHistory.clear()
+    try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fixture.path)
+    for f in [lock, marker] { try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path) }
+    precondition(!done && (try? Data(contentsOf: AIHistory.fileURL!)) == original)
+    precondition(SessionStore.isValid(old) && AIHistory.load().count == 2)
+    precondition(single ? AIHistory.delete(old.historyID!) : AIHistory.clear())
+    precondition(AIHistory.load().count == (single ? 1 : 0))
+    print("T149", scenario, "failed visibly; no data changed; explicit retry passed")
+    exit(0)
+}
 let paused = AIHistory.pauseWrites()
 old.append("two")
 precondition(SessionStore.save(old))

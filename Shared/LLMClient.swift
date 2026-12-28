@@ -190,13 +190,17 @@ struct LLMClient {
 
     /// 逐段返回模型输出的文字。retries：还没出字就失败、而且是 429 / 5xx / 超时 / 断网时，1.5 秒后自动重发几次（默认一次）。
     /// 已经出了字的不重发，错误照常抛出。
-    func stream(_ messages: [ChatMessage], retries: Int = 1) -> AsyncThrowingStream<String, Error> {
+    func stream(_ messages: [ChatMessage], retries: Int = 1,
+                allowRetry: (@MainActor @Sendable () -> Bool)? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 var attempt = 0
                 while true {
                     let yielded = Flag()
                     do {
+                        // 退避期间可能撤权、换址或删除会话。复核只决定能否重发，不再预扣。
+                        if attempt > 0, let allowRetry, !(await allowRetry()) { throw CancellationError() }
+                        try Task.checkCancellation()
                         try await streamOnce(messages) { text in
                             yielded.set()
                             continuation.yield(text)

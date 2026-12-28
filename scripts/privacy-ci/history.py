@@ -124,6 +124,13 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
+    func persistentDomain(forName name: String) -> [String: Any]? {
+        let keys = ["history.stateVersion", "history.completedVersion", "privacy.agreedVersion",
+                    "privacy.authorizationID", "history.generation", "history.deletedIDs", "history.enabled"]
+        var result = [String: Any]()
+        for key in keys { result[key] = object(forKey: key) }
+        return result
+    }
     // The two processes share only this disposable fixture. Count marker writes
     // by this process, including any later erased on keyboard reappearance.
     static var writes = 0

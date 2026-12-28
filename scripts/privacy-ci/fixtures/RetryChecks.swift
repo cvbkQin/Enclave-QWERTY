@@ -1,7 +1,7 @@
 publishes = true
 for route in ["polish", "ask", "center", "wait"] {
     for event in ["normal", "429", "503", "partial", "denied", "cancel", "access", "privacy", "regrant",
-                  "address", "change", "clear", "lateAddress", "independent", "independentChange"] {
+                  "address", "change", "clear", "lateAddress", "independent", "independentChange", "addressAgain"] {
         let m = fresh(route)
         let independent = event.hasPrefix("independent")
         if independent && route != "ask" { continue }
@@ -20,6 +20,7 @@ for route in ["polish", "ask", "center", "wait"] {
                 case "privacy": PrivacyConsent.revoke()
                 case "regrant": PrivacyConsent.revoke(); PrivacyConsent.agree()
                 case "address": ConsentStore.revoke("a.invalid")
+                case "addressAgain": ConsentStore.revoke("a.invalid"); ConsentStore.grant("a.invalid")
                 case "clear": SharedPrivacyLock.history.change { SessionStore.revokeLocked() }
                 case "access": m.controller?.hasFullAccess = false
                 case "cancel": m.stop()

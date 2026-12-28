@@ -1476,6 +1476,7 @@ final class KeyboardModel: ObservableObject {
             // 模型第一行写「联网」时停下这一轮，按三档决定联不联网，再问一次（只联网一次）。
             var maySearch = ask?.search != nil
             var builtinApproval: SearchApproval?
+            var acceptsResult: (@MainActor @Sendable () -> Bool)?
             // 点了「使用联网查询」：第一轮不问模型，直接去搜。
             var forceNow = ask?.forceSearch == true && ask?.search != nil
             var initialChargePending = true
@@ -1522,7 +1523,20 @@ final class KeyboardModel: ObservableObject {
                     #if ENCLAVE_AI_TRACE
                     AITrace.stream.emit()
                     #endif
-                    for try await piece in client.stream(messages) {
+                    // 转交或联网会改变本轮使用的接口。固定这一轮的授权条件，退避后和收结果时各核一次。
+                    let authorized: @MainActor @Sendable () -> Bool = { [weak self, builtinApproval] in
+                        self?.runToken == token &&
+                            self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                     keys: requiredKeys, search: builtinApproval) == true
+                    }
+                    acceptsResult = authorized
+                    let attemptMark = SharedPrivacyLock.history.mark()
+                    let allowRetry: @MainActor @Sendable () -> Bool = {
+                        // 同一地址在等待时被撤销又重新同意，也不能替旧请求续权。
+                        guard let attemptMark, authorized() else { return false }
+                        return SharedPrivacyLock.history.mark() == attemptMark
+                    }
+                    for try await piece in client.stream(messages, allowRetry: allowRetry) {
                         raw += piece
                         slowWatch.cancel()
                         guard let self else { continue }
@@ -1716,6 +1730,12 @@ final class KeyboardModel: ObservableObject {
                     #if ENCLAVE_AI_TRACE
                     AITrace.saving.emit()
                     #endif
+                    guard acceptsResult?() == true else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.rejected.emit()
+                        #endif
+                        throw CancellationError()
+                    }
                     guard SessionStore.save(updated, request: requestContext) else {
                         #if ENCLAVE_AI_TRACE
                         AITrace.rejected.emit()

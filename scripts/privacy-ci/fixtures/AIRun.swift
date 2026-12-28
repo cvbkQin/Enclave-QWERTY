@@ -189,7 +189,7 @@ struct LLMClient {
     var settings: EnclaveSettings, apiKey: String?, webSearch = false
     static var calls = [String](), messages = [ChatMessage](), output = ""
     static var onStream: (() -> Void)?
-    func stream(_ input: [ChatMessage]) -> AsyncThrowingStream<String, Error> {
+    func stream(_ input: [ChatMessage], allowRetry: (@MainActor @Sendable () -> Bool)? = nil) -> AsyncThrowingStream<String, Error> {
         Self.calls.append(settings.baseURL)
         Self.messages = input
         Self.onStream?()
@@ -222,6 +222,10 @@ enum AIHistory {
 }
 final class Defaults {
     var values = [String: Any](), syncOK = true
+    var snapshot: [String: Any]?
+    func persistentDomain(forName name: String) -> [String: Any]? {
+        name == SharedStorage.appGroupID ? snapshot ?? values : nil
+    }
     @discardableResult func synchronize() -> Bool { syncOK }
     func set(_ v: Any, forKey k: String) { values[k] = v }
     func removeObject(forKey k: String) { values[k] = nil }

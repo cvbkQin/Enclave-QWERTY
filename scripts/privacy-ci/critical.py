@@ -49,7 +49,8 @@ def main(folder):
         ("retry", retry(), ["transport"]),
         ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
         ("history", late(), ["delete", "clear", "delete-blocked", "clear-blocked",
-                             "recover-delete-blocked", "recover-clear-blocked"]),
+                             "recover-delete-blocked", "recover-clear-blocked",
+                             "delete-unwritable", "clear-unwritable"]),
     ]:
         assert "URLSession" not in code and "SecItemCopyMatching" not in code
         src = folder / "main.swift"
