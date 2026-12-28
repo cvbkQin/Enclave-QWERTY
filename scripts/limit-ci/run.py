@@ -179,7 +179,9 @@ for kind in ["field", "view", "slow", "own", "controlled", "noisy", "format", "f
     case(f"{kind}: replace and insert are taken",
          ["replace " + OVER, "wait 0.4", "wait 3.2", replaced(OVER), "insert 甲乙", "wait 3.2", inserted(OVER + "甲乙")], kind=kind)
 for kind in ["field", "view", "slow", "own", "noisy"]:
-    case(f"{kind}: 90 to 110 characters are taken", ["replace " + R110, "wait 5", replaced(R110)], kind=kind, text=T90)
+    # "own" takes the deletions one at a time, and a slow machine needs many seconds for 99.
+    case(f"{kind}: 90 to 110 characters are taken", ["replace " + R110, "wait 15" if kind == "own" else "wait 5", replaced(R110)],
+         kind=kind, text=T90)
 case("field: quick polish", ["quick " + OVER, "wait 1", replaced(OVER, quick="replaced,celebrated")])
 case("noisy: quick polish", ["quick " + OVER, "wait 2", replaced(OVER, quick="replaced,celebrated")], kind="noisy")
 case("field: undo and redo", ["replace " + FITS, "wait 1", replaced(FITS), "undo", "wait 1", seen(T, redo=True),
@@ -194,6 +196,7 @@ for kind, limit in [("field", 10), ("view", 10), ("slow", 10), ("restoreLater", 
     case(f"{kind}: refused replace", ["replace " + OVER, "wait 1.5", seen(T, said="refused"), "wait 3", seen(T)], kind=kind, limit=limit)
     case(f"{kind}: refused insert", ["insert 子丑寅", "wait 1.5", seen(T, said="notInserted")], kind=kind, limit=limit)
 case("view: refused 90 to 110 characters", ["replace " + R110, "wait 3", seen(T90, said="refused")], kind="view", limit=100, text=T90)
+case("noisy: refused replace", ["replace " + OVER, "wait 3.5", seen(T, said="refused")], kind="noisy", limit=10)
 case("refused quick polish", ["quick " + OVER, "wait 1.5", seen(T, said="refused", quick="changed")], limit=10)
 case("refused replace of 3 selected", ["replace 子丑寅卯辰巳", "wait 1.5", seen(T, said="refused")], limit=10, selected=3)
 case("refused insert over 3 selected", ["insert 子丑寅卯辰巳", "wait 1.5", seen(T, said="notInserted")], limit=10, selected=3)
