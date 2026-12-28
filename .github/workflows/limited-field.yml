@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['noisy']
+        part: [1, 2]
     name: repeat (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
@@ -29,8 +29,8 @@ jobs:
       - name: Replace, insert, quick polish, undo and redo
         env:
           LIMIT_SHOTS: ${{ runner.temp }}/shots
-          LIMIT_REPEAT: 12
-        run: python3 -B scripts/limit-ci/run.py "noisy"
+          LIMIT_REPEAT: 35
+        run: python3 -B scripts/limit-ci/run.py "noisy: 90"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -112,8 +112,9 @@ def production():
     func queueCardLook() {}
     func refreshCardLook() {}
     func endCelebration() {}
-    func dismissReplaceNote() { said.append("dismissed") }
-    func showReplaceNote(_ note: ReplaceNote) { said.append("\\(note)") }
+    func ms() -> Int { Int(Date().timeIntervalSince(started) * 1000) }
+    func dismissReplaceNote() { said.append("dismissed"); probe.notice("PROBE \\(self.number) keyboard DISMISSED \\(self.ms())") }
+    func showReplaceNote(_ note: ReplaceNote) { said.append("\\(note)"); probe.notice("PROBE \\(self.number) keyboard SAID \\(self.ms())") }
     func showKeysToast(_ text: String, detail: String? = nil, duration: TimeInterval = 0) { said.append(text) }
     func endQuickMode(_ outcome: QuickOutcome) {
         guard quickSource != nil else { return }
@@ -425,7 +426,7 @@ def main():
                 for problem in problems:
                     print("        ", problem)
                 if problems or 'LIMIT_REPEAT' in os.environ:
-                    print("\n".join("          | " + item for item in lines[-40:]))
+                    print("\n".join("          | " + item for item in lines[:60]))
                 sys.stdout.flush()
                 # Do not spend half an hour on finding out that the probe is broken.
                 if missing == 3:

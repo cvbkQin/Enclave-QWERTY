@@ -37,6 +37,8 @@ final class KeyboardViewController: UIInputViewController {
         super.textDidChange(textInput)
         guard playing else { return }
         noteDocument()
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        probe.notice("PROBE \(self.model.number) keyboard sees \(before.count) \(before.suffix(2), privacy: .public) at \(self.model.ms())")
         model.refreshUndoState()
     }
 
@@ -44,6 +46,8 @@ final class KeyboardViewController: UIInputViewController {
         super.selectionDidChange(textInput)
         guard playing else { return }
         noteDocument()
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        probe.notice("PROBE \(self.model.number) keyboard sees \(before.count) \(before.suffix(2), privacy: .public) at \(self.model.ms())")
         model.refreshUndoState()
     }
 
@@ -91,7 +95,7 @@ final class KeyboardViewController: UIInputViewController {
                 let source = model.readField(remember: true).text
                 if parts[0] == "quick" { model.beginQuickMode(source: source) }
                 model.answer(text)
-                if parts[0] == "replace" { model.replace() } else if parts[0] == "insert" { model.insert() }
+                if parts[0] == "replace" { model.replace(); probe.notice("PROBE \(number) keyboard wrote \(self.model.ms())") } else if parts[0] == "insert" { model.insert() }
             case "tap":
                 if text == "replace" { model.replace() } else { model.insert() }
             case "type":
