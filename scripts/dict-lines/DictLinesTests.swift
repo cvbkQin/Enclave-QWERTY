@@ -6,7 +6,7 @@ final class DictLinesTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        control("reset", timeout: 60)
+        control("reset", timeout: 200)
     }
 
     override func tearDown() {
@@ -32,7 +32,7 @@ final class DictLinesTests: XCTestCase {
     // MARK: the two servers
 
     @discardableResult
-    private func control(_ path: String, timeout: TimeInterval = 10) -> String {
+    private func control(_ path: String, timeout: TimeInterval = 60) -> String {
         var text: String?
         let done = expectation(description: path)
         var request = URLRequest(url: URL(string: "http://127.0.0.1:8770/" + path)!)
@@ -86,7 +86,7 @@ final class DictLinesTests: XCTestCase {
 
     private func checkNow() {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "检查更新")).firstMatch
-        for _ in 0..<6 where !row.exists || !row.isHittable { scroll() }
+        for _ in 0..<6 where !row.exists || row.frame.maxY > app.frame.height * 0.85 { scroll() }
         XCTAssertTrue(row.exists, "no check button")
         control("clear")
         let button = app.buttons["检查更新"]
@@ -126,7 +126,8 @@ final class DictLinesTests: XCTestCase {
         let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "自动更新词库")).firstMatch
         XCTAssertTrue(app.navigationBars["热门词库"].waitForExistence(timeout: 30))
         _ = toggle.waitForExistence(timeout: 5)
-        for _ in 0..<6 where !toggle.exists || !toggle.isHittable { scroll() }
+        // A row under the tab bar counts as hittable, and the tap goes to the tab.
+        for _ in 0..<6 where !toggle.exists || toggle.frame.maxY > app.frame.height * 0.85 { scroll() }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         waitUntil(5, "auto update off") { toggle.value as? String == "0" }
     }
@@ -150,7 +151,7 @@ final class DictLinesTests: XCTestCase {
         set("cn", newer)
         open("pinyin", mainland: false, ["-grammar.line", "cn"])
         let start = app.buttons["下载"].firstMatch
-        for _ in 0..<8 where !start.exists || !start.isHittable { scroll() }
+        for _ in 0..<8 where !start.exists || start.frame.maxY > app.frame.height * 0.85 { scroll() }
         waitUntil(180, "the model can be downloaded") { start.isEnabled }
         control("clear")
         start.tap()

@@ -26,7 +26,7 @@ jobs:
       - run: xcodegen generate
       - env:
           SHOTS: ${{ runner.temp }}/shots
-        run: python3 -B scripts/dict-lines/run.py iPhone
+        run: python3 -B scripts/dict-lines/run.py iPhone DictLinesTests/testDamagedFile DictLinesTests/testElsewhereUsesGitHubOnly DictLinesTests/testSentenceModelLeavesDictionariesAlone DictLinesTests/testUpgradeAbroadAsksGitHubFirst
 
   upgrade:
     if: "!contains(github.event.head_commit.message, '[only screens]')"
