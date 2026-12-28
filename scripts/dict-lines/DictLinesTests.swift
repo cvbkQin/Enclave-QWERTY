@@ -68,10 +68,16 @@ final class DictLinesTests: XCTestCase {
         app.launch()
     }
 
+    /// A swipe over the whole App can start on the tab bar and end on another tab.
+    private func scroll() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+    }
+
     private func tapDownload() {
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "下载（")).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 30), "no download button")
-        for _ in 0..<4 where !button.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !button.isHittable { scroll() }
         // The check at launch is over: only what follows is counted.
         Thread.sleep(forTimeInterval: 2)
         control("clear")
@@ -80,7 +86,7 @@ final class DictLinesTests: XCTestCase {
 
     private func checkNow() {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "检查更新")).firstMatch
-        for _ in 0..<6 where !row.exists || !row.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !row.exists || !row.isHittable { scroll() }
         XCTAssertTrue(row.exists, "no check button")
         control("clear")
         let button = app.buttons["检查更新"]
@@ -118,7 +124,9 @@ final class DictLinesTests: XCTestCase {
 
     private func turnAutoUpdateOff() {
         let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "自动更新词库")).firstMatch
-        for _ in 0..<6 where !toggle.exists || !toggle.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.navigationBars["热门词库"].waitForExistence(timeout: 30))
+        _ = toggle.waitForExistence(timeout: 5)
+        for _ in 0..<6 where !toggle.exists || !toggle.isHittable { scroll() }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         waitUntil(5, "auto update off") { toggle.value as? String == "0" }
     }
@@ -142,7 +150,7 @@ final class DictLinesTests: XCTestCase {
         set("cn", newer)
         open("pinyin", mainland: false, ["-grammar.line", "cn"])
         let start = app.buttons["下载"].firstMatch
-        for _ in 0..<8 where !start.exists || !start.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !start.exists || !start.isHittable { scroll() }
         waitUntil(180, "the model can be downloaded") { start.isEnabled }
         control("clear")
         start.tap()
@@ -262,14 +270,19 @@ final class DictLinesTests: XCTestCase {
         waitUntil(20, "installed") { installed == "2026-10-31" }
         app.terminate()
         for line in ["cn", "github"] { set(line, "catalog=hang&file=hang") }
+        control("clear")
         open("ext-hot", mainland: true)
+        // Opening the page asks each of them once and gives up.
+        waitUntil(40, "the page") { requests.count == 2 }
+        Thread.sleep(forTimeInterval: 14)
+        XCTAssertEqual(requests, ["cn catalog", "github catalog"])
         checkNow()
         waitUntil(40, "the failure") { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "没连上服务器")).firstMatch.exists }
         shot("end-offline")
         let asked = requests
         Thread.sleep(forTimeInterval: 10)
         XCTAssertEqual(requests, asked)
-        XCTAssertEqual(asked.filter { $0 == "cn catalog" }.count, asked.filter { $0 == "github catalog" }.count)
+        XCTAssertEqual(asked, ["cn catalog", "github catalog"])
         XCTAssertEqual(files, [])
         XCTAssertEqual(installed, "2026-10-31")
     }

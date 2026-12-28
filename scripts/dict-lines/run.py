@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lines
@@ -113,6 +114,13 @@ def main():
                 subprocess.run(["xcrun", "simctl", "terminate", udid, bundle], capture_output=True)
                 sh("xcrun", "simctl", "uninstall", udid, bundle)
                 sh("xcrun", "simctl", "install", udid, app)
+                # The system needs a moment before it knows the new copy. Nothing is agreed to yet, so this asks for nothing.
+                for _ in range(20):
+                    if not subprocess.run(["xcrun", "simctl", "launch", udid, bundle], capture_output=True).returncode:
+                        break
+                    time.sleep(1)
+                time.sleep(2)
+                subprocess.run(["xcrun", "simctl", "terminate", udid, bundle], capture_output=True)
 
             assert Path(container()).is_dir()
             lines.serve(reinstall, container)
