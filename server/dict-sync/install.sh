@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ "$(id -u)" = 0 ] || { echo "要用 sudo 跑：sudo bash install.sh" >&2; exit 1; }
 
-echo "== 1. 检查能不能从 GitHub 下载（不改网站，慢的话要几分钟）"
+echo "== 1. 检查能不能从 GitHub 下载（不改网站；网络慢时会自动重试，可能要十几分钟）"
 python3 -I dict_sync.py --check
 
 echo "== 2. 安装"

@@ -18,8 +18,25 @@ import dict_sync as ds
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    """cut 里的文件：每次只发 3 个字节就断开，支持续传。"""
+    cut, ranges = set(), []
+
     def log_message(self, *_):
         pass
+
+    def do_GET(self):
+        name = self.path.partition("?")[0].lstrip("/")
+        if name not in self.cut:
+            return super().do_GET()
+        data = (Path(self.directory) / name).read_bytes()
+        start = int((self.headers.get("Range") or "bytes=0-")[6:-1])
+        self.ranges.append(start)
+        self.send_response(206 if start else 200)
+        if start:
+            self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
+        self.send_header("Content-Length", str(len(data) - start))
+        self.end_headers()
+        self.wfile.write(data[start:start + 3])
 
 
 def make(folder, words, updated, grammar="g1", version=None):
@@ -164,6 +181,18 @@ class SyncTest(unittest.TestCase):
         with mock.patch.object(ds, "write", flaky):
             self.refused("磁盘满")
         self.assertFalse((self.state / "publish.lock").exists())
+
+    def test_broken_connection_resumes(self):
+        self.publish({**NEW, "ext_a.dict.yaml": "0123456789"}, T2)
+        with mock.patch.object(Quiet, "cut", {"ext_a.dict.yaml"}), mock.patch.object(Quiet, "ranges", []):
+            code, out = self.run_sync()
+            self.assertEqual(Quiet.ranges, [0, 3, 6, 9])
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.site / "ext_a.dict.yaml").read_text(), "0123456789")
+
+    def test_second_source(self):
+        good, self.base = self.base, "http://127.0.0.1:1/"
+        self.assertEqual(self.run_sync("--base", good)[0], 0)
 
     def test_resume_uses_cache(self):
         (self.release / "ext_d.dict.yaml").rename(self.release / "hold")

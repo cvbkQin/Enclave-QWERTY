@@ -32,7 +32,7 @@ sudo systemctl restart enclave-feedback
   2. `python3 server/dict-sync/dict_sync.py pack <来源目录> <dict-release 工作树>/dicts`
   3. 清单、词库、`SHA256SUMS` 放在同一个提交里推到 `dict-release`。
 - **版本只增不减**：内容变了的词库版本号要更大（同一天用 `.2`、`.3`），清单的 `updated` 也要更新，`pack` 和服务器都会查。撤词、回退也是发一份更新的，不能把旧文件原样放回。
-- **装的时候**：全部文件下载完、和 `SHA256SUMS`、`catalog.json` 都对得上才换，词库先换、清单最后换，中途出错放回去；下载不了就保留现在的，第二天再试。整句模型一项必须和线上一样。
+- **装的时候**：全部文件下载完、和 `SHA256SUMS`、`catalog.json` 都对得上才换，词库先换、清单最后换，中途出错放回去；下载断了会接着下，并在 raw.githubusercontent.com 和 api.github.com 之间换着试；还是下载不了就保留现在的，第二天再试。整句模型一项必须和线上一样。
 - **看结果**：`journalctl -u enclave-dict-sync -n 20`。马上更新一次：`sudo systemctl start enclave-dict-sync`。停掉：`sudo systemctl disable --now enclave-dict-sync.timer`。换之前的文件在 `/var/lib/enclavekb/dict-sync/backups/`，留最近 5 次。
 - 下面的 `publish-dicts.sh` 仍用来换整句模型。用它换了词库或清单以后，要把同一份内容推到 `dict-release`，不然两边不一样；两边共用一把发布锁。
 

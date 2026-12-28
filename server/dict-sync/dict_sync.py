@@ -18,6 +18,7 @@ import argparse
 import datetime
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -25,10 +26,13 @@ import shutil
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 BASE = "https://raw.githubusercontent.com/cvbkQin/Enclave-QWERTY/dict-release/dicts/"
+# 备用线路：GitHub 的 API，另一个域名。大陆服务器连 raw 时断时续，连不上就换着试。
+API_BASE = "https://api.github.com/repos/cvbkQin/Enclave-QWERTY/contents/dicts/"
 SITE = "/var/www/enclavekb/dicts"
 STATE = "/var/lib/enclavekb"
 OWNER = "enclave-dict-sync"
@@ -36,6 +40,7 @@ NAME = re.compile(r"(builtin/)?ext_[a-z0-9_]+\.dict\.yaml|LICENSE-[A-Za-z0-9-]+\
 MAX_FILE = 20 * 1024 * 1024
 MAX_FILES = 500
 KEEP_BACKUPS = 5
+ATTEMPTS = 12
 
 
 class Stop(Exception):
@@ -122,26 +127,39 @@ def verify(sums, catalog_files, sizes):
             raise Stop(f"{name} 和清单写的 sha256 或大小不一样")
 
 
-def fetch(url, attempts=3):
-    for attempt in range(attempts):
+def fetch(bases, name, query=""):
+    """几条线路轮着试。断了从断的地方接着下；内容对不对由调用的地方按 sha256 查。"""
+    data = b""
+    for attempt in range(ATTEMPTS):
+        base = bases[attempt % len(bases)]
+        api = base.startswith("https://api.github.com/")
+        headers = {"User-Agent": OWNER, "Cache-Control": "no-cache"}
+        if api:
+            headers["Accept"] = "application/vnd.github.raw+json"
+        if data:
+            headers["Range"] = f"bytes={len(data)}-"
+        url = base + name + ("?ref=dict-release" if api else query)
         try:
-            request = urllib.request.Request(url, headers={"User-Agent": OWNER, "Cache-Control": "no-cache"})
-            with urllib.request.urlopen(request, timeout=30) as response:
-                data = response.read(MAX_FILE + 1)
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as response:
+                if response.status != 206 or not (response.headers.get("Content-Range") or "").startswith(f"bytes {len(data)}-"):
+                    data = b""  # 不支持续传，从头来
                 length = response.headers.get("Content-Length")
-            if len(data) > MAX_FILE:
-                raise Stop(f"文件太大：{url}")
-            if length and int(length) != len(data):
+                expected = len(data) + int(length) if length else None
+                while chunk := response.read1(65536):
+                    data += chunk
+                    if len(data) > MAX_FILE:
+                        raise Stop(f"文件太大：{name}")
+            if expected is not None and len(data) != expected:
                 raise OSError("没下完")
             return data
-        except OSError as error:  # URLError、超时、连接断开都是 OSError
-            if attempt == attempts - 1:
-                raise Stop(f"下载失败：{url}（{error}）") from None
-            time.sleep(2 * (attempt + 1))
-        except Exception as error:
-            if isinstance(error, Stop):
-                raise
-            raise Stop(f"下载失败：{url}（{type(error).__name__}）") from None
+        except (OSError, http.client.HTTPException, ValueError) as error:  # URLError、超时、断开都是 OSError
+            code = error.code if isinstance(error, urllib.error.HTTPError) else None
+            if code == 416:
+                data = b""
+            if code == 404 or attempt == ATTEMPTS - 1:
+                raise Stop(f"下载失败：{name}（{error}）") from None
+            print(f"  {name} 第 {attempt + 1} 次没下完（已有 {len(data) // 1024} KB），接着试", flush=True)
+            time.sleep(min(2 * (attempt + 1), 15))
 
 
 def write(path, data):
@@ -212,7 +230,7 @@ def install(site, state, files):
     return backup
 
 
-def sync(base, site, state, check=False):
+def sync(bases, site, state, check=False):
     site, state = Path(site), Path(state)
     online_data = read(site / "catalog.json")
     if online_data is None:
@@ -227,7 +245,7 @@ def sync(base, site, state, check=False):
             print("上一次还没跑完，这次不跑。", file=sys.stderr)
             raise SystemExit(75) from None
 
-        sums = parse_sums(fetch(base + "SHA256SUMS"))
+        sums = parse_sums(fetch(bases, "SHA256SUMS"))
 
         def get(name):
             """线上的或上次下好的内容一样就不再下载：网络慢时下次能接着来。"""
@@ -236,7 +254,7 @@ def sync(base, site, state, check=False):
                 data = read(path)
                 if data is not None and digest(data) == sha:
                     return data
-            data = fetch(f"{base}{name}?v={sha[:8]}")
+            data = fetch(bases, name, f"?v={sha[:8]}")
             if digest(data) != sha:
                 raise Stop(f"{name} 下载下来的 sha256 不对（刚发布时可能是 GitHub 的缓存还没更新，下次再试）")
             write(cache / sha, data)
@@ -314,11 +332,11 @@ def main(argv):
             return 0
         parser = argparse.ArgumentParser(description="从 GitHub 拉热门词库")
         parser.add_argument("--check", action="store_true", help="只下载和核对，不改网站")
-        parser.add_argument("--base", default=BASE)
+        parser.add_argument("--base", action="append", help="换下载地址，可以给几个")
         parser.add_argument("--site", default=SITE)
         parser.add_argument("--state", default=STATE)
         args = parser.parse_args(argv)
-        sync(args.base, args.site, args.state, args.check)
+        sync(args.base or [BASE, API_BASE], args.site, args.state, args.check)
         return 0
     except (Stop, OSError) as error:
         print(f"停下了，线上词库没有变：{error}", file=sys.stderr)
