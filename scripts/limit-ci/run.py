@@ -339,6 +339,15 @@ class Log:
         return "\n".join(sorted(lines, key=lambda line: line[:23]))
 
 
+def warm(udid, number, log):
+    """The first page and the first keyboard on a new simulator can take longer than a scenario may. Run one that does not count."""
+    start, end = log.size(), time.time() + 120
+    sh("xcrun", "simctl", "launch", udid, HOST, "-scenario", str(number))
+    while time.time() < end and not re.search(rf"PROBE (?:{number}|-) keyboard done", log.since(start)):
+        time.sleep(0.5)
+    print(f"warm-up: {time.time() + 120 - end:.0f}s", flush=True)
+
+
 def run(udid, number, shots, log):
     waits = sum(float(step.split()[1]) for step in SCENARIOS[number]["steps"] if step.startswith("wait"))
     lines = []
@@ -413,6 +422,8 @@ def main():
             sh("xcrun", "simctl", "install", udid, str(app))
             enable_keyboard(udid)
             log = Log(udid, shots / "probe.log")
+            if chosen:
+                warm(udid, chosen[0], log)
             missing, failed = 0, 0
             for number in chosen:
                 scenario = SCENARIOS[number]
