@@ -44,7 +44,7 @@ struct FeatureBadges: Equatable {
             [.qwertyCorrection, .nineKeyCorrection, .traditionalOutput, .clipboardAutoSave,
              .backup, .iCloudSync, .answerOptimization]
         ],
-        nominated: Build(version: "0.99.1", number: "991")
+        nominated: Build(version: "0.99.3", number: "993")
     )
 
     static func included(isPhone: Bool, handPickedEmoji: Bool) -> Set<AppFeature> {
