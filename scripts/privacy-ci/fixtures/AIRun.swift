@@ -476,7 +476,7 @@ for route in ["ask", "left", "enter", "center", "polish", "up", "reply"] {
               && (asks || m.gate != nil || m.errorMessage != nil), m, route, "answer-only-" + event)
     }
 }
-// F05: revoking the answer address blocks the next question. Consent to it never covers rewriting.
+// F05: revoking the answer address blocks the next question.
 for route in ["ask", "enter"] {
     let m = fresh(route)
     SettingsStore.stored.baseURL = ""
@@ -491,15 +491,22 @@ for route in ["ask", "enter"] {
     check(LLMClient.calls == ["https://b.invalid"] && BuiltinAPI.debits == 1
           && m.gate == .consent(endpoint: "b.invalid", previous: nil, purpose: .answer), m, route, "answer-only-revoked")
 }
-for route in ["polish", "up", "reply"] {
+// F14: with both APIs set up and only the answer address allowed, an explicit question goes there alone.
+// Rewriting, replies and automatic detection use the polish address, so they ask first.
+for route in ["polish", "up", "reply", "ask", "enter", "center", "left"] {
     let m = fresh(route)
     SettingsStore.stored.separateAnswer = true
     SettingsStore.stored.answerBaseURL = "https://b.invalid"
     ConsentStore.revoke(); ConsentStore.grant("b.invalid")
     m.reload()
     await m.dispatch(route)
+    if ["ask", "left"].contains(route) {
+        check(LLMClient.calls == ["https://b.invalid"] && BuiltinAPI.debits == 1 && m.gate == nil
+              && m.session?.currentIsAnswer == true && !ConsentStore.isConsented("a.invalid"), m, route, "answer-consent-only")
+        continue
+    }
     check(LLMClient.calls.isEmpty && BuiltinAPI.debits == 0
-          && m.gate == .consent(endpoint: "a.invalid", previous: "b.invalid", purpose: .polish), m, route, "answer-consent-only")
+          && m.gate == .consent(endpoint: "a.invalid", previous: nil, purpose: .polish), m, route, "answer-consent-only")
 }
 // Another keyboard saved a newer session while this request was running. Keep the newer one.
 for route in ["enter", "ask", "polish"] {
