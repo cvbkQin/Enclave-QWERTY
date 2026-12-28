@@ -1,6 +1,6 @@
 """Does an AI replacement survive a text field that refuses long edits?
 
-Copies the current replace, undo and redo code out of KeyboardModel.swift into a small
+Copies the current replace, insert, undo and redo code out of KeyboardModel.swift into a small
 keyboard extension and runs it in a simulator against a real UITextField limited to
 10 characters. Synthetic text, fixed answers, no network, no App Group.
 
@@ -20,7 +20,7 @@ import time
 
 here = pathlib.Path(__file__).resolve().parent
 root = here.parents[1]
-revision = sys.argv[1] if len(sys.argv) == 2 else None
+revision = sys.argv[1] if __name__ == "__main__" and len(sys.argv) == 2 else None
 HOST, KEYBOARD = "app.limitprobe.host", "app.limitprobe.host.keyboard"
 
 
@@ -44,7 +44,7 @@ def production():
     model = read("Keyboard/KeyboardModel.swift")
     functions = [
         "    func readField(remember: Bool = false)", "    private func fieldSpan(", "    func replace() -> Bool {",
-        "    private func currentAround(", "    func undo() {", "    func redo() {", "    private func swap(",
+        "    func insert() {", "    private func currentAround(", "    func undo() {", "    func redo() {", "    private func swap(",
         "    private func recordEdit(", "    private func updateUndoState(", "    func refreshUndoState() {",
         "    private func caretFollows(", "    private func clearField(",
     ]
@@ -136,6 +136,9 @@ SCENARIOS = [
     ("replace 3 selected, 8 to 11", TEXT, [None]),
     ("undo and redo, 8 to 10", TEXT, [FITS, TEXT, FITS]),
     ("undo back to 11 already in the field", LONG, ["子丑寅卯辰", LONG, "子丑寅卯辰"]),
+    ("insert 2, 8 to 10", TEXT, [TEXT + "子丑"]),
+    ("insert 3, 8 to 11", TEXT, [None]),
+    ("insert 6 over 3 selected, 8 to 11", TEXT, [None]),
 ]
 
 
@@ -217,26 +220,33 @@ def judge(name, original, expected, lines):
     return True, problems
 
 
+def build(folder, sources):
+    """Writes the probe with the production code and builds it. Returns the App, or None."""
+    (folder / "Production.swift").write_text(production())
+    for name, source in sources.items():
+        (folder / name).write_text((here / source).read_text())
+    (folder / "project.yml").write_text(PROJECT)
+    sh("xcodegen", "generate", "--quiet", cwd=folder)
+    done = subprocess.run(["xcodebuild", "build", "-project", "LimitProbe.xcodeproj", "-scheme", "LimitProbe",
+                           "-destination", "generic/platform=iOS Simulator", "-configuration", "Debug", "-derivedDataPath", "out"],
+                          cwd=folder, text=True, capture_output=True)
+    if done.returncode:
+        print("\n".join(l for l in done.stdout.splitlines() if "error:" in l) or done.stdout[-4000:] + done.stderr[-2000:])
+        return None
+    return folder / "out/Build/Products/Debug-iphonesimulator/LimitProbe.app"
+
+
 def main():
     shots = pathlib.Path(os.environ.get("LIMIT_SHOTS") or tempfile.mkdtemp())
     shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder:
-        folder = pathlib.Path(folder)
-        (folder / "Production.swift").write_text(production())
-        for name in ("Host.swift", "Keyboard.swift"):
-            (folder / name).write_text((here / name).read_text())
-        (folder / "project.yml").write_text(PROJECT)
-        sh("xcodegen", "generate", "--quiet", cwd=folder)
-        build = subprocess.run(["xcodebuild", "build", "-project", "LimitProbe.xcodeproj", "-scheme", "LimitProbe",
-                                "-destination", "generic/platform=iOS Simulator", "-configuration", "Debug", "-derivedDataPath", "out"],
-                               cwd=folder, text=True, capture_output=True)
-        if build.returncode:
-            print("\n".join(l for l in build.stdout.splitlines() if "error:" in l) or build.stdout[-4000:] + build.stderr[-2000:])
+        app = build(pathlib.Path(folder), {"Host.swift": "Host.swift", "Keyboard.swift": "Keyboard.swift"})
+        if not app:
             return 2
         udid = simulator()
         try:
             boot(udid)
-            sh("xcrun", "simctl", "install", udid, str(folder / "out/Build/Products/Debug-iphonesimulator/LimitProbe.app"))
+            sh("xcrun", "simctl", "install", udid, str(app))
             enable_keyboard(udid)
             valid, failed = True, 0
             for number, (name, original, expected) in enumerate(SCENARIOS):
@@ -257,4 +267,5 @@ def main():
     return 2 if not valid else 1 if failed else 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

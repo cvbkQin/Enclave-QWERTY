@@ -3,7 +3,7 @@ import os
 
 let probe = Logger(subsystem: "app.limitprobe", category: "keyboard")
 
-/// Runs the production replace, undo and redo code (Production.swift, copied from KeyboardModel.swift
+/// Runs the production replace, insert, undo and redo code (Production.swift, copied from KeyboardModel.swift
 /// by run.py) against the real UITextDocumentProxy. The model's answer is a fixed string.
 @objc(KeyboardViewController)
 final class KeyboardViewController: UIInputViewController {
@@ -45,15 +45,17 @@ final class KeyboardViewController: UIInputViewController {
         case 3: model.answer(fits, quickSource: read.text)
         case 4: model.answer(over, quickSource: read.text)
         case 5: model.answer("子丑寅")
-        case 6: model.answer("子丑寅卯辰巳")
+        case 6, 11: model.answer("子丑寅卯辰巳")
         case 8: model.answer("子丑寅卯辰")
+        case 9: model.answer("子丑")
+        case 10: model.answer("子丑寅")
         default: return
         }
-        if scenario != 3, scenario != 4 { model.replace() }
+        if scenario >= 9 { model.insert() } else if scenario != 3, scenario != 4 { model.replace() }
         await pause(1)
         model.refreshUndoState()
-        note("replace")
-        if scenario >= 7 {
+        note(scenario >= 9 ? "insert" : "replace")
+        if scenario == 7 || scenario == 8 {
             model.undo()
             await pause(1)
             model.refreshUndoState()

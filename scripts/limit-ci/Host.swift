@@ -6,14 +6,14 @@ import os
 let probe = Logger(subsystem: "app.limitprobe", category: "host")
 
 enum Scenario: Int {
-    case unlimited = 0, fits, over, quickFits, quickOver, selectionFits, selectionOver, undoRedo, undoOver
+    case unlimited = 0, fits, over, quickFits, quickOver, selectionFits, selectionOver, undoRedo, undoOver, insertFits, insertOver, insertSelectionOver
 
     var text: String {
         // 11 characters in a field limited to 10: committing pinyin does not ask the field first (F10, part 1).
         self == .undoOver ? "甲乙丙丁戊己庚辛壬癸子" : "甲乙丙丁戊己庚辛"
     }
     var limit: Int { self == .unlimited ? .max : 10 }
-    var selected: Int { self == .selectionFits || self == .selectionOver ? 3 : 0 }
+    var selected: Int { [.selectionFits, .selectionOver, .insertSelectionOver].contains(self) ? 3 : 0 }
 }
 
 final class Controller: UIViewController, UITextFieldDelegate {
