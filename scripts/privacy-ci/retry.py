@@ -237,6 +237,48 @@ for partial in [false, true] {
         tap(m, partial)
         check("during handoff " + change, [SettingsStore.stored.baseURL])
     }
+    // F05：只配了独立问答接口。问答只依赖自己的接口和通用授权，润色、自动识意仍要主接口。
+    func answerOnly(_ kind: String) -> Model {
+        let m = fresh(kind)
+        SettingsStore.stored.baseURL = ""
+        ConsentStore.revoke(); ConsentStore.grant("answer.invalid")
+        m.settings = SettingsStore.stored
+        return m
+    }
+    let answerAPI = "https://answer.invalid/v1"
+    let alone = answerOnly("answer"); tap(alone, partial)
+    check("answer only", [answerAPI], alone.gate == nil)
+    let asking = answerOnly("answer"); ConsentStore.revoke(); tap(asking, partial)
+    check("answer only unconsented", [], asking.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+    asking.acceptConsent(); asking.acceptConsent()
+    check("answer only consented", [answerAPI])
+    for kind in ["main", "rewrite", "auto", "onPolish"] {
+        let m = answerOnly(kind); tap(m, partial)
+        check("answer only " + kind, [], m.gate == .noKey)
+    }
+    let sharedEmpty = answerOnly("answer"); SettingsStore.stored.separateAnswer = false; tap(sharedEmpty, partial)
+    check("shared without main", [], sharedEmpty.gate == .noKey)
+    for (name, gate, invalidate) in [
+        ("full", Model.AIGate.fullAccess, { (m: Model) in m.controller?.hasFullAccess = false }),
+        ("privacy", .privacy, { _ in PrivacyConsent.isAgreed = false }),
+        ("quota", .quotaUsed, { _ in AIAccess.current.allowsAI = false }),
+        ("pending", .keyPending, { _ in Keychain.syncsToICloud = true; Keychain.pending = "apiKey.answer" })
+    ] as [(String, Model.AIGate, (Model) -> Void)] {
+        let m = answerOnly("answer"); invalidate(m); tap(m, partial)
+        check("answer only " + name, [], m.gate == gate)
+    }
+    for change in ["revoked", "moved", "main added"] {
+        let m = answerOnly("answer")
+        m.beforeDispatch = {
+            switch change {
+            case "revoked": ConsentStore.revoke()
+            case "moved": SettingsStore.stored.answerBaseURL = "https://later.invalid"
+            default: SettingsStore.stored.baseURL = "https://later.invalid"
+            }
+        }
+        tap(m, partial)
+        check("answer only before dispatch " + change)
+    }
     let moved = fresh("answer"); tap(moved, partial)
     SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }
     moved.acceptConsent()

@@ -110,11 +110,14 @@ extension KeyboardModel {
     /// 是问题就回答（0.99 复审 #275 T6，用户 12-14 定）。原来一律当改回复的要求，问「无印良品周末几点关门？」出来一条新回复。
     func askTapped(_ mode: AskMode?, contextOverride: String? = nil, onReply: Bool = false) {
         guard !isRunning, canAsk else { return }
+        // 只配了独立问答接口：没有润色接口可用来判断，识意直接当问答（F05）。手动选了改写的照旧提示去配置。
+        let chosen = mode
+        let mode = mode ?? (!settings.isConfigured && settings.usesAnswerEndpoint ? .answer : nil)
         let answerStyle = runAnswerStyleOverride
         let keys: KeyUse = mode == .rewrite ? .polish : (mode == .answer ? .answer : .either)
         guard passGate(keys: keys, then: { [weak self] in
             self?.runAnswerStyleOverride = answerStyle
-            self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
+            self?.askTapped(chosen, contextOverride: contextOverride, onReply: onReply)
             self?.runAnswerStyleOverride = nil
         }) else { return }
         #if DEBUG
@@ -124,14 +127,14 @@ extension KeyboardModel {
         if target == .card { finishCardEdit() }
         finishComposition()
         if askSelected { askSelected = false }
-        if askChoice != mode { askChoice = mode }
+        if askChoice != chosen { askChoice = chosen }
         askChoiceText = instruction
         reload()
         // 先看卡上这一版「活着」没有：checkCanAsk 会清掉出错信息，帮回出错的卡就成了「活着」（0.99 复审 #276 U4）。
         // 出错的那一次是接着卡上这一版做的，照样接着它（#277 W2，用户定 U8：卡上的内容没用过，新写的一句都是基于它的要求）；
         // 回新复制的一句出错了也拿卡上这一版当上下文（#278 X3），只是不转帮回（onReply 由 requestRewritesReply 定）。
         let live = cardResultIsLive(allowingFailedRun: true, anyFailedRun: true)
-        guard checkCanAsk() else { return }
+        guard checkCanAsk(keys) else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         // 卡片上是手改过的一版就拿它当原文，否则读输入框此刻的内容。
@@ -162,7 +165,7 @@ extension KeyboardModel {
         if mode != .rewrite, !answerOnPolish {
             guard passAnswerConsent(then: { [weak self] in
                 self?.runAnswerStyleOverride = answerStyle
-                self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
+                self?.askTapped(chosen, contextOverride: contextOverride, onReply: onReply)
                 self?.runAnswerStyleOverride = nil
             }) else { return }
         }
@@ -186,10 +189,10 @@ extension KeyboardModel {
     }
 
     /// 没开完全访问、没配置接口：展开抽屉把原因写在卡片上。
-    private func checkCanAsk() -> Bool {
+    private func checkCanAsk(_ keys: KeyUse) -> Bool {
         errorMessage = nil
         notice = nil
-        guard hasFullAccess, settings.isConfigured else {
+        guard hasFullAccess, settings.isConfigured || !Self.needsMainAPI(settings, uses: keys) else {
             errorMessage = hasFullAccess ? LLMError.notConfigured.errorDescription
                 : L("需要在 设置 › 通用 › 键盘 › 键盘 › \(Loc.nameInSettings) 里打开「允许完全访问」才能联网。", "Turn on Allow Full Access in Settings › General › Keyboard › Keyboards › \(Loc.nameInSettings) to connect.", "通信するには、設定 › 一般 › キーボード › キーボード › \(Loc.nameInSettings) で「フルアクセスを許可」をオンにしてください。")
             setAIExpanded(true)
@@ -493,7 +496,7 @@ extension KeyboardModel {
         guard canForceSearch, let session, let source = session.currentAskSource, let provider = settings.answerSearch else { return }
         guard passGate(keys: .answer, then: { [weak self] in self?.forceWebSearch() }) else { return }
         reload()
-        guard checkCanAsk() else { return }
+        guard checkCanAsk(.answer) else { return }
         guard passAnswerConsent(then: { [weak self] in self?.forceWebSearch() }) else { return }
         let request = AskRequest(question: source.question, forced: .answer, fallbackAnswer: true,
                                  context: source.context, search: provider, forceSearch: true)
