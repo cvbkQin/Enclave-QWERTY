@@ -11,6 +11,7 @@ on:
       - "scripts/fetch-rime.sh"
       - "scripts/correction/**"
       - "server/dicts/**"
+      - "server/dict-sync/**"
       - "Configs/ExtDicts/**"
       - "Configs/Rime/**"
       - "Tests/Correction/**"

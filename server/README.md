@@ -22,6 +22,20 @@ sudo systemctl restart enclave-feedback
 
 整句模型放到 `/var/www/enclavekb/grammar/wanxiang-lts-zh-hans.gram`。在线词库第一次：`sudo mkdir -p /var/www/enclavekb/dicts && sudo cp -r dicts/* /var/www/enclavekb/dicts/`；以后用下面的发布脚本。
 
+## 从 GitHub 自动更新词库（2026-12-28 起）
+
+审核过、同意发布的词库放在本仓库的 `dict-release` 分支（`dicts/`，目录和 `/dicts/` 一样，另有一份 `SHA256SUMS`）。服务器每天 4:30 到 5:00 之间用 `dict-sync/dict_sync.py` 拉一次，不需要任何人的密钥。
+
+- **装**（在服务器上，只做一次）：把 `dict-sync/` 里的文件放到服务器，`sudo bash install.sh`。它先只核对不改网站，通过才装，装完马上更新一次。
+- **发布新词库**：
+  1. 先过敏感词表：`python3 scripts/check-dicts.py <来源目录> --blocklist <敏感词表.txt> [--baike-blocklist <百科补充屏蔽表>]`，并得到用户同意。
+  2. `python3 server/dict-sync/dict_sync.py pack <来源目录> <dict-release 工作树>/dicts`
+  3. 清单、词库、`SHA256SUMS` 放在同一个提交里推到 `dict-release`。
+- **版本只增不减**：内容变了的词库版本号要更大（同一天用 `.2`、`.3`），清单的 `updated` 也要更新，`pack` 和服务器都会查。撤词、回退也是发一份更新的，不能把旧文件原样放回。
+- **装的时候**：全部文件下载完、和 `SHA256SUMS`、`catalog.json` 都对得上才换，词库先换、清单最后换，中途出错放回去；先下 GitHub 的整包（codeload，大陆较慢但能用），下不来再逐个下：词库文件可走 jsDelivr 加速，`SHA256SUMS` 只从 GitHub 拿，对不上就不用；都不行就保留现在的，第二天再试。整句模型一项必须和线上一样。
+- **看结果**：`journalctl -u enclave-dict-sync -n 20`。马上更新一次：`sudo systemctl start enclave-dict-sync`。停掉：`sudo systemctl disable --now enclave-dict-sync.timer`。换之前的文件在 `/var/lib/enclavekb/dict-sync/backups/`，留最近 5 次。
+- 下面的 `publish-dicts.sh` 仍用来换整句模型。用它换了词库或清单以后，要把同一份内容推到 `dict-release`，不然两边不一样；两边共用一把发布锁。
+
 ## 发布新词库（第 99 条）
 
 App 的「自动更新词库」默认开：服务器上的 `dicts/catalog.json` 就是版本清单，App 约 7 天拉一次，按 sha256 判断哪些词库变了，变了的（下载过的和内置的）自动下载替换。所以**服务器上换了词库，7 天内会推到所有用户手机上**，发布前一定要过敏感词表。
