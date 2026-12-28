@@ -34,13 +34,18 @@ enum SharedPrivacyLock {
     case history
     func change(_ body: () -> Void) { body() }
     func enforce(_ body: () -> Void) { body() }
+    func mark() -> String? { "" }
+    func ifUnchanged(since mark: String, _ body: () -> Bool) -> Bool? { body() }
 }
 final class Controller { var hasFullAccess = true }
 enum Keychain {
     static var syncsToICloud = false, pending = ""
     static func isPending(_ name: String) -> Bool { name == pending }
 }
-enum PrivacyConsent { static var isAgreed = true, authorizationID: String? = "first" }
+enum PrivacyConsent {
+    static var isAgreed = true, authorizationID: String? = "first"
+    static var authorizationIDLocked: String? { authorizationID }
+}
 enum AIAccess {
     struct Current { var allowsAI = true }
     static var current = Current(), uses = 0
@@ -83,7 +88,11 @@ struct LLMClient {
 }
 typealias ChatMessage = String
 struct EditSession { struct ReplySource {} }
-enum SessionStore { static var valid = true; static func isValid(_ session: EditSession) -> Bool { valid } }
+enum SessionStore {
+    static var valid = true
+    static func isValid(_ session: EditSession) -> Bool { valid }
+    static func isValidLocked(_ session: EditSession) -> Bool { valid }
+}
 enum SearchProvider {
     case test, other
     var builtin: Bool { self == .other }
