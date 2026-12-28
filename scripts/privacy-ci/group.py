@@ -40,10 +40,10 @@ def source():
     swap("    return store.synchronize()\n}",
          '    let done = store.synchronize()\n    return scenario == "normal" ? done : false\n}')
     # Stop the App between publishing the new version and the actual change.
-    swap("            body()\n            if intact {", """\
-            if action == "interrupted" { return true }
-            body()
-            if intact {""")
+    swap("        body()\n        if intact {", """\
+        if action == "interrupted" { return }
+        body()
+        if intact {""")
     # Keep an isolated suite even while testing the no-container path.
     swap("static let isShared: Bool = {",
          'static let isShared: Bool = {\n        if CommandLine.arguments[3] == "localRevoke" { return false }')
