@@ -28,9 +28,10 @@ final class KeyboardModel: ObservableObject {
     /// 复制后卡片上的复制图标变紫，短暂显示「已复制」。
     @Published private(set) var copied = false
     /// 输入框太长、键盘只读到光标附近一段：替换只换了这一段，卡片上提示 4 秒。
-    /// 替换后卡片底部的一行提示：只替换了读到的一段 / 输入框改过了没替换。4 秒后消失。
+    /// 替换后卡片底部的一行提示：只替换了读到的一段 / 输入框改过了没替换 / 对方没让写进去（见 WriteCheck）。4 秒后消失。
     @Published private(set) var replaceNote: ReplaceNote?
-    enum ReplaceNote { case partial, mismatch }
+    enum ReplaceNote { case partial, mismatch, refused, notInserted, lost }
+    private var replaceNoteTimer: DispatchWorkItem?
     /// 发给 AI 的那段输入框文字在哪（选中时是选中的字）。替换照它删，不在按替换时重算。
     private var readSpan: FieldSpan? { didSet { readSpanTyped = hostTyped } }
     /// 记下 readSpan 那一刻的 hostTyped：之后又打过字，替换前核对从严（0.99 复审 S2，见 FieldSpan.precedes）。
@@ -416,6 +417,8 @@ final class KeyboardModel: ObservableObject {
     /// 快速模式在 AI 栏上的状态：润色中、已替换（3 秒后清掉）、失败（被点的键红底「↻ 重试」，对齐清单第 61 条）。
     @Published private(set) var quickStatus: QuickStatus?
     enum QuickStatus { case running, done, failed }
+    /// 快速模式写完了，还在看写没写进去（约 0.2 秒）：键上接着放执行中的样子，再放成功动效。
+    var quickLanding: Bool { quickStatus == .running && !isRunning }
     /// 按住放大镜弹出了「改写 / 问答」：这时 AI 栏整行要盖在回答卡上面，不然上面那颗「改写」被回答卡挡住。
     @Published var askHoldShowing = false
     /// 点 AI 栏上固定的风格键（AK5）：这一次按它的风格，不改当前选的风格。只在发起那一下有值。
@@ -449,6 +452,8 @@ final class KeyboardModel: ObservableObject {
     enum QuickOutcome { case replaced, changed, failed }
     /// 每次替换或插入记一笔：写进去的文字和被它换掉的原文。撤销和重做在两个栈之间来回挪。
     private var undoStack: [FieldEdit] = []
+    /// 刚写进输入框、还在看对方收没收下的那一次（见 WriteCheck）。
+    @Published private var writeCheck: WriteCheck?
     private var redoStack: [FieldEdit] = []
 
     init(controller: UIInputViewController) {
@@ -521,10 +526,9 @@ final class KeyboardModel: ObservableObject {
     /// 截图用：直接显示某张提示卡（quotaUsed：次数用完）。
     func debugShowGate(_ gate: AIGate) { self.gate = gate }
 
-    /// 截图用：结果卡上的部分替换提示、顶上的去 App 设置提示，一直显示。
-    func debugShowNotes(partial: Bool) {
-        if partial { replaceNote = .partial } else { appHint = .api }
-    }
+    /// 截图用：结果卡底部的提示、顶上的去 App 设置提示，一直显示。
+    func debugShowNote(_ note: ReplaceNote) { replaceNote = note }
+    func debugShowAppHint() { appHint = .api }
 
     /// 截图用：不经过 App 改结果卡左边那颗键的设置。
     func debugResultKey(primary: ResultKeyAction? = nil, swipe: ResultKeySwipe? = nil, wheelUp: Bool? = nil) {
@@ -1076,6 +1080,7 @@ final class KeyboardModel: ObservableObject {
 
     func finishCardEdit() {
         guard target == .card else { return }
+        settleWrite()
         finishComposition()
         target = restingTarget
         cardSelection = nil
@@ -1733,10 +1738,18 @@ final class KeyboardModel: ObservableObject {
                         let unchanged = self.readField().text == source
                         replaced = unchanged && self.replace()
                         mismatched = unchanged && !replaced
-                        self.endQuickMode(replaced ? .replaced : .changed)
+                        if replaced {
+                            // 写进去没有要等一小会儿才知道（见 WriteCheck）：没写进去就展开面板给人看结果，不放成功动效。
+                            self.whenWriteSettles { [weak self] written in
+                                self?.endQuickMode(written ? .replaced : .changed)
+                                if written { self?.celebrate(replaced: true) }
+                            }
+                        } else {
+                            self.endQuickMode(.changed)
+                        }
                     }
                     // 替换不了时 ✨ 键上也不放成功动效，只留面板上的「对不上」（0.99 复审 Q10）。
-                    if !mismatched { self.celebrate(replaced: replaced) }
+                    if !replaced, !mismatched { self.celebrate(replaced: false) }
                 }
             } catch is CancellationError {
                 #if ENCLAVE_AI_TRACE
@@ -1830,6 +1843,7 @@ final class KeyboardModel: ObservableObject {
 
     /// 点了「润色」或「再润」：记下是哪个按钮，没开始生成（提示、出错）就清掉。
     func start(from origin: RunOrigin, _ action: () -> Void) {
+        settleWrite()
         endCelebration()
         // 帮回还在等，又点了别的（问答、润色）：不等了，照新点的做。
         cancelHelpWait()
@@ -1907,6 +1921,8 @@ final class KeyboardModel: ObservableObject {
 
     /// 快速模式开始：AI 栏进入「润色中」。
     func beginQuickMode(source: String) {
+        // 上一次的结果还在核对：先了结，别拿它的结论收这一次的尾。
+        settleWrite()
         quickSource = source
         quickStatus = .running
         unseenResult = false
@@ -2036,6 +2052,7 @@ final class KeyboardModel: ObservableObject {
     #endif
 
     func showVersion(offset: Int) {
+        settleWrite()
         coachTapped(.versions)
         if target == .card { finishCardEdit() }
         guard var session else { return }
@@ -2506,6 +2523,10 @@ final class KeyboardModel: ObservableObject {
         endCoach()
         if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return false }
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return false }
+        // 上一下还没看出写没写进去，又点了一次：不再写，免得换两遍。
+        guard !writeUnsettled else { return false }
+        settleWrite()
+        let start = writeStart(proxy)
         let field = readField()
         if field.isSelection {
             // 选中那段前后的字，写之前读（0.99 审查 B3）。
@@ -2514,6 +2535,7 @@ final class KeyboardModel: ObservableObject {
             // 光标后不核对：有的 App 选中时把选中的字也算进光标后，记下来换一版再替换一直对不上（0.99 复审 Q7，等 N13 真机确认）。
             readSpan = FieldSpan(written: text, before: around.before)
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
+            watchWrite(.replace, from: start, proxy)
             return true
         }
         guard let cleared = clearField(proxy) else {
@@ -2524,6 +2546,7 @@ final class KeyboardModel: ObservableObject {
         readSpan = FieldSpan(written: text, before: cleared.around.before, after: cleared.around.after)
         if cleared.partial { showReplaceNote(.partial) }
         recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around, spanAfter: cleared.around.after)
+        watchWrite(.replace, from: start, proxy)
         return true
     }
 
@@ -2531,12 +2554,15 @@ final class KeyboardModel: ObservableObject {
     func insert() {
         endCoach()
         if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return }
-        guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
+        guard resultReady, let text = shownResultText, let proxy = editProxy, !writeUnsettled else { return }
+        settleWrite()
+        let start = writeStart(proxy)
         // 写之前读光标前后（0.99 审查 B3）；选中了字时 insertText 会把它盖掉，记成原来的字，撤销时放回去。
         let around = currentAround(proxy)
         let selected = proxy.selectedText ?? ""
         proxy.insertText(text)
         recordEdit(inserted: text, original: selected, use: .inserted, around: around)
+        watchWrite(.insert, from: start, proxy)
     }
 
     /// 光标（选中的字）前后系统给的那两截，记下来撤销、重做时核对。
@@ -2546,41 +2572,49 @@ final class KeyboardModel: ObservableObject {
 
     func undo() {
         endCoach()
+        guard !writeSuspected else { return }
+        settleWrite()
         // 点的时候再核对一次光标还在 AI 写的那段后面：按钮还没来得及灰掉就点了，也不会删错（bug #59）。
-        guard let edit = undoStack.last, caretFollows(edit.inserted, edit), let proxy = editProxy else {
+        guard let edit = undoStack.last, caretFollows(edit.written, edit), let proxy = editProxy else {
             updateUndoState()
             return
         }
+        let start = writeStart(proxy)
         undoStack.removeLast()
-        swap(edit.inserted, for: edit.original, in: proxy)
+        swap(edit.written, for: edit.original, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
         var moved = edit
         moved.typedAt = hostTyped
+        moved.gone = false
         redoStack.append(moved)
         markSessionUsed(nil)
         resultUse = nil
         resultUses.remove(edit.use)
-        updateUndoState(verify: false)
         queueCardLook()
+        watchWrite(.undo, from: start, proxy)
     }
 
     func redo() {
         endCoach()
-        guard let edit = redoStack.last, caretFollows(edit.original, edit), let proxy = editProxy else {
+        guard !writeSuspected else { return }
+        settleWrite()
+        guard let edit = redoStack.last, caretFollows(edit.unwritten, edit), let proxy = editProxy else {
             updateUndoState()
             return
         }
+        let start = writeStart(proxy)
         redoStack.removeLast()
-        swap(edit.original, for: edit.inserted, in: proxy)
+        swap(edit.unwritten, for: edit.inserted, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
         var moved = edit
         moved.typedAt = hostTyped
+        moved.gone = false
         undoStack.append(moved)
         markSessionUsed(edit.use)
         resultUse = edit.use
         resultUses.insert(edit.use)
-        updateUndoState(verify: false)
         queueCardLook()
+        watchWrite(.redo, from: start, proxy)
     }
 
     /// 删掉光标前的 old，再写入 new。
@@ -2717,10 +2751,272 @@ final class KeyboardModel: ObservableObject {
         undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around, spanAfter: spanAfter,
                                    typedAt: hostTyped))
         redoStack.removeAll()
-        updateUndoState(verify: false)
         focusHostAfterResult()
         queueCardLook()
     }
+
+    // MARK: - 写入后核对
+
+    /// AI 替换、插入、撤销、重做以后，对方到底收没收下（限长输入框等，PR #350 实测，iOS 26.2 模拟器）：
+    /// - 写完马上读，系统给的总是写成功的样子；写成功时也不另外通知。等一会儿再读分不出成败。
+    /// - 对方拒绝时系统发一次文字变动，读到的又是写之前的样子，一般 5–25 毫秒，反应慢的 App 约 165 毫秒。
+    /// - 忙的 App 写成功也会先报一次旧内容（约 170 毫秒后才变成新的）。
+    /// 所以先照写成功记；读到旧内容、过 confirm 秒还是一模一样，才算没写进去，退回写之前的记录并提示。
+    /// 看不出来的一律算写成功（网页 maxlength 截短、App 自己裁剪、非系统输入框不吭声地拒绝，系统都不告诉键盘）。
+    /// 期间又打了字、换了输入框、收起键盘、开始新的一次，就不再核对（settleWrite）。任何时候都不自动改输入框。
+    private struct WriteCheck {
+        enum Kind { case replace, insert, undo, redo }
+        enum Doubt { case refused, gone }
+        /// 晚这么久再放成功动效、打勾，免得先说成功又收回。
+        static let hold = 0.2
+        /// 读到旧内容以后，还要一直是这样多久。
+        static let confirm = 0.5
+        /// 变空可能是发送后清空的，也可能是没写进去，读到的一样。人来不及这么快点发送：写完这么久以内变空的才当没写进去。
+        static let instant = 0.3
+        /// 一共看多久。
+        static let watch = 3.0
+
+        let id = UUID()
+        let kind: Kind
+        let started = Date()
+        let old: FieldLook, new: FieldLook
+        let before: WriteRecord, after: WriteRecord
+        /// 对方删了那段、没写进新的时，那段后面、前面的字还对得上：照它认（nil：没有删掉过字，或前后的字不知道）。
+        let around: FieldSpan.Around?
+        /// 还没看出结果：勾、动效、撤销键先照写之前的显示。
+        var held = true
+        var doubt: (what: Doubt, look: FieldLook)?
+        /// 已经按没写进去处理，接着看对方会不会晚一步又写进去。
+        var failed = false
+        /// 核对期间对方输入框变过。
+        var changed = false
+        var settled: [(Bool) -> Void] = []
+    }
+
+    /// 键盘读到的输入框。
+    private struct FieldLook: Equatable {
+        var before: String, selected: String, after: String
+        var text: String { before + selected + after }
+    }
+
+    /// 写之前、写之后键盘记着的东西，没写进去时整个换回去。
+    private struct WriteRecord {
+        var use: ResultUse?, uses: Set<ResultUse>, stale: Bool, askUsed: Bool
+        var undo: [FieldEdit], redo: [FieldEdit]
+        var span: FieldSpan?, spanTyped: Int
+        var session: String?, version: Int?, usedVersions: [String: String]?, usedTimes: [String: Date]?
+        /// 卡上这一版是不是用过的样子。
+        var used: Bool
+    }
+
+    private func fieldLook(_ proxy: UITextDocumentProxy) -> FieldLook {
+        FieldLook(before: proxy.documentContextBeforeInput ?? "", selected: proxy.selectedText ?? "",
+                  after: proxy.documentContextAfterInput ?? "")
+    }
+
+    private var writeRecord: WriteRecord {
+        WriteRecord(use: resultUse, uses: resultUses, stale: resultStale, askUsed: lastAsk?.used ?? false, undo: undoStack, redo: redoStack,
+                    span: readSpan, spanTyped: readSpanTyped, session: session?.historyID, version: session?.currentIndex,
+                    usedVersions: session?.usedVersions, usedTimes: session?.usedTimes,
+                    used: resultUse != nil || session?.currentUsed == true || session?.currentCopied == true)
+    }
+
+    private func restore(_ record: WriteRecord) {
+        resultUse = record.use
+        resultUses = record.uses
+        resultStale = record.stale
+        lastAsk?.used = record.askUsed
+        undoStack = record.undo
+        redoStack = record.redo
+        readSpan = record.span
+        readSpanTyped = record.spanTyped
+        guard var session, session.historyID == record.session, session.currentIndex == record.version,
+              session.usedVersions != record.usedVersions else { return }
+        session.usedVersions = record.usedVersions
+        session.usedTimes = record.usedTimes
+        guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
+        self.session = session
+    }
+
+    /// 结果卡上打勾的、卡变不变灰：还没看出写没写进去时照写之前的。
+    var shownUses: Set<ResultUse> {
+        if let check = writeCheck, check.held { return check.before.uses }
+        return resultUses
+    }
+    var shownResultUsed: Bool {
+        if let check = writeCheck, check.held { return check.before.used }
+        return currentResultUsed
+    }
+
+    /// 刚写完，还没看出写没写进去。
+    private var writeUnsettled: Bool { writeCheck?.held == true }
+    /// 读到的像是没写进去，正等着确认：这时撤销、重做不动。
+    private var writeSuspected: Bool { writeCheck.map { $0.doubt != nil && !$0.failed } ?? false }
+
+    /// 写之前记下输入框和键盘的记录。
+    private func writeStart(_ proxy: UITextDocumentProxy) -> (look: FieldLook, record: WriteRecord) {
+        (fieldLook(proxy), writeRecord)
+    }
+
+    /// 写完了，开始核对。写完读到的和写之前一样（对方不给键盘看文字、换进去的就是原来的字）时核对不了，算写成功。
+    private func watchWrite(_ kind: WriteCheck.Kind, from start: (look: FieldLook, record: WriteRecord), _ proxy: UITextDocumentProxy) {
+        let new = fieldLook(proxy)
+        guard new.text != start.look.text else { return updateUndoState(verify: false) }
+        let edit = kind == .undo ? redoStack.last : undoStack.last
+        let (from, to) = kind == .undo ? (edit?.inserted, edit?.original) : (edit?.original, edit?.inserted)
+        var around = kind == .insert || from?.isEmpty != false || to?.isEmpty != false ? nil : edit?.around
+        if around?.before == .unknown || around?.after == .unknown { around = nil }
+        let check = WriteCheck(kind: kind, old: start.look, new: new, before: start.record, after: writeRecord, around: around)
+        writeCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.hold) { [weak self] in
+            guard let self, self.writeCheck?.id == check.id, self.writeCheck?.doubt == nil else { return }
+            self.showWritten()
+        }
+        endWriteCheck(check.id)
+    }
+
+    private func endWriteCheck(_ id: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.watch) { [weak self] in
+            guard let self, let check = self.writeCheck, check.id == id, check.failed || check.doubt == nil else { return }
+            self.writeCheck = nil
+        }
+    }
+
+    /// 看出写没写进去以后做；不在核对就马上做。
+    private func whenWriteSettles(_ action: @escaping (Bool) -> Void) {
+        guard writeUnsettled else { return action(true) }
+        writeCheck?.settled.append(action)
+    }
+
+    /// 没看出不对：打勾、放成功动效。
+    private func showWritten() {
+        guard let check = writeCheck, check.held else { return }
+        writeCheck?.held = false
+        writeCheck?.settled = []
+        updateUndoState(verify: check.changed)
+        check.settled.forEach { $0(true) }
+    }
+
+    /// 不再核对，算写成功：又打了字、换了输入框、收起键盘、开始新的一次。不提示，不改输入框。
+    func settleWrite() {
+        guard let check = writeCheck else { return }
+        writeCheck?.doubt = nil
+        showWritten()
+        writeCheck = nil
+        if check.doubt != nil, !check.failed { updateUndoState() }
+    }
+
+    /// 对方输入框变了：是不是又成了写之前的样子。
+    private func checkWrite() {
+        guard let check = writeCheck, let proxy else { return }
+        let look = fieldLook(proxy)
+        if check.failed {
+            // 对方晚一步又写进去了：刚才说错了，改回来。
+            guard look == check.new else { return }
+            writeCheck = nil
+            restore(check.after)
+            dismissReplaceNote()
+            updateUndoState()
+            refreshCardLook()
+            return
+        }
+        writeCheck?.changed = true
+        // 还是刚才那个样子：接着等，不重新计时。
+        if let doubt = check.doubt, doubt.look == look { return }
+        guard let doubt = writeDoubt(check, look, hasText: proxy.hasText) else {
+            guard check.doubt != nil else { return }
+            writeCheck?.doubt = nil
+            if Date().timeIntervalSince(check.started) >= WriteCheck.hold { showWritten() }
+            if Date().timeIntervalSince(check.started) >= WriteCheck.watch { writeCheck = nil }
+            return
+        }
+        writeCheck?.doubt = (doubt, look)
+        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.confirm) { [weak self] in
+            guard let self, let now = self.writeCheck, now.id == check.id, !now.failed, let still = now.doubt,
+                  still.what == doubt, still.look == look, let proxy = self.proxy else { return }
+            // 对方没通知但已经变了，或者正在打拼音：不算。
+            guard self.fieldLook(proxy) == look, !self.isComposing else { return self.settleWrite() }
+            self.writeFailed(doubt)
+        }
+    }
+
+    private func writeDoubt(_ check: WriteCheck, _ look: FieldLook, hasText: Bool) -> WriteCheck.Doubt? {
+        let instant = Date().timeIntervalSince(check.started) <= WriteCheck.instant
+        // 替换前要先把光标挪到末尾，没写进去时光标可能留在那里：前后连起来一样就算。
+        if look.text == check.old.text {
+            // 本来就是空的：插入以后马上发送，输入框也是空的。
+            return check.old.text.isEmpty && !instant ? nil : .refused
+        }
+        guard instant, let around = check.around, !(look.text.isEmpty && hasText),
+              FieldSpan.caretFollows("", around: around, before: look.before, after: look.after, selected: look.selected)
+        else { return nil }
+        return .gone
+    }
+
+    /// 没写进去：记录退回写之前，说一声。原文被删掉的只留着撤销（重做），由用户点了再写回去。
+    private func writeFailed(_ doubt: WriteCheck.Doubt) {
+        guard let check = writeCheck, let look = check.doubt?.look else { return }
+        let edit = (check.kind == .undo ? check.after.redo : check.after.undo).last
+        restore(check.before)
+        writeCheck?.failed = true
+        writeCheck?.held = false
+        writeCheck?.settled = []
+        if let edit, let around = edit.around, doubt == .gone {
+            var gone = edit
+            gone.gone = true
+            switch check.kind {
+            case .replace, .insert:
+                undoStack.append(gone)
+                redoStack = []
+            case .undo:
+                undoStack.removeLast()
+                undoStack.append(gone)
+            case .redo:
+                redoStack.removeLast()
+                redoStack.append(gone)
+            }
+            readSpan = FieldSpan(written: "", before: around.before, after: around.after)
+        } else if let edit, edit.use == .replaced, look != check.old {
+            // 光标挪到了那段末尾。
+            let text = check.kind == .undo ? edit.inserted : edit.original
+            readSpan = FieldSpan(written: text, before: edit.around?.before ?? .unknown, after: edit.spanAfter)
+        }
+        updateUndoState()
+        refreshCardLook()
+        // 晚到的拒绝：成功动效已经放了，停下。
+        endCelebration()
+        switch (check.kind, doubt) {
+        case (.replace, .refused): showReplaceNote(.refused)
+        case (.replace, .gone): showReplaceNote(.lost)
+        case (.insert, _): showReplaceNote(.notInserted)
+        case (.undo, .refused): showWriteToast(Self.undoRefused)
+        case (.redo, .refused): showWriteToast(Self.redoRefused)
+        case (.undo, .gone), (.redo, .gone): showWriteToast(Self.fieldChanged)
+        }
+        check.settled.forEach { $0(false) }
+        endWriteCheck(check.id)
+    }
+
+    private func showWriteToast(_ toast: (text: String, detail: String?)) {
+        let (text, detail) = toast
+        showKeysToast(text, detail: detail, duration: 2.5)
+        UIAccessibility.post(notification: .announcement, argument: [text, detail].compactMap { $0 }.joined(separator: L("，", ". ", "。")))
+    }
+
+    /// 撤销、重做没写回去时按键区顶上的提示。
+    static var undoRefused: (text: String, detail: String?) {
+        (L("没能撤销，输入框没变", "Couldn't undo. Nothing changed", "取り消せませんでした。入力欄はそのままです"),
+         L("原文可能超过了这里的字数上限", "The original may be over the limit here", "元の文章が文字数の上限を超えている可能性があります"))
+    }
+    static var redoRefused: (text: String, detail: String?) {
+        (L("没能重做，输入框没变", "Couldn't redo. Nothing changed", "やり直せませんでした。入力欄はそのままです"),
+         L("结果可能超过了这里的字数上限", "The result may be over the limit here", "結果が文字数の上限を超えている可能性があります"))
+    }
+    static var fieldChanged: (text: String, detail: String?) {
+        (L("输入框有变动，可以再点一次试试", "The text field changed. Try again", "入力欄が変わりました。もう一度お試しください"), nil)
+    }
+
+    // MARK: 写入后核对到此
 
     /// 历史页标「已替换」「已插入」：记在会话里正在显示的这一版上；撤销时去掉。
     private func markSessionUsed(_ use: ResultUse?) {
@@ -2733,15 +3029,18 @@ final class KeyboardModel: ObservableObject {
     /// 撤销、重做只在光标还停在 AI 改的那段后面时能点（bug #59）：改完以后又打了字、点了别处、选了字，按记下的字数删会删错地方，
     /// 这时按钮变灰；光标挪回原处又能点。刚改完时信自己（verify: false，系统给的光标前后文字有时慢一拍），
     /// 之后对方输入框一变、松开按键就核对一次（refreshUndoState），点的时候再核对一次。
+    /// 还没看出写没写进去时先不动（见 WriteCheck），免得亮一下又灰掉。
     private func updateUndoState(verify: Bool = true) {
-        let undo = undoStack.last.map { !verify || caretFollows($0.inserted, $0) } ?? false
-        let redo = redoStack.last.map { !verify || caretFollows($0.original, $0) } ?? false
+        guard !writeUnsettled, !writeSuspected else { return }
+        let undo = undoStack.last.map { !verify || caretFollows($0.written, $0) } ?? false
+        let redo = redoStack.last.map { !verify || caretFollows($0.unwritten, $0) } ?? false
         if undo != canUndo { canUndo = undo }
         if redo != canRedo { canRedo = redo }
     }
 
     /// 对方输入框变了、松开了按键：核对撤销、重做还能不能点。没撤销记录时不读输入框。
     func refreshUndoState() {
+        checkWrite()
         guard !undoStack.isEmpty || !redoStack.isEmpty else { return }
         updateUndoState()
     }
@@ -2756,6 +3055,7 @@ final class KeyboardModel: ObservableObject {
 
     /// 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（0.99 复审 S2）。
     func noteHostTyped(_ count: Int) {
+        settleWrite()
         hostTyped &+= count
         if count < 0, Self.replyTyping != nil { noteReplyDeleted(-count) }
         queueCardLook()
@@ -2819,10 +3119,16 @@ final class KeyboardModel: ObservableObject {
     private func showReplaceNote(_ note: ReplaceNote) {
         if !aiExpanded { setAIExpanded(true) }
         withAnimation(.easeOut(duration: 0.15)) { replaceNote = note }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-            guard self?.replaceNote == note else { return }
-            withAnimation(.easeIn(duration: 0.2)) { self?.replaceNote = nil }
-        }
+        if let spoken = note.spoken { UIAccessibility.post(notification: .announcement, argument: spoken) }
+        replaceNoteTimer?.cancel()
+        let timer = DispatchWorkItem { [weak self] in self?.dismissReplaceNote() }
+        replaceNoteTimer = timer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: timer)
+    }
+
+    private func dismissReplaceNote() {
+        guard replaceNote != nil else { return }
+        withAnimation(.easeIn(duration: 0.2)) { replaceNote = nil }
     }
 
     // MARK: - 配置导入
@@ -2858,6 +3164,26 @@ private struct FieldEdit {
     var spanAfter: FieldSpan.Around.Edge = .unknown
     /// 这条记下（或撤销、重做挪过去）那一刻的 hostTyped：之后又打过字，核对从严（0.99 复审 S2）。
     var typedAt = 0
+    /// 对方把这段删了、却没让写进新的（见 WriteCheck）：输入框里这个位置现在什么都没有，撤销、重做时不用删，直接写。
+    var gone = false
+    /// 撤销时输入框里要有的（AI 写的那段）、重做时输入框里要有的（原文）。
+    var written: String { gone ? "" : inserted }
+    var unwritten: String { gone ? "" : original }
+}
+
+extension KeyboardModel.ReplaceNote {
+    var text: String {
+        switch self {
+        case .partial: return L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
+        case .mismatch: return L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください")
+        case .refused: return L("没能替换，原文没动，可能超过了字数上限", "Not replaced. The result may be over the limit", "置き換えていません。文字数の上限を超えた可能性があります")
+        case .notInserted: return L("没能插入，输入框没变，可能超过了字数上限", "Not inserted. The result may be over the limit", "挿入していません。文字数の上限を超えた可能性があります")
+        case .lost: return L("没能替换，点撤销找回原文", "Not replaced. Tap Undo to restore your text", "置き換えていません。取り消すで元に戻せます")
+        }
+    }
+
+    /// 出现时读屏读一次。
+    var spoken: String? { self == .partial || self == .mismatch ? nil : text }
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。

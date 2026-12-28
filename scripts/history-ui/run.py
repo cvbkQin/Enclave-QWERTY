@@ -71,7 +71,7 @@ def pictures(shots):
     for test in json.loads((shots / "manifest.json").read_text()):
         for item in test["attachments"]:
             name = re.sub(r"_\d+_[0-9A-F-]{36}.*$", "", item["suggestedHumanReadableName"])
-            if not re.fullmatch(r"(clear|delete|stopped|english|japanese|consent)-[\w-]+", name):
+            if not re.fullmatch(r"(clear|delete|stopped|english|japanese|consent|note)-[\w-]+", name):
                 continue
             small = shots / f"{name}.jpg"
             sh("sips", "-s", "format", "jpeg", "-s", "formatOptions", "60", "-Z", "1100", shots / item["exportedFileName"], "--out", small)
@@ -127,4 +127,5 @@ def main():
             subprocess.run(["xcrun", "simctl", "delete", udid], capture_output=True)
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

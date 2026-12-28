@@ -46,7 +46,7 @@ def production():
     # Everything about checking a write is between these two marks. Older code has none.
     first, last = "    // MARK: - 写入后核对", "    // MARK: 写入后核对到此"
     if first in model:
-        checking = model[model.index(first):model.index(last)]
+        checking = model[model.index(first):model.index(last)] + line(model, "    @Published private var writeCheck:").replace("@Published ", "")
     else:
         checking = """
     var shownUses: Set<ResultUse> { resultUses }
@@ -102,6 +102,7 @@ def production():
     var replaceNote: ReplaceNote?
     var started = Date()
     init(controller: UIInputViewController) { self.controller = controller }
+    static func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
     func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
     func endCoach() {}
     func markAskUsed() { lastAsk?.used = true }
@@ -304,12 +305,12 @@ def boot(udid):
     subprocess.run(["xcrun", "simctl", "bootstatus", udid], check=True, timeout=600, stdout=subprocess.DEVNULL)
 
 
-def enable_keyboard(udid):
-    """Make the probe the only keyboard, then restart so that the system reads it."""
+def enable_keyboard(udid, keyboard=KEYBOARD):
+    """Make it the only keyboard, then restart so that the system reads it."""
     write = ["xcrun", "simctl", "spawn", udid, "defaults", "write"]
-    sh(*write, "-g", "AppleKeyboards", "-array", KEYBOARD)
+    sh(*write, "-g", "AppleKeyboards", "-array", keyboard)
     sh(*write, "-g", "AppleKeyboardsExpanded", "-int", "1")
-    sh(*write, "com.apple.keyboard.preferences", "KeyboardLastUsed", "-string", KEYBOARD)
+    sh(*write, "com.apple.keyboard.preferences", "KeyboardLastUsed", "-string", keyboard)
     sh(*write, "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
     sh("xcrun", "simctl", "shutdown", udid)
     boot(udid)

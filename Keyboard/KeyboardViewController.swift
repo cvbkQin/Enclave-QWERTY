@@ -692,6 +692,7 @@ final class KeyboardViewController: UIInputViewController {
         PopupLog.lastTeardownMs = nil
         PopupLog.lastCleanupDone = nil
         PopupLog.lastTeardownDone = nil
+        model.settleWrite()
         clearMarkedTextOnHide()
         // 收起：帮回后打的字趁还连着输入框认一次、存一份（只有摘要），内存里的字清掉，下次弹出接着认（0.99 复审 #278 X1、#279 Y1、Y4）。
         model.storeReplyTyping(park: true)

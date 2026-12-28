@@ -1098,7 +1098,7 @@ struct ResultCard: View {
         if model.session?.current != nil {
             // 用过了就变灰：替换、插入过（键盘重新弹出也算），用卡上的复制图标复制过也算（用户 12-14 定 W5：复制了多半是拿去别处粘贴）。
             // 和识意、润色怎么接着走（currentResultUsed）一致，原来复制过、重新弹出后卡还是亮的，看着还能接着改。
-            return model.currentResultUsed || model.resultStale ? .faded : .fresh
+            return model.shownResultUsed || model.resultStale ? .faded : .fresh
         }
         return .hint(model.notice)
     }
@@ -1244,9 +1244,7 @@ struct ResultCard: View {
         .background { HelpWaitBrush(model: model, openEdge: brushOpenEdge) }
         .overlay(alignment: .bottom) {
             if let note = model.replaceNote {
-                Text(note == .partial
-                     ? L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
-                     : L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください"))
+                Text(note.text)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

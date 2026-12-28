@@ -42,6 +42,8 @@
     func syncEngine() { isComposing = false }
     func commit(_ s: String) { setInstruction(instruction + s) }
     func replace() -> Bool { false }
+    func settleWrite() {}
+    func whenWriteSettles(_ action: @escaping (Bool) -> Void) { action(true) }
     func replyTypingApplies(_ t: ReplyTyping) -> Bool { false }
     func markReplyTyping(_ s: EditSession, reply: Bool, copyCount: Int?, document: UUID?, authorizationID: String? = nil) {}
     func markHelpCopyUsed(count: Int) {}

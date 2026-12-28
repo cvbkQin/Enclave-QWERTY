@@ -35,3 +35,33 @@ jobs:
           name: limited-field
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
+
+  screens:
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone SE, iPad]
+    name: screens (${{ matrix.device }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -n 1)"
+      - run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: Vendor
+          key: vendor-${{ hashFiles('scripts/fetch-rime.sh', 'scripts/build-dict.py', 'Configs/Rime/**') }}
+      - run: bash scripts/fetch-rime.sh
+      - run: xcodegen generate
+      - name: Tap Replace and Insert in a limited field, and picture every note
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+        run: python3 -B scripts/limit-ci/shots.py "${{ matrix.device }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notes-${{ matrix.device }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
