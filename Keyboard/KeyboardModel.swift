@@ -3194,8 +3194,8 @@ extension KeyboardModel.ReplaceNote {
         switch self {
         case .partial: return L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
         case .mismatch: return L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください")
-        case .refused: return L("没能替换，原文没动，可能超过了字数上限", "Not replaced. The result may be over the limit", "置き換えていません。文字数の上限を超えた可能性があります")
-        case .notInserted: return L("没能插入，输入框没变，可能超过了字数上限", "Not inserted. The result may be over the limit", "挿入していません。文字数の上限を超えた可能性があります")
+        case .refused: return L("没能替换，原文没动，可能超过了字数上限", "Not replaced. The result may be over the limit", "置き換えていません。文字数超過の可能性があります")
+        case .notInserted: return L("没能插入，输入框没变，可能超过了字数上限", "Not inserted. The result may be over the limit", "挿入していません。文字数超過の可能性があります")
         case .lost: return L("没能替换，点撤销找回原文", "Not replaced. Tap Undo to restore your text", "置き換えていません。取り消すで元に戻せます")
         }
     }
