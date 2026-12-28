@@ -2769,8 +2769,9 @@ final class KeyboardModel: ObservableObject {
         enum Doubt { case refused, gone }
         /// 晚这么久再放成功动效、打勾，免得先说成功又收回。
         static let hold = 0.2
-        /// 读到旧内容以后，还要一直是这样多久。
-        static let confirm = 0.5
+        /// 读到旧内容以后，还要一直是这样多久。旧内容可能是写之前就发出来的：键盘是一个字一个字删的，
+        /// 忙的 App 处理完近百个字要 0.5–0.9 秒（模拟器实测），这期间一声不吭。所以要删的字越多，等得越久。
+        static func confirm(deleting count: Int) -> Double { min(0.5 + 0.01 * Double(count), busy) }
         /// 这段时间里对方还在一次次通知、内容却没变：App 忙，新的字可能还没轮到。接着等，最多等到读到旧内容以后这么久。
         static let busy = 2.0
         /// 变空可能是发送后清空的，也可能是没写进去，读到的一样。人来不及这么快点发送：写完这么久以内变空的才当没写进去。
@@ -2785,6 +2786,7 @@ final class KeyboardModel: ObservableObject {
         let before: WriteRecord, after: WriteRecord
         /// 对方删了那段、没写进新的时，那段后面、前面的字还对得上：照它认（nil：没有删掉过字，或前后的字不知道）。
         let around: FieldSpan.Around?
+        let confirm: Double
         /// 还没看出结果：勾、动效、撤销键先照写之前的显示。
         var held = true
         var doubt: (what: Doubt, look: FieldLook, since: Date, notices: Int)?
@@ -2868,7 +2870,8 @@ final class KeyboardModel: ObservableObject {
         let (from, to) = kind == .undo ? (edit?.inserted, edit?.original) : (edit?.original, edit?.inserted)
         var around = kind == .insert || from?.isEmpty != false || to?.isEmpty != false ? nil : edit?.around
         if around?.before == .unknown || around?.after == .unknown { around = nil }
-        let check = WriteCheck(kind: kind, old: start.look, new: new, before: start.record, after: writeRecord, around: around)
+        let check = WriteCheck(kind: kind, old: start.look, new: new, before: start.record, after: writeRecord, around: around,
+                               confirm: WriteCheck.confirm(deleting: from?.count ?? 0))
         writeCheck = check
         DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.hold) { [weak self] in
             guard let self, self.writeCheck?.id == check.id, self.writeCheck?.doubt == nil else { return }
@@ -2937,19 +2940,19 @@ final class KeyboardModel: ObservableObject {
         }
         let since = Date()
         writeCheck?.doubt = (doubt, look, since, 0)
-        confirmDoubt(check.id, since: since)
+        confirmDoubt(check, since: since)
     }
 
     /// 过 confirm 秒还是旧内容，才算没写进去。
-    private func confirmDoubt(_ id: UUID, since: Date) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.confirm) { [weak self] in
-            guard let self, let check = self.writeCheck, check.id == id, !check.failed, let doubt = check.doubt,
+    private func confirmDoubt(_ started: WriteCheck, since: Date) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + started.confirm) { [weak self] in
+            guard let self, let check = self.writeCheck, check.id == started.id, !check.failed, let doubt = check.doubt,
                   doubt.since == since, let proxy = self.proxy else { return }
             // 对方没通知但已经变了，或者正在打拼音：不算。
             guard self.fieldLook(proxy) == doubt.look, !self.isComposing else { return self.settleWrite() }
             if doubt.notices >= 3, Date().timeIntervalSince(since) < WriteCheck.busy {
                 self.writeCheck?.doubt?.notices = 0
-                return self.confirmDoubt(id, since: since)
+                return self.confirmDoubt(started, since: since)
             }
             self.writeFailed(doubt.what)
         }
