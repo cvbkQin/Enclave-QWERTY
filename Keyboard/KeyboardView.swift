@@ -1934,16 +1934,17 @@ struct ResultCard: View {
 
     /// 首次使用：没开完全访问或没配置 API 时，卡片位置列出还差的几步，✨ 置灰，打字不受影响。
     private var checklist: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let configured = model.settings.isConfigured || model.settings.usesAnswerEndpoint
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
                 SparkleMark(size: 12, color: Brand.purpleText)
                 Text(L("还差几步就能用 AI，打字不受影响", "A few steps to use AI. Typing works now", "あと数ステップで AI が使えます。入力はすぐに使えます")).font(.system(size: 13, weight: .semibold))
             }
             checkRow(1, L("打开「允许完全访问」", "Turn on Allow Full Access", "「フルアクセスを許可」をオン"), done: model.hasFullAccess)
             HStack {
-                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: model.settings.isConfigured)
+                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: configured)
                 Spacer(minLength: 0)
-                if !model.settings.isConfigured && SharedStorage.usesClipboardConfig {
+                if !configured && SharedStorage.usesClipboardConfig {
                     Button { model.importConfigFromPasteboard() } label: {
                         Text(L("从剪贴板导入", "Import from clipboard", "クリップボードから読み込む"))
                             .font(.system(size: 12, weight: .semibold))

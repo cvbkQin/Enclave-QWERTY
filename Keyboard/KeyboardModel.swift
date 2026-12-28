@@ -495,7 +495,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 没开完全访问或没配置 API：✨ 置灰，卡片位置显示检查清单。
-    var aiBlocked: Bool { !debugUnblocked && (!hasFullAccess || !settings.isConfigured) }
+    var aiBlocked: Bool { !debugUnblocked && (!hasFullAccess || !(settings.isConfigured || settings.usesAnswerEndpoint)) }
     /// 按每天次数走时今天的免费次数用完：润色按钮置灰带锁，点了出提示卡。
     var aiQuotaUsed: Bool { !debugUnblocked && aiUsesLeft == 0 }
     /// 按每天次数走时（没开始试用、试用结束）今天还剩几次（试用中、已解锁时为 nil）。润色按钮每次重画都要看，
@@ -857,6 +857,11 @@ final class KeyboardModel: ObservableObject {
         }
     }
 
+    /// 这一次要不要润色接口：只配了独立问答接口、又明确是问答时不要（F05），别的都要。
+    static func needsMainAPI(_ settings: EnclaveSettings, uses: KeyUse) -> Bool {
+        settings.isConfigured || !settings.usesAnswerEndpoint || uses != .answer
+    }
+
     /// 重试和异步操作回到主线程时，只刷新发送条件，保留失败卡及原来的输入状态。
     func refreshRequestSettings() {
         hasFullAccess = controller?.hasFullAccess ?? false
@@ -882,8 +887,10 @@ final class KeyboardModel: ObservableObject {
                                     search: SearchApproval? = nil) -> Bool {
         let latest = SettingsStore.load()
         guard controller?.hasFullAccess == true, PrivacyConsent.isAgreed, AIAccess.current.allowsAI,
-              snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys),
-              let main = ConsentStore.endpoint(of: latest.baseURL), ConsentStore.isConsented(main) else { return false }
+              snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys) else { return false }
+        if Self.needsMainAPI(latest, uses: keys) {
+            guard let main = ConsentStore.endpoint(of: latest.baseURL), ConsentStore.isConsented(main) else { return false }
+        }
         if keys != .polish {
             guard let answer = ConsentStore.endpoint(of: latest.forAnswers.baseURL),
                   ConsentStore.isConsented(answer) else { return false }
@@ -916,7 +923,7 @@ final class KeyboardModel: ObservableObject {
             gate = .privacy
             return false
         }
-        if !settings.isConfigured && !debugUnblocked {
+        if !settings.isConfigured && Self.needsMainAPI(settings, uses: keys) && !debugUnblocked {
             gate = .noKey
             return false
         }
@@ -1374,7 +1381,7 @@ final class KeyboardModel: ObservableObject {
         let keys: KeyUse = canAnswer ? (ask?.forced == .answer ? .answer : .either) : .polish
         guard passGate(keys: keys, then: resume),
               !canAnswer || passAnswerConsent(then: resume) else { return }
-        guard ConsentStore.endpoint(of: settings.baseURL) != nil,
+        guard !Self.needsMainAPI(settings, uses: keys) || ConsentStore.endpoint(of: settings.baseURL) != nil,
               !canAnswer || ConsentStore.endpoint(of: settings.forAnswers.baseURL) != nil else {
             gate = .noKey
             return
