@@ -87,13 +87,6 @@ enum SharedPrivacyLock: String {
     /// 文件里只有代号，没有内容、地址或摘要。
     private enum Version { case none, known(String), damaged, unreadable }
 
-    /// 从没换过代号的手机，主 App 打开时先留一个首次记号：容器里一个空文件，偏好里写 first。第一次换代号时删掉这个文件。
-    /// 这样第一次改动时代号写不成，键盘又还读着旧值，也看得出已经改过（#344 审查 P2-2）。
-    /// 记号没写成、键盘还没看到偏好里的 first，都照从没换过处理，不能因此拦下没改过设置的人。
-    private static let first = "first"
-    private var firstFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).first", isDirectory: false) }
-    private var hasFirstFile: Bool { firstFile.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
-
     private var versionKey: String { self == .history ? "history.stateVersion" : "commonWords.stateVersion" }
     private var versionFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).version", isDirectory: false) }
     private var seenVersion: String? { SharedStorage.defaults.object(forKey: versionKey) as? String }
@@ -120,11 +113,11 @@ enum SharedPrivacyLock: String {
         }
     }
 
-    /// 从没换过代号的安装，两边都没有，或者只有首次记号，照常使用。
+    /// 从没换过代号的旧安装，两边都没有，照常使用。
     var isCurrent: Bool {
         guard SharedStorage.isShared else { return true }
         switch storedVersion {
-        case .none: return seenVersion == nil || (seenVersion == Self.first && hasFirstFile)
+        case .none: return seenVersion == nil
         case .known(let version): return seenVersion == version
         case .damaged, .unreadable: return false
         }
@@ -145,8 +138,6 @@ enum SharedPrivacyLock: String {
 
     private func publish(_ version: String) {
         guard let file = versionFile else { return }
-        // 写成没写成都不再是首次。放在最后删：中途被打断时，recover 看得到新代号，会按没写完处理。
-        defer { if let firstFile { try? FileManager.default.removeItem(at: firstFile) } }
         do {
             try Data(version.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
@@ -192,37 +183,30 @@ enum SharedPrivacyLock: String {
         }
         return withFileLock(or: false) {
             guard SharedStorage.isShared else { body(); return true }
-            replaceVersion(around: body)
+            SharedStorage.defaults.synchronize()
+            // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
+            let intact = isCurrent
+            let version = UUID().uuidString
+            publish(version)
+            body()
+            if intact { SharedStorage.defaults.set(version, forKey: versionKey) }
+            SharedStorage.defaults.synchronize()
             return true
         }
     }
 
-    private func replaceVersion(around body: () -> Void) {
-        SharedStorage.defaults.synchronize()
-        // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
-        let intact = isCurrent
-        let version = UUID().uuidString
-        publish(version)
-        body()
-        if intact { SharedStorage.defaults.set(version, forKey: versionKey) }
-        SharedStorage.defaults.synchronize()
-    }
-
-    /// 撤回、关闭这类收紧的改动，拿不到锁也要生效。同样先换代号，还在用旧值的键盘才会停下。
+    /// 撤回、关闭这类收紧的改动，拿不到锁也要生效。
     func enforce(_ body: () -> Void) {
-        if !change(body), !Self.isKeyboard { replaceVersion(around: body) }
+        if !change(body), !Self.isKeyboard { body() }
     }
 
     /// 主 App 打开和回到前台时调。上次改动中途被打断，就不知道撤回有没有写进去：按已撤回处理，由用户重新同意。
-    /// 只是代号文件不见了（偏好还在）时补一份，不动授权。从没换过代号的，留一个首次记号。返回是否重置过。
+    /// 只是代号文件不见了（偏好还在）时补一份，不动授权。返回是否重置过。
     func recover(_ reset: () -> Void) -> Bool {
         guard SharedStorage.isShared, !Self.isKeyboard else { return false }
         return withFileLock(or: false) {
             SharedStorage.defaults.synchronize()
-            guard !isCurrent else {
-                leaveFirst()
-                return false
-            }
+            guard !isCurrent else { return false }
             let lost: Bool
             switch storedVersion {
             case .unreadable: return false
@@ -239,15 +223,5 @@ enum SharedPrivacyLock: String {
             SharedStorage.defaults.synchronize()
             return lost
         }
-    }
-
-    /// 先有文件再写偏好。文件写不成就什么都不留，和以前一样照常使用。
-    private func leaveFirst() {
-        guard seenVersion == nil, case .none = storedVersion, let firstFile else { return }
-        do {
-            try Data().write(to: firstFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        } catch { return }
-        SharedStorage.defaults.set(Self.first, forKey: versionKey)
-        SharedStorage.defaults.synchronize()
     }
 }
