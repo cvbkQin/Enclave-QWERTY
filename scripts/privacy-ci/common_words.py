@@ -352,6 +352,9 @@ struct Regression {
     @MainActor
     static func firstSwitchChecks() {
         let app = prepare(both)
+        let keyboard = KeyboardModel()
+        keyboard.refreshCommonWords()
+        keyboard.finish()
         let folder = SharedStorage.containerURL(forSecurityApplicationGroupIdentifier: "fixture")!
         let version = folder.appendingPathComponent(".lexicon.version")
         // As on a phone whose sources were on before versions existed.
