@@ -287,18 +287,28 @@ object ExtDictStore {
 
     // MARK: 清单
 
-    suspend fun refreshCatalog(): Boolean {
+    private fun canRefreshCatalog(onPageOpen: Boolean): Boolean {
+        val prefs = Prefs.snapshot
+        return DictUpdatePolicy.allowsCatalogRefresh(
+            privacyAgreed = cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs),
+            autoUpdate = prefs[PrefKeys.dictsAutoUpdate.key] ?: PrefKeys.dictsAutoUpdate.default,
+            onPageOpen = onPageOpen,
+        )
+    }
+
+    suspend fun refreshCatalog(onPageOpen: Boolean = false): Boolean {
+        if (!canRefreshCatalog(onPageOpen)) return false
         _state.update { it.copy(catalogLoading = true) }
-        val fresh = withContext(Dispatchers.IO) { fetchCatalog() }
+        val fresh = withContext(Dispatchers.IO) { fetchCatalog(onPageOpen) }
         _state.update { it.copy(catalogLoading = false, catalog = fresh ?: it.catalog) }
         return fresh != null
     }
 
     /** 带上次的 ETag，没变时用缓存的那份。请求里只有地址和默认的头，不带设备、用户编号（05 合规条件 4）。 */
-    private suspend fun fetchCatalog(): ExtDictCatalog? {
+    private suspend fun fetchCatalog(onPageOpen: Boolean): ExtDictCatalog? {
+        // 切换到 IO 线程后再核对，排队期间关掉自动更新或撤回同意就继续用缓存。
+        if (!canRefreshCatalog(onPageOpen)) return null
         val prefs = Prefs.snapshot
-        // 没同意隐私政策前不联网（05：检测工具会在不同意的状态下把每一页点一遍），用上次的缓存。
-        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) return null
         return try {
             val conn = (URL(ExtDictCatalog.CATALOG_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000

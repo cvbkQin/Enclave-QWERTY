@@ -293,7 +293,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf(gameDictsStartQuery.also { gameDictsStartQuery = "" }) }
     var only by remember { mutableStateOf<GamePlatform?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     val entries = gameEntries(ext, lang)
     // 搜索框和分类一排停在顶上，不跟着列表滚（iOS 的顶栏）；开始搜索时分类收起，只留搜索框。
     val pinned: @Composable ColumnScope.() -> Unit = {
@@ -424,8 +424,8 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val installed = items.filter { ext.isDownloaded(it.id) }
     val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
-    // 打开分组页拉一次清单（和 iOS 一样；词库首页不拉，05 隐私政策）。
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    // 打开分组页按同意状态和自动更新开关决定是否刷新。
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     Page(familyName(family, ext, lang), onBack) {
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(cn.enclavekb.enclave.settings.Prefs.data.collectAsState().value)) {
             Note(stringResource(R.string.dicts_need_privacy))

@@ -76,7 +76,7 @@ fun HotDictsScreen(onBack: () -> Unit, push: (Route) -> Unit, stillOpen: () -> B
     val ext by ExtDictStore.state.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     val open by rememberUpdatedState(stillOpen)
     DisposableEffect(Unit) { onDispose { if (!open()) ExtDictStore.pageLeft() } }
     Page(stringResource(R.string.dicts_hot), onBack) {
