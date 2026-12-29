@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.AskMode
 import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.LLMClient
@@ -633,6 +634,124 @@ class AiKeyboardScreenshotTest {
     }
 
     @Test
+    fun answerOnlyRoutesAutomaticAskButNotRewriteOrHelp() {
+        withFakeModel(listOf("问答：十五分钟", "问答：六十秒")) { scenario, service ->
+            val ai = service.ai
+            val saved = AiServices.settings.json
+            val keys = listOf("baseURL", "model", "separateAnswer", "answerBaseURL", "answerModel")
+            try {
+                runBlocking {
+                    AiServices.setNow("baseURL", null)
+                    AiServices.setNow("model", null)
+                    AiServices.setNow("answerBaseURL", JsonPrimitive("https://localhost"))
+                    AiServices.setNow("answerModel", JsonPrimitive("answer-only"))
+                    AiServices.setNow("separateAnswer", JsonPrimitive(true))
+                }
+                waitFor("只配独立问答") { AiServices.settings.takeIf { !it.polish.isConfigured && it.usesAnswerEndpoint } }
+                setField(scenario, service, "")
+                main {
+                    ConsentStore.revoke(ai.store)
+                    ai.reload()
+                    assertFalse(ai.aiBlocked)
+                    ai.updateExpanded(true)
+                    ai.updateInstruction("一刻钟是多久")
+                    ai.askTapped(null)
+                    assertEquals("localhost", (ai.gate as AiController.Gate.Consent).endpoint)
+                    ai.acceptConsent()
+                }
+                waitFor("识意直接问答") { ai.session?.takeIf { !ai.isRunning && it.currentIsAnswer && it.current == "十五分钟" } }
+                main {
+                    ai.updateInstruction("改写一下")
+                    ai.askTapped(AskMode.REWRITE)
+                    assertEquals(AiController.Gate.NoKey(AiController.Purpose.POLISH), ai.gate)
+                    ai.dismissGate()
+                    ai.startHelpReply(given = "周末来吗")
+                    assertEquals(AiController.Gate.NoKey(AiController.Purpose.POLISH), ai.gate)
+                    ai.dismissGate()
+                    ConsentStore.revoke(ai.store)
+                    ai.updateInstruction("一分钟是多久")
+                    ai.askKeyTapped()
+                    assertEquals(AiController.Purpose.ANSWER, (ai.gate as AiController.Gate.Consent).purpose)
+                    ai.acceptConsent()
+                }
+                waitFor("重新同意后问答") { ai.session?.takeIf { !ai.isRunning && it.current == "六十秒" } }
+            } finally {
+                ConsentStore.revoke(ai.store)
+                ConsentStore.grant(ai.store, "api.deepseek.com")
+                runBlocking { for (key in keys) AiServices.setNow(key, saved[key]) }
+            }
+        }
+    }
+
+    @Test
+    fun oldResponseCannotUseNewPrivacyAgreement() {
+        withFakeModel(listOf("问答：旧回答", "问答：新回答"), beforeResponse = { index ->
+            if (index == 0) {
+                val before = PrivacyConsent.agreedAt()
+                runBlocking { PrivacyConsent.revoke().join() }
+                waitFor("撤回生效") { (!PrivacyConsent.isAgreed()).takeIf { it } }
+                runBlocking { PrivacyConsent.agree().join() }
+                waitFor("新同意生效") { PrivacyConsent.agreedAt()?.takeIf { it != before } }
+            }
+        }) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            main {
+                ai.updateExpanded(true)
+                ai.updateInstruction("旧问题")
+                ai.askKeyTapped()
+            }
+            waitFor("旧请求结束") { (!ai.isRunning).takeIf { it } }
+            assertFalse(ai.hasResult)
+            assertTrue(ai.errorMessage == null)
+            main {
+                ai.updateInstruction("新问题")
+                ai.askKeyTapped()
+            }
+            waitFor("新请求正常回答") { ai.session?.takeIf { !ai.isRunning && it.current == "新回答" } }
+        }
+    }
+
+    @Test
+    fun newReplyKeepsOldCardUntilRetrySucceeds() {
+        withFakeModel(listOf("问答：十五分钟", "", "可以", "好的", "收到")) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            main {
+                ai.updateExpanded(true)
+                ai.updateInstruction("一刻钟是多久")
+                ai.askKeyTapped()
+            }
+            val old = waitFor("旧问答") { ai.session?.takeIf { !ai.isRunning && it.currentIsAnswer } }
+            main {
+                ai.updateInstruction("同意")
+                ai.startHelpReply(given = "周末来吗")
+            }
+            waitFor("模拟空结果") { ai.errorMessage?.takeIf { !ai.isRunning } }
+            assertEquals(old, ai.session)
+            main { ai.retryLastRun() }
+            val first = waitFor("重试新开帮回") { ai.session?.takeIf { !ai.isRunning && it.current == "可以" } }
+            assertTrue(first.historyID != old.historyID)
+            assertEquals(listOf("可以"), first.versions)
+            main {
+                ai.updateInstruction("更简短")
+                ai.startHelpReply()
+            }
+            val second = waitFor("同句再回") { ai.session?.takeIf { !ai.isRunning && it.current == "好的" } }
+            assertEquals(first.historyID, second.historyID)
+            assertEquals(listOf("可以", "好的"), second.versions)
+            main {
+                ai.updateInstruction("确认收到")
+                ai.startHelpReply(given = "请查收附件")
+            }
+            val third = waitFor("另一句另开") { ai.session?.takeIf { !ai.isRunning && it.current == "收到" } }
+            assertTrue(second.historyID != third.historyID)
+            assertEquals(listOf("收到"), third.versions)
+            assertEquals("", fieldText(scenario))
+        }
+    }
+
+    @Test
     fun helpFollowUpAndIndependentQuestion() {
         withFakeModel(listOf("第一版", "改写：不展示", "第二版", "问答：十五分钟")) { scenario, service ->
             val ai = service.ai
@@ -736,10 +855,16 @@ class AiKeyboardScreenshotTest {
      * 假模型：OkHttp 拦截器按顺序回 [results] 里的下一段 SSE（用完了一直回最后一段），不发真请求。
      * 先同意隐私政策和这个接口，从干净的状态开始（前面的测试可能留下会话和「已替换」），跑完还原。
      */
-    private fun withFakeModel(results: List<String>, body: (ActivityScenario<ImeTestActivity>, EnclaveImeService) -> Unit) {
+    private fun withFakeModel(
+        results: List<String>,
+        beforeResponse: (Int) -> Unit = {},
+        body: (ActivityScenario<ImeTestActivity>, EnclaveImeService) -> Unit,
+    ) {
         val calls = java.util.concurrent.atomic.AtomicInteger(0)
         val fakeHttp = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
-            val text = results[minOf(calls.getAndIncrement(), results.size - 1)]
+            val index = calls.getAndIncrement()
+            beforeResponse(index)
+            val text = results[minOf(index, results.size - 1)]
             val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"$text\"}}]}\n\ndata: [DONE]\n\n"
             okhttp3.Response.Builder()
                 .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")

@@ -96,6 +96,47 @@ class DataTest {
         assertEquals(1, history.load().size)
     }
 
+    @Test fun newMessageStartsFreshHistoryEvenWithAnEmptyField() {
+        val dir = createTempDirectory()
+        try {
+            val history = AIHistory(File(dir, "history.json"), MemoryAiStore())
+            val old = EditSession(EditSession.Mode.WRITE, "旧问题", startedAt = nowSeconds() - 60)
+                .appendAsk("旧回答", answer = true, replacingLast = false)
+            history.record(old)
+            val source = EditSession.ReplySource("周末来吗")
+            val pending = EditSession.forReply(source.message, "", old, again = false)
+            assertTrue(old.continues(""))
+            assertTrue(pending.historyID != old.historyID)
+            assertEquals(listOf(old.historyID), history.load().map { it.id })
+            val first = pending.append("好").markReply(source)
+            history.record(first)
+            val next = EditSession.forReply(source.message, "", first, again = false)
+                .append("没问题").markReply(source.copy(request = "换一种说法"))
+            history.record(next)
+            val entries = history.load()
+            assertEquals(listOf(first.historyID, old.historyID), entries.map { it.id })
+            assertEquals(listOf(AIHistoryEntry.Kind.REPLY, AIHistoryEntry.Kind.ANSWER), entries.map { it.kind })
+            assertEquals(source.message, entries.first().original)
+            assertEquals(listOf("好", "没问题"), entries.first().versions.map { it.text })
+            assertEquals("旧回答", entries.last().shown)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun replyUsesLatestNumericVersionOrExplicitRedo() {
+        val polish = EditSession(EditSession.Mode.POLISH, "草稿").append("润色结果")
+        val fresh = EditSession.forReply("新消息", "草稿", polish, again = false)
+        assertTrue(fresh.historyID != polish.historyID)
+        assertEquals("草稿", fresh.original)
+        // 旧会话可能混了几句，翻回较早版本也按最近一次帮回判断。
+        val mixed = polish.copy(versions = List(11) { "第 $it 版" }, currentIndex = 9,
+            replySources = mapOf("10" to EditSession.ReplySource("新消息"), "9" to EditSession.ReplySource("旧消息")))
+        assertEquals(mixed, EditSession.forReply("新消息", "", mixed, again = false))
+        assertEquals(mixed, EditSession.forReply("旧消息", "", mixed, again = true))
+        assertTrue(mixed.historyID != EditSession.forReply("旧消息", "", mixed, again = false).historyID)
+    }
+
     @Test fun historyStoreKeepsNewestAndPrunes() {
         val dir = createTempDirectory()
         val history = AIHistory(File(dir, "History/ai-history.json"), MemoryAiStore())

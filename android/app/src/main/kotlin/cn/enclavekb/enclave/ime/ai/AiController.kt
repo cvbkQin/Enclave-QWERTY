@@ -36,6 +36,7 @@ import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.ai.WordToken
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -913,9 +914,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         searchPrompt = null
         searchReply = null
         val allowed = allow && prompt?.disabled == false
-        if (allowed && prompt != null && (settings.webSearchMode == WebSearchMode.ON || prompt.forced)) {
-            WebSearch.grantConsent(store, prompt.provider)
-        }
         reply?.complete(allowed)
     }
 
@@ -931,7 +929,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         get() {
             val s = session ?: return false
             if (isRunning || !s.currentIsAnswer || s.currentSearchedBy != null || s.currentAskSource == null) return false
-            if (settings.answerSearch == null) return false
+            if (settings.availableAnswerSearch(store) == null) return false
             return (settings.webSearchMode ?: WebSearchMode.OFF) != WebSearchMode.OFF
         }
 
@@ -940,7 +938,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val s = session ?: return
         val source = s.currentAskSource ?: return
         if (!passGate(Purpose.ANSWER) { forceWebSearch() }) return
-        val provider = settings.answerSearch ?: return
+        val provider = settings.availableAnswerSearch(store) ?: return
         val request = AskRequest(source.question, AskMode.ANSWER, fallbackAnswer = true, context = source.context, search = provider, forceSearch = true)
         askAuto = false
         start(RunOrigin.ASK) { run(emptyList(), s, ask = request) }
@@ -1105,16 +1103,24 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private val askFirstHint: String
         get() = L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.", "下の欄に質問を書いてから「質問」をタップ")
 
-    /** 识意：mode 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
-    fun askTapped(mode: AskMode?, contextOverride: String? = null) {
+    /** 识意：chosen 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
+    fun askTapped(chosen: AskMode?, contextOverride: String? = null) {
         if (isRunning || !canAsk) return
         val answerStyle = runAnswerStyleOverride
         val retry = {
             runAnswerStyleOverride = answerStyle
-            askTapped(mode, contextOverride)
+            askTapped(chosen, contextOverride)
             runAnswerStyleOverride = null
         }
         reload()
+        // 独立问答不依赖润色接口。授权卡返回时按原选择和最新配置重新判断，明确改写不改道。
+        val mode = when {
+            chosen != null -> chosen
+            !settings.polish.isConfigured && settings.usesAnswerEndpoint -> AskMode.ANSWER
+            // 保留安卓只开问答键时的行为，不把问题改发给已关闭或测试失败的润色接口。
+            !showsPolishKey && showsAnswerKey -> AskMode.ANSWER
+            else -> null
+        }
         val onReply = if (mode == null && contextOverride == null) liveReply() else null
         val polishOnly = onReply != null && settings.usesAnswerEndpoint &&
             ConsentStore.endpoint(settings.answer.baseURL)?.let { ConsentStore.isConsented(store, it) } != true
@@ -1122,7 +1128,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         askSelected = false
-        askChoice = mode
+        askChoice = chosen
         val question = instruction.trim()
         val edited = if (session?.currentIsEdited == true) session?.current else null
         val field = CommandParser.parse(readField(remember = true).first)
@@ -1141,7 +1147,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         if (edited == null && followUp == null) dropSession(context)
         val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
-        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.answerSearch else null
+        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.availableAnswerSearch(store) else null
         val request = AskRequest(
             question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
             context = context, search = search, followUp = followUp, polishOnly = polishOnly,
@@ -1189,7 +1195,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         lastRunPin = null
         aiRow = null
-        askTapped(if (!showsPolishKey && showsAnswerKey) AskMode.ANSWER else null)
+        askTapped(null)
     }
 
     // MARK: 固定的风格键
@@ -1341,7 +1347,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             beginHelpWait(message)
             return
         }
-        runHelpReply(message, style)
+        runHelpReply(message, style, again)
     }
 
     private fun beginHelpWait(message: String) {
@@ -1449,11 +1455,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         return ReplyFollowUp(messages, reply)
     }
 
-    private fun runHelpReply(message: String, override: StylePreset?) {
+    private fun runHelpReply(message: String, override: StylePreset?, again: Boolean = false) {
         val parsed = CommandParser.parse(readField(remember = true).first)
-        if (liveReply()?.message != message) dropSession(parsed.content)
+        if (!again) dropSession(parsed.content)
         val (messages, reply) = replyPlan(message, parsed, override)
-        val pending = session ?: EditSession(EditSession.Mode.POLISH, parsed.content)
+        // 成功前只替换待写的会话，失败时卡片和历史仍是原来那条。
+        val pending = EditSession.forReply(message, parsed.content, session, again)
         askSelected = false
         if (!expanded) updateExpanded(true)
         val previous = runStyleOverride
@@ -1483,6 +1490,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     ) {
         val runSettings = settings
         val route = RequestRoute.of(runSettings, ask)
+        val agreedAt = PrivacyConsent.agreedAt()
         val polishKey = AiServices.polishKey
         val answerKey = AiServices.answerKey(runSettings)
         val style = runStyleOverride ?: runSettings.selectedStyle
@@ -1505,13 +1513,21 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         var effectiveReply = reply
         val listener = object : AiRun.Listener {
             override fun canSend(): Boolean {
-                if (token != runToken || privateField || !PrivacyConsent.isAgreed()) return false
+                if (token != runToken || privateField || agreedAt == null) return false
                 if (ask?.followUp != null && (sourceCopy != copyCount || replyCopy != sourceCopy)) return false
-                val current = AiServices.settings
-                if (!route.authorized(current, ask, store)) return false
-                if (route.polish != null && polishKey != AiServices.polishKey) return false
-                if (route.answer != null && answerKey != AiServices.answerKey(current)) return false
-                return true
+                // App 和键盘共用进程。核对中若 DataStore 发了新快照就重读，不能拼接前后两份授权和地址。
+                // 清空和换输入框会作废 runToken，单删还要核对这次待写的会话。
+                repeat(3) {
+                    val snapshot = Prefs.snapshot
+                    if (!PrivacyConsent.isAgreed(snapshot) || PrivacyConsent.agreedAt(snapshot) != agreedAt) return false
+                    val current = AiServices.settings
+                    val valid = route.authorized(current, ask, store) &&
+                        (route.polish == null || polishKey == AiServices.polishKey) &&
+                        (route.answer == null || answerKey == AiServices.answerKey(current)) &&
+                        !AiServices.history.isRevoked(pending.historyID)
+                    if (snapshot === Prefs.snapshot) return valid
+                }
+                return false
             }
 
             override fun onReply(followUp: ReplyFollowUp) {
@@ -1541,7 +1557,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 if (runToken == token) responseSlow = slow
             }
 
-            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean = searchAllowed(provider, forced)
+            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean {
+                if (!searchAllowed(provider, forced)) return false
+                // 确认期间可能撤权、换模型或重新测试，旧提示不能给新配置写入同意。
+                if (!canSend()) throw CancellationException("Search no longer authorized")
+                if (runSettings.webSearchMode == WebSearchMode.ON || forced) WebSearch.grantConsent(store, provider)
+                return true
+            }
         }
         val runner = clientFactoryForTest?.let { AiRun(runSettings, polishKey, answerKey, store, listener, clientFactory = it) }
             ?: AiRun(runSettings, polishKey, answerKey, store, listener)
@@ -1593,6 +1615,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     resultUses = emptySet()
                     resultStale = false
                     if (reply != null) {
+                        lastAsk = null
                         if (sourceCopy == copyCount) {
                             markHelpCopyUsed()
                             if (initialField != null && initialField == replyField()) {
@@ -1733,7 +1756,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val last = lastRun ?: return
         if (isRunning) return
         reload()
-        if (last.route != RequestRoute.of(settings, last.ask)) {
+        if (!last.route.matches(settings, last.ask, store)) {
             configurationChanged()
             return
         }
