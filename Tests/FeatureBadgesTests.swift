@@ -16,17 +16,33 @@ final class FeatureBadgesTests: XCTestCase {
     private let c = Build(version: "2.0", number: "240")
 
     func testCurrentPhoneAndPadInventory() {
-        XCTAssertEqual(FeatureBadges.included(isPhone: true, handPickedEmoji: true), legacy.union(additions))
-        XCTAssertEqual(FeatureBadges.included(isPhone: true, handPickedEmoji: false),
+        XCTAssertEqual(FeatureBadges.included(device: .phone, handPickedEmoji: true), legacy.union(additions))
+        XCTAssertEqual(FeatureBadges.included(device: .phone, handPickedEmoji: false),
                        legacy.union(additions).subtracting([.handPickedEmoji]))
         for hasSupport in [false, true] {
-            XCTAssertEqual(FeatureBadges.included(isPhone: false, handPickedEmoji: hasSupport), legacy)
+            XCTAssertEqual(FeatureBadges.included(device: .other, handPickedEmoji: hasSupport), legacy)
+            XCTAssertEqual(FeatureBadges.included(device: .pad, handPickedEmoji: hasSupport),
+                           legacy.union([.padLetterHold, .padPhraseShortcut]))
         }
-        let compiled = FeatureBadges.included(isPhone: true, handPickedEmoji: FeatureBadges.hasHandPickedEmoji)
+        let compiled = FeatureBadges.included(device: .phone, handPickedEmoji: FeatureBadges.hasHandPickedEmoji)
         let result = FeatureBadges.schedule.badges(included: compiled, build: nil, verifiedProduction: false,
                                                    testBuild: true)
         XCTAssertEqual(result.visible, compiled)
         XCTAssertTrue(legacy.isSubset(of: result.visible))
+    }
+
+    func testPadFeaturesFollowTheirOwnFirstRelease() {
+        let pad = FeatureBadges.included(device: .pad, handPickedEmoji: true)
+        let first = legacy.union(additions).union([.padLetterHold])
+        let next = Schedule(released: [first], nominated: b)
+        // 第一批含手机入口和 iPad 长按。iPad 直达键到下一次才随正式版上线。
+        XCTAssertEqual(next.badges(included: pad, build: b, verifiedProduction: true, testBuild: true).visible, pad)
+        XCTAssertEqual(next.badges(included: pad, build: b, verifiedProduction: true, testBuild: false).visible,
+                       [.padPhraseShortcut])
+        let after = Schedule(released: [first, [.padPhraseShortcut]], nominated: c)
+        XCTAssertEqual(after.badges(included: pad, build: c, verifiedProduction: false, testBuild: true).visible,
+                       [.padPhraseShortcut])
+        XCTAssertTrue(after.badges(included: pad, build: c, verifiedProduction: true, testBuild: false).visible.isEmpty)
     }
 
     func testSameBinaryRetainsOldBadgesUnlessNominatedAndVerifiedInProduction() {

@@ -91,7 +91,7 @@ struct KeyboardView: View {
                 // 工具栏和联想栏共用同一个按钮，横滑和联想切换都不移动它。
                 .overlay(alignment: .trailing) {
                     if let entry {
-                        QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(
+                        let button = QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(
                             lastSwitch: lastNineToEnglishSwitch, currentSwitch: model.nineToEnglishSwitches,
                             reduceMotion: reduceMotion
                         )) {
@@ -100,6 +100,15 @@ struct KeyboardView: View {
                         .id(entry.generation)
                         .padding(.trailing, quickEntryTrailing)
                         .transition(.identity)
+                        if entry.placement == .phone {
+                            button
+                        } else {
+                            // 分屏拖宽时即使仍是同一布局，也不把旧触点交给移动后的按钮。
+                            GeometryReader { bar in
+                                button.id(entry.placement).id(bar.size.width)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                        }
                     }
                 }
                 // 长按候选的小气泡朝下，盖在按键上（键盘画不到候选栏上面）。

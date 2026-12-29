@@ -168,8 +168,16 @@ extension KeyboardModel {
     /// 九宫格的 123 和数字输入框的专用数字键盘都是 digits。全键盘的数字、符号页则沿用工具栏。
     var quickPanelEntry: QuickPanelEntry? {
         guard keysPanel == nil || keysPanel == .quickWords, !landscapeSplit else { return nil }
-        return QuickPanelEntry(phone: UIDevice.current.userInterfaceIdiom == .phone,
-                               fullKeyboard: !nineGrid && layer != .digits, composing: isComposing,
+        let placement: QuickPanelEntry.Placement
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone: placement = .phone
+        case .pad:
+            placement = .pad(floating: pad == nil, landscape: pad?.landscape == true, instruction: target == .instruction)
+        default: return nil
+        }
+        // 全宽九键转英文，字母页和数字符号页第二排都已有专键。浮动时没有，改由工具栏接替。
+        return QuickPanelEntry(placement: placement, fullKeyboard: !nineGrid && layer != .digits,
+                               hasDedicatedKey: padNineEnglish, composing: isComposing,
                                candidatesExpanded: candidatesExpanded, editingCard: target == .card,
                                expanded: keysPanel == .quickWords, generation: quickEntryGeneration)
     }

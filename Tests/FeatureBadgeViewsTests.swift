@@ -19,9 +19,11 @@ final class FeatureBadgeViewsTests: XCTestCase {
             XCTAssertEqual(NewBadge.title, mark)
             let expected: [String]
             switch language {
-            case .zh, .system: expected = ["撤销键左侧", "来源和许可", "单个读音"]
-            case .en: expected = ["left of Undo", "source and license", "single syllable"]
-            case .ja: expected = ["「取り消す」の左", "出典とライセンス", "音節を1つ"]
+            case .zh, .system: expected = ["撤销键左侧", "来源和许可", "单个读音", "左右滑动可改选", "26 键没有专键时"]
+            case .en: expected = ["left of Undo", "source and license", "single syllable",
+                                  "Slide left or right", "without a dedicated key"]
+            case .ja: expected = ["「取り消す」の左", "出典とライセンス", "音節を1つ",
+                                  "左右にスライド", "専用キーがない場合"]
             }
             XCTAssertEqual(FeatureNote.Kind.allCases.count, expected.count)
             for (kind, phrase) in zip(FeatureNote.Kind.allCases, expected) {
@@ -33,6 +35,32 @@ final class FeatureBadgeViewsTests: XCTestCase {
                           L("查看详情", "View details", "詳細を見る"), L("收起详情", "Hide details", "詳細を閉じる")] {
                 XCTAssertEqual(FeatureTitle(title, isNew: true).spokenLabel, title + " · " + mark)
                 XCTAssertEqual(FeatureTitle(title, isNew: false).spokenLabel, title)
+            }
+        }
+    }
+
+    @MainActor func testPadNotesFitNarrowAndWideColumns() {
+        XCTAssertNil(FeatureBadges(visible: []).phraseShortcutNote)
+        XCTAssertEqual(FeatureBadges(visible: [.phraseShortcut]).phraseShortcutNote, .phraseShortcut)
+        XCTAssertEqual(FeatureBadges(visible: [.padPhraseShortcut]).phraseShortcutNote, .padPhraseShortcut)
+        localized { _ in
+            for width in [CGFloat(320), 480] {
+                // 留出列表边距、开关和导航控件的宽度。数量放不下时可单独换行。
+                let column = width - 144
+                let content = VStack(alignment: .leading, spacing: 6) {
+                    FeatureNote(kind: .padLetterHold)
+                    PhraseShortcutLabel(count: "123", note: .padPhraseShortcut)
+                }
+                var previous: CGFloat = 0
+                for size in [DynamicTypeSize.large, .accessibility3] {
+                    let host = UIHostingController(rootView: content.dynamicTypeSize(size)
+                        .environment(\.colorScheme, size == .large ? .light : .dark))
+                    let measured = host.sizeThatFits(in: CGSize(width: column, height: 6000))
+                    XCTAssertLessThanOrEqual(measured.width, column + 1)
+                    XCTAssertGreaterThan(measured.height, previous)
+                    XCTAssertLessThan(measured.height, 6000)
+                    previous = measured.height
+                }
             }
         }
     }
