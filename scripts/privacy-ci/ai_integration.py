@@ -38,6 +38,14 @@ def source():
         if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
     hooks = hooks.replace("AIAccess.recordUse()",
                           "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
+    # The additional T149 authorization check after save also takes the history lock.
+    # Do not let the test thread hold that lock waiting for the not-yet-reachable count.
+    # Start the forced interleaving after this check, still before the actual count.
+    post_save = "guard permission.valid else { throw CancellationError() }\n                    record(ok: true)"
+    if post_save in hooks:
+        assert hooks.count(post_save) == 1
+        hooks = hooks.replace(post_save, post_save.replace("record(ok: true)",
+                              'if scenario == "ordered" { Ordering.ready.signal() }; record(ok: true)'))
     history = read("Shared/AIHistory.swift").replace(container, "SharedStorage.container(id)")
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
@@ -75,6 +83,11 @@ def source():
         part(fixture, "struct WebSearch {", "enum AIHistory {"),
         (root / "scripts/privacy-ci/fixtures/AIIntegration.swift").read_text(),
     ])
+    if "Ordering.ready.signal()" in main:
+        mark = 'if scenario == "ordered" { Thread.current.threadDictionary[key] = true }'
+        assert main.count(mark) == 1
+        main = main.replace("enum Ordering {", "enum Ordering {\n    static let ready = DispatchSemaphore(value: 0)")
+        main = main.replace(mark, 'if scenario == "ordered" { precondition(ready.wait(timeout: .now() + 5) == .success); Thread.current.threadDictionary[key] = true }')
     assert "URLSession" not in main and "FileManager.default.containerURL" not in main
     return main
 
