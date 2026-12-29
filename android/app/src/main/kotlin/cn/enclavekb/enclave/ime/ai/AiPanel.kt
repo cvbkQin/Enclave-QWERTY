@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -577,10 +579,11 @@ private fun ResultCard(ai: AiController, model: KeyboardModel, modifier: Modifie
             ) {
                 val note = lastNote.value ?: return@AnimatedVisibility
                 Text(
-                    if (note == AiController.ReplaceNote.PARTIAL) L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
-                    else L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください"),
-                    Modifier.padding(6.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
-                    fontSize = dpSp(12f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                    note.message(),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        .padding(6.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    fontSize = dpSp(12f), fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2,
                 )
             }
             androidx.compose.animation.AnimatedVisibility(

@@ -351,8 +351,14 @@ class AiKeyboardScreenshotTest {
             shot("ai-153-quick-replaced")
             // 替换后又插入：两颗键都算用过；撤销插入只去掉插入那一样（iOS resultUses）。
             main { service.ai.insert() }
+            waitFor("宿主确认插入", timeoutMs = 5_000) {
+                service.ai.resultUses.takeIf { AiController.ResultUse.INSERTED in it }
+            }
             assertEquals(setOf(AiController.ResultUse.REPLACED, AiController.ResultUse.INSERTED), service.ai.resultUses)
             main { service.ai.undo() }
+            waitFor("宿主确认撤销", timeoutMs = 5_000) {
+                service.ai.resultUses.takeIf { AiController.ResultUse.INSERTED !in it }
+            }
             assertEquals(setOf(AiController.ResultUse.REPLACED), service.ai.resultUses)
         }
     }

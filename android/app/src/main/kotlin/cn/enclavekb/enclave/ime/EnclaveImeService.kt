@@ -809,7 +809,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
         override val isComposing: Boolean get() = model.isComposing
         override fun feedback() = platform.feedback(cn.enclavekb.enclave.ime.keyboard.FeedbackKind.FUNCTION)
-        override fun toast(text: String) = model.showToast(text)
+        override fun toast(text: String, detail: String?) = model.showToast(text, detail)
 
         override fun openApp(route: String?, tab: String?) {
             // App 已经开着时：只带 NEW_TASK 会把 App 原样拉到前台、收不到要去哪一页。加 CLEAR_TOP | SINGLE_TOP，
