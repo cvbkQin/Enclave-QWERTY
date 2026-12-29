@@ -25,18 +25,18 @@ struct RimeBuild {
             (try? String(contentsOf: build.appendingPathComponent(file), encoding: .utf8)) ?? ""
         }
         let config = text("default.yaml")
-        for name in ["enclave", "enclave_t9", "enclave_en"] {
+        for name in ["enclave", "enclave_t9", "enclave_en", "enclave_en_t9"] {
             let schema = text(name + ".schema.yaml")
             guard schema.components(separatedBy: .newlines).contains(where: {
                 $0.trimmingCharacters(in: .whitespaces) == "schema_id: " + name
             }) else { return false }
-            if name != "enclave_en" {
+            if !name.hasPrefix("enclave_en") {
                 guard config.components(separatedBy: .newlines).contains(where: {
                     $0.trimmingCharacters(in: .whitespaces) == "- schema: " + name
                 }), schema.components(separatedBy: .newlines).contains("grammar:") == grammar,
                       !grammar || schema.contains(language) else { return false }
             }
-            let kinds = name == "enclave_t9" ? ["Prism"] : ["Prism", "Table", "Reverse"]
+            let kinds = name.hasSuffix("_t9") ? ["Prism"] : ["Prism", "Table", "Reverse"]
             for kind in kinds {
                 let file = build.appendingPathComponent(name + "." + kind.lowercased() + ".bin")
                 guard let handle = try? FileHandle(forReadingFrom: file) else { return false }

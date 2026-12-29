@@ -53,6 +53,7 @@ extension KeyboardModel {
             quickEntryGeneration &+= 1
             objectWillChange.send()
         }
+        queued.configureEnglish(chineseWordMode, pinned: commonWordTexts)
         queued.inputLater(key, since: keyEventTime)
         keyEventTime = nil
     }
@@ -83,6 +84,7 @@ extension KeyboardModel {
     func loadMoreCandidates() {
         guard isComposing else { return }
         engine.loadMoreCandidates()
+        updateMenuID()
         if engine.candidates.count != candidates.count { candidates = engine.candidates }
     }
 
@@ -126,10 +128,24 @@ extension KeyboardModel {
         switch target {
         case .host:
             // 删之前核对光标还在刚点的词后面（bug #57）。
+            let recent = recentEnglishPick
+            let verified = recent.map { $0.document == hostDocumentLive && Date().timeIntervalSince($0.time) < 20 && isAtCaret($0.caret) } ?? false
+            let previous = verified ? currentHostCaret() : nil
             notePickDeleted()
             // 删选中的字：帮回后打的字按选中的字数记删了几个（0.99 复审 #280 Z3）。记号离开了就不读（AA13）。
             let selected = replyTypingRecords ? (proxy?.selectedText?.count ?? 0) : 0
             editProxy?.deleteBackward()
+            if var recent, let previous {
+                let current = currentHostCaret()
+                if current.after == previous.after && current.selected.isEmpty &&
+                    String(previous.before.dropLast()) == current.before {
+                    recent.caret.text.removeLast()
+                    if recent.caret.text.isEmpty {
+                        (engine as? QueuedEngine)?.rollback(recent.undo)
+                        recentEnglishPick = nil
+                    } else { recentEnglishPick = recent }
+                } else { recentEnglishPick = nil }
+            } else { recentEnglishPick = nil }
             noteHostTyped(-1)
             if selected > 1 { noteReplyDeleted(selected - 1) }
             updateAutoShift()
@@ -210,7 +226,35 @@ extension KeyboardModel {
         showsFullPinyinTip = true
     }
 
-    func selectCandidate(_ index: Int) {
+    /// 中文整词与英文模式的补全分离，只有普通宿主编辑允许会话内学习。
+    private var chineseWordMode: WholeWord.Mode {
+        guard UIDevice.current.userInterfaceIdiom == .phone && chineseMode else { return .off }
+        guard target == .host, englishWordsAllowed, let proxy, proxy.isSecureTextEntry != true,
+              proxy.keyboardType != .URL, proxy.keyboardType != .emailAddress,
+              proxy.textContentType != .password, proxy.textContentType != .newPassword,
+              proxy.textContentType != .oneTimeCode, proxy.textContentType != .username,
+              proxy.textContentType != .creditCardNumber else { return .words }
+        return .personalized
+    }
+
+    private func updateMenuID() {
+        let id = engine.isComposing ? (engine as? QueuedEngine)?.menuID : nil
+        if candidateMenuID != id { candidateMenuID = id }
+    }
+
+    /// 触摸或读屏主动确认。空格、标点和自动带出不传入按下时的候选批次。
+    func activateCandidate(_ index: Int, menu: UUID?) {
+        guard isComposing, menu == candidateMenuID else { return }
+        if let queued = engine as? QueuedEngine {
+            guard let menu, queued.menuID == menu, queued.pending == 0,
+                  candidates.indices.contains(index), queued.candidates.indices.contains(index),
+                  candidates[index] == queued.candidates[index] else { return }
+        }
+        selectCandidate(index, explicitMenu: menu)
+    }
+
+    func selectCandidate(_ index: Int, explicitMenu: UUID? = nil) {
+        if explicitMenu == nil, (engine as? QueuedEngine)?.pending ?? 0 > 0 { applyEngineResults(wait: true) }
         // 等待未完成的按键时，表情可能消失或移位。旧格已换词就忽略这次点击，空格仍选最新首选。
         let displayed = candidates
         let before = choiceState
@@ -223,22 +267,37 @@ extension KeyboardModel {
         let segmented = !engine.selections.isEmpty
         // 只上屏的补充表情不记作选词，随即退格也不应触发删词学习。
         let supplementary = (engine as? QueuedEngine)?.isSupplementaryEmoji(index) == true
+        let queue = engine as? QueuedEngine
+        let english = queue?.isEnglishWord(index) == true
+        let choice = explicitMenu.flatMap { queue?.explicitChoice(index, menu: $0) }
+        let caret = choice != nil && chineseWordMode == .personalized && editProxy != nil ? currentHostCaret() : nil
+        let marked = hasMarkedText ? lastMarkedText : ""
         let text = engine.select(index)
         // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
-        let shown = text.map { outputText(expandPhrase($0)) }
+        let shown = text.map { english ? $0 : outputText(expandPhrase($0)) }
         if let shown { commit(shown) }
-        if !supplementary, let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
+        if let choice, let caret, let shown, let text, !engine.isComposing, !segmented,
+           target == .host, chineseWordMode == .personalized {
+            let now = currentHostCaret()
+            // 宿主可能拒收、截短或延迟。只在同一光标确认完整写入时计分。
+            if WholeWord.confirmed(before: caret.before, after: caret.after, marked: marked,
+                                   result: now.before, suffix: now.after, selected: now.selected, word: shown),
+               let undo = queue?.record(choice, committed: text) {
+                recentEnglishPick = (commitCaret(shown), hostDocumentLive, Date(), undo)
+            }
+        }
+        if !english, !supplementary, let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
         syncEngine()
         recordChoice(from: before)
         // 一次点完、不是首选的词才记：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-        if !supplementary, let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
+        if !english, !supplementary, let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
             recentPick = RecentPick(word: text, caret: commitCaret(shown), time: Date())
         }
         if let text, let shown, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
             recentCorrection = RecentCorrection(correction: corrected, caret: commitCaret(shown))
             recentPick = nil
         }
-        if let text, !isComposing, chineseMode { showPredictions(after: text) }
+        if !english, let text, !isComposing, chineseMode { showPredictions(after: text) }
     }
 
     /// 候选长按「删除」：只删拼音学到的词，词库自带的词 librime 只会降回原位，不动词库。
@@ -1364,6 +1423,7 @@ extension KeyboardModel {
     // MARK: - 内部
 
     func commit(_ text: String) {
+        recentEnglishPick = nil
         // 上屏了别的字，之前点的候选、纠正的词就不是「点了马上删」了。
         recentPick = nil
         recentCorrection = nil
@@ -1398,6 +1458,7 @@ extension KeyboardModel {
     }
 
     func syncEngine() {
+        updateMenuID()
         if !isComposing && !choiceSteps.isEmpty { choiceSteps = [] }
         // 没变的不设：@Published 设一次就让整个键盘重画一遍。
         let newComposition = engine.composition

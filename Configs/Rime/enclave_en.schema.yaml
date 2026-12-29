@@ -22,3 +22,5 @@ speller:
 translator:
   dictionary: enclave_en
   enable_sentence: false
+  enable_completion: false
+  enable_user_dict: false

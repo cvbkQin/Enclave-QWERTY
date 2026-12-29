@@ -14,6 +14,8 @@ final class QueuedEngine: InputEngine {
         var candidates: [String] = []
         // 点击和删除沿用显示时的插入位置，不因时间、开关或再次查询而串位。
         fileprivate var extras: [Extra] = []
+        fileprivate var mixed: WholeWord.Menu?
+        fileprivate var identity = UUID()
         var rawInput = ""
         var selections: [InputSelection] = []
         var lastCorrection: CommittedCorrection?
@@ -40,6 +42,58 @@ final class QueuedEngine: InputEngine {
     private var outbox: [Result] = []
     /// 主线程上最近取回的状态。
     private var state = Snapshot()
+    private struct English {
+        var mode = WholeWord.Mode.off
+        var memory = WholeWord.Memory()
+        var pinned = Set<String>()
+    }
+    private var english = English()
+    private var numberID = UUID()
+
+    func configureEnglish(_ mode: WholeWord.Mode, pinned: Set<String> = []) {
+        if mode != .personalized { english.memory = WholeWord.Memory() }
+        english.mode = mode
+        english.pinned = pinned
+    }
+
+    /// 当前候选批次只在主线程使用。排队中的键会作废触点，追加翻页保留未变的前缀。
+    var menuID: UUID { vDigits == nil ? state.identity : numberID }
+
+    struct Choice {
+        let code: WholeWord.Code
+        let word: String?
+        let text: String
+    }
+
+    func explicitChoice(_ index: Int, menu: UUID) -> Choice? {
+        guard pending == 0, menu == menuID, vDigits == nil, let mixed = state.mixed,
+              state.candidates.indices.contains(index), english.mode == .personalized else { return nil }
+        let text = state.candidates[index]
+        if let source = mixed.original[index] {
+            guard !state.extras.contains(where: { $0.index == source }),
+                  text.contains(where: { !$0.isASCII }) else { return nil }
+            return Choice(code: mixed.code, word: nil, text: text)
+        }
+        return Choice(code: mixed.code, word: text, text: text)
+    }
+
+    func record(_ choice: Choice, committed: String) -> WholeWord.Memory.Undo? {
+        guard english.mode == .personalized, committed == choice.text else { return nil }
+        return english.memory.record(choice.code, english: choice.word)
+    }
+
+    func rollback(_ undo: WholeWord.Memory.Undo) {
+        english.memory.rollback(undo)
+    }
+
+    private func originalIndex(_ index: Int) -> Int? {
+        guard let mixed = state.mixed else { return index }
+        return mixed.original.indices.contains(index) ? mixed.original[index] : nil
+    }
+
+    func isEnglishWord(_ index: Int) -> Bool {
+        vDigits == nil && state.candidates.indices.contains(index) && originalIndex(index) == nil
+    }
     /// 交给队列、还没取回结果的按键数。
     private(set) var pending = 0
     /// 交给队列、还没取回结果的按键本身，按顺序。
@@ -61,7 +115,7 @@ final class QueuedEngine: InputEngine {
 
     /// 全键盘打了 v 之后接着打的数字（快捷输入的大写金额，见 QuickInput）；不在这个状态时为 nil。
     /// 数字不进 Rime（Rime 里数字键是选第几个候选），在主线程这边记着，拼写和候选都换成数字的。
-    private var vDigits: String?
+    private var vDigits: String? { didSet { if vDigits != oldValue { numberID = UUID() } } }
 
     /// 数字页的键要不要接在拼写后面：全键盘只打了 v、或已经在打 v 后面的数字时，数字和小数点接上去。
     func acceptsNumberKey(_ key: String) -> Bool {
@@ -74,11 +128,11 @@ final class QueuedEngine: InputEngine {
     }
 
     func isInsertedCandidate(_ index: Int) -> Bool {
-        vDigits == nil && state.extras.contains { $0.index == index }
+        vDigits == nil && (isEnglishWord(index) || state.extras.contains { $0.index == originalIndex(index) })
     }
 
     func isSupplementaryEmoji(_ index: Int) -> Bool {
-        guard vDigits == nil, let extra = state.extras.first(where: { $0.index == index }) else { return false }
+        guard vDigits == nil, let extra = state.extras.first(where: { $0.index == originalIndex(index) }) else { return false }
         if case .supplementaryEmoji = extra.kind { return true }
         return false
     }
@@ -97,10 +151,10 @@ final class QueuedEngine: InputEngine {
         queuedKeys.append(key)
         let queuedAt = since ?? CACurrentMediaTime()
         let signpost = Self.signposter.beginInterval("key", id: Self.signposter.makeSignpostID())
-        queue.async { [inner] in
+        queue.async { [inner, english] in
             let start = CACurrentMediaTime()
             let commit = inner.input(key)
-            let result = Result(commit: commit, snapshot: Self.snapshot(of: inner), queuedAt: queuedAt,
+            let result = Result(commit: commit, snapshot: Self.snapshot(of: inner, english: english), queuedAt: queuedAt,
                                 engineTime: CACurrentMediaTime() - start, signpost: signpost)
             self.lock.lock()
             self.outbox.append(result)
@@ -156,6 +210,7 @@ final class QueuedEngine: InputEngine {
     /// 键盘收起：在队列上关掉 Rime 会话，放开 App Group 里用户词库的文件锁（见 RimeEngine.closeSession）。
     /// 用 performExpiringActivity 向系统要一点时间，关完再让扩展被挂起，不然挂起时还锁着就会被杀。
     func closeSession() {
+        english = English()
         vDigits = nil
         let done = DispatchSemaphore(value: 0)
         queue.async { [inner] in
@@ -204,6 +259,10 @@ final class QueuedEngine: InputEngine {
         guard !idle else { return nil }
         syncPendingKeys()
         guard state.candidates.indices.contains(index) else { return nil }
+        guard let index = originalIndex(index) else {
+            let word = state.candidates[index]
+            return run { $0.reset(); return word }
+        }
         let extras = state.extras
         return run { engine in
             if let extra = extras.first(where: { $0.index == index }) {
@@ -226,6 +285,7 @@ final class QueuedEngine: InputEngine {
         guard vDigits == nil, !idle else { return false }
         syncPendingKeys()
         guard state.candidates.indices.contains(index), !isInsertedCandidate(index) else { return false }
+        guard let index = originalIndex(index) else { return false }
         let source = index - state.extras.filter { $0.index < index }.count
         return run { $0.deleteCandidate(source) }
     }
@@ -267,6 +327,11 @@ final class QueuedEngine: InputEngine {
             return digits
         }
         guard !idle else { return nil }
+        syncPendingKeys()
+        if isEnglishWord(0), state.mixed?.code.layout == "t9" {
+            let spelling = state.composition
+            return run { $0.reset(); return spelling }
+        }
         return run { $0.commitComposition() }
     }
 
@@ -294,7 +359,11 @@ final class QueuedEngine: InputEngine {
     func loadMoreCandidates() {
         // 还有键没算完：候选马上就要换，不用补。
         guard pending == 0 else { return }
+        let before = state
         run { $0.loadMoreCandidates() }
+        if state.rawInput == before.rawInput && state.candidates.starts(with: before.candidates) {
+            state.identity = before.identity
+        }
     }
 
     private func syncPendingKeys() {
@@ -304,18 +373,27 @@ final class QueuedEngine: InputEngine {
 
     private func run<T>(_ body: (RimeEngine) -> T) -> T {
         syncPendingKeys()
-        let (value, snapshot) = queue.sync { (body(inner), Self.snapshot(of: inner)) }
+        let (value, snapshot) = queue.sync { (body(inner), Self.snapshot(of: inner, english: english)) }
         state = snapshot
         return value
     }
 
-    private static func snapshot(of engine: RimeEngine) -> Snapshot {
+    private static func snapshot(of engine: RimeEngine, english: English) -> Snapshot {
         var candidates = engine.candidates
         let raw = engine.rawInput
         let extras = extras(of: engine, raw: raw)
         for extra in extras { candidates.insert(extra.text, at: extra.index) }
-        return Snapshot(composition: engine.composition, candidates: candidates, extras: extras, rawInput: raw,
-                 selections: engine.selections, lastCorrection: engine.lastCorrection,
-                 pendingCorrection: engine.pendingCorrection)
+        var snapshot = Snapshot(composition: engine.composition, candidates: candidates, extras: extras, rawInput: raw,
+                                selections: engine.selections, lastCorrection: engine.lastCorrection,
+                                pendingCorrection: engine.pendingCorrection)
+        guard english.mode != .off, !raw.isEmpty, QuickInput.dateCandidates(for: raw) == nil,
+              let menu = engine.englishWords(raw, pinned: english.pinned, memory: english.memory,
+                                             source: candidates, attached: Set(extras.map(\.index))) else { return snapshot }
+        snapshot.mixed = menu
+        snapshot.candidates = menu.words
+        if menu.original.first == .some(nil), let first = menu.words.first {
+            snapshot.composition = WholeWord.Query.spelling(first)
+        }
+        return snapshot
     }
 }

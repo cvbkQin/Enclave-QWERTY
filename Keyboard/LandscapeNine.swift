@@ -139,6 +139,7 @@ struct LandscapeWordPanel: View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         GeometryReader { geo in
             // iPhone 照旧按 20 号字量宽；iPad 按实际字号量。
+            let menu = model.candidateMenuID
             let rows = CandidateRows.rows(words, width: max(geo.size.width - Self.sidePadding * 2, 1), minimumCell: minimumCell,
                                           fontSize: KeyboardMetrics.pad == nil ? CandidateRows.fontSize : fontSize)
             let overflows = CGFloat(rows.count) * rowHeight > geo.size.height + 0.5
@@ -147,7 +148,7 @@ struct LandscapeWordPanel: View {
                     ForEach(rows) { row in
                         HStack(spacing: 0) {
                             ForEach(row.cells, id: \.index) { cell in
-                                Button { select(cell.index) } label: {
+                                Button { select(cell.index, menu: menu) } label: {
                                     Text(cell.word)
                                         .font(.system(size: fontSize))
                                         .foregroundStyle(Color.primary)
@@ -165,6 +166,7 @@ struct LandscapeWordPanel: View {
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(KeyPressStyle())
+                                .id(menu)
                             }
                             Spacer(minLength: 0)
                         }
@@ -196,9 +198,9 @@ struct LandscapeWordPanel: View {
         .accessibilityLabel(composing ? L("候选", "Candidates", "候補") : L("联想", "Suggestions", "予測候補"))
     }
 
-    private func select(_ index: Int) {
+    private func select(_ index: Int, menu: UUID?) {
         if composing {
-            model.selectCandidate(index)
+            model.activateCandidate(index, menu: menu)
         } else {
             model.selectPrediction(index)
         }
