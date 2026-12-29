@@ -112,6 +112,15 @@ struct LLMClient {
     /// 打开服务商自带的联网（千问 enable_search、智谱 web_search 工具）。
     /// 只在模型说了要联网、并且允许之后的那次问答请求上打开；Kimi 和别的服务商不发这些字段。
     var webSearch = false
+    var permit: AIWithdrawal.Permit?
+
+    init(settings: EnclaveSettings, apiKey: String?, webSearch: Bool = false) {
+        self.settings = settings
+        self.apiKey = apiKey
+        self.webSearch = webSearch
+        // 键盘必须显式带上最初操作的全部依赖，不能在重试时重新取票。
+        permit = SharedPrivacyLock.isKeyboard ? nil : AIWithdrawal.appPermit(settings.baseURL)
+    }
 
     func endpoint() throws -> URL {
         var base = settings.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -208,6 +217,7 @@ struct LLMClient {
                         continuation.finish()
                         return
                     } catch {
+                        if permit?.valid != true { continuation.finish(throwing: CancellationError()); return }
                         if !Task.isCancelled, attempt < retries, !yielded.value, LLMFailure.of(error).autoRetry {
                             attempt += 1
                             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -253,7 +263,7 @@ struct LLMClient {
     func completeRaw(_ messages: [ChatMessage], timeout: TimeInterval = 40) async throws -> Data {
         var request = try makeRequest(messages, stream: false)
         request.timeoutInterval = timeout
-        let (data, response) = try await BuiltinAPI.session(for: apiKey).data(for: request)
+        let (data, response) = try await AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit).data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw LLMError.http(http.statusCode, String(decoding: data.prefix(500), as: UTF8.self))
         }
@@ -267,7 +277,8 @@ struct LLMClient {
 
         let activity = Activity()
         let firstLimit = firstDataLimit
-        let session = BuiltinAPI.session(for: apiKey)
+        let session = AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit)
+        defer { session.cancel() }
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 #if ENCLAVE_AI_TRACE

@@ -29,6 +29,7 @@ func check(_ ok: Bool, _ name: String) {
     }
 }
 struct WebSearch {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?
     static func isConsented(_ p: SearchProvider) -> Bool {
         if scenario == "lateAsk" { SettingsStore.stored.webSearchMode = .ask }
@@ -80,6 +81,9 @@ extension Model {
     }
     func searchRun(_ provider: SearchProvider) async throws {
         let pending = EditSession(), runSettings = settings
+        struct Context { func permitsStartLocked(_ session: EditSession) -> Bool { SessionStore.valid } }
+        let requestContext: Context? = Context()
+        let permission = AIWithdrawal.capture(["old.invalid"], needsConsent: true)!
         let requestAuthorization = PrivacyConsent.authorizationID, token = runToken
         let forced = forcedTest, answerKey: String? = nil
         let ask: AskRequest? = AskRequest(question: "fixture", forced: forced ? .answer : nil,

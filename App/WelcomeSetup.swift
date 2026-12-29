@@ -301,7 +301,7 @@ struct WelcomeSetupView: View {
                     GuidePrimaryButton(L("先阅读并同意隐私政策", "Review the Privacy Policy First", "先にプライバシーポリシーを確認")) { openPrivacy() }
                 } else if store.settings.isConfigured {
                     GuidePrimaryButton(store.test == .running ? L("测试中…", "Testing…", "テスト中…") : L("测试连接", "Test Connection", "接続をテスト"),
-                                       enabled: store.test != .running) { Task { await store.runTest() } }
+                                       enabled: store.test != .running) { store.startTest(answer: false) }
                     GuideSecondaryButton(L("改地址和模型", "Change URL and Model", "URL とモデルを変更")) { openAPI() }
                 } else {
                     GuidePrimaryButton(L("选择服务商", "Choose a Provider", "サービスを選ぶ")) { open(.provider) }
@@ -618,7 +618,10 @@ struct TryPolishCard: View {
                         .font(.system(size: 13)).foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button { Task { await run() } } label: {
+                Button {
+                    let client = LLMClient(settings: store.settings, apiKey: store.apiKey)
+                    Task { await run(client) }
+                } label: {
                     HStack(spacing: 6) {
                         if phase == .running { ProgressView().controlSize(.small) }
                         Text(phase == .running ? L("正在润色…", "Polishing…", "整え中…")
@@ -644,19 +647,20 @@ struct TryPolishCard: View {
         }
     }
 
-    private func run() async {
+    private func run(_ client: LLMClient) async {
         guard PrivacyConsent.isAgreed else { return }
         phase = .running
         let start = Date()
-        let client = LLMClient(settings: store.settings, apiKey: store.apiKey)
         var raw = ""
         do {
             for try await piece in client.stream(Prompts.polish(Self.sample, style: store.settings.selectedStyle)) { raw += piece }
+            guard client.permit?.valid == true, !Task.isCancelled else { throw CancellationError() }
             let text = ModelOutput.clean(raw)
             phase = text.isEmpty
                 ? .failed(L("没试成功：连上了，但模型没有返回内容。", "Didn't work: connected, but the model returned nothing.", "うまくいきませんでした：接続できましたが、モデルから応答がありませんでした。"))
                 : .done(text, Date().timeIntervalSince(start))
         } catch {
+            guard client.permit?.valid == true else { phase = .failed(WithdrawalCopy.unavailable); return }
             let failure = LLMFailure.of(error)
             let provider = ProviderName.of(store.settings.baseURL)
             phase = .failed(L("没试成功：", "Didn't work: ", "うまくいきませんでした：") + failure.title(provider: provider)

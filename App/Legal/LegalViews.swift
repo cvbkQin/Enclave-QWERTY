@@ -8,12 +8,9 @@ import UIKit
 struct PrivacyView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var store: AppStore
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var consents = ConsentStore.records
     @State private var confirm: ClearTarget?
     @State private var cleared: Set<ClearTarget> = []
     @State private var historyFailure: HistoryRemoval?
-    @State private var confirmsRevoke = false
     @State private var syncDevices: [ICloudSync.Device] = []
 
     private enum ClearTarget: Identifiable {
@@ -31,60 +28,7 @@ struct PrivacyView: View {
                 Text(L("完整文本放在 App 里，不联网也能看。", "The full text is in the app, so you can read it offline.", "全文はアプリ内にあり、オフラインでも読めます。"))
             }
 
-            Section(L("隐私政策同意情况", "Privacy Policy consent", "プライバシーポリシーへの同意")) {
-                HStack {
-                    Text(L("状态", "Status", "状態"))
-                    Spacer()
-                    Text(router.privacyAgreed ? L("已同意", "Agreed", "同意済み") : L("未同意 · 仅基础功能", "Not agreed · Basic only", "未同意・基本機能のみ"))
-                        .foregroundStyle(.secondary)
-                }
-                if router.privacyAgreed {
-                    HStack {
-                        Text(L("同意的版本", "Version", "同意した版"))
-                        Spacer()
-                        Text(agreedVersionText).foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            if router.privacyAgreed {
-                Section {
-                    Button(L("撤回同意", "Withdraw Consent", "同意を撤回"), role: .destructive) { confirmsRevoke = true }
-                        .foregroundStyle(Color(hex: 0xFF3B30))
-                } footer: {
-                    Text(L("撤回后只能用基础拼音输入，AI 功能关闭；设置、常用词和接口都留着，重新同意就能接着用。",
-                           "After withdrawing, only basic pinyin input works and AI is off. Your settings, words and API stay, so you can pick up again by agreeing.",
-                           "撤回すると基本のピンイン入力だけになり、AI 機能はオフになります。設定・単語・API はそのまま残り、再び同意すれば続けて使えます。"))
-                }
-            } else {
-                Section {
-                    Button { router.showsPrivacyWelcome = true } label: {
-                        Text(L("阅读并同意", "Read and Agree", "読んで同意する")).fontWeight(.semibold).foregroundStyle(AppColor.purple)
-                    }
-                } footer: {
-                    Text(L("同意后可以使用 AI 润色。", "Agree to use AI features.", "同意すると AI 機能が使えます。"))
-                }
-            }
-
-            // 按接口地址的发送确认（键盘里首次发送前那张卡），隐私政策写了可以在这里撤回。
-            if router.privacyAgreed || !consents.isEmpty {
-                Section {
-                    if consents.isEmpty {
-                        Text(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません")).foregroundStyle(.secondary)
-                    }
-                    ForEach(ConsentRow.rows(consents, settings: store.settings)) { consentRow($0) }
-                } header: {
-                    Text(L("AI 发送", "AI sending", "AI の送信"))
-                } footer: {
-                    Text(consents.isEmpty
-                        ? L("文字只会发送到你同意的地址。下次用 AI 时会先问你。",
-                            "Text is only sent to addresses you've allowed. You'll be asked the next time you use AI.",
-                            "文章は許可したアドレスにだけ送信されます。次に AI を使うときに確認します。")
-                        : L("文字只会发送到你同意的地址。撤回后，下次用到它时会先问你。",
-                            "Text is only sent to addresses you've allowed. After you withdraw one, you'll be asked before it's used again.",
-                            "文章は許可したアドレスにだけ送信されます。撤回すると、次に使うときに確認します。"))
-                }
-            }
+            WithdrawalSections()
 
             Section {
                 clearRow(L("清除使用统计", "Clear Usage Stats", "利用統計を消去"), target: .stats)
@@ -103,17 +47,8 @@ struct PrivacyView: View {
         }
         .navigationTitle(L("隐私", "Privacy", "プライバシー"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { consents = ConsentStore.records }
-        // 键盘里刚同意过再切回 App：跟着更新。
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in consents = ConsentStore.records }
-        // 清除弹窗里列的设备：读状态文件和每台设备的记录，放到后台先读好（04 复审 B13）。
+        .modifier(WithdrawalPresentation())
         .task { if ICloudSync.isEnabled { syncDevices = await ICloudSync.devices() } }
-        .alert(L("撤回同意？", "Withdraw consent?", "同意を撤回しますか？"), isPresented: $confirmsRevoke) {
-            Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
-            Button(L("撤回同意", "Withdraw Consent", "同意を撤回"), role: .destructive) { router.revokePrivacy() }
-        } message: {
-            Text(L("AI 功能会关闭，拼音输入不受影响。", "AI features turn off. Pinyin input keeps working.", "AI 機能はオフになります。ピンイン入力はそのまま使えます。"))
-        }
         .alert(confirmTitle, isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) {}
             Button(clearsAllDevices ? L("全部清除", "Clear All", "すべて消去") : L("清除", "Clear", "消去"), role: .destructive) {
@@ -160,12 +95,6 @@ struct PrivacyView: View {
     }
 
     /// 「第 1 版 · 10月26日」。
-    private var agreedVersionText: String {
-        let version = PrivacyConsent.agreedVersion
-        let date = PrivacyConsent.agreedDate.map { " · " + Loc.monthDay($0) } ?? ""
-        return L("第 \(version) 版", "Version \(version)", "第 \(version) 版") + date
-    }
-
     private var confirmTitle: String {
         switch confirm {
         case .history: return L("清除 AI 历史？历史页的记录和键盘里正在用的这一轮都会删除。", "Clear AI history? Records on the History tab and the round in use on the keyboard will be deleted.",
@@ -185,31 +114,6 @@ struct PrivacyView: View {
     }
 
     /// 一个已同意的地址，右边只撤回它自己。长地址换行，辅助功能大字号时「撤回」放到下一行。
-    private func consentRow(_ row: ConsentRow) -> some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.endpoint)
-                Text(row.detail).font(.footnote).foregroundStyle(.secondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(role: .destructive) {
-                ConsentStore.revoke(row.endpoint)
-                consents = ConsentStore.records
-            } label: {
-                Text(L("撤回", "Withdraw", "撤回"))
-                    .foregroundStyle(Color(hex: 0xFF3B30))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            // 只有按钮能点，点地址不算。
-            .buttonStyle(.borderless)
-            .accessibilityLabel(L("撤回 ", "Withdraw ", "撤回 ") + row.endpoint)
-        }
-    }
-
-    /// 红字整行按钮（CP4），清除后换成灰色「已清除」。
     private func clearRow(_ title: String, target: ClearTarget, detail: String? = nil) -> some View {
         Button { confirm = target } label: {
             HStack {

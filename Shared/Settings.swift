@@ -407,7 +407,11 @@ enum SettingsStore {
             func write() { SharedStorage.defaults.set(data, forKey: settingsKey) }
             // 键盘整份写回。没看到主 App 刚改的地址时不写，免得用旧地址盖掉。
             if SharedPrivacyLock.isKeyboard {
-                if SharedPrivacyLock.history.isCurrent { write() }
+                SharedPrivacyLock.history.withLock {
+                    let current = load()
+                    guard current.sameEndpoint(as: settings), current.webSearchMode == settings.webSearchMode else { return }
+                    write()
+                }
                 return
             }
             let previous = SharedStorage.defaults.data(forKey: settingsKey)

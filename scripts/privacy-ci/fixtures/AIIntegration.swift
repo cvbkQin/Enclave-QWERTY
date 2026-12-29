@@ -153,6 +153,9 @@ default:
     }
     _ = AIHistory.load()
     precondition(!m.isRunning && LLMClient.calls.allSatisfy { $0 == "https://a.invalid/v1" })
+    if ["lockDenied", "keyboardDenied", "revoked", "regranted", "changed", "afterStream", "saveDenied"].contains(scenario) {
+        precondition(m.gate == .privacy && m.withdrawalBlock != nil && m.afterConsent == nil)
+    }
     print("keyboard", legacy, m.gate != nil, m.runToken, LLMClient.calls.count, m.session?.current == "合成结果")
     withExtendedLifetime(controller) {}
     defaults.synchronize()

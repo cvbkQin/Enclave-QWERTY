@@ -253,7 +253,9 @@ enum AIHistory {
     /// recovering：补写。主 App 可能还没看到键盘最近存的会话，历史里已经有更新的就不动。
     private static func storeLocked(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?,
                                     recovering: Bool = false) {
-        guard isEnabled, SessionStore.isValidLocked(session) else { return }
+        guard isEnabled, SessionStore.isValidLocked(session), SessionStore.permitsHistoryLocked(revision) else { return }
+        if let revision, revision != SessionStore.revisionLocked,
+           SessionStore.loadLocked()?.historyID == session.historyID { return }
         guard var entries = read() else { return }
         if let index = entries.firstIndex(where: { $0.id == entry.id }) {
             if recovering, entries[index].isLater(than: entry) { return }
@@ -298,7 +300,7 @@ enum AIHistory {
     @discardableResult
     static func delete(_ id: String) -> Bool {
         queue.sync {
-            SharedPrivacyLock.history.change {
+            SharedPrivacyLock.history.change(fenceLegacy: true) {
                 SessionStore.revokeLocked(id: id)
                 let pending = pendingDeletes
                 if !pending.contains(id) { SharedStorage.defaults.set(pending + [id], forKey: pendingKey) }
@@ -326,7 +328,7 @@ enum AIHistory {
     static func clear() -> Bool {
         queue.sync {
             var removed = true
-            let changed = SharedPrivacyLock.history.change {
+            let changed = SharedPrivacyLock.history.change(fenceLegacy: true) {
                 SessionStore.revokeLocked()
                 if let url = fileURL {
                     do {

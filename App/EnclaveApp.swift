@@ -470,6 +470,7 @@ final class AppRouter: ObservableObject {
 
     func agreePrivacy() {
         PrivacyConsent.agree()
+        guard PrivacyConsent.isAgreed, let status = AIWithdrawal.read(), status.global?.phase.paused != true else { return }
         privacyAgreed = true
         showsPrivacyWelcome = false
         // 同意以后才开始自动查热门词库更新（bug #56）。
@@ -491,8 +492,8 @@ final class AppRouter: ObservableObject {
         return false
     }
 
-    func revokePrivacy() {
-        PrivacyConsent.revoke()
+    func finishWithdrawal() {
+        guard !PrivacyConsent.isAgreed else { return }
         privacyAgreed = false
         // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
         DictAutoUpdate.shared.privacyChanged()
@@ -808,7 +809,7 @@ final class AppStore: ObservableObject {
             apiKey = key
         }
         guard PrivacyConsent.isAgreed else { return }
-        Task { answer ? await runAnswerTest() : await runTest() }
+        startTest(answer: answer)
     }
 
     // MARK: 接口配置（CF）
@@ -924,11 +925,24 @@ final class AppStore: ObservableObject {
     /// 问答接口的测试（接口页「测试问答接口」）。只显示在按钮旁边，不算进顶部状态卡和首页。
     @Published private(set) var answerTest: TestState = .idle
 
-    func runAnswerTest() async {
-        guard PrivacyConsent.isAgreed, settings.usesAnswerEndpoint else { return }
+    /// 点按就固定原地址、凭据和许可，排队期间换址或取消撤回都不能让旧测试继续。
+    func startTest(answer: Bool) {
+        guard PrivacyConsent.isAgreed, !answer || settings.usesAnswerEndpoint else { return }
+        let client = LLMClient(settings: answer ? settings.forAnswers : settings, apiKey: answer ? answerApiKey : apiKey)
+        guard client.permit != nil else {
+            if answer { answerTest = .failure(WithdrawalCopy.unavailable) }
+            else { test = .failure(WithdrawalCopy.unavailable) }
+            return
+        }
+        Task {
+            if answer { await runAnswerTest(client) }
+            else { await runTest(client) }
+        }
+    }
+
+    private func runAnswerTest(_ client: LLMClient) async {
         answerTest = .running
         let start = Date()
-        let client = LLMClient(settings: settings.forAnswers, apiKey: answerApiKey)
         var raw = ""
         var failure: String?
         let result: TestState
@@ -942,6 +956,10 @@ final class AppStore: ObservableObject {
             failure = UsageStats.Request.Failure.of(error)
             result = .failure(Self.testFailureText(error, failure))
         }
+        guard let permit = client.permit, permit.valid, !Task.isCancelled else {
+            answerTest = .failure(WithdrawalCopy.unavailable)
+            return
+        }
         var ok = false
         if case .success = result { ok = true }
         // 键盘按它决定显不显示问答键（QE）。
@@ -951,15 +969,15 @@ final class AppStore: ObservableObject {
         UsageStats.recordAnswerRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: settings.forAnswers.model,
                                        error: failure, test: true)
         answerTest = result
-        if ok { await checkModelListed(answer: true) }
+        if ok { await checkModelListed(answer: true, permit: permit) }
     }
 
-    private func checkModelListed(answer: Bool) async {
+    private func checkModelListed(answer: Bool, permit: AIWithdrawal.Permit) async {
         let config = answer ? settings.forAnswers : settings
         let model = config.model.trimmingCharacters(in: .whitespaces)
         guard !BuiltinAPI.isInternalBuild, !model.isEmpty, !ModelList.isUnsupported(config.baseURL),
-              let models = try? await ModelList.fetch(baseURL: config.baseURL, apiKey: answer ? answerApiKey : apiKey),
-              !models.isEmpty else { return }
+              let models = try? await ModelList.fetch(baseURL: config.baseURL, apiKey: answer ? answerApiKey : apiKey, permit: permit),
+              permit.valid, !models.isEmpty else { return }
         // 等列表回来时设置可能已经改了。
         guard (answer ? settings.forAnswers : settings).model.trimmingCharacters(in: .whitespaces) == model else { return }
         let missing = models.contains(model) ? nil : model
@@ -976,13 +994,12 @@ final class AppStore: ObservableObject {
         return UsageStats.Request(ms: 0, ok: false, at: Date(), error: failure).failureText
     }
 
-    func runTest() async {
+    private func runTest(_ client: LLMClient) async {
         // 没同意隐私政策前不发任何网络请求（测试会把 API Key 发到外部地址），入口处会先提示。
         guard PrivacyConsent.isAgreed else { return }
         test = .running
         testFailure = nil
         let start = Date()
-        let client = LLMClient(settings: settings, apiKey: apiKey)
         var raw = ""
         var failure: String?
         let result: TestState
@@ -1006,6 +1023,10 @@ final class AppStore: ObservableObject {
             default: reason = .other
             }
         }
+        guard let permit = client.permit, permit.valid, !Task.isCancelled else {
+            test = .failure(WithdrawalCopy.unavailable)
+            return
+        }
         var ok = false
         if case .success = result { ok = true }
         SharedStorage.defaults.set(ok, forKey: testKey)
@@ -1018,6 +1039,6 @@ final class AppStore: ObservableObject {
         UsageStats.recordRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: settings.model, error: failure, test: true)
         testFailure = reason
         test = result
-        if ok { await checkModelListed(answer: false) }
+        if ok { await checkModelListed(answer: false, permit: permit) }
     }
 }

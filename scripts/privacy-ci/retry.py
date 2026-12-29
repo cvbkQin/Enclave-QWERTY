@@ -19,7 +19,7 @@ assert len(actions) == 2, "Both the error and partial-result cards must use the 
 # Keep the actual gating, callback, client choice and built-in quota debit in this build.
 # The fake client accepts the first stream and models one successful response.
 preflight = section("    func run(_ messages:", "        isRunning = true")
-code = (root / "Shared/Consent.swift").read_text() + r"""
+code = (root / "Shared/AIWithdrawal.swift").read_text() + (root / "Shared/Consent.swift").read_text() + r"""
 final class Defaults {
     var values = [String: Any]()
     func set(_ v: Any, forKey k: String) { values[k] = v }
@@ -33,6 +33,9 @@ enum SharedStorage { static let defaults = Defaults() }
 enum SharedPrivacyLock {
     case history
     static func field(_ key: String) -> Any? { SharedStorage.defaults.object(forKey: key) }
+    enum Publication { case published, failed, changed, unknown }
+    func decide(_ prepare: () -> (() -> Bool)?) -> Publication { .unknown }
+    func withLock<T>(or fallback: T, _ body: () -> T) -> T { body() }
     func change(_ body: () -> Void) { body() }
     func enforce(_ body: () -> Void) { body() }
     func mark() -> String? { "" }
@@ -45,6 +48,7 @@ enum Keychain {
 }
 enum PrivacyConsent {
     static func invalidateRequestsLocked() {}
+    static func removeAgreementLocked() {}
     static var isAgreed = true, authorizationID: String? = "first"
     static var authorizationIDLocked: String? { authorizationID }
 }
@@ -336,8 +340,13 @@ for partial in [false, true] {
         LLMClient.answerClassification = true
         LLMClient.onStream = { ConsentStore.revoke(revoked) }
         tap(m, partial)
-        // 已经判断成问答、要换问答接口了：只看问答地址还同不同意。
-        check("revoke \(revoked) during handoff", [SettingsStore.stored.baseURL] + (revoked == "old.invalid" ? [answerAPI] : []))
+        // T149：识意依赖第一跳，撤任一地址都不能继续转交。另验原 F14 的独立问答。
+        check("revoke \(revoked) during dependent handoff", [SettingsStore.stored.baseURL])
+        LLMClient.onStream = nil
+        LLMClient.answerClassification = false
+        LLMClient.calls = []; BuiltinAPI.debits = 0; AIAccess.uses = 0
+        tap(Model(partial, "answer"), partial)
+        check("revoke \(revoked) then independent answer", revoked == "old.invalid" ? [answerAPI] : [])
     }
     let moved = fresh("answer"); tap(moved, partial)
     SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }

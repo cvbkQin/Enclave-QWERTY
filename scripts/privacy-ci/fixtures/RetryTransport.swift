@@ -7,6 +7,7 @@ enum LLMError: Error {
     func title(provider: String) -> String { "fixture" }
 }
 struct LLMClient {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?, webSearch = false
     static var calls = [String](), messages = [ChatMessage](), output = "", mode = ""
     static var onStream: (() -> Void)?, inBackoff: (() -> Void)?

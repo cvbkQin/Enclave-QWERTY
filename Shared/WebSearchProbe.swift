@@ -20,16 +20,18 @@ enum WebSearchProbe {
 
     /// 跑一次测试。网络、Key、余额之类的错误照常抛出（界面显示「没测成 · 重试」），只有确定能 / 不能联网才返回结果，并记下来。
     @discardableResult
-    static func run(settings: EnclaveSettings, apiKey: String?, now: Date = Date()) async throws -> Verdict {
+    static func run(settings: EnclaveSettings, apiKey: String?, permit: AIWithdrawal.Permit?, now: Date = Date()) async throws -> Verdict {
+        guard let permit, permit.valid else { throw CancellationError() }
         let verdict: Verdict
         switch settings.searchProvider {
         case nil:
             verdict = .offline
         case .kimi:
-            let results = try await WebSearch(settings: settings, apiKey: apiKey).search("上海 今天 天气")
+            let results = try await WebSearch(settings: settings, apiKey: apiKey, permit: permit).search("上海 今天 天气")
             verdict = results.isEmpty ? .offline : .online
         case .some(let provider):
-            let client = LLMClient(settings: settings, apiKey: apiKey, webSearch: true)
+            var client = LLMClient(settings: settings, apiKey: apiKey, webSearch: true)
+            client.permit = permit
             let messages: [ChatMessage] = [
                 .system("你可以联网搜索。这次必须先联网搜索再回答。"),
                 .user(question),
@@ -42,6 +44,7 @@ enum WebSearchProbe {
                 verdict = .offline
             }
         }
+        guard permit.valid, !Task.isCancelled else { throw CancellationError() }
         store(verdict, baseURL: settings.baseURL, model: settings.model, at: now)
         return verdict
     }

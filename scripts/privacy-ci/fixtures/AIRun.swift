@@ -186,6 +186,7 @@ enum LLMFailure {
     func title(provider: String) -> String { "failed" }
 }
 struct LLMClient {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?, webSearch = false
     static var calls = [String](), messages = [ChatMessage](), output = ""
     static var onStream: (() -> Void)?
@@ -202,6 +203,7 @@ enum SearchProvider {
     var name: String { "fixture" }
 }
 struct WebSearch {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?
     static func isConsented(_ p: SearchProvider) -> Bool { false }
     static func grantConsent(_ p: SearchProvider) { fatalError("unexpected grant") }

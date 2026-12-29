@@ -599,11 +599,21 @@ struct GateCard: View {
         VStack(alignment: .leading, spacing: 8) {
             switch gate {
             case .fullAccess: if pad { padFullAccess } else { fullAccess }
-            case .privacy: privacy
+            case .privacy:
+                if let block = model.withdrawalBlock { WithdrawalHint(block: block) { model.dismissGate() } }
+                else { privacy }
             case .noKey: noKey
             case .keyPending: keyPending
             case .consent(let endpoint, let previous, let purpose):
-                if pad { padConsent(endpoint, previous: previous, purpose: purpose) } else { consent(endpoint, previous: previous, purpose: purpose) }
+                if pad && endpoint.utf8.count < 22 {
+                    padConsent(endpoint, previous: previous, purpose: purpose)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            consent(endpoint, previous: previous, purpose: purpose)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             case .quotaUsed: if pad { padQuotaUsed } else { quotaUsed }
             }
         }
@@ -914,12 +924,13 @@ struct GateCard: View {
             Text(L("文字会发送到", "Text will be sent to", "文章の送信先")).font(.system(size: 13)).foregroundStyle(Brand.cardBody)
             HStack(spacing: 4) {
                 Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1)
+                Text(verbatim: endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(accent)
-            .padding(.horizontal, 9)
-            .frame(height: 26)
-            .background(Capsule().fill(Brand.returnSoftFill))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .frame(minHeight: 26)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Brand.returnSoftFill))
         }
         if let previous {
             (Text(L("原来是 ", "Was ", "以前は ")) + Text(previous).strikethrough())

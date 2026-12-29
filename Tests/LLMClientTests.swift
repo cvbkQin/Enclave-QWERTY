@@ -36,12 +36,14 @@ final class LLMFailureTests: XCTestCase {
 final class LLMClientTests: XCTestCase {
     override func setUp() {
         super.setUp()
+        PrivacyConsent.agree()
         URLProtocol.registerClass(StubProtocol.self)
         StubProtocol.reset()
     }
 
     override func tearDown() {
         URLProtocol.unregisterClass(StubProtocol.self)
+        PrivacyConsent.resetForTesting()
         super.tearDown()
     }
 
@@ -67,6 +69,37 @@ final class LLMClientTests: XCTestCase {
     func testFirstDataLimit() {
         XCTAssertEqual(client("http://192.168.1.2:11434/v1").firstDataLimit, 45)
         XCTAssertEqual(client("https://api.deepseek.com/v1").firstDataLimit, 20)
+    }
+
+    func testNoHandoffAfterPreflightAndWithdrawal() async throws {
+        let pending = client()
+        XCTAssertTrue(try XCTUnwrap(pending.permit).valid)
+        PrivacyConsent.revoke()
+        PrivacyConsent.agree()
+        do {
+            _ = try await collect(pending, retries: 1)
+            XCTFail("旧操作不能复用后来授予的许可")
+        } catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertEqual(StubProtocol.requestCount, 0)
+        StubProtocol.responses = [.sse(["新操作"])]
+        let result = try await collect(client(), retries: 0)
+        XCTAssertEqual(result, "新操作")
+        XCTAssertEqual(StubProtocol.requestCount, 1)
+    }
+
+    func testBlockedSecondAttemptDespiteEarlierPermission() async throws {
+        let running = client()
+        StubProtocol.responses = [.status(503, "busy"), .sse(["不应出现"])]
+        do {
+            for try await _ in running.stream([.user("fixture")], allowRetry: {
+                // 故意返回过时的预查结果。真正交付时必须再查。
+                PrivacyConsent.revoke()
+                PrivacyConsent.agree()
+                return true
+            }) { XCTFail("旧重试不应出字") }
+            XCTFail("应取消")
+        } catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertEqual(StubProtocol.requestCount, 1)
     }
 
     func testStreamsText() async throws {

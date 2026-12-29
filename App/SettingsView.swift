@@ -599,7 +599,7 @@ struct ModelSettingsView: View {
             Spacer(minLength: 6)
             Button {
                 if router.privacyAgreed {
-                    Task { ownAnswer ? await store.runAnswerTest() : await store.runTest() }
+                    store.startTest(answer: ownAnswer)
                 } else {
                     needsPrivacy = true
                 }

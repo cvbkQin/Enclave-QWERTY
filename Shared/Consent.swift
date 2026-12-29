@@ -47,16 +47,26 @@ enum ConsentStore {
         return records.last { $0.endpoint != inUse }?.endpoint
     }
 
-    static func grant(_ endpoint: String, retaining paired: String? = nil) {
+    static func grant(_ endpoint: String, retaining paired: String? = nil, expecting stamp: AIWithdrawal.Stamp? = nil, dependencies: Set<String> = []) {
         SharedPrivacyLock.history.change {
+            guard var state = AIWithdrawal.stateLocked, state.global?.phase.paused != true,
+                  state[.address(endpoint)]?.phase.paused != true,
+                  stamp == nil || stamp == state.stamp(dependencies) else { return }
+            let retained = records.filter { $0.endpoint != endpoint }
+            let survivors = paired.flatMap { paired in retained.first { $0.endpoint == paired } }.map { [$0] }
+                ?? Array(retained.suffix(1))
+            // 旧版最多记两个地址。替换许可不能把另一个地址未处理的暂停挤掉。
+            guard retained.allSatisfy({ state[.address($0.endpoint)]?.phase.paused != true || survivors.contains($0) }) else { return }
+            if state[.address(endpoint)] != nil {
+                state[.address(endpoint)] = AIWithdrawal.Entry(phase: .restored)
+                guard AIWithdrawal.saveLocked(state) else { return }
+            }
             // 独立问答连续换址时，保留当前仍获准的主接口，反之亦然。不能替另一路授予新同意。
-            var previous = records.filter { $0.endpoint != endpoint }
-            if let paired, let kept = previous.first(where: { $0.endpoint == paired }) { previous = [kept] }
             let now = Date()
             SharedStorage.defaults.set(endpoint, forKey: endpointKey)
             SharedStorage.defaults.set(now, forKey: dateKey)
             // 只留润色、问答最近用的两个，换了地址的旧地址要重新确认。
-            save(Array((previous + [Record(endpoint: endpoint, date: now)]).suffix(2)))
+            save(survivors + [Record(endpoint: endpoint, date: now)])
         }
     }
 
@@ -69,10 +79,17 @@ enum ConsentStore {
     /// 只撤回这一个地址，另一个的同意和时间都留着。
     static func revoke(_ endpoint: String) {
         SharedPrivacyLock.history.enforce {
-            let kept = records.filter { $0.endpoint != endpoint }
-            revokeLocked()
-            if !kept.isEmpty { save(kept) }
+            removeLocked(endpoint)
+            guard var state = AIWithdrawal.stateLocked else { return }
+            state[.address(endpoint)] = AIWithdrawal.Entry(phase: .withdrawn)
+            AIWithdrawal.saveLocked(state)
         }
+    }
+
+    static func removeLocked(_ endpoint: String) {
+        let kept = records.filter { $0.endpoint != endpoint }
+        for key in [endpointKey, dateKey, endpointsKey, datesKey] { SharedStorage.defaults.removeObject(forKey: key) }
+        if !kept.isEmpty { save(kept) }
     }
 
     static func revoke() {

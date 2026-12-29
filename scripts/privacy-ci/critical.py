@@ -53,10 +53,23 @@ def late():
     return storage + history.production() + history.CASES.split("let staleFile")[0] + fixture("LateHistory")
 
 
+def withdrawal():
+    # Only inject the publication outcome. Never replace consent, matching or dispatch.
+    code = model()
+    attempt = "guard publishFenced(version) else"
+    ack = "return matches(version) && isCurrent ? .published : .unknown"
+    assert code.count(attempt) == 1 and code.count(ack) == 1
+    return code.replace(attempt, """publicationAttempt += 1
+            if failPublication == publicationAttempt { return .failed }
+            """ + attempt).replace(ack, """if loseAck == publicationAttempt { return .unknown }
+            """ + ack) + fixture("WithdrawalChecks")
+
+
 def main(folder):
     failures = []
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
+        ("withdrawal", withdrawal(), ["withdrawal"]),
         ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
         ("review", retry(True), ["frozen", "sleep"]),
         ("history", late(), ["delete", "clear", "delete-blocked", "clear-blocked",

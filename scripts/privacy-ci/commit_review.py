@@ -88,7 +88,7 @@ def run(directory):
     for scenario in ("live", "undoGrant", "thereBack", "lastAddress", "lastGrant", "lastSwitch", "otherDelete",
                      "oldSingle", *lifecycle):
         accepted = scenario in ("live", "otherDelete", "oldSingle", *lifecycle)
-        expected = OK if accepted else "keyboard true false 1 1 false app 1 true 0 0"
+        expected = OK if accepted else "keyboard true true 1 1 false app 1 true 0 0"
         passed = 0
         for route in ROUTES:
             root = directory / (scenario + route)

@@ -1110,15 +1110,20 @@ struct ConfigEditor: View {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         connection = .running
         let settings = draftSettings, key = apiKey
+        let client = LLMClient(settings: settings, apiKey: key)
         Task { @MainActor in
             let start = Date()
             var raw = ""
             do {
-                for try await piece in LLMClient(settings: settings, apiKey: key).stream([.user("只回复两个字：你好")], retries: 0) { raw += piece }
+                for try await piece in client.stream([.user("只回复两个字：你好")], retries: 0) { raw += piece }
+                guard client.permit?.valid == true, !Task.isCancelled,
+                      settings.baseURL == trimmedURL, settings.model == trimmedModel else { throw CancellationError() }
                 connection = ModelOutput.clean(raw).isEmpty
                     ? .failed(L("连上了，但模型没有返回内容。", "Connected, but the model returned nothing.", "接続できましたが、モデルから応答がありませんでした。"))
                     : .ok(Date().timeIntervalSince(start))
             } catch {
+                guard settings.baseURL == trimmedURL, settings.model == trimmedModel else { return }
+                guard client.permit?.valid == true else { connection = .failed(WithdrawalCopy.unavailable); return }
                 connection = .failed(AppStore.testFailureText(error, UsageStats.Request.Failure.of(error)))
             }
         }
@@ -1198,9 +1203,11 @@ struct ConfigEditor: View {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         probe = .running
         let settings = draftSettings, key = apiKey
+        let permit = AIWithdrawal.appPermit(settings.baseURL)
         Task { @MainActor in
             do {
-                let verdict = try await WebSearchProbe.run(settings: settings, apiKey: key)
+                let verdict = try await WebSearchProbe.run(settings: settings, apiKey: key, permit: permit)
+                guard permit?.valid == true, !Task.isCancelled else { throw CancellationError() }
                 // 测的时候改了地址或模型：这次结果不算这一组的。
                 guard settings.baseURL == trimmedURL, settings.model == trimmedModel else {
                     probe = Self.storedProbe(baseURL: trimmedURL, model: trimmedModel)

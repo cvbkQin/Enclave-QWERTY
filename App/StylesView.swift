@@ -59,6 +59,7 @@ struct AIView: View {
     @State private var choosesNewKind = false
 
     private struct ConsentPrompt: Identifiable {
+        let stamp: AIWithdrawal.Stamp
         let endpoint: String
         var id: String { endpoint }
     }
@@ -139,12 +140,15 @@ struct AIView: View {
         .onChange(of: store.test) { test in
             guard case .success = test, let endpoint = ConsentStore.endpoint(of: store.settings.baseURL),
                   !ConsentStore.isConsented(endpoint) else { return }
-            consentEndpoint = ConsentPrompt(endpoint: endpoint)
+            guard let state = AIWithdrawal.read(), state.block([endpoint], includeWithdrawn: false) == nil else { return }
+            consentEndpoint = ConsentPrompt(stamp: state.stamp([endpoint]), endpoint: endpoint)
         }
         .sheet(item: $consentEndpoint) { prompt in
             ConsentSheet(provider: Provider.detect(store.settings.baseURL).title, endpoint: prompt.endpoint) {
-                ConsentStore.grant(prompt.endpoint)
-                consentEndpoint = nil
+                defer { consentEndpoint = nil }
+                guard ConsentStore.endpoint(of: store.settings.baseURL) == prompt.endpoint,
+                      PrivacyConsent.isAgreed else { return }
+                ConsentStore.grant(prompt.endpoint, expecting: prompt.stamp, dependencies: [prompt.endpoint])
             } later: {
                 consentEndpoint = nil
             }
@@ -405,7 +409,7 @@ struct AIView: View {
         let state = ownAnswer ? store.answerTest : store.test
         return Button {
             if router.privacyAgreed {
-                Task { ownAnswer ? await store.runAnswerTest() : await store.runTest() }
+                store.startTest(answer: ownAnswer)
             } else {
                 needsPrivacy = true
             }
@@ -999,6 +1003,7 @@ final class PromptOptimizer: ObservableObject {
             }
             guard let self, !Task.isCancelled else { return }
             self.running = false
+            guard client.permit?.valid == true else { self.error = WithdrawalCopy.unavailable; return }
             let ok = failure == nil
             UsageStats.recordRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: client.settings.model, error: reason)
             if let failure { self.error = failure; return }

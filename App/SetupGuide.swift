@@ -513,10 +513,10 @@ private struct GuideKeyStep: View {
     private func setKey(_ text: String) {
         if answer {
             store.answerApiKey = text
-            Task { await store.runAnswerTest() }
+            store.startTest(answer: true)
         } else {
             store.apiKey = text
-            Task { await store.runTest() }
+            store.startTest(answer: false)
         }
     }
 

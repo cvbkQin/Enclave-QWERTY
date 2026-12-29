@@ -8,7 +8,6 @@ enum PrivacyConsent {
 
     private static let agreedVersionKey = "privacy.agreedVersion"
     private static let agreedDateKey = "privacy.agreedAt"
-    private static let authorizationKey = "privacy.authorizationID"
     /// 看过哪一版的说明页（同意或选了「仅使用基础功能」都算），比 currentVersion 小就再弹。
     private static let seenVersionKey = "privacy.seenVersion"
 
@@ -30,12 +29,16 @@ enum PrivacyConsent {
     /// 仅在 history 锁内读。旧版已同意但还没有代号的，第一次撤回前属于同一批。
     static var authorizationIDLocked: String? {
         guard isAgreed else { return nil }
-        return SharedPrivacyLock.field(authorizationKey) as? String ?? "legacy"
+        guard let state = AIWithdrawal.stateLocked, state.global?.phase.paused != true,
+              state.global?.phase != .withdrawn else { return nil }
+        return state.generation
     }
 
-    /// 撤销地址或改换发送目标也作废正在生成的结果。单删无关记录不改变本代授权。
+    /// 修改发送配置使旧任务失效。单址撤回只改变对应地址的批次。
     static func invalidateRequestsLocked() {
-        SharedStorage.defaults.set(UUID().uuidString, forKey: authorizationKey)
+        guard var state = AIWithdrawal.stateLocked else { return }
+        state.generation = UUID().uuidString
+        AIWithdrawal.saveLocked(state)
     }
 
     /// 打开 App 时要不要整页显示隐私说明。
@@ -51,6 +54,12 @@ enum PrivacyConsent {
 
     static func agree() {
         SharedPrivacyLock.history.change {
+            guard var state = AIWithdrawal.stateLocked, state.global?.phase.paused != true else { return }
+            if state.global?.phase == .withdrawn {
+                state.global = nil
+                state.generation = UUID().uuidString
+                guard AIWithdrawal.saveLocked(state) else { return }
+            }
             let defaults = SharedStorage.defaults
             defaults.set(currentVersion, forKey: agreedVersionKey)
             defaults.set(Date(), forKey: agreedDateKey)
@@ -71,10 +80,17 @@ enum PrivacyConsent {
     }
 
     private static func withdrawLocked() {
+        removeAgreementLocked()
+        var state = AIWithdrawal.stateLocked ?? AIWithdrawal.State()
+        state.generation = UUID().uuidString
+        state.global = AIWithdrawal.Entry(phase: .withdrawn)
+        AIWithdrawal.saveLocked(state)
+    }
+
+    static func removeAgreementLocked() {
         let defaults = SharedStorage.defaults
         defaults.removeObject(forKey: agreedVersionKey)
         defaults.removeObject(forKey: agreedDateKey)
-        invalidateRequestsLocked()
         ReplyTyping.clearLocked()
     }
 

@@ -1,0 +1,171 @@
+import SwiftUI
+
+/// 跨页面保留本进程尚未写入的选择。重启只信共享记录，不根据页面是否关闭推断取消。
+@MainActor
+final class WithdrawalFlow: ObservableObject {
+    typealias Scope = AIWithdrawal.Scope
+    typealias Choice = AIWithdrawal.Choice
+    typealias Copy = WithdrawalCopy
+    static let shared = WithdrawalFlow()
+
+    struct Sheet: Identifiable {
+        let id = UUID()
+        let choice: Choice
+    }
+    enum Action: Equatable {
+        case pause, finish(Choice, Bool), check
+    }
+    enum Problem: Equatable {
+        case unsaved, unknown(Action), changed, incomplete(Choice, Bool)
+    }
+
+    @Published private(set) var state: AIWithdrawal.State?
+    @Published private(set) var records: [ConsentStore.Record] = []
+    @Published private(set) var issues: [Scope: Problem] = [:]
+    @Published private(set) var busy: Scope?
+    @Published private(set) var status = ""
+    @Published private(set) var result: (scope: Scope, withdrawn: Bool)?
+    @Published var sheet: Sheet?
+    private var active = false
+
+    func enter() {
+        active = true
+        refresh()
+    }
+
+    func leave() {
+        active = false
+        sheet = nil
+        result = nil
+    }
+
+    private func refresh() {
+        let snapshot = SharedPrivacyLock.history.withFileLock(or: nil as (AIWithdrawal.State, [ConsentStore.Record])?) {
+            SharedStorage.defaults.synchronize()
+            guard SharedPrivacyLock.history.isCurrent, let current = AIWithdrawal.stateLocked else { return nil }
+            return (current, ConsentStore.records)
+        }
+        state = snapshot?.0
+        if let snapshot {
+            let missing = records.filter { record in
+                let scope = Scope.address(record.endpoint)
+                return !snapshot.1.contains(record) && !snapshot.1.contains { $0.endpoint == record.endpoint }
+                    && (issues[scope] != nil || busy == scope)
+            }
+            records = snapshot.1 + missing
+        }
+        if let sheet, currentChoice(sheet.choice.scope) != sheet.choice { self.sheet = nil }
+    }
+
+    func currentChoice(_ scope: Scope) -> Choice? {
+        guard let state else { return nil }
+        return Choice(scope, in: state)
+    }
+
+    func summary(agreed: Bool) -> String {
+        guard let state, issues[.all] == nil else { return Copy.needsCheck }
+        switch state.global?.phase {
+        case .choosing: return Copy.awaiting
+        case .withdrawing, .restoring: return Copy.unfinishedTitle
+        default: return agreed ? L("已同意", "Agreed", "同意済み") : Copy.basic
+        }
+    }
+
+    func review(_ scope: Scope) {
+        let previous = currentChoice(scope)
+        refresh()
+        guard let previous, previous == currentChoice(scope),
+              state?[scope]?.phase == .choosing, issues[scope] == nil else {
+            issues[scope] = .changed
+            return
+        }
+        sheet = Sheet(choice: previous)
+    }
+
+    func decide(_ shown: Sheet, withdraw: Bool, router: AppRouter) {
+        guard sheet?.id == shown.id, busy == nil else { return }
+        sheet = nil
+        perform(.finish(shown.choice, withdraw), scope: shown.choice.scope, router: router)
+    }
+
+    func perform(_ action: Action, scope: Scope, router: AppRouter) {
+        guard busy == nil, sheet == nil else { return }
+        let original = state
+        result = nil
+        busy = scope
+        switch action {
+        case .pause:
+            AIWithdrawal.hold(scope)
+            status = scope == .all ? Copy.pausing : Copy.pausingHost
+        case .finish(_, let withdraw): status = withdraw ? Copy.withdrawing : Copy.restoring
+        case .check: status = Copy.checking
+        }
+        Task {
+            // 锁只保护本地核验及发布。在后台执行，列表保留等待状态。
+            let outcome: AIWithdrawal.Result = await Task.detached(priority: .userInitiated) {
+                switch action {
+                case .pause:
+                    guard let original else { return .unknown }
+                    return AIWithdrawal.pause(scope, expected: original)
+                case .finish(let choice, let withdraw):
+                    return AIWithdrawal.finish(choice, withdraw: withdraw)
+                case .check: return .unknown // 仅由 refresh 读当前状态
+                }
+            }.value
+            busy = nil
+            refresh()
+            if action == .check {
+                reconcile(scope, router: router)
+                return
+            }
+            switch outcome {
+            case .verified(let verified):
+                guard state == verified else { issues[scope] = .unknown(action); return }
+                issues[scope] = nil
+                if action == .pause, let choice = currentChoice(scope) {
+                    if active { sheet = Sheet(choice: choice) }
+                } else if case let .finish(_, withdraw) = action {
+                    complete(scope, withdrawn: withdraw, router: router)
+                }
+            case .changed: issues[scope] = .changed
+            case .unknown: issues[scope] = .unknown(action)
+            case .notSaved:
+                if case let .finish(choice, withdraw) = action, choice == currentChoice(scope) {
+                    issues[scope] = .incomplete(choice, withdraw)
+                } else {
+                    issues[scope] = action == .pause ? .unsaved : .unknown(action)
+                }
+            }
+        }
+    }
+
+    private func reconcile(_ scope: Scope, router: AppRouter) {
+        guard let state else { return }
+        if case let .unknown(.finish(choice, withdraw)) = issues[scope] {
+            if currentChoice(scope) == choice {
+                issues[scope] = .incomplete(choice, withdraw)
+                return
+            }
+            if state[scope]?.id == choice.id, state[scope]?.phase == (withdraw ? .withdrawn : .restored) {
+                complete(scope, withdrawn: withdraw, router: router)
+            }
+        }
+        if case .unknown(.pause) = issues[scope], state[scope]?.phase.paused != true {
+            issues[scope] = .unsaved
+            return
+        }
+        issues[scope] = nil
+        AIWithdrawal.release(scope)
+    }
+
+    private func complete(_ scope: Scope, withdrawn: Bool, router: AppRouter) {
+        if scope == .all, withdrawn { router.finishWithdrawal() }
+        if let host = scope.endpoint, withdrawn { records.removeAll { $0.endpoint == host } }
+        result = (scope, withdrawn)
+        let current = state?[scope]?.id
+        Task {
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            if result?.scope == scope, state?[scope]?.id == current { result = nil }
+        }
+    }
+}

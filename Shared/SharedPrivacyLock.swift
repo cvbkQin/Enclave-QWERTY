@@ -278,6 +278,45 @@ enum SharedPrivacyLock: String {
         }
     }
 
+    // 99207 仅读 .version。目录只读时必须在同一文件锁内更新已有版本文件，
+    // 不能只改锁内后备代号就宣告暂停或删除成功。
+    private func publishFenced(_ version: String) -> Bool {
+        guard let file = versionFile else { return false }
+        do {
+            try Data(version.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            let fd = open(file.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+            guard fd >= 0 else { return false }
+            defer { close(fd) }
+            var info = stat()
+            let bytes = Array(version.utf8)
+            guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+                  bytes.withUnsafeBytes({ pwrite(fd, $0.baseAddress, $0.count, 0) }) == bytes.count,
+                  ftruncate(fd, off_t(bytes.count)) == 0, fsync(fd) == 0 else { return false }
+        }
+        guard case .known(version) = readVersion(file) else { return false }
+        if case .none = readVersion(lockFile, emptyIsLegacy: true) { return true }
+        return publishInLock(version)
+    }
+
+    enum Publication { case published, failed, changed, unknown }
+
+    /// 先在旧版本上验证，再发布读者屏障，最后修改授权。未发布时不执行写入。
+    func decide(_ prepare: () -> (() -> Bool)?) -> Publication {
+        guard self == .history, !Self.isKeyboard, SharedStorage.isShared else { return .failed }
+        return withFileLock(or: .unknown) {
+            SharedStorage.defaults.synchronize()
+            guard isCurrent else { return .unknown }
+            guard let commit = prepare() else { return .changed }
+            let version = UUID().uuidString
+            guard publishFenced(version) else { return isCurrent ? .failed : .unknown }
+            guard commit() else { return .unknown }
+            complete(version)
+            SharedStorage.defaults.synchronize()
+            return matches(version) && isCurrent ? .published : .unknown
+        }
+    }
+
     func withLock<T>(or fallback: T, _ body: () -> T) -> T {
         withFileLock(or: fallback) {
             guard SharedStorage.isShared else { return body() }
@@ -307,7 +346,7 @@ enum SharedPrivacyLock: String {
     /// 改授权、地址、开关或删除记录。主 App 改完换代号，正在用旧值的键盘会停下，等看到新值再继续。
     /// 键盘里点的同意只在看到的是最新状态时才写。返回是否已执行。
     @discardableResult
-    func change(_ body: () -> Void) -> Bool {
+    func change(fenceLegacy: Bool = false, _ body: () -> Void) -> Bool {
         if Self.isKeyboard {
             return withLock(or: false) {
                 let stamp = seenVersion
@@ -324,7 +363,7 @@ enum SharedPrivacyLock: String {
             // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
             let intact = isCurrent
             let version = UUID().uuidString
-            guard publish(version) else { return false }
+            guard (fenceLegacy ? publishFenced(version) : publish(version)) else { return false }
             body()
             if intact { complete(version) }
             SharedStorage.defaults.synchronize()

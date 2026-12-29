@@ -122,18 +122,19 @@ def check(scenario, row):
         assert row == "keyboard true false 1 1 true app 1 true 1 1"
     if scenario == "lateClear":
         assert row == "keyboard true false 1 1 true app 0 false 1 1"
+    # T149: a blocked action must now surface the read-only hint. Never accept a live consent prompt.
     if scenario in ("revoked", "regranted", "changed"):
-        assert row == "keyboard true false 1 0 false app 1 true 0 0"
+        assert row == "keyboard true true 1 0 false app 1 true 0 0", (scenario, row)
     if scenario == "cleared":
         assert row == "keyboard true false 1 0 false app 0 false 0 0"
     if scenario in ("afterStream", "saveDenied"):
-        assert row == "keyboard true false 1 1 false app 1 true 0 0"
+        assert row == "keyboard true true 1 1 false app 1 true 0 0", (scenario, row)
     if scenario == "keyboardDenied":
-        assert row == "keyboard false false 0 0 false app 1 true 0 0"
+        assert row == "keyboard false true 0 0 false app 1 true 0 0", (scenario, row)
     if scenario == "v7":
         assert row == "keyboard true true 0 0 false app 1 true 0 0"
     if scenario == "lockDenied":
-        assert row == "keyboard false false 0 0 false app 0 false 0 0"
+        assert row == "keyboard false true 0 0 false app 0 false 0 0", (scenario, row)
     if scenario == "failedUpgrade":
         assert row == "keyboard false true 0 0 false app 0 false 0 0"
 

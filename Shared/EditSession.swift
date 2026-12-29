@@ -281,13 +281,20 @@ enum SessionStore {
     /// 开始生成时一起读取，等结果回来时两项都必须仍然一致。
     struct RequestContext {
         let authorizationID: String
+        let permit: AIWithdrawal.Permit?
         fileprivate let revision: String?
+
+        func permitsStartLocked(_ pending: EditSession) -> Bool {
+            revision == SessionStore.revisionLocked && SessionStore.isValidLocked(pending)
+        }
     }
 
-    static func requestContext() -> RequestContext? {
+    static func requestContext() -> RequestContext? { requestContext(permit: nil) }
+
+    static func requestContext(permit: AIWithdrawal.Permit?) -> RequestContext? {
         SharedPrivacyLock.history.withLock(or: nil) {
-            guard let authorizationID = PrivacyConsent.authorizationIDLocked else { return nil }
-            return RequestContext(authorizationID: authorizationID, revision: revisionLocked)
+            guard let authorizationID = PrivacyConsent.authorizationIDLocked, permit?.validLocked() != false else { return nil }
+            return RequestContext(authorizationID: authorizationID, permit: permit, revision: revisionLocked)
         }
     }
 
@@ -373,8 +380,8 @@ enum SessionStore {
     static func save(_ session: EditSession, request: RequestContext?) -> Bool {
         SharedPrivacyLock.history.withLock(or: false) {
             guard let request, request.authorizationID == PrivacyConsent.authorizationIDLocked,
-                  request.revision == revisionLocked else { return false }
-            return saveLocked(session)
+                  request.permit?.validLocked() != false, request.revision == revisionLocked else { return false }
+            return saveLocked(session, stamp: request.permit?.stamp)
         }
     }
 
@@ -390,7 +397,16 @@ enum SessionStore {
         }
     }
 
-    private static func saveLocked(_ session: EditSession) -> Bool {
+    // 会话及补写共用同一个版本值。普通编辑沿用旧 UUID，AI 结果只携带批次，不含地址或文本。
+    static func permitsHistoryLocked(_ revision: String?) -> Bool {
+        guard let revision, revision.hasPrefix("ai:") else { return true }
+        guard let encoded = revision.split(separator: ":").last,
+              let data = Data(base64Encoded: String(encoded)),
+              let stamp = try? JSONDecoder().decode(AIWithdrawal.Stamp.self, from: data) else { return false }
+        return stamp.validLocked && PrivacyConsent.isAgreed
+    }
+
+    private static func saveLocked(_ session: EditSession, stamp: AIWithdrawal.Stamp? = nil) -> Bool {
         guard isValidLocked(session), let data = try? JSONEncoder().encode(session) else { return false }
         // 只有真正换掉存盘会话的这一端能清旧记号。另一端稍后丢弃内存副本时，
         // 当前会话可能已经又换过，不能再无条件删除记号和密钥。
@@ -399,7 +415,12 @@ enum SessionStore {
         }
         // 每次写入换代。删除时保留上次写入代号，避免从无到有再删除后误认没变过。
         // 清空和单删由 isValidLocked 另行核对，删掉无关旧记录不打断正在生成的第一版。
-        SharedStorage.defaults.set(UUID().uuidString, forKey: revisionKey)
+        var revision = UUID().uuidString
+        if let stamp {
+            guard let encoded = try? JSONEncoder().encode(stamp) else { return false }
+            revision = "ai:" + revision + ":" + encoded.base64EncodedString()
+        }
+        SharedStorage.defaults.set(revision, forKey: revisionKey)
         SharedStorage.defaults.set(data, forKey: key)
         AIHistory.record(session)
         return true

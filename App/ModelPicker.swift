@@ -320,7 +320,7 @@ struct ModelDropdown: View {
         // 没 Key 的云服务商不发请求。
         guard keyMissing == nil else { return }
         do {
-            models = try await ModelList.fetch(baseURL: baseURL, apiKey: apiKey)
+            models = try await ModelList.fetch(baseURL: baseURL, apiKey: apiKey, permit: AIWithdrawal.appPermit(baseURL))
         } catch let error as ModelList.Failure {
             failure = error
         } catch {

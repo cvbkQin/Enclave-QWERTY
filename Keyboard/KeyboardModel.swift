@@ -169,6 +169,11 @@ final class KeyboardModel: ObservableObject {
     /// 重试用：上一次发出去的请求，原样再发一次（结果作为新的一版进翻页）。
     private var lastRun: (messages: [ChatMessage], pending: EditSession, ask: AskRequest?, reply: ReplyRequest?, origin: RunOrigin,
                           polish: Bool)?
+    private var lastPermission: AIWithdrawal.Permit?
+    var helpPermission: AIWithdrawal.Permit?
+    private var consentStamp: AIWithdrawal.Stamp?
+    private var consentDependencies: Set<String> = []
+    private(set) var withdrawalBlock: AIWithdrawal.Block?
     /// 8 秒还没出字：卡片第一行后面加「模型响应较慢」和「取消」（界面等稿）。出字或结束时清掉。
     @Published var responseSlow = false
     @Published var notice: String?
@@ -848,6 +853,34 @@ final class KeyboardModel: ObservableObject {
     /// either：识意让模型自己判断改写还是问答，两路都可能用到。
     enum KeyUse { case polish, answer, either }
 
+    private func dependencyHosts(_ keys: KeyUse) -> Set<String> {
+        var hosts = Set<String>()
+        if Self.needsMainAPI(settings, uses: keys), let host = ConsentStore.endpoint(of: settings.baseURL) { hosts.insert(host) }
+        if keys != .polish, let host = ConsentStore.endpoint(of: settings.forAnswers.baseURL) { hosts.insert(host) }
+        return hosts
+    }
+
+    func rejectOldAction(_ endpoints: Set<String>) {
+        dismissGate()
+        let state = AIWithdrawal.read()
+        withdrawalBlock = state?.block(endpoints, includeWithdrawn: true) ?? .unknown
+        gate = .privacy
+    }
+
+    func beginHelpPermission() -> Bool {
+        helpPermission = AIWithdrawal.capture(dependencyHosts(.polish), needsConsent: true)
+        return checkHelpPermission()
+    }
+
+    func checkHelpPermission() -> Bool {
+        guard let permit = helpPermission, permit.valid,
+              permit.endpoints == dependencyHosts(.polish) else {
+            rejectOldAction(helpPermission?.endpoints ?? dependencyHosts(.polish))
+            return false
+        }
+        return true
+    }
+
     /// 这一次要用的 Key 是不是还在等 iCloud 钥匙串（只在点 AI 时查；没开 Key 同步时只读一个开关）。
     /// 问答没单独设接口时用的是润色的 Key。
     private static func keyPending(_ settings: EnclaveSettings, uses: KeyUse) -> Bool {
@@ -897,6 +930,7 @@ final class KeyboardModel: ObservableObject {
             guard let mark = lock.mark(), allowsRequest(snapshot, keys: keys, search: search) else { return false }
             if let valid = lock.ifUnchanged(since: mark, {
                 PrivacyConsent.authorizationIDLocked == authorization && SessionStore.isValidLocked(pending)
+                    && lastPermission?.stamp.validLocked != false
             }) { return valid }
         }
         return false
@@ -936,6 +970,23 @@ final class KeyboardModel: ObservableObject {
             gate = .fullAccess
             return false
         }
+        withdrawalBlock = nil
+        let hosts = dependencyHosts(keys)
+        guard let authority = AIWithdrawal.read() else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.unavailable.emit()
+            #endif
+            withdrawalBlock = .unknown
+            gate = .privacy
+            return false
+        }
+        consentDependencies = hosts
+        consentStamp = authority.stamp(hosts)
+        if let blocked = authority.block(hosts, includeWithdrawn: false) {
+            withdrawalBlock = blocked
+            gate = .privacy
+            return false
+        }
         if !PrivacyConsent.isAgreed {
             gate = .privacy
             return false
@@ -971,6 +1022,18 @@ final class KeyboardModel: ObservableObject {
     /// 联网不在这里问：模型说要联网时才在回答框里问（searchPrompt）。
     func passAnswerConsent(then action: @escaping () -> Void) -> Bool {
         guard answerConsentNeeded, let endpoint = ConsentStore.endpoint(of: settings.forAnswers.baseURL) else { return true }
+        guard let authority = AIWithdrawal.read(), authority.block([endpoint], includeWithdrawn: false) == nil else {
+            rejectOldAction([endpoint])
+            return false
+        }
+        if !consentDependencies.contains(endpoint) {
+            consentDependencies = [endpoint]
+            consentStamp = authority.stamp(consentDependencies)
+        }
+        guard consentStamp == authority.stamp(consentDependencies) else {
+            rejectOldAction(consentDependencies)
+            return false
+        }
         gate = .consent(endpoint: endpoint, previous: nil, purpose: .answer)
         consentRunToken = runToken
         afterConsent = action
@@ -984,10 +1047,30 @@ final class KeyboardModel: ObservableObject {
         refreshRequestSettings()
         let address = purpose == .answer ? settings.forAnswers.baseURL : settings.baseURL
         // 确认卡可能跨过撤权或配置变更。只给卡上仍在使用的地址授权，后续操作会重走检查。
-        if hasFullAccess, PrivacyConsent.isAgreed, purpose != .answer || settings.usesAnswerEndpoint,
-           ConsentStore.endpoint(of: address) == endpoint {
-            let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
-            ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired))
+        if purpose == .answer && !settings.usesAnswerEndpoint {
+            dismissGate()
+            gate = .noKey
+            return
+        }
+        guard hasFullAccess, PrivacyConsent.isAgreed,
+              let stamp = consentStamp, AIWithdrawal.read()?.stamp(consentDependencies) == stamp else {
+            rejectOldAction(consentDependencies)
+            return
+        }
+        guard ConsentStore.endpoint(of: address) == endpoint else {
+            // 刚填的地址又变了。仅在旧操作未获得过许可时返回入口重问，不授予旧卡。
+            let action = afterConsent
+            dismissGate()
+            if lastPermission == nil, let next = ConsentStore.endpoint(of: address),
+               !ConsentStore.isConsented(next) { action?() }
+            return
+        }
+        let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
+        ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired),
+                           expecting: stamp, dependencies: consentDependencies)
+        guard ConsentStore.isConsented(endpoint), AIWithdrawal.read()?.block(consentDependencies, includeWithdrawn: false) == nil else {
+            rejectOldAction(consentDependencies)
+            return
         }
         let action = afterConsent
         dismissGate()
@@ -1285,6 +1368,9 @@ final class KeyboardModel: ObservableObject {
 
     func dismissGate() {
         consentRunToken = nil
+        consentStamp = nil
+        consentDependencies = []
+        withdrawalBlock = nil
         afterConsent = nil
         // 看完提示卡回来，小手指引导的 10 秒重新算。
         if coach != nil { coachTouched = true }
@@ -1411,6 +1497,13 @@ final class KeyboardModel: ObservableObject {
         AITrace.authorized.emit()
         #endif
         let runSettings = settings
+        let hosts = dependencyHosts(keys)
+        guard let permission = AIWithdrawal.capture(hosts, needsConsent: true),
+              permission.stamp == consentStamp else {
+            rejectOldAction(hosts)
+            return
+        }
+        lastPermission = permission
         let polishKey = SettingsStore.apiKey
         let answerKey = SettingsStore.answerKey(for: runSettings)
         // 手动选了问答就直接找问答模型；自动时先用润色的快模型判断，判断是问答再换问答模型重问（answerClient）。
@@ -1438,7 +1531,7 @@ final class KeyboardModel: ObservableObject {
         // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
         // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
         let requestDocument = hostDocumentLive
-        let requestContext = SessionStore.requestContext()
+        let requestContext = SessionStore.requestContext(permit: permission)
         let requestAuthorization = requestContext?.authorizationID
         #if ENCLAVE_AI_TRACE
         (requestContext == nil ? AITrace.noContext : .context).emit()
@@ -1531,7 +1624,10 @@ final class KeyboardModel: ObservableObject {
                     }
                     acceptsResult = authorized
                     // 依赖原请求授权代次和本条会话。无关条目的单删只改变存储版本。
+                    client.permit = permission
+                    client.permit?.sessionCurrent = { requestContext?.permitsStartLocked(pending) == true }
                     for try await piece in client.stream(messages, allowRetry: authorized) {
+                        guard authorized() else { throw CancellationError() }
                         raw += piece
                         slowWatch.cancel()
                         guard let self else { continue }
@@ -1662,7 +1758,9 @@ final class KeyboardModel: ObservableObject {
                     }
                     // Kimi：流光小字写「正在联网搜索…」，键盘拿问题原文去搜。
                     self.askSearching = true
-                    let search = WebSearch(settings: runSettings.forAnswers, apiKey: answerKey)
+                    var search = WebSearch(settings: runSettings.forAnswers, apiKey: answerKey)
+                    search.permit = permission
+                    search.permit?.sessionCurrent = { requestContext?.permitsStartLocked(pending) == true }
                     let results: String
                     let searchStarted = Date()
                     do {
@@ -1671,6 +1769,7 @@ final class KeyboardModel: ObservableObject {
                         if Task.isCancelled { throw error }
                         results = ""
                     }
+                    guard permission.valid else { throw CancellationError() }
                     webSearchMs = Int(Date().timeIntervalSince(searchStarted) * 1000)
                     self.askSearching = false
                     if results.isEmpty && ask.forceSearch { throw ForcedSearchFailed() }
@@ -1741,6 +1840,7 @@ final class KeyboardModel: ObservableObject {
                     #if ENCLAVE_AI_TRACE
                     AITrace.saved.emit()
                     #endif
+                    guard permission.valid else { throw CancellationError() }
                     record(ok: true)
                     if self.askKind == .answer, let id = answerStyle?.id {
                         DailyStats.add("answer.style.\(id.uuidString)")
@@ -1763,6 +1863,7 @@ final class KeyboardModel: ObservableObject {
                     var replaced = false
                     var mismatched = false
                     if let source = self.quickSource {
+                        guard permission.valid else { throw CancellationError() }
                         // 读到的没变也可能替换不了（光标前后和发出去时对不上）：按没替换算，展开面板给人看「对不上」，
                         // 不再同时放「已替换」的动效（0.99 复审 N14）。
                         let unchanged = self.readField().text == source
@@ -1790,13 +1891,18 @@ final class KeyboardModel: ObservableObject {
                     self.quickSource = nil
                     if self.quickStatus == .running { self.clearQuickStatus() }
                     self.streamingText = ""
+                    if !permission.valid {
+                        self.lastRun = nil
+                        self.clearFailure()
+                        self.rejectOldAction(permission.endpoints)
+                    }
                     if !SessionStore.isValid(pending) {
                         self.lastRun = nil
                         self.session = SessionStore.load()
                     }
                 }
             } catch is ForcedSearchFailed {
-                if !Task.isCancelled, let self {
+                if !Task.isCancelled, let self, self.runToken == token, permission.valid {
                     #if ENCLAVE_AI_TRACE
                     AITrace.failed.emit()
                     #endif
@@ -1804,7 +1910,7 @@ final class KeyboardModel: ObservableObject {
                     self.errorMessage = L("联网搜索失败", "Web search failed", "ウェブ検索に失敗しました")
                 }
             } catch {
-                if !Task.isCancelled, let self {
+                if !Task.isCancelled, let self, self.runToken == token, permission.valid {
                     #if ENCLAVE_AI_TRACE
                     AITrace.failed.emit()
                     #endif
@@ -1863,6 +1969,13 @@ final class KeyboardModel: ObservableObject {
     func retryLastRun() {
         // 只有 run 真正通过检查、开始请求后才收起原失败卡。
         guard let last = lastRun, !isRunning else { return }
+        if let permit = lastPermission, !permit.valid {
+            lastRun = nil
+            clearFailure()
+            errorMessage = nil
+            rejectOldAction(permit.endpoints)
+            return
+        }
         start(from: last.origin) { run(last.messages, pending: last.pending, ask: last.ask, reply: last.reply, polish: last.polish) }
     }
 
