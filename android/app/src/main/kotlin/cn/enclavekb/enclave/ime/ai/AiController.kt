@@ -853,7 +853,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return false
         }
         if (ConsentStore.isConsented(store, endpoint)) return true
-        gate = Gate.Consent(endpoint, ConsentStore.consented(store), purpose)
+        gate = Gate.Consent(endpoint, ConsentStore.previous(store, ConsentStore.paired(settings, endpoint)), purpose)
         afterConsent = then
         return false
     }
@@ -868,7 +868,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun acceptConsent() {
         val g = gate as? Gate.Consent ?: return
-        ConsentStore.grant(store, g.endpoint)
+        ConsentStore.grant(store, g.endpoint, ConsentStore.paired(settings, g.endpoint))
         val action = afterConsent
         dismissGate()
         action?.invoke()

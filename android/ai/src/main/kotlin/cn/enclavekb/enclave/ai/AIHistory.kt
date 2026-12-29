@@ -248,11 +248,22 @@ class AIHistory(private val file: File, private val store: AiStore) {
         return write(pruned(entries))
     }
 
+    enum class Deletion { DONE, REMAINS, UNKNOWN }
+
     @Synchronized
-    fun delete(id: String) {
-        revoked.add(id)
-        pendingDeletes = pendingDeletes + id
-        read()?.let(::write)
+    fun delete(id: String): Deletion {
+        val entries = read()
+        if (entries == null) {
+            // 仍按 #347 留待处理，不能把隐藏的记录当作已经落盘删除。
+            revoked.add(id)
+            pendingDeletes = pendingDeletes + id
+            return Deletion.UNKNOWN
+        }
+        if (write(entries.filterNot { it.id == id })) {
+            revoked.add(id)
+            return Deletion.DONE
+        }
+        return if (read()?.any { it.id == id } == true) Deletion.REMAINS else Deletion.UNKNOWN
     }
 
     /** 恢复备份后整份写回。现在的历史读不出来时不动它，返回 false。 */
@@ -265,11 +276,15 @@ class AIHistory(private val file: File, private val store: AiStore) {
     }
 
     @Synchronized
-    fun clear() {
+    fun clear(): Deletion {
         generation.incrementAndGet()
         temporary.delete()
-        // 删不掉时退一步写成空的。
-        if (file.delete() || !file.exists() || write(emptyList())) pendingDeletes = emptySet()
+        // 路径不可读不能当作文件不存在。删除失败仍尝试原子写空历史。
+        if (file.delete() || Files.notExists(file.toPath()) || write(emptyList())) {
+            pendingDeletes = emptySet()
+            return Deletion.DONE
+        }
+        return if (read()?.isNotEmpty() == true) Deletion.REMAINS else Deletion.UNKNOWN
     }
 
     @Synchronized

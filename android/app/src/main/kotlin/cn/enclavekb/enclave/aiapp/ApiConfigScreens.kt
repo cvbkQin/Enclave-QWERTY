@@ -216,7 +216,7 @@ fun ConsentDialog(endpoint: String, onDone: () -> Unit) {
                     "キーボードで「整える」「質問」「返信」をタップすると、入力欄の文章（選択時はその部分だけ）と指示が $endpoint に送られ、結果が返されます。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
             )
         },
-        confirmButton = { TextButton(onClick = { ConsentStore.grant(AiServices.store, endpoint); onDone() }) { Text(L("同意", "Agree", "同意する")) } },
+        confirmButton = { TextButton(onClick = { ConsentStore.grant(AiServices.store, endpoint, ConsentStore.paired(AiServices.settings, endpoint)); onDone() }) { Text(L("同意", "Agree", "同意する")) } },
         dismissButton = { TextButton(onClick = onDone) { Text(L("以后再说", "Later", "後で")) } },
     )
 }

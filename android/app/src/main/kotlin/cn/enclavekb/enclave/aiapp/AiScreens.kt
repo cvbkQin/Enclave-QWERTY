@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -181,7 +182,7 @@ private fun Modifier.offWhen(off: Boolean): Modifier {
                 canvas.restore()
             }
         }
-        .semantics { if (off) disabled() }
+        .then(if (off) Modifier.clearAndSetSemantics { disabled() } else Modifier)
 }
 
 @Composable
@@ -235,36 +236,64 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     }
     // 联网搜索。问答关着时整组变淡到 38%、变灰、点不了，0.45 秒 easeInOut（C3，iOS webSearchSection）。
     val provider = settings.answerSearch
+    val snapshot by Prefs.data.collectAsState()
+    val available = remember(settings.answer, snapshot, cn.enclavekb.enclave.ui.ResumeTick.value) {
+        settings.availableAnswerSearch(store) != null
+    }
+    val canChangeSearch = settings.answerEnabled && available
     Group(
         header = L("联网搜索", "Web Search", "ウェブ検索"),
         footer = if (!settings.answerEnabled) L("问答已关闭：上面的联网设置先不生效，打开后照旧。", "Q&A is off: these web settings don't apply until you turn it back on.", "質問はオフです。上のウェブ設定はオンに戻すまで効きません。")
+        else if (provider != null && !available) L("上次测试没有联网。问答仍可使用，点「联网测试」可重新检测。", "The last test found no web access. Q&A still works. Tap Web search test to check again.", "前回のテストではウェブ検索ができませんでした。質問は引き続き使えます。「ウェブ検索テスト」で再確認できます。")
         else provider?.let { WebSearch.consentNote(it) } ?: L("现在的问答接口不支持联网搜索（Kimi、千问、智谱、混元支持）。", "The current Q&A API can't search the web (Kimi, Qwen, Zhipu and Hunyuan can).", "現在の質問用 API はウェブ検索に対応していません（Kimi、Qwen、Zhipu、Hunyuan は対応）。"),
     ) {
       Column(Modifier.offWhen(!settings.answerEnabled)) {
-        var pendingWebMode by remember { mutableStateOf<WebSearchMode?>(null) }
-        SegmentedRow(L("问题需要最新信息时", "When a question needs fresh info", "最新情報が必要なとき")) {
-            Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) { mode ->
-                // 中国大陆从「禁止」改成可以联网，先确认；改回「禁止」不用（iOS StylesView webSearchSection）。
-                if (cn.enclavekb.enclave.Region.isMainland && mode != WebSearchMode.OFF && (settings.webSearchMode ?: WebSearchMode.OFF) == WebSearchMode.OFF) {
-                    pendingWebMode = mode
-                } else {
-                    AiServices.setString("webSearchMode", mode.raw)
+        Column(Modifier.offWhen(settings.answerEnabled && !available)) {
+            var pendingWebMode by remember(settings.answer, canChangeSearch) { mutableStateOf<WebSearchMode?>(null) }
+            SegmentedRow(L("问题需要最新信息时", "When a question needs fresh info", "最新情報が必要なとき")) {
+                Segmented(listOf(WebSearchMode.ON, WebSearchMode.ASK, WebSearchMode.OFF), settings.webSearchMode ?: WebSearchMode.OFF, { it.title }) { mode ->
+                    if (!canChangeSearch) return@Segmented
+                    // 中国大陆从「禁止」改成可以联网，先确认；改回「禁止」不用（iOS StylesView webSearchSection）。
+                    if (cn.enclavekb.enclave.Region.isMainland && mode != WebSearchMode.OFF && (settings.webSearchMode ?: WebSearchMode.OFF) == WebSearchMode.OFF) {
+                        pendingWebMode = mode
+                    } else {
+                        AiServices.setString("webSearchMode", mode.raw)
+                    }
                 }
             }
-        }
-        pendingWebMode?.let { mode -> WebSearchConfirm(provider, onDismiss = { pendingWebMode = null }) { AiServices.setString("webSearchMode", mode.raw) } }
-        RowDivider()
-        SegmentedRow(L("联网倾向", "How often to search", "検索する頻度")) {
-            Segmented((0..4).toList(), settings.tendency, { "$it" }) { AiServices.setNumber("searchTendency", it) }
+            pendingWebMode?.let { mode -> WebSearchConfirm(provider, onDismiss = { pendingWebMode = null }) { AiServices.setString("webSearchMode", mode.raw) } }
+            RowDivider()
+            SegmentedRow(L("联网倾向", "How often to search", "検索する頻度")) {
+                Segmented((0..4).toList(), settings.tendency, { "$it" }) { if (canChangeSearch) AiServices.setNumber("searchTendency", it) }
+            }
         }
         if (provider != null) {
             RowDivider()
-            ProbeRow(settings)
+            androidx.compose.runtime.key(settings.answer) { ProbeRow(settings) }
         }
       }
     }
     // 键盘里的 AI
-    Group(header = L("键盘里的 AI", "AI on the Keyboard", "キーボードの AI")) {
+    var confirmLong by remember { mutableStateOf(false) }
+    if (confirmLong) {
+        AlertDialog(
+            onDismissRequest = { confirmLong = false },
+            title = { Text(L("打开「处理长文本」？", "Turn on Handle long text?", "「長い文章を扱う」をオンにしますか？")) },
+            text = { Text(L("光标前后加起来不超过 200 字时，AI 会全部读取，光标后的也算。更长时读光标前约 200 字。文字越长，生成越慢、越容易改错，替换的范围也越大。替换前请先看一遍结果，不对可以撤销。",
+                   "AI will read everything around the cursor, including text after it, if it's 200 characters or fewer. If it's longer, AI reads about 200 characters before the cursor. Longer text is slower, more likely to be changed by mistake, and Replace changes more at once. Check the result before replacing; you can undo.",
+                   "カーソルの前後を合わせて 200 字以内なら、カーソルの後ろも含めてすべて読みます。それより長いときは、カーソル前の約 200 字を読みます。長いほど時間がかかり、誤って書き換えられやすく、置き換える範囲も広くなります。置き換える前に結果を確認してください。取り消しもできます。")) },
+            confirmButton = { TextButton(onClick = {
+                confirmLong = false
+                AiServices.setBool("longText", true)
+            }) { Text(L("打开", "Turn On", "オンにする")) } },
+            dismissButton = { TextButton(onClick = { confirmLong = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
+        )
+    }
+    Group(header = L("键盘里的 AI", "AI on the Keyboard", "キーボードの AI"),
+        footer = L("没选中文字时，光标前后加起来不超过 100 字就全部处理，光标后的也算。更长时只处理光标前约 100 字，按整句截取。打开「处理长文本」后，两处都按 200 字算。选中了文字，就只处理选中的。\n文字越长越慢、越容易改错，替换前请看一遍结果。替换只换送去处理的那一段，其余不动。要处理整段，先全选再点 ✨。",
+                   "With nothing selected, AI handles everything around the cursor, including text after it, if it's 100 characters or fewer in total. If it's longer, AI handles only about 100 characters before the cursor, cut at whole sentences. With Handle long text on, both limits are 200. With text selected, AI handles only the selection.\nLonger text is slower and easier to get wrong, so check the result first. Replace only changes the part that was sent. To handle a whole passage, select it first, then tap ✨.",
+                   "何も選択していないとき、カーソルの前後を合わせて 100 字以内なら、カーソルの後ろも含めてすべて処理します。それより長いときは、カーソル前の約 100 字だけを文単位で処理します。「長い文章を扱う」がオンのときは、どちらも 200 字になります。選択しているときは、選択した部分だけを処理します。\n長いほど遅く、誤りやすいので、置き換える前に結果を確認してください。置き換えは送った部分だけで、残りはそのままです。全体を処理するには、すべて選択してから ✨ をタップしてください。"),
+    ) {
         // 右边灰字照 iOS resultKeySummary：「替换 · 上滑插入」（滑动方式固定滚轮·上滑，P1-4a）。
         SegmentedRow(null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -279,8 +308,8 @@ private fun ApiSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
         RowDivider()
         SwitchRow(
             L("处理长文本", "Handle long text", "長い文章を扱う"), settings.longText,
-            subtitle = L("一次最多读光标前约 200 字（平时 100 字）。", "Reads up to about 200 characters before the cursor (normally 100).", "カーソル前の約 200 文字まで読みます（通常は 100 文字）。"),
-        ) { AiServices.setBool("longText", it) }
+            subtitle = L("关着时，100 字以内全部读，更长时只读光标前约 100 字", "When off, reads all of it up to 100 characters. If longer, only about 100 before the cursor", "オフのとき：100 字以内はすべて、それより長いとカーソル前の約 100 字だけを読みます"),
+        ) { if (it) confirmLong = true else AiServices.setBool("longText", false) }
         RowDivider()
         // 02 清单第 13 条：名字、说明照 iOS KeyboardAISection；系统关了动画（开发者选项、无障碍「移除动画」）时键盘自动走简化版（AiController.fullMotion）。
         SwitchRow(
@@ -791,7 +820,8 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
             }
         }
     }
-    if (confirmClear) ClearHistoryDialog({ confirmClear = false }) { tick++ }
+    val clear = rememberHistoryRemoval { tick++ }
+    if (confirmClear) ClearHistoryDialog({ confirmClear = false }, clear)
 }
 
 private fun historyCaption(history: AIHistory): String {
@@ -908,15 +938,58 @@ private fun WebSearchConfirm(provider: cn.enclavekb.enclave.ai.SearchProvider?, 
     )
 }
 
+/** 失败后不切页、不刷新列表。重试闭包绑定原条目，无法确认结果时只提示核查。 */
 @Composable
-private fun ClearHistoryDialog(onDismiss: () -> Unit, onCleared: () -> Unit) {
+internal fun rememberHistoryRemoval(id: String? = null, onRemoved: () -> Unit): () -> Unit {
+    val scope = rememberCoroutineScope()
+    var busy by remember(id) { mutableStateOf(false) }
+    var failure by remember(id) { mutableStateOf<AIHistory.Deletion?>(null) }
+    val remove: () -> Unit = {
+        if (!busy) {
+            busy = true
+            failure = null
+            scope.launch {
+                try {
+                    val result = AiServices.removeHistory(id)
+                    if (result == AIHistory.Deletion.DONE) onRemoved() else failure = result
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+    failure?.let { result ->
+        val unknown = result == AIHistory.Deletion.UNKNOWN
+        val close = { failure = null }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(when {
+                unknown -> L("未能确认删除结果", "Couldn't confirm deletion", "削除結果を確認できませんでした")
+                id != null -> L("没能删除这条记录", "Couldn't delete this record", "この記録を削除できませんでした")
+                else -> L("没能清空历史", "Couldn't clear history", "履歴を消去できませんでした")
+            }) },
+            text = { Text(when {
+                unknown -> L("请返回历史记录查看。", "Check your history to see what was deleted.", "履歴に戻ってご確認ください。")
+                id != null -> L("这条记录还在历史里。请再试一次。如果仍然失败，请重启设备后再试。", "This record is still in your history. Try again. If that fails, restart your device and try again.", "この記録はまだ履歴に残っています。もう一度お試しください。解決しない場合は端末を再起動してからお試しください。")
+                else -> L("历史记录都还在。请再试一次。如果仍然失败，请重启设备后再试。", "Your history is still here. Try again. If that fails, restart your device and try again.", "履歴はまだ残っています。もう一度お試しください。解決しない場合は端末を再起動してからお試しください。")
+            }) },
+            confirmButton = {
+                if (!unknown) TextButton(onClick = remove) { Text(L("再试一次", "Try Again", "もう一度試す"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = close) { Text(L("好", "OK", "OK")) } },
+        )
+    }
+    return remove
+}
+
+@Composable
+internal fun ClearHistoryDialog(onDismiss: () -> Unit, onCleared: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(L("清空全部历史？", "Clear all history?", "すべての履歴を消去しますか？")) },
-        text = { Text(L("这台手机上的润色和问答记录都会删除。", "All polish and Q&A records on this phone will be deleted.", "この端末の整える・質問の記録がすべて削除されます。")) },
+        text = { Text(L("这台设备上的润色、问答和帮回记录都会删除。", "All Polish, Q&A and Help Reply records on this device will be deleted.", "この端末の「整える」「質問」「返信」の記録をすべて削除します。")) },
         confirmButton = {
             TextButton(onClick = {
-                AiServices.clearHistory()
                 onDismiss()
                 onCleared()
             }) { Text(L("清空", "Clear", "消去"), color = MaterialTheme.colorScheme.error) }
@@ -955,7 +1028,8 @@ fun HistorySettingsScreen(onBack: () -> Unit) {
             ActionRow(L("清空全部历史", "Clear All History", "履歴をすべて消去"), destructive = true) { confirmClear = true }
         }
     }
-    if (confirmClear) ClearHistoryDialog({ confirmClear = false }) {}
+    val clear = rememberHistoryRemoval {}
+    if (confirmClear) ClearHistoryDialog({ confirmClear = false }, clear)
 }
 
 private fun kindTitle(kind: AIHistoryEntry.Kind) = when (kind) {
@@ -966,6 +1040,7 @@ private fun kindTitle(kind: AIHistoryEntry.Kind) = when (kind) {
 
 @Composable
 fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
+    val remove = rememberHistoryRemoval(id, onBack)
     val history = AiServices.history
     var entry by remember { mutableStateOf<AIHistoryEntry?>(null) }
     LaunchedEffect(id) { entry = withContext(Dispatchers.IO) { history.load().firstOrNull { it.id == id } } }
@@ -998,8 +1073,7 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
         }
         Group {
             ActionRow(L("删除这条", "Delete", "削除"), destructive = true) {
-                AiServices.deleteHistory(id)
-                onBack()
+                remove()
             }
         }
     }
