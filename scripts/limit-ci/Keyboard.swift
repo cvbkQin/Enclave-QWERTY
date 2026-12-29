@@ -86,11 +86,11 @@ final class KeyboardViewController: UIInputViewController {
             let text = parts.count > 1 ? parts[1] : ""
             switch parts[0] {
             // A new request reads the field and ends the check of the last write; then the result is there.
-            case "replace", "insert", "quick":
+            case "replace", "insert", "quick", "withdrawn":
                 model.settleWrite()
                 let source = model.readField(remember: true).text
-                if parts[0] == "quick" { model.beginQuickMode(source: source) }
-                model.answer(text)
+                if parts[0] == "quick" || parts[0] == "withdrawn" { model.beginQuickMode(source: source) }
+                model.answer(text, allowed: parts[0] != "withdrawn")
                 if parts[0] == "replace" { model.replace() } else if parts[0] == "insert" { model.insert() }
             case "tap":
                 if text == "replace" { model.replace() } else { model.insert() }

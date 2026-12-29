@@ -126,7 +126,8 @@ def production():
         probe.notice("PROBE \\(self.number) keyboard celebrated=\\(replaced) after=\\(Int(Date().timeIntervalSince(self.started) * 1000))ms")
     }
     /// The result has arrived. In quick polish, this runs the automatic replacement.
-    func answer(_ text: String) {
+    struct Permission { let valid: Bool }
+    func answer(_ text: String, allowed: Bool) {
         session = Session(current: text)
         lastAsk = LastAsk()
         resultUse = nil
@@ -134,7 +135,18 @@ def production():
         resultStale = false
         started = Date()
         guard quickSource != nil else { return }
-""", quick, "    }\n}",
+        let permission = Permission(valid: allowed)
+        do {
+""", quick, """
+        } catch is CancellationError {
+            quickSource = nil
+            quickStatus = nil
+            quick.append("blocked")
+        } catch {
+            preconditionFailure("unexpected error in automatic replacement")
+        }
+    }
+}""",
     ])
 
 
@@ -229,6 +241,11 @@ case("quick polish twice in a row, both undone",
 case("the second quick polish is refused, the first can be undone",
      ["quick " + FITS, "wait 0.1", "quick " + OVER, "wait 1.5", seen(FITS, undo=True, said="refused", quick="replaced,celebrated,changed"),
       "undo", "wait 1", dict(text=T, undo=False)], limit=10)
+
+# The host rejects a stale permit between result acceptance and automatic replacement.
+if "guard permission.valid else" in read("Keyboard/KeyboardModel.swift"):
+    case("withdrawn quick polish", ["withdrawn " + OVER, "wait 1", seen(T, quick="blocked")])
+
 
 # Not the web search keyboard (10): it brings its own return key and capitals, so the number would be lost.
 RETURN_KEYS, CAPITALS, KEYBOARDS = [0, 1, 4, 6, 7, 9], [0, 1, 2, 3], [0, 3, 1]

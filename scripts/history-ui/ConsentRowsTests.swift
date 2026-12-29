@@ -51,6 +51,57 @@ final class ConsentRowsTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "the row stayed")
     }
 
+    private func decide(_ host: String?, revoke: Bool = true) {
+        let confirm = app.buttons["withdrawal.confirm"]
+        let cancel = app.buttons["withdrawal.cancel"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 8))
+        XCTAssertTrue(cancel.exists)
+        XCTAssertEqual(confirm.label, host == nil ? "撤回同意" : "撤回此地址的授权")
+        XCTAssertEqual(cancel.label, "取消撤回")
+        if let host { XCTAssertTrue(text(host).exists) }
+        XCTAssertGreaterThanOrEqual(confirm.frame.height, 49.5)
+        XCTAssertGreaterThanOrEqual(cancel.frame.height, 49.5)
+        shot(host == nil ? "consent-confirm-global" : "consent-confirm-address")
+        let choice = revoke ? confirm : cancel
+        if !choice.isHittable { app.swipeUp() }
+        choice.tap()
+        waitGone(confirm)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "withdrawal.result").firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testCancelAndReopen() {
+        open("two")
+        let withdraw = app.buttons["撤回 " + answer]
+        reach(withdraw)
+        withdraw.tap()
+        XCTAssertTrue(app.buttons["withdrawal.cancel"].waitForExistence(timeout: 8))
+        app.terminate()
+        open()
+        let resume = app.buttons["继续选择 " + answer]
+        reach(resume)
+        XCTAssertFalse(withdraw.exists)
+        resume.tap()
+        decide(answer, revoke: false)
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["撤回 " + polish].exists)
+    }
+
+    func testGlobalWithdrawal() {
+        open("two")
+        let withdraw = app.buttons["撤回同意"]
+        reach(withdraw)
+        withdraw.tap()
+        decide(nil, revoke: false)
+        XCTAssertTrue(withdraw.waitForExistence(timeout: 5))
+        withdraw.tap()
+        decide(nil)
+        XCTAssertTrue(app.buttons["阅读并同意"].waitForExistence(timeout: 5))
+        XCTAssertTrue(text("未同意 · 仅基础功能").exists)
+        // 全局撤回不删除独立的地址许可。
+        reach(app.buttons["撤回 " + polish])
+        XCTAssertTrue(app.buttons["撤回 " + answer].exists)
+    }
+
     func testWithdrawOneByOne() {
         open("two")
         let withdrawPolish = app.buttons["撤回 " + polish], withdrawAnswer = app.buttons["撤回 " + answer]
@@ -66,6 +117,7 @@ final class ConsentRowsTests: XCTestCase {
         text(polish).tap()
         XCTAssertTrue(withdrawPolish.exists)
         withdrawAnswer.tap()
+        decide(answer)
         waitGone(withdrawAnswer)
         XCTAssertTrue(withdrawPolish.exists)
         XCTAssertFalse(app.alerts.firstMatch.exists)
@@ -76,6 +128,7 @@ final class ConsentRowsTests: XCTestCase {
         reach(withdrawPolish)
         XCTAssertFalse(withdrawAnswer.exists, "the withdrawn address is back")
         withdrawPolish.tap()
+        decide(polish)
         XCTAssertTrue(text("没有已同意的地址").waitForExistence(timeout: 5))
         shot("consent-none")
     }
@@ -85,6 +138,7 @@ final class ConsentRowsTests: XCTestCase {
         let withdrawPolish = app.buttons["撤回 " + polish], withdrawAnswer = app.buttons["撤回 " + answer]
         reach(withdrawPolish)
         withdrawPolish.tap()
+        decide(polish)
         waitGone(withdrawPolish)
         app.terminate()
         open()

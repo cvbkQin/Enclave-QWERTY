@@ -70,6 +70,11 @@ def main(folder):
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
         ("withdrawal", withdrawal(), ["withdrawal"]),
+        ("withdrawal-history", history.FIXTURES + history.production() + history.CASES.split("let staleFile")[0]
+         + fixture("WithdrawalHistory"), [
+             "-".join((queue, scope, decision, route)) for queue in ("normal", "recover")
+             for scope in ("global", "target") for decision in ("pending", "confirm", "cancel")
+             for route in ("direct", "independentB", "joint")]),
         ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
         ("review", retry(True), ["frozen", "sleep"]),
         ("history", late(), ["delete", "clear", "delete-blocked", "clear-blocked",

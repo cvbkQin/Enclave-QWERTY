@@ -98,6 +98,9 @@ struct EnclaveApp: App {
                     store.reloadSettings()
                     // 开机后还没解锁时启动的，回到前台再收尾一次。
                     if PrivacyRecovery.run() { router.privacyReset() }
+                    // 撤回已经落盘但进程在停止下载前退出，回前台时只补做已证实的全局收尾。
+                    else if let state = AIWithdrawal.read(), state.global?.phase == .withdrawn,
+                            AIWithdrawal.verify(.all, expected: state) { router.finishWithdrawal() }
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }

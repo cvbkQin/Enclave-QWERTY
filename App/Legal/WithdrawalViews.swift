@@ -24,6 +24,7 @@ struct WithdrawalSections: View {
                             .font(.subheadline).foregroundStyle(.green)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("withdrawal.result")
                 }
             }
             if flow.state == nil || flow.issues[.all] != nil || router.privacyAgreed || flow.currentChoice(.all) != nil {
@@ -222,6 +223,7 @@ private struct WithdrawalSheet: View {
                 .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 6)
                 .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
         }.buttonStyle(.plain)
+            .accessibilityIdentifier(red ? "withdrawal.confirm" : "withdrawal.cancel")
     }
 }
 

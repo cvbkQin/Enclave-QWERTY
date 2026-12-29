@@ -112,8 +112,9 @@ final class WithdrawalFlow: ObservableObject {
                 case .check: return .unknown // 仅由 refresh 读当前状态
                 }
             }.value
-            busy = nil
+            // 若授权记录已经移除但回执丢失，仍需在原地址显示“重新核对状态”。
             refresh()
+            busy = nil
             if action == .check {
                 reconcile(scope, router: router)
                 return
@@ -147,6 +148,7 @@ final class WithdrawalFlow: ObservableObject {
                 return
             }
             if state[scope]?.id == choice.id, state[scope]?.phase == (withdraw ? .withdrawn : .restored) {
+                guard AIWithdrawal.verify(scope, expected: state) else { return }
                 complete(scope, withdrawn: withdraw, router: router)
             }
         }

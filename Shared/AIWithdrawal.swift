@@ -219,14 +219,18 @@ enum AIWithdrawal {
         case .unknown: return .unknown
         case .changed: return .changed
         case .published:
-            return SharedPrivacyLock.history.withLock(or: .unknown) {
-                guard let current = stateLocked, current == expected, let entry = current[scope] else { return .unknown }
-                if let host = scope.endpoint {
-                    guard ConsentStore.isConsented(host) == (entry.phase != .withdrawn) else { return .unknown }
-                } else if PrivacyConsent.isAgreed != (entry.phase != .withdrawn) { return .unknown }
-                release(scope)
-                return .verified(current)
-            }
+            guard let expected, verify(scope, expected: expected) else { return .unknown }
+            release(scope)
+            return .verified(expected)
+        }
+    }
+
+    static func verify(_ scope: Scope, expected: State) -> Bool {
+        SharedPrivacyLock.history.withLock(or: false) {
+            guard stateLocked == expected, let entry = expected[scope] else { return false }
+            let allowed = entry.phase != .withdrawn
+            if let host = scope.endpoint { return ConsentStore.isConsented(host) == allowed }
+            return PrivacyConsent.isAgreed == allowed
         }
     }
 }
