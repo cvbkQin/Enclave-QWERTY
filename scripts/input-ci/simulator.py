@@ -80,7 +80,7 @@ def compile_program(src, dest, reference=False):
               "Correction/Corrector", "Correction/TouchTrail", "Correction/PinyinTable", "Correction/KeyLM")]
     sources = [src / (f + ".swift") for f in files] + sorted((src / "Shared").glob("NineKeyContext*.swift"))
     if not reference:
-        sources.append(src / "Shared/Rime/RimeBuild.swift")
+        sources.extend([src / "Shared/Rime/RimeBuild.swift", src / "Shared/WholeWord.swift"])
     panel = dest / "Panel.swift"
     patch_helpers(src, panel)
     libs = sorted((VENDOR / "Frameworks").glob("*.xcframework/ios-arm64_x86_64-simulator/*.a"))
@@ -331,6 +331,11 @@ def run_suite(tmp, group, rows):
                     run = session(udid, Path(work), src, brands, candidate, layout, enabled, model)
                     row, current = compare(run, reference, candidate, fixed, model, floors[state], label + " fixed")
                     rows.append(row)
+                    words = run(candidate, "wholeWords", [])
+                    check(words["coverage"] == [20, 15, 3] and len(words["measurements"]) == 4,
+                          "T154 whole word coverage or measurements incomplete")
+                    row["wholeWords"] = words
+                    print("T154", label, json.dumps(words, sort_keys=True))
                     if layout == "t9":
                         row, extra = compare(run, reference, candidate, contrast, model,
                                              [CONTRAST[enabled][state]] * 3, label + " contrast")

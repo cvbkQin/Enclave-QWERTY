@@ -865,6 +865,7 @@ struct CandidateGrid: View {
     var body: some View {
         let pad = KeyboardMetrics.pad
         let half = (pad?.gap ?? 0) / 2
+        let menu = model.candidateMenuID
         let fontSize = pad.map { $0.fontSize - 2 } ?? CandidateRows.fontSize
         let shape = RoundedRectangle(cornerRadius: pad == nil ? 0 : KeyStyle.cornerRadius, style: .continuous)
         HStack(alignment: .top, spacing: 0) {
@@ -877,7 +878,7 @@ struct CandidateGrid: View {
                                                    fontSize: fontSize)) { row in
                             HStack(spacing: 0) {
                                 ForEach(row.cells, id: \.index) { cell in
-                                    Button { model.selectCandidate(cell.index) } label: {
+                                    Button { model.activateCandidate(cell.index, menu: menu) } label: {
                                         Text(cell.word)
                                             .font(.system(size: fontSize))
                                             .foregroundStyle(Color.primary)
@@ -889,6 +890,7 @@ struct CandidateGrid: View {
                                             .contentShape(Rectangle())
                                     }
                                     .buttonStyle(KeyPressStyle())
+                                    .id(menu)
                                 }
                                 Spacer(minLength: 0)
                             }
