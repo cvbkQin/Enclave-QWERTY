@@ -109,4 +109,25 @@ class DeploymentEvidenceTest {
             assertEquals(changed, DeploymentStatus.READY.canApplyFuzzy(changed))
         }
     }
+
+    @Test fun modelVerificationBlocksActionsWithoutChangingTheDisplayedBaseState() {
+        // 空闲、模型单独校验、基础部署。渲染和点击都用 forActions，标题仍取基础状态。
+        for ((deploying, verifying, expected) in listOf(
+            Triple(false, false, true), Triple(false, true, false), Triple(true, false, false),
+        )) {
+            val base = DeploymentStatus.resolve(deploying, null, false, true)
+            val actions = base.forActions(verifying)
+            assertEquals(if (deploying) DeploymentStatus.BUSY else DeploymentStatus.READY, base)
+            assertEquals(expected, actions.canApplyFuzzy(changed = true))
+            assertFalse(actions.canApplyFuzzy(changed = false))
+            assertEquals(expected, actions.canRedeploy)
+        }
+        for (base in DeploymentStatus.entries) {
+            assertEquals(base, base.forActions(false))
+            val locked = base.forActions(true)
+            assertFalse(locked.canApplyFuzzy(changed = false))
+            assertFalse(locked.canApplyFuzzy(changed = true))
+            assertFalse(locked.canRedeploy)
+        }
+    }
 }

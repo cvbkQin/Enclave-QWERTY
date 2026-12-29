@@ -85,15 +85,15 @@ object Deploy {
     /** 异步工作真正开始前重读，避免使用页面上一次重组时的状态。 */
     internal fun currentStatus(ownRequest: Boolean = false): DeploymentStatus {
         val busy = active.running.value > (if (ownRequest) 1 else 0) || RimeDeployer.isRunning ||
-            ExtDictStore.pendingDeploy.value != null || GrammarDownloader.state.value.verifying
+            ExtDictStore.pendingDeploy.value != null
         val failure = (RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable
         return DeploymentStatus.resolve(busy, failure, !busy && deployer.interrupted,
-            !busy && failure == null && deployer.isDeployed)
+            !busy && failure == null && deployer.isDeployed).forActions(GrammarDownloader.state.value.verifying)
     }
 
     /** 点击只能在没有执行中或等待中的部署时启动，不排入第二个强制任务。 */
     internal fun retryWhenIdle(requested: DeploymentStatus) {
-        if (!requested.canRetry && requested != DeploymentStatus.READY) return
+        if (!requested.canRedeploy) return
         if (ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
             GrammarDownloader.state.value.verifying || !active.tryManual()) return
         scope.launch {

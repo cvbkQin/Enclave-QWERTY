@@ -179,7 +179,7 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
                 Text(L("反馈问题", "Report a problem", "問題を報告"),
                     Modifier.clickable(onClick = feedback).padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
             }
-            if (!model.verifying && (statusKind.canRetry || statusKind == DeploymentStatus.READY)) {
+            if (statusKind.forActions(model.verifying).canRedeploy) {
                 Text(if (statusKind.canRetry) L("重试部署", "Retry install", "再試行") else stringResource(R.string.dicts_redeploy),
                     Modifier.clickable { Deploy.retryWhenIdle(statusKind) }.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),

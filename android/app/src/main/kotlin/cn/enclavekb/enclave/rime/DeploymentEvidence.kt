@@ -49,6 +49,10 @@ internal enum class DeploymentStatus {
 
     val canRetry get() = this == FAILED || this == INTERRUPTED
 
+    /** 模型单独校验时只锁定会再触发部署的操作，不能把基础词库标成正在部署。 */
+    fun forActions(modelVerifying: Boolean) = if (modelVerifying) BUSY else this
+    val canRedeploy get() = canRetry || this == READY
+
     /** 同一设置值只是重试，只有确认失败或中断后才允许。变化时仍不能抢占运行中或状态未知的任务。 */
     fun canApplyFuzzy(changed: Boolean) = this != BUSY && this != UNCONFIRMED && (changed || canRetry)
 

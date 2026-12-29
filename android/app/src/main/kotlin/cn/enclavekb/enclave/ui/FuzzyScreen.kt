@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
-import cn.enclavekb.enclave.dicts.ExtDictStore
+import cn.enclavekb.enclave.dicts.GrammarDownloader
 import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.FuzzyPinyin
@@ -58,6 +58,8 @@ fun FuzzyScreen(onBack: () -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
     val statusKind = currentDeploymentStatus(deploy)
+    val modelVerifying = GrammarDownloader.state.collectAsState().value.verifying
+    val actions = statusKind.forActions(modelVerifying)
     val saved = settings.fuzzyPinyin
     var selection by remember { mutableStateOf(Prefs.settings.value.fuzzyPinyin) }
     val busy = statusKind == DeploymentStatus.BUSY
@@ -86,7 +88,7 @@ fun FuzzyScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton(
                 stringResource(if (busy) R.string.deploy_running else R.string.fuzzy_apply),
-                enabled = statusKind.canApplyFuzzy(changed = !unchanged),
+                enabled = actions.canApplyFuzzy(changed = !unchanged),
             ) {
                 val latest = Deploy.currentStatus()
                 val changed = selection != Prefs.currentSettings().fuzzyPinyin
