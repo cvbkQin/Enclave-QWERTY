@@ -126,6 +126,8 @@ class RimeDeployer(context: Context) {
      * 部署完版本变了才再部署一次）。原来排在锁后面的那次（转屏、换语言时 Activity 重建又调一次）等前一次部署完还会再部署一遍。
      */
     suspend fun deploy(onlyIfNeeded: Boolean = false, followUp: Boolean = false): Boolean = lock.withLock {
+        // 服务超时不等于确认终止；同进程中的排队请求也必须停下，冷启动后按中断标记复核。
+        if ((_state.value as? State.Failed)?.retryable == false) return@withLock false
         if (onlyIfNeeded && isDeployed) return@withLock true
         val started = SystemClock.elapsedRealtime()
         startedAt = started

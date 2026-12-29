@@ -107,33 +107,25 @@ internal fun durationText(seconds: Double): String =
 @Composable
 private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
     val progress by RimeDeployer.progress.collectAsState()
-    val pending by ExtDictStore.pendingDeploy.collectAsState()
-    val running by Deploy.running.collectAsState()
     val model by GrammarDownloader.state.collectAsState()
-    val busy = isBusy(deploy) || pending != null || running != 0 || progress != null
+    val statusKind = currentDeploymentStatus(deploy)
+    val busy = statusKind == DeploymentStatus.BUSY
     var expanded by remember { mutableStateOf(false) }
     val now = elapsedClock(progress)
     val slow = progress?.slow(now) == true
     val settings by Prefs.settings.collectAsState()
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
     // 部署开始、结束，改了词库或设置时重读版本文件（拷贝时每个文件变一次状态，不跟着重读）。
-    val ext by ExtDictStore.state.collectAsState()
-    val deployed = remember(busy, ext, settings, tick, deploy, model.enabled, model.downloadedAt) {
-        !busy && Deploy.deployer.isDeployed
-    }
-    val statusKind = DeploymentStatus.resolve(busy, (deploy as? RimeDeployer.State.Failed)?.retryable,
-        Deploy.deployer.interrupted, deployed)
+    val deployed = statusKind == DeploymentStatus.READY
     val deployedAt = remember(busy, tick) { Deploy.deployer.deployedAt }
     var size by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(busy) { size = withContext(Dispatchers.IO) { Deploy.deployer.diskSize() } }
     val (status, color) = when {
         slow -> L("用时较长", "Taking longer", "時間がかかっています") to DashColors.orangeText()
         busy -> stringResource(R.string.dicts_status_deploying) to DashColors.orangeText()
-        statusKind == DeploymentStatus.UNCONFIRMED -> L("状态待确认", "Status unknown", "状態を確認できません") to DashColors.orangeText()
-        statusKind == DeploymentStatus.INTERRUPTED -> L("部署中断", "Interrupted", "適用中断") to DashColors.orangeText()
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to DashColors.redText()
-        !deployed -> stringResource(R.string.dicts_status_needed) to DashColors.orangeText()
-        else -> stringResource(R.string.deploy_ready) to DashColors.greenText()
+        statusKind == DeploymentStatus.FAILED -> statusKind.label() to DashColors.redText()
+        !deployed -> statusKind.label() to DashColors.orangeText()
+        else -> statusKind.label() to DashColors.greenText()
     }
     val parts = listOfNotNull(
         deployedAt?.takeIf { deployed }?.let { stringResource(R.string.dicts_deployed_on, monthDay(it)) },
@@ -167,7 +159,7 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
                     SmallText(deployFailureText(deploy), DashColors.redText())
                     SmallText(L("本次部署已结束，可以重试。", "Installation stopped. You can try again.", "適用は終了しました。再試行できます。"))
                 } else {
-                    SmallText(L("无法确认部署是否结束。", "Installation status is unknown.", "適用が終了したか確認できません。"), DashColors.redText())
+                    SmallText(deployFailureText(deploy), DashColors.orangeText())
                 }
                 deploy.stage?.let { step ->
                     if (expanded) {

@@ -52,6 +52,7 @@ import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ime.EnclaveImeService
 import cn.enclavekb.enclave.ime.KeyMetrics
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 
 /*
@@ -240,7 +241,8 @@ private fun TryTypingCard(onOpenImeSettings: () -> Unit, onPickIme: () -> Unit) 
 private fun DeployCard(onRedeploy: () -> Unit) {
     val context = LocalContext.current
     val state by RimeDeployer.state.collectAsState()
-    val busy = isBusy(state)
+    val status = currentDeploymentStatus(state)
+    val busy = status == DeploymentStatus.BUSY
     val tick = ResumeTick.value
     // 部署开始、结束和回到这页时重读版本文件（拷贝时每个文件变一次状态，不跟着重读）。
     val version = remember(busy, tick) { Deploy.deployer.deployedVersion }
@@ -253,8 +255,9 @@ private fun DeployCard(onRedeploy: () -> Unit) {
             R.drawable.ic_sync, L("词库部署", "Dictionary install", "辞書の作成"), DashColors.input,
             note = deployedAt?.takeIf { version != null && !busy }?.let { stringResource(R.string.dicts_deployed_on, monthDay(it)) },
         )
-        when (val s = state) {
-            is RimeDeployer.State.Copying, RimeDeployer.State.Building -> {
+        val s = state
+        when {
+            busy -> {
                 val label = if (s is RimeDeployer.State.Copying) {
                     L("正在拷贝 ${s.done}/${s.total}", "Copying ${s.done}/${s.total}", "コピー中 ${s.done}/${s.total}")
                 } else {
@@ -267,12 +270,12 @@ private fun DeployCard(onRedeploy: () -> Unit) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
-            is RimeDeployer.State.Failed -> {
-                StatusBadge(stringResource(R.string.deploy_failed), DashColors.redText(), Color(0xFFFF3B30).copy(alpha = 0.12f))
+            s is RimeDeployer.State.Failed -> {
+                StatusBadge(status.label(), if (s.retryable) DashColors.redText() else DashColors.orangeText(), DashColors.grayFill())
                 ToolNote(deployFailureText(s))
             }
-            else -> if (version == null) {
-                StatusBadge(L("还没部署", "Not installed", "未インストール"), gray, DashColors.grayFill())
+            else -> if (status != DeploymentStatus.READY) {
+                StatusBadge(status.label(), gray, DashColors.grayFill())
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatusBadge(
@@ -310,7 +313,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
             ),
         )
         OutlinedButton(
-            onClick = onRedeploy, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+            onClick = onRedeploy, enabled = status.canRetry || status == DeploymentStatus.READY, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = gray),
         ) { Text(L("重新部署", "Reinstall", "再作成")) }
     }

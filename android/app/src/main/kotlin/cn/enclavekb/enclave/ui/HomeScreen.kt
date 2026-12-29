@@ -48,6 +48,7 @@ import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
@@ -316,11 +317,11 @@ private fun dictStatus(): Pair<String, Color?> {
     val ext by ExtDictStore.state.collectAsState()
     val grammar by GrammarDownloader.state.collectAsState()
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    return when {
-        deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building -> stringResource(R.string.deploy_running) to null
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to EnclaveColors.red
-        !Deploy.deployer.isDeployed -> stringResource(R.string.deploy_needed) to Color(0xFFFF9500)
-        else -> {
+    return when (val status = currentDeploymentStatus(deploy)) {
+        DeploymentStatus.BUSY -> status.label() to null
+        DeploymentStatus.FAILED -> status.label() to EnclaveColors.red
+        DeploymentStatus.INITIAL, DeploymentStatus.UNCONFIRMED, DeploymentStatus.INTERRUPTED -> status.label() to Color(0xFFFF9500)
+        DeploymentStatus.READY -> {
             var text = stringResource(R.string.deploy_ready)
             if (grammar.installed && grammar.enabled) text += " · " + stringResource(R.string.home_with_grammar)
             if (ext.activeCount > 0) text += " · " + stringResource(R.string.home_ext_count, ext.activeCount.toString())
