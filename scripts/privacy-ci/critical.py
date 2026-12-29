@@ -65,6 +65,16 @@ def withdrawal():
             """ + ack) + fixture("WithdrawalChecks")
 
 
+def delivery():
+    code = model()
+    anchor = "guard SessionStore.deliver(updated, request: requestContext, {"
+    before = "guard permission.valid else { throw CancellationError() }\n                    " + anchor
+    assert code.count(before) == code.count(anchor) == 1
+    code = code.replace(before, "boundary(0)\n                    " + before)
+    code = code.replace(anchor, "boundary(1)\n                    " + anchor)
+    return code + "\nvar boundary: @MainActor (Int) -> Void = { _ in }\n" + fixture("DeliveryChecks")
+
+
 def flow():
     prefix = withdrawal().split('publishes = true\nlet host = "a.invalid"')[0]
     return "\n".join([prefix, read("App/Legal/WithdrawalCopy.swift"),
@@ -76,6 +86,7 @@ def main(folder):
     failures = []
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
+        ("delivery", delivery(), ["delivery"]),
         ("all-endpoints", model() + fixture("AllEndpointChecks"), ["all-endpoints"]),
         ("withdrawal-flow", flow(), ["flow"]),
         ("withdrawal", withdrawal(), ["withdrawal"]),

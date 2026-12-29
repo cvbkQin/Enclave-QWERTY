@@ -32,20 +32,29 @@ def source():
     # The current build compares one version instead of the whole domain.
     hooks = hooks.replace("let synced = syncResult(SharedStorage.defaults)\n",
                           "let synced = syncResult(SharedStorage.defaults)\n            Ordering.afterDomainRead()\n")
-    # New quota writers take the same lock. The history thread must yield at
-    # the actual attempt to take it. Older revisions still wait for the write.
-    attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
-        if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
-    hooks = hooks.replace("AIAccess.recordUse()",
-                          "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
-    # The additional T149 authorization check after save also takes the history lock.
-    # Do not let the test thread hold that lock waiting for the not-yet-reachable count.
-    # Start the forced interleaving after this check, still before the actual count.
-    post_save = "guard permission.valid else { throw CancellationError() }\n                    record(ok: true)"
-    if post_save in hooks:
-        assert hooks.count(post_save) == 1
-        hooks = hooks.replace(post_save, post_save.replace("record(ok: true)",
-                              'if scenario == "ordered" { Ordering.ready.signal() }; record(ok: true)'))
+    # The history thread opens the snapshot after the post-save check. Quota and
+    # publication now need the same lock: signal at the attempted acquisition,
+    # just as for the earlier changeAI writer. The original counts must still match.
+    start = "guard SessionStore.deliver(updated, request: requestContext, {"
+    end = "}) else { throw CancellationError() }\n                    #if ENCLAVE_AI_TRACE\n                    AITrace.assigned.emit()"
+    if not revision or start in hooks:
+        post = "guard permission.valid else { throw CancellationError() }\n                    " + start
+        assert hooks.count(post) == hooks.count(start) == hooks.count(end) == 1
+        payload = part(hooks, start, end)
+        assert payload.count("AIAccess.recordUse()") == payload.count("record(ok: true)") == 1
+        assert payload.count("self.session = updated") == 1
+        hooks = hooks.replace(start, 'if scenario == "ordered" { Ordering.ready.signal() }\n'
+                              '                    Ordering.beforeCount()\n'
+                              '                    if scenario == "ordered" { Ordering.counted.signal() }\n'
+                              '                    ' + start)
+        hooks = hooks.replace(end, end.replace("                    #if ENCLAVE_AI_TRACE",
+                                              "                    Ordering.afterCount()\n                    #if ENCLAVE_AI_TRACE"))
+        assert hooks.count("Ordering.ready.signal()") == hooks.count("Ordering.afterCount()") == 1
+    else:
+        attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
+            if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
+        hooks = hooks.replace("AIAccess.recordUse()",
+                              "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
     history = read("Shared/AIHistory.swift").replace(container, "SharedStorage.container(id)")
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")

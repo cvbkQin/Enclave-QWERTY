@@ -1885,14 +1885,16 @@ final class KeyboardModel: ObservableObject {
                     AITrace.saved.emit()
                     #endif
                     guard permission.valid else { throw CancellationError() }
-                    record(ok: true)
-                    if self.askKind == .answer, let id = answerStyle?.id {
-                        DailyStats.add("answer.style.\(id.uuidString)")
-                        DailyStats.flush()
-                    }
-                    AIAccess.recordUse()
-                    self.refreshAIAccess()
-                    self.session = updated
+                    guard SessionStore.deliver(updated, request: requestContext, {
+                        record(ok: true)
+                        if self.askKind == .answer, let id = answerStyle?.id {
+                            DailyStats.add("answer.style.\(id.uuidString)")
+                            DailyStats.flush()
+                        }
+                        AIAccess.recordUse()
+                        self.refreshAIAccess()
+                        self.session = updated
+                    }) else { throw CancellationError() }
                     #if ENCLAVE_AI_TRACE
                     AITrace.assigned.emit()
                     #endif
