@@ -3,6 +3,7 @@ package cn.enclavekb.enclave.ime
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.dicts.ExtDictFormat
 import cn.enclavekb.enclave.engine.LibrimeEngine
 import cn.enclavekb.enclave.logic.correction.Corrector
 import cn.enclavekb.enclave.logic.correction.KeyLM
@@ -57,8 +58,29 @@ class T152DictionaryTest {
         return py.split(' ').joinToString("") { checkNotNull(scheme.code(it)) }
     }
 
+    /** Same 11 + 2 dictionaries as the 993 learning trials. Use Android's import and deduplication. */
+    private fun installLearningPacks(shared: File) {
+        val ids = assets.open("t152/packs.txt").bufferedReader().use { it.readLines() }
+        check(ids.size == 13 && ids.takeLast(2) == listOf("pinpai", "chanpin"))
+        val folder = File(shared, "ext_dicts")
+        folder.mkdirs()
+        val inputs = ids.mapIndexed { idx, id ->
+            val name = "ext_$id.dict.yaml"
+            val stream = if (idx < 11) app.assets.open("ext_dicts/$name") else assets.open("t152/$name")
+            stream.bufferedReader().use { it.readText() }
+        }
+        val deduped = ExtDictFormat.deduplicate(inputs).first
+        check(deduped.size == ids.size)
+        ids.zip(deduped).forEach { (id, data) -> File(folder, "ext_$id.dict.yaml").writeText(data) }
+        val dict = File(shared, "enclave.dict.yaml")
+        val original = dict.readText()
+        val patched = ExtDictFormat.patchImportTables(original, ids.map { "ext_dicts/ext_$it" })
+        check(patched != original && ids.all { "ext_dicts/ext_$it" in patched })
+        dict.writeText(patched)
+    }
+
     /** Rebuild each layout in a fresh test-only directory. Use the actual Android JNI and controller. */
-    private fun replay(cases: List<Case>, previous: Boolean, nine: Boolean, scheme: DoublePinyin?, reverseLearning: Boolean = false): Map<String, Int> {
+    private fun replay(cases: List<Case>, previous: Boolean, nine: Boolean, scheme: DoublePinyin?, reverseLearning: Boolean? = null): Map<String, Int> {
         val root = Files.createTempDirectory(app.cacheDir.toPath(), "t152-").toFile()
         val shared = File(root, "shared")
         val user = File(root, "user")
@@ -74,6 +96,7 @@ class T152DictionaryTest {
                     File(shared, "cn_dicts/jichu.dict.yaml").outputStream().use { input.copyTo(it) }
                 }
             }
+            if (reverseLearning != null) installLearningPacks(shared)
             val options = SchemaOptions(doublePinyin = scheme)
             val file = File(shared, SchemaOptions.QWERTY_SCHEMA_FILE)
             file.writeText(options.patch(file.name, file.readText()))
@@ -96,8 +119,8 @@ class T152DictionaryTest {
                 controller.reloadConfig()
                 controller.handle(KeyAction.Schema(nine))
                 val menus = HashMap<String, List<String>>()
-                if (reverseLearning) {
-                    learning(controller, true)
+                if (reverseLearning != null) {
+                    learning(controller, reverseLearning)
                     return emptyMap()
                 }
                 val scores = cases.associate { sample ->
@@ -114,7 +137,6 @@ class T152DictionaryTest {
                 }
                 if (nine && !previous) {
                     exerciseCandidates(controller, cases)
-                    learning(controller, false)
                 }
                 return scores
             } finally {
@@ -253,8 +275,6 @@ class T152DictionaryTest {
         val layouts = listOf("t9" to null, "qw" to null, "flypy" to DoublePinyin.FLYPY, "ziranma" to DoublePinyin.ZIRANMA)
         RimeDeployer(app).exclusive {
             withContext(RimeRuntime.dispatcher) {
-                // Reverse picks start with an independent user dictionary.
-                replay(cases, false, true, null, reverseLearning = true)
                 for ((name, scheme) in layouts) {
                     val nine = name == "t9"
                     val old = replay(cases, true, nine, scheme)
@@ -275,6 +295,10 @@ class T152DictionaryTest {
                     if (lower.any { !nine || it.id != "X35" } || late.isNotEmpty() || protected.isNotEmpty()) {
                         failures.add("$name: $changes")
                     }
+                }
+                // Only the bidirectional learning trials load the reviewed optional dictionaries.
+                for (reverse in listOf(false, true)) {
+                    replay(cases, false, true, null, reverseLearning = reverse)
                 }
             }
         }

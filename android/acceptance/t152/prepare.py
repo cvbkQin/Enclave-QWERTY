@@ -66,6 +66,39 @@ def compare_rows(build, tests, before, after):
     print("T152 generated", len(before), len(after), "reading fixes", len(old), "pairs", len(tests.PAIRS))
 
 
+def learning_inputs(out):
+    # #321: all twenty reverse targets come from these two optional dictionaries.
+    # Pin test-only inputs to the same revision as the 993 comparisons.
+    ref = "07d54bbce84ec115310dd19d04d75439b2b7d0bc"
+    if subprocess.run(["git", "cat-file", "-e", ref], cwd=ROOT, capture_output=True).returncode:
+        git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", ref)
+    builtins = json.loads((ROOT / "Configs/ExtDicts/builtin.json").read_bytes())["dicts"]
+    require(len(builtins) == 11, "builtin count")
+    for item in builtins:
+        f = ROOT / "Configs/ExtDicts" / ("ext_" + item["id"] + ".dict.yaml")
+        require(f.stat().st_size == item["size"], "builtin size")
+        sha(f, item["sha256"])
+    catalog = json.loads(git("show", ref + ":server/dicts/catalog.json"))["dicts"]
+    optional = ["pinpai", "chanpin"]
+    words = set()
+    for name in optional:
+        item = next(entry for entry in catalog if entry["id"] == name)
+        filename = "ext_" + name + ".dict.yaml"
+        data = git("show", ref + ":server/dicts/" + filename)
+        require(len(data) == item["size"], "pack size")
+        path = out / filename
+        path.write_bytes(data)
+        sha(path, item["sha256"])
+        lines = [line for line in data.decode().split("\n...\n", 1)[1].splitlines()
+                 if line and not line.startswith("#")]
+        require(len(lines) == item["entries"], "pack count")
+        words.update(row.split("\t")[0] for row in lines)
+    samples = [line.split("\t") for line in (HERE / "learning.tsv").read_text().splitlines()]
+    require(len(samples) == 20 and all(b in words for _, b, _ in samples), "missing learning targets")
+    (out / "packs.txt").write_text("\n".join([entry["id"] for entry in builtins] + optional))
+    print("T152 learning: 11 builtins and 2 optional packs, 20/20 reverse targets present")
+
+
 def make():
     print("T152 checkout", git("rev-parse", "HEAD").decode().strip(), "delivery", DELIVERY, "base", BASE)
     git("diff", "--exit-code", DELIVERY, "HEAD", "--", "android/app/src/main", "android/logic", "android/engine", "Configs", "scripts", "Shared/Rime", "Keyboard/Emoji")
@@ -84,6 +117,7 @@ def make():
     sha(HERE / "learning.tsv", "d2b4e21ba8bfb4ba1c20386ee090cd17ad331796459a30ab3da7bc7f4d63384d")
     for sample in ("emoji.tsv", "emoji-readings.tsv", "boundaries.tsv", "learning.tsv"):
         shutil.copyfile(HERE / sample, out / sample)
+    learning_inputs(out)
     rows = fixture()
     tab = out / "cases.tsv"
     tab.write_text("\n".join(rows) + "\n")
