@@ -309,7 +309,7 @@ enum SessionStore {
     /// 取不到锁时给一个不会匹配存储的代号，禁止这次结果以后补写。
     static func generation() -> String? {
         SharedPrivacyLock.history.withLock(or: UUID().uuidString) {
-            SharedStorage.defaults.object(forKey: generationKey) as? String
+            SharedPrivacyLock.field(generationKey) as? String
         }
     }
 
@@ -319,17 +319,16 @@ enum SessionStore {
 
     /// 以下 Locked 方法与 AIHistory 共用一把跨进程锁，不重复加锁。
     static func isValidLocked(_ session: EditSession) -> Bool {
-        let defaults = SharedStorage.defaults
-        guard session.historyGeneration == (defaults.object(forKey: generationKey) as? String) else { return false }
+        guard session.historyGeneration == (SharedPrivacyLock.field(generationKey) as? String) else { return false }
         guard let id = session.historyID else { return true }
-        return (defaults.object(forKey: deletedKey) as? [String])?.contains(id) != true
+        return (SharedPrivacyLock.field(deletedKey) as? [String])?.contains(id) != true
     }
 
     /// 单删只记被删的编号，不留原文，不影响其他会话。整批清空后旧编号已全部失效，无需再留。
     static func revokeLocked(id: String? = nil) {
         let defaults = SharedStorage.defaults
         if let id {
-            var deleted = defaults.object(forKey: deletedKey) as? [String] ?? []
+            var deleted = SharedPrivacyLock.field(deletedKey) as? [String] ?? []
             if !deleted.contains(id) {
                 deleted.append(id)
                 defaults.set(deleted, forKey: deletedKey)

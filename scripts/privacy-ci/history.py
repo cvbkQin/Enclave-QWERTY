@@ -88,6 +88,7 @@ def production():
     model = model.replace(restore, restore.replace("session = SessionStore.load()",
                                                   "session = SessionStore.load()\nafterSessionLoad?()"))
     return "\n".join([
+        "enum Keychain {}", read("scripts/privacy-ci/fixtures/LocalMarker.swift"),
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
         read("Shared/EditSession.swift"), history, read("Shared/PrivacyConsent.swift"), reply_marker_source(),
         "var onMerge: (() -> Void)?",
@@ -126,7 +127,8 @@ let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
     func persistentDomain(forName name: String) -> [String: Any]? {
         let keys = ["history.stateVersion", "history.completedVersion", "privacy.agreedVersion",
-                    "privacy.authorizationID", "history.generation", "history.deletedIDs", "history.enabled"]
+                    "privacy.authorizationID", "history.generation", "history.deletedIDs", "history.enabled",
+                    "consent.endpoint", "consent.endpoints", "settings.v1"]
         var result = [String: Any]()
         for key in keys { result[key] = object(forKey: key) }
         return result

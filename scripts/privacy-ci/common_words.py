@@ -451,6 +451,7 @@ def source():
     lock = ROOT / "Shared/SharedPrivacyLock.swift"
     return "\n".join([
         BOUNDARIES,
+        "enum Keychain {}", (ROOT / "scripts/privacy-ci/fixtures/LocalMarker.swift").read_text(),
         (ROOT / "Shared/CommonWords.swift").read_text(encoding="utf-8").replace("import UIKit", ""),
         lock.read_text(encoding="utf-8").replace(
             "FileManager.default.containerURL(", "SharedStorage.containerURL("

@@ -415,7 +415,12 @@ enum SettingsStore {
             // 布局、风格等不影响发给谁，不换代号。
             let sameTarget = previous.map { settings.sameEndpoint(as: $0) && settings.webSearchMode == $0.webSearchMode }
                 ?? (!settings.isConfigured && !settings.usesAnswerEndpoint)
-            if sameTarget { write() } else { SharedPrivacyLock.history.enforce(write) }
+            if sameTarget { write() } else {
+                SharedPrivacyLock.history.enforce {
+                    PrivacyConsent.invalidateRequestsLocked()
+                    write()
+                }
+            }
         }
     }
 

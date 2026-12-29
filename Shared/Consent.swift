@@ -25,10 +25,11 @@ enum ConsentStore {
     private static let datesKey = "consent.dates"
 
     /// 最近同意的那个。单独撤回过一个、之后还没同意过别的，就是 nil。
-    private static var latest: String? { SharedStorage.defaults.string(forKey: endpointKey) }
+    private static var latest: String? { SharedPrivacyLock.field(endpointKey) as? String }
 
     static var records: [Record] {
-        var endpoints = SharedStorage.defaults.stringArray(forKey: endpointsKey) ?? []
+        let legacy = SharedStorage.defaults.stringArray(forKey: endpointsKey)
+        var endpoints = legacy ?? SharedPrivacyLock.field(endpointsKey) as? [String] ?? []
         if let latest, !endpoints.contains(latest) { endpoints.append(latest) }
         var dates = SharedStorage.defaults.object(forKey: datesKey) as? [String: Date] ?? [:]
         if let latest, let date = SharedStorage.defaults.object(forKey: dateKey) as? Date { dates[latest] = date }
@@ -79,6 +80,7 @@ enum ConsentStore {
     }
 
     static func revokeLocked() {
+        PrivacyConsent.invalidateRequestsLocked()
         for key in [endpointKey, dateKey, endpointsKey, datesKey] { SharedStorage.defaults.removeObject(forKey: key) }
     }
     #if DEBUG

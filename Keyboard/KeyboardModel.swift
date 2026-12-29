@@ -1530,13 +1530,8 @@ final class KeyboardModel: ObservableObject {
                                                      keys: requiredKeys, search: builtinApproval) == true
                     }
                     acceptsResult = authorized
-                    let attemptMark = SharedPrivacyLock.history.mark()
-                    let allowRetry: @MainActor @Sendable () -> Bool = {
-                        // 同一地址在等待时被撤销又重新同意，也不能替旧请求续权。
-                        guard let attemptMark, authorized() else { return false }
-                        return SharedPrivacyLock.history.mark() == attemptMark
-                    }
-                    for try await piece in client.stream(messages, allowRetry: allowRetry) {
+                    // 依赖原请求授权代次和本条会话。无关条目的单删只改变存储版本。
+                    for try await piece in client.stream(messages, allowRetry: authorized) {
                         raw += piece
                         slowWatch.cancel()
                         guard let self else { continue }

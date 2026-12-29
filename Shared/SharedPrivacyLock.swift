@@ -91,8 +91,19 @@ enum SharedPrivacyLock: String {
     private var versionFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).version", isDirectory: false) }
     private var lockFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).lock", isDirectory: false) }
     private var interruptedFile: URL? { Self.folder?.appendingPathComponent(".\(rawValue).interrupted", isDirectory: false) }
+    // 顶层目录不可写，历史目录却仍可写时，旧队列也必须能看到未完成标记。
+    private var historyInterruption: URL? {
+        Self.folder?.appendingPathComponent("History", isDirectory: true)
+            .appendingPathComponent(".history.interrupted", isDirectory: false)
+    }
     private var seenVersion: String? { SharedStorage.defaults.object(forKey: versionKey) as? String }
     private static let completionKey = "history.completedVersion"
+    // 文件均写不进去时唯一的跨进程通知。独立本机条目，仅存随机数，不参与 Key 同步。
+    private static let interruptionAccount = "history.pendingRevocation.v1"
+    private static let boundKeys = [
+        "privacy.agreedVersion", "privacy.authorizationID", "consent.endpoint", "consent.endpoints",
+        "history.generation", "history.deletedIDs"
+    ]
     private static let checkedKeys = [
         "privacy.agreedVersion", "privacy.authorizationID", "consent.endpoint", "consent.endpoints",
         "history.generation", "history.deletedIDs", "history.enabled", "settings.v1"
@@ -133,8 +144,9 @@ enum SharedPrivacyLock: String {
 
     private var interrupted: Bool {
         guard self == .history else { return false }
-        if case .none = readVersion(interruptedFile) { return false }
-        return true
+        guard case .none = readVersion(interruptedFile), case .none = readVersion(historyInterruption) else { return true }
+        let marker = Keychain.localItem(Self.interruptionAccount)
+        return !marker.readable || marker.value != nil
     }
 
     // 主文件和预留的锁文件都不能写时，旧值无法证明没有发生撤回。
@@ -145,7 +157,32 @@ enum SharedPrivacyLock: String {
     }
 
     private func paired(_ version: String) -> Bool {
-        seenVersion == "v2:" + version && SharedStorage.defaults.object(forKey: Self.completionKey) as? String == version
+        (seenVersion == "v2:" + version || seenVersion == "v3:" + version)
+            && SharedStorage.defaults.object(forKey: Self.completionKey) as? String == version
+    }
+
+    /// 旧版值可直接读。新版把随机代号和原值作为同一个偏好项保存，撤回时也留下带代号的空值。
+    /// 不额外复制地址、删除列表或保存其摘要。外层锁负责检查整批的代号。
+    static func field(_ key: String) -> Any? {
+        let raw = SharedStorage.defaults.object(forKey: key)
+        guard let pair = raw as? [String: Any], pair["stamp"] is String else { return raw }
+        return pair["value"]
+    }
+
+    private func bind(_ version: String) {
+        for key in Self.boundKeys {
+            let raw = SharedStorage.defaults.object(forKey: key)
+            if (raw as? [String: Any])?["stamp"] as? String == version { continue }
+            var pair: [String: Any] = ["stamp": version]
+            pair["value"] = Self.field(key)
+            SharedStorage.defaults.set(pair, forKey: key)
+        }
+    }
+
+    private func bound(_ version: String) -> Bool {
+        Self.boundKeys.allSatisfy { key in
+            (SharedStorage.defaults.object(forKey: key) as? [String: Any])?["stamp"] as? String == version
+        }
     }
 
     // 旧版只有一份代号。新提交将完成标记放在业务更新之后，读到单独的新代号不能继续。
@@ -153,9 +190,12 @@ enum SharedPrivacyLock: String {
     private func matches(_ version: String) -> Bool {
         guard let seen = seenVersion else { return false }
         if seen == version { return self == .lexicon || SharedStorage.defaults.object(forKey: Self.completionKey) == nil }
-        guard self == .history, paired(version), let id = SharedStorage.appGroupID,
-              let values = SharedStorage.defaults.persistentDomain(forName: id),
-              values[versionKey] as? String == seen, values[Self.completionKey] as? String == version else { return false }
+        guard self == .history, paired(version), let id = SharedStorage.appGroupID else { return false }
+        let stamped = seen == "v3:" + version
+        if stamped && !bound(version) { return false }
+        // 指定域暂缺时，仅新版各业务项本身都带着本次代号才能独立证明归属。
+        guard let values = SharedStorage.defaults.persistentDomain(forName: id) else { return stamped }
+        guard values[versionKey] as? String == seen, values[Self.completionKey] as? String == version else { return false }
         return Self.checkedKeys.allSatisfy { key in
             values[key] as? NSObject == SharedStorage.defaults.object(forKey: key) as? NSObject
         }
@@ -163,7 +203,9 @@ enum SharedPrivacyLock: String {
 
     private func complete(_ version: String) {
         if self == .history {
-            SharedStorage.defaults.set("v2:" + version, forKey: versionKey)
+            bind(version)
+            guard bound(version) else { return }
+            SharedStorage.defaults.set("v3:" + version, forKey: versionKey)
             SharedStorage.defaults.synchronize()
             SharedStorage.defaults.set(version, forKey: Self.completionKey)
         } else {
@@ -267,7 +309,14 @@ enum SharedPrivacyLock: String {
     @discardableResult
     func change(_ body: () -> Void) -> Bool {
         if Self.isKeyboard {
-            return withLock(or: false) { body(); return true }
+            return withLock(or: false) {
+                let stamp = seenVersion
+                body()
+                if self == .history, let stamp, stamp.hasPrefix("v3:") {
+                    bind(String(stamp.dropFirst(3)))
+                }
+                return true
+            }
         }
         return withFileLock(or: false) {
             guard SharedStorage.isShared else { body(); return true }
@@ -286,8 +335,18 @@ enum SharedPrivacyLock: String {
     /// 拿不到锁时不能并发改锁内版本。先留下独立的未完成标志，只允许主 App 恢复时清掉。
     func enforce(_ body: () -> Void) {
         guard !change(body), !Self.isKeyboard else { return }
-        if self == .history, let file = interruptedFile {
-            try? Data(UUID().uuidString.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        if self == .history, SharedStorage.isShared {
+            let pending = UUID().uuidString
+            let published = interruptedFile.flatMap { file in
+                try? Data(pending.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            } != nil
+            if !published, !Keychain.setLocalItem(pending, for: Self.interruptionAccount),
+               let file = historyInterruption {
+                try? Data(pending.utf8).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
+            // 独立通道也失效时，至少不能让写端下次见到旧版本一致就直接跳过恢复。
+            SharedStorage.defaults.set("pending:" + pending, forKey: versionKey)
+            SharedStorage.defaults.synchronize()
         }
         body()
     }
@@ -300,7 +359,13 @@ enum SharedPrivacyLock: String {
             SharedStorage.defaults.synchronize()
             guard !isCurrent else { return false }
             let lost: Bool
-            let wasInterrupted = interrupted
+            let marker = self == .history ? Keychain.localItem(Self.interruptionAccount) : (value: nil, readable: true)
+            guard marker.readable else { return false }
+            if self == .history {
+                if case .unreadable = readVersion(interruptedFile) { return false }
+                if case .unreadable = readVersion(historyInterruption) { return false }
+            }
+            let wasInterrupted = interrupted || seenVersion?.hasPrefix("pending:") == true
             switch storedVersion {
             case .unreadable: return false
             case .none: lost = wasInterrupted
@@ -318,7 +383,13 @@ enum SharedPrivacyLock: String {
             if lost { reset() }
             complete(version)
             SharedStorage.defaults.synchronize()
-            if wasInterrupted, let file = interruptedFile { try? FileManager.default.removeItem(at: file) }
+            if wasInterrupted, matches(version) {
+                if let file = interruptedFile { try? FileManager.default.removeItem(at: file) }
+                if let file = historyInterruption { try? FileManager.default.removeItem(at: file) }
+                if let pending = marker.value, Keychain.localItem(Self.interruptionAccount).value == pending {
+                    Keychain.removeLocalItem(Self.interruptionAccount)
+                }
+            }
             return lost
         }
     }

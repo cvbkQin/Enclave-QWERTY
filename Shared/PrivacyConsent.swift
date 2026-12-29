@@ -12,7 +12,7 @@ enum PrivacyConsent {
     /// 看过哪一版的说明页（同意或选了「仅使用基础功能」都算），比 currentVersion 小就再弹。
     private static let seenVersionKey = "privacy.seenVersion"
 
-    static var agreedVersion: Int { SharedStorage.defaults.integer(forKey: agreedVersionKey) }
+    static var agreedVersion: Int { SharedPrivacyLock.field(agreedVersionKey) as? Int ?? 0 }
     static var agreedDate: Date? { SharedStorage.defaults.object(forKey: agreedDateKey) as? Date }
 
     /// 同意了当前这一版。App Group 不可用时键盘读不到 App 里的选择，只能放行（免费签名的开发版才会这样）。
@@ -30,7 +30,12 @@ enum PrivacyConsent {
     /// 仅在 history 锁内读。旧版已同意但还没有代号的，第一次撤回前属于同一批。
     static var authorizationIDLocked: String? {
         guard isAgreed else { return nil }
-        return SharedStorage.defaults.object(forKey: authorizationKey) as? String ?? "legacy"
+        return SharedPrivacyLock.field(authorizationKey) as? String ?? "legacy"
+    }
+
+    /// 撤销地址或改换发送目标也作废正在生成的结果。单删无关记录不改变本代授权。
+    static func invalidateRequestsLocked() {
+        SharedStorage.defaults.set(UUID().uuidString, forKey: authorizationKey)
     }
 
     /// 打开 App 时要不要整页显示隐私说明。
@@ -69,7 +74,7 @@ enum PrivacyConsent {
         let defaults = SharedStorage.defaults
         defaults.removeObject(forKey: agreedVersionKey)
         defaults.removeObject(forKey: agreedDateKey)
-        defaults.set(UUID().uuidString, forKey: authorizationKey)
+        invalidateRequestsLocked()
         ReplyTyping.clearLocked()
     }
 

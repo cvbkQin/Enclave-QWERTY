@@ -274,6 +274,8 @@ var checks = 0, failures = 0
 let routes = ["enter", "ask", "polish", "reply", "up", "left", "center"]
 var publishes = false
 @MainActor func fresh(_ route: String) -> Model {
+    Keychain.pending = nil
+    Keychain.readable = true; Keychain.writable = true; Keychain.removable = true
     SharedStorage.defaults = Defaults()
     SharedStorage.root = SharedStorage.folder
     SettingsStore.stored = EnclaveSettings()

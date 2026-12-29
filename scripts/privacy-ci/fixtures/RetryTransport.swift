@@ -10,6 +10,7 @@ struct LLMClient {
     var settings: EnclaveSettings, apiKey: String?, webSearch = false
     static var calls = [String](), messages = [ChatMessage](), output = "", mode = ""
     static var onStream: (() -> Void)?, inBackoff: (() -> Void)?
+    static var onSecond: (() -> Void)?
     private func streamOnce(_ messages: [ChatMessage], onText: @escaping @Sendable (String) -> Void) async throws {
         try await MainActor.run {
             Self.calls.append(settings.baseURL)
@@ -26,6 +27,7 @@ struct LLMClient {
                 throw URLError(.timedOut)
             }
             if Self.mode == "lateAddress" { Role.app { ConsentStore.revoke("a.invalid") } }
+            Self.onSecond?()
             onText(Self.output)
         }
     }

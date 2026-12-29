@@ -32,6 +32,7 @@ enum SharedStorage { static let defaults = Defaults() }
 // Locking and staleness are covered by ai_run.py and group.py with the real type.
 enum SharedPrivacyLock {
     case history
+    static func field(_ key: String) -> Any? { SharedStorage.defaults.object(forKey: key) }
     func change(_ body: () -> Void) { body() }
     func enforce(_ body: () -> Void) { body() }
     func mark() -> String? { "" }
@@ -43,6 +44,7 @@ enum Keychain {
     static func isPending(_ name: String) -> Bool { name == pending }
 }
 enum PrivacyConsent {
+    static func invalidateRequestsLocked() {}
     static var isAgreed = true, authorizationID: String? = "first"
     static var authorizationIDLocked: String? { authorizationID }
 }

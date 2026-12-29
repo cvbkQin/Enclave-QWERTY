@@ -1,5 +1,8 @@
 """T149. Production request loop, version publication and two-process late history writes.
-Only the transport, preferences, test directory, and delay are synthetic.
+Includes the real 1.5 s backoff and isolated synthetic clients and storage.
+T149_NO_SIGNAL=1 also removes the last independent writable directory in the
+marker tests. This is a separate negative control, not a passing CI assertion:
+an entirely frozen reader cannot observe revocation until the host recovers.
 """
 import os
 from pathlib import Path
