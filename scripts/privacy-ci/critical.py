@@ -69,6 +69,7 @@ def main(folder):
     failures = []
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
+        ("all-endpoints", model() + fixture("AllEndpointChecks"), ["all-endpoints"]),
         ("withdrawal", withdrawal(), ["withdrawal"]),
         ("withdrawal-history", history.FIXTURES + history.production() + history.CASES.split("let staleFile")[0]
          + fixture("WithdrawalHistory"), [

@@ -19,7 +19,7 @@ struct ModelDropdown: View {
     @State private var models: [String]?
     @State private var failure: ModelList.Failure?
     @State private var query = ""
-    @State private var loadID = 0
+    @State private var loading = false
 
     private var provider: Provider { Provider.detect(baseURL) }
     private var host: String { URL(string: baseURL.trimmingCharacters(in: .whitespaces))?.host ?? baseURL }
@@ -83,21 +83,23 @@ struct ModelDropdown: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
         .shadow(color: Color(red: 30 / 255, green: 40 / 255, blue: 80 / 255).opacity(0.18), radius: 14, y: 6)
         .padding(.bottom, 4)
-        // Key 从空到有（或反过来）也重新拉一次。
-        .task(id: [String(loadID), keyMissing == nil ? "key" : "nokey"]) { await load() }
+        // 切换配置或粘贴凭据不自动向服务商发送请求。
+        .onChange(of: baseURL) { _ in models = nil; failure = nil }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
             Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 6)
-            Button { loadID += 1 } label: {
+            EndpointButton(url: baseURL, purpose: .models, usesKey: !apiKey.isEmpty && !ModelList.isOllama(baseURL)) { permit in
+                Task { await load(permit) }
+            } label: {
                 Label(L("重新获取", "Reload", "再取得"), systemImage: "arrow.clockwise")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DashColor.ai)
             }
             .buttonStyle(.borderless)
-            .disabled(keyMissing != nil || (models == nil && failure == nil))
+            .disabled(keyMissing != nil || loading)
         }
         .padding(.horizontal, 14)
         .frame(height: 34)
@@ -130,6 +132,12 @@ struct ModelDropdown: View {
                 failureView(L("服务商返回的列表是空的。", "The provider returned an empty list.", "サービスから空の一覧が返されました。"), retry: true)
             } else {
                 list
+            }
+        } else if !loading {
+            EndpointButton(url: baseURL, purpose: .models, usesKey: !apiKey.isEmpty && !ModelList.isOllama(baseURL)) { permit in
+                Task { await load(permit) }
+            } label: {
+                Text(L("获取模型列表", "Fetch Models", "モデル一覧を取得")).frame(minHeight: 44)
             }
         } else {
             HStack(spacing: 8) {
@@ -281,7 +289,9 @@ struct ModelDropdown: View {
                 }
             }
             if retry {
-                Button { loadID += 1 } label: {
+                EndpointButton(url: baseURL, purpose: .models, usesKey: !apiKey.isEmpty && !ModelList.isOllama(baseURL)) { permit in
+                    Task { await load(permit) }
+                } label: {
                     Text(L("重试", "Retry", "再試行"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
@@ -314,13 +324,16 @@ struct ModelDropdown: View {
         .padding(.vertical, 10)
     }
 
-    private func load() async {
+    private func load(_ permit: AIWithdrawal.Permit) async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
         models = nil
         failure = nil
         // 没 Key 的云服务商不发请求。
         guard keyMissing == nil else { return }
         do {
-            models = try await ModelList.fetch(baseURL: baseURL, apiKey: apiKey, permit: AIWithdrawal.appPermit(baseURL))
+            models = try await ModelList.fetch(baseURL: baseURL, apiKey: apiKey, permit: permit)
         } catch let error as ModelList.Failure {
             failure = error
         } catch {

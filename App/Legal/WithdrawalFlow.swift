@@ -46,13 +46,10 @@ final class WithdrawalFlow: ObservableObject {
             return (current, ConsentStore.records)
         }
         state = snapshot?.0
-        if let snapshot {
-            let missing = records.filter { record in
-                let scope = Scope.address(record.endpoint)
-                return !snapshot.1.contains(record) && !snapshot.1.contains { $0.endpoint == record.endpoint }
-                    && (issues[scope] != nil || busy == scope)
-            }
-            records = snapshot.1 + missing
+        if let snapshot { records = snapshot.1 }
+        if let sheet, state == nil {
+            self.sheet = nil
+            issues[sheet.choice.scope] = .changed
         }
         if let sheet, currentChoice(sheet.choice.scope) != sheet.choice { self.sheet = nil }
     }
@@ -82,7 +79,17 @@ final class WithdrawalFlow: ObservableObject {
         sheet = Sheet(choice: previous)
     }
 
+    func validate(_ shown: Sheet) {
+        guard sheet?.id == shown.id else { return }
+        guard let current = AIWithdrawal.read(), Choice(shown.choice.scope, in: current) == shown.choice else {
+            sheet = nil
+            issues[shown.choice.scope] = .changed
+            return
+        }
+    }
+
     func decide(_ shown: Sheet, withdraw: Bool, router: AppRouter) {
+        validate(shown)
         guard sheet?.id == shown.id, busy == nil else { return }
         sheet = nil
         perform(.finish(shown.choice, withdraw), scope: shown.choice.scope, router: router)
@@ -96,7 +103,7 @@ final class WithdrawalFlow: ObservableObject {
         switch action {
         case .pause:
             AIWithdrawal.hold(scope)
-            status = scope == .all ? Copy.pausing : Copy.pausingHost
+            status = Copy.pausing
         case .finish(_, let withdraw): status = withdraw ? Copy.withdrawing : Copy.restoring
         case .check: status = Copy.checking
         }
@@ -162,7 +169,6 @@ final class WithdrawalFlow: ObservableObject {
 
     private func complete(_ scope: Scope, withdrawn: Bool, router: AppRouter) {
         if scope == .all, withdrawn { router.finishWithdrawal() }
-        if let host = scope.endpoint, withdrawn { records.removeAll { $0.endpoint == host } }
         result = (scope, withdrawn)
         let current = state?[scope]?.id
         Task {

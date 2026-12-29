@@ -16,15 +16,10 @@ struct WithdrawalSections: View {
                     LabeledContent(L("同意的版本", "Version", "同意した版"), value: version)
                 }
             }
-            if let result = flow.result {
+            if let result = flow.result, result.scope == .all {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if let host = result.scope.endpoint { address(host) }
-                        Label(resultText(result.scope, result.withdrawn), systemImage: "checkmark.circle.fill")
-                            .font(.subheadline).foregroundStyle(.green)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("withdrawal.result")
+                    outcome(result.withdrawn ? Copy.withdrawn : flow.currentChoice(.interfaces) == nil
+                            ? Copy.restoredAll : Copy.paused)
                 }
             }
             if flow.state == nil || flow.issues[.all] != nil || router.privacyAgreed || flow.currentChoice(.all) != nil {
@@ -41,44 +36,41 @@ struct WithdrawalSections: View {
                     }
                 } footer: { Text(Copy.readAgain) }
             }
-            if !rows.isEmpty || router.privacyAgreed {
-                Section {
-                    if rows.isEmpty, flow.state != nil {
-                        Text(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません")).foregroundStyle(.secondary)
-                    }
+            Section {
+                if let result = flow.result, result.scope == .interfaces, result.withdrawn {
+                    outcome(Copy.allDone, detail: Copy.laterUsage)
+                } else {
+                    if flow.result?.scope == .interfaces { outcome(Copy.cancelled) }
                     ForEach(rows) { row in
-                        let scope = AIWithdrawal.Scope.address(row.endpoint)
-                        VStack(alignment: .leading, spacing: 4) {
-                            if idle(scope), flow.state != nil {
-                                ViewThatFits(in: .horizontal) {
-                                    HStack(spacing: 12) {
-                                        information(row).fixedSize()
-                                        Spacer(minLength: 0)
-                                        action(scope, .pause, Copy.withdrawHost, destructive: true).fixedSize()
-                                    }
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        information(row)
-                                        action(scope, .pause, Copy.withdrawHost, destructive: true)
-                                    }
-                                }
-                            } else {
-                                information(row)
-                                if flow.state != nil { control(scope) }
-                            }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: row.endpoint).lineLimit(nil)
+                            Text(row.detail).font(.footnote).foregroundStyle(.secondary)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                } header: {
-                    Text(flow.result?.scope.endpoint != nil && flow.result?.withdrawn == true
-                         ? Copy.other : L("AI 发送", "AI sending", "AI の送信"))
-                } footer: {
-                    Text(rows.isEmpty
-                         ? L("文字只会发送到你同意的地址。下次用 AI 时会先问你。",
-                             "Text is only sent to addresses you've allowed. You'll be asked the next time you use AI.",
-                             "文章は許可したアドレスにだけ送信されます。次に AI を使うときに確認します。")
-                         : Copy.hostIntro)
+                    if !rows.isEmpty || !idle(.interfaces) {
+                        control(.interfaces)
+                    } else if flow.state != nil {
+                        Text(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません"))
+                            .foregroundStyle(.secondary)
+                    }
                 }
+            } header: {
+                Text(L("AI 发送", "AI sending", "AI の送信"))
+            } footer: {
+                if !rows.isEmpty, idle(.interfaces), router.privacyAgreed { Text(Copy.interfacesIntro) }
             }
         }
+    }
+
+    private func outcome(_ title: String, detail: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+            if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("withdrawal.result")
     }
 
     private var version: String {
@@ -87,24 +79,8 @@ struct WithdrawalSections: View {
         return L("第 \(n) 版", "Version \(n)", "第 \(n) 版") + date
     }
 
-    private func resultText(_ scope: AIWithdrawal.Scope, _ withdrawn: Bool) -> String {
-        if withdrawn { return scope == .all ? Copy.withdrawn : Copy.withdrawnHost }
-        return scope == .all ? Copy.restoredAll : Copy.restored
-    }
-
     private func idle(_ scope: AIWithdrawal.Scope) -> Bool {
         flow.busy != scope && flow.currentChoice(scope) == nil && flow.issues[scope] == nil
-    }
-
-    private func information(_ row: ConsentRow) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            address(row.endpoint)
-            Text(row.detail).font(.footnote).foregroundStyle(.secondary)
-        }.fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func address(_ value: String) -> some View {
-        Text(verbatim: value).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
     }
 
     private func action(_ scope: AIWithdrawal.Scope, _ command: WithdrawalFlow.Action?,
@@ -117,21 +93,21 @@ struct WithdrawalSections: View {
                 .frame(minWidth: 44, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(title + (scope.endpoint.map { " " + $0 } ?? "")))
-        .disabled(flow.busy != nil || (scope != .all && (flow.currentChoice(.all) != nil || flow.issues[.all] != nil)))
+        .accessibilityLabel(Text(title))
+        .disabled(flow.busy != nil || (scope != .all && (!router.privacyAgreed || flow.currentChoice(.all) != nil || flow.issues[.all] != nil)))
     }
 
     @ViewBuilder private func control(_ scope: AIWithdrawal.Scope) -> some View {
         let global = scope == .all
-        let paused = global ? Copy.paused : Copy.pausedHost
-        let risk = global ? Copy.risk : Copy.hostRisk
+        let paused = Copy.paused
+        let risk = Copy.risk
         if flow.busy == scope {
             HStack { ProgressView(); Text(flow.status).font(.subheadline) }
         } else if case .unsaved = flow.issues[scope] {
             hint(Copy.unsaved, risk, error: true)
             action(scope, .pause, Copy.retryPause)
         } else if flow.state == nil || flow.issues[scope] == .changed {
-            hint(Copy.changed, risk)
+            hint(Copy.changed, Copy.invalid)
             action(scope, .check, Copy.recheck)
         } else if case let .unknown(command) = flow.issues[scope] {
             let text = switch command {
@@ -151,15 +127,15 @@ struct WithdrawalSections: View {
                 }
             }()
             if let withdraw = retry {
-                hint(paused, withdraw ? (global ? Copy.unfinished : Copy.unfinishedHost)
-                                      : (global ? Copy.restoreFailed : Copy.pausedRecovery))
+                hint(paused, withdraw ? (global ? Copy.unfinished : Copy.incomplete)
+                                      : Copy.restoreFailed)
                 action(scope, .finish(choice, withdraw), withdraw ? Copy.retryWithdraw : Copy.retryRestore, destructive: withdraw)
             } else {
-                hint(paused, global ? Copy.resumeChoice : Copy.resumeHostChoice)
+                hint(paused, global ? Copy.resumeChoice : Copy.continueAll)
                 action(scope, nil, Copy.review)
             }
         } else {
-            action(scope, .pause, global ? Copy.withdraw : Copy.withdrawHost, destructive: true)
+            action(scope, .pause, global ? Copy.policyEntry : Copy.withdrawInterfaces, destructive: true)
         }
     }
 
@@ -176,41 +152,31 @@ struct WithdrawalSections: View {
 
 private struct WithdrawalSheet: View {
     let item: WithdrawalFlow.Sheet
-    let row: ConsentRow?
-    let agreed: Bool
+    let count: Int
     let decide: (Bool) -> Void
-    private var host: String? { item.choice.scope.endpoint }
-    private var detail: String {
-        guard let host else { return Copy.device.replacingOccurrences(of: "iPhone", with: DeviceName.current) }
-        guard row?.endpoint == host else { return L("使用此地址的所有接口", "All services using this address", "このアドレスを使うすべてのサービス") }
-        switch row?.use {
-        case .polish: return Copy.polish
-        case .answer: return L("用于问答", "Used for Q&A", "「質問」で使用")
-        case .both: return L("用于润色、帮回和问答", "Used for Polish, Help Reply and Q&A", "「整える」「返信アシスト」「質問」で使用")
-        default: return L("现在没在用", "Not in use", "現在は未使用")
-        }
-    }
+    private var policy: Bool { item.choice.scope == .all }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Label(host == nil ? Copy.paused : Copy.pausedHost, systemImage: "pause.circle.fill")
+                Label(Copy.paused, systemImage: "pause.circle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
-                Text(host == nil ? Copy.confirm : Copy.confirmHost).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text(policy ? Copy.confirm : Copy.askAll).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 12) {
-                    Image(systemName: host == nil ? "checkmark.shield" : "globe").foregroundStyle(AppColor.purple)
+                    Image(systemName: policy ? "checkmark.shield" : "globe").foregroundStyle(AppColor.purple)
                     VStack(alignment: .leading, spacing: 3) {
-                        if let host { Text(verbatim: host).font(.headline).fixedSize(horizontal: false, vertical: true) }
-                        Text(detail).font(host == nil ? .headline : .footnote)
+                        Text(policy ? Copy.device.replacingOccurrences(of: "iPhone", with: DeviceName.current)
+                                    : Copy.count(count)).font(.headline).fixedSize(horizontal: false, vertical: true)
+                        if !policy { Text(Copy.allAddresses).font(.footnote).foregroundStyle(.secondary) }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                 .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-                Text(host == nil ? Copy.effects : Copy.hostEffects)
-                if host == nil { Text(Copy.downloadEffects) } else if agreed { Text(Copy.preserved) }
+                Text(policy ? Copy.effects : Copy.unaffected)
+                Text(policy ? Copy.downloadEffects : Copy.nextUsage)
                 Text(Copy.notice).font(.callout).foregroundStyle(.secondary)
-                button(host == nil ? Copy.withdraw : Copy.finalHost, red: true)
-                button(Copy.cancel, red: false)
+                button(policy ? Copy.withdraw : Copy.withdrawInterfaces, red: true)
+                button(policy ? Copy.cancel : L("取消撤回", "Cancel", "キャンセル"), red: false)
             }
             .font(.subheadline).padding(24)
         }
@@ -229,12 +195,9 @@ private struct WithdrawalSheet: View {
 
 struct WithdrawalPresentation: ViewModifier {
     @ObservedObject private var flow = WithdrawalFlow.shared
-    @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var size
-
-    private var rows: [ConsentRow] { ConsentRow.rows(flow.records, settings: store.settings) }
 
     func body(content: Content) -> some View {
         content
@@ -244,9 +207,14 @@ struct WithdrawalPresentation: ViewModifier {
             if phase == .active { flow.enter() } else if phase == .background { flow.leave() }
         }
         .sheet(item: $flow.sheet) { item in
-            WithdrawalSheet(item: item, row: rows.first { $0.endpoint == item.choice.scope.endpoint },
-                            agreed: router.privacyAgreed) { withdraw in
+            WithdrawalSheet(item: item, count: flow.records.count) { withdraw in
                 flow.decide(item, withdraw: withdraw, router: router)
+            }
+            .task(id: item.id) {
+                while !Task.isCancelled, flow.sheet?.id == item.id {
+                    flow.validate(item)
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                }
             }
             .presentationDetents([.fraction(size.isAccessibilitySize ? 0.95 : 0.76), .large])
         }

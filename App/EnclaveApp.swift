@@ -811,8 +811,7 @@ final class AppStore: ObservableObject {
             if let maxTokens = saved.maxTokens { settings.maxTokens = maxTokens }
             apiKey = key
         }
-        guard PrivacyConsent.isAgreed else { return }
-        startTest(answer: answer)
+        // 保存、选择配置不代表同意发送。仅由明确的测试按钮发起。
     }
 
     // MARK: 接口配置（CF）
@@ -929,10 +928,11 @@ final class AppStore: ObservableObject {
     @Published private(set) var answerTest: TestState = .idle
 
     /// 点按就固定原地址、凭据和许可，排队期间换址或取消撤回都不能让旧测试继续。
-    func startTest(answer: Bool) {
+    func startTest(answer: Bool, permit: AIWithdrawal.Permit) {
         guard PrivacyConsent.isAgreed, !answer || settings.usesAnswerEndpoint else { return }
-        let client = LLMClient(settings: answer ? settings.forAnswers : settings, apiKey: answer ? answerApiKey : apiKey)
-        guard client.permit != nil else {
+        var client = LLMClient(settings: answer ? settings.forAnswers : settings, apiKey: answer ? answerApiKey : apiKey)
+        client.permit = permit
+        guard permit.valid else {
             if answer { answerTest = .failure(WithdrawalCopy.unavailable) }
             else { test = .failure(WithdrawalCopy.unavailable) }
             return

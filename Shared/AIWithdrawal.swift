@@ -1,18 +1,9 @@
 import Foundation
-import CryptoKit
 
 /// 与原授权 ID 同一偏好项、同一次版本发布。旧的纯字符串 ID 仍然有效。
 /// 暂停不修改政策同意或地址列表，最后一步才撤回。锁内不调网络或等待 UI。
 enum AIWithdrawal {
-    // 限主机和显式端口。授权批次及补写凭据不另存地址、路径、密钥或正文。
-    static func identifier(_ host: String) -> String {
-        Data(SHA256.hash(data: Data(host.lowercased().utf8))).base64EncodedString()
-    }
-
-    enum Scope: Hashable, Sendable {
-        case all, address(String)
-        var endpoint: String? { if case let .address(value) = self { return value }; return nil }
-    }
+    enum Scope: Hashable, Sendable { case all, interfaces }
 
     enum Phase: String, Codable, Sendable {
         case choosing, withdrawing, restoring, restored, withdrawn
@@ -27,67 +18,48 @@ enum AIWithdrawal {
     struct State: Codable, Equatable, Sendable {
         var generation = "legacy"
         var global: Entry?
-        var hosts: [String: Entry] = [:]
+        var interfaces: Entry?
 
         subscript(scope: Scope) -> Entry? {
-            get {
-                if let host = scope.endpoint { return hosts[identifier(host)] }
-                return global
-            }
+            get { scope == .all ? global : interfaces }
             set {
-                if let host = scope.endpoint { hosts[identifier(host)] = newValue }
-                else { global = newValue }
+                if scope == .all { global = newValue }
+                else { interfaces = newValue }
             }
         }
 
-        func block(_ endpoints: Set<String>, includeWithdrawn: Bool) -> Block? {
-            if let global, global.phase.paused { return .paused(nil) }
-            if global?.phase == .withdrawn { return .withdrawn(nil) }
-            for host in endpoints.sorted() {
-                if let entry = self[.address(host)], entry.phase.paused { return .paused(host) }
-            }
-            if includeWithdrawn, let host = endpoints.sorted().first(where: { self[.address($0)]?.phase == .withdrawn }) {
-                return .withdrawn(host)
-            }
+        var block: Block? {
+            if global?.phase == .withdrawn { return .policyWithdrawn }
+            if global?.phase.paused == true || interfaces?.phase.paused == true { return .paused }
             return nil
         }
 
-        func stamp(_ hosts: Set<String>) -> Stamp {
-            stampForIDs(Set(hosts.map(identifier)))
-        }
-
-        func stampForIDs(_ ids: Set<String>) -> Stamp {
-            Stamp(generation: generation, global: global?.id,
-                  hosts: Dictionary(uniqueKeysWithValues: ids.map { ($0, hosts[$0]?.id ?? "") }))
-        }
+        var stamp: Stamp { Stamp(generation: generation) }
     }
 
-    enum Block: Equatable, Sendable { case unknown, paused(String?), withdrawn(String?) }
+    enum Block: Equatable, Sendable { case unknown, paused, policyWithdrawn, permissionsWithdrawn }
 
+    /// 两种暂停都换代。恢复时不复用任何暂停前的任务，也不持久化主机名或摘要。
     struct Stamp: Codable, Equatable, Sendable {
         let generation: String
-        let global: String?
-        let hosts: [String: String]
 
         var validLocked: Bool {
-            guard let state = stateLocked, state.stampForIDs(Set(hosts.keys)) == self,
-                  state.global?.phase.paused != true, state.global?.phase != .withdrawn else { return false }
-            return hosts.keys.allSatisfy { state.hosts[$0] == nil || state.hosts[$0]?.phase == .restored }
+            guard let state = stateLocked else { return false }
+            return state.stamp == self && state.block == nil
         }
     }
 
-    /// 仅在内存保存本次操作实际依赖的地址。分类、转交、搜索不能丢掉前一步的依赖。
+    /// 地址及原同意时间只保留在操作的内存快照中。转交不丢掉第一跳。
     struct Permit: Sendable {
         let endpoints: Set<String>
         let stamp: Stamp
-        let needsConsent: Bool
+        let grants: [ConsentStore.Record]
         var sessionCurrent: (@Sendable () -> Bool)? = nil
 
         func validLocked() -> Bool {
-            guard let state = stateLocked, PrivacyConsent.isAgreed,
-                  state.stamp(endpoints) == stamp, state.block(endpoints, includeWithdrawn: true) == nil,
-                  !locallyStopped(endpoints) else { return false }
-            return !needsConsent || endpoints.allSatisfy { ConsentStore.isConsented($0) }
+            guard PrivacyConsent.isAgreed, stamp.validLocked, !locallyStopped else { return false }
+            let current = ConsentStore.records
+            return grants.count == endpoints.count && grants.allSatisfy(current.contains)
         }
 
         var valid: Bool { SharedPrivacyLock.history.withLock(or: false) { validLocked() } }
@@ -118,20 +90,23 @@ enum AIWithdrawal {
     }
 
     static func read() -> State? {
-        SharedPrivacyLock.history.withLock(or: nil) { stateLocked }
+        guard !SharedPrivacyLock.isKeyboard || SharedStorage.isShared else { return nil }
+        return SharedPrivacyLock.history.withLock(or: nil) { stateLocked }
     }
 
-    static func capture(_ endpoints: Set<String>, needsConsent: Bool) -> Permit? {
+    static func capture(_ endpoints: Set<String>, expecting: Stamp? = nil) -> Permit? {
         SharedPrivacyLock.history.withLock(or: nil) {
-            guard let state = stateLocked, !endpoints.isEmpty else { return nil }
-            let permit = Permit(endpoints: endpoints, stamp: state.stamp(endpoints), needsConsent: needsConsent)
+            guard !SharedPrivacyLock.isKeyboard || SharedStorage.isShared,
+                  let state = stateLocked, !endpoints.isEmpty, expecting == nil || expecting == state.stamp else { return nil }
+            let grants = ConsentStore.records.filter { endpoints.contains($0.endpoint) }
+            let permit = Permit(endpoints: endpoints, stamp: state.stamp, grants: grants)
             return permit.validLocked() ? permit : nil
         }
     }
 
-    static func appPermit(_ url: String) -> Permit? {
+    static func appPermit(_ url: String, expecting: Stamp? = nil) -> Permit? {
         guard let host = ConsentStore.endpoint(of: url) else { return nil }
-        return capture([host], needsConsent: false)
+        return capture([host], expecting: expecting)
     }
 
     // 用户点按即挡住当前 App。无法共享时不向用户声称键盘也收到了暂停。
@@ -139,9 +114,7 @@ enum AIWithdrawal {
     private static var stopping = Set<Scope>()
     static func hold(_ scope: Scope) { local.withLock { _ = stopping.insert(scope) } }
     static func release(_ scope: Scope) { local.withLock { _ = stopping.remove(scope) } }
-    private static func locallyStopped(_ endpoints: Set<String>) -> Bool {
-        local.withLock { stopping.contains(.all) || endpoints.contains { stopping.contains(.address($0)) } }
-    }
+    static var locallyStopped: Bool { local.withLock { !stopping.isEmpty } }
 
     struct Choice: Identifiable, Equatable {
         let scope: Scope
@@ -167,10 +140,8 @@ enum AIWithdrawal {
         update(scope) { state in
             guard state.generation == expected.generation, state.global == expected.global,
                   state[scope] == expected[scope], state[scope]?.phase.paused != true else { return false }
-            if let address = scope.endpoint {
-                guard ConsentStore.isConsented(address), state.global?.phase.paused != true else { return false }
-            } else if !PrivacyConsent.isAgreed { return false }
-            if scope == .all { state.generation = UUID().uuidString }
+            guard PrivacyConsent.isAgreed, scope == .all || state.global?.phase.paused != true else { return false }
+            state.generation = UUID().uuidString
             state[scope] = Entry(phase: .choosing)
             return true
         }
@@ -182,20 +153,14 @@ enum AIWithdrawal {
         let result = update(scope) { state in
             guard Choice(scope, in: state) == choice,
                   state[scope]?.phase == .choosing || state[scope]?.phase == intent else { return false }
-            if let address = scope.endpoint {
-                guard state.global?.phase.paused != true, ConsentStore.isConsented(address) else { return false }
-            }
+            guard PrivacyConsent.isAgreed, scope == .all || state.global?.phase.paused != true else { return false }
             state[scope]?.phase = intent
             return true
         }
         guard case .verified = result else { return result }
         return update(scope) { state in
             guard Choice(scope, in: state) == choice, state[scope]?.phase == intent else { return false }
-            if let address = scope.endpoint {
-                guard ConsentStore.isConsented(address), state.global?.phase.paused != true else { return false }
-            } else {
-                guard PrivacyConsent.isAgreed else { return false }
-            }
+            guard PrivacyConsent.isAgreed, scope == .all || state.global?.phase.paused != true else { return false }
             state[scope]?.phase = withdraw ? .withdrawn : .restored
             return true
         }
@@ -208,8 +173,13 @@ enum AIWithdrawal {
             expected = state
             return {
                 if state[scope]?.phase == .withdrawn {
-                    if let address = scope.endpoint { ConsentStore.removeLocked(address) }
-                    else { PrivacyConsent.removeAgreementLocked() }
+                    if scope == .interfaces {
+                        ConsentStore.clearLocked()
+                        guard ConsentStore.records.isEmpty else { return false }
+                    } else {
+                        PrivacyConsent.removeAgreementLocked()
+                        guard PrivacyConsent.agreedVersion == 0 else { return false }
+                    }
                 }
                 return saveLocked(state)
             }
@@ -229,7 +199,9 @@ enum AIWithdrawal {
         SharedPrivacyLock.history.withLock(or: false) {
             guard stateLocked == expected, let entry = expected[scope] else { return false }
             let allowed = entry.phase != .withdrawn
-            if let host = scope.endpoint { return ConsentStore.isConsented(host) == allowed }
+            if scope == .interfaces {
+                return PrivacyConsent.isAgreed && (allowed || ConsentStore.records.isEmpty)
+            }
             return PrivacyConsent.isAgreed == allowed
         }
     }

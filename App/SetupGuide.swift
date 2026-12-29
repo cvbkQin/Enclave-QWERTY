@@ -394,7 +394,7 @@ private struct GuideStepView: View {
     }
 }
 
-/// OB6：粘贴 Key（写进钥匙串），地址和模型已经填好，粘贴后自动测试连接。
+/// OB6：粘贴 Key（写进钥匙串），地址和模型已经填好，点测试按钮才发出测试。
 private struct GuideKeyStep: View {
     @ObservedObject var store: AppStore
     let provider: Provider
@@ -454,6 +454,7 @@ private struct GuideKeyStep: View {
                 .padding(16)
             }
             if test != .idle { result }
+            else if !key.isEmpty { testButton }
             if let sideNote {
                 Text(sideNote).font(.system(size: 13)).foregroundStyle(GuideColor.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -461,7 +462,7 @@ private struct GuideKeyStep: View {
         }
         // 套上这一家的预设：教程讲的是哪家，Key 就得配哪家的地址和模型才测得通。
         // 从接口页打开时格子没选中，也在这里换过去；问答页同时打开「问答用另一个接口」。
-        // 地址用教程所选那一边（NC3 ④）；在第 4 步切了另一边，地址跟着换，有 Key 就重新测。
+        // 地址用教程所选那一边（NC3 ④）；在第 4 步切了另一边，地址跟着换，等待用户主动测试。
         .onAppear(perform: applyPreset)
         .onChange(of: tutorial.apiHost) { _ in
             applyPreset()
@@ -510,13 +511,21 @@ private struct GuideKeyStep: View {
                  "このキーは \(platform)（\(side.label)）で取得したものだけ使えます。\(otherPlatform)（\(otherSide.label)）で取得した場合は、上で「\(otherSide.label)」に切り替えてください。")
     }
 
+    private var testButton: some View {
+        EndpointButton(url: answer ? store.settings.forAnswers.baseURL : store.settings.baseURL,
+                       purpose: .test, usesKey: !key.isEmpty) { permit in
+            store.startTest(answer: answer, permit: permit)
+        } label: {
+            Text(test == .idle ? L("测试连接", "Test Connection", "接続をテスト")
+                               : L("重新测试", "Test again", "再テスト")).frame(minHeight: 44)
+        }
+    }
+
     private func setKey(_ text: String) {
         if answer {
             store.answerApiKey = text
-            store.startTest(answer: true)
         } else {
             store.apiKey = text
-            store.startTest(answer: false)
         }
     }
 
@@ -570,7 +579,7 @@ private struct GuideKeyStep: View {
             }
             Spacer(minLength: 8)
             if test != .running {
-                Button(L("重新测试", "Test again", "再テスト")) { setKey(key) }
+                testButton
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(GuideColor.purple)
                     .buttonStyle(.plain)

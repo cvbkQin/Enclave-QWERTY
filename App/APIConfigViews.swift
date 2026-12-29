@@ -1075,7 +1075,10 @@ struct ConfigEditor: View {
     private var testConnectionRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Button { runConnectionTest() } label: {
+                EndpointButton(url: trimmedURL, purpose: .test, usesKey: !apiKey.isEmpty,
+                               localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+                    runConnectionTest(permit)
+                } label: {
                     Group {
                         if connection == .running {
                             ProgressView().controlSize(.small)
@@ -1106,11 +1109,12 @@ struct ConfigEditor: View {
         }
     }
 
-    private func runConnectionTest() {
+    private func runConnectionTest(_ permit: AIWithdrawal.Permit) {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         connection = .running
         let settings = draftSettings, key = apiKey
-        let client = LLMClient(settings: settings, apiKey: key)
+        var client = LLMClient(settings: settings, apiKey: key)
+        client.permit = permit
         Task { @MainActor in
             let start = Date()
             var raw = ""
@@ -1187,7 +1191,10 @@ struct ConfigEditor: View {
     }
 
     private func probeButton(_ title: String, filled: Bool) -> some View {
-        Button { runProbe() } label: {
+        EndpointButton(url: trimmedURL, purpose: .web,
+                       localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+            runProbe(permit)
+        } label: {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(filled ? .white : DashColor.ai)
@@ -1199,15 +1206,14 @@ struct ConfigEditor: View {
         .disabled(!canSave)
     }
 
-    private func runProbe() {
+    private func runProbe(_ permit: AIWithdrawal.Permit) {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         probe = .running
         let settings = draftSettings, key = apiKey
-        let permit = AIWithdrawal.appPermit(settings.baseURL)
         Task { @MainActor in
             do {
                 let verdict = try await WebSearchProbe.run(settings: settings, apiKey: key, permit: permit)
-                guard permit?.valid == true, !Task.isCancelled else { throw CancellationError() }
+                guard permit.valid, !Task.isCancelled else { throw CancellationError() }
                 // 测的时候改了地址或模型：这次结果不算这一组的。
                 guard settings.baseURL == trimmedURL, settings.model == trimmedModel else {
                     probe = Self.storedProbe(baseURL: trimmedURL, model: trimmedModel)

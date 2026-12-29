@@ -29,12 +29,11 @@ enum PrivacyConsent {
     /// 仅在 history 锁内读。旧版已同意但还没有代号的，第一次撤回前属于同一批。
     static var authorizationIDLocked: String? {
         guard isAgreed else { return nil }
-        guard let state = AIWithdrawal.stateLocked, state.global?.phase.paused != true,
-              state.global?.phase != .withdrawn else { return nil }
+        guard let state = AIWithdrawal.stateLocked, state.block == nil else { return nil }
         return state.generation
     }
 
-    /// 修改发送配置使旧任务失效。单址撤回只改变对应地址的批次。
+    /// 修改发送配置使旧任务失效。两个暂停操作也都会使旧任务失效。
     static func invalidateRequestsLocked() {
         guard var state = AIWithdrawal.stateLocked else { return }
         state.generation = UUID().uuidString

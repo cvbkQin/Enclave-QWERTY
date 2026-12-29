@@ -83,7 +83,7 @@ extension Model {
         let pending = EditSession(), runSettings = settings
         struct Context { func permitsStartLocked(_ session: EditSession) -> Bool { SessionStore.valid } }
         let requestContext: Context? = Context()
-        let permission = AIWithdrawal.capture(["old.invalid"], needsConsent: true)!
+        let permission = AIWithdrawal.capture(["old.invalid"])!
         let requestAuthorization = PrivacyConsent.authorizationID, token = runToken
         let forced = forcedTest, answerKey: String? = nil
         let ask: AskRequest? = AskRequest(question: "fixture", forced: forced ? .answer : nil,

@@ -4,10 +4,10 @@ let host = "example.invalid", other = "example.invalid:8443"
 PrivacyConsent.agree()
 ConsentStore.grant(host)
 ConsentStore.grant(other, retaining: host)
-let scope: AIWithdrawal.Scope = action.contains("global") ? .all : .address(host)
+let scope: AIWithdrawal.Scope = action.contains("global") ? .all : .interfaces
 let endpoints: Set<String> = action.contains("joint") ? [host, other] : action.contains("independentB") ? [other] : [host]
-let independent = endpoints == [other] && scope != .all
-let permit = AIWithdrawal.capture(endpoints, needsConsent: true)!
+// 任一路暂停都让旧请求的延迟写入作废。
+let permit = AIWithdrawal.capture(endpoints)!
 let pending = SessionStore.requestContext(permit: permit)!
 var session = EditSession(mode: .polish, original: "sample")
 session.append("synthetic")
@@ -29,7 +29,7 @@ if !action.contains("pending") {
 }
 barrier.signal()
 let count = AIHistory.load().count
-precondition(count == (independent ? 1 : 0))
+precondition(count == 0)
 AIHistory.recover()
 precondition(AIHistory.load().count == count)
 print("T149 delayed write", action, "passed")

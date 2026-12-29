@@ -113,6 +113,17 @@ struct LLMClient {
     /// 只在模型说了要联网、并且允许之后的那次问答请求上打开；Kimi 和别的服务商不发这些字段。
     var webSearch = false
     var permit: AIWithdrawal.Permit?
+    #if DEBUG
+    var testProtocol: URLProtocol.Type?
+    #endif
+
+    private func transport() -> AITransport {
+        let transport = AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit)
+        #if DEBUG
+        transport.testProtocol = testProtocol
+        #endif
+        return transport
+    }
 
     init(settings: EnclaveSettings, apiKey: String?, webSearch: Bool = false) {
         self.settings = settings
@@ -263,7 +274,7 @@ struct LLMClient {
     func completeRaw(_ messages: [ChatMessage], timeout: TimeInterval = 40) async throws -> Data {
         var request = try makeRequest(messages, stream: false)
         request.timeoutInterval = timeout
-        let (data, response) = try await AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit).data(for: request)
+        let (data, response) = try await transport().data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw LLMError.http(http.statusCode, String(decoding: data.prefix(500), as: UTF8.self))
         }
@@ -277,7 +288,7 @@ struct LLMClient {
 
         let activity = Activity()
         let firstLimit = firstDataLimit
-        let session = AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit)
+        let session = transport()
         defer { session.cancel() }
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {

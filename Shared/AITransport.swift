@@ -22,6 +22,9 @@ final class AITransport: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         }
     }
 
+    #if DEBUG
+    var testProtocol: URLProtocol.Type?
+    #endif
     private let base: URLSession
     private let permit: AIWithdrawal.Permit?
     private let headers = AsyncThrowingStream<URLResponse, Error>.makeStream()
@@ -36,7 +39,11 @@ final class AITransport: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         guard let permit, let url = request.url, let host = ConsentStore.endpoint(of: url.absoluteString) else {
             throw CancellationError()
         }
-        let session = URLSession(configuration: base.configuration, delegate: self, delegateQueue: nil)
+        let configuration = base.configuration
+        #if DEBUG
+        if let testProtocol { configuration.protocolClasses = [testProtocol] }
+        #endif
+        let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
         let task = session.dataTask(with: request)
         let watch = Task {
             while !Task.isCancelled {

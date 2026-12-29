@@ -281,7 +281,7 @@ enum SessionStore {
     /// 开始生成时一起读取，等结果回来时两项都必须仍然一致。
     struct RequestContext {
         let authorizationID: String
-        let permit: AIWithdrawal.Permit?
+        var permit: AIWithdrawal.Permit?
         fileprivate let revision: String?
 
         func permitsStartLocked(_ pending: EditSession) -> Bool {

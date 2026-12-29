@@ -37,21 +37,23 @@ final class LLMClientTests: XCTestCase {
     override func setUp() {
         super.setUp()
         PrivacyConsent.agree()
-        URLProtocol.registerClass(StubProtocol.self)
+        ConsentStore.grant("stub.test")
         StubProtocol.reset()
     }
 
     override func tearDown() {
-        URLProtocol.unregisterClass(StubProtocol.self)
+        ConsentStore.revoke()
         PrivacyConsent.resetForTesting()
         super.tearDown()
     }
 
-    private func client(_ base: String = "https://stub.test/v1") -> LLMClient {
+    private func client(_ base: String = "mockai://stub.test/v1") -> LLMClient {
         var settings = EnclaveSettings()
         settings.baseURL = base
         settings.model = "test-model"
-        return LLMClient(settings: settings, apiKey: "sk-fake-test")
+        var client = LLMClient(settings: settings, apiKey: "sk-fake-test")
+        client.testProtocol = StubProtocol.self
+        return client
     }
 
     private func collect(_ client: LLMClient, retries: Int) async throws -> String {

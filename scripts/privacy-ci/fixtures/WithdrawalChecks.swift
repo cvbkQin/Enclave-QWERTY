@@ -16,7 +16,7 @@ for route in ["polish", "ask", "center", "wait"] {
     for event in ["confirm", "cancel", "reopen", "frozen", "stale", "before", "after", "grant"] {
         let model = fresh(route)
         let defaults = SharedStorage.defaults
-        let permit = AIWithdrawal.capture([host], needsConsent: true)!
+        let permit = AIWithdrawal.capture([host])!
         let appPermit = AIWithdrawal.appPermit("https://a.invalid/v1")!
         let pending = EditSession(mode: .polish, original: "测试")
         let request = SessionStore.requestContext(permit: permit)!
@@ -76,11 +76,11 @@ for second in ["a.invalid:8443", "b.invalid"] {
             ConsentStore.grant(second, retaining: host)
             model.reload()
             let d = SharedStorage.defaults, old = d.values
-            let a = AIWithdrawal.capture([host], needsConsent: true)!
-            let b = AIWithdrawal.capture([second], needsConsent: true)!
-            let both = AIWithdrawal.capture([host, second], needsConsent: true)!
+            let a = AIWithdrawal.capture([host])!
+            let b = AIWithdrawal.capture([second])!
+            let both = AIWithdrawal.capture([host, second])!
             let app = AIWithdrawal.appPermit("https://a.invalid/v1")!
-            let scope = AIWithdrawal.Scope.address(host)
+            let scope = AIWithdrawal.Scope.interfaces
             var selection: AIWithdrawal.Choice!
             Role.app {
                 guard case .verified(let paused) = AIWithdrawal.pause(scope, expected: AIWithdrawal.read()!) else {
@@ -94,15 +94,14 @@ for second in ["a.invalid:8443", "b.invalid"] {
                 precondition(!a.valid && !both.valid && !b.valid && AIWithdrawal.read() == nil)
                 d.values = saved
             }
-            precondition(!a.valid && !both.valid && b.valid && !app.valid && PrivacyConsent.isAgreed)
+            precondition(!a.valid && !both.valid && !b.valid && !app.valid && PrivacyConsent.isAgreed)
             precondition(!a.perform(at: host) { fatalError("stale main") })
             precondition(!both.perform(at: second) { fatalError("handoff") })
             precondition(!b.perform(at: host) { fatalError("retarget") })
             var calls = 0
-            precondition(b.perform(at: second) { calls += 1 } && calls == 1)
+            precondition(!b.perform(at: second) { calls += 1 } && calls == 0)
             await model.dispatch(route)
-            let independent = route == "ask"
-            let expected = independent ? 1 : 0
+            let expected = 0
             check(LLMClient.calls.count == expected && AIAccess.uses == expected && AIHistory.records == expected
                   && BuiltinAPI.debits == expected, model, route, event)
             if event.hasPrefix("global") {
@@ -115,8 +114,8 @@ for second in ["a.invalid:8443", "b.invalid"] {
                     if event == "globalWithdraw" { PrivacyConsent.agree() }
                     precondition(AIWithdrawal.finish(selection, withdraw: false) == .changed)
                 }
-                precondition(!b.valid && AIWithdrawal.capture([second], needsConsent: true) != nil)
-                precondition(AIWithdrawal.capture([host], needsConsent: true) == nil)
+                precondition(!b.valid && AIWithdrawal.capture([second]) == nil)
+                precondition(AIWithdrawal.capture([host]) == nil)
             }
             if event == "changed" {
                 Role.app { SharedPrivacyLock.history.change { PrivacyConsent.invalidateRequestsLocked() } }
@@ -130,21 +129,22 @@ for second in ["a.invalid:8443", "b.invalid"] {
                 precondition(AIWithdrawal.finish(current, withdraw: false) == .changed)
                 if event == "withdraw" {
                     precondition(!ConsentStore.isConsented(host) && AIWithdrawal.appPermit("https://a.invalid") == nil)
+                    precondition(ConsentStore.records.isEmpty)
                     ConsentStore.grant(host, retaining: second)
                 }
             }
-            precondition(!a.valid && !both.valid && !app.valid && ConsentStore.isConsented(second))
-            precondition(AIWithdrawal.capture([host], needsConsent: true) != nil)
-            if !event.hasPrefix("global") && event != "changed" { precondition(b.valid) }
+            precondition(!a.valid && !both.valid && !app.valid && ConsentStore.isConsented(second) == (event != "withdraw"))
+            precondition(AIWithdrawal.capture([host]) != nil)
+            precondition(!b.valid)
         }
     }
 }
 // 丢失回执、最后提交失败或首次失败。没有可见信号的负对照绝不计作已阻断。
 var noSignal = 0
-for scope in [AIWithdrawal.Scope.all, .address(host)] {
+for scope in [AIWithdrawal.Scope.all, .interfaces] {
     for event in ["missing", "lostPause", "lostWithdraw", "lostCancel", "failedChoice", "failedWithdraw", "failedCancel"] {
         let m = fresh("polish")
-        let old = AIWithdrawal.capture([host], needsConsent: true)!
+        let old = AIWithdrawal.capture([host])!
         publicationAttempt = 0
         failPublication = event == "missing" ? 1 : event == "failedChoice" ? 2 : event.hasPrefix("failed") ? 3 : -1
         loseAck = event == "lostPause" ? 1 : event.hasPrefix("lost") ? 3 : -1
@@ -183,7 +183,7 @@ for scope in [AIWithdrawal.Scope.all, .address(host)] {
             }
             precondition(AIWithdrawal.read()?[scope]?.phase == (withdrawing ? .withdrawn : .restored))
             precondition(!old.valid && !old.perform(at: host) { fatalError("old request") })
-            precondition(AIWithdrawal.capture([host], needsConsent: true) == nil ? withdrawing : !withdrawing)
+            precondition(AIWithdrawal.capture([host]) == nil ? withdrawing : !withdrawing)
         }
         if event != "missing" { check(LLMClient.calls.isEmpty && AIAccess.uses == 0, m, "decision", event) }
     }

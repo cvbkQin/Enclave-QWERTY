@@ -175,9 +175,9 @@ struct WelcomeSetupView: View {
                      "Turn it on in Settings › \(Loc.nameInSettings) › Keyboards. AI needs it to go online; typing works either way.",
                      "設定 › \(Loc.nameInSettings) › キーボード でオンにします。AI の通信に必要で、入力には影響しません。")
         default:
-            return L("选一家服务商，按教程取得 Key，粘贴后自动测试。润色和问答共用这一个。",
-                     "Pick a provider, get a key with the guide, and paste it to test automatically. Polish and Q&A share it.",
-                     "サービスを選び、ガイドに沿ってキーを取得して貼り付けると自動でテストします。整えると質問で共用します。")
+            return L("选一家服务商，按教程取得 Key，粘贴后点「测试连接」。润色和问答共用这一个。",
+                     "Pick a provider, get a key with the guide, paste it, then tap Test Connection. Polish and Q&A share it.",
+                     "サービスを選び、ガイドに沿ってキーを取得して貼り付け、「接続をテスト」をタップしてください。整えると質問で共用します。")
         }
     }
 
@@ -300,8 +300,12 @@ struct WelcomeSetupView: View {
                 if !router.privacyAgreed {
                     GuidePrimaryButton(L("先阅读并同意隐私政策", "Review the Privacy Policy First", "先にプライバシーポリシーを確認")) { openPrivacy() }
                 } else if store.settings.isConfigured {
-                    GuidePrimaryButton(store.test == .running ? L("测试中…", "Testing…", "テスト中…") : L("测试连接", "Test Connection", "接続をテスト"),
-                                       enabled: store.test != .running) { store.startTest(answer: false) }
+                    EndpointButton(url: store.settings.baseURL, purpose: .test, usesKey: !store.apiKey.isEmpty) { permit in
+                        store.startTest(answer: false, permit: permit)
+                    } label: {
+                        Text(store.test == .running ? L("测试中…", "Testing…", "テスト中…") : L("测试连接", "Test Connection", "接続をテスト"))
+                    }
+                    .buttonStyle(PrimaryButtonStyle()).disabled(store.test == .running)
                     GuideSecondaryButton(L("改地址和模型", "Change URL and Model", "URL とモデルを変更")) { openAPI() }
                 } else {
                     GuidePrimaryButton(L("选择服务商", "Choose a Provider", "サービスを選ぶ")) { open(.provider) }
@@ -618,8 +622,9 @@ struct TryPolishCard: View {
                         .font(.system(size: 13)).foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button {
-                    let client = LLMClient(settings: store.settings, apiKey: store.apiKey)
+                EndpointButton(url: store.settings.baseURL, purpose: .sample) { permit in
+                    var client = LLMClient(settings: store.settings, apiKey: store.apiKey)
+                    client.permit = permit
                     Task { await run(client) }
                 } label: {
                     HStack(spacing: 6) {
