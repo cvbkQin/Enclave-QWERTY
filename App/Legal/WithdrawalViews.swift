@@ -186,7 +186,7 @@ private struct WithdrawalSheet: View {
         let color: Color = red ? .red : AppColor.purple
         return Button { decide(red) } label: {
             Text(title).font(.body.weight(.semibold)).foregroundStyle(color)
-                .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, minHeight: 54).padding(.horizontal, 6)
                 .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
         }.buttonStyle(.plain)
             .accessibilityIdentifier(red ? "withdrawal.confirm" : "withdrawal.cancel")

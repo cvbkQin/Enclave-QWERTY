@@ -64,11 +64,11 @@ struct EndpointButton<Label: View>: View {
                         }
                         action(permit)
                     } label: {
-                        Text(allow).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 50)
+                        Text(allow).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 54)
                             .background(AppColor.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
                     }
                     Button { prompt = nil } label: {
-                        Text(L("取消", "Cancel", "キャンセル")).frame(maxWidth: .infinity, minHeight: 50)
+                        Text(L("取消", "Cancel", "キャンセル")).frame(maxWidth: .infinity, minHeight: 54)
                     }
                 }
                 .padding(24)

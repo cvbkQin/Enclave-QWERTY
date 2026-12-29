@@ -65,11 +65,19 @@ def withdrawal():
             """ + ack) + fixture("WithdrawalChecks")
 
 
+def flow():
+    prefix = withdrawal().split('publishes = true\nlet host = "a.invalid"')[0]
+    return "\n".join([prefix, read("App/Legal/WithdrawalCopy.swift"),
+                       read("App/Legal/WithdrawalFlow.swift").replace("import SwiftUI", "import Combine"),
+                       fixture("WithdrawalFlowChecks")])
+
+
 def main(folder):
     failures = []
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
         ("all-endpoints", model() + fixture("AllEndpointChecks"), ["all-endpoints"]),
+        ("withdrawal-flow", flow(), ["flow"]),
         ("withdrawal", withdrawal(), ["withdrawal"]),
         ("withdrawal-history", history.FIXTURES + history.production() + history.CASES.split("let staleFile")[0]
          + fixture("WithdrawalHistory"), [

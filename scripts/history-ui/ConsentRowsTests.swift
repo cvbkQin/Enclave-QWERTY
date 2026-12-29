@@ -41,6 +41,11 @@ final class ConsentRowsTests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    // 原生 LabeledContent 在部分系统会把状态名与实际值合读为同一元素。
+    private func policyStatus(_ value: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@ OR label == %@", value, "状态、" + value)).firstMatch
+    }
+
     private func reach(_ element: XCUIElement) {
         for _ in 0..<8 where !element.exists || !element.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.isHittable, "not on the page")
@@ -61,6 +66,11 @@ final class ConsentRowsTests: XCTestCase {
         XCTAssertEqual(confirm.label, policy ? "撤回同意" : interfaces)
         XCTAssertEqual(cancel.label, "取消撤回")
         if !policy { XCTAssertTrue(text("本机全部已授权地址（2 个）").exists) }
+        // sheet 弹出动画期间整页有缩放，等待两个按钮达到设计高度后再记录触控区域。
+        let fullSize = expectation(for: NSPredicate { _, _ in
+            confirm.frame.height >= 49.5 && cancel.frame.height >= 49.5
+        }, evaluatedWith: confirm)
+        XCTAssertEqual(XCTWaiter.wait(for: [fullSize], timeout: 5), .completed)
         XCTAssertGreaterThanOrEqual(confirm.frame.height, 49.5)
         XCTAssertGreaterThanOrEqual(cancel.frame.height, 49.5)
         shot(policy ? "consent-confirm-global" : "consent-confirm-all")
@@ -99,7 +109,7 @@ final class ConsentRowsTests: XCTestCase {
         withdraw.tap()
         decide(policy: true)
         XCTAssertTrue(app.buttons["阅读并同意"].waitForExistence(timeout: 5))
-        XCTAssertTrue(text("未同意 · 仅基础功能").exists)
+        XCTAssertTrue(policyStatus("未同意 · 仅基础功能").exists)
         reach(text(polish))
         XCTAssertTrue(text(answer).exists)
     }
@@ -120,7 +130,7 @@ final class ConsentRowsTests: XCTestCase {
         remove.tap()
         decide()
         XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertTrue(text("已同意").exists)
+        XCTAssertTrue(policyStatus("已同意").exists)
         XCTAssertFalse(app.buttons["阅读并同意"].exists)
         XCTAssertTrue(text("没有已同意的地址").waitForExistence(timeout: 12))
         XCTAssertFalse(remove.exists)
