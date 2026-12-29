@@ -61,17 +61,42 @@ void enclave_rime_finalize(void) {
   did_initialize = false;
 }
 
-bool enclave_rime_deploy(const char *shared_dir, const char *user_dir, const char *log_dir) {
+typedef struct {
+  bool success;
+  bool failure;
+  EnclaveDeployObserver observer;
+  void *context;
+} DeployResult;
+
+// 回调来自维护线程。这里只记录结果、转发阶段，调用方 join 后才读结果。
+static void deployment_message(void *ptr, RimeSessionId session, const char *type, const char *value) {
+  if (session || !type || !value || strcmp(type, "deploy")) return;
+  DeployResult *result = ptr;
+  bool started = !strcmp(value, "start");
+  if (!strcmp(value, "success")) result->success = true;
+  else if (!strcmp(value, "failure")) result->failure = true;
+  else if (!started) return;
+  if (result->observer) result->observer(result->context, !started);
+}
+
+bool enclave_rime_deploy_observed(const char *shared_dir, const char *user_dir, const char *log_dir,
+                                  EnclaveDeployObserver observer, void *context) {
   RimeApi *api = rime_get_api();
   enclave_rime_finalize();
   enclave_rime_start(shared_dir, user_dir, log_dir);
-  // full_check 为真：不看时间戳，全部重新编译。
-  if (api->start_maintenance(1)) {
-    api->join_maintenance_thread();
-  }
-  bool ok = !api->is_maintenance_mode();
+  DeployResult result = {.observer = observer, .context = context};
+  api->set_notification_handler(deployment_message, &result);
+  bool started = api->start_maintenance(1);
+  // 1.16.1 的 join 没有返回值，is_maintenance_mode 只说明是否仍在跑。
+  api->join_maintenance_thread();
+  api->set_notification_handler(NULL, NULL);
+  bool ok = started && result.success && !result.failure && !api->is_maintenance_mode();
   enclave_rime_finalize();
   return ok;
+}
+
+bool enclave_rime_deploy(const char *shared_dir, const char *user_dir, const char *log_dir) {
+  return enclave_rime_deploy_observed(shared_dir, user_dir, log_dir, NULL, NULL);
 }
 
 bool enclave_rime_sync_user_data(const char *shared_dir, const char *user_dir, const char *log_dir, const char *ensure_schema) {
