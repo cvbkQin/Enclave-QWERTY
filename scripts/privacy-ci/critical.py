@@ -65,11 +65,15 @@ def withdrawal():
             """ + ack) + fixture("WithdrawalChecks")
 
 
-def delivery():
+def delivery(reload=False):
     code = model()
     anchor = "guard SessionStore.deliver(updated, request: requestContext, {"
     before = "guard permission.valid else { throw CancellationError() }\n                    " + anchor
     assert code.count(before) == code.count(anchor) == 1
+    if reload:
+        code = code.replace(before, "inspectResult(0, updated)\n                    " + before)
+        code = code.replace(anchor, "inspectResult(1, updated)\n                    " + anchor)
+        return code + "\nvar inspectResult: @MainActor (Int, EditSession) -> Void = { _, _ in }\n" + fixture("ReloadChecks")
     code = code.replace(before, "boundary(0)\n                    " + before)
     code = code.replace(anchor, "boundary(1)\n                    " + anchor)
     return code + "\nvar boundary: @MainActor (Int) -> Void = { _ in }\n" + fixture("DeliveryChecks")
@@ -82,14 +86,24 @@ def flow():
                        fixture("WithdrawalFlowChecks")])
 
 
+def first_pause():
+    # Two roles, one synthetic preference view. Only the App sees its own local hold.
+    code = withdrawal().split('publishes = true\nlet host = "a.invalid"')[0]
+    local = "local.withLock { !stopping.isEmpty }"
+    assert code.count(local) == 1
+    return code.replace(local, "!Role.keyboard && " + local) + fixture("FirstPauseChecks")
+
+
 def main(folder):
     failures = []
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
         ("delivery", delivery(), ["delivery"]),
+        ("reload", delivery(reload=True), ["reload"]),
         ("all-endpoints", model() + fixture("AllEndpointChecks"), ["all-endpoints"]),
         ("withdrawal-flow", flow(), ["flow"]),
         ("withdrawal", withdrawal(), ["withdrawal"]),
+        ("first-pause", first_pause(), ["first-pause"]),
         ("withdrawal-history", history.FIXTURES + history.production() + history.CASES.split("let staleFile")[0]
          + fixture("WithdrawalHistory"), [
              "-".join((queue, scope, decision, route)) for queue in ("normal", "recover")
