@@ -19,6 +19,22 @@ local function selected(context)
   return table.concat(lines, "\n")
 end
 
+-- T132：两套方案共用。只在 Swift 已经从首屏找到表情词后查询最终菜单，
+-- 不试选、不改输入。用同一个属性同步回复，旧方案、缺失或半段都不会返回 "="。
+local function emoji_candidate(ctx, key)
+  if key ~= "enclave_emoji_candidate" then return end
+  local index = ctx:get_property(key):match("^%?(%d+)$")
+  if not index then return end
+  local seg = not ctx.composition:empty() and ctx.composition:back()
+  local cand = seg and seg:get_candidate_at(tonumber(index))
+  if cand and cand.start == 0 and cand._end == #ctx.input then
+    -- 九宫格中各候选的读音不同，不能拿首选的拼写替代。
+    ctx:set_property(key, "=" .. (cand.preedit or ""))
+  else
+    ctx:set_property(key, "-")
+  end
+end
+
 return {
   init = function(env)
     local function update(ctx)
@@ -32,6 +48,7 @@ return {
     env.connections = {
       context.update_notifier:connect(update),
       context.select_notifier:connect(update),
+      context.property_update_notifier:connect(emoji_candidate),
     }
   end,
   func = function(key, env)
