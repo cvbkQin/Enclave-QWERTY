@@ -200,17 +200,26 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var commonWordTexts: Set<String> = []
 
     // 打字状态，逻辑在 KeyboardModel+Typing.swift
+    @Published var parts: CharacterParts?
+    var partsEpoch: UInt = 0
+    var partsHost: UUID?
+
     @Published var target: InputTarget = .host {
         didSet {
+            if target != oldValue { invalidateParts(abandonInput: true) }
             if target != .instruction, askMenu != nil { askMenu = nil }
             if (target == .card) != (oldValue == .card) { heightMayChange?() }
         }
     }
-    @Published var layer: KeyLayer = .letters
+    @Published var layer: KeyLayer = .letters {
+        didSet { if layer != oldValue { invalidateParts() } }
+    }
     /// 九宫格数字键盘点了「更多」，左列是运算符。
     @Published var digitsMore = false
     @Published var shift: ShiftState = .off
-    @Published var chineseMode = true
+    @Published var chineseMode = true {
+        didSet { if chineseMode != oldValue { invalidateParts() } }
+    }
     /// 工具栏旧点按的失效标记，以及用户从九宫格按「中/英」切到英文的次数。
     var quickEntryGeneration: UInt = 0
     var nineToEnglishSwitches: UInt = 0
@@ -314,7 +323,7 @@ final class KeyboardModel: ObservableObject {
             if (keysPanel == .words) != (oldValue == .words) { heightMayChange?() }
             // 分词面板不管怎么关的（也有不走 closeWordPanel 的），按键都要回来。
             if oldValue == .words, keysPanel != .words, wordKeysParked { wordKeysParked = false }
-            if keysPanel != oldValue { markScreen() }
+            if keysPanel != oldValue { invalidateParts(); markScreen() }
             // 离开「常用 / 剪贴板」：之后再存进来的记录，下次打开标「新」（T97）。
             if oldValue == .quickWords && keysPanel != .quickWords { noteClipboardPanelLeft() }
         }
@@ -584,6 +593,7 @@ final class KeyboardModel: ObservableObject {
         KeyboardMetrics.padBase = newPad
         KeyboardMetrics.floating = floating
         guard metricsChanged || value != landscape || newPad != pad else { return }
+        partsEpoch &+= 1
         if padNine, newPad == nil, padMiddle == .quick {
             clipboardCapture.hideColumn()
         }

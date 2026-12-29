@@ -227,6 +227,85 @@ struct HandPicked: Encodable {
   var after = [String: [[String]]]()
 }
 
+// 独立的临时用户目录。查表不调 Rime.select，也不能改变普通按键的候选、原码和学习。
+func characterParts() throws {
+  let engine = RimeEngine.shared
+  let q = QueuedEngine.shared
+  precondition(engine.prepare(schema: t9 ? RimeStore.nineKeySchemaID : RimeStore.schemaID, useShared: true))
+  var report = [String: String]()
+  let resource = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+    .appendingPathComponent("character_parts.tsv")
+  let table = CharacterPartsTable(url: resource)
+  func enter(_ raw: String) {
+    q.reset()
+    for key in raw { precondition(q.input(String(key)) == nil, "unexpected direct commit " + raw) }
+    precondition(q.rawInput == raw)
+  }
+  let controls = t9 ? ["8", "53", "6868"] : ["ui", "uv", "user", "usb", "url", "update", "umami", "ujinjinjin"]
+  func expectedReturn(_ raw: String) -> String {
+    t9 ? NineKeySpelling.committed(composition: q.composition, raw: raw, from: 0) : raw
+  }
+  var baseline = [String: [String]]()
+  for raw in controls {
+    enter(raw)
+    baseline[raw] = q.candidates
+    let expected = expectedReturn(raw)
+    precondition(!expected.isEmpty && q.commitComposition() == expected)
+  }
+  func encode(_ parts: [String]) -> String {
+    if t9 { return NineKeyContext.digits(parts.joined()) }
+    return parts.map { scheme?.code(for: $0) ?? $0 }.joined()
+  }
+  let examples = [(["jin","jin","jin"], "鑫"), (["niu","niu","niu"], "犇"), (["shui","shui","shui"], "淼"),
+                  (["mu","mu"], "林"), (["mu","mu"], "相")]
+  var selected = ""
+  var elapsed = [Int]()
+  for (sounds, word) in examples {
+    let raw = encode(sounds)
+    var query = CharacterParts(nine: t9, scheme: scheme, traditional: false)
+    for key in raw {
+      let start = DispatchTime.now().uptimeNanoseconds
+      query.type(String(key), table: table)
+      elapsed.append(Int((DispatchTime.now().uptimeNanoseconds - start) / 1000))
+    }
+    guard let hit = query.visible.first(where: { $0.word == word }) else { fatalError("missing " + word) }
+    let revision = query.revision
+    if word == "林" || word == "相" {
+      query.edit(0)
+      query.choose("mu", form: "木")
+      query.choose("mu", form: word == "林" ? "木" : "目")
+      precondition(query.visible.map(\.word) == [word])
+      precondition(query.selected(hit, revision: revision) == nil)
+      report["stale"] = "blocked"
+    }
+    selected += query.selected(hit, revision: query.revision) ?? "?"
+    report[word] = raw
+    precondition(!q.isComposing)
+    if let scheme {
+      precondition(table.lookup(sounds.joined(), nine: false, scheme: scheme, traditional: false).contains { $0.word == word })
+    }
+  }
+  for raw in controls {
+    enter(raw)
+    let original = q.candidates
+    if !t9 && scheme == nil && raw.hasPrefix("u") {
+      var query = CharacterParts(nine: false, scheme: nil, traditional: false, dedicated: false)
+      query.type(String(q.rawInput.dropFirst()), table: table)
+      if raw == "umami" { precondition(query.visible.map(\.word) == ["糜","縻"]) }
+      if raw == "ujinjinjin" { precondition(query.visible.map(\.word) == ["鑫"]) }
+      report[raw] = "\(original.count) + \(query.visible.count)"
+    }
+    let expected = expectedReturn(raw)
+    precondition(original == baseline[raw] && original == q.candidates && q.commitComposition() == expected)
+  }
+  report["selected"] = selected
+  report["controlCount"] = String(controls.count)
+  report["lookupP95us"] = String(elapsed.sorted()[elapsed.count * 95 / 100])
+  try JSONEncoder().encode(report).write(to: path("result.json"))
+  engine.closeSession()
+  enclave_rime_finalize()
+}
+
 func handPickedEmoji(_ mode: String) throws {
   let inner = RimeEngine.shared
   let q = QueuedEngine.shared
@@ -703,6 +782,7 @@ case "wholeWords": try wholeWords()
 case "handPicked", "withIconSource", "withoutIconSource", "withIconNext", "withoutIconNext",
      "withIconDelete", "withoutIconDelete":
   try handPickedEmoji(CommandLine.arguments[3])
+case "characterParts": try characterParts()
 #endif
 default: fatalError("Unknown test")
 }

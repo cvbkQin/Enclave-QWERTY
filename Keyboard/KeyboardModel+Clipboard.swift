@@ -167,6 +167,7 @@ extension KeyboardModel {
 
     /// 九宫格的 123 和数字输入框的专用数字键盘都是 digits。全键盘的数字、符号页则沿用工具栏。
     var quickPanelEntry: QuickPanelEntry? {
+        guard !inParts else { return nil }
         guard keysPanel == nil || keysPanel == .quickWords, !landscapeSplit else { return nil }
         return QuickPanelEntry(phone: UIDevice.current.userInterfaceIdiom == .phone,
                                fullKeyboard: !nineGrid && layer != .digits, composing: isComposing,

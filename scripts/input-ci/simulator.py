@@ -82,6 +82,9 @@ def compile_program(src, dest, reference=False):
     if not reference:
         sources.extend([src / "Shared/Rime/RimeBuild.swift", src / "Shared/WholeWord.swift"])
     panel = dest / "Panel.swift"
+    if not reference:
+        sources.append(src / "Shared/CharacterParts.swift")
+        shutil.copyfile(src / "Keyboard/character_parts.tsv", dest / "character_parts.tsv")
     patch_helpers(src, panel)
     libs = sorted((VENDOR / "Frameworks").glob("*.xcframework/ios-arm64_x86_64-simulator/*.a"))
     check(len(libs) == 10, "incomplete simulator libraries")
@@ -317,6 +320,8 @@ def run_suite(tmp, group, rows):
     reference_tree(ref)
     model_file = load_model()
     fixed, contrast = cases()
+    if group == "letters":
+        sp.run(["python3", "-B", HERE / "parts-host.py"], check=True)
     print("Compiling T132 reference + T134 candidate for the simulator")
     reference = compile_program(ref, tmp / "old", True)
     candidate = compile_program(src, tmp / "new")
@@ -329,7 +334,11 @@ def run_suite(tmp, group, rows):
                 print(label)
                 with tempfile.TemporaryDirectory(dir=tmp) as work:
                     run = session(udid, Path(work), src, brands, candidate, layout, enabled, model)
+                    parts = run(candidate, "characterParts", [])
+                    check(parts["selected"] == "鑫犇淼林相" and parts["stale"] == "blocked", "T146 incomplete")
+                    print("T146", label, json.dumps(parts, ensure_ascii=False, sort_keys=True))
                     row, current = compare(run, reference, candidate, fixed, model, floors[state], label + " fixed")
+                    row["characterParts"] = parts
                     rows.append(row)
                     words = run(candidate, "wholeWords", [])
                     check(words["coverage"] == [20, 15, 3] and len(words["measurements"]) == 4,

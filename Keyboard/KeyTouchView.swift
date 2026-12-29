@@ -12,6 +12,14 @@ final class KeyTouchView: UIView {
     private final class Tracking {
         var key: KeySpec
         var fired = false
+        var partsEpoch: UInt = 0
+        var entry: KeyKind?
+        var document: UUID?
+        var dedicated = false
+
+        @MainActor func permitsParts(_ model: KeyboardModel) -> Bool {
+            entry == key.kind && partsEpoch == model.partsEpoch && document == model.partsDocument
+        }
         var timer: Timer?
         var repeats = 0
         /// 长按空格变成触控板后，手指移动换成光标移动（第 61 条）。
@@ -68,6 +76,7 @@ final class KeyTouchView: UIView {
             ?? layout.keys.min { distance($0.frame, point) < distance($1.frame, point) }
         // 打拼音：交界附近按拼音规律判给更可能的字母（动态热区）；学到了手指习惯时，按挪过的键中心判。
         guard let hit else { return nil }
+        if model?.inParts == true { return hit }
         let raw = model?.pinyinContextForTouch
         guard raw != nil || TouchCalibration.hasShifts else { return hit }
         return TouchPrior.resolve(point: point, hit: hit, keys: layout.keys, raw: raw, doublePinyin: model?.touchDoublePinyin)
@@ -76,6 +85,7 @@ final class KeyTouchView: UIView {
     /// 打出一个键：字母键记下落点（之后没被删掉才算进手指习惯），删除键撤掉上一个，别的键确认前面的都没打错。
     /// 落点同时记进 TouchTrail，纠错按它判断是不是按到了邻键。
     private func noteFired(_ key: KeySpec, at point: CGPoint) {
+        guard model?.inParts != true else { return }
         if let entry = TouchPrior.trailEntry(for: key, at: point) {
             TouchTrail.record(entry.0, entry.1)
         } else {
@@ -110,6 +120,8 @@ final class KeyTouchView: UIView {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let model else { return }
         for touch in touches {
+            // 另一根手指不能沿用前一触点的拆字权限。
+            for other in tracking.values { other.entry = nil }
             // 另一根手指按下：之前还没松开的字符键先上屏，快速连打不丢字。先打出来，下面判定新键时就算上它。
             for (_, other) in tracking where !other.fired && other.key.kind.typesCharacter {
                 other.fired = true
@@ -119,12 +131,20 @@ final class KeyTouchView: UIView {
             }
             guard let key = key(at: touch.location(in: self)) else { continue }
             let state = Tracking(key: key)
+            state.partsEpoch = model.partsEpoch
+            state.dedicated = model.inParts
+            if tracking.isEmpty, model.partsAction(key.kind), key.frame.contains(touch.location(in: self)) {
+                state.entry = key.kind
+                state.document = model.partsDocument
+            }
             state.start = touch.location(in: self)
             tracking[touch] = state
             model.keyPressed(key)
 
             switch key.kind {
             case .globe:
+                model.invalidateParts()
+                state.partsEpoch = model.partsEpoch
                 model.controller?.handleInputModeList(from: self, with: event ?? UIEvent())
                 state.fired = true
             case .shift:
@@ -133,21 +153,23 @@ final class KeyTouchView: UIView {
                 state.fired = true
             case .layer:
                 model.perform(key.kind)
+                state.partsEpoch = model.partsEpoch
                 state.fired = true
                 // 切页后新页面上同名的键不在原处（九宫格从数字符号页按「拼音」回来，左上角的「123」也叫 layer）：
                 // 手指底下已经不是它了，不再画按下，免得那个键亮一下。
                 let next = KeyLayout.cachedBuild(model.layoutState, size: bounds.size)
                 if next.keys.first(where: { $0.id == key.id })?.frame != key.frame { model.keyReleased(key.id) }
             case .delete:
-                TouchCalibration.undo()
+                if !state.dedicated { TouchCalibration.undo() }
                 model.perform(.delete)
                 state.fired = true
                 startRepeating(state)
             case .space:
+                if state.dedicated { break }
                 // 接近系统键盘：按住 0.35 秒变成触控板（原来 0.45 秒，用起来总觉得慢半拍）。
                 state.timer = Timer.scheduledTimer(withTimeInterval: Self.trackpadDelay, repeats: false) { [weak self, weak state] _ in
                     Task { @MainActor in
-                        guard let self, let state, !state.fired, self.model?.isComposing == false else { return }
+                        guard let self, let state, !state.fired, self.model?.isComposing == false, self.model?.partsEpoch == state.partsEpoch else { return }
                         state.trackpad = TrackpadCursor(x: touch.location(in: self).x, time: touch.timestamp)
                         state.fired = true
                         self.model?.setTrackpad(true)
@@ -165,7 +187,7 @@ final class KeyTouchView: UIView {
                     }
                 }
             case .returnKey:
-                guard model.enterAI.map({ !$0.running && !$0.empty }) == true else { break }
+                guard !state.dedicated, model.enterAI.map({ !$0.running && !$0.empty }) == true else { break }
                 state.timer = Timer.scheduledTimer(withTimeInterval: Self.enterCrossDelay, repeats: false) { [weak self, weak state] _ in
                     Task { @MainActor in
                         guard let self, let state, !state.fired,
@@ -185,7 +207,7 @@ final class KeyTouchView: UIView {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let model else { return }
         for touch in touches {
-            guard let state = tracking[touch] else { continue }
+            guard let state = tracking[touch], state.partsEpoch == model.partsEpoch else { continue }
             let point = touch.location(in: self)
             if state.alternates {
                 model.moveAlternates(to: point)
@@ -195,7 +217,7 @@ final class KeyTouchView: UIView {
                 model.moveEnterCross(to: point)
                 continue
             }
-            if !state.fired, state.key.kind == .returnKey,
+            if !state.fired, !state.dedicated, state.key.kind == .returnKey,
                hypot(point.x - state.start.x, point.y - state.start.y) > Self.enterCrossDistance,
                model.showEnterCross(for: state.key, containerWidth: bounds.width, origin: state.start) {
                 state.timer?.invalidate()
@@ -221,7 +243,8 @@ final class KeyTouchView: UIView {
             if !state.fired, state.key.kind.flicks(composing: model.isComposing),
                hypot(point.x - state.start.x, point.y - state.start.y)
                 > max(Self.flickMinDistance, state.key.frame.width * Self.flickWidthRatio),
-               model.showAlternates(for: state.key, containerWidth: bounds.width, origin: state.start) {
+               model.showAlternates(for: state.key, containerWidth: bounds.width, origin: state.start,
+                                    allowParts: state.permitsParts(model)) {
                 state.timer?.invalidate()
                 state.alternates = true
                 state.fired = true
@@ -244,6 +267,8 @@ final class KeyTouchView: UIView {
                 if case .layer = state.key.kind { return !state.key.frame.contains(point) }
                 return state.slidFromLayer
             }()
+            if state.entry == .nine("8"), point.y > state.start.y,
+               point.y - state.start.y > abs(point.x - state.start.x) { continue }
             guard (state.key.kind.typesCharacter && !state.fired) || isLayerSlide,
                   let next = key(at: point), next.id != state.key.id, next.kind.typesCharacter else { continue }
             // 手指滑到别的字符键上：气泡跟着换，松手时打出最后停留的那个。
@@ -253,6 +278,7 @@ final class KeyTouchView: UIView {
                 state.slidFromLayer = true
                 state.fired = false
             }
+            state.entry = nil
             state.key = next
             state.start = point
             state.timer?.invalidate()
@@ -265,10 +291,21 @@ final class KeyTouchView: UIView {
         for touch in touches {
             guard let state = tracking.removeValue(forKey: touch) else { continue }
             state.timer?.invalidate()
+            guard state.partsEpoch == model.partsEpoch else {
+                if state.trackpad != nil { model.setTrackpad(false) }
+                if state.alternates { model.cross = nil; model.alternates = nil; model.layoutMenu = nil }
+                model.keyReleased(state.key.id)
+                continue
+            }
             if state.key.kind == .globe {
                 model.controller?.handleInputModeList(from: self, with: event ?? UIEvent())
             } else if state.alternates {
-                model.commitAlternate()
+                if model.cross?.options[.down] == "拆" { model.moveAlternates(to: touch.location(in: self)) }
+                if state.entry == .letter("u"), let row = model.alternates,
+                   row.options.last == "拆", row.selected == row.options.count - 1 {
+                    model.moveAlternates(to: touch.location(in: self))
+                }
+                model.commitAlternate(allowParts: state.permitsParts(model))
             } else if state.enterCross {
                 model.commitEnterCross()
             } else if state.trackpad != nil {
@@ -301,7 +338,7 @@ final class KeyTouchView: UIView {
 
     /// 松手（或另一根手指按下）时打出这个键：往下滑过了的打灰色小字，当一个标点算（不记进手指习惯）。
     private func fire(_ state: Tracking) {
-        guard let model else { return }
+        guard let model, state.partsEpoch == model.partsEpoch else { return }
         if state.flickDown, let flick = state.key.flick {
             let symbol = KeySpec(id: state.key.id, kind: .padSymbol(flick, shifted: flick), frame: state.key.frame)
             noteFired(symbol, at: state.start)
@@ -320,8 +357,9 @@ final class KeyTouchView: UIView {
                       let touch = self.tracking.first(where: { $0.value === state })?.key else { return }
                 // 按住到弹出前手指也可能挪动。下滑小字从浮条出现那一刻的触点开始选。
                 let origin = state.key.flick == nil ? state.start : touch.location(in: self)
-                guard self.model?.showAlternates(for: state.key, containerWidth: self.bounds.width,
-                                                 origin: origin, held: true) == true else { return }
+                guard let model = self.model, state.partsEpoch == model.partsEpoch,
+                      model.showAlternates(for: state.key, containerWidth: self.bounds.width,
+                                           origin: origin, held: true, allowParts: state.permitsParts(model)) else { return }
                 state.alternates = true
                 state.fired = true
             }
@@ -339,8 +377,12 @@ final class KeyTouchView: UIView {
     }
 
     private func repeatDelete(_ state: Tracking) {
-        guard tracking.values.contains(where: { $0 === state }) else { return }
-        TouchCalibration.undo()
+        guard tracking.values.contains(where: { $0 === state }), state.partsEpoch == model?.partsEpoch else { return }
+        if state.dedicated {
+            guard model?.inParts == true, model?.parts?.raw.isEmpty == false else { return }
+        } else {
+            TouchCalibration.undo()
+        }
         model?.perform(.delete)
         state.repeats += 1
         let interval = state.repeats > 20 ? 0.04 : (state.repeats > 8 ? 0.07 : 0.1)
