@@ -634,6 +634,71 @@ class AiKeyboardScreenshotTest {
     }
 
     @Test
+    fun longConfirmationHostAndPortWrapWithoutClipping() {
+        val host = "a".repeat(48) + "." + "b".repeat(48) + ".example.test"
+        val old = "$host:8443"
+        val target = "$host:9443"
+        withFakeModel(listOf("unused")) { scenario, service ->
+            val ai = service.ai
+            val saved = AiServices.settings.json
+            try {
+                val url = "https://$target/v1"
+                runBlocking {
+                    AiServices.setNow("separateAnswer", JsonPrimitive(false))
+                    AiServices.setNow("baseURL", JsonPrimitive(url))
+                }
+                waitFor("调入测试地址") { AiServices.settings.takeIf { it.baseURL == url && !it.separateAnswer } }
+                setField(scenario, service, "")
+                main {
+                    ConsentStore.grant(ai.store, old)
+                    ai.reload()
+                    ai.updateExpanded(true)
+                    ai.updateInstruction("测试问题")
+                    ai.askKeyTapped()
+                    val gate = ai.gate as AiController.Gate.Consent
+                    assertEquals(old, gate.previous)
+                    assertEquals(target, gate.endpoint)
+                }
+                // 读取真实排版结果。即使语义文字齐全，视觉只给一行时仍应失败。
+                waitFor("完整的两个地址和端口") {
+                    val visible = mutableSetOf<String>()
+                    main {
+                        val root = service.window?.window?.decorView ?: return@main
+                        for (owner in composeRoots(root)) {
+                            for (node in owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+                                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                                val get = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+                                if (get?.action?.invoke(layouts) != true) continue
+                                for (layout in layouts) {
+                                    val value = layout.layoutInput.text.text
+                                    val address = listOf(old, target).firstOrNull { value.endsWith(it) } ?: continue
+                                    if (!layout.hasVisualOverflow && layout.lineCount > 1 &&
+                                        layout.getLineEnd(layout.lineCount - 1) == value.length) visible.add(address)
+                                }
+                            }
+                        }
+                    }
+                    visible.takeIf { it.size == 2 }
+                }
+                main {
+                    ai.dismissGate()
+                    assertFalse(ai.isRunning)
+                    assertFalse(ConsentStore.isConsented(ai.store, target))
+                }
+            } finally {
+                main {
+                    ai.dismissGate()
+                    ConsentStore.revoke(ai.store, old)
+                }
+                runBlocking {
+                    AiServices.setNow("baseURL", saved["baseURL"])
+                    AiServices.setNow("separateAnswer", saved["separateAnswer"])
+                }
+            }
+        }
+    }
+
+    @Test
     fun answerOnlyRoutesAutomaticAskButNotRewriteOrHelp() {
         withFakeModel(listOf("问答：十五分钟", "问答：六十秒")) { scenario, service ->
             val ai = service.ai

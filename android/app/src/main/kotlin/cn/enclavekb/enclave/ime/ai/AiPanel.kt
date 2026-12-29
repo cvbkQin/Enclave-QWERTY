@@ -174,7 +174,8 @@ fun LandscapeAiPanel(ai: AiController, model: KeyboardModel, modifier: Modifier)
         Box(modifier.clip(RoundedCornerShape(10.dp))) {
             Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 // 只有这一层滚：说明文字照原样排，不再自己套一层滚动。
-                GateCard(ai, gate, Modifier.fillMaxWidth().heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp), scrollNote = false)
+                val maximum = if (gate is AiController.Gate.Consent) Modifier else Modifier.heightIn(max = AiPanelMetrics.gateNaturalMax(gate).dp)
+                GateCard(ai, gate, Modifier.fillMaxWidth().then(maximum), scrollNote = false)
             }
             if (scroll.value < scroll.maxValue) {
                 Box(
@@ -1154,31 +1155,35 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                         fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text,
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(L("文字会发送到", "Text will be sent to", "文章の送信先"), fontSize = dpSp(13f), color = c.cardBody)
-                    Spacer(Modifier.width(6.dp))
-                    Row(Modifier.background(colors.returnSoft, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(AiIcons.globe, null, Modifier.size(12.dp), tint = colors.deepPurple)
-                        Spacer(Modifier.width(4.dp))
-                        Text(gate.endpoint, fontSize = dpSp(12.5f), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = colors.deepPurple, maxLines = 1)
+                // 窄屏下不能让结尾的端口被同行标题挤掉。正文和两个地址一起滚，操作留在外面。
+                // 横屏九宫格已有外层滚动容器，不能再套一个限高滚动区。
+                androidx.compose.runtime.key(gate.endpoint, gate.previous) {
+                    val body = if (scrollNote) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier
+                    Column(body.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(L("文字会发送到", "Text will be sent to", "文章の送信先"), fontSize = dpSp(13f), color = c.cardBody)
+                        Row(Modifier.background(colors.returnSoft, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(AiIcons.globe, null, Modifier.size(12.dp), tint = colors.deepPurple)
+                            Spacer(Modifier.width(4.dp))
+                            Text(gate.endpoint, Modifier.weight(1f, fill = false), fontSize = dpSp(12.5f), lineHeight = dpSp(16f),
+                                fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = colors.deepPurple)
+                        }
+                        gate.previous?.let { previous ->
+                            Text(buildAnnotatedString {
+                                append(L("原来是 ", "Was ", "以前は "))
+                                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(previous) }
+                            }, fontSize = dpSp(12f), lineHeight = dpSp(16f), color = c.cardNote)
+                        }
+                        GateNote(
+                            if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
+                            else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
+                            fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, scrollable = false,
+                        )
+                        Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.dimClick { ai.openPrivacy() },
+                            fontSize = dpSp(12f), color = c.purpleText)
                     }
                 }
-                gate.previous?.let {
-                    Text(
-                        buildAnnotatedString {
-                            append(L("原来是 ", "Was ", "以前は "))
-                            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(it) }
-                        },
-                        fontSize = dpSp(12f), color = c.cardNote,
-                    )
-                }
-                GateNote(
-                    if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
-                    else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-                    fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, scrollable = scrollNote, modifier = Modifier.weight(1f, fill = false),
-                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.dimClick { ai.openPrivacy() }, fontSize = dpSp(12f), color = c.purpleText)
                     Spacer(Modifier.weight(1f))
                     GateButton(L("取消", "Cancel", "キャンセル"), primary = false) { ai.dismissGate() }
                     GateButton(if (answer) L("同意并提问", "Agree and Ask", "同意して質問") else L("同意并润色", "Agree and Polish", "同意して整える"), primary = true) { ai.acceptConsent() }

@@ -86,4 +86,17 @@ class ConsentAndHistoryTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test fun hostAndPortAreDistinctWithoutPathOrQuery() {
+        val host = "a".repeat(48) + "." + "b".repeat(48) + ".example.test"
+        val older = "$host:8443"
+        val current = "$host:9443"
+        assertEquals(current, ConsentStore.endpoint("https://$current/v1?example=value"))
+        ConsentStore.grant(store, older)
+        assertFalse(ConsentStore.isConsented(store, current))
+        ConsentStore.grant(store, current)
+        ConsentStore.revoke(store, older)
+        assertEquals(current, ConsentStore.rows(store, settings()).single().endpoint)
+        assertFalse(ConsentStore.isConsented(store, older))
+    }
 }

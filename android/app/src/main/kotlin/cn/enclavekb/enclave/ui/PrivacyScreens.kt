@@ -238,18 +238,36 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
                         val day = java.text.DateFormat.getDateInstance(style, locale).format(Date((it * 1000).toLong()))
                         L("${day}同意", day, "${day}に許可")
                     }
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(endpoint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodyMedium)
-                            Text(listOfNotNull(use, date).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    androidx.compose.foundation.layout.BoxWithConstraints(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    ) {
+                        val stack = maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
+                            endpoint.length > 28
+                        val address: @Composable (Modifier) -> Unit = { modifier ->
+                            Column(modifier) {
+                                Text(endpoint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(listOfNotNull(use, date).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        TextButton(
-                            modifier = Modifier.semantics { contentDescription = L("撤回 $endpoint", "Withdraw $endpoint", "撤回 $endpoint") },
-                            onClick = { ConsentStore.revoke(AiServices.store, endpoint); consentRevision++ },
-                        ) { Text(L("撤回", "Withdraw", "撤回"), color = EnclaveColors.red) }
+                        val withdraw: @Composable () -> Unit = {
+                            TextButton(
+                                modifier = Modifier.semantics { contentDescription = L("撤回 $endpoint", "Withdraw $endpoint", "撤回 $endpoint") },
+                                onClick = { ConsentStore.revoke(AiServices.store, endpoint); consentRevision++ },
+                            ) { Text(L("撤回", "Withdraw", "撤回"), color = EnclaveColors.red) }
+                        }
+                        if (stack) {
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                                address(Modifier.fillMaxWidth().padding(end = 10.dp))
+                                withdraw()
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                address(Modifier.weight(1f))
+                                withdraw()
+                            }
+                        }
                     }
                 }
             }
