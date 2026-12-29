@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_zelda
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 塞尔达传说	sai er da chuan shuo	9
@@ -24,5 +24,8 @@ sort: by_weight
 波克布林	bo ke bu lin	7
 莫力布林	mo li bu lin	6
 莱尼尔	lai ni er	6
+究极手	jiu ji shou	6
+倒转乾坤	dao zhuan qian kun	5
 通天术	tong tian shu	5
+左纳乌	zuo na wu	4
 三角力量	san jiao li liang	3

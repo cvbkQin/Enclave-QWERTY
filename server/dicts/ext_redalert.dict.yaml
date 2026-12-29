@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_redalert
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 红色警戒	hong se jing jie	9
@@ -32,6 +32,7 @@ sort: by_weight
 作战实验室	zuo zhan shi yan shi	6
 战车工厂	zhan che gong chang	6
 磁能反应炉	ci neng fan ying lu	6
+海豹部队	hai bao bu dui	6
 夜鹰直升机	ye ying zhi sheng ji	5
 无畏级战舰	wu wei ji zhan jian	4
 海蝎	hai xie	4

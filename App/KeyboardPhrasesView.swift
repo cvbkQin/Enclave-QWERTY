@@ -264,9 +264,10 @@ private struct PhraseEditor: View {
                     }
                     field(L("内容", "Text", "内容"),
                           note: L("点一下输入的就是这段；中文、英文、数字都可以", "This is what gets entered when you tap it. Any text works", "タップで入力されるのはこの文です。どんな文字でも可")) {
-                        TextField(L("比如：邮箱、地址、税号", "e.g. email, address, company ID", "例：メールアドレス、住所"), text: $text, axis: .vertical)
+                        TextField("", text: $text, axis: .vertical)
                             .lineLimit(1...6)
                             .focused($focused)
+                            .multilinePlaceholder(L("比如：邮箱、地址、税号", "e.g. email, address, company ID", "例：メールアドレス、住所"), when: text.isEmpty)
                     }
                     field(L("简码", "Shortcut", "略語"),
                           note: L("可不填。打这几个字母，这段排在候选第一", "Optional. Type these letters and this text comes first in the candidates", "任意。この文字を入力すると候補の先頭に出ます")) {

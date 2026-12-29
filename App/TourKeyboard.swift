@@ -164,17 +164,15 @@ struct TourKeyboard: View {
         }
     }
 
-    /// 下拉的高：上下各 5、小标题一行、每个风格一行、「＋ 添加润色风格」一行。
+    /// 下拉的高：上下各 5、每个风格一行、「＋ 添加润色风格」一行（SD1 起和真键盘一样没有小标题）。
     private var styleMenuHeight: CGFloat {
-        10 + (compact ? 20 : 24) + menuRow * CGFloat(styleNames.count + 1)
+        10 + menuRow * CGFloat(styleNames.count + 1)
     }
 
-    /// 宽 216、圆角 12：小标题，每条右边一颗图钉（演示里只有新加的那条的能点），当前那条打勾；最底下「＋ 添加润色风格」。
+    /// 圆角 12、宽按最宽那一行（SD1，和真键盘一致）：每条右边一颗图钉（演示里只有新加的那条的能点），当前那条打勾；
+    /// 最底下「＋ 添加润色风格」。「点图钉固定」由这一步的讲解气泡说。
     private var styleMenu: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("润色风格 · 点图钉固定到 AI 栏", "Polish style · Pin to the AI bar", "整えるスタイル · ピンで AI バーに固定"))
-                .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.horizontal, 10).frame(height: compact ? 20 : 24)
             ForEach(Array(styleNames.enumerated()), id: \.offset) { index, name in
                 styleRow(index, name)
             }
@@ -185,7 +183,8 @@ struct TourKeyboard: View {
                 .tourPress(.addStyle, model: model)
         }
         .padding(5)
-        .frame(width: 216)
+        // 宽 = 最宽那一行（各行的理想宽）。演示里的风格名都是写死的短名字，不会超过原来的 216。
+        .fixedSize(horizontal: true, vertical: false)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(TourColor.cardFill)
             .shadow(color: .black.opacity(0.18), radius: 12, y: 6))
     }
@@ -196,7 +195,9 @@ struct TourKeyboard: View {
         return HStack(spacing: 6) {
             Text(name).font(.system(size: 14.5, weight: on ? .semibold : .regular))
                 .foregroundStyle(on ? TourColor.purpleText : .primary).lineLimit(1)
-            if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(TourColor.purpleText) }
+            // 没选中的也给 ✓ 留位置，换选中时框宽不跳。
+            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(TourColor.purpleText)
+                .opacity(on ? 1 : 0).accessibilityHidden(!on)
             Spacer(minLength: 4)
             Group {
                 if index == 5 {

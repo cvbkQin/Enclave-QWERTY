@@ -13,6 +13,10 @@ struct EnclaveApp: App {
         CrashLog.shared.start(source: "app")
         // 上次备份 / 恢复做到一半被杀时留下的词库副本，启动时清掉（后台做）。
         LearnedWords.cleanUpLeftovers()
+        // App 里复制的（包括正文上用系统菜单「拷贝」的）记成飞地自己复制的，回聊天不触发帮回（0.99 复审 #280 Z13、#282 AA8）。
+        AppClipboard.observeOwnCopies()
+        // 卸载不删钥匙串：重装后盘上没有帮回的记号，留下的摘要密钥删掉（0.99 复审 #282 AA9）。钥匙串放后台做，不压启动。
+        DispatchQueue.global(qos: .utility).async { ReplyTypingKey.removeIfUnused() }
         #if DEBUG
         // 模拟器截图用：-keyboardDebug "expanded,nine,compose:nihao" 让键盘直接显示某个状态。
         let args = ProcessInfo.processInfo.arguments
@@ -80,12 +84,14 @@ struct EnclaveApp: App {
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
                     // 后台下好的词库、整句模型回到前台再部署；热门词库满 7 天自动查一次更新（第 99 条），同意隐私政策以前不查（bug #56）。
+                    RimeDeployer.shared.applicationActive(true)
                     RimeDeployer.shared.deployIfNeeded()
                     DictAutoUpdate.shared.checkIfDue()
                     GrammarDownloader.shared.refresh()
                     GrammarDownloader.shared.resumeInForegroundIfStalled()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                    RimeDeployer.shared.applicationActive(false)
                     ICloudSyncScheduler.schedule()
                     DictUpdateScheduler.schedule()
                 }
@@ -144,26 +150,33 @@ struct EnclaveApp: App {
 struct RootView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var store: AppStore
+    @State private var verifiedProduction = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var wide: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular }
 
     var body: some View {
         tabs
+            .environment(\.featureBadges, FeatureBadges.current(verifiedProduction: verifiedProduction))
+            .onReceive(UnlockStore.shared.$verifiedProduction.removeDuplicates()) { verifiedProduction = $0 }
             // 打开「自动保存复制的内容」的确认卡（CA4，每次从关拨到开都弹）：屏幕中间，盖住整个 App 包括标签栏。
             .overlay { AutoSaveConsentHost() }
             .onAppear { router.setWideLayout(wide) }
-            .onChange(of: wide) { router.setWideLayout($0) }
+            .onChange(of: wide) {
+                if !$0 { leaveWidePrompts() }
+                router.setWideLayout($0)
+            }
             // 首次打开先看隐私说明（CP1），不能下滑关掉。iPad 宽屏时是居中的表单窗口（PA4 ⑦）。
             .padCover(isPresented: $router.showsPrivacyWelcome, wide: wide, onDismiss: {
                 router.showSetupGuideIfNeeded(configured: store.settings.isConfigured)
+                router.coversClosed += 1
             }) {
                 PrivacyWelcomeView()
                     .environmentObject(router)
                     .environment(\.locale, Loc.locale)
             }
             // 连上 AI 接口的引导（OB1–OB7）。
-            .padCover(item: $router.setupGuide, wide: wide) { start in
+            .padCover(item: $router.setupGuide, wide: wide, onDismiss: { router.coversClosed += 1 }) { start in
                 SetupGuideView(start: start)
                     .environmentObject(router)
                     .environmentObject(store)
@@ -175,9 +188,32 @@ struct RootView: View {
             }
             // 语言变了整棵视图按新语言重画；页面路径存在 router 里，不会回到首页。
             .id(router.language)
+            // 同步与备份的导出、恢复面板（见 BackupSheet）：挂在这里，改窗口宽度时设置标签整页重建也不关（0.99 复审 Q2）。
+            // 挂在 .id 外面：恢复的备份界面语言和本机不同时，恢复完 router.language 变了、整棵视图重建，面板不跟着收、
+            // 也不会又弹一个空的恢复表单（0.99 复审 S3）。
+            .sheet(item: $router.backupSheet) { sheet in
+                BackupSheetContent(sheet: sheet)
+                    .environmentObject(router)
+                    .environmentObject(store)
+                    .environment(\.locale, Loc.locale)
+            }
+            // 整个 App 重建，窄屏开着的风格编辑页没了：它们的「AI 优化」取消；宽屏右边那条选中的放在 router 里，留着（0.99 复审 S5）。
+            .onChange(of: router.language) { _ in
+                PromptOptimizer.closeAll(except: router.wideLayout ? router.promptSelection?.id : nil)
+            }
             .environment(\.locale, Loc.locale)
             .onAppear { applyAppearance(store.settings.appearance) }
             .onChange(of: store.settings.appearance) { applyAppearance($0) }
+    }
+
+    /// 拉窄时宽屏「提示词」标签没了（0.99 复审 S5、S7）：右边那条的「AI 优化」没人接手，取消（promptSelection 清掉时做）；
+    /// 「＋」刚加、什么都没填的那条去掉。放在这里不放在那个标签的 onDisappear：先切到别的标签再拉窄，它不会再收到 onDisappear。
+    private func leaveWidePrompts() {
+        router.promptSelection = nil
+        if let added = router.promptAdded {
+            router.promptAdded = nil
+            NewPromptCleanup.dropIfBlank(added.id, answer: added.answer, settings: &store.settings)
+        }
     }
 
     /// 日间 / 夜间设在窗口上，弹出的页面和系统控件跟着一起变；选回「跟随系统」也能马上还原。
@@ -193,18 +229,16 @@ struct RootView: View {
                 .tabItem { Label(L("首页", "Home", "ホーム"), systemImage: "house") }
                 .tag(AppRouter.Tab.home)
             // 顺序（R0，11-22）：首页 / 接口和提示词 / 历史 / 键盘 / 设置，常用的放左边，键盘设置装好后很少再动。
+            // iPad 宽屏：接口、提示词各一个标签（11-22 cvbk「ipad空间足够，接口和提示词可以做成2个页面」）。
+            // 「接口」标签宽窄都是同一个 AITab，只换参数：原来放在 if / else 两支里，分屏、台前调度改窗口宽度时整页重建，
+            // 编辑到一半的接口配置丢了（0.99 复审 R3，清单第 24 条）。宽屏多出来的「提示词」标签单独按条件加。
+            AITab(segment: router.wideLayout ? .api : nil)
+                .tabItem { Label(router.wideLayout ? L("接口", "API", "API") : AppRouter.aiTabTitle, systemImage: "text.bubble") }
+                .tag(AppRouter.Tab.ai)
             if router.wideLayout {
-                // iPad 宽屏：接口、提示词各一个标签（11-22 cvbk「ipad空间足够，接口和提示词可以做成2个页面」）。
-                AITab(segment: .api)
-                    .tabItem { Label(L("接口", "API", "API"), systemImage: "text.bubble") }
-                    .tag(AppRouter.Tab.ai)
                 PromptsSplitView()
                     .tabItem { Label(L("提示词", "Prompts", "プロンプト"), systemImage: "text.quote") }
                     .tag(AppRouter.Tab.prompts)
-            } else {
-                AITab()
-                    .tabItem { Label(AppRouter.aiTabTitle, systemImage: "text.bubble") }
-                    .tag(AppRouter.Tab.ai)
             }
             HistoryTab()
                 .tabItem { Label(L("历史", "History", "履歴"), systemImage: "clock") }
@@ -241,6 +275,10 @@ final class AppRouter: ObservableObject {
         } else if !wide, tab == .prompts {
             aiSegment = .prompts
             tab = .ai
+        } else if !wide, tab == .ai {
+            // 宽屏停在「接口」标签：变窄后照旧是「接口」分段。原来 aiSegment 还是变宽前的「提示词」，
+            // 窄变宽、点「接口」、再变窄就跳到提示词（0.99 三审 N20）。
+            aiSegment = .api
         }
         if !wide, let id = historySelection {
             // 窄屏时详情在一列里往里推一页。
@@ -274,6 +312,14 @@ final class AppRouter: ObservableObject {
 
     /// 在「文件」等处点开的 .enclave 备份文件：备份页读到后弹恢复面板。
     @Published var openedBackup: URL?
+    /// 同步与备份页弹着的导出、恢复面板（RootView 上弹，见 BackupSheet）。
+    @Published var backupSheet: BackupSheet?
+    /// 导出、恢复完了加一：备份页看到了再读一次上次导出时间和各项数量。
+    @Published var backupRevision = 0
+    /// 隐私说明、引导弹着时盖住整个 App，恢复面板弹不出来：点开的 .enclave 先留在 openedBackup（0.99 复审 S8）。
+    var coversApp: Bool { showsPrivacyWelcome || setupGuide != nil }
+    /// 隐私说明、引导关掉一次加一：备份页看到了再弹等着的恢复面板。
+    @Published var coversClosed = 0
 
     /// 键盘标签里的二级页：模糊拼音、词库、常用词、键盘常用语、按键判定。
     enum KeyboardPage: String, Hashable { case fuzzy, doublePinyin, doublePinyinPractice, pinyin, commonWords, keyboardWords, touch }
@@ -281,8 +327,14 @@ final class AppRouter: ObservableObject {
     /// 词库页下面的两行：热门词库、导入的词库（三级页）。
     typealias ExtDictGroupPage = ExtDict.Group
 
-    /// 热门词库里收进二级页的一行（T109）：游戏词库（game）、工业品（gongye）。
+    /// 热门词库首页的「游戏」方块进游戏词库页（family 是 game，T109 DG2、DG3）。
     struct ExtDictFamilyPage: Hashable { let family: String }
+
+    /// 热门词库首页的分类方块（12-16 改版 DP1）：「已装」和一类一页（常用、明星和热梗、品牌和产品、行业）。
+    enum ExtDictCategoryPage: Hashable {
+        case installed
+        case section(DictSection)
+    }
 
     /// 热门词库、导入的词库页里点一个扩展词库进详情。
     struct ExtDictPage: Hashable { let id: String }
@@ -301,12 +353,43 @@ final class AppRouter: ObservableObject {
     enum PromptKind: Hashable { case polish, answer }
     @Published var promptKind: PromptKind = .polish
 
+    /// iPad 变宽时，窄屏「提示词」分段里正打开着的那条风格：交给宽屏「提示词」标签，右边直接选中它接着编辑（0.99 三审 N16，02 定）。
+    /// added：是刚点「＋」新建的那条，宽屏那边照样当成刚加的，没填就换到别的时去掉。
+    struct PromptHandoff: Equatable {
+        let id: UUID
+        let answer: Bool
+        let added: Bool
+    }
+    @Published var promptHandoff: PromptHandoff?
+
+    /// iPad 宽屏「提示词」标签左边选中的一条（右边是它的编辑页）。
+    struct PromptSelection: Hashable {
+        let id: UUID
+        let answer: Bool
+    }
+    /// 宽屏「提示词」标签右边正在编辑的那条、「＋」刚加的那条：放在视图外面（0.99 复审 S5、S7），先切到别的标签再拉窄，
+    /// 那个标签没了也收不到 onDisappear，由 RootView 拉窄时统一收拾。换了一条（含这条被删、拉窄清掉）就是原来那条的编辑页关了：
+    /// 它的「AI 优化」取消，下次打开不冒旧结果（0.99 复审 S5）。
+    @Published var promptSelection: PromptSelection? {
+        didSet { if oldValue?.id != promptSelection?.id { PromptOptimizer.close(oldValue?.id) } }
+    }
+    var promptAdded: PromptSelection?
+
     @Published var tab: Tab = .home { didSet { markScreen() } }
     /// 界面语言，改了马上存进 App Group，整个界面按新语言重画（导航位置保留）。
     @Published var language = Loc.setting {
         didSet { Loc.setting = language }
     }
-    @Published var settingsPath: [SettingsPage] = [] { didSet { markScreen() } }
+    /// 关掉的页面清掉它放在视图外面的草稿：iPad 改窗口宽度时设置标签整页重建（两栏和一列互换），意见反馈、打字板写了一半的
+    /// 放在视图外面才不丢（0.99 三审 N17、复审 Q2）；页面还在路径里就留着，关了才清，下次进来和原来一样是空的。
+    @Published var settingsPath: [SettingsPage] = [] {
+        didSet {
+            markScreen()
+            if !settingsPath.contains(.feedback) { FeedbackDraft.settings.clear() }
+            if !settingsPath.contains(.diagnostics) { FeedbackDraft.diagnostics.clear() }
+            if !settingsPath.contains(.scratchPad) { ScratchPadDraft.shared.clear() }
+        }
+    }
     /// AI 标签切到「问答」并滚到「联网搜索」（键盘「去开启」）。AI 页处理完清掉。
     @Published var showsAnswerWebSearch = false
     @Published var keyboardPath = NavigationPath() { didSet { markScreen() } }
@@ -486,6 +569,18 @@ final class AppRouter: ObservableObject {
                     // -appPage ext-hot / ext-imported：词库页下面的热门词库、导入的词库。
                     openKeyboard(.pinyin)
                     keyboardPath.append(name == "ext-hot" ? ExtDictGroupPage.hot : .imported)
+                } else if name.hasPrefix("ext-cat:") {
+                    // -appPage ext-cat:common / ext-cat:installed / ext-cat:game：热门词库的一类（截图、模拟器核对用）。
+                    let value = String(name.dropFirst(8))
+                    openKeyboard(.pinyin)
+                    keyboardPath.append(ExtDictGroupPage.hot)
+                    if value == "installed" {
+                        keyboardPath.append(ExtDictCategoryPage.installed)
+                    } else if value == "game" {
+                        keyboardPath.append(ExtDictFamilyPage(family: "game"))
+                    } else if let section = DictSection(rawValue: value) {
+                        keyboardPath.append(ExtDictCategoryPage.section(section))
+                    }
                 } else if name.hasPrefix("ext:") {
                     // -appPage ext:diming：某个扩展词库的详情（经过它所在的热门词库或导入的词库页）。
                     let id = String(name.dropFirst(4))

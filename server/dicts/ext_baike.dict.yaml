@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注，按 CC BY-SA 4.0 分发。
 ---
 name: ext_baike
-version: "2026-10-31"
+version: "2026-12-16.2"
 sort: by_weight
 ...
 义大利	yi da li	5
@@ -27315,7 +27315,6 @@ sort: by_weight
 也门总理	ye men zong li	5
 安则法	an ze fa	5
 法安里	fa an li	5
-飞天大学	fei tian da xue	5
 大米先生	da mi xian sheng	5
 日本姓名	ri ben xing ming	5
 德勒区	de le qu	5
@@ -86588,7 +86587,6 @@ sort: by_weight
 袍中路站	pao zhong lu zhan	3
 三层庄	san ceng zhuang	3
 刘家报	liu jia bao	3
-神韵晚会	shen yun wan hui	3
 哈坦加	ha tan jia	3
 丽小花	li xiao hua	3
 卡拉马尼	ka la ma ni	3
@@ -166287,7 +166285,6 @@ sort: by_weight
 罗哈廷	luo ha ting	1
 无水黄油	wu shui huang you	1
 政治地理	zheng zhi di li	1
-中国解密	zhong guo jie mi	1
 陈根富	chen gen fu	1
 戴安柏	dai an bai	1
 别别希	bie bie xi	1
@@ -172437,7 +172434,6 @@ sort: by_weight
 脱朵儿	tuo duo er	1
 五陵原	wu ling yuan	1
 胡敦区	hu dun qu	1
-阿波罗网	a bo luo wang	1
 不咸山	bu xian shan	1
 交替形式	jiao ti xing shi	1
 田野广场	tian ye guang chang	1

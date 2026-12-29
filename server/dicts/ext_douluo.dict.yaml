@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_douluo
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 斗罗大陆	dou luo da lu	9
@@ -46,6 +46,8 @@ sort: by_weight
 蓝银草	lan yin cao	6
 昊天锤	hao tian chui	5
 七宝琉璃塔	qi bao liu li ta	5
+九心海棠	jiu xin hai tang	5
+八蛛矛	ba zhu mao	5
 海神三叉戟	hai shen san cha ji	4
 玄天功	xuan tian gong	4
 暗器百解	an qi bai jie	4

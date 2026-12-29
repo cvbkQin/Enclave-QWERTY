@@ -2,9 +2,10 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_rockstar
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
+侠盗猎车手	xia dao lie che shou	9
 侠盗飞车	xia dao fei che	9
 侠盗猎车手五	xia dao lie che shou wu	9
 荒野大镖客	huang ye da biao ke	9

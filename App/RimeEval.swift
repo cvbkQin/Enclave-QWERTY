@@ -14,10 +14,12 @@ enum RimeEval {
             // 等 App 启动时的部署做完，最多 10 分钟。
             for _ in 0..<1200 {
                 let ready = await MainActor.run { !RimeDeployer.shared.needsDeploy && RimeDeployer.shared.state != .deploying }
-                if ready { break }
+                if ready {
+                    RimeStore.withAppEngine { run() }
+                    return
+                }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
-            run()
         }
     }
 

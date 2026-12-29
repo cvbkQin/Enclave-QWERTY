@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_maplestory
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 射手村	she shou cun	9
@@ -10,6 +10,7 @@ sort: by_weight
 勇士部落	yong shi bu luo	9
 废弃都市	fei qi du shi	8
 冰峰雪域	bing feng xue yu	7
+玩具城	wan ju cheng	7
 神木村	shen mu cun	7
 彩虹村	cai hong cun	6
 扎昆	zha kun	6

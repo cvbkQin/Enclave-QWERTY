@@ -166,6 +166,8 @@ struct EnclaveSettings: Codable, Equatable {
     var keyHaptics: Bool = true
     /// 按键声音（手机静音时不响）。
     var keySound: Bool = true
+    /// 按键气泡。关掉后字符键按下只变色。
+    var keyPopup: Bool = true
     /// 英文输入时句首自动大写，和系统键盘一样。
     var autoCapitalize: Bool = true
     /// 润色时结果卡片的流光和星星动画；系统打开「减弱动态效果」时不播。
@@ -211,7 +213,7 @@ struct EnclaveSettings: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case baseURL, model, temperature, maxTokens, styles, selectedStyleID, answerStyles, selectedAnswerStyleID, searchTendency
-        case inputLanguage, keyboardLayout, pinyinDisplay, keyboardGlass, traditionalOutput, keyHaptics, keySound, autoCapitalize, polishAnimation, fuzzyPinyin, doublePinyin, doublePinyinHintMode, doublePinyinMixFull, quickPunctSide, nineKeySide, padLetterHints, appearance
+        case inputLanguage, keyboardLayout, pinyinDisplay, keyboardGlass, traditionalOutput, keyHaptics, keySound, keyPopup, autoCapitalize, polishAnimation, fuzzyPinyin, doublePinyin, doublePinyinHintMode, doublePinyinMixFull, quickPunctSide, nineKeySide, padLetterHints, appearance
         case resultKeyPrimary, resultKeySwipe, resultKeyWheelUp, longText, webSearchMode, separateAnswer, answerBaseURL, answerModel, answerTemperature, answerMaxTokens, polishEnabled, answerEnabled
         case pinnedStyleIDs, helpAuto
     }
@@ -301,6 +303,7 @@ extension EnclaveSettings {
         traditionalOutput = (try? c.decodeIfPresent(Bool.self, forKey: .traditionalOutput)) ?? traditionalOutput
         keyHaptics = try c.decodeIfPresent(Bool.self, forKey: .keyHaptics) ?? keyHaptics
         keySound = try c.decodeIfPresent(Bool.self, forKey: .keySound) ?? keySound
+        keyPopup = (try? c.decodeIfPresent(Bool.self, forKey: .keyPopup)) ?? keyPopup
         autoCapitalize = try c.decodeIfPresent(Bool.self, forKey: .autoCapitalize) ?? autoCapitalize
         polishAnimation = try c.decodeIfPresent(Bool.self, forKey: .polishAnimation) ?? polishAnimation
         resultKeyPrimary = (try? c.decodeIfPresent(ResultKeyAction.self, forKey: .resultKeyPrimary)) ?? resultKeyPrimary

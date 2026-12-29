@@ -26,6 +26,9 @@
 # sha256 对得上）都在动线上任何文件之前做，--dry-run 也做（服务器上的那条除外），而且 --dry-run 不改本地清单的整句模型一项。
 # 不带 sha 的 wanxiang-lts-zh-hans.gram 过渡以后不再动：留给 0.97 和拉不到清单的 App（它们不校验 sha256），也留给还拿着
 # 过渡前清单的手机（那份清单的 sha256 就是这个文件的）。线上清单还指着它时，第一次只能用同一个模型发（脚本会停下说明）。
+# 不带 --grammar 时 global 线路的检查在第 0 步做；带 --grammar 时在第 2 步按新清单做（见 GRAMMAR_PY）。
+# 退出码：0 发布好了（或 --dry-run 通过）；64 参数不对（不用 2：rsync、bash 语法错也会返回 2，#270 复审 P4）；120 发布做完了、这次拿的发布锁却没放掉（不用 3：rsync 自己会返回 3，
+# 0.99 复审 N8）；别的非 0 是停下了、什么都没改或没传完（1，或者出错那条命令自己的退出码），锁没放掉时照样打出提示。
 #
 # 服务器上要能 sudo（文件放在 /var/www/enclavekb/ 下，属主 root）。请求里不带任何设备、用户编号（App 那边）。
 set -euo pipefail
@@ -50,18 +53,18 @@ while [ $# -gt 0 ]; do
     --grammar) grammar=$2; shift 2 ;;
     --grammar-global-url) grammar_global_url=$2; shift 2 ;;
     --dry-run) dry_run=1; shift ;;
-    -*) echo "不认识的选项：$1" >&2; exit 2 ;;
+    -*) echo "不认识的选项：$1" >&2; exit 64 ;;
     *) host=$1; shift ;;
   esac
 done
 
 if [ -z "$blocklist" ] || [ ! -f "$blocklist" ]; then
   echo "要给 --blocklist（项目文件 compliance/blocklist/敏感词表.txt）。没过敏感词表不能发布。" >&2
-  exit 2
+  exit 64
 fi
 if [ -z "$host" ] && [ "$dry_run" = 0 ]; then
   echo "要给 ssh 主机（比如 ubuntu@enclavekb.cn），或者加 --dry-run 只检查。" >&2
-  exit 2
+  exit 64
 fi
 
 tmp=$(mktemp -d)
@@ -80,69 +83,156 @@ if "grammar" in old and new.get("grammar") != old["grammar"]:
 # 拿不到就停（#160 复审 1）。锁里记着本机的 用户@主机、进程号和时间，放锁时只删自己写的那把（#160 复审 3）。
 # 上次发布被强行打断留下的锁要手动删。--dry-run 不碰服务器，不拿锁。
 LOCK=/var/lib/enclavekb/publish.lock
-lock_owner="$(id -un)@$(hostname) pid $$ $(date '+%F %T')"
+# 用户@主机 只留字母数字和 @._: -：引号之类会弄断服务器上的命令，留下没有 owner 的锁（#161 小问题 2）。
+me="$(printf '%s@%s' "$(id -un)" "$(hostname)" | tr -cd 'A-Za-z0-9@._: -') pid "
+# 最后记上脚本名：判断旧锁时看那个进程是不是它（改了名的副本也认得出，0.99 复审 N7）。
+script_name=$(basename "$0" | tr -cd 'A-Za-z0-9._-')
+lock_owner="$me$$ $(date '+%F %T') $script_name"
+# 服务器上跑的每一步都带这个记号（见 remote）。Ctrl-C、关终端时本机的 ssh 断了，服务器上那条命令没有终端、收不到 HUP，
+# 可能还在跑：放锁前先等它跑完，不然别人能在它跑完之前拿到锁（#161 小问题 14）。
+STEP=enclave-publish-step
+# pgrep 用 [e]nclave-publish-step：放锁那条命令自己的命令行里没有连着的记号，不会找到自己。
+STEP_RE="[${STEP:0:1}]${STEP:1}"
+# 最后一行 exit \$?：带出那条命令自己的成败（不带 set -e 的命令失败时也不当成功，0.99 复审 N3），又不让 bash 把最后
+# 一条命令直接 exec 掉（那样命令行里就没有记号了）。
+remote() {
+  ssh "$host" ": $STEP
+$1
+exit \$?"
+}
 locked=0
 lock_confirmed=0
-# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、连不上（255）分开说。不加 BatchMode：用密码登录的人前面每一步都输了
-# 密码，放锁也要能输；连不上最多等 10 秒，连上以后断了 10 秒左右也会放弃，不卡住退出（#160 再看 a、b、d，#161 复审 1）。
+# 放锁：sudo 本身出错（11）、锁不是这次拿的（10）、这次被打断的命令 30 秒还没跑完（13）、锁已经不在了（14）、连不上或断了
+# （255）分开说。锁不在了：没确认拿到的（拿锁那一步就没建成）不用说；确认拿到的是中途被人删了（0.99 复审 N5）。
+# 读 owner 和看锁在不在之间锁被放掉，也按「不在了」算，不报空 owner（N10）。
+# 不加 BatchMode：用密码登录的人前面每一步都输了密码，放锁也要能输；连不上最多等 10 秒，连上以后断了 10 秒左右也会放弃，
+# 不卡住退出（#160 再看 a、b、d，#161 复审 1）。这次确认拿到的锁没放掉时返回 1（#161 小问题 15）。
 release_lock() {
   [ "$locked" = 1 ] || return 0
-  local rc=0
+  local rc=0 who
   ssh -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 "$host" "sudo true || exit 11
-    sudo test -d $LOCK || exit 0
     owner=\$(sudo cat $LOCK/owner 2>/dev/null)
+    sudo test -d $LOCK || exit 14
     [ \"\$owner\" = '$lock_owner' ] || { printf '%s' \"\$owner\"; exit 10; }
+    for i in \$(seq 30); do pgrep -u \"\$(id -un)\" -f '$STEP_RE' > /dev/null || break; sleep 1; done
+    pgrep -u \"\$(id -un)\" -f '$STEP_RE' > /dev/null && exit 13
     sudo rm -rf $LOCK" > "$tmp/lock-owner" 2> "$tmp/lock-err" || rc=$?
   [ "$rc" = 0 ] && return 0
+  [ "$rc" = 14 ] && [ "$lock_confirmed" = 0 ] && return 0
   [ -s "$tmp/lock-err" ] && sed 's/^/  ssh：/' "$tmp/lock-err" >&2
-  if [ "$rc" = 10 ] && [ ! -s "$tmp/lock-owner" ]; then
-    # 锁目录建好、owner 还没写进去时连接断了（#161 复审 5）：多半是这次拿到一半的锁。
-    echo "服务器上的发布锁 $LOCK 里没记是谁的，多半是这次拿到一半的。确认没有别的发布在跑以后删：ssh $host sudo rm -rf $LOCK" >&2
+  if [ "$rc" = 14 ]; then
+    echo "这次拿的发布锁 $LOCK 中途被删掉了（现在没有锁）。这次发布期间可能有别人也在发布：核对一下线上清单。" >&2
   elif [ "$rc" = 10 ]; then
-    echo "服务器上的发布锁 $LOCK 现在是「$(cat "$tmp/lock-owner")」的，不是这次拿的，没动它。" >&2
+    if [ -s "$tmp/lock-owner" ]; then
+      who="现在是「$(cat "$tmp/lock-owner")」的"
+    elif [ "$lock_confirmed" = 0 ]; then
+      # 锁目录建好、owner 还没写进去时连接断了（#161 复审 5）：这次的 owner 没确认写进去，多半是这次拿到一半的（#161 小问题 3）。
+      echo "服务器上的发布锁 $LOCK 里没记是谁的，多半是这次拿到一半的。它不会自己消失，确认没有别的发布在跑以后删：ssh $host sudo rm -rf $LOCK" >&2
+      return 0
+    else
+      who="里没记是谁的（别人刚拿到、还没写进去，或者别人拿到一半断了留下的；后一种不会自己消失，确认没有别的发布在跑以后删：ssh $host sudo rm -rf $LOCK）"
+    fi
+    if [ "$lock_confirmed" = 1 ]; then
+      echo "这次拿的发布锁 $LOCK 中途被删掉了，锁$who，没动它。这次发布期间可能有别人也在发布：核对一下线上清单。" >&2
+    else
+      echo "服务器上的发布锁 $LOCK $who，不是这次拿的，没动它。" >&2
+    fi
   elif [ "$lock_confirmed" = 0 ]; then
     # 拿锁那一步就出错了：多半根本没拿到，锁可能是别人的（#161 复审 2）。
     echo "拿锁那一步没确认，放锁也没成（退出码 $rc）。服务器上可能留下了这次拿到一半的锁：先看是谁的" >&2
     echo "  ssh $host sudo cat $LOCK/owner" >&2
     echo "是「$lock_owner」（这次的）才删：ssh $host sudo rm -rf $LOCK" >&2
+  elif [ "$rc" = 13 ]; then
+    echo "服务器上这次发布被打断的命令 30 秒了还没跑完，没放发布锁 $LOCK。等它跑完（ssh $host \"pgrep -af '$STEP_RE'\" 什么都不列）再删：ssh $host sudo rm -rf $LOCK" >&2
+  elif [ "$rc" = 255 ]; then
+    # 远端的 rm 可能已经做了、回来的路上断的（#161 小问题 5）。
+    echo "放锁时连接断了（退出码 255），不确定服务器上这次拿的发布锁 $LOCK 放没放掉。连得上以后先看还在不在、是谁的：" >&2
+    echo "  ssh $host sudo cat $LOCK/owner" >&2
+    echo "还是「$lock_owner」（这次的）就删：ssh $host sudo rm -rf $LOCK" >&2
   else
-    echo "没放掉服务器上这次拿的发布锁 $LOCK（连不上或者 sudo 出错，退出码 $rc），下次发布会被它挡住。" >&2
-    echo "连得上以后看一眼 owner 还是「$lock_owner」，是就删：ssh $host sudo rm -rf $LOCK" >&2
+    echo "没放掉服务器上这次拿的发布锁 $LOCK（sudo 出错，退出码 $rc），下次发布会被它挡住。" >&2
+    echo "看一眼 owner 还是「$lock_owner」，是就删：ssh $host sudo rm -rf $LOCK" >&2
   fi
+  [ "$lock_confirmed" = 0 ]
 }
-trap 'release_lock; restore_local_grammar; rm -rf "$tmp"' EXIT
+on_exit() {
+  local status=$?
+  # 放锁这一路什么都不能把它打断（#270 复审 P1、P2）：关了终端、`| tee` 时 Ctrl-C 把 tee 也杀了，往 stderr 写会出错，
+  # set -e 下这里会直接退出、锁留在服务器上；再按 Ctrl-C、关终端、kill 也不打断（ssh 继承忽略）。
+  set +e
+  trap '' INT HUP TERM PIPE
+  # 被打断（Ctrl-C、关终端、kill）或者连接断了：服务器上的命令可能还在跑，放锁前要等它（最多 30 秒），先说一声，
+  # 别让人以为卡住了（0.99 复审 N6）。本地检查没通过这类停下不说（服务器上没东西在跑，#270 复审 P8）。
+  if [ "$locked" = 1 ]; then
+    case "$status" in 129|130|143|255) echo "放服务器上的发布锁（这次在服务器上的命令要是还在跑，先等它跑完，最多 30 秒）……" >&2 || true ;; esac
+  fi
+  # 发布成功了、这次确认拿到的锁却没放掉：退出码 120，别当成一切正常（#161 小问题 15，N8）。
+  if ! release_lock && [ "$status" = 0 ]; then status=120; fi
+  restore_local_grammar
+  rm -rf "$tmp"
+  exit "$status"
+}
+trap on_exit EXIT
+# Ctrl-C、关终端、kill：照常走 on_exit 放锁。
+trap 'exit 130' INT
+trap 'exit 129' HUP
+trap 'exit 143' TERM
 
 if [ "$dry_run" = 0 ]; then
   echo "== 拿服务器上的发布锁"
   # 先当作拿到了：远端 mkdir 成功以后连接才断的话，退出时也会去放（只删自己写的那把，不是自己的不动，#160 复审 2）。
   # mkdir 失败时锁又不在了（别人刚好放锁），再试一次（#161 复审 6）。
+  # 远端第一行先回一句 connected：没收到就是根本没连上（登录失败、连不上），锁没动，退出时不再去放（#161 小问题 4）。
+  # 12：锁没建（sudo 出错、建上层目录失败、两次都没建成、写 owner 失败后删掉了），退出时也不去放。
+  # 10：别人的锁，顺便把 owner 打出来，不再连第二次去读（第二次连不上会当成「没有 owner」，#161 小问题 6、9）。
+  # 先读 owner 再看锁还在不在：读的时候锁刚好被放掉，就再拿一次，不报空 owner（0.99 复审 N10）。
   locked=1
   rc=0
-  ssh "$host" "sudo mkdir -p $(dirname $LOCK) || exit 11
-    take() { sudo mkdir $LOCK 2>/dev/null && return 0; sudo test -d $LOCK && exit 10; return 1; }
-    take || take || exit 11
-    echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK; exit 11; }" || rc=$?
+  ssh "$host" "echo connected
+    sudo mkdir -p $(dirname $LOCK) || exit 12
+    take() {
+      sudo mkdir $LOCK 2>/dev/null && return 0
+      o=\$(sudo cat $LOCK/owner 2>/dev/null)
+      sudo test -d $LOCK || return 1
+      printf 'owner:%s\n' \"\$o\"
+      exit 10
+    }
+    take || take || exit 12
+    echo '$lock_owner' | sudo tee $LOCK/owner > /dev/null || { sudo rm -rf $LOCK && exit 12; exit 11; }" > "$tmp/take" || rc=$?
   if [ "$rc" = 10 ]; then
     locked=0
-    owner=$(ssh "$host" "sudo cat $LOCK/owner 2>/dev/null" || true)
-    # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。两台电脑的
-    # 用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
-    me="$(id -un)@$(hostname) pid "
+    owner=$(sed -n 's/^owner://p' "$tmp/take")
+    # 锁看起来是本机、本用户、进程已经不在的那次发布留下的（比如上次断网退出时没放掉）（#160 再看 a）。进程号可能被别的
+    # 程序复用了，所以还要看它是不是锁里记的那个脚本（#161 小问题 13）；老格式的锁没记脚本名（最后一项是时间），
+    # 按 publish-dicts.sh 看（N7）。ps 看到的命令行按记名字时同样的规则过滤再比：名字带空格的副本（Finder 复制出来的
+    # 「publish-dicts copy.sh」）记下的名字没有空格（#270 复审 P3）。两台电脑的用户名、主机名可能一样（都叫 localhost），所以还是要确认没有别的发布在跑（#161 复审 3）。
     pid=${owner#"$me"}; pid=${pid%% *}
-    if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-      echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个进程已经不在了）。" >&2
+    owner_script=${owner##* }
+    case "$owner_script" in *:*|"") owner_script=publish-dicts.sh ;; esac
+    if [ "${owner#"$me"}" != "$owner" ] && [ -n "$pid" ] \
+       && ! { kill -0 "$pid" 2>/dev/null && ps -p "$pid" -o command= 2>/dev/null | tr -cd 'A-Za-z0-9._-' | grep -qF -- "$owner_script"; }; then
+      echo "服务器上的发布锁 $LOCK 看起来是这台电脑上一次发布留下的（$owner，那个发布已经不在跑了）。" >&2
       echo "确认别的电脑上没有发布在跑（主机名、用户名可能一样）以后删：ssh $host sudo rm -rf $LOCK" >&2
       exit 1
     fi
     if [ -z "$owner" ]; then
-      echo "服务器上的发布锁 $LOCK 里没记是谁的（拿到一半就断了的锁，或者有人刚拿到还没写）。等一会儿再发；" >&2
+      echo "服务器上的发布锁 $LOCK 里没记是谁的：可能有人刚拿到、还没写进去（过几秒再发就能看到是谁），" >&2
+      echo "也可能是上次拿到一半就断了留下的，这种不会自己消失。" >&2
     else
       echo "服务器上有别的发布在跑（锁 $LOCK：$owner）。等它跑完再发；" >&2
     fi
     echo "确定没有别的发布、是上次被强行打断或者断网留下的，先手动删：ssh $host sudo rm -rf $LOCK" >&2
     exit 1
+  elif [ "$rc" = 12 ]; then
+    locked=0
+    echo "拿发布锁时服务器上出错（sudo 要密码、磁盘满等，退出码 12），锁没建，什么都没动。" >&2
+    exit 1
+  elif [ "$rc" = 255 ] && ! grep -qx connected "$tmp/take"; then
+    locked=0
+    echo "连不上服务器或者登录失败（退出码 255），什么都没动。" >&2
+    exit 1
   elif [ "$rc" != 0 ]; then
-    echo "拿发布锁时 ssh 出错（连不上、sudo 要密码、磁盘满等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会去放。" >&2
+    echo "拿发布锁时 ssh 出错（连接断了、sudo 出错等，退出码 $rc），什么都没动。锁如果是这次拿到一半留下的，退出时会去放。" >&2
     exit 1
   fi
   lock_confirmed=1
@@ -155,15 +245,80 @@ check_cn() {
   [ "$length" = "$size" ]
 }
 
+# 整句模型地址的检查，第 0 步和第 2 步共用。
+GRAMMAR_PY='
+import posixpath, re, sys
+from fnmatch import fnmatchcase
+from urllib.parse import urlsplit, unquote
+
+def parts(url):
+    """主机（不管 http/https、www、端口、结尾的点）和规范化的路径（先 URL 解码，再去掉 //、/./、/../，#158 复审 a、b）。"""
+    try:
+        u = urlsplit(url)
+        h = (u.hostname or "").lower().rstrip(".")
+    except ValueError as e:
+        # 比如 http://[::1/x：说哪个地址不对，不打 Python 报错栈（#161 小问题 12）。
+        sys.exit("地址写得不对：%s（%s）" % (url, e))
+    return (h[4:] if h.startswith("www.") else h), posixpath.normpath("/" + unquote(u.path).lstrip("/"))
+
+def file_name(cn):
+    """大陆地址的文件名：按解码以后的路径取，和 global 那边一样算（%2E 这类转义不会把同一个文件判成两个，#161 小问题 11）。
+    要放进服务器上的命令，只许字母数字和 ._-。"""
+    name = posixpath.basename(parts(cn)[1])
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        sys.exit("大陆地址的文件名 %r 里有字母数字和 ._- 以外的字符：%s" % (name, cn))
+    return name
+
+def global_problem(cn, glob, strict):
+    """global 线路也指到我们放模型的地方时，只能是大陆那个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
+    「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
+    大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。
+    strict（带 --grammar 换模型）：global 线路下完不校验 sha256，指着别的文件（比如不带 sha 的、过渡时那个旧模型）手机会
+    装上它、却记成新版本（#161 再看 1）；/grammar/ 下面的子目录也算（#161 小问题 8）。
+    不带 --grammar：照抄线上的 global，手机拿到的东西不变，只怕清理把它删掉，只拦清理真会删的（/grammar/ 这一层的
+    wanxiang-lts-zh-hans.*.gram；不带 sha 的、别的名字都不删，#161 复审 4）。"""
+    if not glob:
+        return None
+    cn_host, cn_path = parts(cn)
+    g_host, g_path = parts(glob)
+    g_dir, g_name = posixpath.split(g_path)
+    name = posixpath.basename(cn_path)
+    ours = g_host in {"enclavekb.cn", cn_host}
+    same_dir = g_host == cn_host and g_dir == posixpath.dirname(cn_path)
+    in_grammar = ours and g_dir == "/grammar"
+    if strict:
+        under_grammar = ours and (g_dir + "/").startswith("/grammar/")
+        if (same_dir or under_grammar) and not ((same_dir or in_grammar) and g_name == name):
+            return "global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（下载的人会装上那个文件、却记成这次的版本）" % (glob, name)
+    elif (same_dir or in_grammar) and fnmatchcase(g_name, "wanxiang-lts-zh-hans.*.gram") and g_name != name:
+        return "线上清单的 global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件，清理旧模型时会把它删掉" % (glob, name)
+    return None
+'
+
 echo "== 0. 拉线上清单（整句模型一项以它为准）"
-if ! curl -fsS -H 'Cache-Control: no-cache' -o "$tmp/online.json" https://enclavekb.cn/dicts/catalog.json \
-  || ! read -r online_gram online_cn online_size online_sha < <(python3 -c '
-import json, sys
-g = json.load(open(sys.argv[1]))["grammar"]
-print(g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1], g["urls"]["cn"], g["size"], g["sha256"])' "$tmp/online.json" 2>/dev/null); then
-  echo "拉不到线上清单（或者里面没有整句模型一项），什么都没改。看一下 https://enclavekb.cn/dicts/catalog.json。" >&2
+if ! curl -fsS -H 'Cache-Control: no-cache' -o "$tmp/online.json" https://enclavekb.cn/dicts/catalog.json; then
+  echo "拉不到线上清单，什么都没改。看一下 https://enclavekb.cn/dicts/catalog.json。" >&2
   exit 1
 fi
+# 不带 --grammar 时照抄线上的整句模型一项，global 检查就在这里做，不等重建完词库（#161 小问题 7）。
+if ! python3 -c "$GRAMMAR_PY"'
+import json
+try:
+    g = json.load(open(sys.argv[1]))["grammar"]
+    cn, size, sha = g["urls"]["cn"], g["size"], g["sha256"]
+except Exception:
+    sys.exit("线上清单里没有整句模型一项（或者格式不对）。看一下 https://enclavekb.cn/dicts/catalog.json。")
+name = file_name(cn)
+if not sys.argv[2]:
+    problem = global_problem(cn, g["urls"].get("global", ""), False)
+    if problem:
+        sys.exit(problem + "。\n用线上那个模型文件重发一次，把 global 改成 GitHub 上游地址或者大陆线路那个文件："
+                 "--grammar <同一个模型> --grammar-global-url <新地址>")
+print(name, cn, size, sha)' "$tmp/online.json" "$grammar" > "$tmp/online-grammar"; then
+  echo "什么都没改。" >&2
+  exit 1
+fi
+read -r online_gram online_cn online_size online_sha < "$tmp/online-grammar"
 if [ -z "$grammar" ] && ! check_cn "$online_cn" "$online_size"; then
   echo "线上清单里整句模型的大陆地址现在就打不开、或者大小不是 $online_size：$online_cn。先查这个（大陆手机下载会失败），什么都没改。" >&2
   exit 1
@@ -190,43 +345,21 @@ if ! python3 scripts/check-dicts.py "${check_args[@]}"; then
   echo "检查没通过，没有上传。" >&2
   exit 1
 fi
-# 清单里的整句模型：带 --grammar 时文件名必须是按 sha 起的；不带时必须和线上的一模一样（复审 2）。
-read -r gram_name gram_sha gram_cn gram_size < <(python3 -c '
-import json, sys
+# 清单里的整句模型：带 --grammar 时文件名必须是按 sha 起的，global 照严格的规则查；不带时必须和线上的一模一样（复审 2），
+# global 第 0 步已经查过。
+read -r gram_name gram_sha gram_cn gram_size < <(python3 -c "$GRAMMAR_PY"'
+import json
 g = json.load(open(sys.argv[1]))["grammar"]
 online = json.load(open(sys.argv[2]))["grammar"]
-name = g["urls"]["cn"].split("?")[0].rsplit("/", 1)[1]
+name = file_name(g["urls"]["cn"])
 if sys.argv[3]:
     if name != "wanxiang-lts-zh-hans.%s.gram" % g["sha256"][:8]:
         sys.exit("清单里整句模型的文件名 %s 和 sha256 %s… 对不上" % (name, g["sha256"][:8]))
+    problem = global_problem(g["urls"]["cn"], g["urls"].get("global", ""), True)
+    if problem:
+        sys.exit(problem)
 elif g != online:
     sys.exit("没给 --grammar，清单里的整句模型却和线上的不一样")
-# global 线路也指到我们放模型的地方时，只能是同一个文件：清理旧模型只按大陆地址的文件名记引用（四审 6）。
-# 「我们放模型的地方」：和大陆地址同一个主机、同一个目录（cn 挪到 CDN 的任意路径也算），或者本服务器（enclavekb.cn、
-# 大陆地址的主机）的 /grammar/ 下（cn 挪到 CDN、global 还指着源站）。主机不管 http/https、www、端口、结尾的点；
-# 路径先规范化（//、/./、/../），再比（#158 复审 a、b）。带不带 --grammar 都查：不带时照抄线上的 global，
-# 每次发布也都清理旧模型（#160 再看 e）。
-import posixpath
-from urllib.parse import urlsplit, unquote
-def host(url):
-    h = (urlsplit(url).hostname or "").lower().rstrip(".")
-    return h[4:] if h.startswith("www.") else h
-def path(url):
-    return posixpath.normpath("/" + unquote(urlsplit(url).path).lstrip("/"))
-cn, glob = g["urls"]["cn"], g["urls"].get("global", "")
-# 带 --grammar 换模型时：global 在我们这里（和大陆地址同一个目录，或者本服务器 /grammar/ 这一层），就必须是大陆那个文件。
-# global 线路下完不校验 sha256，指着别的文件（比如不带 sha 的、过渡时那个旧模型）手机会装上旧模型、却记成新版本（#161 再看 1）。
-# 不带 --grammar 时照抄线上的 global，手机拿到的东西不变，只怕清理把它删掉：只拦清理真会删的名字
-# （wanxiang-lts-zh-hans.*.gram；不带 sha 的、别的名字都不删，#161 复审 4）。
-if glob:
-    from fnmatch import fnmatchcase
-    glob_dir, glob_name = posixpath.split(path(glob))
-    same_dir = host(glob) == host(cn) and glob_dir == posixpath.dirname(path(cn))
-    our_grammar = host(glob) in {"enclavekb.cn", host(cn)} and glob_dir == "/grammar"
-    cleaned = fnmatchcase(glob_name, "wanxiang-lts-zh-hans.*.gram")
-    if (same_dir or our_grammar) and (sys.argv[3] or cleaned) and glob_name != name:
-        sys.exit("global 线路指到我们放模型的 %s，和大陆线路的 %s 不是同一个文件（%s）" % (glob, name,
-                 "下载的人会装上那个文件、却记成这次的版本" if sys.argv[3] else "清理旧模型时会把它删掉"))
 print(name, g["sha256"], g["urls"]["cn"], g["size"])' "$DIR/catalog.json" "$tmp/online.json" "$grammar") || { echo "没有上传。" >&2; exit 1; }
 
 updated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["updated"])' "$DIR/catalog.json")
@@ -238,7 +371,7 @@ fi
 echo "== 3. 上传：先整句模型"
 if [ -n "$grammar" ] && [ "$online_gram" = "wanxiang-lts-zh-hans.gram" ]; then
   # 过渡这次：不带 sha 的文件以后永远不变，拿着过渡前清单的手机校验的是线上清单的 sha256，先核对它就是那个文件（三审 3）。
-  if [ "$(ssh "$host" "sha256sum $REMOTE_ROOT/grammar/wanxiang-lts-zh-hans.gram 2>/dev/null | cut -d' ' -f1")" != "$online_sha" ]; then
+  if [ "$(remote "sha256sum $REMOTE_ROOT/grammar/wanxiang-lts-zh-hans.gram 2>/dev/null | cut -d' ' -f1")" != "$online_sha" ]; then
     echo "服务器上不带 sha 的 wanxiang-lts-zh-hans.gram 和线上清单的 sha256（${online_sha:0:8}…）对不上，拿着线上清单的手机现在就校验不过。" >&2
     echo "先把对的模型放成这个文件（sha256 要等于线上清单的），再发。什么都没改。" >&2
     exit 1
@@ -247,13 +380,13 @@ fi
 if [ -n "$grammar" ]; then
   echo "== 整句模型：$gram_name"
   # 服务器上已经有这个文件、sha256 也对（比如同一个模型再发一次）就不再传 391 MB。
-  if [ "$(ssh "$host" "sha256sum $REMOTE_ROOT/grammar/$gram_name 2>/dev/null | cut -d' ' -f1")" = "$gram_sha" ]; then
+  if [ "$(remote "sha256sum $REMOTE_ROOT/grammar/$gram_name 2>/dev/null | cut -d' ' -f1")" = "$gram_sha" ]; then
     echo "服务器上已经有这个模型，不再上传。"
   else
     # 不放进 ~/$STAGING：那里每次 rsync --delete 会被清掉。传上去以后 mv 过去（不再复制一份）；改名前在服务器上核对 sha256。
     # 中途出错（sha 不对、断线）时 trap 删掉网站目录里的临时文件，不留 391 MB 的公开文件（四审 5）。
     scp "$grammar" "$host:enclave-grammar.gram.new"
-    if ! ssh "$host" "set -e
+    if ! remote "set -e
       sudo mkdir -p $REMOTE_ROOT/grammar
       cd $REMOTE_ROOT/grammar
       trap 'sudo rm -f .$gram_name.tmp' EXIT
@@ -279,7 +412,7 @@ fi
 # 第一次还没有记录时：已有的按 sha 命名的文件都记成现在（不知道哪份清单还在用它们，14 天后再按规则删）。
 # 记录用 sudo 读写；读不了就停，不当成「没有记录」（四审 3、4）。
 echo "== 记下线上清单指着的模型"
-ssh "$host" "set -e
+remote "set -e
   now=\$(date +%s)
   sudo mkdir -p \$(dirname $REFERENCED)
   if sudo test -e $REFERENCED; then
@@ -294,22 +427,22 @@ ssh "$host" "set -e
   sudo mv -f $REFERENCED.tmp $REFERENCED"
 
 echo "== 词库文件"
-ssh "$host" "mkdir -p ~/$STAGING"
+remote "mkdir -p ~/$STAGING"
 rsync -av --delete --exclude catalog.json "$DIR/" "$host:$STAGING/"
-ssh "$host" "set -e
+remote "set -e
   sudo mkdir -p $REMOTE_ROOT/dicts/builtin
   cd ~/$STAGING
   for f in \$(find . -type f); do sudo install -m 644 \"\$f\" \"$REMOTE_ROOT/dicts/\$f\"; done"
 echo "== 清单"
 scp "$DIR/catalog.json" "$host:enclave-catalog.json.new"
-ssh "$host" "set -e
+remote "set -e
   sudo install -m 644 ~/enclave-catalog.json.new $REMOTE_ROOT/dicts/.catalog.json.tmp
   sudo mv -f $REMOTE_ROOT/dicts/.catalog.json.tmp $REMOTE_ROOT/dicts/catalog.json
   rm -f ~/enclave-catalog.json.new"
 # 清单换好以后删旧模型（三审 1）：14 天内被线上清单指过的都留着（拿着那几份清单的手机还在下、或者暂停着），别的删掉，
 # 从没被指过的（比如上次传完、写引用记录之前就失败了）也删；写完引用记录、换清单之前失败的，记录里有它，留 14 天。这次的和被换下的那个上面已经记成现在。同一个模型再发一次、连着换两次模型，
 # 上一个都还留着。不带 sha 的 wanxiang-lts-zh-hans.gram 不动（见文件头）。上传中断留下的临时文件，10 分钟没动过的都删（四审 5、复审小问题 3）；有发布锁挡着，不会是另一个正在跑的发布的（#158 复审 c）；10 分钟是给 Ctrl-C 以后服务器上还在跑的那条命令留的（#160 再看 h）。
-ssh "$host" "set -e
+remote "set -e
   cd $REMOTE_ROOT/grammar
   keep=\$((\$(date +%s) - $KEEP_DAYS * 86400))
   rec=\$(sudo cat $REFERENCED)

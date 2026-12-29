@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_childhood
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 赛尔	sai er	9
@@ -20,6 +20,7 @@ sort: by_weight
 圣光迪莫	sheng guang di mo	7
 洛克贝贝	luo ke bei bei	7
 摩尔庄园	mo er zhuang yuan	6
+小摩尔	xiao mo er	6
 超级拉姆	chao ji la mu	6
 摩尔勇士	mo er yong shi	5
 奥比	ao bi	5

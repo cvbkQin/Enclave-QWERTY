@@ -2,19 +2,31 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_pokemon
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 伊布	yi bu	9
 妙蛙种子	miao wa zhong zi	9
 雷丘	lei qiu	9
+妙蛙草	miao wa cao	9
 巴大蝶	ba da die	9
+阿柏蛇	a bai she	9
 穿山鼠	chuan shan shu	9
 尼多兰	ni duo lan	9
+六尾	liu wei	9
+超音蝠	chao yin fu	9
+走路草	zou lu cao	9
 猴怪	hou guai	9
 卡蒂狗	ka di gou	9
 蚊香蝌蚪	wen xiang ke dou	9
+勇基拉	yong ji la	9
+胡地	hu di	9
+喇叭芽	la ba ya	9
 玛瑙水母	ma nao shui mu	9
+隆隆岩	long long yan	9
+小火马	xiao huo ma	9
+呆呆兽	dai dai shou	9
+大葱鸭	da cong ya	9
 臭泥	chou ni	9
 大岩蛇	da yan she	8
 催眠貘	cui mian mo	8
@@ -22,13 +34,28 @@ sort: by_weight
 霹雳电球	pi li dian qiu	8
 飞腿郎	fei tui lang	8
 快拳郎	kuai quan lang	8
+瓦斯弹	wa si dan	8
 独角犀牛	du jiao xi niu	8
+吉利蛋	ji li dan	8
 袋兽	dai shou	8
 墨海马	mo hai ma	8
+海星星	hai xing xing	8
 魔墙人偶	mo qiang ren ou	8
 飞天螳螂	fei tian tang lang	8
+迷唇姐	mi chun jie	8
+电击兽	dian ji shou	8
+凯罗斯	kai luo si	8
+肯泰罗	ken tai luo	8
+水伊布	shui yi bu	8
 雷伊布	lei yi bu	8
+多边兽	duo bian shou	8
 化石翼龙	hua shi yi long	8
+急冻鸟	ji dong niao	8
+闪电鸟	shan dian niao	8
+火焰鸟	huo yan niao	8
+哈克龙	ha ke long	8
+小锯鳄	xiao ju e	8
+波克比	bo ke bi	8
 玛力露	ma li lu	8
 拉鲁拉丝	la lu la si	8
 艾路雷朵	ai lu lei duo	8
@@ -36,8 +63,13 @@ sort: by_weight
 洛奇亚	luo qi ya	8
 时拉比	shi la bi	8
 木守宫	mu shou gong	8
+火稚鸡	huo zhi ji	8
 水跃鱼	shui yue yu	8
 烈咬陆鲨	lie yao lu sha	8
+烈空坐	lie kong zuo	8
+基拉祈	ji la qi	8
+代欧奇希斯	dai ou qi xi si	8
+利欧路	li ou lu	8
 路卡利欧	lu ka li ou	8
 帝牙卢卡	di ya lu ka	8
 帕路奇亚	pa lu qi ya	7
@@ -45,16 +77,26 @@ sort: by_weight
 阿尔宙斯	a er zhou si	7
 达克莱伊	da ke lai yi	7
 谢米	xie mi	7
+草苗龟	cao miao gui	7
 小火焰猴	xiao huo yan hou	7
+藤藤蛇	teng teng she	7
 暖暖猪	nuan nuan zhu	7
+水水獭	shui shui ta	7
+莱希拉姆	lai xi la mu	7
 捷克罗姆	jie ke luo mu	7
+酋雷姆	qiu lei mu	7
 哈力栗	ha li li	7
+火狐狸	huo hu li	7
 呱呱泡蛙	gua gua pao wa	7
 甲贺忍蛙	jia he ren wa	7
+哲尔尼亚斯	zhe er ni ya si	7
 伊裴尔塔尔	yi pei er ta er	7
 基格尔德	ji ge er de	7
+木木枭	mu mu xiao	7
+火斑喵	huo ban miao	7
 索尔迦雷欧	suo er jia lei ou	7
 露奈雅拉	lu nai ya la	7
+奈克洛兹玛	nai ke luo zi ma	7
 谜拟丘	mi ni qiu	7
 敲音猴	qiao yin hou	7
 炎兔儿	yan tu er	7
@@ -68,6 +110,7 @@ sort: by_weight
 故勒顿	gu le dun	6
 密勒顿	mi le dun	6
 宝可梦中心	bao ke meng zhong xin	6
+宝可梦图鉴	bao ke meng tu jian	6
 超级进化	chao ji jin hua	6
 关都	guan du	5
 城都	cheng du	5

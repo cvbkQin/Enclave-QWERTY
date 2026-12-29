@@ -18,7 +18,10 @@ enum LLMError: AppError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return L("还没有配置 API，请先打开飞地输入法 App 填写。", "No API set up yet. Open the Enclave app to add one.", "API が未設定です。Enclave アプリで設定してください。")
+        case .notConfigured:
+            // App 名跟 iPhone 的语言，和主屏幕上一样（bug #58）。
+            return L("还没有配置 API，请先打开\(Loc.nameInSettingsAfterHan) App 填写。", "No API set up yet. Open the \(Loc.nameInSettings) app to add one.",
+                     "API が未設定です。\(Loc.nameInSettings) アプリで設定してください。")
         case .badURL(let url): return L("API 地址不正确：\(url)", "Invalid API URL: \(url)", "API の URL が正しくありません：\(url)")
         case .http(let code, let body): return L("请求失败（HTTP \(code)）：\(body)", "Request failed (HTTP \(code)): \(body)", "リクエストに失敗しました（HTTP \(code)）：\(body)")
         case .timeout(let firstData):

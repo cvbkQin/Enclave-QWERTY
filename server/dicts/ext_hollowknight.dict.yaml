@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_hollowknight
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 空洞骑士	kong dong qi shi	9
@@ -14,6 +14,7 @@ sort: by_weight
 深邃巢穴	shen sui chao xue	8
 王国边缘	wang guo bian yuan	8
 呼啸悬崖	hu xiao xuan ya	7
+白色宫殿	bai se gong dian	7
 辐光	fu guang	7
 苍白之王	cang bai zhi wang	7
 驱虫者	qu chong zhe	7

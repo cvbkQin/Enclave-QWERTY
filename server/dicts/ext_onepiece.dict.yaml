@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_onepiece
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 航海王热血航线	hang hai wang re xue hang xian	9
@@ -16,6 +16,7 @@ sort: by_weight
 克洛克达尔	ke luo ke da er	8
 多弗朗明哥	duo fu lang ming ge	8
 艾尼路	ai ni lu	8
+青雉	qing zhi	8
 贝波	bei bo	7
 草帽海贼团	cao mao hai zei tuan	7
 草帽一伙	cao mao yi huo	7
@@ -26,3 +27,5 @@ sort: by_weight
 阿拉巴斯坦	a la ba si tan	6
 顶上战争	ding shang zhan zheng	5
 德雷斯罗萨	de lei si luo sa	4
+万里阳光号	wan li yang guang hao	3
+黄金梅丽号	huang jin mei li hao	2

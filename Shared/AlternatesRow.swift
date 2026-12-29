@@ -6,7 +6,7 @@ import Foundation
 /// 一边排到键区边上放不下，多出来的接到另一边后面继续往外排，默认那格不动。
 /// 这样手指不挪就是默认那格，一挪就从它旁边那格开始换，不会先跳一下。
 struct AlternatesRow: Equatable {
-    /// 默认那格：点一下就打的那个。
+    /// 默认那格：长按后不滑动、松手就打的那个。
     let main: String
     /// 默认那格左边的，从近到远。
     let left: [String]
@@ -18,6 +18,22 @@ struct AlternatesRow: Equatable {
         let options: [String]
         let selected: Int
         let minX: CGFloat
+
+        /// 有下滑小字的 iPad 宽键：浮条弹出时，手指可能已在邻格，动态热区甚至会让它越过邻格中心。
+        /// 先横滑过原触点与相邻格中心的中点，至少留 6 pt 防抖。以后每多滑一格才允许多选一格。
+        /// 仍以实际落入的格子为限，滑回键心或原触点都恢复默认。
+        func index(atX x: CGFloat, cellWidth: CGFloat, originX: CGFloat? = nil) -> Int {
+            let raw = Int(((x - minX) / cellWidth).rounded(.down))
+            let index = min(max(raw, 0), options.count - 1)
+            guard let originX, index != selected else { return index }
+            let direction = index > selected ? 1 : -1
+            let neighborX = minX + (CGFloat(selected + direction) + 0.5) * cellWidth
+            let firstStep = max(6, (neighborX - originX) * CGFloat(direction) / 2)
+            let travel = (x - originX) * CGFloat(direction)
+            guard travel > firstStep else { return selected }
+            let steps = 1 + Int((travel - firstStep) / cellWidth)
+            return selected + direction * min(steps, abs(index - selected))
+        }
     }
 
     /// centerX：按键中心；containerWidth：键区宽（一排不出 0…containerWidth）。
@@ -45,14 +61,17 @@ struct AlternatesRow: Equatable {
         AlternatesRow(main: main.uppercased(), left: left.map { $0.uppercased() }, right: right.map { $0.uppercased() })
     }
 
-    /// 全键盘字母：声调 / 变音朝键盘中间排（离手指最近的是一声），数字朝外边排。
+    /// 全键盘字母：声调 / 变音朝键盘中间排，数字朝外边排。
+    /// iPad 四排有下滑小字时，小字居中，原字母排到外侧。首排数字已经是小字，不重复放。
     /// onLeftHalf：按键中心在键区左半边。
-    static func letter(_ letter: String, digit: String?, accents: [String], onLeftHalf: Bool) -> AlternatesRow? {
-        guard digit != nil || !accents.isEmpty else { return nil }
-        let digits = digit.map { [$0] } ?? []
+    static func letter(_ letter: String, digit: String?, accents: [String], onLeftHalf: Bool,
+                       flick: String? = nil) -> AlternatesRow? {
+        let main = flick ?? letter
+        let outer = (flick == nil ? digit : letter).map { [$0] } ?? []
+        guard !outer.isEmpty || !accents.isEmpty else { return nil }
         return onLeftHalf
-            ? AlternatesRow(main: letter, left: digits, right: accents)
-            : AlternatesRow(main: letter, left: accents, right: digits)
+            ? AlternatesRow(main: main, left: outer, right: accents)
+            : AlternatesRow(main: main, left: accents, right: outer)
     }
 
     /// 只用英文时底栏的逗号键：! ? ［,］ '。

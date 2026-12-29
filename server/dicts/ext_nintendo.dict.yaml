@@ -2,10 +2,11 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_nintendo
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 集合啦动物森友会	ji he la dong wu sen you hui	9
+动物森友会	dong wu sen you hui	9
 狸克	li ke	9
 西施惠	xi shi hui	9
 豆狸	dou li	9

@@ -2,13 +2,14 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_jrpg
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 最终幻想	zui zhong huan xiang	9
 最终幻想七	zui zhong huan xiang qi	9
 最终幻想十四	zui zhong huan xiang shi si	9
 最终幻想十六	zui zhong huan xiang shi liu	9
+勇者斗恶龙	yong zhe dou e long	9
 萨菲罗斯	sa fei luo si	9
 尤菲	you fei	8
 诺克提斯	nuo ke ti si	8

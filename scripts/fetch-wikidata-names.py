@@ -26,6 +26,7 @@
   review-convicted.tsv   待审：有判罪记录的人（交 05）
   excluded.tsv           按规则排除掉的（色情演员、法轮功和名单里的组织、政治写法的地名），05 备查
 """
+import gzip
 import http.client
 import json
 import re
@@ -94,8 +95,17 @@ PEOPLE_RANGES = [(-3000, 1000), (1000, 1500), (1500, 1700), (1700, 1800), (1800,
 
 # 排除：职业是这些（含子类）的人不收。Q488111 色情演员（AV 女优是它的子类）。05 要加的写在这里。
 EXCLUDE_OCCUPATIONS = ["Q488111"]
-# 排除：宗教（P140）、所属组织（P463）、政党（P102）是这些的人不收。Q190765 法轮功。其余名单由 05 按 compliance/blocklist 的分类补。
-EXCLUDE_ORGS = ["Q190765"]
+# 排除：宗教（P140）、所属组织（P463）、政党（P102）是这些的人不收。Q185802 法轮功（12-16 改正：原来写的 Q190765 是一张唱片，
+# 一直没排除到人）、Q1573259 神韵艺术团。其余名单由 05 按 compliance/blocklist 的分类补。
+# 编号：可以接受的中文标签或别名（resolve_orgs 自检：Wikidata 上这个编号的中文名一个都对不上就停下，防止再写错编号）。
+EXCLUDE_ORGS = {
+    "Q185802": ("法轮功", "法轮大法"),
+    "Q1573259": ("神韵艺术团", "神韵"),
+}
+# 05 12-16 要求补的：编号按中文名在 Wikidata 上查（标签或别名完全相同），查不到就停下，查到的编号写进原始数据目录交 05 核对。
+EXCLUDE_ORG_NAMES = ("大纪元时报", "大纪元", "新唐人电视台", "新唐人", "明慧网", "飞天大学", "全能神", "东方闪电")
+# 和这些组织的关联：宗教 P140、所属组织 P463、政党 P102、雇主 P108、所属机构 P1416（05 12-16 加后两个：员工、演员也排除）。
+EXCLUDE_ORG_PROPS = ("P140", "P463", "P102", "P108", "P1416")
 # 待审：这些国籍（P27）的政治人物（职业是政治人物 Q82955 及子类，或担任过职务 P39）。
 # Q148 中华人民共和国、Q865 台湾、Q8646 香港、Q14773 澳门。
 REVIEW_CITIZENSHIP = ["Q148", "Q865", "Q8646", "Q14773"]
@@ -114,13 +124,17 @@ BATCH = 500
 def sparql(query, retries=6):
     data = urllib.parse.urlencode({"query": query}).encode()
     request = urllib.request.Request(ENDPOINT, data=data, headers={
-        "User-Agent": UA, "Accept": "application/sparql-results+json",
+        "User-Agent": UA, "Accept": "application/sparql-results+json", "Accept-Encoding": "gzip",
         "Content-Type": "application/x-www-form-urlencoded"})
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(request, timeout=90) as response:
                 # 查询服务 60 秒超时时会把已经出来的一半结果发过来，JSON 不完整，下面按出错重试。
-                return json.loads(response.read().decode("utf-8"))["results"]["bindings"]
+                body = response.read()
+                # 要 gzip：几十 MB 的结果不压缩时常被中途断开（12-16）。
+                if response.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+                return json.loads(body.decode("utf-8"))["results"]["bindings"]
         except urllib.error.HTTPError as error:
             # 429：按 Retry-After 等；500/502/504 多半是查询超时，交给调用的地方拆小。
             if error.code == 429:
@@ -258,6 +272,42 @@ def fetch_people(raw, y0, y1):
         fetch_people(raw, mid, y1)
 
 
+def resolve_orgs(raw):
+    """排除组织的编号：写死的先自检中文名，按名字查的查出编号。结果存 exclude_orgs_resolved.json（05 核对），返回编号列表。"""
+    path = raw / "resolved_exclude_orgs.json"
+    if path.exists():
+        return list(json.loads(path.read_text(encoding="utf-8")))
+    rows = sparql(f"""SELECT ?item ?name WHERE {{
+  {values(list(EXCLUDE_ORGS))}
+  {{ ?item rdfs:label ?name }} UNION {{ ?item skos:altLabel ?name }}
+  FILTER(LANG(?name) IN ("zh", "zh-hans", "zh-cn"))
+}}""")
+    names = {}
+    for row in rows:
+        names.setdefault(qid(row), set()).add(row["name"]["value"])
+    for q, expected in EXCLUDE_ORGS.items():
+        if not names.get(q, set()) & set(expected):
+            sys.exit(f"排除组织编号 {q} 的中文名是 {sorted(names.get(q, []))}，不是 {expected}：编号写错了，改正后再跑")
+    resolved = {q: sorted(names[q]) for q in EXCLUDE_ORGS}
+    literals = " ".join(f'"{name}"@{lang}' for name in EXCLUDE_ORG_NAMES for lang in ("zh", "zh-hans", "zh-cn"))
+    rows = sparql(f"""SELECT DISTINCT ?item ?name WHERE {{
+  VALUES ?name {{ {literals} }}
+  {{ ?item rdfs:label ?name }} UNION {{ ?item skos:altLabel ?name }}
+}}""")
+    found = {}
+    for row in rows:
+        found.setdefault(row["name"]["value"], set()).add(qid(row))
+        resolved.setdefault(qid(row), []).append(row["name"]["value"])
+    # 「大纪元」「东方闪电」这类别名可能查不到，同一组织的另一个名字查到就行。
+    groups = (("大纪元时报", "大纪元"), ("新唐人电视台", "新唐人"), ("明慧网",), ("飞天大学",), ("全能神", "东方闪电"))
+    missing = [group[0] for group in groups if not any(found.get(name) for name in group)]
+    if missing:
+        sys.exit(f"在 Wikidata 上按中文名查不到：{'、'.join(missing)}。查出编号写进 EXCLUDE_ORGS 再跑")
+    save(raw, path.name, resolved)
+    print(f"  排除组织 {len(resolved)} 个编号（写在 {path.name}，交 05 核对）")
+    return list(resolved)
+
+
 def fetch(raw):
     raw.mkdir(parents=True, exist_ok=True)
     print("机场（有 IATA 代码的）：")
@@ -281,9 +331,11 @@ def fetch(raw):
     for occupation in EXCLUDE_OCCUPATIONS:
         fetch_once(raw, f"exclude_occupation_{occupation}.json",
                    f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P106/wdt:P279* wd:{occupation} . {famous} }}")
-    for org in EXCLUDE_ORGS:
-        fetch_once(raw, f"exclude_org_{org}.json",
-                   f"SELECT DISTINCT ?item WHERE {{ ?item wdt:P140|wdt:P463|wdt:P102 wd:{org} . {famous} }}")
+    props = "|".join(f"wdt:{p}" for p in EXCLUDE_ORG_PROPS)
+    for org in resolve_orgs(raw):
+        # v2（12-16）：多查 P108、P1416，文件名换掉，老的结果不当缓存用。
+        fetch_once(raw, f"exclude_org_v2_{org}.json",
+                   f"SELECT DISTINCT ?item WHERE {{ ?item {props} wd:{org} . {famous} }}")
     citizenship = " ".join(f"wd:{c}" for c in REVIEW_CITIZENSHIP)
     fetch_once(raw, "review_politician.json", f"""SELECT DISTINCT ?item WHERE {{
   VALUES ?country {{ {citizenship} }}
@@ -448,6 +500,7 @@ def write_tsv(path, rows):
 def parse(raw, wanxiang, out):
     build = readings_module()
     words, chars, _ = build.load_readings(wanxiang)
+    shipped = build.shipped_words(wanxiang)
     simplified = simplified_chars(words)
     out.mkdir(parents=True, exist_ok=True)
     excluded = []
@@ -456,7 +509,8 @@ def parse(raw, wanxiang, out):
         """scored: {词: 热度}。万象里已经有的词不收（基础词库打得出来），标不出拼音的不收，按热度取前 LIMITS 条。"""
         rows, skipped, traditional = [], 0, 0
         for word, popularity in sorted(scored.items(), key=lambda kv: (-kv[1], kv[0])):
-            if word in words or not HAN.fullmatch(word):
+            # 对 App 基础词库实际带的词查（12-16：万象词频低于下限的词基础词库里没有）。
+            if word in shipped or not HAN.fullmatch(word):
                 continue
             if any(char not in simplified for char in word):
                 traditional += 1

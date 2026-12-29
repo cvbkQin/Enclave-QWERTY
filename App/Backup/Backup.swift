@@ -397,7 +397,10 @@ enum BackupService {
                 settings = try BackupMerge.restoreSettings(object, keepingStylesOf: settings)
             }
             if let defaults = settingsObject["defaults"] as? [String: Any] {
-                for key in settingsDefaultsKeys {
+                // 恢复设置也走词源开关的撤销路径，旧备份缺少某项时沿用关闭的默认值。
+                CommonWordStore.usesContacts = defaults["commonWords.useContacts"] as? Bool ?? false
+                CommonWordStore.usesTextReplacement = defaults["commonWords.useTextReplacement"] as? Bool ?? false
+                for key in settingsDefaultsKeys where key != "commonWords.useContacts" && key != "commonWords.useTextReplacement" {
                     if let value = defaults[key] { SharedStorage.defaults.set(value, forKey: key) } else { SharedStorage.defaults.removeObject(forKey: key) }
                 }
             }
@@ -442,9 +445,11 @@ enum BackupService {
 
         // 7. AI 历史。
         if let history {
-            let result = BackupMerge.history(current: AIHistory.load(), backup: history, mode: mode)
-            AIHistory.replaceAll(result.entries)
-            report.rows.append(.init(title: BackupItem.history.title, value: L("+\(result.added) 条", "+\(result.added)", "+\(result.added) 件")))
+            let added = AIHistory.restore { local in
+                let merged = BackupMerge.history(current: local, backup: history, mode: mode)
+                return (merged.entries, merged.added)
+            }
+            report.rows.append(.init(title: BackupItem.history.title, value: L("+\(added) 条", "+\(added)", "+\(added) 件")))
         }
 
         // 8. Key：「我的预设」的 Key 只给现在还在的那几条。
@@ -818,6 +823,13 @@ enum LearnedWords {
 extension RimeStore {
     /// App 里用拼音引擎（部署、备份时导出导入学到的词）一次只做一件：librime 在一个进程里只有一份。
     private static let appEngineLock = NSLock()
+
+    /// 仅等待占用中的引擎有时限，拿到锁之后一定等到编译真正结束。
+    static func withAppEngine<T>(waitingUntil deadline: Date, _ body: () throws -> T) rethrows -> T? {
+        guard appEngineLock.lock(before: deadline) else { return nil }
+        defer { appEngineLock.unlock() }
+        return try body()
+    }
 
     static func withAppEngine<T>(_ body: () throws -> T) rethrows -> T {
         appEngineLock.lock()

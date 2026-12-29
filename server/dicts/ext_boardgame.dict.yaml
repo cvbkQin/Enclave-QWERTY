@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_boardgame
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 机械狼	ji xie lang	9
@@ -12,6 +12,7 @@ sort: by_weight
 银水	yin shui	9
 悍跳	han tiao	9
 冲锋狼	chong feng lang	9
+深水狼	shen shui lang	9
 狼坑	lang keng	9
 好人阵营	hao ren zhen ying	9
 狼人阵营	lang ren zhen ying	9
@@ -23,6 +24,7 @@ sort: by_weight
 莫德雷德的爪牙	mo de lei de de zhao ya	8
 刺杀梅林	ci sha mei lin	8
 血染钟楼	xue ran zhong lou	8
+共情者	gong qing zhe	8
 图书管理员	tu shu guan li yuan	8
 守鸦人	shou ya ren	8
 红唇女郎	hong chun nv lang	8
@@ -49,4 +51,5 @@ sort: by_weight
 殖民火星	zhi min huo xing	5
 达芬奇密码	da fen qi mi ma	4
 德国心脏病	de guo xin zang bing	4
+炸弹猫	zha dan mao	4
 截码战	jie ma zhan	3

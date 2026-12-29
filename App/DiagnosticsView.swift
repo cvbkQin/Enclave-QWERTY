@@ -148,7 +148,7 @@ struct DiagnosticsView: View {
                 }
             }
             Section {
-                NavigationLink { FeedbackFormView(entries: entries) } label: {
+                NavigationLink { FeedbackFormView(entries: entries, draft: .diagnostics, entry: "all") } label: {
                     Label(L("反馈问题", "Send feedback", "フィードバック"), systemImage: "envelope")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
@@ -176,6 +176,8 @@ struct DiagnosticsView: View {
         .navigationTitle(L("诊断与反馈", "Diagnostics & feedback", "診断とフィードバック"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { entries = CrashLog.entries() }
+        // 回到这一页：推进去的反馈表单已经关了，发出去的清掉，下次进来是空表单（见 FeedbackDraft.clearIfSent）。
+        .onAppear { FeedbackDraft.diagnostics.clearIfSent() }
         .confirmationDialog(L("清除全部记录？", "Clear all records?", "すべての記録を消去しますか？"), isPresented: $confirmClear, titleVisibility: .visible) {
             Button(L("清除", "Clear", "消去"), role: .destructive) {
                 CrashLog.clear()
@@ -225,7 +227,7 @@ private struct DiagnosticDetailView: View {
             Section {
                 Text(entry.summary)
                     .font(.system(size: 12, design: .monospaced))
-                    .textSelection(.enabled)
+                    .ownCopySelectable()
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
                 Text(L("技术信息", "Technical info", "技術情報"))
@@ -234,7 +236,7 @@ private struct DiagnosticDetailView: View {
                        "iOS（MetricKit）が生成した、アプリの動作情報のみです。入力内容は含みません。"))
             }
             Section {
-                NavigationLink { FeedbackFormView(entries: [entry]) } label: {
+                NavigationLink { FeedbackFormView(entries: [entry], draft: .diagnostics, entry: entry.id) } label: {
                     Label(L("反馈这一条", "Report this record", "この記録をフィードバック"), systemImage: "envelope")
                         .font(.system(size: 17, weight: .semibold))
                         .frame(maxWidth: .infinity)
@@ -243,6 +245,7 @@ private struct DiagnosticDetailView: View {
         }
         .navigationTitle(L("记录详情", "Record", "記録の詳細"))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { FeedbackDraft.diagnostics.clearIfSent() }
     }
 }
 

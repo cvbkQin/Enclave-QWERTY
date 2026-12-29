@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_gameterms
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 停服维护	ting fu wei hu	9
@@ -10,6 +10,7 @@ sort: by_weight
 野图	ye tu	9
 刷本	shua ben	9
 自动寻路	zi dong xun lu	9
+小保底	xiao bao di	9
 限定池	xian ding chi	9
 常驻池	chang zhu chi	9
 满命	man ming	9
@@ -19,16 +20,21 @@ sort: by_weight
 冷却缩减	leng que suo jian	8
 暴击伤害	bao ji shang hai	8
 真实伤害	zhen shi shang hai	8
+百分比伤害	bai fen bi shang hai	8
 控龙	kong long	8
 排眼	pai yan	8
 分推	fen tui	8
 毕业装备	bi ye zhuang bei	7
+副词条	fu ci tiao	7
 快速存档	kuai su cun dang	7
+多周目	duo zhou mu	7
 类肉鸽	lei rou ge	7
 类魂	lei hun	7
 银河恶魔城	yin he e mo cheng	7
 生存建造	sheng cun jian zao	7
 卡牌构筑	ka pai gou zhu	6
+第一人称射击	di yi ren cheng she ji	6
+第三人称射击	di san ren cheng she ji	6
 动作角色扮演	dong zuo jue se ban yan	6
 即时战略	ji shi zhan lve	6
 视觉小说	shi jue xiao shuo	6

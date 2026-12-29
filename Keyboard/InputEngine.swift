@@ -21,6 +21,8 @@ protocol InputEngine: AnyObject {
     var rawInput: String { get }
     /// 整段换掉原始输入，用于九宫格在拼音列里选拼音。分段选过的词（selections）重输后再选回来。
     func replaceInput(_ raw: String, keeping selections: [InputSelection])
+    /// 用户从九宫格拼音栏选择了读音，传入替换后的整串输入。与退格恢复、纠错重输区分。
+    func choosePinyin(_ raw: String, keeping selections: [InputSelection])
     /// 分段选过、还没上屏的词，按顺序（九宫格）。
     var selections: [InputSelection] { get }
     /// 候选只先取了第一屏；滑到头或展开整页时再往后取。
@@ -52,6 +54,7 @@ extension InputEngine {
     var isComposing: Bool { !composition.isEmpty }
     var rawInput: String { "" }
     func replaceInput(_ raw: String, keeping selections: [InputSelection]) {}
+    func choosePinyin(_ raw: String, keeping selections: [InputSelection]) { replaceInput(raw, keeping: selections) }
     var selections: [InputSelection] { [] }
     func loadMoreCandidates() {}
     func deleteCandidate(_ index: Int) -> Bool { false }

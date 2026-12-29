@@ -2,9 +2,10 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_dnf
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
+地下城与勇士	di xia cheng yu yong shi	9
 阿拉德大陆	a la de da lu	9
 赫顿玛尔	he dun ma er	9
 艾尔文防线	ai er wen fang xian	9
@@ -18,13 +19,16 @@ sort: by_weight
 卡恩	ka en	9
 狄瑞吉	di rui ji	9
 罗特斯	luo te si	8
+圣职者	sheng zhi zhe	8
 暗夜使者	an ye shi zhe	8
 魔枪士	mo qiang shi	8
 枪剑士	qiang jian shi	8
+剑魂	jian hun	8
 驭剑士	yu jian shi	8
 契魔者	qi mo zhe	8
 暗殿骑士	an dian qi shi	8
 刃影	ren ying	8
+气功师	qi gong shi	8
 漫游枪手	man you qiang shou	8
 弹药专家	dan yao zhuan jia	8
 战斗法师	zhan dou fa shi	7

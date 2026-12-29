@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_xuanyuan
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 轩辕剑天之痕	xuan yuan jian tian zhi hen	9
@@ -11,3 +11,9 @@ sort: by_weight
 陈辅	chen fu	8
 慕容诗	mu rong shi	8
 冰璃	bing li	7
+昊天塔	hao tian ta	7
+神农鼎	shen nong ding	6
+崆峒印	kong tong yin	6
+昆仑镜	kun lun jing	4
+东皇钟	dong huang zhong	4
+上古十大神器	shang gu shi da shen qi	3

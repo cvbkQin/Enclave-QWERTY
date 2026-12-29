@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_cyberpunk
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 荒坂三郎	huang ban san lang	9
@@ -12,5 +12,6 @@ sort: by_weight
 军用科技	jun yong ke ji	7
 罗格	luo ge	7
 往日之影	wang ri zhi ying	7
+狗镇	gou zhen	6
 网络监察	wang luo jian cha	4
 赛博精神病	sai bo jing shen bing	3

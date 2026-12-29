@@ -94,7 +94,7 @@ def main():
     platforms = {"hot", "general", "mobile", "pc", "steam", "console", "retro"}
     families = catalog.get("families") or {}
     for entry in catalog.get("dicts", []):
-        if entry.get("group", "common") not in ("common", "pop", "game", "industry"):
+        if entry.get("group", "common") not in ("common", "pop", "game", "industry", "brand"):
             problems.append(f"{entry['id']}：group 写的 {entry.get('group')} 不认识")
         if entry.get("family") and entry["family"] not in families:
             problems.append(f"{entry['id']}：family {entry['family']} 在清单顶层 families 里没有")

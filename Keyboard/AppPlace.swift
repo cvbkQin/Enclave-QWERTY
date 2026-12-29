@@ -27,8 +27,9 @@ enum AppPlace: Equatable {
         }
     }
 
-    /// 键盘顶上那条提示。
+    /// 键盘顶上那条提示。App 名写主屏幕上显示的名字，跟 iPhone 的语言（bug #58）。
     var hint: String {
-        L("打开飞地输入法 App，进入「\(path)」", "Open the Enclave app and go to \(path)", "Enclave アプリを開いて「\(path)」へ")
+        L("打开\(Loc.nameInSettingsAfterHan) App，进入「\(path)」", "Open the \(Loc.nameInSettings) app and go to \(path)",
+          "\(Loc.nameInSettings) アプリを開いて「\(path)」へ")
     }
 }

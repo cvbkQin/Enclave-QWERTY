@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_godofwar
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 阿特柔斯	a te rou si	9
@@ -11,6 +11,7 @@ sort: by_weight
 密米尔	mi mi er	8
 辛德里	xin de li	8
 安格尔伯达	an ge er bo da	8
+米德加德	mi de jia de	8
 阿斯加德	a si jia de	8
 赫尔海姆	he er hai mu	8
 尼福尔海姆	ni fu er hai mu	7

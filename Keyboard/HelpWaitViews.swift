@@ -36,6 +36,8 @@ enum HelpWaitInk {
 /// 绿色干笔刷（14:11 参考影之刃零加点）：一行行横向笔触长短不齐，前沿没有线；前面跑着一层更淡更糊的墨晕。
 /// 节奏照 HelpWait.progress：1.5 秒，接近右边放慢，碰到右边的那一刻开始帮回。
 /// openEdge：哪一边和卡片别的部分相接、不圆角（iPhone 上半格是下边，iPad 左边结果区是右边）。
+/// 用普通的形状和渐变画，不用 Canvas（bug #67）：键盘在别的 App 里时 Canvas 画出来是空的（10-25 标点键图标同一个问题，
+/// 见提交 9608100），原来的 Canvas 版只在飞地 App 自己的输入框里看得到，微信等别的 App 里笔刷一直没出来。
 struct HelpWaitBrush: View {
     @ObservedObject var model: KeyboardModel
     var openEdge: Edge = .bottom
@@ -49,62 +51,27 @@ struct HelpWaitBrush: View {
             let wait = model.helpWait
             let landed = model.helpWaitLanded
             let dark = colorScheme == .dark
-            TimelineView(.animation) { context in
-                Canvas { gc, size in
-                    HelpWaitPainter(area: CGRect(origin: .zero, size: size), dark: dark, openEdge: openEdge, corner: Self.corner)
-                        .paint(&gc, wait: wait, landed: landed, now: context.date)
+            let edge = openEdge
+            GeometryReader { geo in
+                // 一行行笔触每帧都在变：60 帧够顺，ProMotion 上也不必跑满 120 帧。
+                TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+                    let painter = HelpWaitPainter(size: geo.size, dark: dark)
+                    HelpWaitStrokes(painter: painter, stroke: painter.stroke(wait: wait, landed: landed, now: context.date))
                 }
             }
+            .clipShape(HelpWaitClip(openEdge: edge, corner: Self.corner))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
     }
 }
 
-/// 一帧怎么画：按状态算出笔刷前沿、透明度、灰度，再画墨晕和笔刷。
-struct HelpWaitPainter {
-    var area: CGRect
-    var dark: Bool
+/// 笔刷这一块的外形：不和别的部分相接的两个角是圆角，相接的那一边往外多画一个圆角，切掉。
+struct HelpWaitClip: Shape {
     var openEdge: Edge
     var corner: CGFloat
 
-    /// 一行笔触 1.5pt 高。
-    private static let rowHeight: CGFloat = 1.5
-
-    func paint(_ gc: inout GraphicsContext, wait: HelpWait?, landed: Date?, now: Date) {
-        guard area.width > 0, area.height > 0 else { return }
-        let width = Double(area.width)
-        if let landed {
-            // 到位（二之三）：笔刷满格，亮度 1 → 1.45 → 1（0.26 秒），到位后 0.04 秒起 0.38 秒淡掉。不碎成光点，尽头不亮。
-            let d = now.timeIntervalSince(landed)
-            let fade = 1 - clamp((d - 0.04) / 0.38)
-            guard fade > 0 else { return }
-            let lift = d < 0.26 ? 1 + 0.45 * sin(.pi * max(d, 0) / 0.26) : 1
-            drawBrush(&gc, front: width + 60, alpha: fade, desaturate: 0, haze: 0, lift: lift)
-            return
-        }
-        guard let wait else { return }
-        if let stopped = wait.interruptedAt {
-            // 打断：顿住，0.06 秒起 0.3 秒褪成灰，同时往回收 70pt（0.64 秒），0.76 秒淡掉。没有闪光和光点。
-            // 先不透明地变灰，灰了再淡（0.3–0.76 秒），不然没看清变灰就没了（06 iPad 核对 11-25）。
-            let d = now.timeIntervalSince(stopped) - 0.06
-            let alpha = 1 - clamp((d - 0.3) / 0.46)
-            guard alpha > 0 else { return }
-            let reached = (wait.interruptProgress ?? 0) * width
-            let back = 70 * CubicBezier.retract.value(at: clamp(d / 0.64))
-            drawBrush(&gc, front: reached - back, alpha: alpha, desaturate: clamp(d / 0.3), haze: alpha)
-        } else {
-            // 等着：起步 0.16 秒淡入，前沿照曲线往右扫。
-            let e = now.timeIntervalSince(wait.startedAt)
-            let alpha = clamp(e / 0.16)
-            drawBrush(&gc, front: HelpWait.progress(elapsed: e) * width, alpha: alpha, desaturate: 0, haze: alpha)
-        }
-    }
-
-    // MARK: 笔刷和墨晕
-
-    /// 卡片的这一块：不和别的部分相接的两个角是圆角，相接的那一边往外多画一个圆角，切掉。
-    private var clipPath: Path {
+    func path(in area: CGRect) -> Path {
         var rect = area
         switch openEdge {
         case .bottom: rect.size.height += corner
@@ -114,66 +81,141 @@ struct HelpWaitPainter {
         }
         return Path(roundedRect: rect, cornerRadius: corner, style: .continuous)
     }
+}
 
-    /// front：前沿离左边多远（pt）。每一行笔触各自落后一截（长短不齐），落后多少随前沿走而变，所以笔触一直在变。
+/// 一帧的笔刷：墨晕一层糊 10pt，笔刷一层糊 1.4pt（横向糊 4pt、纵向 0.6pt 做不到分开，取中间）。
+private struct HelpWaitStrokes: View {
+    let painter: HelpWaitPainter
+    let stroke: HelpWaitPainter.Stroke?
+
+    var body: some View {
+        if let stroke {
+            ZStack(alignment: .topLeading) {
+                if stroke.haze > 0 {
+                    rows(painter.hazeRows(front: stroke.front))
+                        .blur(radius: 10)
+                        .opacity(stroke.haze)
+                }
+                rows(painter.brushRows(front: stroke.front, desaturate: stroke.desaturate, lift: stroke.lift))
+                    .blur(radius: 1.4)
+                    .opacity(stroke.alpha)
+            }
+        }
+    }
+
+    private func rows(_ rows: [HelpWaitPainter.Row]) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(rows) { row in
+                LinearGradient(stops: row.stops, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: row.rect.width, height: row.rect.height)
+                    .offset(x: row.rect.minX, y: row.rect.minY)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// 一帧怎么画：按状态算出笔刷前沿、透明度、灰度，再排出墨晕和笔刷的一行行。
+struct HelpWaitPainter {
+    var size: CGSize
+    var dark: Bool
+
+    /// 一行笔触 1.5pt 高。
+    private static let rowHeight: CGFloat = 1.5
+
+    /// 这一帧：前沿离左边多远（pt）、笔刷透明度、往灰褪了多少、墨晕透明度、到位时提亮多少。
+    struct Stroke {
+        var front: Double
+        var alpha: Double
+        var desaturate: Double
+        var haze: Double
+        var lift: Double = 1
+    }
+
+    /// 一行笔触（或一条墨晕）：位置大小和横向渐变。
+    struct Row: Identifiable {
+        let id: Int
+        let rect: CGRect
+        let stops: [Gradient.Stop]
+    }
+
+    func stroke(wait: HelpWait?, landed: Date?, now: Date) -> Stroke? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let width = Double(size.width)
+        if let landed {
+            // 到位（二之三）：笔刷满格，亮度 1 → 1.45 → 1（0.26 秒），到位后 0.04 秒起 0.38 秒淡掉。不碎成光点，尽头不亮。
+            let d = now.timeIntervalSince(landed)
+            let fade = 1 - clamp((d - 0.04) / 0.38)
+            guard fade > 0 else { return nil }
+            let lift = d < 0.26 ? 1 + 0.45 * sin(.pi * max(d, 0) / 0.26) : 1
+            return Stroke(front: width + 60, alpha: fade, desaturate: 0, haze: 0, lift: lift)
+        }
+        guard let wait else { return nil }
+        if let stopped = wait.interruptedAt {
+            // 打断：顿住，0.06 秒起 0.3 秒褪成灰，同时往回收 70pt（0.64 秒），0.76 秒淡掉。没有闪光和光点。
+            // 先不透明地变灰，灰了再淡（0.3–0.76 秒），不然没看清变灰就没了（06 iPad 核对 11-25）。
+            let d = now.timeIntervalSince(stopped) - 0.06
+            let alpha = 1 - clamp((d - 0.3) / 0.46)
+            guard alpha > 0 else { return nil }
+            let reached = (wait.interruptProgress ?? 0) * width
+            let back = 70 * CubicBezier.retract.value(at: clamp(d / 0.64))
+            let front = reached - back
+            guard front > 0 else { return nil }
+            return Stroke(front: front, alpha: alpha, desaturate: clamp(d / 0.3), haze: alpha)
+        }
+        // 等着：起步 0.16 秒淡入，前沿照曲线往右扫。
+        let e = now.timeIntervalSince(wait.startedAt)
+        let alpha = clamp(e / 0.16)
+        let front = HelpWait.progress(elapsed: e) * width
+        guard front > 0 else { return nil }
+        return Stroke(front: front, alpha: alpha, desaturate: 0, haze: alpha)
+    }
+
+    // MARK: 笔刷和墨晕
+
+    private var rowCount: Int { Int((size.height / Self.rowHeight).rounded(.up)) }
+
+    /// 墨晕：同样一行行（每 3 行一条），门槛低一些，比笔刷超前 40pt。
+    func hazeRows(front: Double) -> [Row] {
+        let width = Double(size.width)
+        let tone = HelpWaitInk.haze(dark: dark)
+        let shade = Color(red: tone.r / 255, green: tone.g / 255, blue: tone.b / 255)
+        return stride(from: 0, to: rowCount, by: 3).compactMap { row -> Row? in
+            let end = front + 40 - lag(row: row + 977, front: front) * 0.7
+            guard end > 0 else { return nil }
+            let rect = CGRect(x: 0, y: CGFloat(row) * Self.rowHeight, width: CGFloat(min(end, width + 80)), height: Self.rowHeight * 3)
+            let fade = max(0, (end - 60) / end)
+            return Row(id: row, rect: rect, stops: [.init(color: shade.opacity(tone.a), location: 0),
+                                                    .init(color: shade.opacity(tone.a), location: fade),
+                                                    .init(color: shade.opacity(0), location: 1)])
+        }
+    }
+
+    /// 笔刷：每一行笔触各自落后一截（长短不齐），落后多少随前沿走而变，所以笔触一直在变。
     /// lift：到位时提亮，笔刷每一丝的浓度乘上它。
-    private func drawBrush(_ gc: inout GraphicsContext, front: Double, alpha: Double, desaturate: Double, haze: Double, lift: Double = 1) {
-        guard front > 0 else { return }
-        let width = Double(area.width)
-        let rows = Int((area.height / Self.rowHeight).rounded(.up))
+    func brushRows(front: Double, desaturate: Double, lift: Double) -> [Row] {
+        let width = Double(size.width)
         let color = HelpWaitInk.tint(desaturated: desaturate)
+        let shade = Color(red: color.r / 255, green: color.g / 255, blue: color.b / 255)
         let ink = HelpWaitInk.brush(dark: dark)
-        gc.drawLayer { layer in
-            layer.clip(to: clipPath)
-            // 墨晕：同样一行行，门槛低一些、糊 10pt，比笔刷超前 40pt。
-            if haze > 0 {
-                let tone = HelpWaitInk.haze(dark: dark)
-                layer.drawLayer { hazeLayer in
-                    hazeLayer.addFilter(.blur(radius: 10))
-                    hazeLayer.opacity = haze
-                    let shade = Color(red: tone.r / 255, green: tone.g / 255, blue: tone.b / 255)
-                    for row in stride(from: 0, to: rows, by: 3) {
-                        let end = front + 40 - lag(row: row + 977, front: front) * 0.7
-                        guard end > 0 else { continue }
-                        let y = area.minY + CGFloat(row) * Self.rowHeight
-                        let rect = CGRect(x: area.minX, y: y, width: CGFloat(min(end, width + 80)), height: Self.rowHeight * 3)
-                        let fade = max(0, (end - 60) / end)
-                        hazeLayer.fill(Path(rect), with: .linearGradient(
-                            Gradient(stops: [.init(color: shade.opacity(tone.a), location: 0),
-                                             .init(color: shade.opacity(tone.a), location: fade),
-                                             .init(color: shade.opacity(0), location: 1)]),
-                            startPoint: CGPoint(x: rect.minX, y: rect.midY), endPoint: CGPoint(x: rect.maxX, y: rect.midY)))
-                    }
-                }
+        return (0..<rowCount).compactMap { row -> Row? in
+            let end = min(front - lag(row: row, front: front), width + 40)
+            guard end > 2 else { return nil }
+            // 笔刷里一丝丝深浅：66%–92%。
+            let depth = 0.66 + 0.26 * hash(row, 31)
+            func a(_ x: Double) -> Double {
+                let base = ink.left + (ink.right - ink.left) * min(max(x / width, 0), 1)
+                let near = ink.front * clamp(1 - (end - x) / 250)
+                return min((base + near) * depth * lift, 1)
             }
-            // 笔刷：横向糊 4pt、纵向 0.6pt 做不到分开，取中间 1.4pt。
-            layer.drawLayer { brush in
-                brush.addFilter(.blur(radius: 1.4))
-                brush.opacity = alpha
-                for row in 0..<rows {
-                    let end = min(front - lag(row: row, front: front), width + 40)
-                    guard end > 2 else { continue }
-                    // 笔刷里一丝丝深浅：66%–92%。
-                    let depth = 0.66 + 0.26 * hash(row, 31)
-                    func a(_ x: Double) -> Double {
-                        let base = ink.left + (ink.right - ink.left) * min(max(x / width, 0), 1)
-                        let near = ink.front * clamp(1 - (end - x) / 250)
-                        return min((base + near) * depth * lift, 1)
-                    }
-                    let feather = min(22, end / 2)
-                    let shade = Color(red: color.r / 255, green: color.g / 255, blue: color.b / 255)
-                    let backStart = max(0, end - 250)
-                    var stops: [Gradient.Stop] = [.init(color: shade.opacity(a(0)), location: 0)]
-                    if backStart > 0 { stops.append(.init(color: shade.opacity(a(backStart)), location: backStart / end)) }
-                    stops.append(.init(color: shade.opacity(a(end - feather)), location: (end - feather) / end))
-                    stops.append(.init(color: shade.opacity(0), location: 1))
-                    let y = area.minY + CGFloat(row) * Self.rowHeight
-                    let rect = CGRect(x: area.minX, y: y, width: CGFloat(end), height: Self.rowHeight + 0.6)
-                    brush.fill(Path(rect), with: .linearGradient(Gradient(stops: stops),
-                                                                startPoint: CGPoint(x: rect.minX, y: rect.midY),
-                                                                endPoint: CGPoint(x: rect.maxX, y: rect.midY)))
-                }
-            }
+            let feather = min(22, end / 2)
+            let backStart = max(0, end - 250)
+            var stops: [Gradient.Stop] = [.init(color: shade.opacity(a(0)), location: 0)]
+            if backStart > 0 { stops.append(.init(color: shade.opacity(a(backStart)), location: backStart / end)) }
+            stops.append(.init(color: shade.opacity(a(end - feather)), location: (end - feather) / end))
+            stops.append(.init(color: shade.opacity(0), location: 1))
+            let rect = CGRect(x: 0, y: CGFloat(row) * Self.rowHeight, width: CGFloat(end), height: Self.rowHeight + 0.6)
+            return Row(id: row, rect: rect, stops: stops)
         }
     }
 

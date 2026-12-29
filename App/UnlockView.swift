@@ -273,6 +273,7 @@ private struct PurchaseBar: View {
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .padListBar()
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }

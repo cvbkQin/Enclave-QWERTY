@@ -23,7 +23,7 @@ struct PadMetrics: Equatable {
     /// 9 键模式下的全宽英文（PK19）：13 寸也照 11 寸排 4 行（不要数字行），键高、总高和 11 寸一样。
     var fourRows = false
 
-    /// 最下面一排：键高 50 以上的矮 15%（竖屏 43、横屏 49；9 键 56 / 62 → 48 / 53；9 键压扁后横屏 50 → 43，竖屏 44 不再矮）。
+    /// 最下面一排：键高 50 以上的矮 15%（竖屏 43、横屏 49；9 键 56 / 62 → 48 / 53）。
     var bottomKeyHeight: CGFloat { bottomOverride ?? (keyHeight >= 50 ? (keyHeight * 0.85).rounded() : keyHeight) }
     var functionFontSize: CGFloat { (fontSize * 0.72).rounded() }
     /// 按 13 寸原生排（多一排数字，标点各有自己的键）。
@@ -33,15 +33,6 @@ struct PadMetrics: Equatable {
     var keysHeight: CGFloat { keysHeight(rows: rows) }
     /// 全宽 9 键（PK3）一直是 4 排，13 寸也是。
     func keysHeight(rows: Int) -> CGFloat { top + bottom + CGFloat(rows - 1) * (keyHeight + gap) + bottomKeyHeight }
-
-    /// 9 键开着回答卡时按键压扁（PK15，11-22 cvbk「底下这里可以压缩么」；16:01 重定）：每排横屏 50、竖屏 44，字小一号。
-    /// 按键区竖屏 212、横屏 229，加上卡片收起 88 是 300 / 317（交接.md）。
-    var compressed: PadMetrics {
-        var metrics = self
-        metrics.keyHeight = landscape ? 50 : 44
-        metrics.fontSize -= 1
-        return metrics
-    }
 
     /// 全宽 9 键（PK3、PK19，11-23 加高）：键高竖屏 56、横屏 62，最下面一排 48 / 53，键距、上下边不变；
     /// 键盘竖屏 252、横屏 275，和 9 键模式下切过去的英文一样高。11、13 寸一样。
@@ -78,17 +69,16 @@ enum KeyboardMetrics {
     /// iPad 全宽键盘（PK1、PK2）：控制器按键盘宽和屏幕设，浮动键盘和 iPhone 为 nil。有值时 landscape 一直是 false
     /// （iPhone 横屏那套扁按键、九宫格分左中右不用在 iPad 上）。
     static var padBase: PadMetrics?
-    /// iPad 全宽 9 键（PK3、PK4）：没有整行顶栏和拼音行，按键 4 排；开着回答卡时按键压扁（PK15）。
-    /// KeyboardModel.syncPadMetrics 按键盘状态设。
+    /// iPad 全宽 9 键（PK3、PK4）：没有整行顶栏和拼音行，按键 4 排。开着回答卡时按键照原高，卡片从上面长出来、键盘往上长
+    /// （PK15，12-15 cvbk 选「不压扁，键盘往上长」，原来压扁成竖屏 44、横屏 50）。KeyboardModel.syncPadMetrics 按键盘状态设。
     static var padNine = false
-    static var padCompressed = false
     /// 9 键模式下切到英文（PK19）：全宽 26 键压矮到和 9 键一样高，不留拼音行。
     static var padNineEnglish = false
-    /// 现在按键用的尺寸：26 键就是 padBase；9 键是加高的那份，开着回答卡时是压扁的那份；9 键模式下的英文是压矮的那份。
+    /// 现在按键用的尺寸：26 键就是 padBase；9 键是加高的那份（开不开回答卡都一样）；9 键模式下的英文是压矮的那份。
     /// 各尺寸按这一份算。
     static var pad: PadMetrics? {
         guard let padBase else { return nil }
-        if padNine { return padCompressed ? padBase.compressed : padBase.nine }
+        if padNine { return padBase.nine }
         if padNineEnglish { return padBase.nineEnglish }
         return padBase
     }
@@ -144,6 +134,9 @@ enum KeyboardMetrics {
     /// 竖屏收着时总高 36 + 44 + 216 = 296。
     /// iPad 28（16:01 重定）。
     static var pinyinRowHeight: CGFloat { pad != nil ? 28 : (landscape ? 28 : 36) }
+    /// 拼音行的点击区往下伸进候选栏多少（只伸点击区，显示不变）：伸到拼音字和候选字两个中心的中线，点在哪边就算离哪边近的
+    /// （iPad、横屏 28 高的拼音行最难点中，伸得也最多）。iPhone 竖屏 2，横屏 2.5，iPad 4。
+    static var pinyinRowTouchExtra: CGFloat { max(0, (topRow - pinyinRowHeight) / 4) }
 
     /// AI 栏：展开键、✨ 润色、风格菜单、撤销重做，收起和展开都是这一行，紧贴按键上方。
     /// 横屏 38：键 32 居中，上面再加 boardTop 4，键盘上边到 AI 栏 7、AI 栏到第一行键 6（LN2）。
@@ -222,8 +215,8 @@ enum KeyboardMetrics {
     static var askBoxHeight: CGFloat { compactCard ? 30 : 40 }
     /// 自由编辑（FE3）：整块（含识意框）变成编辑框，高 = 整块高（2 行时 100），键盘总高不跳。
     static var freeEditExtra: CGFloat { askBoxHeight }
-    /// 分词面板打开时比按键区高 40（BB 修订：266→306），结果卡同时固定 2 行。
-    static let wordPanelExtra: CGFloat = 40
+    // 分词面板打开时结果卡固定 2 行（BB 修订），卡从 4 行缩成 2 行让出来的高给面板，键盘总高不变，见 KeyboardModel.wordPanelExtra
+    // （bug #66：原来不管卡几行都加 40，按键区又固定高，这 40 成了回答卡上面一截空白，对方 App 跟着往上跳）。
 
     /// 回答卡整块的高（不含上边距）：iPhone 是卡片加下半格识意框（自由编辑时识意框那块也给编辑框）；
     /// iPad（PK7、PK15，16:01）识意框在卡片右边，不另占一条：收起 80、展开 120，自由编辑也一样。
@@ -233,7 +226,7 @@ enum KeyboardMetrics {
     }
 
     static func height(expanded: Bool, cardExpanded: Bool, rowOpen: Bool, gate: KeyboardModel.AIGate? = nil,
-                       reminder: Bool = false, aiLabel: Bool = false, freeEdit: Bool = false, wordPanel: Bool = false,
+                       reminder: Bool = false, aiLabel: Bool = false, freeEdit: Bool = false, keysExtra: CGFloat = 0,
                        pinyinRow: Bool = true, split: Bool = false, padNine: Bool = false) -> CGFloat {
         // 横屏九宫格（LN1）：AI 栏、候选、结果卡、提示卡都在按键中间那块里，键盘一直是按键这么高。
         if split { return boardTop + keysHeight + (reminder ? panelTop + trialReminderHeight : 0) }
@@ -241,7 +234,7 @@ enum KeyboardMetrics {
         // 回答卡、提示卡照 26 键放在键盘上面（PK15），键盘往上长。
         // 拼音显示在侧边（F12）时不留拼音行。
         let rows = padNine ? 0 : (pinyinRow ? pinyinRowHeight : 0) + topRow
-        var height = boardTop + rows + keysHeight + (wordPanel ? wordPanelExtra : 0)
+        var height = boardTop + rows + keysHeight + keysExtra
         if let gate { return height + panelTop + gateHeight(gate) }
         if reminder { height += panelTop + trialReminderHeight }
         if expanded {

@@ -134,7 +134,7 @@ struct SettingsView: View {
                 settingsList
             } destination: { page in
                 destination(page)
-                    .padReadable(maxWidth: page == .unlock ? PadWidth.unlock : PadWidth.content)
+                    .padReadable(maxWidth: page == .unlock ? PadWidth.unlock : PadWidth.content, list: page.isList)
             }
         } else {
             NavigationStack(path: $router.settingsPath) {
@@ -179,7 +179,7 @@ struct SettingsView: View {
         case .privacyPolicy: PrivacyPolicyView()
         case .licenses: LicensesView()
         case .diagnostics: DiagnosticsView()
-        case .feedback: FeedbackFormView()
+        case .feedback: FeedbackFormView(draft: .settings)
         case .backup: BackupView()
         case .tour: TourChaptersView()
         }
@@ -396,6 +396,9 @@ struct ModelSettingsView: View {
     @State private var sheet: ConfigSheet?
     /// iPad 推入的那一页：退回去的动画里 sheet 已经是 nil，靠它把页面留到动画放完，不闪成空白。
     @State private var pushedEditor: ConfigSheet?
+    /// 编辑页打开时是推入（iPad 宽屏）还是弹出，打开时记下：编辑到一半改了窗口宽度（分屏、台前调度）也不换，
+    /// 原来按当时的宽窄重算，弹出的收起、改推入（或反过来），填到一半的丢了（0.99 审查清单 24）。nil：没打开。
+    @State private var editorPushed: Bool?
     /// 开着 Key 同步时左滑删方案：先确认（B11），其他设备上的方案和 Key 也会删。
     @State private var deleting: SavedAPI?
     /// 配置页里点了教程：弹层收起后再打开教程（哪一家、哪一边）。
@@ -477,25 +480,34 @@ struct ModelSettingsView: View {
         } message: { _ in
             Text(SyncedDeleteText.message)
         }
-        .sheet(item: router.wideLayout ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
+        .sheet(item: pushesEditor ? Binding<ConfigSheet?>.constant(nil) : $sheet, onDismiss: openPendingTutorial) { which in
             NavigationStack { configEditor(which) }
                 .environmentObject(store)
                 .environmentObject(router)
         }
-        .navigationDestination(isPresented: Binding(get: { router.wideLayout && sheet != nil },
+        .navigationDestination(isPresented: Binding(get: { pushesEditor && sheet != nil },
                                                     set: { if !$0 { sheet = nil } })) {
             if let which = sheet ?? pushedEditor {
                 configEditor(which).padReadable()
             }
         }
         .onChange(of: sheet?.id) { _ in
-            if let sheet { pushedEditor = sheet }
+            if let sheet {
+                pushedEditor = sheet
+                if editorPushed == nil { editorPushed = router.wideLayout }
+                return
+            }
+            let pushed = pushesEditor
+            editorPushed = nil
             // 推入的那一页退回来以后再开教程（弹出时在 onDismiss 里开）。
-            if sheet == nil && router.wideLayout { openPendingTutorial() }
+            if pushed { openPendingTutorial() }
         }
         .onAppear(perform: takeNewConfigRequest)
         .onChange(of: router.newConfig) { _ in takeNewConfigRequest() }
     }
+
+    /// 编辑页推入还是弹出：打开着的照打开时的，没打开的照现在的宽窄。
+    private var pushesEditor: Bool { editorPushed ?? router.wideLayout }
 
     @ViewBuilder
     private func configEditor(_ which: ConfigSheet) -> some View {
@@ -862,27 +874,35 @@ struct KeyboardTab: View {
                         case .touch: TouchCalibrationView()
                         }
                     }
-                    .padReadable(router.wideLayout)
+                    .padReadableKeepingState(router.wideLayout, list: page != .fuzzy)
                 }
                 .navigationDestination(for: AppRouter.ExtDictGroupPage.self) { group in
-                    Group {
-                        switch group {
-                        case .hot: HotDictsView()
-                        case .imported: ImportedDictsView()
-                        }
+                    switch group {
+                    // 热门词库自己限宽：顶上的搜索框停住不动，和游戏词库页一样（DP1）。
+                    case .hot: HotDictsView()
+                    case .imported: ImportedDictsView().padReadableKeepingState(router.wideLayout)
                     }
-                    .padReadable(router.wideLayout)
                 }
                 .navigationDestination(for: AppRouter.ExtDictFamilyPage.self) { page in
                     if page.family == "game" {
                         // 游戏词库自己限宽：分类一排在 iPad 上可以比列表宽（iPad 交接说明第 103 条）。
                         GameDictsView()
                     } else {
-                        FamilyDictsView(family: page.family).padReadable(router.wideLayout)
+                        // 工业品不再是单独一页，在「行业」页里单独一组（DP2 ③）。
+                        ExtDictCategoryView(section: .industry).padReadableKeepingState(router.wideLayout)
                     }
                 }
+                .navigationDestination(for: AppRouter.ExtDictCategoryPage.self) { page in
+                    Group {
+                        switch page {
+                        case .installed: ExtDictInstalledView()
+                        case .section(let section): ExtDictCategoryView(section: section)
+                        }
+                    }
+                    .padReadableKeepingState(router.wideLayout)
+                }
                 .navigationDestination(for: AppRouter.ExtDictPage.self) { page in
-                    ExtDictDetailView(id: page.id).padReadable(router.wideLayout)
+                    ExtDictDetailView(id: page.id).padReadableKeepingState(router.wideLayout)
                 }
         }
         // 没同意隐私政策时点了下载、更新在线词库和整句模型，检查更新（bug #56）：和接口页「用 AI 之前，先同意隐私政策」一样的提示（02 对过文字）。
@@ -899,8 +919,10 @@ struct KeyboardTab: View {
 
 /// 键盘标签的内容：主要语言、中文布局、拼音、英文、按键、词库和常用词。AI 相关的三组在 AI 标签（KeyboardAISection）。
 struct KeyboardSettingsView: View {
+    @Environment(\.featureBadges) private var badges
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @StateObject private var words = CommonWordsModel()
     @StateObject private var phrases = KeyboardPhrasesModel()
@@ -1088,13 +1110,11 @@ struct KeyboardSettingsView: View {
                     CorrectionToggles()
                     PredictionToggle()
                     EmojiToggle()
-                    // B5：拼音组最后一行（TC1），默认关，第一个版本带「新」。
+                    // B5：拼音组最后一行（TC1），默认关。
                     Toggle(isOn: $store.settings.traditionalOutput) {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(L("繁体输出", "Traditional Chinese output", "繁体字で出力"))
-                                NewBadge()
-                            }
+                            FeatureTitle(L("繁体输出", "Traditional Chinese output", "繁体字で出力"),
+                                         isNew: badges.visible.contains(.traditionalOutput))
                             Text(L("候选和上屏都是繁体字，例：输入法 → 輸入法", "Candidates and typed text use Traditional characters, e.g. 输入法 → 輸入法",
                                    "候補と確定する文字が繁体字になります。例：输入法 → 輸入法"))
                                 .font(.caption).foregroundStyle(.secondary)
@@ -1130,7 +1150,18 @@ struct KeyboardSettingsView: View {
                 Toggle(isOn: $store.settings.keySound) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("按键声音", "Sounds", "サウンド"))
-                        Text(L("手机静音时不响", "Silent when the iPhone is muted", "消音モードでは鳴りません")).font(.caption).foregroundStyle(.secondary)
+                        Text(L(DeviceName.current == "iPad" ? "iPad 静音时不响" : "手机静音时不响",
+                               "Silent when the \(DeviceName.current) is muted", "消音モードでは鳴りません"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(isOn: $store.settings.keyPopup) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        FeatureTitle(L("按键气泡", "Key pop-ups", "キーポップアップ"),
+                                     isNew: badges.visible.contains(.keyPopups))
+                        Text(L("关闭后，按下字符键时只变色", "When off, character keys only change color when pressed",
+                               "オフにすると、文字キーを押したときは色だけが変わります"))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 // #19 测试：键盘底色用系统毛玻璃。真机在 Chrome 里切回时看有没有系统按键残影，有的话关掉。
@@ -1145,20 +1176,29 @@ struct KeyboardSettingsView: View {
             }
             Section(L("词库和常用词", "Dictionaries & words", "辞書とユーザ辞書")) {
                 NavigationLink(value: AppRouter.KeyboardPage.pinyin) {
-                    let status = pinyinStatus
+                    let status = PinyinStatus.current(deployment.snapshot)
                     HStack(spacing: 12) {
                         TintIcon(systemName: "book.closed", color: DashColor.input)
                         Text(L("词库", "Dictionaries", "辞書"))
                         Spacer(minLength: 8)
                         Circle().fill(status.color).frame(width: 7, height: 7)
-                        Text(status.text).foregroundStyle(.secondary).lineLimit(1)
+                        Text(status.text).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 NavigationLink(value: AppRouter.KeyboardPage.commonWords) {
                     DashRow(icon: "text.book.closed", color: DashColor.input, title: L("常用词", "My Words", "ユーザ辞書"), value: "\(words.all.count)")
                 }
                 NavigationLink(value: AppRouter.KeyboardPage.keyboardWords) {
-                    DashRow(icon: "star.fill", color: DashColor.phrase, title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), value: "\(phrases.phrases.count)")
+                    let count = "\(phrases.phrases.count)"
+                    if badges.visible.contains(.phraseShortcut) {
+                        HStack(spacing: 12) {
+                            TintIcon(systemName: "star.fill", color: DashColor.phrase)
+                            PhraseShortcutLabel(count: count)
+                        }
+                    } else {
+                        DashRow(icon: "star.fill", color: DashColor.phrase, title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), value: count)
+                    }
                 }
             }
             ClipboardSettingsSection(refresh: refresh)
@@ -1219,18 +1259,6 @@ struct KeyboardSettingsView: View {
         return L("全拼「你好」打 nihao。双拼每个字只按两个键（\(DoublePinyin.lastChosen.title)里打 \(example)），选双拼后可以挑方案。九宫格照旧打全拼。",
                  "Full pinyin types 你好 as nihao. Double pinyin takes two keys per character (\(example) in \(DoublePinyin.lastChosen.title)); pick a scheme after choosing Double. 9-key still uses full pinyin.",
                  "全拼では「你好」を nihao と入力します。双拼は 1 文字 2 キー（\(DoublePinyin.lastChosen.title)では \(example)）で、双拼を選ぶと方式を選べます。10キーは全拼のままです。")
-    }
-
-    /// 词库那行：已就绪绿点、需要重新部署橙点、部署中灰点。
-    private var pinyinStatus: (text: String, color: Color) {
-        switch deployer.state {
-        case .deploying: return (L("部署中…", "Installing…", "インストール中…"), DashColor.system)
-        case .failed: return (L("部署失败", "Install failed", "インストール失敗"), .red)
-        default:
-            return deployer.needsDeploy
-                ? (L("需要重新部署", "Needs reinstall", "再インストールが必要"), .orange)
-                : (L("已就绪", "Ready", "準備完了"), DashColor.ok)
-        }
     }
 
     private var languageFooter: String {
@@ -1569,6 +1597,7 @@ private struct ResultKeyCard: View {
 
 struct FuzzyPinyinView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var selection: Set<FuzzyPinyin> = []
     @State private var loaded = false
@@ -1593,19 +1622,22 @@ struct FuzzyPinyinView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
                 Button(deployer.state == .deploying ? L("正在部署…", "Installing…", "インストール中…") : L("应用并重新部署词库", "Apply and reinstall dictionary", "適用して辞書を再インストール")) {
+                    guard deployment.snapshot.canStartDeployment else { return }
                     store.settings.fuzzyPinyin = selection
                     deployer.deploy()
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(deployer.state == .deploying || (selection == store.settings.fuzzyPinyin && !deployer.needsDeploy))
+                .disabled(!deployment.snapshot.canStartDeployment || (selection == store.settings.fuzzyPinyin && !deployer.needsDeploy))
                 .padding(.top, 8)
                 Group {
-                    if case .failed(let message) = deployer.state {
+                    if deployer.state == .deploying {
+                        DeploymentProgressLabel()
+                    } else if case .failed(let message) = deployer.state {
                         Text(message).foregroundStyle(.red)
-                    } else if deployer.state == .done && selection == store.settings.fuzzyPinyin {
+                    } else if deployer.state == .done && !deployer.needsDeploy && selection == store.settings.fuzzyPinyin {
                         Text(L("已生效，切回键盘就能用。", "Done. Switch back to the keyboard to use it.", "反映されました。キーボードに戻ると使えます。")).foregroundStyle(.green)
                     } else {
-                        Text(L("改动后要重新部署一次词库才生效，\(RimeDeployer.durationText)。", "Changes take effect after reinstalling the dictionary, \(RimeDeployer.durationText).", "変更は辞書の再インストール後に反映されます（\(RimeDeployer.durationText)）。")).foregroundStyle(.secondary)
+                        Text(L("改动后要重新部署一次词库才生效。", "Changes take effect after reinstalling the dictionary.", "変更は辞書の再インストール後に反映されます。")).foregroundStyle(.secondary)
                     }
                 }
                 .font(.footnote)
@@ -1855,20 +1887,26 @@ extension DoublePinyin {
     }
 }
 
-/// 换了打法或双拼方案要重新部署词库：部署中、失败时在脚注里说一句；需要重新部署时给个按钮。
+/// 换打法或双拼方案时显示同一轮状态，不在接续期间再启动部署。
 struct DictionaryDeployStatus: View {
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
 
     var body: some View {
         switch deployer.state {
         case .deploying:
-            Text(L("正在重新部署词库，\(RimeDeployer.durationText)…", "Reinstalling the dictionary, \(RimeDeployer.durationText)…", "辞書を再インストールしています（\(RimeDeployer.durationText)）…"))
+            DeploymentProgressLabel()
         case .failed(let message):
             Text(message).foregroundStyle(.red)
         default:
-            if deployer.needsDeploy {
-                Button(L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) { deployer.deploy() }
-                    .font(.footnote)
+            if deployment.snapshot.canApplyPending {
+                Button(L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) {
+                    guard deployment.snapshot.canApplyPending else { return }
+                    deployer.deploy()
+                }
+                .font(.footnote)
+            } else if deployer.needsDeploy {
+                DeploymentProgressLabel()
             }
         }
     }
@@ -1947,19 +1985,23 @@ private struct DoublePinyinPreview: View {
 
 struct PinyinView: View {
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @ObservedObject private var deployer = RimeDeployer.shared
     @State private var size: Int64?
-    @ObservedObject private var grammar = GrammarDownloader.shared
+    @State private var showFeedback = false
     /// 整句模型卡在 App/GrammarCard.swift（DU1，第 99 条）。
     @State private var confirmDeleteGrammar = false
 
     /// 上面三张卡照旧；下面是扩展词库的概况两行（第 49 条），点进热门词库、导入的词库。
     var body: some View {
+        let state = deployment.snapshot
         List {
             Section {} header: {
                 VStack(spacing: 12) {
-                    dictionaryCard
-                    GrammarCard(confirmDelete: $confirmDeleteGrammar)
+                    DeploymentCard(state: state, size: size, fuzzyCount: store.settings.fuzzyPinyin.count,
+                                   feedback: { showFeedback = true })
+                    GrammarCard(state: state, feedback: { showFeedback = true }, confirmDelete: $confirmDeleteGrammar)
                     englishCard
                 }
                 .dashFormCard()
@@ -1968,53 +2010,23 @@ struct PinyinView: View {
         }
         .navigationTitle(L("词库", "Dictionaries", "辞書"))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showFeedback) {
+            FeedbackFormView()
+                .padReadableKeepingState(router.wideLayout)
+        }
         .task(id: deployer.state) {
-            size = await Task.detached { RimeDeployer.diskSize() }.value
+            let bytes = await Task.detached { RimeDeployer.diskSize() }.value
+            if !Task.isCancelled { size = bytes }
         }
-        .onAppear {
-            grammar.refresh()
-        }
+        .onAppear { GrammarDownloader.shared.refresh() }
         .confirmationDialog(L("删除整句模型？", "Delete the sentence model?", "文章モデルを削除しますか？"), isPresented: $confirmDeleteGrammar, titleVisibility: .visible) {
-            Button(L("删除", "Delete", "削除"), role: .destructive) { grammar.delete() }
-        }
-    }
-
-    // MARK: - 万象拼音
-
-    private var dictionaryCard: some View {
-        let status = PinyinStatus.current(deployer)
-        return DashCard {
-            DashCardHeader(icon: "character.book.closed", title: L("万象拼音", "Wanxiang Pinyin", "万象ピンイン"), color: DashColor.input)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("● " + status.text).font(.system(size: 15, weight: .semibold)).foregroundStyle(status.color)
-                Text(L("在本机编译，键盘要开「允许完全访问」才能读到。", "Built on this \(DeviceName.current). The keyboard needs Allow Full Access to read it.", "この \(DeviceName.current) 上で作成します。キーボードが読むには「フルアクセスを許可」が必要です。"))
-                    .font(.system(size: 13)).foregroundStyle(.secondary)
-                Text(detail).font(.system(size: 13)).foregroundStyle(.secondary)
-                if case .failed(let message) = deployer.state {
-                    Text(message).font(.system(size: 13)).foregroundStyle(.red)
-                }
-                HStack(spacing: 8) {
-                    Button(deployer.state == .deploying ? L("正在部署…", "Installing…", "インストール中…") : L("重新部署词库", "Reinstall dictionary", "辞書を再インストール")) { deployer.deploy() }
-                        .font(.system(size: 15, weight: .semibold))
-                        .disabled(deployer.state == .deploying)
-                    if deployer.state == .deploying { ProgressView() }
-                }
+            Button(L("删除", "Delete", "削除"), role: .destructive) {
+                let live = deployment.snapshot
+                guard live.canChangeModel, live.model == .enabled || live.model == .off,
+                      !GrammarModel.isBundled else { return }
+                GrammarDownloader.shared.delete()
             }
         }
-    }
-
-    private var detail: String {
-        var parts: [String] = []
-        if let date = RimeDeployer.deployedAt, !deployer.needsDeploy {
-            parts.append(L("\(Loc.monthDay(date)) 部署", "Installed \(Loc.monthDay(date))", "\(Loc.monthDay(date))にインストール"))
-        }
-        if let size, size > 0 {
-            parts.append(L("约 ", "About ", "約 ") + ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
-        }
-        if !store.settings.fuzzyPinyin.isEmpty {
-            parts.append(L("模糊拼音 \(store.settings.fuzzyPinyin.count) 组", "\(store.settings.fuzzyPinyin.count) fuzzy pairs", "あいまい入力 \(store.settings.fuzzyPinyin.count) 組"))
-        }
-        return parts.isEmpty ? L("万象拼音词库，CC BY 4.0", "Wanxiang Pinyin, CC BY 4.0", "万象ピンイン、CC BY 4.0") : parts.joined(separator: " · ")
     }
 
     // MARK: - 英文词库

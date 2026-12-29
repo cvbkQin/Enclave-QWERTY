@@ -2,7 +2,7 @@
 # 由 scripts/build-ext-dicts.py 生成，拼音按万象拼音词库标注。
 ---
 name: ext_wow
-version: "2026-12-03"
+version: "2026-12-16"
 sort: by_weight
 ...
 艾泽拉斯	ai ze la si	9
@@ -22,8 +22,11 @@ sort: by_weight
 希利苏斯	xi li su si	9
 东瘟疫之地	dong wen yi zhi di	9
 冰冠冰川	bing guan bing chuan	9
+嚎风峡湾	hao feng xia wan	9
+北风苔原	bei feng tai yuan	9
 风暴峭壁	feng bao qiao bi	9
 晶歌森林	jing ge sen lin	9
+地狱火半岛	di yu huo ban dao	9
 虚空风暴	xu kong feng bao	9
 翡翠梦境	fei cui meng jing	9
 夜之子	ye zhi zi	8
@@ -62,10 +65,12 @@ sort: by_weight
 玛法里奥	ma fa li ao	8
 瓦斯琪	wa si qi	7
 凯恩血蹄	kai en xue ti	7
+提里奥弗丁	ti li ao fu ding	7
 艾露恩	ai lu en	7
 纳鲁	na lu	7
 燃烧军团	ran shao jun tuan	7
 天灾军团	tian zai jun tuan	7
+银色北伐军	yin se bei fa jun	7
 塞纳里奥议会	sai na li ao yi hui	7
 霜之哀伤	shuang zhi ai shang	7
 灰烬使者	hui jin shi zhe	7
@@ -73,6 +78,7 @@ sort: by_weight
 黑翼之巢	hei yi zhi chao	7
 安其拉	an qi la	7
 纳克萨玛斯	na ke sa ma si	7
+太阳之井高地	tai yang zhi jing gao di	7
 黑暗神殿	hei an shen dian	7
 冰冠堡垒	bing guan bao lei	7
 奥杜尔	ao du er	6
@@ -103,6 +109,7 @@ sort: by_weight
 斯坦索姆	si tan suo mu	4
 通灵学院	tong ling xue yuan	4
 祖尔格拉布	zu er ge la bu	4
+祖阿曼	zu a man	4
 奥特兰克山谷	ao te lan ke shan gu	3
 战歌峡谷	zhan ge xia gu	3
 阿拉希盆地	a la xi pen di	2

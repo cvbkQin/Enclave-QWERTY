@@ -89,8 +89,7 @@ private struct Dashboard: View {
     @EnvironmentObject private var router: AppRouter
     @StateObject private var words = CommonWordsModel()
     @StateObject private var phrases = KeyboardPhrasesModel()
-    @ObservedObject private var deployer = RimeDeployer.shared
-    @ObservedObject private var grammar = GrammarDownloader.shared
+    @ObservedObject private var deployment = DeploymentStatus.shared
     @State private var stats = AIStats.load()
     @State private var lastRequest = UsageStats.polishRecent.last
     @State private var lastAnswer = UsageStats.answerRecent.last
@@ -113,12 +112,12 @@ private struct Dashboard: View {
             GridCard(icon: "keyboard", title: L("键盘", "Keyboard", "キーボード"), color: DashColor.input,
                      value: store.settings.keyboardLayout.shortTitle,
                      detail: store.settings.fuzzyPinyin.isEmpty ? L("模糊拼音未开", "Fuzzy pinyin off", "あいまい入力オフ") : L("模糊拼音 \(store.settings.fuzzyPinyin.count) 组", "Fuzzy pinyin: \(store.settings.fuzzyPinyin.count)", "あいまい入力 \(store.settings.fuzzyPinyin.count) 組")) { router.openKeyboard() }
-            // 词库：拼音（万象，要部署）和英文（内置）两份，圆点看拼音的状态。
+            let pinyinStatus = PinyinStatus.current(deployment.snapshot, includeExtras: true)
             GridCard(icon: "book.closed", title: L("词库", "Dictionaries", "辞書"), color: DashColor.input,
                      // 英文关掉时只写「拼音」；下一行只放拼音状态，窄屏上放得下。
                      value: Predictor.englishEnabled ? L("拼音 · 英文", "Pinyin · English", "ピンイン · 英語") : L("拼音", "Pinyin", "ピンイン"),
                      detail: pinyinStatus.text,
-                     dot: pinyinStatus.dot) { router.openKeyboard(.pinyin) }
+                     dot: pinyinStatus.color, wrapsDetail: true) { router.openKeyboard(.pinyin) }
             GridCard(icon: "text.book.closed", title: L("常用词", "My Words", "ユーザ辞書"), color: DashColor.input,
                      value: "\(words.all.count)", detail: wordsDetail) { router.openKeyboard(.commonWords) }
             GridCard(icon: "star.fill", title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), color: DashColor.phrase,
@@ -233,21 +232,6 @@ private struct Dashboard: View {
         return L("\(value) 秒", "\(value) s", "\(value) 秒")
     }
 
-    /// 拼音词库格子的状态：已就绪绿点、需要重新部署橙点、部署中灰字；开了整句模型后面加「· 整句模型」，
-    /// 开着扩展词库再加「· 扩展 N」。
-    private var pinyinStatus: (text: String, dot: Color?) {
-        let ext = ExtDict.activeCount
-        let grammarTag = (GrammarModel.isActive ? L(" · 整句模型", " · Sentence model", "・文章モデル") : "")
-            + (ext > 0 ? L(" · 扩展 \(ext)", " · +\(ext) extra", "・拡張 \(ext)") : "")
-        switch deployer.state {
-        case .deploying: return (L("部署中…", "Installing…", "インストール中…"), nil)
-        case .failed: return (L("部署失败", "Install failed", "インストール失敗"), .red)
-        default:
-            return deployer.needsDeploy
-                ? (L("需要重新部署", "Needs reinstall", "再インストールが必要"), .orange)
-                : (L("已就绪", "Ready", "準備完了") + grammarTag, DashColor.ok)
-        }
-    }
     /// 测试过才知道连不连得上；没配好写灰字「未设置」，没测过写灰字「还没测试」。
     /// 问答单独配了接口时两边都看：哪边连不上就写「问答连接失败」这样带上是哪边。
     private var modelStatus: (text: String, dot: Color?) {
@@ -276,7 +260,11 @@ private struct Dashboard: View {
 
     private var wordsDetail: String {
         let manual = words.count(.manual), imported = words.count(.imported)
-        if manual + imported == 0 { return words.all.isEmpty ? L("还没有，点进去添加", "None yet. Tap to add", "まだありません。タップして追加") : L("来自系统文本替换", "From Text Replacements", "iPhone のユーザ辞書から") }
+        if manual + imported == 0 {
+            return words.all.isEmpty
+                ? L("还没有，点进去添加", "None yet. Tap to add", "まだありません。タップして追加")
+                : L("来自系统文本替换", "From Text Replacements", "\(DeviceName.current) のユーザ辞書から")
+        }
         return L("手动 \(manual) · 导入 \(imported)", "Added \(manual) · Imported \(imported)", "手動 \(manual)・読み込み \(imported)")
     }
 }
@@ -307,6 +295,7 @@ private struct GridCard: View {
     var value: String
     var detail: String
     var dot: Color?
+    var wrapsDetail = false
     var action: () -> Void
 
     var body: some View {
@@ -317,7 +306,7 @@ private struct GridCard: View {
                     Text(value).font(.system(size: 22, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 4) {
                         if let dot { Circle().fill(dot).frame(width: 6, height: 6) }
-                        Text(detail).font(.caption).foregroundStyle(dot.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary)).lineLimit(1)
+                        Text(detail).font(.caption).foregroundStyle(dot.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary)).lineLimit(wrapsDetail ? nil : 1)
                     }
                 }
             }

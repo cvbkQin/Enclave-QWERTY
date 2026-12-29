@@ -97,3 +97,50 @@ ODbL 要求相同方式共享，所以这两份都单独成文件、按 ODbL 1.0
 - `hpjy.txt`（和平精英，内置）在 `fetch-game-words.py` 的 `HPJY_EXTRA` 里补了 94 个游戏内叫法，05 审过。
 - `games-en.txt`：游戏的官方英文名和少数最有名的角色、地名，进英文补全（`build-english-names.py`，热度按 `GAMES_POPULARITY`）。
   只收专有名词。`en_words.tsv` 里已有的词会被跳过，所以普通英文单词（Persona、Destiny 这类）收了也没用，还容易误会，不要加。
+
+## 品牌与公司、产品与应用、游戏名扩充（Wikidata，用户 12-16）
+
+用户 12-16：「现有的词库内容感觉还是太少了，先从中文来说，产品名称、有名的公司名称，游戏的名称、内容、物品等」。
+
+- 在线词库 `pinpai`（品牌与公司）、`chanpin`（产品与应用），catalog 的 group 是 `brand`（02 词库页改版的「品牌和产品」方块；老版本 App 不认识就排进「常用」）。
+  游戏名 `gamenames` 后面并上 Wikidata 的游戏中文名（`EXTRA_TSV`），从几百个扩到几千个。
+- 来源：`scripts/fetch-wikidata-brands.py`（在 Mac 上跑：`bash scripts/update-wikidata-dicts.sh --brands`），写出 `pinpai.tsv`、`chanpin.tsv`、`youxi.tsv` 到 `~/Enclave-QWERTY/wikidata/`。
+  先跑 `check` 核对类型编号。按类型（公司、上市公司、品牌、车型、手机、App、软件、游戏、游戏系列……）和 sitelinks 下限取，
+  中国大陆、港澳台的公司和产品下限放低；只取中文标签和别名（CC0），公司全称另外生成去掉「有限公司」「控股」「科技」和地名前缀的简称。
+- 排除：和法轮功有关联的（所有者、母公司、创办者），行业是博彩、色情的，类型是赌场的，名字带「博彩」「赌场」「娱乐场」的；
+  网站和新闻、传媒、论坛、出版社这类名字不收；`~/Enclave-QWERTY/wikidata/rules/brands-drop.txt`（不进仓库）里的词整词删掉；
+  排除掉的写 `brands-excluded.tsv` 交 05。生成时照样过敏感词表，删掉的写 `pinpai-blocked.txt`、`chanpin-blocked.txt`。
+- 自己整理的补充短表 `pinpai.txt`、`chanpin.txt`：Wikidata 里还没有中文名的新品牌、新产品（新能源车、AI 大模型、新茶饮、新消费等），
+  按各公司官网和公告里的中文名整理，只收纯中文名，不收博彩、成人用品、烟草电子烟。parse 时排在最前面。
+- 生成：
+
+```sh
+python3 scripts/build-ext-dicts.py <万象> <THUOCL> --only pinpai,chanpin,gamenames --wikidata ~/Enclave-QWERTY/wikidata --online server/dicts --blocklist <敏感词表>
+```
+
+  没给 `--wikidata` 时 `gamenames` 沿用现有文件（不然会丢掉并进来的 Wikidata 游戏名）。
+- 许可：`pinpai`、`chanpin` 写 `wikidata`；许可页 Wikidata 一条加上「品牌、产品和游戏名」。
+
+### 品牌、产品的日常同码备选
+
+[brand-guards.tsv](brand-guards.tsv) 是飞地人工整理的低权重备选，与 Wikidata 名称分开维护。每行按制表符分为词库 ID、专名、专名拼音、专名权重、日常短语、短语拼音。拼音按音节分隔，不标声调。专名权重填 `-` 沿用热度换算结果，填 1 到 9 则在换算后逐词覆盖。日常短语始终取 1。不要将这些短语写进 `pinpai.txt`、`chanpin.txt`，这两份短表中的词会优先获得最高热度。
+
+只在所属扩展已收录对应专名且读音相符时补入。两者必须全拼或九键同码。已在随包基础表或本表出现的短语不重复补入，过滤或排除的词不补回。基础词库与其他扩展不改动。新增时用空白学习状态检查短语和专名两种意图，核对全拼、九宫格、小鹤、自然码的首选、前三、前五及整句反例。旧词已经可选时，以实测结果决定是否需要调权。
+
+重建时用上文的完整万象和已审 Wikidata 输入，将 `--only` 限为 `pinpai,chanpin`。先用未改的生成器确认输入可重现上次审核通过的两份表，避免旧缓存带回已剔除的词。再更新规则、重建并检查两份 YAML 和 catalog 对应的条数、版本、文件大小、SHA-256 及下载参数。重复生成时 YAML 应逐字节一致，清单的生成时间会变化。测试命令为 `python3 -B scripts/test_brand_guards.py -v`，覆盖最高热度覆盖、锚定专名缺失、过滤、去重、读音变化、权重与打包清单。
+
+## 星穹铁道、绝区零、鸣潮、三角洲行动扩充（官方维基，用户 12-16）
+
+这四个游戏原来只有飞地自己整理的几十到一百多个词。12-16 起 `scripts/fetch-game-words.py parse` 也整理它们：
+自整理的短表放在前面，后面接官方数据（只收角色、武器、装备、敌人、材料、地名这类名字栏目，见 `OBC_GAMES`、`WUWA_WANT`、`DELTA_WANT`）。
+原始数据在 Mac 上下载（`~/Enclave-QWERTY/wikidata/games-raw/<游戏>/`），来源都是游戏公司自己的官方维基或官网，不用玩家维基：
+米游社「观测枢」（星穹铁道 sr_wiki、绝区零 zzz_wiki）、库洛「库街区」（鸣潮）、三角洲行动官网 df.qq.com。
+`python3 scripts/fetch-game-words.py parse ~/Enclave-QWERTY/wikidata/games-raw` 只重写有原始数据的游戏的词表。
+
+## 「万象里已有的词不收」对基础词库查（12-16 改正）
+
+T108 起新加的词库（`FRESH_PACKS`、游戏短表）和 Wikidata 的 tsv 原来按「整个万象词库里有没有」去重。
+可 App 的基础词库是按 `scripts/build-dict.py` 的 `CN_DICTS` 词频下限裁过的（jichu 只留词频 ≥ 60 的），
+万象里词频低的词（极氪、深度求索、燕云十六声、小丑牌）基础词库里没有，扩展词库又跳过了，哪儿都打不出来。
+现在在线词库和 fetch-wikidata-*.py 都对 `shipped_words()`（裁过以后的基础词库）去重。内置词库（meme）暂时没改，免得动安装包。
+`pinpai.txt`、`chanpin.txt` 改在 build-ext-dicts.py 里并（`SELF_FIRST`），改短表不用在 Mac 上重跑 parse。

@@ -230,6 +230,12 @@ enum ClipboardHistory {
         types.contains { concealedTypes.contains($0) }
     }
 
+    /// 系统未识别的纯数字（含全角数字），读出后仍不能存入记录或交给帮回。
+    static func isPureNumber(_ text: String) -> Bool {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !value.isEmpty && value.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) }
+    }
+
     /// 键盘里标「新」：上次离开面板以后存进来的。
     static func isNew(_ item: ClipItem, since: Date) -> Bool {
         item.date > since

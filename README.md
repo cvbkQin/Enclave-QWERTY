@@ -73,6 +73,10 @@ scripts/         下载 librime 和万象词库、生成词库
 docs/            支持页和隐私政策（GitHub Pages）
 ```
 
+## 开发者与协作工具
+
+飞地输入法由 [cvbkQin](https://github.com/cvbkQin) 开发和维护。Claude 和 OpenAI Codex 作为 AI 编程助手参与功能开发、测试与维护。
+
 ## 开源组件
 
 拼音引擎 [librime](https://github.com/rime/librime)（BSD-3-Clause），词库来自 [万象拼音](https://github.com/amzxyz/rime_wanxiang)（CC BY 4.0，去掉了声调并按词频删减），以及 OpenCC、Boost、glog、LevelDB、marisa-trie、yaml-cpp、librime-lua、Lua。完整列表和许可证见 App 里的「关于 › 开源许可」。
