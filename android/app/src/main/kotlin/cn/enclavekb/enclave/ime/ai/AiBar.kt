@@ -213,6 +213,7 @@ fun AiBar(
     modifier: Modifier = Modifier,
     /** 左右留多少（dp）；默认和按键对齐。横屏九宫格放在中间那块里时是 0（iOS AIBar inset: 0）。 */
     inset: Float? = null,
+    voiceActive: Boolean = false,
 ) {
     val colors = LocalKeyboardColors.current
     val c = aiColors()
@@ -272,6 +273,15 @@ fun AiBar(
         }
         Spacer(Modifier.width(5.dp))
         mic()
+        if (model.showsQuickEntry) {
+            if (voiceActive || model.holdingMic) {
+                // 保留原话筒触摸坐标，录音中不留可点击的入口。
+                Spacer(Modifier.width(63.dp))
+            } else {
+                Spacer(Modifier.width(5.dp))
+                QuickEntryKey(model)
+            }
+        }
         Spacer(Modifier.width(5.dp))
         UndoRedoPair(ai, h)
     }

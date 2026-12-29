@@ -36,6 +36,8 @@ class AndroidKeyboardPlatform(private val context: Context) : KeyboardPlatform {
         Cancellable { handler.removeCallbacks(runnable) }
     }
 
+    override val keyPopup: Boolean get() = Prefs.currentSettings().keyPopup
+
     override fun feedback(kind: FeedbackKind) {
         val settings = Prefs.settings.value
         if (settings.keyHaptics) view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)

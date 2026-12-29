@@ -14,6 +14,7 @@ import org.junit.Test
 
 class KeyboardModelTest {
     private class Platform : KeyboardPlatform {
+        override var keyPopup = true
         val prefs = HashMap<String, String>()
         /** 排了但不跑的定时任务（要跑的测试自己调）。 */
         val scheduled = ArrayList<Pair<Long, () -> Unit>>()
@@ -497,5 +498,74 @@ class KeyboardModelTest {
         assertEquals(setOf(3), KeyboardModel.typedChangedKeys(model.doublePinyinCorrection!!))
         model.chooseCorrectedReading("ni'hao")
         assertEquals(KeyAction.ReplaceInput("nihc", keep = 0), output.sent.last())
+    }
+
+    @Test fun quickEntryCancelsOldTapsAndDismissesPredictionsWithoutSelecting() {
+        val old = model.quickGeneration
+        model.pendingKeys(true)
+        assertFalse(model.showsQuickEntry)
+        model.apply(InputOutput(preedit = "ke"))
+        model.pendingKeys(false)
+        assertFalse(model.showsQuickEntry)
+        model.apply(InputOutput())
+        model.toggleQuickEntry(old, false)
+        assertNull(model.panel)
+        val previous = model.quickGeneration
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        model.toggleQuickEntry(previous, false)
+        assertNull(model.panel)
+        model.apply(InputOutput(candidates = listOf("示例"), isPrediction = true))
+        model.toggleQuickEntry(model.quickGeneration, false)
+        assertEquals(KeysPanel.QUICK, model.panel)
+        assertTrue(model.predictions.isEmpty())
+        assertEquals(KeyAction.DismissPredictions, output.sent.last())
+        assertTrue(output.committed.isEmpty())
+        model.toggleQuickEntry(model.quickGeneration, true)
+        assertNull(model.panel)
+    }
+
+    @Test fun fullKeyboardEntryAndManualFade() {
+        assertTrue(model.showsQuickEntry)
+        assertFalse(model.consumeQuickFade())
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertFalse(model.showsQuickEntry)
+        model.perform(KeyKind.ToggleChinese)
+        assertTrue(model.showsQuickEntry)
+        assertTrue(model.consumeQuickFade())
+        assertFalse(model.consumeQuickFade())
+        for (layer in listOf(KeyLayer.NUMBERS, KeyLayer.SYMBOLS)) {
+            model.switchLayer(layer)
+            assertTrue(model.showsQuickEntry)
+        }
+        model.switchLayer(KeyLayer.DIGITS)
+        assertFalse(model.showsQuickEntry)
+        model.startInput(HostField.PHONE, HostReturn.DEFAULT)
+        assertFalse(model.showsQuickEntry)
+        model.startInput(HostField.URL, HostReturn.DEFAULT)
+        assertTrue(model.showsQuickEntry)
+        assertFalse(model.consumeQuickFade())
+        model.openPanel(KeysPanel.EMOJI)
+        assertFalse(model.showsQuickEntry)
+    }
+
+    @Test fun disablingPopupsKeepsPressedColorAndClearsOldBubble() {
+        val key = model.layout.keys.first { it.kind.typesCharacter }
+        model.keyPressed(key, false)
+        assertTrue(key.id in model.bubbles)
+        platform.keyPopup = false
+        model.reloadSettings()
+        assertTrue(model.bubbles.isEmpty())
+        model.keyReleased(key.id)
+        model.keyPressed(key, false)
+        assertTrue(model.pressedState(key.id).value)
+        assertFalse(model.showsKeyBubbles)
+        assertTrue(model.bubbles.isEmpty())
+        model.keyReleased(key.id)
+        platform.keyPopup = true
+        model.reloadSettings()
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        assertFalse(model.showsKeyBubbles)
+        model.perform(KeyKind.ToggleChinese)
+        assertTrue(model.showsKeyBubbles)
     }
 }

@@ -61,6 +61,7 @@ enum class HostField { TEXT, NUMBER, PHONE, EMAIL, URL, PASSWORD }
 
 /** 键盘要的系统能力（震动、按键音、设置、定时器、量字宽），在安卓上由输入法服务提供，测试里可以换成假的。 */
 interface KeyboardPlatform {
+    val keyPopup: Boolean get() = true
     val scheduler: Scheduler
     fun feedback(kind: FeedbackKind)
     fun getString(key: String): String?
@@ -115,6 +116,9 @@ interface KeyboardOutput {
 class KeyboardModel(private val platform: KeyboardPlatform, private val output: KeyboardOutput) : TouchHost {
     // MARK: 设置（和设置页共用 settings.v1，见 AndroidKeyboardPlatform；键名和 iOS Shared/Settings.swift 一样）
 
+    private var keyPopup by mutableStateOf(platform.keyPopup)
+    val showsKeyBubbles: Boolean get() = keyPopup && !nineGrid
+
     var layoutSetting by mutableStateOf(storedLayout())
         private set
     var pinyinDisplay by mutableStateOf(storedDisplay())
@@ -147,6 +151,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      * 九宫格方案由服务随后的 [syncSchema] 换。
      */
     fun reloadSettings() {
+        keyPopup = platform.keyPopup
+        if (!keyPopup) bubbles = emptyList()
         layoutSetting = storedLayout()
         pinyinDisplay = storedDisplay()
         quickPunctSide = storedQuickPunct()
@@ -474,6 +480,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: 引擎结果
 
     fun apply(out: InputOutput) {
+        if (out.isComposing && !isComposing) quickGeneration++
         composition = out.preedit
         candidates = if (out.isPrediction) emptyList() else out.candidates
         predictions = if (out.isPrediction) out.candidates else emptyList()
@@ -510,6 +517,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      * 用户开着的常用语、剪贴板面板（同 iOS，宿主刷新输入框不收面板）。
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
+        quickGeneration++
+        quickFadeAt = null
         // 同一个输入框重启（restarting）时不重读：键盘里刚切的布局还在异步写，读回来可能是旧的。
         if (!restarting) {
             reloadSettings()
@@ -551,7 +560,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     override fun keyPressed(key: KeySpec, feedback: Boolean) {
         pressedState(key.id).value = true
-        if (key.kind.typesCharacter && !nineGrid) bubbles = bubbles + key.id
+        if (key.kind.typesCharacter && showsKeyBubbles) bubbles = bubbles + key.id
         if (feedback) platform.feedback(feedbackKind(key.kind))
     }
 
@@ -608,7 +617,11 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
                 if (!isComposing && (layer == KeyLayer.NUMBERS || layer == KeyLayer.SYMBOLS)) switchLayer(KeyLayer.LETTERS)
             }
             KeyKind.Return -> output.send(KeyAction.Enter)
-            KeyKind.ToggleChinese -> toggleChinese()
+            KeyKind.ToggleChinese -> {
+                val fromNine = nineGrid && chinese
+                toggleChinese()
+                quickFadeAt = if (fromNine && !chinese && !isComposing) now() else null
+            }
             KeyKind.Globe -> output.switchInputMethod()
             KeyKind.Emoticon -> if (isComposing) output.send(KeyAction.ClearComposition) else openPanel(KeysPanel.KAOMOJI)
             KeyKind.Emoji -> openPanel(KeysPanel.EMOJI)
@@ -838,6 +851,41 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     // MARK: 常用语和剪贴板（07-9，iOS KeyboardModel+Clipboard.swift）
 
+    // 起手后切换宿主或进入过组字，不能把过期点击当作打开双栏。
+    var quickGeneration by mutableStateOf(0L)
+        private set
+    private var pendingInput by mutableStateOf(false)
+    private var quickFadeAt: Long? = null
+    var holdingMic by mutableStateOf(false)
+        private set
+
+    fun pendingKeys(pending: Boolean) {
+        if (pending && !pendingInput) quickGeneration++
+        pendingInput = pending
+    }
+
+    val showsQuickEntry: Boolean get() = !nineGrid && hostField != HostField.NUMBER && hostField != HostField.PHONE &&
+        !isComposing && !pendingInput && !candidatesExpanded && (panel == null || panel == KeysPanel.QUICK) &&
+        ai?.target != cn.enclavekb.enclave.ime.ai.AiController.Target.CARD && ai?.gate == null && ai?.searchPrompt == null
+
+    fun consumeQuickFade(): Boolean {
+        val at = quickFadeAt ?: return false
+        quickFadeAt = null
+        return now() - at in 0L..120L
+    }
+
+    fun toggleQuickEntry(generation: Long, wasOpen: Boolean) {
+        if (!showsQuickEntry || generation != quickGeneration || wasOpen != (panel == KeysPanel.QUICK) ||
+            touch.isTracking || holdingMic || pressedStates.values.any { it.value }) return
+        if (quick.menu != null) {
+            quick.menu = null
+            return
+        }
+        platform.feedback(FeedbackKind.FUNCTION)
+        if (predictions.isNotEmpty()) dismissPredictions()
+        if (wasOpen) closePanel() else openQuickPanel()
+    }
+
     /** 打开「常用 / 剪贴板」：左常用语、右剪贴板，比例照上次。 */
     fun openQuickPanel() {
         quick.load()
@@ -958,7 +1006,10 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         output.send(KeyAction.ClearComposition)
     }
 
-    fun mic(down: Boolean) = output.mic(down)
+    fun mic(down: Boolean) {
+        holdingMic = down
+        output.mic(down)
+    }
     fun micSlide(cancel: Boolean) = output.micSlide(cancel)
     fun voiceCancel() = output.voiceCancel()
     fun hideKeyboard() = output.hideKeyboard()

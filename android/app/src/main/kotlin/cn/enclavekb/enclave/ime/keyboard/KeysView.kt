@@ -154,7 +154,7 @@ private fun androidx.compose.foundation.layout.BoxScope.KeysPage(
                 if (showsColumn) layout.pinyinColumn?.let { SidePinyinColumn(model, it) }
                 layout.operatorColumn?.let { OperatorColumn(model, it) }
                 layout.middle?.let { LandscapeMiddle(model, it, ai) }
-                if (!model.nineGrid) KeyBubbles(model, layout, width)
+                if (model.showsKeyBubbles) KeyBubbles(model, layout, width)
                 when (val popup = model.popup) {
                     is KeyPopup.Alternates -> AlternatesView(popup.popup)
                     is KeyPopup.Cross -> CrossView(popup.popup, model.landscape)
@@ -254,7 +254,7 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
     }
     val look = if (kind == KeyKind.Return) model.returnLook else null
     // 带气泡的键按下时键帽不变色，气泡代替反馈（九宫格没有气泡，按下变灰）。
-    val showsBubble = kind.typesCharacter && !model.nineGrid
+    val showsBubble = kind.typesCharacter && model.showsKeyBubbles
     // 全键盘的功能键灰底，按下（和 shift 打开时）变成字母键的白（02 对照 12-07）；九宫格全是白键。
     val function = !model.nineGrid && isFunctionKey(kind)
     // 双拼「跟着按键变」拼不上的键：键底也退下去（iOS charKey.opacity(0.7)，SP7）。按键色 70% 叠在键盘底色上，

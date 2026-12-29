@@ -186,6 +186,11 @@ fun KeyboardScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
             SwitchRow(stringResource(R.string.kb_haptics), settings.keyHaptics) { Prefs.setSettings("keyHaptics", it) }
             RowDivider()
             SwitchRow(stringResource(R.string.kb_sound), settings.keySound, stringResource(R.string.kb_sound_sub)) { Prefs.setSettings("keySound", it) }
+            RowDivider()
+            SwitchRow(
+                cn.enclavekb.enclave.ai.L("按键气泡", "Key pop-ups", "キーポップアップ"), settings.keyPopup,
+                cn.enclavekb.enclave.ai.L("关闭后，按下字符键时只变色", "When off, character keys only change color when pressed", "オフにすると、文字キーを押したときは色だけが変わります"),
+            ) { Prefs.setSettings("keyPopup", it) }
         }
         Group(header = stringResource(R.string.kb_dicts_words)) {
             DictionaryStatusRow { push(Route.Dicts) }

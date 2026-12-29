@@ -199,6 +199,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     if (field == origin) process(action, pressedAt, target, origin)
                 } finally {
                     queuedKeys.removeFirstOrNull()
+                    if (queuedKeys.isEmpty()) model.pendingKeys(false)
                 }
             }
         }
@@ -527,6 +528,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     /** 排进引擎队列，不动 AI 栏（光标挪了、算式结果这类不是用户按的键）。 */
     private fun enqueue(action: KeyAction) {
         queuedKeys.addLast(action)
+        if (action is KeyAction.Letter || action is KeyAction.Raw || action is KeyAction.ReplaceInput) model.pendingKeys(true)
         keys.trySend(PendingKey(action, SystemClock.elapsedRealtimeNanos(), ai.target, field))
     }
 
