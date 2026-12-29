@@ -13,7 +13,7 @@ enum OpenSource {
     enum License {
         case bsd3, bsd2, mit, boost, apache2, unicode3
         /// 知识共享 署名 2.0 法国（Tatoeba 例句的许可）：许可全文在网上，这里写名称、网址和我们怎么用的。
-        case ccBy2FR
+        case ccBy2FR, chaizi
 
         var name: String {
             switch self {
@@ -23,6 +23,7 @@ enum OpenSource {
             case .boost: return "Boost 1.0"
             case .apache2: return "Apache 2.0"
             case .unicode3: return "Unicode License v3"
+            case .chaizi: return "CC BY 3.0"
             case .ccBy2FR: return "CC BY 2.0 FR"
             }
         }
@@ -35,6 +36,16 @@ enum OpenSource {
             case .boost: return Self.boostText
             case .apache2: return copyright + "\n\n" + Self.apacheText
             case .unicode3: return copyright + "\n\n" + Self.unicodeText
+            case .chaizi:
+                return copyright + "\n\n" + """
+                Creative Commons Attribution 3.0 Unported
+                https://creativecommons.org/licenses/by/3.0/
+                https://github.com/kfcd/chaizi/tree/e177ab54ce4edf255315a60593ffecbd8167e96b
+
+                Enclave combined and filtered the simplified and traditional tables and indexed them using readings and frequencies derived from Wanxiang Pinyin by amzxyz (CC BY 4.0).
+                https://github.com/amzxyz/rime-wanxiang
+                https://creativecommons.org/licenses/by/4.0/
+                """
             case .ccBy2FR: return copyright + "\n\n" + Self.ccBy2FRText
             }
         }
@@ -151,6 +162,8 @@ enum OpenSource {
         Component(name: "Unicode CLDR", copyright: "Copyright © 2004-2024 Unicode, Inc.", license: .unicode3,
                   url: "https://github.com/unicode-org/cldr"),
         // 英文下一个词联想的相邻词统计（scripts/build-english.py），05 核对补全署名。
+        Component(name: L("汉语拆字字典", "Chinese Character Decomposition Dictionary", "漢語拆字字典"),
+                  copyright: "漢語拆字字典 © 2015 開放詞典 (www.kaifangcidian.com)", license: .chaizi, url: "https://github.com/kfcd/chaizi"),
         Component(name: L("Tatoeba 英文例句", "Tatoeba English sentences", "Tatoeba 英語例文"), copyright: "Tatoeba contributors",
                   license: .ccBy2FR, url: "https://tatoeba.org"),
         Component(name: "Boost", copyright: "Copyright (c) Boost contributors", license: .boost,

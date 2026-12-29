@@ -33,6 +33,7 @@ extension KeyboardModel {
             commit(text)
             return
         }
+        if text == "u", !isComposing { beginParallelParts() }
         feedEngine(text)
     }
 
@@ -62,6 +63,10 @@ extension KeyboardModel {
         let queued = QueuedEngine.shared
         let results = wait ? queued.drain() : queued.takeResults()
         guard !results.isEmpty else { return }
+        if parts?.dedicated == false, !validPartsFocus {
+            invalidateParts(abandonInput: true)
+            return
+        }
         // 直接出了字或按键被忽略时，拼写可能从头到尾都是空的，也要恢复入口。
         let wasEmpty = composition.isEmpty
         for result in results {
@@ -474,6 +479,11 @@ extension KeyboardModel {
     }
 
     func perform(_ kind: KeyKind) {
+        if handleParts(kind) { return }
+        if case .space = kind, parts != nil {
+            applyEngineResults(wait: true)
+            if partsSpaceDisabled { return }
+        }
         dismissCandidateMenu()
         closeCandidateUndo()
         // 英文的补全和联想每按一个键重新算（删除照常删字，空格照常打空格）。
@@ -1097,12 +1107,15 @@ extension KeyboardModel {
     // MARK: - 长按备选
 
     /// held：按住到时间弹出的（不是划出来的）。「，。」键按住弹一排标点，往上划才是十字。
-    func showAlternates(for key: KeySpec, containerWidth: CGFloat, origin: CGPoint? = nil, held: Bool = false) -> Bool {
+    func showAlternates(for key: KeySpec, containerWidth: CGFloat, origin: CGPoint? = nil, held: Bool = false,
+                        allowParts: Bool = false) -> Bool {
+        guard !inParts else { return false }
         let prefersRow: Bool = {
             if held, case .quickPunct = key.kind { return true }
             return false
         }()
-        if !prefersRow, let options = KeyLayout.cross(for: key.kind, chinese: chineseMode) {
+        if !prefersRow, var options = KeyLayout.cross(for: key.kind, chinese: chineseMode) {
+            if allowParts && key.kind == .nine("8") && partsAction(key.kind) { options[.down] = "拆" }
             cross = CrossPopup(key: key, options: options, containerWidth: containerWidth, origin: origin)
             keyFeedback(for: .space)
             return true
@@ -1113,7 +1126,10 @@ extension KeyboardModel {
         if case .letter = key.kind, let flick = key.flick {
             popupKey.flick = keyCapContext.hintScheme == nil ? pairedQuote(flick) : nil
         }
-        guard let row = KeyLayout.alternates(for: popupKey, chinese: chineseMode, containerWidth: containerWidth) else { return false }
+        guard var row = KeyLayout.alternates(for: popupKey, chinese: chineseMode, containerWidth: containerWidth) else { return false }
+        if held, allowParts, key.kind == .letter("u"), doublePinyin != nil, partsAction(key.kind) {
+            row = AlternatesRow(main: row.main, left: row.left, right: row.right + ["拆"])
+        }
         alternates = AlternatesPopup(key: key, row: shift == .off ? row : row.uppercased(), containerWidth: containerWidth,
                                      originX: popupKey.flick == nil ? nil : origin?.x)
         keyFeedback(for: .space)
@@ -1155,7 +1171,7 @@ extension KeyboardModel {
     }
 
     /// 松手：十字滑回中间算取消。
-    func commitAlternate() {
+    func commitAlternate(allowParts: Bool = false) {
         if let menu = layoutMenu {
             layoutMenu = nil
             // 布局存在键盘这边，开了完全访问时和 App 里的设置是同一份，以最后一次改的为准。
@@ -1184,6 +1200,11 @@ extension KeyboardModel {
         } else {
             return
         }
+        if text == "拆" {
+            if allowParts { startParts() }
+            return
+        }
+        guard !inParts else { return }
         // 九宫格中文下划出来的字母也是拼音：在拼就接着拼（把这一位定成这个字母），没在拼就从它开始拼，
         // 不然空输入框里划一个字母会直接上屏成英文。
         if showsNineKey && layer == .letters && (isComposing || chineseMode) && text.allSatisfy(\.isLetter) {
@@ -1253,6 +1274,7 @@ extension KeyboardModel {
     /// 中文模式用拼音引擎，英文模式或词库不可用时字母直接上屏。
     /// 启动 Rime、切方案在后台做，键盘不等它就弹出来：有词库就先当作能用，按键排在引擎准备好之后。
     func selectEngine() {
+        invalidateParts()
         engine.reset()
         let queued = QueuedEngine.shared
         bindEngine()
@@ -1403,6 +1425,7 @@ extension KeyboardModel {
         let newComposition = engine.composition
         let compositionChanged = newComposition != composition
         if compositionChanged { composition = newComposition }
+        syncParallelParts()
         // 修改 AI 结果时选中了一段又打拼音：第一个字母就先删掉选中的字（T105）。
         if compositionChanged, !newComposition.isEmpty, target == .card, cardSelection != nil { dropCardSelectionForComposing() }
         // 123 页上接着 v 打数字（快捷输入的大写金额）时，拼写栏也留着显示 v123.45。
@@ -1415,7 +1438,7 @@ extension KeyboardModel {
         let newCandidates = engine.candidates
         let candidatesChanged = newCandidates != candidates
         if candidatesChanged { candidates = newCandidates }
-        if candidates.isEmpty && candidatesExpanded { candidatesExpanded = false }
+        if candidates.isEmpty && candidatesExpanded && parts?.visible.isEmpty != false { candidatesExpanded = false }
         // 拼音像系统输入法一样带下划线显示在输入框里；打进要求框时不显示。
         if target == .host && isComposing && inlinePinyinOff {
             // 输入框不认标记文字：拼音只在键盘上显示，不往输入框里写。
@@ -1467,6 +1490,9 @@ extension KeyboardModel {
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。
     func noteHostDocument(_ id: UUID?) {
+        if hostDocumentLive != id || (parts != nil && partsHost != id) || (inParts && id == nil) {
+            invalidateParts(abandonInput: true)
+        }
         // 换了输入框：刚才那次写入不再核对。
         if let live = hostDocumentLive, live != id { settleWrite() }
         // 键盘开着时从帮回那个框换到不给编号的框（搜索框之类）、又回来：在那边打的字不算这个框的，
@@ -1528,6 +1554,7 @@ extension KeyboardModel {
 extension KeyboardModel {
     /// 空格键：中文写「空格」，英文写「space」，打拼音时是「选定」。
     var spaceTitle: String {
+        if inParts { return PartsText.choose }
         if isComposing { return "选定" }
         // 词库没部署或没开完全访问时，中文模式也只能直接打字母。
         if chineseMode && !pinyinReady { return "空格（拼音未就绪）" }
@@ -1545,6 +1572,7 @@ extension KeyboardModel {
     }
 
     var returnLook: ReturnLook {
+        if inParts { return ReturnLook(title: PartsText.exit, solid: false) }
         if isComposing { return ReturnLook(title: "确认", solid: false) }
         if let ai = enterAI { return ReturnLook(title: nil, solid: true, ai: ai) }
         if target == .instruction { return ReturnLook(title: nil, solid: false) }

@@ -62,8 +62,16 @@ struct KeyboardView: View {
                 // 点在拼音和候选中间偏上的地方算拼音。分栏（横屏九宫格）时下面不是候选栏，不伸。
                 let extra = split ? 0 : KeyboardMetrics.pinyinRowTouchExtra
                 ZStack(alignment: .top) {
-                    if model.pinyinRowShown {
-                        PinyinRow(model: model, touchExtra: extra)
+                    if let query = model.parts, query.dedicated {
+                        PartsSpelling(model: model, query: query)
+                    } else if model.pinyinRowShown {
+                        HStack(spacing: 3) {
+                            PinyinRow(model: model, touchExtra: extra)
+                            if let query = model.parallelParts {
+                                PartsEntry(model: model, revision: query.revision)
+                                    .padding(.trailing, 8).padding(.bottom, extra)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -297,7 +305,7 @@ struct KeyboardView: View {
     // MARK: - AI 栏
 
     /// 打拼音、或者上屏后有联想时显示候选栏。
-    private var showsCandidateBar: Bool { model.isComposing || model.showsPredictions }
+    private var showsCandidateBar: Bool { model.inParts || model.isComposing || model.showsPredictions }
 
     /// 「✓ 已删除「xx」」+ 右边「撤销」胶囊。
     private func candidateUndoBar(_ undo: KeyboardModel.CandidateUndo) -> some View {
@@ -329,10 +337,12 @@ struct KeyboardView: View {
 
     /// 打拼音时的候选栏，右边的箭头展开整页候选；显示联想时箭头换成关闭。
     private func candidateBar(reservingEntry: Bool) -> some View {
-        let predicting = !model.isComposing
+        let predicting = !model.isComposing && !model.inParts
         return HStack(spacing: 0) {
             // 全键盘拼音在侧边（F12）：最左边一颗拼音键显示现在的切法，点开选切法 / 纠正读法。
-            if let title = model.pinyinKeyTitle {
+            if model.inParts && model.pinyinSide, let query = model.parts {
+                PartsSideCode(query: query)
+            } else if let title = model.pinyinKeyTitle {
                 PinyinKey(model: model, title: title)
                 Rectangle().fill(Color(UIColor.separator)).frame(width: 1, height: 22)
             } else if model.pinyinSide, model.showsNineKey, let pinyin = model.offFieldPinyin {
@@ -346,9 +356,25 @@ struct KeyboardView: View {
             }
             // 点击判定在 UIKit 里做，见 CandidateStrip。删了候选后 3 秒内换成撤销条（CL4）。
             ZStack {
-                CandidateStrip(model: model)
-                    .opacity(model.candidateUndo == nil ? 1 : 0)
-                    .allowsHitTesting(model.candidateUndo == nil)
+                if let query = model.parts, query.dedicated {
+                    PartsResults(model: model, query: query).padding(.leading, 6)
+                } else if let query = model.parallelParts, !query.visible.isEmpty, model.candidateUndo == nil {
+                    GeometryReader { area in
+                        HStack(spacing: 4) {
+                            if !model.candidates.isEmpty {
+                                // 原栏保留滚动、读屏、长按和学习，拆字不占普通词下标。
+                                CandidateStrip(model: model).frame(width: area.size.width * 0.43)
+                                Divider().frame(height: 21)
+                            }
+                            PartsResults(model: model, query: query)
+                        }
+                        .id(query.revision)
+                    }
+                } else {
+                    CandidateStrip(model: model)
+                        .opacity(model.candidateUndo == nil ? 1 : 0)
+                        .allowsHitTesting(model.candidateUndo == nil)
+                }
                 if let undo = model.candidateUndo {
                     candidateUndoBar(undo)
                 }
@@ -356,27 +382,29 @@ struct KeyboardView: View {
             .padding(.trailing, reservingEntry ? QuickPanelEntry.predictionPadding(
                 inset: inset, undoWidth: UndoRedoPair.width, closeWidth: Self.candidateActionWidth
             ) : 0)
-            Divider().frame(height: 22)
-            Button {
-                if predicting {
-                    model.dismissPredictions()
-                } else {
-                    // 照系统键盘：展开从候选栏下面往下拉开，收起往上卷回，弹性很小、不拖泥带水；动画中途再点立刻反向。
-                    withAnimation(.spring(response: 0.26, dampingFraction: 0.92)) { model.candidatesExpanded.toggle() }
+            if !model.inParts || (model.parts?.visible.count ?? 0) > 1 || model.candidatesExpanded {
+                Divider().frame(height: 22)
+                Button {
+                    if predicting {
+                        model.dismissPredictions()
+                    } else {
+                        // 照系统键盘：展开从候选栏下面往下拉开，收起往上卷回，弹性很小、不拖泥带水；动画中途再点立刻反向。
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.92)) { model.candidatesExpanded.toggle() }
+                    }
+                } label: {
+                    // 展开、收起是同一个箭头转半圈，不换图。
+                    Image(systemName: predicting ? "xmark" : "chevron.down")
+                        .rotationEffect(.degrees(!predicting && model.candidatesExpanded ? 180 : 0))
+                        // 联想时的关闭键小一号、灰色：联想只是建议，关闭键不和字抢眼（UI 稿 KP1）。
+                        .font(.system(size: predicting ? 15 : 17, weight: predicting ? .medium : .regular))
+                        .foregroundStyle(predicting ? Color.secondary : Color.primary)
+                        // 放宽到 54pt，靠右边缘也好按。
+                        .frame(width: Self.candidateActionWidth)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                 }
-            } label: {
-                // 展开、收起是同一个箭头转半圈，不换图。
-                Image(systemName: predicting ? "xmark" : "chevron.down")
-                    .rotationEffect(.degrees(!predicting && model.candidatesExpanded ? 180 : 0))
-                    // 联想时的关闭键小一号、灰色：联想只是建议，关闭键不和字抢眼（UI 稿 KP1）。
-                    .font(.system(size: predicting ? 15 : 17, weight: predicting ? .medium : .regular))
-                    .foregroundStyle(predicting ? Color.secondary : Color.primary)
-                    // 放宽到 54pt，靠右边缘也好按。
-                    .frame(width: Self.candidateActionWidth)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
+                .buttonStyle(KeyPressStyle())
             }
-            .buttonStyle(KeyPressStyle())
         }
     }
 }

@@ -230,6 +230,8 @@ targets:
       - Tests
       - path: Shared
         excludes: ["Rime/*.c", "Rime/*.h"]
+      - path: Keyboard/character_parts.tsv
+        buildPhase: resources
       - path: Keyboard/FieldSpan.swift
       - path: Keyboard/TrackpadCursor.swift
       - path: Keyboard/AskFieldLayout.swift

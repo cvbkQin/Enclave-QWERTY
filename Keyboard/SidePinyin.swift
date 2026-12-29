@@ -47,6 +47,7 @@ extension KeyboardModel {
     var pinyinKeyTitle: String? {
         guard pinyinSide, !showsNineKey, isComposing, chineseMode else { return nil }
         let segmentations = pinyinSegmentations
+        if let query = parallelParts { return "u" + query.raw }
         if offFieldPinyin != nil { return segmentations.first ?? correctedReading?.text ?? composition }
         guard segmentations.count > 1 || correctedReading != nil else { return nil }
         return segmentations.first ?? correctedReading?.text
@@ -61,7 +62,7 @@ extension KeyboardModel {
     }
 
     /// 拼音键能不能点开：有切法可选或有纠正读法。
-    var pinyinKeyOpens: Bool { pinyinSegmentations.count > 1 || correctedReading != nil }
+    var pinyinKeyOpens: Bool { parallelParts != nil || pinyinSegmentations.count > 1 || correctedReading != nil }
 
     /// 纠正读法右边的灰字：改了哪个字母（「按错 u → o」）。
     var correctionNote: String? {
@@ -236,6 +237,9 @@ struct PinyinKeyPopover: View {
         let segmentations = model.pinyinSegmentations
         let reading = model.correctedReading
         VStack(alignment: .leading, spacing: 0) {
+            if let query = model.parallelParts {
+                PartsEntry(model: model, revision: query.revision).padding(.horizontal, 8)
+            }
             if !segmentations.isEmpty {
                 header(L("切法", "Splits", "区切り"))
                 ForEach(Array(segmentations.enumerated()), id: \.element) { index, option in

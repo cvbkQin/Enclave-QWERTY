@@ -25,7 +25,10 @@ struct KeysView: View {
             let keysAway = words && !model.wordPanelCollapsing
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
-                    if let panel = model.keysPanel, panel != .words {
+                    if let query = model.parts, query.dedicated, let index = query.editing {
+                        PartsChooser(model: model, query: query, index: index)
+                            .frame(width: geo.size.width, height: geo.size.height)
+                    } else if let panel = model.keysPanel, panel != .words {
                         Group {
                             switch panel {
                             case .quickWords: QuickWordsPanel(model: model)
@@ -52,6 +55,7 @@ struct KeysView: View {
                         ForEach(layout.keys) { key in
                             KeyCapCell(presses: model.keyPresses, context: context, key: key)
                                 .frame(width: key.visual.width, height: key.visual.height)
+                                .modifier(PartsAccessibility(model: model, key: key, context: context))
                                 .offset(x: key.visual.minX, y: key.visual.minY)
                                 // 帮回键的外圈画在键外，压在旁边键上面。zIndex 1 会把它抬到下面的触摸层上面，
                                 // 键帽自己就接住了点按（0.96_5、0.96_6 点帮回没反应），所以这颗键帽不接触摸，点按还交给触摸层。
@@ -222,6 +226,10 @@ struct KeyCapContext: Equatable {
     var padMiddle: KeyboardModel.PadMiddle? = nil
     /// iPad 9 键在左边：换边键写「→ 切换右布局」，在右边写「← 切换左布局」（第 86 条）。
     var nineOnLeft = false
+    var parts = false
+    var disabledSpace = false
+    var splitAvailable = false
+    var resetAvailable = false
 }
 
 extension KeyboardModel {
@@ -235,7 +243,8 @@ extension KeyboardModel {
                       chineseMode: chineseMode, digitsMore: digitsMore, trackpadActive: trackpadActive,
                       spaceTitle: spaceTitle, returnLook: returnLook, hintScheme: keyHintScheme, hintPhase: keyHintPhase,
                       hintWeak: keyHintPhase == .all ? [] : doublePinyinWeakUnits, padMiddle: padMiddleShown,
-                      nineOnLeft: settings.nineKeySide == .left)
+                      nineOnLeft: settings.nineKeySide == .left, parts: inParts, disabledSpace: partsSpaceDisabled,
+                      splitAvailable: parts?.canSplit == true, resetAvailable: parts?.raw.isEmpty == false)
     }
 
     /// 只在全键盘中文、字母页、没按 shift、键上提示没关时写（全拼、九宫格、英文都不写）。
@@ -399,7 +408,9 @@ struct KeyCapView: View, Equatable {
         case .nine(let digit):
             if digit == "'" {
                 // 打拼音时是分词键，平时连按切换标点。
-                if context.composing {
+                if context.parts {
+                    Text(PartsText.split).font(KeyStyle.functionFont).opacity(context.splitAvailable ? 1 : 0.38)
+                } else if context.composing {
                     Text("分词").font(KeyStyle.functionFont)
                 } else {
                     PunctuationLabel()
@@ -415,7 +426,7 @@ struct KeyCapView: View, Equatable {
         case .delete:
             Image(systemName: "delete.left").font(KeyStyle.iconFont)
         case .space:
-            spaceLabel
+            spaceLabel.opacity(context.disabledSpace ? 0.38 : 1)
         case .returnKey:
             let look = context.returnLook
             if let title = look.title {
@@ -431,7 +442,10 @@ struct KeyCapView: View, Equatable {
         case .globe:
             Image(systemName: "globe").font(KeyStyle.iconFont)
         case .emoticon:
-            if context.composing {
+            if context.parts {
+                Text(PartsText.reset).font(KeyStyle.functionFont).lineLimit(1).minimumScaleFactor(0.65)
+                    .opacity(context.resetAvailable ? 1 : 0.38)
+            } else if context.composing {
                 Text("重输").font(KeyStyle.functionFont)
             } else {
                 // 「^^」字形偏上，往下挪一点视觉上才居中。
@@ -897,6 +911,13 @@ struct CandidateGrid: View {
                             }
                         }
                     }
+                    if let query = model.parts, query.dedicated || model.parallelParts != nil, !query.visible.isEmpty {
+                        if !query.dedicated {
+                            Text(PartsText.parts).font(.caption).foregroundStyle(Brand.deepPurple)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        PartsResults(model: model, query: query, grid: true)
+                    }
                 }
             }
             .background(shape.fill(pad == nil ? Color.clear : KeyStyle.charKey))
@@ -921,10 +942,22 @@ struct CandidateGrid: View {
             } else {
                 // 收起用候选栏右边的箭头；这里只放退格和重输，上下平分整列。
                 VStack(spacing: 0) {
-                    RepeatingKey(systemImage: "delete.left") { model.deleteKey() }
-                        .frame(maxHeight: .infinity)
-                    FunctionKey(title: "重输") { model.clearComposition() }
-                        .frame(maxHeight: .infinity)
+                    if model.inParts {
+                        FunctionKey(systemImage: "delete.left") {
+                            if model.inParts, model.parts?.raw.isEmpty == false {
+                                model.candidatesExpanded = false
+                                model.perform(.delete)
+                            }
+                        }.frame(maxHeight: .infinity)
+                        FunctionKey(title: PartsText.reset) {
+                            if model.inParts { model.candidatesExpanded = false; model.perform(.emoticon) }
+                        }.frame(maxHeight: .infinity)
+                    } else {
+                        RepeatingKey(systemImage: "delete.left") { model.deleteKey() }
+                            .frame(maxHeight: .infinity)
+                        FunctionKey(title: "重输") { model.clearComposition() }
+                            .frame(maxHeight: .infinity)
+                    }
                 }
                 .frame(width: 64)
                 .frame(maxHeight: .infinity)

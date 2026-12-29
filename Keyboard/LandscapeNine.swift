@@ -9,7 +9,12 @@ struct LandscapeNineMiddle: View {
     @ObservedObject var model: KeyboardModel
 
     var body: some View {
-        if model.isComposing {
+        if let query = model.parts, query.dedicated {
+            VStack(spacing: 2) {
+                PartsSpelling(model: model, query: query)
+                ScrollView { PartsResults(model: model, query: query, grid: true) }
+            }
+        } else if model.isComposing {
             // ② 打字中：AI 栏收起，整块是候选，上下滑。
             // 输入框不认标记文字（NM2）时拼音没处显示：候选上面加一行灰色拼音。
             VStack(spacing: 2) {
