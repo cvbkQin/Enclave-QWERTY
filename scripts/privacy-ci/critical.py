@@ -18,17 +18,24 @@ def model():
     return "import Foundation\nimport CoreGraphics\n" + production().split('for route in routes + ["wait"] {', 1)[0]
 
 
-def retry():
+def retry(review=False):
     # Include the real error classifier and retry loop normally replaced in AIRun.
     client = read("Shared/LLMClient.swift")
     failure = part(client, "enum LLMFailure:", "    /// 要去 App 接口页")
     delay = "try? await Task.sleep(nanoseconds: 1_500_000_000)"
     stream = block(client, "    func stream(_ messages:")
     assert delay in stream
-    stream = stream.replace(delay, "await MainActor.run { Self.inBackoff?() }")
+    if not review:
+        stream = stream.replace(delay, "await MainActor.run { Self.inBackoff?() }")
     mocks = fixture("RetryTransport").replace("// FAILURE", failure)
     mocks = mocks.replace("// LOOP", stream + "\n" + block(client, "    private final class Flag:"))
     code = model()
+    if review:
+        save = "guard SessionStore.save(updated, request: requestContext)"
+        assert code.count(save) == 1
+        code = code.replace(save, "beforeCommit?()\n                    " + save)
+        code += "\nvar beforeCommit: (@MainActor () -> Void)?\n"
+        return code.replace(part(code, "enum LLMError {", "enum SearchProvider {"), mocks + "\n") + fixture("ReviewChecks")
     return code.replace(part(code, "enum LLMError {", "enum SearchProvider {"), mocks + "\n") + fixture("RetryChecks")
 
 
@@ -48,9 +55,12 @@ def main(folder):
     for name, code, cases in [
         ("retry", retry(), ["transport"]),
         ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
+        ("review", retry(True), ["frozen", "sleep"]),
         ("history", late(), ["delete", "clear", "delete-blocked", "clear-blocked",
                              "recover-delete-blocked", "recover-clear-blocked",
-                             "delete-unwritable", "clear-unwritable"]),
+                             "delete-unwritable", "clear-unwritable"] +
+         [prefix + "mixed-" + op + suffix for prefix in ("", "recover-")
+          for op in ("delete", "clear") for suffix in ("", "-blocked")]),
     ]:
         assert "URLSession" not in code and "SecItemCopyMatching" not in code
         src = folder / "main.swift"
@@ -61,7 +71,7 @@ def main(folder):
         for scenario in cases:
             dest = folder / ("data-" + scenario)
             dest.mkdir()
-            res = subprocess.run([exe, dest], timeout=60,
+            res = subprocess.run([exe, dest, scenario] if name == "review" else [exe, dest], timeout=120,
                                  env=dict(os.environ, HOME=str(folder), CFFIXED_USER_HOME=str(folder),
                                           T149_CASE=scenario))
             if res.returncode:

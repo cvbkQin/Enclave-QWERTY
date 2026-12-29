@@ -13,6 +13,8 @@ struct LLMClient {
     private func streamOnce(_ messages: [ChatMessage], onText: @escaping @Sendable (String) -> Void) async throws {
         try await MainActor.run {
             Self.calls.append(settings.baseURL)
+            if Self.calls.count == 1 { Self.onStream?() }
+            if Self.mode == "first" { onText(Self.output); return }
             if Self.calls.count == 1 {
                 switch Self.mode {
                 case "partial": onText("partial")

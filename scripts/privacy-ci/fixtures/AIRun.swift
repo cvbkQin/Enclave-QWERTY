@@ -221,10 +221,11 @@ enum AIHistory {
     static func record(_ s: EditSession) { records += 1 }
 }
 final class Defaults {
+    var noDomain = false
     var values = [String: Any](), syncOK = true
     var snapshot: [String: Any]?
     func persistentDomain(forName name: String) -> [String: Any]? {
-        name == SharedStorage.appGroupID ? snapshot ?? values : nil
+        !noDomain && name == SharedStorage.appGroupID ? snapshot ?? values : nil
     }
     @discardableResult func synchronize() -> Bool { syncOK }
     func set(_ v: Any, forKey k: String) { values[k] = v }

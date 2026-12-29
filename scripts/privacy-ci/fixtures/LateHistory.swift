@@ -64,6 +64,12 @@ app.arguments = [args[1], "host"]
 try app.run()
 app.waitUntilExit()
 precondition(app.terminationStatus == 0)
+if scenario.contains("mixed") {
+    // Both preference readers see the same old business fields and only the two new markers.
+    for key in ["history.stateVersion", "history.completedVersion"] {
+        snapshot[key] = SharedStorage.defaults.object(forKey: key)
+    }
+}
 frozen = snapshot
 barrier.signal()
 _ = AIHistory.load()
