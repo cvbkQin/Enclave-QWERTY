@@ -150,7 +150,7 @@ struct EnclaveApp: App {
                     case "common-words":
                         router.openKeyboard(.commonWords)
                     case "history":
-                        router.historyPath = NavigationPath()
+                        router.historyPath = []
                         router.tab = .history
                     // 测试 iCloud 同步用（界面等 02 的稿子，做好后删掉）：enclave://icloud-sync/on、/off、/now、/keys-on、/keys-off。
                     // 只在 Debug 和开发者版装机里认，TestFlight 和正式版不认：打开同步要经过用户在界面上确认。
@@ -298,13 +298,19 @@ final class AppRouter: ObservableObject {
             // 窄变宽、点「接口」、再变窄就跳到提示词（0.99 三审 N20）。
             aiSegment = .api
         }
-        if !wide, let id = historySelection {
-            // 窄屏时详情在一列里往里推一页。
-            var path = NavigationPath()
-            path.append(HistoryPage.detail(id))
-            historyPath = path
+        if wide {
+            // 变宽后由右栏显示详情，左栏删除或清空时不留一页失效的详情。
+            if case .detail(let id) = historyPath.first {
+                historySelection = id
+                historyPath.removeFirst()
+            }
+        } else {
+            // 已在历史设置时保留原路径。只有右栏仍在显示记录时，才把它带回窄屏。
+            if historyPath.isEmpty, let id = historySelection, HistoryStore.shared.entry(id) != nil {
+                historyPath.append(.detail(id))
+            }
+            historySelection = nil
         }
-        historySelection = nil
     }
 
     /// 历史两栏（PA2 ④）右边正在看的那条；窄屏时不用（详情推进 historyPath）。
@@ -314,7 +320,7 @@ final class AppRouter: ObservableObject {
     func openHistory(_ id: String) {
         if wideLayout {
             historySelection = id
-            historyPath = NavigationPath()
+            historyPath = []
         } else {
             historyPath.append(HistoryPage.detail(id))
         }
@@ -412,7 +418,7 @@ final class AppRouter: ObservableObject {
     @Published var showsAnswerWebSearch = false
     @Published var keyboardPath = NavigationPath() { didSet { markScreen() } }
     @Published var aiPath = NavigationPath() { didSet { markScreen() } }
-    @Published var historyPath = NavigationPath() { didSet { markScreen() } }
+    @Published var historyPath: [HistoryPage] = [] { didSet { markScreen() } }
     /// 隐私政策同意情况（CP1–CP5）：首次打开整页说明，设置 › 隐私里「阅读并同意」也打开它。
     @Published var privacyAgreed = PrivacyConsent.isAgreed
     @Published var showsPrivacyWelcome = PrivacyConsent.needsPrompt
