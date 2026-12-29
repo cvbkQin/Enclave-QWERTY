@@ -298,12 +298,13 @@ class InputController(
                 // keep：保留前几个分段选过的词（07-4 全键盘换切法是 0，退回一个词是少一个）；-1 是都留着。
                 val kept = if (action.keep < 0) engine.selections else engine.selections.take(action.keep)
                 val before = if (action.choice) choiceState() else null
-                engine.replaceInput(action.raw, kept)
+                if (nineKey && action.choice && action.keep < 0) engine.choosePinyin(action.raw, kept)
+                else engine.replaceInput(action.raw, kept)
                 recordChoice(before)
                 output()
             }
             KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
-            KeyAction.Reset -> { rejectedPick = null; engine.reset(); InputOutput() }
+            KeyAction.Reset -> { rejectedPick = null; engine.endSession(); InputOutput() }
             KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
             is KeyAction.Schema -> output()
             is KeyAction.Raw -> output(engine.input(action.char.toString()))
@@ -315,13 +316,14 @@ class InputController(
     /** 选候选：上屏后整段打完了就接着联想；选的是纠正词就记下，紧接着按删除可以撤回。 */
     private fun choose(index: Int, toHost: Boolean = true): InputOutput {
         val segmented = engine.selections.isNotEmpty()
+        val supplementary = engine.isSupplementaryEmoji(index)
         val text = engine.select(index)
-        val committed = text?.let(hooks.chosen)
+        val committed = if (supplementary) text else text?.let(hooks.chosen)
         if (text != null && !engine.isComposing) {
             val correction = engine.lastCorrection?.takeIf { it.text == text }
             if (!hooks.privateInput()) correction?.let { recentCorrection = it }
             // 一次点完、不是首选的词才记（iOS selectCandidate）：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-            if (!hooks.privateInput() && index > 0 && !segmented && correction == null && toHost && committed != null) {
+            if (!supplementary && !hooks.privateInput() && index > 0 && !segmented && correction == null && toHost && committed != null) {
                 recentPick = Pick(text, graphemes(convert(committed)), clock())
             }
             predictions = hooks.predictor()?.next(text) ?: emptyList()

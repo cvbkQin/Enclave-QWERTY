@@ -11,6 +11,7 @@ class RimeSessionAdapter(val session: RimeSession) : EngineSession {
     override fun preedit() = session.preedit()
     override fun input() = session.input()
     override fun candidates(start: Int, limit: Int) = session.candidates(start, limit)
+    override fun completePreedit(index: Int) = session.completePreedit(index)
     override fun selectCandidate(index: Int) = session.selectCandidate(index)
     override fun deleteCandidate(index: Int) = session.deleteCandidate(index)
     override fun clear() = session.clear()
