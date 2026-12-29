@@ -48,6 +48,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.dicts.HotDictionary
+import androidx.compose.runtime.saveable.rememberSaveable
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -79,14 +82,31 @@ fun HotDictsScreen(onBack: () -> Unit, push: (Route) -> Unit, stillOpen: () -> B
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     val open by rememberUpdatedState(stillOpen)
     DisposableEffect(Unit) { onDispose { if (!open()) ExtDictStore.pageLeft() } }
-    Page(stringResource(R.string.dicts_hot), onBack) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<HotDictionary.Category?>(null) }
+    val back: () -> Unit = {
+        when {
+            query.isNotEmpty() -> query = ""
+            category != null -> category = null
+            else -> onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(query.isNotEmpty() || category != null, back)
+    Page(category?.let { hotTitle(it) } ?: stringResource(R.string.dicts_hot), back, pinned = {
+        OutlinedTextField(
+            query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            placeholder = { Text(L("搜索词库，如「医学」「原神」", "Search dictionaries, e.g. Medicine, Genshin", "辞書を検索（例：医学、原神）")) },
+            singleLine = true,
+            trailingIcon = { if (query.isNotEmpty()) TextButton({ query = "" }) { Text(stringResource(R.string.dict_clear)) } },
+        )
+    }) {
         if (isBusy(deploy)) DeployBannerGroup()
         // 自动更新（或手动检查）下了新版：顶上一条浅绿提示，点开看每个词库多了多少词（02 HD1–HD2）。
         ext.recent?.let { RecentUpdateBanner(it, ext, lang) }
         val prefs by Prefs.data.collectAsState()
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) Note(stringResource(R.string.dicts_need_privacy))
-        AutoUpdateGroup()
-        DictSectionGroups(ext, lang, push) { menuFor = it }
+        HotDirectory(ext, lang, query, category, deploy, select = { category = it }, push = push) { menuFor = it }
+        if (query.isBlank() && category == null) AutoUpdateGroup()
         Note(stringResource(R.string.dicts_license_note), small = true)
     }
     menuFor?.let { id -> DictMenu(id, ext, lang) { menuFor = null } }
@@ -194,32 +214,15 @@ private fun agoText(millis: Long): String {
  */
 @Composable
 internal fun DeployBannerGroup() {
-    val startedAt = remember { RimeDeployer.startedAt.takeIf { it > 0 } ?: SystemClock.elapsedRealtime() }
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000)
-            now = SystemClock.elapsedRealtime()
-        }
-    }
-    val expected = Deploy.deployer.expectedSeconds
-    val elapsed = (now - startedAt).coerceAtLeast(0) / 1000.0
+    val progress by RimeDeployer.progress.collectAsState()
+    val now = elapsedClock(progress)
     Group {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.ext_deploy_banner), Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                )
-                SmallText(
-                    if (elapsed < expected - 5) stringResource(R.string.ext_deploy_left, durationText(expected - elapsed))
-                    else stringResource(R.string.ext_deploy_almost),
-                )
-            }
-            LinearProgressIndicator(
-                { minOf(elapsed / expected, 0.95).toFloat() }, Modifier.fillMaxWidth(),
-                strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {},
-            )
+            val step = progress
+            if (step != null) {
+                Text(deployStage(step) + " · " + elapsedSeconds(step.stepElapsed(now)))
+            } else Text(stringResource(R.string.ext_deploy_banner))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
             SmallText(stringResource(R.string.ext_deploy_note))
         }
     }

@@ -36,6 +36,7 @@ class RimeDeployer(context: Context) {
     val dirs = DeployDirs(root)
     val paths = RimePaths(shared = dirs.shared, user = dirs.user)
     private val stamp = dirs.stamp
+    private val unfinished = File(root, "deploy.pending")
     private val timing = File(root, "deploy_ms.txt")
 
     sealed interface State {
@@ -76,9 +77,19 @@ class RimeDeployer(context: Context) {
      */
     val targetVersion: String
         get() = bundledVersion + schemaOptions.versionTag +
-            GrammarModel.versionTag(GrammarDownloader.inUse) + ExtDictStore.versionTag()
+            modelTag() + ExtDictStore.versionTag()
 
-    val isDeployed: Boolean get() = deployedVersion == targetVersion
+    private fun modelTag(): String {
+        val model = GrammarDownloader.state.value
+        if (!model.installed || !model.enabled) return ""
+        val file = GrammarDownloader.file()
+        return DeploymentEvidence.modelTag(true, file.lastModified(), file.length(), model.downloadedAt)
+    }
+
+    val interrupted: Boolean get() = unfinished.isFile
+    val isDeployed: Boolean get() = !interrupted && deployedVersion == targetVersion &&
+        DeploymentEvidence.valid(File(paths.user, "build"), GrammarDownloader.inUse) &&
+        (!GrammarDownloader.inUse || GrammarDownloader.isValid(GrammarDownloader.file()))
 
     /** 键盘能用：部署过 APK 里这一版词库（扩展词库、整句模型刚改、还没重新部署时照旧用上次部署的）。 */
     val isUsable: Boolean get() = deployedVersion?.startsWith(bundledVersion) == true
@@ -109,19 +120,32 @@ class RimeDeployer(context: Context) {
      * 部署。onlyIfNeeded：拿到锁以后再看一次是不是已经是最新的，是就不部署（iOS 正在部署时再要求部署直接忽略，
      * 部署完版本变了才再部署一次）。原来排在锁后面的那次（转屏、换语言时 Activity 重建又调一次）等前一次部署完还会再部署一遍。
      */
-    suspend fun deploy(onlyIfNeeded: Boolean = false): Boolean = lock.withLock {
+    suspend fun deploy(onlyIfNeeded: Boolean = false, followUp: Boolean = false): Boolean = lock.withLock {
         if (onlyIfNeeded && isDeployed) return@withLock true
         val started = SystemClock.elapsedRealtime()
         startedAt = started
         val options = schemaOptions
-        val version = targetVersion
-        val grammar = GrammarDownloader.inUse
+        val tag = modelTag()
+        val grammar = tag.isNotEmpty()
         val ext = ExtDictStore.active()
+        val version = bundledVersion + options.versionTag + tag + ExtDictStore.versionTag(ext)
+        val reason = when {
+            followUp -> DeploymentProgress.Reason.RECONFIGURE
+            interrupted -> DeploymentProgress.Reason.RECOVER
+            else -> DeploymentProgress.Reason.NORMAL
+        }
+        fun step(stage: DeploymentProgress.Stage) {
+            _progress.value = DeploymentProgress(stage, started, SystemClock.elapsedRealtime(), reason)
+        }
+        step(DeploymentProgress.Stage.PREPARE)
+        _state.value = State.Copying(0, 0)
         var run: DeployDirs.Run? = null
         try {
             val next = withContext(Dispatchers.IO) {
                 // 上次换到一半、编到一半被杀留下的先收拾掉（换到一半的退回旧版）。
                 dirs.recover()
+                root.mkdirs()
+                unfinished.writeText("pending")
                 val next = dirs.newRun(started.toString())
                 run = next
                 val files = listAssets(ASSET_DIR)
@@ -146,12 +170,21 @@ class RimeDeployer(context: Context) {
                 applyPatches(next.shared, grammar, ext)
                 next
             }
+            step(DeploymentProgress.Stage.BUILD)
             _state.value = State.Building
-            if (!compile(next) || !next.built) {
+            val compiled = compile(next)
+            step(DeploymentProgress.Stage.CHECK)
+            if (!compiled || !next.built || !DeploymentEvidence.valid(next.build, grammar) ||
+                (grammar && !GrammarDownloader.isValid(GrammarDownloader.file()))) {
                 _state.value = State.Failed(null)
                 return@withLock false
             }
-            val millis = SystemClock.elapsedRealtime() - started
+            // 期间设置已变，不切换过期目录。外层会按最新目标接着部署。
+            if (version != targetVersion) {
+                _state.value = State.Idle
+                return@withLock true
+            }
+            step(DeploymentProgress.Stage.SWITCH)
             // 换上：引擎停一下（几毫秒），换完键盘下一个键按新版本重启引擎。换的途中不响应取消，免得换一半。
             withContext(NonCancellable + RimeRuntime.dispatcher) {
                 RimeRuntime.stop()
@@ -163,7 +196,11 @@ class RimeDeployer(context: Context) {
                     throw e
                 }
             }
-            withContext(Dispatchers.IO) { timing.writeText(millis.toString()) }
+            val millis = SystemClock.elapsedRealtime() - started
+            withContext(Dispatchers.IO) {
+                check(unfinished.delete() || !unfinished.exists())
+                runCatching { timing.writeText(millis.toString()) }
+            }
             Log.i(TAG, "deployed $version in $millis ms")
             _state.value = State.Done(version, millis)
             true
@@ -176,7 +213,11 @@ class RimeDeployer(context: Context) {
             _state.value = State.Failed(errorCode(e))
             false
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { dirs.cleanUp(run) }
+            try {
+                withContext(NonCancellable + Dispatchers.IO) { dirs.cleanUp(run) }
+            } finally {
+                _progress.value = null
+            }
         }
     }
 
@@ -222,7 +263,8 @@ class RimeDeployer(context: Context) {
         if (ext.isNotEmpty()) {
             val folder = File(shared, "ext_dicts").apply { mkdirs() }
             val order = ext.filter { it.id != "baike" } + ext.filter { it.id == "baike" }
-            val readable = order.mapNotNull { dict -> runCatching { dict.id to dict.read() }.getOrNull() }
+            // 不能把没有读到的扩展写入“已部署”版本。
+            val readable = order.map { dict -> dict.id to dict.read() }
             val (deduped, _) = ExtDictFormat.deduplicate(readable.map { it.second })
             readable.zip(deduped).forEach { (dict, text) -> File(folder, "ext_${dict.first}.dict.yaml").writeText(text) }
             val dict = File(shared, "${RimeRuntime.SCHEMA_ID}.dict.yaml")
@@ -245,15 +287,17 @@ class RimeDeployer(context: Context) {
         const val ASSET_DIR = "rime"
         private const val TAG = "EnclaveDeploy"
         private val lock = Mutex()
+        private val _progress = MutableStateFlow<DeploymentProgress?>(null)
+        val progress = _progress.asStateFlow()
         private val _state = MutableStateFlow<State>(State.Idle)
         val state: StateFlow<State> = _state.asStateFlow()
 
-        /** 这次部署从什么时候开始（elapsedRealtime），词库页的部署进度按它和上次用的时间估。 */
+        /** 这次部署的起始时间（elapsedRealtime）。 */
         @Volatile
         var startedAt = 0L
             private set
 
         /** 正在拷贝或编译（键盘照旧用正在用的那份，不提示「拼音未就绪」）。 */
-        val isRunning: Boolean get() = state.value.let { it is State.Copying || it == State.Building }
+        val isRunning: Boolean get() = progress.value != null || state.value.let { it is State.Copying || it == State.Building }
     }
 }

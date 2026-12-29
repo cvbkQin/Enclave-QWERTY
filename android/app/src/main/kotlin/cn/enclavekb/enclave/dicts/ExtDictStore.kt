@@ -75,6 +75,13 @@ object ExtDictStore {
         fun isOn(id: String) = id !in off
         fun builtinVisible(id: String) = id !in removedBuiltins
         fun isDownloaded(id: String) = installed.any { it.id == id }
+
+        /** 下载只是文件到达，启用中的词库以实际切换后的版本为准。 */
+        fun waitingForDeployment(item: Installed, deployed: String?): Boolean {
+            if (item.kind != Kind.DOWNLOADED || !isOn(item.id)) return false
+            val tag = "${item.id}@${item.version}@${item.addedAt / 1000}"
+            return tag !in deployed.orEmpty().substringAfter("+ext:", "").split(',')
+        }
         fun update(item: ExtDictCatalog.Item): Boolean {
             val local = installed.firstOrNull { it.id == item.id && it.kind == Kind.DOWNLOADED } ?: return false
             return DictUpdatePolicy.isNewer(item.sha256, item.version, local.sha256, local.version)
@@ -558,14 +565,22 @@ object ExtDictStore {
     // MARK: 内部
 
     /** 改完一会儿再部署，连着开关几个只部署一次。 */
-    private var deployJob: Job? = null
+    private val nextRequest = java.util.concurrent.atomic.AtomicLong()
+    private val scheduled = MutableStateFlow<Long?>(null)
+    val pendingDeploy = scheduled.asStateFlow()
     var onRedeploy: (suspend () -> Unit)? = null
 
     fun redeploySoon() {
-        deployJob?.cancel()
-        deployJob = scope.launch {
-            delay(800)
-            onRedeploy?.invoke()
+        // 合并尚未开始的请求，不能取消已开始的编译或切换。
+        val request = nextRequest.incrementAndGet()
+        scheduled.value = request
+        scope.launch {
+            try {
+                delay(800)
+                if (scheduled.value == request) onRedeploy?.invoke()
+            } finally {
+                scheduled.compareAndSet(request, null)
+            }
         }
     }
 

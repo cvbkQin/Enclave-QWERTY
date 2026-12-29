@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -78,6 +79,22 @@ object Deploy {
         ExtDictStore.onRedeploy = { deployUntilCurrent() }
     }
 
+    private val active = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val running: kotlinx.coroutines.flow.StateFlow<Int> = active
+
+    /** 点击只能在没有执行中或等待中的部署时启动，不排入第二个强制任务。 */
+    fun retryWhenIdle() {
+        if (ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
+            GrammarDownloader.state.value.verifying || !active.compareAndSet(0, 1)) return
+        scope.launch {
+            try {
+                if (ExtDictStore.pendingDeploy.value == null) runPasses(true)
+            } finally {
+                active.update { it - 1 }
+            }
+        }
+    }
+
     fun deployNow() = scope.launch { deployUntilCurrent(force = true) }
 
     /** 部署到最新（App 启动时）：放在进程级的协程里，用户中途退出 App 也接着部署完。 */
@@ -88,10 +105,19 @@ object Deploy {
      * 排在别的部署后面的不再重复部署（[RimeDeployer.deploy] 的 onlyIfNeeded）。
      */
     suspend fun deployUntilCurrent(force: Boolean = false) {
+        active.update { it + 1 }
+        try {
+            runPasses(force)
+        } finally {
+            active.update { it - 1 }
+        }
+    }
+
+    private suspend fun runPasses(force: Boolean) {
         var forced = force
-        repeat(3) {
+        repeat(3) { pass ->
             if (!forced && deployer.isDeployed) return
-            if (!deployer.deploy(onlyIfNeeded = !forced)) return
+            if (!deployer.deploy(onlyIfNeeded = !forced, followUp = pass > 0)) return
             forced = false
         }
     }
