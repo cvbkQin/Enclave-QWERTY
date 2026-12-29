@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 #include <rime_api.h>
@@ -224,4 +225,14 @@ char *enclave_rime_get_property(uint64_t session, const char *name) {
   char value[1024] = "";
   if (!rime_get_api()->get_property(session, name, value, sizeof(value))) return NULL;
   return copy_string(value);
+}
+
+char *enclave_rime_complete_preedit(uint64_t session, size_t index) {
+  const char *key = "enclave_emoji_candidate";
+  char request[32], reply[1024] = "";
+  snprintf(request, sizeof(request), "?%zu", index);
+  RimeApi *api = rime_get_api();
+  api->set_property(session, key, request);
+  if (!api->get_property(session, key, reply, sizeof(reply)) || reply[0] != '=') return NULL;
+  return copy_string(reply + 1);
 }

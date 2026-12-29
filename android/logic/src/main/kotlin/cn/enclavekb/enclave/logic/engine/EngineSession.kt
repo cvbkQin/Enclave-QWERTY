@@ -12,6 +12,7 @@ interface EngineSession {
     fun preedit(): String?
     fun input(): String?
     fun candidates(start: Int, limit: Int): List<String>
+    fun completePreedit(index: Int): String? = null
     fun selectCandidate(index: Int): Boolean
     fun deleteCandidate(index: Int): Boolean
     fun clear()

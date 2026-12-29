@@ -47,6 +47,7 @@ class FakeSession(private val words: List<Pair<String, String>>) : EngineSession
     override fun preedit(): String? = if (raw.isEmpty()) null else chosen.toString() + rest()
     override fun input(): String? = raw.toString().ifEmpty { null }
     override fun candidates(start: Int, limit: Int) = all().map { it.second }.drop(start).take(limit)
+    override fun completePreedit(index: Int) = all().getOrNull(index)?.first?.takeIf { it == raw.toString() }
     override fun selectCandidate(index: Int): Boolean {
         val hit = all().getOrNull(index) ?: return false
         chosen.append(hit.second)

@@ -13,7 +13,7 @@ ROOT = HERE.parents[2]
 SCRIPTS = ROOT / "scripts"
 APP = ROOT / "android/app/src"
 BASE = "d041587a5578f00c7c80bed40f9ee0c527e7df95"
-DELIVERY = "e37fe696383da8316252b4d4b2bbb774126bf33b"
+DELIVERY = "7cddc1e88e11ce975e032ee86a15b894d2f409d1"
 WANXIANG = "f9e2d6cf4d63bf2637ab5662e6a94fc0c13bac9f"
 
 
@@ -68,7 +68,7 @@ def compare_rows(build, tests, before, after):
 
 def make():
     print("T152 checkout", git("rev-parse", "HEAD").decode().strip(), "delivery", DELIVERY, "base", BASE)
-    git("diff", "--exit-code", DELIVERY, "HEAD", "--", "android/app/src/main", "android/logic", "android/engine", "Configs", "scripts")
+    git("diff", "--exit-code", DELIVERY, "HEAD", "--", "android/app/src/main", "android/logic", "android/engine", "Configs", "scripts", "Shared/Rime", "Keyboard/Emoji")
     sha(SCRIPTS / "build-dict.py", "540a8fccc0955cd04444e10a921829a4a66a0fb80d071cc471f09427e5012ae2")
     sha(SCRIPTS / "test_build_dict.py", "c45bc114be417f3e3fa759541537f4308b5a8074743217ededb99c5e49bf0bfd")
     sha(SCRIPTS / "fetch-rime-android.sh", "4732e14c8e512d1a706d6137555caf025a487f458cefdecf778eae3edf2e5254")
@@ -77,6 +77,13 @@ def make():
     require((data / "data_version.txt").read_text().startswith(WANXIANG + "-"), "wrong source")
     out = APP / "androidTest/assets/t152"
     out.mkdir(exist_ok=True, parents=True)
+    sha(ROOT / "Keyboard/Emoji/zh_emoji.tsv", "29c7b5b6035d5ea93d3ae974967545c7952657b81f3fb82b633945babda8b5b5")
+    sha(HERE / "emoji.tsv", "b1c3c97f10da5f3ecf04d4c056148ee3ee954eb59e2b1819bd2a170f4a14f5df")
+    sha(HERE / "emoji-readings.tsv", "c095e5b0f4e7346ab7840b7164342831a505dd8f338ad4d0e0045108634f36c5")
+    sha(HERE / "boundaries.tsv", "aa370344b02eefa042086a054e96cebfaba85a2f347a024c4d555bfa9d2c919b")
+    sha(HERE / "learning.tsv", "d2b4e21ba8bfb4ba1c20386ee090cd17ad331796459a30ab3da7bc7f4d63384d")
+    for sample in ("emoji.tsv", "emoji-readings.tsv", "boundaries.tsv", "learning.tsv"):
+        shutil.copyfile(HERE / sample, out / sample)
     rows = fixture()
     tab = out / "cases.tsv"
     tab.write_text("\n".join(rows) + "\n")

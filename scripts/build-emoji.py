@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""打字出 emoji 候选（0.95 A5）用的词表：从 Unicode CLDR 的中文 emoji 注释生成 Keyboard/Emoji/zh_emoji.tsv。
+"""打字出 emoji 候选的词表。从 Unicode CLDR 的中文注释和 emoji-additions.tsv 生成 Keyboard/Emoji/zh_emoji.tsv。
 每行「词<Tab>emoji 空格分开」，最像的在前。CLDR 数据用 Unicode License v3（可商用，需保留版权声明，见 Licenses/LICENSE-cldr，App 的开源许可页里也有）。
 用法：python3 scripts/build-emoji.py cldr/common/annotations/zh.xml cldr/common/annotationsDerived/zh.xml emoji-test.txt Keyboard/Emoji/zh_emoji.tsv
 annotationsDerived 里有国旗（「旗: 日本」→ 打「日本」出 🇯🇵）和组合 emoji 的注释；emoji-test.txt（同 build-emoji-panel.py）
@@ -8,6 +8,11 @@ annotationsDerived 里有国旗（「旗: 日本」→ 打「日本」出 🇯�
 """
 import re, sys, xml.etree.ElementTree as ET
 from collections import defaultdict
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+ADDITIONS = SCRIPTS / 'emoji-additions.tsv'
+PANEL = SCRIPTS.parent / 'Keyboard' / 'Emoji' / 'emoji_panel.tsv'
 
 # 一个词对上太多 emoji（脸、手、肤色、符号）说明太泛，不出。
 MAX_PER_WORD = 6
@@ -35,7 +40,7 @@ def strip(cp):
 def load_qualified(path):
     """emoji-test.txt 里 fully-qualified 的：去掉 FE0F 后 → 标准写法。不收带肤色的（候选里给原色，同系统键盘）。"""
     result = {}
-    for line in open(path, encoding='utf-8'):
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
         m = re.match(r'^([0-9A-F ]+?)\s*;\s*fully-qualified\s', line)
         if not m:
             continue
@@ -52,6 +57,35 @@ def cjk(word):
 
 def is_flag_name(word):
     return 2 <= len(word) <= 10 and all('一' <= c <= '鿿' for c in word)
+
+
+def load_additions(path, panel, qualified):
+    """只接受面板中已有的标准原形，避免丢失变体选择符或引入不同肤色。"""
+    supported = {line.split('\t', 1)[0] for line in panel.read_text(encoding='utf-8').splitlines()
+                 if line and not line.startswith('#')}
+    additions = {}
+    for i, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        if not line or line.startswith('#'):
+            continue
+        fields = line.split('\t')
+        if len(fields) != 2 or not cjk(fields[0]):
+            raise ValueError(f'{path}:{i} 需要 1 至 4 个汉字和一个表情，用制表符分隔')
+        word, cp = fields
+        if word in additions:
+            raise ValueError(f'{path}:{i} 重复触发词 {word}')
+        if cp not in supported or qualified.get(strip(cp)) != cp:
+            raise ValueError(f'{path}:{i} {word} 的表情不在面板中或不是标准写法 {cp!r}')
+        additions[word] = cp
+    return additions
+
+
+def merge_additions(lines, additions):
+    """先保留 CLDR 和 EXTRA 的全部排序。若上游新增同名词，要求维护者复核。"""
+    existing = {line.split('\t', 1)[0] for line in lines}
+    conflicts = sorted(existing.intersection(additions))
+    if conflicts:
+        raise ValueError('与原词表重名，请复核人工增补文件：' + '、'.join(conflicts))
+    return sorted(lines + [f'{word}\t{cp}' for word, cp in additions.items()])
 
 
 def main(src, derived, emoji_test, dst):
@@ -102,10 +136,11 @@ def main(src, derived, emoji_test, dst):
         lines.append(f"{word}\t{' '.join(seen[:KEEP])}")
     for word in sorted(set(EXTRA) - set(table)):
         lines.append(f"{word}\t{EXTRA[word]}")
-    lines.sort()
-    with open(dst, 'w', encoding='utf-8') as f:
+    additions = load_additions(ADDITIONS, PANEL, qualified)
+    lines = merge_additions(lines, additions)
+    with open(dst, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
-    print(f'{len(lines)} 个词 → {dst}')
+    print(f'{len(lines)} 个词（含人工增补 {len(additions)} 个）→ {dst}')
 
 
 if __name__ == '__main__':

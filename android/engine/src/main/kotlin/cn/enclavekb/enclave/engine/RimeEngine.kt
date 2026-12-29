@@ -41,6 +41,9 @@ interface RimeSession {
     /** 从第 start 个候选起取最多 limit 个。 */
     fun candidates(start: Int = 0, limit: Int = 50): List<String>
 
+    /** 完整覆盖输入才有拼写。旧方案、未知范围一律不插表情。 */
+    fun completePreedit(index: Int): String? = null
+
     fun selectCandidate(index: Int): Boolean
 
     /** 删掉用户词库里学到的这个候选。 */

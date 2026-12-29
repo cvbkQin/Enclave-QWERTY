@@ -231,6 +231,10 @@ jobs:
         run: |
           set -euo pipefail
           grep -F 'T152 summary ' ../emulator-logcat.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -F 'T152 icons n=617 ' ../emulator-logcat.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          for direction in true false; do
+            grep -F "T152 learning reverse=$direction " ../emulator-logcat.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          done
           for group in t9 qw flypy ziranma; do
             grep -F "T152 summary $group n=715 " ../emulator-logcat.txt
           done
