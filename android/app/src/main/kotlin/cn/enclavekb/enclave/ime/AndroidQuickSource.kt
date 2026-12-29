@@ -5,6 +5,9 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.PersistableBundle
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import cn.enclavekb.enclave.clipboard.ClipItem
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.ime.keyboard.ClipPeek
@@ -13,9 +16,12 @@ import cn.enclavekb.enclave.ime.keyboard.QuickSplit
 import cn.enclavekb.enclave.logic.common.PhraseDisplay
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
-import cn.enclavekb.enclave.words.CommonWord
 import cn.enclavekb.enclave.words.KeyboardPhrase
 import cn.enclavekb.enclave.words.WordStore
+import java.io.IOException
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 
 /**
  * 「常用 / 剪贴板」面板在安卓上的数据（07-9）：系统剪贴板（ClipboardManager，安卓 10 起只有默认输入法和前台 App 读得到）、
@@ -35,17 +41,13 @@ class AndroidQuickSource(private val context: Context) : QuickSource {
 
     override fun phrases(): List<KeyboardPhrase> = WordStore.phrases.value
 
-    /** 存进常用词（拼音按汉字自动注音，英文、数字没有拼音就空着，在 App 里补），也放到键盘常用语（iOS performClipAction .addToPhrases）。 */
-    override fun addToPhrases(text: String): List<KeyboardPhrase> {
-        val words = WordStore.words.value
-        if (words.none { it.text == text }) WordStore.saveWords(words + CommonWord(text, pinyinOf(text)))
-        val phrases = WordStore.phrases.value
-        val next = if (phrases.any { it.text == text }) phrases else phrases + KeyboardPhrase(text)
-        if (next !== phrases) WordStore.savePhrases(next)
-        return next
+    override fun addToPhrases(text: String, saved: (List<KeyboardPhrase>, Boolean) -> Unit) {
+        val owner = context as? LifecycleOwner ?: return
+        owner.lifecycleScope.launch {
+            val result = saveClipboardPhrase(text, Prefs::edit) ?: return@launch
+            saved(result.phrases, result.added)
+        }
     }
-
-    private fun pinyinOf(text: String): String = cn.enclavekb.enclave.words.Pinyin.of(text)
 
     override var phraseDisplay: PhraseDisplay
         get() = PhraseDisplay.entries.firstOrNull { it.id == Prefs.snapshot[PrefKeys.phraseDisplay] } ?: PhraseDisplay.BOTH
@@ -115,4 +117,37 @@ class AndroidQuickSource(private val context: Context) : QuickSource {
             return extras.getBoolean(EXTRA_IS_SENSITIVE, false)
         }
     }
+}
+
+/** F13：只在常用语这一项里查重和追加。等 DataStore 确认落盘后才把结果交给面板。 */
+internal data class SavedPhrase(val phrases: List<KeyboardPhrase>, val added: Boolean)
+
+internal suspend fun saveClipboardPhrase(
+    text: String,
+    edit: suspend ((MutablePreferences) -> Unit) -> Unit,
+): SavedPhrase? {
+    if (text.isEmpty()) return null
+    var result: SavedPhrase? = null
+    try {
+        edit { prefs ->
+            val key = PrefKeys.keyboardPhrases
+            val raw = prefs[key]
+            val entries = if (raw == null) JsonArray(emptyList()) else Json.parseToJsonElement(raw) as? JsonArray ?: return@edit
+            val phrases = KeyboardPhrase.listFromJson(entries)
+            // 有一条读不出来也不覆盖原数据。重复收藏不改标题、简码和顺序。
+            if (phrases.size != entries.size) return@edit
+            if (phrases.any { it.text == text }) {
+                result = SavedPhrase(phrases, added = false)
+            } else {
+                val phrase = KeyboardPhrase(text)
+                prefs[key] = JsonArray(entries + phrase.toJson()).toString()
+                result = SavedPhrase(phrases + phrase, added = true)
+            }
+        }
+    } catch (_: IOException) {
+        return null
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    return result
 }

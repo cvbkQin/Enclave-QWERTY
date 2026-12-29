@@ -210,6 +210,12 @@ JNIEXPORT jobjectArray JNICALL JNI_FN(getCandidates)(JNIEnv *env, jclass clazz, 
   return result;
 }
 
+JNIEXPORT jstring JNICALL JNI_FN(completePreedit)(JNIEnv *env, jclass clazz, jlong session, jint index) {
+  (void)clazz;
+  if (session == 0 || index < 0) return NULL;
+  return take_utf8(env, enclave_rime_complete_preedit((uint64_t)session, (size_t)index));
+}
+
 JNIEXPORT jboolean JNICALL JNI_FN(selectCandidate)(JNIEnv *env, jclass clazz, jlong session, jint index) {
   (void)env;
   (void)clazz;

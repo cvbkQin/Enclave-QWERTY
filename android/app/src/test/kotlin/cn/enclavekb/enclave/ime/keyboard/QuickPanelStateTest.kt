@@ -43,7 +43,11 @@ class QuickPanelStateTest {
         override fun removeClip(id: String) { items.removeAll { it.id == id } }
         override fun clearClips() { items.clear() }
         override fun phrases() = phraseList
-        override fun addToPhrases(text: String): List<KeyboardPhrase> { phraseList = phraseList + KeyboardPhrase(text); return phraseList }
+        override fun addToPhrases(text: String, saved: (List<KeyboardPhrase>, Boolean) -> Unit) {
+            val added = phraseList.none { it.text == text }
+            if (added) phraseList = phraseList + KeyboardPhrase(text)
+            saved(phraseList, added)
+        }
         override var phraseDisplay = PhraseDisplay.BOTH
         override var quickSplit = QuickSplit.STANDARD
         override var panelLeftAt = 0L

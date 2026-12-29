@@ -336,6 +336,9 @@ private class SegmentSession : RimeSession {
         "xian" to listOf("先", "现"),
         "xi'an" to listOf("西安", "西"),
         "64" to listOf("你", "密"),
+        "53" to listOf("了", "乐", "可"),
+        "98" to listOf("于", "与", "宇", "余", "雨", "鱼"),
+        "yu" to listOf("于", "与", "宇", "余", "雨", "鱼"),
     )
     /** 选过（学到）的词提到首选。 */
     private val learned = HashMap<String, String>()
@@ -372,6 +375,11 @@ private class SegmentSession : RimeSession {
     override fun preedit(): String? = if (raw.isEmpty()) null else selections.joinToString("") { it.second } + rest
     override fun input(): String? = raw.toString().ifEmpty { null }
     override fun candidates(start: Int, limit: Int): List<String> = all().drop(start).take(limit)
+    override fun completePreedit(index: Int) = when (rest) {
+        "53" -> if (all().getOrNull(index) == "可") "ke" else "le"
+        "98", "yu" -> "yu"
+        else -> null
+    }
 
     override fun selectCandidate(index: Int): Boolean {
         val word = all().getOrNull(index) ?: return false
@@ -405,4 +413,47 @@ private class SegmentSession : RimeSession {
     override fun property(name: String): String? =
         if (name == "enclave_selected") selections.joinToString("\n") { "${it.first}\t${it.second}" } else null
     override fun destroy() {}
+}
+
+class HandChosenEmojiTest {
+    @Test fun supplementaryDoesNotLearnAndDoesNotShiftAdjacentSelectionOrDeletion() {
+        val session = SegmentSession()
+        val chosen = mutableListOf<String>()
+        val controller = InputController(hooks = LogicHooks(
+            config = { cn.enclavekb.enclave.logic.engine.ComposingEngine.Config(
+                emoji = cn.enclavekb.enclave.logic.predict.EmojiTable("雨\t🌧️\n可\t🉑")) },
+            chosen = { chosen.add(it); it },
+        )) { session }
+        controller.reloadConfig()
+        controller.handle(KeyAction.Schema(true))
+        fun chooseYu(): InputOutput {
+            controller.handle(KeyAction.Raw('9'))
+            assertFalse("🌧️" in controller.handle(KeyAction.Raw('8')).candidates)
+            return controller.handle(KeyAction.ReplaceInput("yu"))
+        }
+        val out = chooseYu()
+        assertEquals(listOf("于", "与", "宇", "余", "雨", "🌧️", "鱼"), out.candidates)
+        assertNull(controller.handle(KeyAction.DeleteCandidate(5, "🌧️")).deleted)
+        assertEquals("🌧️", controller.handle(KeyAction.Candidate(5)).commit)
+        assertFalse(controller.hasReversibleCommit)
+        assertTrue(chosen.isEmpty())
+        assertEquals(out.candidates, chooseYu().candidates)
+        assertEquals("鱼", controller.handle(KeyAction.Candidate(6)).commit)
+        assertEquals(listOf("鱼"), chosen)
+        assertEquals("鱼", chooseYu().candidates.first())
+        assertEquals("鱼", controller.handle(KeyAction.DeleteCandidate(0, "鱼")).deleted?.word)
+        assertEquals(listOf("鱼"), session.deleted)
+        controller.handle(KeyAction.Reset)
+        chooseYu()
+        controller.handle(KeyAction.Raw('2'))
+        assertEquals(out.candidates, controller.handle(KeyAction.Backspace).candidates)
+        assertEquals("98", controller.handle(KeyAction.Backspace).raw)
+        assertFalse("🌧️" in controller.handle(KeyAction.ReplaceInput("yu", choice = false)).candidates)
+        controller.handle(KeyAction.Reset)
+        controller.handle(KeyAction.Raw('5'))
+        val direct = controller.handle(KeyAction.Raw('3'))
+        assertEquals("🉑", controller.handle(KeyAction.Candidate(direct.candidates.indexOf("🉑"))).commit)
+        controller.handle(KeyAction.Raw('5'))
+        assertEquals("可", controller.handle(KeyAction.Raw('3')).candidates.first())
+    }
 }

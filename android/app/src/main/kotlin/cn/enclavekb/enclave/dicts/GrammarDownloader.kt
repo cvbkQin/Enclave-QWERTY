@@ -50,6 +50,8 @@ object GrammarDownloader {
         val downloadedVersion: String? = null,
         val downloadedAt: Long? = null,
         val installedSize: Long? = null,
+        val verifying: Boolean = false,
+        val knownTotal: Boolean = false,
     ) {
         val fraction: Float get() = if (expected > 0) (received.toFloat() / expected).coerceIn(0f, 1f) else 0f
         val paused: Boolean get() = !downloading && received > 0 && !installed
@@ -82,7 +84,8 @@ object GrammarDownloader {
             enabled = Prefs.bool(PrefKeys.grammarEnabled),
             line = line,
             received = partial().length(),
-            expected = GrammarModel.APPROXIMATE_SIZE,
+            expected = start.total ?: GrammarModel.APPROXIMATE_SIZE,
+            knownTotal = (start.total ?: 0L) > 0,
             downloadedVersion = prefs[PrefKeys.grammarDownloadedVersion],
             downloadedAt = prefs[PrefKeys.grammarDownloadedAt],
             installedSize = file().takeIf { it.isFile }?.length(),
@@ -119,13 +122,14 @@ object GrammarDownloader {
     private fun urlFor(line: GrammarModel.Line, grammar: ExtDictCatalog.Grammar?) = grammar?.urls?.get(line.raw) ?: line.defaultUrl
 
     fun setEnabled(on: Boolean) {
+        if (_state.value.verifying || cn.enclavekb.enclave.rime.RimeDeployer.isRunning) return
         _state.update { it.copy(enabled = on) }
         Prefs.setBool(PrefKeys.grammarEnabled, on)
         ExtDictStore.redeploySoon()
     }
 
     fun setLine(line: GrammarModel.Line) {
-        if (line == _state.value.line) return
+        if (line == _state.value.line || _state.value.verifying) return
         // 换线路：已下的一半作废（两条线路的文件不一定一样）。
         pause()
         partial().delete()
@@ -135,7 +139,8 @@ object GrammarDownloader {
     }
 
     fun download() {
-        if (job?.isActive == true) return
+        if (job?.isActive == true || _state.value.verifying) return
+        if (_state.value.installed && cn.enclavekb.enclave.rime.RimeDeployer.isRunning) return
         // 没同意隐私政策前不联网（05）。
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return
         _state.update { it.copy(downloading = true, failure = null) }
@@ -158,7 +163,16 @@ object GrammarDownloader {
                 _state.update { it.copy(downloading = false, failure = Failure.NETWORK) }
                 return@launch
             }
-            finish(line)
+            _state.update { it.copy(verifying = true) }
+            try {
+                finish(line)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(failure = Failure.CORRUPT) }
+            } finally {
+                _state.update { it.copy(verifying = false, downloading = false) }
+            }
         }
     }
 
@@ -169,6 +183,7 @@ object GrammarDownloader {
     }
 
     fun delete() {
+        if (_state.value.verifying || cn.enclavekb.enclave.rime.RimeDeployer.isRunning) return
         pause()
         partial().delete()
         file().delete()
@@ -255,7 +270,7 @@ object GrammarDownloader {
     private class HttpStatus(val code: Int) : java.io.IOException("HTTP $code")
 
     private suspend fun receive(conn: HttpURLConnection, part: File, offset: Long, total: Long) {
-        _state.update { it.copy(expected = total, received = offset) }
+        _state.update { it.copy(expected = total, received = offset, knownTotal = (start.total ?: 0L) > 0) }
         conn.inputStream.use { input ->
             FileOutputStream(part, offset > 0).use { out ->
                 val buffer = ByteArray(256 * 1024)
@@ -278,7 +293,7 @@ object GrammarDownloader {
      * 下完校验（iOS finish / install）：文件头对得上，大陆线路再比 sha256，开始时记下的和现在清单里的对上哪个都收下，
      * 记对上的那个版本（[GrammarStart.verdict]）。开关关着：放好就算装完，不部署。
      */
-    private fun finish(line: GrammarModel.Line) {
+    private suspend fun finish(line: GrammarModel.Line) {
         val part = partial()
         val grammar = ExtDictStore.state.value.catalog.grammar
         val currentSha = grammar?.sha256?.ifEmpty { null }
@@ -292,19 +307,24 @@ object GrammarDownloader {
             _state.update { it.copy(downloading = false, received = 0, failure = Failure.CORRUPT) }
             return
         }
+        currentCoroutineContext().ensureActive()
         val target = file()
-        target.parentFile?.mkdirs()
-        target.delete()
-        if (!part.renameTo(target)) { part.copyTo(target, overwrite = true); part.delete() }
-        setStart(GrammarStart())
         val now = System.currentTimeMillis()
+        // 已下载的模型可与基础部署并行校验。只在短暂换入时互斥，失败不预删旧文件。
+        cn.enclavekb.enclave.Deploy.deployer.exclusive {
+            currentCoroutineContext().ensureActive()
+            target.parentFile?.mkdirs()
+            java.nio.file.Files.move(part.toPath(), target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            _state.update {
+                it.copy(installed = true, received = 0, downloadedAt = now, downloadedVersion = verdict.version, installedSize = target.length())
+            }
+        }
+        setStart(GrammarStart())
         Prefs.launchEdit {
             it[PrefKeys.grammarDownloadedLine] = line.raw
             it[PrefKeys.grammarDownloadedAt] = now
             if (verdict.version == null) it.remove(PrefKeys.grammarDownloadedVersion) else it[PrefKeys.grammarDownloadedVersion] = verdict.version
-        }
-        _state.update {
-            it.copy(installed = true, downloading = false, received = 0, downloadedAt = now, downloadedVersion = verdict.version, installedSize = target.length())
         }
         if (_state.value.enabled) ExtDictStore.redeploySoon()
     }

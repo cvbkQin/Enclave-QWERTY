@@ -38,6 +38,7 @@ import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.RecentUpdate
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 
 /*
@@ -113,7 +114,9 @@ fun CapsuleButton(title: String, active: Boolean = true, onClick: () -> Unit) {
 fun RecentUpdateBanner(recent: RecentUpdate, ext: ExtDictStore.State, lang: String) {
     var expanded by rememberSaveable { mutableStateOf(demoRecentExpanded) }
     val deploy by RimeDeployer.state.collectAsState()
-    val installing = remember(deploy, ext) { isBusy(deploy) || !Deploy.deployer.isDeployed }
+    val status = currentDeploymentStatus(deploy)
+    val installing = status == DeploymentStatus.BUSY
+    val blocked = status != DeploymentStatus.READY && !installing
     val green = DashColors.greenText()
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val locale = LocalContext.current.resources.configuration.locales[0]
@@ -155,12 +158,12 @@ fun RecentUpdateBanner(recent: RecentUpdate, ext: ExtDictStore.State, lang: Stri
                         }
                     }
                     Text(
-                        stringResource(if (installing) R.string.dicts_recent_installing_expanded else R.string.dicts_recent_done_expanded),
+                        if (blocked) status.label() else stringResource(if (installing) R.string.dicts_recent_installing_expanded else R.string.dicts_recent_done_expanded),
                         fontSize = 13.sp, color = secondary,
                     )
                 } else {
                     Text(
-                        stringResource(if (installing) R.string.dicts_recent_installing else R.string.dicts_recent_done),
+                        if (blocked) status.label() else stringResource(if (installing) R.string.dicts_recent_installing else R.string.dicts_recent_done),
                         fontSize = 13.sp, color = secondary,
                     )
                 }

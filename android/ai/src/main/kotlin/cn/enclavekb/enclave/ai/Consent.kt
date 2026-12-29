@@ -24,20 +24,75 @@ object ConsentStore {
     /** 最近一次同意的时间（Unix 秒），隐私页「AI 发送」那行写日期用。 */
     fun consentedAt(store: AiStore): Double? = store.getString(DATE_KEY)?.toDoubleOrNull()
 
-    private fun endpoints(store: AiStore): List<String> = store.getString(ENDPOINTS_KEY)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
+    private const val DATES = "consent.dates"
+    enum class Use { POLISH, BOTH, ANSWER, UNUSED }
+    data class Record(val endpoint: String, val date: Double?, val use: Use = Use.UNUSED)
 
-    fun isConsented(store: AiStore, endpoint: String) = consented(store) == endpoint || endpoint in endpoints(store)
-
-    fun grant(store: AiStore, endpoint: String) {
-        store.putString(ENDPOINT_KEY, endpoint)
-        store.putString(DATE_KEY, nowSeconds().toString())
-        val kept = (endpoints(store).filter { it != endpoint } + endpoint).takeLast(2)
-        store.putString(ENDPOINTS_KEY, kept.joinToString("\n"))
+    /** 旧版只记最后一次许可的日期，另一条保持未知。地址只接受域名和端口。 */
+    @Synchronized
+    private fun records(store: AiStore): List<Record> {
+        val latest = consented(store)
+        val dates = store.getString(DATES).orEmpty().lines().mapNotNull { line ->
+            val value = line.substringAfter('\t', "").toDoubleOrNull()?.takeIf { it.isFinite() } ?: return@mapNotNull null
+            line.substringBefore('\t') to value
+        }.toMap()
+        return (store.getString(ENDPOINTS_KEY).orEmpty().lines() + listOfNotNull(latest))
+            .filter { it.isNotBlank() && endpoint(it) == it }.distinct().takeLast(2)
+            .map { host -> Record(host, dates[host] ?: if (latest == host) consentedAt(store) else null) }
     }
 
-    fun revoke(store: AiStore) {
-        store.putString(ENDPOINT_KEY, null)
-        store.putString(DATE_KEY, null)
-        store.putString(ENDPOINTS_KEY, null)
+    fun rows(store: AiStore, settings: AiSettings): List<Record> {
+        val polish = endpoint(settings.baseURL)
+        val answer = if (settings.separateAnswer && !settings.usesAnswerEndpoint) null else endpoint(settings.answer.baseURL)
+        return records(store).map { record ->
+            record.copy(use = when (record.endpoint) {
+                polish -> if (polish == answer) Use.BOTH else Use.POLISH
+                answer -> Use.ANSWER
+                else -> Use.UNUSED
+            })
+        }.sortedBy { it.use.ordinal }
     }
+
+    fun isConsented(store: AiStore, endpoint: String) = records(store).any { it.endpoint == endpoint }
+
+    fun paired(settings: AiSettings, target: String): String? {
+        if (!settings.usesAnswerEndpoint) return null
+        val polish = endpoint(settings.baseURL)
+        val answer = endpoint(settings.answer.baseURL)
+        return when (target) {
+            polish -> answer
+            answer -> polish
+            else -> null
+        }?.takeUnless { it == target }
+    }
+
+    fun previous(store: AiStore, paired: String?): String? {
+        if (consented(store) == null) return null
+        return records(store).lastOrNull { it.endpoint != paired }?.endpoint
+    }
+
+    private fun save(store: AiStore, rows: List<Record>, latest: Record?) {
+        store.putString(ENDPOINT_KEY, latest?.endpoint)
+        store.putString(DATE_KEY, latest?.date?.toString())
+        store.putString(ENDPOINTS_KEY, rows.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.endpoint })
+        val dates = rows.mapNotNull { r -> r.date?.let { "${r.endpoint}\t$it" } }
+        store.putString(DATES, dates.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+    }
+
+    @Synchronized
+    fun grant(store: AiStore, endpoint: String, paired: String? = null) {
+        if (endpoint.isBlank() || ConsentStore.endpoint(endpoint) != endpoint) return
+        val old = records(store).filter { it.endpoint != endpoint }
+        val keep = old.find { it.endpoint == paired } ?: old.lastOrNull()
+        val latest = Record(endpoint, nowSeconds())
+        save(store, listOfNotNull(keep, latest), latest)
+    }
+
+    @Synchronized
+    fun revoke(store: AiStore, endpoint: String) {
+        save(store, records(store).filterNot { it.endpoint == endpoint }, null)
+    }
+
+    @Synchronized
+    fun revoke(store: AiStore) = save(store, emptyList(), null)
 }

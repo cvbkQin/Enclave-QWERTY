@@ -216,6 +216,8 @@ class AiRun(
                 }
                 if (!wantsSearch || ask == null) break
                 val provider = ask.search ?: break
+                // 等模型决定是否联网期间可能已经换配置或撤权，先核对再询问。
+                if (!canSend()) throw CancellationException("Search no longer authorized")
                 maySearch = false
                 answerLocked = true
                 if (answerClient != null) {

@@ -133,16 +133,31 @@ object AiServices {
     lateinit var sessions: SessionStore
         private set
 
-    /** 两处清空入口都在主线程调用，先切断键盘中的生成、编辑和重试，再清落盘记录。 */
-    fun clearHistory() {
-        cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai?.clearHistory()
-        sessions.clear()
+    /** 先在主线程切断对应的生成、编辑和重试。 */
+    private fun stopHistory(id: String?) {
+        val ai = cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai ?: return
+        if (id == null || ai.session?.historyID == id) ai.clearHistory()
     }
 
-    /** 删一条历史（主线程）。键盘里留着的正是这一轮时一起清掉，不然翻版、复制、替换会把它又记回来。 */
+    private fun removeStored(id: String?) = if (id == null) sessions.clear() else sessions.delete(id)
+
+    /** 界面等待落盘结果。失败或无法确认时不报成功。 */
+    suspend fun removeHistory(id: String?): AIHistory.Deletion {
+        if (!isReady) return AIHistory.Deletion.UNKNOWN
+        stopHistory(id)
+        return kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching { removeStored(id) }.getOrDefault(AIHistory.Deletion.UNKNOWN)
+        }
+    }
+
+    fun clearHistory() {
+        stopHistory(null)
+        removeStored(null)
+    }
+
     fun deleteHistory(id: String) {
-        cn.enclavekb.enclave.ime.EnclaveImeService.active?.ai?.let { if (it.session?.historyID == id) it.clearHistory() }
-        sessions.delete(id)
+        stopHistory(id)
+        removeStored(id)
     }
 }
 

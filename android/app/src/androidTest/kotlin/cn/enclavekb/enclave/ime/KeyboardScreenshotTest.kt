@@ -145,12 +145,12 @@ class KeyboardScreenshotTest {
         }
         shot("191-candidate-undo$suffix")
 
-        // 07：按键区顶上的小提示（C2，iOS KeysToast）：一行的「已复制」，长的一句一行放不下时缩小。提示 2 秒后自己淡掉，等它没了再往下截。
+        // 07：按键区顶上的小提示（C2，iOS KeysToast）：一行的「已复制」和两行的「已加到常用语」。等提示消失后再往下截。
         reset(service)
         main { m.showToast("已复制") }
         shot("210-toast-copied$suffix")
         SystemClock.sleep(2500)
-        main { m.showToast("★ 已加到常用语，可在 App 里改拼音和简码") }
+        main { m.showPhraseSaved(added = true) }
         shot("211-toast-long$suffix")
         SystemClock.sleep(2500)
 

@@ -325,6 +325,10 @@ data class GrammarStart(
 
 /** 热门词库自动更新的判断（iOS `Shared/DictUpdatePolicy.swift`）。时间都是毫秒。 */
 object DictUpdatePolicy {
+    /** AM1：进页面只在同意且开启自动更新时拉清单。主动检查和下载仍须同意，前台定时检查另走 isDue。 */
+    fun allowsCatalogRefresh(privacyAgreed: Boolean, autoUpdate: Boolean, onPageOpen: Boolean): Boolean =
+        privacyAgreed && (!onPageOpen || autoUpdate)
+
     const val INTERVAL = 7 * 86_400_000L
     const val RETRY_AFTER_FAILURE = 86_400_000L
 

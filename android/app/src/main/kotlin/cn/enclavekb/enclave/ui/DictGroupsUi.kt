@@ -67,7 +67,7 @@ fun editionText(version: String): String {
 fun unbreakable(text: String): String = text.replace(' ', '\u00A0').toList().joinToString("\u2060")
 
 /** 一个内置词库当前的词数和版本（服务器有新版时用新版的）。 */
-private fun builtinInfo(ext: ExtDictStore.State, b: ExtDictStore.Builtin): Pair<Int, String> {
+internal fun builtinInfo(ext: ExtDictStore.State, b: ExtDictStore.Builtin): Pair<Int, String> {
     val server = ext.builtinServer[b.id]
     return if (server != null && DictUpdatePolicy.usesServerCopy(server.version, b.version)) server.entries to server.version else b.entries to b.version
 }
@@ -130,7 +130,7 @@ fun DictSectionGroups(ext: ExtDictStore.State, lang: String, push: (Route) -> Un
             ext.catalog.dicts.filter { it.section == section && it.familyId != null && it.familyId != "game" }
                 .map { it.familyId!! }.distinct().forEach { family -> rows += { FamilyRow(family, ext, lang) { push(Route.DictFamily(family)) } } }
             // 删掉的内置、没下的
-            builtins.filter { !ext.builtinVisible(it.id) }.forEach { b -> rows += { RemovedRow(builtinName(b.id)) { ExtDictStore.restoreBuiltin(b.id) } } }
+            builtins.filter { !ext.builtinVisible(it.id) }.forEach { b -> rows += { RemovedRow(builtinName(b.id), { onMenu(b.id) }) { ExtDictStore.restoreBuiltin(b.id) } } }
             items.filter { !ext.isDownloaded(it.id) }.forEach { item -> rows += { CatalogRow(item, ext, lang) { onMenu(item.id) } } }
             rows.forEachIndexed { i, row ->
                 if (i > 0) RowDivider()
@@ -153,14 +153,14 @@ private fun BuiltinRow(b: ExtDictStore.Builtin, ext: ExtDictStore.State, lang: S
 
 /** 装着的词库名后面（iOS ExtDictRow）：「内置」或「已下载」一直有；再跟「刚更新」或者「有更新」（两个不会同时出现）。 */
 @Composable
-private fun InstalledBadges(builtin: Boolean, justUpdated: Boolean, hasUpdate: Boolean) {
+internal fun InstalledBadges(builtin: Boolean, justUpdated: Boolean, hasUpdate: Boolean) {
     KindBadge(builtin)
     if (justUpdated) JustUpdatedBadge() else if (hasUpdate) HasUpdateBadge()
 }
 
 @Composable
-private fun RemovedRow(name: String, onRestore: () -> Unit) {
-    SettingRow(name, subtitle = stringResource(R.string.dict_builtin_restorable), chevron = false, onClick = onRestore) {
+private fun RemovedRow(name: String, onMenu: () -> Unit, onRestore: () -> Unit) {
+    SettingRow(name, subtitle = stringResource(R.string.dict_builtin_restorable), chevron = false, onClick = onMenu) {
         CapsuleButton(stringResource(R.string.dicts_restore), onClick = onRestore)
     }
 }
@@ -175,28 +175,35 @@ private fun CatalogRow(
     name: String = catalogName(item, lang),
     onMenu: () -> Unit,
 ) {
+    val deploy by cn.enclavekb.enclave.rime.RimeDeployer.state.collectAsState()
+    val version = remember(isBusy(deploy), ext.installed, ResumeTick.value) { cn.enclavekb.enclave.Deploy.deployer.deployedVersion }
     val progress = ext.downloads[item.id]
     val installed = ext.installed.firstOrNull { it.id == item.id }
     when {
         progress != null -> Column {
-            SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.cancelDownload(item.id) }) {
-                Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
+                TextButton({ ExtDictStore.cancelDownload(item.id) }) {
+                    Text(stringResource(R.string.action_cancel) + " " + (progress * 100).toInt() + "%")
+                }
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
         // 「有更新」改成标签，副标题照旧写词数和版本（02 HD3，原来副标题换成「有新版本」）。
+        installed != null && ext.waitingForDeployment(installed, version) -> SettingRow(
+            name, subtitle = deploymentLabel(deploy), chevron = false, onClick = onMenu,
+        )
         installed != null -> SettingRow(
             name,
             subtitle = listOfNotNull(prefix, stringResource(R.string.dict_about, wordsText(installed.entries, lang)), editionText(installed.version)).joinToString(" · "),
             chevron = false, onClick = onMenu,
             badges = { InstalledBadges(builtin = false, justUpdated = ext.justUpdated(item.id), hasUpdate = ext.update(item)) },
         ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, badges = newBadge(ext, item.id)) {
+        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu, badges = newBadge(ext, item.id)) {
             Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // 「下载」浅紫胶囊（iOS CapsuleButton，02 HD3）；服务器新加、还没看过的标「新」。
         else -> SettingRow(
-            name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = { ExtDictStore.download(item) },
+            name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu,
             badges = newBadge(ext, item.id),
         ) {
             CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
@@ -265,7 +272,7 @@ private fun familyName(family: String, ext: ExtDictStore.State, lang: String): S
     ext.catalog.families[family]?.name?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_family_gongye) else family
 
 @Composable
-private fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onClick: () -> Unit) {
+internal fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onClick: () -> Unit) {
     val items = ext.catalog.dicts.filter { it.familyId == family }
     val on = items.filter { ext.isDownloaded(it.id) }
     val words = on.filter { ext.isOn(it.id) }.sumOf { i -> ext.installed.first { it.id == i.id }.entries }
@@ -293,7 +300,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
     var query by remember { mutableStateOf(gameDictsStartQuery.also { gameDictsStartQuery = "" }) }
     var only by remember { mutableStateOf<GamePlatform?>(null) }
     var menuFor by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     val entries = gameEntries(ext, lang)
     // 搜索框和分类一排停在顶上，不跟着列表滚（iOS 的顶栏）；开始搜索时分类收起，只留搜索框。
     val pinned: @Composable ColumnScope.() -> Unit = {
@@ -371,7 +378,7 @@ private fun GameRow(e: GameDictEntry, ext: ExtDictStore.State, lang: String, lab
     val builtin = ext.builtins.firstOrNull { it.id == e.id }
     val item = ext.catalog.dicts.firstOrNull { it.id == e.id }
     when {
-        e.state == GameDictEntry.State.REMOVED -> RemovedRow(e.name) { ExtDictStore.restoreBuiltin(e.id) }
+        e.state == GameDictEntry.State.REMOVED -> RemovedRow(e.name, { onMenu(e.id) }) { ExtDictStore.restoreBuiltin(e.id) }
         builtin != null -> BuiltinRow(builtin, ext, lang, label) { onMenu(e.id) }
         item != null -> CatalogRow(item, ext, lang, label) { onMenu(e.id) }
     }
@@ -424,8 +431,8 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val installed = items.filter { ext.isDownloaded(it.id) }
     val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
-    // 打开分组页拉一次清单（和 iOS 一样；词库首页不拉，05 隐私政策）。
-    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog() }
+    // 打开分组页按同意状态和自动更新开关决定是否刷新。
+    LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
     Page(familyName(family, ext, lang), onBack) {
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(cn.enclavekb.enclave.settings.Prefs.data.collectAsState().value)) {
             Note(stringResource(R.string.dicts_need_privacy))

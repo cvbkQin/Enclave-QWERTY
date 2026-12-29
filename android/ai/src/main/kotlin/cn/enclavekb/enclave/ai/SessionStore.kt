@@ -57,14 +57,14 @@ class SessionStore(private val store: AiStore, private val history: AIHistory, p
     }
 
     /** 从历史里删掉一条；存着的正是这一轮时一起删。 */
-    fun delete(id: String) {
+    fun delete(id: String): AIHistory.Deletion {
         if (load()?.historyID == id) save(null)
-        history.delete(id)
+        return history.delete(id)
     }
 
-    fun clear() {
+    fun clear(): AIHistory.Deletion {
         save(null)
-        history.clear()
+        return history.clear()
     }
 
     companion object {

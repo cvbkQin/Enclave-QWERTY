@@ -80,6 +80,45 @@ class AiRunTest {
         assertEquals(1, server.count)
     }
 
+    @Test fun offlineProbeAppliesToHomeAndRequestsForThisEndpointAndModelOnly() {
+        fun config(model: String, url: String = "https://api.moonshot.cn/v1") = settings("https://a.test", "fast", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to url, "answerModel" to model,
+        ))
+        val s = config("m")
+        fun home() = HomeApiCard.of(s, store, null, null) { it.model }.answer!!.detail
+        val request = AskRequest("天气", AskMode.ANSWER, true, "", s.availableAnswerSearch(store), forceSearch = true)
+        val route = RequestRoute.of(s, request)
+        ConsentStore.grant(store, "api.moonshot.cn")
+        assertEquals(SearchProvider.KIMI, request.search)
+        assertTrue(route.authorized(s, request, store))
+        val before = home()
+        WebSearchProbe.store(store, WebSearchProbe.Verdict.OFFLINE, "https://API.MOONSHOT.CN/v1/", "m")
+        assertNull(s.availableAnswerSearch(store))
+        assertEquals(L("不联网", "No web search", "検索なし"), home())
+        assertFalse(route.authorized(s, request, store))
+        assertEquals(SearchProvider.KIMI, config("m2").availableAnswerSearch(store))
+        assertEquals(SearchProvider.QWEN, config("m", "https://dashscope.aliyuncs.com/compatible-mode/v1").availableAnswerSearch(store))
+        WebSearchProbe.store(store, WebSearchProbe.Verdict.ONLINE, s.answer.baseURL, "m")
+        assertTrue(route.authorized(s, request, store))
+        assertEquals(before, home())
+        WebSearchProbe.store(store, WebSearchProbe.Verdict.ONLINE, "https://unknown.test", "m")
+        assertNull(config("m", "https://unknown.test").availableAnswerSearch(store))
+    }
+
+    @Test fun offlineProbeNeverStartsWebSearchOrAsksForPermission() = runBlocking {
+        val s = settings("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus")
+        WebSearchProbe.store(store, WebSearchProbe.Verdict.OFFLINE, s.baseURL, s.model)
+        val request = AskRequest("天气", AskMode.ANSWER, true, "", s.availableAnswerSearch(store))
+        server.enqueue(sse("ask-search.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val rec = Recorder()
+        val result = run(s, rec).execute(Prompts.ask(request.question, "", true, search = request.search != null), request)
+        assertNull(result.searchedBy)
+        assertEquals(0, rec.asked)
+        assertEquals(1, server.count)
+        assertFalse("enable_search" in sentBody())
+    }
+
     private fun onReply(polishOnly: Boolean = false): AskRequest {
         val source = EditSession.ReplySource("周末聚餐吗", "短一点")
         val followUp = ReplyFollowUp(HelpReply.messages(source.message, null, request = "短一点"), ReplyRequest(source))
@@ -221,6 +260,30 @@ class AiRunTest {
         assertEquals(JsonPrimitive(true), second["enable_search"])
         // 联网时只带问题，不带输入框里的字。
         assertFalse(second.toString().contains("随便写的"))
+    }
+
+    @Test fun staleSearchCannotPromptOrContinueAfterApproval() = runBlocking {
+        val s = settings("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", mapOf("webSearchMode" to "ask"))
+        val ask = AskRequest("天气", AskMode.ANSWER, true, "", SearchProvider.QWEN, forceSearch = true)
+        var valid = false
+        var prompts = 0
+        val listener = object : AiRun.Listener {
+            override fun canSend() = valid
+            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean {
+                prompts++
+                valid = false
+                return true
+            }
+        }
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val stale = runCatching { run(s, listener).execute(emptyList(), ask) }
+        assertTrue(stale.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        assertEquals(0, prompts)
+        valid = true
+        val changed = runCatching { run(s, listener).execute(emptyList(), ask) }
+        assertTrue(changed.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        assertEquals(1, prompts)
+        assertEquals(0, server.count)
     }
 
     @Test fun declinedSearchAnswersOffline() = runBlocking {

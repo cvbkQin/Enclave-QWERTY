@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.DoublePinyin
 import cn.enclavekb.enclave.settings.DoublePinyinHintMode
@@ -173,18 +174,13 @@ fun lastDoublePinyin(prefs: Preferences = Prefs.snapshot): DoublePinyin =
 fun niHaoCode(scheme: DoublePinyin): String =
     SchemeRules.fromId(scheme.raw)?.let { rules -> listOf("ni", "hao").mapNotNull(rules::code).joinToString("") }.orEmpty()
 
-/** 部署失败的说明，按 App 语言（iOS RimeDeployer 失败时的文字：编译失败，或者带错误码、提醒看剩余空间）。 */
-@Composable
-fun deployFailureText(failed: RimeDeployer.State.Failed): String =
-    failed.code?.let { stringResource(R.string.deploy_error_code, it) } ?: stringResource(R.string.deploy_compile_failed)
-
-/** 换了打法或方案要重新部署词库：部署中、失败时在脚注里说一句（iOS DictionaryDeployStatus），平时没有。 */
+/** 换方案时沿用词库页结论。只有确认在编译步骤失败才写编译失败。 */
 @Composable
 fun deployStatusLine(): String? {
     val deploy by RimeDeployer.state.collectAsState()
-    return when (val d = deploy) {
-        is RimeDeployer.State.Copying, RimeDeployer.State.Building -> stringResource(R.string.deploy_running)
-        is RimeDeployer.State.Failed -> deployFailureText(d)
+    return when (val status = currentDeploymentStatus(deploy)) {
+        DeploymentStatus.FAILED, DeploymentStatus.UNCONFIRMED -> deployFailureText(deploy as RimeDeployer.State.Failed)
+        DeploymentStatus.BUSY, DeploymentStatus.INTERRUPTED -> status.label()
         else -> null
     }
 }

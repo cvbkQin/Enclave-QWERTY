@@ -30,8 +30,8 @@ interface QuickSource {
     fun removeClip(id: String)
     fun clearClips()
     fun phrases(): List<KeyboardPhrase>
-    /** 加到常用词和键盘常用语（拼音自动生成），返回新的常用语列表。 */
-    fun addToPhrases(text: String): List<KeyboardPhrase>
+    /** 仅收藏常用语。保存完成后在主线程回传列表及是否新增，失败不回报成功。 */
+    fun addToPhrases(text: String, saved: (List<KeyboardPhrase>, Boolean) -> Unit)
     var phraseDisplay: PhraseDisplay
     var quickSplit: Float
     /** 上次离开面板的时间（毫秒），没有记录时为 0。 */
@@ -55,7 +55,7 @@ interface QuickSource {
         override fun removeClip(id: String) {}
         override fun clearClips() {}
         override fun phrases() = emptyList<KeyboardPhrase>()
-        override fun addToPhrases(text: String) = emptyList<KeyboardPhrase>()
+        override fun addToPhrases(text: String, saved: (List<KeyboardPhrase>, Boolean) -> Unit) {}
         override var phraseDisplay = PhraseDisplay.BOTH
         override var quickSplit = QuickSplit.STANDARD
         override var panelLeftAt = 0L
@@ -260,14 +260,22 @@ class QuickPanelState(private val source: QuickSource, private val scheduler: Sc
 
     enum class ClipAction { PASTE, ADD_TO_PHRASES, COPY, DELETE }
 
-    /** 长按菜单里的一项。返回要显示的提示（R.string 的 id，没有就是 null）。 */
-    fun perform(action: ClipAction, item: ClipItem, commit: (String) -> Unit): Int? {
+    /** 返回即时提示。收藏常用语等保存结束后单独通知。 */
+    fun perform(
+        action: ClipAction, item: ClipItem, onPhraseSaved: (Boolean) -> Unit = {}, commit: (String) -> Unit,
+    ): Int? {
         menu = null
         return when (action) {
             ClipAction.PASTE -> { commit(item.text); null }
             ClipAction.ADD_TO_PHRASES -> {
-                phrases = source.addToPhrases(item.text)
-                R.string.ime_added_to_phrases
+                val panel = opened
+                source.addToPhrases(item.text) { saved, added ->
+                    if (opened == panel) {
+                        phrases = saved
+                        if (showing) onPhraseSaved(added)
+                    }
+                }
+                null
             }
             ClipAction.COPY -> {
                 // 自己写进去的不算「新复制的内容」。

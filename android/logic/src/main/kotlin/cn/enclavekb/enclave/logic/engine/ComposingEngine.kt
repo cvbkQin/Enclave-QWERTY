@@ -79,22 +79,26 @@ class ComposingEngine(
     /** 分段选词后接着整句的剩下部分，排在候选第一个；引擎自己的候选从 hintOffset 开始。 */
     private var remainder: String? = null
     private val hintOffset: Int get() = if (remainder == null) 0 else 1
-    private var correction: Correction? = null
+    private var correction: Insertion? = null
+    private var chosenSyllable: String? = null
+    private var declinedContext: Int? = null
     private var correcting = false
     private var probe: EngineSession? = null
     private var probeNineKey = false
     private var vDigits: String? = null
 
-    private data class Correction(
+    /** 纠错和同码消歧不同时插。shown 为空的是消歧，removed 记录原生候选的位置。 */
+    private data class Insertion(
         val index: Int,
         val text: String,
-        val input: String,
         var removed: Int?,
-        val shown: PendingCorrection,
+        val shown: PendingCorrection?,
     )
 
     /** 插进候选的 emoji（选它 = 选它前面那个词，上屏换成 emoji）或日期时间（直接上屏）。index 是在候选栏上的位置。 */
-    private data class Extra(val index: Int, val text: String, val source: Int?, val word: String?)
+    private data class Extra(val index: Int, val text: String, val source: Int?, val word: String?, val supplementary: Boolean = false)
+
+    fun isSupplementaryEmoji(index: Int) = vDigits == null && extras.any { it.index == index && it.supplementary }
 
     companion object {
         /** 每次按键只取够候选栏第一屏，取得越多引擎查得越深；滑到头或展开整页时再补到 CANDIDATE_LIMIT。 */
@@ -110,12 +114,14 @@ class ComposingEngine(
         val s = session()
         if (s !== current) {
             current = s
+            declinedContext = null
             clearState()
         }
         return s
     }
 
     private fun clearState() {
+        chosenSyllable = null
         engineComposition = ""
         engineCandidates = mutableListOf()
         display = emptyList()
@@ -195,10 +201,15 @@ class ComposingEngine(
     fun deleteCandidate(index: Int): Boolean {
         if (vDigits != null) return false
         val s = live() ?: return false
-        if (!isComposing || extras.any { it.index == index }) return false
+        if (!isComposing || index !in display.indices || extras.any { it.index == index }) return false
         val engineIndex = index - extras.count { it.index < index }
-        if (engineIndex < hintOffset || correction?.index == engineIndex) return false
-        val deleted = s.deleteCandidate(rimeIndex(engineIndex))
+        if (engineIndex < hintOffset) return false
+        val insertion = correction
+        val native = if (insertion != null && insertion.index == engineIndex) {
+            if (insertion.shown != null) return false
+            insertion.removed ?: return false
+        } else rimeIndex(engineIndex)
+        val deleted = s.deleteCandidate(native)
         remainder = null
         refresh(s)
         return deleted
@@ -227,14 +238,25 @@ class ComposingEngine(
         return raw
     }
 
+    /** 只有明确选音且替换了整串数字才能补查第 5、6 项，普通重输不扩大范围。 */
+    fun choosePinyin(raw: String, keeping: List<InputSelection> = emptyList()) {
+        val full = config.nineKey && keeping.isEmpty() && offersEmoji && EmojiCandidate.fullChoice(raw, rawInput)
+        replaceInput(raw, keeping)
+        if (full && rawInput == raw) {
+            chosenSyllable = raw
+            rebuildDisplay()
+        }
+    }
+
     /** 整段换掉原始输入（九宫格选拼音、撤回纠错）。分段选过的词重输后再选回来。 */
     fun replaceInput(raw: String, keeping: List<InputSelection> = emptyList()) {
+        chosenSyllable = null
         vDigits = null
         val s = live() ?: return
         remainder = null
         s.clear()
         for (c in raw) s.processKey(c.code)
-        refresh(s)
+        refresh(s, allowContext = keeping.isEmpty())
         for (selection in keeping) {
             loadMoreCandidates()
             val index = engineCandidates.indices.firstOrNull { engineCandidates[it] == selection.text && it != correction?.index } ?: break
@@ -252,9 +274,14 @@ class ComposingEngine(
         lastCorrection = null
     }
 
+    fun endSession() {
+        declinedContext = null
+        reset()
+    }
+
     /** 键盘收起：试打用的会话也关掉。 */
     fun close() {
-        reset()
+        endSession()
         probe?.destroy()
         probe = null
     }
@@ -282,12 +309,26 @@ class ComposingEngine(
     // MARK: 内部
 
     private fun selectEngine(s: EngineSession, index: Int): String? {
+        if (index !in engineCandidates.indices) return null
         if (remainder != null && index == 0) return selectRemainder(s)
         lastCorrection = null
         val c = correction
-        if (c != null && index == c.index) return selectCorrection(s, c)
+        if (c != null && index == c.index) {
+            if (c.shown != null) return selectCorrection(s, c.text, c.shown)
+            val native = c.removed
+            if (native != null) {
+                s.selectCandidate(native)
+                return refresh(s)
+            }
+            // 本机副会话拼出的句子没有原生位置，直接上屏，禁止试选相邻词。
+            reset()
+            return c.text
+        }
         // 纠正的词放在首选，却选了原样的首选（在第二位）：这个输入以后难纠一点。
-        if (c != null && c.index == 0 && index == 1) config.memory?.declined(s.input() ?: "")
+        if (c != null && c.index == 0 && index == 1) {
+            if (c.shown == null) declinedContext = rawInput.hashCode()
+            else config.memory?.declined(rawInput)
+        }
         val top = engineCandidates.firstOrNull()
         val chosen = engineCandidates.getOrNull(index)
         val rime = rimeIndex(index)
@@ -332,14 +373,14 @@ class ComposingEngine(
     }
 
     /** 选了纠正词：把输入换成改过的串，在它的候选里选同样的字（Rime 照常学词、上屏）。 */
-    private fun selectCorrection(s: EngineSession, chosen: Correction): String? {
+    private fun selectCorrection(s: EngineSession, text: String, shown: PendingCorrection): String? {
         val typed = s.input() ?: ""
         config.memory?.accepted(typed)
         correcting = true
         try {
-            replaceInput(chosen.input)
+            replaceInput(shown.corrected)
             loadMoreCandidates()
-            val index = engineCandidates.indexOf(chosen.text)
+            val index = engineCandidates.indexOf(text)
             if (index < 0) return null
             s.selectCandidate(index)
             val commit = refresh(s)
@@ -362,14 +403,18 @@ class ComposingEngine(
     }
 
     /** 读出上屏文字、拼写和候选词。 */
-    private fun refresh(s: EngineSession): String? {
+    private fun refresh(s: EngineSession, allowContext: Boolean = true): String? {
         val commit = s.commit()
         engineComposition = s.preedit() ?: ""
         engineCandidates = if (engineComposition.isEmpty()) mutableListOf() else s.candidates(0, FIRST_PAGE).toMutableList()
         selections = if (engineComposition.isEmpty()) emptyList() else readSelections(s)
+        chosenSyllable = chosenSyllable?.takeIf { engineComposition.isNotEmpty() && selections.isEmpty() && rawInput.startsWith(it) }
         correction = null
         val r = remainder
-        if (r != null) engineCandidates.add(0, r) else applyCorrection(s)
+        if (r != null) engineCandidates.add(0, r) else {
+            applyCorrection(s)
+            if (allowContext) applyContext()
+        }
         rebuildDisplay()
         return commit
     }
@@ -391,15 +436,30 @@ class ComposingEngine(
         val memory = config.memory
         if (memory?.isRejected(raw) == true) return
         val guess = corrector.guess(raw, memory?.bias(raw) ?: 0.0, config.touchTrail?.offsets(raw)) ?: return
-        val probed = probeInput(guess.corrected)
-        val merged = CorrectionMerge.merge(engineCandidates, raw, guess, probed?.first) ?: return
+        val probed = probeMenu(guess.corrected, 1)?.takeIf { it.words.isNotEmpty() }
+        val merged = CorrectionMerge.merge(engineCandidates, raw, guess, probed?.words?.firstOrNull()) ?: return
         engineCandidates = merged.candidates.toMutableList()
-        val shown = PendingCorrection(raw, guess.corrected, guess.place, probed?.second ?: "")
-        correction = Correction(merged.index, engineCandidates[merged.index], guess.corrected, merged.removed, shown)
+        val shown = PendingCorrection(raw, guess.corrected, guess.place, probed?.spelling ?: "")
+        correction = Insertion(merged.index, engineCandidates[merged.index], merged.removed, shown)
     }
 
-    /** 在第二个会话里打一遍改过的串，看首选是什么、拼写是什么。 */
-    private fun probeInput(input: String): kotlin.Pair<String, String>? {
+    private fun applyContext() {
+        if (!config.nineKey || correcting || correction != null || selections.isNotEmpty()) return
+        val top = engineCandidates.firstOrNull() ?: return
+        if (top in config.priorityPhrases) return
+        val raw = rawInput
+        if (declinedContext == raw.hashCode()) return
+        val menu = NineKeyContext.Menu(engineComposition, engineCandidates)
+        val item = NineKeyContext.suggest(raw, menu, ::probeMenu) ?: return
+        val duplicate = engineCandidates.indexOf(item.text).takeIf { it >= 0 }
+        if (duplicate != null) engineCandidates.removeAt(duplicate)
+        engineCandidates.add(item.index, item.text)
+        if (item.index == 0) engineComposition = item.spelling
+        correction = Insertion(item.index, item.text, duplicate, null)
+    }
+
+    /** 纠错和语境复用同一副会话。只查拼写和候选，不选词。 */
+    private fun probeMenu(input: String, limit: Int): NineKeyContext.Menu? {
         val old = probe
         if (old != null && (probeNineKey != config.nineKey || !old.isAlive)) {
             old.destroy()
@@ -412,9 +472,9 @@ class ComposingEngine(
         p.clear()
         for (c in input) p.processKey(c.code)
         val spelling = p.preedit() ?: ""
-        val top = p.candidates(0, 1).firstOrNull()
+        val words = p.candidates(0, limit)
         p.clear()
-        return top?.let { it to spelling }
+        return NineKeyContext.Menu(spelling, words)
     }
 
     /** 九宫格方案的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。全键盘方案没有，是空的。 */
@@ -443,11 +503,18 @@ class ComposingEngine(
             }
         } else if (offersEmoji) {
             val emoji = config.emoji
-            if (emoji != null) {
-                val source = list.take(EmojiTable.LOOKAHEAD).indexOfFirst { emoji.emoji(it) != null }
-                if (source >= 0) {
-                    val e = emoji.emoji(list[source])!!
-                    if (e !in list) result.add(Extra(source + 1, e, source, list[source]))
+            if (emoji != null && emoji.enabled && list.isNotEmpty()) {
+                val raw = rawInput
+                val match = EmojiCandidate.match(list, config.nineKey, chosenSyllable == raw, emoji) { index ->
+                    if (index == correction?.index) return@match false
+                    val spelling = current?.completePreedit(rimeIndex(index)) ?: return@match false
+                    val word = list[index]
+                    EmojiCandidate.matches(raw, spelling, word.codePointCount(0, word.length) == 1,
+                        config.nineKey, config.doublePinyin, config.doublePinyinMixFull)
+                }
+                if (match != null) {
+                    val source = match.source.takeIf { match.learnsWord }
+                    result.add(Extra(match.source + 1, match.emoji, source, list[match.source], !match.learnsWord))
                 }
             }
         }

@@ -38,6 +38,8 @@ internal object LibrimeNative {
 
     @JvmStatic external fun getCandidates(session: Long, start: Int, limit: Int): Array<String>?
 
+    @JvmStatic external fun completePreedit(session: Long, index: Int): String?
+
     @JvmStatic external fun selectCandidate(session: Long, index: Int): Boolean
 
     @JvmStatic external fun deleteCandidate(session: Long, index: Int): Boolean
