@@ -176,6 +176,15 @@ data class EditSession(
     companion object {
         const val FUZZY_MIN_LENGTH = 8
 
+        /** 只有重写或回最近那一句才沿用原会话。空输入框本身不能决定两次帮回是否属于同一条历史。 */
+        fun forReply(message: String, original: String, current: EditSession?, again: Boolean): EditSession {
+            if (current != null) {
+                val last = current.replySources?.maxByOrNull { it.key.toIntOrNull() ?: -1 }?.value
+                if (again || last?.message == message) return current
+            }
+            return EditSession(Mode.POLISH, original)
+        }
+
         /** 只留字母、汉字和数字，英文转小写。 */
         fun letters(text: String): String {
             val sb = StringBuilder()

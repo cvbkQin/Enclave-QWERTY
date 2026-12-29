@@ -748,7 +748,9 @@ ime_clip_help	帮回这条	Help Reply to This	この内容に返信
 ime_clip_add_phrase	加到常用语	-	-
 ime_clip_copy	复制	-	-
 ime_clip_delete	删除	-	-
-ime_added_to_phrases	★ 已加到常用语，可在 App 里改拼音和简码	-	-
+ime_added_to_phrases	★ 已加到常用语	★ Added to phrases	★ 定型文に追加しました
+ime_added_to_phrases_detail	可在 App 里加标题和简码	Add a title or shortcut in the app	タイトルと略語はアプリで設定できます
+ime_already_in_phrases	★ 常用语里已有这条	★ Already in your phrases	★ すでに定型文にあります
 ime_copied	已复制	-	-
 # 键盘：语音输入
 ime_voice_panel	语音输入面板	Voice input	音声入力

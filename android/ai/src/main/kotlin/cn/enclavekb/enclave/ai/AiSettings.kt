@@ -307,8 +307,16 @@ class AiSettings(val json: JsonObject = JsonObject(emptyMap())) {
         return styles.map { it.id }.filter { it in pinned } + answerStyles.map { it.id }.filter { it in pinned }
     }
 
-    /** 问答接口能联网的话是哪一家（三档里选了禁止也有，要联网时提示去开启）。 */
+    /** 服务商支持哪种搜索协议。配置页即使上次测试失败也要能重测。 */
     val answerSearch: SearchProvider? get() = answer.searchProvider
+
+    /** 首页和键盘按当前地址、模型的实测结果判断。没测过沿用服务商能力，测试通过也不增加新协议。 */
+    fun availableAnswerSearch(store: AiStore): SearchProvider? {
+        val config = answer
+        return config.searchProvider?.takeUnless {
+            WebSearchProbe.stored(store, config.baseURL, config.model) == WebSearchProbe.Verdict.OFFLINE
+        }
+    }
 
     // MARK: 键盘上显不显示润色键 / 问答键（QE），testOK 由「测试连接」记下
 

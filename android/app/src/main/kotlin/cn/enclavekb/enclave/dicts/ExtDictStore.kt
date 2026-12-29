@@ -75,6 +75,13 @@ object ExtDictStore {
         fun isOn(id: String) = id !in off
         fun builtinVisible(id: String) = id !in removedBuiltins
         fun isDownloaded(id: String) = installed.any { it.id == id }
+
+        /** 下载只是文件到达，启用中的词库以实际切换后的版本为准。 */
+        fun waitingForDeployment(item: Installed, deployed: String?): Boolean {
+            if (item.kind != Kind.DOWNLOADED || !isOn(item.id)) return false
+            val tag = "${item.id}@${item.version}@${item.addedAt / 1000}"
+            return tag !in deployed.orEmpty().substringAfter("+ext:", "").split(',')
+        }
         fun update(item: ExtDictCatalog.Item): Boolean {
             val local = installed.firstOrNull { it.id == item.id && it.kind == Kind.DOWNLOADED } ?: return false
             return DictUpdatePolicy.isNewer(item.sha256, item.version, local.sha256, local.version)
@@ -287,18 +294,28 @@ object ExtDictStore {
 
     // MARK: 清单
 
-    suspend fun refreshCatalog(): Boolean {
+    private fun canRefreshCatalog(onPageOpen: Boolean): Boolean {
+        val prefs = Prefs.snapshot
+        return DictUpdatePolicy.allowsCatalogRefresh(
+            privacyAgreed = cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs),
+            autoUpdate = prefs[PrefKeys.dictsAutoUpdate.key] ?: PrefKeys.dictsAutoUpdate.default,
+            onPageOpen = onPageOpen,
+        )
+    }
+
+    suspend fun refreshCatalog(onPageOpen: Boolean = false): Boolean {
+        if (!canRefreshCatalog(onPageOpen)) return false
         _state.update { it.copy(catalogLoading = true) }
-        val fresh = withContext(Dispatchers.IO) { fetchCatalog() }
+        val fresh = withContext(Dispatchers.IO) { fetchCatalog(onPageOpen) }
         _state.update { it.copy(catalogLoading = false, catalog = fresh ?: it.catalog) }
         return fresh != null
     }
 
     /** 带上次的 ETag，没变时用缓存的那份。请求里只有地址和默认的头，不带设备、用户编号（05 合规条件 4）。 */
-    private suspend fun fetchCatalog(): ExtDictCatalog? {
+    private suspend fun fetchCatalog(onPageOpen: Boolean): ExtDictCatalog? {
+        // 切换到 IO 线程后再核对，排队期间关掉自动更新或撤回同意就继续用缓存。
+        if (!canRefreshCatalog(onPageOpen)) return null
         val prefs = Prefs.snapshot
-        // 没同意隐私政策前不联网（05：检测工具会在不同意的状态下把每一页点一遍），用上次的缓存。
-        if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed(prefs)) return null
         return try {
             val conn = (URL(ExtDictCatalog.CATALOG_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
@@ -548,14 +565,22 @@ object ExtDictStore {
     // MARK: 内部
 
     /** 改完一会儿再部署，连着开关几个只部署一次。 */
-    private var deployJob: Job? = null
+    private val nextRequest = java.util.concurrent.atomic.AtomicLong()
+    private val scheduled = MutableStateFlow<Long?>(null)
+    val pendingDeploy = scheduled.asStateFlow()
     var onRedeploy: (suspend () -> Unit)? = null
 
     fun redeploySoon() {
-        deployJob?.cancel()
-        deployJob = scope.launch {
-            delay(800)
-            onRedeploy?.invoke()
+        // 合并尚未开始的请求，不能取消已开始的编译或切换。
+        val request = nextRequest.incrementAndGet()
+        scheduled.value = request
+        scope.launch {
+            try {
+                delay(800)
+                if (scheduled.value == request) onRedeploy?.invoke()
+            } finally {
+                scheduled.compareAndSet(request, null)
+            }
         }
     }
 

@@ -461,8 +461,8 @@ class ClipboardPanelTest {
     }
 
     /**
-     * 长按「加到常用语」后不收键盘，接着打这句的拼音就能打出来（iOS refreshCandidatesAfterPhraseChange）。
-     * 原来要收起键盘再弹出才重写短语表。用一串平时打不出来的字（滇羲铎，dianxiduo）。
+     * F13：收藏无简码的常用语不写常用词，也不产生全拼候选。
+     * 显式添加常用词后，仍须不收键盘就能用全拼打出来。
      */
     @Test
     fun addToPhrasesTypesRightAway() {
@@ -474,10 +474,23 @@ class ClipboardPanelTest {
                 copy(text)
                 open(service)
                 val item = waitFor("记录里有这一条") { service.model.quick.clips.firstOrNull { it.text == text } }
+                val before = WordStore.words.value
                 main { service.model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
-                waitFor("存进常用词") { WordStore.words.value.firstOrNull { it.text == text } }
                 waitFor("放进常用语") { WordStore.phrases.value.firstOrNull { it.text == text } }
+                waitFor("新增两行提示") { service.model.toastDetail?.takeIf { it == "可在 App 里加标题和简码" } }
+                assertEquals("★ 已加到常用语", service.model.toast)
+                assertEquals(KeyboardPhrase(text), service.model.quick.phrases.single { it.text == text })
+                main { service.model.clipAction(QuickPanelState.ClipAction.ADD_TO_PHRASES, item) }
+                waitFor("重复收藏单行提示") { service.model.toast?.takeIf { it == "★ 常用语里已有这条" } }
+                assertEquals(null, service.model.toastDetail)
+                assertEquals(1, WordStore.phrases.value.count { it.text == text })
+                assertEquals(before, WordStore.words.value)
                 main { service.model.closePanel() }
+                assertFalse("仅收藏常用语不能全拼出词", text in candidatesFor(service, "dianxiduo"))
+
+                // 显式走与候选「置顶」相同的注音和常用词保存路径。
+                WordStore.saveWords(checkNotNull(cn.enclavekb.enclave.words.PhraseSync.pinned(text)))
+                waitFor("存进常用词") { WordStore.words.value.firstOrNull { it.text == text } }
                 // 短语表在引擎线程上重写，等它写完再打。
                 SystemClock.sleep(1_500)
                 instrumentation.waitForIdleSync()

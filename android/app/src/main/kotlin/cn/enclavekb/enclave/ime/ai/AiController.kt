@@ -36,10 +36,12 @@ import cn.enclavekb.enclave.ai.WebSearch
 import cn.enclavekb.enclave.ai.WebSearchMode
 import cn.enclavekb.enclave.ai.WordToken
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,7 +67,7 @@ interface AiHost {
     fun finishComposition()
     val isComposing: Boolean
     fun feedback()
-    fun toast(text: String)
+    fun toast(text: String, detail: String? = null)
     /** 打开主 App 的某一页（route 为 MainActivity 的 enclave.route）。 */
     fun openApp(route: String? = null, tab: String? = null)
     fun copy(text: String): Boolean
@@ -92,7 +94,17 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     enum class RunOrigin { POLISH, ASK }
     enum class QuickStatus { RUNNING, DONE, FAILED }
     enum class ResultUse { REPLACED, INSERTED }
-    enum class ReplaceNote { PARTIAL, MISMATCH }
+    enum class ReplaceNote {
+        PARTIAL, MISMATCH, REFUSED, NOT_INSERTED, UNKNOWN;
+
+        fun message(): String = when (this) {
+            PARTIAL -> L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
+            MISMATCH -> L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください")
+            REFUSED -> L("没能替换，原文没动，可能超过了字数上限", "Not replaced. The result may be over the limit", "置き換えていません。文字数超過の可能性があります")
+            NOT_INSERTED -> L("没能插入，输入框没变，可能超过了字数上限", "Not inserted. The result may be over the limit", "挿入していません。文字数超過の可能性があります")
+            UNKNOWN -> L("请检查输入框，确认文字是否已写入", "Check the text field to see if the text was entered.", "入力欄に文字が反映されたかご確認ください。")
+        }
+    }
     enum class Purpose { POLISH, ANSWER }
     enum class CardTint { POLISH, ANSWER, HELP }
 
@@ -852,7 +864,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return false
         }
         if (ConsentStore.isConsented(store, endpoint)) return true
-        gate = Gate.Consent(endpoint, ConsentStore.consented(store), purpose)
+        gate = Gate.Consent(endpoint, ConsentStore.previous(store, ConsentStore.paired(settings, endpoint)), purpose)
         afterConsent = then
         return false
     }
@@ -867,7 +879,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun acceptConsent() {
         val g = gate as? Gate.Consent ?: return
-        ConsentStore.grant(store, g.endpoint)
+        ConsentStore.grant(store, g.endpoint, ConsentStore.paired(settings, g.endpoint))
         val action = afterConsent
         dismissGate()
         action?.invoke()
@@ -913,9 +925,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         searchPrompt = null
         searchReply = null
         val allowed = allow && prompt?.disabled == false
-        if (allowed && prompt != null && (settings.webSearchMode == WebSearchMode.ON || prompt.forced)) {
-            WebSearch.grantConsent(store, prompt.provider)
-        }
         reply?.complete(allowed)
     }
 
@@ -931,7 +940,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         get() {
             val s = session ?: return false
             if (isRunning || !s.currentIsAnswer || s.currentSearchedBy != null || s.currentAskSource == null) return false
-            if (settings.answerSearch == null) return false
+            if (settings.availableAnswerSearch(store) == null) return false
             return (settings.webSearchMode ?: WebSearchMode.OFF) != WebSearchMode.OFF
         }
 
@@ -940,7 +949,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val s = session ?: return
         val source = s.currentAskSource ?: return
         if (!passGate(Purpose.ANSWER) { forceWebSearch() }) return
-        val provider = settings.answerSearch ?: return
+        val provider = settings.availableAnswerSearch(store) ?: return
         val request = AskRequest(source.question, AskMode.ANSWER, fallbackAnswer = true, context = source.context, search = provider, forceSearch = true)
         askAuto = false
         start(RunOrigin.ASK) { run(emptyList(), s, ask = request) }
@@ -1105,16 +1114,24 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private val askFirstHint: String
         get() = L("先在下面的框里写问题，再点「问答」", "Type your question in the box below, then tap Ask.", "下の欄に質問を書いてから「質問」をタップ")
 
-    /** 识意：mode 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
-    fun askTapped(mode: AskMode?, contextOverride: String? = null) {
+    /** 识意：chosen 为 null 让模型自己判断改写还是问答。contextOverride：收着时点「问答」，问的就是输入框里的话，不再当上下文。 */
+    fun askTapped(chosen: AskMode?, contextOverride: String? = null) {
         if (isRunning || !canAsk) return
         val answerStyle = runAnswerStyleOverride
         val retry = {
             runAnswerStyleOverride = answerStyle
-            askTapped(mode, contextOverride)
+            askTapped(chosen, contextOverride)
             runAnswerStyleOverride = null
         }
         reload()
+        // 独立问答不依赖润色接口。授权卡返回时按原选择和最新配置重新判断，明确改写不改道。
+        val mode = when {
+            chosen != null -> chosen
+            !settings.polish.isConfigured && settings.usesAnswerEndpoint -> AskMode.ANSWER
+            // 保留安卓只开问答键时的行为，不把问题改发给已关闭或测试失败的润色接口。
+            !showsPolishKey && showsAnswerKey -> AskMode.ANSWER
+            else -> null
+        }
         val onReply = if (mode == null && contextOverride == null) liveReply() else null
         val polishOnly = onReply != null && settings.usesAnswerEndpoint &&
             ConsentStore.endpoint(settings.answer.baseURL)?.let { ConsentStore.isConsented(store, it) } != true
@@ -1122,7 +1139,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         askSelected = false
-        askChoice = mode
+        askChoice = chosen
         val question = instruction.trim()
         val edited = if (session?.currentIsEdited == true) session?.current else null
         val field = CommandParser.parse(readField(remember = true).first)
@@ -1141,7 +1158,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         if (edited == null && followUp == null) dropSession(context)
         val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
-        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.answerSearch else null
+        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.availableAnswerSearch(store) else null
         val request = AskRequest(
             question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
             context = context, search = search, followUp = followUp, polishOnly = polishOnly,
@@ -1189,7 +1206,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         lastRunPin = null
         aiRow = null
-        askTapped(if (!showsPolishKey && showsAnswerKey) AskMode.ANSWER else null)
+        askTapped(null)
     }
 
     // MARK: 固定的风格键
@@ -1341,7 +1358,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             beginHelpWait(message)
             return
         }
-        runHelpReply(message, style)
+        runHelpReply(message, style, again)
     }
 
     private fun beginHelpWait(message: String) {
@@ -1449,11 +1466,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         return ReplyFollowUp(messages, reply)
     }
 
-    private fun runHelpReply(message: String, override: StylePreset?) {
+    private fun runHelpReply(message: String, override: StylePreset?, again: Boolean = false) {
         val parsed = CommandParser.parse(readField(remember = true).first)
-        if (liveReply()?.message != message) dropSession(parsed.content)
+        if (!again) dropSession(parsed.content)
         val (messages, reply) = replyPlan(message, parsed, override)
-        val pending = session ?: EditSession(EditSession.Mode.POLISH, parsed.content)
+        // 成功前只替换待写的会话，失败时卡片和历史仍是原来那条。
+        val pending = EditSession.forReply(message, parsed.content, session, again)
         askSelected = false
         if (!expanded) updateExpanded(true)
         val previous = runStyleOverride
@@ -1483,6 +1501,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     ) {
         val runSettings = settings
         val route = RequestRoute.of(runSettings, ask)
+        val agreedAt = PrivacyConsent.agreedAt()
         val polishKey = AiServices.polishKey
         val answerKey = AiServices.answerKey(runSettings)
         val style = runStyleOverride ?: runSettings.selectedStyle
@@ -1505,13 +1524,21 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         var effectiveReply = reply
         val listener = object : AiRun.Listener {
             override fun canSend(): Boolean {
-                if (token != runToken || privateField || !PrivacyConsent.isAgreed()) return false
+                if (token != runToken || privateField || agreedAt == null) return false
                 if (ask?.followUp != null && (sourceCopy != copyCount || replyCopy != sourceCopy)) return false
-                val current = AiServices.settings
-                if (!route.authorized(current, ask, store)) return false
-                if (route.polish != null && polishKey != AiServices.polishKey) return false
-                if (route.answer != null && answerKey != AiServices.answerKey(current)) return false
-                return true
+                // App 和键盘共用进程。核对中若 DataStore 发了新快照就重读，不能拼接前后两份授权和地址。
+                // 清空和换输入框会作废 runToken，单删还要核对这次待写的会话。
+                repeat(3) {
+                    val snapshot = Prefs.snapshot
+                    if (!PrivacyConsent.isAgreed(snapshot) || PrivacyConsent.agreedAt(snapshot) != agreedAt) return false
+                    val current = AiServices.settings
+                    val valid = route.authorized(current, ask, store) &&
+                        (route.polish == null || polishKey == AiServices.polishKey) &&
+                        (route.answer == null || answerKey == AiServices.answerKey(current)) &&
+                        !AiServices.history.isRevoked(pending.historyID)
+                    if (snapshot === Prefs.snapshot) return valid
+                }
+                return false
             }
 
             override fun onReply(followUp: ReplyFollowUp) {
@@ -1541,7 +1568,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 if (runToken == token) responseSlow = slow
             }
 
-            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean = searchAllowed(provider, forced)
+            override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean {
+                if (!searchAllowed(provider, forced)) return false
+                // 确认期间可能撤权、换模型或重新测试，旧提示不能给新配置写入同意。
+                if (!canSend()) throw CancellationException("Search no longer authorized")
+                if (runSettings.webSearchMode == WebSearchMode.ON || forced) WebSearch.grantConsent(store, provider)
+                return true
+            }
         }
         val runner = clientFactoryForTest?.let { AiRun(runSettings, polishKey, answerKey, store, listener, clientFactory = it) }
             ?: AiRun(runSettings, polishKey, answerKey, store, listener)
@@ -1593,6 +1626,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     resultUses = emptySet()
                     resultStale = false
                     if (reply != null) {
+                        lastAsk = null
                         if (sourceCopy == copyCount) {
                             markHelpCopyUsed()
                             if (initialField != null && initialField == replyField()) {
@@ -1603,28 +1637,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                             } else leaveReply()
                         }
                     }
-                    var replaced = false
-                    quickSource?.let { src ->
-                        replaced = quickCaret == readCaret() && readField().first == src && tryReplace()
-                        if (replaced) {
-                            // 跨进程 commitText 返回 true 只表示送达，限长等过滤器仍可拒绝。等宿主更新再确认。
-                            val edit = undoStack.lastOrNull()
-                            delay(120)
-                            if (token != runToken) return@launch
-                            if (edit == null || !caretFollows(edit.inserted, edit) || !host.textBefore(edit.inserted.length).endsWith(edit.inserted)) {
-                                replaced = false
-                                if (edit != null && undoStack.lastOrNull() === edit) {
-                                    undoStack.removeAt(undoStack.lastIndex)
-                                    updateUndoState()
-                                    resultUse = null
-                                    resultUses = emptySet()
-                                    markSessionUsed(null)
-                                }
-                            }
-                        }
+                    val src = quickSource
+                    if (src == null) {
+                        celebrate(false)
+                    } else {
+                        val replaced = quickCaret == readCaret() && readField().first == src && tryReplace()
+                        if (token != runToken) return@launch
                         endQuickMode(if (replaced) QuickOutcome.REPLACED else QuickOutcome.CHANGED)
+                        if (replaced) celebrate(true)
                     }
-                    celebrate(replaced)
                 }
             } catch (e: CancellationException) {
                 // 停止或授权已变，旧响应不展示也不写入历史。
@@ -1694,6 +1715,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     fun stop() {
+        invalidateWrite()
         if (isRunning) {
             val shown = ModelOutput.clean(streamingText)
             if (runOrigin == RunOrigin.ASK && askKind != AskMode.REWRITE && shown.isNotEmpty()) {
@@ -1733,7 +1755,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val last = lastRun ?: return
         if (isRunning) return
         reload()
-        if (last.route != RequestRoute.of(settings, last.ask)) {
+        if (!last.route.matches(settings, last.ask, store)) {
             configurationChanged()
             return
         }
@@ -1819,60 +1841,95 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     // MARK: 替换、插入、复制、撤销
 
-    fun replace() {
-        closeWords()
-        tryReplace()
+    private var writeEpoch = 0L
+    private var writing = false
+    private var noteJob: Job? = null
+
+    private fun invalidateWrite() {
+        writeEpoch++
+        writing = false
+        noteJob?.cancel()
+        replaceNote = null
     }
 
-    private fun rejectedEdit(): Boolean {
-        showReplaceNote(ReplaceNote.MISMATCH)
+    private fun snapshot(caret: Caret = readCaret()) =
+        HostSnapshot(caret.before, caret.after, caret.selected, host.selection())
+
+    private suspend fun checkedWrite(
+        initial: HostSnapshot, text: String, head: Int = 0, tail: Int = 0,
+        immediate: Boolean = false, valid: () -> Boolean = { true }, send: () -> Boolean,
+    ): HostWrite {
+        if (privateField || writing) return HostWrite.CANCELLED
+        val epoch = ++writeEpoch
+        val token = runToken
+        val card = session
+        writing = true
+        replaceNote = null
+        return try {
+            verifyHostWrite(initial, head, tail, text,
+                current = { writeEpoch == epoch && runToken == token && !privateField && session === card && valid() },
+                read = { snapshot() }, send = send, immediate = immediate)
+        } finally {
+            if (writeEpoch == epoch) writing = false
+        }
+    }
+
+    private fun accepted(result: HostWrite, use: ResultUse): Boolean {
+        when (result) {
+            HostWrite.CONFIRMED -> return true
+            HostWrite.REFUSED -> showReplaceNote(if (use == ResultUse.INSERTED) ReplaceNote.NOT_INSERTED else ReplaceNote.REFUSED)
+            HostWrite.UNKNOWN -> showReplaceNote(ReplaceNote.UNKNOWN)
+            HostWrite.CANCELLED -> Unit
+        }
         return false
     }
 
-    private fun tryReplace(): Boolean {
+    fun replace() {
+        if (writing || isRunning) return
+        closeWords()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { tryReplace() }
+    }
+
+    private suspend fun tryReplace(): Boolean {
         val text = shownResultText ?: return false
-        if (privateField || !resultReady) return false
-        val (original, isSelection) = readField()
-        if (isSelection) {
-            // 选中那段前后的字，写之前读（iOS 0.99 审查 B3）。
-            val around = currentAround()
-            if (!host.commit(text)) return rejectedEdit()
-            // 光标后不核对：有的 App 选中时把选中的字也算进光标后（iOS 0.99 复审 Q7）。
+        if (privateField || !resultReady || writing) return false
+        val initial = snapshot()
+        val before = initial.before
+        val after = initial.after
+        if (initial.selected.isNotEmpty()) {
+            val around = FieldSpan.Around(before, after)
+            if (!accepted(checkedWrite(initial, text) { host.commit(text) }, ResultUse.REPLACED)) return false
             readSpan = FieldSpan.written(text, before = around.before)
-            recordEdit(text, original, ResultUse.REPLACED, around)
+            recordEdit(text, initial.selected, ResultUse.REPLACED, around)
             return true
         }
-        val before = host.textBefore(FIELD_READ)
-        val after = host.textAfter(FIELD_READ)
-        // 照发给 AI 时读到的那段换，不在这时重算。读完以后光标挪了、又打过字，对不上就不换，报「对不上」（iOS clearField，T131）。
+        // 保留原先的 T131 写前核对，不用新输入重算需要替换的范围。
         val span = readSpan?.takeIf { it.matches(before, after, typed = hostTyped != readSpanTyped) }
             ?: (if (readSpan == null) FieldSpan.of(before, after, settings.longText) else null)
-        if (span == null) return rejectedEdit()
-        // 换之前这段前后是什么（撤销、重做核对用；不在换完以后再读，见下）。
+        if (span == null) {
+            showReplaceNote(ReplaceNote.MISMATCH)
+            return false
+        }
         val around = span.around(before, after)
-        val headChars = span.beforeChars
-        val tailChars = span.afterChars
-        if (!host.replaceAround(headChars, tailChars, text)) return rejectedEdit()
+        val head = span.beforeChars
+        val tail = span.afterChars
+        val result = checkedWrite(initial, text, head, tail) { host.replaceAround(head, tail, text) }
+        if (!accepted(result, ResultUse.REPLACED)) return false
         readSpan = FieldSpan.written(text, before = around.before, after = around.after)
-        // 读到的那段外面还有字（系统只给了光标附近一段、或长文本只读了最后几句）：没读到的没动，提示一句（iOS clearField 的 partial）。
-        // 不在换完以后再读输入框：别的进程的输入框、Compose 输入框这时读到的可能还是换之前的样子。
-        if (before.length > headChars || after.length > tailChars) showReplaceNote(ReplaceNote.PARTIAL)
+        if (before.length > head || after.length > tail) showReplaceNote(ReplaceNote.PARTIAL)
         recordEdit(text, span.text, ResultUse.REPLACED, around, spanAfter = around.after)
         return true
     }
 
     fun insert() {
+        if (privateField || writing || isRunning || !resultReady) return
         closeWords()
         val text = shownResultText ?: return
-        if (!resultReady) return
-        // 写之前读光标前后（iOS 0.99 审查 B3）；选中了字时上屏会把它盖掉，记成原来的字，撤销时放回去。
-        val around = currentAround()
-        val selected = host.selectedText().orEmpty()
-        if (!host.commit(text)) {
-            rejectedEdit()
-            return
+        val initial = snapshot()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (!accepted(checkedWrite(initial, text) { host.commit(text) }, ResultUse.INSERTED)) return@launch
+            recordEdit(text, initial.selected, ResultUse.INSERTED, FieldSpan.Around(initial.before, initial.after))
         }
-        recordEdit(text, selected, ResultUse.INSERTED, around)
     }
 
     /** 键盘按键的轻震（iOS keyFeedback(for: .space)）：替换键滚过去、点了用过的功能。 */
@@ -1905,50 +1962,52 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
      * 撤销：点的时候再核对一次光标还在 AI 写的那段后面（按钮还没来得及灰掉就点了也不会删错，iOS bug #59）。
      * 原来不核对：替换完又打了字、点了别处，按字数删会删掉新打的字和结果的一部分（T131）。
      */
-    fun undo() {
-        val edit = undoStack.lastOrNull()
-        if (edit == null || !caretFollows(edit.inserted, edit)) {
-            updateUndoState()
-            return
-        }
-        if (!swap(edit.inserted, edit.original)) {
-            rejectedEdit()
-            return
-        }
-        undoStack.removeAt(undoStack.lastIndex)
-        if (edit.use == ResultUse.REPLACED) readSpan = writtenBack(edit.original, edit)
-        redoStack.add(edit.copy(typedAt = hostTyped))
-        markSessionUsed(null)
-        resultUse = null
-        resultUses = resultUses - edit.use
-        updateUndoState(verify = false)
-    }
+    fun undo() = swapEdit(undo = true)
 
-    fun redo() {
-        val edit = redoStack.lastOrNull()
-        if (edit == null || !caretFollows(edit.original, edit)) {
+    fun redo() = swapEdit(undo = false)
+
+    private fun swapEdit(undo: Boolean) {
+        if (privateField || writing || isRunning) return
+        val from = if (undo) undoStack else redoStack
+        val edit = from.lastOrNull() ?: return
+        val old = if (undo) edit.inserted else edit.original
+        val new = if (undo) edit.original else edit.inserted
+        val caret = readCaret()
+        if (!caretFollows(old, edit, caret)) {
             updateUndoState()
             return
         }
-        if (!swap(edit.original, edit.inserted)) {
-            rejectedEdit()
-            return
+        val initial = snapshot(caret)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = checkedWrite(initial, new, old.length, immediate = true, valid = { from.lastOrNull() === edit }) {
+                host.replaceAround(old.length, 0, new)
+            }
+            if (result == HostWrite.CANCELLED) return@launch
+            if (result != HostWrite.CONFIRMED) {
+                if (result == HostWrite.UNKNOWN) host.toast(ReplaceNote.UNKNOWN.message())
+                else if (undo) host.toast(
+                    L("没能撤销，输入框没变", "Couldn't undo. Nothing changed", "取り消せませんでした。入力欄はそのままです"),
+                    L("原文可能超过了这里的字数上限", "The original may be over the limit here", "元の文章が文字数の上限を超えている可能性があります"),
+                ) else host.toast(
+                    L("没能重做，输入框没变", "Couldn't redo. Nothing changed", "やり直せませんでした。入力欄はそのままです"),
+                    L("结果可能超过了这里的字数上限", "The result may be over the limit here", "結果が文字数の上限を超えている可能性があります"),
+                )
+                updateUndoState()
+                return@launch
+            }
+            from.removeAt(from.lastIndex)
+            if (edit.use == ResultUse.REPLACED) readSpan = writtenBack(new, edit)
+            (if (undo) redoStack else undoStack).add(edit.copy(typedAt = hostTyped))
+            resultUse = if (undo) null else edit.use
+            markSessionUsed(resultUse)
+            resultUses = if (undo) resultUses - edit.use else resultUses + edit.use
+            updateUndoState(verify = false)
         }
-        redoStack.removeAt(redoStack.lastIndex)
-        if (edit.use == ResultUse.REPLACED) readSpan = writtenBack(edit.inserted, edit)
-        undoStack.add(edit.copy(typedAt = hostTyped))
-        markSessionUsed(edit.use)
-        resultUse = edit.use
-        resultUses = resultUses + edit.use
-        updateUndoState(verify = false)
     }
 
     /** 撤销、重做写回去的一段：下一次替换照它前后核对（iOS undo、redo 里的 FieldSpan(written:before:after:)）。 */
     private fun writtenBack(text: String, edit: FieldEdit) =
         FieldSpan.written(text, edit.around?.before ?: FieldSpan.Around.Edge.Unknown, edit.spanAfter)
-
-    /** 撤销、重做：光标前的 old 一下换成 new（同 [AiHost.replaceAround]，不先删光再写）。 */
-    private fun swap(old: String, new: String) = host.replaceAround(old.length, 0, new)
 
     /**
      * around：改的那段前后的字，改之前读的（iOS 0.99 审查 B3：改完马上读，有的输入框给的还是改之前的样子）。
@@ -2012,6 +2071,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（iOS noteHostTyped，0.99 复审 S2）。 */
     fun noteHostTyped(count: Int, text: String? = null) {
+        invalidateWrite()
         hostTyped += count
         when {
             count < 0 -> replyTyping?.delete(-count)
@@ -2030,8 +2090,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     private fun showReplaceNote(note: ReplaceNote) {
         if (!expanded) updateExpanded(true)
+        noteJob?.cancel()
         replaceNote = note
-        scope.launch {
+        noteJob = scope.launch {
             delay(4000)
             if (replaceNote == note) replaceNote = null
         }
@@ -2235,7 +2296,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun useWords(insert: Boolean) {
         val tokens = words ?: return
-        if (pickingBusy || privateField || isRunning || wordSource != shownResultText || picked.isEmpty()) return
+        if (pickingBusy || writing || privateField || isRunning || wordSource != shownResultText || picked.isEmpty()) return
         val text = WordToken.join(tokens, picked)
         if (text.isEmpty()) return
         fun success() {
@@ -2258,26 +2319,25 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         val position = wordPosition
         val caret = wordCaret
-        if (position == null || caret == null || position != host.selection() || caret != readCaret() || !host.commit(text)) {
-            rejectedEdit()
+        if (position == null || caret == null) {
+            showReplaceNote(ReplaceNote.UNKNOWN)
             return
         }
-        leaveReply()
+        if (position != host.selection() || caret != readCaret()) {
+            host.toast(L("输入框有变动，可以再点一次试试", "The text field changed. Try again", "入力欄が変わりました。もう一度お試しください"))
+            return
+        }
+        val initial = HostSnapshot(caret.before, caret.after, caret.selected, position)
         pickingBusy = true
-        hostTyped += CardTextEditing.length(text)
-        // commitText 为 true 只代表请求送达。核实新光标和两侧内容，重复点击、切框均不能再写一次。
-        scope.launch {
-            delay(120)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val result = checkedWrite(initial, text, valid = { words === tokens }) { host.commit(text) }
             if (words !== tokens) return@launch
             pickingBusy = false
+            if (!accepted(result, ResultUse.INSERTED)) return@launch
+            leaveReply()
+            hostTyped += CardTextEditing.length(text)
+            wordCaret = readCaret()
             val end = position.first + text.length
-            val now = readCaret()
-            if (host.selection() != (end to end) || now.selected.isNotEmpty() ||
-                now.before != (caret.before + text).takeLast(FIELD_READ) || now.after != caret.after) {
-                rejectedEdit()
-                return@launch
-            }
-            wordCaret = now
             wordPosition = end to end
             success()
         }
@@ -2400,8 +2460,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         const val KEY_ASK = "ask"
         const val PRIVACY_URL = "https://enclavekb.cn/privacy"
         const val HELP_KEY = "00000000-0000-0000-0000-0000000000B1"
-        /** 读输入框时光标前后各要多少字（UTF-16），够 FieldSpan 往回找句号。 */
-        private const val FIELD_READ = 2000
         /** 对方输入框变了以后等多久核对撤销、重做（连着打字时只读一次）。 */
         private const val UNDO_CHECK_DELAY_MS = 150L
         /** 满 5 个那一行红多久（SD1 ⑤）。 */
@@ -2415,3 +2473,49 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
 /** 系统动画开着（开发者选项三项动画缩放不是 0、没开「移除动画」）。JVM 单测里没有 Android 实现，算开着。 */
 internal fun systemAnimationsOn(): Boolean = runCatching { android.animation.ValueAnimator.areAnimatorsEnabled() }.getOrDefault(true)
+
+/** T152：一次写回只发一次请求。选区和长度都是 UTF-16，下游不保留本次核对的文字。 */
+private const val FIELD_READ = 2000
+
+internal data class HostSnapshot(
+    val before: String, val after: String, val selected: String, val position: Pair<Int, Int>?,
+)
+
+internal enum class HostWrite { CONFIRMED, REFUSED, UNKNOWN, CANCELLED }
+
+internal suspend fun verifyHostWrite(
+    initial: HostSnapshot, removeBefore: Int, removeAfter: Int, text: String,
+    current: () -> Boolean, read: () -> HostSnapshot, send: () -> Boolean,
+    immediate: Boolean = false, wait: suspend (Long) -> Unit = { delay(it) },
+): HostWrite {
+    val (start, end) = initial.position ?: return HostWrite.UNKNOWN
+    if (start < removeBefore || end - start != initial.selected.length ||
+        initial.before.length < removeBefore || initial.after.length < removeAfter) return HostWrite.UNKNOWN
+    val left = initial.before.dropLast(removeBefore)
+    val right = initial.after.drop(removeAfter)
+    val cursor = start - removeBefore + text.length
+    if (!current()) return HostWrite.CANCELLED
+    val accepted = send()
+    var unchanged = true
+    var confirmedOnce = false
+    val expected = (left + text).takeLast(FIELD_READ)
+    // 跨进程提交可能先返回旧值。只重读，不再发送。撤销和重做在同步回读已确认时即可继续。
+    for (ms in listOf(if (immediate) 0L else 120L, 120L, 260L)) {
+        if (ms > 0) wait(ms)
+        if (!current()) return HostWrite.CANCELLED
+        val now = read()
+        if (!current()) return HostWrite.CANCELLED
+        if (now != initial) unchanged = false
+        // 长输入框回读窗口会移动，必须能读到整个结果和原来可见的两侧上下文。
+        val matchesLeft = if (start == initial.before.length) now.before == expected else now.before.endsWith(expected)
+        val matchesRight = if (initial.after.length < FIELD_READ) now.after == right else now.after.startsWith(right)
+        val matches = accepted && now != initial && now.position == (cursor to cursor) && now.selected.isEmpty() &&
+            text.length <= FIELD_READ && matchesLeft && matchesRight
+        if (matches && (immediate || confirmedOnce)) return HostWrite.CONFIRMED
+        confirmedOnce = matches
+    }
+    // 完全相同的结果、截断或缺少回读时不能判断是否写入。
+    val sameResult = initial.before.takeLast(removeBefore) + initial.selected + initial.after.take(removeAfter) == text
+    return if (unchanged && !sameResult && start == initial.before.length && initial.after.length < FIELD_READ)
+        HostWrite.REFUSED else HostWrite.UNKNOWN
+}

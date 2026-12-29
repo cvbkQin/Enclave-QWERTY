@@ -719,7 +719,9 @@
     <string name="ime_clip_add_phrase">定型文に追加</string>
     <string name="ime_clip_copy">コピー</string>
     <string name="ime_clip_delete">削除</string>
-    <string name="ime_added_to_phrases">★ 定型文に追加しました。読みと短縮はアプリで変更できます</string>
+    <string name="ime_added_to_phrases">★ 定型文に追加しました</string>
+    <string name="ime_added_to_phrases_detail">タイトルと略語はアプリで設定できます</string>
+    <string name="ime_already_in_phrases">★ すでに定型文にあります</string>
     <string name="ime_copied">コピーしました</string>
     <string name="ime_voice_panel">音声入力</string>
     <string name="ime_voice_cancel_armed">指を離すとキャンセル</string>

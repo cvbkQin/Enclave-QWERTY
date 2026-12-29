@@ -7,6 +7,7 @@ import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
 import cn.enclavekb.enclave.ime.InputLogic
 import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.words.PhraseSync
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,26 @@ object Deploy {
         ExtDictStore.onRedeploy = { deployUntilCurrent() }
     }
 
+    private val active = cn.enclavekb.enclave.rime.DeployRequests()
+    val running = active.running
+
+    /** 点击只能在没有执行中或等待中的部署时启动，不排入第二个强制任务。 */
+    internal fun retryWhenIdle(requested: DeploymentStatus) {
+        if (!requested.canRetry && requested != DeploymentStatus.READY) return
+        if (ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
+            GrammarDownloader.state.value.verifying || !active.tryManual()) return
+        scope.launch {
+            try {
+                val latest = DeploymentStatus.resolve(ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
+                    GrammarDownloader.state.value.verifying, (RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable,
+                    deployer.interrupted, deployer.isDeployed)
+                if (latest == requested) runPasses(true)
+            } finally {
+                active.finish()
+            }
+        }
+    }
+
     fun deployNow() = scope.launch { deployUntilCurrent(force = true) }
 
     /** 部署到最新（App 启动时）：放在进程级的协程里，用户中途退出 App 也接着部署完。 */
@@ -88,10 +109,19 @@ object Deploy {
      * 排在别的部署后面的不再重复部署（[RimeDeployer.deploy] 的 onlyIfNeeded）。
      */
     suspend fun deployUntilCurrent(force: Boolean = false) {
+        active.startAutomatic()
+        try {
+            runPasses(force)
+        } finally {
+            active.finish()
+        }
+    }
+
+    private suspend fun runPasses(force: Boolean) {
         var forced = force
-        repeat(3) {
+        repeat(3) { pass ->
             if (!forced && deployer.isDeployed) return
-            if (!deployer.deploy(onlyIfNeeded = !forced)) return
+            if (!deployer.deploy(onlyIfNeeded = !forced, followUp = pass > 0)) return
             forced = false
         }
     }

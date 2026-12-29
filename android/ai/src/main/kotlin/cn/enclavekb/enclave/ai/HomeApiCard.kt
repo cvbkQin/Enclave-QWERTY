@@ -61,7 +61,7 @@ data class HomeApiCard(
                 Line(
                     providerName(settings.answer),
                     listOfNotNull(
-                        if (settings.answerSearch != null) L("可联网", "Web search", "検索可") else L("不联网", "No web search", "検索なし"),
+                        if (settings.availableAnswerSearch(store) != null) L("可联网", "Web search", "検索可") else L("不联网", "No web search", "検索なし"),
                         lastAnswer?.takeIf { it.ok }?.let { seconds(it.ms) },
                     ).joinToString(" · "),
                 )

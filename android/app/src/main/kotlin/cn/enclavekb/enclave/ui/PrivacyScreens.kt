@@ -50,7 +50,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.aiapp.ClearHistoryDialog
+import cn.enclavekb.enclave.aiapp.rememberHistoryRemoval
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.clipboard.ClipboardRecords
 import cn.enclavekb.enclave.settings.PrivacyConsent
@@ -179,7 +184,10 @@ private enum class ClearTarget { STATS, HISTORY, LEARNING, CLIPBOARD }
 fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val prefs by Prefs.data.collectAsState()
     val agreed = PrivacyConsent.isAgreed(prefs)
-    var consented by remember { mutableStateOf(if (AiServices.isReady) ConsentStore.consented(AiServices.store) else null) }
+    var consentRevision by remember { mutableStateOf(0) }
+    val records = remember(prefs, ResumeTick.value, consentRevision) {
+        if (AiServices.isReady) ConsentStore.rows(AiServices.store, AiServices.settings) else emptyList()
+    }
     var confirmRevoke by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf<ClearTarget?>(null) }
     var cleared by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -209,25 +217,58 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             }
         }
         // 按接口地址的发送确认（键盘里首次发送前那张卡、测试连接后的确认框），隐私政策写了可以在这里撤回。
-        consented?.let { endpoint ->
-            Group(header = stringResource(R.string.privacy_ai_sending)) {
-                // 地址后面带同意的日期，等宽小字（iOS：api.deepseek.com · 2026年12月8日）。
-                val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-                val date = ConsentStore.consentedAt(AiServices.store)?.let {
-                    java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, locale).format(Date((it * 1000).toLong()))
-                }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.privacy_allowed_to), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        listOfNotNull(endpoint, date).joinToString(" · "),
-                        fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                RowDivider()
-                ActionRow(stringResource(R.string.privacy_withdraw_address), destructive = true) {
-                    ConsentStore.revoke(AiServices.store)
-                    consented = null
+        if (agreed || records.isNotEmpty()) {
+            Group(header = stringResource(R.string.privacy_ai_sending),
+                footer = if (records.isEmpty()) L("文字只会发送到你同意的地址。下次用 AI 时会先问你。", "Text is only sent to addresses you've allowed. You'll be asked the next time you use AI.", "文章は許可したアドレスにだけ送信されます。次に AI を使うときに確認します。")
+                    else L("文字只会发送到你同意的地址。撤回后，下次用到它时会先问你。", "Text is only sent to addresses you've allowed. After you withdraw one, you'll be asked before it's used again.", "文章は許可したアドレスにだけ送信されます。撤回すると、次に使うときに確認します。"),
+            ) {
+                if (records.isEmpty()) SettingRow(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません"), chevron = false)
+                records.forEachIndexed { index, record ->
+                    if (index > 0) RowDivider()
+                    val endpoint = record.endpoint
+                    val use = when (record.use) {
+                        ConsentStore.Use.POLISH -> L("用于润色", "Used for Polish", "「整える」で使用")
+                        ConsentStore.Use.ANSWER -> L("用于问答", "Used for Q&A", "「質問」で使用")
+                        ConsentStore.Use.BOTH -> L("用于润色和问答", "Used for Polish and Q&A", "「整える」と「質問」で使用")
+                        ConsentStore.Use.UNUSED -> L("现在没在用", "Not in use", "現在は未使用")
+                    }
+                    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                    val date = record.date?.let {
+                        val style = if (locale.language == "en") java.text.DateFormat.MEDIUM else java.text.DateFormat.LONG
+                        val day = java.text.DateFormat.getDateInstance(style, locale).format(Date((it * 1000).toLong()))
+                        L("${day}同意", day, "${day}に許可")
+                    }
+                    androidx.compose.foundation.layout.BoxWithConstraints(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    ) {
+                        val stack = maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
+                            endpoint.length > 28
+                        val address: @Composable (Modifier) -> Unit = { modifier ->
+                            Column(modifier) {
+                                Text(endpoint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(listOfNotNull(use, date).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        val withdraw: @Composable () -> Unit = {
+                            TextButton(
+                                modifier = Modifier.semantics { contentDescription = L("撤回 $endpoint", "Withdraw $endpoint", "撤回 $endpoint") },
+                                onClick = { ConsentStore.revoke(AiServices.store, endpoint); consentRevision++ },
+                            ) { Text(L("撤回", "Withdraw", "撤回"), color = EnclaveColors.red) }
+                        }
+                        if (stack) {
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                                address(Modifier.fillMaxWidth().padding(end = 10.dp))
+                                withdraw()
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                address(Modifier.weight(1f))
+                                withdraw()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -253,7 +294,12 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             dismissButton = { TextButton(onClick = { confirmRevoke = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+    val clearHistory = rememberHistoryRemoval { cleared = cleared + ClearTarget.HISTORY.name }
     confirmClear?.let { target ->
+        if (target == ClearTarget.HISTORY) {
+            ClearHistoryDialog({ confirmClear = null }, clearHistory)
+            return@let
+        }
         AlertDialog(
             onDismissRequest = { confirmClear = null },
             text = { Text(stringResource(clearConfirm(target))) },
@@ -302,10 +348,7 @@ private fun clearData(context: Context, target: ClearTarget) {
             // 首页的每天次数和接口页的「最近 20 次」一起清（iOS UsageStats.clearStats）。
             if (AiServices.isReady) cn.enclavekb.enclave.ai.UsageStats.clearStats(AiServices.store)
         }
-        // 历史页的记录和键盘里正在用的这一轮一起清。
-        ClearTarget.HISTORY -> if (AiServices.isReady) {
-            AiServices.clearHistory()
-        }
+        ClearTarget.HISTORY -> return // 等待独立历史删除回执。
         ClearTarget.LEARNING -> clearScope.launch { clearLearning() }
         ClearTarget.CLIPBOARD -> ClipboardRecords.clear()
     }

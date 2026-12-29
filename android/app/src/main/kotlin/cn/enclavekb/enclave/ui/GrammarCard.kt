@@ -37,6 +37,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.DictUpdatePolicy
@@ -54,7 +56,7 @@ import cn.enclavekb.enclave.settings.Prefs
  * 安卓没有 iOS 的「重试中」倒计时：网络断了直接算下载失败，点「重试」接着下。
  */
 
-private enum class GrammarPhase { NOT_DOWNLOADED, DOWNLOADING, PAUSED, FAILED, INSTALLING, INSTALLED, OFF }
+private enum class GrammarPhase { NOT_DOWNLOADED, DOWNLOADING, PAUSED, FAILED, VERIFYING, WAITING, INSTALLING, INSTALLED, OFF }
 
 @Composable
 fun GrammarCard() {
@@ -62,18 +64,22 @@ fun GrammarCard() {
     val deploy by RimeDeployer.state.collectAsState()
     val ext by ExtDictStore.state.collectAsState()
     val prefs by Prefs.data.collectAsState()
-    val busy = isBusy(deploy)
+    val pending by ExtDictStore.pendingDeploy.collectAsState()
+    val running by Deploy.running.collectAsState()
+    val busy = isBusy(deploy) || running != 0 || pending != null
     var confirmDelete by remember { mutableStateOf(false) }
-    // 下好、开着，但正在用的词库还没带上模型：在装（部署完才算已下载；部署失败回到已下载，下面写红字）。
-    val deployedWithModel = remember(busy, g.installed, g.enabled) {
-        Deploy.deployer.deployedVersion?.contains(GrammarModel.versionTag(true)) == true
+    val active = remember(busy, deploy, g.installed, g.enabled, g.downloadedAt, ext, ResumeTick.value) {
+        !busy && g.installed && g.enabled && Deploy.deployer.isDeployed
     }
     val failedDeploy = deploy as? RimeDeployer.State.Failed
+    val canRetry = DeploymentStatus.resolve(busy, failedDeploy?.retryable, Deploy.deployer.interrupted, active).canRetry
     val phase = when {
+        g.verifying -> GrammarPhase.VERIFYING
         g.downloading -> GrammarPhase.DOWNLOADING
-        g.installed && g.enabled && !deployedWithModel && failedDeploy == null -> GrammarPhase.INSTALLING
-        g.installed -> if (g.enabled) GrammarPhase.INSTALLED else GrammarPhase.OFF
-        g.failure != null -> GrammarPhase.FAILED
+        g.failure != null && !g.installed -> GrammarPhase.FAILED
+        g.installed && !g.enabled -> GrammarPhase.OFF
+        active -> GrammarPhase.INSTALLED
+        g.installed -> if (busy) GrammarPhase.INSTALLING else GrammarPhase.WAITING
         g.paused -> GrammarPhase.PAUSED
         else -> GrammarPhase.NOT_DOWNLOADED
     }
@@ -91,22 +97,22 @@ fun GrammarCard() {
                     PrimaryButton(stringResource(R.string.grammar_download)) { GrammarDownloader.download() }
                 }
                 GrammarPhase.DOWNLOADING -> {
-                    BadgeHeader(percent, "%", phase)
-                    GrammarBar(g.fraction, MaterialTheme.colorScheme.primary)
+                    if (g.knownTotal) BadgeHeader(percent, "%", phase) else BadgeHeader(megabytes(g.received), "MB", phase)
+                    if (g.knownTotal) GrammarBar(g.fraction, MaterialTheme.colorScheme.primary)
                     SmallText(progressText(g))
                     LinePicker(g, showsNote = true)
                     SoftButton(stringResource(R.string.grammar_pause)) { GrammarDownloader.pause() }
                 }
                 GrammarPhase.PAUSED -> {
-                    BadgeHeader(percent, "%", phase)
-                    GrammarBar(g.fraction, MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (g.knownTotal) BadgeHeader(percent, "%", phase) else BadgeHeader(megabytes(g.received), "MB", phase)
+                    if (g.knownTotal) GrammarBar(g.fraction, MaterialTheme.colorScheme.onSurfaceVariant)
                     SmallText(progressText(g))
                     LinePicker(g, showsNote = true)
                     PrimaryButton(stringResource(R.string.grammar_resume_button)) { GrammarDownloader.download() }
                 }
                 GrammarPhase.FAILED -> {
-                    BadgeHeader(percent, "%", phase)
-                    GrammarBar(g.fraction, DashColors.redText())
+                    if (g.knownTotal) BadgeHeader(percent, "%", phase) else BadgeHeader(megabytes(g.received), "MB", phase)
+                    if (g.knownTotal) GrammarBar(g.fraction, DashColors.redText())
                     SmallText(failureText(g.failure), DashColors.redText())
                     if (g.received > 0) SmallText(progressText(g))
                     // 失败时不另外显示线路选择：换线路就用下面这个按钮，从头下。
@@ -119,26 +125,23 @@ fun GrammarCard() {
                         }
                     }
                 }
-                GrammarPhase.INSTALLING -> {
-                    BadgeHeader(modelSize, "MB", phase)
-                    LinearProgressIndicator(
-                        Modifier.fillMaxWidth().height(6.dp), color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), strokeCap = StrokeCap.Round,
-                    )
-                    SmallText(stringResource(R.string.grammar_installing, durationText(Deploy.deployer.expectedSeconds)))
+                GrammarPhase.VERIFYING, GrammarPhase.INSTALLING -> {
+                    BadgeHeader(if (g.verifying) megabytes(g.received) else modelSize, "MB", phase)
+                    if (!g.verifying) SmallText(L("文件已保留，正在等待本机部署完成。", "File saved. Waiting for installation.", "ファイルは保存されています。端末での適用を待っています。"))
                 }
-                GrammarPhase.INSTALLED, GrammarPhase.OFF -> {
+                GrammarPhase.INSTALLED, GrammarPhase.OFF, GrammarPhase.WAITING -> {
+                    if (phase == GrammarPhase.WAITING && canRetry) SmallText(L("文件已保留，在上方重试部署即可。", "The file is saved. Retry installation above.", "ファイルは保存されています。上のカードから再試行できます。"))
                     BadgeHeader(modelSize, "MB", phase)
-                    updateVersion(g, ext)?.let { UpdateBar(it, megabytes(ext.catalog.grammar?.size ?: g.expected)) }
+                    if (!busy) updateVersion(g, ext)?.let { UpdateBar(it, megabytes(ext.catalog.grammar?.size ?: g.expected)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.grammar_use), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Switch(g.enabled, { GrammarDownloader.setEnabled(it) }, enabled = !busy)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         downloadedText(prefs[PrefKeys.grammarDownloadedLine], g.downloadedAt)?.let { SmallText(it) }
-                        SmallText(stringResource(if (g.enabled) R.string.grammar_footer else R.string.grammar_off_note))
+                        if (phase != GrammarPhase.WAITING) SmallText(stringResource(if (g.enabled) R.string.grammar_footer else R.string.grammar_off_note))
                     }
-                    failedDeploy?.let { SmallText(deployFailureText(it), DashColors.redText()) }
+                    failedDeploy?.takeIf { it.retryable }?.let { SmallText(deployFailureText(it), DashColors.redText()) }
                     g.failure?.let { SmallText(failureText(it), DashColors.redText()) }
                     Text(
                         stringResource(R.string.grammar_delete),
@@ -184,7 +187,7 @@ private fun lineName(line: GrammarModel.Line) =
 
 /** 「176 / 391 MB · 非中国大陆线路」。 */
 @Composable
-private fun progressText(g: GrammarDownloader.State) = "${megabytes(g.received)} / ${megabytes(g.expected)} MB · " + lineName(g.line)
+private fun progressText(g: GrammarDownloader.State) = if (!g.knownTotal) "${megabytes(g.received)} MB · " + lineName(g.line) else "${megabytes(g.received)} / ${megabytes(g.expected)} MB · " + lineName(g.line)
 
 /** 「非中国大陆线路 · 11月26日下载」。 */
 @Composable
@@ -218,9 +221,11 @@ private fun GrammarBadge(phase: GrammarPhase) {
         GrammarPhase.DOWNLOADING -> StatusBadge(stringResource(R.string.grammar_downloading), purple, purple.copy(alpha = 0.12f))
         GrammarPhase.PAUSED -> StatusBadge(stringResource(R.string.grammar_badge_paused), gray, DashColors.grayFill())
         GrammarPhase.FAILED -> StatusBadge(stringResource(R.string.grammar_badge_failed), DashColors.redText(), Color(0xFFFF3B30).copy(alpha = 0.12f))
-        GrammarPhase.INSTALLING -> StatusBadge(stringResource(R.string.grammar_badge_installing), purple, purple.copy(alpha = 0.12f), spinning = true)
+        GrammarPhase.VERIFYING -> StatusBadge(L("正在校验", "Checking file", "検証中"), purple, purple.copy(alpha = 0.12f), spinning = true)
+        GrammarPhase.WAITING -> StatusBadge(L("已下载，等待部署", "Downloaded, not yet active", "ダウンロード済み・適用待ち"), gray, DashColors.grayFill())
+        GrammarPhase.INSTALLING -> StatusBadge(stringResource(R.string.grammar_badge_installed), purple, purple.copy(alpha = 0.12f))
         GrammarPhase.INSTALLED -> StatusBadge(
-            stringResource(R.string.grammar_badge_installed), DashColors.greenText(), Color(0xFF34C759).copy(alpha = 0.15f), icon = R.drawable.ic_check,
+            L("已启用", "Enabled", "有効"), DashColors.greenText(), Color(0xFF34C759).copy(alpha = 0.15f), icon = R.drawable.ic_check,
         )
         GrammarPhase.OFF -> StatusBadge(stringResource(R.string.grammar_badge_off), gray, DashColors.grayFill())
     }

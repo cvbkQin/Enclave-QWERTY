@@ -24,6 +24,7 @@ data class EnclaveSettings(val json: JsonObject = JsonObject(emptyMap())) {
     val pinyinDisplay: PinyinDisplay get() = enumValue("pinyinDisplay", PinyinDisplay.entries, PinyinDisplay.ROW)
     val traditionalOutput: Boolean get() = bool("traditionalOutput", false)
     val keyHaptics: Boolean get() = bool("keyHaptics", true)
+    val keyPopup: Boolean get() = bool("keyPopup", true)
     val keySound: Boolean get() = bool("keySound", true)
     val autoCapitalize: Boolean get() = bool("autoCapitalize", true)
     val fuzzyPinyin: Set<FuzzyPinyin>
