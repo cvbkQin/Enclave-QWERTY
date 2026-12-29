@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.InputLanguage
 import cn.enclavekb.enclave.settings.KeyboardLayout
@@ -211,12 +212,13 @@ private fun DictionaryStatusRow(onClick: () -> Unit) {
     val deploy by RimeDeployer.state.collectAsState()
     @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
     val dark = DashColors.dark()
-    val (text, dot) = when {
-        deploy is RimeDeployer.State.Copying || deploy == RimeDeployer.State.Building ->
-            stringResource(R.string.deploy_status_running) to Color(0xFF8E8E93)
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to (if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30))
-        !Deploy.deployer.isDeployed -> stringResource(R.string.deploy_needed) to (if (dark) Color(0xFFFF9F0A) else Color(0xFFFF9500))
-        else -> stringResource(R.string.deploy_ready) to EnclaveColors.green
+    val status = currentDeploymentStatus(deploy)
+    val text = if (status == DeploymentStatus.BUSY) stringResource(R.string.deploy_status_running) else status.label()
+    val dot = when (status) {
+        DeploymentStatus.BUSY -> Color(0xFF8E8E93)
+        DeploymentStatus.FAILED -> if (dark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+        DeploymentStatus.READY -> EnclaveColors.green
+        else -> if (dark) Color(0xFFFF9F0A) else Color(0xFFFF9500)
     }
     SettingRow(stringResource(R.string.dicts_title), icon = R.drawable.ic_book, iconColor = DashColors.input, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {

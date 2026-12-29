@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.ExtDictStore
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.FuzzyPinyin
 import cn.enclavekb.enclave.settings.Prefs
@@ -56,12 +57,11 @@ import cn.enclavekb.enclave.logic.pinyin.FuzzyPinyin as LogicFuzzy
 fun FuzzyScreen(onBack: () -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val deploy by RimeDeployer.state.collectAsState()
-    val ext by ExtDictStore.state.collectAsState()
+    val statusKind = currentDeploymentStatus(deploy)
     val saved = settings.fuzzyPinyin
     var selection by remember { mutableStateOf(Prefs.settings.value.fuzzyPinyin) }
-    val busy = isBusy(deploy)
-    @Suppress("UNUSED_VARIABLE") val tick = ResumeTick.value
-    val deployed = remember(busy, ext, settings, tick) { Deploy.deployer.isDeployed }
+    val busy = statusKind == DeploymentStatus.BUSY
+    val deployed = statusKind == DeploymentStatus.READY
     val unchanged = selection == saved
     Page(stringResource(R.string.fuzzy_title), onBack) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -86,13 +86,21 @@ fun FuzzyScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton(
                 stringResource(if (busy) R.string.deploy_running else R.string.fuzzy_apply),
-                enabled = !busy && !(unchanged && deployed),
+                enabled = statusKind.canApplyFuzzy(changed = !unchanged),
             ) {
-                if (unchanged) Deploy.deployNow() else Prefs.setSettingsFuzzy(selection)
+                val latest = Deploy.currentStatus()
+                val changed = selection != Prefs.currentSettings().fuzzyPinyin
+                if (latest.canApplyFuzzy(changed)) {
+                    if (changed) Prefs.setSettingsFuzzy(selection) else Deploy.retryWhenIdle(latest)
+                }
             }
             val failed = deploy as? RimeDeployer.State.Failed
             val (status, color) = when {
+                busy -> statusKind.label() to MaterialTheme.colorScheme.onSurfaceVariant
+                statusKind == DeploymentStatus.UNCONFIRMED || statusKind == DeploymentStatus.INTERRUPTED ->
+                    statusKind.label() to DashColors.orangeText()
                 failed != null -> deployFailureText(failed) to DashColors.redText()
+                unchanged && !deployed -> statusKind.label() to MaterialTheme.colorScheme.onSurfaceVariant
                 !busy && unchanged && deployed -> stringResource(R.string.fuzzy_applied) to DashColors.greenText()
                 else -> stringResource(R.string.fuzzy_pending, durationText(Deploy.deployer.expectedSeconds)) to MaterialTheme.colorScheme.onSurfaceVariant
             }

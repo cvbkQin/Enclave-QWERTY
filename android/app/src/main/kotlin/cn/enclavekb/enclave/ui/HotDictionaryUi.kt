@@ -22,6 +22,7 @@ import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.HotDictionary
 import cn.enclavekb.enclave.dicts.HotDictionary.Category
 import cn.enclavekb.enclave.dicts.HotDictionary.Status
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.rime.RimeDeployer
 
 internal fun hotTitle(group: Category) = when (group) {
@@ -174,11 +175,8 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
 
 @Composable
 internal fun deploymentLabel(deploy: RimeDeployer.State): String {
-    val pending by ExtDictStore.pendingDeploy.collectAsState()
-    val running by cn.enclavekb.enclave.Deploy.running.collectAsState()
-    return when {
-        pending != null || running != 0 || isBusy(deploy) -> stringResource(R.string.dicts_status_deploying)
-        deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed)
-        else -> L("等待部署", "Waiting for installation", "適用待ち")
+    return when (val status = currentDeploymentStatus(deploy)) {
+        DeploymentStatus.INITIAL, DeploymentStatus.READY -> L("等待部署", "Waiting for installation", "適用待ち")
+        else -> status.label()
     }
 }

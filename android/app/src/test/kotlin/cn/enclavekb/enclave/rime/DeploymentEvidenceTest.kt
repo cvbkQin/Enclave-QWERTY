@@ -77,4 +77,36 @@ class DeploymentEvidenceTest {
         requests.finish()
         assertEquals(0, requests.running.value)
     }
+
+    @Test fun checkFailureIsNotReportedAsCompilationAndUnknownNeverOffersRetry() {
+        for (stage in DeploymentProgress.Stage.entries) {
+            assertEquals(DeploymentFailure.UNCONFIRMED, DeploymentFailure.resolve(false, stage, "test"))
+            assertEquals(DeploymentFailure.UNCONFIRMED, DeploymentFailure.resolve(false, stage, null))
+            val detail = DeploymentFailure.resolve(true, stage, null)
+            assertEquals(stage == DeploymentProgress.Stage.BUILD, detail == DeploymentFailure.COMPILE)
+        }
+        assertEquals(DeploymentFailure.GENERAL, DeploymentFailure.resolve(true, DeploymentProgress.Stage.CHECK, null))
+        assertEquals(DeploymentFailure.GENERAL, DeploymentFailure.resolve(true, DeploymentProgress.Stage.CHECK, "test"))
+        assertEquals(DeploymentFailure.SYSTEM, DeploymentFailure.resolve(true, DeploymentProgress.Stage.SWITCH, "ENOSPC"))
+        assertEquals(DeploymentFailure.GENERAL, DeploymentFailure.resolve(true, null, null))
+        for (current in listOf(false, true)) {
+            for (interrupted in listOf(false, true)) {
+                val unknown = DeploymentStatus.resolve(false, false, interrupted, current)
+                assertEquals(DeploymentStatus.UNCONFIRMED, unknown)
+                assertFalse(unknown.canRetry)
+                assertEquals(DeploymentStatus.BUSY, DeploymentStatus.resolve(true, false, interrupted, current))
+            }
+        }
+    }
+
+    @Test fun unchangedFuzzySettingsOnlyRetryConfirmedFailureOrInterruption() {
+        for (changed in listOf(false, true)) {
+            assertTrue(DeploymentStatus.FAILED.canApplyFuzzy(changed))
+            assertTrue(DeploymentStatus.INTERRUPTED.canApplyFuzzy(changed))
+            assertFalse(DeploymentStatus.UNCONFIRMED.canApplyFuzzy(changed))
+            assertFalse(DeploymentStatus.BUSY.canApplyFuzzy(changed))
+            assertEquals(changed, DeploymentStatus.INITIAL.canApplyFuzzy(changed))
+            assertEquals(changed, DeploymentStatus.READY.canApplyFuzzy(changed))
+        }
+    }
 }

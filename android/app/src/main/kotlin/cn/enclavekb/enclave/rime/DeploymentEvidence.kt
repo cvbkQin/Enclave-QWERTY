@@ -49,6 +49,9 @@ internal enum class DeploymentStatus {
 
     val canRetry get() = this == FAILED || this == INTERRUPTED
 
+    /** 同一设置值只是重试，只有确认失败或中断后才允许。变化时仍不能抢占运行中或状态未知的任务。 */
+    fun canApplyFuzzy(changed: Boolean) = this != BUSY && this != UNCONFIRMED && (changed || canRetry)
+
     companion object {
         fun resolve(busy: Boolean, failureRetryable: Boolean?, interrupted: Boolean, current: Boolean) = when {
             busy -> BUSY
@@ -69,4 +72,18 @@ internal class DeployRequests {
     fun tryManual() = count.compareAndSet(0, 1)
     fun startAutomatic() = count.update { it + 1 }
     fun finish() = count.update { it - 1 }
+}
+
+internal enum class DeploymentFailure {
+    UNCONFIRMED, COMPILE, GENERAL, SYSTEM;
+
+    companion object {
+        fun resolve(retryable: Boolean, stage: DeploymentProgress.Stage?, code: String?) = when {
+            !retryable -> UNCONFIRMED
+            stage == DeploymentProgress.Stage.CHECK -> GENERAL
+            code != null -> SYSTEM
+            stage == DeploymentProgress.Stage.BUILD -> COMPILE
+            else -> GENERAL
+        }
+    }
 }

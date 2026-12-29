@@ -82,6 +82,15 @@ object Deploy {
     private val active = cn.enclavekb.enclave.rime.DeployRequests()
     val running = active.running
 
+    /** 异步工作真正开始前重读，避免使用页面上一次重组时的状态。 */
+    internal fun currentStatus(ownRequest: Boolean = false): DeploymentStatus {
+        val busy = active.running.value > (if (ownRequest) 1 else 0) || RimeDeployer.isRunning ||
+            ExtDictStore.pendingDeploy.value != null || GrammarDownloader.state.value.verifying
+        val failure = (RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable
+        return DeploymentStatus.resolve(busy, failure, !busy && deployer.interrupted,
+            !busy && failure == null && deployer.isDeployed)
+    }
+
     /** 点击只能在没有执行中或等待中的部署时启动，不排入第二个强制任务。 */
     internal fun retryWhenIdle(requested: DeploymentStatus) {
         if (!requested.canRetry && requested != DeploymentStatus.READY) return
@@ -89,9 +98,7 @@ object Deploy {
             GrammarDownloader.state.value.verifying || !active.tryManual()) return
         scope.launch {
             try {
-                val latest = DeploymentStatus.resolve(ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
-                    GrammarDownloader.state.value.verifying, (RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable,
-                    deployer.interrupted, deployer.isDeployed)
+                val latest = currentStatus(ownRequest = true)
                 if (latest == requested) runPasses(true)
             } finally {
                 active.finish()
@@ -99,7 +106,7 @@ object Deploy {
         }
     }
 
-    fun deployNow() = scope.launch { deployUntilCurrent(force = true) }
+    fun deployNow() = retryWhenIdle(currentStatus())
 
     /** 部署到最新（App 启动时）：放在进程级的协程里，用户中途退出 App 也接着部署完。 */
     fun ensureCurrent() = scope.launch { deployUntilCurrent() }
@@ -118,6 +125,7 @@ object Deploy {
     }
 
     private suspend fun runPasses(force: Boolean) {
+        if ((RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable == false) return
         var forced = force
         repeat(3) { pass ->
             if (!forced && deployer.isDeployed) return

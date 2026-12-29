@@ -64,15 +64,12 @@ fun GrammarCard() {
     val deploy by RimeDeployer.state.collectAsState()
     val ext by ExtDictStore.state.collectAsState()
     val prefs by Prefs.data.collectAsState()
-    val pending by ExtDictStore.pendingDeploy.collectAsState()
-    val running by Deploy.running.collectAsState()
-    val busy = isBusy(deploy) || running != 0 || pending != null
+    val status = currentDeploymentStatus(deploy)
+    val busy = status == DeploymentStatus.BUSY
     var confirmDelete by remember { mutableStateOf(false) }
-    val active = remember(busy, deploy, g.installed, g.enabled, g.downloadedAt, ext, ResumeTick.value) {
-        !busy && g.installed && g.enabled && Deploy.deployer.isDeployed
-    }
+    val active = g.installed && g.enabled && status == DeploymentStatus.READY
     val failedDeploy = deploy as? RimeDeployer.State.Failed
-    val canRetry = DeploymentStatus.resolve(busy, failedDeploy?.retryable, Deploy.deployer.interrupted, active).canRetry
+    val canRetry = status.canRetry
     val phase = when {
         g.verifying -> GrammarPhase.VERIFYING
         g.downloading -> GrammarPhase.DOWNLOADING
@@ -132,10 +129,10 @@ fun GrammarCard() {
                 GrammarPhase.INSTALLED, GrammarPhase.OFF, GrammarPhase.WAITING -> {
                     if (phase == GrammarPhase.WAITING && canRetry) SmallText(L("文件已保留，在上方重试部署即可。", "The file is saved. Retry installation above.", "ファイルは保存されています。上のカードから再試行できます。"))
                     BadgeHeader(modelSize, "MB", phase)
-                    if (!busy) updateVersion(g, ext)?.let { UpdateBar(it, megabytes(ext.catalog.grammar?.size ?: g.expected)) }
+                    if (!busy && status != DeploymentStatus.UNCONFIRMED) updateVersion(g, ext)?.let { UpdateBar(it, megabytes(ext.catalog.grammar?.size ?: g.expected)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.grammar_use), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Switch(g.enabled, { GrammarDownloader.setEnabled(it) }, enabled = !busy)
+                        Switch(g.enabled, { GrammarDownloader.setEnabled(it) }, enabled = !busy && status != DeploymentStatus.UNCONFIRMED)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         downloadedText(prefs[PrefKeys.grammarDownloadedLine], g.downloadedAt)?.let { SmallText(it) }
@@ -145,7 +142,7 @@ fun GrammarCard() {
                     g.failure?.let { SmallText(failureText(it), DashColors.redText()) }
                     Text(
                         stringResource(R.string.grammar_delete),
-                        Modifier.clip(RoundedCornerShape(6.dp)).then(if (busy) Modifier else Modifier.clickable { confirmDelete = true }).padding(vertical = 4.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp)).then(if (busy || status == DeploymentStatus.UNCONFIRMED) Modifier else Modifier.clickable { confirmDelete = true }).padding(vertical = 4.dp),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = if (busy) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     )
