@@ -692,6 +692,7 @@ class AiKeyboardScreenshotTest {
                 waitFor("撤回生效") { (!PrivacyConsent.isAgreed()).takeIf { it } }
                 runBlocking { PrivacyConsent.agree().join() }
                 waitFor("新同意生效") { PrivacyConsent.agreedAt()?.takeIf { it != before } }
+                Unit
             }
         }) { scenario, service ->
             val ai = service.ai
@@ -709,6 +710,7 @@ class AiKeyboardScreenshotTest {
                 ai.askKeyTapped()
             }
             waitFor("新请求正常回答") { ai.session?.takeIf { !ai.isRunning && it.current == "新回答" } }
+            Unit
         }
     }
 
