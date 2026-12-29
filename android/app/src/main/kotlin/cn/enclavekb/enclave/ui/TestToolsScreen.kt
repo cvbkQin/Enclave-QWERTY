@@ -242,6 +242,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
     val context = LocalContext.current
     val state by RimeDeployer.state.collectAsState()
     val status = currentDeploymentStatus(state)
+    val modelVerifying = cn.enclavekb.enclave.dicts.GrammarDownloader.state.collectAsState().value.verifying
     val busy = status == DeploymentStatus.BUSY
     val tick = ResumeTick.value
     // 部署开始、结束和回到这页时重读版本文件（拷贝时每个文件变一次状态，不跟着重读）。
@@ -313,7 +314,7 @@ private fun DeployCard(onRedeploy: () -> Unit) {
             ),
         )
         OutlinedButton(
-            onClick = onRedeploy, enabled = status.canRetry || status == DeploymentStatus.READY, modifier = Modifier.fillMaxWidth(),
+            onClick = onRedeploy, enabled = status.forActions(modelVerifying).canRedeploy, modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.outlinedButtonColors(disabledContentColor = gray),
         ) { Text(L("重新部署", "Reinstall", "再作成")) }
     }
