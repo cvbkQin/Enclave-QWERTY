@@ -34,7 +34,7 @@ def retry(review=False):
     mocks = mocks.replace("// LOOP", stream + "\n" + block(client, "    private final class Flag:"))
     code = model()
     if review:
-        save = "guard SessionStore.save(updated, request: requestContext)"
+        save = "guard SessionStore.save(updated, request: requestContext, publish: {"
         assert code.count(save) == 1
         code = code.replace(save, "beforeCommit?()\n                    " + save)
         code += "\nvar beforeCommit: (@MainActor () -> Void)?\n"
@@ -67,7 +67,7 @@ def withdrawal():
 
 def delivery(reload=False):
     code = model()
-    anchor = "guard SessionStore.deliver(updated, request: requestContext, {"
+    anchor = "guard SessionStore.save(updated, request: requestContext, publish: {"
     before = "guard permission.valid else { throw CancellationError() }\n                    " + anchor
     assert code.count(before) == code.count(anchor) == 1
     if reload:

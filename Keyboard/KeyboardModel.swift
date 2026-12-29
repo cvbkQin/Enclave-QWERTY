@@ -1874,18 +1874,12 @@ final class KeyboardModel: ObservableObject {
                         #endif
                         throw CancellationError()
                     }
-                    guard SessionStore.save(updated, request: requestContext) else {
-                        #if ENCLAVE_AI_TRACE
-                        AITrace.rejected.emit()
-                        #endif
-                        throw CancellationError()
-                    }
-                    // 被撤回、清除或新结果取代的旧请求不计成功次数。
-                    #if ENCLAVE_AI_TRACE
-                    AITrace.saved.emit()
-                    #endif
+                    // 先核验本轮许可。直到最终交付才替换可重载会话，拒绝时保留上一次成功结果。
                     guard permission.valid else { throw CancellationError() }
-                    guard SessionStore.deliver(updated, request: requestContext, {
+                    guard SessionStore.save(updated, request: requestContext, publish: {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.saved.emit()
+                        #endif
                         record(ok: true)
                         if self.askKind == .answer, let id = answerStyle?.id {
                             DailyStats.add("answer.style.\(id.uuidString)")
@@ -1894,7 +1888,12 @@ final class KeyboardModel: ObservableObject {
                         AIAccess.recordUse()
                         self.refreshAIAccess()
                         self.session = updated
-                    }) else { throw CancellationError() }
+                    }) else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.rejected.emit()
+                        #endif
+                        throw CancellationError()
+                    }
                     #if ENCLAVE_AI_TRACE
                     AITrace.assigned.emit()
                     #endif

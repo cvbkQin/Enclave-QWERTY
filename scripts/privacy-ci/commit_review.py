@@ -11,18 +11,14 @@ from group import source, ROUTES, OK
 
 def probe():
     code = source()
-    # Only this simulated service crosses processes. The app group itself is read-only
-    # during withdrawal, so the substitute lives outside it in the temp directory.
-    code = code.replace("static var pending: String?", r'''
-    static let marker = URL(fileURLWithPath: CommandLine.arguments[1])
-        .deletingLastPathComponent().appendingPathComponent(CommandLine.arguments[2] + ".test-marker")
-    static var pending: String? {
-        get { try? String(contentsOf: marker, encoding: .utf8) }
-        set {
-            if let newValue { try! Data(newValue.utf8).write(to: marker, options: .atomic) }
-            else { try? FileManager.default.removeItem(at: marker) }
-        }
-    }''')
+    # Keep the synthetic UUID in the test driver's memory between lifecycle steps.
+    # Do not create a second file-backed marker or use a real Keychain.
+    assert code.count("static var pending: String?") == 1
+    code = code.replace("static var pending: String?", """static var pending: String? = {
+        guard CommandLine.arguments.count > 5 else { return nil }
+        return CommandLine.arguments[5]
+    }()""")
+    code += '\nif let pending = Keychain.pending { print("fixture-marker", pending) }\n'
     # Do not replace any checks. Wait for the other process at each boundary.
     def insert(anchor, text):
         nonlocal code
@@ -72,7 +68,7 @@ case "oldSingle":
     if ["undoGrant", "thereBack"].contains(scenario) {
         LLMClient.onStream = { app(scenario) }
     }''')
-    insert("guard SessionStore.save(updated, request: requestContext)", r'''
+    insert("guard SessionStore.save(updated, request: requestContext, publish: {", r'''
                     if ["lastAddress", "lastGrant", "lastSwitch", "otherDelete"].contains(scenario) { app(scenario) }''')
     assert "URLSession" not in code and "SecItemCopyMatching" not in code
     return code
@@ -94,18 +90,26 @@ def run(directory):
             root = directory / (scenario + route)
             root.mkdir()
             suite = "test.t147." + uuid.uuid4().hex
+            marker = None
 
             def step(action):
-                result = subprocess.check_output([exe, root, suite, action, scenario], timeout=20, text=True,
+                nonlocal marker
+                argv = [exe, root, suite, action, scenario]
+                if marker is not None:
+                    argv.append(marker)
+                result = subprocess.check_output(argv, timeout=20, text=True,
                                                  env=dict(os.environ, HOME=str(root), CFFIXED_USER_HOME=str(root)))
-                return " ".join(row for row in result.splitlines() if not row.startswith("T147 "))
+                lines = result.splitlines()
+                values = [row.split()[1] for row in lines if row.startswith("fixture-marker ")]
+                assert len(values) <= 1
+                marker = values[0] if values else None
+                return " ".join(row for row in lines if not row.startswith(("T147 ", "fixture-marker ")))
 
             try:
                 step("seed")
                 step("oldSingle" if scenario == "oldSingle" else "published")
                 if scenario in lifecycle:
                     fallback = root / "History/.history.interrupted"
-                    marker = directory / (suite + ".test-marker")
                     lock, version = root / ".history.lock", root / ".history.version"
                     old = version.read_bytes()
                     step("cannotRead")
@@ -119,15 +123,15 @@ def run(directory):
                         lock.chmod(0o600)
                         version.chmod(0o600)
                     assert version.read_bytes() == old
-                    assert marker.exists() == (scenario != "writeFailure")
+                    assert (marker is not None) == (scenario != "writeFailure")
                     assert fallback.exists() == (scenario == "writeFailure")
-                    assert uuid.UUID((fallback if fallback.exists() else marker).read_text()).version == 4
+                    assert uuid.UUID(fallback.read_text() if fallback.exists() else marker).version == 4
                     step("checkDenied")
                     if scenario == "cleanupFailure":
                         step("cannotRemove")
                         step("checkDenied")
                     step("recoverMarker")
-                    assert not marker.exists() and not fallback.exists() and version.read_bytes() != old
+                    assert marker is None and not fallback.exists() and version.read_bytes() != old
                 row = step(route) + " " + step("verify")
                 if scenario in lifecycle:
                     # Recovery deliberately removes the old editing session.

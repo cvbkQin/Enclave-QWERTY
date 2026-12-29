@@ -12,7 +12,12 @@ let pending = SessionStore.requestContext(permit: permit)!
 var session = EditSession(mode: .polish, original: "sample")
 session.append("synthetic")
 var barrier = AIHistory.pauseWrites()
-precondition(SessionStore.save(session, request: pending))
+var deliveries = 0
+precondition(SessionStore.save(session, request: pending, publish: { deliveries += 1 }))
+precondition(deliveries == 1)
+let later = SessionStore.requestContext(permit: permit)!
+var rejected = session
+rejected.append("never delivered")
 if action.contains("recover") {
     SharedStorage.reachable = false
     barrier.signal()
@@ -30,6 +35,10 @@ if !action.contains("pending") {
 barrier.signal()
 let count = AIHistory.load().count
 precondition(count == 0)
+// 已交付的会话仍可用。迟到的下一版不许覆盖它，也不能留下可供恢复的旧结果。
+precondition(!SessionStore.save(rejected, request: later, publish: { deliveries += 1 }))
+precondition(deliveries == 1 && SessionStore.load() == session)
+AIHistory.recoverLater()
 AIHistory.recover()
-precondition(AIHistory.load().count == count)
+precondition(AIHistory.load().count == count && SessionStore.load() == session)
 print("T149 delayed write", action, "passed")

@@ -230,7 +230,11 @@ final class Defaults {
         !noDomain && name == SharedStorage.appGroupID ? snapshot ?? values : nil
     }
     @discardableResult func synchronize() -> Bool { syncOK }
-    func set(_ v: Any, forKey k: String) { values[k] = v }
+    var rejectRevision = false
+    func set(_ v: Any, forKey k: String) {
+        if rejectRevision && k == "session.revision" { return }
+        values[k] = v
+    }
     func removeObject(forKey k: String) { values[k] = nil }
     func object(forKey k: String) -> Any? { values[k] }
     func integer(forKey k: String) -> Int { values[k] as? Int ?? 0 }

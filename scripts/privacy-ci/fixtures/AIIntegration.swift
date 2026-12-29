@@ -33,14 +33,16 @@ let scenario = CommandLine.arguments[4]
 var failAtSave = false
 var denyBoth: Bool { scenario == "syncDenied" }
 
-// Wait at existing boundaries, not for a wall-clock interval. 'ordered' forces
-// quota use to land precisely between the two real reads of the test suite.
+// Older builds interleave quota with the history snapshot. With a combined
+// commit the history writer can start, but cannot read until the card is assigned.
 enum Ordering {
+    static let combined = false
     static let snapshot = DispatchSemaphore(value: 0)
     static let counted = DispatchSemaphore(value: 0)
     static let key = "test.t147.record"
     static func inHistory() {
         if scenario == "ordered" { Thread.current.threadDictionary[key] = true }
+        if combined && scenario == "ordered" { snapshot.signal() }
         if ["paused", "lateClear", "lateDelete"].contains(scenario) {
             precondition(counted.wait(timeout: .now() + 5) == .success)
         }
@@ -48,6 +50,11 @@ enum Ordering {
     static func afterDomainRead() {
         guard Thread.current.threadDictionary[key] != nil else { return }
         Thread.current.threadDictionary.removeObject(forKey: key)
+        if combined {
+            precondition(counted.wait(timeout: .now()) == .success)
+            precondition(AIAccess.usesToday == 1)
+            return
+        }
         snapshot.signal()
         precondition(counted.wait(timeout: .now() + 5) == .success)
     }
@@ -56,7 +63,7 @@ enum Ordering {
     }
     static func afterCount() {
         if ["paused", "lateClear", "lateDelete"].contains(scenario) { app(scenario) }
-        counted.signal()
+        if !combined || scenario != "ordered" { counted.signal() }
     }
 }
 @discardableResult func syncResult(_ store: UserDefaults) -> Bool {

@@ -84,4 +84,16 @@ for event in ["normal", "pause", "withdraw", "cancel", "regrant", "different", "
     historyTotal += unexpectedHistory
 }
 print("T149 reload \(checks - failures)/\(checks) early \(earlyTotal) extra history \(historyTotal)")
+// 拒绝写入新修订号时，上一次成功的内容和计次必须保持原样。
+let denied = fresh("polish")
+await denied.dispatch("polish")
+let saved = SessionStore.load()!
+SharedStorage.defaults.rejectRevision = true
+LLMClient.output = "不应交付"
+await denied.dispatch("polish")
+let reopened = Model()
+reopened.reload()
+precondition(LLMClient.calls.count == 2 && AIAccess.uses == 1 && UsageStats.success == 1 &&
+             AIHistory.records == 1 && denied.session == saved && reopened.session == saved)
+print("T149 rejected revision preserved previous result")
 exit(failures == 0 && earlyTotal == 0 && historyTotal == 0 ? 0 : 1)

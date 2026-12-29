@@ -32,12 +32,23 @@ def source():
     # The current build compares one version instead of the whole domain.
     hooks = hooks.replace("let synced = syncResult(SharedStorage.defaults)\n",
                           "let synced = syncResult(SharedStorage.defaults)\n            Ordering.afterDomainRead()\n")
-    # The history thread opens the snapshot after the post-save check. Quota and
-    # publication now need the same lock: signal at the attempted acquisition,
-    # just as for the earlier changeAI writer. The original counts must still match.
+    # Current builds commit the session, history enqueue and success together.
+    # Force the writer to start before quota use, then assert it cannot read
+    # until publication finishes. Keep the old interleavings for old revisions.
+    combined = "guard SessionStore.save(updated, request: requestContext, publish: {"
     start = "guard SessionStore.deliver(updated, request: requestContext, {"
     end = "}) else { throw CancellationError() }\n                    #if ENCLAVE_AI_TRACE\n                    AITrace.assigned.emit()"
-    if not revision or start in hooks:
+    if combined in hooks:
+        assigned = "                    #if ENCLAVE_AI_TRACE\n                    AITrace.assigned.emit()"
+        payload = part(hooks, combined, assigned)
+        assert hooks.count(combined) == hooks.count(assigned) == 1
+        assert payload.count("AIAccess.recordUse()") == payload.count("record(ok: true)") == 1
+        assert payload.count("self.session = updated") == 1
+        timed = payload.replace("record(ok: true)", "Ordering.beforeCount(); record(ok: true)")
+        timed = timed.replace("self.session = updated", 'self.session = updated\n'
+                              '                        if scenario == "ordered" { Ordering.counted.signal() }')
+        hooks = hooks.replace(payload, timed + "                    Ordering.afterCount()\n")
+    elif not revision or start in hooks:
         post = "guard permission.valid else { throw CancellationError() }\n                    " + start
         assert hooks.count(post) == hooks.count(start) == hooks.count(end) == 1
         payload = part(hooks, start, end)
@@ -92,7 +103,10 @@ def source():
         part(fixture, "struct WebSearch {", "enum AIHistory {"),
         (root / "scripts/privacy-ci/fixtures/AIIntegration.swift").read_text(),
     ])
-    if "Ordering.ready.signal()" in main:
+    if combined in hooks:
+        assert main.count("static let combined = false") == 1
+        main = main.replace("static let combined = false", "static let combined = true")
+    elif "Ordering.ready.signal()" in main:
         mark = 'if scenario == "ordered" { Thread.current.threadDictionary[key] = true }'
         assert main.count(mark) == 1
         main = main.replace("enum Ordering {", "enum Ordering {\n    static let ready = DispatchSemaphore(value: 0)")

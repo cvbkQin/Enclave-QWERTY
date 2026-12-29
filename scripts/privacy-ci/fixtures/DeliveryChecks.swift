@@ -1,13 +1,17 @@
-// 两个时点均在实际保存之后。卡片显示、成功记录与计次共用最终检查。
+// 沿用许可核验前、核验后两个时点。此时应只能看到先前已成功保存的会话。
 publishes = true
 for event in ["normal", "pause", "clear", "replace", "other"] {
     for point in 0..<2 {
         for route in ["polish", "ask", "wait", "center"] {
             let model = fresh(route)
+            var previous = EditSession(mode: .polish, original: model.host)
+            previous.append("先前结果")
+            precondition(SessionStore.save(previous))
             var reached = false
             boundary = { position in
                 guard position == point else { return }
                 precondition(!reached && SessionStore.load()?.current != nil)
+                precondition(SessionStore.load() == previous)
                 reached = true
                 Role.app {
                     switch event {
