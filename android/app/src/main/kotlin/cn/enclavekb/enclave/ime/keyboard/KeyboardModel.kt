@@ -4,6 +4,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
@@ -860,7 +861,15 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     fun clipAction(action: QuickPanelState.ClipAction, item: cn.enclavekb.enclave.clipboard.ClipItem) {
         // 复制一条记录是键盘自己写的剪贴板：不是待回的复制，帮回键不弹（iOS performClipAction .copy 里的 noteOwnCopy）。
         if (action == QuickPanelState.ClipAction.COPY) ai?.noteOwnCopy()
-        quick.perform(action, item, output::paste)?.let { showToast(platform.text(it)) }
+        quick.perform(action, item, ::showPhraseSaved, output::paste)?.let { showToast(platform.text(it)) }
+    }
+
+    internal fun showPhraseSaved(added: Boolean) {
+        if (added) {
+            showToast(platform.text(R.string.ime_added_to_phrases), platform.text(R.string.ime_added_to_phrases_detail), 2500L)
+        } else {
+            showToast(platform.text(R.string.ime_already_in_phrases))
+        }
     }
 
     /** 长按菜单里出不出绿色的「帮回这条」（iOS ClipMenu.showsHelp）：润色接口能用，单号、链接、纯数字、邮箱这类不出。 */
@@ -1165,11 +1174,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     fun showToast(text: String) = showToast(text, null)
 
     /** 有第二行时显示 4.5 秒（要看清去哪里处理），一行的 2 秒。 */
-    fun showToast(text: String, detail: String?) {
+    fun showToast(text: String, detail: String?) = showToast(text, detail, if (detail != null) 4500L else 2000L)
+
+    private fun showToast(text: String, detail: String?, durationMs: Long) {
         toast = text
         toastDetail = detail
         toastTask?.cancel()
-        toastTask = platform.scheduler.schedule(if (detail != null) 4500 else 2000) {
+        toastTask = platform.scheduler.schedule(durationMs) {
             toast = null
             toastDetail = null
         }

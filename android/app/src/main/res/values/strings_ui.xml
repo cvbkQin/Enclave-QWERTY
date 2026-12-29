@@ -719,7 +719,9 @@
     <string name="ime_clip_add_phrase">加到常用语</string>
     <string name="ime_clip_copy">复制</string>
     <string name="ime_clip_delete">删除</string>
-    <string name="ime_added_to_phrases">★ 已加到常用语，可在 App 里改拼音和简码</string>
+    <string name="ime_added_to_phrases">★ 已加到常用语</string>
+    <string name="ime_added_to_phrases_detail">可在 App 里加标题和简码</string>
+    <string name="ime_already_in_phrases">★ 常用语里已有这条</string>
     <string name="ime_copied">已复制</string>
     <string name="ime_voice_panel">语音输入面板</string>
     <string name="ime_voice_cancel_armed">松开手指，取消输入</string>
