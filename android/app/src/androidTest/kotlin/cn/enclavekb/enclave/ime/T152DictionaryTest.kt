@@ -222,7 +222,8 @@ class T152DictionaryTest {
         Log.i("EnclaveMetrics", "T152 icons n=617 direct=" + direct.size + " reachable=" + (direct + manual).size +
             " additionalSlots=" + extras + " syllables=" + syllables.size +
             " misses=" + (wanted.indices.toSet() - direct - manual))
-        check(0 in direct && extras > 0 && syllables.size == 412)
+        check(0 in direct && extras >= 16 && syllables.size == 412)
+        check(direct.size >= 114 && (direct + manual).size >= 138)
         check((direct + manual).containsAll(listOf(45, 53, 54)))
         controller.engine.config = original
     }
@@ -230,17 +231,26 @@ class T152DictionaryTest {
     /** Isolated learning order for each direction. Require the exact chosen word on every commit. */
     private fun learning(controller: InputController, reverse: Boolean) {
         val samples = rows("learning")
+        val floors = rows("floors").associate { it[0] to it[1].toInt() }
+        val direction = if (reverse) "reverse" else "forward"
+        val minimum = floors.getValue(direction)
+        check(floors.values.sum() == 194)
+        val missing = mutableListOf<String>()
         var complete = 0
         var writes = 0
         var first = 0
         check(samples.size == 20)
-        for ((left, right, digits) in samples) {
+        for ((sample, row) in samples.withIndex()) {
+            val (left, right, digits) = row
             for (i in 0..6) {
                 val word = if ((i == 0) != reverse) left else right
                 var out = controller.handle(KeyAction.Reset)
                 for (c in digits) out = controller.handle(KeyAction.Raw(c))
                 val index = out.candidates.take(10).indexOf(word)
-                if (index == -1) break
+                if (index == -1) {
+                    missing += "$sample/$i"
+                    break
+                }
                 if (i < 6) {
                     check(controller.handle(KeyAction.Candidate(index)).commit == word)
                     writes++
@@ -251,7 +261,10 @@ class T152DictionaryTest {
             }
         }
         Log.i("EnclaveMetrics", "T152 learning reverse=" + reverse + " complete=" + complete + " first=" + first + " writes=" + writes)
-        check(complete >= 16 && writes >= (if (reverse) 96 else 98))
+        // 993 simulator.py learn(), grammar disabled. Reverse and forward are not interchangeable.
+        check(complete >= 16 && writes >= minimum && first >= 16) {
+            "$direction complete=$complete first=$first writes=$writes required=$minimum missing=$missing"
+        }
     }
 
     private fun counts(ranks: Map<String, Int>) =

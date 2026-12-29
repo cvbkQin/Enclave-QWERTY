@@ -72,6 +72,15 @@ def learning_inputs(out):
     ref = "07d54bbce84ec115310dd19d04d75439b2b7d0bc"
     if subprocess.run(["git", "cat-file", "-e", ref], cwd=ROOT, capture_output=True).returncode:
         git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", ref)
+    # Read the two *directional* write floors from the approved reference, not by array index.
+    refcode = git("show", ref + ":scripts/input-ci/simulator.py")
+    require(hashlib.sha256(refcode).hexdigest() ==
+            "7f89e9966ac45de67906a588ea0f4815b8fd0c9253068b335205b3fab7f7c250", "unexpected 993 scoring code")
+    import re
+    match = re.search(rb"writes >= \((\d+) if reverse else (\d+)\)", refcode)
+    require(match and match.groups() == (b"98", b"96"), "993 write order")
+    backward, forward = (int(n) for n in match.groups())
+    (out / "floors.tsv").write_text(f"forward\t{forward}\nreverse\t{backward}\n")
     builtins = json.loads((ROOT / "Configs/ExtDicts/builtin.json").read_bytes())["dicts"]
     require(len(builtins) == 11, "builtin count")
     for item in builtins:
