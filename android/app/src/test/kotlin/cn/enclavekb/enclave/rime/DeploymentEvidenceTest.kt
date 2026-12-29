@@ -52,4 +52,29 @@ class DeploymentEvidenceTest {
         assertEquals(1L, state.stepElapsed(122_000))
         assertFalse(state.copy(started = 122_000, stepStarted = 122_000).slow(122_001))
     }
+
+    @Test fun retryRequiresKnownStoppedFailureOrInterruption() {
+        assertEquals(DeploymentStatus.INITIAL, DeploymentStatus.resolve(false, null, false, false))
+        assertFalse(DeploymentStatus.INITIAL.canRetry)
+        assertFalse(DeploymentStatus.resolve(false, false, true, false).canRetry)
+        assertFalse(DeploymentStatus.resolve(false, null, false, true).canRetry)
+        assertTrue(DeploymentStatus.resolve(false, true, true, false).canRetry)
+        assertTrue(DeploymentStatus.resolve(false, null, true, false).canRetry)
+        for (failure in listOf(null, false, true)) {
+            assertEquals(DeploymentStatus.BUSY, DeploymentStatus.resolve(true, failure, true, false))
+        }
+    }
+
+    @Test fun repeatedTapsAndAutomaticFollowUpBlockManualDeployment() {
+        val requests = DeployRequests()
+        assertTrue(requests.tryManual())
+        repeat(12) { assertFalse(requests.tryManual()) }
+        requests.startAutomatic()
+        requests.finish()
+        assertFalse(requests.tryManual())
+        requests.finish()
+        assertTrue(requests.tryManual())
+        requests.finish()
+        assertEquals(0, requests.running.value)
+    }
 }

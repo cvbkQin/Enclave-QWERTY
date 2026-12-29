@@ -13,6 +13,8 @@ internal data class HotDictionary(
     val item: ExtDictCatalog.Item? = null,
 ) {
     enum class Category { INSTALLED, COMMON, POP, BRAND, GAME, INDUSTRY }
+    enum class DetailAction { CANCEL, RESTORE, DOWNLOAD, MANAGE, VIEW }
+
     enum class Status { INSTALLED, REMOVED, AVAILABLE, WAITING }
 
     fun matches(query: String) = GameDictLayout.matches(query, name, aliases + listOfNotNull(summary))
@@ -34,6 +36,14 @@ internal data class HotDictionary(
             section == DictSection.INDUSTRY -> Category.INDUSTRY
             section == DictSection.POP -> Category.POP
             else -> Category.COMMON
+        }
+
+        fun action(builtin: Boolean, removed: Boolean, installed: Boolean, downloading: Boolean, url: String?) = when {
+            downloading -> DetailAction.CANCEL
+            builtin && removed -> DetailAction.RESTORE
+            installed || builtin -> DetailAction.MANAGE
+            !url.isNullOrBlank() -> DetailAction.DOWNLOAD
+            else -> DetailAction.VIEW
         }
 
         fun columns(width: Float, fontScale: Float) = when {

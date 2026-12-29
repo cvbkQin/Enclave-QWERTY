@@ -69,14 +69,14 @@ internal fun HotDirectory(
     if (ext.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
     if (ext.error != null) Note(stringResource(R.string.dicts_download_failed))
     if (category == null && query.isBlank()) {
-        HotTiles(rows, ext) { if (it == Category.GAME) push(Route.GameDicts) else select(it) }
+        HotTiles(rows, ext, lang) { if (it == Category.GAME) push(Route.GameDicts) else select(it) }
         return
     }
     val matches = HotDictionary.results(rows, query, category)
     if (matches.isEmpty()) Note(L("没有找到", "No results", "見つかりませんでした"))
     for (group in Category.entries) {
         val found = matches[group] ?: continue
-        Group(header = hotTitle(group)) {
+        Group(header = hotTitle(group), headerDetail = stringResource(R.string.dict_n, found.size.toString())) {
             val families = mutableSetOf<String>()
             var first = true
             for (row in found) {
@@ -92,7 +92,7 @@ internal fun HotDirectory(
 }
 
 @Composable
-private fun HotTiles(rows: List<HotDictionary>, ext: ExtDictStore.State, select: (Category) -> Unit) {
+private fun HotTiles(rows: List<HotDictionary>, ext: ExtDictStore.State, lang: String, select: (Category) -> Unit) {
     val groups = Category.entries.mapNotNull { group ->
         val items = rows.filter { if (group == Category.INSTALLED) it.state == Status.INSTALLED else it.category == group }
         if (items.isEmpty()) null else group to items
@@ -100,6 +100,7 @@ private fun HotTiles(rows: List<HotDictionary>, ext: ExtDictStore.State, select:
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
         val count = HotDictionary.columns(maxWidth.value, LocalDensity.current.fontScale)
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(L("分类", "Categories", "分類"), style = MaterialTheme.typography.titleMedium)
             for (line in groups.chunked(count)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for ((group, items) in line) {
@@ -114,9 +115,16 @@ private fun HotTiles(rows: List<HotDictionary>, ext: ExtDictStore.State, select:
                                     if (items.any { ext.isFresh(it.id) }) NewBadge()
                                     Text(" ›", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                val detail = if (group == Category.INSTALLED) L("开着 $enabled 个 · 共 $n 个", "$enabled enabled · $n total", "$enabled 件有効・全 $n 件")
-                                    else L("$n 个 · 已装 $installed", "$n total · $installed installed", "全 $n 件・$installed 件導入済み")
-                                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val detail = when {
+                                    group == Category.INSTALLED -> {
+                                        val words = wordsText(items.filter { ext.isOn(it.id) }.sumOf { it.entries }, lang)
+                                        L("开着 $enabled 个 · 约 $words", "$enabled enabled · $words", "$enabled 件有効・$words")
+                                    }
+                                    installed == 0 -> L("$n 个 · 还没装", "$n total · None installed", "全 $n 件・未導入")
+                                    else -> L("$n 个 · 已装 $installed", "$n total · $installed installed", "全 $n 件・$installed 件導入済み")
+                                }
+                                Text(detail, style = MaterialTheme.typography.bodySmall,
+                                    color = if (group == Category.INSTALLED) DashColors.greenText() else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -140,7 +148,9 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
                 append(name)
                 for (index in row.highlighted(query)) addStyle(SpanStyle(color = highlight, fontWeight = FontWeight.Bold), index, index + 1)
             }, style = MaterialTheme.typography.bodyLarge)
-            val detail = listOfNotNull(wordsText(row.entries, lang), row.summary).joinToString(" · ")
+            val version = ext.installed.firstOrNull { it.id == row.id }?.version ?: item?.version
+            val detail = listOfNotNull(wordsText(row.entries, lang), version?.takeIf { it.isNotEmpty() }?.let { editionText(it) },
+                row.summary).joinToString(" · ")
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (row.state == Status.INSTALLED) InstalledBadges(row.builtin, ext.justUpdated(row.id),

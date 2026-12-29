@@ -49,7 +49,12 @@ class RimeDeployer(context: Context) {
          * 不是 null 时拷贝、换上途中出错，带错误码（「部署出错了（错误 ENOSPC 28）。检查一下手机剩余空间，再部署一次。」）。
          * 原来把异常的原文（英文、跟系统走）直接显示出来。文字由界面按 App 语言取（[cn.enclavekb.enclave.ui.deployFailureText]）。
          */
-        data class Failed(val code: String?) : State
+        data class Failed(
+            val code: String?,
+            val stage: DeploymentProgress? = null,
+            val stoppedAt: Long? = null,
+            val retryable: Boolean = true,
+        ) : State
     }
 
     /** APK 里带的词库版本；07-1 还没把词库放进 assets 时是 "none"。 */
@@ -173,10 +178,14 @@ class RimeDeployer(context: Context) {
             step(DeploymentProgress.Stage.BUILD)
             _state.value = State.Building
             val compiled = compile(next)
+            if (!compiled) {
+                _state.value = State.Failed(null, _progress.value, SystemClock.elapsedRealtime())
+                return@withLock false
+            }
             step(DeploymentProgress.Stage.CHECK)
-            if (!compiled || !next.built || !DeploymentEvidence.valid(next.build, grammar) ||
+            if (!next.built || !DeploymentEvidence.valid(next.build, grammar) ||
                 (grammar && !GrammarDownloader.isValid(GrammarDownloader.file()))) {
-                _state.value = State.Failed(null)
+                _state.value = State.Failed(null, _progress.value, SystemClock.elapsedRealtime())
                 return@withLock false
             }
             // 期间设置已变，不切换过期目录。外层会按最新目标接着部署。
@@ -210,7 +219,7 @@ class RimeDeployer(context: Context) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "deploy failed", e)
-            _state.value = State.Failed(errorCode(e))
+            _state.value = State.Failed(errorCode(e), _progress.value, SystemClock.elapsedRealtime(), retryable = e !is UnconfirmedStop)
             false
         } finally {
             try {
@@ -233,11 +242,13 @@ class RimeDeployer(context: Context) {
      * 编译临时目录：放到 `:deploy` 进程里，本进程的引擎接着给键盘用。编到一半那个进程没了（多半是系统回收）再试一次；
      * 根本连不上服务时才在本进程里编（引擎要停到编完，这期间键盘只能打字母）。
      */
+    private class UnconfirmedStop : Exception()
+
     private suspend fun compile(run: DeployDirs.Run): Boolean {
         repeat(2) { attempt ->
             when (val result = DeployClient.compile(app, run.shared, run.user)) {
                 is DeployClient.Result.Compiled -> return result.ok
-                DeployClient.Result.TimedOut -> return false
+                DeployClient.Result.TimedOut -> throw UnconfirmedStop()
                 DeployClient.Result.Died -> Log.w(TAG, "deploy process died (attempt ${attempt + 1})")
                 DeployClient.Result.Unavailable -> {
                     Log.w(TAG, "deploy service unavailable, compiling in process")

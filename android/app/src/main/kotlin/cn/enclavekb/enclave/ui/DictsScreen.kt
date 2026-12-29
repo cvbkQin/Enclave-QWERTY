@@ -39,8 +39,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.rime.DeploymentProgress
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.dicts.HotDictionary
+import cn.enclavekb.enclave.dicts.HotDictionary.DetailAction
 import cn.enclavekb.enclave.dicts.DictUpdatePolicy
 import cn.enclavekb.enclave.dicts.ExtDictCatalog
 import cn.enclavekb.enclave.dicts.ExtDictStore
@@ -108,7 +111,6 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
     val running by Deploy.running.collectAsState()
     val model by GrammarDownloader.state.collectAsState()
     val busy = isBusy(deploy) || pending != null || running != 0 || progress != null
-    val locked = busy || model.verifying
     var expanded by remember { mutableStateOf(false) }
     val now = elapsedClock(progress)
     val slow = progress?.slow(now) == true
@@ -119,12 +121,16 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
     val deployed = remember(busy, ext, settings, tick, deploy, model.enabled, model.downloadedAt) {
         !busy && Deploy.deployer.isDeployed
     }
+    val statusKind = DeploymentStatus.resolve(busy, (deploy as? RimeDeployer.State.Failed)?.retryable,
+        Deploy.deployer.interrupted, deployed)
     val deployedAt = remember(busy, tick) { Deploy.deployer.deployedAt }
     var size by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(busy) { size = withContext(Dispatchers.IO) { Deploy.deployer.diskSize() } }
     val (status, color) = when {
         slow -> L("用时较长", "Taking longer", "時間がかかっています") to DashColors.orangeText()
         busy -> stringResource(R.string.dicts_status_deploying) to DashColors.orangeText()
+        statusKind == DeploymentStatus.UNCONFIRMED -> L("状态待确认", "Status unknown", "状態を確認できません") to DashColors.orangeText()
+        statusKind == DeploymentStatus.INTERRUPTED -> L("部署中断", "Interrupted", "適用中断") to DashColors.orangeText()
         deploy is RimeDeployer.State.Failed -> stringResource(R.string.deploy_failed) to DashColors.redText()
         !deployed -> stringResource(R.string.dicts_status_needed) to DashColors.orangeText()
         else -> stringResource(R.string.deploy_ready) to DashColors.greenText()
@@ -144,6 +150,7 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
                 val time = elapsedSeconds(step.stepElapsed(now))
                 SmallText(L("本步已用 $time", "This step has taken $time", "この段階で $time 経過"))
                 if (expanded) {
+                    StageList(step)
                     val total = elapsedSeconds(step.elapsed(now))
                     SmallText(L("本轮已用 $total", "Elapsed this run: $total", "今回の経過時間 $total"))
                     val copy = deploy as? RimeDeployer.State.Copying
@@ -156,21 +163,33 @@ private fun WanxiangCard(deploy: RimeDeployer.State, feedback: () -> Unit) {
             } else if (busy) {
                 SmallText(L("正在应用最新设置", "Applying latest settings", "最新の設定を適用中"))
             } else if (deploy is RimeDeployer.State.Failed) {
-                SmallText(deployFailureText(deploy), DashColors.redText())
-            } else if (Deploy.deployer.interrupted) {
+                if (deploy.retryable) {
+                    SmallText(deployFailureText(deploy), DashColors.redText())
+                    SmallText(L("本次部署已结束，可以重试。", "Installation stopped. You can try again.", "適用は終了しました。再試行できます。"))
+                } else {
+                    SmallText(L("无法确认部署是否结束。", "Installation status is unknown.", "適用が終了したか確認できません。"), DashColors.redText())
+                }
+                deploy.stage?.let { step ->
+                    if (expanded) {
+                        StageList(step, failed = true)
+                        deploy.stoppedAt?.let { SmallText(elapsedSeconds(step.elapsed(it))) }
+                    }
+                    Text(if (expanded) L("收起详情", "Hide details", "詳細を閉じる") else L("查看详情", "View details", "詳細を見る"),
+                        Modifier.clickable { expanded = !expanded }.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
+                }
+            } else if (statusKind == DeploymentStatus.INTERRUPTED) {
                 SmallText(L("上次部署已中断", "Installation interrupted", "前回の適用が中断されました"))
             } else {
                 SmallText(stringResource(R.string.dicts_deploy_footer))
                 SmallText(if (parts.isEmpty()) stringResource(R.string.dicts_wanxiang_license) else parts.joinToString(" · "))
             }
-            if (slow || !busy && (!deployed || deploy is RimeDeployer.State.Failed)) {
+            if (slow || statusKind.canRetry || statusKind == DeploymentStatus.UNCONFIRMED) {
                 Text(L("反馈问题", "Report a problem", "問題を報告"),
                     Modifier.clickable(onClick = feedback).padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary)
             }
-            if (!locked) {
-                val retry = deploy is RimeDeployer.State.Failed || !deployed
-                Text(if (retry) L("重试部署", "Retry install", "再試行") else stringResource(R.string.dicts_redeploy),
-                    Modifier.clickable { Deploy.retryWhenIdle() }.padding(vertical = 8.dp),
+            if (!model.verifying && (statusKind.canRetry || statusKind == DeploymentStatus.READY)) {
+                Text(if (statusKind.canRetry) L("重试部署", "Retry install", "再試行") else stringResource(R.string.dicts_redeploy),
+                    Modifier.clickable { Deploy.retryWhenIdle(statusKind) }.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary)
             }
@@ -262,9 +281,11 @@ private fun OverviewRow(@DrawableRes icon: Int, color: Color, title: String, sub
 
 @Composable
 internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismiss: () -> Unit) {
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
     val builtin = ext.builtins.any { it.id == id }
     val installed = ext.installed.firstOrNull { it.id == id }
     val catalogItem = ext.catalog.dicts.firstOrNull { it.id == id }
+    val action = HotDictionary.action(builtin, !ext.builtinVisible(id), installed != null, id in ext.downloads, catalogItem?.url)
     var renaming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(installed?.name.orEmpty()) }
     val title = when {
@@ -291,6 +312,15 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
                     Text(licenseText(it))
                     Text(attribution(id, it, catalogItem?.section == cn.enclavekb.enclave.dicts.DictSection.GAME ||
                         id in cn.enclavekb.enclave.dicts.DictSection.BUILTIN_GAMES), style = MaterialTheme.typography.bodySmall)
+                    if (installed?.kind != ExtDictStore.Kind.IMPORTED) licenseUrl(it)?.let { url ->
+                        TextButton({ runCatching { links.openUri(url) } }) { Text(L("查看许可", "View license", "ライセンスを見る")) }
+                    }
+                }
+                if (action == DetailAction.MANAGE) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(L("启用", "Enable", "有効にする"), Modifier.weight(1f))
+                        androidx.compose.material3.Switch(ext.isOn(id), { ExtDictStore.setEnabled(id, it) })
+                    }
                 }
                 if (renaming) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true)
             }
@@ -298,13 +328,21 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
         confirmButton = {
             when {
                 renaming -> TextButton({ ExtDictStore.rename(id, name); onDismiss() }) { Text(stringResource(R.string.action_save)) }
+                action == DetailAction.CANCEL -> TextButton({ ExtDictStore.cancelDownload(id) }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+                action == DetailAction.RESTORE -> TextButton({ ExtDictStore.restoreBuiltin(id); onDismiss() }) {
+                    Text(stringResource(R.string.dicts_restore))
+                }
+                action == DetailAction.DOWNLOAD && catalogItem != null ->
+                    TextButton({ ExtDictStore.download(catalogItem); onDismiss() }) { Text(stringResource(R.string.dicts_download)) }
                 catalogItem != null && ext.update(catalogItem) -> TextButton({ ExtDictStore.download(catalogItem); onDismiss() }) { Text(stringResource(R.string.dicts_update)) }
                 installed?.kind == ExtDictStore.Kind.IMPORTED -> TextButton({ renaming = true }) { Text(stringResource(R.string.dicts_rename)) }
                 else -> TextButton(onDismiss) { Text(stringResource(R.string.action_ok)) }
             }
         },
         dismissButton = {
-            if (!renaming && ((builtin && ext.builtinVisible(id)) || installed != null)) {
+            if (!renaming && action == DetailAction.MANAGE) {
                 TextButton({ ExtDictStore.remove(id); onDismiss() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -376,4 +414,29 @@ internal fun deployStage(step: DeploymentProgress): String = when (step.stage) {
     DeploymentProgress.Stage.BUILD -> L("正在本机生成词库", "Building dictionaries on device", "端末で辞書を作成中")
     DeploymentProgress.Stage.CHECK -> L("正在检查全键盘和九宫格方案", "Checking full and nine-key layouts", "フルキーとテンキーを確認中")
     DeploymentProgress.Stage.SWITCH -> L("正在切换词库", "Activating dictionaries", "辞書を切り替え中")
+}
+
+
+@Composable
+private fun StageList(progress: DeploymentProgress, failed: Boolean = false) {
+    RowDivider()
+    for (stage in DeploymentProgress.Stage.entries) {
+        val label = when {
+            stage < progress.stage -> L("已完成", "Done", "完了")
+            stage > progress.stage -> L("待开始", "Pending", "未開始")
+            failed -> L("未完成", "Incomplete", "未完了")
+            else -> L("进行中", "In progress", "処理中")
+        }
+        val title = when (stage) {
+            DeploymentProgress.Stage.PREPARE -> L("准备文件", "Prepare files", "ファイルの準備")
+            DeploymentProgress.Stage.BUILD -> L("生成词库", "Build dictionaries", "辞書の作成")
+            DeploymentProgress.Stage.CHECK -> L("检查方案", "Verify layouts", "設定の確認")
+            DeploymentProgress.Stage.SWITCH -> L("启用词库", "Activate dictionaries", "辞書の適用")
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                color = if (stage == progress.stage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            SmallText(label)
+        }
+    }
 }

@@ -37,4 +37,27 @@ class HotDictionaryTest {
         assertFalse(ext.waitingForDeployment(item, "base+ext:m@v1@3,other@v1"))
         assertFalse(ext.copy(off = setOf("m")).waitingForDeployment(item, null))
     }
+
+    @Test fun detailKeepsAvailableRemovedAndInstalledOperationsSeparate() {
+        fun action(builtin: Boolean = false, removed: Boolean = false, installed: Boolean = false,
+                   downloading: Boolean = false, url: String? = "https://example.test") =
+            HotDictionary.action(builtin, removed, installed, downloading, url)
+        assertEquals(HotDictionary.DetailAction.VIEW, action(url = null))
+        assertEquals(HotDictionary.DetailAction.DOWNLOAD, action())
+        assertEquals(HotDictionary.DetailAction.CANCEL, action(downloading = true))
+        assertEquals(HotDictionary.DetailAction.RESTORE, action(builtin = true, removed = true))
+        assertEquals(HotDictionary.DetailAction.MANAGE, action(builtin = true))
+        assertEquals(HotDictionary.DetailAction.MANAGE, action(installed = true))
+        assertEquals(HotDictionary.DetailAction.CANCEL, action(installed = true, downloading = true))
+    }
+
+    @Test fun narrowScreensAndLocalisedSearchDoNotDependOnLanguageSelection() {
+        for ((name, term) in listOf("医学" to "医", "Medical terms" to "MEDICAL", "医学用語" to "用語")) {
+            val entry = study.copy(name = name)
+            assertTrue(entry.matches(term))
+            assertEquals(term.length, entry.highlighted(term).size)
+            assertEquals(1, HotDictionary.columns(288f, 1.0f))
+            assertEquals(1, HotDictionary.columns(384f, 1.5f))
+        }
+    }
 }

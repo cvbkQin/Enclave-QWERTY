@@ -2,6 +2,7 @@ package cn.enclavekb.enclave.rime
 
 import cn.enclavekb.enclave.dicts.GrammarModel
 import java.io.File
+import kotlinx.coroutines.flow.update
 
 /** 只由部署线程更新。毫秒来自 elapsedRealtime，页面进出不重新计时。 */
 data class DeploymentProgress(
@@ -40,4 +41,32 @@ internal object DeploymentEvidence {
 
     fun modelTag(active: Boolean, modified: Long, size: Long, installedAt: Long?) =
         if (active) "+gram@$modified-$size-${installedAt ?: 0L}" else ""
+}
+
+/** 未完成首轮、状态未知都不等于可重试。先判断正在运行或排队，再看本轮是否确认结束。 */
+internal enum class DeploymentStatus {
+    BUSY, INITIAL, UNCONFIRMED, FAILED, INTERRUPTED, READY;
+
+    val canRetry get() = this == FAILED || this == INTERRUPTED
+
+    companion object {
+        fun resolve(busy: Boolean, failureRetryable: Boolean?, interrupted: Boolean, current: Boolean) = when {
+            busy -> BUSY
+            failureRetryable == false -> UNCONFIRMED
+            failureRetryable == true -> FAILED
+            interrupted -> INTERRUPTED
+            current -> READY
+            else -> INITIAL
+        }
+    }
+}
+
+/** 按下时就占用，不能等到异步部署已经启动才挡第二次点击。 */
+internal class DeployRequests {
+    private val count = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val running: kotlinx.coroutines.flow.StateFlow<Int> = count
+
+    fun tryManual() = count.compareAndSet(0, 1)
+    fun startAutomatic() = count.update { it + 1 }
+    fun finish() = count.update { it - 1 }
 }

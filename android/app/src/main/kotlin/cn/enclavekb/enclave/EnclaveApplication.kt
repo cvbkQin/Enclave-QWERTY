@@ -7,6 +7,7 @@ import cn.enclavekb.enclave.dicts.ExtDictStore
 import cn.enclavekb.enclave.dicts.GrammarDownloader
 import cn.enclavekb.enclave.ime.InputLogic
 import cn.enclavekb.enclave.rime.RimeDeployer
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.words.PhraseSync
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -79,18 +79,22 @@ object Deploy {
         ExtDictStore.onRedeploy = { deployUntilCurrent() }
     }
 
-    private val active = kotlinx.coroutines.flow.MutableStateFlow(0)
-    val running: kotlinx.coroutines.flow.StateFlow<Int> = active
+    private val active = cn.enclavekb.enclave.rime.DeployRequests()
+    val running = active.running
 
     /** 点击只能在没有执行中或等待中的部署时启动，不排入第二个强制任务。 */
-    fun retryWhenIdle() {
+    internal fun retryWhenIdle(requested: DeploymentStatus) {
+        if (!requested.canRetry && requested != DeploymentStatus.READY) return
         if (ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
-            GrammarDownloader.state.value.verifying || !active.compareAndSet(0, 1)) return
+            GrammarDownloader.state.value.verifying || !active.tryManual()) return
         scope.launch {
             try {
-                if (ExtDictStore.pendingDeploy.value == null) runPasses(true)
+                val latest = DeploymentStatus.resolve(ExtDictStore.pendingDeploy.value != null || RimeDeployer.isRunning ||
+                    GrammarDownloader.state.value.verifying, (RimeDeployer.state.value as? RimeDeployer.State.Failed)?.retryable,
+                    deployer.interrupted, deployer.isDeployed)
+                if (latest == requested) runPasses(true)
             } finally {
-                active.update { it - 1 }
+                active.finish()
             }
         }
     }
@@ -105,11 +109,11 @@ object Deploy {
      * 排在别的部署后面的不再重复部署（[RimeDeployer.deploy] 的 onlyIfNeeded）。
      */
     suspend fun deployUntilCurrent(force: Boolean = false) {
-        active.update { it + 1 }
+        active.startAutomatic()
         try {
             runPasses(force)
         } finally {
-            active.update { it - 1 }
+            active.finish()
         }
     }
 

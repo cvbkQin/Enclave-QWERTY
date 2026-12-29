@@ -140,6 +140,7 @@ object GrammarDownloader {
 
     fun download() {
         if (job?.isActive == true || _state.value.verifying) return
+        if (_state.value.installed && cn.enclavekb.enclave.rime.RimeDeployer.isRunning) return
         // 没同意隐私政策前不联网（05）。
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return
         _state.update { it.copy(downloading = true, failure = null) }

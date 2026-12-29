@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.rime.DeploymentStatus
 import cn.enclavekb.enclave.Deploy
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.dicts.DictUpdatePolicy
@@ -71,6 +72,7 @@ fun GrammarCard() {
         !busy && g.installed && g.enabled && Deploy.deployer.isDeployed
     }
     val failedDeploy = deploy as? RimeDeployer.State.Failed
+    val canRetry = DeploymentStatus.resolve(busy, failedDeploy?.retryable, Deploy.deployer.interrupted, active).canRetry
     val phase = when {
         g.verifying -> GrammarPhase.VERIFYING
         g.downloading -> GrammarPhase.DOWNLOADING
@@ -125,14 +127,10 @@ fun GrammarCard() {
                 }
                 GrammarPhase.VERIFYING, GrammarPhase.INSTALLING -> {
                     BadgeHeader(if (g.verifying) megabytes(g.received) else modelSize, "MB", phase)
-                    LinearProgressIndicator(
-                        Modifier.fillMaxWidth().height(6.dp), color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), strokeCap = StrokeCap.Round,
-                    )
                     if (!g.verifying) SmallText(L("文件已保留，正在等待本机部署完成。", "File saved. Waiting for installation.", "ファイルは保存されています。端末での適用を待っています。"))
                 }
                 GrammarPhase.INSTALLED, GrammarPhase.OFF, GrammarPhase.WAITING -> {
-                    if (phase == GrammarPhase.WAITING) SmallText(L("文件已保留，在上方重试部署即可。", "The file is saved. Retry installation above.", "ファイルは保存されています。上のカードから再試行できます。"))
+                    if (phase == GrammarPhase.WAITING && canRetry) SmallText(L("文件已保留，在上方重试部署即可。", "The file is saved. Retry installation above.", "ファイルは保存されています。上のカードから再試行できます。"))
                     BadgeHeader(modelSize, "MB", phase)
                     if (!busy) updateVersion(g, ext)?.let { UpdateBar(it, megabytes(ext.catalog.grammar?.size ?: g.expected)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +141,7 @@ fun GrammarCard() {
                         downloadedText(prefs[PrefKeys.grammarDownloadedLine], g.downloadedAt)?.let { SmallText(it) }
                         if (phase != GrammarPhase.WAITING) SmallText(stringResource(if (g.enabled) R.string.grammar_footer else R.string.grammar_off_note))
                     }
-                    failedDeploy?.let { SmallText(deployFailureText(it), DashColors.redText()) }
+                    failedDeploy?.takeIf { it.retryable }?.let { SmallText(deployFailureText(it), DashColors.redText()) }
                     g.failure?.let { SmallText(failureText(it), DashColors.redText()) }
                     Text(
                         stringResource(R.string.grammar_delete),
@@ -225,7 +223,7 @@ private fun GrammarBadge(phase: GrammarPhase) {
         GrammarPhase.FAILED -> StatusBadge(stringResource(R.string.grammar_badge_failed), DashColors.redText(), Color(0xFFFF3B30).copy(alpha = 0.12f))
         GrammarPhase.VERIFYING -> StatusBadge(L("正在校验", "Checking file", "検証中"), purple, purple.copy(alpha = 0.12f), spinning = true)
         GrammarPhase.WAITING -> StatusBadge(L("已下载，等待部署", "Downloaded, not yet active", "ダウンロード済み・適用待ち"), gray, DashColors.grayFill())
-        GrammarPhase.INSTALLING -> StatusBadge(stringResource(R.string.grammar_badge_installing), purple, purple.copy(alpha = 0.12f), spinning = true)
+        GrammarPhase.INSTALLING -> StatusBadge(stringResource(R.string.grammar_badge_installed), purple, purple.copy(alpha = 0.12f))
         GrammarPhase.INSTALLED -> StatusBadge(
             L("已启用", "Enabled", "有効"), DashColors.greenText(), Color(0xFF34C759).copy(alpha = 0.15f), icon = R.drawable.ic_check,
         )

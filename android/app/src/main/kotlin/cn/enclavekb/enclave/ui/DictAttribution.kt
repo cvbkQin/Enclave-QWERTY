@@ -36,3 +36,11 @@ internal fun attribution(id: String, license: License, game: Boolean): String = 
                           "名称のみを使い、ピンインの付与、選別、整理は Enclave が行っています。これらの機関とは関係がなく、公式の解釈を示すものではありません。")
     }
 }
+
+internal fun licenseUrl(license: License): String? = when (license) {
+    License.THUOCL -> "https://github.com/thunlp/THUOCL/blob/master/LICENSE"
+    License.WIKI -> "https://creativecommons.org/licenses/by-sa/4.0/"
+    License.WIKIDATA -> "https://creativecommons.org/publicdomain/zero/1.0/"
+    License.OSM -> "https://www.openstreetmap.org/copyright"
+    else -> null
+}
