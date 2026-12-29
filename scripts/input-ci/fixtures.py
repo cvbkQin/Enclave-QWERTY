@@ -187,5 +187,6 @@ if __name__ == "__main__":
         dest = Path(folder)
         brands = prepare(dest)
         test_words(brands)
-        for test in (brands / "scripts/test_brand_guards.py", dest / "scripts/test-build-emoji.py"):
+        for test in (brands / "scripts/test_brand_guards.py", dest / "scripts/test-build-emoji.py",
+                     ROOT / "scripts/test_build_dict.py"):
             subprocess.run([sys.executable, "-B", test, "-v"], check=True)
