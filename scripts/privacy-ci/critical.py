@@ -109,7 +109,7 @@ def main(folder):
         ("withdrawal-history", history.FIXTURES + history.production() + history.CASES.split("let staleFile")[0]
          + fixture("WithdrawalHistory"), [
              "-".join((queue, scope, decision, route)) for queue in ("normal", "recover")
-             for scope in ("global", "target") for decision in ("pending", "confirm", "cancel")
+             for scope in ("global", "target") for decision in ("pending", "confirm", "cancel", "backup")
              for route in ("direct", "independentB", "joint")]),
         ("authorization", model() + fixture("ChangeFailures"), ["publication"]),
         ("review", retry(True), ["frozen", "sleep"]),

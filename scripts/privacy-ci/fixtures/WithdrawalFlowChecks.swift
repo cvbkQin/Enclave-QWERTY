@@ -93,3 +93,80 @@ for scope in [AIWithdrawal.Scope.all, .interfaces] {
     }
 }
 print("T149 withdrawal flow", passed, "passed")
+
+// 仅保存备用保护时重建页面。保留政策、词库资格、历史和原来的授权集合。
+var reserveChecks = 0
+for scope in [AIWithdrawal.Scope.interfaces, .all] {
+    for event in ["cancel", "confirm", "lost", "cleanup", "otherScope", "empty"] {
+        _ = fresh("polish")
+        Role.keyboard = false
+        let router = AppRouter(), first = WithdrawalFlow()
+        if event == "empty" { ConsentStore.revoke() }
+        let original = ConsentStore.records
+        var prior = EditSession(mode: .polish, original: "synthetic")
+        prior.append("delivered")
+        precondition(SessionStore.save(prior))
+        let policy = PrivacyConsent.agreedVersion
+        let old = AIWithdrawal.appPermit("https://a.invalid")
+        let stamp = AIWithdrawal.read()!.stamp
+        publicationAttempt = 0
+        failPublication = -1
+        failedAttempts = 2
+        loseAck = -1
+        first.enter()
+        first.perform(.pause, scope: scope, router: router)
+        await settle(first)
+        precondition(first.issues[scope] == .unsaved && first.sheet == nil && publicationAttempt == 2)
+        first.leave()
+        AIWithdrawal.release(scope)
+        let reserve = Keychain.pending
+        precondition(reserve != nil && AIWithdrawal.read()?.block == .unknown)
+        precondition(!SharedPrivacyLock.history.recover { fatalError("must preserve policy") })
+        precondition(PrivacyConsent.isAgreed && PrivacyConsent.agreedVersion == policy)
+        precondition(AIWithdrawal.appPermit("https://a.invalid") == nil && old?.valid != true)
+        ConsentStore.grant("b.invalid", expecting: stamp)
+        precondition(ConsentStore.records == original && SessionStore.load() == prior)
+        let reopened = WithdrawalFlow()
+        reopened.enter()
+        precondition(reopened.issues[scope] == .unsaved && reopened.sheet == nil)
+        if event == "otherScope", scope == .interfaces {
+            guard case .verified(let state) = AIWithdrawal.pause(.all, expected: AIWithdrawal.read()!) else { fatalError() }
+            let global = AIWithdrawal.Choice(.all, in: state)!
+            guard case .verified = AIWithdrawal.finish(global, withdraw: false) else { fatalError() }
+            precondition(Keychain.pending == reserve && AIWithdrawal.appPermit("https://a.invalid") == nil)
+            reopened.enter()
+        }
+        if event == "lost" { loseAck = publicationAttempt + 1 }
+        reopened.perform(.pause, scope: scope, router: router)
+        await settle(reopened)
+        if event == "lost" {
+            precondition(reopened.issues[scope] == .unknown(.pause) && reopened.sheet == nil)
+            reopened.perform(.check, scope: scope, router: router)
+            await settle(reopened)
+            reopened.review(scope)
+        }
+        guard let sheet = reopened.sheet else { fatalError("no fresh sheet") }
+        if event == "cleanup" { Keychain.removable = false }
+        let withdraw = event == "confirm"
+        reopened.decide(sheet, withdraw: withdraw, router: router)
+        await settle(reopened)
+        if event == "cleanup" {
+            precondition(Keychain.pending == reserve && reopened.result == nil && old?.valid != true)
+            Keychain.removable = true
+            reopened.perform(.check, scope: scope, router: router)
+            await settle(reopened)
+            precondition(reopened.issues[scope] == .incomplete(sheet.choice, false))
+            reopened.perform(.finish(sheet.choice, false), scope: scope, router: router)
+            await settle(reopened)
+        }
+        let policyOff = withdraw && scope == .all
+        precondition(reopened.result?.withdrawn == withdraw && Keychain.pending == nil)
+        precondition(old?.valid != true && PrivacyConsent.isAgreed != policyOff)
+        precondition(ConsentStore.records == (withdraw && !policyOff ? [] : original))
+        precondition(SessionStore.load() == prior && router.stoppedDownloads == (policyOff ? 1 : 0))
+        precondition(LLMClient.calls.isEmpty && AIAccess.uses == 0)
+        Role.keyboard = true
+        reserveChecks += 1
+    }
+}
+print("T149 reserve flow", reserveChecks, "passed")

@@ -27,10 +27,16 @@ if action.contains("recover") {
     barrier = AIHistory.pauseWrites()
     AIHistory.recoverLater()
 }
-guard case .verified(let state) = AIWithdrawal.pause(scope, expected: AIWithdrawal.read()!) else { fatalError("pause") }
-if !action.contains("pending") {
-    let choice = AIWithdrawal.Choice(scope, in: state)!
-    guard case .verified = AIWithdrawal.finish(choice, withdraw: action.contains("confirm")) else { fatalError("finish") }
+if action.contains("backup") {
+    // 沿用原授权快照，只有本机的备用标志可见。
+    Keychain.pending = "ai-pause-v1:\(scope.rawValue):\(UUID().uuidString)"
+    precondition(PrivacyConsent.isAgreed && !permit.valid)
+} else {
+    guard case .verified(let state) = AIWithdrawal.pause(scope, expected: AIWithdrawal.read()!) else { fatalError("pause") }
+    if !action.contains("pending") {
+        let choice = AIWithdrawal.Choice(scope, in: state)!
+        guard case .verified = AIWithdrawal.finish(choice, withdraw: action.contains("confirm")) else { fatalError("finish") }
+    }
 }
 barrier.signal()
 let count = AIHistory.load().count

@@ -3,7 +3,7 @@ import Foundation
 /// 与原授权 ID 同一偏好项、同一次版本发布。旧的纯字符串 ID 仍然有效。
 /// 暂停不修改政策同意或地址列表，最后一步才撤回。锁内不调网络或等待 UI。
 enum AIWithdrawal {
-    enum Scope: Hashable, Sendable { case all, interfaces }
+    typealias Scope = SharedPrivacyLock.PauseScope
 
     enum Phase: String, Codable, Sendable {
         case choosing, withdrawing, restoring, restored, withdrawn
@@ -19,6 +19,9 @@ enum AIWithdrawal {
         var generation = "legacy"
         var global: Entry?
         var interfaces: Entry?
+        // 只在读给操作入口时标记不可用，不写入正常的授权记录。
+        var unconfirmedPause = false
+        private enum CodingKeys: String, CodingKey { case generation, global, interfaces }
 
         subscript(scope: Scope) -> Entry? {
             get { scope == .all ? global : interfaces }
@@ -31,6 +34,7 @@ enum AIWithdrawal {
         var block: Block? {
             if global?.phase == .withdrawn { return .policyWithdrawn }
             if global?.phase.paused == true || interfaces?.phase.paused == true { return .paused }
+            if unconfirmedPause { return .unknown }
             return nil
         }
 
@@ -57,7 +61,7 @@ enum AIWithdrawal {
         var sessionCurrent: (@Sendable () -> Bool)? = nil
 
         func validLocked() -> Bool {
-            guard PrivacyConsent.isAgreed, stamp.validLocked, !locallyStopped else { return false }
+            guard PrivacyConsent.permitsAI, stamp.validLocked, !locallyStopped else { return false }
             let current = ConsentStore.records
             return grants.count == endpoints.count && grants.allSatisfy(current.contains)
         }
@@ -91,7 +95,11 @@ enum AIWithdrawal {
 
     static func read() -> State? {
         guard !SharedPrivacyLock.isKeyboard || SharedStorage.isShared else { return nil }
-        return SharedPrivacyLock.history.withLock(or: nil) { stateLocked }
+        return SharedPrivacyLock.history.withVerification(or: nil) { status in
+            guard var state = stateLocked else { return nil }
+            if status != .ready && state.block == nil { state.unconfirmedPause = true }
+            return state
+        }
     }
 
     static func capture(_ endpoints: Set<String>, expecting: Stamp? = nil) -> Permit? {
@@ -137,7 +145,7 @@ enum AIWithdrawal {
 
     /// 先记录明确选择，再执行终态。中途失败时只允许重试相同的决定。
     static func pause(_ scope: Scope, expected: State) -> Result {
-        update(scope) { state in
+        update(scope, pausing: true) { state in
             guard state.generation == expected.generation, state.global == expected.global,
                   state[scope] == expected[scope], state[scope]?.phase.paused != true else { return false }
             guard PrivacyConsent.isAgreed, scope == .all || state.global?.phase.paused != true else { return false }
@@ -166,9 +174,9 @@ enum AIWithdrawal {
         }
     }
 
-    private static func update(_ scope: Scope, _ mutate: (inout State) -> Bool) -> Result {
+    private static func update(_ scope: Scope, pausing: Bool = false, _ mutate: (inout State) -> Bool) -> Result {
         var expected: State?
-        let publication = SharedPrivacyLock.history.decide {
+        let publication = SharedPrivacyLock.history.decide(scope, pausing: pausing) {
             guard var state = stateLocked, mutate(&state) else { return nil }
             expected = state
             return {

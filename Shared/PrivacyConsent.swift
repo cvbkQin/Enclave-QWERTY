@@ -21,6 +21,11 @@ enum PrivacyConsent {
         return agreedVersion >= currentVersion && SharedPrivacyLock.history.isCurrent
     }
 
+    // 仅限制 AI。词库和基础功能仍按原政策同意处理。
+    static var permitsAI: Bool {
+        agreedVersion >= currentVersion && SharedPrivacyLock.history.verification == .ready
+    }
+
     /// 请求发出前留一份。撤回后即使又同意了，也不能把新授权套在旧回调上。
     static var authorizationID: String? {
         SharedPrivacyLock.history.withLock(or: nil) { authorizationIDLocked }
@@ -28,7 +33,7 @@ enum PrivacyConsent {
 
     /// 仅在 history 锁内读。旧版已同意但还没有代号的，第一次撤回前属于同一批。
     static var authorizationIDLocked: String? {
-        guard isAgreed else { return nil }
+        guard permitsAI else { return nil }
         guard let state = AIWithdrawal.stateLocked, state.block == nil else { return nil }
         return state.generation
     }

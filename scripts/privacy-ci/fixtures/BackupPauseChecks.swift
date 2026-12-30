@@ -50,7 +50,7 @@ for (action, originalReads) in routesAndReads {
             BuiltinAPI.debits == 0 && AIAccess.uses == 0 && AIHistory.records == 0
         let verified: Bool
         if case .verified = outcome { verified = true } else { verified = false }
-        check(stopped && publicationAttempt == 2 && verified == retry && persisted == retry &&
+        check(stopped && publicationAttempt == 2 && Keychain.writes == 1 && verified == retry && persisted == retry &&
               (retry || (outcome == .notSaved && Keychain.pending != nil)) &&
               PrivacyConsent.isAgreed && PrivacyConsent.agreedVersion == policy && original == ConsentStore.records,
               m, action, event)
@@ -75,4 +75,17 @@ for (action, originalReads) in routesAndReads {
     }
 }
 print("T149 backup pause \(checks - failures)/\(checks)")
+// 读不到、格式异常和原通用中断均不得被识别为新的备用暂停，也不能被它覆盖。
+for value in [nil, UUID().uuidString, "ai-pause-v1:interfaces:bad", "ai-pause-v1:other:" + UUID().uuidString] {
+    _ = fresh("polish")
+    let original = AIWithdrawal.read()!
+    let permit = AIWithdrawal.capture([first])!
+    Keychain.pending = value
+    Keychain.readable = value != nil
+    Keychain.writes = 0
+    Role.app { precondition(AIWithdrawal.pause(.interfaces, expected: original) == .unknown) }
+    precondition(AIWithdrawal.read() == nil && !permit.valid && !SharedPrivacyLock.history.isCurrent)
+    precondition(Keychain.writes == 0 && Keychain.pending == value)
+}
+print("T149 backup marker isolation 4/4")
 exit(failures == 0 ? 0 : 1)

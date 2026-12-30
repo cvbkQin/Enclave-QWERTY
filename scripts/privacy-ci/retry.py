@@ -35,9 +35,12 @@ enum SharedPrivacyLock {
     static let isKeyboard = true
     static func field(_ key: String) -> Any? { SharedStorage.defaults.object(forKey: key) }
     enum Publication { case published, failed, changed, unknown }
-    func decide(_ prepare: () -> (() -> Bool)?) -> Publication { .unknown }
+    enum PauseScope: String, Sendable { case all, interfaces }
+    enum Verification { case ready }
+    func decide(_ scope: PauseScope, pausing: Bool, _ prepare: () -> (() -> Bool)?) -> Publication { .unknown }
+    func withVerification<T>(or fallback: T, _ body: (Verification) -> T) -> T { body(.ready) }
     func withLock<T>(or fallback: T, _ body: () -> T) -> T { body() }
-    func change(_ body: () -> Void) { body() }
+    func change(granting: Bool = false, _ body: () -> Void) { body() }
     func enforce(_ body: () -> Void) { body() }
     func mark() -> String? { "" }
     func ifUnchanged(since mark: String, _ body: () -> Bool) -> Bool? { body() }
@@ -52,6 +55,7 @@ enum PrivacyConsent {
     static func removeAgreementLocked() {}
     static let currentVersion = 9, agreedVersion = 9
     static var isAgreed = true, authorizationID: String? = "first"
+    static var permitsAI: Bool { isAgreed }
     static var authorizationIDLocked: String? { authorizationID }
 }
 enum AIAccess {

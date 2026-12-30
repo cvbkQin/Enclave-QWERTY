@@ -40,13 +40,20 @@ final class WithdrawalFlow: ObservableObject {
     }
 
     private func refresh() {
-        let snapshot = SharedPrivacyLock.history.withFileLock(or: nil as (AIWithdrawal.State, [ConsentStore.Record])?) {
+        let snapshot = SharedPrivacyLock.history.withFileLock(or: nil as (AIWithdrawal.State, [ConsentStore.Record], Scope?)?) {
             SharedStorage.defaults.synchronize()
-            guard SharedPrivacyLock.history.isCurrent, let current = AIWithdrawal.stateLocked else { return nil }
-            return (current, ConsentStore.records)
+            let status = SharedPrivacyLock.history.verification
+            guard status != .unavailable, let current = AIWithdrawal.stateLocked else { return nil }
+            if case .paused(let scope, _) = status, current[scope]?.phase.paused != true,
+               PrivacyConsent.agreedVersion >= PrivacyConsent.currentVersion {
+                return (current, ConsentStore.records, scope)
+            }
+            return (current, ConsentStore.records, nil)
         }
         state = snapshot?.0
         if let snapshot { records = snapshot.1 }
+        // 重开后仅见备用保护：保留重试暂停入口，不显示已经撤回或推断取消。
+        if let scope = snapshot?.2 { issues[scope] = .unsaved }
         if let sheet, state == nil {
             self.sheet = nil
             issues[sheet.choice.scope] = .changed
@@ -149,6 +156,7 @@ final class WithdrawalFlow: ObservableObject {
 
     private func reconcile(_ scope: Scope, router: AppRouter) {
         guard let state else { return }
+        if issues[scope] == .unsaved { return }
         if case let .unknown(.finish(choice, withdraw)) = issues[scope] {
             if currentChoice(scope) == choice {
                 issues[scope] = .incomplete(choice, withdraw)

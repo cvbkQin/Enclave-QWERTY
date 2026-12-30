@@ -408,7 +408,7 @@ enum SessionStore {
         guard let encoded = revision.split(separator: ":").last,
               let data = Data(base64Encoded: String(encoded)),
               let stamp = try? JSONDecoder().decode(AIWithdrawal.Stamp.self, from: data) else { return false }
-        return stamp.validLocked && PrivacyConsent.isAgreed
+        return stamp.validLocked && PrivacyConsent.permitsAI
     }
 
     private static func saveLocked(_ session: EditSession, stamp: AIWithdrawal.Stamp? = nil, resultID: String = UUID().uuidString) -> Bool {

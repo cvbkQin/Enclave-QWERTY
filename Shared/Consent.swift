@@ -48,7 +48,7 @@ enum ConsentStore {
     }
 
     static func grant(_ endpoint: String, retaining paired: String? = nil, expecting stamp: AIWithdrawal.Stamp? = nil) {
-        SharedPrivacyLock.history.change {
+        SharedPrivacyLock.history.change(granting: true) {
             guard let state = AIWithdrawal.stateLocked, state.global?.phase.paused != true,
                   state.interfaces?.phase.paused != true, stamp == nil || stamp == state.stamp else { return }
             if stamp != nil && (state.block != nil || PrivacyConsent.agreedVersion < PrivacyConsent.currentVersion) { return }

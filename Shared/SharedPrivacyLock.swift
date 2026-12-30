@@ -98,7 +98,7 @@ enum SharedPrivacyLock: String {
     }
     private var seenVersion: String? { SharedStorage.defaults.object(forKey: versionKey) as? String }
     private static let completionKey = "history.completedVersion"
-    // 文件均写不进去时唯一的跨进程通知。独立本机条目，仅存随机数，不参与 Key 同步。
+    // 沿用设备本地的中断条目。普通中断是 UUID，备用暂停只加类型和范围，不含业务数据。
     private static let interruptionAccount = "history.pendingRevocation.v1"
     private static let boundKeys = [
         "privacy.agreedVersion", "privacy.authorizationID", "consent.endpoint", "consent.endpoints",
@@ -142,11 +142,24 @@ enum SharedPrivacyLock: String {
         }
     }
 
-    private var interrupted: Bool {
-        guard self == .history else { return false }
-        guard case .none = readVersion(interruptedFile), case .none = readVersion(historyInterruption) else { return true }
+    enum PauseScope: String, Sendable { case all, interfaces }
+    enum Verification: Equatable {
+        case ready, paused(PauseScope, String), unavailable
+    }
+
+    // 共享读取沿用原本就要核对的本机条目。只有完整的专用暂停可保留非 AI 功能。
+    private var interruption: Verification {
+        guard self == .history else { return .ready }
+        guard case .none = readVersion(interruptedFile), case .none = readVersion(historyInterruption) else {
+            return .unavailable
+        }
         let marker = Keychain.localItem(Self.interruptionAccount)
-        return !marker.readable || marker.value != nil
+        guard marker.readable else { return .unavailable }
+        guard let value = marker.value else { return .ready }
+        let parts = value.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0] == "ai-pause-v1", let scope = PauseScope(rawValue: String(parts[1])),
+              UUID(uuidString: String(parts[2])) != nil else { return .unavailable }
+        return .paused(scope, value)
     }
 
     // 主文件和预留的锁文件都不能写时，旧值无法证明没有发生撤回。
@@ -214,16 +227,21 @@ enum SharedPrivacyLock: String {
     }
 
     /// 从没换过代号的旧安装，两边都没有，照常使用。
-    var isCurrent: Bool {
-        guard SharedStorage.isShared else { return true }
-        guard !interrupted else { return false }
+    var verification: Verification {
+        guard SharedStorage.isShared else { return .ready }
+        let status = interruption
+        guard status != .unavailable else { return .unavailable }
         switch storedVersion {
         case .none:
-            return seenVersion == nil && (self != .history || SharedStorage.defaults.object(forKey: Self.completionKey) == nil)
-        case .known(let version): return matches(version)
-        case .damaged, .unreadable: return false
+            guard seenVersion == nil && (self != .history || SharedStorage.defaults.object(forKey: Self.completionKey) == nil)
+                else { return .unavailable }
+        case .known(let version): guard matches(version) else { return .unavailable }
+        case .damaged, .unreadable: return .unavailable
         }
+        return status
     }
+
+    var isCurrent: Bool { verification != .unavailable }
 
     /// 看到主 App 最近一次改动以后读到的代号，从没换过是空的。看不到、拿不到锁时是 nil，不能继续。
     func mark() -> String? {
@@ -302,14 +320,32 @@ enum SharedPrivacyLock: String {
     enum Publication { case published, failed, changed, unknown }
 
     /// 先在旧版本上验证，再发布读者屏障，最后修改授权。未发布时不执行写入。
-    func decide(_ prepare: () -> (() -> Bool)?) -> Publication {
+    func decide(_ scope: PauseScope, pausing: Bool, _ prepare: () -> (() -> Bool)?) -> Publication {
         guard self == .history, !Self.isKeyboard, SharedStorage.isShared else { return .failed }
         return withFileLock(or: .unknown) {
             SharedStorage.defaults.synchronize()
-            guard isCurrent else { return .unknown }
+            let initial = verification
+            guard initial != .unavailable else { return .unknown }
             guard let commit = prepare() else { return .changed }
+            // 选择已核对，主记录已是本轮暂停。只在完成同一范围时解除备用保护，
+            // 即使后续写入失败，主记录仍是暂停。不能清理其他范围或常规中断。
+            if !pausing, case .paused(let held, _) = initial, held == scope {
+                guard interruption == initial else { return .unknown }
+                Keychain.removeLocalItem(Self.interruptionAccount)
+                guard interruption == .ready else { return .unknown }
+            }
             let version = UUID().uuidString
-            guard publishFenced(version) else { return isCurrent ? .failed : .unknown }
+            if !publishFenced(version) {
+                // 首次发布明确没写成才走后备。持锁挡住其他交付，最多重试这次暂停一次。
+                guard pausing, verification == initial else { return isCurrent ? .failed : .unknown }
+                if initial == .ready {
+                    let value = "ai-pause-v1:\(scope.rawValue):\(version)"
+                    let written = Keychain.setLocalItem(value, for: Self.interruptionAccount)
+                    let observed = interruption
+                    guard observed == .paused(scope, value) || (!written && observed == .ready) else { return .unknown }
+                }
+                guard publishFenced(version) else { return isCurrent ? .failed : .unknown }
+            }
             guard commit() else { return .unknown }
             complete(version)
             SharedStorage.defaults.synchronize()
@@ -318,14 +354,19 @@ enum SharedPrivacyLock: String {
     }
 
     func withLock<T>(or fallback: T, _ body: () -> T) -> T {
+        withVerification(or: fallback) { _ in body() }
+    }
+
+    func withVerification<T>(or fallback: T, _ body: (Verification) -> T) -> T {
         withFileLock(or: fallback) {
-            guard SharedStorage.isShared else { return body() }
+            guard SharedStorage.isShared else { return body(.ready) }
             let synced = SharedStorage.defaults.synchronize()
             #if ENCLAVE_AI_TRACE
             if !synced, self == .history { AITrace.syncFailed.emit() }
             #endif
             // 文件能否更新只在实际拿到锁后判定。尚未创建锁不等于用户撤回同意。
-            guard isCurrent, self != .history || canPublish else {
+            let status = verification
+            guard status != .unavailable, self != .history || canPublish else {
                 #if ENCLAVE_AI_TRACE
                 if self == .history { AITrace.mismatch.emit() }
                 #endif
@@ -335,7 +376,7 @@ enum SharedPrivacyLock: String {
             if !synced, self == .history { AITrace.verified.emit() }
             #endif
             defer { SharedStorage.defaults.synchronize() }
-            return body()
+            return body(status)
         }
     }
 
@@ -346,9 +387,10 @@ enum SharedPrivacyLock: String {
     /// 改授权、地址、开关或删除记录。主 App 改完换代号，正在用旧值的键盘会停下，等看到新值再继续。
     /// 键盘里点的同意只在看到的是最新状态时才写。返回是否已执行。
     @discardableResult
-    func change(fenceLegacy: Bool = false, _ body: () -> Void) -> Bool {
+    func change(fenceLegacy: Bool = false, granting: Bool = false, _ body: () -> Void) -> Bool {
         if Self.isKeyboard {
-            return withLock(or: false) {
+            return withVerification(or: false) { status in
+                guard !granting || status == .ready else { return false }
                 let stamp = seenVersion
                 body()
                 if self == .history, let stamp, stamp.hasPrefix("v3:") {
@@ -361,7 +403,9 @@ enum SharedPrivacyLock: String {
             guard SharedStorage.isShared else { body(); return true }
             SharedStorage.defaults.synchronize()
             // 上次的改动没写完整：这次照样执行，但留给 recover 处理，不能就此当成都写好了。
-            let intact = isCurrent
+            let status = verification
+            guard !granting || status == .ready else { return false }
+            let intact = status != .unavailable
             let version = UUID().uuidString
             guard (fenceLegacy ? publishFenced(version) : publish(version)) else { return false }
             body()
@@ -404,7 +448,7 @@ enum SharedPrivacyLock: String {
                 if case .unreadable = readVersion(interruptedFile) { return false }
                 if case .unreadable = readVersion(historyInterruption) { return false }
             }
-            let wasInterrupted = interrupted || seenVersion?.hasPrefix("pending:") == true
+            let wasInterrupted = interruption == .unavailable || seenVersion?.hasPrefix("pending:") == true
             switch storedVersion {
             case .unreadable: return false
             case .none: lost = wasInterrupted
