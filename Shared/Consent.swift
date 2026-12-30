@@ -25,10 +25,11 @@ enum ConsentStore {
     private static let datesKey = "consent.dates"
 
     /// 最近同意的那个。单独撤回过一个、之后还没同意过别的，就是 nil。
-    private static var latest: String? { SharedStorage.defaults.string(forKey: endpointKey) }
+    private static var latest: String? { SharedPrivacyLock.field(endpointKey) as? String }
 
     static var records: [Record] {
-        var endpoints = SharedStorage.defaults.stringArray(forKey: endpointsKey) ?? []
+        let legacy = SharedStorage.defaults.stringArray(forKey: endpointsKey)
+        var endpoints = legacy ?? SharedPrivacyLock.field(endpointsKey) as? [String] ?? []
         if let latest, !endpoints.contains(latest) { endpoints.append(latest) }
         var dates = SharedStorage.defaults.object(forKey: datesKey) as? [String: Date] ?? [:]
         if let latest, let date = SharedStorage.defaults.object(forKey: dateKey) as? Date { dates[latest] = date }
@@ -46,16 +47,20 @@ enum ConsentStore {
         return records.last { $0.endpoint != inUse }?.endpoint
     }
 
-    static func grant(_ endpoint: String, retaining paired: String? = nil) {
-        SharedPrivacyLock.history.change {
+    static func grant(_ endpoint: String, retaining paired: String? = nil, expecting stamp: AIWithdrawal.Stamp? = nil) {
+        SharedPrivacyLock.history.change(granting: true) {
+            guard let state = AIWithdrawal.stateLocked, state.global?.phase.paused != true,
+                  state.interfaces?.phase.paused != true, stamp == nil || stamp == state.stamp else { return }
+            if stamp != nil && (state.block != nil || PrivacyConsent.agreedVersion < PrivacyConsent.currentVersion) { return }
+            let retained = records.filter { $0.endpoint != endpoint }
+            let survivors = paired.flatMap { paired in retained.first { $0.endpoint == paired } }.map { [$0] }
+                ?? Array(retained.suffix(1))
             // 独立问答连续换址时，保留当前仍获准的主接口，反之亦然。不能替另一路授予新同意。
-            var previous = records.filter { $0.endpoint != endpoint }
-            if let paired, let kept = previous.first(where: { $0.endpoint == paired }) { previous = [kept] }
             let now = Date()
             SharedStorage.defaults.set(endpoint, forKey: endpointKey)
             SharedStorage.defaults.set(now, forKey: dateKey)
             // 只留润色、问答最近用的两个，换了地址的旧地址要重新确认。
-            save(Array((previous + [Record(endpoint: endpoint, date: now)]).suffix(2)))
+            save(survivors + [Record(endpoint: endpoint, date: now)])
         }
     }
 
@@ -65,11 +70,11 @@ enum ConsentStore {
         SharedStorage.defaults.set(Dictionary(dates, uniquingKeysWith: { $1 }), forKey: datesKey)
     }
 
-    /// 只撤回这一个地址，另一个的同意和时间都留着。
+    /// 兼容旧版的单地址失效与回归样本。隐私页只通过 AIWithdrawal 清除全部地址。
     static func revoke(_ endpoint: String) {
         SharedPrivacyLock.history.enforce {
             let kept = records.filter { $0.endpoint != endpoint }
-            revokeLocked()
+            clearLocked()
             if !kept.isEmpty { save(kept) }
         }
     }
@@ -79,6 +84,11 @@ enum ConsentStore {
     }
 
     static func revokeLocked() {
+        PrivacyConsent.invalidateRequestsLocked()
+        clearLocked()
+    }
+
+    static func clearLocked() {
         for key in [endpointKey, dateKey, endpointsKey, datesKey] { SharedStorage.defaults.removeObject(forKey: key) }
     }
     #if DEBUG

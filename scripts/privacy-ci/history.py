@@ -68,13 +68,14 @@ def production():
     model += "\n" + between(keyboard, "var fieldContinuesReply: Bool {", "\n    }") + "\n    }"
     session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
     request = between(keyboard, "let requestDocument = hostDocumentLive", "let styleID =")
+    request = "let permission: AIWithdrawal.Permit? = nil\n" + request
     # Pause inside the actual completion path, immediately before the marker starts.
     result = between(keyboard, "record(ok: false, error: UsageStats.Request.Failure.empty)", "// 帮回过一次")
     result = result.split("} else {", 1)[1]
     # Preserve the actual order of quota use and acceptance. The synthetic
     # response is already built, so only the result construction is omitted.
     result = result.replace(between(result, "var updated = pending", "guard SessionStore.save(updated"), "")
-    finish = result
+    finish = result.replace("guard permission.valid else", "guard permission?.valid != false else")
     if any(finish.count(part) != 1 for part in ("self.markReplyTyping(", "record(ok: true)", "AIAccess.recordUse()")):
         raise ValueError("check the reply completion boundary")
     finish = finish.replace("self.markReplyTyping(", "interrupt()\nself.markReplyTyping(")
@@ -88,8 +89,9 @@ def production():
     model = model.replace(restore, restore.replace("session = SessionStore.load()",
                                                   "session = SessionStore.load()\nafterSessionLoad?()"))
     return "\n".join([
+        "enum Keychain {}", read("scripts/privacy-ci/fixtures/LocalMarker.swift"),
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
-        read("Shared/EditSession.swift"), history, read("Shared/PrivacyConsent.swift"), reply_marker_source(),
+        read("Shared/EditSession.swift"), history, read("Shared/AIWithdrawal.swift"), read("Shared/Consent.swift"), read("Shared/PrivacyConsent.swift"), reply_marker_source(),
         "var onMerge: (() -> Void)?",
         "enum BackupMerge {", between(merge, "    enum Mode:", "\n"), merge_logic, "}",
         "func restore(_ history: [AIHistoryEntry]?, _ mode: BackupMerge.Mode) {", merge_step, "_ = added" if "let added =" in merge_step else "", "} }",
@@ -124,6 +126,14 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
+    func persistentDomain(forName name: String) -> [String: Any]? {
+        let keys = ["history.stateVersion", "history.completedVersion", "privacy.agreedVersion",
+                    "privacy.authorizationID", "history.generation", "history.deletedIDs", "history.enabled",
+                    "consent.endpoint", "consent.endpoints", "settings.v1"]
+        var result = [String: Any]()
+        for key in keys { result[key] = object(forKey: key) }
+        return result
+    }
     // The two processes share only this disposable fixture. Count marker writes
     // by this process, including any later erased on keyboard reappearance.
     static var writes = 0
@@ -135,6 +145,7 @@ struct FakeDefaults {
         return try! PropertyListSerialization.propertyList(from: data, format: nil)
     }
     func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
+    func stringArray(forKey key: String) -> [String]? { object(forKey: key) as? [String] }
     func integer(forKey key: String) -> Int { object(forKey: key) as? Int ?? 0 }
     func set(_ value: Any, forKey key: String) {
         if key == ReplyTyping.key { Self.writes += 1 }

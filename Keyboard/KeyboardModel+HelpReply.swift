@@ -253,6 +253,7 @@ extension KeyboardModel {
         }), helpReplyAvailable else { return }
         // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
         // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
+        guard beginHelpPermission() else { return }
         if let given {
             prepareHelpReply(given.trimmingCharacters(in: .whitespacesAndNewlines), changeCount: nil,
                              fromPin: fromPin, style: style)
@@ -311,7 +312,7 @@ extension KeyboardModel {
     // 中途失效只终止这次操作。重新授权时不能由旧检测或计时器接着读取、发送。
     private func canContinueHelpReply() -> Bool {
         refreshRequestSettings()
-        return !isRunning && passGate(then: {}) && helpReplyAvailable
+        return !isRunning && checkHelpPermission() && passGate(then: {}) && helpReplyAvailable
     }
 
     private func blockHelpReply(_ count: Int? = nil) {

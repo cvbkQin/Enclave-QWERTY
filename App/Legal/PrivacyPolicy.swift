@@ -170,7 +170,7 @@ AI 历史记录仅保存在本机，不会上传。您可以在“历史”页�
 ## 六、您的权利
 
 1. **查阅和删除：** [[icloud]]您的信息保存在您的设备上；开启 iCloud 同步时，也保存在您自己的 iCloud 中。[[/icloud]][[no-icloud]]您的信息都保存在您的设备上。[[/no-icloud]]您可以在本应用内查看 AI 历史记录、剪贴板记录和设置，并随时在“设置 › 隐私”中清除；在 App 的“键盘”页可以关闭“剪贴板记录”（已有记录一并删除）或清除剪贴板记录；[[icloud]]可以关闭 iCloud 同步并删除 iCloud 中的数据；[[/icloud]]或卸载本应用删除设备上的信息（钥匙串中的内容除外，见第三条）。
-2. **撤回同意：** 您可以在“设置 › 隐私”中撤回对本政策的同意，撤回后本应用回到基础输入功能模式；也可以撤回对某个接口地址的发送同意，撤回后下一次发送前会再次征求您的同意。撤回同意不影响撤回前基于您的同意已进行的处理。
+2. **撤回同意：** 您可以在“设置 › 隐私”中撤回对本政策的同意，撤回后本应用回到基础输入功能模式。您也可以仅撤回本机全部 AI 接口的发送授权，这不影响您对本政策的同意或词库更新与下载。此后，当您主动使用 AI 时，本应用会在首次向各实际使用的地址发送前分别征得您的同意。撤回同意不影响撤回前基于您的同意已进行的处理。
 3. **关闭权限：** 您可以随时在系统设置中关闭“允许完全访问”或通讯录权限。
 4. **联系我们：** 对以上权利的行使有任何问题，可通过第九条的方式联系我们。
 
@@ -343,7 +343,7 @@ The App contains no third-party analytics, advertising or crash-reporting SDKs. 
 
 ## 6. Your Rights
 
-- **Withdraw consent:** under Settings › Privacy, at any time. The App will ask again before the next transmission.
+- **Withdraw consent:** In Settings › Privacy, you can withdraw consent to this policy and return to basic typing. You can also revoke sending permissions for all AI endpoints on this device without affecting your consent to this policy or dictionary updates and downloads. When you choose to use AI again, the app will ask for permission before it first sends a request to each address you use. Withdrawal does not affect earlier processing based on your consent.
 - **Delete data:** clear the locally stored AI history, clipboard history and input learning data at any time; on the App's Keyboard page, turn off Clipboard History (existing items are deleted too) or clear it;[[icloud]] turn off iCloud Sync and delete the App's data in iCloud;[[/icloud]] or delete the App to remove your information from your device (except Keychain items; see section 3).
 - **Disable permissions:** turn off Allow Full Access in the system Settings at any time.
 
@@ -513,7 +513,7 @@ AI の履歴は端末内にのみ保存され、送信されることはあり�
 
 ## 6. お客様の権利
 
-- **同意の撤回：**「設定 › プライバシー」からいつでも撤回できます。撤回後は、次回の送信前にあらためて同意をお願いします。
+- **同意の撤回：** 「設定 › プライバシー」で本ポリシーへの同意を撤回すると、基本入力のみ利用できます。本ポリシーへの同意や辞書の更新・ダウンロードに影響を与えずに、この端末のすべての AI 送信先の許可だけを取り消すこともできます。その後、AI を使う際は、実際に利用するアドレスごとに初回の送信前に同意を求めます。撤回前に同意に基づいて行われた処理には影響しません。
 - **情報の削除：** 端末に保存された AI の履歴、クリップボード履歴、入力の学習データはいつでも消去できます。本アプリの「キーボード」ページで「クリップボード履歴」をオフにする（既存の履歴も削除されます）か、クリップボード履歴を消去できます。[[icloud]]iCloud 同期をオフにして iCloud 上の本アプリのデータを削除することも、本アプリを削除して端末上の情報を削除することもできます（キーチェーンの内容を除く。第 3 節を参照）。[[/icloud]][[no-icloud]]本アプリを削除して端末上の情報を削除することもできます（キーチェーンの内容を除く。第 3 節を参照）。[[/no-icloud]]
 - **権限の無効化：** システムの設定で「フルアクセスを許可」をいつでもオフにできます。
 

@@ -158,11 +158,9 @@ extension KeyboardModel {
         let pending = session ?? (context.isEmpty
             ? EditSession(mode: .write, original: question)
             : EditSession(mode: .polish, original: context))
-        // 帮回卡上的识意多半是改回复（0.99 复审 #277 W10）：单独设的问答接口还没同意过，不先弹问答接口的确认卡
-        //（原来写「短一点」回车先弹，关掉就什么都不发生），判成问答就用润色模型答、不联网。
-        let answerOnPolish = followUp != nil && mode == nil && answerConsentNeeded
-        let search = mode != .rewrite && !answerOnPolish ? settings.answerSearch : nil
-        if mode != .rewrite, !answerOnPolish {
+        // 自动识意先只交付主接口。实际需问答或联网时才向另一个地址索取许可。
+        let search = mode != .rewrite ? settings.answerSearch : nil
+        if mode == .answer {
             guard passAnswerConsent(then: { [weak self] in
                 self?.runAnswerStyleOverride = answerStyle
                 self?.askTapped(chosen, contextOverride: contextOverride, onReply: onReply)
@@ -172,7 +170,7 @@ extension KeyboardModel {
         let request = AskRequest(question: question, forced: mode,
                                  fallbackAnswer: mode.map { $0 == .answer } ?? context.isEmpty,
                                  context: context, search: search, replyFollowUp: mode == .answer ? nil : followUp,
-                                 answerOnPolish: answerOnPolish)
+                                 answerOnPolish: false)
         let messages = Prompts.ask(question, context: context, forceAnswer: mode.map { $0 == .answer }, search: search != nil,
                                    answerStyle: answerStyle ?? settings.selectedAnswerStyle, tendency: settings.tendency)
 

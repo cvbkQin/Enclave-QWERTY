@@ -95,6 +95,8 @@ enum CommandParser { static func parse(_ text: String) -> EditSession { EditSess
     var fullAccess = true, hasFullAccess = true, consent = true, helpReplyAvailable = true
     func refreshRequestSettings() { hasFullAccess = fullAccess }
     func reload() { refreshRequestSettings() }
+    func beginHelpPermission() -> Bool { true }
+    func checkHelpPermission() -> Bool { true }
     func passGate(then action: @escaping () -> Void) -> Bool { consent && hasFullAccess }
     func endCelebration() {}
     func stop() {}

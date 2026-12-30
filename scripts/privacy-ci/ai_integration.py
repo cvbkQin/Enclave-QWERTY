@@ -32,12 +32,40 @@ def source():
     # The current build compares one version instead of the whole domain.
     hooks = hooks.replace("let synced = syncResult(SharedStorage.defaults)\n",
                           "let synced = syncResult(SharedStorage.defaults)\n            Ordering.afterDomainRead()\n")
-    # New quota writers take the same lock. The history thread must yield at
-    # the actual attempt to take it. Older revisions still wait for the write.
-    attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
-        if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
-    hooks = hooks.replace("AIAccess.recordUse()",
-                          "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
+    # Current builds commit the session, history enqueue and success together.
+    # Force the writer to start before quota use, then assert it cannot read
+    # until publication finishes. Keep the old interleavings for old revisions.
+    combined = "guard SessionStore.save(updated, request: requestContext, publish: {"
+    start = "guard SessionStore.deliver(updated, request: requestContext, {"
+    end = "}) else { throw CancellationError() }\n                    #if ENCLAVE_AI_TRACE\n                    AITrace.assigned.emit()"
+    if combined in hooks:
+        assigned = "                    #if ENCLAVE_AI_TRACE\n                    AITrace.assigned.emit()"
+        payload = part(hooks, combined, assigned)
+        assert hooks.count(combined) == hooks.count(assigned) == 1
+        assert payload.count("AIAccess.recordUse()") == payload.count("record(ok: true)") == 1
+        assert payload.count("self.session = updated") == 1
+        timed = payload.replace("record(ok: true)", "Ordering.beforeCount(); record(ok: true)")
+        timed = timed.replace("self.session = updated", 'self.session = updated\n'
+                              '                        if scenario == "ordered" { Ordering.counted.signal() }')
+        hooks = hooks.replace(payload, timed + "                    Ordering.afterCount()\n")
+    elif not revision or start in hooks:
+        post = "guard permission.valid else { throw CancellationError() }\n                    " + start
+        assert hooks.count(post) == hooks.count(start) == hooks.count(end) == 1
+        payload = part(hooks, start, end)
+        assert payload.count("AIAccess.recordUse()") == payload.count("record(ok: true)") == 1
+        assert payload.count("self.session = updated") == 1
+        hooks = hooks.replace(start, 'if scenario == "ordered" { Ordering.ready.signal() }\n'
+                              '                    Ordering.beforeCount()\n'
+                              '                    if scenario == "ordered" { Ordering.counted.signal() }\n'
+                              '                    ' + start)
+        hooks = hooks.replace(end, end.replace("                    #if ENCLAVE_AI_TRACE",
+                                              "                    Ordering.afterCount()\n                    #if ENCLAVE_AI_TRACE"))
+        assert hooks.count("Ordering.ready.signal()") == hooks.count("Ordering.afterCount()") == 1
+    else:
+        attempt = 'if scenario == "ordered" { Ordering.counted.signal() }; ' \
+            if "SharedStorage.defaults.changeAI" in read("Shared/AIAccess.swift") else ""
+        hooks = hooks.replace("AIAccess.recordUse()",
+                              "Ordering.beforeCount(); " + attempt + "AIAccess.recordUse(); Ordering.afterCount()")
     history = read("Shared/AIHistory.swift").replace(container, "SharedStorage.container(id)")
     history = history.replace("queue.async {", "queue.async {\n            Ordering.inHistory()")
     host = read("App/HistoryView.swift")
@@ -75,6 +103,14 @@ def source():
         part(fixture, "struct WebSearch {", "enum AIHistory {"),
         (root / "scripts/privacy-ci/fixtures/AIIntegration.swift").read_text(),
     ])
+    if combined in hooks:
+        assert main.count("static let combined = false") == 1
+        main = main.replace("static let combined = false", "static let combined = true")
+    elif "Ordering.ready.signal()" in main:
+        mark = 'if scenario == "ordered" { Thread.current.threadDictionary[key] = true }'
+        assert main.count(mark) == 1
+        main = main.replace("enum Ordering {", "enum Ordering {\n    static let ready = DispatchSemaphore(value: 0)")
+        main = main.replace(mark, 'if scenario == "ordered" { precondition(ready.wait(timeout: .now() + 5) == .success); Thread.current.threadDictionary[key] = true }')
     assert "URLSession" not in main and "FileManager.default.containerURL" not in main
     return main
 
@@ -122,18 +158,19 @@ def check(scenario, row):
         assert row == "keyboard true false 1 1 true app 1 true 1 1"
     if scenario == "lateClear":
         assert row == "keyboard true false 1 1 true app 0 false 1 1"
+    # T149: a blocked action must now surface the read-only hint. Never accept a live consent prompt.
     if scenario in ("revoked", "regranted", "changed"):
-        assert row == "keyboard true false 1 0 false app 1 true 0 0"
+        assert row == "keyboard true true 1 0 false app 1 true 0 0", (scenario, row)
     if scenario == "cleared":
         assert row == "keyboard true false 1 0 false app 0 false 0 0"
     if scenario in ("afterStream", "saveDenied"):
-        assert row == "keyboard true false 1 1 false app 1 true 0 0"
+        assert row == "keyboard true true 1 1 false app 1 true 0 0", (scenario, row)
     if scenario == "keyboardDenied":
-        assert row == "keyboard false false 0 0 false app 1 true 0 0"
+        assert row == "keyboard false true 0 0 false app 1 true 0 0", (scenario, row)
     if scenario == "v7":
         assert row == "keyboard true true 0 0 false app 1 true 0 0"
     if scenario == "lockDenied":
-        assert row == "keyboard false false 0 0 false app 0 false 0 0"
+        assert row == "keyboard false true 0 0 false app 0 false 0 0", (scenario, row)
     if scenario == "failedUpgrade":
         assert row == "keyboard false true 0 0 false app 0 false 0 0"
 

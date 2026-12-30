@@ -112,6 +112,26 @@ struct LLMClient {
     /// 打开服务商自带的联网（千问 enable_search、智谱 web_search 工具）。
     /// 只在模型说了要联网、并且允许之后的那次问答请求上打开；Kimi 和别的服务商不发这些字段。
     var webSearch = false
+    var permit: AIWithdrawal.Permit?
+    #if DEBUG
+    var testProtocol: URLProtocol.Type?
+    #endif
+
+    private func transport() -> AITransport {
+        let transport = AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit)
+        #if DEBUG
+        transport.testProtocol = testProtocol
+        #endif
+        return transport
+    }
+
+    init(settings: EnclaveSettings, apiKey: String?, webSearch: Bool = false) {
+        self.settings = settings
+        self.apiKey = apiKey
+        self.webSearch = webSearch
+        // 键盘必须显式带上最初操作的全部依赖，不能在重试时重新取票。
+        permit = SharedPrivacyLock.isKeyboard ? nil : AIWithdrawal.appPermit(settings.baseURL)
+    }
 
     func endpoint() throws -> URL {
         var base = settings.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -190,13 +210,17 @@ struct LLMClient {
 
     /// 逐段返回模型输出的文字。retries：还没出字就失败、而且是 429 / 5xx / 超时 / 断网时，1.5 秒后自动重发几次（默认一次）。
     /// 已经出了字的不重发，错误照常抛出。
-    func stream(_ messages: [ChatMessage], retries: Int = 1) -> AsyncThrowingStream<String, Error> {
+    func stream(_ messages: [ChatMessage], retries: Int = 1,
+                allowRetry: (@MainActor @Sendable () -> Bool)? = nil) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 var attempt = 0
                 while true {
                     let yielded = Flag()
                     do {
+                        // 退避期间可能撤权、换址或删除会话。复核只决定能否重发，不再预扣。
+                        if attempt > 0, let allowRetry, !(await allowRetry()) { throw CancellationError() }
+                        try Task.checkCancellation()
                         try await streamOnce(messages) { text in
                             yielded.set()
                             continuation.yield(text)
@@ -204,6 +228,7 @@ struct LLMClient {
                         continuation.finish()
                         return
                     } catch {
+                        if permit?.valid != true { continuation.finish(throwing: CancellationError()); return }
                         if !Task.isCancelled, attempt < retries, !yielded.value, LLMFailure.of(error).autoRetry {
                             attempt += 1
                             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -249,7 +274,7 @@ struct LLMClient {
     func completeRaw(_ messages: [ChatMessage], timeout: TimeInterval = 40) async throws -> Data {
         var request = try makeRequest(messages, stream: false)
         request.timeoutInterval = timeout
-        let (data, response) = try await BuiltinAPI.session(for: apiKey).data(for: request)
+        let (data, response) = try await transport().data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw LLMError.http(http.statusCode, String(decoding: data.prefix(500), as: UTF8.self))
         }
@@ -263,7 +288,8 @@ struct LLMClient {
 
         let activity = Activity()
         let firstLimit = firstDataLimit
-        let session = BuiltinAPI.session(for: apiKey)
+        let session = transport()
+        defer { session.cancel() }
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 #if ENCLAVE_AI_TRACE

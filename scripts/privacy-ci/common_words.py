@@ -23,6 +23,7 @@ func L(_ zh: String, _ en: String, _ ja: String) -> String { zh }
 extension Notification.Name { static let enclaveSyncDidApply = Notification.Name("fake") }
 
 final class MemoryDefaults {
+    func persistentDomain(forName name: String) -> [String: Any]? { values }
     var values = [String: Any]()
     var syncAvailable = true
     @discardableResult func synchronize() -> Bool { syncAvailable }
@@ -450,6 +451,7 @@ def source():
     lock = ROOT / "Shared/SharedPrivacyLock.swift"
     return "\n".join([
         BOUNDARIES,
+        "enum Keychain {}", (ROOT / "scripts/privacy-ci/fixtures/LocalMarker.swift").read_text(),
         (ROOT / "Shared/CommonWords.swift").read_text(encoding="utf-8").replace("import UIKit", ""),
         lock.read_text(encoding="utf-8").replace(
             "FileManager.default.containerURL(", "SharedStorage.containerURL("

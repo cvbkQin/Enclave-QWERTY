@@ -53,7 +53,8 @@ def production():
     for call in ("askKeyTapped()", "polishKeyTapped()"):
         assert call in handlers
     return "\n".join([
-        lock, session, read("Shared/PrivacyConsent.swift"), read("Shared/Consent.swift"),
+        (root / "scripts/privacy-ci/fixtures/LocalMarker.swift").read_text(),
+        lock, session, read("Shared/AIWithdrawal.swift"), read("Shared/PrivacyConsent.swift"), read("Shared/Consent.swift"),
         part(client, "struct ChatMessage:", "enum LLMError:"), output, read("Shared/Prompts.swift"),
         block(read("Shared/HelpReply.swift"), "enum HelpReply {", "\n}"),
         read("Shared/HelpWait.swift"),

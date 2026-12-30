@@ -597,12 +597,10 @@ struct ModelSettingsView: View {
                 }
             }
             Spacer(minLength: 6)
-            Button {
-                if router.privacyAgreed {
-                    Task { ownAnswer ? await store.runAnswerTest() : await store.runTest() }
-                } else {
-                    needsPrivacy = true
-                }
+            EndpointButton(url: ownAnswer ? store.settings.forAnswers.baseURL : store.settings.baseURL,
+                           purpose: .test, usesKey: !(ownAnswer ? store.answerApiKey : store.apiKey).isEmpty,
+                           localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+                store.startTest(answer: ownAnswer, permit: permit)
             } label: {
                 Group {
                     if state == .running {

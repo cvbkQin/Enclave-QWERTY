@@ -186,10 +186,11 @@ enum LLMFailure {
     func title(provider: String) -> String { "failed" }
 }
 struct LLMClient {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?, webSearch = false
     static var calls = [String](), messages = [ChatMessage](), output = ""
     static var onStream: (() -> Void)?
-    func stream(_ input: [ChatMessage]) -> AsyncThrowingStream<String, Error> {
+    func stream(_ input: [ChatMessage], allowRetry: (@MainActor @Sendable () -> Bool)? = nil) -> AsyncThrowingStream<String, Error> {
         Self.calls.append(settings.baseURL)
         Self.messages = input
         Self.onStream?()
@@ -202,6 +203,7 @@ enum SearchProvider {
     var name: String { "fixture" }
 }
 struct WebSearch {
+    var permit: AIWithdrawal.Permit?
     var settings: EnclaveSettings, apiKey: String?
     static func isConsented(_ p: SearchProvider) -> Bool { false }
     static func grantConsent(_ p: SearchProvider) { fatalError("unexpected grant") }
@@ -221,9 +223,18 @@ enum AIHistory {
     static func record(_ s: EditSession) { records += 1 }
 }
 final class Defaults {
+    var noDomain = false
     var values = [String: Any](), syncOK = true
+    var snapshot: [String: Any]?
+    func persistentDomain(forName name: String) -> [String: Any]? {
+        !noDomain && name == SharedStorage.appGroupID ? snapshot ?? values : nil
+    }
     @discardableResult func synchronize() -> Bool { syncOK }
-    func set(_ v: Any, forKey k: String) { values[k] = v }
+    var rejectRevision = false
+    func set(_ v: Any, forKey k: String) {
+        if rejectRevision && k == "session.revision" { return }
+        values[k] = v
+    }
     func removeObject(forKey k: String) { values[k] = nil }
     func object(forKey k: String) -> Any? { values[k] }
     func integer(forKey k: String) -> Int { values[k] as? Int ?? 0 }
@@ -269,6 +280,8 @@ var checks = 0, failures = 0
 let routes = ["enter", "ask", "polish", "reply", "up", "left", "center"]
 var publishes = false
 @MainActor func fresh(_ route: String) -> Model {
+    Keychain.pending = nil
+    Keychain.readable = true; Keychain.writable = true; Keychain.removable = true
     SharedStorage.defaults = Defaults()
     SharedStorage.root = SharedStorage.folder
     SettingsStore.stored = EnclaveSettings()

@@ -29,6 +29,8 @@ jobs:
           python3 -B scripts/privacy-ci/ai_run.py
           python3 -B scripts/privacy-ci/trace.py
           python3 -B scripts/privacy-ci/group.py
+          python3 -B scripts/privacy-ci/critical.py
+          python3 -B scripts/privacy-ci/commit_review.py
           python3 -B scripts/privacy-ci/phrases.py
       - name: Install XcodeGen
         run: brew install xcodegen

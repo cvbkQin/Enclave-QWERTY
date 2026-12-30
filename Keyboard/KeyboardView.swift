@@ -627,11 +627,22 @@ struct GateCard: View {
         VStack(alignment: .leading, spacing: 8) {
             switch gate {
             case .fullAccess: if pad { padFullAccess } else { fullAccess }
-            case .privacy: privacy
+            case .privacy:
+                if let block = model.withdrawalBlock { WithdrawalHint(block: block) { model.dismissGate() } }
+                else { privacy }
             case .noKey: noKey
             case .keyPending: keyPending
-            case .consent(let endpoint, let previous, let purpose):
-                if pad { padConsent(endpoint, previous: previous, purpose: purpose) } else { consent(endpoint, previous: previous, purpose: purpose) }
+            case .consent(let endpoint, let previous, let actualPurpose):
+                let purpose: KeyboardModel.GatePurpose = model.directQuestionConsent ? .answer : actualPurpose
+                if pad && endpoint.utf8.count < 22 && !model.smartConsent && !model.handoffConsent {
+                    padConsent(endpoint, previous: previous, purpose: purpose)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 8) {
+                            consent(endpoint, previous: previous, purpose: purpose)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             case .quotaUsed: if pad { padQuotaUsed } else { quotaUsed }
             }
         }
@@ -762,7 +773,7 @@ struct GateCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     SparkleMark(size: 14, color: Brand.tagSelectedText)
-                    Text(previous == nil ? Self.consentTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください"))
+                    Text(previous == nil ? displayTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください"))
                         .font(.system(size: 14, weight: .semibold))
                         .lineLimit(1)
                         .layoutPriority(1)
@@ -783,7 +794,7 @@ struct GateCard: View {
                         .foregroundStyle(Brand.panelLabel.opacity(0.7))
                         .lineLimit(1)
                 }
-                Text(Self.consentNote(purpose))
+                Text(displayNote(purpose))
                     .font(.system(size: 12))
                     .foregroundStyle(Brand.cardNote)
                     .lineLimit(3)
@@ -794,7 +805,7 @@ struct GateCard: View {
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(spacing: 8) {
                     GateButton(title: L("取消", "Cancel", "キャンセル"), primary: false) { model.dismissGate() }
-                    GateButton(title: Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
+                    GateButton(title: model.smartConsent ? SendingCopy.continueAction : Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
                 }
                 Button { model.showAppHint(.privacyPolicy) } label: {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー")).font(.system(size: 12))
@@ -936,25 +947,26 @@ struct GateCard: View {
         let accent = Brand.deepPurple
         HStack(spacing: 6) {
             SparkleMark(size: 14, color: Brand.tagSelectedText)
-            Text(previous == nil ? Self.consentTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")).font(.system(size: 14, weight: .semibold))
+            Text(previous == nil ? displayTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")).font(.system(size: 14, weight: .semibold))
         }
         HStack(spacing: 6) {
             Text(L("文字会发送到", "Text will be sent to", "文章の送信先")).font(.system(size: 13)).foregroundStyle(Brand.cardBody)
             HStack(spacing: 4) {
                 Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1)
+                Text(verbatim: endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(accent)
-            .padding(.horizontal, 9)
-            .frame(height: 26)
-            .background(Capsule().fill(Brand.returnSoftFill))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .frame(minHeight: 26)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Brand.returnSoftFill))
         }
         if let previous {
             (Text(L("原来是 ", "Was ", "以前は ")) + Text(previous).strikethrough())
                 .font(.system(size: 12))
                 .foregroundStyle(Brand.panelLabel.opacity(0.7))
         }
-        Text(Self.consentNote(purpose))
+        Text(displayNote(purpose))
             .font(.system(size: 12))
             .foregroundStyle(Brand.cardNote)
             .fixedSize(horizontal: false, vertical: true)
@@ -967,8 +979,30 @@ struct GateCard: View {
             .buttonStyle(.plain)
             Spacer()
             GateButton(title: L("取消", "Cancel", "キャンセル"), primary: false) { model.dismissGate() }
-            GateButton(title: Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
+            GateButton(title: model.smartConsent ? SendingCopy.continueAction : Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
         }
+    }
+
+    private func displayTitle(_ purpose: KeyboardModel.GatePurpose) -> String {
+        if model.handoffConsent { return SendingCopy.answerTitle }
+        return model.smartConsent ? SendingCopy.primaryTitle : Self.consentTitle(purpose)
+    }
+
+    private func displayNote(_ purpose: KeyboardModel.GatePurpose) -> String {
+        let selection = model.proxy?.selectedText?.isEmpty == false
+        let note: String
+        if model.handoffConsent {
+            note = selection ? SendingCopy.answerSelection :
+                L("主接口已完成识意。继续会将问题和本次相关内容发往这个问答地址。取消后不会向它发送，也不会改发其他地址。",
+                  "The main API identified a question. Continue to send it and its context to this Q&A address. Canceling stops the handoff without rerouting.",
+                  "メイン API が質問と判断しました。質問と関連する内容をこの送信先に送ります。キャンセルすると転送を中止し、別の送信先にも送りません。")
+        } else if model.smartConsent {
+            note = selection ? SendingCopy.primarySelection :
+                L("会把你的要求和本次相关的输入框文字或当前回复发往这个地址，判断是改写还是问答。若需转交未授权的地址，会另行询问。",
+                  "Your instructions and relevant text or reply go here to decide whether to rewrite or answer. We’ll ask before forwarding to another unapproved address.",
+                  "指示と関連する入力文や返信を送り、書き換えか質問かを判断します。未許可の送信先に転送する前に別途確認します。")
+        } else { note = Self.consentNote(purpose) }
+        return note + " " + SendingCopy.persistent
     }
 
     private static func consentTitle(_ purpose: KeyboardModel.GatePurpose) -> String {
