@@ -90,6 +90,11 @@ internal class VoiceLexicon private constructor(private val data: ByteBuffer) {
             return
         }
         if (locked[index] || text[index] in PROTECTED || replacement in PROTECTED) return
+        // 已有词 + 介词或连词（例如「生态区 / 为…」）不能当作一个长词改写。
+        if (text[index] in CONNECTORS) {
+            if (index == start && protectedWord(text, start + 1, start + length)) return
+            if (index == start + length - 1 && protectedWord(text, start, index)) return
+        }
         val mask = data.getLong(at)
         if (mask and (1L shl (index - start)) == 0L) return
         if (choices[index] != '\u0000' && choices[index] != replacement) locked[index] = true
@@ -129,6 +134,7 @@ internal class VoiceLexicon private constructor(private val data: ByteBuffer) {
         private const val LAST = 0x9fff
         private const val SYLLABLE_BYTES = (LAST - FIRST + 1) * 2
         private const val FILTER_BYTES = 1 shl 21
+        private const val CONNECTORS = "为于向从到往用由给让把被因以而且或跟将"
         private const val PROTECTED = "零〇一二两三四五六七八九十百千万亿兆点分元角块毛号年月日的地得了着过和是在有我你他她它们这那吗呢啊也都很就而对与"
 
         /** 加载失败不阻断听写；不记录用户文本。 */

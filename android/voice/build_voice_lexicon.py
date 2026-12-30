@@ -11,6 +11,8 @@ FIRST, LAST = 0x4E00, 0x9FFF
 TABLES = ("jichu", "duoyin", "diming", "mingren", "yiren")
 # 三字词只有两个字能作支撑，比长词更容易跨词误击。
 MIN_WEIGHT = {3: 600, 4: 150, 5: 60, 6: 60}
+# 低频原字可能是姓名、异体字，宁可放弃纠错。此限制只针对输入端，不限制候选字表。
+COMMON_INPUTS = 6500
 # 语法成分频繁与相邻词组成另一个合法词组，排除这类候选。
 PARTICLES = set("的了着过和是在有我你他她它们这那吗呢啊也都很就而对与")
 
@@ -40,9 +42,9 @@ def protect(bits, word):
 def build(root, dest):
     primary = {}
     for char, code, _ in entries(root, "zi"):
-        if len(char) == 1:
+        if len(char) == 1 and len(primary) < COMMON_INPUTS:
             primary.setdefault(char, code)  # zi 已按权重降序
-    syllables = sorted(set(primary.values()))
+    syllables = sorted({code for char, code, _ in entries(root, "zi") if len(char) == 1})
     assert 0 < len(syllables) < 512
     codes = {s: i + 1 for i, s in enumerate(syllables)}
 
