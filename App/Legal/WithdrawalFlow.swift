@@ -27,6 +27,8 @@ final class WithdrawalFlow: ObservableObject {
     @Published private(set) var result: (scope: Scope, withdrawn: Bool)?
     @Published var sheet: Sheet?
     private var active = false
+    // 仅比较同一范围的操作编号。状态不可读时不能用旧快照显示或执行操作。
+    private var lastReadable: AIWithdrawal.State?
 
     func enter() {
         active = true
@@ -51,7 +53,16 @@ final class WithdrawalFlow: ObservableObject {
             return (current, ConsentStore.records, nil)
         }
         state = snapshot?.0
-        if let snapshot { records = snapshot.1 }
+        if let snapshot {
+            records = snapshot.1
+            // 已有暂停或新决定时按新记录处理。原来的终态仍在，不能据此撤掉本次重试。
+            for scope in [Scope.all, .interfaces] where issues[scope] == .unsaved {
+                if let entry = snapshot.0[scope], entry.phase.paused || entry.id != lastReadable?[scope]?.id {
+                    issues[scope] = nil
+                }
+            }
+            lastReadable = snapshot.0
+        }
         // 重开后仅见备用保护：保留重试暂停入口，不显示已经撤回或推断取消。
         if let scope = snapshot?.2 { issues[scope] = .unsaved }
         if let sheet, state == nil {

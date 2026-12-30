@@ -1,5 +1,6 @@
 // 主 App 的真实确认状态模型，替身仅计数词库停止动作。
 @MainActor final class AppRouter {
+    var privacyAgreed = true
     var stoppedDownloads = 0
     func finishWithdrawal() { stoppedDownloads += 1 }
 }
@@ -312,3 +313,110 @@ for event in ["pause", "changed", "withdrawIntent", "restoreIntent", "withdrawn"
 }
 print("T149 pending status", pendingChecks - conflicts, "/", pendingChecks)
 if conflicts > 0 { exit(1) }
+
+// 明确未保存后再次进入，当前不可读应先核对。实际点击页面提取的命令，不能提前写入。
+var unreadableCases = 0, unreadableFailures = 0
+for scope in [AIWithdrawal.Scope.interfaces, .all] {
+    for backup in [false, true] {
+        for event in ["same", "stillUnreadable", "previous", "choosing", "withdrawing", "restoring", "withdrawn", "restored"] {
+            _ = fresh("polish")
+            Role.keyboard = false
+            let router = AppRouter(), flow = WithdrawalFlow()
+            publicationAttempt = 0
+            failPublication = -1
+            loseAck = -1
+            if event == "previous" {
+                // 上一次已经取消过，本次写入失败后仍读到那一次的终态，不代表本次已恢复。
+                failedAttempts = 0
+                guard case .verified(let state) = AIWithdrawal.pause(scope, expected: AIWithdrawal.read()!),
+                      case .verified = AIWithdrawal.finish(AIWithdrawal.Choice(scope, in: state)!, withdraw: false)
+                    else { fatalError("prior decision") }
+                publicationAttempt = 0
+            }
+            failedAttempts = 2
+            Keychain.writable = backup
+            flow.enter()
+            flow.perform(.pause, scope: scope, router: router)
+            await settle(flow)
+            precondition(flow.issues[scope] == .unsaved && (Keychain.pending != nil) == backup)
+            precondition(withdrawalControl(flow, scope, router).button == WithdrawalCopy.retryPause)
+            flow.leave()
+            Keychain.readable = false
+            flow.enter()
+            precondition(flow.state == nil && flow.sheet == nil)
+            router.privacyAgreed = false
+            precondition((withdrawalControl(flow, scope, router).tap == nil) == (scope == .interfaces))
+            router.privacyAgreed = true
+            let row = withdrawalControl(flow, scope, router)
+            let correctAction = row.label == WithdrawalCopy.changed && row.detail == WithdrawalCopy.invalid &&
+                row.button == WithdrawalCopy.recheck && row.tap != nil
+            failedAttempts = 0
+            if event != "stillUnreadable" { Keychain.readable = true }
+            let finished = event == "withdrawn" || event == "restored"
+            if finished || ["choosing", "withdrawing", "restoring"].contains(event) {
+                // 页面尚未核对时，另一份有效操作已经发布了更新的暂停或用户选择。
+                guard case .verified(let state) = AIWithdrawal.pause(scope, expected: AIWithdrawal.read()!)
+                    else { fatalError("new pause") }
+                if event != "choosing" {
+                    let choice = AIWithdrawal.Choice(scope, in: state)!
+                    if !finished { failPublication = publicationAttempt + 2 }
+                    let decision = AIWithdrawal.finish(choice, withdraw: event.hasPrefix("withdraw"))
+                    if finished {
+                        guard case .verified = decision else { fatalError("new decision") }
+                    } else {
+                        precondition(decision == .notSaved)
+                    }
+                }
+            }
+            let writes = publicationAttempt, marker = Keychain.pending, markerWrites = Keychain.writes
+            row.tap?()
+            let checking = flow.status == WithdrawalCopy.checking
+            await settle(flow)
+            if event == "stillUnreadable" {
+                let again = withdrawalControl(flow, scope, router)
+                precondition(flow.state == nil && again.button == WithdrawalCopy.recheck)
+                Keychain.readable = true
+                again.tap?()
+                await settle(flow)
+            }
+            let next = withdrawalControl(flow, scope, router)
+            let expected: String
+            switch event {
+            case "choosing": expected = WithdrawalCopy.review
+            case "withdrawing": expected = WithdrawalCopy.retryWithdraw
+            case "restoring": expected = WithdrawalCopy.retryRestore
+            default: expected = WithdrawalCopy.retryPause
+            }
+            precondition(publicationAttempt == writes && Keychain.pending == marker && Keychain.writes == markerWrites)
+            precondition(flow.sheet == nil && flow.result == nil && router.stoppedDownloads == 0)
+            precondition(PrivacyConsent.isAgreed == !(scope == .all && event == "withdrawn"))
+            precondition(ConsentStore.records.isEmpty == (scope == .interfaces && event == "withdrawn"))
+            precondition(LLMClient.calls.isEmpty && AIAccess.uses == 0 && AIHistory.records == 0)
+            let correctNext = finished
+                ? flow.issues[scope] == nil && flow.currentChoice(scope) == nil && next.button != WithdrawalCopy.retryPause
+                : next.button == expected && next.tap != nil
+            if !correctAction || !checking || !correctNext {
+                print("wrong retry", scope, backup, event, "check", correctAction && checking, "next", correctNext)
+                unreadableFailures += 1
+            } else if !finished && expected == WithdrawalCopy.retryPause {
+                precondition(AIWithdrawal.locallyStopped)
+                next.tap?()
+                await settle(flow)
+                precondition(flow.sheet?.choice.scope == scope && publicationAttempt == writes + 1)
+            } else if !finished {
+                next.tap?()
+                await settle(flow)
+                if event == "choosing" {
+                    precondition(flow.sheet?.choice.scope == scope && publicationAttempt == writes)
+                } else {
+                    precondition(flow.result?.withdrawn == (event == "withdrawing"))
+                }
+            }
+            AIWithdrawal.release(scope)
+            Role.keyboard = true
+            unreadableCases += 1
+        }
+    }
+}
+print("T149 retry after unreadable", unreadableCases - unreadableFailures, "/", unreadableCases)
+if unreadableFailures > 0 { exit(1) }

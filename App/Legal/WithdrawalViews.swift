@@ -100,12 +100,12 @@ struct WithdrawalSections: View {
         let risk = Copy.risk
         if flow.busy == scope {
             HStack { ProgressView(); Text(flow.status).font(.subheadline) }
-        } else if case .unsaved = flow.issues[scope] {
-            hint(Copy.unsaved, risk, error: true)
-            action(scope, .pause, Copy.retryPause)
         } else if flow.state == nil || flow.issues[scope] == .changed {
             hint(Copy.changed, Copy.invalid)
             action(scope, .check, Copy.recheck)
+        } else if case .unsaved = flow.issues[scope] {
+            hint(Copy.unsaved, risk, error: true)
+            action(scope, .pause, Copy.retryPause)
         } else if case let .unknown(command) = flow.issues[scope] {
             let text = switch command {
             case .finish(_, true): Copy.unknownWithdrawal

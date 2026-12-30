@@ -81,27 +81,41 @@ def delivery(reload=False):
 
 
 def interface_hints():
-    # Exercise the actual idle control branch. Only substitute SwiftUI rendering.
+    # Keep the actual branch order, disabled condition and tap binding for both scopes.
     view = read("App/Legal/WithdrawalViews.swift")
-    assert "if let title = flow.policyOutcome" in view and "control(.interfaces)" in view
-    branch = part(view, "        } else if case .unsaved = flow.issues[scope]", "\n    }\n\n    private func hint")
+    assert all(s in view for s in ("if let title = flow.policyOutcome", "control(.all)", "control(.interfaces)"))
+    control = block(view, "    @ViewBuilder private func control(")
+    branch = control[control.index("        } else if "):-len("\n    }")]
+    button = block(view, "    private func action(")
+    tap = part(button, "            if let command", "\n        } label:")
+    disabled = part(button, ".disabled(", "\n")[len(".disabled("):-1]
     return """
-@MainActor func interfaceHints(_ flow: WithdrawalFlow) -> (String?, String?, String?) {
+@MainActor func withdrawalControl(_ flow: WithdrawalFlow, _ scope: AIWithdrawal.Scope, _ router: AppRouter)
+    -> (label: String?, detail: String?, button: String?, tap: (() -> Void)?) {
     typealias Copy = WithdrawalCopy
-    let scope = AIWithdrawal.Scope.interfaces
-    let global = false, paused = Copy.paused, risk = Copy.risk
-    var label: String?, detail: String?, button: String?
+    let global = scope == .all, paused = Copy.paused, risk = Copy.risk
+    var label: String?, detail: String?, button: String?, tap: (() -> Void)?
     func hint(_ title: String, _ body: String, error: Bool = false) {
         label = title; detail = body
     }
     func action(_ scope: AIWithdrawal.Scope, _ command: WithdrawalFlow.Action?,
                 _ title: String, destructive: Bool = false) {
         if title == Copy.recheck { precondition(command == .check) }
+        if title == Copy.retryPause { precondition(command == .pause) }
         button = title
+        if !(""" + disabled + """) {
+            tap = {
+""" + tap + """
+            }
+        }
     }
     if flow.busy == scope { fatalError("wait for decision")
 """ + branch + """
-    return (label, detail, button)
+    return (label, detail, button, tap)
+}
+@MainActor func interfaceHints(_ flow: WithdrawalFlow) -> (String?, String?, String?) {
+    let row = withdrawalControl(flow, .interfaces, AppRouter())
+    return (row.label, row.detail, row.button)
 }
 """
 
