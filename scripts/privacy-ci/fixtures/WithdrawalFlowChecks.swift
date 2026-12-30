@@ -420,3 +420,60 @@ for scope in [AIWithdrawal.Scope.interfaces, .all] {
 }
 print("T149 retry after unreadable", unreadableCases - unreadableFailures, "/", unreadableCases)
 if unreadableFailures > 0 { exit(1) }
+
+// 核对刚读到新的政策撤回终态。原路由可能尚未获知，不能借用旧缓存显示同意或允许操作。
+var cacheFailures = 0, cacheChecks = 0
+for backup in [false, true] {
+    for stale in [false, true] {
+        _ = fresh("polish")
+        Role.keyboard = false
+        let router = AppRouter(), flow = WithdrawalFlow()
+        publicationAttempt = 0
+        failPublication = -1
+        failedAttempts = 2
+        loseAck = -1
+        Keychain.writable = backup
+        flow.enter()
+        flow.perform(.pause, scope: .all, router: router)
+        await settle(flow)
+        precondition(flow.issues[.all] == .unsaved)
+        flow.leave()
+        Keychain.readable = false
+        flow.enter()
+        let first = withdrawalControl(flow, .all, router)
+        precondition(first.button == WithdrawalCopy.recheck && first.tap != nil)
+        precondition(policyPage(flow, router) == (WithdrawalCopy.needsCheck, false, true))
+        Keychain.readable = true
+        failedAttempts = 0
+        guard case .verified(let state) = AIWithdrawal.pause(.all, expected: AIWithdrawal.read()!),
+              case .verified = AIWithdrawal.finish(AIWithdrawal.Choice(.all, in: state)!, withdraw: true)
+        else { fatalError("separate policy withdrawal") }
+        router.privacyAgreed = stale
+        let writes = publicationAttempt, markers = Keychain.writes
+        first.tap?()
+        await settle(flow)
+        precondition(!PrivacyConsent.isAgreed && flow.state?.global?.phase == .withdrawn && flow.issues[.all] == nil)
+        let reads = Keychain.reads
+        let page = policyPage(flow, router)
+        let disabled = withdrawalControl(flow, .interfaces, router).tap == nil
+        if page != (WithdrawalCopy.basic, false, false) || !disabled {
+            cacheFailures += 1
+            print("stale policy display", backup, stale, page.version, page.withdraw, disabled)
+        }
+        precondition(Keychain.reads == reads && publicationAttempt == writes && Keychain.writes == markers)
+        precondition(router.privacyAgreed == stale && router.stoppedDownloads == 0 && flow.result == nil)
+        precondition(AIWithdrawal.appPermit("https://a.invalid") == nil && LLMClient.calls.isEmpty)
+        // 新的明确同意在重新读取后才反映在页面上。
+        PrivacyConsent.agree()
+        router.privacyAgreed = true
+        flow.enter()
+        let agreed = policyPage(flow, router)
+        precondition(agreed.version && agreed.withdraw && agreed.summary == L("已同意", "Agreed", "同意済み"))
+        precondition(withdrawalControl(flow, .interfaces, router).tap != nil)
+        precondition(LLMClient.calls.isEmpty && AIAccess.uses == 0 && AIHistory.records == 0)
+        Role.keyboard = true
+        cacheChecks += 1
+    }
+}
+print("T149 policy display", cacheChecks - cacheFailures, "/", cacheChecks)
+if cacheFailures > 0 { exit(1) }

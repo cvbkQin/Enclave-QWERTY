@@ -89,9 +89,21 @@ def interface_hints():
     button = block(view, "    private func action(")
     tap = part(button, "            if let command", "\n        } label:")
     disabled = part(button, ".disabled(", "\n")[len(".disabled("):-1]
+    agreement = (block(view, "    private var policyAgreed:").replace("private var", "var")
+                 if "private var policyAgreed:" in view else "")
+    summary = part(view, "value: flow.summary(", "\n")[len("value: "):-1]
+    version = part(view, "                if ", ", flow.state != nil {").strip()[len("if "):]
+    entry = part(view, "            if flow.state == nil || flow.issues[.all]", " {").strip()[len("if "):]
+    assert "Button { router.showsPrivacyWelcome = true }" in view
     return """
+@MainActor func policyPage(_ flow: WithdrawalFlow, _ router: AppRouter)
+    -> (summary: String, version: Bool, withdraw: Bool) {
+""" + agreement + """
+    return (""" + summary + """, """ + version + """ && flow.state != nil, """ + entry + """)
+}
 @MainActor func withdrawalControl(_ flow: WithdrawalFlow, _ scope: AIWithdrawal.Scope, _ router: AppRouter)
     -> (label: String?, detail: String?, button: String?, tap: (() -> Void)?) {
+""" + agreement + """
     typealias Copy = WithdrawalCopy
     let global = scope == .all, paused = Copy.paused, risk = Copy.risk
     var label: String?, detail: String?, button: String?, tap: (() -> Void)?

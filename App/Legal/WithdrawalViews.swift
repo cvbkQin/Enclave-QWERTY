@@ -8,18 +8,23 @@ struct WithdrawalSections: View {
     @EnvironmentObject private var router: AppRouter
     private var rows: [ConsentRow] { ConsentRow.rows(flow.records, settings: store.settings) }
 
+    // 核对可能比路由缓存更早读到已撤回。只约束本页显示，不能借此重新授予权限。
+    private var policyAgreed: Bool {
+        router.privacyAgreed && flow.state?.global?.phase != .withdrawn
+    }
+
     var body: some View {
         Group {
             Section(L("隐私政策同意情况", "Privacy Policy consent", "プライバシーポリシーへの同意")) {
-                LabeledContent(L("状态", "Status", "状態"), value: flow.summary(agreed: router.privacyAgreed))
-                if router.privacyAgreed, flow.state != nil {
+                LabeledContent(L("状态", "Status", "状態"), value: flow.summary(agreed: policyAgreed))
+                if policyAgreed, flow.state != nil {
                     LabeledContent(L("同意的版本", "Version", "同意した版"), value: version)
                 }
             }
             if let title = flow.policyOutcome {
                 Section { outcome(title) }
             }
-            if flow.state == nil || flow.issues[.all] != nil || router.privacyAgreed || flow.currentChoice(.all) != nil {
+            if flow.state == nil || flow.issues[.all] != nil || policyAgreed || flow.currentChoice(.all) != nil {
                 Section {
                     control(.all)
                 } footer: {
@@ -55,7 +60,7 @@ struct WithdrawalSections: View {
             } header: {
                 Text(L("AI 发送", "AI sending", "AI の送信"))
             } footer: {
-                if !rows.isEmpty, idle(.interfaces), router.privacyAgreed { Text(Copy.interfacesIntro) }
+                if !rows.isEmpty, idle(.interfaces), policyAgreed { Text(Copy.interfacesIntro) }
             }
         }
     }
@@ -91,7 +96,7 @@ struct WithdrawalSections: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(title))
-        .disabled(flow.busy != nil || (scope != .all && (!router.privacyAgreed || flow.currentChoice(.all) != nil || flow.issues[.all] != nil)))
+        .disabled(flow.busy != nil || (scope != .all && (!policyAgreed || flow.currentChoice(.all) != nil || flow.issues[.all] != nil)))
     }
 
     @ViewBuilder private func control(_ scope: AIWithdrawal.Scope) -> some View {
@@ -200,6 +205,12 @@ struct WithdrawalPresentation: ViewModifier {
         content
         .onAppear { flow.enter() }
         .onDisappear { flow.leave() }
+        .onChange(of: router.showsPrivacyWelcome) { shown in
+            // 说明页以表单展示时，关闭后底下的隐私页不一定会再触发 onAppear。
+            if !shown, phase == .active, router.privacyAgreed, flow.state?.global?.phase == .withdrawn {
+                flow.enter()
+            }
+        }
         .onChange(of: phase) { phase in
             if phase == .active { flow.enter() } else if phase == .background { flow.leave() }
         }
