@@ -243,3 +243,72 @@ for scenario in ["reserve", "unsaved", "choosing", "withdrawn", "normal"] {
 }
 print("T149 cross-scope", crossChecks - wrongRestores, "/", crossChecks)
 if wrongRestores > 0 { exit(1) }
+
+// 待核对时上下两处使用一致的结论。分别在原页面和同一流程重新进入后取消政策撤回。
+var pendingChecks = 0, conflicts = 0
+for event in ["pause", "changed", "withdrawIntent", "restoreIntent", "withdrawn", "restored"] {
+    for reenter in [false, true] {
+        for verifyPolicy in [false, true] {
+            _ = fresh("polish")
+            Role.keyboard = false
+            let router = AppRouter(), flow = WithdrawalFlow()
+            publicationAttempt = 0
+            failPublication = -1
+            failedAttempts = 0
+            loseAck = event == "pause" ? 1 : event.hasSuffix("Intent") ? 2 : 3
+            flow.enter()
+            flow.perform(.pause, scope: .interfaces, router: router)
+            await settle(flow)
+            if event == "changed" {
+                let saved = SharedStorage.defaults.values
+                let sheet = flow.sheet!
+                SharedStorage.defaults.values["history.completedVersion"] = "missing"
+                flow.validate(sheet)
+                precondition(flow.sheet == nil && flow.issues[.interfaces] == .changed)
+                SharedStorage.defaults.values = saved
+            } else if event != "pause" {
+                flow.decide(flow.sheet!, withdraw: event.hasPrefix("withdraw"), router: router)
+                await settle(flow)
+            }
+            let problem = flow.issues[.interfaces]
+            precondition(problem != nil && flow.sheet == nil)
+            if reenter { flow.leave(); flow.enter() }
+            loseAck = verifyPolicy ? publicationAttempt + 3 : -1
+            flow.perform(.pause, scope: .all, router: router)
+            await settle(flow)
+            flow.decide(flow.sheet!, withdraw: false, router: router)
+            await settle(flow)
+            if verifyPolicy {
+                precondition(flow.issues[.all] != nil && flow.result == nil)
+                flow.perform(.check, scope: .all, router: router)
+                await settle(flow)
+            }
+            precondition(flow.state?.global?.phase == .restored && flow.issues[.all] == nil)
+            precondition(flow.issues[.interfaces] == problem && flow.sheet == nil)
+            let reads = Keychain.reads
+            let (label, detail, button) = interfaceHints(flow)
+            precondition(button == WithdrawalCopy.recheck && label != nil && label != WithdrawalCopy.paused)
+            precondition(detail == (event == "changed" ? WithdrawalCopy.invalid : WithdrawalCopy.risk))
+            if flow.policyOutcome != nil { conflicts += 1 }
+            precondition(Keychain.reads == reads)
+            let before = publicationAttempt
+            flow.perform(.check, scope: .interfaces, router: router)
+            await settle(flow)
+            precondition(publicationAttempt == before && flow.policyOutcome == nil)
+            if event != "withdrawn" && event != "restored" {
+                let followUp = event == "withdrawIntent" ? WithdrawalCopy.retryWithdraw :
+                    event == "restoreIntent" ? WithdrawalCopy.retryRestore : WithdrawalCopy.review
+                let (next, _, action) = interfaceHints(flow)
+                precondition(next == WithdrawalCopy.paused && action == followUp)
+            }
+            precondition(PrivacyConsent.isAgreed && router.stoppedDownloads == 0)
+            precondition(LLMClient.calls.isEmpty && AIAccess.uses == 0 && AIHistory.records == 0)
+            precondition((AIWithdrawal.appPermit("https://a.invalid") != nil) == (event == "restored"))
+            Role.keyboard = true
+            precondition((AIWithdrawal.capture(["a.invalid"]) != nil) == (event == "restored"))
+            pendingChecks += 1
+        }
+    }
+}
+print("T149 pending status", pendingChecks - conflicts, "/", pendingChecks)
+if conflicts > 0 { exit(1) }

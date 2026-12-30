@@ -80,11 +80,37 @@ def delivery(reload=False):
     return code + "\nvar boundary: @MainActor (Int) -> Void = { _ in }\n" + fixture("DeliveryChecks")
 
 
+def interface_hints():
+    # Exercise the actual idle control branch. Only substitute SwiftUI rendering.
+    view = read("App/Legal/WithdrawalViews.swift")
+    assert "if let title = flow.policyOutcome" in view and "control(.interfaces)" in view
+    branch = part(view, "        } else if case .unsaved = flow.issues[scope]", "\n    }\n\n    private func hint")
+    return """
+@MainActor func interfaceHints(_ flow: WithdrawalFlow) -> (String?, String?, String?) {
+    typealias Copy = WithdrawalCopy
+    let scope = AIWithdrawal.Scope.interfaces
+    let global = false, paused = Copy.paused, risk = Copy.risk
+    var label: String?, detail: String?, button: String?
+    func hint(_ title: String, _ body: String, error: Bool = false) {
+        label = title; detail = body
+    }
+    func action(_ scope: AIWithdrawal.Scope, _ command: WithdrawalFlow.Action?,
+                _ title: String, destructive: Bool = false) {
+        if title == Copy.recheck { precondition(command == .check) }
+        button = title
+    }
+    if flow.busy == scope { fatalError("wait for decision")
+""" + branch + """
+    return (label, detail, button)
+}
+"""
+
+
 def flow():
     prefix = withdrawal().split('publishes = true\nlet host = "a.invalid"')[0]
     return "\n".join([prefix, read("App/Legal/WithdrawalCopy.swift"),
                        read("App/Legal/WithdrawalFlow.swift").replace("import SwiftUI", "import Combine"),
-                       fixture("WithdrawalFlowChecks")])
+                       interface_hints(), fixture("WithdrawalFlowChecks")])
 
 
 def first_pause(name="FirstPauseChecks"):

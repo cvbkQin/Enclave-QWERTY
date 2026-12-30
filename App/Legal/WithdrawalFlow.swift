@@ -71,9 +71,10 @@ final class WithdrawalFlow: ObservableObject {
     var policyOutcome: String? {
         guard let result, result.scope == .all, let state, issues[.all] == nil else { return nil }
         if result.withdrawn { return state.global?.phase == .withdrawn ? Copy.withdrawn : nil }
-        guard state.global?.phase == .restored else { return nil }
+        // 接口分组有待核对或重试的事项时，只显示该分组的提示和操作。
+        guard state.global?.phase == .restored, issues[.interfaces] == nil else { return nil }
         if currentChoice(.interfaces) != nil { return Copy.paused }
-        guard issues[.interfaces] == nil, !records.isEmpty, !AIWithdrawal.locallyStopped else { return nil }
+        guard !records.isEmpty, !AIWithdrawal.locallyStopped else { return nil }
         return Copy.restoredAll
     }
 
