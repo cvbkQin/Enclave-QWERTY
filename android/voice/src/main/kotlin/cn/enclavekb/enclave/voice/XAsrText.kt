@@ -54,6 +54,8 @@ object XAsrText {
     private val minor = Regex("([${NUMBER}点]++)(分|$MONEY)?")
     private val wholeUnits = setOf("年", "月", "日", "号", "楼", "层", "角", "毛")
     private val protectedSuffix = Regex("元(?:里|素|旦|宵|年|化|一次|二次|方程)|角(?:形|星|函数|洲|架)|块儿|度(?:空间|假)|秒杀")
+    private val priceSuffix = Regex("钱|整|起|以上|以下|左右|以内|每|包邮|纸币|硬币|就送|优惠")
+    private val listSuffix = Regex("建议|原因|意见|看法|要求|区别|说明|问题|注意事项")
 
     fun numbers(s: String): String = buildString {
         var pos = 0
@@ -124,7 +126,10 @@ object XAsrText {
                 if (before == '第' || before == '这' || before == '那' || after == '之' || after == '儿') return null
                 val h = integer(hour) ?: return null
                 if (h.toIntOrNull() !in 0..23) return null
-                if (rest.isEmpty()) return if (unit.isEmpty() && (hour != "一" || after == '钟')) h + "点" else null
+                if (rest.isEmpty()) {
+                    if (listSuffix.matchesAt(s, end) || (before == '有' && after == null)) return null
+                    return if (unit.isEmpty() && (hour != "一" || after == '钟')) h + "点" else null
+                }
                 val minute = integer(rest) ?: return null
                 if (minute.toIntOrNull() !in 0..59) return null
                 return h + separator + minute + "分"
@@ -134,6 +139,9 @@ object XAsrText {
         }
         if (unit.isEmpty() || raw == "零" || raw == "〇") return null
         if (unit == "分") return null
+        // 「三元」后面还跟着汉字，可能是地名或术语（三元桥、四元数）。有明确金额线索再转。
+        if (unit == "元" && !hasMinor && raw.length == 1 && after != null && isCjk(after) &&
+            !priceSuffix.matchesAt(s, end)) return null
         if (!hasMinor && after != '钱' && (unit == "角" || unit == "毛" || unit == "块" && raw == "一")) return null
         if (unit == "月" && after == '天' && !s.startsWith("天气", end)) return null
         if (raw == "一" && unit !in setOf("月", "号") && !(unit == "日" && before == '月') && unit !in moneyUnits) return null
