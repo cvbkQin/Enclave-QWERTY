@@ -66,6 +66,17 @@ final class WithdrawalFlow: ObservableObject {
         return Choice(scope, in: state)
     }
 
+    /// 取消政策撤回只解除了政策这一层。接口仍待核对或没有有效地址时，
+    /// 由原接口分组显示重试、核对或空列表，不能宣告已恢复发送。
+    var policyOutcome: String? {
+        guard let result, result.scope == .all, let state, issues[.all] == nil else { return nil }
+        if result.withdrawn { return state.global?.phase == .withdrawn ? Copy.withdrawn : nil }
+        guard state.global?.phase == .restored else { return nil }
+        if currentChoice(.interfaces) != nil { return Copy.paused }
+        guard issues[.interfaces] == nil, !records.isEmpty, !AIWithdrawal.locallyStopped else { return nil }
+        return Copy.restoredAll
+    }
+
     func summary(agreed: Bool) -> String {
         guard let state, issues[.all] == nil else { return Copy.needsCheck }
         switch state.global?.phase {

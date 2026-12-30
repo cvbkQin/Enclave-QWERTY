@@ -16,11 +16,8 @@ struct WithdrawalSections: View {
                     LabeledContent(L("同意的版本", "Version", "同意した版"), value: version)
                 }
             }
-            if let result = flow.result, result.scope == .all {
-                Section {
-                    outcome(result.withdrawn ? Copy.withdrawn : flow.currentChoice(.interfaces) == nil
-                            ? Copy.restoredAll : Copy.paused)
-                }
+            if let title = flow.policyOutcome {
+                Section { outcome(title) }
             }
             if flow.state == nil || flow.issues[.all] != nil || router.privacyAgreed || flow.currentChoice(.all) != nil {
                 Section {

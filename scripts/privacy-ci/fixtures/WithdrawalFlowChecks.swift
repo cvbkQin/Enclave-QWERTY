@@ -85,6 +85,11 @@ for scope in [AIWithdrawal.Scope.all, .interfaces] {
             await settle(flow)
         }
         precondition(flow.result?.withdrawn == revoke && flow.issues[scope] == nil && flow.sheet == nil)
+        if scope == .all {
+            precondition(flow.policyOutcome == (revoke ? WithdrawalCopy.withdrawn : WithdrawalCopy.restoredAll))
+        } else {
+            precondition(flow.policyOutcome == nil)
+        }
         precondition(router.stoppedDownloads == (scope == .all && revoke ? 1 : 0))
         precondition(PrivacyConsent.isAgreed == (scope != .all || !revoke))
         precondition(ConsentStore.records.isEmpty == (scope == .interfaces && revoke))
@@ -170,3 +175,71 @@ for scope in [AIWithdrawal.Scope.interfaces, .all] {
     }
 }
 print("T149 reserve flow", reserveChecks, "passed")
+
+// 取消政策撤回后，只有接口状态也允许时才能宣告恢复。覆盖原页面及重建页面。
+var crossChecks = 0, wrongRestores = 0
+for scenario in ["reserve", "unsaved", "choosing", "withdrawn", "normal"] {
+    for reopen in [false, true] {
+        if reopen && scenario == "unsaved" { continue } // 完全未保存且重开后无新信息，仍由 FirstPauseChecks 单列。
+        _ = fresh("polish")
+        Role.keyboard = false
+        let router = AppRouter(), start = WithdrawalFlow()
+        let target = "https://a.invalid"
+        let original = ConsentStore.records
+        publicationAttempt = 0
+        failPublication = -1
+        loseAck = -1
+        failedAttempts = ["reserve", "unsaved"].contains(scenario) ? 2 : 0
+        Keychain.writable = scenario != "unsaved"
+        start.enter()
+        if scenario != "normal" {
+            start.perform(.pause, scope: .interfaces, router: router)
+            await settle(start)
+            if scenario == "withdrawn" {
+                start.decide(start.sheet!, withdraw: true, router: router)
+                await settle(start)
+                precondition(start.result?.withdrawn == true && ConsentStore.records.isEmpty)
+            }
+            if scenario == "choosing" { start.leave(); start.enter() }
+        }
+        let hold = Keychain.pending
+        if scenario == "reserve" { precondition(hold != nil) }
+        if reopen {
+            start.leave()
+            AIWithdrawal.release(.interfaces)
+        }
+        let flow = reopen ? WithdrawalFlow() : start
+        flow.enter()
+        flow.perform(.pause, scope: .all, router: router)
+        await settle(flow)
+        flow.decide(flow.sheet!, withdraw: false, router: router)
+        await settle(flow)
+        let reads = Keychain.reads
+        let title = flow.policyOutcome
+        precondition(Keychain.reads == reads)
+        let expected: String? = scenario == "normal" ? WithdrawalCopy.restoredAll
+            : scenario == "choosing" ? WithdrawalCopy.paused : nil
+        if title != expected {
+            print("unexpected policy outcome", scenario, reopen, "restored", title == WithdrawalCopy.restoredAll)
+            wrongRestores += 1
+        }
+        precondition(flow.state?.global?.phase == .restored && PrivacyConsent.isAgreed)
+        precondition((AIWithdrawal.appPermit(target) != nil) == (scenario == "normal"))
+        if scenario != "unsaved" {
+            Role.keyboard = true
+            precondition((AIWithdrawal.capture(["a.invalid"]) != nil) == (scenario == "normal"))
+            Role.keyboard = false
+        }
+        precondition(Keychain.pending == hold && router.stoppedDownloads == 0)
+        precondition(ConsentStore.records == (scenario == "withdrawn" ? [] : original))
+        if scenario == "reserve" || scenario == "unsaved" {
+            precondition(flow.issues[.interfaces] == .unsaved && flow.sheet == nil)
+        }
+        precondition(LLMClient.calls.isEmpty && AIHistory.records == 0 && AIAccess.uses == 0)
+        AIWithdrawal.release(.interfaces)
+        Role.keyboard = true
+        crossChecks += 1
+    }
+}
+print("T149 cross-scope", crossChecks - wrongRestores, "/", crossChecks)
+if wrongRestores > 0 { exit(1) }
