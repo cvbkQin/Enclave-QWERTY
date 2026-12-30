@@ -22,6 +22,7 @@ class LocalVoiceBackend(
 
     // 以下只在引擎线程上读写。
     private var recognizer: LocalRecognizer? = null
+    private var lexicon: VoiceLexicon? = null
     private var detector: SpeechDetector? = null
     private var core: VoiceSessionCore? = null
     private var session = 0
@@ -88,7 +89,9 @@ class LocalVoiceBackend(
         core = null
         val t0 = SystemClock.elapsedRealtime()
         val text = try {
-            c.finish()
+            // 只整理 X-ASR 定稿，预览、SenseVoice 及云端均保持原行为。
+            val original = c.finish()
+            lexicon?.correct(original) ?: original
         } catch (e: Exception) {
             fail(session, e)
             return@post
@@ -149,6 +152,9 @@ class LocalVoiceBackend(
         }
         Log.i(TAG, "model ${want.id} loaded in ${r.loadMillis}ms, rss=${VoiceStats.procStatusKb("VmRSS")}KB")
         recognizer = r
+        if (want == VoiceModel.XASR) {
+            lexicon = VoiceLexicon.load { appContext.assets.open(VoiceLexicon.ASSET) }
+        }
         isLoaded = true
         loadedModel = want
         if (useVad && detector == null) {
@@ -174,6 +180,7 @@ class LocalVoiceBackend(
         core = null
         recognizer?.release()
         recognizer = null
+        lexicon = null
         detector?.release()
         detector = null
         isLoaded = false
