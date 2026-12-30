@@ -19,6 +19,8 @@ for scope in [AIWithdrawal.Scope.all, .interfaces] {
         let router = AppRouter(), flow = WithdrawalFlow()
         publicationAttempt = 0
         failPublication = event == "failedPause" ? 1 : event.hasPrefix("failed") ? 3 : -1
+        failedAttempts = event == "failedPause" ? 2 : 0
+        Keychain.writable = event != "failedPause"
         loseAck = event == "lostPause" ? 1 : event.hasPrefix("lost") ? 3 : -1
         flow.enter()
         flow.perform(.pause, scope: scope, router: router)
@@ -26,6 +28,7 @@ for scope in [AIWithdrawal.Scope.all, .interfaces] {
         await settle(flow)
         if event == "failedPause" {
             precondition(flow.sheet == nil && flow.issues[scope] == .unsaved && router.stoppedDownloads == 0)
+            failedAttempts = 0
             flow.perform(.pause, scope: scope, router: router)
             await settle(flow)
         }

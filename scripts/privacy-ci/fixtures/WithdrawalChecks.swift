@@ -1,5 +1,6 @@
 // 真实暂停与最终决定，只有内存偏好、临时目录和计数闭包。无网络或系统钥匙串。
 var publicationAttempt = 0, failPublication = -1, loseAck = -1
+var failedAttempts = 0
 publishes = true
 let host = "a.invalid"
 func pauseAll() -> AIWithdrawal.Choice {
@@ -147,6 +148,9 @@ for scope in [AIWithdrawal.Scope.all, .interfaces] {
         let old = AIWithdrawal.capture([host])!
         publicationAttempt = 0
         failPublication = event == "missing" ? 1 : event == "failedChoice" ? 2 : event.hasPrefix("failed") ? 3 : -1
+        // 原严格反例：主路径持续失败，独立标志也无法写成。
+        failedAttempts = event == "missing" ? 2 : 0
+        Keychain.writable = event != "missing"
         loseAck = event == "lostPause" ? 1 : event.hasPrefix("lost") ? 3 : -1
         let initial = AIWithdrawal.read()!
         Role.app {

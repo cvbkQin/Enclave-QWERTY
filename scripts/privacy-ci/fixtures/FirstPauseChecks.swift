@@ -18,6 +18,8 @@ for event in ["normal", "paused", "lostAck", "retry", "missing"] {
         let old = AIWithdrawal.capture([endpoint])!
         publicationAttempt = 0
         failPublication = event == "missing" || event == "retry" ? 1 : -1
+        failedAttempts = failPublication == 1 ? 2 : 0
+        Keychain.writable = failPublication != 1
         loseAck = event == "lostAck" ? 1 : -1
         Role.app {
             if event != "normal" {
@@ -26,7 +28,10 @@ for event in ["normal", "paused", "lostAck", "retry", "missing"] {
                 var outcome = AIWithdrawal.pause(.interfaces, expected: initial)
                 if failPublication == 1 {
                     precondition(outcome == .notSaved && AIWithdrawal.read() == initial)
-                    if event == "retry" { outcome = AIWithdrawal.pause(.interfaces, expected: initial) }
+                    if event == "retry" {
+                        failedAttempts = 0
+                        outcome = AIWithdrawal.pause(.interfaces, expected: initial)
+                    }
                 }
                 switch event {
                 case "missing": precondition(outcome == .notSaved)
