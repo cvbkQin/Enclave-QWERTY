@@ -4,6 +4,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.AiConfig
 import cn.enclavekb.enclave.ai.SavedApi
+import cn.enclavekb.enclave.ai.LLMClient
+import cn.enclavekb.enclave.ai.MemoryAiStore
+import cn.enclavekb.enclave.ai.SessionStore
+import cn.enclavekb.enclave.ai.AIHistory
+import cn.enclavekb.enclave.ai.EditSession
+import cn.enclavekb.enclave.ime.ai.AiController
+import cn.enclavekb.enclave.ime.ai.AiHost
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.yield
 import cn.enclavekb.enclave.ai.ConsentStore
@@ -237,6 +253,49 @@ class WithdrawalAccessTest {
         assertTrue(SendAccess.Ticket().current(a))
     }
 
+    @Test fun switchAwayAndBackDropsQueuedAndRecoveredHistoryButKeepsDeliveredCard() = runBlocking {
+        val saved = AiServices.settings.json
+        val keys = listOf("baseURL", "model")
+        val fixture = MemoryAiStore()
+        val directory = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val file = java.io.File.createTempFile("t149-", ".json", directory)
+        val queue = ArrayDeque<Runnable>()
+        val history = AIHistory(file, fixture)
+        fun reopen() = SessionStore(fixture, AIHistory(file, fixture), java.util.concurrent.Executor { queue.add(it) },
+            SendAccess::permitsHistory)
+        fun drain() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+        val first = SavedApi(name = "one", baseURL = "https://$a", model = "one")
+        val second = SavedApi(name = "two", baseURL = "https://$b", model = "two")
+        try {
+            EndpointChange.switch(first, false) { true }.join()
+            assertTrue(SendAccess.Ticket().grant(a) { true })
+            val previous = EditSession(EditSession.Mode.POLISH, "older").append("committed")
+            val card = EditSession(EditSession.Mode.POLISH, "sample").append("accepted")
+            val sessions = reopen()
+            sessions.save(previous)
+            drain()
+            val stamp = SendAccess.historyStamp(listOf(a))
+            assertTrue(sessions.accept(card, sessions.revision(), stamp, { true }) { })
+            val used = card.markCurrentUsed("replaced")
+            assertTrue(sessions.markAutomatic(used, sessions.revision(), stamp))
+            EndpointChange.switch(second, false) { true }.join()
+            EndpointChange.switch(first, false) { true }.join()
+            assertFalse(SendAccess.permitsHistory(stamp))
+            val restarted = reopen()
+            restarted.recover()
+            drain()
+            assertEquals(used, restarted.load())
+            assertEquals(listOf(previous.historyID), history.load().map { it.id })
+            val current = SendAccess.historyStamp(listOf(a))
+            assertTrue(restarted.accept(card, restarted.revision(), current, { true }) { })
+            drain()
+            assertEquals(setOf(previous.historyID, card.historyID), history.load().map { it.id }.toSet())
+        } finally {
+            file.delete()
+            Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
+        }
+    }
+
     @Test fun switchCannotMixOldDestinationAndNewCredentialOrRetryAgainstNewPair() = runBlocking {
         val saved = AiServices.settings.json
         val keys = listOf("baseURL", "model", "separateAnswer", "answerBaseURL", "answerModel")
@@ -304,6 +363,117 @@ class WithdrawalAccessTest {
             assertNull(key)
         } finally {
             release.complete(Unit)
+            Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
+        }
+    }
+
+    private class Selection : AiHost {
+        var value: String? = "SCOPE_ONE"
+        var from = 12
+        var endIndex = 21
+        override fun textBefore(n: Int) = "LEFT_PRIVATE"
+        override fun textAfter(n: Int) = "RIGHT_PRIVATE"
+        override fun selectedText() = value
+        override fun selection() = from to endIndex
+        override fun commit(text: String) = false
+        override fun replaceAround(before: Int, after: Int, text: String) = false
+        override fun toast(text: String, detail: String?) {}
+        override fun finishComposition() {}
+        override val isComposing = false
+        override fun feedback() {}
+        override fun openApp(route: String?, tab: String?) {}
+        override fun copy(text: String) = false
+        override fun canPaste() = false
+        override fun openUrl(url: String) {}
+    }
+
+    private suspend fun until(check: () -> Boolean) {
+        withTimeout(8_000) { while (!check()) delay(15) }
+    }
+
+    @Test fun selectionMustStayTheSameBeforeDuringAndAfterGrant() = runBlocking {
+        val saved = AiServices.settings.json
+        val oldSession = AiServices.sessions.load()
+        val keys = listOf("baseURL", "model", "separateAnswer", "answerBaseURL", "answerModel")
+        val calls = AtomicInteger()
+        val validBodies = AtomicInteger()
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val bytes = okio.Buffer()
+            checkNotNull(request.body).writeTo(bytes)
+            val body = bytes.readUtf8()
+            if ("SCOPE_ONE" in body && "LEFT_PRIVATE" !in body && "RIGHT_PRIVATE" !in body &&
+                "SCOPE_TWO" !in body) validBodies.incrementAndGet()
+            calls.incrementAndGet()
+            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"问答：示例\"}}]}\n\ndata: [DONE]\n\n"
+            okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK").header("Content-Type", "text/event-stream")
+                .body(sse.toResponseBody("text/event-stream".toMediaType())).build()
+        }.build()
+        try {
+            Prefs.updateSettings {
+                it.with("baseURL", "https://localhost:11434/v1").with("model", "main-example")
+                    .with("separateAnswer", true).with("answerBaseURL", "https://localhost:11435/v1")
+                    .with("answerModel", "answer-example")
+            }
+            until { AiServices.settings.answer.model == "answer-example" && AiServices.settings.model == "main-example" }
+            for (case in listOf("collapse", "move", "content", "unreadable", "field", "quick", "stable", "handoff")) {
+                ai.pause()
+                finish(ai, true)
+                AiServices.sessions.save(null)
+                val scope = CoroutineScope(Dispatchers.Main.immediate)
+                try {
+                    withContext(Dispatchers.Main) {
+                        val host = Selection()
+                        val keyboard = AiController(host, scope)
+                        keyboard.clientFactoryForTest = { c, _, web -> LLMClient(c, null, web, http) }
+                        val start = calls.get()
+                        val ask = case in listOf("collapse", "move", "field", "handoff")
+                        if (case != "quick") keyboard.updateExpanded(true)
+                        if (ask) {
+                            keyboard.updateInstruction("synthetic question")
+                            keyboard.askTapped(null)
+                        } else keyboard.polishKeyTapped()
+                        val first = keyboard.gate as AiController.Gate.Consent
+                        if (ask) assertTrue(first.classify && first.selected)
+                        if (case == "handoff") {
+                            keyboard.acceptConsent(first)
+                            until { (keyboard.gate as? AiController.Gate.Consent)?.transfer == true }
+                            val transfer = keyboard.gate as AiController.Gate.Consent
+                            assertTrue(transfer.selected)
+                            host.value = "SCOPE_TWO"
+                            keyboard.acceptConsent(transfer)
+                            until { !keyboard.isRunning }
+                        } else {
+                            val entered = CompletableDeferred<Unit>()
+                            val resume = CountDownLatch(1)
+                            val writer = launch(Dispatchers.IO) {
+                                Prefs.edit {
+                                    entered.complete(Unit)
+                                    check(resume.await(8, TimeUnit.SECONDS))
+                                }
+                            }
+                            try {
+                                withTimeout(5_000) { entered.await() }
+                                keyboard.acceptConsent(first)
+                                when (case) {
+                                    "collapse", "quick" -> { host.endIndex = host.from; host.value = null }
+                                    "move" -> { host.from++; host.endIndex++ }
+                                    "content" -> host.value = "SCOPE_TWO"
+                                    "unreadable" -> host.value = null
+                                    "field" -> keyboard.onNewField()
+                                }
+                            } finally { resume.countDown() }
+                            writer.join()
+                            until { keyboard.gate == null && !keyboard.isRunning }
+                        }
+                        assertEquals(case, start + if (case == "stable" || case == "handoff") 1 else 0, calls.get())
+                        assertEquals(case, calls.get(), validBodies.get())
+                    }
+                } finally { scope.cancel() }
+            }
+        } finally {
+            AiServices.sessions.save(oldSession)
             Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
         }
     }
