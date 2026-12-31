@@ -1796,7 +1796,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         when (outcome) {
             QuickOutcome.REPLACED -> {
                 quickStatus = QuickStatus.DONE
-                if (!expanded) unseenResult = true
                 scope.launch {
                     delay(3000)
                     if (quickStatus == QuickStatus.DONE) quickStatus = null
