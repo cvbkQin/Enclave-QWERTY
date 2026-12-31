@@ -1,6 +1,8 @@
 package cn.enclavekb.enclave.aiapp
 
+import android.os.Build
 import android.os.SystemClock
+import android.view.inspector.WindowInspector
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -93,7 +95,7 @@ class PromptEditorScreenTest {
         Loc.lang = Loc.Lang.ZH
         PrivacyConsent.afterAgree = null
         runBlocking {
-            if (!wasAgreed) PrivacyConsent.agree().join()
+            PrivacyConsent.agree().join()
             Prefs.updateSettings {
                 it.with("baseURL", "https://$address/v1").with("model", "demo")
                     .with("separateAnswer", true).with("answerBaseURL", "https://$second").with("answerModel", "other")
@@ -101,8 +103,16 @@ class PromptEditorScreenTest {
                     .with("answerStyles", AiSettings.stylesJson(listOf(sample.copy(name = "简明", prompt = ""))))
             }
         }
+        // 同一进程中上一条用例可能刚给主地址授过权，明确建立仅 B 获准的前置。
+        ConsentStore.revoke(store, address)
         ConsentStore.grant(store, second)
-        waitFor("测试设置") { PrivacyConsent.isAgreed() && AiServices.settings.styles.singleOrNull() == sample }
+        assertFalse(ConsentStore.isConsented(store, address))
+        assertTrue(ConsentStore.isConsented(store, second))
+        waitFor("测试设置") {
+            PrivacyConsent.isAgreed() && PrivacyConsent.agreedAt() != null &&
+                AiServices.settings.styles.singleOrNull() == sample && AiServices.settings.polish.model == "demo" &&
+                !ConsentStore.isConsented(store, address) && ConsentStore.isConsented(store, second)
+        }
         scenario = ActivityScenario.launch(ComposeHostActivity::class.java)
     }
 
@@ -141,6 +151,10 @@ class PromptEditorScreenTest {
             }
         }
         waitFor("编辑页") { tag("prompt.original") }
+        scenario.onActivity { activity ->
+            activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                .hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
+        }
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
@@ -149,7 +163,9 @@ class PromptEditorScreenTest {
             if (condition()) return
             SystemClock.sleep(35)
         }
-        throw AssertionError("未等到$what")
+        shot("failure")
+        val approved = ConsentStore.isConsented(store, address)
+        throw AssertionError("未等到$what，模拟主地址许可=$approved，请求数=${count.get()}")
     }
 
     private fun roots(view: View): List<ViewRootForTest> = when (view) {
@@ -187,12 +203,35 @@ class PromptEditorScreenTest {
         it.config.getOrNull(SemanticsProperties.Text)?.any { item -> item.text == text } == true
     }
 
+    // Material AlertDialog 有独立窗口。API 34 模拟器上直接检查这个窗口中的实际 Compose 文本和操作。
     private fun dialog(text: String, click: Boolean = false): Boolean {
-        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
-        var node = root.findAccessibilityNodeInfosByText(text).firstOrNull() ?: return false
-        if (!click) return true
-        while (!node.isClickable) node = node.parent ?: return false
-        return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        if (Build.VERSION.SDK_INT < 29) {
+            val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
+            var node = root.findAccessibilityNodeInfosByText(text).firstOrNull { it.text?.toString() == text } ?: return false
+            if (!click) return true
+            while (!node.isClickable) node = node.parent ?: return false
+            return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+        var matched = false
+        scenario.onActivity { activity ->
+            val windows = WindowInspector.getGlobalWindowViews()
+                .filter { it !== activity.window.decorView && it.isAttachedToWindow && it.isShown }
+            matched = windows.flatMap { roots(it) }.any { root ->
+                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any { node ->
+                    val sameText = node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+                    sameText && (!click || node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+                }
+            }
+        }
+        return matched
+    }
+
+    private fun scrollToDraft() {
+        var top = 0f
+        if (tag("prompt.draft") { top = it.positionInRoot.y; true } && top > 180f) {
+            nodes { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, top - 155f) == true }
+            SystemClock.sleep(450)
+        }
     }
 
     private fun shot(name: String) {
@@ -213,8 +252,13 @@ class PromptEditorScreenTest {
         click("prompt.original.0")
         waitFor("恢复原稿") { original("先说结论。") }
         shot("polish")
+        assertTrue(PrivacyConsent.isAgreed())
+        assertFalse(ConsentStore.isConsented(store, address))
+        assertTrue(ConsentStore.isConsented(store, second))
         click("prompt.optimize")
         waitFor("主地址") { dialog(address) }
+        assertEquals(0, count.get())
+        assertFalse(ConsentStore.isConsented(store, address))
         shot("confirm")
         waitFor("取消授权") { dialog("取消", true) }
         waitFor("关闭确认框") { !dialog(address) }
@@ -240,6 +284,7 @@ class PromptEditorScreenTest {
         click("prompt.draft.0")
         waitFor("候选建议") { hasText("简短说明理由，附上出处。") }
         assertTrue(original("手改原稿。"))
+        scrollToDraft()
         shot("candidate")
         scenario.recreate()
         mount(false, resume = true)
@@ -263,6 +308,13 @@ class PromptEditorScreenTest {
         waitFor("主接口指引") { hasText("Set up the Polish API under API & Prompts › API first. It also improves Q&A styles.") }
         assertEquals(0, count.get())
         shot("answer-no-main")
+        edit("")
+        waitFor("清空后灰字与错误并存") {
+            original("") && hasText("Write a few words first, then AI can sharpen it") && tag("prompt.error")
+        }
+        assertEquals(0, count.get())
+        edit("Write briefly.")
+        waitFor("重新输入") { original("Write briefly.") }
         runBlocking { AiServices.setNow("model", JsonPrimitive("demo")) }
         waitFor("恢复主接口") { AiServices.settings.polish.isConfigured }
         ConsentStore.grant(store, address, second)
@@ -271,14 +323,20 @@ class PromptEditorScreenTest {
         click("prompt.optimize")
         waitFor("仅正文") { tag("prompt.draft") }
         assertFalse(tag("prompt.draft.0"))
+        scrollToDraft()
         shot("answer-body")
         click("prompt.dismiss")
+        nodes { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, -1000f) == true }
         waitFor("原稿仍在") { !tag("prompt.draft") && original("Write briefly.") }
         content = "【建议】no body"
         click("prompt.optimize")
         waitFor("无法使用的结果") { hasText("The model's reply wasn't usable. Try again.") }
         assertTrue(original("Write briefly."))
         shot("answer-failed")
+        edit("")
+        waitFor("格式错误后清空") { original("") && tag("prompt.hint") && tag("prompt.error") }
+        edit("Write briefly.")
+        waitFor("再次输入问答要求") { original("Write briefly.") }
         content = "【优化后】Keep it short.【建议】\n- Give an example"
         click("prompt.optimize")
         waitFor("问答结果") { tag("prompt.draft.0") }

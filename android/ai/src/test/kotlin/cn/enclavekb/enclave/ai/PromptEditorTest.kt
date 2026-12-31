@@ -266,6 +266,7 @@ class PromptEditorTest {
         waitForReply()
         old.edit("")
         assertTrue(old.state.value.canOptimize)
+        assertFalse(old.state.value.showEmptyHint)
         old.cancel()
         old.close()
         val second = editor(this, source = original.copy(id = "other"))
@@ -396,5 +397,30 @@ class PromptEditorTest {
         val changed = AiSettings(kotlinx.serialization.json.JsonObject(settings().json +
             ("answerModel" to JsonPrimitive("another-secondary"))))
         assertTrue(before.stillApproved(PromptAccess.read(changed, store, agreement, key, true)))
+    }
+
+    @Test fun blankHelpDoesNotHideOptimizerOrStorageErrors() = runBlocking {
+        val e = editor(this)
+        model = ""
+        e.optimize()
+        e.edit("  \n  ")
+        assertTrue(e.state.value.showEmptyHint)
+        assertFalse(e.state.value.canOptimize)
+        assertEquals(PromptEditor.Error.NoConfiguration, e.state.value.error)
+        model = "primary"
+        ConsentStore.grant(store, main)
+        e.toggleSuggestion("先说结论")
+        assertFalse(e.state.value.showEmptyHint)
+        response("【建议】缺少优化正文")
+        e.optimize()
+        assertEquals(PromptEditor.Error.Format, e.finished().error)
+        e.toggleSuggestion("先说结论")
+        assertEquals("", e.state.value.edited.prompt)
+        assertTrue(e.state.value.showEmptyHint)
+        assertEquals(PromptEditor.Error.Format, e.state.value.error)
+        e.finish(false, { throw IOException() }) { assertFalse(it) }
+        assertTrue(e.state.value.showEmptyHint)
+        assertEquals(PromptEditor.Error.Storage, e.state.value.error)
+        assertEquals(1, server.count)
     }
 }

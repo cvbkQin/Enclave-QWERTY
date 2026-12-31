@@ -132,20 +132,22 @@ private fun OptimizationAction(editor: PromptEditor, state: PromptEditor.State, 
                 color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
-    val hint = when (val error = state.error) {
+    val hint = when {
+        state.showEmptyHint -> L("先写几个字，AI 再帮你改清楚", "Write a few words first, then AI can sharpen it", "数文字書いてから AI で整えられます")
+        answer && !state.running && state.error == null -> L("让 AI 把这段要求改得更清楚，和润色提示词一样", "Let AI make these instructions clearer, just like polish prompts", "整えるプロンプトと同じく、AI がこの指示をわかりやすくします")
+        else -> null
+    }
+    if (hint != null) Text(hint, Modifier.testTag("prompt.hint"), style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant)
+    val message = when (val error = state.error) {
         PromptEditor.Error.NoConfiguration -> L("请先在「接口和提示词 › 接口」里配置润色接口。问答风格的优化也用它。", "Set up the Polish API under API & Prompts › API first. It also improves Q&A styles.", "「API とプロンプト › API」で「整える」API を設定してください。回答スタイルの改善にも使います。")
         PromptEditor.Error.Storage -> null
         PromptEditor.Error.Format -> L("模型没按格式回复，再试一次。", "The model's reply wasn't usable. Try again.", "モデルの応答を読み取れませんでした。もう一度試してください。")
         is PromptEditor.Error.Request -> error.failure.title("")
-        null -> when {
-            state.running -> null
-            state.edited.prompt.isBlank() -> L("先写几个字，AI 再帮你改清楚", "Write a few words first, then AI can sharpen it", "数文字書いてから AI で整えられます")
-            answer -> L("让 AI 把这段要求改得更清楚，和润色提示词一样", "Let AI make these instructions clearer, just like polish prompts", "整えるプロンプトと同じく、AI がこの指示をわかりやすくします")
-            else -> null
-        }
+        null -> null
     }
-    if (hint != null) Text(hint, Modifier.testTag("prompt.hint"), style = MaterialTheme.typography.bodySmall,
-        color = if (state.error == null) colors.onSurfaceVariant else colors.error)
+    if (message != null) Text(message, Modifier.testTag("prompt.error"), style = MaterialTheme.typography.bodySmall,
+        color = colors.error)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

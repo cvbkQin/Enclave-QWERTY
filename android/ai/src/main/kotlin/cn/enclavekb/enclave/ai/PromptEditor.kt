@@ -68,6 +68,7 @@ class PromptEditor(
         val draft: PromptOptimization.Draft? = null,
         val error: Error? = null,
     ) {
+        val showEmptyHint: Boolean get() = !running && edited.prompt.isBlank()
         val canOptimize: Boolean get() = !saving && (running || edited.prompt.isNotBlank())
     }
 

@@ -706,10 +706,31 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
-        ActionRow(if (answer) L("添加问答风格", "Add Answer Style", "回答スタイルを追加") else L("添加润色风格", "Add Polish Style", "整えるスタイルを追加")) {
-            val style = StylePreset(name = if (answer) L("新问答风格", "New answer style", "新しい回答スタイル") else L("新风格", "New style", "新しいスタイル"), prompt = "")
-            AiServices.set(if (answer) "answerStyles" else "styles", AiSettings.stylesJson(styles + style))
-            push(AiRoute.Style(style.id, answer))
+        NewStyleEntry(answer, push)
+    }
+}
+
+/** 只保存新建操作的 ID。等待时防连点，写入失败留在原页，重进不会误报已删除。 */
+@Composable
+private fun NewStyleEntry(answer: Boolean, push: (AiRoute) -> Unit) {
+    var pending by rememberSaveable(answer) { mutableStateOf<String?>(null) }
+    var failed by rememberSaveable(answer) { mutableStateOf(false) }
+    val open by androidx.compose.runtime.rememberUpdatedState(push)
+    LaunchedEffect(pending, answer) {
+        val id = pending ?: return@LaunchedEffect
+        val name = if (answer) L("新问答风格", "New answer style", "新しい回答スタイル") else L("新风格", "New style", "新しいスタイル")
+        val ready = addBeforeOpen(StylePreset(id, name, ""), answer)
+        pending = null
+        failed = !ready
+        if (ready) open(AiRoute.Style(id, answer))
+    }
+    if (failed) Text(L("出错了", "Something went wrong", "エラーが発生しました"),
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
+    ActionRow(if (answer) L("添加问答风格", "Add Answer Style", "回答スタイルを追加") else L("添加润色风格", "Add Polish Style", "整えるスタイルを追加"),
+        enabled = pending == null) {
+        if (pending == null) {
+            failed = false
+            pending = cn.enclavekb.enclave.ai.newId()
         }
     }
 }
