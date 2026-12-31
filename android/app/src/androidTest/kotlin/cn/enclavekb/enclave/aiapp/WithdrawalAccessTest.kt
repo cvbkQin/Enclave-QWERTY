@@ -371,15 +371,22 @@ class WithdrawalAccessTest {
         var value: String? = "SCOPE_ONE"
         var from = 12
         var endIndex = 21
-        override fun textBefore(n: Int) = "LEFT_PRIVATE"
-        override fun textAfter(n: Int) = "RIGHT_PRIVATE"
+        var before = "LEFT_PRIVATE"
+        var after = "RIGHT_PRIVATE"
+        var commitComposition: () -> Unit = {}
+        override fun textBefore(n: Int) = before.takeLast(n)
+        override fun textAfter(n: Int) = after.take(n)
         override fun selectedText() = value
         override fun selection() = from to endIndex
         override fun commit(text: String) = false
         override fun replaceAround(before: Int, after: Int, text: String) = false
         override fun toast(text: String, detail: String?) {}
-        override fun finishComposition() {}
-        override val isComposing = false
+        override fun finishComposition() {
+            if (!isComposing) return
+            isComposing = false
+            commitComposition()
+        }
+        override var isComposing = false
         override fun feedback() {}
         override fun openApp(route: String?, tab: String?) {}
         override fun copy(text: String) = false
@@ -469,6 +476,115 @@ class WithdrawalAccessTest {
                         }
                         assertEquals(case, start + if (case == "stable" || case == "handoff") 1 else 0, calls.get())
                         assertEquals(case, calls.get(), validBodies.get())
+                    }
+                } finally { scope.cancel() }
+            }
+        } finally {
+            AiServices.sessions.save(oldSession)
+            Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
+        }
+    }
+
+    @Test fun compositionEmptySelectionAndAutomaticQuestionStayBoundToTheirSource() = runBlocking {
+        val saved = AiServices.settings.json
+        val oldSession = AiServices.sessions.load()
+        val keys = listOf("baseURL", "model", "separateAnswer")
+        try {
+            Prefs.updateSettings {
+                it.with("baseURL", "https://localhost:11434/v1").with("model", "scope-test")
+                    .with("separateAnswer", false)
+            }
+            until { !AiServices.settings.separateAnswer && AiServices.settings.model == "scope-test" }
+            for (case in listOf("quick", "auto", "blank", "directive", "field", "manual")) {
+                ai.pause()
+                finish(ai, true)
+                val empty = case == "blank" || case == "directive"
+                val composing = case == "quick" || case == "auto"
+                val stored = EditSession(EditSession.Mode.POLISH, "earlier").append("PREVIOUS_CARD")
+                AiServices.sessions.save(stored.takeIf { empty })
+                val scope = CoroutineScope(Dispatchers.Main.immediate)
+                val calls = AtomicInteger()
+                val matched = AtomicInteger()
+                val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+                    val request = chain.request()
+                    val bytes = okio.Buffer()
+                    checkNotNull(request.body).writeTo(bytes)
+                    val body = bytes.readUtf8()
+                    val expected = if (composing) "DRAFT-PINYIN" else "SCOPE_TWO"
+                    if (expected in body && "PREVIOUS_CARD" !in body && "SCOPE_ONE" !in body &&
+                        "LEFT_PRIVATE" !in body && "RIGHT_PRIVATE" !in body) matched.incrementAndGet()
+                    calls.incrementAndGet()
+                    val text = "data: {\"choices\":[{\"delta\":{\"content\":\"改写：完成\"}}]}\n\ndata: [DONE]\n\n"
+                    okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1)
+                        .code(200).message("OK").header("Content-Type", "text/event-stream")
+                        .body(text.toResponseBody("text/event-stream".toMediaType())).build()
+                }.build()
+                try {
+                    withContext(Dispatchers.Main) {
+                        val host = Selection()
+                        val keyboard = AiController(host, scope)
+                        keyboard.clientFactoryForTest = { c, _, web -> LLMClient(c, null, web, http) }
+                        when {
+                            empty -> {
+                                host.value = if (case == "blank") "   " else "// synthetic"
+                                host.endIndex = host.from + checkNotNull(host.value).length
+                                keyboard.updateExpanded(true)
+                                keyboard.updateInstruction("question")
+                                assertEquals("PREVIOUS_CARD", keyboard.session?.current)
+                                keyboard.askTapped(null)
+                                assertNull(keyboard.gate)
+                                assertFalse(keyboard.isRunning)
+                            }
+                            composing -> {
+                                if (case == "auto") {
+                                    keyboard.updateExpanded(true)
+                                    keyboard.updateInstruction("question")
+                                }
+                                host.before = "DRAFT-"
+                                host.after = ""
+                                host.from = host.before.length
+                                host.endIndex = host.from
+                                host.value = null
+                                host.isComposing = true
+                                host.commitComposition = {
+                                    host.before += "PINYIN"
+                                    host.from = host.before.length
+                                    host.endIndex = host.from
+                                    keyboard.noteHostTyped(6, "PINYIN")
+                                }
+                                if (case == "auto") keyboard.askTapped(null) else keyboard.polishKeyTapped()
+                                assertFalse(host.isComposing)
+                                assertTrue(keyboard.gate is AiController.Gate.Consent)
+                                keyboard.acceptConsent()
+                            }
+                            case == "field" -> {
+                                keyboard.askKeyTapped()
+                                val pending = keyboard.gate as AiController.Gate.Consent
+                                assertTrue(keyboard.instruction == "SCOPE_ONE")
+                                keyboard.onShown(restarting = true)
+                                assertTrue(keyboard.instruction == "SCOPE_ONE")
+                                keyboard.onHidden()
+                                host.value = "SCOPE_TWO"
+                                keyboard.onNewField()
+                                keyboard.onShown(false)
+                                keyboard.acceptConsent(pending)
+                                assertTrue(keyboard.instruction.isBlank())
+                                assertEquals(0, calls.get())
+                                keyboard.askKeyTapped()
+                                assertTrue(keyboard.instruction == "SCOPE_TWO")
+                                keyboard.acceptConsent()
+                            }
+                            else -> {
+                                keyboard.updateInstruction("manual")
+                                keyboard.onHidden()
+                                keyboard.onNewField()
+                                keyboard.onShown(false)
+                                assertTrue(keyboard.instruction == "manual")
+                            }
+                        }
+                        until { keyboard.gate == null && !keyboard.isRunning }
+                        assertEquals(case, if (composing || case == "field") 1 else 0, calls.get())
+                        assertEquals(case, calls.get(), matched.get())
                     }
                 } finally { scope.cancel() }
             }

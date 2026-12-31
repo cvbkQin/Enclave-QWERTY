@@ -152,7 +152,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private class LastRun(
         val route: RequestRoute, val messages: List<ChatMessage>, val pending: EditSession, val ask: AskRequest?, val reply: ReplyRequest?,
         val origin: RunOrigin, val polish: Boolean, val style: StylePreset?, val answerStyle: StylePreset?,
-        val revision: Long, val sameKeys: () -> Boolean,
+        val revision: Long, val selection: SendingField?, val sameKeys: () -> Boolean,
         val permit: SendAccess.Ticket = SendAccess.Ticket(),
         var needAnswer: Boolean = ask?.forced == AskMode.ANSWER,
     ) {
@@ -202,8 +202,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         private set
     var target by mutableStateOf(Target.HOST)
         private set
-    var instruction by mutableStateOf("")
-        private set
+    private var instructionText by mutableStateOf("")
+    var instruction: String
+        get() = instructionText
+        private set(value) {
+            if (instructionText != value) askAutoFill = null
+            instructionText = value
+        }
     /** 识意框光标（UTF-16 下标）。 */
     var instructionCaret by mutableStateOf(0)
         private set
@@ -518,6 +523,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     /** 换了输入框：撤销记录是那个输入框的，不能拿到别的框里用。 */
     fun onNewField(privateInput: Boolean = false) {
+        // 自动填入的问题只属于原宿主。手动改写会解除标记，同框 restart 不经过此处。
+        if (askAutoFill != null && instruction.trim() == askAutoFill) updateInstruction("")
+        askAutoFill = null
         closeWords()
         dismissEditMenu()
         if (target == Target.CARD) {
@@ -852,6 +860,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             selected == other.selected && edits == other.edits
     }
 
+    /** 本次点击触发的组字先落定，再绑定范围。授权途中产生的新组字不借旧点击提交。 */
+    private fun finishForCapture(): Boolean {
+        if (privateField) return false
+        if (host.isComposing) {
+            if (confirmedInput != null) return false
+            host.finishComposition()
+        }
+        return !host.isComposing
+    }
+
     private fun sendingField(remember: Boolean = false): SendingField? {
         if (privateField) return null
         val range = host.selection()
@@ -948,7 +966,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         dismissGate()
         gatePermit = permit
         // 帮回也可能附带宿主当前文字。这里不读取剪贴板。
-        val bound = input ?: if (purpose == Purpose.POLISH) (sendingField() ?: return false) else null
+        val bound = input ?: if (purpose == Purpose.POLISH) {
+            if (!finishForCapture()) return false
+            sendingField() ?: return false
+        } else null
         bindInput(bound)
         gateValid = {
             val current = AiServices.settings
@@ -971,7 +992,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     fun acceptConsent(expected: Gate.Consent? = gate as? Gate.Consent) {
         val g = expected ?: return
         if (gate !== g || granting != null) return
-        if (gateInputCurrent?.invoke() != true) {
+        if (gateInputCurrent?.invoke() != true || (gateInput != null && host.isComposing)) {
             dismissGate()
             return
         }
@@ -981,7 +1002,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         scope.launch {
             val allowed = permit.grant(g.endpoint) { gate === g && valid() }
             if (gate !== g) return@launch
-            val maySend = allowed && valid() && gateInputCurrent?.invoke() == true
+            val maySend = allowed && valid() && gateInputCurrent?.invoke() == true &&
+                (gateInput == null || !host.isComposing)
             val original = gateInput
             val action = afterConsent
             val reply = transferReply
@@ -1126,7 +1148,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return
         }
         if (target == Target.CARD) finishCardEdit()
-        host.finishComposition()
+        if (!finishForCapture()) return
         aiRow = null
         var extra = instruction.trim()
         askAutoFill?.let { if (extra == it) extra = "" }
@@ -1136,6 +1158,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         val input = sendingField() ?: return
         val parsed = CommandParser.parse(input.text)
+        if (input.selected && parsed.content.isBlank()) return
         if (parsed.content.isEmpty() && parsed.instruction.isEmpty() && session?.currentIsEdited != true && session?.currentIsReply != true) {
             host.toast(L("输入框里没有要改的话，想问问题请点「问答」", "Nothing to edit in the text field. To ask a question, tap Ask.", "入力欄に直す文章がありません。質問するときは「質問」をタップ"))
             return
@@ -1154,14 +1177,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return
         }
         val style = runStyleOverride
+        if (!finishForCapture()) return
         val input = sendingField() ?: return
+        if (input.selected && CommandParser.parse(input.text).content.isBlank()) return
         if (!passGate(input = input) { runStyleOverride = style; sparkleTapped(); runStyleOverride = null }) return
         if (target == Target.CARD) finishCardEdit()
         if (expanded) {
             start(RunOrigin.POLISH) { execute(null, input) }
             return
         }
-        host.finishComposition()
         beginQuickMode(input.text)
         start(RunOrigin.POLISH) { execute(null, input) }
         if (!isRunning) {
@@ -1196,20 +1220,20 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             }
             command.instruction.isEmpty() -> {
                 val pending = current ?: EditSession(EditSession.Mode.POLISH, command.content)
-                run(Prompts.polish(command.content, style), pending, polish = true)
+                run(Prompts.polish(command.content, style), pending, polish = true, sourceField = input)
             }
             command.content.isEmpty() -> {
                 var pending = if (current != null && current.mode == EditSession.Mode.WRITE && current.current != null) current
                 else EditSession(EditSession.Mode.WRITE, command.instruction)
                 pending = pending.copy(conversation = pending.conversation + ChatMessage.user(command.instruction))
-                run(Prompts.write(pending.conversation, style), pending)
+                run(Prompts.write(pending.conversation, style), pending, sourceField = input)
             }
             else -> {
                 var pending = current ?: EditSession(EditSession.Mode.POLISH, command.content)
                 if (pending.mode == EditSession.Mode.WRITE) {
                     pending = pending.copy(conversation = pending.conversation + ChatMessage.user("我把正文改成了：\n${command.content}\n\n修改要求：${command.instruction}"))
                 }
-                run(Prompts.revise(pending.original, command.content, command.instruction, style), pending)
+                run(Prompts.revise(pending.original, command.content, command.instruction, style), pending, sourceField = input)
             }
         }
     }
@@ -1247,7 +1271,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             }
         }
         if (target == Target.CARD) finishCardEdit()
-        host.finishComposition()
+        if (!finishForCapture()) return
         val questionField = sendingField() ?: return
         val text = CommandParser.parse(questionField.text).content
         if (!wasExpanded) updateExpanded(true)
@@ -1285,13 +1309,15 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             !showsPolishKey && showsAnswerKey -> AskMode.ANSWER
             else -> null
         }
+        if (!finishForCapture()) return
         val onReply = if (mode == null && contextOverride == null) liveReply() else null
         val input = sendingField() ?: return
+        // 明确选中的范围没有正文时，不得把上次结果当成本次上下文。
+        if (input.selected && CommandParser.parse(input.text).content.isBlank()) return
         val selected = input.selected && contextOverride == null && onReply == null &&
             session?.currentIsEdited != true && target != Target.CARD
         if (!passAskGate(mode, input, selected, retry)) return
         if (target == Target.CARD) finishCardEdit()
-        host.finishComposition()
         askSelected = false
         askChoice = chosen
         val question = instruction.trim()
@@ -1633,7 +1659,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     private fun runHelpReply(message: String, override: StylePreset?, again: Boolean = false) {
-        val parsed = CommandParser.parse(sendingField(remember = true)?.text ?: return)
+        val input = sendingField(remember = true) ?: return
+        val parsed = CommandParser.parse(input.text)
         if (!again) dropSession(parsed.content)
         val (messages, reply) = replyPlan(message, parsed, override)
         // 成功前只替换待写的会话，失败时卡片和历史仍是原来那条。
@@ -1642,7 +1669,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (!expanded) updateExpanded(true)
         val previous = runStyleOverride
         runStyleOverride = override
-        start(RunOrigin.POLISH) { run(messages, pending, reply = reply) }
+        start(RunOrigin.POLISH) { run(messages, pending, reply = reply, sourceField = input) }
         runStyleOverride = previous
     }
 
@@ -1681,7 +1708,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         notice = null
         val revision = AiServices.sessions.revision()
         val operation = LastRun(route, messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH,
-            polish, runStyleOverride, runAnswerStyleOverride, revision, sameKeys = {
+            polish, runStyleOverride, runAnswerStyleOverride, revision, sourceField?.takeIf { it.selected }, sameKeys = {
                 (route.polish == null || polishKey == AiServices.polishKey) &&
                     (route.answer == null || answerKey == AiServices.answerKey())
             })
@@ -1966,6 +1993,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val last = lastRun ?: return
         if (isRunning) return
         reload()
+        if (last.selection?.matches(sendingField()) == false) {
+            dismissError()
+            lastRun = null
+            return
+        }
         if (!last.route.matches(settings, last.ask, store) || !last.sameKeys() ||
             last.revision != AiServices.sessions.revision()) {
             configurationChanged()
@@ -1978,7 +2010,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         clearFailure()
         runStyleOverride = last.style
         runAnswerStyleOverride = last.answerStyle
-        start(last.origin) { run(last.messages, last.pending, last.ask, last.reply, last.polish, retry = true) }
+        start(last.origin) { run(last.messages, last.pending, last.ask, last.reply, last.polish, retry = true, sourceField = last.selection) }
         runStyleOverride = null
         runAnswerStyleOverride = null
     }
