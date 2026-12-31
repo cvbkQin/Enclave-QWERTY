@@ -17,6 +17,7 @@ class Withdrawal(
     private val scope: CoroutineScope,
     private val disk: Disk,
     initial: Record?,
+    private val onPause: () -> Unit = {},
     private val canChange: () -> Boolean = { true },
 ) {
     enum class Phase { CHOOSING, WITHDRAWING, RESTORING, WITHDRAWN, RESTORED }
@@ -36,11 +37,18 @@ class Withdrawal(
         suspend fun replace(old: Record, new: Record)
     }
 
+    enum class Signal { OPEN, CHECK, PAUSED }
     enum class Step { IDLE, SAVING, CHOOSE, RETRY_PAUSE, RETRY_WITHDRAW, RETRY_RESTORE, CHECK }
     class State(
         val record: Record, val step: Step, val target: String? = record.address,
         val uncertain: Phase? = null, val checking: Boolean = false,
     ) {
+        val signal: Signal get() = when {
+            step == Step.IDLE -> Signal.OPEN
+            step == Step.CHECK || step == Step.RETRY_PAUSE ||
+                step == Step.SAVING && (checking || record.phase == Phase.CHOOSING) -> Signal.CHECK
+            else -> Signal.PAUSED
+        }
         fun blocks(address: String?) = step != Step.IDLE &&
             (step == Step.CHECK || target == null || target == address)
     }
@@ -80,8 +88,8 @@ class Withdrawal(
     /** 可见期间收到新快照。与已核实的选择不一致时，两颗旧按钮同时作废。 */
     fun observe(record: Record?) {
         val current = state.value
-        if (current.step == Step.CHOOSE && current.record != record &&
-            mutable.compareAndSet(current, State(EMPTY, Step.CHECK))) invalidate(null)
+        if (current.step in listOf(Step.IDLE, Step.CHOOSE) && current.record != record &&
+            mutable.compareAndSet(current, State(current.record, Step.CHECK))) invalidate(null)
     }
 
     fun choose(view: State, withdraw: Boolean) {
@@ -109,6 +117,7 @@ class Withdrawal(
         if (!canChange() || !mutable.compareAndSet(view, State(next, Step.SAVING))) return
         if (next.phase == Phase.CHOOSING) {
             invalidate(next.address)
+            onPause()
         }
         scope.launch {
             serial.withLock {
@@ -128,39 +137,41 @@ class Withdrawal(
                 if (next.phase !in intents) mutable.value = verified(next)
                 return true
             }
-            old -> mutable.value = State(old, when (next.phase) {
-                Phase.CHOOSING -> Step.RETRY_PAUSE
-                Phase.WITHDRAWING, Phase.WITHDRAWN -> Step.RETRY_WITHDRAW
-                else -> Step.RETRY_RESTORE
-            }, next.address)
-            else -> {
-                uncertainPause = if (next.phase == Phase.CHOOSING) old to next else null
-                unknown(next.phase)
-            }
+            old -> mutable.value = retryState(old, next)
+            else -> unknown(old, next)
         }
         return false
     }
 
-    private var uncertainPause: Pair<Record, Record>? = null
+    private fun retryState(old: Record, next: Record) = State(old, when (next.phase) {
+        Phase.CHOOSING -> Step.RETRY_PAUSE
+        Phase.WITHDRAWING, Phase.WITHDRAWN -> Step.RETRY_WITHDRAW
+        else -> Step.RETRY_RESTORE
+    }, next.address)
 
-    private fun unknown(phase: Phase?) {
+    private var attempted: Record? = null
+
+    private fun unknown(old: Record, next: Record?) {
         invalidate(null)
-        mutable.value = State(EMPTY, Step.CHECK, uncertain = phase)
+        attempted = next
+        mutable.value = State(old, Step.CHECK, uncertain = next?.phase)
     }
 
-    /** 只读。旧对话框的确认、取消均失效，不能把一次查询当作选择。 */
+    /** 只读。已知有暂停的记录丢失不能等同于首次安装，可靠的本次决定不能退回重选。 */
     fun recheck(view: State) {
         if (view.step != Step.CHECK && view.step != Step.CHOOSE) return
         if (!mutable.compareAndSet(view, State(view.record, Step.SAVING, checking = true))) return
         scope.launch {
             serial.withLock {
                 val read = runCatching { disk.read() }.getOrNull()
-                val attempted = uncertainPause
-                if (read == null) unknown(view.uncertain) else {
-                    uncertainPause = null
-                    mutable.value = if (attempted != null && read == attempted.first) {
-                        State(read, Step.RETRY_PAUSE, attempted.second.address)
-                    } else verified(read)
+                val next = attempted
+                val same = read == view.record
+                val known = next != null || view.record != EMPTY
+                if (read == null || known && !same && read != next || !known && read == EMPTY) {
+                    unknown(view.record, next)
+                } else {
+                    attempted = null
+                    mutable.value = if (next != null && same) retryState(read, next) else verified(read)
                 }
             }
         }

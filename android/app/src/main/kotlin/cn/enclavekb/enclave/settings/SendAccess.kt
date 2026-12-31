@@ -9,10 +9,13 @@ import cn.enclavekb.enclave.ai.Withdrawal
 import cn.enclavekb.enclave.ai.Withdrawal.Phase
 import cn.enclavekb.enclave.ai.Withdrawal.Record
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.aiapp.EndpointChange
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 
@@ -21,13 +24,25 @@ object SendAccess {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val policyDisk = Ledger("privacy.withdrawal", true)
     private val aiDisk = Ledger("consent.withdrawal", false)
-    val policy by lazy { Withdrawal(scope, policyDisk, policyDisk.get(Prefs.snapshot)) }
-    val ai by lazy {
-        Withdrawal(scope, aiDisk, aiDisk.get(Prefs.snapshot)) {
+    val policy: Withdrawal by lazy {
+        Withdrawal(scope, policyDisk, policyDisk.verified(Prefs.snapshot), onPause = { ai.expire(ai.state.value) })
+    }
+    val ai: Withdrawal by lazy {
+        Withdrawal(scope, aiDisk, aiDisk.verified(Prefs.snapshot)) {
             val prefs = Prefs.snapshot
             PrivacyConsent.isAgreed(prefs) && policyOpen(prefs)
         }
     }
+
+    internal fun monitor() {
+        scope.launch {
+            Prefs.data.collect { prefs ->
+                if (Prefs.snapshot === prefs) observe(prefs)
+            }
+        }
+    }
+
+    internal fun renewPolicy(prefs: MutablePreferences) = policyDisk.renew(prefs)
 
     fun observe(prefs: Preferences) {
         policy.observe(policyDisk.get(prefs))
@@ -36,22 +51,55 @@ object SendAccess {
 
     fun policyOpen(prefs: Preferences) = !policy.state.value.blocks(null) && policyDisk.get(prefs)?.paused == false
 
+    internal fun policyWithdrawn() = policyDisk.withdrawn(Prefs.snapshot)
+    internal fun aiWithdrawn() = aiDisk.withdrawn(Prefs.snapshot)
+
     private class Ledger(name: String, val privacy: Boolean) : Withdrawal.Disk {
         private val key = stringPreferencesKey(name)
+        private val witness = stringPreferencesKey("$name.id")
+        private val renewed = stringPreferencesKey("$name.renewed")
+
         fun get(prefs: Preferences): Record? {
-            val raw = prefs[key] ?: return Withdrawal.EMPTY
+            val raw = prefs[key] ?: return Withdrawal.EMPTY.takeIf { prefs[witness] == null }
+
             return runCatching { Json.decodeFromString(Record.serializer(), raw) }.getOrNull()
-                ?.takeIf { !privacy || it.address == null }
+                ?.takeIf { (!privacy || it.address == null) && prefs[witness] == it.id }
+        }
+
+        fun withdrawn(prefs: Preferences): Boolean {
+            val record = get(prefs) ?: return false
+            return record.phase == Phase.WITHDRAWN && record.id != prefs[renewed]
+        }
+
+        fun renew(prefs: MutablePreferences) {
+            val record = get(prefs) ?: return
+            if (record.phase == Phase.WITHDRAWN) prefs[renewed] = record.id
+        }
+
+        fun verified(prefs: Preferences): Record? {
+            val record = get(prefs) ?: return null
+            if (record.phase != Phase.WITHDRAWN || prefs[renewed] == record.id) return record
+            val removed = when {
+                privacy -> PrivacyConsent.removed(prefs)
+                record.address == null -> ConsentStore.keys.all { prefs[stringPreferencesKey(it)] == null } && prefs[generations] == null
+                else -> {
+                    val copy = MemoryAiStore()
+                    ConsentStore.keys.forEach { copy.putString(it, prefs[stringPreferencesKey(it)]) }
+                    !ConsentStore.isConsented(copy, record.address!!)
+                }
+            }
+            return record.takeIf { removed }
         }
 
         override suspend fun read(): Record? {
-            val actual = get(Prefs.persisted()) ?: return null
+            val actual = verified(Prefs.persisted()) ?: return null
             // 键盘使用同步快照。读到本次提交后才放开下一次操作。
-            withTimeout(5_000) { Prefs.data.first { get(it) == actual } }
+            withTimeout(5_000) { Prefs.data.first { verified(it) == actual } }
             return actual
         }
 
         override suspend fun replace(old: Record, new: Record) {
+            if (!privacy) check(AiServices.store.consentSettled())
             Prefs.edit { prefs ->
                 check(get(prefs) == old)
                 if (!privacy) check(PrivacyConsent.isAgreed(prefs) && policyOpen(prefs))
@@ -66,6 +114,8 @@ object SendAccess {
                 if (!privacy && new.phase == Phase.WITHDRAWN) {
                     if (new.address == null) prefs.remove(generations) else rotate(prefs, new.address, new.id)
                 }
+                prefs[witness] = new.id
+                prefs.remove(renewed)
                 prefs[key] = Json.encodeToString(Record.serializer(), new)
             }
             if (privacy && new.phase == Phase.WITHDRAWN) PrivacyConsent.stopDownloads()
@@ -104,6 +154,12 @@ object SendAccess {
         return java.util.UUID.nameUUIDFromBytes((generation + "/" + endpoint).toByteArray()).toString()
     }
 
+    private fun allowsText(prefs: Preferences, endpoint: String): Boolean {
+        val record = aiDisk.get(prefs) ?: return false
+        return PrivacyConsent.isAgreed(prefs) && policyOpen(prefs) && !ai.state.value.blocks(endpoint) &&
+            (!record.paused || record.address != null && record.address != endpoint)
+    }
+
     fun historyStamp(endpoints: List<String>): String {
         val prefs = Prefs.snapshot
         return listOf(policyDisk.get(prefs)?.id, PrivacyConsent.agreedAt(prefs),
@@ -118,12 +174,13 @@ object SendAccess {
             parts[1] != PrivacyConsent.agreedAt(prefs)?.toString()) return false
         val rows = ConsentStore.rows(AiServices.store, AiServices.settings)
         return parts[2].split(',').all { token ->
-            rows.any { version(it.endpoint, prefs) == token && !ai.state.value.blocks(it.endpoint) }
+            rows.any { version(it.endpoint, prefs) == token && allowsText(prefs, it.endpoint) }
         }
     }
 
     /** 从用户动作开始计，不在确认、重试、转交或写回时续期。 */
     class Ticket {
+        private val config = EndpointChange.ticket()
         private val initialPolicy = policy.state.value
         private val initialAi = ai.state.value
         private val agreement = PrivacyConsent.agreedAt()
@@ -132,11 +189,9 @@ object SendAccess {
         private val initial = ConsentStore.rows(AiServices.store, AiServices.settings).associateBy { it.endpoint }
 
         fun current(endpoint: String, prefs: Preferences = Prefs.snapshot): Boolean {
-            val saved = aiDisk.get(prefs) ?: return false
-            return !initialPolicy.blocks(null) && !initialAi.blocks(endpoint) &&
+            return EndpointChange.ready(config) && !initialPolicy.blocks(null) && !initialAi.blocks(endpoint) &&
                 agreement != null && agreement == PrivacyConsent.agreedAt(prefs) &&
-                PrivacyConsent.isAgreed(prefs) && policy.valid(policyStamp) && ai.valid(aiStamp, endpoint) &&
-                (!saved.paused || saved.address != null && saved.address != endpoint)
+                allowsText(prefs, endpoint) && policy.valid(policyStamp) && ai.valid(aiStamp, endpoint)
         }
 
         fun approved(endpoint: String): Boolean {
@@ -147,11 +202,12 @@ object SendAccess {
         }
 
         suspend fun grant(endpoint: String, valid: () -> Boolean): Boolean {
-            if (!current(endpoint) || !valid()) return false
+            if (!AiServices.store.consentSettled() || !current(endpoint) || !valid()) return false
             val paired = ConsentStore.paired(AiServices.settings, endpoint)
             return try {
                 Prefs.edit { prefs ->
                     check(current(endpoint, prefs) && valid())
+                    aiDisk.renew(prefs)
                     updateGrants(prefs) { ConsentStore.grant(it, endpoint, paired) }
                     rotate(prefs, endpoint, cn.enclavekb.enclave.ai.newId())
                 }

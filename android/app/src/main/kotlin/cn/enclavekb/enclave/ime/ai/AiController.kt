@@ -123,7 +123,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         ) : Gate
     }
 
-    data class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
+    class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
 
     /** 回答卡展开、焦点在识意框时回车的样子（iOS EnterAI）。 */
     /** moving：执行中回车键上停止图标的高光绕圈（关了「执行时的动画」或系统关了动画时停在上边）。 */
@@ -149,9 +149,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     /** 撤销、重做前读一次的光标前后和选中的字。 */
     private data class Caret(val before: String, val after: String, val selected: String)
 
-    private data class LastRun(
+    private class LastRun(
         val route: RequestRoute, val messages: List<ChatMessage>, val pending: EditSession, val ask: AskRequest?, val reply: ReplyRequest?,
         val origin: RunOrigin, val polish: Boolean, val style: StylePreset?, val answerStyle: StylePreset?,
+        val revision: Long, val sameKeys: () -> Boolean,
         val permit: SendAccess.Ticket = SendAccess.Ticket(),
         var needAnswer: Boolean = ask?.forced == AskMode.ANSWER,
     ) {
@@ -869,12 +870,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val policy = SendAccess.policy.state.value
         val ai = SendAccess.ai.state.value
         return when {
-            policy.step == Withdrawal.Step.CHECK -> Gate.Stopped.CHECK
+            policy.signal == Withdrawal.Signal.CHECK -> Gate.Stopped.CHECK
             policy.step != Withdrawal.Step.IDLE -> Gate.Stopped.PAUSED
-            !PrivacyConsent.isAgreed() -> if (policy.record.phase == Withdrawal.Phase.WITHDRAWN) Gate.Stopped.CLOSED else Gate.Privacy
-            ai.step == Withdrawal.Step.CHECK -> Gate.Stopped.CHECK
+            !PrivacyConsent.isAgreed() -> if (SendAccess.policyWithdrawn()) Gate.Stopped.CLOSED else Gate.Privacy
+            ai.signal == Withdrawal.Signal.CHECK -> Gate.Stopped.CHECK
             ai.step != Withdrawal.Step.IDLE -> Gate.Stopped.PAUSED
-            old && ai.record.phase == Withdrawal.Phase.WITHDRAWN -> Gate.Stopped.REMOVED
+            old && SendAccess.aiWithdrawn() -> Gate.Stopped.REMOVED
             else -> null
         }
     }
@@ -975,7 +976,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             dismissError()
             lastRun = null
         }
-        if (affected) blockedGate(old = true)?.let { gate = it }
+        if (affected || gate is Gate.Stopped) {
+            val status = blockedGate(old = true)
+            if (status != null || gate is Gate.Stopped) gate = status
+        }
     }
 
     init {
@@ -1013,7 +1017,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         return reply.await()
     }
 
-    fun resolveSearchPrompt(allow: Boolean) {
+    fun resolveSearchPrompt(allow: Boolean, expected: SearchPrompt? = searchPrompt) {
+        if (expected !== searchPrompt) return
         val prompt = searchPrompt
         val reply = searchReply
         searchPrompt = null
@@ -1025,7 +1030,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private fun refreshSearchPrompt() {
         val prompt = searchPrompt ?: return
         if (prompt.disabled && (settings.webSearchMode ?: WebSearchMode.OFF) != WebSearchMode.OFF) {
-            searchPrompt = prompt.copy(disabled = false)
+            searchPrompt = SearchPrompt(prompt.provider, disabled = false, forced = prompt.forced)
         }
     }
 
@@ -1607,8 +1612,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         clearFailure()
         errorMessage = null
         notice = null
-        val operation = LastRun(route, messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH, polish, runStyleOverride, runAnswerStyleOverride)
         val revision = AiServices.sessions.revision()
+        val operation = LastRun(route, messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH,
+            polish, runStyleOverride, runAnswerStyleOverride, revision, sameKeys = {
+                (route.polish == null || polishKey == AiServices.polishKey) &&
+                    (route.answer == null || answerKey == AiServices.answerKey())
+            })
         lastRun = operation
         streamingText = ""
         stoppedAnswer = null
@@ -1634,8 +1643,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     val current = AiServices.settings
                     val valid = operation.current() && route.authorized(current, ask, store, operation.needAnswer) &&
                         AiServices.sessions.revision() == revision &&
-                        (route.polish == null || polishKey == AiServices.polishKey) &&
-                        (route.answer == null || answerKey == AiServices.answerKey(current)) &&
+                        operation.sameKeys() &&
                         !AiServices.history.isRevoked(pending.historyID)
                     if (snapshot === Prefs.snapshot) return valid
                 }
@@ -1715,9 +1723,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     record(result.config.model, false, ms, UsageStats.Failure.EMPTY, !result.answeredByAnswerApi, null, null)
                 } else {
                     val styleName = if (ask == null) style?.displayName else if (result.answeredByAnswerApi) answerStyle?.displayName else null
-                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs, style?.id)
-                    // 每条问答风格的本周次数（iOS 同样记，安卓的问答风格页还没显示）。
-                    if (askKind == AskMode.ANSWER) answerStyle?.id?.let { DailyStats.add(store, DailyStats.answerStyle(it)) }
                     var updated = pending
                     val redo = ask != null && !ask.forceSearch && pending.askSources?.values?.any { it.question == ask.question } == true
                     val source = when {
@@ -1744,10 +1749,16 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     if (updated.mode == EditSession.Mode.WRITE && ask == null && reply == null && !polish) {
                         updated = updated.copy(conversation = updated.conversation + ChatMessage.assistant(result.text))
                     }
-                    if (!listener.canSend() || !AiServices.sessions.accept(updated, revision,
-                            SendAccess.historyStamp(operation.endpoints()), listener::canSend) { session = updated }) {
-                        throw CancellationException("Session expired")
+                    val stamp = SendAccess.historyStamp(operation.endpoints())
+                    if (!listener.canSend() || !AiServices.sessions.accept(updated, revision, stamp, listener::canSend) {
+                            session = updated
+                        }) throw CancellationException("Session expired")
+                    // 成功计次和下一次识意依据只属于已交付版本。
+                    if (ask != null && kind != null && !(ask.forceSearch && result.searchedBy != null)) {
+                        lastAsk = LastAsk(ask.question, kind, updated.currentIndex)
                     }
+                    record(result.config.model, true, ms, null, !result.answeredByAnswerApi, styleName, result.webSearchMs, style?.id)
+                    if (askKind == AskMode.ANSWER) answerStyle?.id?.let { DailyStats.add(store, DailyStats.answerStyle(it)) }
                     resultUse = null
                     resultUses = emptySet()
                     resultStale = false
@@ -1767,7 +1778,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     if (src == null) {
                         celebrate(false)
                     } else {
-                        val replaced = quickCaret == readCaret() && readField().first == src && tryReplace()
+                        val automatic = AutomaticUse(stamp, revision + 1) {
+                            token == runToken && operation.current() && operation.sameKeys() &&
+                                route.matches(AiServices.settings, ask, store)
+                        }
+                        val replaced = quickCaret == readCaret() && readField().first == src && tryReplace(automatic)
                         if (token != runToken) return@launch
                         endQuickMode(if (replaced) QuickOutcome.REPLACED else QuickOutcome.CHANGED)
                         if (replaced) celebrate(true)
@@ -1832,7 +1847,6 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val last = lastAsk
         val replacing = last != null && last.question == question && last.kind != kind && !last.used && last.index == session.versions.size - 1
         val updated = session.appendAsk(result, kind == AskMode.ANSWER, replacing, EditSession.AskSource(question, context))
-        lastAsk = LastAsk(question, kind, updated.currentIndex)
         return updated
     }
 
@@ -1883,7 +1897,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val last = lastRun ?: return
         if (isRunning) return
         reload()
-        if (!last.route.matches(settings, last.ask, store)) {
+        if (!last.route.matches(settings, last.ask, store) || !last.sameKeys() ||
+            last.revision != AiServices.sessions.revision()) {
             configurationChanged()
             return
         }
@@ -2016,7 +2031,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         scope.launch(start = CoroutineStart.UNDISPATCHED) { tryReplace() }
     }
 
-    private suspend fun tryReplace(): Boolean {
+    private class AutomaticUse(val stamp: String, val revision: Long, private val valid: () -> Boolean) {
+        fun current() = valid() && AiServices.sessions.revision() == revision && SendAccess.permitsHistory(stamp)
+    }
+
+    private suspend fun tryReplace(automatic: AutomaticUse? = null): Boolean {
+        val valid = { automatic?.current() != false }
+        if (!valid()) return false
         val text = shownResultText ?: return false
         if (privateField || !resultReady || writing) return false
         val initial = snapshot()
@@ -2024,9 +2045,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val after = initial.after
         if (initial.selected.isNotEmpty()) {
             val around = FieldSpan.Around(before, after)
-            if (!accepted(checkedWrite(initial, text) { host.commit(text) }, ResultUse.REPLACED)) return false
+            if (!accepted(checkedWrite(initial, text, valid = valid) { host.commit(text) }, ResultUse.REPLACED)) return false
             readSpan = FieldSpan.written(text, before = around.before)
-            recordEdit(text, initial.selected, ResultUse.REPLACED, around)
+            recordEdit(text, initial.selected, ResultUse.REPLACED, around, automatic = automatic)
             return true
         }
         // 保留原先的 T131 写前核对，不用新输入重算需要替换的范围。
@@ -2039,11 +2060,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val around = span.around(before, after)
         val head = span.beforeChars
         val tail = span.afterChars
-        val result = checkedWrite(initial, text, head, tail) { host.replaceAround(head, tail, text) }
+        val result = checkedWrite(initial, text, head, tail, valid = valid) { host.replaceAround(head, tail, text) }
         if (!accepted(result, ResultUse.REPLACED)) return false
         readSpan = FieldSpan.written(text, before = around.before, after = around.after)
         if (before.length > head || after.length > tail) showReplaceNote(ReplaceNote.PARTIAL)
-        recordEdit(text, span.text, ResultUse.REPLACED, around, spanAfter = around.after)
+        recordEdit(text, span.text, ResultUse.REPLACED, around, spanAfter = around.after, automatic = automatic)
         return true
     }
 
@@ -2145,9 +2166,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         use: ResultUse,
         around: FieldSpan.Around,
         spanAfter: FieldSpan.Around.Edge = FieldSpan.Around.Edge.Unknown,
+        automatic: AutomaticUse? = null,
     ) {
         markAskUsed()
-        markSessionUsed(use)
+        markSessionUsed(use, automatic)
         resultUse = use
         resultUses = resultUses + use
         resultStale = false
@@ -2162,10 +2184,14 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (last.index == session?.currentIndex) last.used = true
     }
 
-    private fun markSessionUsed(use: ResultUse?) {
+    private fun markSessionUsed(use: ResultUse?, automatic: AutomaticUse? = null) {
         val s = session ?: return
         if (s.current == null) return
-        applySession(s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" }))
+        val updated = s.markCurrentUsed(use?.let { if (it == ResultUse.REPLACED) "replaced" else "inserted" })
+        if (automatic == null) applySession(updated)
+        else if (automatic.current() && AiServices.sessions.markAutomatic(updated, automatic.revision, automatic.stamp)) {
+            session = updated
+        }
     }
 
     /**

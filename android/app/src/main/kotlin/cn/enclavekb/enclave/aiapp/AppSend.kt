@@ -85,6 +85,7 @@ internal class AppSend(private val scope: CoroutineScope) {
     }
 
     fun test(config: AiConfig, key: String?, answer: Boolean) {
+        if (!config.isConfigured) return
         request(config, Use.CONNECTION, { ApiTest.current(AiServices.settings, answer) == (config to key) }, !key.isNullOrBlank()) {
             ApiTest.run(config, key, answer, it)
         }

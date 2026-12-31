@@ -440,7 +440,7 @@ private fun ConfigLink(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
 private fun TestRow(settings: AiSettings, answer: Boolean) {
     val scope = rememberCoroutineScope()
     val own = answer && settings.separateAnswer
-    val configured = (if (own) settings.answer else settings.polish).isConfigured
+    val configured = ApiTest.current(settings, answer).first.isConfigured
     val running = ApiTest.states[own] == ApiTest.State.Running
     val sender = rememberAppSend()
     // 没配置时灰字、点不了（iOS testRow .disabled；02 复查第 2 条）：灰度照新建配置页里的「测试连接」，比 ActionRow 默认的次要色更淡，

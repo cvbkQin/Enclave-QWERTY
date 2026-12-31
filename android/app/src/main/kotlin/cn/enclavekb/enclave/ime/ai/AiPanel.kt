@@ -904,10 +904,10 @@ private fun SearchPromptBody(ai: AiController) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
             if (prompt.disabled) {
-                GateButton(L("直接回答", "Answer Anyway", "そのまま回答"), primary = true) { ai.resolveSearchPrompt(false) }
+                GateButton(L("直接回答", "Answer Anyway", "そのまま回答"), primary = true) { ai.resolveSearchPrompt(false, prompt) }
             } else {
-                GateButton(L("拒绝", "Don't Allow", "許可しない"), primary = false) { ai.resolveSearchPrompt(false) }
-                GateButton(L("允许", "Allow", "許可"), primary = true) { ai.resolveSearchPrompt(true) }
+                GateButton(L("拒绝", "Don't Allow", "許可しない"), primary = false) { ai.resolveSearchPrompt(false, prompt) }
+                GateButton(L("允许", "Allow", "許可"), primary = true) { ai.resolveSearchPrompt(true, prompt) }
             }
         }
     }

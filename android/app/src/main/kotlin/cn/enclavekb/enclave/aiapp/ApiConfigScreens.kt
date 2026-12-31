@@ -61,7 +61,6 @@ import cn.enclavekb.enclave.ai.AiConfig
 import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.ai.ChatMessage
 import cn.enclavekb.enclave.ai.ConsentStore
-import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.ai.LLMFailure
@@ -169,6 +168,7 @@ object ApiTest {
     /** 正在用的配置（问答没分开时用润色的）。 */
     fun current(settings: AiSettings, answer: Boolean): Pair<AiConfig, String?> {
         val own = answer && settings.separateAnswer
+        if (own && !settings.usesAnswerEndpoint) return AiConfig("", "") to null
         return if (own) settings.answer to AiServices.answerKeyRaw else settings.polish to AiServices.polishKey
     }
 }
@@ -176,7 +176,7 @@ object ApiTest {
 /** 「连接正常 · 1.0 秒」/「连不上」/「还没测试」：颜色 + 文字。 */
 fun testStatus(settings: AiSettings, answer: Boolean): Pair<String, Color> {
     val own = answer && settings.separateAnswer
-    val config = if (own) settings.answer else settings.polish
+    val config = ApiTest.current(settings, answer).first
     if (!config.isConfigured) return L("还没有配置", "Not set up", "未設定") to Orange
     return when (val s = ApiTest.states[own]) {
         ApiTest.State.Running -> L("正在测试…", "Testing…", "テスト中…") to Orange
@@ -226,23 +226,8 @@ private fun hostOf(url: String): String = runCatching {
 
 /** 切换配置只清掉旧测试结果，用户主动点测试才联网。 */
 fun applySavedApi(item: SavedApi, answer: Boolean) {
-    val key = item.apiKey(AiServices.secrets)
-    val config = item.config(AiServices.settings)
-    AiSettings.clearTest(AiServices.store, config)
-    if (answer) {
-        AiServices.setBool("separateAnswer", true)
-        AiServices.setString("answerBaseURL", item.baseURL)
-        AiServices.setString("answerModel", item.model)
-        AiServices.setNumber("answerTemperature", item.temperature)
-        AiServices.setNumber("answerMaxTokens", item.maxTokens)
-        AiServices.secrets.set(KeyAccounts.ANSWER, key)
-    } else {
-        AiServices.setString("baseURL", item.baseURL)
-        AiServices.setString("model", item.model)
-        item.temperature?.let { AiServices.setNumber("temperature", it) }
-        item.maxTokens?.let { AiServices.setNumber("maxTokens", it) }
-        AiServices.secrets.set(KeyAccounts.POLISH, key)
-    }
+    AiSettings.clearTest(AiServices.store, item.config(AiServices.settings))
+    EndpointChange.apply(item, answer)
     ApiTest.states.remove(answer)
 }
 
@@ -262,15 +247,7 @@ fun deleteSavedApi(id: String) {
 
 /** 清空润色页或问答页的地址、模型和 Key（iOS EnclaveSettings.clearEndpoint）。 */
 private fun clearEndpoint(answer: Boolean) {
-    if (answer) {
-        AiServices.setString("answerBaseURL", "")
-        AiServices.setString("answerModel", "")
-        AiServices.secrets.set(KeyAccounts.ANSWER, null)
-    } else {
-        AiServices.setString("baseURL", "")
-        AiServices.setString("model", "")
-        AiServices.secrets.set(KeyAccounts.POLISH, null)
-    }
+    EndpointChange.apply(null, answer)
     ApiTest.states.remove(answer)
 }
 
@@ -362,7 +339,7 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
 @Composable
 private fun StatusCard(settings: AiSettings, answer: Boolean, current: SavedApi?, onTest: () -> Unit) {
     val own = answer && settings.separateAnswer
-    val config = if (own) settings.answer else settings.polish
+    val config = ApiTest.current(settings, answer).first
     val configured = config.isConfigured
     val (statusText, statusColor) = testStatus(settings, answer)
     val running = ApiTest.states[own] == ApiTest.State.Running
@@ -564,7 +541,6 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     LaunchedEffect(focusUrl) { if (focusUrl) { delay(300); runCatching { urlFocus.requestFocus() }; focusUrl = false } }
 
     fun fetchModels() {
-        if (!AiPrivacy.allows()) return
         modelMenu = true
         if (detected.needsKey && key.isBlank()) {
             models = emptyList()
@@ -573,6 +549,11 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             return
         }
         val original = draft()
+        if (ModelList.url(original.baseURL) == null) {
+            models = emptyList()
+            modelNote = L("未能获取模型列表", "Couldn't load the model list", "モデル一覧を取得できませんでした")
+            return
+        }
         val secret = key.trim().ifEmpty { null }
         sender.request(original, AppSend.Use.MODELS, {
             draft() == original && key.trim().ifEmpty { null } == secret
@@ -824,6 +805,12 @@ private fun ProbeRowFor(config: AiConfig, key: String?) {
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+        // 不支持联网的模型在本地即可判定，不取得地址许可。
+        if (config.searchProvider == null) {
+            result = WebSearchProbe.Verdict.OFFLINE
+            error = null
+            return@clickable
+        }
         if (!AiPrivacy.allows()) return@clickable
         sender.request(config, AppSend.Use.SEARCH, { latest == (config to key) }) { valid ->
             running = true

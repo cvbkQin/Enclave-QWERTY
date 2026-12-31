@@ -3,6 +3,9 @@ package cn.enclavekb.enclave.aiapp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.AiConfig
+import cn.enclavekb.enclave.ai.SavedApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.yield
 import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.ai.Withdrawal
 import cn.enclavekb.enclave.settings.Prefs
@@ -86,6 +89,21 @@ class WithdrawalAccessTest {
         ConsentStore.keys.forEach { assertNull(store.getString(it)) }
     }
 
+    @Test fun immediateAnswerApprovalWaitsForOlderClearWithoutDroppingTheNewGrant() = runBlocking {
+        val store = AiServices.store
+        repeat(3) {
+            ConsentStore.grant(store, a)
+            ConsentStore.revoke(store)
+            val permit = SendAccess.Ticket()
+            assertFalse(permit.approved(b))
+            assertTrue(permit.grant(b) { true })
+            assertTrue(store.consentSettled())
+            assertTrue(permit.approved(b))
+            assertFalse(permit.approved(a))
+            assertEquals(b, Prefs.persisted()[stringPreferencesKey("consent.endpoint")])
+        }
+    }
+
     @Test fun addressesAreIndependentAndAllIncludesIdleGrants() = runBlocking {
         assertTrue(SendAccess.Ticket().grant(a) { true })
         assertTrue(SendAccess.Ticket().grant(b) { true })
@@ -137,6 +155,111 @@ class WithdrawalAccessTest {
         withTimeout(5_000) { Prefs.data.first { PrivacyConsent.isAgreed(it) } }
         assertFalse(old.current(a))
         assertFalse(SendAccess.Ticket().approved(a))
+    }
+
+    @Test fun unknownTerminalRequiresActualRemovalAndMissingPausedJournalStaysBlocked() = runBlocking {
+        val key = stringPreferencesKey("consent.withdrawal")
+        val address = stringPreferencesKey("consent.endpoint")
+        // setup 已执行全撤。仅有终态而地址残留时不能按终态放开。
+        Prefs.edit { it[address] = a }
+        ai.observe(null)
+        ai.retry(ai.state.value)
+        ai.await(Withdrawal.Step.CHECK)
+        assertFalse(SendAccess.Ticket().current(a))
+        Prefs.edit { it.remove(address) }
+        ai.retry(ai.state.value)
+        ai.await(Withdrawal.Step.IDLE)
+        ai.pause()
+        ai.await(Withdrawal.Step.CHOOSE)
+        val paused = checkNotNull(Prefs.snapshot[key])
+        Prefs.edit { it.remove(key) }
+        ai.await(Withdrawal.Step.CHECK)
+        ai.retry(ai.state.value)
+        ai.await(Withdrawal.Step.CHECK)
+        assertFalse(SendAccess.Ticket().current(a))
+        Prefs.edit { it[key] = paused }
+        ai.retry(ai.state.value)
+        ai.await(Withdrawal.Step.CHOOSE)
+        finish(ai, false)
+    }
+
+    @Test fun damagedPolicyOrInterfaceBlocksBothNewSendsAndHistoryUntilVerified() = runBlocking {
+        policy.pause()
+        finish(policy, false)
+        assertTrue(SendAccess.Ticket().grant(a) { true })
+        for ((name, flow) in listOf("privacy.withdrawal" to policy, "consent.withdrawal" to ai)) {
+            val key = stringPreferencesKey(name)
+            val raw = checkNotNull(Prefs.snapshot[key])
+            val old = SendAccess.Ticket()
+            val stamp = SendAccess.historyStamp(listOf(a))
+            assertTrue(old.approved(a))
+            assertTrue(SendAccess.permitsHistory(stamp))
+            try {
+                Prefs.edit { it[key] = "invalid" }
+                flow.await(Withdrawal.Step.CHECK)
+                assertFalse(SendAccess.Ticket().approved(a))
+                assertFalse(old.approved(a))
+                assertFalse(SendAccess.permitsHistory(stamp))
+                flow.retry(flow.state.value)
+                flow.await(Withdrawal.Step.CHECK)
+            } finally {
+                Prefs.edit { it[key] = raw }
+                withTimeout(5_000) { Prefs.data.first { it[key] == raw } }
+                flow.retry(flow.state.value)
+                flow.await(Withdrawal.Step.IDLE)
+            }
+            assertFalse(old.approved(a))
+            assertTrue(SendAccess.Ticket().approved(a))
+        }
+    }
+
+    @Test fun switchCannotMixOldDestinationAndNewCredentialOrRetryAgainstNewPair() = runBlocking {
+        val saved = AiServices.settings.json
+        val keys = listOf("baseURL", "model", "separateAnswer", "answerBaseURL", "answerModel")
+        val first = SavedApi(name = "one", baseURL = "https://$a", model = "one")
+        val second = SavedApi(name = "two", baseURL = "https://$b", model = "two")
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var credential = 1
+        try {
+            EndpointChange.switch(first, false) { true }.join()
+            assertTrue(SendAccess.Ticket().grant(a) { true })
+            val previous = SendAccess.Ticket()
+            assertTrue(previous.approved(a))
+            val job = EndpointChange.switch(second, false) {
+                credential = 2
+                entered.complete(Unit)
+                release.await()
+                true
+            }
+            withTimeout(5_000) { entered.await() }
+            assertEquals(first.baseURL, AiServices.settings.baseURL)
+            assertEquals(2, credential)
+            assertFalse(previous.approved(a))
+            val between = SendAccess.Ticket()
+            assertFalse(between.current(a))
+            release.complete(Unit)
+            job.join()
+            assertFalse(previous.approved(a))
+            assertFalse(between.current(b))
+            assertEquals(second.baseURL, AiServices.settings.baseURL)
+            assertTrue(SendAccess.Ticket().current(b))
+            EndpointChange.switch(first, false) { false }.join()
+            assertEquals(second.baseURL, AiServices.settings.baseURL)
+            assertEquals(2, credential)
+            Prefs.updateSettings {
+                it.with("separateAnswer", true).with("answerBaseURL", "https://$a").with("answerModel", "")
+            }
+            withTimeout(5_000) {
+                while (!AiServices.settings.separateAnswer || AiServices.settings.answerModel.isNotEmpty()) yield()
+            }
+            val (target, key) = ApiTest.current(AiServices.settings, true)
+            assertFalse(target.isConfigured)
+            assertNull(key)
+        } finally {
+            release.complete(Unit)
+            Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
+        }
     }
 
     @Test fun everyMainAppActionRequiresItsOwnCurrentClick() = runBlocking {

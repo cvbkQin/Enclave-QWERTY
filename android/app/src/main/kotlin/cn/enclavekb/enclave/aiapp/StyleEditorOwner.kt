@@ -47,11 +47,11 @@ internal class StyleEditorOwner(
         val session = PromptEditor(
             style, answer, scope,
             access = { access(style, answer) },
-            grant = { endpoint ->
+            grant = { endpoint, valid ->
                 val settings = AiServices.settings
                 val key = AiServices.polishKey
                 SendAccess.Ticket().grant(endpoint) {
-                    ConsentStore.endpoint(settings.polish.baseURL) == endpoint && AiServices.settings.polish == settings.polish &&
+                    valid() && ConsentStore.endpoint(settings.polish.baseURL) == endpoint && AiServices.settings.polish == settings.polish &&
                         key == AiServices.polishKey && AiServices.settings.findStyle(style.id, answer) == style
                 }
             },

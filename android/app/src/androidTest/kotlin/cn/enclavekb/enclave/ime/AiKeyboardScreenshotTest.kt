@@ -755,6 +755,93 @@ class AiKeyboardScreenshotTest {
     }
 
     @Test
+    fun oldSearchPromptCannotResolveAnIdenticalNewOne() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        withFakeModel(listOf("联网", "联网", "问答：仅模拟结果"), beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            val original = AiServices.settings.json
+            val host = "dashscope-example.aliyuncs.com"
+            val keys = listOf("baseURL", "model", "webSearchMode", "separateAnswer")
+            try {
+                // 内置搜索和回答都经 withFakeModel 的拦截器，绝不连接实际服务。
+                runBlocking {
+                    AiServices.setNow("baseURL", JsonPrimitive("https://$host/v1"))
+                    AiServices.setNow("model", JsonPrimitive("qwen-example"))
+                    AiServices.setNow("webSearchMode", JsonPrimitive("ask"))
+                    AiServices.setNow("separateAnswer", JsonPrimitive(false))
+                }
+                waitFor("模拟联网配置") { AiServices.settings.takeIf { !it.separateAnswer && it.model == "qwen-example" } }
+                ConsentStore.grant(ai.store, host)
+                setField(scenario, service, "")
+                fun ask(): AiController.SearchPrompt {
+                    main {
+                        ai.reload()
+                        ai.updateExpanded(true)
+                        ai.updateInstruction("模拟时间")
+                        ai.askKeyTapped()
+                    }
+                    return waitFor("联网许可卡") { ai.searchPrompt }
+                }
+                val old = ask()
+                main { ai.stop() }
+                val fresh = ask()
+                main {
+                    ai.resolveSearchPrompt(true, old)
+                    ai.resolveSearchPrompt(false, old)
+                    assertTrue(ai.searchPrompt === fresh)
+                    assertEquals(2, calls.get())
+                    ai.resolveSearchPrompt(false, fresh)
+                }
+                waitFor("只处理当次选择") { ai.session?.takeIf { !ai.isRunning && it.current == "仅模拟结果" } }
+                assertEquals(3, calls.get())
+            } finally {
+                ConsentStore.revoke(ai.store, host)
+                runBlocking { for (key in keys) AiServices.setNow(key, original[key]) }
+            }
+        }
+    }
+
+    @Test
+    fun manualRetryMustKeepOriginalCredentialsAndSessionRevision() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        withFakeModel(listOf("", "", "", "问答：允许重试"), beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            val old = AiServices.sessions.load()
+            fun failRequest(text: String) {
+                main {
+                    ai.updateExpanded(true)
+                    ai.updateInstruction(text)
+                    ai.askKeyTapped()
+                }
+                waitFor("保留失败卡") { ai.errorMessage?.takeIf { !ai.isRunning } }
+            }
+            try {
+                failRequest("旧凭据")
+                main {
+                    AiServices.secrets.set(KeyAccounts.POLISH, "synthetic-second")
+                    ai.retryLastRun()
+                    assertFalse(ai.isRunning)
+                }
+                assertEquals(1, calls.get())
+                failRequest("旧会话")
+                main {
+                    AiServices.sessions.save(old)
+                    ai.retryLastRun()
+                    assertFalse(ai.isRunning)
+                }
+                assertEquals(2, calls.get())
+                failRequest("新操作")
+                main { ai.retryLastRun() }
+                waitFor("正常重试一次") { ai.session?.takeIf { !ai.isRunning && it.current == "允许重试" } }
+                assertEquals(4, calls.get())
+            } finally {
+                AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
+            }
+        }
+    }
+
+    @Test
     fun transferAsksOnlyAfterClassifierAndRejectingItDoesNotRepeat() {
         val calls = java.util.concurrent.atomic.AtomicInteger()
         val destination = "localhost:11434"

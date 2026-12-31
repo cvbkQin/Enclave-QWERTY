@@ -55,7 +55,7 @@ class PromptEditor(
     val answer: Boolean,
     private val scope: CoroutineScope,
     private val access: () -> PromptAccess?,
-    private val grant: suspend (String) -> Unit,
+    private val grant: suspend (String, () -> Boolean) -> Unit,
     private val record: (UsageStats.Request) -> Unit,
     private val client: (PromptAccess) -> LLMClient = { it.client() },
 ) {
@@ -87,17 +87,18 @@ class PromptEditor(
         get() = mutable.value
         set(value) { mutable.value = value }
     private var active: Job? = null
-    private var generation = 0L
+    @Volatile private var generation = 0L
+    private var granting = false
     private var target: PromptAccess? = null
     private var closed = false
 
     fun rename(name: String) {
-        if (current.confirmation != null) cancel()
+        if (current.confirmation != null || granting) cancel()
         if (!closed && !current.saving) current = current.copy(edited = current.edited.copy(name = name))
     }
 
     fun edit(prompt: String) {
-        if (current.confirmation != null) cancel()
+        if (current.confirmation != null || granting) cancel()
         if (!closed && !current.saving) current = current.copy(edited = current.edited.copy(prompt = prompt))
     }
 
@@ -146,14 +147,26 @@ class PromptEditor(
         cancel()
         if (!allow || previous == null || !previous.sameTarget(access())) return
         val ticket = generation
-        current = State(current.edited, running = true)
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            grant(confirmation.endpoint)
-            if (closed || ticket != generation) return@launch
-            val checked = access()
-            if (checked?.approved == true && previous.sameTarget(checked)) start(checked)
-            else cancel()
+        val confirmed = current.edited
+        granting = true
+        current = State(confirmed, running = true)
+        fun valid() = !closed && ticket == generation && current.edited == confirmed && previous.sameTarget(access())
+        // 明确点击时绑定原稿。许可落盘前编辑、退出或另存使本次操作失效。
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (!valid()) return@launch
+                grant(confirmation.endpoint, ::valid)
+                val checked = access()
+                if (checked?.approved == true && valid()) {
+                    granting = false
+                    start(checked)
+                }
+            } finally {
+                if (generation == ticket) cancel()
+            }
         }
+        active = job
+        job.start()
     }
 
     private fun start(authority: PromptAccess) {
@@ -214,6 +227,7 @@ class PromptEditor(
     }
 
     fun cancel() {
+        granting = false
         generation++
         target = null
         active?.cancel()

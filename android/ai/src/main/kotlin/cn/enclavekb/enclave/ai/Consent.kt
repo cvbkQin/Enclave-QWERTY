@@ -22,7 +22,7 @@ object ConsentStore {
     fun consented(store: AiStore): String? = store.getString(ENDPOINT_KEY)
 
     /** 最近一次同意的时间（Unix 秒），隐私页「AI 发送」那行写日期用。 */
-    fun consentedAt(store: AiStore): Double? = store.getString(DATE_KEY)?.toDoubleOrNull()
+    fun consentedAt(store: AiStore): Double? = store.getString(DATE_KEY)?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
 
     private const val DATES = "consent.dates"
     val keys = listOf(ENDPOINT_KEY, DATE_KEY, ENDPOINTS_KEY, DATES)
@@ -34,7 +34,7 @@ object ConsentStore {
     private fun records(store: AiStore): List<Record> {
         val latest = consented(store)
         val dates = store.getString(DATES).orEmpty().lines().mapNotNull { line ->
-            val value = line.substringAfter('\t', "").toDoubleOrNull()?.takeIf { it.isFinite() } ?: return@mapNotNull null
+            val value = line.substringAfter('\t', "").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return@mapNotNull null
             line.substringBefore('\t') to value
         }.toMap()
         return (store.getString(ENDPOINTS_KEY).orEmpty().lines() + listOfNotNull(latest))
@@ -73,11 +73,13 @@ object ConsentStore {
     }
 
     private fun save(store: AiStore, rows: List<Record>, latest: Record?) {
-        store.putString(ENDPOINT_KEY, latest?.endpoint)
-        store.putString(DATE_KEY, latest?.date?.toString())
-        store.putString(ENDPOINTS_KEY, rows.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.endpoint })
         val dates = rows.mapNotNull { r -> r.date?.let { "${r.endpoint}\t$it" } }
-        store.putString(DATES, dates.takeIf { it.isNotEmpty() }?.joinToString("\n"))
+        store.putConsent(mapOf(
+            ENDPOINT_KEY to latest?.endpoint,
+            DATE_KEY to latest?.date?.toString(),
+            ENDPOINTS_KEY to rows.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.endpoint },
+            DATES to dates.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+        ))
     }
 
     @Synchronized

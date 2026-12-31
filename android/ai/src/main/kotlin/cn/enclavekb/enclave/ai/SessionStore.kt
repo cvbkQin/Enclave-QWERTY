@@ -63,6 +63,17 @@ class SessionStore(
         if (marker != null) enqueue(session, marker) { true }
     }
 
+    /** 快速润色自动替换后的使用标记沿用首次交付的授权，不能变成普通编辑。 */
+    @Synchronized
+    fun markAutomatic(session: EditSession, revision: Long, stamp: String): Boolean {
+        if (revision != generation.get() || history.isRevoked(session.historyID) || !permits(stamp)) return false
+        val marker = ("ai:" + newId() + ":" + stamp).takeIf { history.isEnabled && session.versions.isNotEmpty() }
+        generation.incrementAndGet()
+        store.putSession(EditSession.encode(session), marker)
+        if (marker != null) enqueue(session, marker) { permits(stamp) }
+        return true
+    }
+
     private fun enqueue(session: EditSession, revision: String, allowed: () -> Boolean) {
         val write = history.ticket(allowed)
         writer.execute { runCatching { settle(revision) { write(session, false) } } }

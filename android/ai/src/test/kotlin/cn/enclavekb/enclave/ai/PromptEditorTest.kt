@@ -63,7 +63,7 @@ class PromptEditorTest {
         }.build()
         return PromptEditor(source, answer, scope,
             access = { PromptAccess.read(settings(), store, agreement, key, keyRequired = true) },
-            grant = { ConsentStore.grant(store, it, ConsentStore.paired(settings(), it)) },
+            grant = { endpoint, valid -> if (valid()) ConsentStore.grant(store, endpoint, ConsentStore.paired(settings(), endpoint)) },
             record = { usage.add(it) },
             client = { LLMClient(it.config, "example", false, http, LLMClient.Limits(5000, 5000, 30)) },
         )
@@ -245,6 +245,44 @@ class PromptEditorTest {
         assertEquals(4, usage.size)
     }
 
+    @Test fun editingClosingOrSavingDuringGrantNeverSendsNewerContent() = runBlocking {
+        for (event in listOf("edit", "close", "save", "continue")) {
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val resume = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val e = PromptEditor(original, false, this,
+                access = { PromptAccess.read(settings(), store, agreement, key, true) },
+                grant = { endpoint, valid ->
+                    started.complete(Unit)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { resume.await() }
+                    if (valid()) ConsentStore.grant(store, endpoint)
+                },
+                record = { usage.add(it) },
+                client = { LLMClient(it.config, null, http = server.http) })
+            e.optimize()
+            e.resolve(e.state.value.confirmation!!, true)
+            started.await()
+            when (event) {
+                "edit" -> e.edit("later draft")
+                "close" -> e.close()
+                "save" -> e.finish(false, { true }) { assertTrue(it) }
+                else -> response("【优化后】new")
+            }
+            resume.complete(Unit)
+            kotlinx.coroutines.yield()
+            if (event == "continue") {
+                assertEquals("new", e.finished().draft!!.prompt)
+                assertEquals(1, server.count)
+                val sent = server.take().body!!.utf8()
+                assertTrue(sent.contains(original.prompt))
+                assertFalse(sent.contains("later draft"))
+            } else {
+                assertFalse(ConsentStore.isConsented(store, main))
+                assertEquals(0, server.count)
+                if (event == "edit") assertEquals("later draft", e.state.value.edited.prompt)
+            }
+        }
+    }
+
     @Test fun editingWhileBusyKeepsLatestOriginal() = runBlocking {
         ConsentStore.grant(store, main)
         val e = editor(this, blockFirst = true)
@@ -363,7 +401,7 @@ class PromptEditorTest {
         }.build()
         val e = PromptEditor(original, false, this,
             access = { PromptAccess.read(settings(), store, agreement, key, true) },
-            grant = { error("already granted") }, record = { usage.add(it) },
+            grant = { _, _ -> error("already granted") }, record = { usage.add(it) },
             client = { LLMClient(it.config, null, http = offline) })
         e.optimize()
         assertEquals(PromptEditor.Error.Request(LLMFailure.Network), e.finished().error)
@@ -375,7 +413,7 @@ class PromptEditorTest {
         }.build()
         val retry = PromptEditor(original, true, this,
             access = { PromptAccess.read(settings(), store, agreement, key, true) },
-            grant = { error("already granted") }, record = { usage.add(it) },
+            grant = { _, _ -> error("already granted") }, record = { usage.add(it) },
             client = { LLMClient(it.config, null, http = http, limits = LLMClient.Limits(5000, 5000, 20)) })
         server.enqueue(json("{}", 503))
         response("【优化后】不应重发")

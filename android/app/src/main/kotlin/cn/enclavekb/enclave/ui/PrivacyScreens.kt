@@ -198,9 +198,6 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val idle = policy.step == Withdrawal.Step.IDLE
     var policyResult by remember { mutableStateOf<String?>(null) }
     var aiResult by remember { mutableStateOf<String?>(null) }
-    androidx.compose.runtime.LaunchedEffect(prefs) {
-        if (prefs === Prefs.snapshot) SendAccess.observe(prefs)
-    }
     val records = remember(prefs, ResumeTick.value, ai) {
         if (AiServices.isReady) ConsentStore.rows(AiServices.store, AiServices.settings) else emptyList()
     }
@@ -213,12 +210,15 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             SettingRow(stringResource(R.string.privacy_policy), onClick = { push(Route.PrivacyPolicy) })
         }
         Group(header = stringResource(R.string.privacy_consent_header)) {
-            SettingRow(
-                stringResource(R.string.privacy_status), chevron = false,
-                value = if (idle) {
-                    if (agreed) stringResource(R.string.privacy_agreed) else W.basic
-                } else withdrawalStatus(policy),
-            )
+            if (idle) {
+                SettingRow(stringResource(R.string.privacy_status), chevron = false,
+                    value = if (agreed) stringResource(R.string.privacy_agreed) else W.basic)
+            } else {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(stringResource(R.string.privacy_status))
+                    Text(withdrawalStatus(policy), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (agreed) {
                 RowDivider()
                 SettingRow(stringResource(R.string.privacy_agreed_version), chevron = false, value = agreedVersionText(prefs))

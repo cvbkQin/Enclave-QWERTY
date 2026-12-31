@@ -41,6 +41,9 @@ object PrivacyConsent {
     fun isAgreed(prefs: Preferences = Prefs.snapshot): Boolean =
         agreedVersion(prefs) >= CURRENT_VERSION
 
+    internal fun removed(prefs: Preferences) =
+        prefs[agreedVersionKey] == null && prefs[agreedAtKey] == null && prefs[reagreedKey] == null
+
     internal fun clear(prefs: androidx.datastore.preferences.core.MutablePreferences) {
         prefs.remove(agreedVersionKey)
         prefs.remove(agreedAtKey)
@@ -59,6 +62,7 @@ object PrivacyConsent {
         var changed = false
         return Prefs.launchEdit {
             if (!SendAccess.policy.valid(stamp) || !SendAccess.policyOpen(it)) return@launchEdit
+            SendAccess.renewPolicy(it)
             it[reagreedKey] = (it[seenVersionKey] ?: 0) in 1 until CURRENT_VERSION
             it[agreedVersionKey] = CURRENT_VERSION
             it[agreedAtKey] = System.currentTimeMillis()
