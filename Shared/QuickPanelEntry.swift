@@ -1,6 +1,7 @@
 import Foundation
 
-/// 全键盘工具栏入口。只看当前按键页，不依赖主要语言、AI 配置或剪贴板状态。
+/// 全键盘工具栏入口。iPhone 显示候选时隐藏，iPad 已有专键时不重复放。
+/// 不依赖主要语言、AI 配置或剪贴板状态。
 struct QuickPanelEntry: Equatable {
     static let width: CGFloat = 58
     static let gap: CGFloat = 5
@@ -12,13 +13,21 @@ struct QuickPanelEntry: Equatable {
         reservedWidth + inset + undoWidth - closeWidth
     }
 
+    /// iPad 换到另一种键盘或编辑目标时，原触点松手不能打开新位置的入口。
+    enum Placement: Hashable {
+        case phone
+        case pad(floating: Bool, landscape: Bool, instruction: Bool)
+    }
+
+    let placement: Placement
     let expanded: Bool
-    /// 开始组字或 iPhone 出现联想时递增。即使松手前已回到工具栏，旧触点也不能再操作面板。
+    /// 开始组字、iPhone 出现联想或 iPad 切换键页时递增，回到原布局后旧触点也不能操作面板。
     let generation: UInt
 
-    init?(phone: Bool, fullKeyboard: Bool, composing: Bool, candidatesExpanded: Bool, editingCard: Bool,
-          expanded: Bool, generation: UInt) {
-        guard phone, fullKeyboard, !composing, !candidatesExpanded, !editingCard else { return nil }
+    init?(placement: Placement, fullKeyboard: Bool, hasDedicatedKey: Bool, composing: Bool,
+          candidatesExpanded: Bool, editingCard: Bool, expanded: Bool, generation: UInt) {
+        guard fullKeyboard, !hasDedicatedKey, !composing, !candidatesExpanded, !editingCard else { return nil }
+        self.placement = placement
         self.expanded = expanded
         self.generation = generation
     }

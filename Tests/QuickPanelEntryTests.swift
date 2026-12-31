@@ -1,20 +1,44 @@
 import XCTest
 
 final class QuickPanelEntryTests: XCTestCase {
-    private func entry(phone: Bool = true, full: Bool = true, composing: Bool = false,
+    private let pad = QuickPanelEntry.Placement.pad(floating: false, landscape: false, instruction: false)
+    private let floating = QuickPanelEntry.Placement.pad(floating: true, landscape: false, instruction: false)
+
+    private func entry(_ placement: QuickPanelEntry.Placement = .phone, full: Bool = true,
+                       dedicated: Bool = false, composing: Bool = false,
                        candidates: Bool = false, editing: Bool = false, expanded: Bool = false,
                        generation: UInt = 0) -> QuickPanelEntry? {
-        QuickPanelEntry(phone: phone, fullKeyboard: full, composing: composing, candidatesExpanded: candidates,
-                        editingCard: editing, expanded: expanded, generation: generation)
+        QuickPanelEntry(placement: placement, fullKeyboard: full, hasDedicatedKey: dedicated,
+                        composing: composing, candidatesExpanded: candidates, editingCard: editing,
+                        expanded: expanded, generation: generation)
     }
 
-    func testOnlyIdlePhoneFullKeyboard() {
-        XCTAssertNotNil(entry())
-        XCTAssertNil(entry(phone: false))
-        XCTAssertNil(entry(full: false))
-        XCTAssertNil(entry(composing: true))
-        XCTAssertNil(entry(candidates: true))
-        XCTAssertNil(entry(editing: true))
+    func testOnlyFullKeyboardWithoutDedicatedKey() {
+        for placement in [QuickPanelEntry.Placement.phone, pad, floating] {
+            XCTAssertNotNil(entry(placement))
+            XCTAssertNil(entry(placement, full: false))
+            XCTAssertNil(entry(placement, dedicated: true))
+            XCTAssertNil(entry(placement, composing: true))
+            XCTAssertNil(entry(placement, candidates: true))
+            XCTAssertNil(entry(placement, editing: true))
+        }
+    }
+
+    func testPadReleaseAfterChangingKeyboardOrTargetIsIgnored() throws {
+        let wide = QuickPanelEntry.Placement.pad(floating: false, landscape: true, instruction: false)
+        let instruction = QuickPanelEntry.Placement.pad(floating: false, landscape: false, instruction: true)
+        for layout in [pad, floating, wide, instruction] {
+            for opened in [true, false] {
+                let held = try XCTUnwrap(entry(layout, expanded: opened))
+                XCTAssertEqual(held.action(current: held, keyDown: false), opened ? .close : .open)
+                XCTAssertNil(held.action(current: held, keyDown: true))
+                XCTAssertNil(held.action(current: nil, keyDown: false))
+                XCTAssertNil(held.action(current: entry(layout, expanded: opened, generation: 1), keyDown: false))
+                for next in [pad, floating, wide, instruction] where next != layout {
+                    XCTAssertNil(held.action(current: entry(next, expanded: opened), keyDown: false))
+                }
+            }
+        }
     }
 
     func testTapOpensAndSecondTapClosesWithoutReopening() throws {
@@ -76,6 +100,20 @@ final class QuickPanelEntryTests: XCTestCase {
         for (width, remaining) in [(320.0, 143.4), (375.0, 198.4)] {
             let strip = CGFloat(width) - 2 * inset - 36 - QuickPanelEntry.reservedWidth - undo
             XCTAssertEqual(strip, CGFloat(remaining), accuracy: 0.001)
+        }
+    }
+
+    func testPadEntryStaysOutsideScrollingStripAndPredictionCloseKey() {
+        let samples: [(width: CGFloat, inset: CGFloat, x: CGFloat, strip: CGFloat)] = [
+            (320, 6.8, 186.2, 143.4), (499, 6.8, 365.2, 322.4),
+            (500, 6, 367, 325), (500, 8, 365, 321), (820, 6, 687, 645)
+        ]
+        for sample in samples {
+            let trailing = sample.inset + 64 + QuickPanelEntry.reservedWidth
+            let padding = QuickPanelEntry.predictionPadding(inset: sample.inset, undoWidth: 64, closeWidth: 54)
+            XCTAssertEqual(sample.width - trailing, sample.x, accuracy: 0.001)
+            XCTAssertEqual(sample.width - padding - 54, sample.x, accuracy: 0.001)
+            XCTAssertEqual(sample.x - 36 - sample.inset, sample.strip, accuracy: 0.001)
         }
     }
 }
