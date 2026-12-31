@@ -25,6 +25,7 @@ object ConsentStore {
     fun consentedAt(store: AiStore): Double? = store.getString(DATE_KEY)?.toDoubleOrNull()
 
     private const val DATES = "consent.dates"
+    val keys = listOf(ENDPOINT_KEY, DATE_KEY, ENDPOINTS_KEY, DATES)
     enum class Use { POLISH, BOTH, ANSWER, UNUSED }
     data class Record(val endpoint: String, val date: Double?, val use: Use = Use.UNUSED)
 

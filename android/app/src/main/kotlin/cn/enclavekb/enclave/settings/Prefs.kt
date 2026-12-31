@@ -46,6 +46,8 @@ object Prefs {
         data = store.data.stateIn(scope, SharingStarted.Eagerly, first)
     }
 
+    internal suspend fun persisted(): Preferences = store.data.first()
+
     val snapshot: Preferences get() = data.value
 
     val settings: StateFlow<EnclaveSettings> by lazy {

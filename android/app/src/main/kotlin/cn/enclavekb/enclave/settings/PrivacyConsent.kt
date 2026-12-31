@@ -38,7 +38,14 @@ object PrivacyConsent {
     fun agreedAt(prefs: Preferences = Prefs.snapshot): Long? = prefs[agreedAtKey]
 
     /** 同意了当前这一版。 */
-    fun isAgreed(prefs: Preferences = Prefs.snapshot): Boolean = agreedVersion(prefs) >= CURRENT_VERSION
+    fun isAgreed(prefs: Preferences = Prefs.snapshot): Boolean =
+        agreedVersion(prefs) >= CURRENT_VERSION
+
+    internal fun clear(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        prefs.remove(agreedVersionKey)
+        prefs.remove(agreedAtKey)
+        prefs.remove(reagreedKey)
+    }
 
     /** 打开 App 时要不要整页显示隐私说明。 */
     fun needsPrompt(prefs: Preferences = Prefs.snapshot): Boolean = (prefs[seenVersionKey] ?: 0) < CURRENT_VERSION
@@ -48,23 +55,30 @@ object PrivacyConsent {
 
     fun agreedAfterUpdate(prefs: Preferences = Prefs.snapshot): Boolean = prefs[reagreedKey] ?: false
 
-    fun agree() = Prefs.launchEdit {
-        it[reagreedKey] = (it[seenVersionKey] ?: 0) in 1 until CURRENT_VERSION
-        it[agreedVersionKey] = CURRENT_VERSION
-        it[agreedAtKey] = System.currentTimeMillis()
-        it[seenVersionKey] = CURRENT_VERSION
-    }.apply { invokeOnCompletion { error -> if (error == null) afterAgree?.invoke() } }
+    fun agree(stamp: Long = SendAccess.policy.stamp()): kotlinx.coroutines.Job {
+        var changed = false
+        return Prefs.launchEdit {
+            if (!SendAccess.policy.valid(stamp) || !SendAccess.policyOpen(it)) return@launchEdit
+            it[reagreedKey] = (it[seenVersionKey] ?: 0) in 1 until CURRENT_VERSION
+            it[agreedVersionKey] = CURRENT_VERSION
+            it[agreedAtKey] = System.currentTimeMillis()
+            it[seenVersionKey] = CURRENT_VERSION
+            changed = true
+        }.apply {
+            invokeOnCompletion { error ->
+                if (error == null && changed && SendAccess.policy.valid(stamp)) afterAgree?.invoke()
+            }
+        }
+    }
 
     /** 没同意了（撤回、仅使用基础功能）：整句模型正在下的暂停，留着已下的部分（iOS stopDownloadsWithoutConsent，bug #56）；在线词库的下载在读数据时自己停。 */
-    private fun stopDownloads() = cn.enclavekb.enclave.dicts.GrammarDownloader.pause()
+    internal fun stopDownloads() = cn.enclavekb.enclave.dicts.GrammarDownloader.pause()
 
     /** 「仅使用基础功能」：记下看过，AI 关着。 */
     fun useBasicOnly(): kotlinx.coroutines.Job {
         stopDownloads()
         return Prefs.launchEdit {
-            it.remove(agreedVersionKey)
-            it.remove(agreedAtKey)
-            it.remove(reagreedKey)
+            clear(it)
             it[seenVersionKey] = CURRENT_VERSION
         }
     }
@@ -73,9 +87,7 @@ object PrivacyConsent {
     fun revoke(): kotlinx.coroutines.Job {
         stopDownloads()
         return Prefs.launchEdit {
-            it.remove(agreedVersionKey)
-            it.remove(agreedAtKey)
-            it.remove(reagreedKey)
+            clear(it)
         }
     }
 }

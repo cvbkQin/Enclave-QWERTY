@@ -74,6 +74,8 @@ class AiRun(
     interface Listener {
         /** 发送前重新检查。覆盖切换模型、首次出字前的重试和独立搜索。 */
         fun canSend(): Boolean = true
+        /** 分类确实要转交时才请求第二地址，拒绝不回退或重发。 */
+        suspend fun allowAnswer(): Boolean = true
         /** 卡片上显示的正文（识意时是去掉第一行类型的部分）。 */
         fun onText(text: String) {}
         /** 识意判断出了方式。 */
@@ -117,6 +119,11 @@ class AiRun(
         var searchAuto: Boolean? = null
         var automaticProvider: SearchProvider? = null
         fun canSend() = listener.canSend() && automaticProvider?.let { WebSearch.isConsented(store, it) } != false
+        suspend fun checkHandOff() {
+            if (mayHandOff && (!canSend() || !listener.allowAnswer() || !canSend())) {
+                throw CancellationException("Answer hand-off declined")
+            }
+        }
         var webSearchMs: Int? = null
         var answerLocked = ask?.forced == AskMode.ANSWER
         var decided: AskMode? = null
@@ -206,6 +213,7 @@ class AiRun(
                     }
                 }
                 if (handOff && ask != null && answerClient != null) {
+                    checkHandOff()
                     mayHandOff = false
                     answerLocked = true
                     client = answerClient
@@ -216,6 +224,7 @@ class AiRun(
                 }
                 if (!wantsSearch || ask == null) break
                 val provider = ask.search ?: break
+                checkHandOff()
                 // 等模型决定是否联网期间可能已经换配置或撤权，先核对再询问。
                 if (!canSend()) throw CancellationException("Search no longer authorized")
                 maySearch = false
@@ -250,7 +259,7 @@ class AiRun(
                 val started = System.currentTimeMillis()
                 val results = try {
                     if (!canSend()) throw CancellationException("Search no longer authorized")
-                    WebSearch.digest(searchFactory(settings.answer, answerKey).search(WebSearch.query(ask.question)))
+                    WebSearch.digest(searchFactory(settings.answer, answerKey).search(WebSearch.query(ask.question), ::canSend))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

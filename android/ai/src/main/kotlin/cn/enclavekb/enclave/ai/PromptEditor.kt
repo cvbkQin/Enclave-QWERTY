@@ -20,8 +20,9 @@ class PromptAccess private constructor(
     private val key: String?,
     private val agreedAt: Long,
     private val grantedAt: Double?,
+    private val valid: () -> Boolean,
 ) {
-    fun sameTarget(other: PromptAccess?) = other != null && config == other.config &&
+    fun sameTarget(other: PromptAccess?) = other != null && valid() && other.valid() && config == other.config &&
         agreedAt == other.agreedAt && key == other.key
 
     fun stillApproved(other: PromptAccess?) = approved && sameTarget(other) &&
@@ -32,6 +33,7 @@ class PromptAccess private constructor(
     companion object {
         fun read(
             settings: AiSettings, store: AiStore, agreedAt: Long?, key: String?, keyRequired: Boolean,
+            valid: () -> Boolean = { true },
         ): PromptAccess? {
             if (agreedAt == null || keyRequired && key.isNullOrBlank()) return null
             // 问答风格只换指令，路由始终与主接口一致，不读取独立问答的 Key。
@@ -42,7 +44,7 @@ class PromptAccess private constructor(
             val endpoint = ConsentStore.endpoint(main.baseURL) ?: return null
             val approval = ConsentStore.rows(store, settings).find { it.endpoint == endpoint }
             return PromptAccess(main, endpoint, route.authorized(settings, null, store) && approval != null,
-                key, agreedAt, approval?.date)
+                key, agreedAt, approval?.date, valid)
         }
     }
 }
@@ -53,7 +55,7 @@ class PromptEditor(
     val answer: Boolean,
     private val scope: CoroutineScope,
     private val access: () -> PromptAccess?,
-    private val grant: (String) -> Unit,
+    private val grant: suspend (String) -> Unit,
     private val record: (UsageStats.Request) -> Unit,
     private val client: (PromptAccess) -> LLMClient = { it.client() },
 ) {
@@ -143,9 +145,15 @@ class PromptEditor(
         val previous = target
         cancel()
         if (!allow || previous == null || !previous.sameTarget(access())) return
-        grant(confirmation.endpoint)
-        val checked = access() ?: return
-        if (checked.approved && previous.sameTarget(checked)) start(checked)
+        val ticket = generation
+        current = State(current.edited, running = true)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            grant(confirmation.endpoint)
+            if (closed || ticket != generation) return@launch
+            val checked = access()
+            if (checked?.approved == true && previous.sameTarget(checked)) start(checked)
+            else cancel()
+        }
     }
 
     private fun start(authority: PromptAccess) {

@@ -78,6 +78,14 @@ import java.util.Date
 
 @Composable
 fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: () -> Unit = {}) {
+    val policy = cn.enclavekb.enclave.settings.SendAccess.policy
+    val stamp = remember { policy.stamp() }
+    fun agree() {
+        if (!policy.valid(stamp)) return
+        PrivacyConsent.agree(stamp)
+        onAgree()
+        onDone()
+    }
     var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
@@ -116,7 +124,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: ()
             Spacer(Modifier.height(20.dp))
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(EnclaveColors.purple)
-                    .clickable { PrivacyConsent.agree(); onAgree(); onDone() },
+                    .clickable { agree() },
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(R.string.privacy_agree), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.fillMaxWidth().height(48.dp).clickable { asksAgain = true }, contentAlignment = Alignment.Center) {
@@ -130,7 +138,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: ()
             onDismissRequest = { asksAgain = false },
             title = { Text(stringResource(R.string.privacy_basic_title)) },
             text = { Text(stringResource(R.string.privacy_basic_message)) },
-            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onAgree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
+            confirmButton = { TextButton(onClick = { asksAgain = false; agree() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
             dismissButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.useBasicOnly(); onDone() }) { Text(stringResource(R.string.privacy_basic_only)) } },
         )
     }

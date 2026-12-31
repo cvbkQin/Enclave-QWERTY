@@ -38,6 +38,8 @@ import cn.enclavekb.enclave.ai.WordToken
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
+import cn.enclavekb.enclave.settings.SendAccess
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -112,7 +114,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         /** 还没同意隐私政策（iOS AIGate.privacy）：不发任何请求，提示去 App 的「设置 › 隐私」同意。点卡片收起。 */
         data object Privacy : Gate
         data class NoKey(val purpose: Purpose) : Gate
-        data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose) : Gate
+        data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose, val transfer: Boolean = false) : Gate
     }
 
     data class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
@@ -144,7 +146,13 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private data class LastRun(
         val route: RequestRoute, val messages: List<ChatMessage>, val pending: EditSession, val ask: AskRequest?, val reply: ReplyRequest?,
         val origin: RunOrigin, val polish: Boolean, val style: StylePreset?, val answerStyle: StylePreset?,
-    )
+        val permit: SendAccess.Ticket = SendAccess.Ticket(),
+        var needAnswer: Boolean = ask?.forced == AskMode.ANSWER,
+    ) {
+        fun endpoints() = listOfNotNull(route.polish, route.answer.takeIf { needAnswer })
+            .mapNotNull { ConsentStore.endpoint(it.baseURL) }.distinct()
+        fun current() = endpoints().all { permit.approved(it) }
+    }
 
     private data class LastAsk(val question: String, val kind: AskMode, val index: Int, var used: Boolean = false)
 
@@ -219,6 +227,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     var gate by mutableStateOf<Gate?>(null)
         private set
     private var afterConsent: (() -> Unit)? = null
+    private var gateValid: (() -> Boolean)? = null
+    private var gatePermit: SendAccess.Ticket? = null
+    private var granting: Gate.Consent? = null
+    private var transferReply: CompletableDeferred<Boolean>? = null
     var errorMessage by mutableStateOf<String?>(null)
         private set
     var failure by mutableStateOf<LLMFailure?>(null)
@@ -331,6 +343,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private var cardEditFrom = 0
     private var helpTimer: Job? = null
     private var waitConfig: AiConfig? = null
+    private var waitAllowed: (() -> Boolean)? = null
     private var replyCopy by mutableStateOf<Int?>(null)
     private var replyIndex = -1
     private var replySession: String? = null
@@ -863,31 +876,74 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             gate = Gate.NoKey(purpose)
             return false
         }
+        val permit = SendAccess.Ticket()
+        if (!permit.current(endpoint)) return false
         if (ConsentStore.isConsented(store, endpoint)) return true
+        val key = keyFor(purpose)
+        val a = settings.polish
+        val b = settings.answer
+        dismissGate()
+        gatePermit = permit
+        gateValid = {
+            val current = AiServices.settings
+            !privateField && permit.current(endpoint) && current.polish == a && current.answer == b &&
+                key == (if (purpose == Purpose.ANSWER) AiServices.answerKey(current) else AiServices.polishKey)
+        }
         gate = Gate.Consent(endpoint, ConsentStore.previous(store, ConsentStore.paired(settings, endpoint)), purpose)
         afterConsent = then
         return false
     }
 
-    // 自动识意可能先发给润色模型，再交给问答模型。明确问答只需要问答接口。
-    private fun passAskGate(mode: AskMode?, then: () -> Unit): Boolean {
-        if (mode != AskMode.ANSWER && !passGate(Purpose.POLISH, then)) return false
-        return mode == AskMode.REWRITE || passGate(Purpose.ANSWER, then)
-    }
+    // 自动识意由主接口开始。真正转交时再问第二地址。
+    private fun passAskGate(mode: AskMode?, then: () -> Unit): Boolean =
+        passGate(if (mode == AskMode.ANSWER) Purpose.ANSWER else Purpose.POLISH, then)
 
     private fun isLocal(url: String) = "localhost" in url || "127.0.0.1" in url || ":11434" in url || "192.168." in url
 
-    fun acceptConsent() {
-        val g = gate as? Gate.Consent ?: return
-        ConsentStore.grant(store, g.endpoint, ConsentStore.paired(settings, g.endpoint))
-        val action = afterConsent
-        dismissGate()
-        action?.invoke()
+    fun acceptConsent(expected: Gate.Consent? = gate as? Gate.Consent) {
+        val g = expected ?: return
+        if (gate !== g || granting != null) return
+        val valid = gateValid ?: return
+        val permit = gatePermit ?: return
+        granting = g
+        scope.launch {
+            val allowed = permit.grant(g.endpoint) { gate === g && valid() }
+            if (gate !== g) return@launch
+            val action = afterConsent
+            val reply = transferReply
+            transferReply = null
+            dismissGate()
+            reply?.complete(allowed)
+            if (allowed) action?.invoke()
+        }
     }
 
     fun dismissGate() {
         gate = null
+        gateValid = null
+        gatePermit = null
+        granting = null
         afterConsent = null
+        transferReply?.complete(false)
+        transferReply = null
+    }
+
+    private fun recheckAccess() {
+        if (gateValid?.invoke() == false) dismissGate()
+        if (helpWait != null && waitAllowed?.invoke() == false) cancelHelpWait()
+        if (lastRun?.current() == false) {
+            streamingText = ""
+            stoppedAnswer = null
+            if (isRunning) stop()
+            dismissError()
+            lastRun = null
+        }
+    }
+
+    init {
+        scope.launch { SendAccess.ai.state.collect { recheckAccess() } }
+        scope.launch { SendAccess.policy.state.collect { recheckAccess() } }
+        scope.launch { Prefs.data.collect { recheckAccess() } }
     }
 
     fun openPrivacy() {
@@ -1133,9 +1189,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             else -> null
         }
         val onReply = if (mode == null && contextOverride == null) liveReply() else null
-        val polishOnly = onReply != null && settings.usesAnswerEndpoint &&
-            ConsentStore.endpoint(settings.answer.baseURL)?.let { ConsentStore.isConsented(store, it) } != true
-        if (!passAskGate(if (polishOnly) AskMode.REWRITE else mode, retry)) return
+        if (!passAskGate(mode, retry)) return
         if (target == Target.CARD) finishCardEdit()
         host.finishComposition()
         askSelected = false
@@ -1158,10 +1212,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         if (edited == null && followUp == null) dropSession(context)
         val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
-        val search = if (mode != AskMode.REWRITE && !polishOnly) settings.availableAnswerSearch(store) else null
+        val search = if (mode != AskMode.REWRITE) settings.availableAnswerSearch(store) else null
         val request = AskRequest(
             question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
-            context = context, search = search, followUp = followUp, polishOnly = polishOnly,
+            context = context, search = search, followUp = followUp,
         )
         val messages = Prompts.ask(
             question, context, forceAnswer = mode?.let { it == AskMode.ANSWER }, search = search != null,
@@ -1372,6 +1426,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         helpWaitLanded = null
         helpWaitFlashing = false
         waitConfig = settings.polish
+        val permit = SendAccess.Ticket()
+        val endpoint = ConsentStore.endpoint(settings.polish.baseURL)
+        val key = AiServices.polishKey
+        waitAllowed = { endpoint != null && permit.approved(endpoint) && key == AiServices.polishKey }
         val wait = HelpWait(message, System.currentTimeMillis())
         helpWait = wait
         helpWaitBrushOn = true
@@ -1408,7 +1466,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
 
     fun runHelpWait(style: StylePreset? = null, landed: Boolean = false) {
         val wait = helpWait ?: return
-        if (waitConfig != AiServices.settings.polish) {
+        if (waitConfig != AiServices.settings.polish || waitAllowed?.invoke() != true) {
             cancelHelpWait()
             configurationChanged()
             return
@@ -1498,6 +1556,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         ask: AskRequest? = null,
         reply: ReplyRequest? = null,
         polish: Boolean = false,
+        retry: Boolean = false,
     ) {
         val runSettings = settings
         val route = RequestRoute.of(runSettings, ask)
@@ -1510,7 +1569,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         clearFailure()
         errorMessage = null
         notice = null
-        lastRun = LastRun(route, messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH, polish, runStyleOverride, runAnswerStyleOverride)
+        val operation = LastRun(route, messages, pending, ask, reply, runOrigin ?: RunOrigin.POLISH, polish, runStyleOverride, runAnswerStyleOverride)
+        val revision = AiServices.sessions.revision()
+        lastRun = operation
         streamingText = ""
         stoppedAnswer = null
         askRunning = ask != null
@@ -1532,13 +1593,32 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     val snapshot = Prefs.snapshot
                     if (!PrivacyConsent.isAgreed(snapshot) || PrivacyConsent.agreedAt(snapshot) != agreedAt) return false
                     val current = AiServices.settings
-                    val valid = route.authorized(current, ask, store) &&
+                    val valid = operation.current() && route.authorized(current, ask, store, operation.needAnswer) &&
+                        AiServices.sessions.revision() == revision &&
                         (route.polish == null || polishKey == AiServices.polishKey) &&
                         (route.answer == null || answerKey == AiServices.answerKey(current)) &&
                         !AiServices.history.isRevoked(pending.historyID)
                     if (snapshot === Prefs.snapshot) return valid
                 }
                 return false
+            }
+
+            override suspend fun allowAnswer(): Boolean {
+                val endpoint = ConsentStore.endpoint(runSettings.answer.baseURL) ?: return false
+                val permit = operation.permit
+                if (!canSend() || !permit.current(endpoint)) return false
+                if (!permit.approved(endpoint)) {
+                    if (retry) return false
+                    val reply = CompletableDeferred<Boolean>()
+                    dismissGate()
+                    transferReply = reply
+                    gatePermit = permit
+                    gateValid = { canSend() && permit.current(endpoint) }
+                    gate = Gate.Consent(endpoint, null, Purpose.ANSWER, transfer = true)
+                    if (!reply.await()) return false
+                }
+                operation.needAnswer = true
+                return canSend()
             }
 
             override fun onReply(followUp: ReplyFollowUp) {
@@ -1553,19 +1633,19 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             }
 
             override fun onText(text: String) {
-                if (runToken == token) streamingText = text
+                if (canSend()) streamingText = text
             }
 
             override fun onDecided(kind: AskMode) {
-                if (runToken == token) askDecided(kind)
+                if (canSend()) askDecided(kind)
             }
 
             override fun onSearching(searching: Boolean) {
-                if (runToken == token) askSearching = searching
+                if (canSend()) askSearching = searching
             }
 
             override fun onSlow(slow: Boolean) {
-                if (runToken == token) responseSlow = slow
+                if (canSend()) responseSlow = slow
             }
 
             override suspend fun allowSearch(provider: SearchProvider, forced: Boolean): Boolean {
@@ -1581,7 +1661,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         job = scope.launch {
             try {
                 val result = runner.execute(messages, ask, reply, answerStyle)
-                if (runToken != token) return@launch
+                if (!listener.canSend()) throw CancellationException("Result expired")
                 val reply = effectiveReply
                 val ask = ask.takeIf { reply == null }
                 val ms = (System.currentTimeMillis() - started).toInt()
@@ -1621,7 +1701,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     if (updated.mode == EditSession.Mode.WRITE && ask == null && reply == null && !polish) {
                         updated = updated.copy(conversation = updated.conversation + ChatMessage.assistant(result.text))
                     }
-                    applySession(updated)
+                    if (!listener.canSend() || !AiServices.sessions.accept(updated, revision,
+                            SendAccess.historyStamp(operation.endpoints()), listener::canSend)) {
+                        throw CancellationException("Session expired")
+                    }
+                    session = updated
                     resultUse = null
                     resultUses = emptySet()
                     resultStale = false
@@ -1651,17 +1735,18 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 // 停止或授权已变，旧响应不展示也不写入历史。
                 if (runToken == token) {
                     streamingText = ""
+                    lastRun = null
                     endQuickMode(QuickOutcome.FAILED)
                 }
             } catch (e: SearchDeclined) {
                 // 「使用联网查询」后又拒绝了联网：原来的回答留着。
             } catch (e: ForcedSearchFailed) {
-                if (runToken == token) {
+                if (listener.canSend()) {
                     record(runSettings.answer.model, false, (System.currentTimeMillis() - started).toInt(), UsageStats.Failure.SEARCH, false, null, null)
                     errorMessage = L("联网搜索失败", "Web search failed", "ウェブ検索に失敗しました")
                 }
             } catch (e: RunFailed) {
-                if (runToken == token) {
+                if (listener.canSend()) {
                     val provider = e.config.providerName(AiServices.savedApis.name(e.config.baseURL, e.config.model))
                     record(e.config.model, false, (System.currentTimeMillis() - started).toInt(), UsageStats.Failure.of(e.error), !e.answerApi, null, null)
                     val kind = LLMFailure.of(e.error)
@@ -1673,7 +1758,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     endQuickMode(QuickOutcome.FAILED)
                 }
             } catch (e: Exception) {
-                if (runToken == token) {
+                if (listener.canSend()) {
                     errorMessage = e.message ?: L("出错了", "Something went wrong", "エラーが発生しました")
                     endQuickMode(QuickOutcome.FAILED)
                 }
@@ -1725,6 +1810,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         runToken += 1
         job?.cancel()
         job = null
+        if (transferReply != null) dismissGate()
         resolveSearchPrompt(false)
         isRunning = false
         runOrigin = null
@@ -1761,14 +1847,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
         if (last.ask?.followUp != null && (replyCopy != copyCount || replySession != session?.historyID || replyIndex != session?.currentIndex ||
                 replyTyping?.matches(replyField()) != true)) return
-        if (last.ask == null || last.ask.polishOnly) {
-            if (!passGate { retryLastRun() }) return
-        } else if (!passAskGate(last.ask.forced, ::retryLastRun)) return
+        if (!last.current() || !last.route.authorized(settings, last.ask, store, last.needAnswer)) return
         errorMessage = null
         clearFailure()
         runStyleOverride = last.style
         runAnswerStyleOverride = last.answerStyle
-        start(last.origin) { run(last.messages, last.pending, last.ask, last.reply, last.polish) }
+        start(last.origin) { run(last.messages, last.pending, last.ask, last.reply, last.polish, retry = true) }
         runStyleOverride = null
         runAnswerStyleOverride = null
     }

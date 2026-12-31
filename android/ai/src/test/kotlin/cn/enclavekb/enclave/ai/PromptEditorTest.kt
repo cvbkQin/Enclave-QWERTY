@@ -52,11 +52,14 @@ class PromptEditorTest {
     private fun editor(scope: CoroutineScope, answer: Boolean = false, blockFirst: Boolean = false,
                        source: StylePreset = original): PromptEditor {
         val http = if (!blockFirst) server.http else server.http.newBuilder().addInterceptor { chain ->
-            if (server.count == 0) {
+            // 模拟已送达、响应尚未交付。发前阻断另有零请求断言。
+            val first = server.count == 0
+            val response = chain.proceed(chain.request())
+            if (first) {
                 ready.countDown()
                 if (!release.await(5, TimeUnit.SECONDS)) throw IOException("test timeout")
             }
-            chain.proceed(chain.request())
+            response
         }.build()
         return PromptEditor(source, answer, scope,
             access = { PromptAccess.read(settings(), store, agreement, key, keyRequired = true) },

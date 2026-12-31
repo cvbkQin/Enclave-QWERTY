@@ -24,21 +24,23 @@ object WebSearchProbe {
     val question: String get() = Prompts.text("probe.question")
 
     /** 跑一次测试。网络、Key、余额之类的错误照常抛出，只有确定能 / 不能联网才返回结果，并记下来。 */
-    suspend fun run(config: AiConfig, apiKey: String?, store: AiStore, now: Instant = Instant.now()): Verdict {
+    suspend fun run(config: AiConfig, apiKey: String?, store: AiStore, now: Instant = Instant.now(), canSend: () -> Boolean = { true }): Verdict {
+        Http.checkAccess(canSend)
         val provider = config.searchProvider
         val verdict = when (provider) {
             null -> Verdict.OFFLINE
-            SearchProvider.KIMI -> if (WebSearch(config, apiKey).search("上海 今天 天气").isEmpty()) Verdict.OFFLINE else Verdict.ONLINE
+            SearchProvider.KIMI -> if (WebSearch(config, apiKey).search("上海 今天 天气", canSend).isEmpty()) Verdict.OFFLINE else Verdict.ONLINE
             else -> {
                 val client = LLMClient(config, apiKey, webSearch = true)
                 try {
-                    val body = client.completeRaw(listOf(ChatMessage.system(Prompts.text("probe.system")), ChatMessage.user(question)))
+                    val body = client.completeRaw(listOf(ChatMessage.system(Prompts.text("probe.system")), ChatMessage.user(question)), canSend = canSend)
                     verdict(body, now)
                 } catch (e: LLMError.Http) {
                     if (e.code == 400 && rejectsSearch(e.body)) Verdict.OFFLINE else throw e
                 }
             }
         }
+        Http.checkAccess(canSend)
         store(store, verdict, config.baseURL, config.model, now)
         return verdict
     }

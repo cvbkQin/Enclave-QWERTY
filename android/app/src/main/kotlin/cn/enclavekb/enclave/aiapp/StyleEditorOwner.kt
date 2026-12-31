@@ -13,6 +13,7 @@ import cn.enclavekb.enclave.ai.PromptAccess
 import cn.enclavekb.enclave.ai.PromptEditor
 import cn.enclavekb.enclave.ai.StylePreset
 import cn.enclavekb.enclave.ai.UsageStats
+import cn.enclavekb.enclave.settings.SendAccess
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.ui.Navigator
@@ -48,8 +49,10 @@ internal class StyleEditorOwner(
             access = { access(style, answer) },
             grant = { endpoint ->
                 val settings = AiServices.settings
-                if (PrivacyConsent.isAgreed() && ConsentStore.endpoint(settings.polish.baseURL) == endpoint) {
-                    ConsentStore.grant(AiServices.store, endpoint, ConsentStore.paired(settings, endpoint))
+                val key = AiServices.polishKey
+                SendAccess.Ticket().grant(endpoint) {
+                    ConsentStore.endpoint(settings.polish.baseURL) == endpoint && AiServices.settings.polish == settings.polish &&
+                        key == AiServices.polishKey && AiServices.settings.findStyle(style.id, answer) == style
                 }
             },
             record = { UsageStats.record(AiServices.store, it, answer = false) },
@@ -57,6 +60,8 @@ internal class StyleEditorOwner(
         )
         editor = session
         observer = scope.launch {
+            launch { SendAccess.policy.state.collect { session.recheck() } }
+            launch { SendAccess.ai.state.collect { session.recheck() } }
             Prefs.data.collect {
                 if (!session.state.value.saving) {
                     if (AiServices.settings.findStyle(style.id, answer) != style) release()
@@ -75,8 +80,11 @@ internal class StyleEditorOwner(
             val settings = AiServices.settings
             if (settings.findStyle(style.id, answer) != style) return null
             val url = settings.polish.baseURL
+            val permit = SendAccess.Ticket()
+            val endpoint = ConsentStore.endpoint(url) ?: return null
+            if (!permit.current(endpoint)) return null
             val snapshot = PromptAccess.read(settings, AiServices.store, PrivacyConsent.agreedAt(prefs),
-                AiServices.polishKey, keyRequired = ConfigTemplate.detect(url).needsKey)
+                AiServices.polishKey, keyRequired = ConfigTemplate.detect(url).needsKey) { permit.current(endpoint) }
             if (prefs === Prefs.snapshot) return snapshot
         }
         return null

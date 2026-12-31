@@ -8,6 +8,12 @@ interface AiStore {
     fun getString(key: String): String?
     /** value 为 null 时删掉。 */
     fun putString(key: String, value: String?)
+    fun putSession(encoded: String?, marker: String?, allowed: () -> Boolean) {
+        if (!allowed()) return
+        putString(SessionStore.MARKER_KEY, null)
+        putString(SessionStore.SESSION_KEY, encoded)
+        if (marker != null) putString(SessionStore.MARKER_KEY, marker)
+    }
     fun getBoolean(key: String): Boolean?
     /** value 为 null 时删掉。 */
     fun putBoolean(key: String, value: Boolean?)

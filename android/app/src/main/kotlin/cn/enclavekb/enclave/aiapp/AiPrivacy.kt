@@ -12,7 +12,7 @@ import cn.enclavekb.enclave.settings.PrivacyConsent
 
 /**
  * 没同意隐私政策前 App 不发 AI 请求（iOS 各页的 needsPrivacy，05 隐私政策：同意前不主动联网）：
- * 测试连接、保存配置后的后台测试、拉取模型、联网测试都先看 [allows]，没同意弹 [AiPrivacyAlert]。
+ * 测试连接、拉取模型、联网测试都先看 [allows]，没同意弹 [AiPrivacyAlert]。
  */
 object AiPrivacy {
     var prompt by mutableStateOf(false)

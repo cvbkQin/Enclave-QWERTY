@@ -65,7 +65,8 @@ object AiServices {
         store = PrefsAiStore()
         secrets = KeystoreSecrets(File(app.noBackupFilesDir, "secrets/api-keys.json"))
         history = AIHistory(File(app.filesDir, "History/${AIHistory.FILE_NAME}"), store)
-        sessions = SessionStore(store, history, java.util.concurrent.Executors.newSingleThreadExecutor())
+        sessions = SessionStore(store, history, java.util.concurrent.Executors.newSingleThreadExecutor(),
+            cn.enclavekb.enclave.settings.SendAccess::permitsHistory)
         // 「我的预设」：和 iOS 备份里的 savedAPIs 同一份 JSON（备份已经原样带着 backup.savedAPIs.raw）。
         savedApis = SavedApis(
             read = { store.getString(PrefKeys.savedApisRaw.name) },
@@ -178,6 +179,35 @@ class PrefsAiStore : AiStore {
         pending[key]?.let { return if (it === Removed) null else it as? String }
         if (key == PrefKeys.historyRetentionDays.name) return Prefs.snapshot[PrefKeys.historyRetentionDays]?.toString()
         return Prefs.snapshot[stringPreferencesKey(key)]
+    }
+
+    /** 会话与补写凭证一起落盘。撤回发生在排队期间时，不覆盖旧会话。 */
+    override fun putSession(encoded: String?, marker: String?, allowed: () -> Boolean) {
+        val values = mapOf(SessionStore.SESSION_KEY to encoded, SessionStore.MARKER_KEY to marker)
+        val writes = values.mapValues { it.value ?: Removed }
+        pending.putAll(writes)
+        scope.launch {
+            try {
+                var saved = false
+                Prefs.edit { prefs ->
+                    if (!allowed()) return@edit
+                    for ((name, value) in values) {
+                        val key = stringPreferencesKey(name)
+                        if (value == null) prefs.remove(key) else prefs[key] = value
+                    }
+                    saved = true
+                }
+                if (saved) withTimeoutOrNull(5_000) {
+                    Prefs.data.first { prefs -> values.all { (name, value) ->
+                        pending[name] !== writes[name] || prefs[stringPreferencesKey(name)] == value
+                    } }
+                }
+            } catch (_: java.io.IOException) {
+                // 保留磁盘上上次成功的会话。
+            } finally {
+                writes.forEach { (key, value) -> pending.remove(key, value) }
+            }
+        }
     }
 
     override fun putString(key: String, value: String?) {

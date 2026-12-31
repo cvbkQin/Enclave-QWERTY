@@ -6,8 +6,8 @@ data class RequestRoute(val polish: AiConfig?, val answer: AiConfig?, val search
     fun matches(current: AiSettings, ask: AskRequest?, store: AiStore): Boolean =
         this == of(current, ask) && (ask?.search == null || ask.search == current.availableAnswerSearch(store))
 
-    fun authorized(current: AiSettings, ask: AskRequest?, store: AiStore): Boolean =
-        matches(current, ask, store) && listOfNotNull(polish, answer).all {
+    fun authorized(current: AiSettings, ask: AskRequest?, store: AiStore, needAnswer: Boolean = true): Boolean =
+        matches(current, ask, store) && listOfNotNull(polish, answer.takeIf { needAnswer }).all {
             val endpoint = ConsentStore.endpoint(it.baseURL)
             it.isConfigured && endpoint != null && ConsentStore.isConsented(store, endpoint)
         }
