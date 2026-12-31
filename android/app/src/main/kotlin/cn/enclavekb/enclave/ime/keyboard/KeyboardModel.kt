@@ -243,8 +243,17 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
     var rawInput by mutableStateOf("")
         private set
-    /** 联想词（07-5）：没在打拼音时候选栏那一行显示；英文是补全和下一个词（英文由服务直接设）。 */
-    var predictions by mutableStateOf<List<String>>(emptyList())
+    private var predictionWords by mutableStateOf<List<String>>(emptyList())
+    /** 中文引擎和英文补全共用。联想在两帧之间出现又消失，也要取消按住的旧入口。 */
+    var predictions: List<String>
+        get() = predictionWords
+        set(value) {
+            if (predictionWords.isEmpty() && value.isNotEmpty()) {
+                quickGeneration++
+                quickFadeAt = null
+            }
+            predictionWords = value
+        }
     /** 横屏全键盘：候选栏最前面的切法键点开了切法列表（LN2 ⑥）。 */
     var segmentMenu by mutableStateOf(false)
     /** 九宫格分段选过的词：（结束位置，文字）。 */
@@ -851,7 +860,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     // MARK: 常用语和剪贴板（07-9，iOS KeyboardModel+Clipboard.swift）
 
-    // 起手后切换宿主或进入过组字，不能把过期点击当作打开双栏。
+    // 起手后切换宿主、开始组字或出现联想，旧点击都不能再开关双栏。
     var quickGeneration by mutableStateOf(0L)
         private set
     private var pendingInput by mutableStateOf(false)
@@ -865,7 +874,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     val showsQuickEntry: Boolean get() = !nineGrid && hostField != HostField.NUMBER && hostField != HostField.PHONE &&
-        !isComposing && !pendingInput && !candidatesExpanded && (panel == null || panel == KeysPanel.QUICK) &&
+        !isComposing && predictions.isEmpty() && !pendingInput && !candidatesExpanded &&
+        (panel == null || panel == KeysPanel.QUICK) &&
         ai?.target != cn.enclavekb.enclave.ime.ai.AiController.Target.CARD && ai?.gate == null && ai?.searchPrompt == null
 
     fun consumeQuickFade(): Boolean {
@@ -882,7 +892,6 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             return
         }
         platform.feedback(FeedbackKind.FUNCTION)
-        if (predictions.isNotEmpty()) dismissPredictions()
         if (wasOpen) closePanel() else openQuickPanel()
     }
 

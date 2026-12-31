@@ -32,7 +32,7 @@ import cn.enclavekb.enclave.ime.keyboard.KeysPanel
 import cn.enclavekb.enclave.ime.keyboard.LocalKeyboardColors
 import cn.enclavekb.enclave.ime.keyboard.dpSp
 
-/** 工具栏和联想栏共用，按下到抬起期间换输入框或开始过组字时丢弃旧点击。 */
+/** 仅在工具栏显示。换输入框或出现候选后，按住的旧入口失效。 */
 @Composable
 internal fun QuickEntryKey(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current

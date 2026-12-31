@@ -1,10 +1,16 @@
 package cn.enclavekb.enclave.ime
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
+import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
 import android.text.InputType
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.test.core.app.ActivityScenario
@@ -210,6 +216,97 @@ class KeyboardScreenshotTest {
         main { m.showLayoutMenu(m.layout.keys.first { it.id == "chinese" }) }
         shot("18-layout-menu$suffix")
         reset(service)
+    }
+
+    /** T153：只查测试输入法的读屏树，入口消失时不能还留着焦点或占位。 */
+    private fun imeNodes(): List<AccessibilityNodeInfo> {
+        val nodes = mutableListOf<AccessibilityNodeInfo>()
+        fun visit(node: AccessibilityNodeInfo) {
+            if (node.isVisibleToUser) nodes.add(node)
+            for (i in 0 until node.childCount) node.getChild(i)?.let { visit(it) }
+        }
+        instrumentation.uiAutomation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.root?.takeIf { it.packageName == context.packageName }?.let { visit(it) }
+        return nodes
+    }
+
+    @Test
+    fun predictionsReplaceTheEntryAndCancelTheHeldTap() {
+        val automation = instrumentation.uiAutomation
+        val info = checkNotNull(automation.serviceInfo)
+        val originalFlags = info.flags
+        try {
+            info.flags = originalFlags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            automation.serviceInfo = info
+            ActivityScenario.launch(ImeTestActivity::class.java).use { scenario ->
+                val service = service(scenario)
+                reset(service)
+                val model = service.model
+                val entry = "常用语和剪贴板"
+                fun toolbar() = waitFor("工具栏上有一个入口和话筒") {
+                    val nodes = imeNodes()
+                    nodes.singleOrNull { it.contentDescription?.toString() == entry }
+                        ?.takeIf { it.isClickable && nodes.any { n -> n.contentDescription?.toString() == "按住说话" } }
+                }
+                fun suggestions() = waitFor("联想栏取代工具栏") {
+                    val nodes = imeNodes()
+                    nodes.takeIf { it.any { n -> n.contentDescription?.toString() == "收起联想" } &&
+                        it.none { n -> n.contentDescription?.toString() == entry } }
+                }
+                fun bounds(node: AccessibilityNodeInfo) = Rect().also { node.getBoundsInScreen(it) }
+                val button = bounds(toolbar())
+                val opened = model.quick.opened
+                val down = SystemClock.uptimeMillis()
+                fun pointer(action: Int) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                        button.exactCenterX(), button.exactCenterY(), 0)
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    try { assertTrue(automation.injectInputEvent(event, true)) } finally { event.recycle() }
+                }
+                pointer(MotionEvent.ACTION_DOWN)
+                try {
+                    main { model.predictions = listOf("example", "examples") }
+                    suggestions()
+                    main { model.predictions = emptyList() }
+                    toolbar()
+                } finally { pointer(MotionEvent.ACTION_UP) }
+                instrumentation.waitForIdleSync()
+                assertEquals(opened, model.quick.opened)
+                assertEquals(null, model.panel)
+
+                val words = List(24) { "示例${it + 1}" }
+                main { model.apply(InputOutput(candidates = words, isPrediction = true)) }
+                val nodes = suggestions()
+                val strip = bounds(nodes.single { it.contentDescription?.toString() == "联想" })
+                val close = bounds(nodes.single { it.contentDescription?.toString() == "收起联想" })
+                assertTrue(nodes.any { it.text?.toString() == words.first() })
+                assertTrue("原入口位置已归联想栏", strip.contains(button.centerX(), button.centerY()))
+                val density = context.resources.displayMetrics.density
+                assertTrue("右侧只留分隔线", close.left - strip.right in 0..(2 * density).toInt())
+                assertEquals("关闭键保留 54 dp", 54f, close.width() / density, 1f)
+                shot("192-t153-predictions")
+                val y = strip.centerY()
+                shell("input swipe ${button.centerX()} $y ${strip.left + strip.width() / 6} $y 350")
+                waitFor("联想横滑后首项移出可见范围") {
+                    val visible = imeNodes().mapNotNull { it.text?.toString() }
+                    true.takeIf { words.first() !in visible && words.any { it in visible } }
+                }
+                shell("input tap ${close.centerX()} ${close.centerY()}")
+                toolbar()
+                assertTrue(model.predictions.isEmpty())
+                assertEquals(opened, model.quick.opened)
+                assertEquals(null, model.panel)
+                scenario.onActivity {
+                    assertEquals("", it.editText.text.toString())
+                    assertEquals(0, it.editText.selectionStart)
+                    assertEquals(0, it.editText.selectionEnd)
+                }
+                shot("193-t153-toolbar")
+            }
+        } finally {
+            info.flags = originalFlags
+            automation.serviceInfo = info
+        }
     }
 
     @Test
