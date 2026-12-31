@@ -220,12 +220,15 @@ class KeyboardScreenshotTest {
 
     /** T153：只查测试输入法的读屏树，入口消失时不能还留着焦点或占位。 */
     private fun imeNodes(): List<AccessibilityNodeInfo> {
+        // 同一窗口内由工具栏切到联想再切回，节点 ID 会更换。每次按当前树核对。
+        val automation = instrumentation.uiAutomation
+        if (android.os.Build.VERSION.SDK_INT >= 34) automation.clearCache()
         val nodes = mutableListOf<AccessibilityNodeInfo>()
         fun visit(node: AccessibilityNodeInfo) {
             if (node.isVisibleToUser) nodes.add(node)
             for (i in 0 until node.childCount) node.getChild(i)?.let { visit(it) }
         }
-        instrumentation.uiAutomation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        automation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
             ?.root?.takeIf { it.packageName == context.packageName }?.let { visit(it) }
         return nodes
     }
@@ -243,14 +246,24 @@ class KeyboardScreenshotTest {
                 reset(service)
                 val model = service.model
                 val entry = "常用语和剪贴板"
-                fun toolbar() = waitFor("工具栏上有一个入口和话筒") {
+                fun toolbar(): AccessibilityNodeInfo = try {
+                    waitFor("工具栏上有一个入口和话筒") {
+                        val nodes = imeNodes()
+                        nodes.singleOrNull { it.contentDescription?.toString() == entry }
+                            ?.takeIf { it.isClickable && nodes.any { n -> n.contentDescription?.toString() == "按住说话" } }
+                    }
+                } catch (error: AssertionError) {
                     val nodes = imeNodes()
-                    nodes.singleOrNull { it.contentDescription?.toString() == entry }
-                        ?.takeIf { it.isClickable && nodes.any { n -> n.contentDescription?.toString() == "按住说话" } }
+                    val entries = nodes.filter { it.contentDescription?.toString() == entry }
+                    val mic = nodes.count { it.contentDescription?.toString() == "按住说话" }
+                    shot("195-t153-toolbar-failure")
+                    throw AssertionError("入口=${entries.size} 可点=${entries.count { it.isClickable }} 话筒=$mic " +
+                        "模型允许=${model.showsQuickEntry} 联想数=${model.predictions.size}", error)
                 }
-                fun suggestions() = waitFor("联想栏取代工具栏") {
+                fun suggestions(first: String) = waitFor("联想栏取代工具栏并显示本次首项") {
                     val nodes = imeNodes()
                     nodes.takeIf { it.any { n -> n.contentDescription?.toString() == "收起联想" } &&
+                        it.any { n -> n.text?.toString() == first } &&
                         it.none { n -> n.contentDescription?.toString() == entry } }
                 }
                 fun bounds(node: AccessibilityNodeInfo) = Rect().also { node.getBoundsInScreen(it) }
@@ -266,8 +279,13 @@ class KeyboardScreenshotTest {
                 pointer(MotionEvent.ACTION_DOWN)
                 try {
                     main { model.predictions = listOf("example", "examples") }
-                    suggestions()
-                    main { model.predictions = emptyList() }
+                    suggestions("example")
+                    main {
+                        model.predictions = emptyList()
+                        assertTrue("松手前工具栏应已允许入口", model.showsQuickEntry)
+                        assertTrue("入口按压不能启动话筒", !model.holdingMic)
+                    }
+                    instrumentation.waitForIdleSync()
                     toolbar()
                 } finally { pointer(MotionEvent.ACTION_UP) }
                 instrumentation.waitForIdleSync()
@@ -275,8 +293,13 @@ class KeyboardScreenshotTest {
                 assertEquals(null, model.panel)
 
                 val words = List(24) { "示例${it + 1}" }
-                main { model.apply(InputOutput(candidates = words, isPrediction = true)) }
-                val nodes = suggestions()
+                fun showWords(): List<AccessibilityNodeInfo> {
+                    // 走算式候选的同一条通路，引擎和界面必须持有同一组词。
+                    main { service.onAction(UiAction.Key(KeyAction.ShowPredictions(words))) }
+                    waitFor("引擎已提供测试联想") { model.predictions.takeIf { it == words } }
+                    return suggestions(words.first())
+                }
+                val nodes = showWords()
                 val strip = bounds(nodes.single { it.contentDescription?.toString() == "联想" })
                 val close = bounds(nodes.single { it.contentDescription?.toString() == "收起联想" })
                 assertTrue(nodes.any { it.text?.toString() == words.first() })
@@ -302,6 +325,25 @@ class KeyboardScreenshotTest {
                     assertEquals(0, it.editText.selectionEnd)
                 }
                 shot("193-t153-toolbar")
+
+                // 从原按钮内、与可见候选文字实际交叠最宽的位置点选，核对宿主上屏的具体词。
+                val target = showWords().mapNotNull { node ->
+                    val word = node.text?.toString() ?: return@mapNotNull null
+                    if (word !in words) return@mapNotNull null
+                    val overlap = bounds(node)
+                    if (overlap.intersect(button)) word to overlap else null
+                }.maxByOrNull { it.second.width() }
+                val (expected, hit) = checkNotNull(target) { "原入口位置应有可点选的联想词" }
+                assertTrue(hit.width() >= 4 * density)
+                shell("input tap ${hit.centerX()} ${hit.centerY()}")
+                waitFor("点原入口应上屏对应的联想词") {
+                    var matches = false
+                    scenario.onActivity { matches = it.editText.text.toString() == expected }
+                    matches.takeIf { it }
+                }
+                assertEquals(opened, model.quick.opened)
+                assertEquals(null, model.panel)
+                shot("194-t153-selected")
             }
         } finally {
             info.flags = originalFlags
