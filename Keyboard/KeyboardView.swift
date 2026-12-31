@@ -606,14 +606,20 @@ struct GateCard: View {
             case .keyPending: keyPending
             case .consent(let endpoint, let previous, let actualPurpose):
                 let purpose: KeyboardModel.GatePurpose = model.directQuestionConsent ? .answer : actualPurpose
+                let note = displayNote(purpose)
+                let scrolling = ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        consent(endpoint, previous: previous, purpose: purpose, note: note)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
                 if pad && endpoint.utf8.count < 22 && !model.smartConsent && !model.handoffConsent {
-                    padConsent(endpoint, previous: previous, purpose: purpose)
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 8) {
-                            consent(endpoint, previous: previous, purpose: purpose)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    PadConsentLayout { noteSize in
+                        padConsent(endpoint, previous: previous, purpose: purpose, note: note, noteSize: noteSize)
+                    } scrolling: {
+                        scrolling
                     }
+                } else {
+                    scrolling
                 }
             case .quotaUsed: if pad { padQuotaUsed } else { quotaUsed }
             }
@@ -663,7 +669,7 @@ struct GateCard: View {
 
     // MARK: iPad 横排（PK12，11-22 14:41 cvbk「pk12的提示卡要重新适配，不用搞的这么高」）
     // 左边图标、标题和说明，中间灰底框写路径（横屏 330 宽、竖屏 230 宽），右边按钮，铺满键盘宽。
-    // 卡片横屏高约 80、竖屏约 96（KeyboardMetrics.gateHeight）；字多的（第一次发送确认）正文最多 3 行，不超过 116。
+    // 卡高由 KeyboardMetrics.gateHeight 决定，发送确认卡放不下时只滚动卡内内容。
     // 没同意隐私、没填接口、Key 在同步这三张本来就是横排，iPad 上照用。
 
     private var pad: Bool { KeyboardMetrics.pad != nil }
@@ -739,38 +745,36 @@ struct GateCard: View {
         }
     }
 
-    /// 第一次发送前确认（RG9）横排：标题和地址一行，下面原来的地址（换了地址时）和说明（最多 3 行），右边按钮和隐私政策。
-    private func padConsent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose) -> some View {
+    /// 标题和收件地址保持一行，换址时原地址独占一行。整行宽度和说明的完整高度参与选择布局。
+    private func padConsent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose,
+                            note: String, noteSize: CGFloat) -> some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     SparkleMark(size: 14, color: Brand.tagSelectedText)
                     Text(previous == nil ? displayTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください"))
                         .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
-                        .layoutPriority(1)
                     Text(L("文字会发送到", "Text will be sent to", "文章の送信先")).font(.system(size: 13)).foregroundStyle(Brand.cardBody)
-                        .lineLimit(1)
                     HStack(spacing: 4) {
                         Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                        Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1)
+                        Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                     }
                     .foregroundStyle(Brand.deepPurple)
                     .padding(.horizontal, 9)
-                    .frame(height: 24)
+                    .frame(minHeight: 24)
                     .background(Capsule().fill(Brand.returnSoftFill))
                 }
+                .fixedSize()
                 if let previous {
                     (Text(L("原来是 ", "Was ", "以前は ")) + Text(previous).strikethrough())
                         .font(.system(size: 12))
                         .foregroundStyle(Brand.panelLabel.opacity(0.7))
-                        .lineLimit(1)
+                        .fixedSize()
                 }
-                Text(displayNote(purpose))
-                    .font(.system(size: 12))
+                Text(note)
+                    .font(.system(size: noteSize))
                     .foregroundStyle(Brand.cardNote)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -915,7 +919,7 @@ struct GateCard: View {
 
     /// 第一次发送前确认（RG9）：润色（帮回也用这张）、问答各一张，标题、说明、按钮跟着换。
     @ViewBuilder
-    private func consent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose) -> some View {
+    private func consent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose, note: String) -> some View {
         let accent = Brand.deepPurple
         HStack(spacing: 6) {
             SparkleMark(size: 14, color: Brand.tagSelectedText)
@@ -938,7 +942,7 @@ struct GateCard: View {
                 .font(.system(size: 12))
                 .foregroundStyle(Brand.panelLabel.opacity(0.7))
         }
-        Text(displayNote(purpose))
+        Text(note)
             .font(.system(size: 12))
             .foregroundStyle(Brand.cardNote)
             .fixedSize(horizontal: false, vertical: true)
