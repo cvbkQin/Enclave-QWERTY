@@ -72,7 +72,7 @@ struct KeyboardView: View {
                 .zIndex(1.5)
             }
             if !split && !padNine {
-                let entry = model.quickPanelEntry
+                let entry = model.visibleQuickPanelEntry
                 ZStack {
                     // 候选栏一直留着、不打字时藏起来：放在 if 里的话每打完一个词它就被拆掉，下一个字母再整个重建（连同里面的滚动视图）。
                     candidateBar(reservingEntry: entry != nil && model.showsPredictions)
@@ -88,7 +88,7 @@ struct KeyboardView: View {
                     }
                 }
                 .frame(height: KeyboardMetrics.topRow)
-                // 工具栏和联想栏共用同一个按钮，横滑和联想切换都不移动它。
+                // 入口固定在横滑区外。iPhone 出现候选时一并移除按钮、触摸区和旁白焦点。
                 .overlay(alignment: .trailing) {
                     if let entry {
                         QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(

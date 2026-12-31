@@ -271,7 +271,14 @@ final class KeyboardModel: ObservableObject {
     @Published var pinyinPopoverOpen = false
     @Published var candidates: [String] = []
     /// 联想：上屏后候选栏接着显示的下一个词，按别的键就收起。
-    @Published var predictions: [String] = []
+    @Published var predictions: [String] = [] {
+        didSet {
+            // 补全或联想可能在同一次按下与抬手间出现又收起，不能等视图刷新才作废旧触点。
+            if oldValue.isEmpty, !predictions.isEmpty, UIDevice.current.userInterfaceIdiom == .phone {
+                quickEntryGeneration &+= 1
+            }
+        }
+    }
     var engine: InputEngine = DirectEngine()
     /// 拼音引擎最近一次准备好的时刻（CACurrentMediaTime），给开发版的弹出记录用。
     var engineReadyAt: CFTimeInterval?

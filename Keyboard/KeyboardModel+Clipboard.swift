@@ -174,9 +174,14 @@ extension KeyboardModel {
                                expanded: keysPanel == .quickWords, generation: quickEntryGeneration)
     }
 
+    /// 显示与点按再排除联想。英文补全仍用 quickPanelEntry 判断面板打开时是否应停止补全。
+    var visibleQuickPanelEntry: QuickPanelEntry? {
+        quickPanelEntry?.visible(phone: UIDevice.current.userInterfaceIdiom == .phone, predicting: showsPredictions)
+    }
+
     /// 抬手再核对，不能走九宫格 perform(.quickWords) 会先把拼音原样上屏的路径。
     func tapQuickPanelEntry(_ entry: QuickPanelEntry) {
-        guard let action = entry.action(current: quickPanelEntry, keyDown: !pressedKeys.isEmpty) else { return }
+        guard let action = entry.action(current: visibleQuickPanelEntry, keyDown: !pressedKeys.isEmpty) else { return }
         dismissPredictions()
         predictionReplaces = 0
         switch action {
