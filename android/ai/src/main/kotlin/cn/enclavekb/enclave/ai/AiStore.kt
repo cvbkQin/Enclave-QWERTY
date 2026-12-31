@@ -8,6 +8,17 @@ interface AiStore {
     fun getString(key: String): String?
     /** value 为 null 时删掉。 */
     fun putString(key: String, value: String?)
+    fun putConsent(values: Map<String, String?>, grant: Boolean = false) {
+        values.forEach { (key, value) -> putString(key, value) }
+    }
+    suspend fun consentSettled(): Boolean = true
+    /** 只为待交付结果核对随机编号，不写新稿或补写标记。 */
+    suspend fun verifyResult(id: String, allowed: () -> Boolean): Boolean = allowed()
+    fun putSession(encoded: String?, marker: String?) {
+        putString(SessionStore.MARKER_KEY, null)
+        putString(SessionStore.SESSION_KEY, encoded)
+        if (marker != null) putString(SessionStore.MARKER_KEY, marker)
+    }
     fun getBoolean(key: String): Boolean?
     /** value 为 null 时删掉。 */
     fun putBoolean(key: String, value: Boolean?)

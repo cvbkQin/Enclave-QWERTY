@@ -135,6 +135,18 @@ object Http {
             .build()
     }
 
+    /** 应用拦截器或 DNS 可能挂起很久。发出请求头前再核对，不跟随跳转。 */
+    internal fun guarded(http: OkHttpClient, valid: () -> Boolean) = http.newBuilder()
+        .followRedirects(false)
+        .addNetworkInterceptor { chain ->
+            checkAccess(valid)
+            chain.proceed(chain.request())
+        }
+
+    internal fun checkAccess(valid: () -> Boolean) {
+        if (!valid()) throw CancellationException("Request no longer authorized")
+    }
+
     val JSON = "application/json".toMediaType()
 
     /** 文本、搜索和录音只发给确认过的地址。禁止 OkHttp 在 307/308 或 Retry-After=0 时自行重放正文。 */
@@ -231,13 +243,15 @@ class LLMClient(
     }
 
     /** 不流式发一次，原样返回响应体（「测试联网」要看返回里有没有搜索结果）。非 2xx 抛 [LLMError.Http]。 */
-    suspend fun completeRaw(messages: List<ChatMessage>, timeoutMs: Long = 40_000): String {
+    suspend fun completeRaw(messages: List<ChatMessage>, timeoutMs: Long = 40_000, canSend: () -> Boolean = { true }): String {
         val request = makeRequest(messages, stream = false)
-        val client = http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+        val client = Http.guarded(http, canSend).callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
         return withContext(Dispatchers.IO) {
             val call = client.newCall(request)
             currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
+            Http.checkAccess(canSend)
             call.execute().use { response ->
+                Http.checkAccess(canSend)
                 val text = response.body.string()
                 if (!response.isSuccessful) throw LLMError.Http(response.code, text.take(500))
                 text
@@ -255,7 +269,8 @@ class LLMClient(
             var yielded = false
             try {
                 if (!canSend()) throw CancellationException("Request no longer authorized")
-                once(messages).collect {
+                once(messages, canSend).collect {
+                    Http.checkAccess(canSend)
                     yielded = true
                     emit(it)
                 }
@@ -277,9 +292,9 @@ class LLMClient(
      * 发一次请求。旁边一个看门狗：连上后 [firstDataLimitMs] 内没收到任何数据、或之后 [stallLimitMs] 没有新数据，就断开并抛超时。
      * 推理模型先发思考内容（这里不显示），也算收到数据。
      */
-    private fun once(messages: List<ChatMessage>): Flow<String> = channelFlow {
+    private fun once(messages: List<ChatMessage>, canSend: () -> Boolean): Flow<String> = channelFlow {
         val request = makeRequest(messages, stream = true)
-        val call = http.newCall(request)
+        val call = Http.guarded(http, canSend).build().newCall(request)
         val activity = Activity()
         var timedOut: LLMError.Timeout? = null
         val firstLimit = firstDataLimitMs
@@ -298,6 +313,7 @@ class LLMClient(
         currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
         try {
             withContext(Dispatchers.IO) {
+                Http.checkAccess(canSend)
                 call.execute().use { response ->
                     activity.touch()
                     val source = response.body.source()

@@ -30,8 +30,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
+import cn.enclavekb.enclave.ai.ConsentStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -65,13 +69,15 @@ object AiServices {
         store = PrefsAiStore()
         secrets = KeystoreSecrets(File(app.noBackupFilesDir, "secrets/api-keys.json"))
         history = AIHistory(File(app.filesDir, "History/${AIHistory.FILE_NAME}"), store)
-        sessions = SessionStore(store, history, java.util.concurrent.Executors.newSingleThreadExecutor())
+        sessions = SessionStore(store, history, java.util.concurrent.Executors.newSingleThreadExecutor(),
+            cn.enclavekb.enclave.settings.SendAccess::permitsHistory)
         // 「我的预设」：和 iOS 备份里的 savedAPIs 同一份 JSON（备份已经原样带着 backup.savedAPIs.raw）。
         savedApis = SavedApis(
             read = { store.getString(PrefKeys.savedApisRaw.name) },
             write = { store.putString(PrefKeys.savedApisRaw.name, it) },
             secrets = secrets,
         )
+        cn.enclavekb.enclave.settings.SendAccess.monitor()
         refreshLanguage(app)
         // 叫用户打开 App 的句子里的 App 名跟手机语言（iOS bug #58，07-4 的 SystemAppName）。
         cn.enclavekb.enclave.ai.Loc.systemAppName = { cn.enclavekb.enclave.ime.keyboard.systemAppName(app) }
@@ -174,13 +180,106 @@ class PrefsAiStore : AiStore {
     /** 一次只跑一个：先写的先交给 DataStore，同一个键连写两次不会后写的先落盘。 */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
+    private class ConsentWrite(val values: Map<String, String?>) {
+        val verified = CompletableDeferred<Boolean>()
+    }
+    @Volatile private var legacy: ConsentWrite? = null
+
+    /** 兼容旧调用入口。四个字段同时提交，后一次授权不得被排队中的清除覆盖。 */
+    @Synchronized
+    override fun putConsent(values: Map<String, String?>, grant: Boolean) {
+        val prior = legacy
+        val update = ConsentWrite(values)
+        legacy = update
+        scope.launch {
+            var saved = false
+            try {
+                prior?.verified?.await()
+                Prefs.edit { prefs ->
+                    if (grant) cn.enclavekb.enclave.settings.SendAccess.renewAddress(prefs)
+                    for ((name, value) in values) {
+                        val key = stringPreferencesKey(name)
+                        if (value == null) prefs.remove(key) else prefs[key] = value
+                    }
+                }
+                saved = withTimeoutOrNull(5_000) {
+                    Prefs.data.first { prefs -> values.all { (name, value) -> prefs[stringPreferencesKey(name)] == value } }
+                } != null
+            } catch (_: java.io.IOException) {
+                // 不确认未核实的授权。
+            } finally {
+                synchronized(this@PrefsAiStore) { if (legacy === update) legacy = null }
+                update.verified.complete(saved)
+            }
+        }
+    }
+
+    override suspend fun consentSettled(): Boolean {
+        while (true) {
+            val write = legacy ?: return true
+            if (!write.verified.await()) return false
+        }
+    }
+
     override fun getString(key: String): String? {
+        legacy?.let { if (key in it.values) return it.values[key] }
         pending[key]?.let { return if (it === Removed) null else it as? String }
         if (key == PrefKeys.historyRetentionDays.name) return Prefs.snapshot[PrefKeys.historyRetentionDays]?.toString()
         return Prefs.snapshot[stringPreferencesKey(key)]
     }
 
+    private val sessionLock = Mutex()
+    private val sessionKey = stringPreferencesKey(SessionStore.SESSION_KEY)
+    private val markerKey = stringPreferencesKey(SessionStore.MARKER_KEY)
+    private val checkKey = stringPreferencesKey("ai.session.verification")
+
+    private fun MutablePreferences.setSession(encoded: String?, marker: String?) {
+        if (encoded == null) remove(sessionKey) else this[sessionKey] = encoded
+        if (marker == null) remove(markerKey) else this[markerKey] = marker
+    }
+
+    /** 核实是否能安全保存这一次的结果。只写随机编号，不碰已交付会话，也无需失败回滚。 */
+    override suspend fun verifyResult(id: String, allowed: () -> Boolean): Boolean = sessionLock.withLock {
+        try {
+            if (!allowed()) return@withLock false
+            var accepted = false
+            Prefs.edit { prefs ->
+                if (allowed()) {
+                    prefs[checkKey] = id
+                    accepted = true
+                }
+            }
+            accepted && Prefs.persisted()[checkKey] == id && allowed()
+        } catch (_: java.io.IOException) {
+            false
+        }
+    }
+
+    /** 手动编辑和已经明确交付的结果同步可见，正文和补写凭证同一事务落盘。 */
+    override fun putSession(encoded: String?, marker: String?) {
+        val writes = mapOf(sessionKey.name to (encoded ?: Removed), markerKey.name to (marker ?: Removed))
+        pending.putAll(writes)
+        scope.launch {
+            try {
+                sessionLock.withLock {
+                    Prefs.edit { it.setSession(encoded, marker) }
+                    withTimeoutOrNull(5_000) {
+                        Prefs.data.first { it[sessionKey] == encoded && it[markerKey] == marker }
+                    }
+                }
+            } catch (_: java.io.IOException) {
+                // 保留磁盘上上次成功的会话。
+            } finally {
+                writes.forEach { (name, value) -> pending.remove(name, value) }
+            }
+        }
+    }
+
     override fun putString(key: String, value: String?) {
+        if (key in ConsentStore.keys) {
+            putConsent(ConsentStore.keys.associateWith { if (it == key) value else getString(it) })
+            return
+        }
         if (key == PrefKeys.historyRetentionDays.name) {
             val days = value?.toIntOrNull()
             write(key, value, { prefs -> if (days == null) prefs.remove(PrefKeys.historyRetentionDays) else prefs[PrefKeys.historyRetentionDays] = days }) {
@@ -238,6 +337,18 @@ class KeystoreSecrets(private val file: File) : SecretStore {
         save()
     }
 
+    /** 仅用于切换文本接口。写入失败时不把新账户值留在内存中。 */
+    @Synchronized
+    internal fun replaceAccount(account: String, value: String?): Boolean {
+        require(account == KeyAccounts.POLISH || account == KeyAccounts.ANSWER)
+        load()
+        val previous = cache[account]
+        if (value.isNullOrEmpty()) cache.remove(account) else cache[account] = value
+        if (save()) return true
+        if (previous == null) cache.remove(account) else cache[account] = previous
+        return false
+    }
+
     private fun load() {
         if (loaded) return
         loaded = true
@@ -253,18 +364,17 @@ class KeystoreSecrets(private val file: File) : SecretStore {
         }
     }
 
-    private fun save() {
+    private fun save(): Boolean {
         try {
             val obj = JsonObject(cache.mapValues { JsonPrimitive(encrypt(it.value)) })
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(obj.toString())
-            if (!tmp.renameTo(file)) {
-                file.delete()
-                tmp.renameTo(file)
-            }
+            // 同目录原子替换失败时，保留原件。
+            return tmp.renameTo(file)
         } catch (e: Exception) {
             Log.w(TAG, "write keys failed: ${e.javaClass.simpleName}")
+            return false
         }
     }
 

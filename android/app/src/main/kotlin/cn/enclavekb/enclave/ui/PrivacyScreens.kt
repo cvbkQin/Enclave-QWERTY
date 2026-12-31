@@ -50,8 +50,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
+import cn.enclavekb.enclave.ai.Withdrawal
+import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
+import cn.enclavekb.enclave.settings.SendAccess
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.aiapp.ClearHistoryDialog
@@ -78,6 +79,14 @@ import java.util.Date
 
 @Composable
 fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: () -> Unit = {}) {
+    val policy = cn.enclavekb.enclave.settings.SendAccess.policy
+    val stamp = remember { policy.stamp() }
+    fun agree() {
+        if (!policy.valid(stamp)) return
+        PrivacyConsent.agree(stamp)
+        onAgree()
+        onDone()
+    }
     var asksAgain by remember { mutableStateOf(demoAskBasic) }
     val prefs by Prefs.data.collectAsState()
     val updated = remember { PrivacyConsent.isUpdate(prefs) }
@@ -116,7 +125,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: ()
             Spacer(Modifier.height(20.dp))
             Box(
                 Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(EnclaveColors.purple)
-                    .clickable { PrivacyConsent.agree(); onAgree(); onDone() },
+                    .clickable { agree() },
                 contentAlignment = Alignment.Center,
             ) { Text(stringResource(R.string.privacy_agree), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             Box(Modifier.fillMaxWidth().height(48.dp).clickable { asksAgain = true }, contentAlignment = Alignment.Center) {
@@ -130,7 +139,7 @@ fun PrivacyWelcomeScreen(onDone: () -> Unit, openPolicy: () -> Unit, onAgree: ()
             onDismissRequest = { asksAgain = false },
             title = { Text(stringResource(R.string.privacy_basic_title)) },
             text = { Text(stringResource(R.string.privacy_basic_message)) },
-            confirmButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.agree(); onAgree(); onDone() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
+            confirmButton = { TextButton(onClick = { asksAgain = false; agree() }) { Text(stringResource(R.string.privacy_agree_continue)) } },
             dismissButton = { TextButton(onClick = { asksAgain = false; PrivacyConsent.useBasicOnly(); onDone() }) { Text(stringResource(R.string.privacy_basic_only)) } },
         )
     }
@@ -184,11 +193,14 @@ private enum class ClearTarget { STATS, HISTORY, LEARNING, CLIPBOARD }
 fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
     val prefs by Prefs.data.collectAsState()
     val agreed = PrivacyConsent.isAgreed(prefs)
-    var consentRevision by remember { mutableStateOf(0) }
-    val records = remember(prefs, ResumeTick.value, consentRevision) {
+    val policy by SendAccess.policy.state.collectAsState()
+    val ai by SendAccess.ai.state.collectAsState()
+    val idle = policy.step == Withdrawal.Step.IDLE
+    var policyResult by remember { mutableStateOf<String?>(null) }
+    var aiResult by remember { mutableStateOf<String?>(null) }
+    val records = remember(prefs, ResumeTick.value, ai) {
         if (AiServices.isReady) ConsentStore.rows(AiServices.store, AiServices.settings) else emptyList()
     }
-    var confirmRevoke by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf<ClearTarget?>(null) }
     var cleared by rememberSaveable { mutableStateOf(setOf<String>()) }
     var welcome by remember { mutableStateOf(false) }
@@ -198,31 +210,42 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             SettingRow(stringResource(R.string.privacy_policy), onClick = { push(Route.PrivacyPolicy) })
         }
         Group(header = stringResource(R.string.privacy_consent_header)) {
-            SettingRow(
-                stringResource(R.string.privacy_status), chevron = false,
-                value = stringResource(if (agreed) R.string.privacy_agreed else R.string.privacy_not_agreed_basic),
-            )
+            if (idle) {
+                SettingRow(stringResource(R.string.privacy_status), chevron = false,
+                    value = if (agreed) stringResource(R.string.privacy_agreed) else W.basic)
+            } else {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(stringResource(R.string.privacy_status))
+                    Text(withdrawalStatus(policy), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (agreed) {
                 RowDivider()
                 SettingRow(stringResource(R.string.privacy_agreed_version), chevron = false, value = agreedVersionText(prefs))
             }
         }
-        if (agreed) {
-            Group(footer = stringResource(R.string.privacy_revoke_footer)) {
-                ActionRow(stringResource(R.string.privacy_revoke), destructive = true) { confirmRevoke = true }
+        if (agreed || !idle) {
+            Group(footer = if (idle) W.policyFoot else null) {
+                WithdrawalActions(SendAccess.policy, policy, global = true, enabled = ai.step != Withdrawal.Step.SAVING,
+                    showRestore = ai.step == Withdrawal.Step.IDLE) { policyResult = it }
             }
         } else {
-            Group(footer = stringResource(R.string.privacy_read_agree_footer)) {
-                ActionRow(stringResource(R.string.privacy_read_agree), bold = true) { welcome = true }
+            Group(footer = W.readFoot) {
+                if (policy.record.phase == Withdrawal.Phase.WITHDRAWN && policyResult == policy.record.id) Note(W.policyDone)
+                ActionRow(W.readAgree, bold = true) { welcome = true }
             }
         }
-        // 按接口地址的发送确认（键盘里首次发送前那张卡、测试连接后的确认框），隐私政策写了可以在这里撤回。
-        if (agreed || records.isNotEmpty()) {
+        if (agreed || records.isNotEmpty() || ai.step != Withdrawal.Step.IDLE) {
             Group(header = stringResource(R.string.privacy_ai_sending),
-                footer = if (records.isEmpty()) L("文字只会发送到你同意的地址。下次用 AI 时会先问你。", "Text is only sent to addresses you've allowed. You'll be asked the next time you use AI.", "文章は許可したアドレスにだけ送信されます。次に AI を使うときに確認します。")
-                    else L("文字只会发送到你同意的地址。撤回后，下次用到它时会先问你。", "Text is only sent to addresses you've allowed. After you withdraw one, you'll be asked before it's used again.", "文章は許可したアドレスにだけ送信されます。撤回すると、次に使うときに確認します。"),
+                footer = if (records.isNotEmpty() && ai.step == Withdrawal.Step.IDLE) W.allFoot else null,
             ) {
-                if (records.isEmpty()) SettingRow(L("没有已同意的地址", "No allowed addresses", "許可したアドレスはありません"), chevron = false)
+                if (records.isEmpty() && ai.step == Withdrawal.Step.IDLE) {
+                    if (ai.record.phase == Withdrawal.Phase.WITHDRAWN && aiResult == ai.record.id && idle && agreed) {
+                        Note(W.allDone)
+                        Note(W.afterAll)
+                    }
+                    ActionRow(W.empty, enabled = false) {}
+                }
                 records.forEachIndexed { index, record ->
                     if (index > 0) RowDivider()
                     val endpoint = record.endpoint
@@ -238,37 +261,16 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
                         val day = java.text.DateFormat.getDateInstance(style, locale).format(Date((it * 1000).toLong()))
                         L("${day}同意", day, "${day}に許可")
                     }
-                    androidx.compose.foundation.layout.BoxWithConstraints(
-                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                    ) {
-                        val stack = maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
-                            endpoint.length > 28
-                        val address: @Composable (Modifier) -> Unit = { modifier ->
-                            Column(modifier) {
-                                Text(endpoint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodyMedium)
-                                Text(listOfNotNull(use, date).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        val withdraw: @Composable () -> Unit = {
-                            TextButton(
-                                modifier = Modifier.semantics { contentDescription = L("撤回 $endpoint", "Withdraw $endpoint", "撤回 $endpoint") },
-                                onClick = { ConsentStore.revoke(AiServices.store, endpoint); consentRevision++ },
-                            ) { Text(L("撤回", "Withdraw", "撤回"), color = EnclaveColors.red) }
-                        }
-                        if (stack) {
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                                address(Modifier.fillMaxWidth().padding(end = 10.dp))
-                                withdraw()
-                            }
-                        } else {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                address(Modifier.weight(1f))
-                                withdraw()
-                            }
-                        }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(endpoint, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(listOfNotNull(use, date).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+                if (records.isNotEmpty()) RowDivider()
+                if (records.isNotEmpty() || ai.step != Withdrawal.Step.IDLE) {
+                    WithdrawalActions(SendAccess.ai, ai, global = false, enabled = agreed && idle, count = records.size) { aiResult = it }
                 }
             }
         }
@@ -284,15 +286,6 @@ fun PrivacyScreen(onBack: () -> Unit, push: (Route) -> Unit) {
                 )
             }
         }
-    }
-    if (confirmRevoke) {
-        AlertDialog(
-            onDismissRequest = { confirmRevoke = false },
-            title = { Text(stringResource(R.string.privacy_revoke_confirm_title)) },
-            text = { Text(stringResource(R.string.privacy_revoke_confirm_message)) },
-            confirmButton = { TextButton(onClick = { PrivacyConsent.revoke(); confirmRevoke = false }) { Text(stringResource(R.string.privacy_revoke), color = EnclaveColors.red) } },
-            dismissButton = { TextButton(onClick = { confirmRevoke = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
     val clearHistory = rememberHistoryRemoval { cleared = cleared + ClearTarget.HISTORY.name }
     confirmClear?.let { target ->

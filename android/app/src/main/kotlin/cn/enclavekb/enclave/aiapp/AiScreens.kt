@@ -440,9 +440,9 @@ private fun ConfigLink(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
 private fun TestRow(settings: AiSettings, answer: Boolean) {
     val scope = rememberCoroutineScope()
     val own = answer && settings.separateAnswer
-    val configured = (if (own) settings.answer else settings.polish).isConfigured
+    val configured = ApiTest.current(settings, answer).first.isConfigured
     val running = ApiTest.states[own] == ApiTest.State.Running
-    var consentFor by remember { mutableStateOf<String?>(null) }
+    val sender = rememberAppSend()
     // 没配置时灰字、点不了（iOS testRow .disabled；02 复查第 2 条）：灰度照新建配置页里的「测试连接」，比 ActionRow 默认的次要色更淡，
     // 一眼看出点不了。测试中照旧用 ActionRow 的次要色。
     val enabled = configured && !running
@@ -452,7 +452,7 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
             .then(if (enabled) Modifier.clickable {
                 if (!AiPrivacy.allows()) return@clickable
                 val (config, key) = ApiTest.current(settings, answer)
-                scope.launch { consentFor = ApiTest.run(config, key, own) }
+                sender.test(config, key, own)
             } else Modifier)
             .padding(horizontal = 16.dp, vertical = 15.dp),
         style = MaterialTheme.typography.bodyLarge,
@@ -462,12 +462,11 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
-    consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
 @Composable
 private fun ProbeRow(settings: AiSettings) {
-    val scope = rememberCoroutineScope()
+    val sender = rememberAppSend()
     val config = settings.answer
     var result by remember(config) { mutableStateOf(WebSearchProbe.stored(AiServices.store, config.baseURL, config.model)?.let { probeText(it) }) }
     var running by remember { mutableStateOf(false) }
@@ -476,14 +475,20 @@ private fun ProbeRow(settings: AiSettings) {
         value = if (running) L("测试中…", "Testing…", "テスト中…") else result ?: L("还没测试", "Not tested", "未テスト"),
         onClick = if (running) null else (probe@{
             if (!AiPrivacy.allows()) return@probe
-            running = true
-            scope.launch {
-                result = try {
-                    probeText(WebSearchProbe.run(config, AiServices.answerKey(settings), AiServices.store))
+            val key = AiServices.answerKey(settings)
+            sender.request(config, AppSend.Use.SEARCH, {
+                val now = AiServices.settings
+                now.answer == config && key == AiServices.answerKey(now)
+            }) { valid ->
+                running = true
+                try {
+                    val verdict = WebSearchProbe.run(config, key, AiServices.store, canSend = valid)
+                    if (valid()) result = probeText(verdict)
                 } catch (e: Exception) {
-                    LLMFailure.of(e).title(providerName(config))
+                    if (valid()) result = LLMFailure.of(e).title(providerName(config))
+                } finally {
+                    running = false
                 }
-                running = false
             }
         }),
     )

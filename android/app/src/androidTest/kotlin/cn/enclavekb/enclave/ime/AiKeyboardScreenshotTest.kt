@@ -755,6 +755,149 @@ class AiKeyboardScreenshotTest {
     }
 
     @Test
+    fun oldSearchPromptCannotResolveAnIdenticalNewOne() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        withFakeModel(listOf("联网", "联网", "问答：仅模拟结果"), beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            val original = AiServices.settings.json
+            val host = "dashscope-example.aliyuncs.com"
+            val keys = listOf("baseURL", "model", "webSearchMode", "separateAnswer")
+            try {
+                // 内置搜索和回答都经 withFakeModel 的拦截器，绝不连接实际服务。
+                runBlocking {
+                    AiServices.setNow("baseURL", JsonPrimitive("https://$host/v1"))
+                    AiServices.setNow("model", JsonPrimitive("qwen-example"))
+                    AiServices.setNow("webSearchMode", JsonPrimitive("ask"))
+                    AiServices.setNow("separateAnswer", JsonPrimitive(false))
+                }
+                waitFor("模拟联网配置") { AiServices.settings.takeIf { !it.separateAnswer && it.model == "qwen-example" } }
+                ConsentStore.grant(ai.store, host)
+                setField(scenario, service, "")
+                fun ask(): AiController.SearchPrompt {
+                    main {
+                        ai.reload()
+                        ai.updateExpanded(true)
+                        ai.updateInstruction("模拟时间")
+                        ai.askKeyTapped()
+                    }
+                    return waitFor("联网许可卡") { ai.searchPrompt }
+                }
+                val old = ask()
+                main { ai.stop() }
+                val fresh = ask()
+                main {
+                    ai.resolveSearchPrompt(true, old)
+                    ai.resolveSearchPrompt(false, old)
+                    assertTrue(ai.searchPrompt === fresh)
+                    assertEquals(2, calls.get())
+                    ai.resolveSearchPrompt(false, fresh)
+                }
+                waitFor("只处理当次选择") { ai.session?.takeIf { !ai.isRunning && it.current == "仅模拟结果" } }
+                assertEquals(3, calls.get())
+            } finally {
+                ConsentStore.revoke(ai.store, host)
+                runBlocking { for (key in keys) AiServices.setNow(key, original[key]) }
+            }
+        }
+    }
+
+    @Test
+    fun manualRetryMustKeepOriginalCredentialsAndSessionRevision() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        withFakeModel(listOf("", "", "", "问答：允许重试"), beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            setField(scenario, service, "")
+            val old = AiServices.sessions.load()
+            fun failRequest(text: String) {
+                main {
+                    ai.updateExpanded(true)
+                    ai.updateInstruction(text)
+                    ai.askKeyTapped()
+                }
+                waitFor("保留失败卡") { ai.errorMessage?.takeIf { !ai.isRunning } }
+            }
+            try {
+                failRequest("旧凭据")
+                main {
+                    AiServices.secrets.set(KeyAccounts.POLISH, "synthetic-second")
+                    ai.retryLastRun()
+                    assertFalse(ai.isRunning)
+                }
+                assertEquals(1, calls.get())
+                failRequest("旧会话")
+                main {
+                    AiServices.sessions.save(old)
+                    ai.retryLastRun()
+                    assertFalse(ai.isRunning)
+                }
+                assertEquals(2, calls.get())
+                failRequest("新操作")
+                main { ai.retryLastRun() }
+                waitFor("正常重试一次") { ai.session?.takeIf { !ai.isRunning && it.current == "允许重试" } }
+                assertEquals(4, calls.get())
+            } finally {
+                AiServices.secrets.set(KeyAccounts.POLISH, "sk-screenshot-placeholder")
+            }
+        }
+    }
+
+    @Test
+    fun transferAsksOnlyAfterClassifierAndRejectingItDoesNotRepeat() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val destination = "localhost:11434"
+        withFakeModel(listOf("改写：已改写", "问答：需转交", "问答：需转交", "问答：独立回答"),
+            beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            val saved = AiServices.settings.json
+            val keys = listOf("separateAnswer", "answerBaseURL", "answerModel")
+            try {
+                runBlocking {
+                    AiServices.setNow("answerBaseURL", JsonPrimitive("https://$destination"))
+                    AiServices.setNow("answerModel", JsonPrimitive("mock-answer"))
+                    AiServices.setNow("separateAnswer", JsonPrimitive(true))
+                }
+                waitFor("独立问答") { AiServices.settings.takeIf { it.usesAnswerEndpoint && it.answer.model == "mock-answer" } }
+                ConsentStore.revoke(ai.store, destination)
+                setField(scenario, service, "合成文字")
+                fun ask(text: String) = main {
+                    ai.reload()
+                    ai.updateExpanded(true)
+                    ai.updateInstruction(text)
+                    ai.askTapped(null)
+                }
+                ask("改得简洁些")
+                waitFor("不预问第二地址") { ai.session?.takeIf { !ai.isRunning && it.current == "已改写" } }
+                assertEquals(1, calls.get())
+                assertTrue(ai.gate == null)
+                ask("一小时有几分钟")
+                val first = waitFor("转交才确认") { (ai.gate as? AiController.Gate.Consent)?.takeIf { it.transfer } }
+                assertEquals(destination, first.endpoint)
+                assertEquals(2, calls.get())
+                shot("t149-08-transfer")
+                main { ai.rejectConsent(first) }
+                waitFor("拒绝停止") { true.takeUnless { ai.isRunning } }
+                main { ai.retryLastRun() }
+                assertEquals(2, calls.get())
+                assertFalse(ConsentStore.isConsented(ai.store, destination))
+                assertTrue(ConsentStore.isConsented(ai.store, "api.deepseek.com"))
+                ask("一刻钟有几分钟")
+                val second = waitFor("新转交") { (ai.gate as? AiController.Gate.Consent)?.takeIf { it.transfer } }
+                main {
+                    ai.acceptConsent(first)
+                    assertTrue(ai.gate === second)
+                    ai.acceptConsent(second)
+                }
+                waitFor("独立回答") { ai.session?.takeIf { !ai.isRunning && it.current == "独立回答" } }
+                assertEquals(4, calls.get())
+                assertTrue(ConsentStore.isConsented(ai.store, destination))
+            } finally {
+                ConsentStore.revoke(ai.store, destination)
+                runBlocking { for (key in keys) AiServices.setNow(key, saved[key]) }
+            }
+        }
+    }
+
+    @Test
     fun oldResponseCannotUseNewPrivacyAgreement() {
         withFakeModel(listOf("问答：旧回答", "问答：新回答"), beforeResponse = { index ->
             if (index == 0) {

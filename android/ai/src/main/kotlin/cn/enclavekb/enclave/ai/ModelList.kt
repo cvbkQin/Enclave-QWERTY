@@ -93,18 +93,20 @@ object ModelList {
         return if (c in models) listOf(c) + models.filter { it != c } else models
     }
 
-    suspend fun fetch(baseURL: String, apiKey: String?, store: AiStore? = null, http: OkHttpClient = Http.client): List<String> {
+    suspend fun fetch(baseURL: String, apiKey: String?, store: AiStore? = null, http: OkHttpClient = Http.client, canSend: () -> Boolean = { true }): List<String> {
         val url = url(baseURL) ?: throw Failure.BadURL()
         val builder = Request.Builder().url(url).get()
         if (!apiKey.isNullOrEmpty() && !isOllama(baseURL)) builder.header("Authorization", "Bearer $apiKey")
-        val client = http.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+        val client = Http.guarded(http, canSend).callTimeout(10, TimeUnit.SECONDS).build()
         return withContext(Dispatchers.IO) {
             val response = try {
+                Http.checkAccess(canSend)
                 client.newCall(builder.build()).execute()
             } catch (e: IOException) {
                 throw Failure.Network()
             }
             response.use {
+                Http.checkAccess(canSend)
                 when (it.code) {
                     in 200..299 -> parse(it.body.string())
                     401, 403 -> throw Failure.Unauthorized()
