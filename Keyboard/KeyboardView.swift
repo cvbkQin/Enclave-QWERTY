@@ -88,7 +88,7 @@ struct KeyboardView: View {
                     }
                 }
                 .frame(height: KeyboardMetrics.topRow)
-                // 入口固定在横滑区外。iPhone 出现候选时一并移除按钮、触摸区和旁白焦点。
+                // 入口固定在横滑区外。出现候选时与撤销一起移除，不留触摸区或旁白焦点。
                 .overlay(alignment: .trailing) {
                     if let entry {
                         let button = QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(

@@ -69,17 +69,29 @@ final class QuickPanelEntryTests: XCTestCase {
         XCTAssertFalse(QuickPanelEntry.shouldFade(lastSwitch: 1, currentSwitch: 2, reduceMotion: true))
     }
 
-    func testPredictionsRemoveBothOpenAndCloseActionsUntilFreshTap() throws {
+    private func checkPredictionCycle(_ placement: QuickPanelEntry.Placement) throws {
         for expanded in [false, true] {
-            let held = try XCTUnwrap(entry(expanded: expanded))
-            let hidden = held.visible(phone: true, predicting: true)
+            let held = try XCTUnwrap(entry(placement, expanded: expanded))
+            let hidden = held.visible(predicting: true)
             XCTAssertNil(hidden)
             XCTAssertNil(held.action(current: hidden, keyDown: false))
 
-            let next = try XCTUnwrap(entry(expanded: expanded, generation: held.generation &+ 1))
-            let restored = try XCTUnwrap(next.visible(phone: true, predicting: false))
+            let next = try XCTUnwrap(entry(placement, expanded: expanded, generation: held.generation &+ 1))
+            let restored = try XCTUnwrap(next.visible(predicting: false))
             XCTAssertNil(held.action(current: restored, keyDown: false))
             XCTAssertEqual(restored.action(current: restored, keyDown: false), expanded ? .close : .open)
+        }
+    }
+
+    func testPredictionsRemoveBothOpenAndCloseActionsUntilFreshTap() throws {
+        try checkPredictionCycle(.phone)
+    }
+
+    func testPadPredictionsHideTheEntryAndRejectHeldTouches() throws {
+        for instruction in [false, true] {
+            try checkPredictionCycle(.pad(floating: true, landscape: false, instruction: instruction))
+            try checkPredictionCycle(.pad(floating: false, landscape: false, instruction: instruction))
+            try checkPredictionCycle(.pad(floating: false, landscape: true, instruction: instruction))
         }
     }
 
@@ -89,13 +101,11 @@ final class QuickPanelEntryTests: XCTestCase {
         let close: CGFloat = 54
         let button = try XCTUnwrap(entry())
         let padding = QuickPanelEntry.predictionPadding(inset: inset, undoWidth: undo, closeWidth: close)
-        let extra = button.visible(phone: true, predicting: true) == nil ? 0 : padding
+        let extra = button.visible(predicting: true) == nil ? 0 : padding
         XCTAssertEqual(QuickPanelEntry.width, 58)
         XCTAssertEqual(QuickPanelEntry.gap, 5)
         XCTAssertEqual(extra, 0)
-        XCTAssertEqual(button.visible(phone: true, predicting: false), button)
-        // 非手机布局若已有入口，仍按原规则避开关闭键。
-        XCTAssertEqual(button.visible(phone: false, predicting: true), button)
+        XCTAssertEqual(button.visible(predicting: false), button)
         XCTAssertEqual(padding + close, QuickPanelEntry.reservedWidth + inset + undo, accuracy: 0.001)
         for (width, remaining) in [(320.0, 143.4), (375.0, 198.4)] {
             let strip = CGFloat(width) - 2 * inset - 36 - QuickPanelEntry.reservedWidth - undo
@@ -103,16 +113,21 @@ final class QuickPanelEntryTests: XCTestCase {
         }
     }
 
-    func testPadEntryStaysOutsideScrollingStripAndPredictionCloseKey() {
+    func testPadEntryKeepsToolbarPositionButReservesNoPredictionSpace() throws {
         let samples: [(width: CGFloat, inset: CGFloat, x: CGFloat, strip: CGFloat)] = [
             (320, 6.8, 186.2, 143.4), (499, 6.8, 365.2, 322.4),
             (500, 6, 367, 325), (500, 8, 365, 321), (820, 6, 687, 645)
         ]
         for sample in samples {
+            let placement = QuickPanelEntry.Placement.pad(floating: sample.width < 500,
+                                                          landscape: sample.inset == 8, instruction: false)
+            let button = try XCTUnwrap(entry(placement))
             let trailing = sample.inset + 64 + QuickPanelEntry.reservedWidth
-            let padding = QuickPanelEntry.predictionPadding(inset: sample.inset, undoWidth: 64, closeWidth: 54)
+            let extra = button.visible(predicting: true) == nil ? 0 :
+                QuickPanelEntry.predictionPadding(inset: sample.inset, undoWidth: 64, closeWidth: 54)
             XCTAssertEqual(sample.width - trailing, sample.x, accuracy: 0.001)
-            XCTAssertEqual(sample.width - padding - 54, sample.x, accuracy: 0.001)
+            XCTAssertEqual(extra, 0)
+            XCTAssertEqual(button.visible(predicting: false), button)
             XCTAssertEqual(sample.x - 36 - sample.inset, sample.strip, accuracy: 0.001)
         }
     }

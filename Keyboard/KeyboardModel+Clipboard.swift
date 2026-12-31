@@ -184,7 +184,7 @@ extension KeyboardModel {
 
     /// 显示与点按再排除联想。英文补全仍用 quickPanelEntry 判断面板打开时是否应停止补全。
     var visibleQuickPanelEntry: QuickPanelEntry? {
-        quickPanelEntry?.visible(phone: UIDevice.current.userInterfaceIdiom == .phone, predicting: showsPredictions)
+        quickPanelEntry?.visible(predicting: showsPredictions)
     }
 
     /// 抬手再核对，不能走九宫格 perform(.quickWords) 会先把拼音原样上屏的路径。

@@ -274,7 +274,7 @@ final class KeyboardModel: ObservableObject {
     @Published var predictions: [String] = [] {
         didSet {
             // 补全或联想可能在同一次按下与抬手间出现又收起，不能等视图刷新才作废旧触点。
-            if oldValue.isEmpty, !predictions.isEmpty, UIDevice.current.userInterfaceIdiom == .phone {
+            if oldValue.isEmpty, !predictions.isEmpty {
                 quickEntryGeneration &+= 1
             }
         }
