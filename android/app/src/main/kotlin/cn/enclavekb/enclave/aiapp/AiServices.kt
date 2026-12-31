@@ -180,16 +180,19 @@ class PrefsAiStore : AiStore {
         return Prefs.snapshot[stringPreferencesKey(key)]
     }
 
-    override fun putString(key: String, value: String?) {
+    override fun putString(key: String, value: String?) = write(listOf(stringChange(key, value)))
+
+    override fun putStrings(values: Map<String, String?>) = write(values.map { (key, value) -> stringChange(key, value) })
+
+    private fun stringChange(key: String, value: String?): Change {
         if (key == PrefKeys.historyRetentionDays.name) {
             val days = value?.toIntOrNull()
-            write(key, value, { prefs -> if (days == null) prefs.remove(PrefKeys.historyRetentionDays) else prefs[PrefKeys.historyRetentionDays] = days }) {
+            return Change(key, value, { prefs -> if (days == null) prefs.remove(PrefKeys.historyRetentionDays) else prefs[PrefKeys.historyRetentionDays] = days }) {
                 it[PrefKeys.historyRetentionDays] == days
             }
-        } else {
-            val k = stringPreferencesKey(key)
-            write(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }
         }
+        val k = stringPreferencesKey(key)
+        return Change(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }
     }
 
     override fun getBoolean(key: String): Boolean? {
@@ -199,19 +202,25 @@ class PrefsAiStore : AiStore {
 
     override fun putBoolean(key: String, value: Boolean?) {
         val k = booleanPreferencesKey(key)
-        write(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }
+        write(listOf(Change(key, value, { prefs -> if (value == null) prefs.remove(k) else prefs[k] = value }) { it[k] == value }))
     }
 
-    /** 先记进内存，写盘，等 [Prefs.data] 读到新值（最多等 5 秒）再从内存去掉；这期间又写了同一个键就留着后写的那个。 */
-    private fun write(key: String, value: Any?, edit: (MutablePreferences) -> Unit, landed: (Preferences) -> Boolean) {
+    private class Change(val key: String, value: Any?, val edit: (MutablePreferences) -> Unit, val landed: (Preferences) -> Boolean) {
         val marker = value ?: Removed
-        pending[key] = marker
+    }
+
+    /**
+     * 先记进内存，合成一次 DataStore 提交写盘，等 [Prefs.data] 读到新值（最多等 5 秒）再从内存去掉；
+     * 这期间又写了同一个键就留着后写的那个，也不用再等它。
+     */
+    private fun write(changes: List<Change>) {
+        changes.forEach { pending[it.key] = it.marker }
         scope.launch {
             try {
-                Prefs.edit(edit)
-                withTimeoutOrNull(5_000) { Prefs.data.first { landed(it) } }
+                Prefs.edit { prefs -> changes.forEach { it.edit(prefs) } }
+                withTimeoutOrNull(5_000) { Prefs.data.first { prefs -> changes.all { pending[it.key] !== it.marker || it.landed(prefs) } } }
             } finally {
-                pending.remove(key, marker)
+                changes.forEach { pending.remove(it.key, it.marker) }
             }
         }
     }

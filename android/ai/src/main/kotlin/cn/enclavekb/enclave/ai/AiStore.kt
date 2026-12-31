@@ -8,6 +8,11 @@ interface AiStore {
     fun getString(key: String): String?
     /** value 为 null 时删掉。 */
     fun putString(key: String, value: String?)
+    /**
+     * 几个键合成一次写入：中途被结束或写失败，要么都是新的，要么都是旧的。value 为 null 的键删掉。
+     * 特意没有默认实现：逐个写就不是一次写入了。
+     */
+    fun putStrings(values: Map<String, String?>)
     fun getBoolean(key: String): Boolean?
     /** value 为 null 时删掉。 */
     fun putBoolean(key: String, value: Boolean?)
@@ -20,6 +25,7 @@ class MemoryAiStore : AiStore {
     @Synchronized override fun putString(key: String, value: String?) {
         if (value == null) values.remove(key) else values[key] = value
     }
+    @Synchronized override fun putStrings(values: Map<String, String?>) = values.forEach { (key, value) -> putString(key, value) }
     @Synchronized override fun getBoolean(key: String) = values[key] as? Boolean
     @Synchronized override fun putBoolean(key: String, value: Boolean?) {
         if (value == null) values.remove(key) else values[key] = value
