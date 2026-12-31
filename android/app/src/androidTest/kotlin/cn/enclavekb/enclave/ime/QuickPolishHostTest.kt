@@ -10,6 +10,7 @@ import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.aiapp.AiServices
+import cn.enclavekb.enclave.ime.ai.AiController
 import cn.enclavekb.enclave.ime.keyboard.KeyboardLayoutSetting
 import cn.enclavekb.enclave.rime.RimeDeployer
 import cn.enclavekb.enclave.settings.PrefKeys
@@ -262,6 +263,10 @@ class QuickPolishHostTest {
                 assertTrue(service.ai.session == null)
                 return
             }
+            assertEquals("$name：快速替换成功应提示完成", AiController.QuickStatus.DONE, service.ai.quickStatus)
+            assertEquals("$name：回答卡应保留润色结果", result, service.ai.session?.current)
+            // 展开会清除未读，先核对收起时抽屉按钮实际使用的标记。
+            assertFalse("$name：快速替换成功不应提示未读", service.ai.showsNewResult)
             runCatching { waitFor("输入框换成润色结果", 5_000) { field(service).takeIf { it == result } } }
             val end = state(service)
             step("$name: end $end")
@@ -277,6 +282,9 @@ class QuickPolishHostTest {
             main { service.ai.redo() }
             runCatching { waitFor("重做回结果", 5_000) { field(service).takeIf { it == result } } }
             assertEquals("$name：重做回到结果（${state(service)}）", result, field(service))
+            main { service.ai.togglePanel() }
+            assertTrue("$name：应能重新打开回答卡", service.ai.expanded)
+            assertEquals("$name：展开后应能回看润色结果", result, service.ai.shownResultText)
         } finally {
             main {
                 service.ai.clientFactoryForTest = null
