@@ -1,0 +1,300 @@
+package cn.enclavekb.enclave.aiapp
+
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ai.AiSettings
+import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.L
+import cn.enclavekb.enclave.ai.LLMClient
+import cn.enclavekb.enclave.ai.Loc
+import cn.enclavekb.enclave.ai.StylePreset
+import cn.enclavekb.enclave.ai.UsageStats
+import cn.enclavekb.enclave.ime.ComposeHostActivity
+import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.settings.PrivacyConsent
+import cn.enclavekb.enclave.ui.AppRoot
+import cn.enclavekb.enclave.ui.EnclaveTheme
+import cn.enclavekb.enclave.ui.Route
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** 仅在 CI 隔离安装中使用合成风格和内存拦截器，不触达任何实际模型。 */
+@RunWith(AndroidJUnit4::class)
+class PromptEditorScreenTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val address = "polish.team.suggestions.example.test:11434"
+    private val second = "answer.example.test:9443"
+    private val id = "E05-test"
+    private val sample = StylePreset(id, "正式", "先说结论。")
+    private val store get() = AiServices.store
+    private val count = AtomicInteger()
+    private val release = CountDownLatch(1)
+    private var oldLanguage = Loc.lang
+    private val saved = AiServices.settings.json
+    private val keys = listOf("styles", "answerStyles", "separateAnswer", "baseURL", "model", "answerBaseURL", "answerModel")
+    private val previous = listOf("consent.endpoint", "consent.endpoints", "consent.date", "consent.dates", UsageStats.RECENT_KEY)
+        .associateWith { store.getString(it) }
+    private val seen = store.getBoolean("answerOptimizeSeen")
+    private val wasAgreed = PrivacyConsent.isAgreed()
+    private val afterAgree = PrivacyConsent.afterAgree
+    private lateinit var scenario: ActivityScenario<ComposeHostActivity>
+    private lateinit var retained: StyleEditorOwner
+    @Volatile private var content = "【优化后】简短说明理由。【建议】\n- 附上出处\n- 先说结论"
+
+    private val http = OkHttpClient.Builder().addInterceptor { chain ->
+        val request = chain.request()
+        if (request.url.host != "polish.team.suggestions.example.test" || request.url.port != 11434) {
+            throw java.io.IOException("unexpected mock address")
+        }
+        count.incrementAndGet()
+        if (!release.await(40, TimeUnit.SECONDS)) throw java.io.IOException("mock timeout")
+        val json = """{"choices":[{"message":{"content":${JsonPrimitive(content)}}}]}"""
+        okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(200).message("OK").header("Content-Type", "application/json")
+            .body(json.toResponseBody("application/json".toMediaType())).build()
+    }.build()
+
+    @Before fun prepare() {
+        oldLanguage = Loc.lang
+        Loc.lang = Loc.Lang.ZH
+        PrivacyConsent.afterAgree = null
+        runBlocking {
+            if (!wasAgreed) PrivacyConsent.agree().join()
+            Prefs.updateSettings {
+                it.with("baseURL", "https://$address/v1").with("model", "demo")
+                    .with("separateAnswer", true).with("answerBaseURL", "https://$second").with("answerModel", "other")
+                    .with("styles", AiSettings.stylesJson(listOf(sample)))
+                    .with("answerStyles", AiSettings.stylesJson(listOf(sample.copy(name = "简明", prompt = ""))))
+            }
+        }
+        ConsentStore.grant(store, second)
+        waitFor("测试设置") { PrivacyConsent.isAgreed() && AiServices.settings.styles.singleOrNull() == sample }
+        scenario = ActivityScenario.launch(ComposeHostActivity::class.java)
+    }
+
+    @After fun restore() {
+        release.countDown()
+        if (::scenario.isInitialized) scenario.close()
+        runBlocking {
+            Prefs.updateSettings { before -> keys.fold(before) { next, key -> next.with(key, saved[key]) } }
+            if (!wasAgreed) PrivacyConsent.revoke().join()
+        }
+        previous.forEach { (k, v) -> store.putString(k, v) }
+        store.putBoolean("answerOptimizeSeen", seen)
+        PrivacyConsent.afterAgree = afterAgree
+        Loc.lang = oldLanguage
+    }
+
+    private fun mount(answer: Boolean, resume: Boolean = false) {
+        scenario.onActivity { activity ->
+            val factory = object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = StyleEditorOwner { target ->
+                    LLMClient(target.config, null, http = http, limits = LLMClient.Limits(45_000, 10_000))
+                } as T
+            }
+            val owner = ViewModelProvider(activity, factory)[StyleEditorOwner::class.java]
+            if (resume) assertSame(retained, owner) else retained = owner
+            activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, if (answer) 1.3f else 1f)) {
+                    EnclaveTheme {
+                        Box(Modifier.widthIn(max = 320.dp).fillMaxHeight()) {
+                            AppRoot(if (resume) null else Route.Ai(AiRoute.Style(id, answer)), initialTab = "AI") { }
+                        }
+                    }
+                }
+            }
+        }
+        waitFor("编辑页") { tag("prompt.original") }
+    }
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + 15_000
+        while (SystemClock.uptimeMillis() < end) {
+            if (condition()) return
+            SystemClock.sleep(35)
+        }
+        throw AssertionError("未等到$what")
+    }
+
+    private fun roots(view: View): List<ViewRootForTest> = when (view) {
+        is ViewRootForTest -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { roots(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun nodes(check: (SemanticsNode) -> Boolean): Boolean {
+        var ok = false
+        scenario.onActivity { activity ->
+            ok = roots(activity.window.decorView).any { root ->
+                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any(check)
+            }
+        }
+        return ok
+    }
+
+    private fun tag(value: String, action: (SemanticsNode) -> Boolean = { true }) =
+        nodes { it.config.getOrNull(SemanticsProperties.TestTag) == value && action(it) }
+
+    private fun click(value: String) = waitFor(value) {
+        tag(value) { it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true }
+    }
+
+    private fun original(text: String) = tag("prompt.original") {
+        it.config.getOrNull(SemanticsProperties.EditableText)?.text == text
+    }
+
+    private fun edit(text: String) = waitFor("修改正文") {
+        tag("prompt.original") { it.config.getOrNull(SemanticsActions.SetText)?.action?.invoke(AnnotatedString(text)) == true }
+    }
+
+    private fun hasText(text: String) = nodes {
+        it.config.getOrNull(SemanticsProperties.Text)?.any { item -> item.text == text } == true
+    }
+
+    private fun dialog(text: String, click: Boolean = false): Boolean {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
+        var node = root.findAccessibilityNodeInfosByText(text).firstOrNull() ?: return false
+        if (!click) return true
+        while (!node.isClickable) node = node.parent ?: return false
+        return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    private fun shot(name: String) {
+        SystemClock.sleep(450)
+        val dir = "/data/local/tmp/enclave-shots"
+        for (command in listOf("mkdir -p $dir", "screencap -p $dir/e05-$name.png")) {
+            instrumentation.uiAutomation.executeShellCommand(command).use { fd ->
+                java.io.FileInputStream(fd.fileDescriptor).use { it.readBytes() }
+            }
+        }
+    }
+
+    @Test fun originalAndCandidateSurviveRecreationAndReturnDoesNotAdopt() {
+        mount(false)
+        waitFor("固定建议") { tag("prompt.original.19") && original("先说结论。") }
+        click("prompt.original.0")
+        waitFor("固定建议加入") { original("先说结论，语气礼貌客观。") }
+        click("prompt.original.0")
+        waitFor("恢复原稿") { original("先说结论。") }
+        shot("polish")
+        click("prompt.optimize")
+        waitFor("主地址") { dialog(address) }
+        shot("confirm")
+        waitFor("取消授权") { dialog("取消", true) }
+        waitFor("关闭确认框") { !dialog(address) }
+        assertEquals(0, count.get())
+        assertFalse(ConsentStore.isConsented(store, address))
+        click("prompt.optimize")
+        waitFor("再次确认主地址") { dialog(address) }
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        waitFor("系统返回关闭确认") { !dialog(address) }
+        assertEquals(0, count.get())
+        assertFalse(ConsentStore.isConsented(store, address))
+        click("prompt.optimize")
+        waitFor("同意主地址") { dialog("同意并优化", true) }
+        waitFor("开始生成") { count.get() == 1 }
+        assertTrue(ConsentStore.isConsented(store, second))
+        shot("busy")
+        scenario.recreate()
+        mount(false, resume = true)
+        edit("手改原稿。")
+        waitFor("手改原稿") { original("手改原稿。") }
+        release.countDown()
+        waitFor("完整候选") { tag("prompt.draft.0") }
+        click("prompt.draft.0")
+        waitFor("候选建议") { hasText("简短说明理由，附上出处。") }
+        assertTrue(original("手改原稿。"))
+        shot("candidate")
+        scenario.recreate()
+        mount(false, resume = true)
+        waitFor("恢复候选") { hasText("简短说明理由，附上出处。") }
+        assertEquals(1, count.get())
+        scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("返回后仅保存原稿") { AiServices.settings.styles.singleOrNull()?.prompt == "手改原稿。" && !tag("prompt.original") }
+    }
+
+    @Test fun answerPlaceholderMissingMainDismissAndExplicitAdoption() {
+        Loc.lang = Loc.Lang.EN
+        runBlocking { AiServices.setNow("model", JsonPrimitive("")) }
+        waitFor("主配置缺失") { !AiServices.settings.polish.isConfigured }
+        mount(true)
+        assertFalse(tag("prompt.original.0"))
+        assertTrue(original(""))
+        shot("answer-empty")
+        edit("Write briefly.")
+        waitFor("输入问答要求") { original("Write briefly.") }
+        click("prompt.optimize")
+        waitFor("主接口指引") { hasText("Set up the Polish API under API & Prompts › API first. It also improves Q&A styles.") }
+        assertEquals(0, count.get())
+        shot("answer-no-main")
+        runBlocking { AiServices.setNow("model", JsonPrimitive("demo")) }
+        waitFor("恢复主接口") { AiServices.settings.polish.isConfigured }
+        ConsentStore.grant(store, address, second)
+        content = "【优化后】Answer in one sentence."
+        release.countDown()
+        click("prompt.optimize")
+        waitFor("仅正文") { tag("prompt.draft") }
+        assertFalse(tag("prompt.draft.0"))
+        shot("answer-body")
+        click("prompt.dismiss")
+        waitFor("原稿仍在") { !tag("prompt.draft") && original("Write briefly.") }
+        content = "【建议】no body"
+        click("prompt.optimize")
+        waitFor("无法使用的结果") { hasText("The model's reply wasn't usable. Try again.") }
+        assertTrue(original("Write briefly."))
+        shot("answer-failed")
+        content = "【优化后】Keep it short.【建议】\n- Give an example"
+        click("prompt.optimize")
+        waitFor("问答结果") { tag("prompt.draft.0") }
+        click("prompt.draft.0")
+        waitFor("采用前") { hasText("Keep it short，Give an example。") }
+        click("prompt.adopt")
+        waitFor("接受候选") { !tag("prompt.draft") && original("Keep it short，Give an example。") }
+        assertEquals("", AiServices.settings.answerStyles.single().prompt)
+        waitFor("保存") {
+            nodes { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == L("保存", "Save", "保存") } == true &&
+                    node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+            }
+        }
+        waitFor("仅问答风格写回") { AiServices.settings.answerStyles.single().prompt == "Keep it short，Give an example。" }
+        assertEquals(sample, AiServices.settings.styles.single())
+        assertEquals(3, count.get())
+    }
+}

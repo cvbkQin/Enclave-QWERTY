@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import cn.enclavekb.enclave.R
+import cn.enclavekb.enclave.aiapp.AiRoute
+import cn.enclavekb.enclave.aiapp.rememberStyleEditorOwner
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 
@@ -213,7 +215,10 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     // 07-9：剪贴板设置在「键盘」页签里，不进页面栈。
     val clipboardStart = startRoute as? Route.Clipboard
     val startTab = (if (clipboardStart != null) Tab.KEYBOARD else tabNamed(initialTab)) ?: Tab.HOME
-    val nav = remember { Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
+    val editorOwner = rememberStyleEditorOwner()
+    val nav = remember { editorOwner.navigator ?: Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
+    val style = nav.stackOf(Tab.AI).filterIsInstance<Route.Ai>().mapNotNull { it.route as? AiRoute.Style }.lastOrNull()
+    SideEffect { editorOwner.track(nav, style) }
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
     val slide = rememberSlide()
     // 隐私说明看完进 App（多半接着是首次设置）：和进下一页一样。
@@ -309,6 +314,7 @@ private fun MainFlow(
     /** 返回以后是哪一屏：标签首页上没有（交给系统，退出 App）。 */
     val below = if (pages.isEmpty()) null else Screen(nav.tab, pages.size - 1, pages.getOrNull(pages.size - 2))
 
+    val editorOwner = rememberStyleEditorOwner()
     val current by rememberUpdatedState(screen)
     val belowNow by rememberUpdatedState(below)
     val seekable = remember { SeekableTransitionState(screen) }
@@ -335,7 +341,17 @@ private fun MainFlow(
                 gesture = true
                 seekable.seekTo(event.progress, targetState = to)
             }
-            if (current == from) nav.pop()
+            if (current == from) {
+                val style = (from.route as? Route.Ai)?.route as? AiRoute.Style
+                if (style == null) nav.pop() else editorOwner.systemBack(style) { saved ->
+                    if (nav.stack.lastOrNull() == from.route) {
+                        if (saved) nav.pop() else scope.launch {
+                            seekable.animateTo(from)
+                            gesture = false
+                        }
+                    }
+                }
+            }
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             // 手指退回去了：放回原来那页。
             scope.launch {

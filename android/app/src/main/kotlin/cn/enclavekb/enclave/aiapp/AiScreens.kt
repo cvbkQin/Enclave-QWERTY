@@ -714,42 +714,22 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
     }
 }
 
-/** 改一条风格：名字、提示词；删掉。 */
+/** 润色和问答各自绑定当前记录，确认采用前候选不写入编辑框。 */
 @Composable
 fun StyleEditorScreen(id: String, answer: Boolean, onBack: () -> Unit) {
+    val owner = rememberStyleEditorOwner()
     val settings = aiSettings()
     val styles = if (answer) settings.answerStyles else settings.styles
     val style = styles.firstOrNull { it.id == id }
-    var name by rememberSaveable(id) { mutableStateOf(style?.name.orEmpty()) }
-    var prompt by rememberSaveable(id) { mutableStateOf(style?.prompt.orEmpty()) }
-    val key = if (answer) "answerStyles" else "styles"
-    fun commit() {
-        val list = (if (answer) AiServices.settings.answerStyles else AiServices.settings.styles)
-        if (list.none { it.id == id }) return
-        AiServices.set(key, AiSettings.stylesJson(list.map { if (it.id == id) it.copy(name = name.trim().ifEmpty { it.name }, prompt = prompt) else it }))
+    val title = if (answer) L("问答风格", "Answer Style", "回答スタイル") else L("润色风格", "Polish Style", "整えるスタイル")
+    if (style == null) {
+        Page(title, onBack) { Note(L("这条风格已经删掉了。", "This style was deleted.", "このスタイルは削除されました。")) }
+        return
     }
-    Page(if (answer) L("问答风格", "Answer Style", "回答スタイル") else L("润色风格", "Polish Style", "整えるスタイル"), onBack = { commit(); onBack() }) {
-        if (style == null) {
-            Note(L("这条风格已经删掉了。", "This style was deleted.", "このスタイルは削除されました。"))
-            return@Page
-        }
-        Group {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(L("名字", "Name", "名前")) }, singleLine = true)
-                OutlinedTextField(prompt, { prompt = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp), label = { Text(L("提示词", "Prompt", "プロンプト")) })
-            }
-            RowDivider()
-            ActionRow(L("保存", "Save", "保存")) { commit(); onBack() }
-            if (styles.size > 1) {
-                RowDivider()
-                ActionRow(L("删除这条风格", "Delete Style", "このスタイルを削除"), destructive = true) {
-                    AiServices.set(key, AiSettings.stylesJson(styles.filter { it.id != id }))
-                    settings.pinnedStyleIDs.takeIf { id in it }?.let { AiServices.set("pinnedStyleIDs", AiSettings.idsJson(it - id)) }
-                    onBack()
-                }
-            }
-        }
-    }
+    val editor = remember(style, answer) { owner.open(style, answer) }
+    PromptEditorPage(title, editor, canDelete = styles.size > 1, onFinish = { delete ->
+        owner.finish(editor, delete) { saved -> if (saved) onBack() }
+    })
 }
 
 // MARK: 历史
