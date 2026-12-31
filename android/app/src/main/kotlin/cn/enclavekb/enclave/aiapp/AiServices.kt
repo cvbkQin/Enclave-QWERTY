@@ -32,6 +32,8 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -181,31 +183,49 @@ class PrefsAiStore : AiStore {
         return Prefs.snapshot[stringPreferencesKey(key)]
     }
 
-    /** 会话与补写凭证一起落盘。撤回发生在排队期间时，不覆盖旧会话。 */
-    override fun putSession(encoded: String?, marker: String?, allowed: () -> Boolean) {
-        val values = mapOf(SessionStore.SESSION_KEY to encoded, SessionStore.MARKER_KEY to marker)
-        val writes = values.mapValues { it.value ?: Removed }
+    private val sessionLock = Mutex()
+    private val sessionKey = stringPreferencesKey(SessionStore.SESSION_KEY)
+    private val markerKey = stringPreferencesKey(SessionStore.MARKER_KEY)
+    private val checkKey = stringPreferencesKey("ai.session.verification")
+
+    private fun MutablePreferences.setSession(encoded: String?, marker: String?) {
+        if (encoded == null) remove(sessionKey) else this[sessionKey] = encoded
+        if (marker == null) remove(markerKey) else this[markerKey] = marker
+    }
+
+    /** 核实是否能安全保存这一次的结果。只写随机编号，不碰已交付会话，也无需失败回滚。 */
+    override suspend fun verifyResult(id: String, allowed: () -> Boolean): Boolean = sessionLock.withLock {
+        try {
+            if (!allowed()) return@withLock false
+            var accepted = false
+            Prefs.edit { prefs ->
+                if (allowed()) {
+                    prefs[checkKey] = id
+                    accepted = true
+                }
+            }
+            accepted && Prefs.persisted()[checkKey] == id && allowed()
+        } catch (_: java.io.IOException) {
+            false
+        }
+    }
+
+    /** 手动编辑和已经明确交付的结果同步可见，正文和补写凭证同一事务落盘。 */
+    override fun putSession(encoded: String?, marker: String?) {
+        val writes = mapOf(sessionKey.name to (encoded ?: Removed), markerKey.name to (marker ?: Removed))
         pending.putAll(writes)
         scope.launch {
             try {
-                var saved = false
-                Prefs.edit { prefs ->
-                    if (!allowed()) return@edit
-                    for ((name, value) in values) {
-                        val key = stringPreferencesKey(name)
-                        if (value == null) prefs.remove(key) else prefs[key] = value
+                sessionLock.withLock {
+                    Prefs.edit { it.setSession(encoded, marker) }
+                    withTimeoutOrNull(5_000) {
+                        Prefs.data.first { it[sessionKey] == encoded && it[markerKey] == marker }
                     }
-                    saved = true
-                }
-                if (saved) withTimeoutOrNull(5_000) {
-                    Prefs.data.first { prefs -> values.all { (name, value) ->
-                        pending[name] !== writes[name] || prefs[stringPreferencesKey(name)] == value
-                    } }
                 }
             } catch (_: java.io.IOException) {
                 // 保留磁盘上上次成功的会话。
             } finally {
-                writes.forEach { (key, value) -> pending.remove(key, value) }
+                writes.forEach { (name, value) -> pending.remove(name, value) }
             }
         }
     }

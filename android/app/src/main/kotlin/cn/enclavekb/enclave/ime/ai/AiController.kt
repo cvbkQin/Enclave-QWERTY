@@ -39,6 +39,8 @@ import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.settings.SendAccess
+import cn.enclavekb.enclave.ai.Withdrawal
+import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -114,7 +116,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         /** 还没同意隐私政策（iOS AIGate.privacy）：不发任何请求，提示去 App 的「设置 › 隐私」同意。点卡片收起。 */
         data object Privacy : Gate
         data class NoKey(val purpose: Purpose) : Gate
-        data class Consent(val endpoint: String, val previous: String?, val purpose: Purpose, val transfer: Boolean = false) : Gate
+        enum class Stopped : Gate { CHECK, PAUSED, CLOSED, REMOVED }
+        class Consent(
+            val endpoint: String, val previous: String?, val purpose: Purpose,
+            val transfer: Boolean = false, val classify: Boolean = false, val selected: Boolean = false,
+        ) : Gate
     }
 
     data class SearchPrompt(val provider: SearchProvider, val disabled: Boolean, val forced: Boolean = false)
@@ -313,7 +319,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         private set
 
     private var job: Job? = null
-    private var runToken = 0
+    @Volatile private var runToken = 0
     private var lastRun: LastRun? = null
     private var lastAsk: LastAsk? = null
     private var quickSource: String? = null
@@ -859,12 +865,27 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         if (purpose == Purpose.ANSWER) AiServices.answerKey(settings) else AiServices.polishKey
 
     /** 能不能现在发给模型；不能时弹出对应的提示卡。 */
-    private fun passGate(purpose: Purpose = Purpose.POLISH, then: () -> Unit): Boolean {
+    private fun blockedGate(old: Boolean): Gate? {
+        val policy = SendAccess.policy.state.value
+        val ai = SendAccess.ai.state.value
+        return when {
+            policy.step == Withdrawal.Step.CHECK -> Gate.Stopped.CHECK
+            policy.step != Withdrawal.Step.IDLE -> Gate.Stopped.PAUSED
+            !PrivacyConsent.isAgreed() -> if (policy.record.phase == Withdrawal.Phase.WITHDRAWN) Gate.Stopped.CLOSED else Gate.Privacy
+            ai.step == Withdrawal.Step.CHECK -> Gate.Stopped.CHECK
+            ai.step != Withdrawal.Step.IDLE -> Gate.Stopped.PAUSED
+            old && ai.record.phase == Withdrawal.Phase.WITHDRAWN -> Gate.Stopped.REMOVED
+            else -> null
+        }
+    }
+
+    private fun passGate(purpose: Purpose = Purpose.POLISH, classify: Boolean = false, then: () -> Unit): Boolean {
         if (privateField) return false
         reload()
         // 没同意隐私政策前润色、问答、帮回、联网搜索都不发（照 iOS passGate，排在没配接口前面）。
-        if (!PrivacyConsent.isAgreed()) {
-            gate = Gate.Privacy
+        blockedGate(old = false)?.let {
+            dismissGate()
+            gate = it
             return false
         }
         val config = if (purpose == Purpose.ANSWER) settings.answer else settings.polish
@@ -889,20 +910,28 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             !privateField && permit.current(endpoint) && current.polish == a && current.answer == b &&
                 key == (if (purpose == Purpose.ANSWER) AiServices.answerKey(current) else AiServices.polishKey)
         }
-        gate = Gate.Consent(endpoint, ConsentStore.previous(store, ConsentStore.paired(settings, endpoint)), purpose)
+        gate = Gate.Consent(endpoint, ConsentStore.previous(store, ConsentStore.paired(settings, endpoint)), purpose,
+            classify = classify, selected = classify && selectedContext())
         afterConsent = then
         return false
     }
 
+    private fun selectedContext() = target != Target.CARD && session?.currentIsEdited != true &&
+        replySession == null && host.selection()?.let { it.first != it.second } == true
+
     // 自动识意由主接口开始。真正转交时再问第二地址。
     private fun passAskGate(mode: AskMode?, then: () -> Unit): Boolean =
-        passGate(if (mode == AskMode.ANSWER) Purpose.ANSWER else Purpose.POLISH, then)
+        passGate(if (mode == AskMode.ANSWER) Purpose.ANSWER else Purpose.POLISH, classify = mode == null, then = then)
 
     private fun isLocal(url: String) = "localhost" in url || "127.0.0.1" in url || ":11434" in url || "192.168." in url
 
     fun acceptConsent(expected: Gate.Consent? = gate as? Gate.Consent) {
         val g = expected ?: return
         if (gate !== g || granting != null) return
+        if (g.classify && g.selected != selectedContext()) {
+            dismissGate()
+            return
+        }
         val valid = gateValid ?: return
         val permit = gatePermit ?: return
         granting = g
@@ -918,6 +947,12 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         }
     }
 
+    fun rejectConsent(expected: Gate.Consent) {
+        if (gate !== expected) return
+        dismissGate()
+        if (expected.transfer) host.toast(W.refused)
+    }
+
     fun dismissGate() {
         gate = null
         gateValid = null
@@ -929,6 +964,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     }
 
     private fun recheckAccess() {
+        val affected = (gateValid?.invoke() == false || helpWait != null && waitAllowed?.invoke() == false ||
+            (isRunning || errorMessage != null || stoppedAnswer != null) && lastRun?.current() == false)
         if (gateValid?.invoke() == false) dismissGate()
         if (helpWait != null && waitAllowed?.invoke() == false) cancelHelpWait()
         if (lastRun?.current() == false) {
@@ -938,6 +975,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             dismissError()
             lastRun = null
         }
+        if (affected) blockedGate(old = true)?.let { gate = it }
     }
 
     init {
@@ -1582,6 +1620,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val token = runToken
         val sourceCopy = copyCount
         val initialField = if (reply != null || ask?.followUp != null) replyField() else null
+        val selected = ask != null && ask.context.isNotBlank() && selectedContext()
         var effectiveReply = reply
         val listener = object : AiRun.Listener {
             override fun canSend(): Boolean {
@@ -1607,6 +1646,10 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 val endpoint = ConsentStore.endpoint(runSettings.answer.baseURL) ?: return false
                 val permit = operation.permit
                 if (!canSend() || !permit.current(endpoint)) return false
+                if (!runSettings.answer.isConfigured || answerKey == null && !isLocal(runSettings.answer.baseURL)) {
+                    gate = Gate.NoKey(Purpose.ANSWER)
+                    return false
+                }
                 if (!permit.approved(endpoint)) {
                     if (retry) return false
                     val reply = CompletableDeferred<Boolean>()
@@ -1614,7 +1657,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                     transferReply = reply
                     gatePermit = permit
                     gateValid = { canSend() && permit.current(endpoint) }
-                    gate = Gate.Consent(endpoint, null, Purpose.ANSWER, transfer = true)
+                    gate = Gate.Consent(endpoint, null, Purpose.ANSWER, transfer = true, selected = selected)
                     if (!reply.await()) return false
                 }
                 operation.needAnswer = true
@@ -1702,10 +1745,9 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                         updated = updated.copy(conversation = updated.conversation + ChatMessage.assistant(result.text))
                     }
                     if (!listener.canSend() || !AiServices.sessions.accept(updated, revision,
-                            SendAccess.historyStamp(operation.endpoints()), listener::canSend)) {
+                            SendAccess.historyStamp(operation.endpoints()), listener::canSend) { session = updated }) {
                         throw CancellationException("Session expired")
                     }
-                    session = updated
                     resultUse = null
                     resultUses = emptySet()
                     resultStale = false

@@ -1,6 +1,7 @@
 package cn.enclavekb.enclave.ai
 
 import java.util.concurrent.Executor
+import kotlinx.coroutines.ensureActive
 
 /**
  * 当前会话（iOS SessionStore）：存在本机，键盘进程被系统回收后回来还在。每存一次，同时在 [writer] 上写进历史。
@@ -20,11 +21,26 @@ class SessionStore(
     fun revision() = generation.get()
 
     /** 只有有效的新结果能覆盖当前会话，手动翻版、复制仍走原路径。 */
-    @Synchronized
-    fun accept(session: EditSession, revision: Long, stamp: String, valid: () -> Boolean): Boolean {
-        if (revision != generation.get() || history.isRevoked(session.historyID) || !valid() || !permits(stamp)) return false
-        persist(session, stamp)
-        return true
+    suspend fun accept(
+        session: EditSession, revision: Long, stamp: String, valid: () -> Boolean,
+        publish: () -> Unit,
+    ): Boolean {
+        fun current() = revision == generation.get() && !history.isRevoked(session.historyID) && valid() && permits(stamp)
+        val id = newId()
+        // 挂起点只写随机编号。退出、取消或失败时，冷启动仍加载上一份已交付的会话。
+        if (!current() || !store.verifyResult(id, ::current)) return false
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        val encoded = EditSession.encode(session)
+        return synchronized(this) {
+            if (!current()) return@synchronized false
+            val marker = ("ai:" + id + ":" + stamp).takeIf { history.isEnabled && session.versions.isNotEmpty() }
+            // 同一主线程回合内最后核对、交付、更新版本。发布前没有 pending，之后才允许持久化。
+            publish()
+            generation.incrementAndGet()
+            store.putSession(encoded, marker)
+            if (marker != null) enqueue(session, marker) { permits(stamp) }
+            true
+        }
     }
 
     private var unrecorded: String?
@@ -36,20 +52,18 @@ class SessionStore(
     fun load(): EditSession? = EditSession.decode(store.getString(SESSION_KEY))
 
     @Synchronized
-    fun save(session: EditSession?) = persist(session, null)
-
-    private fun persist(session: EditSession?, stamp: String?) {
+    fun save(session: EditSession?) {
         generation.incrementAndGet()
-        // 「还没写」总是先去掉、后记上：中途被结束时，不会把关着记录时的会话当成漏掉的。
         if (session == null || history.isRevoked(session.historyID)) {
-            store.putSession(null, null) { true }
+            store.putSession(null, null)
             return
         }
-        val records = history.isEnabled && session.versions.isNotEmpty()
-        val revision = if (stamp == null) newId() else "ai:" + newId() + ":" + stamp
-        val allowed = { stamp == null || permits(stamp) }
-        store.putSession(EditSession.encode(session), revision.takeIf { records }, allowed)
-        if (!records) return
+        val marker = newId().takeIf { history.isEnabled && session.versions.isNotEmpty() }
+        store.putSession(EditSession.encode(session), marker)
+        if (marker != null) enqueue(session, marker) { true }
+    }
+
+    private fun enqueue(session: EditSession, revision: String, allowed: () -> Boolean) {
         val write = history.ticket(allowed)
         writer.execute { runCatching { settle(revision) { write(session, false) } } }
     }
@@ -65,6 +79,7 @@ class SessionStore(
             !revision.startsWith("ai:") || permits(revision.substringAfter(':').substringAfter(':', ""))
         }
         val session = load() ?: return null
+        if (unrecorded != revision) return null
         return { settle(revision) { write(session, true) } }
     }
 

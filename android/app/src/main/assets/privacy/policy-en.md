@@ -137,7 +137,7 @@ The App does not request location, camera, contacts, storage, phone or similar p
 ## 6. Your Rights
 
 1. **Access and deletion:** All of your information is stored on your device. You can view AI history, clipboard history and settings in the App and clear them at any time under Settings › Privacy, or uninstall the App to delete everything from your device.
-2. **Withdrawing consent:** You can withdraw your consent to this policy under Settings › Privacy; the App then goes back to basic input only. You can also withdraw consent for a specific destination address; the App will ask again before the next transmission. Withdrawal does not affect processing carried out with your consent before you withdrew it.
+2. **Withdrawing consent:** You can withdraw your consent to this policy under Settings › Privacy; the App then goes back to basic input only. You can also revoke sending permissions for all AI endpoints on this device without affecting your consent to this policy or dictionary updates and downloads. When you choose to use AI again, the app will ask for permission before it first sends a request to each address you use. Withdrawal does not affect processing carried out with your consent before you withdrew it.
 3. **Turning off permissions:** You can turn off the microphone permission in system settings at any time.
 4. **Contact:** If you have any questions about exercising these rights, contact us as described in section 9.
 

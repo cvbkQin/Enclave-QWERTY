@@ -5,6 +5,7 @@ import cn.enclavekb.enclave.ai.Withdrawal.Record
 import cn.enclavekb.enclave.ai.Withdrawal.Step
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -80,6 +81,27 @@ class WithdrawalTest {
         assertTrue(gate.valid(original, "a.test:9443"))
     }
 
+    @Test fun higherPriorityPolicyTemporarilyBlocksEndpointDecisions() = runTest {
+        val policy = Withdrawal(this, Disk(), Withdrawal.EMPTY)
+        val ai = Withdrawal(this, Disk(), Withdrawal.EMPTY) { !policy.state.value.blocks(null) }
+        ai.pause()
+        runCurrent()
+        val original = ai.state.value
+        policy.pause()
+        ai.choose(original, false)
+        runCurrent()
+        assertSame(original, ai.state.value)
+        policy.choose(policy.state.value, false)
+        runCurrent()
+        ai.recheck(original)
+        runCurrent()
+        ai.choose(original, true)
+        assertEquals(Step.CHOOSE, ai.state.value.step)
+        ai.choose(ai.state.value, true)
+        runCurrent()
+        assertEquals(Phase.WITHDRAWN, ai.state.value.record.phase)
+    }
+
     @Test fun onlyRecordedDecisionCanBeRetriedAfterRestart() = runTest {
         for (withdraw in listOf(true, false)) {
             val disk = Disk()
@@ -105,7 +127,7 @@ class WithdrawalTest {
         }
     }
 
-    @Test fun staleResultCannotReplaceSessionAndRevocationBeforeHistoryWriteSurvivesReload() {
+    @Test fun staleResultCannotReplaceSessionAndRevocationBeforeHistoryWriteSurvivesReload() = runTest {
         val dir = kotlin.io.path.createTempDirectory("withdrawal").toFile()
         try {
             val store = MemoryAiStore()
@@ -119,11 +141,11 @@ class WithdrawalTest {
             val captured = sessions.revision()
             sessions.save(first)
             queue.removeFirst().run()
-            assertFalse(sessions.accept(stale, captured, "first") { true })
-            assertFalse(sessions.accept(stale, sessions.revision(), "first") { false })
+            assertFalse(sessions.accept(stale, captured, "first", { true }) { fail() })
+            assertFalse(sessions.accept(stale, sessions.revision(), "first", { false }) { fail() })
             assertEquals(first, sessions.load())
             val accepted = EditSession(EditSession.Mode.POLISH, "second").append("second result")
-            assertTrue(sessions.accept(accepted, sessions.revision(), "first") { true })
+            assertTrue(sessions.accept(accepted, sessions.revision(), "first", { true }) { assertEquals(first, sessions.load()) })
             allowed = "next"
             reopen().recover()
             queue.removeFirst().run()
@@ -132,6 +154,67 @@ class WithdrawalTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test fun queuedCommitIsNotVisibleWhilePermissionChanges() = runTest {
+        val disk = MemoryAiStore()
+        val queued = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val store = object : AiStore by disk {
+            override suspend fun verifyResult(id: String, allowed: () -> Boolean): Boolean {
+                queued.complete(Unit)
+                release.await()
+                return disk.verifyResult(id, allowed)
+            }
+        }
+        val dir = kotlin.io.path.createTempDirectory("session-check").toFile()
+        try {
+            val history = AIHistory(java.io.File(dir, "example.json"), store)
+            var allowed = true
+            val sessions = SessionStore(store, history, java.util.concurrent.Executor { it.run() }) { allowed }
+            val first = EditSession(EditSession.Mode.POLISH, "example").append("previous")
+            sessions.save(first)
+            val late = async {
+                sessions.accept(first.append("late"), sessions.revision(), "old", { true }) { fail() }
+            }
+            queued.await()
+            assertEquals(first, sessions.load())
+            fun restart() = SessionStore(disk, history, java.util.concurrent.Executor { it.run() }) { allowed }
+            assertEquals(first, restart().load())
+            allowed = false
+            sessions.recover()
+            release.complete(Unit)
+            assertFalse(late.await())
+            val reopened = restart()
+            reopened.recover()
+            assertEquals(first, reopened.load())
+            assertEquals(first, sessions.load())
+            assertEquals(1, history.load().size)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun lostReadWhileChoosingInvalidatesBothButtons() = runTest {
+        val disk = Disk()
+        val gate = Withdrawal(this, disk, disk.stored)
+        gate.pause()
+        runCurrent()
+        val old = gate.state.value
+        gate.observe(null)
+        assertEquals(Step.CHECK, gate.state.value.step)
+        gate.choose(old, false)
+        gate.choose(old, true)
+        assertEquals(1, disk.writes)
+        gate.retry(gate.state.value)
+        runCurrent()
+        assertEquals(Step.CHOOSE, gate.state.value.step)
+        gate.choose(old, true)
+        assertEquals(1, disk.writes)
+        val current = gate.state.value
+        gate.expire(current)
+        gate.choose(current, false)
+        assertEquals(1, disk.writes)
     }
 
     @Test fun unknownWithdrawDiscardsBothOldActionsAndRecheckIsReadOnly() = runTest {

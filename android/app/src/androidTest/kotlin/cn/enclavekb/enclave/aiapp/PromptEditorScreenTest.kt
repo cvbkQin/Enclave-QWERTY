@@ -28,7 +28,13 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.enclavekb.enclave.ai.AiSettings
+import cn.enclavekb.enclave.ai.Withdrawal
+import cn.enclavekb.enclave.settings.SendAccess
 import cn.enclavekb.enclave.ai.ConsentStore
+import cn.enclavekb.enclave.ai.CloudVoiceSettings
+import cn.enclavekb.enclave.ui.PrivacyScreen
+import cn.enclavekb.enclave.settings.PrefKeys
+import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.ai.Loc
@@ -235,9 +241,10 @@ class PromptEditorScreenTest {
     }
 
     private fun shot(name: String) {
+        val file = if (name.startsWith("t149-")) name else "e05-$name"
         SystemClock.sleep(450)
         val dir = "/data/local/tmp/enclave-shots"
-        for (command in listOf("mkdir -p $dir", "screencap -p $dir/e05-$name.png")) {
+        for (command in listOf("mkdir -p $dir", "screencap -p $dir/$file.png")) {
             instrumentation.uiAutomation.executeShellCommand(command).use { fd ->
                 java.io.FileInputStream(fd.fileDescriptor).use { it.readBytes() }
             }
@@ -292,6 +299,168 @@ class PromptEditorScreenTest {
         assertEquals(1, count.get())
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("返回后仅保存原稿") { AiServices.settings.styles.singleOrNull()?.prompt == "手改原稿。" && !tag("prompt.original") }
+    }
+
+    private fun pageClick(label: String) = waitFor(label) {
+        nodes { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true &&
+                node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+        }
+    }
+
+    private fun mountPrivacy() {
+        scenario.onActivity { activity ->
+            activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                    EnclaveTheme {
+                        Box(Modifier.widthIn(max = 320.dp).fillMaxHeight()) {
+                            PrivacyScreen({}, {})
+                        }
+                    }
+                }
+            }
+        }
+        waitFor("隐私页") { tag("withdraw.policy") || hasText(W.readAgree) }
+    }
+
+    @Test fun t149AllOnlyCancelLeaveRestartThenWithdraw() {
+        val voice = CloudVoiceSettings.wantsCloud(store)
+        val autoUpdate = Prefs.bool(PrefKeys.dictsAutoUpdate)
+        val agreedAt = PrivacyConsent.agreedAt()
+        val oldSettings = AiServices.settings.polish
+        val gate = SendAccess.ai
+        try {
+            // 在旧版许可旁增加主地址，保留原有容量。
+            CloudVoiceSettings.setCloud(store, true)
+            assertTrue(runBlocking { SendAccess.Ticket().grant(address) { true } })
+            mountPrivacy()
+            waitFor("两个只读地址") { hasText(address) && hasText(second) && hasText(W.allEntry) }
+            assertFalse(hasText("撤回"))
+            assertFalse(nodes { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == second || it.text == address } == true &&
+                    node.config.getOrNull(SemanticsActions.OnClick) != null
+            })
+            shot("t149-01-readonly")
+            pageClick(W.policyEntry)
+            waitFor("政策先暂停") { dialog(W.policyTitle) && dialog(W.paused) }
+            assertTrue(PrivacyConsent.isAgreed())
+            shot("t149-02-policy")
+            waitFor("取消政策撤回") { dialog(W.cancelPolicy, true) }
+            waitFor("仅恢复政策") { SendAccess.policy.state.value.step == Withdrawal.Step.IDLE && hasText(W.cancelled) }
+            assertEquals(agreedAt, PrivacyConsent.agreedAt())
+            pageClick(W.allEntry)
+            waitFor("全部授权确认") { dialog(W.allTitle) && dialog(W.allCount(2)) }
+            val stale = gate.state.value
+            assertEquals(Withdrawal.Step.CHOOSE, stale.step)
+            assertFalse(SendAccess.Ticket().approved(address))
+            shot("t149-03-all")
+            scenario.recreate()
+            mountPrivacy()
+            waitFor("重进只给继续选择") { hasText(W.resume) && !dialog(W.allTitle) }
+            gate.choose(stale, true)
+            assertEquals(Withdrawal.Step.CHOOSE, gate.state.value.step)
+            assertTrue(ConsentStore.isConsented(store, address))
+            shot("t149-04-continue")
+            pageClick(W.resume)
+            waitFor("新选择取消撤回") { dialog(W.cancelAll, true) }
+            waitFor("只恢复已许可地址") { SendAccess.Ticket().approved(address) && SendAccess.Ticket().approved(second) }
+            pageClick(W.allEntry)
+            waitFor("明确撤回") { dialog(W.allTitle) && dialog(W.allEntry, true) }
+            waitFor("本页显示成功") { hasText(W.allDone) && hasText(W.empty) }
+            assertFalse(hasText(W.readAgree))
+            assertFalse(hasText(W.allEntry))
+            assertEquals(agreedAt, PrivacyConsent.agreedAt())
+            assertTrue(CloudVoiceSettings.wantsCloud(store))
+            assertEquals(autoUpdate, Prefs.bool(PrefKeys.dictsAutoUpdate))
+            assertEquals(oldSettings, AiServices.settings.polish)
+            assertEquals(0, count.get())
+            shot("t149-05-done")
+            scenario.recreate()
+            mountPrivacy()
+            waitFor("重进只显示空列表") { hasText(W.empty) && !hasText(W.allDone) && !hasText(W.allEntry) }
+            shot("t149-06-reenter")
+        } finally {
+            CloudVoiceSettings.setCloud(store, voice)
+            for (flow in listOf(SendAccess.policy, gate)) {
+                waitFor("结束暂停写入") { flow.state.value.step != Withdrawal.Step.SAVING }
+                if (flow.state.value.step == Withdrawal.Step.CHOOSE) {
+                    flow.choose(flow.state.value, false)
+                    waitFor("恢复测试状态") { flow.state.value.step == Withdrawal.Step.IDLE }
+                }
+            }
+        }
+    }
+
+    @Test fun t149AppConfirmationsCancelBeforeAnyTransmission() {
+        val sent = AtomicInteger()
+        val config = AiServices.settings.polish
+        scenario.onActivity { activity ->
+            activity.setContent {
+                EnclaveTheme {
+                    val sender = rememberAppSend()
+                    androidx.compose.foundation.layout.Column {
+                        for (use in AppSend.Use.values()) {
+                            androidx.compose.material3.TextButton(onClick = {
+                                sender.request(config, use, { config == AiServices.settings.polish }, hasKey = true) {
+                                    if (it()) sent.incrementAndGet()
+                                }
+                            }) { androidx.compose.material3.Text(use.name) }
+                        }
+                    }
+                }
+            }
+        }
+        for (use in AppSend.Use.values()) {
+            Loc.lang = when (use) {
+                AppSend.Use.SEARCH -> Loc.Lang.EN
+                AppSend.Use.MODELS -> Loc.Lang.JA
+                else -> Loc.Lang.ZH
+            }
+            pageClick(use.name)
+            val detail = when (use) {
+                AppSend.Use.CONNECTION -> W.connectionWithKey
+                AppSend.Use.SEARCH -> W.search
+                AppSend.Use.MODELS -> W.modelsWithKey
+                AppSend.Use.SAMPLE -> W.sample
+            }
+            waitFor("完整地址和用途") { dialog(address) && dialog(detail) }
+            assertEquals(0, sent.get())
+            shot("t149-07-" + use.name.lowercase())
+            waitFor("取消不发送") { dialog(W.cancel, true) }
+            waitFor("弹窗已关") { !dialog(address) }
+            assertFalse(ConsentStore.isConsented(store, address))
+        }
+        Loc.lang = Loc.Lang.ZH
+        pageClick(AppSend.Use.CONNECTION.name)
+        waitFor("明确同意并测试") { dialog(W.test, true) }
+        waitFor("仅本次操作一次") { sent.get() == 1 }
+        pageClick(AppSend.Use.SAMPLE.name)
+        waitFor("同址不重复问") { sent.get() == 2 && !dialog(address) }
+        assertTrue(ConsentStore.isConsented(store, second))
+    }
+
+    @Test fun withdrawalThenSameAddressApprovalDoesNotBringBackTheDraft() {
+        mount(false)
+        click("prompt.optimize")
+        waitFor("同意主地址") { dialog("同意并优化", true) }
+        waitFor("请求已交给模拟服务") { count.get() == 1 }
+        val gate = SendAccess.ai
+        gate.pause()
+        waitFor("已暂停") { gate.state.value.step == Withdrawal.Step.CHOOSE }
+        gate.choose(gate.state.value, true)
+        waitFor("确认全部撤回") { gate.state.value.step == Withdrawal.Step.IDLE }
+        assertFalse(ConsentStore.isConsented(store, address))
+        assertFalse(ConsentStore.isConsented(store, second))
+        assertTrue(runBlocking { SendAccess.Ticket().grant(address) { true } })
+        release.countDown()
+        waitFor("仅保留原稿") { original(sample.prompt) && !tag("prompt.draft") }
+        assertFalse(tag("prompt.error"))
+        assertEquals(1, count.get())
+        content = "【优化后】新请求"
+        click("prompt.optimize")
+        waitFor("第二次操作才生成") { count.get() == 2 && hasText("新请求") }
+        assertEquals(sample, AiServices.settings.styles.single())
     }
 
     @Test fun answerPlaceholderMissingMainDismissAndExplicitAdoption() {

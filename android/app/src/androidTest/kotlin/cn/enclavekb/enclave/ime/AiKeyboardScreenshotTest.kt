@@ -755,6 +755,62 @@ class AiKeyboardScreenshotTest {
     }
 
     @Test
+    fun transferAsksOnlyAfterClassifierAndRejectingItDoesNotRepeat() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val destination = "localhost:11434"
+        withFakeModel(listOf("改写：已改写", "问答：需转交", "问答：需转交", "问答：独立回答"),
+            beforeResponse = { calls.incrementAndGet() }) { scenario, service ->
+            val ai = service.ai
+            val saved = AiServices.settings.json
+            val keys = listOf("separateAnswer", "answerBaseURL", "answerModel")
+            try {
+                runBlocking {
+                    AiServices.setNow("answerBaseURL", JsonPrimitive("https://$destination"))
+                    AiServices.setNow("answerModel", JsonPrimitive("mock-answer"))
+                    AiServices.setNow("separateAnswer", JsonPrimitive(true))
+                }
+                waitFor("独立问答") { AiServices.settings.takeIf { it.usesAnswerEndpoint && it.answer.model == "mock-answer" } }
+                ConsentStore.revoke(ai.store, destination)
+                setField(scenario, service, "合成文字")
+                fun ask(text: String) = main {
+                    ai.reload()
+                    ai.updateExpanded(true)
+                    ai.updateInstruction(text)
+                    ai.askTapped(null)
+                }
+                ask("改得简洁些")
+                waitFor("不预问第二地址") { ai.session?.takeIf { !ai.isRunning && it.current == "已改写" } }
+                assertEquals(1, calls.get())
+                assertTrue(ai.gate == null)
+                ask("一小时有几分钟")
+                val first = waitFor("转交才确认") { (ai.gate as? AiController.Gate.Consent)?.takeIf { it.transfer } }
+                assertEquals(destination, first.endpoint)
+                assertEquals(2, calls.get())
+                shot("t149-08-transfer")
+                main { ai.rejectConsent(first) }
+                waitFor("拒绝停止") { true.takeUnless { ai.isRunning } }
+                main { ai.retryLastRun() }
+                assertEquals(2, calls.get())
+                assertFalse(ConsentStore.isConsented(ai.store, destination))
+                assertTrue(ConsentStore.isConsented(ai.store, "api.deepseek.com"))
+                ask("一刻钟有几分钟")
+                val second = waitFor("新转交") { (ai.gate as? AiController.Gate.Consent)?.takeIf { it.transfer } }
+                main {
+                    ai.acceptConsent(first)
+                    assertTrue(ai.gate === second)
+                    ai.acceptConsent(second)
+                }
+                waitFor("独立回答") { ai.session?.takeIf { !ai.isRunning && it.current == "独立回答" } }
+                assertEquals(4, calls.get())
+                assertTrue(ConsentStore.isConsented(ai.store, destination))
+            } finally {
+                ConsentStore.revoke(ai.store, destination)
+                runBlocking { for (key in keys) AiServices.setNow(key, saved[key]) }
+            }
+        }
+    }
+
+    @Test
     fun oldResponseCannotUseNewPrivacyAgreement() {
         withFakeModel(listOf("问答：旧回答", "问答：新回答"), beforeResponse = { index ->
             if (index == 0) {

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,6 +102,7 @@ object AiPanelMetrics {
         // 同意卡字多，照 iOS 178 / 196 再留几点给安卓字体。字号调大还放不下时只滚说明文字（GateNote）。
         // 隐私卡只有图标、标题和两行说明（iOS 76），安卓字体高一点。
         AiController.Gate.Privacy -> 80f
+        is AiController.Gate.Stopped -> 112f
         is AiController.Gate.NoKey -> TALL_PANEL
         is AiController.Gate.Consent -> if (gate.previous == null) 182f else 200f
     }
@@ -1129,6 +1131,21 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                     }
                 }
             }
+            is AiController.Gate.Stopped -> {
+                val app = systemAppName(androidx.compose.ui.platform.LocalContext.current)
+                val (title, note) = when (gate) {
+                    AiController.Gate.Stopped.CHECK -> W.checkTitle to W.checkNote(app)
+                    AiController.Gate.Stopped.PAUSED -> W.pauseTitle to W.pauseNote(app)
+                    AiController.Gate.Stopped.CLOSED -> W.closedTitle to W.closedNote(app)
+                    AiController.Gate.Stopped.REMOVED -> W.removedTitle to W.removedNote
+                }
+                val body = if (scrollNote) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                Column(body.fillMaxWidth().dimClick { if (ai.gate === gate) ai.dismissGate() },
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text)
+                    Text(note, fontSize = dpSp(12.5f), color = c.cardBody, lineHeight = dpSp(16.5f))
+                }
+            }
             is AiController.Gate.NoKey -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(30.dp).background(Brush.linearGradient(listOf(Color(0xFF8A7BFF), Color(0xFF5B4BE8))), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -1153,7 +1170,8 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                     Icon(AiIcons.sparkle, null, Modifier.size(14.dp), tint = c.purpleText)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (gate.previous != null) L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")
+                        if (gate.transfer) W.transferTitle else if (gate.classify) W.classifyTitle
+                        else if (gate.previous != null) L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")
                         else if (answer) L("问答前确认一下", "Before you ask", "質問の前に確認") else L("润色前确认一下", "Before you polish", "整える前に確認"),
                         fontSize = dpSp(14f), fontWeight = FontWeight.SemiBold, color = colors.text,
                     )
@@ -1163,7 +1181,7 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                 androidx.compose.runtime.key(gate.endpoint, gate.previous) {
                     val body = if (scrollNote) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier
                     Column(body.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(L("文字会发送到", "Text will be sent to", "文章の送信先"), fontSize = dpSp(13f), color = c.cardBody)
+                        Text(W.address, fontSize = dpSp(13f), color = c.cardBody)
                         Row(Modifier.background(colors.returnSoft, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(AiIcons.globe, null, Modifier.size(12.dp), tint = colors.deepPurple)
@@ -1178,18 +1196,21 @@ private fun GateCard(ai: AiController, gate: AiController.Gate, modifier: Modifi
                             }, fontSize = dpSp(12f), lineHeight = dpSp(16f), color = c.cardNote)
                         }
                         GateNote(
-                            if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
+                            if (gate.transfer) (if (gate.selected) W.transferSelection else W.transferBody)
+                            else if (gate.classify) (if (gate.selected) W.classifySelection else W.classifyBody)
+                            else if (answer) L("只在你提问时发送：你写的问题和输入框里的文字（选中时只发选中的部分）。由这个接口处理后返回回答；无第三方中转，飞地输入法收不到你的文字。联网搜索会另外问你。", "Sent only when you ask: your question and the text in the field (just the selection, if any). This API processes it and returns the answer. No third-party relay; Enclave never receives your text. Web search asks you separately.", "質問したときだけ、質問と入力欄の文章（選択時はその部分だけ）を送ります。この API が処理して回答を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。ウェブ検索は別に確認します。")
                             else L("只在你点「润色」、润色风格或「帮回」时发送：输入框里的文字（选中时只发选中的部分）和你写的要求；帮回时还会发送你复制的那段文字。由这个接口处理后返回结果；无第三方中转，飞地输入法收不到你的文字。", "Sent only when you tap Polish, a polish style or Help Reply: the text in the field (just the selection, if any) and your prompt; Help Reply also sends the text you copied. This API processes it and returns the result. No third-party relay; Enclave never receives your text.", "「整える」、スタイル、「返信アシスト」をタップしたときだけ、入力欄の文章（選択時はその部分だけ）と指示を送ります。返信アシストではコピーした文章も送ります。この API が処理して結果を返します。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
                             fontSize = 12f, color = c.cardNote, fadeTo = c.panelFill, modifier = Modifier, scrollable = false,
                         )
+                        Text(W.applies, fontSize = dpSp(12f), color = c.cardNote, lineHeight = dpSp(16f))
                         Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー"), Modifier.dimClick { ai.openPrivacy() },
                             fontSize = dpSp(12f), color = c.purpleText)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.weight(1f))
-                    GateButton(L("取消", "Cancel", "キャンセル"), primary = false) { ai.dismissGate() }
-                    GateButton(if (answer) L("同意并提问", "Agree and Ask", "同意して質問") else L("同意并润色", "Agree and Polish", "同意して整える"), primary = true) { ai.acceptConsent() }
+                    GateButton(W.cancel, primary = false) { ai.rejectConsent(gate) }
+                    GateButton(if (gate.classify) W.proceed else if (answer) W.ask else W.polish, primary = true) { ai.acceptConsent(gate) }
                 }
             }
         }

@@ -1,5 +1,19 @@
 package cn.enclavekb.enclave.aiapp
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +35,7 @@ import kotlinx.coroutines.launch
 internal class AppSend(private val scope: CoroutineScope) {
     enum class Use { CONNECTION, SEARCH, MODELS, SAMPLE }
     class Action(
-        val endpoint: String, val use: Use, val matches: () -> Boolean,
+        val endpoint: String, val use: Use, val hasKey: Boolean, val matches: () -> Boolean,
         val send: suspend (valid: () -> Boolean) -> Unit,
     ) {
         val permit = SendAccess.Ticket()
@@ -29,13 +43,13 @@ internal class AppSend(private val scope: CoroutineScope) {
     }
     var pending by mutableStateOf<Action?>(null)
         private set
-    private var active: Action? = null
+    @Volatile private var active: Action? = null
     private var job: Job? = null
 
-    fun request(config: AiConfig, use: Use, matches: () -> Boolean, send: suspend (() -> Boolean) -> Unit) {
+    fun request(config: AiConfig, use: Use, matches: () -> Boolean, hasKey: Boolean = false, send: suspend (() -> Boolean) -> Unit) {
         if (active != null || !AiPrivacy.allows()) return
         val address = ConsentStore.endpoint(config.baseURL) ?: return
-        val action = Action(address, use, matches, send)
+        val action = Action(address, use, hasKey, matches, send)
         if (!action.current()) return
         active = action
         if (action.permit.approved(address)) start(action, false) else pending = action
@@ -71,7 +85,7 @@ internal class AppSend(private val scope: CoroutineScope) {
     }
 
     fun test(config: AiConfig, key: String?, answer: Boolean) {
-        request(config, Use.CONNECTION, { ApiTest.current(AiServices.settings, answer) == (config to key) }) {
+        request(config, Use.CONNECTION, { ApiTest.current(AiServices.settings, answer) == (config to key) }, !key.isNullOrBlank()) {
             ApiTest.run(config, key, answer, it)
         }
     }
@@ -86,6 +100,45 @@ internal fun rememberAppSend(): AppSend {
         launch { SendAccess.ai.state.collect { sender.recheck() } }
         launch { SendAccess.policy.state.collect { sender.recheck() } }
         Prefs.data.collect { sender.recheck() }
+    }
+    SideEffect { sender.recheck() }
+    sender.pending?.let { action ->
+        val close = { sender.resolve(action, false) }
+        val title = when (action.use) {
+            AppSend.Use.MODELS -> W.modelsTitle
+            AppSend.Use.SAMPLE -> W.sampleTitle
+            else -> W.testTitle
+        }
+        val detail = when (action.use) {
+            AppSend.Use.CONNECTION -> if (action.hasKey) W.connectionWithKey else W.connection
+            AppSend.Use.SEARCH -> W.search
+            AppSend.Use.MODELS -> if (action.hasKey) W.modelsWithKey else W.models
+            AppSend.Use.SAMPLE -> W.sample
+        }
+        val confirm = when (action.use) {
+            AppSend.Use.MODELS -> W.fetch
+            AppSend.Use.SAMPLE -> W.polish
+            else -> W.test
+        }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(action.endpoint, Modifier.testTag("send.address"), fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(detail)
+                    if (action.use == AppSend.Use.CONNECTION) Text(ApiTest.SAMPLE, fontFamily = FontFamily.Monospace)
+                    Text(W.applies + " " + W.elsewhere)
+                }
+            },
+            confirmButton = {
+                TextButton(modifier = Modifier.testTag("send.confirm"), onClick = { sender.resolve(action, true) }) { Text(confirm) }
+            },
+            dismissButton = {
+                TextButton(modifier = Modifier.testTag("send.cancel"), onClick = close) { Text(W.cancel) }
+            },
+        )
     }
     return sender
 }

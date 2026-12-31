@@ -22,7 +22,17 @@ object SendAccess {
     private val policyDisk = Ledger("privacy.withdrawal", true)
     private val aiDisk = Ledger("consent.withdrawal", false)
     val policy by lazy { Withdrawal(scope, policyDisk, policyDisk.get(Prefs.snapshot)) }
-    val ai by lazy { Withdrawal(scope, aiDisk, aiDisk.get(Prefs.snapshot)) }
+    val ai by lazy {
+        Withdrawal(scope, aiDisk, aiDisk.get(Prefs.snapshot)) {
+            val prefs = Prefs.snapshot
+            PrivacyConsent.isAgreed(prefs) && policyOpen(prefs)
+        }
+    }
+
+    fun observe(prefs: Preferences) {
+        policy.observe(policyDisk.get(prefs))
+        ai.observe(aiDisk.get(prefs))
+    }
 
     fun policyOpen(prefs: Preferences) = !policy.state.value.blocks(null) && policyDisk.get(prefs)?.paused == false
 
@@ -44,6 +54,7 @@ object SendAccess {
         override suspend fun replace(old: Record, new: Record) {
             Prefs.edit { prefs ->
                 check(get(prefs) == old)
+                if (!privacy) check(PrivacyConsent.isAgreed(prefs) && policyOpen(prefs))
                 if (new.phase == Phase.CHOOSING && !privacy) {
                     rotate(prefs, new.address, new.id)
                 }
@@ -113,6 +124,8 @@ object SendAccess {
 
     /** 从用户动作开始计，不在确认、重试、转交或写回时续期。 */
     class Ticket {
+        private val initialPolicy = policy.state.value
+        private val initialAi = ai.state.value
         private val agreement = PrivacyConsent.agreedAt()
         private val policyStamp = policy.stamp()
         private val aiStamp = ai.stamp()
@@ -120,7 +133,8 @@ object SendAccess {
 
         fun current(endpoint: String, prefs: Preferences = Prefs.snapshot): Boolean {
             val saved = aiDisk.get(prefs) ?: return false
-            return agreement != null && agreement == PrivacyConsent.agreedAt(prefs) &&
+            return !initialPolicy.blocks(null) && !initialAi.blocks(endpoint) &&
+                agreement != null && agreement == PrivacyConsent.agreedAt(prefs) &&
                 PrivacyConsent.isAgreed(prefs) && policy.valid(policyStamp) && ai.valid(aiStamp, endpoint) &&
                 (!saved.paused || saved.address != null && saved.address != endpoint)
         }

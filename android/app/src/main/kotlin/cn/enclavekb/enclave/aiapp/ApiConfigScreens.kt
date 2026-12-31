@@ -124,6 +124,7 @@ private val mainland: Boolean get() = cn.enclavekb.enclave.Region.isMainland
 // MARK: 测试连接（接口页状态卡、「接口和提示词」的「测试连接」共用）
 
 object ApiTest {
+    const val SAMPLE = "Reply with OK."
     sealed interface State {
         data object Running : State
         data class Ok(val seconds: Double) : State
@@ -143,7 +144,7 @@ object ApiTest {
         val started = System.currentTimeMillis()
         try {
             val error = try {
-                LLMClient(config, key).completeRaw(listOf(ChatMessage.user("Reply with OK.")), 30_000, ::allowed)
+                LLMClient(config, key).completeRaw(listOf(ChatMessage.user(ApiTest.SAMPLE)), 30_000, ::allowed)
                 null
             } catch (e: Exception) {
                 e
@@ -575,7 +576,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         val secret = key.trim().ifEmpty { null }
         sender.request(original, AppSend.Use.MODELS, {
             draft() == original && key.trim().ifEmpty { null } == secret
-        }) { valid ->
+        }, hasKey = secret != null && !ModelList.isOllama(original.baseURL)) { valid ->
             fetching = true
             modelNote = null
             try {
@@ -712,13 +713,13 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 val secret = key.trim().ifEmpty { null }
                 sender.request(c, AppSend.Use.CONNECTION, {
                     draft() == c && key.trim().ifEmpty { null } == secret
-                }) { valid ->
+                }, hasKey = secret != null) { valid ->
                     testing = true
                     connection = L("正在测试…", "Testing…", "テスト中…")
                     connectionOk = null
                     val started = System.currentTimeMillis()
                     val error = try {
-                        LLMClient(c, secret).completeRaw(listOf(ChatMessage.user("Reply with OK.")), 30_000, valid)
+                        LLMClient(c, secret).completeRaw(listOf(ChatMessage.user(ApiTest.SAMPLE)), 30_000, valid)
                         null
                     } catch (e: Exception) {
                         e
