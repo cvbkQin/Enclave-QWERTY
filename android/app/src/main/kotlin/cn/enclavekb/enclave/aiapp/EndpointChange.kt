@@ -1,5 +1,6 @@
 package cn.enclavekb.enclave.aiapp
 
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.SavedApi
@@ -10,6 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -26,9 +28,18 @@ internal object EndpointChange {
     private val pending = listOf("polish", "answer").map { stringPreferencesKey("ai.updating.$it") }
     private val settings = stringPreferencesKey(EnclaveSettings.KEY)
 
+    // 在改动账户之前，事务先写入独立的持久编号。切回原地址也不复用旧凭证。
+    private val receipt = stringPreferencesKey("ai.endpointRevision")
+    @Volatile private var expected: String? = null
+
     fun ticket(): Long = generation.get()
-    fun ready(ticket: Long) = ticket == generation.get() && busy.get() == 0 &&
-        pending.none { Prefs.snapshot[it] != null }
+    fun version(prefs: Preferences): String =
+        (prefs[receipt] ?: "initial") + ":" + prefs[Prefs.aiRouteRevision].orEmpty()
+    fun ready(ticket: Long, prefs: Preferences = Prefs.snapshot): Boolean {
+        val proof = expected
+        return pending.none { prefs[it] != null } && (proof == null || proof == prefs[receipt]) &&
+            busy.get() == 0 && ticket == generation.get()
+    }
 
     fun apply(item: SavedApi?, answer: Boolean) {
         val secret = item?.apiKey(AiServices.secrets)
@@ -49,24 +60,28 @@ internal object EndpointChange {
                     Prefs.edit {
                         alreadyPending = it[guard] != null
                         it[guard] = id
+                        it[receipt] = id
                     }
+                    expected = id
                     if (Prefs.persisted()[guard] != id) return@withLock
+                    // 读请求使用的是 StateFlow，不能只等事务完成。旧快照看不到标记时绝不更换凭据。
+                    if (withTimeoutOrNull(5_000) {
+                            Prefs.data.first { it[guard] == id && it[receipt] == id }
+                        } == null) return@withLock
                     val saved = writeKey()
-                    var encoded: String? = null
                     Prefs.edit { prefs ->
                         if (prefs[guard] != id) return@edit
                         if (saved) {
                             val original = EnclaveSettings.decode(prefs[settings])
-                            encoded = original.using(item, answer).encode()
-                            prefs[settings] = checkNotNull(encoded)
+                            prefs[settings] = original.using(item, answer).encode()
                         }
                         // 写密钥明确失败时加密文件与原缓存均未替换，保留旧配置。
                         if (saved || !alreadyPending) prefs.remove(guard)
                     }
-                    withTimeoutOrNull(5_000) { Prefs.data.first { prefs ->
-                        if (saved) prefs[guard] == null && prefs[settings] == encoded
-                        else prefs[guard] == id.takeIf { alreadyPending }
-                    } }
+                    // 超时后 ready 仍须观察同一编号且两份配置均无未决标记。
+                    if (withTimeoutOrNull(5_000) {
+                            Prefs.data.first { it[receipt] == id && it[guard] == id.takeIf { !saved && alreadyPending } }
+                        } == null) return@withLock
                 }
             } catch (_: java.io.IOException) {
                 // 不能确认两边一致时保留持久标记，不能用新凭据去请求旧地址。

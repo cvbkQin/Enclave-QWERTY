@@ -33,6 +33,9 @@ import cn.enclavekb.enclave.settings.SendAccess
 import cn.enclavekb.enclave.ai.ConsentStore
 import cn.enclavekb.enclave.ai.CloudVoiceSettings
 import cn.enclavekb.enclave.ui.PrivacyScreen
+import cn.enclavekb.enclave.ui.AppLanguage
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.aiapp.WithdrawalCopy as W
 import cn.enclavekb.enclave.ai.L
@@ -72,6 +75,7 @@ class PromptEditorScreenTest {
     private val count = AtomicInteger()
     private val release = CountDownLatch(1)
     private var oldLanguage = Loc.lang
+    private val oldSetting = Prefs.snapshot[PrefKeys.appLanguage]
     private val saved = AiServices.settings.json
     private val keys = listOf("styles", "answerStyles", "separateAnswer", "baseURL", "model", "answerBaseURL", "answerModel")
     private val previous = listOf("consent.endpoint", "consent.endpoints", "consent.date", "consent.dates", UsageStats.RECENT_KEY)
@@ -127,9 +131,15 @@ class PromptEditorScreenTest {
         if (::scenario.isInitialized) scenario.close()
         runBlocking {
             Prefs.updateSettings { before -> keys.fold(before) { next, key -> next.with(key, saved[key]) } }
+            Prefs.edit { prefs ->
+                if (oldSetting == null) prefs.remove(PrefKeys.appLanguage) else prefs[PrefKeys.appLanguage] = oldSetting
+            }
             if (!wasAgreed) PrivacyConsent.revoke().join()
         }
-        previous.forEach { (k, v) -> store.putString(k, v) }
+        val grants = previous.filterKeys { it in ConsentStore.keys }
+        store.putConsent(grants, grant = grants.values.any { it != null })
+        assertTrue(runBlocking { store.consentSettled() })
+        store.putString(UsageStats.RECENT_KEY, previous[UsageStats.RECENT_KEY])
         store.putBoolean("answerOptimizeSeen", seen)
         PrivacyConsent.afterAgree = afterAgree
         Loc.lang = oldLanguage
@@ -309,10 +319,21 @@ class PromptEditorScreenTest {
     }
 
     private fun mountPrivacy() {
+        runBlocking { Prefs.edit { it[PrefKeys.appLanguage] = AppLanguage.ZH.raw } }
+        waitFor("应用语言") { AppLanguage.setting == AppLanguage.ZH }
         scenario.onActivity { activity ->
+            // 使用与 MainActivity 相同的资源语言与 AI 文案选择，不改变模拟器系统语言。
+            val localized = AppLanguage.wrap(activity)
+            AiServices.refreshLanguage(localized)
+            assertEquals("zh", AppLanguage.code(localized))
+            assertEquals(Loc.Lang.ZH, Loc.lang)
             activity.setContent {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, 1.3f),
+                    LocalResources provides localized.resources,
+                    LocalConfiguration provides localized.resources.configuration,
+                ) {
                     EnclaveTheme {
                         Box(Modifier.widthIn(max = 320.dp).fillMaxHeight()) {
                             PrivacyScreen({}, {})
@@ -322,6 +343,33 @@ class PromptEditorScreenTest {
             }
         }
         waitFor("隐私页") { tag("withdraw.policy") || hasText(W.readAgree) }
+        waitFor("资源和动态文案语言一致") { hasText("隐私") && hasText("AI 发送") && hasText(W.policyEntry) }
+    }
+
+    private fun scrollBy(pixels: Float) {
+        if (kotlin.math.abs(pixels) < 2f) return
+        nodes { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, pixels) == true }
+        SystemClock.sleep(400)
+    }
+
+    /** 找得到屏外语义节点不等于画面可见。将分组标题滚到顶栏下方，确认本次目标整行可见。 */
+    private fun aiShot(name: String, label: String) {
+        val metrics = instrumentation.targetContext.resources.displayMetrics
+        val scale = metrics.density
+        fun SemanticsNode.matches(text: String) =
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+        var header = 0f
+        waitFor("AI 发送分组") { nodes {
+            if (it.matches("AI 发送")) { header = it.positionInRoot.y; true } else false
+        } }
+        scrollBy(header - 96f * scale)
+        waitFor("完整显示 $label") {
+            nodes { node ->
+                node.matches(label) && node.positionInRoot.y >= 60f * scale &&
+                    node.positionInRoot.y + node.size.height < metrics.heightPixels - 16f * scale
+            }
+        }
+        shot(name)
     }
 
     @Test fun t149AllOnlyCancelLeaveRestartThenWithdraw() {
@@ -341,7 +389,8 @@ class PromptEditorScreenTest {
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == second || it.text == address } == true &&
                     node.config.getOrNull(SemanticsActions.OnClick) != null
             })
-            shot("t149-01-readonly")
+            aiShot("t149-01-readonly", W.allEntry)
+            scrollBy(-3000f)
             pageClick(W.policyEntry)
             waitFor("政策先暂停") { dialog(W.policyTitle) && dialog(W.paused) }
             assertTrue(PrivacyConsent.isAgreed())
@@ -361,7 +410,7 @@ class PromptEditorScreenTest {
             gate.choose(stale, true)
             assertEquals(Withdrawal.Step.CHOOSE, gate.state.value.step)
             assertTrue(ConsentStore.isConsented(store, address))
-            shot("t149-04-continue")
+            aiShot("t149-04-continue", W.resume)
             pageClick(W.resume)
             waitFor("新选择取消撤回") { dialog(W.cancelAll, true) }
             waitFor("只恢复已许可地址") { SendAccess.Ticket().approved(address) && SendAccess.Ticket().approved(second) }
@@ -375,11 +424,11 @@ class PromptEditorScreenTest {
             assertEquals(autoUpdate, Prefs.bool(PrefKeys.dictsAutoUpdate))
             assertEquals(oldSettings, AiServices.settings.polish)
             assertEquals(0, count.get())
-            shot("t149-05-done")
+            aiShot("t149-05-done", W.empty)
             scenario.recreate()
             mountPrivacy()
             waitFor("重进只显示空列表") { hasText(W.empty) && !hasText(W.allDone) && !hasText(W.allEntry) }
-            shot("t149-06-reenter")
+            aiShot("t149-06-reenter", W.empty)
         } finally {
             CloudVoiceSettings.setCloud(store, voice)
             for (flow in listOf(SendAccess.policy, gate)) {

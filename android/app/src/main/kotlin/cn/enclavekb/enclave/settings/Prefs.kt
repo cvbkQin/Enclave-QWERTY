@@ -56,9 +56,18 @@ object Prefs {
 
     fun currentSettings(): EnclaveSettings = EnclaveSettings.decode(snapshot[SETTINGS])
 
+    internal val aiRouteRevision = stringPreferencesKey("ai.routeRevision")
+    private val routeFields = listOf("baseURL", "model", "temperature", "maxTokens", "separateAnswer",
+        "answerBaseURL", "answerModel", "answerTemperature", "answerMaxTokens")
+
     suspend fun updateSettings(transform: (EnclaveSettings) -> EnclaveSettings) {
         store.edit { prefs ->
-            val next = transform(EnclaveSettings.decode(prefs[SETTINGS]))
+            val old = EnclaveSettings.decode(prefs[SETTINGS])
+            val next = transform(old)
+            // 直接切换问答共用方式也要作废旧请求和补写，改回原值不恢复旧任务。
+            if (routeFields.any { old.json[it] != next.json[it] }) {
+                prefs[aiRouteRevision] = java.util.UUID.randomUUID().toString()
+            }
             prefs[SETTINGS] = next.encode()
         }
     }

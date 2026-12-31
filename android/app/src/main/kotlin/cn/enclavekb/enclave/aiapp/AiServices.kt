@@ -187,7 +187,7 @@ class PrefsAiStore : AiStore {
 
     /** 兼容旧调用入口。四个字段同时提交，后一次授权不得被排队中的清除覆盖。 */
     @Synchronized
-    override fun putConsent(values: Map<String, String?>) {
+    override fun putConsent(values: Map<String, String?>, grant: Boolean) {
         val prior = legacy
         val update = ConsentWrite(values)
         legacy = update
@@ -196,6 +196,7 @@ class PrefsAiStore : AiStore {
             try {
                 prior?.verified?.await()
                 Prefs.edit { prefs ->
+                    if (grant) cn.enclavekb.enclave.settings.SendAccess.renewAddress(prefs)
                     for ((name, value) in values) {
                         val key = stringPreferencesKey(name)
                         if (value == null) prefs.remove(key) else prefs[key] = value

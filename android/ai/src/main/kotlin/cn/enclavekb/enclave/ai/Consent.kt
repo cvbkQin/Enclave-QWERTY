@@ -79,7 +79,7 @@ object ConsentStore {
             DATE_KEY to latest?.date?.toString(),
             ENDPOINTS_KEY to rows.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.endpoint },
             DATES to dates.takeIf { it.isNotEmpty() }?.joinToString("\n"),
-        ))
+        ), grant = latest != null)
     }
 
     @Synchronized

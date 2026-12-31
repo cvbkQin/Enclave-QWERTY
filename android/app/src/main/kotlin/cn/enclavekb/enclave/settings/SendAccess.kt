@@ -42,14 +42,18 @@ object SendAccess {
         }
     }
 
+    internal fun renewAddress(prefs: MutablePreferences) = aiDisk.renew(prefs)
     internal fun renewPolicy(prefs: MutablePreferences) = policyDisk.renew(prefs)
 
     fun observe(prefs: Preferences) {
-        policy.observe(policyDisk.get(prefs))
-        ai.observe(aiDisk.get(prefs))
+        val policyRecord = policyDisk.verified(prefs)
+        val aiRecord = aiDisk.verified(prefs)
+        if (prefs !== Prefs.snapshot) return
+        policy.observe(policyRecord)
+        ai.observe(aiRecord)
     }
 
-    fun policyOpen(prefs: Preferences) = !policy.state.value.blocks(null) && policyDisk.get(prefs)?.paused == false
+    fun policyOpen(prefs: Preferences) = !policy.state.value.blocks(null) && policyDisk.verified(prefs)?.paused == false
 
     internal fun policyWithdrawn() = policyDisk.withdrawn(Prefs.snapshot)
     internal fun aiWithdrawn() = aiDisk.withdrawn(Prefs.snapshot)
@@ -155,14 +159,14 @@ object SendAccess {
     }
 
     private fun allowsText(prefs: Preferences, endpoint: String): Boolean {
-        val record = aiDisk.get(prefs) ?: return false
+        val record = aiDisk.verified(prefs) ?: return false
         return PrivacyConsent.isAgreed(prefs) && policyOpen(prefs) && !ai.state.value.blocks(endpoint) &&
             (!record.paused || record.address != null && record.address != endpoint)
     }
 
     fun historyStamp(endpoints: List<String>): String {
         val prefs = Prefs.snapshot
-        return listOf(policyDisk.get(prefs)?.id, PrivacyConsent.agreedAt(prefs),
+        return listOf(policyDisk.verified(prefs)?.id, PrivacyConsent.agreedAt(prefs), EndpointChange.version(prefs),
             endpoints.joinToString(",") { version(it, prefs) }).joinToString("/")
     }
 
@@ -170,10 +174,11 @@ object SendAccess {
         val prefs = Prefs.snapshot
         if (!PrivacyConsent.isAgreed(prefs) || !policyOpen(prefs)) return false
         val parts = stamp.split('/')
-        if (parts.size != 3 || parts[0] != policyDisk.get(prefs)?.id ||
-            parts[1] != PrivacyConsent.agreedAt(prefs)?.toString()) return false
+        if (parts.size != 4 || parts[0] != policyDisk.verified(prefs)?.id ||
+            parts[1] != PrivacyConsent.agreedAt(prefs)?.toString() || parts[2] != EndpointChange.version(prefs) ||
+            !EndpointChange.ready(EndpointChange.ticket(), prefs)) return false
         val rows = ConsentStore.rows(AiServices.store, AiServices.settings)
-        return parts[2].split(',').all { token ->
+        return parts[3].split(',').all { token ->
             rows.any { version(it.endpoint, prefs) == token && allowsText(prefs, it.endpoint) }
         }
     }
@@ -181,6 +186,7 @@ object SendAccess {
     /** 从用户动作开始计，不在确认、重试、转交或写回时续期。 */
     class Ticket {
         private val config = EndpointChange.ticket()
+        private val target = EndpointChange.version(Prefs.snapshot)
         private val initialPolicy = policy.state.value
         private val initialAi = ai.state.value
         private val agreement = PrivacyConsent.agreedAt()
@@ -189,7 +195,7 @@ object SendAccess {
         private val initial = ConsentStore.rows(AiServices.store, AiServices.settings).associateBy { it.endpoint }
 
         fun current(endpoint: String, prefs: Preferences = Prefs.snapshot): Boolean {
-            return EndpointChange.ready(config) && !initialPolicy.blocks(null) && !initialAi.blocks(endpoint) &&
+            return EndpointChange.ready(config, prefs) && target == EndpointChange.version(prefs) && !initialPolicy.blocks(null) && !initialAi.blocks(endpoint) &&
                 agreement != null && agreement == PrivacyConsent.agreedAt(prefs) &&
                 allowsText(prefs, endpoint) && policy.valid(policyStamp) && ai.valid(aiStamp, endpoint)
         }

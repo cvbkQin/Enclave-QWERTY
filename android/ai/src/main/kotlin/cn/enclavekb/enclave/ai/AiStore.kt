@@ -8,7 +8,7 @@ interface AiStore {
     fun getString(key: String): String?
     /** value 为 null 时删掉。 */
     fun putString(key: String, value: String?)
-    fun putConsent(values: Map<String, String?>) {
+    fun putConsent(values: Map<String, String?>, grant: Boolean = false) {
         values.forEach { (key, value) -> putString(key, value) }
     }
     suspend fun consentSettled(): Boolean = true

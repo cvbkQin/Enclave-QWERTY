@@ -58,7 +58,8 @@ class WithdrawalAccessTest {
                 if (current.step == Withdrawal.Step.CHOOSE) finish(gate, false)
             }
             if (!agreed) PrivacyConsent.revoke().join() else if (!PrivacyConsent.isAgreed()) PrivacyConsent.agree().join()
-            before.forEach { (key, value) -> AiServices.store.putString(key, value) }
+            AiServices.store.putConsent(before, grant = before.values.any { it != null })
+            assertTrue(AiServices.store.consentSettled())
         } finally {
             PrivacyConsent.afterAgree = after
         }
@@ -67,10 +68,9 @@ class WithdrawalAccessTest {
     @Test fun legacyGrantWithNoDateIsRespectedThenRemovedTogetherWithUnusedAddress() = runBlocking {
         val latest = stringPreferencesKey("consent.endpoint")
         val addresses = stringPreferencesKey("consent.endpoints")
-        Prefs.edit {
-            it[latest] = a
-            it[addresses] = "$b\n$a"
-        }
+        // 通过旧接口写入明确同意的旧结构，与已全撤后意外残留字段的反例分开。
+        AiServices.store.putConsent(mapOf(latest.name to a, addresses.name to "$b\n$a"), grant = true)
+        assertTrue(AiServices.store.consentSettled())
         withTimeout(5_000) { Prefs.data.first { it[latest] == a && it[addresses] == "$b\n$a" } }
         val store = AiServices.store
         val rows = ConsentStore.rows(store, AiServices.settings)
@@ -161,8 +161,12 @@ class WithdrawalAccessTest {
         val key = stringPreferencesKey("consent.withdrawal")
         val address = stringPreferencesKey("consent.endpoint")
         // setup 已执行全撤。仅有终态而地址残留时不能按终态放开。
+        val ticket = SendAccess.Ticket()
         Prefs.edit { it[address] = a }
-        ai.observe(null)
+        ai.await(Withdrawal.Step.CHECK)
+        assertFalse(ticket.approved(a))
+        assertFalse(SendAccess.Ticket().approved(a))
+        assertFalse(SendAccess.permitsHistory(SendAccess.historyStamp(listOf(a))))
         ai.retry(ai.state.value)
         ai.await(Withdrawal.Step.CHECK)
         assertFalse(SendAccess.Ticket().current(a))
@@ -213,6 +217,26 @@ class WithdrawalAccessTest {
         }
     }
 
+    @Test fun policyTerminalWithUnexpectedApprovalRequiresRealRecheck() = runBlocking {
+        policy.pause()
+        finish(policy, true)
+        val key = androidx.datastore.preferences.core.intPreferencesKey("privacy.agreedVersion")
+        try {
+            Prefs.edit { it[key] = PrivacyConsent.CURRENT_VERSION }
+            policy.await(Withdrawal.Step.CHECK)
+            assertFalse(SendAccess.Ticket().current(a))
+            policy.retry(policy.state.value)
+            policy.await(Withdrawal.Step.CHECK)
+        } finally {
+            Prefs.edit { it.remove(key) }
+            policy.retry(policy.state.value)
+            policy.await(Withdrawal.Step.IDLE)
+            PrivacyConsent.agree().join()
+            withTimeout(5_000) { Prefs.data.first { PrivacyConsent.isAgreed(it) } }
+        }
+        assertTrue(SendAccess.Ticket().current(a))
+    }
+
     @Test fun switchCannotMixOldDestinationAndNewCredentialOrRetryAgainstNewPair() = runBlocking {
         val saved = AiServices.settings.json
         val keys = listOf("baseURL", "model", "separateAnswer", "answerBaseURL", "answerModel")
@@ -225,6 +249,9 @@ class WithdrawalAccessTest {
             EndpointChange.switch(first, false) { true }.join()
             assertTrue(SendAccess.Ticket().grant(a) { true })
             val previous = SendAccess.Ticket()
+            val prior = Prefs.snapshot
+            val stamp = SendAccess.historyStamp(listOf(a))
+            assertTrue(SendAccess.permitsHistory(stamp))
             assertTrue(previous.approved(a))
             val job = EndpointChange.switch(second, false) {
                 credential = 2
@@ -244,9 +271,28 @@ class WithdrawalAccessTest {
             assertFalse(between.current(b))
             assertEquals(second.baseURL, AiServices.settings.baseURL)
             assertTrue(SendAccess.Ticket().current(b))
+            assertFalse(EndpointChange.ready(EndpointChange.ticket(), prior))
+            assertFalse(SendAccess.permitsHistory(stamp))
+            assertTrue(ConsentStore.isConsented(AiServices.store, a))
+            val secondStamp = SendAccess.historyStamp(listOf(a))
+            assertTrue(SendAccess.permitsHistory(secondStamp))
             EndpointChange.switch(first, false) { false }.join()
             assertEquals(second.baseURL, AiServices.settings.baseURL)
             assertEquals(2, credential)
+            val beforeFailure = Prefs.snapshot
+            EndpointChange.switch(first, false) { throw java.io.IOException("simulated write") }.join()
+            assertFalse(SendAccess.Ticket().current(a))
+            assertFalse(EndpointChange.ready(EndpointChange.ticket(), beforeFailure))
+            assertFalse(EndpointChange.ready(EndpointChange.ticket(), Prefs.persisted()))
+            assertFalse(SendAccess.permitsHistory(secondStamp))
+            EndpointChange.switch(first, false) { credential = 1; true }.join()
+            assertFalse(SendAccess.permitsHistory(stamp))
+            assertTrue(SendAccess.Ticket().approved(a))
+            val renewed = SendAccess.historyStamp(listOf(a))
+            assertTrue(SendAccess.permitsHistory(renewed))
+            EndpointChange.switch(first, false) { credential = 3; true }.join()
+            assertFalse(SendAccess.permitsHistory(renewed))
+            assertTrue(SendAccess.permitsHistory(SendAccess.historyStamp(listOf(a))))
             Prefs.updateSettings {
                 it.with("separateAnswer", true).with("answerBaseURL", "https://$a").with("answerModel", "")
             }
