@@ -594,6 +594,84 @@ class WithdrawalAccessTest {
         }
     }
 
+    @Test fun selectedSubstringNeverIncludesThePreviousOriginalEditOrSurroundings() = runBlocking {
+        val saved = AiServices.settings.json
+        val oldSession = AiServices.sessions.load()
+        val keys = listOf("baseURL", "model", "separateAnswer")
+        try {
+            Prefs.updateSettings {
+                it.with("baseURL", "https://localhost:11434/v1").with("model", "selection-test")
+                    .with("separateAnswer", false)
+            }
+            until { !AiServices.settings.separateAnswer && AiServices.settings.model == "selection-test" }
+            for (case in listOf("selected", "edited", "ask-edited", "auto-edited", "quick-edited", "continuous")) {
+                ai.pause()
+                finish(ai, true)
+                val continuous = case == "continuous"
+                val edited = case.endsWith("edited")
+                val quick = case == "quick-edited"
+                val old = EditSession(EditSession.Mode.POLISH, "LEFT_PRIVATESCOPE_ONERIGHT_PRIVATE")
+                    .append("PREVIOUS_CARD", edited = edited)
+                assertTrue(old.continues("SCOPE_ONE"))
+                AiServices.sessions.save(old)
+                val scope = CoroutineScope(Dispatchers.Main.immediate)
+                val calls = AtomicInteger()
+                val correct = AtomicInteger()
+                val http = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+                    val request = chain.request()
+                    val bytes = okio.Buffer()
+                    checkNotNull(request.body).writeTo(bytes)
+                    val body = bytes.readUtf8()
+                    val left = "LEFT_PRIVATE" in body
+                    val right = "RIGHT_PRIVATE" in body
+                    val hasRequirement = "SYNTHETIC_INSTRUCTION" in body
+                    if ("SCOPE_ONE" in body && "PREVIOUS_CARD" !in body &&
+                        hasRequirement == !quick && left == continuous && right == continuous) correct.incrementAndGet()
+                    calls.incrementAndGet()
+                    val text = "data: {\"choices\":[{\"delta\":{\"content\":\"改写：完成\"}}]}\n\ndata: [DONE]\n\n"
+                    okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1)
+                        .code(200).message("OK").header("Content-Type", "text/event-stream")
+                        .body(text.toResponseBody("text/event-stream".toMediaType())).build()
+                }.build()
+                try {
+                    withContext(Dispatchers.Main) {
+                        val host = Selection()
+                        if (continuous) {
+                            host.value = null
+                            host.before = "SCOPE_ONE"
+                            host.after = ""
+                            host.from = host.before.length
+                            host.endIndex = host.from
+                        }
+                        val keyboard = AiController(host, scope)
+                        keyboard.clientFactoryForTest = { c, _, web -> LLMClient(c, null, web, http) }
+                        assertEquals(old.historyID, keyboard.session?.historyID)
+                        if (!quick) {
+                            keyboard.updateExpanded(true)
+                            keyboard.updateInstruction("SYNTHETIC_INSTRUCTION")
+                        }
+                        when (case) {
+                            "ask-edited" -> keyboard.askTapped(cn.enclavekb.enclave.ai.AskMode.ANSWER)
+                            "auto-edited" -> keyboard.askTapped(null)
+                            else -> keyboard.polishKeyTapped()
+                        }
+                        val gate = keyboard.gate as AiController.Gate.Consent
+                        if (case == "auto-edited") assertTrue(gate.selected)
+                        keyboard.acceptConsent(gate)
+                        until { keyboard.gate == null && !keyboard.isRunning }
+                        assertEquals(case, 1, calls.get())
+                        assertEquals(case, 1, correct.get())
+                        assertNotNull(keyboard.session)
+                        assertEquals(case, continuous, keyboard.session?.historyID == old.historyID)
+                    }
+                } finally { scope.cancel() }
+            }
+        } finally {
+            AiServices.sessions.save(oldSession)
+            Prefs.updateSettings { original -> keys.fold(original) { next, key -> next.with(key, saved[key]) } }
+        }
+    }
+
     @Test fun everyMainAppActionRequiresItsOwnCurrentClick() = runBlocking {
         var calls = 0
         withContext(Dispatchers.Main) {

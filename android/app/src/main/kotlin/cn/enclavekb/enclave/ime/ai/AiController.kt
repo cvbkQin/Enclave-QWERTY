@@ -1135,7 +1135,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             return
         }
         lastRunPin = null
-        if (polishKeyHelps) {
+        if (polishKeyHelps && sendingField()?.selected == false) {
             startHelpReply()
             return
         }
@@ -1152,11 +1152,11 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         aiRow = null
         var extra = instruction.trim()
         askAutoFill?.let { if (extra == it) extra = "" }
-        if (extra.isNotEmpty() && (helpWait != null || liveReply() != null)) {
+        val input = sendingField() ?: return
+        if (!input.selected && extra.isNotEmpty() && (helpWait != null || liveReply() != null)) {
             startHelpReply(keepPin = true, style = runStyleOverride)
             return
         }
-        val input = sendingField() ?: return
         val parsed = CommandParser.parse(input.text)
         if (input.selected && parsed.content.isBlank()) return
         if (parsed.content.isEmpty() && parsed.instruction.isEmpty() && session?.currentIsEdited != true && session?.currentIsReply != true) {
@@ -1199,20 +1199,24 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
     private fun execute(extraInstruction: String?, input: SendingField) {
         if (isRunning || !input.matches(sendingField(remember = true))) return
         var parsed = CommandParser.parse(input.text)
-        val s = session
-        if (s != null && s.currentIsEdited && s.current != null) {
-            parsed = parsed.copy(content = s.current!!)
-        } else if (parsed.content.isEmpty() && s?.current != null && liveReply() != null) {
-            parsed = parsed.copy(content = s.current!!)
-        } else {
-            dropSession(parsed.content)
+        // 明确选区独立成稿。不使用相似度续接、旧编辑稿、帮回或历史对话。
+        // 未成功交付前保留原卡；历史文件不受选区操作影响。
+        if (!input.selected) {
+            val s = session
+            if (s != null && s.currentIsEdited && s.current != null) {
+                parsed = parsed.copy(content = s.current!!)
+            } else if (parsed.content.isEmpty() && s?.current != null && liveReply() != null) {
+                parsed = parsed.copy(content = s.current!!)
+            } else {
+                dropSession(parsed.content)
+            }
         }
         val style = runStyleOverride ?: settings.selectedStyle
         var command = parsed
         if (!extraInstruction.isNullOrEmpty()) {
             command = command.copy(instruction = if (command.instruction.isEmpty()) extraInstruction else command.instruction + "\n" + extraInstruction)
         }
-        val current = session
+        val current = session.takeUnless { input.selected }
         when {
             command.content.isEmpty() && command.instruction.isEmpty() -> {
                 notice = L("先在输入框里写点什么；想让它帮你写，就在下面的框里写下要求，再点「问答」。", "Type something first. To have it write for you, describe what you want in the box below, then tap Ask.", "先に何か入力してください。下書きしてほしいときは、下の欄に内容を書いて「質問」をタップします。")
@@ -1310,18 +1314,19 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
             else -> null
         }
         if (!finishForCapture()) return
-        val onReply = if (mode == null && contextOverride == null) liveReply() else null
         val input = sendingField() ?: return
-        // 明确选中的范围没有正文时，不得把上次结果当成本次上下文。
-        if (input.selected && CommandParser.parse(input.text).content.isBlank()) return
-        val selected = input.selected && contextOverride == null && onReply == null &&
-            session?.currentIsEdited != true && target != Target.CARD
+        val onReply = if (!input.selected && mode == null && contextOverride == null) liveReply() else null
+        val selected = input.selected && contextOverride == null
+        if (input.selected) {
+            val text = CommandParser.parse(input.text).content
+            if (text.isBlank() || askAutoFill != null && askAutoFill != text) return
+        }
         if (!passAskGate(mode, input, selected, retry)) return
         if (target == Target.CARD) finishCardEdit()
         askSelected = false
         askChoice = chosen
         val question = instruction.trim()
-        val edited = if (session?.currentIsEdited == true) session?.current else null
+        val edited = if (!input.selected && session?.currentIsEdited == true) session?.current else null
         val captured = sendingField(remember = true) ?: return
         if (!input.matches(captured)) return
         val field = CommandParser.parse(captured.text)
@@ -1329,6 +1334,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         val card = session
         val context = when {
             contextOverride != null -> contextOverride
+            captured.selected -> field.content
             followUp != null -> card?.current.orEmpty()
             // 点问答时，帮回的原话、生成稿和要求都不作为问题背景。
             card?.currentIsReply == true && mode == AskMode.ANSWER -> ""
@@ -1338,8 +1344,8 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
                 stoppedAnswer == null && errorMessage == null -> card.current.orEmpty()
             else -> ""
         }
-        if (edited == null && followUp == null) dropSession(context)
-        val pending = session ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
+        if (!captured.selected && edited == null && followUp == null) dropSession(context)
+        val pending = session.takeUnless { captured.selected } ?: if (context.isEmpty()) EditSession(EditSession.Mode.WRITE, question) else EditSession(EditSession.Mode.POLISH, context)
         val search = if (mode != AskMode.REWRITE) settings.availableAnswerSearch(store) else null
         val request = AskRequest(
             question, mode, fallbackAnswer = mode?.let { it == AskMode.ANSWER } ?: context.isEmpty(),
@@ -1353,8 +1359,7 @@ class AiController(private val host: AiHost, private val scope: CoroutineScope) 
         askAuto = mode == null
         start(RunOrigin.ASK) {
             run(messages, pending, ask = request, sourceField = captured,
-                usesSelection = captured.selected && field.content.isNotEmpty() && context == field.content &&
-                    contextOverride == null && edited == null && followUp == null)
+                usesSelection = selected)
         }
         if (!isRunning) {
             quickSource = null
