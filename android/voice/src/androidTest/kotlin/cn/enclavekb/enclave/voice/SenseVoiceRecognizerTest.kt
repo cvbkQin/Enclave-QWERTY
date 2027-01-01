@@ -46,13 +46,13 @@ class SenseVoiceRecognizerTest {
 
         @BeforeClass @JvmStatic
         fun installModel() {
-            val installer = ModelInstaller(filesDir)
+            val installer = ModelInstaller(filesDir, VoiceModel.SENSE_VOICE)
             installer.delete()
-            for (spec in SenseVoiceModel.files) {
+            for (spec in VoiceModel.SENSE_VOICE.files) {
                 val got = installer.import(spec.name) { shellRead("$PUSHED/${spec.name}") }
                 assertEquals("导入 ${spec.name} 时 sha256 没对上", spec.name, got)
             }
-            assertTrue(SenseVoiceModel.isInstalled(filesDir))
+            assertTrue(VoiceModel.SENSE_VOICE.isInstalled(filesDir))
         }
 
         @Synchronized
@@ -105,7 +105,7 @@ class SenseVoiceRecognizerTest {
             return FloatArray(n) { samples[it % samples.size] }
         }
 
-        fun timed(r: SenseVoiceRecognizer, samples: FloatArray, rate: Int): Pair<String, Long> {
+        fun timed(r: SpeechRecognizer, samples: FloatArray, rate: Int): Pair<String, Long> {
             val t0 = System.nanoTime()
             val text = r.recognize(samples, rate)
             return text to (System.nanoTime() - t0) / 1_000_000
@@ -169,7 +169,7 @@ class SenseVoiceRecognizerTest {
 
     @Test
     fun e_importRejectsWrongFile() {
-        val got = ModelInstaller(filesDir).import("bogus") { "not a model".byteInputStream() }
+        val got = ModelInstaller(filesDir, VoiceModel.SENSE_VOICE).import("bogus") { "not a model".byteInputStream() }
         assertEquals(null, got)
     }
 }

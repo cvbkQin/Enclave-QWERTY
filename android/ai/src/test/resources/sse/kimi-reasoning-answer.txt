@@ -1,0 +1,13 @@
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"用户在问"},"finish_reason":null}]}
+
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"reasoning_content":"一个概念。"},"finish_reason":null}]}
+
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"content":"问"},"finish_reason":null}]}
+
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"content":"答\n"},"finish_reason":null}]}
+
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{"content":"复利就是利滚利。"},"finish_reason":null}]}
+
+data: {"id":"k1","object":"chat.completion.chunk","created":1765090001,"model":"kimi-k3.1-pro","choices":[{"index":0,"delta":{},"finish_reason":"stop","usage":{"prompt_tokens":120,"completion_tokens":30,"total_tokens":150}}]}
+
+data: [DONE]

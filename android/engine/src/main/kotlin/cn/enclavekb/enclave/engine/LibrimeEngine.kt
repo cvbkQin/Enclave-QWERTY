@@ -46,6 +46,8 @@ private class LibrimeSession(private val id: Long) : RimeSession {
     override fun candidates(start: Int, limit: Int): List<String> =
         LibrimeNative.getCandidates(id, start, limit)?.asList() ?: emptyList()
 
+    override fun completePreedit(index: Int): String? = LibrimeNative.completePreedit(id, index)
+
     override fun selectCandidate(index: Int): Boolean = LibrimeNative.selectCandidate(id, index)
 
     override fun deleteCandidate(index: Int): Boolean = LibrimeNative.deleteCandidate(id, index)

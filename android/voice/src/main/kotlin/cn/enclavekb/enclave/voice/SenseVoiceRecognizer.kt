@@ -7,28 +7,29 @@ import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import java.io.File
 
 /**
- * 本地识别：sherpa-onnx + SenseVoice small int8，完全离线，不联网、不用 Key。
+ * 本地识别：sherpa-onnx + SenseVoice small int8，完全离线，不联网、不用 Key。T130 起是备选（粤语、日语、韩语），默认是 [XAsrRecognizer]。
  * 构造时加载模型（几秒，几百 MB 内存），要在后台线程做；用完调 [release]。
  * 一个实例同一时间只识别一段，[recognize] 内部加锁。
  */
-class SenseVoiceRecognizer(filesDir: File, numThreads: Int = defaultThreads()) : SpeechRecognizer, AutoCloseable {
+class SenseVoiceRecognizer(filesDir: File, numThreads: Int = defaultThreads()) : LocalRecognizer {
     private var recognizer: OfflineRecognizer?
 
-    /** 加载模型用了多少毫秒。 */
-    val loadMillis: Long
+    override val model get() = VoiceModel.SENSE_VOICE
+
+    override val loadMillis: Long
 
     init {
         val t0 = System.nanoTime()
         val config = OfflineRecognizerConfig(
             modelConfig = OfflineModelConfig(
                 senseVoice = OfflineSenseVoiceModelConfig(
-                    model = SenseVoiceModel.modelFile(filesDir).path,
+                    model = VoiceModel.SENSE_VOICE.file(filesDir, "model.int8.onnx").path,
                     // 空 = 自动判断语种（中英日韩粤）；输入法以中文为主，P1 再看要不要固定 zh。
                     language = "",
                     // 逆文本正则化：「九点」→「9点」，并加标点。
                     useInverseTextNormalization = true,
                 ),
-                tokens = SenseVoiceModel.tokensFile(filesDir).path,
+                tokens = VoiceModel.SENSE_VOICE.file(filesDir, "tokens.txt").path,
                 numThreads = numThreads,
                 provider = "cpu",
             ),
@@ -56,12 +57,10 @@ class SenseVoiceRecognizer(filesDir: File, numThreads: Int = defaultThreads()) :
     }
 
     @Synchronized
-    fun release() {
+    override fun release() {
         recognizer?.release()
         recognizer = null
     }
-
-    override fun close() = release()
 
     companion object {
         /** 约 -54 dBFS。正常说话的 RMS 在 0.02–0.2，压低到十分之一音量的录音也在门限以上（有测试）。 */

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分享双拼键位图（07-6）：只开放缓存目录下的 share/，见 AndroidManifest.xml 里的 FileProvider。 -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>
