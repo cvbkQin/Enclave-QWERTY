@@ -560,6 +560,173 @@ class KeyboardModelTest {
         }
     }
 
+    @Test fun partsEntryKeepsEveryOriginalUOptionAndUsesSameGeometry() {
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+        model.doublePinyin = DoublePinyin.FLYPY
+        for (width in listOf(272.6f, 312.6f, 367.6f, 404.6f)) {
+            model.keysWidth = width
+            val key = model.layout.keys.single { (it.kind as? KeyKind.Letter)?.letter == "u" }
+            assertTrue(model.showPopup(key, key.cap.midX, key.cap.midY, true))
+            val popup = (model.popup as KeyPopup.Alternates).popup
+            assertEquals(listOf("ü", "ù", "ǔ", "ú", "ū", "u", "7", "拆"), popup.options)
+            assertTrue(popup.minX >= 3.99f && popup.frame.maxX <= width - 3.99f)
+            assertEquals(5, popup.index(key.cap.midX))
+            assertEquals(6, popup.index(key.cap.midX + popup.cellWidth))
+            model.movePopup(key.cap.midX + 2 * popup.cellWidth, key.cap.midY)
+            model.commitPopup()
+            assertTrue(model.inParts)
+            model.perform(KeyKind.Return)
+        }
+        model.practiceField = true
+        assertFalse(model.canStartParts)
+    }
+
+    @Test fun repeatedDeleteCannotConsumeTheNextFingersNewCode() {
+        for (nine in listOf(true, false)) for (reset in listOf(false, true)) {
+            val clock = Platform()
+            val sink = Output()
+            val keyboard = KeyboardModel(clock, sink).apply {
+                keysWidth = 375f
+                if (nine) setLayout(KeyboardLayoutSetting.NINE_KEY) else doublePinyin = DoublePinyin.FLYPY
+                partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+            }
+            fun down(pointer: Long, kind: KeyKind, time: Long) {
+                val key = keyboard.layout.keys.first { it.kind == kind }
+                keyboard.touch.down(pointer, key.cap.midX, key.cap.midY, time)
+            }
+            assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+            val previous = if (nine) KeyKind.Nine("5") else KeyKind.Letter("j")
+            val next = if (nine) KeyKind.Nine("6") else KeyKind.Letter("k")
+            keyboard.perform(previous)
+            down(1, KeyKind.Delete, 0)
+            val stale = clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second
+            if (reset) keyboard.perform(KeyKind.Emoticon)
+            down(2, next, 100)
+            keyboard.touch.up(2)
+            stale()
+            val fresh = if (nine) "6" else "k"
+            assertEquals(fresh, keyboard.parts?.query?.raw)
+            keyboard.touch.up(1)
+            repeat(2) { keyboard.perform(previous) }
+            down(3, KeyKind.Delete, 500)
+            clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second()
+            assertEquals(fresh, keyboard.parts?.query?.raw)
+            keyboard.touch.up(3)
+            down(4, KeyKind.Delete, 1200)
+            keyboard.touch.up(4)
+            assertEquals("", keyboard.parts?.query?.raw)
+            assertTrue(sink.sent.none { it == KeyAction.Backspace || it == KeyAction.Enter })
+        }
+    }
+
+    @Test fun lateDeleteAndReturnNeverCrossPartsBoundaries() {
+        for (event in listOf("exit", "language", "field", "reenter", "held-return", "hold", "ordinary")) {
+            val clock = Platform()
+            val sink = Output()
+            val keyboard = KeyboardModel(clock, sink).apply {
+                keysWidth = 375f
+                setLayout(KeyboardLayoutSetting.NINE_KEY)
+                partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+            }
+            fun down(pointer: Long, kind: KeyKind) {
+                val key = keyboard.layout.keys.first { it.kind == kind }
+                keyboard.touch.down(pointer, key.cap.midX, key.cap.midY, 0)
+            }
+            if (event != "ordinary") {
+                assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+                keyboard.perform(KeyKind.Nine("5"))
+            }
+            sink.sent.clear()
+            if (event == "held-return") {
+                down(1, KeyKind.Return)
+                keyboard.leaveParts()
+            } else {
+                down(1, KeyKind.Delete)
+                val tick = clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second
+                when (event) {
+                    "exit", "reenter" -> { down(2, KeyKind.Return); keyboard.touch.up(2) }
+                    "language" -> { down(2, KeyKind.ToggleChinese); keyboard.touch.up(2) }
+                    "field" -> keyboard.startInput(HostField.TEXT, HostReturn.DEFAULT)
+                }
+                if (event == "reenter") {
+                    assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+                    keyboard.perform(KeyKind.Nine("6"))
+                }
+                // 故意交付已取消的闹钟。即便迟到也不得影响下一输入框或新一轮查字。
+                tick()
+                if (event == "ordinary" || event == "hold") clock.scheduled.last { it.first == 100L }.second()
+                if (event == "reenter") assertEquals("6", keyboard.parts?.query?.raw)
+            }
+            keyboard.touch.up(1)
+            assertEquals(event, if (event == "ordinary") 3 else 0, sink.sent.count { it == KeyAction.Backspace })
+            assertFalse(KeyAction.Enter in sink.sent)
+            keyboard.leaveParts()
+            val old = sink.sent.size
+            down(3, KeyKind.Delete)
+            keyboard.touch.up(3)
+            assertEquals(old + 1, sink.sent.size)
+            assertEquals(KeyAction.Backspace, sink.sent.last())
+        }
+    }
+
+    @Test fun ninePartsFlickHeldDeleteAndStaleChoice() {
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(
+            "6868\t林\tlin\tmu mu\t木 木\t10\t3\n".toByteArray())
+        val key = model.layout.keys.single { (it.kind as? KeyKind.Nine)?.digit == "8" }
+        val x = key.cap.midX
+        val y = key.cap.midY
+        val count = output.sent.size
+        model.touch.down(1L, x, y, 100)
+        model.touch.move(1L, x, y + 50f, 150)
+        val options = (model.popup as KeyPopup.Cross).popup.options
+        assertEquals(listOf("T","U","V","拆"), CrossDirection.entries.map { options[it]?.uppercase() })
+        model.touch.move(1L, x, y, 170)
+        model.touch.up(1L)
+        assertFalse(model.inParts)
+        model.touch.down(2L, x, y, 200)
+        model.touch.move(2L, x, y + 50f, 250)
+        model.touch.up(2L)
+        assertTrue(model.inParts)
+        assertFalse(model.showsQuickEntry)
+        "6868".forEach { model.perform(KeyKind.Nine(it.toString())) }
+        val old = checkNotNull(model.parts)
+        assertEquals("林", old.hits.single().word)
+        val delete = model.layout.keys.single { it.kind == KeyKind.Delete }
+        model.keyPressed(delete, false)
+        repeat(8) { model.perform(KeyKind.Delete) }
+        model.keyReleased(delete.id)
+        assertTrue(model.inParts && model.parts?.query?.raw == "")
+        assertFalse(model.commitPart(old, old.hits.single()))
+        model.perform(KeyKind.Delete)
+        assertFalse(model.inParts)
+        assertEquals(count, output.sent.size)
+    }
+
+    @Test fun pagingKeepsTheSameInlinePartButOldInputCannotCommit() {
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(
+            "6264\t糜\tmi\tma mi\t麻 米\t588\t3\n".toByteArray())
+        val first = InputOutput(preedit = "umami", candidates = listOf("umami"), raw = "umami",
+            batch = 8, english = setOf(0), partPrefix = true)
+        model.apply(first)
+        val old = checkNotNull(model.parts)
+        val hit = old.hits.single()
+        val epoch = model.partsGeneration
+        model.apply(first.copy(candidates = listOf("umami", "测试")))
+        assertTrue(model.commitPart(old, hit))
+        assertEquals(epoch, model.partsGeneration)
+        val sent = output.sent.single() as KeyAction.CommitPart
+        assertTrue(model.acceptsPart(sent))
+        model.apply(first.copy(batch = 9))
+        assertFalse(model.commitPart(old, hit))
+        assertFalse(model.acceptsPart(sent))
+        val next = checkNotNull(model.parts)
+        model.apply(first.copy(batch = 9, partPrefix = false))
+        assertFalse(model.commitPart(next, hit))
+        assertNull(model.parts)
+        assertEquals(1, output.sent.size)
+    }
+
     @Test fun oldPredictionCannotBecomeAChineseOrEnglishCandidate() {
         model.apply(InputOutput(candidates = listOf("old"), isPrediction = true, batch = 4))
         val old = model.predictionRevision

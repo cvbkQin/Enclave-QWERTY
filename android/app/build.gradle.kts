@@ -119,6 +119,9 @@ abstract class CopyKeyboardAssets : DefaultTask() {
     @get:InputFile
     abstract val emoji: RegularFileProperty
 
+    @get:InputFile abstract val parts: RegularFileProperty
+    @get:InputFile abstract val partsLicense: RegularFileProperty
+
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -127,11 +130,16 @@ abstract class CopyKeyboardAssets : DefaultTask() {
         val dir = output.get().asFile.resolve("keyboard")
         dir.mkdirs()
         emoji.get().asFile.copyTo(dir.resolve("emoji_panel.tsv"), overwrite = true)
+        parts.get().asFile.copyTo(dir.resolve("character_parts.tsv"), overwrite = true)
+        val licenses = output.get().asFile.resolve("licenses").apply { mkdirs() }
+        partsLicense.get().asFile.copyTo(licenses.resolve("LICENSE-chaizi"), overwrite = true)
     }
 }
 
 val copyKeyboardAssets = tasks.register<CopyKeyboardAssets>("copyKeyboardAssets") {
     emoji.set(rootProject.file("../Keyboard/Emoji/emoji_panel.tsv"))
+    parts.set(rootProject.file("../Keyboard/character_parts.tsv"))
+    partsLicense.set(rootProject.file("../Licenses/LICENSE-chaizi"))
 }
 
 androidComponents {

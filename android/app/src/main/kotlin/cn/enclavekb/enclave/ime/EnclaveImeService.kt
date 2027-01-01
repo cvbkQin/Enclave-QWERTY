@@ -196,6 +196,14 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         active = this
         AiServices.init(this)
         model.ai = ai
+        lifecycleScope.launch {
+            model.partsTable = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = assets.open("keyboard/character_parts.tsv").use { it.readBytes() }
+                    cn.enclavekb.enclave.logic.engine.CharacterPartsTable(bytes)
+                }.getOrNull()
+            }
+        }
         getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipListener)
         lifecycleScope.launch {
             // 07-6：App 在后台重新部署时键盘照旧用旧词库；部署完（换上了新词库）双拼方案、提示跟着变。
@@ -296,6 +304,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         refreshDeployed()
         model.startInput(hostField(info), hostReturn(info), resume)
         // 07-4：App 的双拼练习页（自己的包名 + 练习框的标记）；练习里老按错的韵母在提示里排前、写深。
+        model.partsTraditional = logic.settings.traditionalOutput
         model.practiceField = info != null && info.packageName == packageName && info.privateImeOptions == DoublePinyinPracticeLink.MARKER
         model.practiceTyped = ""
         model.doublePinyinWeakUnits = if (model.doublePinyin != null) {
@@ -364,6 +373,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         // 收起键盘算离开「常用 / 剪贴板」面板（之后存的下次标「新」）。
         if (model.panel == KeysPanel.QUICK) model.closePanel()
         model.touch.cancelAll()
+        model.leaveParts()
         // 键盘收起或换了输入框：语音作废，不往别的输入框里上屏（07-7）。
         voice.abort()
         ai.onHidden()
@@ -479,6 +489,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     /** 中文的键排进引擎队列；英文直接上屏。换方案、复位不管中英都交给引擎。 */
     private fun route(key: KeyAction) {
+        if (key is KeyAction.CommitPart && (!model.acceptsPart(key) || queuedKeys.any { it != KeyAction.LoadMoreCandidates })) return
         if (key is KeyAction.Paste && ai.target == AiController.Target.HOST) ai.leaveReply()
         // 07-4：在 App 的双拼练习框里，字母不进拼音引擎，小写原样上屏（练习页自己判对错，iOS typeLetter 里的 practiceActive）。
         if (key is KeyAction.Letter && model.practiceActive && ai.target == AiController.Target.HOST) {
@@ -577,6 +588,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     /** 引擎线程上处理一个键，回主线程上屏。按键顺序靠 [keys] 保证。 */
     private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target, origin: Long) {
+        if (action is KeyAction.CommitPart && (!model.acceptsPart(action) || target != ai.target)) return
         val privateInput = model.quick.privateField
         val learn = canLearnWholeWord && target == AiController.Target.HOST
         if (!learn || action == KeyAction.Reset) wholeWordLearning.clear()
@@ -598,6 +610,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
         if (field != origin) return
+        if (action is KeyAction.CommitPart) {
+            if (target != ai.target || !model.acceptsPart(action)) {
+                enqueue(KeyAction.Reset)
+                return
+            }
+            model.leaveParts()
+        }
         if (target != ai.target && (target != AiController.Target.HOST || action is KeyAction.Candidate || action is KeyAction.ConfirmSpelling)) {
             enqueue(KeyAction.Reset)
             return
