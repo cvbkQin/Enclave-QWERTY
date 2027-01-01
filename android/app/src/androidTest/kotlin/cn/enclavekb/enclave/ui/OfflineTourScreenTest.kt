@@ -3,6 +3,15 @@ package cn.enclavekb.enclave.ui
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.ViewConfiguration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.*
@@ -32,6 +41,50 @@ class OfflineTourScreenTest {
         val dir = "/data/local/tmp/enclave-shots"
         for (command in listOf("mkdir -p $dir", "screencap -p $dir/$name.png")) {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { it.readBytes() }
+        }
+    }
+
+    @Test fun narrowLabelsKeepTheWholeTextInEachLanguage() {
+        val samples = listOf("回车", "Return", "改行", "常用语\n剪贴板", "Phrases\nClipboard", "定型文\nクリップボード")
+        ActivityScenario.launch(ComposeHostActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    EnclaveTheme {
+                        Column {
+                            for (sample in samples) {
+                                val common = '\n' in sample
+                                // 280 dp 演示板实际分配到的较小一档，包含键帽文字左右留白。
+                                Box(Modifier.size(if (common) 52.dp else 45.dp, 33.dp)) {
+                                    TourKeyLabel(sample, Color.Black, toolbar = common)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val checked = mutableSetOf<String>()
+            val deadline = SystemClock.uptimeMillis() + 10_000
+            while (checked.size < samples.size && SystemClock.uptimeMillis() < deadline) {
+                scenario.onActivity { activity ->
+                    for (root in roots(activity.window.decorView)) {
+                        for (node in root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)) {
+                            val results = mutableListOf<TextLayoutResult>()
+                            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: continue
+                            if (!read(results)) continue
+                            for (layout in results) {
+                                val title = layout.layoutInput.text.text
+                                if (title !in samples) continue
+                                assertFalse("截断 $title", layout.hasVisualOverflow)
+                                assertEquals(title, title.lines().size, layout.lineCount)
+                                assertEquals(title, title.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+                                checked.add(title)
+                            }
+                        }
+                    }
+                }
+                if (checked.size != samples.size) SystemClock.sleep(50)
+            }
+            assertEquals(samples.toSet(), checked)
         }
     }
 
@@ -81,6 +134,40 @@ class OfflineTourScreenTest {
                         it.config.getOrNull(SemanticsProperties.Selected) == true
                 }
             }
+            fun holdAndSwipeToInsert() {
+                stage = "step 7 long press and swipe"
+                var x = 0f
+                var y = 0f
+                waitFor {
+                    if (it.config.getOrNull(SemanticsProperties.TestTag) != "tour.replace") return@waitFor false
+                    val box = it.boundsInWindow
+                    x = box.center.x
+                    y = box.center.y
+                    box.width > 0 && box.height > 0
+                }
+                val instrumentation = InstrumentationRegistry.getInstrumentation()
+                val automation = instrumentation.uiAutomation
+                val density = instrumentation.targetContext.resources.displayMetrics.density
+                val start = SystemClock.uptimeMillis()
+                fun pointer(action: Int, dy: Float) {
+                    val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y - dy * density, 0)
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    try { assertTrue(automation.injectInputEvent(event, true)) } finally { event.recycle() }
+                }
+                pointer(MotionEvent.ACTION_DOWN, 0f)
+                try {
+                    SystemClock.sleep(ViewConfiguration.getLongPressTimeout().toLong() + 260)
+                    for (i in 1..7) {
+                        pointer(MotionEvent.ACTION_MOVE, i * 8f)
+                        SystemClock.sleep(28)
+                    }
+                } finally {
+                    pointer(MotionEvent.ACTION_UP, 56f)
+                }
+                // 只有插入预览同时包含原文和润色稿，单击替换或直接下一步都不满足。
+                find(TourCopy.original + "\n" + TourCopy.revised)
+                shot("a04-swipe-insert")
+            }
             mount()
             progress(1)
             shot("a04-full")
@@ -101,6 +188,13 @@ class OfflineTourScreenTest {
                 if (i == 1) waitFor {
                     it.config.getOrNull(SemanticsProperties.TestTag) == "tour.highlight" &&
                         it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                } else if (i == 7) {
+                    find(TourCopy.next)
+                    holdAndSwipeToInsert()
+                    progress(8)
+                    find(TourCopy.previous, true)
+                    progress(7)
+                    find(TourCopy.next, true)
                 } else find(TourCopy.next, true)
             }
             find(TourCopy.replay, true)
@@ -129,7 +223,11 @@ class OfflineTourScreenTest {
                         clickTag("tour.selection")
                     }
                     4 -> clickTag("tour.highlight")
-                    7 -> clickTag("tour.insert")
+                    7 -> {
+                        clickTag("tour.insert")
+                        find(TourCopy.original + "\n" + TourCopy.revised)
+                        shot("a04-button-insert")
+                    }
                     10 -> {
                         find(TourCopy.simulated)
                         shot("a04-search")

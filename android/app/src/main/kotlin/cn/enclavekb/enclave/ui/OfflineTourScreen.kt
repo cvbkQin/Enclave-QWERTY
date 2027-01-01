@@ -15,6 +15,10 @@ import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.ime.keyboard.KeyIcons
 import cn.enclavekb.enclave.ime.ai.AiIcons
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.TextStyle
+import cn.enclavekb.enclave.ime.keyboard.dpSp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -224,6 +228,25 @@ private fun OfflineTour.content(): String = with(TourCopy) {
     }
 }
 
+/** 键帽沿用键盘的字号单位。只允许标签自带的换行，窄屏按可用宽度缩放完整文字。 */
+@Composable
+internal fun TourKeyLabel(title: String, color: Color, toolbar: Boolean) {
+    val twoLines = '\n' in title
+    val maximum = when {
+        twoLines -> 10f
+        toolbar -> 12f
+        else -> 13f
+    }
+    BasicText(
+        title, modifier = Modifier.padding(horizontal = 2.dp),
+        style = TextStyle(color = color, textAlign = TextAlign.Center,
+            fontWeight = if (toolbar) FontWeight.SemiBold else FontWeight.Normal,
+            lineHeight = dpSp(if (twoLines) 12f else 15f)),
+        softWrap = false, maxLines = if (twoLines) 2 else 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = dpSp(6f), maxFontSize = dpSp(maximum), stepSize = dpSp(0.25f)),
+    )
+}
+
 /** 所有键都是本地演示元素。只有本步的描边项提供操作。 */
 @Composable
 private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
@@ -254,8 +277,7 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
                 .testTag("tour.highlight").clickable(onClick = act) else Modifier.clearAndSetSemantics {})
             .padding(3.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
             if (icon != null) Icon(icon, if (active) name else null, Modifier.size(18.dp), tint = ink)
-            else Text(name, color = ink, fontSize = if (id == "common") 9.sp else 12.sp,
-                lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2, fontWeight = FontWeight.SemiBold)
+            else TourKeyLabel(name, ink, toolbar = true)
         }
     }
     @Composable
@@ -266,8 +288,8 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
                 "⌫" -> Icon(KeyIcons.delete, null, Modifier.size(17.dp), tint = label)
                 "☺" -> Icon(KeyIcons.smile, null, Modifier.size(17.dp), tint = label)
                 "⇧" -> Icon(KeyIcons.shift, null, Modifier.size(17.dp), tint = label)
-                else -> Text(title, fontSize = if ('\n' in title) 10.sp else 13.sp, color = label,
-                    lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+                common, enter -> TourKeyLabel(title, label, toolbar = false)
+                else -> Text(title, fontSize = 13.sp, color = label, lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -280,7 +302,7 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
             if (help) chip("reply", reply, 1.32f, Color(0xff007d6e))
             chip("mic", "", .8f, icon = KeyIcons.mic)
             if (frame.step == 14) chip("pin", stringResource(R.string.ime_ai_pin), .9f, icon = AiIcons.pin)
-            else if (!frame.nine && !help) chip("common", common, 1.15f)
+            else if (!frame.nine && !help) chip("common", common, 1.86f)
             chip("undo", stringResource(R.string.ime_cand_undo), .78f, icon = AiIcons.undo)
             chip("redo", L("重做", "Redo", "やり直す"), .78f, icon = AiIcons.redo)
         }
@@ -288,7 +310,7 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
         Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (frame.nine) {
                 Row(Modifier.fillMaxWidth().height(152.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1.28f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (side in listOf("123", "#@¥", common, "☺")) cap(side, Modifier.weight(1f).fillMaxWidth(), true)
                     }
                     Column(Modifier.weight(3.2f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -310,7 +332,7 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
                 for ((i, row) in (rows + listOf(listOf("123", "☺", "中/英", space, "，", enter))).withIndex()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = if (i == 1) 11.dp else 0.dp),
                         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (value in row) cap(value, Modifier.weight(if (value == space) 2.5f else 1f).height(34.dp),
+                        for (value in row) cap(value, Modifier.weight(when (value) { space -> 2f; enter -> 1.5f; else -> 1f }).height(34.dp),
                             value in listOf("123", "☺", "中/英", enter, "⇧", "⌫"))
                     }
                 }
