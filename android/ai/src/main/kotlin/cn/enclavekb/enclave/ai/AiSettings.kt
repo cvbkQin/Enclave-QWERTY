@@ -230,6 +230,8 @@ class AiSettings(val json: JsonObject = JsonObject(emptyMap())) {
     val styles: List<StylePreset>
         get() {
             val list = decodeStyles("styles") ?: return StylePreset.defaults
+            // 旧版按内容识别默认项。用户明确排过序或加回预设后，即使文字、顺序碰巧相同也保留原 ID。
+            if (bool("styleOrderManaged") == true) return list
             val pairs = list.map { it.name to it.prompt }
             if (StylePreset.legacyDefaults.any { it == pairs }) return StylePreset.defaults
             if (list.none { it.name == "润色" }) {

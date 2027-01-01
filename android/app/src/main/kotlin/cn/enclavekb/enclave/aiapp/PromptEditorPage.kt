@@ -70,6 +70,16 @@ internal fun PromptEditorPage(
                 OptimizationAction(editor, state) { endEditing() }
             }
         }
+        val preset = cn.enclavekb.enclave.ai.StyleLibrary.preset(style.id, answer)
+        if (preset != null && style.prompt != preset.prompt) {
+            Group(footer = StyleCopy.resetNote) {
+                ActionRow(StyleCopy.reset, enabled = !state.saving && !state.running &&
+                    state.confirmation == null && state.draft == null) {
+                    endEditing()
+                    editor.edit(preset.prompt)
+                }
+            }
+        }
         state.draft?.let { draft ->
             OptimizationDraft(editor, draft) { endEditing() }
         }

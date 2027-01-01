@@ -62,6 +62,7 @@ import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AIHistoryEntry
 import cn.enclavekb.enclave.ai.HistoryBrowser
+import cn.enclavekb.enclave.ai.StyleLibrary
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
@@ -688,16 +689,24 @@ internal fun recentDetail(r: UsageStats.Request): String? {
 
 @Composable
 private fun PromptsSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
-    StyleGroup(settings, answer = false, push)
-    StyleGroup(settings, answer = true, push)
+    var sorting by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    StyleGroup(settings, false, push, sorting) { sorting = it }
+    StyleGroup(settings, true, push, sorting) { sorting = it }
+    if (sorting == null) DeletedStyles(settings)
 }
 
 @Composable
-private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit) {
+private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit,
+                       sorting: Boolean?, change: (Boolean?) -> Unit) {
     val styles = if (answer) settings.answerStyles else settings.styles
     val selected = if (answer) settings.selectedAnswerStyle?.id else settings.selectedStyle?.id
+    val title = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル")
+    if (sorting == answer) {
+        OrderEditor(title, styles, { change(null) }, answer = answer) { saveOrder(answer, it) }
+        return
+    }
     Group(
-        header = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル"),
+        header = title,
         footer = L("点名字左边选用，点右边的图钉固定到 AI 栏（最多 5 个），点行进去改。", "Tap the circle to use a style, the pin to put it on the AI bar (up to 5), or the row to edit.", "丸で選択、ピンで AI バーに固定（最大 5 つ）、行をタップで編集します。"),
     ) {
         styles.forEachIndexed { i, style ->
@@ -708,6 +717,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
                 }
                 Column(Modifier.weight(1f)) {
                     Text(style.displayName, style = MaterialTheme.typography.bodyLarge)
+                    val count = remember(settings, style.id, answer, cn.enclavekb.enclave.ui.ResumeTick.value) {
+                        StyleLibrary.weekly(AiServices.store, answer, style.id)
+                    }
+                    Text(StyleCopy.week(count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(style.prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val pinned = settings.isPinned(style.id)
@@ -717,6 +730,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
+        if (styles.size > 1 && sorting == null) {
+            ActionRow(StyleCopy.reorder) { change(answer) }
+            RowDivider()
+        }
         NewStyleEntry(answer, push)
     }
 }
