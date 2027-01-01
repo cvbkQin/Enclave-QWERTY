@@ -109,6 +109,12 @@ class ComposingEngine(
     /** 候选能不能插 emoji：没有分段选过的词、首选不是整句剩下的部分。 */
     private val offersEmoji: Boolean get() = remainder == null && selections.isEmpty()
 
+    /** 整词英文不得接管已选拼音、分段尾词、日期、数字，或具有专用含义的简码。 */
+    val permitsWholeWord: Boolean get() = offersEmoji && chosenSyllable == null && vDigits == null &&
+        isComposing && QuickInput.dateCandidates(rawInput) == null &&
+        candidates.firstOrNull() !in config.priorityPhrases
+    val attachedIndices: Set<Int> get() = extras.mapTo(mutableSetOf()) { it.index }
+
     /** 现在的会话；换了会话（引擎重启、重新部署）就丢掉旧状态。 */
     private fun live(): EngineSession? {
         val s = session()

@@ -560,6 +560,24 @@ class KeyboardModelTest {
         }
     }
 
+    @Test fun oldPredictionCannotBecomeAChineseOrEnglishCandidate() {
+        model.apply(InputOutput(candidates = listOf("old"), isPrediction = true, batch = 4))
+        val old = model.predictionRevision
+        model.selectPrediction(0, old)
+        assertEquals(KeyAction.Candidate(0, 4, "old", prediction = true), output.sent.last())
+        val count = output.sent.size
+        model.apply(InputOutput(preedit = "home", candidates = listOf("home"), raw = "home", batch = 5, english = setOf(0)))
+        model.selectPrediction(0, old)
+        assertFalse(model.confirmSpelling(4, "home"))
+        model.showCandidateMenu(0, 0f)
+        assertNull(model.candidateMenu)
+        assertEquals(count, output.sent.size)
+        model.selectCandidate(0, 5)
+        assertEquals(KeyAction.Candidate(0, 5, "home"), output.sent.last())
+        assertTrue(model.confirmSpelling(5, "home"))
+        assertEquals(KeyAction.ConfirmSpelling(5, "home"), output.sent.last())
+    }
+
     @Test fun candidatesStayInControlThroughCollapseSelectionAndPredictionChanges() {
         for (width in listOf(320f, 375f, 740f)) {
             model.keysWidth = width

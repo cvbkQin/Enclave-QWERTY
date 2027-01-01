@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -84,8 +85,10 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
             else -> {
                 // 拼音列不跟着卷：按键页那份和整页候选那份同一刻换掉，开收途中不会叠出两列。
                 val gridColumn = if (model.pinyinSide && model.showsNineKey) layout.pinyinColumn else null
-                if (showsKeys || !expanded) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - reveal.value }) {
-                    KeysPage(model, layout, width, keysDescription, ai, interactive = !expanded, showsColumn = !expanded)
+                // 触摸层位于键帽之上。把区域说明放在父级，避免 Compose 按遮挡剔除可操作的子键。
+                if (showsKeys || !expanded) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - reveal.value }
+                    .semantics { if (!expanded) contentDescription = keysDescription }) {
+                    KeysPage(model, layout, width, ai, interactive = !expanded, showsColumn = !expanded)
                 }
                 if (showsGrid || expanded) {
                     Box(Modifier.fillMaxSize().candidateReveal { reveal.value }) {
@@ -114,7 +117,7 @@ private fun Modifier.candidateReveal(progress: () -> Float): Modifier =
 /** 按键页：键帽、触摸层、九宫格侧边列、横屏中间那块、气泡和长按弹出。interactive 为 false 时（整页候选正在拉开）不接触摸。 */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.KeysPage(
-    model: KeyboardModel, layout: KeyLayoutResult, width: Float, keysDescription: String,
+    model: KeyboardModel, layout: KeyLayoutResult, width: Float,
     ai: cn.enclavekb.enclave.ime.ai.AiController?, interactive: Boolean, showsColumn: Boolean,
 ) {
             run {
@@ -122,7 +125,6 @@ private fun androidx.compose.foundation.layout.BoxScope.KeysPage(
                 if (interactive) Box(
                     Modifier
                         .fillMaxSize()
-                        .semantics { contentDescription = keysDescription }
                         .pointerInput(model) {
                             awaitPointerEventScope {
                                 try {
@@ -272,7 +274,11 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         look != null -> if (look.solid) Color.White else colors.deepPurple
         else -> colors.text
     }
-    val description = keyDescription(key)
+    val raw = model.rawInput.takeIf { kind == KeyKind.Return && model.chinese && model.isComposing &&
+        !model.showsNineKey && it.isNotEmpty() }
+    val batch = model.candidateBatch
+    val description = if (raw == null) keyDescription(key)
+        else cn.enclavekb.enclave.ai.L("输入原码 $raw", "Insert as typed, $raw", "入力した文字列を確定、$raw")
     Box(
         Modifier
             .offset(key.visual.x.dp, key.visual.y.dp)
@@ -280,7 +286,10 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
             .keyShadow(colors.keyShadow)
             .background(fill, RoundedCornerShape(KeyCorner))
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (raw != null) onClick { model.confirmSpelling(batch, raw) }
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (!model.trackpadActive) KeyLabel(model, key, foreground, look)

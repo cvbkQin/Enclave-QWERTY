@@ -132,8 +132,29 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                 else cn.enclavekb.enclave.words.PhraseSync.chosen(it)
             },
             isCommon = cn.enclavekb.enclave.words.PhraseSync::isCommon,
+            english = { schema ->
+                val build = java.io.File(deployer.paths.user, "build")
+                if (!WholeWordLookup.available(build, schema)) null
+                else RimeRuntime.engine.createSession(schema)
+            },
         ),
     )
+    private val wholeWordLearning = WholeWordLearning(controller.preferences)
+    private val canLearnWholeWord: Boolean
+        get() = model.chinese && model.hostField == HostField.TEXT && !model.practiceActive &&
+            englishAccess == EnglishWordAccess.LEARN
+
+    private fun wordField(): WholeWordLearning.Field? {
+        if (!canLearnWholeWord) return null
+        val ic = currentInputConnection ?: return null
+        val pos = aiHost.selection() ?: return null
+        if (pos.first != pos.second || !ic.getSelectedText(0).isNullOrEmpty()) return null
+        val before = ic.getTextBeforeCursor(64, 0)?.toString() ?: return null
+        val after = ic.getTextAfterCursor(32, 0)?.toString() ?: return null
+        if (ic !== currentInputConnection || pos != aiHost.selection()) return null
+        return WholeWordLearning.Field(pos.first, before, after)
+    }
+
     private val englishAccess: EnglishWordAccess
         get() = englishWordAccess(logic.predictor.englishEnabled, model.hostField, model.quick.privateField, ai.target)
     private val englishSuggestions by lazy { EnglishSuggestions(logic.english) { englishAccess != EnglishWordAccess.NONE } }
@@ -262,6 +283,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             info?.inputType == editorInfo?.inputType
         if (!resume) {
             field++
+            wholeWordLearning.clear()
             lastHostCommit = ""
             commitCaret = null
             lastSpaceAt = 0
@@ -335,6 +357,7 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
 
     override fun onFinishInputView(finishingInput: Boolean) {
         field++
+        wholeWordLearning.clear()
         commitCaret = null
         lastHostCommit = ""
         isInputViewActive = false
@@ -463,8 +486,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             ai.noteHostTyped(1)
             return
         }
-        // 选了候选：前面打的拼音键都没按错，算进手指习惯（iOS selectCandidate 的 TouchCalibration.confirm）。
-        if (!model.quick.privateField && key is KeyAction.Candidate && model.chinese && model.isComposing) logic.calibration.confirm()
+        if (key is KeyAction.Candidate && key.batch != null) {
+            if (!model.chinese || key.batch != model.candidateBatch || key.prediction == model.isComposing ||
+                queuedKeys.any { it != KeyAction.LoadMoreCandidates }) return
+        }
         if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
     }
 
@@ -553,6 +578,9 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
     /** 引擎线程上处理一个键，回主线程上屏。按键顺序靠 [keys] 保证。 */
     private suspend fun process(action: KeyAction, pressedAt: Long, target: AiController.Target, origin: Long) {
         val privateInput = model.quick.privateField
+        val learn = canLearnWholeWord && target == AiController.Target.HOST
+        if (!learn || action == KeyAction.Reset) wholeWordLearning.clear()
+        else if (action != KeyAction.Backspace) wholeWordLearning.interrupt()
         val hostDelete = target == AiController.Target.HOST && action == KeyAction.Backspace
         val atCommit = hostDelete && commitCaret?.let(::matchesCommit) == true
         val (out, engineNs) = withContext(RimeRuntime.dispatcher) {
@@ -566,14 +594,17 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             }
             if (hostDelete && !atCommit && controller.hasReversibleCommit) controller.handle(KeyAction.CaretMoved)
             val t0 = SystemClock.elapsedRealtimeNanos()
-            val out = controller.handle(action, toHost = target == AiController.Target.HOST)
+            val out = controller.handle(action, toHost = target == AiController.Target.HOST, learn = learn)
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
         if (field != origin) return
-        if (target != AiController.Target.HOST && target != ai.target) {
+        if (target != ai.target && (target != AiController.Target.HOST || action is KeyAction.Candidate || action is KeyAction.ConfirmSpelling)) {
             enqueue(KeyAction.Reset)
             return
         }
+        if (action is KeyAction.Candidate && !action.prediction && !privateInput && model.chinese &&
+            model.isComposing && action.batch == model.candidateBatch && !model.isWholeWord(action.index) &&
+            (out.commit != null || out.raw != model.rawInput)) logic.calibration.confirm()
         apply(out, target, action)
         // 换方案、复位、多取候选、光标挪了、算式结果不是按键，不算进按键耗时。
         if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates ||
@@ -621,7 +652,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
                     ic.getTextAfterCursor(CommitCaret.CONTEXT, 0)?.toString(),
                 )
             } else null
-            if (ic?.commitText(it, 1) == true) noteTyped(it) else commitCaret = null
+            val choice = out.choice?.takeIf { choice -> it == choice.text && canLearnWholeWord }
+            val before = choice?.let { wordField() }
+            val accepted = ic?.commitText(it, 1) == true
+            if (accepted) noteTyped(it) else commitCaret = null
+            if (choice != null && ic === currentInputConnection) {
+                wholeWordLearning.record(choice, before, wordField(), accepted, SystemClock.uptimeMillis())
+            }
         }
         if (commit == null) {
             commitCaret = when {
@@ -638,7 +675,12 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
         }
         when (out.passthrough) {
             Passthrough.NONE -> {}
-            Passthrough.DELETE -> deleteHostCharacter()
+            Passthrough.DELETE -> {
+                val track = wholeWordLearning.pending
+                val before = if (track) wordField() else null
+                deleteHostCharacter()
+                if (track) wholeWordLearning.deleted(before, wordField(), SystemClock.uptimeMillis())
+            }
             Passthrough.ENTER -> {
                 if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
                 ai.noteHostTyped(1)

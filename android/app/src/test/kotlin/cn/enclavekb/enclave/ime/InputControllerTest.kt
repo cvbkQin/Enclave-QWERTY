@@ -24,6 +24,17 @@ class InputControllerTest {
         controller = InputController { session }
     }
 
+    @Test fun queuedPredictionDoesNotSelectFromNextBatch() {
+        val out = controller.handle(KeyAction.ShowPredictions(listOf("旧联想")))
+        val old = KeyAction.Candidate(0, out.batch, "旧联想", prediction = true)
+        val composed = type("nihao")
+        val ignored = controller.handle(old)
+        assertNull(ignored.commit)
+        assertNull(ignored.choice)
+        assertEquals(composed.raw, ignored.raw)
+        assertEquals(composed.candidates, ignored.candidates)
+    }
+
     private fun type(text: String): InputOutput {
         var out = InputOutput()
         for (c in text) out = controller.handle(KeyAction.Letter(c))

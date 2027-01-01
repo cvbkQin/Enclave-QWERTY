@@ -239,6 +239,12 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     var composition by mutableStateOf("")
         private set
+    var candidateBatch by mutableStateOf(0L)
+        private set
+    private var englishIndices = emptySet<Int>()
+    fun isWholeWord(index: Int) = index in englishIndices
+    var predictionRevision by mutableStateOf(0L)
+        private set
     var candidates by mutableStateOf<List<String>>(emptyList())
         private set
     var rawInput by mutableStateOf("")
@@ -252,6 +258,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
                 quickGeneration++
                 quickFadeAt = null
             }
+            predictionRevision++
             predictionWords = value
         }
     /** 横屏全键盘：候选栏最前面的切法键点开了切法列表（LN2 ⑥）。 */
@@ -283,7 +290,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     var candidateBarBounds: androidx.compose.ui.geometry.Rect? = null
 
     /** 长按候选 0.45 秒：按词的来源给不同项。常用词只有「从常用词移除」；拼音候选「删除 | 置顶」，没有汉字的只有「删除」。 */
-    fun showCandidateMenu(index: Int, midX: Float) {
+    fun showCandidateMenu(index: Int, midX: Float, batch: Long = candidateBatch) {
+        if (batch != candidateBatch || pendingInput || index in englishIndices) return
         if (!isComposing || !chinese) return
         val word = candidates.getOrNull(index) ?: return
         val actions = when {
@@ -302,7 +310,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         when (action) {
             CandidateMenuAction.DELETE -> {
                 closeCandidateUndo()
-                output.send(KeyAction.DeleteCandidate(menu.index, menu.word))
+                output.send(KeyAction.DeleteCandidate(menu.index, menu.word, candidateBatch.takeIf { it != 0L }))
             }
             CandidateMenuAction.PIN -> output.pinCommonWord(menu.word)
             CandidateMenuAction.REMOVE_COMMON -> output.removeCommonWord(menu.word)
@@ -490,6 +498,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun apply(out: InputOutput) {
         if (out.isComposing && !isComposing) quickGeneration++
+        if (candidateBatch != out.batch) candidateMenu = null
+        candidateBatch = out.batch
+        englishIndices = out.english
         composition = out.preedit
         candidates = if (out.isPrediction) emptyList() else out.candidates
         predictions = if (out.isPrediction) out.candidates else emptyList()
@@ -526,6 +537,11 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      * 用户开着的常用语、剪贴板面板（同 iOS，宿主刷新输入框不收面板）。
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
+        if (!restarting) {
+            candidateBatch = -1L
+            predictionRevision++
+            candidateMenu = null
+        }
         quickGeneration++
         quickFadeAt = null
         // 同一个输入框重启（restarting）时不重读：键盘里刚切的布局还在异步写，读回来可能是旧的。
@@ -966,9 +982,18 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     fun recentEmoji(): List<String> = platform.getString(PREF_RECENT_EMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
     fun recentKaomoji(): List<String> = platform.getString(PREF_RECENT_KAOMOJI)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
 
-    fun selectPrediction(index: Int) {
+    fun confirmSpelling(batch: Long, raw: String): Boolean {
+        if (pendingInput || batch != candidateBatch || raw != rawInput || !isComposing || !chinese) return false
+        output.send(KeyAction.ConfirmSpelling(batch, raw))
+        return true
+    }
+
+    fun selectPrediction(index: Int, revision: Long = predictionRevision) {
+        if (pendingInput || revision != predictionRevision || isComposing) return
+        val word = predictions.getOrNull(index) ?: return
         platform.feedback(FeedbackKind.CHARACTER)
-        output.send(KeyAction.Candidate(index))
+        output.send(if (chinese && candidateBatch != 0L) KeyAction.Candidate(index, candidateBatch, word, prediction = true)
+            else KeyAction.Candidate(index))
     }
 
     fun dismissPredictions() {
@@ -976,11 +1001,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         output.send(KeyAction.DismissPredictions)
     }
 
-    fun selectCandidate(index: Int) {
+    fun selectCandidate(index: Int, batch: Long = candidateBatch) {
+        if (pendingInput || batch != candidateBatch) return
+        val word = candidates.getOrNull(index) ?: return
         // 气泡开着时点候选只关气泡。
         if (candidateMenu != null) return dismissCandidateMenu()
         platform.feedback(FeedbackKind.CHARACTER)
-        output.send(KeyAction.Candidate(index))
+        output.send(if (batch != 0L) KeyAction.Candidate(index, batch, word) else KeyAction.Candidate(index))
     }
 
     fun emojiCatalog(): List<EmojiData.Section> = platform.emojiCatalog()
