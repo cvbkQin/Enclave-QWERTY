@@ -3,6 +3,8 @@ enum AppFeature: CaseIterable {
     case qwertyCorrection, nineKeyCorrection, traditionalOutput, clipboardAutoSave, backup
     case iCloudSync, answerOptimization
     case keyPopups, phraseShortcut, dictionarySearch, handPickedEmoji, deploymentDetails
+    // iPad 的两项操作单独记批次，不能随 iPhone 的入口说明一起撤标。
+    case padLetterHold, padPhraseShortcut
 }
 
 struct FeatureBadges: Equatable {
@@ -47,12 +49,15 @@ struct FeatureBadges: Equatable {
         nominated: Build(version: "0.99.1", number: "991")
     )
 
-    static func included(isPhone: Bool, handPickedEmoji: Bool) -> Set<AppFeature> {
+    enum Device { case phone, pad, other }
+
+    static func included(device: Device, handPickedEmoji: Bool) -> Set<AppFeature> {
         var features = Set(AppFeature.allCases)
-        // 本轮确认的五个位置仅用于 iPhone。不能靠窗口宽度把窄窗 iPad 当成 iPhone。
-        if !isPhone {
+        // T144 按实际设备分别筛选，iPad 分屏时仍保留自己的两处说明。
+        if device != .phone {
             features.subtract([.keyPopups, .phraseShortcut, .dictionarySearch, .handPickedEmoji, .deploymentDetails])
         }
+        if device != .pad { features.subtract([.padLetterHold, .padPhraseShortcut]) }
         if !handPickedEmoji { features.remove(.handPickedEmoji) }
         return features
     }

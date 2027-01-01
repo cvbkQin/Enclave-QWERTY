@@ -16,10 +16,21 @@ extension FeatureBadges {
         } else {
             build = nil
         }
-        let features = included(isPhone: UIDevice.current.userInterfaceIdiom == .phone,
-                                handPickedEmoji: hasHandPickedEmoji)
+        let device: Device
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone: device = .phone
+        case .pad: device = .pad
+        default: device = .other
+        }
+        let features = included(device: device, handPickedEmoji: hasHandPickedEmoji)
         return schedule.badges(included: features, build: build, verifiedProduction: verifiedProduction,
                                testBuild: testBuild)
+    }
+
+    var phraseShortcutNote: FeatureNote.Kind? {
+        if visible.contains(.padPhraseShortcut) { return .padPhraseShortcut }
+        if visible.contains(.phraseShortcut) { return .phraseShortcut }
+        return nil
     }
 }
 
@@ -93,6 +104,7 @@ struct FeatureTitle: View {
 struct FeatureNote: View {
     enum Kind: CaseIterable {
         case phraseShortcut, dictionarySearch, handPickedEmoji
+        case padLetterHold, padPhraseShortcut
 
         var text: String {
             switch self {
@@ -108,6 +120,14 @@ struct FeatureNote: View {
                 return L("九宫格手动选定单个读音后，更容易找到匹配的表情。",
                          "On the 9-key keyboard, choosing a single syllable helps find a matching emoji.",
                          "9キーで音節を1つ選ぶと、対応する絵文字が見つかりやすくなります。")
+            case .padLetterHold:
+                return L("长按字母键，松手输入上方的数字或符号。左右滑动可改选。",
+                         "Hold a letter and release to type the number or symbol above it. Slide left or right to choose another option.",
+                         "文字キーを長押しして指を離すと、上の数字や記号を入力できます。左右にスライドすると別の候補を選べます。")
+            case .padPhraseShortcut:
+                return L("26 键没有专键时，点撤销左侧的按钮打开常用语和剪贴板。",
+                         "On a 26-key layout without a dedicated key, tap the button to the left of Undo to open phrases and the clipboard.",
+                         "26キーに専用キーがない場合は、「取り消す」の左のボタンで定型文とクリップボードを開けます。")
             }
         }
     }
@@ -132,6 +152,7 @@ struct FeatureNote: View {
 /// 留出右侧条数和系统导航箭头。超大字号下条数单独换行，说明从图标右侧起排。
 struct PhraseShortcutLabel: View {
     let count: String
+    var note: FeatureNote.Kind = .phraseShortcut
 
     var body: some View {
         let title = Text(L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"))
@@ -148,7 +169,7 @@ struct PhraseShortcutLabel: View {
                     value
                 }
             }
-            FeatureNote(kind: .phraseShortcut)
+            FeatureNote(kind: note)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

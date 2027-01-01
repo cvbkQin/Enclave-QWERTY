@@ -180,7 +180,10 @@ extension KeyboardModel {
             lastSpaceTime = now
         }
         // 数字符号页打完空格回到字母；九宫格数字键盘和原生一样留着，方便接着打数字。
-        if layer != .letters && layer != .digits { layer = .letters }
+        if layer != .letters && layer != .digits {
+            invalidatePadQuickEntry()
+            layer = .letters
+        }
     }
 
     /// 组字时回车把字母原样上屏；回答卡展开、在识意框里时回车是「识意」（第 70 条）：AI 自己判断改写还是回答，执行中点了是停止。
@@ -584,7 +587,8 @@ extension KeyboardModel {
         case .space: spaceKey()
         case .returnKey: returnKey()
         case .toggleChinese:
-            if nineGrid { nineToEnglishSwitches &+= 1 }
+            // 全宽 iPad 的英文专键不播工具栏淡入，也不把这次切换留给浮动布局。
+            if nineGrid, pad == nil { nineToEnglishSwitches &+= 1 }
             toggleChinese()
         // 打字时左列 123 / #@¥ 还在：先把拼音原样上屏（同「确认」），再切过去。
         // 全键盘打了 v 再切到 123 页：留着拼写，接着打的数字出大写金额（见 QuickInput）。
@@ -793,6 +797,7 @@ extension KeyboardModel {
     func toggleChinese() {
         // 只用英文时没有中文；九宫格布局菜单之类的入口也不切过去。
         if !chineseMode && settings.inputLanguage == .englishOnly { return }
+        invalidatePadQuickEntry()
         // 在邮箱框里自己切了中英：之后按用户的来，不再自动切回。
         autoEnglishField = false
         if isComposing, let raw = engine.commitComposition() { commit(raw) }
@@ -830,6 +835,7 @@ extension KeyboardModel {
     /// 换拼音显示方式（长按中/英的菜单、或 App 键盘页）：高度跟着变（侧边不留拼音行）。
     func setPinyinDisplay(_ display: PinyinDisplay) {
         guard display != settings.pinyinDisplay else { return }
+        invalidatePadQuickEntry()
         updateSettings { $0.pinyinDisplay = display }
         closePinyinPickers()
         heightMayChange?()
@@ -841,6 +847,7 @@ extension KeyboardModel {
     }
 
     func setLayout(_ layout: KeyboardLayout) {
+        if layout != settings.keyboardLayout { invalidatePadQuickEntry() }
         updateSettings { $0.keyboardLayout = layout }
         if padMiddle != nil { padMiddle = nil }
         selectEngine()
@@ -1372,7 +1379,13 @@ extension KeyboardModel {
         }
     }
 
+    /// 另一根手指先切换键页再切回时，让旧的常用语入口点按失效。由随后的布局更新重画。
+    private func invalidatePadQuickEntry() {
+        if UIDevice.current.userInterfaceIdiom == .pad { quickEntryGeneration &+= 1 }
+    }
+
     func switchLayer(_ layer: KeyLayer) {
+        if layer != self.layer { invalidatePadQuickEntry() }
         self.layer = layer
         if digitsMore { digitsMore = false }
     }

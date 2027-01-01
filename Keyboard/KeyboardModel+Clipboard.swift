@@ -169,15 +169,23 @@ extension KeyboardModel {
     var quickPanelEntry: QuickPanelEntry? {
         guard !inParts else { return nil }
         guard keysPanel == nil || keysPanel == .quickWords, !landscapeSplit else { return nil }
-        return QuickPanelEntry(phone: UIDevice.current.userInterfaceIdiom == .phone,
-                               fullKeyboard: !nineGrid && layer != .digits, composing: isComposing,
+        let placement: QuickPanelEntry.Placement
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone: placement = .phone
+        case .pad:
+            placement = .pad(floating: pad == nil, landscape: pad?.landscape == true, instruction: target == .instruction)
+        default: return nil
+        }
+        // 全宽九键转英文，字母页和数字符号页第二排都已有专键。浮动时没有，改由工具栏接替。
+        return QuickPanelEntry(placement: placement, fullKeyboard: !nineGrid && layer != .digits,
+                               hasDedicatedKey: padNineEnglish, composing: isComposing,
                                candidatesExpanded: candidatesExpanded, editingCard: target == .card,
                                expanded: keysPanel == .quickWords, generation: quickEntryGeneration)
     }
 
     /// 显示与点按再排除联想。英文补全仍用 quickPanelEntry 判断面板打开时是否应停止补全。
     var visibleQuickPanelEntry: QuickPanelEntry? {
-        quickPanelEntry?.visible(phone: UIDevice.current.userInterfaceIdiom == .phone, predicting: showsPredictions)
+        quickPanelEntry?.visible(predicting: showsPredictions)
     }
 
     /// 抬手再核对，不能走九宫格 perform(.quickWords) 会先把拼音原样上屏的路径。

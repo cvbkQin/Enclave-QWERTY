@@ -1036,7 +1036,7 @@ struct KeyboardSettingsView: View {
                     }
                 }
             }
-            // iPad（PA3 ⑥）：九键靠哪边、11 寸字母上的数字和符号，只在 iPad 上显示。
+            // iPad（PA3 ⑥）：九键靠哪边、全宽四排字母上的数字和符号。
             if UIDevice.current.userInterfaceIdiom == .pad {
                 Section {
                     if store.settings.inputLanguage != .englishOnly {
@@ -1055,20 +1055,26 @@ struct KeyboardSettingsView: View {
                             .fixedSize()
                         }
                     }
-                    Toggle(isOn: $store.settings.padLetterHints) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("字母上的数字和符号", "Numbers and symbols on letters", "文字キーの数字と記号"))
-                            Text(L("下滑输入，和 iPad 原生一样", "Swipe down to type them, like the iPad keyboard",
-                                   "下にスワイプして入力（iPad 標準と同じ）"))
-                                .font(.footnote).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(isOn: $store.settings.padLetterHints) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L("字母上的数字和符号", "Numbers and symbols on letters", "文字キーの数字と記号"))
+                                Text(L("下滑输入，和 iPad 原生一样", "Swipe down to type them, like the iPad keyboard",
+                                       "下にスワイプして入力（iPad 標準と同じ）"))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        if badges.visible.contains(.padLetterHold) {
+                            FeatureNote(kind: .padLetterHold)
+                                .padding(.trailing, 63) // 留出开关和间距，说明对齐原标签。
                         }
                     }
                 } header: {
                     Text(store.settings.inputLanguage != .englishOnly ? L("9 键（iPad）", "9-key (iPad)", "10キー（iPad）") : "iPad")
                 } footer: {
-                    Text(L("只在 iPad 上显示。字母上的数字和符号只在 11 寸的 26 键上有（13 寸本来就有数字行）；浮动键盘不分左右、不画小字。",
-                           "iPad only. Numbers on letters appear on the 11-inch QWERTY layout (13-inch has a number row); the floating keyboard is unaffected.",
-                           "iPad のみ。文字キーの数字は 11 インチの QWERTY に表示されます（13 インチには数字列があります）。フローティングキーボードには影響しません。"))
+                    Text(L("只在 iPad 上显示。全宽四排 26 键可显示字母上的数字和符号。浮动键盘不分左右，不显示这些标注。",
+                           "iPad only. Full-width, four-row keyboards can show numbers and symbols above letters. Floating keyboards have no side setting and don’t show these numbers or symbols.",
+                           "iPad のみ。全幅の 4 段の 26 キー配列では、文字の上に数字や記号を表示できます。フローティングキーボードでは左右の配置を選べず、これらの数字や記号は表示されません。"))
                 }
             }
         } right: {
@@ -1189,10 +1195,10 @@ struct KeyboardSettingsView: View {
                 }
                 NavigationLink(value: AppRouter.KeyboardPage.keyboardWords) {
                     let count = "\(phrases.phrases.count)"
-                    if badges.visible.contains(.phraseShortcut) {
+                    if let note = badges.phraseShortcutNote {
                         HStack(spacing: 12) {
                             TintIcon(systemName: "star.fill", color: DashColor.phrase)
-                            PhraseShortcutLabel(count: count)
+                            PhraseShortcutLabel(count: count, note: note)
                         }
                     } else {
                         DashRow(icon: "star.fill", color: DashColor.phrase, title: L("键盘常用语", "Keyboard Phrases", "キーボードの定型文"), value: count)
