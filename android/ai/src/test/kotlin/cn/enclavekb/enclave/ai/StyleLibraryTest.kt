@@ -28,6 +28,37 @@ class StyleLibraryTest {
         }
     }
 
+    @Test fun rearrangingOldNamesNeverTriggersLegacyMigration() {
+        val exact = StylePreset.legacyDefaults.first().mapIndexed { index, pair -> StylePreset("old-$index", pair.first, pair.second) }
+        val legacy = AiSettings(JsonObject(mapOf("styles" to AiSettings.stylesJson(exact))))
+        assertEquals(StylePreset.defaults, legacy.styles)
+        val oldOrder = listOf(exact[1], exact[0], exact[2])
+        val original = AiSettings(JsonObject(mapOf("styles" to AiSettings.stylesJson(oldOrder),
+            "pinnedStyleIDs" to AiSettings.idsJson(listOf("old-2", "old-1")))))
+        val moved = AiSettings(checkNotNull(StyleLibrary.reordered(original, false, exact.map { it.id })))
+        assertEquals(exact, moved.styles)
+        assertEquals("old-1", moved.selectedStyle?.id)
+        assertEquals(original.pinnedStyleIDs, moved.pinnedStyleIDs)
+        val restored = AiSettings(StyleLibrary.restore(moved, false, StylePreset.defaults.first().id))
+        assertEquals(exact, restored.styles.take(3))
+        assertEquals("old-1", restored.selectedStyle?.id)
+    }
+
+    @Test fun restoringDuringSortPreservesNewItemAndTheDraftInBothGroups() {
+        for (answer in listOf(true, false)) {
+            val defaults = StyleLibrary.presets(answer)
+            val existing = defaults.dropLast(1)
+            val draft = existing.reversed().map { it.id }
+            val key = if (answer) "answerStyles" else "styles"
+            val saved = AiSettings(JsonObject(mapOf(key to AiSettings.stylesJson(existing))))
+            val added = AiSettings(StyleLibrary.restore(saved, answer, defaults.last().id))
+            val result = AiSettings(checkNotNull(StyleLibrary.mergeOrder(added, answer, draft)))
+            assertEquals(existing.reversed() + defaults.last(), StyleLibrary.group(result, answer))
+            assertEquals(existing.first().id, (if (answer) result.selectedAnswerStyle else result.selectedStyle)?.id)
+            assertTrue(StyleLibrary.missing(result, answer).isEmpty())
+        }
+    }
+
     @Test fun restoreIsByIdNotNameAndWeeklyCountsAreIndependent() {
         val store = MemoryAiStore()
         for (answer in listOf(false, true)) {

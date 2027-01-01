@@ -26,6 +26,13 @@ object StyleLibrary {
         return replace(settings, answer, ids.map { byId.getValue(it) })
     }
 
+    /** 排序期间另一个页面加回的项放组尾，期间已删除的项不复活。 */
+    fun mergeOrder(settings: AiSettings, answer: Boolean, ids: List<String>): JsonObject? {
+        val existing = group(settings, answer).map { it.id }
+        val next = ids.filter { it in existing } + existing.filter { it !in ids }
+        return reordered(settings, answer, next)
+    }
+
     fun restore(settings: AiSettings, answer: Boolean, id: String): JsonObject {
         val preset = missing(settings, answer).firstOrNull { it.id == id } ?: return settings.json
         val updated = replace(settings, answer, group(settings, answer) + preset)
@@ -39,6 +46,7 @@ object StyleLibrary {
         val selectionKey = if (answer) "selectedAnswerStyleID" else "selectedStyleID"
         val result = settings.json.toMutableMap()
         result[listKey] = AiSettings.stylesJson(items)
+        if (!answer) result["styleOrderManaged"] = JsonPrimitive(true)
         if (selected != null) result[selectionKey] = JsonPrimitive(selected.id)
         return JsonObject(result)
     }

@@ -689,19 +689,20 @@ internal fun recentDetail(r: UsageStats.Request): String? {
 
 @Composable
 private fun PromptsSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
-    StyleGroup(settings, answer = false, push)
-    StyleGroup(settings, answer = true, push)
-    DeletedStyles(settings)
+    var sorting by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    StyleGroup(settings, false, push, sorting) { sorting = it }
+    StyleGroup(settings, true, push, sorting) { sorting = it }
+    if (sorting == null) DeletedStyles(settings)
 }
 
 @Composable
-private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit) {
+private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit,
+                       sorting: Boolean?, change: (Boolean?) -> Unit) {
     val styles = if (answer) settings.answerStyles else settings.styles
     val selected = if (answer) settings.selectedAnswerStyle?.id else settings.selectedStyle?.id
-    var sorting by rememberSaveable(answer) { mutableStateOf(false) }
     val title = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル")
-    if (sorting) {
-        OrderEditor(title, styles, { sorting = false }) { saveOrder(answer, it) }
+    if (sorting == answer) {
+        OrderEditor(title, styles, { change(null) }, answer = answer) { saveOrder(answer, it) }
         return
     }
     Group(
@@ -729,8 +730,8 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
-        if (styles.size > 1) {
-            ActionRow(StyleCopy.reorder) { sorting = true }
+        if (styles.size > 1 && sorting == null) {
+            ActionRow(StyleCopy.reorder) { change(answer) }
             RowDivider()
         }
         NewStyleEntry(answer, push)

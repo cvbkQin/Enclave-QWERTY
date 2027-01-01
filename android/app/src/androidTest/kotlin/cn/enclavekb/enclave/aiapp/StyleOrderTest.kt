@@ -69,7 +69,7 @@ class StyleOrderTest {
             } }
             find(StyleCopy.down, true)
             waitFor { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)
-                ?.contains(StyleCopy.position("First", 2, 2)) == true }
+                ?.any { it == StyleCopy.position("First", 2, 2) + " · " + StyleCopy.week(0) } == true }
             find(StyleCopy.done, true)
             find(StyleCopy.failed)
             assertFalse(closed)

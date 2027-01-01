@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun OrderEditor(
-    title: String, styles: List<StylePreset>, cancel: () -> Unit,
+    title: String, styles: List<StylePreset>, cancel: () -> Unit, answer: Boolean = false,
     persist: suspend (List<String>) -> Boolean,
 ) {
     var ids by rememberSaveable { mutableStateOf(styles.map { it.id }) }
@@ -38,10 +38,14 @@ internal fun OrderEditor(
             key(id) {
                 if (index > 0) RowDivider()
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.displayName, modifier = Modifier.weight(1f).clearAndSetSemantics {
-                        contentDescription = StyleCopy.position(item.displayName, index + 1, ids.size)
+                    val weekly = StyleCopy.week(StyleLibrary.weekly(AiServices.store, answer, id))
+                    Column(Modifier.weight(1f).clearAndSetSemantics {
+                        contentDescription = StyleCopy.position(item.displayName, index + 1, ids.size) + " · " + weekly
                         if (changed == id) liveRegion = LiveRegionMode.Polite
-                    })
+                    }) {
+                        Text(item.displayName)
+                        Text(weekly, style = MaterialTheme.typography.bodySmall)
+                    }
                     for (delta in listOf(-1, 1)) {
                         TextButton(enabled = !saving && index + delta in ids.indices, onClick = {
                             ids = StyleLibrary.moved(ids, id, delta)
@@ -68,7 +72,7 @@ internal fun OrderEditor(
 internal suspend fun saveOrder(answer: Boolean, ids: List<String>): Boolean {
     var applied = false
     Prefs.updateSettings { current ->
-        val json = StyleLibrary.reordered(AiSettings(current.json), answer, ids) ?: return@updateSettings current
+        val json = StyleLibrary.mergeOrder(AiSettings(current.json), answer, ids) ?: return@updateSettings current
         applied = true
         current.copy(json = json)
     }
