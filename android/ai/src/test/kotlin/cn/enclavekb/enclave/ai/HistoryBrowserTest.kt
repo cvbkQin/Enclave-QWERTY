@@ -27,6 +27,15 @@ class HistoryBrowserTest {
         assertTrue(HistoryBrowser.page(sparse.dropLast(1), selected).rows.isEmpty())
     }
 
+    @Test fun pageBoundaryDoesNotMergeDatesInDifferentYears() {
+        val days = listOf("2026-06-10") + List(199) { "2025-12-20" } + "2025-06-10"
+        val entries = days.mapIndexed { i, day -> row(i + 1).copy(
+            date = java.time.Instant.parse(day + "T14:30:00Z").epochSecond.toDouble()) }
+        val groups = HistoryBrowser.page(entries, Filter(), 400).days(java.time.ZoneOffset.UTC)
+        assertEquals(3, groups.size)
+        assertEquals(entries, groups.values.flatten())
+    }
+
     @Test fun anyReplyVersionCountsEvenInAnOlderPolishEntry() {
         val mixed = row(1, versions = listOf(Version("Old", message = "sample"), Version("new", use = Use.REPLACED)))
         assertFalse(Filter(kind = Kind.POLISH).accepts(mixed))

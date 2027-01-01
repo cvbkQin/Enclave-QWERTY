@@ -60,8 +60,17 @@ class HistoryResultsTest {
                     listOf(AIHistoryEntry.Version("sample-$i", use = AIHistoryEntry.Use.INSERTED)))
             }
             var target: AiRoute? = null
+            var showing by mutableStateOf(true)
             scenario.onActivity { it.setContent {
-                EnclaveTheme { HistoryResults(entries, HistoryBrowser.Filter(used = true)) { selected -> target = selected } }
+                val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                EnclaveTheme {
+                    if (showing) holder.SaveableStateProvider("history") {
+                        HistoryResults(entries, HistoryBrowser.Filter(used = true)) { selected ->
+                            target = selected
+                            showing = false
+                        }
+                    } else androidx.compose.material3.Text("detail")
+                }
             } }
             find("sample-1")
             waitFor { it.config.getOrNull(SemanticsActions.ScrollToIndex)?.action?.invoke(200) == true }
@@ -71,6 +80,9 @@ class HistoryResultsTest {
             shot("r06-201")
             find("sample-201", true)
             assertEquals(AiRoute.HistoryDetail("row201"), target)
+            find("detail")
+            scenario.onActivity { showing = true }
+            find("sample-201")
         }
     }
 }

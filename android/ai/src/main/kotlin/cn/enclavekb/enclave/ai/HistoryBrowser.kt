@@ -17,6 +17,9 @@ object HistoryBrowser {
     const val PAGE_SIZE = 200
     data class Page(val rows: List<AIHistoryEntry>, val count: Int) {
         val hasMore get() = rows.size < count
+        fun days(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()) = rows.groupBy {
+            java.time.Instant.ofEpochMilli((it.date * 1000).toLong()).atZone(zone).toLocalDate()
+        }
     }
 
     fun page(entries: List<AIHistoryEntry>, filter: Filter, limit: Int = PAGE_SIZE): Page {

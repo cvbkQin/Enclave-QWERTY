@@ -843,8 +843,8 @@ internal fun HistoryResults(
         return
     }
     LazyColumn(Modifier.fillMaxSize()) {
-        page.rows.groupBy { historyDay(it.date) }.forEach { (day, rows) ->
-            item { Text(day, Modifier.padding(horizontal = 26.dp, vertical = 8.dp),
+        page.days().forEach { (day, rows) ->
+            item(key = "day-$day") { Text(historyDay(day), Modifier.padding(horizontal = 26.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             itemsIndexed(rows, key = { _, entry -> entry.id }) { index, entry ->
                 Column(Modifier.padding(horizontal = 16.dp).background(MaterialTheme.colorScheme.surface)) {
@@ -881,11 +881,18 @@ private fun KindSquare(kind: AIHistoryEntry.Kind, size: Int) {
 
 private fun historyDay(seconds: Double): String {
     val day = java.time.Instant.ofEpochMilli((seconds * 1000).toLong()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    return historyDay(day)
+}
+
+private fun historyDay(day: java.time.LocalDate): String {
     val today = java.time.LocalDate.now()
     return when (day) {
         today -> L("今天", "Today", "今日")
         today.minusDays(1) -> L("昨天", "Yesterday", "昨日")
-        else -> L("${day.monthValue} 月 ${day.dayOfMonth} 日", day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)), "${day.monthValue}月${day.dayOfMonth}日")
+        else -> if (day.year != today.year) L("${day.year} 年 ${day.monthValue} 月 ${day.dayOfMonth} 日",
+            day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.ENGLISH)),
+            "${day.year}年${day.monthValue}月${day.dayOfMonth}日")
+        else L("${day.monthValue} 月 ${day.dayOfMonth} 日", day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)), "${day.monthValue}月${day.dayOfMonth}日")
     }
 }
 
@@ -1118,7 +1125,10 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
 
 @Composable
 private fun VersionTimeline(event: HistoryBrowser.Event) {
-    fun time(seconds: Double?) = seconds?.takeIf { it.isFinite() && it > 0 }?.let(::historyTime)
+    fun time(seconds: Double?) = seconds?.takeIf { it.isFinite() && it > 0 }?.let {
+        java.time.Instant.ofEpochMilli((it * 1000).toLong()).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+    }
     val elapsed = event.elapsedMs?.takeIf { it > 0 }?.let {
         val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 3 }
         HistoryCopy.seconds(number.format(it / 1000.0))
