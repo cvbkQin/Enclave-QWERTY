@@ -419,7 +419,7 @@ fun TopRow(
             model.inParts -> model.parts?.let { frame ->
                 if (model.landscape && !model.showsNineKey) {
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(frame.query.raw.ifEmpty { PartsCopy.title }, Modifier.widthIn(max = 116.dp)
+                        Text(frame.query.raw.ifEmpty { PartsCopy.title }, Modifier.partSpellingStatus(model).widthIn(max = 116.dp)
                             .horizontalScroll(rememberScrollState()).padding(horizontal = 7.dp),
                             fontSize = dpSp(14f), maxLines = 1, color = colors.deepPurple)
                         PartsBar(model, frame, Modifier.weight(1f))

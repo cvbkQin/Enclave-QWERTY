@@ -30,14 +30,21 @@ internal fun PartEntry(model: KeyboardModel, frame: PartsSession) {
         fontSize = dpSp(14f), color = colors.deepPurple, fontWeight = FontWeight.SemiBold)
 }
 
+/** 选部件面板有自己的分段按钮，拼写行在面板打开时只做视觉提示。 */
+internal fun Modifier.partSpellingStatus(model: KeyboardModel): Modifier {
+    if (model.partsPanel) return clearAndSetSemantics {}
+    val undone = model.deselectedPart ?: return this
+    return semantics {
+        liveRegion = LiveRegionMode.Polite
+        stateDescription = PartsCopy.deselected(undone)
+    }
+}
+
 @Composable
 internal fun PartSpelling(model: KeyboardModel, frame: PartsSession, modifier: Modifier) {
     val colors = LocalKeyboardColors.current
     val first = frame.hits.firstOrNull()
-    val undone = model.deselectedPart
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp).semantics {
-        if (undone != null) { liveRegion = LiveRegionMode.Polite; stateDescription = PartsCopy.deselected(undone) }
-    }, verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp).partSpellingStatus(model), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(PartsCopy.title, Modifier.background(colors.returnSoft, RoundedCornerShape(9.dp))
             .clickable { model.showPartsPanel(frame, 0) }.padding(horizontal = 8.dp, vertical = 3.dp),

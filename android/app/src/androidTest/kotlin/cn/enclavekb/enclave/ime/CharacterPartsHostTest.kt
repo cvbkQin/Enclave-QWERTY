@@ -80,16 +80,32 @@ class CharacterPartsHostTest {
                 else -> emptyList()
             }
             fun selectedNode(label: String, selected: Boolean) {
-                waitFor("部件段位置及选中状态") {
+                waitFor("部件段位置及唯一选中状态") {
                     var found = false
                     instrumentation.runOnMainSync {
                         val root = service.window?.window?.decorView ?: return@runOnMainSync
-                        found = roots(root).any { owner ->
-                            owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any { node ->
+                        val nodes = roots(root).flatMap { owner ->
+                            owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter { node ->
                                 node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true &&
-                                    node.config.getOrNull(SemanticsProperties.Selected) == selected
+                                    node.config.getOrNull(SemanticsActions.OnClick) != null
                             }
                         }
+                        found = nodes.singleOrNull()?.config?.getOrNull(SemanticsProperties.Selected) == selected
+                    }
+                    true.takeIf { found }
+                }
+            }
+            fun announced(part: String) {
+                val message = cn.enclavekb.enclave.ime.keyboard.PartsCopy.deselected(part)
+                waitFor("退格撤销播报") {
+                    var found = false
+                    instrumentation.runOnMainSync {
+                        val root = service.window?.window?.decorView ?: return@runOnMainSync
+                        val nodes = roots(root).flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                        found = nodes.count { node ->
+                            node.config.getOrNull(SemanticsProperties.StateDescription) == message &&
+                                node.config.getOrNull(SemanticsProperties.LiveRegion) == androidx.compose.ui.semantics.LiveRegionMode.Polite
+                        } == 1
                     }
                     true.takeIf { found }
                 }
@@ -180,14 +196,34 @@ class CharacterPartsHostTest {
                     model.perform(cn.enclavekb.enclave.ime.keyboard.KeyKind.Delete)
                     assertEquals("目", model.deselectedPart)
                     assertFalse(model.commitPart(match, match.hits.single()))
+                }
+                announced("目")
+                main {
                     model.showPartsPanel(checkNotNull(model.parts), 1)
                     model.choosePart(checkNotNull(model.parts), "mu", "目")
                     val current = checkNotNull(model.parts)
                     assertTrue(model.commitPart(current, current.hits.single()))
                 }
                 waitFor("选部件后点字") { typed().takeIf { it == "糜umami鑫相" } }
+                layout(false)
+                main {
+                    model.landscape = true
+                    model.doublePinyin = cn.enclavekb.enclave.logic.pinyin.DoublePinyin.FLYPY
+                }
+                waitFor("全键空闲") { true.takeIf { model.canStartParts } }
+                main {
+                    assertTrue(model.enterParts(model.partsGeneration))
+                    "mumu".forEach { model.perform(cn.enclavekb.enclave.ime.keyboard.KeyKind.Letter(it.toString())) }
+                    model.showPartsPanel(checkNotNull(model.parts), 0)
+                    model.choosePart(checkNotNull(model.parts), "mu", "木")
+                    model.choosePart(checkNotNull(model.parts), "mu", "目")
+                    model.perform(cn.enclavekb.enclave.ime.keyboard.KeyKind.Delete)
+                }
+                announced("目")
+                shot("full-undo")
+                assertEquals("糜umami鑫相", typed())
             } finally {
-                main { model.leaveParts() }
+                main { model.leaveParts(); model.landscape = false; model.doublePinyin = null }
                 layout(false)
             }
         }

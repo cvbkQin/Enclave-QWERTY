@@ -462,6 +462,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             KeyKind.Space -> showPartsPanel(frame, 0)
             KeyKind.Return -> leaveParts()
             KeyKind.Emoticon -> {
+                deselectedPart = null
                 parts = PartsSession(CharacterParts(checkNotNull(partsTable), showsNineKey, touchDoublePinyin, partsTraditional),
                     false, ai?.target, candidateBatch)
                 partsPanel = false
