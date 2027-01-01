@@ -151,7 +151,7 @@ class WholeWordHostTest {
                 pick("home")
                 waitFor("横屏中栏上屏") { typed().takeIf { it == "你好iPhonehomehomehome" } }
             } finally {
-                instrumentation.runOnMainSync { model.landscape = false } {
+                instrumentation.runOnMainSync { model.landscape = false }
                 layout(false)
             }
         }

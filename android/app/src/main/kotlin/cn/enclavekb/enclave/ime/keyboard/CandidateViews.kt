@@ -61,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import cn.enclavekb.enclave.ai.L
 import androidx.compose.foundation.border
@@ -640,7 +641,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             itemsIndexed(words, key = { index, _ -> "$batch:$index" }) { index, word ->
                 CandidateCell(
                     index, word, first = index == 0, common = word in common, held = held == index,
-                    label = model.candidateLabel(index, word),
+                    label = model.candidateLabel(index, word), announce = !model.candidatesExpanded,
                     onTap = { model.selectCandidate(index, batch) },
                     onLongPress = { midX -> model.showCandidateMenu(index, midX, batch) },
                 )
@@ -675,8 +676,16 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
 internal fun KeyboardModel.candidateLabel(index: Int, word: String): String =
     if (isWholeWord(index)) L("英文单词，$word", "English word, $word", "英単語、$word") else word
 
-private fun Modifier.wordAction(label: String, activate: () -> Unit) =
-    clearAndSetSemantics { contentDescription = label; onClick { activate(); true } }.clickable(onClick = activate)
+private fun Modifier.wordSemantics(word: String, label: String, activate: () -> Unit) =
+    clearAndSetSemantics {
+        // T153 与系统自动化依赖真实文本；只有整词补充与原码不同的读屏名称。
+        text = androidx.compose.ui.text.AnnotatedString(word)
+        if (word != label) contentDescription = label
+        onClick { activate(); true }
+    }
+
+private fun Modifier.wordAction(word: String, label: String, activate: () -> Unit) =
+    wordSemantics(word, label, activate).clickable(onClick = activate)
 
 @Composable
 private fun CandidateCell(
@@ -686,6 +695,7 @@ private fun CandidateCell(
     common: Boolean = false,
     held: Boolean = false,
     label: String = word,
+    announce: Boolean = true,
     onTap: () -> Unit,
     onLongPress: (Float) -> Unit = {},
 ) {
@@ -698,7 +708,11 @@ private fun CandidateCell(
         Modifier
             .fillMaxHeight()
             .onGloballyPositioned { centerX = it.boundsInRoot().center.x }
-            .clearAndSetSemantics { contentDescription = label; onClick { onTap(); true } }
+            .then(when {
+                !announce -> Modifier.clearAndSetSemantics {}
+                label != word -> Modifier.wordSemantics(word, label, onTap)
+                else -> Modifier
+            })
             .pointerInput(index, word) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -740,7 +754,8 @@ private fun CandidateCell(
                     color = colors.text.copy(alpha = if (pressed || held) 0.45f else 1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = (20 * 12 + 14).dp),
+                    modifier = Modifier.widthIn(max = (20 * 12 + 14).dp)
+                        .then(if (announce && label == word) Modifier.semantics { onClick { onTap(); true } } else Modifier),
                 )
                 // 常用词的小圆点（iOS CandidateStripView）：5pt 橙点，左边贴着字的右边、顶比字高 2pt。
                 if (common) {
@@ -908,7 +923,7 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
                                 Modifier
                                     .width(cell.width.dp)
                                     .fillMaxHeight()
-                                    .wordAction(model.candidateLabel(cell.index, cell.word)) { model.selectCandidate(cell.index, batch) },
+                                    .wordAction(cell.word, model.candidateLabel(cell.index, cell.word)) { model.selectCandidate(cell.index, batch) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(cell.word, Modifier.padding(horizontal = CandidateRows.PADDING.dp), fontSize = dpSp(CandidateRows.FONT_SIZE),
@@ -1129,7 +1144,7 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
                                 .fillMaxHeight()
                                 .padding(3.dp)
                                 .then(if (first) Modifier.background(colors.pressedFill, RoundedCornerShape(7.dp)) else Modifier)
-                                .wordAction(if (candidates) model.candidateLabel(cell.index, cell.word) else cell.word) {
+                                .wordAction(cell.word, if (candidates) model.candidateLabel(cell.index, cell.word) else cell.word) {
                                     if (candidates) model.selectCandidate(cell.index, batch) else model.selectPrediction(cell.index, revision)
                                 },
                             contentAlignment = Alignment.Center,
