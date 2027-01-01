@@ -118,7 +118,10 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
             }
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(when {
+                    if (frame.step == 10 && !frame.preview) {
+                        Button(onClick = act, modifier = Modifier.testTag("tour.web")
+                            .border(2.dp, Color(0xffed8b14), CircleShape)) { Text(TourCopy.simulated) }
+                    } else Text(when {
                         frame.step == 10 -> TourCopy.simulated
                         frame.step == 3 && frame.preview || frame.step in 4..5 -> TourCopy.copied
                         else -> TourCopy.sample
@@ -131,11 +134,14 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
                         else -> frame.content()
                     }
                     Text(display, Modifier.testTag("tour.preview").fillMaxWidth()
+                        .then(if (selectable && !selection) Modifier
+                            .border(2.dp, Color(0xffed8b14), MaterialTheme.shapes.small).padding(8.dp) else Modifier)
                         .then(if (selectable) Modifier.combinedClickable(
                             onLongClick = { selection = true }, onClick = { selection = true }) else Modifier)
                         .background(if (selection && !frame.preview) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent))
                     if (selectable && selection) {
-                        TextButton(onClick = act, modifier = Modifier.testTag("tour.selection")) {
+                        TextButton(onClick = act, modifier = Modifier.testTag("tour.selection")
+                            .border(2.dp, Color(0xffed8b14), CircleShape)) {
                             Text(if (frame.step == 3) stringResource(R.string.ime_clip_copy) else L("插入", "Insert", "挿入"))
                         }
                     }
@@ -161,7 +167,6 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
             DemoKeys(frame, undone) {
                 when {
                     frame.step == 2 && !undone -> undone = true
-                    frame.step in listOf(3, 11) && !selection -> selection = true
                     else -> act()
                 }
             }
@@ -231,11 +236,12 @@ private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
     val polish = L("润色", "Polish", "整える")
     val ask = L("问答", "Ask", "質問")
     val reply = L("帮回", "Reply", "返信")
-    val help = frame.step in 3..5
+    val help = frame.step in 4..5 || (frame.step == 3 && frame.preview)
     val action = when (frame.step) {
         2 -> if (undone) "redo" else "undo"
-        3, 4, 5 -> "reply"
-        9, 10, 11 -> "ask"
+        3, 10, 11 -> null // 操作在上方消息或答案区域，键盘不代替复制、查询、选词。
+        4, 5 -> "reply"
+        9 -> "ask"
         14 -> "pin"
         else -> "polish"
     }

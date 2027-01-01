@@ -41,7 +41,8 @@ class OfflineTourScreenTest {
                 do {
                     var done = false
                     scenario.onActivity { activity ->
-                        done = roots(activity.window.decorView).any { root ->
+                        done = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                            .filter { it.isShown }.flatMap { roots(it) }.any { root ->
                             root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any(check)
                         }
                     }
@@ -100,18 +101,53 @@ class OfflineTourScreenTest {
                         (if (long) it.config.getOrNull(SemanticsActions.OnLongClick)?.action?.invoke() == true
                          else it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                 }
+                if (i in listOf(3, 10, 11)) scenario.onActivity { activity ->
+                    val nodes = roots(activity.window.decorView).flatMap {
+                        it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+                    }
+                    assertTrue(nodes.none { it.config.getOrNull(SemanticsProperties.TestTag) == "tour.highlight" })
+                }
                 when (i) {
                     3, 11 -> {
+                        if (i == 3) shot("a04-before-copy")
                         clickTag("tour.preview", long = true)
                         clickTag("tour.selection")
                     }
+                    4 -> clickTag("tour.highlight")
                     7 -> clickTag("tour.insert")
+                    10 -> {
+                        find(TourCopy.simulated)
+                        shot("a04-search")
+                        clickTag("tour.web")
+                    }
                     14 -> { shot("a04-pin"); clickTag("tour.highlight") }
                     else -> find(TourCopy.next, true)
                 }
             }
             find(TourCopy.finish, true)
             assertTrue(closed)
+
+            // 两个入口共用的真正弹窗：跳过必须销毁本轮，再进从第 1 步开始。
+            scenario.onActivity { activity -> activity.setContent { EnclaveTheme { TourEntry() } } }
+            repeat(2) {
+                find(TourCopy.title, true)
+                progress(1)
+                find(TourCopy.next, true)
+                progress(2)
+                find(TourCopy.skip, true)
+                val deadline = SystemClock.uptimeMillis() + 5_000
+                var gone = false
+                while (!gone && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity {
+                        val nodes = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                            .filter { it.isShown }.flatMap { roots(it) }
+                            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
+                        gone = nodes.none { it.config.getOrNull(SemanticsProperties.TestTag) == "tour.next" }
+                    }
+                    if (!gone) SystemClock.sleep(40)
+                }
+                assertTrue("跳过后应离开演示", gone)
+            }
         }
     }
 }
