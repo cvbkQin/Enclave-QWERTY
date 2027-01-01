@@ -103,6 +103,9 @@ fun LicensesScreen(onBack: () -> Unit, push: (Route) -> Unit) {
             }
         }
         Group(header = stringResource(R.string.licenses_data)) {
+            SettingRow("漢語拆字字典 · 開放詞典", subtitle = "CC BY 3.0 · CC BY 4.0",
+                onClick = { push(Route.LicenseText("漢語拆字字典", "licenses/LICENSE-chaizi", null)) })
+            RowDivider()
             val tatoebaText = stringResource(R.string.attribution_tatoeba)
             SettingRow(stringResource(R.string.licenses_wanxiang), subtitle = "CC BY 4.0", onClick = { push(Route.LicenseText("rime_wanxiang", "rime/LICENSE-wanxiang", null)) })
             RowDivider()

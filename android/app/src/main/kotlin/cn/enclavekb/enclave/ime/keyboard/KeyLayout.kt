@@ -471,14 +471,22 @@ data class AlternatesPopup(
     val options: List<String>,
     val selected: Int,
     val minX: Float,
+    val cellWidth: Float = CELL_WIDTH,
 ) {
-    val frame: KRect get() = KRect(minX, key.cap.y - HEIGHT - 4, CELL_WIDTH * options.size, HEIGHT)
+    val frame: KRect get() = KRect(minX, key.cap.y - HEIGHT - 4, cellWidth * options.size, HEIGHT)
 
-    fun index(atX: Float): Int = floor((atX - minX) / CELL_WIDTH).toInt().coerceIn(0, options.size - 1)
+    fun index(atX: Float): Int = floor((atX - minX) / cellWidth).toInt().coerceIn(0, options.size - 1)
 
     companion object {
         const val CELL_WIDTH = 34f
         const val HEIGHT = 48f
+
+        fun parts(key: KeySpec, row: AlternatesRow, containerWidth: Float): AlternatesPopup {
+            val width = minOf(CELL_WIDTH, (key.cap.midX - 4f) / 5.5f, (containerWidth - key.cap.midX - 4f) / 2.5f)
+                .coerceAtLeast(1f)
+            val options = row.left.reversed() + row.main + row.right + "拆"
+            return AlternatesPopup(key, options, row.left.size, key.cap.midX - width * (row.left.size + 0.5f), width)
+        }
 
         fun make(key: KeySpec, row: AlternatesRow, containerWidth: Float): AlternatesPopup {
             val arranged = row.arranged(key.cap.midX, CELL_WIDTH, containerWidth)

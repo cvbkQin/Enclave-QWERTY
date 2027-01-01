@@ -40,6 +40,10 @@ fun EnclaveKeyboard(
     ai: AiController? = null,
 ) {
     val colors = if (dark) KeyboardColors.Dark else KeyboardColors.Light
+    androidx.compose.runtime.LaunchedEffect(voicePanel != null, ai?.target, ai?.gate) {
+        model.voiceVisible = voicePanel != null
+        if (model.voiceVisible || ai?.gate != null || model.parts?.target != ai?.target) model.leaveParts()
+    }
     CompositionLocalProvider(LocalKeyboardColors provides colors) {
         val m = model.metrics
         var rootHeight by remember { mutableFloatStateOf(0f) }

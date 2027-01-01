@@ -560,6 +560,61 @@ class KeyboardModelTest {
         }
     }
 
+    @Test fun partsEntryKeepsEveryOriginalUOptionAndUsesSameGeometry() {
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+        model.doublePinyin = DoublePinyin.FLYPY
+        for (width in listOf(272.6f, 312.6f, 367.6f, 404.6f)) {
+            model.keysWidth = width
+            val key = model.layout.keys.single { (it.kind as? KeyKind.Letter)?.letter == "u" }
+            assertTrue(model.showPopup(key, key.cap.midX, key.cap.midY, true))
+            val popup = (model.popup as KeyPopup.Alternates).popup
+            assertEquals(listOf("ü", "ù", "ǔ", "ú", "ū", "u", "7", "拆"), popup.options)
+            assertTrue(popup.minX >= 3.99f && popup.frame.maxX <= width - 3.99f)
+            assertEquals(5, popup.index(key.cap.midX))
+            assertEquals(6, popup.index(key.cap.midX + popup.cellWidth))
+            model.movePopup(key.cap.midX + 2 * popup.cellWidth, key.cap.midY)
+            model.commitPopup()
+            assertTrue(model.inParts)
+            model.perform(KeyKind.Return)
+        }
+        model.practiceField = true
+        assertFalse(model.canStartParts)
+    }
+
+    @Test fun ninePartsFlickHeldDeleteAndStaleChoice() {
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(
+            "6868\t林\tlin\tmu mu\t木 木\t10\t3\n".toByteArray())
+        val key = model.layout.keys.single { (it.kind as? KeyKind.Nine)?.digit == "8" }
+        val x = key.cap.midX
+        val y = key.cap.midY
+        val count = output.sent.size
+        model.touch.down(1L, x, y, 100)
+        model.touch.move(1L, x, y + 50f, 150)
+        val options = (model.popup as KeyPopup.Cross).popup.options
+        assertEquals(listOf("T","U","V","拆"), CrossDirection.entries.map { options[it]?.uppercase() })
+        model.touch.move(1L, x, y, 170)
+        model.touch.up(1L)
+        assertFalse(model.inParts)
+        model.touch.down(2L, x, y, 200)
+        model.touch.move(2L, x, y + 50f, 250)
+        model.touch.up(2L)
+        assertTrue(model.inParts)
+        assertFalse(model.showsQuickEntry)
+        "6868".forEach { model.perform(KeyKind.Nine(it.toString())) }
+        val old = checkNotNull(model.parts)
+        assertEquals("林", old.hits.single().word)
+        val delete = model.layout.keys.single { it.kind == KeyKind.Delete }
+        model.keyPressed(delete, false)
+        repeat(8) { model.perform(KeyKind.Delete) }
+        model.keyReleased(delete.id)
+        assertTrue(model.inParts && model.parts?.query?.raw == "")
+        assertFalse(model.commitPart(old, old.hits.single()))
+        model.perform(KeyKind.Delete)
+        assertFalse(model.inParts)
+        assertEquals(count, output.sent.size)
+    }
+
     @Test fun oldPredictionCannotBecomeAChineseOrEnglishCandidate() {
         model.apply(InputOutput(candidates = listOf("old"), isPrediction = true, batch = 4))
         val old = model.predictionRevision

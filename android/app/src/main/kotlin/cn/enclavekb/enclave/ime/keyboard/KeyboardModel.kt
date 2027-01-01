@@ -9,6 +9,8 @@ import cn.enclavekb.enclave.ime.InputOutput
 import cn.enclavekb.enclave.ime.KeyAction
 import cn.enclavekb.enclave.ime.ShiftState
 import cn.enclavekb.enclave.logic.engine.NineKeySpelling
+import cn.enclavekb.enclave.logic.engine.CharacterParts
+import cn.enclavekb.enclave.logic.engine.CharacterPartsTable
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyin
 import cn.enclavekb.enclave.logic.pinyin.DoublePinyinHintMode
 
@@ -336,7 +338,148 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (candidateUndo != null) candidateUndo = null
     }
 
-    override val isComposing: Boolean get() = composition.isNotEmpty() || candidates.isNotEmpty()
+    internal var partsTable: CharacterPartsTable? by mutableStateOf(null)
+    internal var partsTraditional by mutableStateOf(false)
+    internal var parts by mutableStateOf<PartsSession?>(null)
+        private set
+    internal val inParts get() = parts?.inline == false
+    internal var partsPanel by mutableStateOf(false)
+        private set
+    internal var voiceVisible by mutableStateOf(false)
+    private var deleteHeld: String? = null
+    private var deletedDuringHold = false
+    private var consumeDelete = false
+    private var partsPopupBatch: Long? = null
+    private var partsEpoch by mutableStateOf(0L)
+    val partsGeneration get() = partsEpoch
+    private val partsHostReady get() = partsTable != null && chinese && !practiceField && !pendingInput &&
+        !holdingMic && !voiceVisible && layer == KeyLayer.LETTERS && panel == null &&
+        ai?.gate == null && ai?.words == null && ai?.isRunning != true && ai?.helpWait == null &&
+        (ai == null || ai?.target == cn.enclavekb.enclave.ime.ai.AiController.Target.HOST)
+    internal val canStartParts get() = partsHostReady && !isComposing && predictions.isEmpty() &&
+        !candidatesExpanded && !segmentMenu && candidateMenu == null && shift == ShiftState.OFF &&
+        !trackpadActive && ai?.expanded != true && (showsNineKey || doublePinyin != null)
+
+    internal fun enterParts(epoch: Long, from: PartsSession? = null): Boolean {
+        val table = partsTable ?: return false
+        if (epoch != partsEpoch || !partsHostReady) return false
+        if (from == null) {
+            if (!canStartParts) return false
+        } else if (!from.inline || !partsCurrent(from)) return false
+        val value = CharacterParts(table, showsNineKey, touchDoublePinyin, partsTraditional)
+        if (from != null) value.type(from.query.raw)
+        partsEpoch++
+        quickGeneration++
+        parts = PartsSession(value, false, ai?.target, candidateBatch)
+        partsPanel = false
+        segmentMenu = false
+        candidatesExpanded = false
+        if (from != null) output.send(KeyAction.ClearComposition)
+        return true
+    }
+
+    internal fun partsCurrent(snapshot: PartsSession): Boolean =
+        parts === snapshot && snapshot.current && snapshot.target == ai?.target && partsHostReady &&
+            (!snapshot.inline || snapshot.batch == candidateBatch && rawInput == "u" + snapshot.query.raw)
+
+    internal fun leaveParts() {
+        if (parts == null) return
+        parts = null
+        partsPanel = false
+        partsEpoch++
+        candidatesExpanded = false
+    }
+
+    internal fun updateParts(snapshot: PartsSession, operation: CharacterParts.() -> Unit) {
+        if (!inParts || !partsCurrent(snapshot)) return
+        snapshot.query.operation()
+        parts = snapshot.refresh()
+        partsEpoch++
+    }
+
+    internal fun showPartsPanel(snapshot: PartsSession, index: Int?) {
+        if (!inParts || !partsCurrent(snapshot)) return
+        updateParts(snapshot) { edit(index) }
+        partsPanel = index != null && snapshot.query.editing != null
+    }
+
+    internal fun choosePart(snapshot: PartsSession, sound: String, form: String?) {
+        if (!partsCurrent(snapshot) || !partsPanel) return
+        updateParts(snapshot) { choose(sound, form) }
+        if (snapshot.query.editing == null) partsPanel = false
+    }
+
+    internal fun commitPart(snapshot: PartsSession, hit: CharacterPartsTable.Hit): Boolean {
+        if (!partsCurrent(snapshot)) return false
+        val text = snapshot.query.selected(hit, snapshot.revision) ?: return false
+        val batch = if (snapshot.inline) snapshot.batch else null
+        output.send(KeyAction.CommitPart(text, batch, if (snapshot.inline) rawInput else "", snapshot.revision))
+        return true
+    }
+
+    internal fun acceptsPart(action: KeyAction.CommitPart): Boolean {
+        val frame = parts ?: return false
+        return frame.revision == action.revision && partsCurrent(frame) &&
+            frame.hits.any { it.word == action.word } &&
+            (if (frame.inline) action.batch == candidateBatch && action.raw == rawInput else action.batch == null)
+    }
+
+    private fun offerParts(out: InputOutput) {
+        if (inParts) return
+        parts = null
+        val table = partsTable ?: return
+        if (out.partPrefix && out.raw.startsWith("u") && out.raw.all { it in 'a'..'z' } &&
+            !showsNineKey && doublePinyin == null && !practiceField && chinese && out.selected.isEmpty() &&
+            (ai == null || ai?.target == cn.enclavekb.enclave.ime.ai.AiController.Target.HOST)) {
+            val value = CharacterParts(table, false, null, partsTraditional)
+            value.type(out.raw.drop(1))
+            if (value.raw.length + 1 == out.raw.length) {
+                parts = PartsSession(value, true, ai?.target, out.batch)
+            }
+        }
+    }
+
+    private fun performPartKey(kind: KeyKind): Boolean {
+        if (kind == KeyKind.Delete && consumeDelete) return true
+        val frame = parts ?: return false
+        if (frame.inline) {
+            if (kind == KeyKind.Space && candidates.isEmpty()) return true
+            return false
+        }
+        if (!partsCurrent(frame)) { leaveParts(); return true }
+        when (kind) {
+            is KeyKind.Nine -> updateParts(frame) { if (kind.digit == "'") split() else type(kind.digit) }
+            is KeyKind.Letter -> updateParts(frame) { type(kind.letter.lowercase()) }
+            KeyKind.Space -> showPartsPanel(frame, 0)
+            KeyKind.Return -> leaveParts()
+            KeyKind.Emoticon -> {
+                parts = PartsSession(CharacterParts(checkNotNull(partsTable), showsNineKey, touchDoublePinyin, partsTraditional),
+                    false, ai?.target, candidateBatch)
+                partsPanel = false
+                partsEpoch++
+            }
+            KeyKind.Delete -> {
+                if (frame.query.raw.isEmpty() && !frame.query.filtered) {
+                    if (!deletedDuringHold) {
+                        consumeDelete = deleteHeld != null
+                        leaveParts()
+                    }
+                } else {
+                    if (deleteHeld != null) deletedDuringHold = true
+                    updateParts(frame) { delete() }
+                    partsPanel = false
+                }
+            }
+            is KeyKind.Layer, KeyKind.ToggleChinese, KeyKind.Globe, KeyKind.Emoji, KeyKind.QuickWords -> {
+                leaveParts()
+                return false
+            }
+            else -> Unit
+        }
+        return true
+    }
+
+    override val isComposing: Boolean get() = inParts || composition.isNotEmpty() || candidates.isNotEmpty()
 
     /** 已部署词库的双拼方案（全拼时 null），服务在键盘弹出时按已部署的版本号设（iOS doublePinyin）。 */
     var doublePinyin by mutableStateOf<DoublePinyin?>(null)
@@ -501,11 +644,13 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (candidateBatch != out.batch) candidateMenu = null
         candidateBatch = out.batch
         englishIndices = out.english
+        partsEpoch++
         composition = out.preedit
         candidates = if (out.isPrediction) emptyList() else out.candidates
         predictions = if (out.isPrediction) out.candidates else emptyList()
         rawInput = out.raw
         correction = out.correction
+        offerParts(out)
         selections = out.selected.split('\n').mapNotNull { line ->
             val parts = line.split('\t', limit = 2)
             val end = parts.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
@@ -538,6 +683,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
         if (!restarting) {
+            leaveParts()
+            partsEpoch++
             candidateBatch = -1L
             predictionRevision++
             candidateMenu = null
@@ -584,12 +731,18 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: TouchHost
 
     override fun keyPressed(key: KeySpec, feedback: Boolean) {
+        if (key.kind == KeyKind.Delete) {
+            deleteHeld = key.id
+            deletedDuringHold = false
+            consumeDelete = false
+        }
         pressedState(key.id).value = true
         if (key.kind.typesCharacter && showsKeyBubbles) bubbles = bubbles + key.id
         if (feedback) platform.feedback(feedbackKind(key.kind))
     }
 
     override fun keyReleased(id: String) {
+        if (id == deleteHeld) { deleteHeld = null; deletedDuringHold = false; consumeDelete = false }
         pressedStates[id]?.value = false
         if (id in bubbles) bubbles = bubbles - id
     }
@@ -614,6 +767,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     /** 一个键的作用（iOS KeyboardModel.perform）。 */
     fun perform(kind: KeyKind) {
+        if (performPartKey(kind)) return
         // 按了键（打字、删除、切换都算）：气泡、撤销条都收掉（iOS perform、feedEngine）。
         dismissCandidateMenu()
         closeCandidateUndo()
@@ -696,6 +850,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun switchLayer(target: KeyLayer) {
+        leaveParts()
         layer = target
         digitsMore = false
         shift = ShiftState.OFF
@@ -706,6 +861,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: 回车的识意十字（第 70 条，EA2）
 
     override fun showEnterCross(key: KeySpec, originX: Float, originY: Float): Boolean {
+        if (inParts) return false
         val enter = ai?.enterAI ?: return false
         if (enter.running || enter.empty) return false
         val m = metrics
@@ -746,6 +902,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun setLayout(setting: KeyboardLayoutSetting) {
+        if (setting != layoutSetting) leaveParts()
         if (setting == layoutSetting) return
         if (isComposing) output.send(KeyAction.ClearComposition)
         layoutSetting = setting
@@ -769,6 +926,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: 弹出层
 
     override fun showPopup(key: KeySpec, originX: Float, originY: Float, held: Boolean): Boolean {
+        if (inParts) return false
+        partsPopupBatch = if (canStartParts) partsEpoch else null
         val kind = key.kind
         val m = metrics
         val crossOptions = when {
@@ -776,14 +935,19 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             else -> KeyLayout.cross(kind, chinese)
         }
         if (crossOptions != null) {
-            popup = KeyPopup.Cross(CrossPopup(key, crossOptions, keysWidth, originX to originY, nineKeyHeight = m.nineKeyHeight,
+            val options = if (partsPopupBatch != null && kind is KeyKind.Nine && kind.digit == "8" && showsNineKey)
+                crossOptions + (CrossDirection.DOWN to "拆") else crossOptions
+            popup = KeyPopup.Cross(CrossPopup(key, options, keysWidth, originX to originY, nineKeyHeight = m.nineKeyHeight,
                 sidePadding = m.sidePadding, topLimit = -m.topRow))
             hideBubble(key.id)
             return true
         }
         var row = KeyLayout.alternates(key, keysWidth) ?: return false
         if (kind is KeyKind.Letter && shift != ShiftState.OFF) row = row.uppercased()
-        popup = KeyPopup.Alternates(AlternatesPopup.make(key, row, keysWidth))
+        val useParts = partsPopupBatch != null && !showsNineKey && doublePinyin != null &&
+            kind is KeyKind.Letter && kind.letter == "u"
+        popup = KeyPopup.Alternates(if (useParts) AlternatesPopup.parts(key, row, keysWidth)
+            else AlternatesPopup.make(key, row, keysWidth))
         hideBubble(key.id)
         return true
     }
@@ -812,6 +976,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         when (p) {
             is KeyPopup.Alternates -> {
                 val option = p.popup.options[p.popup.selected]
+                if (option == "拆") { partsPopupBatch?.let { enterParts(it) }; return }
                 val kind = p.popup.key.kind
                 if (kind is KeyKind.Letter && option.equals(kind.letter, ignoreCase = true)) perform(kind) else {
                     typeSymbol(option)
@@ -820,6 +985,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             }
             is KeyPopup.Cross -> {
                 val option = p.popup.selected?.let { p.popup.options[it] } ?: return
+                if (option == "拆") { partsPopupBatch?.let { enterParts(it) }; return }
                 val kind = p.popup.key.kind
                 // 九宫格字母键划出的字母：中文时交给引擎当选定的拼音字母。
                 if (kind is KeyKind.Nine && kind.digit != "'" && showsNineKey) output.send(KeyAction.Raw(option.lowercase()[0]))
@@ -862,6 +1028,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: 面板、候选
 
     fun openPanel(value: KeysPanel) {
+        leaveParts()
         popup = null
         if (panel == KeysPanel.QUICK && value != KeysPanel.QUICK) quick.left()
         panel = value
@@ -885,6 +1052,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
 
     fun pendingKeys(pending: Boolean) {
+        if (pending && !pendingInput) partsEpoch++
         if (pending && !pendingInput) quickGeneration++
         pendingInput = pending
     }
@@ -1025,12 +1193,18 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     }
 
     fun toggleCandidates() {
+        if (inParts) {
+            candidatesAnimated = false
+            candidatesExpanded = !candidatesExpanded
+            return
+        }
         candidatesAnimated = true
         candidatesExpanded = !candidatesExpanded
         if (candidatesExpanded) loadMore()
     }
 
     fun deleteKey() {
+        if (performPartKey(KeyKind.Delete)) return
         closeCandidateUndo()
         platform.feedback(FeedbackKind.DELETE)
         output.send(KeyAction.Backspace)
@@ -1135,7 +1309,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     fun toggleSegmentMenu() {
         platform.feedback(FeedbackKind.CHARACTER)
-        segmentMenu = !segmentMenu && (pinyinSegmentations.isNotEmpty() || correctedReading != null)
+        segmentMenu = !segmentMenu && (pinyinSegmentations.isNotEmpty() || correctedReading != null || parts?.inline == true)
     }
 
     // MARK: 纠错读法（iOS KeyboardModel+Typing correctedReading、SidePinyin correctionNote）

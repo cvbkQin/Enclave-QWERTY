@@ -49,6 +49,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +80,10 @@ fun KeysArea(model: KeyboardModel, modifier: Modifier = Modifier, ai: cn.enclave
         )
         val showsKeys by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value < 1f } }
         val showsGrid by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { reveal.value > 0f } }
+        val parts = model.parts
         when {
+            parts != null && !parts.inline && !model.landscapeSplit && model.partsPanel -> PartsPanel(model, parts)
+            parts != null && !parts.inline && expanded -> PartsGrid(model, parts)
             ai != null && ai.words != null -> cn.enclavekb.enclave.ime.ai.WordPanel(ai, model.landscape)
             model.panel == KeysPanel.QUICK -> QuickWordsPanel(model)
             model.panel != null -> SymbolPanel(model)
@@ -273,10 +278,15 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         look != null -> if (look.solid) Color.White else colors.deepPurple
         else -> colors.text
     }
-    val raw = model.rawInput.takeIf { kind == KeyKind.Return && model.chinese && model.isComposing &&
+    val raw = model.rawInput.takeIf { kind == KeyKind.Return && model.chinese && model.isComposing && !model.inParts &&
         !model.showsNineKey && it.isNotEmpty() }
     val batch = model.candidateBatch
-    val description = if (raw == null) keyDescription(key)
+    val epoch = model.partsGeneration
+    val entry = model.canStartParts && ((model.showsNineKey && kind is KeyKind.Nine && kind.digit == "8") ||
+        (!model.showsNineKey && kind is KeyKind.Letter && kind.letter == "u"))
+    val special = if (model.inParts) partsKeyLabel(kind) else null
+    val description = if (special != null) special else if (entry && kind is KeyKind.Nine) "8, T U V"
+        else if (raw == null) keyDescription(key)
         else cn.enclavekb.enclave.ai.L("输入原码 $raw", "Insert as typed, $raw", "入力した文字列を確定、$raw")
     Box(
         Modifier
@@ -287,7 +297,13 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .background(fill, RoundedCornerShape(KeyCorner))
             .semantics {
                 contentDescription = description
+                if (entry) {
+                    customActions = listOf(CustomAccessibilityAction(PartsCopy.action) { model.enterParts(epoch) })
+                }
                 if (raw != null) onClick { model.confirmSpelling(batch, raw) }
+                else if (entry || model.inParts) onClick {
+                    if (epoch != model.partsGeneration) false else { model.perform(kind); true }
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -321,8 +337,20 @@ private fun keyDescription(key: KeySpec): String = when (val kind = key.kind) {
     is KeyKind.QuickPunct -> "，。"
 }
 
+private fun partsKeyLabel(kind: KeyKind): String? = when (kind) {
+    KeyKind.Space -> PartsCopy.choose
+    KeyKind.Return -> PartsCopy.exit
+    KeyKind.Emoticon -> PartsCopy.reset
+    is KeyKind.Nine -> if (kind.digit == "'") PartsCopy.split else null
+    else -> null
+}
+
 @Composable
 private fun KeyLabel(model: KeyboardModel, key: KeySpec, color: Color, look: ReturnLook?) {
+    if (model.inParts) partsKeyLabel(key.kind)?.let {
+        Text(it, color = color, textAlign = TextAlign.Center, fontSize = dpSp(14f), lineHeight = dpSp(16f), maxLines = 2)
+        return
+    }
     val m = model.metrics
     val colors = LocalKeyboardColors.current
     when (val kind = key.kind) {
@@ -551,7 +579,7 @@ private fun bubblePath(bubble: KRect, cap: KRect, density: Float): Path {
 private fun AlternatesView(popup: AlternatesPopup) {
     val colors = LocalKeyboardColors.current
     val frame = popup.frame
-    val cell = AlternatesPopup.CELL_WIDTH
+    val cell = popup.cellWidth
     val side = 4f
     val shape = RoundedCornerShape(12.dp)
     Box(

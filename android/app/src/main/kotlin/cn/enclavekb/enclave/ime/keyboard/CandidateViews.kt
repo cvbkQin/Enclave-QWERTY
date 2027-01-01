@@ -87,6 +87,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
     val colors = LocalKeyboardColors.current
+    if (model.inParts) {
+        model.parts?.let { PartSpelling(model, it, modifier) }
+        return
+    }
+    val inline = model.parts?.takeIf { it.inline }
     Box(modifier.fillMaxWidth()) {
         if (!model.isComposing) return@Box
         val scheme = model.doublePinyin
@@ -104,7 +109,8 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             else -> model.pinyinRowSegmentations
         }
         LazyRow(
-            Modifier.fillMaxSize().desc(stringResource(R.string.ime_pinyin_row)),
+            Modifier.fillMaxSize().padding(end = if (inline != null && !model.pinyinSide) 72.dp else 0.dp)
+                .desc(stringResource(R.string.ime_pinyin_row)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item {
@@ -135,6 +141,9 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             item { Spacer(Modifier.width(36.dp)) }
         }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
+        if (inline != null && !model.pinyinSide) Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)) {
+            PartEntry(model, inline)
+        }
     }
 }
 
@@ -406,6 +415,7 @@ fun TopRow(
             ) {
                 Text(stringResource(R.string.ime_needs_deploy, systemAppNameInSentence()), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
+            model.inParts -> model.parts?.let { PartsBar(model, it, Modifier.fillMaxSize()) }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
             ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model, inset = aiInset, barWidth = aiWidth)
@@ -421,7 +431,7 @@ fun TopRow(
 @Composable
 private fun SegmentChip(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
-    val canChoose = model.pinyinSegmentations.isNotEmpty() || model.correctedReading != null
+    val canChoose = model.pinyinSegmentations.isNotEmpty() || model.correctedReading != null || model.parts?.inline == true
     Row(
         Modifier
             .padding(end = 6.dp)
@@ -454,7 +464,7 @@ private fun SegmentChip(model: KeyboardModel) {
 fun SegmentMenu(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
     val options = model.pinyinRowSegmentations
-    if (options.isEmpty()) return
+    if (options.isEmpty() && model.parts?.inline != true) return
     val reading = model.correctedReading
     val current = model.pinyinSegmentations.firstOrNull()
     Column(
@@ -465,6 +475,7 @@ fun SegmentMenu(model: KeyboardModel) {
             .background(colors.menuFill, RoundedCornerShape(10.dp))
             .desc(stringResource(R.string.ime_segmentation_list)),
     ) {
+        model.parts?.takeIf { it.inline }?.let { PartEntry(model, it) }
         options.forEachIndexed { i, option ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
             Box(
@@ -646,6 +657,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
                     onLongPress = { midX -> model.showCandidateMenu(index, midX, batch) },
                 )
             }
+            model.parts?.let { inlineParts(model, it, false) }
         }
         if (showArrow) {
             Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
@@ -932,6 +944,7 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
                         }
                     }
                 }
+                model.parts?.let { inlineParts(model, it, true) }
             }
         }
         Column(Modifier.width(64.dp).fillMaxHeight()) {
@@ -986,6 +999,16 @@ private fun GridSideKey(modifier: Modifier, description: String, repeat: Boolean
  */
 @Composable
 fun SidePinyinColumn(model: KeyboardModel, frame: KRect) {
+    if (model.inParts) {
+        val snapshot = model.parts ?: return
+        Column(Modifier.offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
+            .background(LocalKeyboardColors.current.key, RoundedCornerShape(KeyCorner))
+            .clickable { model.showPartsPanel(snapshot, 0) }.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(PartsCopy.mark, color = LocalKeyboardColors.current.deepPurple)
+            Text(snapshot.query.raw, fontSize = dpSp(13f), color = LocalKeyboardColors.current.text)
+        }
+        return
+    }
     val colors = LocalKeyboardColors.current
     val m = model.metrics
     val words = model.selectedWords
@@ -1088,7 +1111,13 @@ fun LandscapeMiddle(model: KeyboardModel, frame: KRect, ai: cn.enclavekb.enclave
             .size(frame.width.dp, frame.height.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        if (model.isComposing) {
+        val parts = model.parts
+        if (parts != null && !parts.inline) {
+            if (model.partsPanel) PartsPanel(model, parts) else {
+                PartSpelling(model, parts, Modifier.height(34.dp))
+                PartsGrid(model, parts, Modifier.weight(1f))
+            }
+        } else if (model.isComposing) {
             // 打字中（LN1 ②）：整块都是候选，4 行、上下滑；拼音在左列（侧边拼音）。
             WordPanel(model, model.candidates, Modifier.weight(1f), candidates = true)
         } else {

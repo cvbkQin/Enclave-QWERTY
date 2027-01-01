@@ -22,6 +22,7 @@ sealed interface KeyAction {
     data class Candidate(val index: Int, val batch: Long? = null, val displayed: String? = null, val prediction: Boolean = false) : KeyAction
     /** 切到英文前，把正在拼的原样上屏。 */
     data object CommitRaw : KeyAction
+    data class CommitPart(val word: String, val batch: Long?, val raw: String, val revision: java.util.UUID) : KeyAction
     data class ConfirmSpelling(val batch: Long, val raw: String) : KeyAction
     /** 换输入框、收起键盘：丢掉正在拼的。 */
     data object Reset : KeyAction
@@ -93,6 +94,7 @@ data class InputOutput(
     val batch: Long = 0,
     val english: Set<Int> = emptySet(),
     val choice: WholeWord.Choice? = null,
+    val partPrefix: Boolean = false,
 ) {
     val isComposing: Boolean get() = preedit.isNotEmpty() || (candidates.isNotEmpty() && !isPrediction)
 }
@@ -157,6 +159,7 @@ class InputController(
     private var personalized = false
     private var sourceRaw = ""
     private var paging = false
+    private var lowerU = false
 
     private fun mix(source: List<String>): WholeWord.Menu? {
         val index = lookup ?: return null
@@ -252,6 +255,7 @@ class InputController(
         personalized = toHost && learn && !hooks.privateInput()
         if (!personalized) preferences.clear()
         if (action == KeyAction.Reset) closeWords()
+        if (!engine.isComposing) lowerU = action is KeyAction.Letter && action.char == 'u'
         paging = action == KeyAction.LoadMoreCandidates
         val out = process(action, toHost)
         if (!engine.isComposing) choiceSteps.clear()
@@ -358,6 +362,13 @@ class InputController(
                 else engine.replaceInput(action.raw, kept)
                 recordChoice(before)
                 output()
+            }
+            is KeyAction.CommitPart -> {
+                val valid = if (action.batch == null) !engine.isComposing && action.raw.isEmpty()
+                    else lowerU && action.batch == batch && action.raw == engine.rawInput
+                if (!valid || action.word.codePointCount(0, action.word.length) != 1) return output()
+                engine.reset()
+                InputOutput(commit = action.word)
             }
             KeyAction.CommitRaw, is KeyAction.ConfirmSpelling -> output(if (engine.isComposing) engine.commitComposition() else null)
             KeyAction.Reset -> { rejectedPick = null; engine.endSession(); InputOutput() }
@@ -553,6 +564,7 @@ class InputController(
                 preedit = if (menu != null && menu.original.first() == null) WholeWord.Query.spelling(next.first()) else engine.composition,
                 candidates = next,
                 batch = batch,
+                partPrefix = lowerU && !nineKey && engine.config.doublePinyin == null && engine.selections.isEmpty(),
                 english = menu?.original?.indices?.filterTo(mutableSetOf()) { menu.original[it] == null }.orEmpty(),
                 correction = engine.pendingCorrection,
                 raw = engine.rawInput,
