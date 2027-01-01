@@ -42,13 +42,13 @@ internal fun HotDirectory(
     val version = remember(isBusy(deploy), ext.installed, ResumeTick.value) { cn.enclavekb.enclave.Deploy.deployer.deployedVersion }
     val rows = mutableListOf<HotDictionary>()
     for (b in ext.builtins) {
-        val item = ext.catalog.dicts.find { it.id == b.id }
+        val item = ext.catalog.effectiveItems.find { it.id == b.id }
         val status = if (ext.builtinVisible(b.id)) Status.INSTALLED else Status.REMOVED
         rows += HotDictionary(b.id, builtinName(b.id), HotDictionary.category(DictSection.ofBuiltin(b.id), item?.group),
             status, builtinInfo(ext, b).first, item?.summary?.value(lang),
             DictSection.BUILTIN_ALIASES[b.id].orEmpty() + item?.aliases.orEmpty(), true)
     }
-    for (item in ext.catalog.dicts) {
+    for (item in ext.catalog.effectiveItems) {
         if (ext.builtins.any { it.id == item.id }) continue
         val local = ext.installed.firstOrNull { it.id == item.id }
         val status = when {

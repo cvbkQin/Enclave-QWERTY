@@ -56,7 +56,12 @@ class BatchActionsTest {
             }
             var state by mutableStateOf(BatchStatus("mock", listOf("A", "B", "C"), 1))
             scenario.onActivity { it.setContent {
-                EnclaveTheme { Column { BatchActions(state) { state = state.copy(cancelled = true) } } }
+                EnclaveTheme {
+                    Column {
+                        if (state.active) BatchCancel { state = state.copy(cancelled = true) }
+                        BatchActions(state)
+                    }
+                }
             } }
             find(BatchCopy.progress(2, 3))
             shot("d02-queue")

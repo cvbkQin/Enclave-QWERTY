@@ -276,7 +276,7 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val builtin = ext.builtins.any { it.id == id }
     val installed = ext.installed.firstOrNull { it.id == id }
-    val catalogItem = ext.catalog.dicts.firstOrNull { it.id == id }
+    val catalogItem = ext.catalog.effectiveItems.firstOrNull { it.id == id }
     val action = HotDictionary.action(builtin, !ext.builtinVisible(id), installed != null, id in ext.downloads, catalogItem?.url)
     var renaming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(installed?.name.orEmpty()) }

@@ -7,6 +7,20 @@ class DictionaryBatchTest {
     private val input = listOf("A","A","B","C","busy","installed","missing")
     private val plan = DictionaryBatch.plan(input, setOf("installed"), setOf("busy"), { it }) { it != "missing" }
 
+    @Test fun placeholderCannotMaskTheActualSingleOrBatchedSource() {
+        val seed = ExtDictCatalog.fallback.dicts.first()
+        val missing = seed.copy(id = "A", name = ExtDictCatalog.Text("placeholder"), family = "gongye", url = null)
+        val actual = missing.copy(name = ExtDictCatalog.Text("A online"), url = "a.yaml", size = 5)
+        val b = actual.copy(id = "B", url = "b.yaml", size = 7)
+        val catalog = ExtDictCatalog(listOf(missing, actual, b, actual))
+        assertEquals(listOf(actual, b), catalog.effectiveItems)
+        assertSame(actual, catalog.itemFor("A"))
+        assertEquals(12L, catalog.effectiveItems.sumOf { it.size })
+        assertEquals(listOf(actual), DictionaryBatch.plan(catalog.effectiveItems,
+            setOf("B"), emptySet(), { it.id }) { it.downloadable })
+        assertTrue(catalog.itemFor("A")!!.downloadable)
+    }
+
     @Test fun orderDeduplicatedAndFailureStopsBeforeThird() {
         assertEquals(listOf("A","B","C"), plan)
         val task = DictionaryBatch(plan)

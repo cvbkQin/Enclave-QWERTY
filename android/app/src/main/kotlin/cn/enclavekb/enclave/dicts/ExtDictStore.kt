@@ -80,9 +80,9 @@ object ExtDictStore {
         fun batchCurrent(id: String) = batch?.let { it.active && it.current == id } == true
         fun remaining(family: String): List<ExtDictCatalog.Item> {
             val busy = downloads.keys + batch?.takeIf { it.active }?.ids.orEmpty()
-            return DictionaryBatch.plan(catalog.dicts.filter { it.familyId == family },
+            return DictionaryBatch.plan(catalog.effectiveItems.filter { it.familyId == family },
                 installed.map { it.id }.toSet(), busy, { it.id }) { item ->
-                !item.url.isNullOrBlank() && runCatching { ExtDictCatalog.resolve(item.url) }.getOrNull() != null
+                item.downloadable
             }
         }
         fun isOn(id: String) = id !in off
@@ -126,7 +126,7 @@ object ExtDictStore {
          * 原来安卓删掉的内置也下，已有服务器副本时也不比 App 自带的版本，App 升级后自带的更新了还会白下旧的服务器副本。
          */
         fun pendingUpdates(): Pending {
-            val dicts = catalog.dicts.filter { update(it) && ExtDictCatalog.resolve(it.url) != null }
+            val dicts = catalog.effectiveItems.filter { update(it) && it.downloadable }
             val updates = catalog.builtinUpdates.filter { u -> builtinUpdate(u.id) === u }
             return Pending(dicts, updates)
         }
@@ -388,7 +388,7 @@ object ExtDictStore {
                 if (state.value.isDownloaded(item.id)) return@run
                 _state.update { s -> if (!valid()) s else s.copy(batch = first.copy(index = index),
                     downloads = (s.downloads - first.ids.toSet()) + (item.id to 0f)) }
-                check(state.value.catalog.dicts.any { it == item })
+                check(state.value.catalog.itemFor(item.id) == item)
                 val url = checkNotNull(ExtDictCatalog.resolve(item.url))
                 val bytes = fetch(url, valid) { done, total ->
                     _state.update { s -> if (!valid()) s else s.copy(downloads = s.downloads +
@@ -426,7 +426,8 @@ object ExtDictStore {
 
     @Synchronized
     fun download(item: ExtDictCatalog.Item) {
-        if (state.value.queued(item.id) || state.value.batchCurrent(item.id)) return
+        if (state.value.queued(item.id) || state.value.batchCurrent(item.id) ||
+            !item.downloadable || state.value.catalog.itemFor(item.id) != item) return
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return
         val url = ExtDictCatalog.resolve(item.url) ?: return
         if (jobs[item.id]?.isActive == true) return

@@ -82,7 +82,7 @@ private fun sectionStats(ext: ExtDictStore.State, section: DictSection): Triple<
         installed++
         if (ext.isOn(b.id)) { enabled++; words += builtinInfo(ext, b).first }
     }
-    for (item in ext.catalog.dicts) {
+    for (item in ext.catalog.effectiveItems) {
         if (item.section != section || !ext.isDownloaded(item.id)) continue
         installed++
         if (ext.isOn(item.id)) { enabled++; words += ext.installed.first { it.id == item.id }.entries }
@@ -121,13 +121,13 @@ fun DictSectionGroups(ext: ExtDictStore.State, lang: String, push: (Route) -> Un
             if (section == DictSection.COMMON && ext.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
             val rows = mutableListOf<@Composable () -> Unit>()
             val builtins = ext.builtins.filter { DictSection.ofBuiltin(it.id) == section && it.id !in DictSection.BUILTIN_GAMES }
-            val items = ext.catalog.dicts.filter { it.section == section && it.familyId == null }
+            val items = ext.catalog.effectiveItems.filter { it.section == section && it.familyId == null }
             // 装着的
             builtins.filter { ext.builtinVisible(it.id) }.forEach { b -> rows += { BuiltinRow(b, ext, lang) { onMenu(b.id) } } }
             items.filter { ext.isDownloaded(it.id) }.forEach { item -> rows += { CatalogRow(item, ext, lang) { onMenu(item.id) } } }
             // 收进二级页的：一行
             if (section == DictSection.GAME) rows += { GameFamilyRow(ext, lang) { push(Route.GameDicts) } }
-            ext.catalog.dicts.filter { it.section == section && it.familyId != null && it.familyId != "game" }
+            ext.catalog.effectiveItems.filter { it.section == section && it.familyId != null && it.familyId != "game" }
                 .map { it.familyId!! }.distinct().forEach { family -> rows += { FamilyRow(family, ext, lang) { push(Route.DictFamily(family)) } } }
             // 删掉的内置、没下的
             builtins.filter { !ext.builtinVisible(it.id) }.forEach { b -> rows += { RemovedRow(builtinName(b.id), { onMenu(b.id) }) { ExtDictStore.restoreBuiltin(b.id) } } }
@@ -185,7 +185,8 @@ private fun CatalogRow(
             val percent = " " + (progress * 100).toInt() + "%"
             if (ext.batchCurrent(item.id)) {
                 SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu)
-                TextButton(onClick = ExtDictStore::cancelBatch) { Text(BatchCopy.cancel + percent) }
+                Text(percent, Modifier.padding(horizontal = 16.dp))
+                BatchCancel(ExtDictStore::cancelBatch)
             } else {
                 SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
                     TextButton({ ExtDictStore.cancelDownload(item.id) }) { Text(stringResource(R.string.action_cancel) + percent) }
@@ -245,7 +246,7 @@ private fun gameEntries(ext: ExtDictStore.State, lang: String): List<GameDictEnt
             DictSection.BUILTIN_PLATFORMS[b.id].orEmpty(),
         )
     }
-    val online = ext.catalog.dicts.filter { it.familyId == "game" }.mapIndexed { i, item ->
+    val online = ext.catalog.effectiveItems.filter { it.familyId == "game" }.mapIndexed { i, item ->
         GameDictEntry(
             item.id, catalogName(item, lang), GamePlatform.of(item.platform), item.aliases,
             if (ext.isDownloaded(item.id)) GameDictEntry.State.INSTALLED else GameDictEntry.State.AVAILABLE, 100 + i,
@@ -279,7 +280,7 @@ private fun familyName(family: String, ext: ExtDictStore.State, lang: String): S
 
 @Composable
 internal fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onClick: () -> Unit) {
-    val items = ext.catalog.dicts.filter { it.familyId == family }
+    val items = ext.catalog.effectiveItems.filter { it.familyId == family }
     val on = items.filter { ext.isDownloaded(it.id) }
     val words = on.filter { ext.isOn(it.id) }.sumOf { i -> ext.installed.first { it.id == i.id }.entries }
     val second = listOfNotNull(
@@ -382,7 +383,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
 @Composable
 private fun GameRow(e: GameDictEntry, ext: ExtDictStore.State, lang: String, label: String?, onMenu: (String) -> Unit) {
     val builtin = ext.builtins.firstOrNull { it.id == e.id }
-    val item = ext.catalog.dicts.firstOrNull { it.id == e.id }
+    val item = ext.catalog.effectiveItems.firstOrNull { it.id == e.id }
     when {
         e.state == GameDictEntry.State.REMOVED -> RemovedRow(e.name, { onMenu(e.id) }) { ExtDictStore.restoreBuiltin(e.id) }
         builtin != null -> BuiltinRow(builtin, ext, lang, label) { onMenu(e.id) }
@@ -433,7 +434,7 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val lang = AppLanguage.code(context)
     val ext by ExtDictStore.state.collectAsState()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    val items = ext.catalog.dicts.filter { it.familyId == family }.distinctBy { it.id }
+    val items = ext.catalog.effectiveItems.filter { it.familyId == family }.distinctBy { it.id }
     val installed = items.filter { ext.isDownloaded(it.id) }
     val rest = ext.remaining(family)
     val batch = ext.batch?.takeIf { it.family == family }
@@ -462,7 +463,7 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
                 }
             }
         } else if (note != null) Note(note)
-        if (batch != null) BatchActions(batch, ExtDictStore::cancelBatch)
+        if (batch != null) BatchActions(batch)
         if (rest.size > 1 && ext.batch?.active != true) {
             Group(footer = stringResource(R.string.dict_download_rest_note)) {
                 ActionRow(stringResource(R.string.dict_download_rest, rest.size.toString(), sizeText(rest.sumOf { it.size }))) {
@@ -475,13 +476,17 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun BatchActions(batch: cn.enclavekb.enclave.dicts.BatchStatus, cancel: () -> Unit) {
+internal fun BatchCancel(cancel: () -> Unit) {
+    TextButton(onClick = cancel) { Text(BatchCopy.cancel) }
+}
+
+@Composable
+internal fun BatchActions(batch: cn.enclavekb.enclave.dicts.BatchStatus) {
     when {
         batch.failed -> Note(BatchCopy.failed)
         batch.cancelled -> Note(BatchCopy.cancelled)
         else -> Group(footer = BatchCopy.warning) {
             Note(BatchCopy.progress(batch.index + 1, batch.ids.size))
-            ActionRow(BatchCopy.cancel, destructive = true, onClick = cancel)
         }
     }
 }
