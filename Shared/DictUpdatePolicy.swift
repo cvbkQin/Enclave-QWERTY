@@ -57,7 +57,7 @@ enum DictUpdatePolicy {
         guard !sameLine, let updated, let current else { return true }
         let formatter = ISO8601DateFormatter()
         guard let new = formatter.date(from: updated), let old = formatter.date(from: current) else { return true }
-        return new >= old
+        return !new.isBefore(old)
     }
 
     /// 换线路以后，那边清单里的这一份能不能代替原来要下的：不比原来要下的旧才行。

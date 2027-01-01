@@ -88,6 +88,23 @@ final class DictUpdatePolicyTests: XCTestCase {
         XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: nil, current: new))
     }
 
+    func testCatalogTimesAcrossMidnightWithDifferentOffsets() {
+        let current = "2026-12-28T18:45:00Z"
+        let earlier = "2026-12-29T00:14:59+05:30"
+        XCTAssertFalse(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: earlier, current: current))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: true, updated: earlier, current: current))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: "2026-12-29T00:15:00+05:30", current: current))
+        XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: "2026-12-28T13:45:01-05:00", current: current))
+    }
+
+    func testCatalogWithUnparseableTimeIsAccepted() {
+        let valid = "2026-12-28T18:45:00Z"
+        for invalid in ["", "not-a-date"] {
+            XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: invalid, current: valid))
+            XCTAssertTrue(DictUpdatePolicy.acceptsCatalog(sameLine: false, updated: valid, current: invalid))
+        }
+    }
+
     /// 换到另一边下时，那边只有更旧的一份就不下。
     func testOtherLineCannotReplaceWithAnOlderFile() {
         XCTAssertFalse(DictUpdatePolicy.canReplace(version: "2026-10-31", wanted: "2026-12-28"))
