@@ -513,7 +513,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     var testing by remember { mutableStateOf(false) }
     var urlNote by remember { mutableStateOf<String?>(null) }
     var urlFlash by remember { mutableStateOf(false) }
-    var showsCommon by remember { mutableStateOf(openCommonUrls) }
+    var showsCommon by rememberSaveable(openCommonUrls) { mutableStateOf(openCommonUrls) }
     var confirmDelete by remember { mutableStateOf(false) }
     val sender = rememberAppSend()
     val keyFocus = remember { FocusRequester() }
@@ -525,6 +525,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     val detected = ConfigTemplate.detect(trimmedURL)
     val side = detected.side(trimmedURL)
     val canSave = trimmedURL.isNotEmpty() && model.trim().isNotEmpty()
+    val showModelField = model.isNotBlank() || modelMenu || manual
     // 地址和存进列表时一样去掉末尾的「/」：测试结果、联网测试按地址记，和列表里、设置里的对得上。
     fun endpoint() = AiConfig(SavedApis.normalized(url.text.trim()), model.trim(),
         existing?.temperature?.takeIf { it.isFinite() } ?: settings.temperature)
@@ -555,7 +556,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 "name" -> nameFocus
                 "url" -> urlFocus
                 "key" -> keyFocus
-                "model" -> modelFocus
+                "model" -> if (showModelField) modelFocus else urlFocus
                 "temp" -> tempFocus
                 "tokens" -> tokenFocus
                 else -> null
@@ -719,7 +720,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(L("模型", "Model", "モデル"), fontSize = 16.sp, modifier = Modifier.width(96.dp))
-                    if (model.isBlank() && !modelMenu && !manual) {
+                    if (!showModelField) {
                         Spacer(Modifier.weight(1f))
                         Box(
                             Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PurpleSoft)
