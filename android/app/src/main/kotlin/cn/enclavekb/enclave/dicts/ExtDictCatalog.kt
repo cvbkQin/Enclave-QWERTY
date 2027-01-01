@@ -23,6 +23,13 @@ data class ExtDictCatalog(
     /** 只收了游戏名、没有单独词库的游戏（游戏词库页搜索的第二组，iOS GameTitle）。 */
     val gameTitles: List<GameTitle> = emptyList(),
 ) {
+    /** 同 ID 的名称、许可、下载地址和摘要始终取自同一条。无地址的占位项不遮住可下载项。 */
+    val effectiveItems: List<Item> by lazy {
+        dicts.groupBy { it.id }.values.map { rows -> rows.firstOrNull { it.downloadable } ?: rows.first() }
+    }
+
+    fun itemFor(id: String) = effectiveItems.firstOrNull { it.id == id }
+
     data class Family(val name: Text, val note: Text?)
 
     data class GameTitle(val name: String, val platform: String)
@@ -57,6 +64,7 @@ data class ExtDictCatalog(
         val platforms: List<String> = emptyList(),
     ) {
         /** 服务器上还是 T109 以前的清单（没有 group、family）时按 id 和许可猜（照 iOS）。 */
+        val downloadable: Boolean get() = !url.isNullOrBlank() && runCatching { resolve(url) }.getOrNull() != null
         private val isLegacy get() = group == null && family == null
 
         val section: DictSection
