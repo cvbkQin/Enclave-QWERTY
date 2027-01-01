@@ -34,7 +34,10 @@ internal fun PartEntry(model: KeyboardModel, frame: PartsSession) {
 internal fun PartSpelling(model: KeyboardModel, frame: PartsSession, modifier: Modifier) {
     val colors = LocalKeyboardColors.current
     val first = frame.hits.firstOrNull()
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically,
+    val undone = model.deselectedPart
+    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp).semantics {
+        if (undone != null) { liveRegion = LiveRegionMode.Polite; stateDescription = PartsCopy.deselected(undone) }
+    }, verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(PartsCopy.title, Modifier.background(colors.returnSoft, RoundedCornerShape(9.dp))
             .clickable { model.showPartsPanel(frame, 0) }.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -45,7 +48,10 @@ internal fun PartSpelling(model: KeyboardModel, frame: PartsSession, modifier: M
         } else {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                 frame.query.displayKeys.forEachIndexed { i, code ->
-                    Text(code, Modifier.clickable(enabled = first != null) { model.showPartsPanel(frame, i) }
+                    Text(code, Modifier.semantics {
+                        contentDescription = PartsCopy.chooseN(i + 1) + " · " + code
+                        selected = frame.query.editing == i
+                    }.clickable(enabled = first != null) { model.showPartsPanel(frame, i) }
                         .padding(horizontal = 4.dp), color = colors.text, fontSize = dpSp(16f))
                 }
             }
@@ -137,8 +143,9 @@ internal fun PartsPanel(model: KeyboardModel, frame: PartsSession) {
     val q = frame.query
     val index = q.editing ?: 0
     val selected = q.choice(index)?.sound
-    @Composable fun partButton(label: String, active: Boolean = false, tap: () -> Unit) {
+    @Composable fun partButton(label: String, active: Boolean = false, option: String? = null, tap: () -> Unit) {
         Text(label, Modifier.background(if (active) colors.returnSoft else colors.key, RoundedCornerShape(8.dp))
+            .semantics { if (option != null) { contentDescription = option; this.selected = active } }
             .clickable { if (model.partsCurrent(frame)) tap() }.padding(horizontal = 10.dp, vertical = 7.dp),
             color = if (active) colors.deepPurple else colors.text, fontSize = dpSp(15f))
     }
@@ -152,7 +159,7 @@ internal fun PartsPanel(model: KeyboardModel, frame: PartsSession) {
                 item {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         q.displayKeys.forEachIndexed { i, code ->
-                            partButton(code, i == index) { model.showPartsPanel(frame, i) }
+                            partButton(code, i == index, PartsCopy.chooseN(i + 1) + " · " + code) { model.showPartsPanel(frame, i) }
                         }
                     }
                 }
@@ -160,9 +167,9 @@ internal fun PartsPanel(model: KeyboardModel, frame: PartsSession) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(PartsCopy.sound, color = colors.secondary, fontSize = dpSp(12f))
-                        partButton(sound, selected == sound) { model.choosePart(frame, sound, null) }
+                        partButton(sound, selected == sound, PartsCopy.sound + " · " + sound) { model.choosePart(frame, sound, null) }
                         q.options(index, sound).forEach { form ->
-                            partButton(form, q.choice(index)?.form == form) { model.choosePart(frame, sound, form) }
+                            partButton(form, q.choice(index)?.form == form, "$sound · $form") { model.choosePart(frame, sound, form) }
                         }
                     }
                 }

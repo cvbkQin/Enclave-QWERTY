@@ -79,6 +79,21 @@ class CharacterPartsHostTest {
                 is android.view.ViewGroup -> (0 until view.childCount).flatMap { roots(view.getChildAt(it)) }
                 else -> emptyList()
             }
+            fun selectedNode(label: String, selected: Boolean) {
+                waitFor("部件段位置及选中状态") {
+                    var found = false
+                    instrumentation.runOnMainSync {
+                        val root = service.window?.window?.decorView ?: return@runOnMainSync
+                        found = roots(root).any { owner ->
+                            owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any { node ->
+                                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true &&
+                                    node.config.getOrNull(SemanticsProperties.Selected) == selected
+                            }
+                        }
+                    }
+                    true.takeIf { found }
+                }
+            }
             fun activate(label: String) {
                 val old = service.metrics.count
                 waitFor("可点选的唯一无障碍节点") {
@@ -150,14 +165,25 @@ class CharacterPartsHostTest {
                     assertTrue(model.enterParts(model.partsGeneration))
                     "6868".forEach { model.perform(cn.enclavekb.enclave.ime.keyboard.KeyKind.Nine(it.toString())) }
                     model.showPartsPanel(checkNotNull(model.parts), 0)
-                    model.choosePart(checkNotNull(model.parts), "mu", "木")
                 }
+                val first = cn.enclavekb.enclave.ime.keyboard.PartsCopy.chooseN(1)
+                val second = cn.enclavekb.enclave.ime.keyboard.PartsCopy.chooseN(2)
+                selectedNode("$first · 68", true)
+                selectedNode("$second · 68", false)
+                main { model.choosePart(checkNotNull(model.parts), "mu", "木") }
+                selectedNode("$second · 68", true)
                 shot("filter")
                 main {
                     model.choosePart(checkNotNull(model.parts), "mu", "目")
                     val match = checkNotNull(model.parts)
                     assertEquals("相", match.hits.single().word)
-                    assertTrue(model.commitPart(match, match.hits.single()))
+                    model.perform(cn.enclavekb.enclave.ime.keyboard.KeyKind.Delete)
+                    assertEquals("目", model.deselectedPart)
+                    assertFalse(model.commitPart(match, match.hits.single()))
+                    model.showPartsPanel(checkNotNull(model.parts), 1)
+                    model.choosePart(checkNotNull(model.parts), "mu", "目")
+                    val current = checkNotNull(model.parts)
+                    assertTrue(model.commitPart(current, current.hits.single()))
                 }
                 waitFor("选部件后点字") { typed().takeIf { it == "糜umami鑫相" } }
             } finally {

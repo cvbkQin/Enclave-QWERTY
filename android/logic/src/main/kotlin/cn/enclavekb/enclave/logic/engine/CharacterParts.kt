@@ -111,6 +111,11 @@ class CharacterParts(
         private set
     private var hits = emptyList<CharacterPartsTable.Hit>()
     val filtered get() = filter.choices.isNotEmpty() || filter.splits.isNotEmpty()
+    val undoChoice: String? get() {
+        val prior = history.lastOrNull() ?: return null
+        val i = filter.choices.keys.sorted().firstOrNull { filter.choices[it] != prior.choices[it] } ?: return null
+        return filter.choices[i]?.let { it.form ?: it.sound }
+    }
     val canSplit get() = nine && raw.isNotEmpty() && raw.length !in filter.splits
     fun choice(index: Int) = filter.choices[index]
 

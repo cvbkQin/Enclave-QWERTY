@@ -17,5 +17,6 @@ internal object PartsCopy {
     val back get() = L("返回键盘", "Keyboard", "キーボード")
     val clear get() = L("清除筛选", "Clear filters", "絞り込み解除")
     val noResult get() = L("暂无匹配字，继续输入或按退格修改", "No match. Keep typing or delete a key.", "該当なし。入力を続けるか、削除して修正")
+    fun deselected(part: String) = L("已取消选择$part", "Deselected $part", "${part} の選択を解除しました")
     val empty get() = L("暂无匹配字", "No match", "該当なし")
 }

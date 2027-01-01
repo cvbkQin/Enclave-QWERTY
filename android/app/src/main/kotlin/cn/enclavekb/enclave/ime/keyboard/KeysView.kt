@@ -290,6 +290,11 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         (!model.showsNineKey && kind is KeyKind.Letter && kind.letter == "u"))
     val special = if (model.inParts) partsKeyLabel(kind) else null
     val description = if (special != null) special else if (entry && kind is KeyKind.Nine) "8, T U V"
+        else if (kind is KeyKind.Letter && kind.letter == "u" && model.touchDoublePinyin != null)
+            (listOf("U") + model.touchDoublePinyin?.keyHints?.get('u').orEmpty()).joinToString(", ")
+        else if (model.inParts && kind is KeyKind.Nine) kind.digit + ", " +
+            KeyLayout.nineKeyLetters[kind.digit].orEmpty().uppercase().toList().joinToString(" ")
+        else if (model.inParts && kind is KeyKind.Letter) kind.letter.uppercase()
         else if (raw == null) keyDescription(key)
         else cn.enclavekb.enclave.ai.L("输入原码 $raw", "Insert as typed, $raw", "入力した文字列を確定、$raw")
     Box(

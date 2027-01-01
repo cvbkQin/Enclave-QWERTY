@@ -344,6 +344,8 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         private set
     internal val inParts get() = parts?.inline == false
     internal val partsOnly get() = parts?.let { it.inline && it.hits.isNotEmpty() && candidates.isEmpty() } == true
+    internal var deselectedPart by mutableStateOf<String?>(null)
+        private set
     internal var partsPanel by mutableStateOf(false)
         private set
     internal var voiceVisible by mutableStateOf(false)
@@ -388,6 +390,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (parts == null) return
         if (inParts) touch.cancelAll()
         parts = null
+        deselectedPart = null
         partsPanel = false
         partsEpoch++
         candidatesExpanded = false
@@ -395,6 +398,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     internal fun updateParts(snapshot: PartsSession, operation: CharacterParts.() -> Unit) {
         if (!inParts || !partsCurrent(snapshot)) return
+        deselectedPart = null
         snapshot.query.operation()
         parts = snapshot.refresh()
         partsEpoch++
@@ -470,7 +474,9 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
                     }
                 } else {
                     if (deleteHeld != null) deletedDuringHold = true
+                    val undone = frame.query.undoChoice
                     updateParts(frame) { delete() }
+                    deselectedPart = undone
                     partsPanel = false
                 }
             }

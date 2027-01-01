@@ -46,6 +46,7 @@ class CharacterPartsTest {
         value.edit(1)
         value.choose("mu", "目")
         assertEquals("相", value.selected(value.visible.single(), value.revision))
+        assertEquals("目", value.undoChoice)
         value.delete()
         assertEquals("林", value.visible.single().word)
         value.clearChoices()
