@@ -23,6 +23,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,7 +98,9 @@ fun GrammarCard() {
                     PrimaryButton(stringResource(R.string.grammar_download)) { GrammarDownloader.download() }
                 }
                 GrammarPhase.DOWNLOADING -> {
-                    if (g.knownTotal) BadgeHeader(percent, "%", phase) else BadgeHeader(megabytes(g.received), "MB", phase)
+                    BadgeHeader(if (g.knownTotal) percent else megabytes(g.received), if (g.knownTotal) "%" else "MB",
+                        phase, waiting = g.seconds > 0)
+                    if (g.retry > 0) RetryMessage(g.retry, g.seconds)
                     if (g.knownTotal) GrammarBar(g.fraction, MaterialTheme.colorScheme.primary)
                     SmallText(progressText(g))
                     LinePicker(g, showsNote = true)
@@ -110,7 +116,7 @@ fun GrammarCard() {
                 GrammarPhase.FAILED -> {
                     if (g.knownTotal) BadgeHeader(percent, "%", phase) else BadgeHeader(megabytes(g.received), "MB", phase)
                     if (g.knownTotal) GrammarBar(g.fraction, DashColors.redText())
-                    SmallText(failureText(g.failure), DashColors.redText())
+                    SmallText(if (g.exhausted) RetryCopy.exhausted else failureText(g.failure), DashColors.redText())
                     if (g.received > 0) SmallText(progressText(g))
                     // 失败时不另外显示线路选择：换线路就用下面这个按钮，从头下。
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -139,7 +145,7 @@ fun GrammarCard() {
                         if (phase != GrammarPhase.WAITING) SmallText(stringResource(if (g.enabled) R.string.grammar_footer else R.string.grammar_off_note))
                     }
                     failedDeploy?.takeIf { it.retryable }?.let { SmallText(deployFailureText(it), DashColors.redText()) }
-                    g.failure?.let { SmallText(failureText(it), DashColors.redText()) }
+                    g.failure?.let { SmallText(if (g.exhausted) RetryCopy.exhausted else failureText(it), DashColors.redText()) }
                     Text(
                         stringResource(R.string.grammar_delete),
                         Modifier.clip(RoundedCornerShape(6.dp)).then(if (busy || status == DeploymentStatus.UNCONFIRMED) Modifier else Modifier.clickable { confirmDelete = true }).padding(vertical = 4.dp),
@@ -200,11 +206,14 @@ private fun failureText(failure: GrammarDownloader.Failure?) =
 
 /** 大数字 + 单位 + 状态小标签。 */
 @Composable
-private fun BadgeHeader(value: String, unit: String, phase: GrammarPhase) {
+private fun BadgeHeader(value: String, unit: String, phase: GrammarPhase, waiting: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         DashBigNumber(value, unit)
         Spacer(Modifier.width(10.dp))
-        GrammarBadge(phase)
+        if (waiting) {
+            val color = MaterialTheme.colorScheme.primary
+            StatusBadge(RetryCopy.waiting, color, color.copy(alpha = 0.12f))
+        } else GrammarBadge(phase)
     }
 }
 
@@ -281,4 +290,17 @@ internal fun SoftButton(title: String, onClick: () -> Unit) {
         onClick, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = purple.copy(alpha = 0.12f), contentColor = purple),
     ) { Text(title, fontWeight = FontWeight.SemiBold) }
+}
+
+@Composable
+internal fun RetryMessage(attempt: Int, seconds: Int) {
+    val description = if (seconds > 0) RetryCopy.waiting else RetryCopy.retry(attempt)
+    androidx.compose.material3.Text(
+        if (seconds > 0) RetryCopy.countdown(seconds, attempt) else description,
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = description
+            liveRegion = LiveRegionMode.Polite
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
