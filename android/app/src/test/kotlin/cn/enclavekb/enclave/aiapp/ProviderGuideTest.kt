@@ -25,6 +25,10 @@ class ProviderGuideTest {
             assertTrue(guide.help.startsWith("https://"))
             assertFalse('?' in guide.help)
         }
+        val changed = ProviderGuide.storedTemplate(ConfigTemplate.KIMI.raw, "CHINA",
+            ConfigTemplate.KIMI_GLOBAL, ConfigTemplate.KIMI)
+        assertEquals(ConfigTemplate.CUSTOM.raw, changed)
+        assertNull(ProviderGuide.existing(changed, ConfigTemplate.KIMI_GLOBAL))
         assertNull(ProviderGuide.match(ConfigTemplate.QWEN_AI.raw, "CHINA", ConfigTemplate.QWEN_CHINA))
         assertNull(ProviderGuide.match(ConfigTemplate.KIMI.raw, "GLOBAL", ConfigTemplate.KIMI_CHINA))
     }

@@ -71,6 +71,14 @@ internal enum class ProviderGuide(
             return entries.firstOrNull { it.template.raw == raw && it.side.name == region && it.address == address }
         }
 
+        fun storedTemplate(selected: String?, region: String?, url: String, detected: ConfigTemplate): String {
+            if (selected != detected.raw) return ConfigTemplate.CUSTOM.raw
+            if (entries.any { it.template == detected } && match(selected, region, url) == null) {
+                return ConfigTemplate.CUSTOM.raw
+            }
+            return detected.raw
+        }
+
         fun existing(raw: String?, url: String): String? =
             entries.firstOrNull { match(raw, it.side.name, url) == it }?.side?.name
     }
@@ -78,13 +86,14 @@ internal enum class ProviderGuide(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ProviderGuideEntry(guide: ProviderGuide, open: ((String) -> Unit)? = null) {
+internal fun ProviderGuideEntry(guide: ProviderGuide, closed: () -> Unit = {}, open: ((String) -> Unit)? = null) {
     var showing by rememberSaveable(guide.name) { mutableStateOf(false) }
     var failed by remember(guide) { mutableStateOf(false) }
     val context = LocalContext.current
     Group { ActionRow(GuideCopy.title) { failed = false; showing = true } }
+    fun dismiss() { showing = false; closed() }
     if (!showing) return
-    ModalBottomSheet(onDismissRequest = { showing = false },
+    ModalBottomSheet(onDismissRequest = ::dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,7 +111,7 @@ internal fun ProviderGuideEntry(guide: ProviderGuide, open: ((String) -> Unit)? 
                         else context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(guide.help)).addCategory(Intent.CATEGORY_BROWSABLE))
                     }.isFailure
                 }) { Text(GuideCopy.help) }
-                TextButton(onClick = { showing = false }, modifier = Modifier.fillMaxWidth()) { Text(GuideCopy.back) }
+                TextButton(onClick = ::dismiss, modifier = Modifier.fillMaxWidth()) { Text(GuideCopy.back) }
             }
         }
     }

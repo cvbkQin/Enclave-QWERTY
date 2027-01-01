@@ -216,9 +216,16 @@ fun AppRoot(startRoute: Route?, initialTab: String? = null, welcome: Boolean = f
     val clipboardStart = startRoute as? Route.Clipboard
     val startTab = (if (clipboardStart != null) Tab.KEYBOARD else tabNamed(initialTab)) ?: Tab.HOME
     val editorOwner = rememberStyleEditorOwner()
-    val nav = remember { editorOwner.navigator ?: Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
+    val draftOwner = cn.enclavekb.enclave.aiapp.rememberEditorDraftOwner()
+    val nav = remember { editorOwner.navigator ?: draftOwner.navigator ?: Navigator(startRoute.takeUnless { it is Route.Clipboard }, startTab) }
     val style = nav.stackOf(Tab.AI).filterIsInstance<Route.Ai>().mapNotNull { it.route as? AiRoute.Style }.lastOrNull()
-    SideEffect { editorOwner.track(nav, style) }
+    val editors = Tab.entries.flatMap { tab ->
+        nav.stackOf(tab).filterIsInstance<Route.Ai>().mapNotNull { it.route as? AiRoute.Editor }
+    }
+    SideEffect {
+        editorOwner.track(nav, style)
+        draftOwner.track(nav, editors)
+    }
     var showsWelcome by rememberSaveable { mutableStateOf(welcome) }
     val slide = rememberSlide()
     // 隐私说明看完进 App（多半接着是首次设置）：和进下一页一样。

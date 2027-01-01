@@ -61,6 +61,7 @@ internal fun GenerationControls(
     answer: Boolean, config: AiConfig, temperature: String, tokens: String,
     changeTemperature: (String) -> Unit, changeTokens: (String) -> Unit,
     tempFocus: FocusRequester, tokenFocus: FocusRequester,
+    focused: (String) -> Unit = {},
 ) {
     val invalid = ModelOptions.validate(config, temperature, tokens).errors
     val badT = ModelOptions.Invalid.TEMPERATURE in invalid
@@ -80,6 +81,7 @@ internal fun GenerationControls(
             modifier = Modifier.fillMaxWidth().testTag("model.temperature").focusRequester(tempFocus)
                 .onFocusChanged {
                     if (tempActive && !it.isFocused && badT) refocus = true
+                    if (it.isFocused) focused("temp")
                     tempActive = it.isFocused
                 },
             enabled = !config.usesFixedTemperature, label = { Text(L("温度", "Temperature", "温度")) },
@@ -94,6 +96,7 @@ internal fun GenerationControls(
             OutlinedTextField(tokens, changeTokens, modifier = Modifier.weight(1f).testTag("model.tokens")
                 .focusRequester(tokenFocus).onFocusChanged {
                     if (tokenActive && !it.isFocused && badN) refocus = true
+                    if (it.isFocused) focused("tokens")
                     tokenActive = it.isFocused
                 },
                 singleLine = true, label = { Text(ModelCopy.maximum) }, isError = badN,

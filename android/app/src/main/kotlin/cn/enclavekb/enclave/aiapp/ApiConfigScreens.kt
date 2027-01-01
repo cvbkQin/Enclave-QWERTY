@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextRange
@@ -475,24 +476,34 @@ private fun isAutoName(name: String, t: ConfigTemplate): Boolean {
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit, openCommonUrls: Boolean = false) {
+fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit, openCommonUrls: Boolean = false,
+                       openHelp: ((String) -> Unit)? = null) {
     val settings = aiSettings()
     val existing = remember(existingId) { existingId?.let { id -> AiServices.savedApis.all.firstOrNull { it.id == id } } }
-    var selectedTemplate by rememberSaveable(existingId) { mutableStateOf(existing?.template) }
-    var selectedSide by rememberSaveable(existingId) {
-        mutableStateOf(ProviderGuide.existing(existing?.template, existing?.baseURL.orEmpty()))
+    val holder = rememberEditorDraftOwner()
+    val memory = remember(answer, existingId) {
+        holder.obtain(answer, existingId) {
+            EditorDraft(answer, existing, settings.temperature,
+                existing?.let { e -> e.name.takeIf { isAutoName(it, ConfigTemplate.detect(e.baseURL)) } },
+                existing?.apiKey(AiServices.secrets).orEmpty())
+        }
     }
-    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
-    var autoName by rememberSaveable { mutableStateOf(existing?.let { e -> e.name.takeIf { isAutoName(it, ConfigTemplate.detect(e.baseURL)) } }) }
-    var url by remember { mutableStateOf(TextFieldValue(existing?.baseURL.orEmpty())) }
-    var key by rememberSaveable { mutableStateOf(existing?.apiKey(AiServices.secrets).orEmpty()) }
-    var model by rememberSaveable { mutableStateOf(existing?.model.orEmpty()) }
-    var temperature by rememberSaveable { mutableStateOf((existing?.temperature ?: settings.temperature).toString()) }
-    var maxTokens by rememberSaveable { mutableStateOf((existing?.maxTokens ?: ConfigTemplate.detect(existing?.baseURL.orEmpty()).maxTokens).toString()) }
+    var selectedTemplate by memory.template
+    var selectedSide by memory.side
+    var name by memory.name
+    var autoName by memory.autoName
+    var url by memory.url
+    var key by memory.key
+    var model by memory.model
+    var temperature by memory.temperature
+    var maxTokens by memory.tokens
     var models by remember { mutableStateOf<List<String>?>(null) }
     var modelMenu by remember { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf(false) }
     val modelFocus = remember { FocusRequester() }
+    val nameFocus = remember { FocusRequester() }
+    var restoreFocus by remember { mutableStateOf(false) }
+    fun Modifier.trackFocus(field: String) = onFocusChanged { if (it.isFocused) memory.focus = field }
     val tempFocus = remember { FocusRequester() }
     val tokenFocus = remember { FocusRequester() }
     var modelNote by remember { mutableStateOf<String?>(null) }
@@ -534,7 +545,23 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         connection = null
         connectionOk = null
     }
-    LaunchedEffect(manual, modelMenu) { if (manual && !modelMenu) modelFocus.requestFocus() }
+    LaunchedEffect(manual, modelMenu) {
+        if (manual && !modelMenu && (memory.focus == null || memory.focus == "model")) modelFocus.requestFocus()
+    }
+    LaunchedEffect(restoreFocus) {
+        if (restoreFocus) {
+            restoreFocus = false
+            when (memory.focus) {
+                "name" -> nameFocus
+                "url" -> urlFocus
+                "key" -> keyFocus
+                "model" -> modelFocus
+                "temp" -> tempFocus
+                "tokens" -> tokenFocus
+                else -> null
+            }?.requestFocus()
+        }
+    }
 
     /** 从常用地址里选了一家（NC1 ④，NC2 ⑧⑩）。 */
     fun pick(t: ConfigTemplate, endpoint: ConfigTemplate.Endpoint) {
@@ -609,7 +636,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         val c = checked() ?: return
         val finalName = name.trim().ifEmpty { if (detected == ConfigTemplate.CUSTOM) hostOf(c.baseURL) else AiServices.savedApis.uniqueName(detected.defaultName) }
         val item = (existing ?: SavedApi(name = finalName, baseURL = c.baseURL, model = c.model))
-            .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = if (selectedTemplate == detected.raw) detected.raw else ConfigTemplate.CUSTOM.raw,
+            .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = ProviderGuide.storedTemplate(selectedTemplate, selectedSide, c.baseURL, detected),
                 temperature = c.temperature, maxTokens = c.maxTokens)
         if (existing == null) {
             val listWasEmpty = AiServices.savedApis.all.isEmpty()
@@ -636,11 +663,13 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     ) {
         ProviderCard(detected, trimmedURL, side)
         ProviderGuide.match(selectedTemplate, selectedSide, trimmedURL)?.let { guide ->
-            androidx.compose.runtime.key(guide) { ProviderGuideEntry(guide) }
+            androidx.compose.runtime.key(guide) {
+                ProviderGuideEntry(guide, closed = { restoreFocus = true }, open = openHelp)
+            }
         }
         Group(header = L("名称", "Name", "名前")) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                PlainField(name, { name = it }, L("比如：公司 Kimi", "e.g. Work Kimi", "例：仕事用 Kimi"), Modifier.weight(1f))
+                PlainField(name, { name = it }, L("比如：公司 Kimi", "e.g. Work Kimi", "例：仕事用 Kimi"), Modifier.weight(1f).trackFocus("name").focusRequester(nameFocus))
                 Text(L("在列表里显示", "Shown in the list", "一覧に表示"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -662,7 +691,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 val fill = fieldFill()
                 BasicTextField(
                     url, { url = it; if (urlNote != null && it.text != url.text) urlNote = null },
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("model.url").focusRequester(urlFocus)
+                    Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("model.url").trackFocus("url").focusRequester(urlFocus)
                         .clip(RoundedCornerShape(10.dp)).background(if (urlFlash) PurpleSoft else fill)
                         .then(if (urlFlash) Modifier.border(1.5.dp, Purple, RoundedCornerShape(10.dp)) else Modifier)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -683,7 +712,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 PlainField(
                     key, { key = it },
                     if (detected.isLocal) L("自建服务可以留空", "Optional for self-hosted", "自前のサービスなら空欄可") else L("必填", "Required", "必須"),
-                    Modifier.weight(1f).focusRequester(keyFocus), password = true,
+                    Modifier.weight(1f).trackFocus("key").focusRequester(keyFocus), password = true,
                 )
             }
             RowDivider()
@@ -698,7 +727,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                             contentAlignment = Alignment.Center,
                         ) { Text("⤓ " + L("拉取模型", "Fetch Models", "モデルを取得"), color = if (trimmedURL.isNotEmpty()) Purple else Purple.copy(alpha = 0.4f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                     } else {
-                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f).testTag("model.id").focusRequester(modelFocus), mono = true)
+                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f).testTag("model.id").trackFocus("model").focusRequester(modelFocus), mono = true)
                         Text(if (modelMenu) "▲" else "▼", color = Purple, fontSize = 12.sp,
                             modifier = Modifier.clickable { if (modelMenu) modelMenu = false else if (models != null) modelMenu = true else fetchModels() }.padding(8.dp))
                     }
@@ -711,7 +740,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                                 modelNote?.let { Text(it, Modifier.padding(12.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 ModelResults(models.orEmpty(), model, detected.model,
                                     choose = { model = it; modelMenu = false; manual = false },
-                                    manual = { manual = true; modelMenu = false })
+                                    manual = { memory.focus = "model"; manual = true; modelMenu = false })
                                 Text(L("↻ 重新获取", "↻ Reload", "↻ 再取得"), Modifier.fillMaxWidth().clickable { fetchModels() }.padding(12.dp), color = Purple, fontSize = 14.sp)
                             }
                         }
@@ -760,7 +789,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         }
         Group(header = L("生成参数", "Generation", "生成パラメータ")) {
             GenerationControls(answer, endpoint(), temperature, maxTokens, { temperature = it }, { maxTokens = it },
-                tempFocus, tokenFocus)
+                tempFocus, tokenFocus) { memory.focus = it }
         }
         if (existing != null) {
             Group { ActionRow(L("删除这个配置", "Delete Setup", "この設定を削除"), destructive = true) { confirmDelete = true } }
