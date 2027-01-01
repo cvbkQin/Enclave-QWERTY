@@ -19,9 +19,10 @@ sealed interface KeyAction {
     /** 逗号、句号：中文模式下是「，」「。」，英文模式下是「,」「.」。 */
     data class Punct(val chinese: String, val english: String) : KeyAction
     /** 点候选栏第 index 个（在打拼音时是候选，没在打时是联想词）。 */
-    data class Candidate(val index: Int, val batch: Long? = null, val displayed: String? = null) : KeyAction
+    data class Candidate(val index: Int, val batch: Long? = null, val displayed: String? = null, val prediction: Boolean = false) : KeyAction
     /** 切到英文前，把正在拼的原样上屏。 */
     data object CommitRaw : KeyAction
+    data class ConfirmSpelling(val batch: Long, val raw: String) : KeyAction
     /** 换输入框、收起键盘：丢掉正在拼的。 */
     data object Reset : KeyAction
     /** 数字页的数字和小数点（07-5）：全键盘打了 v 之后接上去出大写金额，别的时候先上屏首选再出这个字符。 */
@@ -253,16 +254,23 @@ class InputController(
         if (action == KeyAction.Reset) closeWords()
         paging = action == KeyAction.LoadMoreCandidates
         val out = process(action, toHost)
-        if (!out.isComposing) invalidateMenu()
-        // 上屏了、清空了：之前选的几步都不用撤了（iOS syncEngine）。
         if (!engine.isComposing) choiceSteps.clear()
+        if (!out.isComposing) {
+            invalidateMenu()
+            if (out.isPrediction) return out.copy(batch = batch)
+        }
         return out
     }
 
     private fun process(action: KeyAction, toHost: Boolean): InputOutput {
         syncSchema(if (action is KeyAction.Schema) action.nineKey else nineKey)
         if (action is KeyAction.Schema) return output()
-        if (action is KeyAction.Candidate && action.batch != null &&
+        if (action is KeyAction.ConfirmSpelling && (action.batch != batch || action.raw != engine.rawInput ||
+                !engine.isComposing || nineKey)) return output()
+        if (action is KeyAction.Candidate && action.prediction) {
+            val text = predictions.getOrNull(action.index)?.let(::convert)
+            if (action.batch != batch || engine.isComposing || text == null || action.displayed != text) return output()
+        } else if (action is KeyAction.Candidate && action.batch != null &&
             (action.batch != batch || action.displayed != shown.getOrNull(action.index) ||
                 !engine.isComposing || engine.rawInput != sourceRaw)) return output()
         if (action is KeyAction.DeleteCandidate && action.batch != null && action.batch != batch) return output()
@@ -351,7 +359,7 @@ class InputController(
                 recordChoice(before)
                 output()
             }
-            KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
+            KeyAction.CommitRaw, is KeyAction.ConfirmSpelling -> output(if (engine.isComposing) engine.commitComposition() else null)
             KeyAction.Reset -> { rejectedPick = null; engine.endSession(); InputOutput() }
             KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
             is KeyAction.Schema -> output()

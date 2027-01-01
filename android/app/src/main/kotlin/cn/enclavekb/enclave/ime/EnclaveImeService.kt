@@ -486,8 +486,10 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             ai.noteHostTyped(1)
             return
         }
-        // 选了候选：前面打的拼音键都没按错，算进手指习惯（iOS selectCandidate 的 TouchCalibration.confirm）。
-        if (!model.quick.privateField && key is KeyAction.Candidate && model.chinese && model.isComposing) logic.calibration.confirm()
+        if (key is KeyAction.Candidate && key.batch != null) {
+            if (!model.chinese || key.batch != model.candidateBatch || key.prediction == model.isComposing ||
+                queuedKeys.any { it != KeyAction.LoadMoreCandidates }) return
+        }
         if (model.chinese || key is KeyAction.Schema || key is KeyAction.Reset) send(key) else english(key)
     }
 
@@ -596,10 +598,13 @@ class EnclaveImeService : InputMethodService(), LifecycleOwner, SavedStateRegist
             out to (SystemClock.elapsedRealtimeNanos() - t0)
         }
         if (field != origin) return
-        if (target != ai.target && (target != AiController.Target.HOST || action is KeyAction.Candidate)) {
+        if (target != ai.target && (target != AiController.Target.HOST || action is KeyAction.Candidate || action is KeyAction.ConfirmSpelling)) {
             enqueue(KeyAction.Reset)
             return
         }
+        if (action is KeyAction.Candidate && !action.prediction && !privateInput && model.chinese &&
+            model.isComposing && action.batch == model.candidateBatch && !model.isWholeWord(action.index) &&
+            (out.commit != null || out.raw != model.rawInput)) logic.calibration.confirm()
         apply(out, target, action)
         // 换方案、复位、多取候选、光标挪了、算式结果不是按键，不算进按键耗时。
         if (action is KeyAction.Reset || action is KeyAction.Schema || action is KeyAction.LoadMoreCandidates ||

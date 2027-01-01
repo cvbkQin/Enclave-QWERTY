@@ -61,6 +61,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import cn.enclavekb.enclave.ai.L
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -492,6 +494,7 @@ private fun PredictionBar(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
     val list = rememberLazyListState()
     val words = model.predictions
+    val revision = model.predictionRevision
     LaunchedEffect(words) { list.scrollToItem(0) }
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
@@ -500,7 +503,9 @@ private fun PredictionBar(model: KeyboardModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             item { Spacer(Modifier.width(3.dp)) }
-            itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false, onTap = { model.selectPrediction(index) }) }
+            itemsIndexed(words, key = { i, _ -> "$revision:$i" }) { index, word ->
+                CandidateCell(index, word, first = false, onTap = { model.selectPrediction(index, revision) })
+            }
         }
         Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
         Box(
@@ -635,6 +640,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             itemsIndexed(words, key = { index, _ -> "$batch:$index" }) { index, word ->
                 CandidateCell(
                     index, word, first = index == 0, common = word in common, held = held == index,
+                    label = model.candidateLabel(index, word),
                     onTap = { model.selectCandidate(index, batch) },
                     onLongPress = { midX -> model.showCandidateMenu(index, midX, batch) },
                 )
@@ -666,6 +672,12 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
  * 候选栏里的一个词：按下马上变淡；按满 0.45 秒弹长按气泡（iOS CandidateStripView 的长按），松手不再算点。
  * common：常用词、填了简码的常用语，右上角一个橙色小圆点。held：气泡开着，这个词一直是按下的样子。
  */
+internal fun KeyboardModel.candidateLabel(index: Int, word: String): String =
+    if (isWholeWord(index)) L("英文单词，$word", "English word, $word", "英単語、$word") else word
+
+private fun Modifier.wordAction(label: String, activate: () -> Unit) =
+    clearAndSetSemantics { contentDescription = label; onClick { activate(); true } }.clickable(onClick = activate)
+
 @Composable
 private fun CandidateCell(
     index: Int,
@@ -673,6 +685,7 @@ private fun CandidateCell(
     first: Boolean,
     common: Boolean = false,
     held: Boolean = false,
+    label: String = word,
     onTap: () -> Unit,
     onLongPress: (Float) -> Unit = {},
 ) {
@@ -685,7 +698,7 @@ private fun CandidateCell(
         Modifier
             .fillMaxHeight()
             .onGloballyPositioned { centerX = it.boundsInRoot().center.x }
-            .semantics { onClick { onTap(); true } }
+            .clearAndSetSemantics { contentDescription = label; onClick { onTap(); true } }
             .pointerInput(index, word) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -895,7 +908,7 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
                                 Modifier
                                     .width(cell.width.dp)
                                     .fillMaxHeight()
-                                    .clickable { model.selectCandidate(cell.index, batch) },
+                                    .wordAction(model.candidateLabel(cell.index, cell.word)) { model.selectCandidate(cell.index, batch) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(cell.word, Modifier.padding(horizontal = CandidateRows.PADDING.dp), fontSize = dpSp(CandidateRows.FONT_SIZE),
@@ -1081,6 +1094,7 @@ fun LandscapeMiddle(model: KeyboardModel, frame: KRect, ai: cn.enclavekb.enclave
 @Composable
 private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modifier, candidates: Boolean) {
     val batch = model.candidateBatch
+    val revision = model.predictionRevision
     val colors = LocalKeyboardColors.current
     val shape = RoundedCornerShape(10.dp)
     val platformWidth = model::textWidth
@@ -1104,7 +1118,7 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
             }
         }
         LazyColumn(Modifier.fillMaxSize().desc(stringResource(if (candidates) R.string.ime_candidates else R.string.ime_predictions)), state = list) {
-            itemsIndexed(rows, key = { _, row -> "$batch:${row.id}" }) { i, row ->
+            itemsIndexed(rows, key = { _, row -> "${if (candidates) batch else revision}:${row.id}" }) { i, row ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (cell in row.cells) {
@@ -1115,7 +1129,9 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
                                 .fillMaxHeight()
                                 .padding(3.dp)
                                 .then(if (first) Modifier.background(colors.pressedFill, RoundedCornerShape(7.dp)) else Modifier)
-                                .clickable { if (candidates) model.selectCandidate(cell.index, batch) else model.selectPrediction(cell.index) },
+                                .wordAction(if (candidates) model.candidateLabel(cell.index, cell.word) else cell.word) {
+                                    if (candidates) model.selectCandidate(cell.index, batch) else model.selectPrediction(cell.index, revision)
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(cell.word, fontSize = dpSp(19f), color = colors.text, maxLines = 1)

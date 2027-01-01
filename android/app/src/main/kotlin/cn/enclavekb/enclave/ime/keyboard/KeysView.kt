@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -272,7 +273,11 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         look != null -> if (look.solid) Color.White else colors.deepPurple
         else -> colors.text
     }
-    val description = keyDescription(key)
+    val raw = model.rawInput.takeIf { kind == KeyKind.Return && model.chinese && model.isComposing &&
+        !model.showsNineKey && it.isNotEmpty() }
+    val batch = model.candidateBatch
+    val description = if (raw == null) keyDescription(key)
+        else cn.enclavekb.enclave.ai.L("输入原码 $raw", "Insert as typed, $raw", "入力した文字列を確定、$raw")
     Box(
         Modifier
             .offset(key.visual.x.dp, key.visual.y.dp)
@@ -280,7 +285,10 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .padding(horizontal = key.insetX.dp, vertical = key.insetY.dp)
             .keyShadow(colors.keyShadow)
             .background(fill, RoundedCornerShape(KeyCorner))
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (raw != null) onClick { model.confirmSpelling(batch, raw) }
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (!model.trackpadActive) KeyLabel(model, key, foreground, look)

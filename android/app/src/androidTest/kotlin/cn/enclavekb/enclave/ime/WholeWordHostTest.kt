@@ -2,6 +2,12 @@ package cn.enclavekb.enclave.ime
 
 import android.content.ComponentName
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import cn.enclavekb.enclave.ime.keyboard.candidateLabel
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,10 +74,40 @@ class WholeWordHostTest {
                 scenario.onActivity { text = it.editText.text.toString() }
                 return text
             }
-            fun pick(word: String) {
+            fun roots(view: android.view.View): List<androidx.compose.ui.platform.ViewRootForTest> = when (view) {
+                is androidx.compose.ui.platform.ViewRootForTest -> listOf(view)
+                is android.view.ViewGroup -> (0 until view.childCount).flatMap { roots(view.getChildAt(it)) }
+                else -> emptyList()
+            }
+            fun activate(label: String) {
                 val old = service.metrics.count
-                instrumentation.runOnMainSync { model.selectCandidate(model.candidates.indexOf(word)) }
-                waitFor("整词点选") { true.takeIf { service.metrics.count > old } }
+                waitFor("可点选的唯一无障碍节点") {
+                    var clicked = false
+                    instrumentation.runOnMainSync {
+                        val decor = service.window?.window?.decorView ?: return@runOnMainSync
+                        val items = roots(decor).flatMap { owner ->
+                            owner.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter {
+                                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true &&
+                                    it.config.getOrNull(SemanticsActions.OnClick) != null
+                            }.map { owner to it }
+                        }
+                        if (items.isEmpty()) return@runOnMainSync
+                        assertEquals(1, items.size)
+                        val (owner, item) = items.single()
+                        val provider = (owner as android.view.View).accessibilityNodeProvider ?: return@runOnMainSync
+                        val node = provider.createAccessibilityNodeInfo(item.id) ?: return@runOnMainSync
+                        if (node.contentDescription?.toString() != label || !node.isClickable) return@runOnMainSync
+                        clicked = provider.performAction(item.id, AccessibilityNodeInfo.ACTION_CLICK, null)
+                    }
+                    true.takeIf { clicked }
+                }
+                waitFor("无障碍上屏") { true.takeIf { service.metrics.count > old } }
+            }
+            fun pick(word: String) {
+                val index = model.candidates.indexOf(word)
+                val label = model.candidateLabel(index, word)
+                assertTrue(label != word && label.endsWith(word))
+                activate(label)
             }
             fun shot(name: String) {
                 SystemClock.sleep(280)
@@ -97,13 +133,25 @@ class WholeWordHostTest {
                 val index = model.candidates.indexOf("home")
                 instrumentation.runOnMainSync { model.selectCandidate(index, previous) }
                 assertEquals("你好iPhone", typed())
-                shot("nine")
+                instrumentation.runOnMainSync { model.toggleCandidates() }
+                shot("nine-grid")
                 pick("home")
                 waitFor("没有自动空格") { typed().takeIf { it == "你好iPhonehome" } }
                 "4663".forEach { press(service, KeyAction.Raw(it)) }
                 assertTrue("主动确认后前移", model.candidates.indexOf("home") in 0..1)
                 press(service, KeyAction.ClearComposition)
+                layout(false)
+                "home".forEach { press(service, KeyAction.Letter(it)) }
+                activate(cn.enclavekb.enclave.ai.L("输入原码 home", "Insert as typed, home", "入力した文字列を確定、home"))
+                waitFor("确认原码") { typed().takeIf { it == "你好iPhonehomehome" } }
+                layout(true)
+                instrumentation.runOnMainSync { model.landscape = true }
+                "4663".forEach { press(service, KeyAction.Raw(it)) }
+                shot("nine-middle")
+                pick("home")
+                waitFor("横屏中栏上屏") { typed().takeIf { it == "你好iPhonehomehomehome" } }
             } finally {
+                instrumentation.runOnMainSync { model.landscape = false } {
                 layout(false)
             }
         }
