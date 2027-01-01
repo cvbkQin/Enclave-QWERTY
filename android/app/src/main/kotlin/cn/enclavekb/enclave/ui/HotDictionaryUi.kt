@@ -42,13 +42,13 @@ internal fun HotDirectory(
     val version = remember(isBusy(deploy), ext.installed, ResumeTick.value) { cn.enclavekb.enclave.Deploy.deployer.deployedVersion }
     val rows = mutableListOf<HotDictionary>()
     for (b in ext.builtins) {
-        val item = ext.catalog.dicts.find { it.id == b.id }
+        val item = ext.catalog.effectiveItems.find { it.id == b.id }
         val status = if (ext.builtinVisible(b.id)) Status.INSTALLED else Status.REMOVED
         rows += HotDictionary(b.id, builtinName(b.id), HotDictionary.category(DictSection.ofBuiltin(b.id), item?.group),
             status, builtinInfo(ext, b).first, item?.summary?.value(lang),
             DictSection.BUILTIN_ALIASES[b.id].orEmpty() + item?.aliases.orEmpty(), true)
     }
-    for (item in ext.catalog.dicts) {
+    for (item in ext.catalog.effectiveItems) {
         if (ext.builtins.any { it.id == item.id }) continue
         val local = ext.installed.firstOrNull { it.id == item.id }
         val status = when {
@@ -160,6 +160,8 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
             }
         }
         when {
+            ext.queued(row.id) -> Text(BatchCopy.queued)
+            ext.batchCurrent(row.id) -> TextButton(onClick = ExtDictStore::cancelBatch) { Text(BatchCopy.cancel) }
             progress != null -> TextButton({ ExtDictStore.cancelDownload(row.id) }) {
                 Text(stringResource(R.string.action_cancel) + " " + (progress * 100).toInt() + "%")
             }
@@ -167,7 +169,7 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
             row.state == Status.INSTALLED -> Switch(ext.isOn(row.id), { ExtDictStore.setEnabled(row.id, it) },
                 modifier = Modifier.semantics { contentDescription = name })
             row.state == Status.REMOVED -> CapsuleButton(stringResource(R.string.dicts_restore)) { ExtDictStore.restoreBuiltin(row.id) }
-            item == null || item.url.isNullOrEmpty() -> Text(stringResource(R.string.dicts_unavailable))
+            item == null || !item.downloadable -> Text(stringResource(R.string.dicts_unavailable))
             else -> CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
         }
     }

@@ -82,7 +82,7 @@ private fun sectionStats(ext: ExtDictStore.State, section: DictSection): Triple<
         installed++
         if (ext.isOn(b.id)) { enabled++; words += builtinInfo(ext, b).first }
     }
-    for (item in ext.catalog.dicts) {
+    for (item in ext.catalog.effectiveItems) {
         if (item.section != section || !ext.isDownloaded(item.id)) continue
         installed++
         if (ext.isOn(item.id)) { enabled++; words += ext.installed.first { it.id == item.id }.entries }
@@ -121,13 +121,13 @@ fun DictSectionGroups(ext: ExtDictStore.State, lang: String, push: (Route) -> Un
             if (section == DictSection.COMMON && ext.catalogLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
             val rows = mutableListOf<@Composable () -> Unit>()
             val builtins = ext.builtins.filter { DictSection.ofBuiltin(it.id) == section && it.id !in DictSection.BUILTIN_GAMES }
-            val items = ext.catalog.dicts.filter { it.section == section && it.familyId == null }
+            val items = ext.catalog.effectiveItems.filter { it.section == section && it.familyId == null }
             // 装着的
             builtins.filter { ext.builtinVisible(it.id) }.forEach { b -> rows += { BuiltinRow(b, ext, lang) { onMenu(b.id) } } }
             items.filter { ext.isDownloaded(it.id) }.forEach { item -> rows += { CatalogRow(item, ext, lang) { onMenu(item.id) } } }
             // 收进二级页的：一行
             if (section == DictSection.GAME) rows += { GameFamilyRow(ext, lang) { push(Route.GameDicts) } }
-            ext.catalog.dicts.filter { it.section == section && it.familyId != null && it.familyId != "game" }
+            ext.catalog.effectiveItems.filter { it.section == section && it.familyId != null && it.familyId != "game" }
                 .map { it.familyId!! }.distinct().forEach { family -> rows += { FamilyRow(family, ext, lang) { push(Route.DictFamily(family)) } } }
             // 删掉的内置、没下的
             builtins.filter { !ext.builtinVisible(it.id) }.forEach { b -> rows += { RemovedRow(builtinName(b.id), { onMenu(b.id) }) { ExtDictStore.restoreBuiltin(b.id) } } }
@@ -180,10 +180,16 @@ private fun CatalogRow(
     val progress = ext.downloads[item.id]
     val installed = ext.installed.firstOrNull { it.id == item.id }
     when {
+        ext.queued(item.id) -> SettingRow(name, subtitle = BatchCopy.queued, chevron = false, onClick = onMenu)
         progress != null -> Column {
-            SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
-                TextButton({ ExtDictStore.cancelDownload(item.id) }) {
-                    Text(stringResource(R.string.action_cancel) + " " + (progress * 100).toInt() + "%")
+            val percent = " " + (progress * 100).toInt() + "%"
+            if (ext.batchCurrent(item.id)) {
+                SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu)
+                Text(percent, Modifier.padding(horizontal = 16.dp))
+                BatchCancel(ExtDictStore::cancelBatch)
+            } else {
+                SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
+                    TextButton({ ExtDictStore.cancelDownload(item.id) }) { Text(stringResource(R.string.action_cancel) + percent) }
                 }
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
@@ -198,12 +204,13 @@ private fun CatalogRow(
             chevron = false, onClick = onMenu,
             badges = { InstalledBadges(builtin = false, justUpdated = ext.justUpdated(item.id), hasUpdate = ext.update(item)) },
         ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu, badges = newBadge(ext, item.id)) {
+        !item.downloadable -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu, badges = newBadge(ext, item.id)) {
             Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // 「下载」浅紫胶囊（iOS CapsuleButton，02 HD3）；服务器新加、还没看过的标「新」。
         else -> SettingRow(
-            name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu,
+            name, subtitle = if (ext.failedDownload == item.id) stringResource(R.string.grammar_badge_failed)
+                else availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu,
             badges = newBadge(ext, item.id),
         ) {
             CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
@@ -239,7 +246,7 @@ private fun gameEntries(ext: ExtDictStore.State, lang: String): List<GameDictEnt
             DictSection.BUILTIN_PLATFORMS[b.id].orEmpty(),
         )
     }
-    val online = ext.catalog.dicts.filter { it.familyId == "game" }.mapIndexed { i, item ->
+    val online = ext.catalog.effectiveItems.filter { it.familyId == "game" }.mapIndexed { i, item ->
         GameDictEntry(
             item.id, catalogName(item, lang), GamePlatform.of(item.platform), item.aliases,
             if (ext.isDownloaded(item.id)) GameDictEntry.State.INSTALLED else GameDictEntry.State.AVAILABLE, 100 + i,
@@ -273,7 +280,7 @@ private fun familyName(family: String, ext: ExtDictStore.State, lang: String): S
 
 @Composable
 internal fun FamilyRow(family: String, ext: ExtDictStore.State, lang: String, onClick: () -> Unit) {
-    val items = ext.catalog.dicts.filter { it.familyId == family }
+    val items = ext.catalog.effectiveItems.filter { it.familyId == family }
     val on = items.filter { ext.isDownloaded(it.id) }
     val words = on.filter { ext.isOn(it.id) }.sumOf { i -> ext.installed.first { it.id == i.id }.entries }
     val second = listOfNotNull(
@@ -376,7 +383,7 @@ fun GameDictsScreen(onBack: () -> Unit) {
 @Composable
 private fun GameRow(e: GameDictEntry, ext: ExtDictStore.State, lang: String, label: String?, onMenu: (String) -> Unit) {
     val builtin = ext.builtins.firstOrNull { it.id == e.id }
-    val item = ext.catalog.dicts.firstOrNull { it.id == e.id }
+    val item = ext.catalog.effectiveItems.firstOrNull { it.id == e.id }
     when {
         e.state == GameDictEntry.State.REMOVED -> RemovedRow(e.name, { onMenu(e.id) }) { ExtDictStore.restoreBuiltin(e.id) }
         builtin != null -> BuiltinRow(builtin, ext, lang, label) { onMenu(e.id) }
@@ -427,9 +434,10 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val lang = AppLanguage.code(context)
     val ext by ExtDictStore.state.collectAsState()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    val items = ext.catalog.dicts.filter { it.familyId == family }
+    val items = ext.catalog.effectiveItems.filter { it.familyId == family }.distinctBy { it.id }
     val installed = items.filter { ext.isDownloaded(it.id) }
-    val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
+    val rest = ext.remaining(family)
+    val batch = ext.batch?.takeIf { it.family == family }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
     // 打开分组页按同意状态和自动更新开关决定是否刷新。
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
@@ -455,13 +463,30 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
                 }
             }
         } else if (note != null) Note(note)
-        if (rest.size > 1) {
+        if (batch != null) BatchActions(batch)
+        if (rest.size > 1 && ext.batch?.active != true) {
             Group(footer = stringResource(R.string.dict_download_rest_note)) {
                 ActionRow(stringResource(R.string.dict_download_rest, rest.size.toString(), sizeText(rest.sumOf { it.size }))) {
-                    rest.forEach { ExtDictStore.download(it) }
+                    ExtDictStore.downloadRemaining(family)
                 }
             }
         }
     }
     menuFor?.let { id -> DictMenu(id, ext, lang) { menuFor = null } }
+}
+
+@Composable
+internal fun BatchCancel(cancel: () -> Unit) {
+    TextButton(onClick = cancel) { Text(BatchCopy.cancel) }
+}
+
+@Composable
+internal fun BatchActions(batch: cn.enclavekb.enclave.dicts.BatchStatus) {
+    when {
+        batch.failed -> Note(BatchCopy.failed)
+        batch.cancelled -> Note(BatchCopy.cancelled)
+        else -> Group(footer = BatchCopy.warning) {
+            Note(BatchCopy.progress(batch.index + 1, batch.ids.size))
+        }
+    }
 }

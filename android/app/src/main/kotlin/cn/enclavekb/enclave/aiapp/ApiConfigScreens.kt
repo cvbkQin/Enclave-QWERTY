@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,7 @@ import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.ai.LLMFailure
 import cn.enclavekb.enclave.ai.ModelList
+import cn.enclavekb.enclave.ai.ModelOptions
 import cn.enclavekb.enclave.ai.SavedApi
 import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.UsageStats
@@ -485,6 +487,10 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     var maxTokens by rememberSaveable { mutableStateOf((existing?.maxTokens ?: ConfigTemplate.detect(existing?.baseURL.orEmpty()).maxTokens).toString()) }
     var models by remember { mutableStateOf<List<String>?>(null) }
     var modelMenu by remember { mutableStateOf(false) }
+    var manual by rememberSaveable { mutableStateOf(false) }
+    val modelFocus = remember { FocusRequester() }
+    val tempFocus = remember { FocusRequester() }
+    val tokenFocus = remember { FocusRequester() }
     var modelNote by remember { mutableStateOf<String?>(null) }
     var fetching by remember { mutableStateOf(false) }
     var connection by remember { mutableStateOf<String?>(null) }
@@ -505,7 +511,26 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     val side = detected.side(trimmedURL)
     val canSave = trimmedURL.isNotEmpty() && model.trim().isNotEmpty()
     // 地址和存进列表时一样去掉末尾的「/」：测试结果、联网测试按地址记，和列表里、设置里的对得上。
-    fun draft() = AiConfig(cn.enclavekb.enclave.ai.SavedApis.normalized(url.text.trim()), model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
+    fun endpoint() = AiConfig(SavedApis.normalized(url.text.trim()), model.trim(),
+        existing?.temperature?.takeIf { it.isFinite() } ?: settings.temperature)
+    fun draft() = ModelOptions.validate(endpoint(), temperature, maxTokens)
+    fun checked(): AiConfig? {
+        val parsed = draft()
+        if (parsed.config == null) {
+            if (ModelOptions.Invalid.TEMPERATURE in parsed.errors) tempFocus.requestFocus() else tokenFocus.requestFocus()
+        }
+        return parsed.config
+    }
+
+    LaunchedEffect(trimmedURL, key, detected, existingId) {
+        sender.cancel()
+        models = null
+        modelNote = null
+        modelMenu = false
+        connection = null
+        connectionOk = null
+    }
+    LaunchedEffect(manual, modelMenu) { if (manual && !modelMenu) modelFocus.requestFocus() }
 
     /** 从常用地址里选了一家（NC1 ④，NC2 ⑧⑩）。 */
     fun pick(t: ConfigTemplate, endpoint: ConfigTemplate.Endpoint) {
@@ -548,7 +573,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 L("${detected.title} 要用 Key 才能列出模型。还没有 Key 的话，到服务商网站申请一个。", "${detected.title} needs a key to list its models. Get one from the provider's website.", "${detected.title} はキーがないとモデルを一覧にできません。サービスのサイトで取得してください。")
             return
         }
-        val original = draft()
+        val original = endpoint()
         if (ModelList.url(original.baseURL) == null) {
             models = emptyList()
             modelNote = L("未能获取模型列表", "Couldn't load the model list", "モデル一覧を取得できませんでした")
@@ -556,7 +581,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         }
         val secret = key.trim().ifEmpty { null }
         sender.request(original, AppSend.Use.MODELS, {
-            draft() == original && key.trim().ifEmpty { null } == secret
+            endpoint() == original && key.trim().ifEmpty { null } == secret
         }, hasKey = secret != null && !ModelList.isOllama(original.baseURL)) { valid ->
             fetching = true
             modelNote = null
@@ -575,7 +600,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     }
 
     fun save() {
-        val c = draft()
+        val c = checked() ?: return
         val finalName = name.trim().ifEmpty { if (detected == ConfigTemplate.CUSTOM) hostOf(c.baseURL) else AiServices.savedApis.uniqueName(detected.defaultName) }
         val item = (existing ?: SavedApi(name = finalName, baseURL = c.baseURL, model = c.model))
             .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = detected.raw, temperature = c.temperature, maxTokens = c.maxTokens)
@@ -599,7 +624,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     Page(
         if (existing == null) L("新建配置", "New setup", "新しい設定") else L("编辑配置", "Edit setup", "設定を編集"), onBack,
         actions = {
-            TextButton(onClick = ::save, enabled = canSave) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = ::save, enabled = canSave, modifier = Modifier.testTag("model.save")) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
         },
     ) {
         ProviderCard(detected, trimmedURL, side)
@@ -627,7 +652,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 val fill = fieldFill()
                 BasicTextField(
                     url, { url = it; if (urlNote != null && it.text != url.text) urlNote = null },
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).focusRequester(urlFocus)
+                    Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("model.url").focusRequester(urlFocus)
                         .clip(RoundedCornerShape(10.dp)).background(if (urlFlash) PurpleSoft else fill)
                         .then(if (urlFlash) Modifier.border(1.5.dp, Purple, RoundedCornerShape(10.dp)) else Modifier)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -655,17 +680,17 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(L("模型", "Model", "モデル"), fontSize = 16.sp, modifier = Modifier.width(96.dp))
-                    if (model.isBlank() && !modelMenu) {
+                    if (model.isBlank() && !modelMenu && !manual) {
                         Spacer(Modifier.weight(1f))
                         Box(
                             Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PurpleSoft)
-                                .clickable(enabled = trimmedURL.isNotEmpty()) { fetchModels() }.padding(horizontal = 12.dp),
+                                .testTag("model.fetch").clickable(enabled = trimmedURL.isNotEmpty()) { fetchModels() }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text("⤓ " + L("拉取模型", "Fetch Models", "モデルを取得"), color = if (trimmedURL.isNotEmpty()) Purple else Purple.copy(alpha = 0.4f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                     } else {
-                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f), mono = true)
+                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f).testTag("model.id").focusRequester(modelFocus), mono = true)
                         Text(if (modelMenu) "▲" else "▼", color = Purple, fontSize = 12.sp,
-                            modifier = Modifier.clickable { if (modelMenu) modelMenu = false else fetchModels() }.padding(8.dp))
+                            modifier = Modifier.clickable { if (modelMenu) modelMenu = false else if (models != null) modelMenu = true else fetchModels() }.padding(8.dp))
                     }
                 }
                 if (modelMenu) {
@@ -674,13 +699,9 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                             fetching -> Text(L("正在获取…", "Loading…", "取得中…"), Modifier.padding(12.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             else -> {
                                 modelNote?.let { Text(it, Modifier.padding(12.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                models.orEmpty().take(60).forEachIndexed { i, m ->
-                                    Row(Modifier.fillMaxWidth().clickable { model = m; modelMenu = false }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(m, fontSize = 14.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (i == 0 && m == detected.model && m.isNotEmpty()) Text(L("推荐", "Recommended", "おすすめ"), fontSize = 11.sp, color = Purple, fontWeight = FontWeight.SemiBold)
-                                        if (m == model) Text(" ✓", color = Purple)
-                                    }
-                                }
+                                ModelResults(models.orEmpty(), model, detected.model,
+                                    choose = { model = it; modelMenu = false; manual = false },
+                                    manual = { manual = true; modelMenu = false })
                                 Text(L("↻ 重新获取", "↻ Reload", "↻ 再取得"), Modifier.fillMaxWidth().clickable { fetchModels() }.padding(12.dp), color = Purple, fontSize = 14.sp)
                             }
                         }
@@ -688,12 +709,12 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 }
             }
             RowDivider()
-            Row(Modifier.fillMaxWidth().clickable(enabled = canSave && !testing) {
+            Row(Modifier.fillMaxWidth().testTag("model.connect").clickable(enabled = canSave && !testing) {
+                val c = checked() ?: return@clickable
                 if (!AiPrivacy.allows()) return@clickable
-                val c = draft()
                 val secret = key.trim().ifEmpty { null }
                 sender.request(c, AppSend.Use.CONNECTION, {
-                    draft() == c && key.trim().ifEmpty { null } == secret
+                    draft().config == c && key.trim().ifEmpty { null } == secret
                 }, hasKey = secret != null) { valid ->
                     testing = true
                     connection = L("正在测试…", "Testing…", "テスト中…")
@@ -725,15 +746,11 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             }
         }
         if (answer) {
-            Group(header = L("联网", "Web search", "ウェブ検索")) { ProbeRowFor(draft(), key.trim().ifEmpty { null }) }
+            Group(header = L("联网", "Web search", "ウェブ検索")) { ProbeRowFor(endpoint(), key.trim().ifEmpty { null }, draft().config, ::checked) }
         }
         Group(header = L("生成参数", "Generation", "生成パラメータ")) {
-            Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(temperature, { temperature = it }, Modifier.weight(1f), label = { Text(L("温度", "Temperature", "温度")) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(maxTokens, { maxTokens = it }, Modifier.weight(1f), label = { Text(L("最多字数", "Max tokens", "最大トークン")) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-            }
+            GenerationControls(answer, endpoint(), temperature, maxTokens, { temperature = it }, { maxTokens = it },
+                tempFocus, tokenFocus)
         }
         if (existing != null) {
             Group { ActionRow(L("删除这个配置", "Delete Setup", "この設定を削除"), destructive = true) { confirmDelete = true } }
@@ -798,13 +815,15 @@ private fun ProviderCard(t: ConfigTemplate, url: String, side: ConfigTemplate.Si
 }
 
 @Composable
-private fun ProbeRowFor(config: AiConfig, key: String?) {
+private fun ProbeRowFor(base: AiConfig, key: String?, validConfig: AiConfig?, checked: () -> AiConfig?) {
+    val config = validConfig ?: base
     val sender = rememberAppSend()
-    val latest by androidx.compose.runtime.rememberUpdatedState(config to key)
+    val latest by androidx.compose.runtime.rememberUpdatedState(validConfig to key)
     var result by remember(config.baseURL, config.model) { mutableStateOf(WebSearchProbe.stored(AiServices.store, config.baseURL, config.model)) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+    Row(Modifier.fillMaxWidth().testTag("model.probe").clickable(enabled = config.isConfigured && !running) {
+        if (checked() != config) return@clickable
         // 不支持联网的模型在本地即可判定，不取得地址许可。
         if (config.searchProvider == null) {
             result = WebSearchProbe.Verdict.OFFLINE

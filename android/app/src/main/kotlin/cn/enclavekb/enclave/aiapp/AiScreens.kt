@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -60,6 +61,12 @@ import androidx.compose.ui.unit.sp
 import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AIHistoryEntry
+import cn.enclavekb.enclave.ai.HistoryBrowser
+import cn.enclavekb.enclave.ai.StyleLibrary
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import cn.enclavekb.enclave.ai.AiConfig
 import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.ai.ChatMessage
@@ -682,16 +689,24 @@ internal fun recentDetail(r: UsageStats.Request): String? {
 
 @Composable
 private fun PromptsSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
-    StyleGroup(settings, answer = false, push)
-    StyleGroup(settings, answer = true, push)
+    var sorting by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    StyleGroup(settings, false, push, sorting) { sorting = it }
+    StyleGroup(settings, true, push, sorting) { sorting = it }
+    if (sorting == null) DeletedStyles(settings)
 }
 
 @Composable
-private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit) {
+private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit,
+                       sorting: Boolean?, change: (Boolean?) -> Unit) {
     val styles = if (answer) settings.answerStyles else settings.styles
     val selected = if (answer) settings.selectedAnswerStyle?.id else settings.selectedStyle?.id
+    val title = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル")
+    if (sorting == answer) {
+        OrderEditor(title, styles, { change(null) }, answer = answer) { saveOrder(answer, it) }
+        return
+    }
     Group(
-        header = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル"),
+        header = title,
         footer = L("点名字左边选用，点右边的图钉固定到 AI 栏（最多 5 个），点行进去改。", "Tap the circle to use a style, the pin to put it on the AI bar (up to 5), or the row to edit.", "丸で選択、ピンで AI バーに固定（最大 5 つ）、行をタップで編集します。"),
     ) {
         styles.forEachIndexed { i, style ->
@@ -702,6 +717,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
                 }
                 Column(Modifier.weight(1f)) {
                     Text(style.displayName, style = MaterialTheme.typography.bodyLarge)
+                    val count = remember(settings, style.id, answer, cn.enclavekb.enclave.ui.ResumeTick.value) {
+                        StyleLibrary.weekly(AiServices.store, answer, style.id)
+                    }
+                    Text(StyleCopy.week(count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(style.prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val pinned = settings.isPinned(style.id)
@@ -711,6 +730,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
+        if (styles.size > 1 && sorting == null) {
+            ActionRow(StyleCopy.reorder) { change(answer) }
+            RowDivider()
+        }
         NewStyleEntry(answer, push)
     }
 }
@@ -767,7 +790,9 @@ fun StyleEditorScreen(id: String, answer: Boolean, onBack: () -> Unit) {
 @Composable
 fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit) {
     val history = AiServices.history
-    var entries by remember { mutableStateOf<List<AIHistoryEntry>>(emptyList()) }
+    var entries by remember { mutableStateOf<List<AIHistoryEntry>?>(null) }
+    var category by rememberSaveable { mutableStateOf<AIHistoryEntry.Kind?>(null) }
+    var used by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -775,6 +800,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
     LaunchedEffect(tick) { entries = withContext(Dispatchers.IO) { AiServices.sessions.recover(); history.prune(); history.load() } }
     Page(
         L("历史", "History", "履歴"), onBack = null, caption = historyCaption(history), bottomBar = bottomBar,
+        scrollContent = false,
         actions = {
             Box {
                 TextButton(onClick = { menu = true }) { Text("⋯", fontSize = 22.sp, color = MaterialTheme.colorScheme.primary) }
@@ -782,7 +808,7 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
                     DropdownMenuItem(text = { Text(L("历史记录设置", "History Settings", "履歴の設定")) }, onClick = { menu = false; push(AiRoute.HistorySettings) })
                     DropdownMenuItem(
                         text = { Text(L("清空全部历史", "Clear All History", "履歴をすべて消去"), color = MaterialTheme.colorScheme.error) },
-                        enabled = entries.isNotEmpty(), onClick = { menu = false; confirmClear = true },
+                        enabled = !entries.isNullOrEmpty(), onClick = { menu = false; confirmClear = true },
                     )
                 }
             }
@@ -801,33 +827,53 @@ fun HistoryTabScreen(push: (AiRoute) -> Unit, bottomBar: @Composable () -> Unit)
                 },
             )
         }
-        Row(Modifier.padding(horizontal = 32.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            listOf(AIHistoryEntry.Kind.POLISH, AIHistoryEntry.Kind.ANSWER, AIHistoryEntry.Kind.REPLY).forEach { k ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    KindSquare(k, 20)
-                    Spacer(Modifier.width(6.dp))
-                    Text(kindTitle(k), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = category == null, onClick = { category = null }, label = { Text(HistoryCopy.all) })
+            AIHistoryEntry.Kind.entries.forEach { k ->
+                FilterChip(selected = category == k, onClick = { category = k }, label = { Text(kindTitle(k)) },
+                    leadingIcon = { KindSquare(k, 18) })
             }
         }
-        val shown = entries.filter { it.matches(query) }
-        if (shown.isEmpty()) {
-            Note(if (entries.isEmpty()) L("还没有记录。在键盘上用过润色、问答或帮回后会出现在这里。", "Nothing yet. Polish, Q&A and replies from the keyboard show up here.", "まだありません。キーボードで使った「整える」「質問」「返信」がここに表示されます。")
-            else L("没有找到", "No results", "見つかりません"))
-        } else {
-            // iOS R3：按「今天 / 昨天 / 日期」分组，行右边只写时间。
-            shown.take(200).groupBy { historyDay(it.date) }.forEach { (day, rows) ->
-                Group(header = day) {
-                    rows.forEachIndexed { i, e ->
-                        if (i > 0) RowDivider()
-                        HistoryRow(e) { push(AiRoute.HistoryDetail(e.id)) }
-                    }
-                }
+        SwitchRow(HistoryCopy.used, used) { used = it }
+        val loaded = entries
+        if (loaded != null) {
+            val filter = HistoryBrowser.Filter(query, category, used)
+            androidx.compose.runtime.key(filter) {
+                HistoryResults(loaded, filter, push)
             }
         }
     }
     val clear = rememberHistoryRemoval { tick++ }
     if (confirmClear) ClearHistoryDialog({ confirmClear = false }, clear)
+}
+
+@Composable
+internal fun HistoryResults(
+    entries: List<AIHistoryEntry>, filter: HistoryBrowser.Filter, push: (AiRoute) -> Unit,
+) {
+    var limit by rememberSaveable { mutableIntStateOf(HistoryBrowser.PAGE_SIZE) }
+    val page = remember(entries, filter, limit) { HistoryBrowser.page(entries, filter, limit) }
+    if (page.count == 0) {
+        Note(if (entries.isEmpty()) L("还没有记录。在键盘上用过润色、问答或帮回后会出现在这里。", "Nothing yet. Polish, Q&A and replies from the keyboard show up here.", "まだありません。キーボードで使った「整える」「質問」「返信」がここに表示されます。")
+            else L("没有找到", "No results", "見つかりません"))
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        page.days().forEach { (day, rows) ->
+            item(key = "day-$day") { Text(historyDay(day), Modifier.padding(horizontal = 26.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            itemsIndexed(rows, key = { _, entry -> entry.id }) { index, entry ->
+                Column(Modifier.padding(horizontal = 16.dp).background(MaterialTheme.colorScheme.surface)) {
+                    if (index > 0) RowDivider()
+                    HistoryRow(entry) { push(AiRoute.HistoryDetail(entry.id)) }
+                }
+            }
+        }
+        if (page.hasMore) item {
+            ActionRow(HistoryCopy.more) { limit += HistoryBrowser.PAGE_SIZE }
+        }
+    }
 }
 
 private fun historyCaption(history: AIHistory): String {
@@ -852,11 +898,18 @@ private fun KindSquare(kind: AIHistoryEntry.Kind, size: Int) {
 
 private fun historyDay(seconds: Double): String {
     val day = java.time.Instant.ofEpochMilli((seconds * 1000).toLong()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    return historyDay(day)
+}
+
+private fun historyDay(day: java.time.LocalDate): String {
     val today = java.time.LocalDate.now()
     return when (day) {
         today -> L("今天", "Today", "今日")
         today.minusDays(1) -> L("昨天", "Yesterday", "昨日")
-        else -> L("${day.monthValue} 月 ${day.dayOfMonth} 日", day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)), "${day.monthValue}月${day.dayOfMonth}日")
+        else -> if (day.year != today.year) L("${day.year} 年 ${day.monthValue} 月 ${day.dayOfMonth} 日",
+            day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", java.util.Locale.ENGLISH)),
+            "${day.year}年${day.monthValue}月${day.dayOfMonth}日")
+        else L("${day.monthValue} 月 ${day.dayOfMonth} 日", day.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH)), "${day.monthValue}月${day.dayOfMonth}日")
     }
 }
 
@@ -1059,6 +1112,7 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
             AIHistoryEntry.Kind.REPLY -> L("对方的话", "Their message", "相手のメッセージ")
         }) { CardText(e.original, MaterialTheme.colorScheme.onSurface) }
         if (e.context.isNotEmpty()) Group(header = L("一起发送的上下文", "Context sent", "一緒に送った文脈")) { CardText(e.context) }
+        val timeline = HistoryBrowser.timeline(e)
         e.versions.forEachIndexed { i, v ->
             val label = buildString {
                 append(L("第 ${i + 1} 版", "Version ${i + 1}", "第 ${i + 1} 版"))
@@ -1070,6 +1124,7 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
             }
             Group(header = label) {
                 CardText(v.text, MaterialTheme.colorScheme.onSurface)
+                VersionTimeline(timeline[i])
                 RowDivider()
                 ActionRow(L("复制", "Copy", "コピー")) {
                     val cm = context.getSystemService(android.content.ClipboardManager::class.java)
@@ -1082,6 +1137,28 @@ fun HistoryDetailScreen(id: String, onBack: () -> Unit) {
                 remove()
             }
         }
+    }
+}
+
+@Composable
+private fun VersionTimeline(event: HistoryBrowser.Event) {
+    fun time(seconds: Double?) = seconds?.takeIf { it.isFinite() && it > 0 }?.let {
+        java.time.Instant.ofEpochMilli((it * 1000).toLong()).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"))
+    }
+    val elapsed = event.elapsedMs?.takeIf { it > 0 }?.let {
+        val number = java.text.NumberFormat.getNumberInstance().apply { maximumFractionDigits = 3 }
+        HistoryCopy.seconds(number.format(it / 1000.0))
+    }
+    val events = buildList {
+        if (event.searchAt != null || event.searchedBy != null) add(listOfNotNull(time(event.searchAt), HistoryCopy.search, event.searchedBy))
+        if (event.at != null || elapsed != null) add(listOfNotNull(time(event.at), HistoryCopy.result, elapsed))
+        event.use?.let { add(listOfNotNull(time(event.usedAt), if (it == AIHistoryEntry.Use.REPLACED) HistoryCopy.replaced else HistoryCopy.inserted)) }
+    }
+    if (events.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (line in events) Text(line.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

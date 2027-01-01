@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
+import cn.enclavekb.enclave.settings.PrivacyConsent
+import kotlinx.coroutines.flow.collect
 import java.io.File
 import java.io.FileNotFoundException
 import java.net.HttpURLConnection
@@ -66,12 +68,23 @@ object ExtDictStore {
         val catalogLoading: Boolean = false,
         /** id → 已下载的字节比例（0–1）。 */
         val downloads: Map<String, Float> = emptyMap(),
+        val batch: BatchStatus? = null,
+        val failedDownload: String? = null,
         val error: String? = null,
         /** 自动更新（或手动检查）刚换过的：热门词库页顶上的提示、「刚更新」，离开热门词库页时清掉（iOS DictAutoUpdate.recent）。 */
         val recent: RecentUpdate? = null,
         /** 看过的在线词库；null 是还没看过热门词库页（iOS DictAutoUpdate.seenIDs）。 */
         val seen: Set<String>? = null,
     ) {
+        fun queued(id: String) = batch?.queued(id) == true
+        fun batchCurrent(id: String) = batch?.let { it.active && it.current == id } == true
+        fun remaining(family: String): List<ExtDictCatalog.Item> {
+            val busy = downloads.keys + batch?.takeIf { it.active }?.ids.orEmpty()
+            return DictionaryBatch.plan(catalog.effectiveItems.filter { it.familyId == family },
+                installed.map { it.id }.toSet(), busy, { it.id }) { item ->
+                item.downloadable
+            }
+        }
         fun isOn(id: String) = id !in off
         fun builtinVisible(id: String) = id !in removedBuiltins
         fun isDownloaded(id: String) = installed.any { it.id == id }
@@ -113,7 +126,7 @@ object ExtDictStore {
          * 原来安卓删掉的内置也下，已有服务器副本时也不比 App 自带的版本，App 升级后自带的更新了还会白下旧的服务器副本。
          */
         fun pendingUpdates(): Pending {
-            val dicts = catalog.dicts.filter { update(it) && ExtDictCatalog.resolve(it.url) != null }
+            val dicts = catalog.effectiveItems.filter { update(it) && it.downloadable }
             val updates = catalog.builtinUpdates.filter { u -> builtinUpdate(u.id) === u }
             return Pending(dicts, updates)
         }
@@ -156,6 +169,14 @@ object ExtDictStore {
     fun init(context: Context) {
         if (::app.isInitialized) return
         app = context.applicationContext
+        scope.launch {
+            Prefs.data.collect { current ->
+                synchronized(this@ExtDictStore) {
+                    if (current === Prefs.snapshot && activeBatch != null &&
+                        (!PrivacyConsent.isAgreed(current) || PrivacyConsent.agreedAt(current) != batchPolicy)) cancelBatch()
+                }
+            }
+        }
         val prefs = Prefs.snapshot
         _state.value = State(
             installed = decodeInstalled(prefs[PrefKeys.extDictsInstalled]),
@@ -346,32 +367,105 @@ object ExtDictStore {
 
     // MARK: 下载
 
+    @Volatile private var activeBatch: DictionaryBatch<ExtDictCatalog.Item>? = null
+    private var batchPolicy: Long? = null
+
+    @Synchronized
+    fun downloadRemaining(family: String) {
+        if (activeBatch != null || !PrivacyConsent.allowsDictDownload()) return
+        val policy = PrivacyConsent.agreedAt() ?: return
+        val items = state.value.remaining(family)
+        if (items.size < 2) return
+        val task = DictionaryBatch(items)
+        val first = BatchStatus(family, items.map { it.id })
+        activeBatch = task
+        batchPolicy = policy
+        _state.update { it.copy(batch = first, error = null, failedDownload = null) }
+        scope.launch {
+            val result = task.run({
+                activeBatch === task && PrivacyConsent.isAgreed() && PrivacyConsent.agreedAt() == policy
+            }) { item, index, valid ->
+                if (state.value.isDownloaded(item.id)) return@run
+                _state.update { s -> if (!valid()) s else s.copy(batch = first.copy(index = index),
+                    downloads = (s.downloads - first.ids.toSet()) + (item.id to 0f)) }
+                check(state.value.catalog.itemFor(item.id) == item)
+                val url = checkNotNull(ExtDictCatalog.resolve(item.url))
+                val bytes = fetch(url, valid) { done, total ->
+                    _state.update { s -> if (!valid()) s else s.copy(downloads = s.downloads +
+                        (item.id to (done.toFloat() / maxOf(total, item.size, 1)).coerceIn(0f, 1f))) }
+                }
+                check(valid())
+                install(item, bytes, keepOff = false, valid = valid)
+                redeploySoon()
+            }
+            finishBatch(task, result)
+        }
+    }
+
+    @Synchronized
+    private fun finishBatch(task: DictionaryBatch<ExtDictCatalog.Item>, result: DictionaryBatch.Result) {
+        if (activeBatch !== task) return
+        activeBatch = null
+        batchPolicy = null
+        _state.update { state ->
+            val old = state.batch ?: return@update state
+            val failed = result == DictionaryBatch.Result.FAILED
+            state.copy(downloads = state.downloads - old.ids.toSet(),
+                batch = if (result == DictionaryBatch.Result.DONE) null else old.copy(failed = failed, cancelled = !failed),
+                failedDownload = if (failed) old.current else null,
+                error = if (failed) ERROR_DOWNLOAD else state.error)
+        }
+    }
+
+    @Synchronized
+    fun cancelBatch() {
+        val task = activeBatch ?: return
+        task.cancel()
+        finishBatch(task, DictionaryBatch.Result.CANCELLED)
+    }
+
+    @Synchronized
     fun download(item: ExtDictCatalog.Item) {
+        if (state.value.queued(item.id) || state.value.batchCurrent(item.id) ||
+            !item.downloadable || state.value.catalog.itemFor(item.id) != item) return
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.allowsDictDownload()) return
         val url = ExtDictCatalog.resolve(item.url) ?: return
         if (jobs[item.id]?.isActive == true) return
-        _state.update { it.copy(downloads = it.downloads + (item.id to 0f), error = null) }
+        _state.update { it.copy(downloads = it.downloads + (item.id to 0f), error = null,
+            batch = it.batch?.takeUnless { batch -> !batch.active && item.id in batch.ids },
+            failedDownload = it.failedDownload?.takeUnless { failed -> failed == item.id }) }
         jobs[item.id] = scope.launch {
+            val own = kotlinx.coroutines.currentCoroutineContext()[Job] ?: return@launch
             val result = runCatching {
-                val data = fetch(url) { done, total -> _state.update { s -> s.copy(downloads = s.downloads + (item.id to done.toFloat() / maxOf(total, item.size, 1))) } }
-                install(item, data, keepOff = false)
+                val data = fetch(url, { own.isActive }) { done, total ->
+                    _state.update { s -> if (!own.isActive) s else s.copy(downloads = s.downloads +
+                        (item.id to (done.toFloat() / maxOf(total, item.size, 1)).coerceIn(0f, 1f))) }
+                }
+                install(item, data, keepOff = false) { own.isActive && PrivacyConsent.isAgreed() }
             }
+            if (!own.isActive) return@launch
             _state.update { s -> s.copy(downloads = s.downloads - item.id, error = result.exceptionOrNull()?.let { ERROR_DOWNLOAD }) }
             if (result.isSuccess) redeploySoon()
         }
     }
 
+    @Synchronized
     fun cancelDownload(id: String) {
+        if (state.value.batchCurrent(id) || state.value.queued(id)) return cancelBatch()
         jobs.remove(id)?.cancel()
         _state.update { it.copy(downloads = it.downloads - id) }
     }
 
     /** 校验 sha256 和词库名，写进 ext_dicts/，更新记录。返回装之前和之后的词条数。 */
-    fun install(item: ExtDictCatalog.Item, data: ByteArray, keepOff: Boolean): Pair<Int?, Int> {
+    private val installLock = Any()
+
+    fun install(item: ExtDictCatalog.Item, data: ByteArray, keepOff: Boolean,
+                valid: () -> Boolean = { true }): Pair<Int?, Int> = synchronized(installLock) {
         val text = verified(data, item.id, item.sha256)
         val target = file(item.id)
         target.parentFile?.mkdirs()
-        writeAtomically(target, data)
+        check(valid())
+        writeAtomically(target, data, valid)
         val old = _state.value.installed.firstOrNull { it.id == item.id }
         val entry = Installed(
             item.id, Kind.DOWNLOADED, item.name.zh, ExtDictFormat.entryCount(text), data.size.toLong(), item.version,
@@ -383,7 +477,7 @@ object ExtDictStore {
             _state.update { it.copy(off = off) }
             Prefs.launchEdit { it[PrefKeys.extDictsOff] = off }
         }
-        return old?.entries to entry.entries
+        old?.entries to entry.entries
     }
 
     fun installBuiltin(update: ExtDictCatalog.BuiltinUpdate, data: ByteArray): Pair<Int?, Int> {
@@ -586,7 +680,8 @@ object ExtDictStore {
 
     const val ERROR_DOWNLOAD = "download"
 
-    fun fetch(url: String, progress: (Long, Long) -> Unit = { _, _ -> }): ByteArray {
+    fun fetch(url: String, valid: () -> Boolean = { true }, progress: (Long, Long) -> Unit = { _, _ -> }): ByteArray {
+        check(valid())
         if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) throw java.io.IOException("privacy not agreed")
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
@@ -601,6 +696,7 @@ object ExtDictStore {
             while (true) {
                 // 下到一半撤回了同意、或选了「仅使用基础功能」：马上停，不再连网（iOS stopDownloadsWithoutConsent，bug #56）。
                 if (!cn.enclavekb.enclave.settings.PrivacyConsent.isAgreed()) throw java.io.IOException("privacy not agreed")
+                check(valid())
                 val n = input.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
@@ -611,10 +707,15 @@ object ExtDictStore {
         return out.toByteArray()
     }
 
-    private fun writeAtomically(target: File, data: ByteArray) {
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        tmp.writeBytes(data)
-        if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
+    private fun writeAtomically(target: File, data: ByteArray, valid: () -> Boolean = { true }) {
+        val tmp = File.createTempFile("dict-", ".tmp", target.parentFile)
+        try {
+            tmp.writeBytes(data)
+            check(valid())
+            if (!tmp.renameTo(target)) throw java.io.IOException("dictionary install")
+        } finally {
+            tmp.delete()
+        }
     }
 
     fun sha256Hex(data: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
