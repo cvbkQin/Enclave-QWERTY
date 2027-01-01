@@ -93,8 +93,9 @@ class TouchTracker(
 
     fun down(pointer: Long, x: Float, y: Float, timeMs: Long) {
         // 另一根手指按下：之前还没松开的字符键先打出来，快速连打不丢字。
-        for (other in tracking.values) {
-            if (!other.fired && other.key.kind.typesCharacter) {
+        // 另一个触点完成字符时可能同时退出部件模式并清除剩余触点。
+        for (other in tracking.values.toList()) {
+            if (other in tracking.values && !other.fired && other.key.kind.typesCharacter) {
                 other.fired = true
                 other.timer?.cancel()
                 fire(other)

@@ -49,6 +49,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.draw.alpha
@@ -274,7 +276,9 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
         unfit -> lerp(colors.board, colors.key, 0.7f)
         else -> colors.key
     }
+    val selectionDisabled = kind == KeyKind.Space && model.partsOnly
     val foreground = when {
+        selectionDisabled -> colors.text.copy(alpha = 0.36f)
         look != null -> if (look.solid) Color.White else colors.deepPurple
         else -> colors.text
     }
@@ -297,6 +301,10 @@ private fun KeyCapCell(model: KeyboardModel, key: KeySpec) {
             .background(fill, RoundedCornerShape(KeyCorner))
             .semantics {
                 contentDescription = description
+                if (selectionDisabled) {
+                    disabled()
+                    stateDescription = cn.enclavekb.enclave.ai.L("请直接选择要输入的字", "Choose a character to insert", "入力する漢字を選んでください")
+                }
                 if (entry) {
                     customActions = listOf(CustomAccessibilityAction(PartsCopy.action) { model.enterParts(epoch) })
                 }

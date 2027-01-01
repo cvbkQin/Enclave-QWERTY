@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -109,7 +110,7 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             else -> model.pinyinRowSegmentations
         }
         LazyRow(
-            Modifier.fillMaxSize().padding(end = if (inline != null && !model.pinyinSide) 72.dp else 0.dp)
+            Modifier.fillMaxSize().padding(end = if (inline != null && !model.landscape) 72.dp else 0.dp)
                 .desc(stringResource(R.string.ime_pinyin_row)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -141,7 +142,7 @@ fun PinyinRow(model: KeyboardModel, modifier: Modifier = Modifier) {
             item { Spacer(Modifier.width(36.dp)) }
         }
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(colors.pinyinLine))
-        if (inline != null && !model.pinyinSide) Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)) {
+        if (inline != null && !model.landscape) Box(Modifier.align(Alignment.CenterEnd).padding(end = 5.dp)) {
             PartEntry(model, inline)
         }
     }
@@ -415,7 +416,16 @@ fun TopRow(
             ) {
                 Text(stringResource(R.string.ime_needs_deploy, systemAppNameInSentence()), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
-            model.inParts -> model.parts?.let { PartsBar(model, it, Modifier.fillMaxSize()) }
+            model.inParts -> model.parts?.let { frame ->
+                if (model.landscape && !model.showsNineKey) {
+                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(frame.query.raw.ifEmpty { PartsCopy.title }, Modifier.widthIn(max = 116.dp)
+                            .horizontalScroll(rememberScrollState()).padding(horizontal = 7.dp),
+                            fontSize = dpSp(14f), maxLines = 1, color = colors.deepPurple)
+                        PartsBar(model, frame, Modifier.weight(1f))
+                    }
+                } else PartsBar(model, frame, Modifier.fillMaxSize())
+            }
             model.isComposing -> CandidateBar(model)
             model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
             ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model, inset = aiInset, barWidth = aiWidth)

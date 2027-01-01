@@ -37,3 +37,15 @@ private val transliterator by lazy {
         android.icu.text.Transliterator.getInstance("Han-Latin")
     }.getOrNull() else null
 }
+
+internal fun CharacterPartsTable.Hit.spoken(): String {
+    val value = reading()
+    val sound = if (value.isEmpty()) "" else cn.enclavekb.enclave.ai.L("，读音 $value", ", pronounced $value", "、読みは $value")
+    val piece = forms.first()
+    val shape = if (forms.size == 3 && forms.all { it == piece }) {
+        cn.enclavekb.enclave.ai.L("，三个$piece", ", made of three $piece", "。$piece が 3 つ")
+    } else {
+        cn.enclavekb.enclave.ai.L("，" + forms.joinToString("、"), ", made of " + forms.joinToString(", "), "。" + forms.joinToString("、"))
+    }
+    return word + sound + shape
+}

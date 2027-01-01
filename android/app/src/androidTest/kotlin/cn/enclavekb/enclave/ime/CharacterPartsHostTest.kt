@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
-import cn.enclavekb.enclave.ime.keyboard.reading
+import cn.enclavekb.enclave.ime.keyboard.spoken
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -142,7 +143,8 @@ class CharacterPartsHostTest {
                 val gold = parts.hits.first { it.word == "鑫" }
                 assertEquals("糜umami", typed())
                 shot("gold")
-                activate(listOf(gold.word, gold.reading(), gold.forms.joinToString(" + ")).filter(String::isNotEmpty).joinToString("，"))
+                assertFalse("+" in gold.spoken())
+                activate(gold.spoken())
                 waitFor("读屏选择鑫") { typed().takeIf { it == "糜umami鑫" } }
                 main {
                     assertTrue(model.enterParts(model.partsGeneration))

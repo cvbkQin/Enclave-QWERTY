@@ -343,6 +343,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     internal var parts by mutableStateOf<PartsSession?>(null)
         private set
     internal val inParts get() = parts?.inline == false
+    internal val partsOnly get() = parts?.let { it.inline && it.hits.isNotEmpty() && candidates.isEmpty() } == true
     internal var partsPanel by mutableStateOf(false)
         private set
     internal var voiceVisible by mutableStateOf(false)
@@ -366,6 +367,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (from == null) {
             if (!canStartParts) return false
         } else if (!from.inline || !partsCurrent(from)) return false
+        touch.cancelAll()
         val value = CharacterParts(table, showsNineKey, touchDoublePinyin, partsTraditional)
         if (from != null) value.type(from.query.raw)
         partsEpoch++
@@ -384,6 +386,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     internal fun leaveParts() {
         if (parts == null) return
+        if (inParts) touch.cancelAll()
         parts = null
         partsPanel = false
         partsEpoch++
@@ -399,6 +402,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     internal fun showPartsPanel(snapshot: PartsSession, index: Int?) {
         if (!inParts || !partsCurrent(snapshot)) return
+        touch.cancelAll()
         updateParts(snapshot) { edit(index) }
         partsPanel = index != null && snapshot.query.editing != null
     }
@@ -683,6 +687,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
      */
     fun startInput(field: HostField, returnKey: HostReturn, restarting: Boolean = false) {
         if (!restarting) {
+            touch.cancelAll()
             leaveParts()
             partsEpoch++
             candidateBatch = -1L

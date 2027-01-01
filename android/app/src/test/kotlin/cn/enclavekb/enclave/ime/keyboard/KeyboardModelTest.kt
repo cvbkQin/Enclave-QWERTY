@@ -581,6 +581,56 @@ class KeyboardModelTest {
         assertFalse(model.canStartParts)
     }
 
+    @Test fun lateDeleteAndReturnNeverCrossPartsBoundaries() {
+        for (event in listOf("exit", "language", "field", "reenter", "held-return", "hold", "ordinary")) {
+            val clock = Platform()
+            val sink = Output()
+            val keyboard = KeyboardModel(clock, sink).apply {
+                keysWidth = 375f
+                setLayout(KeyboardLayoutSetting.NINE_KEY)
+                partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+            }
+            fun down(pointer: Long, kind: KeyKind) {
+                val key = keyboard.layout.keys.first { it.kind == kind }
+                keyboard.touch.down(pointer, key.cap.midX, key.cap.midY, 0)
+            }
+            if (event != "ordinary") {
+                assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+                keyboard.perform(KeyKind.Nine("5"))
+            }
+            sink.sent.clear()
+            if (event == "held-return") {
+                down(1, KeyKind.Return)
+                keyboard.leaveParts()
+            } else {
+                down(1, KeyKind.Delete)
+                val tick = clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second
+                when (event) {
+                    "exit", "reenter" -> { down(2, KeyKind.Return); keyboard.touch.up(2) }
+                    "language" -> { down(2, KeyKind.ToggleChinese); keyboard.touch.up(2) }
+                    "field" -> keyboard.startInput(HostField.TEXT, HostReturn.DEFAULT)
+                }
+                if (event == "reenter") {
+                    assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+                    keyboard.perform(KeyKind.Nine("6"))
+                }
+                // 故意交付已取消的闹钟。即便迟到也不得影响下一输入框或新一轮查字。
+                tick()
+                if (event == "ordinary" || event == "hold") clock.scheduled.last { it.first == 100L }.second()
+                if (event == "reenter") assertEquals("6", keyboard.parts?.query?.raw)
+            }
+            keyboard.touch.up(1)
+            assertEquals(event, if (event == "ordinary") 3 else 0, sink.sent.count { it == KeyAction.Backspace })
+            assertFalse(KeyAction.Enter in sink.sent)
+            keyboard.leaveParts()
+            val old = sink.sent.size
+            down(3, KeyKind.Delete)
+            keyboard.touch.up(3)
+            assertEquals(old + 1, sink.sent.size)
+            assertEquals(KeyAction.Backspace, sink.sent.last())
+        }
+    }
+
     @Test fun ninePartsFlickHeldDeleteAndStaleChoice() {
         model.setLayout(KeyboardLayoutSetting.NINE_KEY)
         model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(

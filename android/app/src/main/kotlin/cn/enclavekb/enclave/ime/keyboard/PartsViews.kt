@@ -63,7 +63,7 @@ private fun PartCell(model: KeyboardModel, frame: PartsSession, hit: CharacterPa
     val colors = LocalKeyboardColors.current
     val reading = hit.reading()
     val forms = hit.forms.joinToString(" + ")
-    val label = listOf(hit.word, reading, forms).filter(String::isNotEmpty).joinToString("，")
+    val label = hit.spoken()
     key(frame.revision) {
         Row(modifier.heightIn(min = 40.dp).background(if (first) colors.key else colors.board, RoundedCornerShape(9.dp))
             .clearAndSetSemantics {
@@ -97,10 +97,14 @@ internal fun PartsBar(model: KeyboardModel, frame: PartsSession, modifier: Modif
     val colors = LocalKeyboardColors.current
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (frame.hits.isEmpty()) {
-            Text(if (frame.query.raw.isEmpty() && frame.query.nine) PartsCopy.example
-                else if (frame.query.raw.isEmpty()) PartsCopy.hint else PartsCopy.noResult,
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-                color = colors.secondary, fontSize = dpSp(14f), maxLines = 1)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val noResults = frame.query.raw.isNotEmpty()
+                val full = if (noResults) PartsCopy.noResult else if (frame.query.nine) PartsCopy.example else PartsCopy.hint
+                Text(if (noResults && maxWidth < 300.dp) PartsCopy.empty else full,
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)
+                        .clearAndSetSemantics { contentDescription = full },
+                    color = colors.secondary, fontSize = dpSp(14f), maxLines = 1)
+            }
         } else {
             LazyRow(Modifier.weight(1f)) {
                 items(frame.hits, key = { frame.revision.toString() + it.word }) { hit ->
