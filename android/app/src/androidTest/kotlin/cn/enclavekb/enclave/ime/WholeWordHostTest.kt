@@ -31,13 +31,13 @@ class WholeWordHostTest {
         return java.io.FileInputStream(pfd.fileDescriptor).bufferedReader().use { it.readText() }.also { pfd.close() }
     }
 
-    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
+    private fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, detail: () -> String = { "" }, check: () -> T?): T {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
             check()?.let { return it }
             SystemClock.sleep(20)
         }
-        throw AssertionError("等不到：$what")
+        throw AssertionError("等不到：$what ${detail()}")
     }
 
     @Before
@@ -81,7 +81,8 @@ class WholeWordHostTest {
             }
             fun activate(label: String) {
                 val old = service.metrics.count
-                waitFor("可点选的唯一无障碍节点") {
+                var stage = "Compose"
+                waitFor("可点选的唯一无障碍节点", detail = { "阶段 $stage" }) {
                     var clicked = false
                     instrumentation.runOnMainSync {
                         val decor = service.window?.window?.decorView ?: return@runOnMainSync
@@ -94,9 +95,13 @@ class WholeWordHostTest {
                         if (items.isEmpty()) return@runOnMainSync
                         assertEquals(1, items.size)
                         val (owner, item) = items.single()
+                        stage = "provider"
                         val provider = (owner as android.view.View).accessibilityNodeProvider ?: return@runOnMainSync
+                        stage = "node"
                         val node = provider.createAccessibilityNodeInfo(item.id) ?: return@runOnMainSync
+                        stage = "description/clickable"
                         if (node.contentDescription?.toString() != label || !node.isClickable) return@runOnMainSync
+                        stage = "ACTION_CLICK"
                         clicked = provider.performAction(item.id, AccessibilityNodeInfo.ACTION_CLICK, null)
                     }
                     true.takeIf { clicked }
@@ -142,6 +147,8 @@ class WholeWordHostTest {
                 press(service, KeyAction.ClearComposition)
                 layout(false)
                 "home".forEach { press(service, KeyAction.Letter(it)) }
+                waitFor("原码已就绪") { true.takeIf { model.rawInput == "home" && !model.showsNineKey } }
+                shot("raw")
                 activate(cn.enclavekb.enclave.ai.L("输入原码 home", "Insert as typed, home", "入力した文字列を確定、home"))
                 waitFor("确认原码") { typed().takeIf { it == "你好iPhonehomehome" } }
                 layout(true)
