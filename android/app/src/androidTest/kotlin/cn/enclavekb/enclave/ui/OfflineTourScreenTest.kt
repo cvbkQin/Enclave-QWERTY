@@ -56,8 +56,10 @@ class OfflineTourScreenTest {
             }
             var closed = false
             var nine = ""
+            var full = ""
             fun mount() = scenario.onActivity { activity ->
                 nine = activity.getString(R.string.layout_nine_short)
+                full = activity.getString(R.string.layout_qwerty_short)
                 activity.setContent { EnclaveTheme { OfflineTourScreen(false) { closed = true } } }
             }
             fun progress(i: Int) = waitFor {
@@ -88,6 +90,27 @@ class OfflineTourScreenTest {
             find(TourCopy.replay, true)
             progress(1)
             find(TourCopy.skip, true)
+            assertTrue(closed)
+            closed = false
+            find(full, true)
+            for (i in 1..14) {
+                progress(i)
+                fun clickTag(tag: String, long: Boolean = false) = waitFor {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == tag &&
+                        (if (long) it.config.getOrNull(SemanticsActions.OnLongClick)?.action?.invoke() == true
+                         else it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+                }
+                when (i) {
+                    3, 11 -> {
+                        clickTag("tour.preview", long = true)
+                        clickTag("tour.selection")
+                    }
+                    7 -> clickTag("tour.insert")
+                    14 -> { shot("a04-pin"); clickTag("tour.highlight") }
+                    else -> find(TourCopy.next, true)
+                }
+            }
+            find(TourCopy.finish, true)
             assertTrue(closed)
         }
     }

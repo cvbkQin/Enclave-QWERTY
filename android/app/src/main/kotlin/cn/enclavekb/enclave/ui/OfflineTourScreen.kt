@@ -3,6 +3,17 @@ package cn.enclavekb.enclave.ui
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import cn.enclavekb.enclave.ime.keyboard.KeyIcons
+import cn.enclavekb.enclave.ime.ai.AiIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +71,9 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
         onDispose { lifecycle?.removeObserver(observer) }
     }
     val frame = tour
+    var inserted by rememberSaveable(frame.step) { mutableStateOf(false) }
+    var selection by rememberSaveable(frame.step) { mutableStateOf(false) }
+    var undone by rememberSaveable(frame.step) { mutableStateOf(false) }
     val act = { if (resumed && tour === frame && !frame.preview) tour = frame.perform() }
     LaunchedEffect(frame, resumed) {
         if (resumed && frame.preview && !frame.complete) {
@@ -80,12 +94,18 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
         TourCopy.step12, TourCopy.step13, TourCopy.step14)[frame.step - 1].replaceFirst(Regex("^[0-9]{2}　"), "")
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = exit, contentPadding = PaddingValues(2.dp)) { Text("←", fontSize = 22.sp) }
             Text(TourCopy.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = exit) { Text(TourCopy.skip) }
         }
-        Text(TourCopy.offline + " · " + title + "   " + frame.step + " / 14",
-            Modifier.clearAndSetSemantics { contentDescription = "$title · $progress"; liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = TourCopy.offline + " · $title · $progress"
+            liveRegion = LiveRegionMode.Polite
+        }, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(TourCopy.offline, Modifier.background(Color(0xffd4f4eb), CircleShape)
+                .padding(horizontal = 10.dp, vertical = 4.dp), color = Color(0xff006855), fontWeight = FontWeight.Bold)
+            Text(title + "   " + frame.step + " / 14", fontWeight = FontWeight.SemiBold)
+        }
         LinearProgressIndicator({ frame.step / 14f }, Modifier.fillMaxWidth())
         val scroll = key(frame.step) { rememberScrollState() }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
@@ -103,16 +123,59 @@ internal fun OfflineTourScreen(nine: Boolean, exit: () -> Unit) {
                         frame.step == 3 && frame.preview || frame.step in 4..5 -> TourCopy.copied
                         else -> TourCopy.sample
                     }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                    Text(frame.content(), Modifier.testTag("tour.preview").fillMaxWidth())
+                    val selectable = !frame.preview && frame.step in listOf(3, 11)
+                    val display = when {
+                        frame.step == 2 && undone && !frame.preview -> TourCopy.original
+                        frame.step == 7 && inserted && frame.preview -> TourCopy.original + "\n" + TourCopy.revised
+                        frame.step == 11 && selection -> TourCopy.answer
+                        else -> frame.content()
+                    }
+                    Text(display, Modifier.testTag("tour.preview").fillMaxWidth()
+                        .then(if (selectable) Modifier.combinedClickable(
+                            onLongClick = { selection = true }, onClick = { selection = true }) else Modifier)
+                        .background(if (selection && !frame.preview) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent))
+                    if (selectable && selection) {
+                        TextButton(onClick = act, modifier = Modifier.testTag("tour.selection")) {
+                            Text(if (frame.step == 3) stringResource(R.string.ime_clip_copy) else L("插入", "Insert", "挿入"))
+                        }
+                    }
+                    if (frame.step == 7 && !frame.preview) {
+                        Text(TourCopy.revised, color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(modifier = Modifier.testTag("tour.replace").pointerInput(frame) {
+                                var distance = 0f
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { distance = 0f },
+                                    onDragEnd = {
+                                        if (distance < -16.dp.toPx()) { inserted = true; act() }
+                                    },
+                                ) { change, drag -> change.consume(); distance += drag.y }
+                            }, onClick = act) { Text(L("替换", "Replace", "置換")) }
+                            TextButton(onClick = { inserted = true; act() }, modifier = Modifier.testTag("tour.insert")) {
+                                Text(L("插入", "Insert", "挿入"))
+                            }
+                        }
+                    }
                 }
             }
-            DemoKeys(frame, act)
+            DemoKeys(frame, undone) {
+                when {
+                    frame.step == 2 && !undone -> undone = true
+                    frame.step in listOf(3, 11) && !selection -> selection = true
+                    else -> act()
+                }
+            }
             Text(TourCopy.intro, style = MaterialTheme.typography.bodySmall)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             TextButton(modifier = Modifier.weight(1f), enabled = frame.step > 1,
                 onClick = { tour = tour.previous() }) { Text(TourCopy.previous) }
-            TextButton(modifier = Modifier.weight(1f), onClick = { tour = if (frame.complete) tour.replay() else tour.restart() }) {
+            TextButton(modifier = Modifier.weight(1f), onClick = {
+                selection = false
+                undone = false
+                inserted = false
+                tour = if (frame.complete) tour.replay() else tour.restart()
+            }) {
                 Text(if (frame.complete) TourCopy.replay else TourCopy.restart)
             }
             Button(modifier = Modifier.weight(1f).testTag("tour.next"), enabled = !frame.preview || frame.complete,
@@ -156,39 +219,93 @@ private fun OfflineTour.content(): String = with(TourCopy) {
     }
 }
 
+/** 所有键都是本地演示元素。只有本步的描边项提供操作。 */
 @Composable
-private fun DemoKeys(frame: OfflineTour, act: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
+private fun DemoKeys(frame: OfflineTour, undone: Boolean, act: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val board = if (scheme.surface == Color.Black) Color(0xff353539) else Color(0xffd0d3da)
+    val label = Color(0xff1d2230)
+    val common = stringResource(R.string.ime_key_quick_words) + "\n" + stringResource(R.string.ime_clipboard)
+    val enter = stringResource(R.string.ime_key_return)
+    val space = stringResource(R.string.ime_key_space)
+    val polish = L("润色", "Polish", "整える")
+    val ask = L("问答", "Ask", "質問")
+    val reply = L("帮回", "Reply", "返信")
+    val help = frame.step in 3..5
     val action = when (frame.step) {
-        2 -> "↶  ↷"
-        3 -> stringResource(R.string.ime_clip_copy)
-        4, 5 -> L("帮回", "Reply", "返信")
-        6 -> TourCopy.revise
-        9 -> stringResource(R.string.setup_answer)
-        10 -> TourCopy.simulated
-        11 -> L("插入", "Insert", "挿入")
-        12 -> L("简短", "Concise", "簡潔に")
-        13 -> TourCopy.style
-        14 -> stringResource(R.string.ime_ai_pin)
-        else -> stringResource(R.string.setup_polish)
+        2 -> if (undone) "redo" else "undo"
+        3, 4, 5 -> "reply"
+        9, 10, 11 -> "ask"
+        14 -> "pin"
+        else -> "polish"
     }
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp))
-        .padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly,
-            modifier = Modifier.fillMaxWidth()) {
-            Text("☰", Modifier.clearAndSetSemantics {})
-            Button(onClick = act, enabled = !frame.preview, modifier = Modifier.testTag("tour.highlight")) { Text(action) }
-            Text(if (frame.complete) TourCopy.styleName else if (frame.step == 9) stringResource(R.string.setup_polish)
-                else stringResource(R.string.setup_answer), Modifier.clearAndSetSemantics {})
+    @Composable
+    fun RowScope.chip(id: String, name: String, weight: Float, color: Color = Color.White, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+        val active = action == id && !frame.preview
+        val ink = if (color == Color.White) label else Color.White
+        Box(Modifier.weight(weight).height(39.dp)
+            .then(if (active) Modifier.border(2.dp, Color(0xffed8b14), CircleShape)
+                .testTag("tour.highlight").clickable(onClick = act) else Modifier.clearAndSetSemantics {})
+            .padding(3.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, if (active) name else null, Modifier.size(18.dp), tint = ink)
+            else Text(name, color = ink, fontSize = if (id == "common") 9.sp else 12.sp,
+                lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 2, fontWeight = FontWeight.SemiBold)
         }
-        val rows = if (frame.nine) listOf(listOf("，。?!","ABC","DEF"), listOf("GHI","JKL","MNO"),
-            listOf("PQRS","TUV","WXYZ")) else listOf("qwertyuiop","asdfghjkl","zxcvbnm").map { it.map(Char::toString) }
-        Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (row in rows + listOf(listOf("123", stringResource(R.string.ime_key_space), "↵"))) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    for (label in row) Box(Modifier.weight(1f).heightIn(min = 36.dp)
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+    @Composable
+    fun cap(title: String, modifier: Modifier, special: Boolean = false) {
+        Box(modifier.background(if (special) Color(0xffaeb3be) else Color.White, RoundedCornerShape(5.dp)),
+            contentAlignment = Alignment.Center) {
+            when (title) {
+                "⌫" -> Icon(KeyIcons.delete, null, Modifier.size(17.dp), tint = label)
+                "☺" -> Icon(KeyIcons.smile, null, Modifier.size(17.dp), tint = label)
+                "⇧" -> Icon(KeyIcons.shift, null, Modifier.size(17.dp), tint = label)
+                else -> Text(title, fontSize = if ('\n' in title) 10.sp else 13.sp, color = label,
+                    lineHeight = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().background(board, RoundedCornerShape(12.dp)).padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            chip("menu", "≡", .65f)
+            chip("polish", polish + " ⌄", 1.45f, Color(0xff7441dc))
+            chip("ask", ask + " ⌄", 1.35f, Color(0xff1378a6))
+            if (help) chip("reply", reply, 1.32f, Color(0xff007d6e))
+            chip("mic", "", .8f, icon = KeyIcons.mic)
+            if (frame.step == 14) chip("pin", stringResource(R.string.ime_ai_pin), .9f, icon = AiIcons.pin)
+            else if (!frame.nine && !help) chip("common", common, 1.15f)
+            chip("undo", stringResource(R.string.ime_cand_undo), .78f, icon = AiIcons.undo)
+            chip("redo", L("重做", "Redo", "やり直す"), .78f, icon = AiIcons.redo)
+        }
+        if (frame.complete) Text(TourCopy.styleName, color = label, fontWeight = FontWeight.Bold)
+        Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (frame.nine) {
+                Row(Modifier.fillMaxWidth().height(152.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (side in listOf("123", "#@¥", common, "☺")) cap(side, Modifier.weight(1f).fillMaxWidth(), true)
+                    }
+                    Column(Modifier.weight(3.2f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (row in listOf(listOf("，。?!", "ABC", "DEF"), listOf("GHI", "JKL", "MNO"),
+                            listOf("PQRS", "TUV", "WXYZ"), listOf("中/英", space))) {
+                            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                for (value in row) cap(value, Modifier.weight(if (value == space) 2f else 1f).fillMaxHeight(), value == "中/英")
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        cap("⌫", Modifier.weight(1f).fillMaxWidth(), true)
+                        cap("^^", Modifier.weight(1f).fillMaxWidth(), true)
+                        cap(enter, Modifier.weight(2f).fillMaxWidth())
+                    }
+                }
+            } else {
+                val rows = listOf("qwertyuiop", "asdfghjkl", "⇧zxcvbnm⌫").map { it.map(Char::toString) }
+                for ((i, row) in (rows + listOf(listOf("123", "☺", "中/英", space, "，", enter))).withIndex()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = if (i == 1) 11.dp else 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        for (value in row) cap(value, Modifier.weight(if (value == space) 2.5f else 1f).height(34.dp),
+                            value in listOf("123", "☺", "中/英", enter, "⇧", "⌫"))
                     }
                 }
             }
