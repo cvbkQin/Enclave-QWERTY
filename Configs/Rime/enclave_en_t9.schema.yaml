@@ -1,0 +1,31 @@
+# Rime schema
+# 与字母方案共用一个只读英文词表。数字索引不挂进中文翻译器，避免改变文字排名及学习。
+schema:
+  schema_id: enclave_en_t9
+  name: Enclave 英文九键
+  version: "1"
+  dependencies:
+    - enclave_en
+
+engine:
+  processors:
+    - speller
+    - selector
+    - express_editor
+  segmentors:
+    - abc_segmentor
+  translators:
+    - table_translator
+
+speller:
+  alphabet: "98765432"
+  initials: "98765432"
+  algebra:
+    - xlit/abcdefghijklmnopqrstuvwxyz/22233344455566677778889999/
+
+translator:
+  dictionary: enclave_en
+  prism: enclave_en_t9
+  enable_sentence: false
+  enable_completion: false
+  enable_user_dict: false

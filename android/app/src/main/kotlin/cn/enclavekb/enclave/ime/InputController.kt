@@ -5,6 +5,7 @@ import cn.enclavekb.enclave.logic.correction.CorrectionMemory
 import cn.enclavekb.enclave.logic.engine.CommittedCorrection
 import cn.enclavekb.enclave.logic.engine.ComposingEngine
 import cn.enclavekb.enclave.logic.engine.InputSelection
+import cn.enclavekb.enclave.logic.engine.WholeWord
 import cn.enclavekb.enclave.logic.engine.PendingCorrection
 import cn.enclavekb.enclave.logic.predict.Predictor
 import cn.enclavekb.enclave.logic.text.TraditionalChinese
@@ -18,9 +19,10 @@ sealed interface KeyAction {
     /** 逗号、句号：中文模式下是「，」「。」，英文模式下是「,」「.」。 */
     data class Punct(val chinese: String, val english: String) : KeyAction
     /** 点候选栏第 index 个（在打拼音时是候选，没在打时是联想词）。 */
-    data class Candidate(val index: Int) : KeyAction
+    data class Candidate(val index: Int, val batch: Long? = null, val displayed: String? = null, val prediction: Boolean = false) : KeyAction
     /** 切到英文前，把正在拼的原样上屏。 */
     data object CommitRaw : KeyAction
+    data class ConfirmSpelling(val batch: Long, val raw: String) : KeyAction
     /** 换输入框、收起键盘：丢掉正在拼的。 */
     data object Reset : KeyAction
     /** 数字页的数字和小数点（07-5）：全键盘打了 v 之后接上去出大写金额，别的时候先上屏首选再出这个字符。 */
@@ -31,7 +33,7 @@ sealed interface KeyAction {
      * 候选长按「删除」（07-5；07-4 接上长按菜单，iOS performCandidateMenu）：删掉用户词库里学到的这个词。
      * word 是候选栏上显示的样子（繁体输出时是繁体），按它核对第 index 个，对不上就按它找。
      */
-    data class DeleteCandidate(val index: Int, val word: String) : KeyAction
+    data class DeleteCandidate(val index: Int, val word: String, val batch: Long? = null) : KeyAction
     /**
      * 删除后 3 秒内点「撤销」（iOS undoCandidateDelete）：librime 没有「加回用户词」的接口，拼写还是删的时候那串、
      * 这个词还打得出来时，在引擎里选它一次让它重新学到（不上屏），再把拼写原样输回去。
@@ -88,6 +90,9 @@ data class InputOutput(
     val selected: String = "",
     /** 候选长按「删除」删掉了（07-4）：候选栏换成 3 秒的撤销条。 */
     val deleted: DeletedCandidate? = null,
+    val batch: Long = 0,
+    val english: Set<Int> = emptySet(),
+    val choice: WholeWord.Choice? = null,
 ) {
     val isComposing: Boolean get() = preedit.isNotEmpty() || (candidates.isNotEmpty() && !isPrediction)
 }
@@ -109,6 +114,7 @@ class LogicHooks(
     /** 是常用词或填了简码的常用语（iOS commonWordTexts）：点错删掉后不去动它（07-4）。 */
     val isCommon: (String) -> Boolean = { false },
     val privateInput: () -> Boolean = { false },
+    val english: ((String) -> RimeSession?)? = null,
 )
 
 /**
@@ -143,6 +149,40 @@ class InputController(
     var candidateLimit = ComposingEngine.FIRST_PAGE
 
     private var adapted: RimeSessionAdapter? = null
+    private val lookup = hooks.english?.let(::WholeWordLookup)
+    val preferences = WholeWord.Memory()
+    private var mixed: WholeWord.Menu? = null
+    private var shown = emptyList<String>()
+    private var batch = 0L
+    private var personalized = false
+    private var sourceRaw = ""
+    private var paging = false
+
+    private fun mix(source: List<String>): WholeWord.Menu? {
+        val index = lookup ?: return null
+        if (!engine.permitsWholeWord || source.firstOrNull()?.let(hooks.isCommon) == true) return null
+        val raw = engine.rawInput
+        val scheme = engine.config.doublePinyin
+        val query = WholeWord.Query.parse(raw, nineKey, scheme) ?: return null
+        val protected = query.lookup.length <= 3 || engine.pendingCorrection != null ||
+            '\'' in raw || nineKey && raw.any { it.isLetter() } ||
+            WholeWord.protectChinese(raw, engine.composition, nineKey, scheme, source.firstOrNull().orEmpty())
+        return WholeWord.mix(query, source, index.words(query), if (personalized) preferences[query.code] else null,
+            protected, engine.attachedIndices)
+    }
+
+    private fun invalidateMenu() {
+        mixed = null
+        shown = emptyList()
+        sourceRaw = ""
+        batch++
+    }
+
+    fun closeWords() {
+        invalidateMenu()
+        lookup?.close()
+        preferences.clear()
+    }
     val engine = ComposingEngine(
         session = {
             val s = session()
@@ -208,16 +248,32 @@ class InputController(
     }
 
     /** toHost：打进对方输入框（不是识意框、回答卡）；点错候选马上删只在对方输入框里算（iOS target == .host）。 */
-    fun handle(action: KeyAction, toHost: Boolean = true): InputOutput {
+    fun handle(action: KeyAction, toHost: Boolean = true, learn: Boolean = false): InputOutput {
+        personalized = toHost && learn && !hooks.privateInput()
+        if (!personalized) preferences.clear()
+        if (action == KeyAction.Reset) closeWords()
+        paging = action == KeyAction.LoadMoreCandidates
         val out = process(action, toHost)
-        // 上屏了、清空了：之前选的几步都不用撤了（iOS syncEngine）。
         if (!engine.isComposing) choiceSteps.clear()
+        if (!out.isComposing) {
+            invalidateMenu()
+            if (out.isPrediction) return out.copy(batch = batch)
+        }
         return out
     }
 
     private fun process(action: KeyAction, toHost: Boolean): InputOutput {
         syncSchema(if (action is KeyAction.Schema) action.nineKey else nineKey)
         if (action is KeyAction.Schema) return output()
+        if (action is KeyAction.ConfirmSpelling && (action.batch != batch || action.raw != engine.rawInput ||
+                !engine.isComposing || nineKey)) return output()
+        if (action is KeyAction.Candidate && action.prediction) {
+            val text = predictions.getOrNull(action.index)?.let(::convert)
+            if (action.batch != batch || engine.isComposing || text == null || action.displayed != text) return output()
+        } else if (action is KeyAction.Candidate && action.batch != null &&
+            (action.batch != batch || action.displayed != shown.getOrNull(action.index) ||
+                !engine.isComposing || engine.rawInput != sourceRaw)) return output()
+        if (action is KeyAction.DeleteCandidate && action.batch != null && action.batch != batch) return output()
         val undo = recentCorrection
         recentCorrection = null
         val pick = recentPick
@@ -289,7 +345,7 @@ class InputController(
                 }
             is KeyAction.Candidate -> if (engine.isComposing) {
                 val before = choiceState()
-                choose(action.index, toHost).also { recordChoice(before) }
+                choose(action.index, toHost, explicit = action.batch != null).also { recordChoice(before) }
             } else InputOutput()
             is KeyAction.DeleteCandidate -> deleteCandidate(action)
             is KeyAction.RestoreCandidate -> { restoreCandidate(action); output() }
@@ -303,7 +359,7 @@ class InputController(
                 recordChoice(before)
                 output()
             }
-            KeyAction.CommitRaw -> output(if (engine.isComposing) engine.commitComposition() else null)
+            KeyAction.CommitRaw, is KeyAction.ConfirmSpelling -> output(if (engine.isComposing) engine.commitComposition() else null)
             KeyAction.Reset -> { rejectedPick = null; engine.endSession(); InputOutput() }
             KeyAction.LoadMoreCandidates, KeyAction.DismissPredictions, KeyAction.CaretMoved, is KeyAction.ShowPredictions,
             is KeyAction.Schema -> output()
@@ -314,7 +370,16 @@ class InputController(
     }
 
     /** 选候选：上屏后整段打完了就接着联想；选的是纠正词就记下，紧接着按删除可以撤回。 */
-    private fun choose(index: Int, toHost: Boolean = true): InputOutput {
+    private fun choose(displayIndex: Int, toHost: Boolean = true, explicit: Boolean = false): InputOutput {
+        val menu = mixed
+        val choice = if (explicit && personalized) menu?.choice(displayIndex, engine.attachedIndices) else null
+        if (menu != null && displayIndex !in menu.words.indices) return output()
+        val original = menu?.original?.get(displayIndex)
+        if (menu != null && original == null) {
+            engine.reset()
+            return InputOutput(commit = menu.words[displayIndex], choice = choice)
+        }
+        val index = original ?: displayIndex
         val segmented = engine.selections.isNotEmpty()
         val supplementary = engine.isSupplementaryEmoji(index)
         val text = engine.select(index)
@@ -328,7 +393,8 @@ class InputController(
             }
             predictions = hooks.predictor()?.next(text) ?: emptyList()
         }
-        return output(committed)
+        val result = output(committed)
+        return if (!engine.isComposing && choice != null && result.commit == choice.text) result.copy(choice = choice) else result
     }
 
     // MARK: 退格撤回上一步（iOS KeyboardModel+Typing「退格撤回上一步」）
@@ -416,7 +482,11 @@ class InputController(
     private fun deleteCandidate(action: KeyAction.DeleteCandidate): InputOutput {
         if (!engine.isComposing) return output()
         val shown = engine.candidates.map(::convert)
-        val index = if (shown.getOrNull(action.index) == action.word) action.index else shown.indexOf(action.word)
+        val menu = mixed
+        val index = if (menu != null) {
+            if (menu.words.getOrNull(action.index) != action.word) return output()
+            menu.original[action.index] ?: return output()
+        } else if (shown.getOrNull(action.index) == action.word) action.index else shown.indexOf(action.word)
         if (index < 0) return output()
         val word = engine.candidates[index]
         val raw = engine.rawInput
@@ -445,7 +515,12 @@ class InputController(
 
     private fun selectFirstIfComposing(): String? {
         if (!engine.isComposing) return null
-        var commit = engine.select(0).orEmpty()
+        val menu = mixed
+        if (menu != null && menu.original.first() == null) {
+            engine.reset()
+            return menu.words.first()
+        }
+        var commit = engine.select(menu?.original?.first() ?: 0).orEmpty()
         if (engine.isComposing) commit += engine.commitComposition().orEmpty()
         return commit.ifEmpty { null }
     }
@@ -464,10 +539,21 @@ class InputController(
         fun c(s: String) = t?.convert(s) ?: s
         if (engine.isComposing) {
             forgetRejectedPick()
+            val source = engine.candidates.map(::c)
+            val menu = mix(source)
+            val next = menu?.words ?: source
+            val samePrefix = paging && sourceRaw == engine.rawInput && next.take(shown.size) == shown &&
+                menu?.original?.take(shown.size) == mixed?.original
+            if (!samePrefix) batch++
+            sourceRaw = engine.rawInput
+            mixed = menu
+            shown = next
             return InputOutput(
                 commit = commit?.let(::c),
-                preedit = engine.composition,
-                candidates = engine.candidates.map(::c),
+                preedit = if (menu != null && menu.original.first() == null) WholeWord.Query.spelling(next.first()) else engine.composition,
+                candidates = next,
+                batch = batch,
+                english = menu?.original?.indices?.filterTo(mutableSetOf()) { menu.original[it] == null }.orEmpty(),
                 correction = engine.pendingCorrection,
                 raw = engine.rawInput,
                 selected = engine.selections.joinToString("\n") { "${it.end}\t${it.text}" },
