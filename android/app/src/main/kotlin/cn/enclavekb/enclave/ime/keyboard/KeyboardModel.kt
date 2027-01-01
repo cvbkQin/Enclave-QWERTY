@@ -434,17 +434,25 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
 
     private fun offerParts(out: InputOutput) {
         if (inParts) return
-        parts = null
-        val table = partsTable ?: return
-        if (out.partPrefix && out.raw.startsWith("u") && out.raw.all { it in 'a'..'z' } &&
+        val table = partsTable
+        val prior = parts
+        var next: PartsSession? = null
+        if (table != null && out.partPrefix && out.raw.startsWith("u") && out.raw.all { it in 'a'..'z' } &&
             !showsNineKey && doublePinyin == null && !practiceField && chinese && out.selected.isEmpty() &&
             (ai == null || ai?.target == cn.enclavekb.enclave.ime.ai.AiController.Target.HOST)) {
             val value = CharacterParts(table, false, null, partsTraditional)
             value.type(out.raw.drop(1))
             if (value.raw.length + 1 == out.raw.length) {
-                parts = PartsSession(value, true, ai?.target, out.batch)
+                // 引擎仅在翻页且已显示的候选及映射完全保留时复用 batch。
+                // 这时点按中的部件和入口仍有效。换批、换目标或部件结果改变就发新凭证。
+                if (prior != null && prior.inline && prior.current && prior.batch == out.batch &&
+                    prior.target == ai?.target && prior.query.raw == value.raw &&
+                    prior.query.traditional == value.traditional && prior.hits == value.visible) return
+                next = PartsSession(value, true, ai?.target, out.batch)
             }
         }
+        partsEpoch++
+        parts = next
     }
 
     private fun performPartKey(kind: KeyKind): Boolean {
@@ -656,7 +664,6 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
         if (candidateBatch != out.batch) candidateMenu = null
         candidateBatch = out.batch
         englishIndices = out.english
-        partsEpoch++
         composition = out.preedit
         candidates = if (out.isPrediction) emptyList() else out.candidates
         predictions = if (out.isPrediction) out.candidates else emptyList()

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import cn.enclavekb.enclave.ime.keyboard.spoken
+import cn.enclavekb.enclave.ime.keyboard.candidateLabel
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -152,7 +153,10 @@ class CharacterPartsHostTest {
                 val hit = inline.hits.first { it.word == "糜" }
                 assertEquals("", typed())
                 shot("mixed")
-                main { assertTrue(model.commitPart(inline, hit)) }
+                main {
+                    assertTrue("同批翻页后原部件仍可点选，批次一致=${inline.batch == model.candidateBatch}，对象一致=${model.parts === inline}",
+                        model.commitPart(inline, hit))
+                }
                 waitFor("整字") { typed().takeIf { it == "糜" } }
                 main { assertFalse(model.commitPart(inline, hit)) }
                 "umami".forEach { press(service, KeyAction.Letter(it)) }
@@ -222,6 +226,21 @@ class CharacterPartsHostTest {
                 announced("目")
                 shot("full-undo")
                 assertEquals("糜umami鑫相", typed())
+                main { model.leaveParts(); model.landscape = false; model.doublePinyin = null }
+
+                // 使用真正的候选节点及 ACTION_CLICK，保留上面的同批快照和失效动作的模型对照。
+                "umami".forEach { press(service, KeyAction.Letter(it)) }
+                val mixed = checkNotNull(model.parts)
+                val character = mixed.hits.first { it.word == "糜" }
+                activate(character.spoken())
+                waitFor("混排实控点糜") { typed().takeIf { it == "糜umami鑫相糜" } }
+                main { assertFalse(model.commitPart(mixed, character)) }
+                "umami".forEach { press(service, KeyAction.Letter(it)) }
+                val index = model.candidates.indexOf("umami")
+                assertTrue(model.isWholeWord(index))
+                activate(model.candidateLabel(index, "umami"))
+                waitFor("混排实控点整词") { typed().takeIf { it == "糜umami鑫相糜umami" } }
+                shot("mixed-committed")
             } finally {
                 main { model.leaveParts(); model.landscape = false; model.doublePinyin = null }
                 layout(false)

@@ -703,6 +703,30 @@ class KeyboardModelTest {
         assertEquals(count, output.sent.size)
     }
 
+    @Test fun pagingKeepsTheSameInlinePartButOldInputCannotCommit() {
+        model.partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(
+            "6264\t糜\tmi\tma mi\t麻 米\t588\t3\n".toByteArray())
+        val first = InputOutput(preedit = "umami", candidates = listOf("umami"), raw = "umami",
+            batch = 8, english = setOf(0), partPrefix = true)
+        model.apply(first)
+        val old = checkNotNull(model.parts)
+        val hit = old.hits.single()
+        val epoch = model.partsGeneration
+        model.apply(first.copy(candidates = listOf("umami", "测试")))
+        assertTrue(model.commitPart(old, hit))
+        assertEquals(epoch, model.partsGeneration)
+        val sent = output.sent.single() as KeyAction.CommitPart
+        assertTrue(model.acceptsPart(sent))
+        model.apply(first.copy(batch = 9))
+        assertFalse(model.commitPart(old, hit))
+        assertFalse(model.acceptsPart(sent))
+        val next = checkNotNull(model.parts)
+        model.apply(first.copy(batch = 9, partPrefix = false))
+        assertFalse(model.commitPart(next, hit))
+        assertNull(model.parts)
+        assertEquals(1, output.sent.size)
+    }
+
     @Test fun oldPredictionCannotBecomeAChineseOrEnglishCandidate() {
         model.apply(InputOutput(candidates = listOf("old"), isPrediction = true, batch = 4))
         val old = model.predictionRevision
