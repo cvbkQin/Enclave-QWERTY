@@ -285,8 +285,11 @@ object GrammarDownloader {
                 val code = GrammarRetry.network { conn.responseCode }
                 guard()
                 when {
-                    code == 206 && offset > 0 && GrammarStart.sameFile(s.total, conn.getHeaderField("Content-Range")) -> {
-                        receive(conn, part, offset, s.total ?: (offset + conn.contentLengthLong), guard)
+                    code == 206 && GrammarRetry.canAppend(s, offset, conn.getHeaderField("Content-Range"),
+                        conn.contentLengthLong, conn.getHeaderField("ETag"), conn.getHeaderField("Last-Modified")) -> {
+                        val total = s.total ?: conn.getHeaderField("Content-Range")?.substringAfterLast('/')?.trim()?.toLongOrNull()
+                        if (total != s.total) setStart(s.copy(total = total))
+                        receive(conn, part, offset, total ?: size ?: GrammarModel.APPROXIMATE_SIZE, guard)
                         return
                     }
                     code == 416 && offset > 0 && (s.total == null || s.total == offset) -> return
@@ -298,9 +301,11 @@ object GrammarDownloader {
                         return
                     }
                     code == 206 || code == 416 -> {
+                        guard()
                         Log.w(TAG, "fetch: file changed on server ($code), restarting")
                         part.delete()
                         setStart(start.copy(validator = null, total = null))
+                        _state.update { guard(); it.copy(received = 0, knownTotal = false) }
                     }
                     else -> throw HttpStatus(code)
                 }
@@ -315,7 +320,7 @@ object GrammarDownloader {
 
     private suspend fun receive(conn: HttpURLConnection, part: File, offset: Long, total: Long, guard: () -> Unit) {
         guard()
-        _state.update { it.copy(expected = total, received = offset, knownTotal = (start.total ?: 0L) > 0) }
+        _state.update { guard(); it.copy(expected = total, received = offset, knownTotal = (start.total ?: 0L) > 0) }
         GrammarRetry.network { conn.inputStream }.use { input ->
             guard()
             FileOutputStream(part, offset > 0).use { out ->
@@ -332,10 +337,10 @@ object GrammarDownloader {
                     }
                     out.write(buffer, 0, n)
                     done += n
-                    if (done - shown > 1_000_000) { shown = done; _state.update { it.copy(received = done) } }
+                    if (done - shown > 1_000_000) { shown = done; _state.update { guard(); it.copy(received = done) } }
                 }
                 guard()
-                _state.update { if (job?.isActive == true) it.copy(received = done) else it }
+                _state.update { guard(); it.copy(received = done) }
             }
         }
         currentCoroutineContext().ensureActive()

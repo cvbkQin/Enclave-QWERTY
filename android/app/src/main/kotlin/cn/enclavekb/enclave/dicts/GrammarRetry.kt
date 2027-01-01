@@ -8,6 +8,23 @@ import kotlinx.coroutines.delay
 internal object GrammarRetry {
     class Network(cause: IOException) : IOException(cause)
 
+    private val partialRange = Regex("""bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)""", RegexOption.IGNORE_CASE)
+
+    /** 仅接上请求的区间。服务端遵守 If-Range 时可以省略验证头，有回传则不能与原片段冲突。 */
+    fun canAppend(start: GrammarStart, offset: Long, range: String?, length: Long,
+                  etag: String?, modified: String?): Boolean {
+        if (offset <= 0 || range == null || !GrammarStart.sameFile(start.total, range)) return false
+        val (from, to, total) = partialRange.matchEntire(range.trim())?.destructured ?: return false
+        val end = to.toLongOrNull() ?: return false
+        if (from.toLongOrNull() != offset || end < offset || end == Long.MAX_VALUE) return false
+        if (length >= 0 && length != end - offset + 1) return false
+        val size = if (total == "*") start.total else total.toLongOrNull() ?: return false
+        if (size != null && end >= size) return false
+        val saved = start.validator?.takeIf { it.isNotEmpty() } ?: return true
+        val actual = if (saved.startsWith('"')) etag else modified
+        return actual == null || actual == saved
+    }
+
     inline fun <T> network(block: () -> T): T {
         try {
             return block()

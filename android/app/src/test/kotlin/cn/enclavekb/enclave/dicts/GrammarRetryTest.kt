@@ -8,6 +8,50 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GrammarRetryTest {
+    @Test fun changedResponseCannotAppendAnUnrelatedFragment() {
+        val start = GrammarStart(total = 1000, validator = "\"v1\"")
+        fun accepts(range: String?, response: String? = start.validator, length: Long = 600) =
+            GrammarRetry.canAppend(start, 400, range, length, response, null)
+        assertTrue(accepts("bytes 400-999/1000"))
+        assertTrue(accepts("bytes 400-999/1000", null))
+        assertFalse(accepts("bytes 400-999/1000", "\"v2\""))
+        assertFalse(accepts("bytes 400-999/1000", "W/\"v1\""))
+        assertFalse(accepts("bytes 300-899/1000"))
+        assertFalse(accepts("bytes 400-999/1100"))
+        assertFalse(accepts("bytes 400-999/1000", length = 300))
+        assertFalse(accepts(null))
+        assertFalse(accepts("bytes 400-299/*"))
+        assertFalse(accepts("bytes 400-1000/*", length = 601))
+        assertTrue(accepts("bytes 400-999/*", length = -1))
+        val date = start.copy(validator = "Mon, 01 Jun 2026 00:00:00 GMT")
+        assertTrue(GrammarRetry.canAppend(date, 400, "bytes 400-999/1000", -1, null, date.validator))
+        assertFalse(GrammarRetry.canAppend(date, 400, "bytes 400-999/1000", -1, null, "Tue, 02 Jun 2026 00:00:00 GMT"))
+    }
+
+    @Test fun manualLineChangeStartsFreshAndOldWaitCannotRestartEvenIfLineChangesBack() = runBlocking {
+        var epoch = 1
+        var line = "A"
+        val attempts = mutableListOf<String>()
+        val ticks = mutableListOf<Int>()
+        val old = runCatching {
+            GrammarRetry.run({ epoch == 1 && line == "A" }, { _, seconds -> ticks += seconds }, {
+                epoch++
+                line = "B"
+                GrammarRetry.run({ epoch == 2 && line == "B" }, { _, _ -> fail() }, { fail() }) {
+                    attempts += line
+                }
+                line = "A"
+                epoch++
+            }) {
+                attempts += line
+                throw GrammarRetry.Network(IOException())
+            }
+        }
+        assertTrue(old.exceptionOrNull() is CancellationException)
+        assertEquals(listOf("A", "B"), attempts)
+        assertEquals(listOf(2), ticks)
+    }
+
     @Test fun fourAttemptsMaximumAndExactCountdown() = runBlocking {
         var elapsed = 0
         val calls = mutableListOf<Int>()
