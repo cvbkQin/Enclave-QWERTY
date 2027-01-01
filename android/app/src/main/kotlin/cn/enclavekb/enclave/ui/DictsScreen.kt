@@ -277,7 +277,7 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
     val builtin = ext.builtins.any { it.id == id }
     val installed = ext.installed.firstOrNull { it.id == id }
     val catalogItem = ext.catalog.effectiveItems.firstOrNull { it.id == id }
-    val action = HotDictionary.action(builtin, !ext.builtinVisible(id), installed != null, id in ext.downloads, catalogItem?.url)
+    val action = HotDictionary.action(builtin, !ext.builtinVisible(id), installed != null, id in ext.downloads, catalogItem?.takeIf { it.downloadable }?.url)
     var renaming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf(installed?.name.orEmpty()) }
     val title = when {
@@ -330,7 +330,7 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
                 }
                 action == DetailAction.DOWNLOAD && catalogItem != null ->
                     TextButton({ ExtDictStore.download(catalogItem); onDismiss() }) { Text(stringResource(R.string.dicts_download)) }
-                catalogItem != null && ext.update(catalogItem) -> TextButton({ ExtDictStore.download(catalogItem); onDismiss() }) { Text(stringResource(R.string.dicts_update)) }
+                catalogItem != null && catalogItem.downloadable && ext.update(catalogItem) -> TextButton({ ExtDictStore.download(catalogItem); onDismiss() }) { Text(stringResource(R.string.dicts_update)) }
                 installed?.kind == ExtDictStore.Kind.IMPORTED -> TextButton({ renaming = true }) { Text(stringResource(R.string.dicts_rename)) }
                 else -> TextButton(onDismiss) { Text(stringResource(R.string.action_ok)) }
             }

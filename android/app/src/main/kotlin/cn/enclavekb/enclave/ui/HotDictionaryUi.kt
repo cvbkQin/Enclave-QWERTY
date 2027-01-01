@@ -169,7 +169,7 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
             row.state == Status.INSTALLED -> Switch(ext.isOn(row.id), { ExtDictStore.setEnabled(row.id, it) },
                 modifier = Modifier.semantics { contentDescription = name })
             row.state == Status.REMOVED -> CapsuleButton(stringResource(R.string.dicts_restore)) { ExtDictStore.restoreBuiltin(row.id) }
-            item == null || item.url.isNullOrEmpty() -> Text(stringResource(R.string.dicts_unavailable))
+            item == null || !item.downloadable -> Text(stringResource(R.string.dicts_unavailable))
             else -> CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
         }
     }

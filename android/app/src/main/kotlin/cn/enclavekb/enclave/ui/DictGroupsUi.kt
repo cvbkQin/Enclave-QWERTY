@@ -204,7 +204,7 @@ private fun CatalogRow(
             chevron = false, onClick = onMenu,
             badges = { InstalledBadges(builtin = false, justUpdated = ext.justUpdated(item.id), hasUpdate = ext.update(item)) },
         ) { Switch(ext.isOn(item.id), { ExtDictStore.setEnabled(item.id, it) }) }
-        item.url.isNullOrEmpty() -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu, badges = newBadge(ext, item.id)) {
+        !item.downloadable -> SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu, badges = newBadge(ext, item.id)) {
             Text(stringResource(R.string.dicts_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // 「下载」浅紫胶囊（iOS CapsuleButton，02 HD3）；服务器新加、还没看过的标「新」。

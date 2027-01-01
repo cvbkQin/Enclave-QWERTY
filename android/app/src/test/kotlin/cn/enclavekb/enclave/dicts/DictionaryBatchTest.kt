@@ -19,6 +19,15 @@ class DictionaryBatchTest {
         assertEquals(listOf(actual), DictionaryBatch.plan(catalog.effectiveItems,
             setOf("B"), emptySet(), { it.id }) { it.downloadable })
         assertTrue(catalog.itemFor("A")!!.downloadable)
+        for (url in listOf("  ", "", "bad path", null)) {
+            val invalid = missing.copy(url = url)
+            val none = ExtDictCatalog(listOf(invalid, missing))
+            assertFalse(none.itemFor("A")!!.downloadable)
+            assertEquals(invalid, none.itemFor("A"))
+            assertEquals(actual, ExtDictCatalog(listOf(invalid, actual)).itemFor("A"))
+            assertTrue(DictionaryBatch.plan(none.effectiveItems, emptySet(), emptySet(),
+                { it.id }) { it.downloadable }.isEmpty())
+        }
     }
 
     @Test fun orderDeduplicatedAndFailureStopsBeforeThird() {
