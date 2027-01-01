@@ -29,8 +29,16 @@ class BatchActionsTest {
     private fun shot(name: String) {
         SystemClock.sleep(350)
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ui.executeShellCommand("sh -c 'mkdir -p /data/local/tmp/enclave-shots && screencap -p /data/local/tmp/enclave-shots/$name.png'").use {
-            java.io.FileInputStream(it.fileDescriptor).use { input -> input.readBytes() }
+        val dir = "/data/local/tmp/enclave-shots"
+        fun command(cmd: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            ui.executeShellCommand(cmd)
+        ).use { it.readBytes() }
+        command("mkdir -p $dir")
+        command("screencap -p $dir/$name.png")
+        val png = command("cat $dir/$name.png")
+        val signature = byteArrayOf(0x89.toByte(), 80, 78, 71, 13, 10, 26, 10)
+        check(png.size > signature.size && png.copyOf(signature.size).contentEquals(signature)) {
+            "Missing screenshot for $name"
         }
     }
 
