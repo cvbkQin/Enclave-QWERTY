@@ -29,8 +29,9 @@ class WholeWordEngineTest {
             val engine = RimeRuntime.engine
             val main = checkNotNull(engine.createSession(RimeRuntime.SCHEMA_ID))
             val lookup = WholeWordLookup(engine::createSession)
+            var privateMode = true
             val controller = InputController(hooks = LogicHooks(english = engine::createSession,
-                privateInput = { true })) { main }
+                privateInput = { privateMode })) { main }
             try {
                 for (name in listOf("enclave_en", "enclave_en_t9")) {
                     assertTrue(name, WholeWordLookup.available(build, name))
@@ -71,6 +72,24 @@ class WholeWordEngineTest {
                 val output = controller.handle(KeyAction.Candidate(pick, full.batch, "iPhone"))
                 assertEquals("iPhone", output.commit)
                 assertNull(output.choice)
+                privateMode = false
+                val letters = type("home")
+                val confirm = KeyAction.ConfirmSpelling(letters.batch, letters.raw)
+                val typed = controller.handle(confirm, learn = true)
+                assertEquals("home", typed.commit)
+                assertNull("同形原码不计为主动选词", typed.choice)
+                val again = type("home")
+                val stale = controller.handle(confirm, learn = true)
+                assertNull(stale.commit)
+                assertNull(stale.choice)
+                assertTrue(controller.engine.isComposing)
+                val current = type("home")
+                assertNotEquals(again.batch, current.batch)
+                val word = current.candidates.indexOf("home")
+                assertTrue(word in current.english)
+                val chosen = controller.handle(KeyAction.Candidate(word, current.batch, "home"), learn = true)
+                assertEquals(typed.commit, chosen.commit)
+                assertEquals("home", chosen.choice?.word)
             } finally {
                 controller.closeWords()
                 controller.engine.close()
