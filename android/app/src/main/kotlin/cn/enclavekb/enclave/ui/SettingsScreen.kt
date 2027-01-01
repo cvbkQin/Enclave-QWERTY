@@ -78,6 +78,8 @@ fun SettingsScreen(push: (Route) -> Unit, bottomBar: @Composable () -> Unit) {
                 // 还差几步用橙色，做完灰色（iOS）。
                 valueColor = if (setup.allDone) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFD97706),
             )
+            RowDivider()
+            TourEntry()
         }
         Group(header = stringResource(R.string.settings_feedback), footer = stringResource(R.string.settings_feedback_footer)) {
             SettingRow(stringResource(R.string.feedback_title), icon = R.drawable.ic_mail, iconColor = EnclaveColors.purple, onClick = { push(Route.Feedback) })

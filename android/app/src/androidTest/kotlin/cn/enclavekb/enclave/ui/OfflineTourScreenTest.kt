@@ -1,0 +1,94 @@
+package cn.enclavekb.enclave.ui
+
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.*
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cn.enclavekb.enclave.ime.ComposeHostActivity
+import cn.enclavekb.enclave.ui.EnclaveTheme
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import cn.enclavekb.enclave.R
+
+@RunWith(AndroidJUnit4::class)
+class OfflineTourScreenTest {
+    private fun roots(view: View): List<ViewRootForTest> = when (view) {
+        is ViewRootForTest -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { roots(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun shot(name: String) {
+        SystemClock.sleep(350)
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        ui.executeShellCommand("sh -c 'mkdir -p /data/local/tmp/enclave-shots && screencap -p /data/local/tmp/enclave-shots/$name.png'").use {
+            java.io.FileInputStream(it.fileDescriptor).use { input -> input.readBytes() }
+        }
+    }
+
+    @Test fun syntheticInteraction() {
+        ActivityScenario.launch(ComposeHostActivity::class.java).use { scenario ->
+            fun waitFor(check: (SemanticsNode) -> Boolean) {
+                val deadline = SystemClock.uptimeMillis() + 10_000
+                do {
+                    var done = false
+                    scenario.onActivity { activity ->
+                        done = roots(activity.window.decorView).any { root ->
+                            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any(check)
+                        }
+                    }
+                    if (done) return
+                    SystemClock.sleep(40)
+                } while (SystemClock.uptimeMillis() < deadline)
+                fail("Expected screen state did not appear")
+            }
+            fun find(label: String, click: Boolean = false) = waitFor {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == label } == true &&
+                    (!click || it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+            }
+            var closed = false
+            var nine = ""
+            fun mount() = scenario.onActivity { activity ->
+                nine = activity.getString(R.string.layout_nine_short)
+                activity.setContent { EnclaveTheme { OfflineTourScreen(false) { closed = true } } }
+            }
+            fun progress(i: Int) = waitFor {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { t -> t.endsWith(TourCopy.progress(i)) } == true
+            }
+            mount()
+            progress(1)
+            shot("a04-full")
+            find(nine, true)
+            for (i in 1..14) {
+                progress(i)
+                if (i == 4) shot("a04-nine")
+                if (i == 5) {
+                    scenario.recreate()
+                    mount()
+                    progress(5)
+                    find(TourCopy.previous, true)
+                    progress(4)
+                    find(TourCopy.next, true)
+                    progress(5)
+                }
+                if (i == 10) find(TourCopy.simulated)
+                if (i == 1) waitFor {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == "tour.highlight" &&
+                        it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                } else find(TourCopy.next, true)
+            }
+            find(TourCopy.replay, true)
+            progress(1)
+            find(TourCopy.skip, true)
+            assertTrue(closed)
+        }
+    }
+}

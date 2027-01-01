@@ -365,6 +365,7 @@ fun SetupDoneScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.setup_all_set_detail), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(16.dp))
+        Group { TourEntry() }
         if (withAi) {
             Group(header = "AI") {
                 SettingRow(stringResource(R.string.setup_polish), value = cn.enclavekb.enclave.aiapp.providerName(settings.polish) + " · " + settings.polish.model, chevron = false)
