@@ -478,6 +478,10 @@ private fun isAutoName(name: String, t: ConfigTemplate): Boolean {
 fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit, openCommonUrls: Boolean = false) {
     val settings = aiSettings()
     val existing = remember(existingId) { existingId?.let { id -> AiServices.savedApis.all.firstOrNull { it.id == id } } }
+    var selectedTemplate by rememberSaveable(existingId) { mutableStateOf(existing?.template) }
+    var selectedSide by rememberSaveable(existingId) {
+        mutableStateOf(ProviderGuide.existing(existing?.template, existing?.baseURL.orEmpty()))
+    }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var autoName by rememberSaveable { mutableStateOf(existing?.let { e -> e.name.takeIf { isAutoName(it, ConfigTemplate.detect(e.baseURL)) } }) }
     var url by remember { mutableStateOf(TextFieldValue(existing?.baseURL.orEmpty())) }
@@ -534,6 +538,8 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
 
     /** 从常用地址里选了一家（NC1 ④，NC2 ⑧⑩）。 */
     fun pick(t: ConfigTemplate, endpoint: ConfigTemplate.Endpoint) {
+        selectedTemplate = t.raw
+        selectedSide = endpoint.side.name
         val before = ConfigTemplate.detect(trimmedURL)
         val beforeSide = before.side(trimmedURL)
         val sameURL = trimmedURL.trimEnd('/') == endpoint.url.trimEnd('/')
@@ -603,7 +609,8 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         val c = checked() ?: return
         val finalName = name.trim().ifEmpty { if (detected == ConfigTemplate.CUSTOM) hostOf(c.baseURL) else AiServices.savedApis.uniqueName(detected.defaultName) }
         val item = (existing ?: SavedApi(name = finalName, baseURL = c.baseURL, model = c.model))
-            .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = detected.raw, temperature = c.temperature, maxTokens = c.maxTokens)
+            .copy(name = finalName, baseURL = c.baseURL, model = c.model, template = if (selectedTemplate == detected.raw) detected.raw else ConfigTemplate.CUSTOM.raw,
+                temperature = c.temperature, maxTokens = c.maxTokens)
         if (existing == null) {
             val listWasEmpty = AiServices.savedApis.all.isEmpty()
             val hadCurrent = currentSavedApi(settings, answer && settings.separateAnswer) != null || (if (answer) settings.usesAnswerEndpoint else settings.polish.isConfigured)
@@ -628,6 +635,9 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
         },
     ) {
         ProviderCard(detected, trimmedURL, side)
+        ProviderGuide.match(selectedTemplate, selectedSide, trimmedURL)?.let { guide ->
+            androidx.compose.runtime.key(guide) { ProviderGuideEntry(guide) }
+        }
         Group(header = L("名称", "Name", "名前")) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlainField(name, { name = it }, L("比如：公司 Kimi", "e.g. Work Kimi", "例：仕事用 Kimi"), Modifier.weight(1f))
