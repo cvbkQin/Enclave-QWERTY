@@ -25,6 +25,64 @@ class ModelSearchScreenTest {
         else -> emptyList()
     }
 
+    @Test fun editorRetainsManualDraftAndFocusesTheFirstInvalidParameter() {
+        var closed = false
+        ActivityScenario.launch(ComposeHostActivity::class.java).use { scenario ->
+            scenario.onActivity { it.setContent {
+                EnclaveTheme { ConfigEditorScreen(true, null, { closed = true }) }
+            } }
+            fun requireNode(what: String, matches: (SemanticsNode) -> Boolean) {
+                val end = SystemClock.uptimeMillis() + 10_000
+                do {
+                    var found = false
+                    scenario.onActivity { activity ->
+                        found = roots(activity.window.decorView).any { root ->
+                            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any(matches)
+                        }
+                    }
+                    if (found) return
+                    SystemClock.sleep(35)
+                } while (SystemClock.uptimeMillis() < end)
+                fail(what)
+            }
+            fun field(tag: String, test: (SemanticsNode) -> Boolean) = requireNode(tag) {
+                it.config.getOrNull(SemanticsProperties.TestTag) == "model.$tag" && test(it)
+            }
+            fun edit(tag: String, value: String) = field(tag) {
+                it.config.getOrNull(SemanticsActions.SetText)?.action?.invoke(AnnotatedString(value)) == true
+            }
+            fun click(tag: String) = field(tag) { it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true }
+            fun focused(tag: String) = field(tag) { it.config.getOrNull(SemanticsProperties.Focused) == true }
+            fun error(label: String) = requireNode("validation") {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
+            }
+            // 无协议的虚构地址在获取模型时被本地校验挡住，不能访问任何服务。
+            edit("url", "synthetic-model-host")
+            SystemClock.sleep(280)
+            click("fetch")
+            requireNode("manual") {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == ModelCopy.manual } == true &&
+                    it.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+            }
+            focused("id")
+            edit("id", "manual")
+            edit("temperature", "1.55")
+            edit("tokens", "257")
+            for (tag in listOf("save", "connect", "probe")) {
+                click(tag)
+                focused("temperature")
+                error(ModelCopy.temperatureError)
+                assertFalse(closed)
+            }
+            edit("temperature", "1.5")
+            click("save")
+            focused("tokens")
+            error(ModelCopy.tokenError)
+            assertFalse(closed)
+            field("id") { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "manual" }
+        }
+    }
+
     @Test fun searchSelectAndReturnToManualWithoutCallingAService() {
         val list = (1..120).map { "mock-%03d".format(java.util.Locale.ROOT, it) }
         var selected = ""

@@ -68,12 +68,22 @@ internal fun GenerationControls(
     val n = tokens.trim().toIntOrNull()
     var tempActive by remember { mutableStateOf(false) }
     var tokenActive by remember { mutableStateOf(false) }
+    var refocus by remember { mutableStateOf(false) }
+    LaunchedEffect(refocus) {
+        if (refocus) {
+            refocus = false
+            if (badT) tempFocus.requestFocus() else if (badN) tokenFocus.requestFocus()
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(temperature, changeTemperature,
             modifier = Modifier.fillMaxWidth().testTag("model.temperature").focusRequester(tempFocus)
-                .onFocusChanged { tempActive = it.isFocused },
+                .onFocusChanged {
+                    if (tempActive && !it.isFocused && badT) refocus = true
+                    tempActive = it.isFocused
+                },
             enabled = !config.usesFixedTemperature, label = { Text(L("温度", "Temperature", "温度")) },
-            singleLine = true, isError = badT && !tempActive,
+            singleLine = true, isError = badT,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         if (config.usesFixedTemperature) Text(ModelCopy.fixed, style = MaterialTheme.typography.bodySmall)
         if (badT) Text(ModelCopy.temperatureError, color = MaterialTheme.colorScheme.error)
@@ -82,8 +92,11 @@ internal fun GenerationControls(
                 enabled = !badN && n != null && n > 256,
                 modifier = Modifier.semantics { contentDescription = ModelCopy.minus }) { Text("−") }
             OutlinedTextField(tokens, changeTokens, modifier = Modifier.weight(1f).testTag("model.tokens")
-                .focusRequester(tokenFocus).onFocusChanged { tokenActive = it.isFocused },
-                singleLine = true, label = { Text(ModelCopy.maximum) }, isError = badN && !tokenActive,
+                .focusRequester(tokenFocus).onFocusChanged {
+                    if (tokenActive && !it.isFocused && badN) refocus = true
+                    tokenActive = it.isFocused
+                },
+                singleLine = true, label = { Text(ModelCopy.maximum) }, isError = badN,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             TextButton(onClick = { if (n != null) changeTokens((n + 256).toString()) },
                 enabled = !badN && n != null && n < 8192,

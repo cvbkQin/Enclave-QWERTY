@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -623,7 +624,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     Page(
         if (existing == null) L("新建配置", "New setup", "新しい設定") else L("编辑配置", "Edit setup", "設定を編集"), onBack,
         actions = {
-            TextButton(onClick = ::save, enabled = canSave) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = ::save, enabled = canSave, modifier = Modifier.testTag("model.save")) { Text(L("保存", "Save", "保存"), fontWeight = FontWeight.SemiBold) }
         },
     ) {
         ProviderCard(detected, trimmedURL, side)
@@ -651,7 +652,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 val fill = fieldFill()
                 BasicTextField(
                     url, { url = it; if (urlNote != null && it.text != url.text) urlNote = null },
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).focusRequester(urlFocus)
+                    Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("model.url").focusRequester(urlFocus)
                         .clip(RoundedCornerShape(10.dp)).background(if (urlFlash) PurpleSoft else fill)
                         .then(if (urlFlash) Modifier.border(1.5.dp, Purple, RoundedCornerShape(10.dp)) else Modifier)
                         .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -683,11 +684,11 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                         Spacer(Modifier.weight(1f))
                         Box(
                             Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PurpleSoft)
-                                .clickable(enabled = trimmedURL.isNotEmpty()) { fetchModels() }.padding(horizontal = 12.dp),
+                                .testTag("model.fetch").clickable(enabled = trimmedURL.isNotEmpty()) { fetchModels() }.padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) { Text("⤓ " + L("拉取模型", "Fetch Models", "モデルを取得"), color = if (trimmedURL.isNotEmpty()) Purple else Purple.copy(alpha = 0.4f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                     } else {
-                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f).focusRequester(modelFocus), mono = true)
+                        PlainField(model, { model = it }, L("模型名", "Model name", "モデル名"), Modifier.weight(1f).testTag("model.id").focusRequester(modelFocus), mono = true)
                         Text(if (modelMenu) "▲" else "▼", color = Purple, fontSize = 12.sp,
                             modifier = Modifier.clickable { if (modelMenu) modelMenu = false else if (models != null) modelMenu = true else fetchModels() }.padding(8.dp))
                     }
@@ -708,7 +709,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 }
             }
             RowDivider()
-            Row(Modifier.fillMaxWidth().clickable(enabled = canSave && !testing) {
+            Row(Modifier.fillMaxWidth().testTag("model.connect").clickable(enabled = canSave && !testing) {
                 val c = checked() ?: return@clickable
                 if (!AiPrivacy.allows()) return@clickable
                 val secret = key.trim().ifEmpty { null }
@@ -821,7 +822,7 @@ private fun ProbeRowFor(base: AiConfig, key: String?, validConfig: AiConfig?, ch
     var result by remember(config.baseURL, config.model) { mutableStateOf(WebSearchProbe.stored(AiServices.store, config.baseURL, config.model)) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+    Row(Modifier.fillMaxWidth().testTag("model.probe").clickable(enabled = config.isConfigured && !running) {
         if (checked() != config) return@clickable
         // 不支持联网的模型在本地即可判定，不取得地址许可。
         if (config.searchProvider == null) {
