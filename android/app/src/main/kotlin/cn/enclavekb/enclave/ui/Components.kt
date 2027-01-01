@@ -75,6 +75,8 @@ fun Page(
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     /** 整页是安卓独有的功能：顶栏标题后面隔 5 放大号的安卓独有角标（[AndroidOnlyMark]），和标题上下居中。 */
     androidOnly: Boolean = false,
+    // 内部已有 LazyColumn 的页面由列表负责滚动，其他页面不变。
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -129,7 +131,7 @@ fun Page(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 24.dp),
                 content = content,
             )
