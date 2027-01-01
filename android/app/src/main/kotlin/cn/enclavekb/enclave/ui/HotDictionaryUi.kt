@@ -160,6 +160,8 @@ private fun HotRow(row: HotDictionary, query: String, ext: ExtDictStore.State, l
             }
         }
         when {
+            ext.queued(row.id) -> Text(BatchCopy.queued)
+            ext.batchCurrent(row.id) -> TextButton(onClick = ExtDictStore::cancelBatch) { Text(BatchCopy.cancel) }
             progress != null -> TextButton({ ExtDictStore.cancelDownload(row.id) }) {
                 Text(stringResource(R.string.action_cancel) + " " + (progress * 100).toInt() + "%")
             }

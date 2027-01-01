@@ -180,10 +180,15 @@ private fun CatalogRow(
     val progress = ext.downloads[item.id]
     val installed = ext.installed.firstOrNull { it.id == item.id }
     when {
+        ext.queued(item.id) -> SettingRow(name, subtitle = BatchCopy.queued, chevron = false, onClick = onMenu)
         progress != null -> Column {
-            SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
-                TextButton({ ExtDictStore.cancelDownload(item.id) }) {
-                    Text(stringResource(R.string.action_cancel) + " " + (progress * 100).toInt() + "%")
+            val percent = " " + (progress * 100).toInt() + "%"
+            if (ext.batchCurrent(item.id)) {
+                SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu)
+                TextButton(onClick = ExtDictStore::cancelBatch) { Text(BatchCopy.cancel + percent) }
+            } else {
+                SettingRow(name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu) {
+                    TextButton({ ExtDictStore.cancelDownload(item.id) }) { Text(stringResource(R.string.action_cancel) + percent) }
                 }
             }
             LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
@@ -203,7 +208,8 @@ private fun CatalogRow(
         }
         // 「下载」浅紫胶囊（iOS CapsuleButton，02 HD3）；服务器新加、还没看过的标「新」。
         else -> SettingRow(
-            name, subtitle = availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu,
+            name, subtitle = if (ext.failedDownload == item.id) stringResource(R.string.grammar_badge_failed)
+                else availableSubtitle(item, lang, prefix), chevron = false, onClick = onMenu,
             badges = newBadge(ext, item.id),
         ) {
             CapsuleButton(stringResource(R.string.dicts_download)) { ExtDictStore.download(item) }
@@ -427,9 +433,10 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
     val lang = AppLanguage.code(context)
     val ext by ExtDictStore.state.collectAsState()
     var menuFor by remember { mutableStateOf<String?>(null) }
-    val items = ext.catalog.dicts.filter { it.familyId == family }
+    val items = ext.catalog.dicts.filter { it.familyId == family }.distinctBy { it.id }
     val installed = items.filter { ext.isDownloaded(it.id) }
-    val rest = items.filter { !ext.isDownloaded(it.id) && !it.url.isNullOrEmpty() }
+    val rest = ext.remaining(family)
+    val batch = ext.batch?.takeIf { it.family == family }
     val note = ext.catalog.families[family]?.note?.value(lang) ?: if (family == "gongye") stringResource(R.string.dict_gongye_source) else null
     // 打开分组页按同意状态和自动更新开关决定是否刷新。
     LaunchedEffect(Unit) { ExtDictStore.refreshCatalog(onPageOpen = true) }
@@ -455,13 +462,26 @@ fun DictFamilyScreen(family: String, onBack: () -> Unit) {
                 }
             }
         } else if (note != null) Note(note)
-        if (rest.size > 1) {
+        if (batch != null) BatchActions(batch, ExtDictStore::cancelBatch)
+        if (rest.size > 1 && ext.batch?.active != true) {
             Group(footer = stringResource(R.string.dict_download_rest_note)) {
                 ActionRow(stringResource(R.string.dict_download_rest, rest.size.toString(), sizeText(rest.sumOf { it.size }))) {
-                    rest.forEach { ExtDictStore.download(it) }
+                    ExtDictStore.downloadRemaining(family)
                 }
             }
         }
     }
     menuFor?.let { id -> DictMenu(id, ext, lang) { menuFor = null } }
+}
+
+@Composable
+internal fun BatchActions(batch: cn.enclavekb.enclave.dicts.BatchStatus, cancel: () -> Unit) {
+    when {
+        batch.failed -> Note(BatchCopy.failed)
+        batch.cancelled -> Note(BatchCopy.cancelled)
+        else -> Group(footer = BatchCopy.warning) {
+            Note(BatchCopy.progress(batch.index + 1, batch.ids.size))
+            ActionRow(BatchCopy.cancel, destructive = true, onClick = cancel)
+        }
+    }
 }

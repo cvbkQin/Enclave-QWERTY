@@ -320,6 +320,8 @@ internal fun DictMenu(id: String, ext: ExtDictStore.State, lang: String, onDismi
         confirmButton = {
             when {
                 renaming -> TextButton({ ExtDictStore.rename(id, name); onDismiss() }) { Text(stringResource(R.string.action_save)) }
+                ext.queued(id) -> Text(BatchCopy.queued)
+                ext.batchCurrent(id) -> TextButton(onClick = ExtDictStore::cancelBatch) { Text(BatchCopy.cancel) }
                 action == DetailAction.CANCEL -> TextButton({ ExtDictStore.cancelDownload(id) }) {
                     Text(stringResource(R.string.action_cancel))
                 }
