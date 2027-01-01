@@ -43,11 +43,8 @@ class SessionStore(
         }
     }
 
-    private var unrecorded: String?
+    private val unrecorded: String?
         get() = store.getString(AIHistory.UNRECORDED_KEY)
-        set(value) {
-            if (value != null || unrecorded != null) store.putString(AIHistory.UNRECORDED_KEY, value)
-        }
 
     fun load(): EditSession? = EditSession.decode(store.getString(SESSION_KEY))
 
@@ -81,9 +78,10 @@ class SessionStore(
 
     /** 期间又存了新的一次：那一次自己写，不能替它去掉。 */
     private fun settle(revision: String, write: () -> Boolean) {
-        if (write() && unrecorded == revision) unrecorded = null
+        if (write() && unrecorded == revision) store.clearSessionMarker(revision)
     }
 
+    @Synchronized
     private fun missed(): (() -> Unit)? {
         val revision = unrecorded ?: return null
         val write = history.ticket {
@@ -102,6 +100,13 @@ class SessionStore(
     /** 键盘弹出时、旧会话可能被丢掉之前调：先取出来，文件在后台写。平时没有要补的，只读一个键。 */
     fun recoverLater() {
         missed()?.let { writer.execute { runCatching(it) } }
+    }
+
+    /** 历史文件和当前会话分开落盘。只有二者都已移除目标，才可向界面报告成功。 */
+    suspend fun removeAndConfirm(id: String?): AIHistory.Deletion {
+        val result = if (id == null) clear() else delete(id)
+        if (result != AIHistory.Deletion.DONE) return result
+        return if (store.sessionRemoved(id)) result else AIHistory.Deletion.UNKNOWN
     }
 
     /** 从历史里删掉一条；存着的正是这一轮时一起删。 */

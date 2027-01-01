@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.ai.AiStore
+import cn.enclavekb.enclave.ai.EditSession
 import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.Loc
 import cn.enclavekb.enclave.ai.SavedApis
@@ -145,7 +146,7 @@ object AiServices {
         if (id == null || ai.session?.historyID == id) ai.clearHistory()
     }
 
-    private fun removeStored(id: String?) = if (id == null) sessions.clear() else sessions.delete(id)
+    private suspend fun removeStored(id: String?) = sessions.removeAndConfirm(id)
 
     /** 界面等待落盘结果。失败或无法确认时不报成功。 */
     suspend fun removeHistory(id: String?): AIHistory.Deletion {
@@ -158,12 +159,12 @@ object AiServices {
 
     fun clearHistory() {
         stopHistory(null)
-        removeStored(null)
+        sessions.clear()
     }
 
     fun deleteHistory(id: String) {
         stopHistory(id)
-        removeStored(id)
+        sessions.delete(id)
     }
 }
 
@@ -229,6 +230,7 @@ class PrefsAiStore : AiStore {
     }
 
     private val sessionLock = Mutex()
+    @Volatile private var sessionWrite: kotlinx.coroutines.Job? = null
     private val sessionKey = stringPreferencesKey(SessionStore.SESSION_KEY)
     private val markerKey = stringPreferencesKey(SessionStore.MARKER_KEY)
     private val checkKey = stringPreferencesKey("ai.session.verification")
@@ -256,11 +258,14 @@ class PrefsAiStore : AiStore {
     }
 
     /** 手动编辑和已经明确交付的结果同步可见，正文和补写凭证同一事务落盘。 */
+    @Synchronized
     override fun putSession(encoded: String?, marker: String?) {
         val writes = mapOf(sessionKey.name to (encoded ?: Removed), markerKey.name to (marker ?: Removed))
         pending.putAll(writes)
-        scope.launch {
+        val previous = sessionWrite
+        sessionWrite = scope.launch {
             try {
+                previous?.join()
                 sessionLock.withLock {
                     Prefs.edit { it.setSession(encoded, marker) }
                     withTimeoutOrNull(5_000) {
@@ -274,6 +279,29 @@ class PrefsAiStore : AiStore {
             }
         }
     }
+
+    override fun clearSessionMarker(expected: String) {
+        // 新保存可能仍在等上一次写入。先等本轮落定，再在事务内比较，避免错清或过早清除。
+        val saving = sessionWrite
+        scope.launch {
+            saving?.join()
+            sessionLock.withLock {
+                try {
+                    Prefs.edit { if (it[markerKey] == expected) it.remove(markerKey) }
+                } catch (_: java.io.IOException) {
+                    // 保留标记，下一次恢复会核对历史，已写入的不会重复添加。
+                }
+            }
+        }
+    }
+
+    override suspend fun sessionRemoved(id: String?): Boolean = withTimeoutOrNull(5_000) {
+        sessionWrite?.join()
+        val disk = Prefs.persisted()
+        val text = disk[sessionKey]
+        if (text == null) disk[markerKey] == null
+        else id != null && EditSession.decode(text)?.historyID?.let { it != id } == true
+    } == true
 
     override fun putString(key: String, value: String?) {
         if (key in ConsentStore.keys) {

@@ -14,11 +14,20 @@ interface AiStore {
     suspend fun consentSettled(): Boolean = true
     /** 只为待交付结果核对随机编号，不写新稿或补写标记。 */
     suspend fun verifyResult(id: String, allowed: () -> Boolean): Boolean = allowed()
-    fun putSession(encoded: String?, marker: String?) {
+    fun putSession(encoded: String?, marker: String?) = synchronized(this) {
         putString(SessionStore.MARKER_KEY, null)
         putString(SessionStore.SESSION_KEY, encoded)
         if (marker != null) putString(SessionStore.MARKER_KEY, marker)
+        Unit
     }
+    /** 清除时再核对编号，不能跨过新会话。异步存储在同一次事务里比较和删除。 */
+    fun clearSessionMarker(expected: String) {
+        synchronized(this) {
+            if (getString(SessionStore.MARKER_KEY) == expected) putString(SessionStore.MARKER_KEY, null)
+        }
+    }
+    /** 删除目标或清空后核实存储，不能用排队中的空值代替持久化结果。 */
+    suspend fun sessionRemoved(id: String?): Boolean
     fun getBoolean(key: String): Boolean?
     /** value 为 null 时删掉。 */
     fun putBoolean(key: String, value: Boolean?)
@@ -34,6 +43,11 @@ class MemoryAiStore : AiStore {
     @Synchronized override fun getBoolean(key: String) = values[key] as? Boolean
     @Synchronized override fun putBoolean(key: String, value: Boolean?) {
         if (value == null) values.remove(key) else values[key] = value
+    }
+    override suspend fun sessionRemoved(id: String?): Boolean = synchronized(this) {
+        val text = getString(SessionStore.SESSION_KEY)
+        if (text == null) getString(SessionStore.MARKER_KEY) == null
+        else id != null && EditSession.decode(text)?.historyID?.let { it != id } == true
     }
 }
 
