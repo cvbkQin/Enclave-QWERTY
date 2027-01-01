@@ -455,6 +455,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
             return false
         }
         if (!partsCurrent(frame)) { leaveParts(); return true }
+        if (kind != KeyKind.Delete) touch.cancelDeletes()
         when (kind) {
             is KeyKind.Nine -> updateParts(frame) { if (kind.digit == "'") split() else type(kind.digit) }
             is KeyKind.Letter -> updateParts(frame) { type(kind.letter.lowercase()) }
@@ -742,6 +743,7 @@ class KeyboardModel(private val platform: KeyboardPlatform, private val output: 
     // MARK: TouchHost
 
     override fun keyPressed(key: KeySpec, feedback: Boolean) {
+        if (inParts && key.kind != KeyKind.Delete) touch.cancelDeletes()
         if (key.kind == KeyKind.Delete) {
             deleteHeld = key.id
             deletedDuringHold = false

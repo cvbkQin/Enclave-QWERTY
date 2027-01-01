@@ -581,6 +581,44 @@ class KeyboardModelTest {
         assertFalse(model.canStartParts)
     }
 
+    @Test fun repeatedDeleteCannotConsumeTheNextFingersNewCode() {
+        for (nine in listOf(true, false)) for (reset in listOf(false, true)) {
+            val clock = Platform()
+            val sink = Output()
+            val keyboard = KeyboardModel(clock, sink).apply {
+                keysWidth = 375f
+                if (nine) setLayout(KeyboardLayoutSetting.NINE_KEY) else doublePinyin = DoublePinyin.FLYPY
+                partsTable = cn.enclavekb.enclave.logic.engine.CharacterPartsTable(byteArrayOf())
+            }
+            fun down(pointer: Long, kind: KeyKind, time: Long) {
+                val key = keyboard.layout.keys.first { it.kind == kind }
+                keyboard.touch.down(pointer, key.cap.midX, key.cap.midY, time)
+            }
+            assertTrue(keyboard.enterParts(keyboard.partsGeneration))
+            val previous = if (nine) KeyKind.Nine("5") else KeyKind.Letter("j")
+            val next = if (nine) KeyKind.Nine("6") else KeyKind.Letter("k")
+            keyboard.perform(previous)
+            down(1, KeyKind.Delete, 0)
+            val stale = clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second
+            if (reset) keyboard.perform(KeyKind.Emoticon)
+            down(2, next, 100)
+            keyboard.touch.up(2)
+            stale()
+            val fresh = if (nine) "6" else "k"
+            assertEquals(fresh, keyboard.parts?.query?.raw)
+            keyboard.touch.up(1)
+            repeat(2) { keyboard.perform(previous) }
+            down(3, KeyKind.Delete, 500)
+            clock.scheduled.last { it.first == TouchTracker.DELETE_DELAY }.second()
+            assertEquals(fresh, keyboard.parts?.query?.raw)
+            keyboard.touch.up(3)
+            down(4, KeyKind.Delete, 1200)
+            keyboard.touch.up(4)
+            assertEquals("", keyboard.parts?.query?.raw)
+            assertTrue(sink.sent.none { it == KeyAction.Backspace || it == KeyAction.Enter })
+        }
+    }
+
     @Test fun lateDeleteAndReturnNeverCrossPartsBoundaries() {
         for (event in listOf("exit", "language", "field", "reenter", "held-return", "hold", "ordinary")) {
             val clock = Platform()

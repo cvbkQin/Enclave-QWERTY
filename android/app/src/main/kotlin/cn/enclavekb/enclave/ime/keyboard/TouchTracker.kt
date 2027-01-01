@@ -239,6 +239,11 @@ class TouchTracker(
         host.keyReleased(state.key.id)
     }
 
+    /** 新码或重输只终止此前的退格手势。即使有迟到定时器，旧对象也不再在追踪集合中。 */
+    fun cancelDeletes() {
+        tracking.filterValues { it.key.kind == KeyKind.Delete }.keys.forEach(::cancel)
+    }
+
     fun cancelAll() {
         tracking.keys.toList().forEach(::cancel)
     }
