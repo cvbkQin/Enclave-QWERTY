@@ -29,8 +29,9 @@ class GuideActionTest {
     private fun shot(name: String) {
         SystemClock.sleep(350)
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ui.executeShellCommand("sh -c 'mkdir -p /data/local/tmp/enclave-shots && screencap -p /data/local/tmp/enclave-shots/$name.png'").use {
-            java.io.FileInputStream(it.fileDescriptor).use { input -> input.readBytes() }
+        val dir = "/data/local/tmp/enclave-shots"
+        for (command in listOf("mkdir -p $dir", "screencap -p $dir/$name.png")) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { it.readBytes() }
         }
     }
 

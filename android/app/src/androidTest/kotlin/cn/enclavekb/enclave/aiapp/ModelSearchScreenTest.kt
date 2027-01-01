@@ -117,8 +117,9 @@ class ModelSearchScreenTest {
             find("mock-061")
             val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
             SystemClock.sleep(300)
-            ui.executeShellCommand("sh -c 'mkdir -p /data/local/tmp/enclave-shots && screencap -p /data/local/tmp/enclave-shots/m02-search.png'").use {
-                java.io.FileInputStream(it.fileDescriptor).use { input -> input.readBytes() }
+            val dir = "/data/local/tmp/enclave-shots"
+            for (command in listOf("mkdir -p $dir", "screencap -p $dir/m02-search.png")) {
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(command)).use { it.readBytes() }
             }
             find("mock-061", true)
             assertEquals("mock-061", selected)
