@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -604,6 +605,7 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
     val colors = LocalKeyboardColors.current
     val list = rememberLazyListState()
     val words = model.candidates
+    val batch = model.candidateBatch
     // 换了一组候选（新的拼音）：从头显示。
     LaunchedEffect(words.firstOrNull(), model.rawInput) { list.scrollToItem(0) }
     // 滑到已经取到的最后几个附近：再往后取。
@@ -630,11 +632,11 @@ fun CandidateBar(model: KeyboardModel, modifier: Modifier = Modifier, showArrow:
             item { Spacer(Modifier.width(3.dp)) }
             // 横屏全键盘固定侧边拼音：切法放在最前面一颗键里（LN2 ⑥）。
             if (model.landscape && !model.showsNineKey) item { SegmentChip(model) }
-            itemsIndexed(words) { index, word ->
+            itemsIndexed(words, key = { index, _ -> "$batch:$index" }) { index, word ->
                 CandidateCell(
                     index, word, first = index == 0, common = word in common, held = held == index,
-                    onTap = { model.selectCandidate(index) },
-                    onLongPress = { midX -> model.showCandidateMenu(index, midX) },
+                    onTap = { model.selectCandidate(index, batch) },
+                    onLongPress = { midX -> model.showCandidateMenu(index, midX, batch) },
                 )
             }
         }
@@ -683,6 +685,7 @@ private fun CandidateCell(
         Modifier
             .fillMaxHeight()
             .onGloballyPositioned { centerX = it.boundsInRoot().center.x }
+            .semantics { onClick { onTap(); true } }
             .pointerInput(index, word) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -876,6 +879,7 @@ private fun CandidateMenuItem(title: String, color: Color, onTap: () -> Unit) {
  */
 @Composable
 fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
+    val batch = model.candidateBatch
     val colors = LocalKeyboardColors.current
     val platformWidth = model::textWidth
     Row(Modifier.fillMaxSize().padding(start = leading.dp)) {
@@ -884,14 +888,14 @@ fun CandidateGrid(model: KeyboardModel, leading: Float = 0f) {
                 CandidateRows.rows(model.candidates, maxWidth.value) { platformWidth(it) + CandidateRows.PADDING * 2 }
             }
             LazyColumn(Modifier.fillMaxSize().desc(stringResource(R.string.ime_candidates_page))) {
-                items(rows, key = { it.id }) { row ->
+                items(rows, key = { "$batch:${it.id}" }) { row ->
                     Row(Modifier.fillMaxWidth().height(46.dp)) {
                         for (cell in row.cells) {
                             Box(
                                 Modifier
                                     .width(cell.width.dp)
                                     .fillMaxHeight()
-                                    .clickable { model.selectCandidate(cell.index) },
+                                    .clickable { model.selectCandidate(cell.index, batch) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(cell.word, Modifier.padding(horizontal = CandidateRows.PADDING.dp), fontSize = dpSp(CandidateRows.FONT_SIZE),
@@ -1076,6 +1080,7 @@ fun LandscapeMiddle(model: KeyboardModel, frame: KRect, ai: cn.enclavekb.enclave
 /** 横屏九宫格中间的面板：按键底色、圆角 10，每行 36、行间细线，字 19；候选时第一个浅灰底。 */
 @Composable
 private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modifier, candidates: Boolean) {
+    val batch = model.candidateBatch
     val colors = LocalKeyboardColors.current
     val shape = RoundedCornerShape(10.dp)
     val platformWidth = model::textWidth
@@ -1099,7 +1104,7 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
             }
         }
         LazyColumn(Modifier.fillMaxSize().desc(stringResource(if (candidates) R.string.ime_candidates else R.string.ime_predictions)), state = list) {
-            itemsIndexed(rows, key = { _, row -> row.id }) { i, row ->
+            itemsIndexed(rows, key = { _, row -> "$batch:${row.id}" }) { i, row ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.sideDivider))
                 Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                     for (cell in row.cells) {
@@ -1110,7 +1115,7 @@ private fun WordPanel(model: KeyboardModel, words: List<String>, modifier: Modif
                                 .fillMaxHeight()
                                 .padding(3.dp)
                                 .then(if (first) Modifier.background(colors.pressedFill, RoundedCornerShape(7.dp)) else Modifier)
-                                .clickable { if (candidates) model.selectCandidate(cell.index) else model.selectPrediction(cell.index) },
+                                .clickable { if (candidates) model.selectCandidate(cell.index, batch) else model.selectPrediction(cell.index) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(cell.word, fontSize = dpSp(19f), color = colors.text, maxLines = 1)
