@@ -703,7 +703,7 @@ final class ReplyTypingTests: XCTestCase {
     private func prepareMarkerStore() {
         let defaults = SharedStorage.defaults
         let keys = ["privacy.agreedVersion", "privacy.agreedAt", "privacy.seenVersion", "privacy.authorizationID",
-                    "session.v1", "session.revision", "history.generation", "history.deletedIDs",
+                    "session.v1", "session.revision", "session.unrecorded", "history.generation", "history.deletedIDs",
                     "replyTyping.v1", ReplyTyping.key, ReplyTypingKey.checkedKey]
         let saved = keys.map { defaults.object(forKey: $0) }
         addTeardownBlock {

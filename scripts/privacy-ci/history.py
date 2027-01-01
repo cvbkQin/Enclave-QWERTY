@@ -53,10 +53,12 @@ def production():
     if lock.exists():
         history += "\n" + lock.read_text(encoding="utf-8")
     history = history.replace(container, "SharedStorage.container(id)")
-    buttons = re.findall(r"role: \.destructive\) \{ (store\.clear\(\)) \}", view)
-    if len(buttons) != 2 or "store.delete(entry.id)" not in view:
+    buttons = re.findall(r"role: \.destructive\) \{ (HistoryRemoval\.all\.run\(failure: \$failure\)) \}", view)
+    delete = "HistoryRemoval.entry(entry.id).run(failure: $failure)"
+    if len(buttons) != 2 or view.count("{ " + delete + " }") != 2:
         raise ValueError("expected history list, settings and delete actions")
-    privacy_clear = between(privacy, "case .history:\n", "case .learning:")
+    privacy_clear = between(privacy, "case .history:\n", "case .learning:").replace("$historyFailure", "$failure")
+    removal = between(view, "enum HistoryRemoval: Equatable {", "    /// ")
     model = "\n".join(method(keyboard, name) for name in (
         "showVersion", "finishCardEdit", "markSessionUsed", "markReplyTyping",
         "persistReplyTyping", "storeReplyTyping", "reloadReplyTypingIfCleared",
@@ -66,13 +68,14 @@ def production():
     model += "\n" + between(keyboard, "var fieldContinuesReply: Bool {", "\n    }") + "\n    }"
     session = between(keyboard, "var session: EditSession? {", "\n    }") + "\n    }"
     request = between(keyboard, "let requestDocument = hostDocumentLive", "let styleID =")
+    request = "let permission: AIWithdrawal.Permit? = nil\n" + request
     # Pause inside the actual completion path, immediately before the marker starts.
     result = between(keyboard, "record(ok: false, error: UsageStats.Request.Failure.empty)", "// 帮回过一次")
     result = result.split("} else {", 1)[1]
     # Preserve the actual order of quota use and acceptance. The synthetic
     # response is already built, so only the result construction is omitted.
     result = result.replace(between(result, "var updated = pending", "guard SessionStore.save(updated"), "")
-    finish = result
+    finish = result.replace("guard permission.valid else", "guard permission?.valid != false else")
     if any(finish.count(part) != 1 for part in ("self.markReplyTyping(", "record(ok: true)", "AIAccess.recordUse()")):
         raise ValueError("check the reply completion boundary")
     finish = finish.replace("self.markReplyTyping(", "interrupt()\nself.markReplyTyping(")
@@ -86,20 +89,28 @@ def production():
     model = model.replace(restore, restore.replace("session = SessionStore.load()",
                                                   "session = SessionStore.load()\nafterSessionLoad?()"))
     return "\n".join([
+        "enum Keychain {}", read("scripts/privacy-ci/fixtures/LocalMarker.swift"),
         between(read("Shared/LLMClient.swift"), "struct ChatMessage:", "\nenum LLMError"),
-        read("Shared/EditSession.swift"), history, read("Shared/PrivacyConsent.swift"), reply_marker_source(),
+        read("Shared/EditSession.swift"), history, read("Shared/AIWithdrawal.swift"), read("Shared/Consent.swift"), read("Shared/PrivacyConsent.swift"), reply_marker_source(),
         "var onMerge: (() -> Void)?",
         "enum BackupMerge {", between(merge, "    enum Mode:", "\n"), merge_logic, "}",
         "func restore(_ history: [AIHistoryEntry]?, _ mode: BackupMerge.Mode) {", merge_step, "_ = added" if "let added =" in merge_step else "", "} }",
         "final class HistoryStore { static let shared = HistoryStore()",
         "var entries: [AIHistoryEntry] = []; var loadRevision = 0",
         method(view, "delete"), method(view, "clear"), "}",
+        # SwiftUI's binding and the privacy page's "cleared" mark, without the views.
+        "struct Binding<Value> { let get: () -> Value; let set: (Value) -> Void",
+        "var wrappedValue: Value { get { get() } nonmutating set { set(newValue) } } }",
+        "enum ClearTarget { case history }",
+        "var cleared: Set<ClearTarget> = [], removalFailure: HistoryRemoval?",
+        removal, method(view, "run"), "}",
         "func remove(_ route: String, _ id: String) { let store = HistoryStore.shared",
+        "let failure = Binding<HistoryRemoval?>(get: { removalFailure }, set: { removalFailure = $0 })",
         "store.entries = AIHistory.load(); let entry = store.entries.first { $0.id == id }!",
-        'switch route { case "list": ' + buttons[0],
-        'case "settings": ' + buttons[1],
-        'case "privacy": ' + privacy_clear.split("case .history:")[1],
-        'case "delete": store.delete(entry.id)',
+        'switch route { case "list": ' + buttons[0].replace("$", ""),
+        'case "settings": ' + buttons[1].replace("$", ""),
+        'case "privacy": ' + privacy_clear.split("case .history:")[1].replace("$", ""),
+        'case "delete": ' + delete.replace("$", ""),
         'default: fatalError("route") } }',
         KEYBOARD, session, model, copy, "_ = text }",
         "func complete(_ updated: EditSession, isReply: Bool = true, beforeSave: () -> Void = {},",
@@ -115,6 +126,14 @@ FIXTURES = r"""
 import Foundation
 let fixture = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 struct FakeDefaults {
+    func persistentDomain(forName name: String) -> [String: Any]? {
+        let keys = ["history.stateVersion", "history.completedVersion", "privacy.agreedVersion",
+                    "privacy.authorizationID", "history.generation", "history.deletedIDs", "history.enabled",
+                    "consent.endpoint", "consent.endpoints", "settings.v1"]
+        var result = [String: Any]()
+        for key in keys { result[key] = object(forKey: key) }
+        return result
+    }
     // The two processes share only this disposable fixture. Count marker writes
     // by this process, including any later erased on keyboard reappearance.
     static var writes = 0
@@ -126,6 +145,7 @@ struct FakeDefaults {
         return try! PropertyListSerialization.propertyList(from: data, format: nil)
     }
     func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
+    func stringArray(forKey key: String) -> [String]? { object(forKey: key) as? [String] }
     func integer(forKey key: String) -> Int { object(forKey: key) as? Int ?? 0 }
     func set(_ value: Any, forKey key: String) {
         if key == ReplyTyping.key { Self.writes += 1 }
@@ -140,7 +160,9 @@ enum SharedStorage {
     static let defaults = FakeDefaults()
     static let appGroupID: String? = "invalid.fixture"
     static let isShared = true
-    static func container(_ id: String) -> URL? { fixture }
+    // T147: a false synchronize() no longer means "unavailable". Lose the lock itself instead.
+    static var reachable = true
+    static func container(_ id: String) -> URL? { reachable ? fixture : nil }
 }
 func L(_ zh: String, _ en: String, _ ja: String) -> String { en }
 enum UIPasteboard {
@@ -201,6 +223,7 @@ final class Keyboard {
     var cardDraft = "synthetic edit"
     func coachTapped(_ step: Coach) {}
     func finishComposition() {}
+    func settleWrite() {}
     func markAskUsed() {}
 """
 
@@ -535,9 +558,19 @@ try! earlier.complete(nonReply, isReply: false) {
 check(ReplyTyping.load() == laterMarker && Keyboard.replyTyping?.left == false, "marker/late-non-reply")
 resetMarkerTest()
 let blocked = replySession()
-try! Keyboard().complete(blocked) { FakeDefaults.accessible = false }
-FakeDefaults.accessible = true
+try! Keyboard().complete(blocked) { SharedStorage.reachable = false }
+SharedStorage.reachable = true
 check(!ReplyTyping.stored && Keyboard.replyTyping == nil, "marker/lock-unavailable")
+// The same completion with only synchronize() reporting failure, as on the phone.
+resetMarkerTest()
+let unconfirmed = replySession()
+FakeDefaults.accessible = false
+try! Keyboard().complete(unconfirmed) {}
+check(ReplyTyping.load()?.belongs(to: unconfirmed) == true && SessionStore.load() == unconfirmed,
+      "marker/sync-false-still-saves")
+AIHistory.clear()
+check(ids().isEmpty && SessionStore.load() == nil && !SessionStore.isValid(unconfirmed), "marker/sync-false-still-clears")
+FakeDefaults.accessible = true
 resetMarkerTest()
 var hidden = replySession()
 hidden.historyID = nil
@@ -680,6 +713,75 @@ for kind in ["reply", "ordinary"] {
 let results = checks - beforeResults
 print("F04 result \(results - failures + previousResultFailures)/\(results) passed")
 print("F04 \(checks - failures)/\(checks) passed")
+
+// T147: a blank list can be a read failure. The original bytes must survive a
+// concurrent new result, pruning, a delete of another item and backup merge.
+let priorChecks = checks, oldFailures = failures
+AIHistory.clear()
+let keptEntry = save("retained")
+let deletedEntry = save("deleted")
+app("delete", deletedEntry)
+let retained = keptEntry.historyID!
+let historyURL = AIHistory.fileURL!
+let retainedBytes = try! Data(contentsOf: historyURL)
+let lockURL = fixture.appendingPathComponent(".history.lock")
+func permissions(_ url: URL, _ mode: Int) {
+    try! FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+}
+FakeDefaults.accessible = false
+check(ids() == [retained], "history/read-independent-of-preferences")
+FakeDefaults.accessible = true
+permissions(lockURL, 0o400)
+check(ids() == [retained], "history/readonly-lock")
+permissions(lockURL, 0o600)
+check((try! Data(contentsOf: historyURL)) == retainedBytes, "history/readonly-bytes")
+var newcomer = EditSession(mode: .polish, original: "synthetic other")
+newcomer.append("synthetic answer")
+for failure in ["unreadable", "undecodable"] {
+    for action in ["record", "delete", "merge", "prune"] {
+        let before = failure == "unreadable" ? retainedBytes : Data("incomplete-fixture".utf8)
+        try! before.write(to: historyURL, options: .atomic)
+        if failure == "unreadable" { permissions(historyURL, 0) }
+        precondition(ids().isEmpty)
+        switch action {
+        case "record": AIHistory.record(newcomer)
+        case "delete": AIHistory.delete(deletedEntry.historyID!)
+        case "merge": restore([backupOnly], .merge)
+        default: AIHistory.prune()
+        }
+        _ = AIHistory.load() // Wait for the real serial queue before checking bytes.
+        permissions(historyURL, 0o600)
+        let bytes = try! Data(contentsOf: historyURL)
+        check(before == bytes, "history/\(failure)/\(action)/unchanged")
+        if failure == "unreadable" {
+            check(ids() == [retained], "history/return/\(action)")
+        }
+    }
+}
+try! retainedBytes.write(to: historyURL, options: .atomic)
+AIHistory.record(deletedEntry)
+AIHistory.record(newcomer)
+check(ids() == [retained, newcomer.historyID!], "history/recovery/keep-and-no-revival")
+let faultSession = save("single-delete-during-fault")
+let intentionalRestore = AIHistoryEntry(session: faultSession)!
+let intact = try! Data(contentsOf: historyURL)
+permissions(historyURL, 0)
+precondition(ids().isEmpty)
+// The user loaded the App list before the failure. The selected row is still present.
+let screen = HistoryStore.shared
+screen.entries = [intentionalRestore]
+_ = screen.delete(faultSession.historyID!)
+check(!SessionStore.isValid(faultSession) && SessionStore.load() == nil, "history/delete/invalidates-before-read")
+permissions(historyURL, 0o600)
+check(try! Data(contentsOf: historyURL) == intact, "history/delete/original-bytes")
+check(ids() == [retained, newcomer.historyID!], "history/delete/hidden-on-next-read")
+try! JSONEncoder().encode(faultSession).write(to: staleFile)
+app("restart", faultSession)
+check(ids() == [retained, newcomer.historyID!] && SessionStore.load() == nil, "history/delete/reject-late")
+restore([intentionalRestore], .merge)
+check(ids() == [retained, newcomer.historyID!, faultSession.historyID!] && !SessionStore.isValid(faultSession),
+      "history/delete/explicit-restore-only")
+print("T147 history \(checks - priorChecks - failures + oldFailures)/\(checks - priorChecks) passed")
 exit(failures == 0 ? 0 : 1)
 """
 

@@ -62,8 +62,16 @@ struct KeyboardView: View {
                 // 点在拼音和候选中间偏上的地方算拼音。分栏（横屏九宫格）时下面不是候选栏，不伸。
                 let extra = split ? 0 : KeyboardMetrics.pinyinRowTouchExtra
                 ZStack(alignment: .top) {
-                    if model.pinyinRowShown {
-                        PinyinRow(model: model, touchExtra: extra)
+                    if let query = model.parts, query.dedicated {
+                        PartsSpelling(model: model, query: query)
+                    } else if model.pinyinRowShown {
+                        HStack(spacing: 3) {
+                            PinyinRow(model: model, touchExtra: extra)
+                            if let query = model.parallelParts {
+                                PartsEntry(model: model, revision: query.revision)
+                                    .padding(.trailing, 8).padding(.bottom, extra)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -72,7 +80,7 @@ struct KeyboardView: View {
                 .zIndex(1.5)
             }
             if !split && !padNine {
-                let entry = model.quickPanelEntry
+                let entry = model.visibleQuickPanelEntry
                 ZStack {
                     // 候选栏一直留着、不打字时藏起来：放在 if 里的话每打完一个词它就被拆掉，下一个字母再整个重建（连同里面的滚动视图）。
                     candidateBar(reservingEntry: entry != nil && model.showsPredictions)
@@ -88,10 +96,10 @@ struct KeyboardView: View {
                     }
                 }
                 .frame(height: KeyboardMetrics.topRow)
-                // 工具栏和联想栏共用同一个按钮，横滑和联想切换都不移动它。
+                // 入口固定在横滑区外。出现候选时与撤销一起移除，不留触摸区或旁白焦点。
                 .overlay(alignment: .trailing) {
                     if let entry {
-                        QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(
+                        let button = QuickPanelButton(entry: entry, fading: QuickPanelEntry.shouldFade(
                             lastSwitch: lastNineToEnglishSwitch, currentSwitch: model.nineToEnglishSwitches,
                             reduceMotion: reduceMotion
                         )) {
@@ -100,6 +108,15 @@ struct KeyboardView: View {
                         .id(entry.generation)
                         .padding(.trailing, quickEntryTrailing)
                         .transition(.identity)
+                        if entry.placement == .phone {
+                            button
+                        } else {
+                            // 分屏拖宽时即使仍是同一布局，也不把旧触点交给移动后的按钮。
+                            GeometryReader { bar in
+                                button.id(entry.placement).id(bar.size.width)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
+                        }
                     }
                 }
                 // 长按候选的小气泡朝下，盖在按键上（键盘画不到候选栏上面）。
@@ -297,7 +314,7 @@ struct KeyboardView: View {
     // MARK: - AI 栏
 
     /// 打拼音、或者上屏后有联想时显示候选栏。
-    private var showsCandidateBar: Bool { model.isComposing || model.showsPredictions }
+    private var showsCandidateBar: Bool { model.inParts || model.isComposing || model.showsPredictions }
 
     /// 「✓ 已删除「xx」」+ 右边「撤销」胶囊。
     private func candidateUndoBar(_ undo: KeyboardModel.CandidateUndo) -> some View {
@@ -329,10 +346,12 @@ struct KeyboardView: View {
 
     /// 打拼音时的候选栏，右边的箭头展开整页候选；显示联想时箭头换成关闭。
     private func candidateBar(reservingEntry: Bool) -> some View {
-        let predicting = !model.isComposing
+        let predicting = !model.isComposing && !model.inParts
         return HStack(spacing: 0) {
             // 全键盘拼音在侧边（F12）：最左边一颗拼音键显示现在的切法，点开选切法 / 纠正读法。
-            if let title = model.pinyinKeyTitle {
+            if model.inParts && model.pinyinSide, let query = model.parts {
+                PartsSideCode(query: query)
+            } else if let title = model.pinyinKeyTitle {
                 PinyinKey(model: model, title: title)
                 Rectangle().fill(Color(UIColor.separator)).frame(width: 1, height: 22)
             } else if model.pinyinSide, model.showsNineKey, let pinyin = model.offFieldPinyin {
@@ -346,9 +365,25 @@ struct KeyboardView: View {
             }
             // 点击判定在 UIKit 里做，见 CandidateStrip。删了候选后 3 秒内换成撤销条（CL4）。
             ZStack {
-                CandidateStrip(model: model)
-                    .opacity(model.candidateUndo == nil ? 1 : 0)
-                    .allowsHitTesting(model.candidateUndo == nil)
+                if let query = model.parts, query.dedicated {
+                    PartsResults(model: model, query: query).padding(.leading, 6)
+                } else if let query = model.parallelParts, !query.visible.isEmpty, model.candidateUndo == nil {
+                    GeometryReader { area in
+                        HStack(spacing: 4) {
+                            if !model.candidates.isEmpty {
+                                // 原栏保留滚动、读屏、长按和学习，拆字不占普通词下标。
+                                CandidateStrip(model: model).frame(width: area.size.width * 0.43)
+                                Divider().frame(height: 21)
+                            }
+                            PartsResults(model: model, query: query)
+                        }
+                        .id(query.revision)
+                    }
+                } else {
+                    CandidateStrip(model: model)
+                        .opacity(model.candidateUndo == nil ? 1 : 0)
+                        .allowsHitTesting(model.candidateUndo == nil)
+                }
                 if let undo = model.candidateUndo {
                     candidateUndoBar(undo)
                 }
@@ -356,27 +391,29 @@ struct KeyboardView: View {
             .padding(.trailing, reservingEntry ? QuickPanelEntry.predictionPadding(
                 inset: inset, undoWidth: UndoRedoPair.width, closeWidth: Self.candidateActionWidth
             ) : 0)
-            Divider().frame(height: 22)
-            Button {
-                if predicting {
-                    model.dismissPredictions()
-                } else {
-                    // 照系统键盘：展开从候选栏下面往下拉开，收起往上卷回，弹性很小、不拖泥带水；动画中途再点立刻反向。
-                    withAnimation(.spring(response: 0.26, dampingFraction: 0.92)) { model.candidatesExpanded.toggle() }
+            if !model.inParts || (model.parts?.visible.count ?? 0) > 1 || model.candidatesExpanded {
+                Divider().frame(height: 22)
+                Button {
+                    if predicting {
+                        model.dismissPredictions()
+                    } else {
+                        // 照系统键盘：展开从候选栏下面往下拉开，收起往上卷回，弹性很小、不拖泥带水；动画中途再点立刻反向。
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.92)) { model.candidatesExpanded.toggle() }
+                    }
+                } label: {
+                    // 展开、收起是同一个箭头转半圈，不换图。
+                    Image(systemName: predicting ? "xmark" : "chevron.down")
+                        .rotationEffect(.degrees(!predicting && model.candidatesExpanded ? 180 : 0))
+                        // 联想时的关闭键小一号、灰色：联想只是建议，关闭键不和字抢眼（UI 稿 KP1）。
+                        .font(.system(size: predicting ? 15 : 17, weight: predicting ? .medium : .regular))
+                        .foregroundStyle(predicting ? Color.secondary : Color.primary)
+                        // 放宽到 54pt，靠右边缘也好按。
+                        .frame(width: Self.candidateActionWidth)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                 }
-            } label: {
-                // 展开、收起是同一个箭头转半圈，不换图。
-                Image(systemName: predicting ? "xmark" : "chevron.down")
-                    .rotationEffect(.degrees(!predicting && model.candidatesExpanded ? 180 : 0))
-                    // 联想时的关闭键小一号、灰色：联想只是建议，关闭键不和字抢眼（UI 稿 KP1）。
-                    .font(.system(size: predicting ? 15 : 17, weight: predicting ? .medium : .regular))
-                    .foregroundStyle(predicting ? Color.secondary : Color.primary)
-                    // 放宽到 54pt，靠右边缘也好按。
-                    .frame(width: Self.candidateActionWidth)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
+                .buttonStyle(KeyPressStyle())
             }
-            .buttonStyle(KeyPressStyle())
         }
     }
 }
@@ -599,11 +636,28 @@ struct GateCard: View {
         VStack(alignment: .leading, spacing: 8) {
             switch gate {
             case .fullAccess: if pad { padFullAccess } else { fullAccess }
-            case .privacy: privacy
+            case .privacy:
+                if let block = model.withdrawalBlock { WithdrawalHint(block: block) { model.dismissGate() } }
+                else { privacy }
             case .noKey: noKey
             case .keyPending: keyPending
-            case .consent(let endpoint, let previous, let purpose):
-                if pad { padConsent(endpoint, previous: previous, purpose: purpose) } else { consent(endpoint, previous: previous, purpose: purpose) }
+            case .consent(let endpoint, let previous, let actualPurpose):
+                let purpose: KeyboardModel.GatePurpose = model.directQuestionConsent ? .answer : actualPurpose
+                let note = displayNote(purpose)
+                let scrolling = ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        consent(endpoint, previous: previous, purpose: purpose, note: note)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if pad && endpoint.utf8.count < 22 && !model.smartConsent && !model.handoffConsent {
+                    PadConsentLayout { noteSize in
+                        padConsent(endpoint, previous: previous, purpose: purpose, note: note, noteSize: noteSize)
+                    } scrolling: {
+                        scrolling
+                    }
+                } else {
+                    scrolling
+                }
             case .quotaUsed: if pad { padQuotaUsed } else { quotaUsed }
             }
         }
@@ -652,7 +706,7 @@ struct GateCard: View {
 
     // MARK: iPad 横排（PK12，11-22 14:41 cvbk「pk12的提示卡要重新适配，不用搞的这么高」）
     // 左边图标、标题和说明，中间灰底框写路径（横屏 330 宽、竖屏 230 宽），右边按钮，铺满键盘宽。
-    // 卡片横屏高约 80、竖屏约 96（KeyboardMetrics.gateHeight）；字多的（第一次发送确认）正文最多 3 行，不超过 116。
+    // 卡高由 KeyboardMetrics.gateHeight 决定，发送确认卡放不下时只滚动卡内内容。
     // 没同意隐私、没填接口、Key 在同步这三张本来就是横排，iPad 上照用。
 
     private var pad: Bool { KeyboardMetrics.pad != nil }
@@ -728,45 +782,43 @@ struct GateCard: View {
         }
     }
 
-    /// 第一次发送前确认（RG9）横排：标题和地址一行，下面原来的地址（换了地址时）和说明（最多 3 行），右边按钮和隐私政策。
-    private func padConsent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose) -> some View {
+    /// 标题和收件地址保持一行，换址时原地址独占一行。整行宽度和说明的完整高度参与选择布局。
+    private func padConsent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose,
+                            note: String, noteSize: CGFloat) -> some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     SparkleMark(size: 14, color: Brand.tagSelectedText)
-                    Text(previous == nil ? Self.consentTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください"))
+                    Text(previous == nil ? displayTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください"))
                         .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
-                        .layoutPriority(1)
                     Text(L("文字会发送到", "Text will be sent to", "文章の送信先")).font(.system(size: 13)).foregroundStyle(Brand.cardBody)
-                        .lineLimit(1)
                     HStack(spacing: 4) {
                         Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                        Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1)
+                        Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                     }
                     .foregroundStyle(Brand.deepPurple)
                     .padding(.horizontal, 9)
-                    .frame(height: 24)
+                    .frame(minHeight: 24)
                     .background(Capsule().fill(Brand.returnSoftFill))
                 }
+                .fixedSize()
                 if let previous {
                     (Text(L("原来是 ", "Was ", "以前は ")) + Text(previous).strikethrough())
                         .font(.system(size: 12))
                         .foregroundStyle(Brand.panelLabel.opacity(0.7))
-                        .lineLimit(1)
+                        .fixedSize()
                 }
-                Text(Self.consentNote(purpose))
-                    .font(.system(size: 12))
+                Text(note)
+                    .font(.system(size: noteSize))
                     .foregroundStyle(Brand.cardNote)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.85)
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 8) {
                 HStack(spacing: 8) {
                     GateButton(title: L("取消", "Cancel", "キャンセル"), primary: false) { model.dismissGate() }
-                    GateButton(title: Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
+                    GateButton(title: model.smartConsent ? SendingCopy.continueAction : Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
                 }
                 Button { model.showAppHint(.privacyPolicy) } label: {
                     Text(L("隐私政策", "Privacy Policy", "プライバシーポリシー")).font(.system(size: 12))
@@ -904,29 +956,30 @@ struct GateCard: View {
 
     /// 第一次发送前确认（RG9）：润色（帮回也用这张）、问答各一张，标题、说明、按钮跟着换。
     @ViewBuilder
-    private func consent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose) -> some View {
+    private func consent(_ endpoint: String, previous: String?, purpose: KeyboardModel.GatePurpose, note: String) -> some View {
         let accent = Brand.deepPurple
         HStack(spacing: 6) {
             SparkleMark(size: 14, color: Brand.tagSelectedText)
-            Text(previous == nil ? Self.consentTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")).font(.system(size: 14, weight: .semibold))
+            Text(previous == nil ? displayTitle(purpose) : L("接口地址变了，再确认一次", "The API URL changed. Please confirm again", "API の URL が変わりました。もう一度確認してください")).font(.system(size: 14, weight: .semibold))
         }
         HStack(spacing: 6) {
             Text(L("文字会发送到", "Text will be sent to", "文章の送信先")).font(.system(size: 13)).foregroundStyle(Brand.cardBody)
             HStack(spacing: 4) {
                 Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                Text(endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced)).lineLimit(1)
+                Text(verbatim: endpoint).font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                    .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(accent)
-            .padding(.horizontal, 9)
-            .frame(height: 26)
-            .background(Capsule().fill(Brand.returnSoftFill))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .frame(minHeight: 26)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Brand.returnSoftFill))
         }
         if let previous {
             (Text(L("原来是 ", "Was ", "以前は ")) + Text(previous).strikethrough())
                 .font(.system(size: 12))
                 .foregroundStyle(Brand.panelLabel.opacity(0.7))
         }
-        Text(Self.consentNote(purpose))
+        Text(note)
             .font(.system(size: 12))
             .foregroundStyle(Brand.cardNote)
             .fixedSize(horizontal: false, vertical: true)
@@ -939,8 +992,30 @@ struct GateCard: View {
             .buttonStyle(.plain)
             Spacer()
             GateButton(title: L("取消", "Cancel", "キャンセル"), primary: false) { model.dismissGate() }
-            GateButton(title: Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
+            GateButton(title: model.smartConsent ? SendingCopy.continueAction : Self.consentAgree(purpose), primary: true) { model.acceptConsent() }
         }
+    }
+
+    private func displayTitle(_ purpose: KeyboardModel.GatePurpose) -> String {
+        if model.handoffConsent { return SendingCopy.answerTitle }
+        return model.smartConsent ? SendingCopy.primaryTitle : Self.consentTitle(purpose)
+    }
+
+    private func displayNote(_ purpose: KeyboardModel.GatePurpose) -> String {
+        let selection = model.proxy?.selectedText?.isEmpty == false
+        let note: String
+        if model.handoffConsent {
+            note = selection ? SendingCopy.answerSelection :
+                L("主接口已完成识意。继续会将问题和本次相关内容发往这个问答地址。取消后不会向它发送，也不会改发其他地址。",
+                  "The main API identified a question. Continue to send it and its context to this Q&A address. Canceling stops the handoff without rerouting.",
+                  "メイン API が質問と判断しました。質問と関連する内容をこの送信先に送ります。キャンセルすると転送を中止し、別の送信先にも送りません。")
+        } else if model.smartConsent {
+            note = selection ? SendingCopy.primarySelection :
+                L("会把你的要求和本次相关的输入框文字或当前回复发往这个地址，判断是改写还是问答。若需转交未授权的地址，会另行询问。",
+                  "Your instructions and relevant text or reply go here to decide whether to rewrite or answer. We’ll ask before forwarding to another unapproved address.",
+                  "指示と関連する入力文や返信を送り、書き換えか質問かを判断します。未許可の送信先に転送する前に別途確認します。")
+        } else { note = Self.consentNote(purpose) }
+        return note + " " + SendingCopy.persistent
     }
 
     private static func consentTitle(_ purpose: KeyboardModel.GatePurpose) -> String {
@@ -1098,7 +1173,7 @@ struct ResultCard: View {
         if model.session?.current != nil {
             // 用过了就变灰：替换、插入过（键盘重新弹出也算），用卡上的复制图标复制过也算（用户 12-14 定 W5：复制了多半是拿去别处粘贴）。
             // 和识意、润色怎么接着走（currentResultUsed）一致，原来复制过、重新弹出后卡还是亮的，看着还能接着改。
-            return model.currentResultUsed || model.resultStale ? .faded : .fresh
+            return model.shownResultUsed || model.resultStale ? .faded : .fresh
         }
         return .hint(model.notice)
     }
@@ -1207,6 +1282,18 @@ struct ResultCard: View {
         AskField(model: model)
     }
 
+    #if ENCLAVE_AI_TRACE
+    private func tracePhase(_ look: Look) -> AITrace {
+        switch look {
+        case .hint: return .placeholder
+        case .waiting: return .waiting
+        case .running: return .running
+        case .fresh, .faded: return .card
+        default: return .other
+        }
+    }
+    #endif
+
     /// 上半格：回答卡。
     private func content(_ look: Look) -> some View {
         Group {
@@ -1221,6 +1308,10 @@ struct ResultCard: View {
             case .waiting(let wait): HelpWaitCardBody(model: model, wait: wait, leading: textLeading)
             }
         }
+        #if ENCLAVE_AI_TRACE
+        .onAppear { [phase = tracePhase(look)] in phase.emit() }
+        .onChange(of: tracePhase(look)) { $0.emit() }
+        #endif
         // 帮回等待条到位（二之三第 4 条）：卡头 0.2 秒换成「AI 正在帮回…」，原话虚掉，不是一下跳过去。
         .animation(.easeOut(duration: 0.2), value: model.helpWait == nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1228,9 +1319,7 @@ struct ResultCard: View {
         .background { HelpWaitBrush(model: model, openEdge: brushOpenEdge) }
         .overlay(alignment: .bottom) {
             if let note = model.replaceNote {
-                Text(note == .partial
-                     ? L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
-                     : L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください"))
+                Text(note.text)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -1918,16 +2007,17 @@ struct ResultCard: View {
 
     /// 首次使用：没开完全访问或没配置 API 时，卡片位置列出还差的几步，✨ 置灰，打字不受影响。
     private var checklist: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let configured = model.settings.isConfigured || model.settings.usesAnswerEndpoint
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
                 SparkleMark(size: 12, color: Brand.purpleText)
                 Text(L("还差几步就能用 AI，打字不受影响", "A few steps to use AI. Typing works now", "あと数ステップで AI が使えます。入力はすぐに使えます")).font(.system(size: 13, weight: .semibold))
             }
             checkRow(1, L("打开「允许完全访问」", "Turn on Allow Full Access", "「フルアクセスを許可」をオン"), done: model.hasFullAccess)
             HStack {
-                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: model.settings.isConfigured)
+                checkRow(2, L("配置模型 API", "Set up a model API", "モデル API を設定"), done: configured)
                 Spacer(minLength: 0)
-                if !model.settings.isConfigured && SharedStorage.usesClipboardConfig {
+                if !configured && SharedStorage.usesClipboardConfig {
                     Button { model.importConfigFromPasteboard() } label: {
                         Text(L("从剪贴板导入", "Import from clipboard", "クリップボードから読み込む"))
                             .font(.system(size: 12, weight: .semibold))

@@ -33,6 +33,7 @@ extension KeyboardModel {
             commit(text)
             return
         }
+        if text == "u", !isComposing { beginParallelParts() }
         feedEngine(text)
     }
 
@@ -53,6 +54,7 @@ extension KeyboardModel {
             quickEntryGeneration &+= 1
             objectWillChange.send()
         }
+        queued.configureEnglish(chineseWordMode, pinned: commonWordTexts)
         queued.inputLater(key, since: keyEventTime)
         keyEventTime = nil
     }
@@ -62,6 +64,10 @@ extension KeyboardModel {
         let queued = QueuedEngine.shared
         let results = wait ? queued.drain() : queued.takeResults()
         guard !results.isEmpty else { return }
+        if parts?.dedicated == false, !validPartsFocus {
+            invalidateParts(abandonInput: true)
+            return
+        }
         // 直接出了字或按键被忽略时，拼写可能从头到尾都是空的，也要恢复入口。
         let wasEmpty = composition.isEmpty
         for result in results {
@@ -83,6 +89,7 @@ extension KeyboardModel {
     func loadMoreCandidates() {
         guard isComposing else { return }
         engine.loadMoreCandidates()
+        updateMenuID()
         if engine.candidates.count != candidates.count { candidates = engine.candidates }
     }
 
@@ -126,10 +133,24 @@ extension KeyboardModel {
         switch target {
         case .host:
             // 删之前核对光标还在刚点的词后面（bug #57）。
+            let recent = recentEnglishPick
+            let verified = recent.map { $0.document == hostDocumentLive && Date().timeIntervalSince($0.time) < 20 && isAtCaret($0.caret) } ?? false
+            let previous = verified ? currentHostCaret() : nil
             notePickDeleted()
             // 删选中的字：帮回后打的字按选中的字数记删了几个（0.99 复审 #280 Z3）。记号离开了就不读（AA13）。
             let selected = replyTypingRecords ? (proxy?.selectedText?.count ?? 0) : 0
             editProxy?.deleteBackward()
+            if var recent, let previous {
+                let current = currentHostCaret()
+                if current.after == previous.after && current.selected.isEmpty &&
+                    String(previous.before.dropLast()) == current.before {
+                    recent.caret.text.removeLast()
+                    if recent.caret.text.isEmpty {
+                        (engine as? QueuedEngine)?.rollback(recent.undo)
+                        recentEnglishPick = nil
+                    } else { recentEnglishPick = recent }
+                } else { recentEnglishPick = nil }
+            } else { recentEnglishPick = nil }
             noteHostTyped(-1)
             if selected > 1 { noteReplyDeleted(selected - 1) }
             updateAutoShift()
@@ -159,7 +180,10 @@ extension KeyboardModel {
             lastSpaceTime = now
         }
         // 数字符号页打完空格回到字母；九宫格数字键盘和原生一样留着，方便接着打数字。
-        if layer != .letters && layer != .digits { layer = .letters }
+        if layer != .letters && layer != .digits {
+            invalidatePadQuickEntry()
+            layer = .letters
+        }
     }
 
     /// 组字时回车把字母原样上屏；回答卡展开、在识意框里时回车是「识意」（第 70 条）：AI 自己判断改写还是回答，执行中点了是停止。
@@ -210,7 +234,35 @@ extension KeyboardModel {
         showsFullPinyinTip = true
     }
 
-    func selectCandidate(_ index: Int) {
+    /// 中文整词与英文模式的补全分离，只有普通宿主编辑允许会话内学习。
+    private var chineseWordMode: WholeWord.Mode {
+        guard UIDevice.current.userInterfaceIdiom == .phone && chineseMode else { return .off }
+        guard target == .host, englishWordsAllowed, let proxy, proxy.isSecureTextEntry != true,
+              proxy.keyboardType != .URL, proxy.keyboardType != .emailAddress,
+              proxy.textContentType != .password, proxy.textContentType != .newPassword,
+              proxy.textContentType != .oneTimeCode, proxy.textContentType != .username,
+              proxy.textContentType != .creditCardNumber else { return .words }
+        return .personalized
+    }
+
+    private func updateMenuID() {
+        let id = engine.isComposing ? (engine as? QueuedEngine)?.menuID : nil
+        if candidateMenuID != id { candidateMenuID = id }
+    }
+
+    /// 触摸或读屏主动确认。空格、标点和自动带出不传入按下时的候选批次。
+    func activateCandidate(_ index: Int, menu: UUID?) {
+        guard isComposing, menu == candidateMenuID else { return }
+        if let queued = engine as? QueuedEngine {
+            guard let menu, queued.menuID == menu, queued.pending == 0,
+                  candidates.indices.contains(index), queued.candidates.indices.contains(index),
+                  candidates[index] == queued.candidates[index] else { return }
+        }
+        selectCandidate(index, explicitMenu: menu)
+    }
+
+    func selectCandidate(_ index: Int, explicitMenu: UUID? = nil) {
+        if explicitMenu == nil, (engine as? QueuedEngine)?.pending ?? 0 > 0 { applyEngineResults(wait: true) }
         // 等待未完成的按键时，表情可能消失或移位。旧格已换词就忽略这次点击，空格仍选最新首选。
         let displayed = candidates
         let before = choiceState
@@ -223,22 +275,37 @@ extension KeyboardModel {
         let segmented = !engine.selections.isEmpty
         // 只上屏的补充表情不记作选词，随即退格也不应触发删词学习。
         let supplementary = (engine as? QueuedEngine)?.isSupplementaryEmoji(index) == true
+        let queue = engine as? QueuedEngine
+        let english = queue?.isEnglishWord(index) == true
+        let choice = explicitMenu.flatMap { queue?.explicitChoice(index, menu: $0) }
+        let caret = choice != nil && chineseWordMode == .personalized && editProxy != nil ? currentHostCaret() : nil
+        let marked = hasMarkedText ? lastMarkedText : ""
         let text = engine.select(index)
         // 真正上屏的字（繁体输出时是繁体、常用语展开成原文），撤回纠错、点错候选按它核对、按它删。
-        let shown = text.map { outputText(expandPhrase($0)) }
+        let shown = text.map { english ? $0 : outputText(expandPhrase($0)) }
         if let shown { commit(shown) }
-        if !supplementary, let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
+        if let choice, let caret, let shown, let text, !engine.isComposing, !segmented,
+           target == .host, chineseWordMode == .personalized {
+            let now = currentHostCaret()
+            // 宿主可能拒收、截短或延迟。只在同一光标确认完整写入时计分。
+            if WholeWord.confirmed(before: caret.before, after: caret.after, marked: marked,
+                                   result: now.before, suffix: now.after, selected: now.selected, word: shown),
+               let undo = queue?.record(choice, committed: text) {
+                recentEnglishPick = (commitCaret(shown), hostDocumentLive, Date(), undo)
+            }
+        }
+        if !english, !supplementary, let text, commonWordTexts.contains(text) { UsageStats.wordCommitted(text) }
         syncEngine()
         recordChoice(from: before)
         // 一次点完、不是首选的词才记：首选本来就排第一，分段选的上屏的是几段拼起来的字。
-        if !supplementary, let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
+        if !english, !supplementary, let text, let shown, index > 0, !segmented, !isComposing, chineseMode, target == .host {
             recentPick = RecentPick(word: text, caret: commitCaret(shown), time: Date())
         }
         if let text, let shown, let corrected = engine.lastCorrection, corrected.text == text, !isComposing, target == .host {
             recentCorrection = RecentCorrection(correction: corrected, caret: commitCaret(shown))
             recentPick = nil
         }
-        if let text, !isComposing, chineseMode { showPredictions(after: text) }
+        if !english, let text, !isComposing, chineseMode { showPredictions(after: text) }
     }
 
     /// 候选长按「删除」：只删拼音学到的词，词库自带的词 librime 只会降回原位，不动词库。
@@ -474,6 +541,11 @@ extension KeyboardModel {
     }
 
     func perform(_ kind: KeyKind) {
+        if handleParts(kind) { return }
+        if case .space = kind, parts != nil {
+            applyEngineResults(wait: true)
+            if partsSpaceDisabled { return }
+        }
         dismissCandidateMenu()
         closeCandidateUndo()
         // 英文的补全和联想每按一个键重新算（删除照常删字，空格照常打空格）。
@@ -515,7 +587,8 @@ extension KeyboardModel {
         case .space: spaceKey()
         case .returnKey: returnKey()
         case .toggleChinese:
-            if nineGrid { nineToEnglishSwitches &+= 1 }
+            // 全宽 iPad 的英文专键不播工具栏淡入，也不把这次切换留给浮动布局。
+            if nineGrid, pad == nil { nineToEnglishSwitches &+= 1 }
             toggleChinese()
         // 打字时左列 123 / #@¥ 还在：先把拼音原样上屏（同「确认」），再切过去。
         // 全键盘打了 v 再切到 123 页：留着拼写，接着打的数字出大写金额（见 QuickInput）。
@@ -587,6 +660,7 @@ extension KeyboardModel {
     }
 
     func keyPressed(_ key: KeySpec, feedback: Bool = true) {
+        settleWrite()
         // 开始打字就把提示卡收起来。
         if gate != nil { dismissGate() }
         // 开始打字，小手指引导就结束。
@@ -671,7 +745,10 @@ extension KeyboardModel {
     func setTrackpad(_ active: Bool) {
         if !active { flushCursorMove() }
         trackpadActive = active
-        if active { keyFeedback(for: .space) }
+        if active {
+            settleWrite()
+            keyFeedback(for: .space)
+        }
         // 拖的时候对方输入框的通知都跳过了（见 KeyboardViewController），松手补一次。
         if !active {
             recordHostCaret()
@@ -720,6 +797,7 @@ extension KeyboardModel {
     func toggleChinese() {
         // 只用英文时没有中文；九宫格布局菜单之类的入口也不切过去。
         if !chineseMode && settings.inputLanguage == .englishOnly { return }
+        invalidatePadQuickEntry()
         // 在邮箱框里自己切了中英：之后按用户的来，不再自动切回。
         autoEnglishField = false
         if isComposing, let raw = engine.commitComposition() { commit(raw) }
@@ -757,6 +835,7 @@ extension KeyboardModel {
     /// 换拼音显示方式（长按中/英的菜单、或 App 键盘页）：高度跟着变（侧边不留拼音行）。
     func setPinyinDisplay(_ display: PinyinDisplay) {
         guard display != settings.pinyinDisplay else { return }
+        invalidatePadQuickEntry()
         updateSettings { $0.pinyinDisplay = display }
         closePinyinPickers()
         heightMayChange?()
@@ -768,6 +847,7 @@ extension KeyboardModel {
     }
 
     func setLayout(_ layout: KeyboardLayout) {
+        if layout != settings.keyboardLayout { invalidatePadQuickEntry() }
         updateSettings { $0.keyboardLayout = layout }
         if padMiddle != nil { padMiddle = nil }
         selectEngine()
@@ -1093,12 +1173,15 @@ extension KeyboardModel {
     // MARK: - 长按备选
 
     /// held：按住到时间弹出的（不是划出来的）。「，。」键按住弹一排标点，往上划才是十字。
-    func showAlternates(for key: KeySpec, containerWidth: CGFloat, origin: CGPoint? = nil, held: Bool = false) -> Bool {
+    func showAlternates(for key: KeySpec, containerWidth: CGFloat, origin: CGPoint? = nil, held: Bool = false,
+                        allowParts: Bool = false) -> Bool {
+        guard !inParts else { return false }
         let prefersRow: Bool = {
             if held, case .quickPunct = key.kind { return true }
             return false
         }()
-        if !prefersRow, let options = KeyLayout.cross(for: key.kind, chinese: chineseMode) {
+        if !prefersRow, var options = KeyLayout.cross(for: key.kind, chinese: chineseMode) {
+            if allowParts && key.kind == .nine("8") && partsAction(key.kind) { options[.down] = "拆" }
             cross = CrossPopup(key: key, options: options, containerWidth: containerWidth, origin: origin)
             keyFeedback(for: .space)
             return true
@@ -1109,7 +1192,10 @@ extension KeyboardModel {
         if case .letter = key.kind, let flick = key.flick {
             popupKey.flick = keyCapContext.hintScheme == nil ? pairedQuote(flick) : nil
         }
-        guard let row = KeyLayout.alternates(for: popupKey, chinese: chineseMode, containerWidth: containerWidth) else { return false }
+        guard var row = KeyLayout.alternates(for: popupKey, chinese: chineseMode, containerWidth: containerWidth) else { return false }
+        if held, allowParts, key.kind == .letter("u"), doublePinyin != nil, partsAction(key.kind) {
+            row = AlternatesRow(main: row.main, left: row.left, right: row.right + ["拆"])
+        }
         alternates = AlternatesPopup(key: key, row: shift == .off ? row : row.uppercased(), containerWidth: containerWidth,
                                      originX: popupKey.flick == nil ? nil : origin?.x)
         keyFeedback(for: .space)
@@ -1151,7 +1237,7 @@ extension KeyboardModel {
     }
 
     /// 松手：十字滑回中间算取消。
-    func commitAlternate() {
+    func commitAlternate(allowParts: Bool = false) {
         if let menu = layoutMenu {
             layoutMenu = nil
             // 布局存在键盘这边，开了完全访问时和 App 里的设置是同一份，以最后一次改的为准。
@@ -1180,6 +1266,11 @@ extension KeyboardModel {
         } else {
             return
         }
+        if text == "拆" {
+            if allowParts { startParts() }
+            return
+        }
+        guard !inParts else { return }
         // 九宫格中文下划出来的字母也是拼音：在拼就接着拼（把这一位定成这个字母），没在拼就从它开始拼，
         // 不然空输入框里划一个字母会直接上屏成英文。
         if showsNineKey && layer == .letters && (isComposing || chineseMode) && text.allSatisfy(\.isLetter) {
@@ -1249,6 +1340,7 @@ extension KeyboardModel {
     /// 中文模式用拼音引擎，英文模式或词库不可用时字母直接上屏。
     /// 启动 Rime、切方案在后台做，键盘不等它就弹出来：有词库就先当作能用，按键排在引擎准备好之后。
     func selectEngine() {
+        invalidateParts()
         engine.reset()
         let queued = QueuedEngine.shared
         bindEngine()
@@ -1287,7 +1379,13 @@ extension KeyboardModel {
         }
     }
 
+    /// 另一根手指先切换键页再切回时，让旧的常用语入口点按失效。由随后的布局更新重画。
+    private func invalidatePadQuickEntry() {
+        if UIDevice.current.userInterfaceIdiom == .pad { quickEntryGeneration &+= 1 }
+    }
+
     func switchLayer(_ layer: KeyLayer) {
+        if layer != self.layer { invalidatePadQuickEntry() }
         self.layer = layer
         if digitsMore { digitsMore = false }
     }
@@ -1360,6 +1458,7 @@ extension KeyboardModel {
     // MARK: - 内部
 
     func commit(_ text: String) {
+        recentEnglishPick = nil
         // 上屏了别的字，之前点的候选、纠正的词就不是「点了马上删」了。
         recentPick = nil
         recentCorrection = nil
@@ -1394,11 +1493,13 @@ extension KeyboardModel {
     }
 
     func syncEngine() {
+        updateMenuID()
         if !isComposing && !choiceSteps.isEmpty { choiceSteps = [] }
         // 没变的不设：@Published 设一次就让整个键盘重画一遍。
         let newComposition = engine.composition
         let compositionChanged = newComposition != composition
         if compositionChanged { composition = newComposition }
+        syncParallelParts()
         // 修改 AI 结果时选中了一段又打拼音：第一个字母就先删掉选中的字（T105）。
         if compositionChanged, !newComposition.isEmpty, target == .card, cardSelection != nil { dropCardSelectionForComposing() }
         // 123 页上接着 v 打数字（快捷输入的大写金额）时，拼写栏也留着显示 v123.45。
@@ -1411,7 +1512,7 @@ extension KeyboardModel {
         let newCandidates = engine.candidates
         let candidatesChanged = newCandidates != candidates
         if candidatesChanged { candidates = newCandidates }
-        if candidates.isEmpty && candidatesExpanded { candidatesExpanded = false }
+        if candidates.isEmpty && candidatesExpanded && parts?.visible.isEmpty != false { candidatesExpanded = false }
         // 拼音像系统输入法一样带下划线显示在输入框里；打进要求框时不显示。
         if target == .host && isComposing && inlinePinyinOff {
             // 输入框不认标记文字：拼音只在键盘上显示，不往输入框里写。
@@ -1463,6 +1564,11 @@ extension KeyboardModel {
 
     /// 换到对方另一个输入框（键盘没收起）：上一个框「不认标记文字」的记号不带过去。组字中不换，免得拼音一半换了写法。
     func noteHostDocument(_ id: UUID?) {
+        if hostDocumentLive != id || (parts != nil && partsHost != id) || (inParts && id == nil) {
+            invalidateParts(abandonInput: true)
+        }
+        // 换了输入框：刚才那次写入不再核对。
+        if let live = hostDocumentLive, live != id { settleWrite() }
         // 键盘开着时从帮回那个框换到不给编号的框（搜索框之类）、又回来：在那边打的字不算这个框的，
         // 离开前在这个框里打了还没比到的留着（0.99 复审 #283 AB2、#284 AC3）。
         // 帮回那个框不给编号的，反过来：换到给编号的框、又回来（#287 AE2）。
@@ -1522,6 +1628,7 @@ extension KeyboardModel {
 extension KeyboardModel {
     /// 空格键：中文写「空格」，英文写「space」，打拼音时是「选定」。
     var spaceTitle: String {
+        if inParts { return PartsText.choose }
         if isComposing { return "选定" }
         // 词库没部署或没开完全访问时，中文模式也只能直接打字母。
         if chineseMode && !pinyinReady { return "空格（拼音未就绪）" }
@@ -1539,6 +1646,7 @@ extension KeyboardModel {
     }
 
     var returnLook: ReturnLook {
+        if inParts { return ReturnLook(title: PartsText.exit, solid: false) }
         if isComposing { return ReturnLook(title: "确认", solid: false) }
         if let ai = enterAI { return ReturnLook(title: nil, solid: true, ai: ai) }
         if target == .instruction { return ReturnLook(title: nil, solid: false) }
@@ -1613,8 +1721,15 @@ extension KeyboardModel {
             case "key:pop": debugResultKey(swipe: .pop)
             case "key:rolled", "key:popped": debugResultKeyPose = String(option.dropFirst(4))
             // 截图用：替换后「只替换了读到的一段」、去 App 设置的提示，停住不消失。
-            case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNotes(partial: true)
-            case "openAppFailed": debugShowNotes(partial: false)
+            case "partialReplace": aiExpanded = true; debugUnblocked = true; loadDebugVersions(); debugShowNote(.partial)
+            case "openAppFailed": debugShowAppHint()
+            // 截图用：替换、插入、撤销、重做没写进去的提示，停住不消失（放在 lang: 之后）。
+            case "note:refused": debugShowNote(.refused)
+            case "note:notInserted": debugShowNote(.notInserted)
+            case "note:lost": debugShowNote(.lost)
+            case "toast:undoRefused", "toast:redoRefused", "toast:fieldChanged":
+                let toast = option == "toast:undoRefused" ? Self.undoRefused : option == "toast:redoRefused" ? Self.redoRefused : Self.fieldChanged
+                showKeysToast(toast.text, detail: toast.detail, duration: 600)
             // 截图用：读剪贴板被拒的提示条停住不消失，看在窄键盘上会不会被截断（PR #153）。最长的是 iPhone 中文、App 英文
             // （App 名是「飞地输入法」，配英文路径），配 lang:en；iPhone 是英文时 App 名是较短的 Enclave。
             // 放在 lang:ja 之类后面，先换界面语言再出提示。
@@ -1728,11 +1843,16 @@ extension KeyboardModel {
         return before.suffix { $0.isASCII && ($0.isLetter || $0 == "'") }
     }
 
+    /// 这个输入框里能不能补全、学英文词：开关关着、或在网址和邮箱框里都不（F06：原来只是不显示，照样在本机记词）。
+    private var englishWordsAllowed: Bool {
+        Predictor.englishEnabled && hostKeyboardType != .URL && hostKeyboardType != .emailAddress
+    }
+
     /// 英文状态下：正在打一个词时给补全；刚打完一个词加空格时给它后面常跟的词。
     func updateEnglishSuggestions() {
-        guard !chineseMode, target == .host, layer == .letters, Predictor.englishEnabled,
+        guard !chineseMode, target == .host, layer == .letters,
               keysPanel != .quickWords || quickPanelEntry == nil,
-              hostKeyboardType != .URL, hostKeyboardType != .emailAddress else {
+              englishWordsAllowed else {
             predictionReplaces = 0
             dismissPredictions()
             return
@@ -1772,7 +1892,7 @@ extension KeyboardModel {
         case .space, .symbol, .quickPunct, .padSymbol, .tab, .returnKey: break
         default: return
         }
-        guard target == .host else { return }
+        guard target == .host, englishWordsAllowed else { return }
         let word = currentEnglishWord
         if word.count >= 2 { EnglishPredictor.learn(String(word)) }
     }

@@ -167,16 +167,30 @@ extension KeyboardModel {
 
     /// 九宫格的 123 和数字输入框的专用数字键盘都是 digits。全键盘的数字、符号页则沿用工具栏。
     var quickPanelEntry: QuickPanelEntry? {
+        guard !inParts else { return nil }
         guard keysPanel == nil || keysPanel == .quickWords, !landscapeSplit else { return nil }
-        return QuickPanelEntry(phone: UIDevice.current.userInterfaceIdiom == .phone,
-                               fullKeyboard: !nineGrid && layer != .digits, composing: isComposing,
+        let placement: QuickPanelEntry.Placement
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone: placement = .phone
+        case .pad:
+            placement = .pad(floating: pad == nil, landscape: pad?.landscape == true, instruction: target == .instruction)
+        default: return nil
+        }
+        // 全宽九键转英文，字母页和数字符号页第二排都已有专键。浮动时没有，改由工具栏接替。
+        return QuickPanelEntry(placement: placement, fullKeyboard: !nineGrid && layer != .digits,
+                               hasDedicatedKey: padNineEnglish, composing: isComposing,
                                candidatesExpanded: candidatesExpanded, editingCard: target == .card,
                                expanded: keysPanel == .quickWords, generation: quickEntryGeneration)
     }
 
+    /// 显示与点按再排除联想。英文补全仍用 quickPanelEntry 判断面板打开时是否应停止补全。
+    var visibleQuickPanelEntry: QuickPanelEntry? {
+        quickPanelEntry?.visible(predicting: showsPredictions)
+    }
+
     /// 抬手再核对，不能走九宫格 perform(.quickWords) 会先把拼音原样上屏的路径。
     func tapQuickPanelEntry(_ entry: QuickPanelEntry) {
-        guard let action = entry.action(current: quickPanelEntry, keyDown: !pressedKeys.isEmpty) else { return }
+        guard let action = entry.action(current: visibleQuickPanelEntry, keyDown: !pressedKeys.isEmpty) else { return }
         dismissPredictions()
         predictionReplaces = 0
         switch action {
@@ -289,21 +303,20 @@ extension KeyboardModel {
             notePastedAsRequest(item.text, count: nil)
             pasteText(item.text)
         case .addToPhrases:
-            // 存进常用词（拼音按词自动生成，英文、数字没有拼音就空着，用户可以在 App 里补），也放到键盘常用语。
-            var words = CommonWordStore.load()
-            if !words.contains(where: { $0.text == item.text }) {
-                words.append(CommonWord(text: item.text, pinyin: CommonWordStore.pinyin(of: item.text)))
-                CommonWordStore.save(words)
-            }
+            // 只存常用语（F13，用户 12-27 定）：原来还悄悄存一份到常用词，删了常用语那份还在。以前存进常用词的不动。
+            // 新加的没有简码，不进候选，不用重写短语表。
             var phrases = CommonWordStore.keyboardPhrases
-            if !phrases.contains(where: { $0.text == item.text }) {
+            if phrases.contains(where: { $0.text == item.text }) {
+                quickPhrases = phrases
+                showKeysToast(L("★ 常用语里已有这条", "★ Already in your phrases", "★ すでに定型文にあります"))
+            } else {
                 phrases.append(KeyboardPhrase(text: item.text))
                 CommonWordStore.keyboardPhrases = phrases
+                quickPhrases = phrases
+                showKeysToast(L("★ 已加到常用语", "★ Added to phrases", "★ 定型文に追加しました"),
+                              detail: L("可在 App 里加标题和简码", "Add a title or shortcut in the app", "タイトルと略語はアプリで設定できます"),
+                              duration: 2.5)
             }
-            quickPhrases = phrases
-            refreshCandidatesAfterPhraseChange()
-            showKeysToast(L("★ 已加到常用语，可在 App 里改拼音和简码", "★ Added to phrases. Edit pinyin and shortcut in the app.",
-                            "★ 定型文に追加しました。読みと短縮はアプリで変更できます"))
             objectWillChange.send()
         case .copy:
             UIPasteboard.general.string = item.text
@@ -328,7 +341,7 @@ extension KeyboardModel {
         }
     }
 
-    /// detail：第二行（只有粘贴权限提示用，KeysToast 有第二行时换成两行的圆角矩形）。
+    /// detail：第二行（粘贴权限、已加到常用语的提示用，KeysToast 有第二行时换成两行的圆角矩形）。
     func showKeysToast(_ text: String, detail: String? = nil, duration: TimeInterval = 1.8) {
         withAnimation(.easeOut(duration: 0.15)) { keysToast = KeysToastMessage(text: text, detail: detail) }
         keysToastTimer?.cancel()

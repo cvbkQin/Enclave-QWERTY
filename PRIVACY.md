@@ -2,8 +2,8 @@
 
 # 飞地输入法隐私政策
 
-生效日期：2026 年 12 月 26 日  
-版本：8
+生效日期：2026 年 12 月 28 日  
+版本：9
 
 ## 引言
 
@@ -27,10 +27,12 @@
 
 本应用会从文件服务器获取以下文件，请求中不包含您的输入内容：
 
-1. **热门词库：** 在“键盘 › 词库 › 热门词库”中下载的在线词库（如百科、医学词库）来自我们的服务器 enclavekb.cn。“**自动更新词库**”**默认开启**：开启时，您打开热门词库页时本应用会从 enclavekb.cn 获取词库清单，用于显示可下载的词库和更新；本应用还会约每 7 天（在您打开 App 时，或在系统允许的后台刷新时）从 enclavekb.cn 获取一次词库清单，如您已下载的词库或 App 自带的词库（如游戏、网络流行语、成语）有新版本，会自动下载并替换，低数据模式下不自动下载。您可以在热门词库页关闭“自动更新词库”，关闭后打开热门词库页也不获取清单，只在您点击“检查更新”、下载词库或从“中国大陆”线路下载整句模型（见下一项）时连接 enclavekb.cn，更新需要您手动点击。
-2. **整句模型：** 拼音设置中的“整句模型”只在您点击“下载”“更新”“继续下载”或“重试”时下载，下载中断后会自动重试。下载线路可以选择“非中国大陆”（GitHub）或“中国大陆”（我们的服务器 enclavekb.cn），默认按 App Store 地区选择。选择“中国大陆”线路时，每次开始或重新开始下载前，本应用还会先从 enclavekb.cn 获取一次词库清单，用于确认整句模型的文件地址和校验值，这与“自动更新词库”是否开启无关，请求中不包含您的输入内容；选择“非中国大陆”线路时不会获取。从 GitHub 下载时适用 GitHub 的隐私政策。整句模型有新版本时只提示，不会自动下载。
+1. **热门词库：** 在“键盘 › 词库 › 热门词库”中下载的在线词库（如百科、医学词库）有两条下载线路：我们位于中国大陆的服务器 enclavekb.cn，和 GitHub（由美国 GitHub, Inc. 运营）。App Store 地区为中国大陆的，默认先用 enclavekb.cn；其他地区默认先用 GitHub。**如果先用的线路没有响应、返回错误（包括限制访问频率）、下载中断、文件校验不通过，或词库版本较旧，本应用会自动改用另一条线路，不再另行询问；之后会先用上次成功的线路。因此，无论您在哪个地区，本应用都可能连接其中任何一条线路，您连接的服务器会看到您的 IP 地址。**“**自动更新词库**”**默认开启**：开启时，您打开热门词库页时本应用会从上述线路获取词库清单，用于显示可下载的词库和更新；本应用还会约每 7 天（在您打开 App 时，或在系统允许的后台刷新时）从上述线路获取一次词库清单，如您已下载的词库或 App 自带的词库（如游戏、网络流行语、成语）有新版本，会自动下载并替换，低数据模式下不自动下载。您可以在热门词库页关闭“自动更新词库”，关闭后打开热门词库页也不获取清单，只在您点击“检查更新”、下载词库或从“中国大陆”线路下载整句模型（见下一项）时才会连接上述线路：检查更新和下载词库时同样可能连接其中任何一条，下载整句模型时只连接 enclavekb.cn。更新需要您手动点击。
+2. **整句模型：** 拼音设置中的“整句模型”只在您点击“下载”“更新”“继续下载”或“重试”时下载，下载中断后会自动重试。下载线路可以选择“非中国大陆”（GitHub）或“中国大陆”（我们的服务器 enclavekb.cn），默认按 App Store 地区选择；整句模型只从您选择的线路下载，不会自动换到另一条。选择“中国大陆”线路时，每次开始或重新开始下载前，本应用还会先从 enclavekb.cn 获取一次词库清单，用于确认整句模型的文件地址和校验值，这与“自动更新词库”是否开启无关，请求中不包含您的输入内容；选择“非中国大陆”线路时不会获取。整句模型有新版本时只提示，不会自动下载。
 
-我们的服务器会依法记录访问日志（IP 地址、时间、请求地址、设备标识），保存 6 个月后删除。
+连接我们的服务器时，服务器会依法记录访问日志（IP 地址、时间、请求地址、设备标识），保存 6 个月后删除。
+
+连接 GitHub 时，您的设备会直接向 GitHub 发送请求，GitHub 会收到您的 IP 地址、访问时间、请求的文件，以及系统自动附带的 App 版本、系统版本和语言等信息。这些信息由 GitHub 在美国等地按其隐私声明处理和保存（https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement），您可以按该声明中的方式向 GitHub 行使权利。我们看不到这些访问记录，最多只能看到文件被下载的总次数。
 
 您从文件导入的词库（细胞词库 .scel、Rime 词库 .dict.yaml）在您的设备本地读取和转换，不会上传。
 
@@ -149,12 +151,13 @@ AI 历史记录仅保存在本机，不会上传。您可以在“历史”页�
 3. 如您开启识意问答联网，联网搜索由您选择的问答服务商（千问、Kimi、智谱或腾讯混元）完成，适用该服务商的服务条款和隐私政策。
 4. 购买由 Apple 的 App Store 处理，适用 Apple 的隐私政策。
 5. 您提交的反馈通过腾讯 QQ 邮箱的发信服务转发给我们，适用腾讯的隐私政策。
-6. 如您开启 iCloud 同步，或把备份文件存到 iCloud 云盘，相关数据存储在您自己的 iCloud 账户中，适用 Apple 的隐私政策；使用中国大陆 Apple 账户的，iCloud 由云上贵州大数据产业发展有限公司运营，适用《iCloud（云上贵州运营）条款与条件》。iCloud 同步的内容端到端加密，Apple 和云上贵州均无法读取。
+6. 热门词库和整句模型可能从 GitHub（GitHub, Inc.，美国）下载，适用 GitHub 的隐私声明（见第二条第（一）项）。
+7. 如您开启 iCloud 同步，或把备份文件存到 iCloud 云盘，相关数据存储在您自己的 iCloud 账户中，适用 Apple 的隐私政策；使用中国大陆 Apple 账户的，iCloud 由云上贵州大数据产业发展有限公司运营，适用《iCloud（云上贵州运营）条款与条件》。iCloud 同步的内容端到端加密，Apple 和云上贵州均无法读取。
 
 ## 六、您的权利
 
 1. **查阅和删除：** 您的信息保存在您的设备上；开启 iCloud 同步时，也保存在您自己的 iCloud 中。您可以在本应用内查看 AI 历史记录、剪贴板记录和设置，并随时在“设置 › 隐私”中清除；在 App 的“键盘”页可以关闭“剪贴板记录”（已有记录一并删除）或清除剪贴板记录；可以关闭 iCloud 同步并删除 iCloud 中的数据；或卸载本应用删除设备上的信息（钥匙串中的内容除外，见第三条）。
-2. **撤回同意：** 您可以在“设置 › 隐私”中撤回对本政策的同意，撤回后本应用回到基础输入功能模式；也可以撤回对某个接口地址的发送同意，撤回后下一次发送前会再次征求您的同意。撤回同意不影响撤回前基于您的同意已进行的处理。
+2. **撤回同意：** 您可以在“设置 › 隐私”中撤回对本政策的同意，撤回后本应用回到基础输入功能模式。您也可以仅撤回本机全部 AI 接口的发送授权，这不影响您对本政策的同意或词库更新与下载。此后，当您主动使用 AI 时，本应用会在首次向各实际使用的地址发送前分别征得您的同意。撤回同意不影响撤回前基于您的同意已进行的处理。
 3. **关闭权限：** 您可以随时在系统设置中关闭“允许完全访问”或通讯录权限。
 4. **联系我们：** 对以上权利的行使有任何问题，可通过第九条的方式联系我们。
 
@@ -183,9 +186,10 @@ ICP 备案号：皖ICP备2026038401号-1A
 1. **控制者：** 我们处理的个人信息由本应用开发者秦耕耘（个人开发者，位于中国）负责，联系邮箱见第九条。我们没有在欧盟、英国或瑞士指定代表，您可以直接通过邮件联系我们。
 2. **我们实际处理的信息和法律依据：** 本应用的大部分数据只保存在您的设备上或您自己的 iCloud 中，我们接触不到（见第三条）。AI 请求由您直接发送给您选择的服务商，我们收不到，该服务商自行负责其处理。我们自己处理的只有：
    - **您提交的反馈**（反馈内容、联系方式、截图、设备信息和诊断记录）：依据是您的同意（GDPR 第 6(1)(a) 条，您选择提交并勾选同意），以及我们回复您、改进本应用的正当利益（第 6(1)(f) 条）。
-   - **获取词库清单、下载或自动更新词库、下载整句模型时，服务器的访问日志**（IP 地址、时间、请求地址、设备标识，保存 6 个月。“自动更新词库”默认开启：您同意本政策后会先检查一次，之后开启时约每 7 天、以及您打开热门词库页时获取词库清单），以及**反馈接口的频率限制计数**（只在内存中，24 小时内清除）：依据是保障服务安全、防止滥用和依法留存日志的正当利益（第 6(1)(f) 条）。
+   - **从我们的服务器获取词库清单、下载或自动更新词库、下载整句模型时，服务器的访问日志**（IP 地址、时间、请求地址、设备标识，保存 6 个月。“自动更新词库”默认开启：您同意本政策后会先检查一次，之后开启时约每 7 天、以及您打开热门词库页时获取词库清单；连接哪条线路见第二条第（一）项），以及**反馈接口的频率限制计数**（只在内存中，24 小时内清除）：依据是保障服务安全、防止滥用和依法留存日志的正当利益（第 6(1)(f) 条）。
+   - **从 GitHub 获取词库清单、词库或整句模型**时，请求由您的设备直接发给 GitHub，GitHub 自行负责其处理，我们收不到您的 IP 地址。由本应用发起这类连接，依据是稳定提供词库下载和更新的正当利益（第 6(1)(f) 条）。
    - **试用和购买**由 Apple 处理，Apple 是这部分信息的控制者，我们只在您的设备上读取购买状态。
-3. **处理地点：** 我们（开发者）和我们的服务器（enclavekb.cn）都在中国大陆，反馈邮件由 Google 邮箱（Google LLC，美国）接收。上述信息由您的设备直接发送给我们，在中国大陆和美国处理。欧盟委员会没有认定中国对个人信息的保护水平足够，您的信息在那里可能得不到与欧洲同等的保护。提交反馈前，本应用会单独征得您的同意。如您不希望信息发往中国大陆，可以：不提交反馈；关闭“自动更新词库”（关闭后，只在您点击“检查更新”或下载词库、整句模型时才连接我们的服务器）；不下载在线词库和“中国大陆”线路的整句模型。同意本政策后本应用会先检查一次词库更新；如您希望完全不连接我们的服务器，可以在首次说明页选择“仅使用基础功能”，拼音输入照常可用，但 AI 功能不可用。您也可以随时发邮件反对上述处理（GDPR 第 21 条）。Google LLC 参加了欧盟-美国数据隐私框架。
+3. **处理地点：** 我们（开发者）和我们的服务器（enclavekb.cn）都在中国大陆，反馈邮件由 Google 邮箱（Google LLC，美国）接收。反馈和我们服务器的访问日志由您的设备直接发送给我们，在中国大陆和美国处理；连接 GitHub 时，信息由您的设备直接发送给 GitHub，在美国等地处理。欧盟委员会没有认定中国对个人信息的保护水平足够，您的信息在那里可能得不到与欧洲同等的保护。提交反馈前，本应用会单独征得您的同意。App Store 地区不是中国大陆的，热门词库默认先用 GitHub，但 GitHub 没有响应、返回错误（包括限制访问频率）、下载中断、文件校验不通过或词库版本较旧时，会自动改用我们位于中国大陆的服务器，之后也可能先用它。**因此，只要“自动更新词库”开着，或您点击“检查更新”、下载在线词库，就不能保证不连接中国大陆的服务器。** 如您不希望信息发往中国大陆，可以：不提交反馈；关闭“自动更新词库”，并且不点击“检查更新”、不下载在线词库；下载整句模型时选择“非中国大陆”线路。同意本政策后本应用会先检查一次词库更新，这次检查也可能连接我们的服务器；如您希望完全不连接我们的服务器，可以在首次说明页选择“仅使用基础功能”，并且不提交反馈，拼音输入照常可用，但 AI 功能不可用。您也可以随时发邮件反对上述处理（GDPR 第 21 条）。Google LLC 参加了欧盟-美国数据隐私框架；GitHub 在其隐私声明中表示遵守该框架及其英国扩展和瑞士-美国数据隐私框架。
 4. **您的权利：** 您有权访问、更正、删除您的个人信息，限制或反对处理，获取可携带的副本，并可随时撤回同意（不影响撤回前处理的合法性）。请发邮件至第九条的地址，我们会在一个月内答复。您也可以向您所在地的数据保护监管机构投诉；在英国是信息专员办公室（ICO），在瑞士是联邦数据保护和信息专员（FDPIC）。
 5. **保存期限：** 反馈邮件在问题处理完毕后最长保存 12 个月；访问日志保存 6 个月；频率限制计数 24 小时内清除。
 6. **自动化决策：** 我们不进行对您产生法律效力或类似重大影响的自动化决策或画像。
@@ -195,8 +199,8 @@ ICP 备案号：皖ICP备2026038401号-1A
 
 # Enclave Privacy Policy
 
-Effective date: December 26, 2026  
-Version 8
+Effective date: December 28, 2026  
+Version 9
 
 ## Introduction
 
@@ -214,10 +218,12 @@ Pinyin input, candidate generation and input learning are performed entirely on 
 
 The App fetches the following files from file servers. The requests contain nothing you type.
 
-1. **Popular dictionaries.** Online dictionaries you download under Keyboard › Dictionaries › Popular dictionaries (such as the encyclopedia or medical dictionary) come from our server enclavekb.cn. "**Auto-Update Dictionaries**" is **on by default**: while it is on, the App fetches the dictionary list from enclavekb.cn when you open the Popular dictionaries page, to show what can be downloaded or updated; and about every 7 days (when you open the App, or during background refresh when the system allows it) the App fetches the dictionary list from enclavekb.cn, and if a dictionary you downloaded or one built into the App (such as games, internet slang or idioms) has a new version, it downloads and replaces it automatically. It does not download automatically in Low Data Mode. You can turn off "Auto-Update Dictionaries" on the Popular dictionaries page; the App then does not fetch the list when you open that page, and connects to enclavekb.cn only when you tap "Check Now", download a dictionary, or download the sentence model from the "Mainland China" source (see the next item), and you update by hand.
-2. **Sentence model.** The sentence model in the Pinyin settings is downloaded only when you tap Download, Update, Resume or Retry; if a download is interrupted, the App retries it automatically. You can choose the download source "Outside Mainland China" (GitHub) or "Mainland China" (our server enclavekb.cn); the default follows your App Store region. With "Mainland China", each time a download starts or restarts, the App first fetches the dictionary list from enclavekb.cn once to get the sentence model's file address and checksum. This happens whether or not "Auto-Update Dictionaries" is on, and the request contains nothing you type. With "Outside Mainland China", the App does not fetch the list. Downloads from GitHub are subject to GitHub's privacy policy. When a new version of the sentence model is available, the App only tells you and does not download it automatically.
+1. **Popular dictionaries.** Online dictionaries you download under Keyboard › Dictionaries › Popular dictionaries (such as the encyclopedia or medical dictionary) have two download sources: our server enclavekb.cn in mainland China, and GitHub (operated by GitHub, Inc. in the United States). If your App Store region is mainland China, the App tries enclavekb.cn first; in all other regions it tries GitHub first. **If the first source does not respond, returns an error (including rate limiting), the download is interrupted, a file fails its integrity check or the dictionary version there is older, the App switches to the other source automatically without asking again. From then on it tries the source that last worked first. This means that, whatever your region, the App may connect to either source, and the server it connects to can see your IP address.** "**Auto-Update Dictionaries**" is **on by default**: while it is on, the App fetches the dictionary list from these sources when you open the Popular dictionaries page, to show what can be downloaded or updated; and about every 7 days (when you open the App, or during background refresh when the system allows it) the App fetches the dictionary list from these sources, and if a dictionary you downloaded or one built into the App (such as games, internet slang or idioms) has a new version, it downloads and replaces it automatically. It does not download automatically in Low Data Mode. You can turn off "Auto-Update Dictionaries" on the Popular dictionaries page; the App then does not fetch the list when you open that page, and connects to these sources only when you tap "Check Now", download a dictionary, or download the sentence model from the "Mainland China" source (see the next item). Checking for updates and downloading dictionaries may still connect to either source; downloading the sentence model from that source connects only to enclavekb.cn. You then update by hand.
+2. **Sentence model.** The sentence model in the Pinyin settings is downloaded only when you tap Download, Update, Resume or Retry; if a download is interrupted, the App retries it automatically. You can choose the download source "Outside Mainland China" (GitHub) or "Mainland China" (our server enclavekb.cn); the default follows your App Store region. The sentence model is downloaded only from the source you choose, and the App never switches it to the other source automatically. With "Mainland China", each time a download starts or restarts, the App first fetches the dictionary list from enclavekb.cn once to get the sentence model's file address and checksum. This happens whether or not "Auto-Update Dictionaries" is on, and the request contains nothing you type. With "Outside Mainland China", the App does not fetch the list. When a new version of the sentence model is available, the App only tells you and does not download it automatically.
 
-Our server keeps access logs (IP address, time, requested address, device identifier) for 6 months as required by law, then deletes them.
+When the App connects to our server, the server keeps access logs (IP address, time, requested address, device identifier) for 6 months as required by law, then deletes them.
+
+When the App connects to GitHub, your device sends the request directly to GitHub. GitHub receives your IP address, the time, the file requested, and information the system adds automatically, such as the App version, OS version and language. GitHub processes and keeps this information in the United States and other countries under its privacy statement (https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), and you can exercise your rights with GitHub as described there. We cannot see these access records; at most, we can see the total number of times a file has been downloaded.
 
 Dictionaries you import from a file (.scel cell dictionaries or Rime .dict.yaml files) are read and converted on your device and never uploaded.
 
@@ -324,11 +330,11 @@ For Apple Accounts in mainland China, iCloud is operated by Guizhou-Cloud Big Da
 
 ## 5. Third-Party Services
 
-The App contains no third-party analytics, advertising or crash-reporting SDKs. The model service used for AI Polish is chosen and configured by you. Its terms of service and privacy policy govern how it processes your data. If you use web search in Ask, the search is done by the answer provider you chose (Qwen, Kimi, Zhipu or Tencent Hunyuan) under that provider's terms of service and privacy policy. Purchases are processed by Apple's App Store under Apple's privacy policy. Feedback you send is forwarded to us through Tencent QQ Mail under Tencent's privacy policy. If you turn on iCloud Sync or save a backup file to iCloud Drive, that data is stored in your own iCloud account under Apple's privacy policy; for Apple Accounts in mainland China, iCloud is operated by GCBD under the iCloud (operated by GCBD) Terms and Conditions. Content synced by iCloud Sync is end-to-end encrypted, and neither Apple nor GCBD can read it.
+The App contains no third-party analytics, advertising or crash-reporting SDKs. The model service used for AI Polish is chosen and configured by you. Its terms of service and privacy policy govern how it processes your data. If you use web search in Ask, the search is done by the answer provider you chose (Qwen, Kimi, Zhipu or Tencent Hunyuan) under that provider's terms of service and privacy policy. Purchases are processed by Apple's App Store under Apple's privacy policy. Feedback you send is forwarded to us through Tencent QQ Mail under Tencent's privacy policy. Popular dictionaries and the sentence model may be downloaded from GitHub (GitHub, Inc., United States) under GitHub's privacy statement (see "Typing" in section 2). If you turn on iCloud Sync or save a backup file to iCloud Drive, that data is stored in your own iCloud account under Apple's privacy policy; for Apple Accounts in mainland China, iCloud is operated by GCBD under the iCloud (operated by GCBD) Terms and Conditions. Content synced by iCloud Sync is end-to-end encrypted, and neither Apple nor GCBD can read it.
 
 ## 6. Your Rights
 
-- **Withdraw consent:** under Settings › Privacy, at any time. The App will ask again before the next transmission.
+- **Withdraw consent:** In Settings › Privacy, you can withdraw consent to this policy and return to basic typing. You can also revoke sending permissions for all AI endpoints on this device without affecting your consent to this policy or dictionary updates and downloads. When you choose to use AI again, the app will ask for permission before it first sends a request to each address you use. Withdrawal does not affect earlier processing based on your consent.
 - **Delete data:** clear the locally stored AI history, clipboard history and input learning data at any time; on the App's Keyboard page, turn off Clipboard History (existing items are deleted too) or clear it; turn off iCloud Sync and delete the App's data in iCloud; or delete the App to remove your information from your device (except Keychain items; see section 3).
 - **Disable permissions:** turn off Allow Full Access in the system Settings at any time.
 
@@ -354,9 +360,10 @@ If you are in the European Economic Area (EEA), the United Kingdom or Switzerlan
 1. **Controller:** The personal data we process is the responsibility of the App's developer, Gengyun Qin (an individual developer based in China); see "Contact Us" for the email address. We have not appointed a representative in the EU, the UK or Switzerland; you can contact us directly by email.
 2. **What we actually process, and the legal bases:** Most of the App's data stays on your device or in your own iCloud, and we have no access to it (see section 3). AI requests go directly from your device to the provider you chose; we never receive them, and that provider is responsible for its own processing. The only personal data we process ourselves is:
    - **Feedback you submit** (your message, contact details, screenshots, device information and diagnostic records): based on your consent (Art. 6(1)(a) GDPR; you choose to submit and tick the consent box) and our legitimate interest in replying to you and improving the App (Art. 6(1)(f)).
-   - **Server access logs** when the App fetches the dictionary list, downloads or auto-updates dictionaries, or downloads the sentence model (IP address, time, requested address, device identifier; kept for 6 months. "Auto-Update Dictionaries" is on by default: the App checks once after you agree to this Privacy Policy, then, while it is on, fetches the dictionary list about every 7 days and when you open the Popular dictionaries page), and the **rate-limit counts** for the feedback service (kept only in memory and cleared within 24 hours): based on our legitimate interest in keeping the service secure, preventing abuse and keeping logs as required by law (Art. 6(1)(f)).
+   - **Server access logs** when the App fetches the dictionary list, downloads or auto-updates dictionaries, or downloads the sentence model from our server (IP address, time, requested address, device identifier; kept for 6 months. "Auto-Update Dictionaries" is on by default: the App checks once after you agree to this Privacy Policy, then, while it is on, fetches the dictionary list about every 7 days and when you open the Popular dictionaries page; see "Typing" in section 2 for which source it connects to), and the **rate-limit counts** for the feedback service (kept only in memory and cleared within 24 hours): based on our legitimate interest in keeping the service secure, preventing abuse and keeping logs as required by law (Art. 6(1)(f)).
+   - **When the App gets the dictionary list, dictionaries or the sentence model from GitHub**, your device sends the request directly to GitHub, GitHub is responsible for its own processing, and we do not receive your IP address. The App makes these connections based on our legitimate interest in providing dictionary downloads and updates reliably (Art. 6(1)(f)).
    - **Trial and purchase** are handled by Apple, which is the controller for that data; the App only reads your purchase status on your device.
-3. **Where data is processed:** We (the developer) and our server (enclavekb.cn) are in mainland China, and feedback emails are received in our Google mailbox (Google LLC, United States). The data above is sent directly from your device to us and is processed in mainland China and the United States. The European Commission has not found that China provides an adequate level of data protection, so your data may not be protected there to the same standard as in Europe. Before you submit feedback, the App asks for your separate consent. If you do not want data sent to mainland China, you can: not send feedback; turn off "Auto-Update Dictionaries" (the App then connects to our server only when you tap "Check Now" or download a dictionary or the sentence model); and not download online dictionaries or the sentence model from the "Mainland China" source. The App checks for dictionary updates once after you agree to this Privacy Policy; if you want no connection to our server at all, choose "Basic Features Only" on the first-launch screen: Pinyin typing works as usual, but AI features are not available. You can also object to this processing at any time by email (Art. 21 GDPR). Google LLC participates in the EU-U.S. Data Privacy Framework.
+3. **Where data is processed:** We (the developer) and our server (enclavekb.cn) are in mainland China, and feedback emails are received in our Google mailbox (Google LLC, United States). Feedback and our server's access logs come directly from your device to us and are processed in mainland China and the United States. When the App connects to GitHub, the data goes directly from your device to GitHub and is processed in the United States and other countries. The European Commission has not found that China provides an adequate level of data protection, so your data may not be protected there to the same standard as in Europe. Before you submit feedback, the App asks for your separate consent. If your App Store region is not mainland China, popular dictionaries come from GitHub first by default, but if GitHub does not respond, returns an error (including rate limiting), the download is interrupted, a file fails its integrity check or the dictionary version there is older, the App automatically switches to our server in mainland China and may try it first from then on. **So while "Auto-Update Dictionaries" is on, or when you tap "Check Now" or download an online dictionary, we cannot guarantee that the App will not connect to a server in mainland China.** If you do not want data sent to mainland China, you can: not send feedback; turn off "Auto-Update Dictionaries" and not tap "Check Now" or download online dictionaries; and choose the "Outside Mainland China" source for the sentence model. The App checks for dictionary updates once after you agree to this Privacy Policy, and this check may also connect to our server; if you want no connection to our server at all, choose "Basic Features Only" on the first-launch screen and do not send feedback: Pinyin typing works as usual, but AI features are not available. You can also object to this processing at any time by email (Art. 21 GDPR). Google LLC participates in the EU-U.S. Data Privacy Framework. GitHub states in its privacy statement that it complies with that framework, its UK Extension and the Swiss-U.S. Data Privacy Framework.
 4. **Your rights:** You have the right to access, correct or delete your personal data, to restrict or object to its processing, to receive a portable copy, and to withdraw your consent at any time (this does not affect processing before you withdrew). Email us at the address under "Contact Us"; we will reply within one month. You can also complain to the data protection authority where you live; in the UK this is the Information Commissioner's Office (ICO), and in Switzerland the Federal Data Protection and Information Commissioner (FDPIC).
 5. **Retention:** Feedback emails are kept for at most 12 months after your request is handled; access logs for 6 months; rate-limit counts are cleared within 24 hours.
 6. **Automated decisions:** We do not make automated decisions or profiles that have legal or similarly significant effects on you.
@@ -366,8 +373,8 @@ If you are in the European Economic Area (EEA), the United Kingdom or Switzerlan
 
 # Enclave プライバシーポリシー
 
-施行日：2026 年 12 月 26 日  
-バージョン：8
+施行日：2026 年 12 月 28 日  
+バージョン：9
 
 ## はじめに
 
@@ -385,10 +392,12 @@ Enclave（以下「本アプリ」）は Gengyun Qin（以下「当方」）が�
 
 本アプリは次のファイルをファイルサーバーから取得します。リクエストに入力内容は含まれません。
 
-1. **人気の辞書：** 「キーボード › 辞書 › 人気の辞書」でダウンロードするオンライン辞書（百科辞書、医学辞書など）は当方のサーバー enclavekb.cn から取得します。「**辞書を自動更新**」は**初期設定でオン**です。オンの間は、人気の辞書のページを開いたとき、ダウンロードできる辞書や更新を表示するため、enclavekb.cn から辞書の一覧を取得します。また約 7 日ごとに（アプリを開いたとき、またはシステムが許可するバックグラウンド更新のときに）enclavekb.cn から辞書の一覧を取得し、ダウンロード済みの辞書やアプリに内蔵の辞書（ゲーム、ネット流行語、成語など）に新しい版があれば、自動でダウンロードして置き換えます。低データモードでは自動ダウンロードしません。「辞書を自動更新」は人気の辞書のページでオフにでき、オフにすると、そのページを開いても一覧を取得せず、enclavekb.cn に接続するのは「今すぐ確認」をタップしたとき、辞書をダウンロードするとき、または「中国本土」から文章モデルをダウンロードするとき（次の項目を参照）だけになり、更新は手動になります。
-2. **文章モデル：** ピンイン設定の「文章モデル」は、「ダウンロード」「更新」「再開」「再試行」をタップしたときだけダウンロードし、ダウンロードが中断した場合は自動で再試行します。ダウンロード元は「中国本土以外」（GitHub）と「中国本土」（当方のサーバー enclavekb.cn）から選べ、初期設定は App Store の地域に従います。「中国本土」を選んだ場合は、ダウンロードを開始または再開する前に毎回、文章モデルのファイルの場所とチェックサムを確認するため、enclavekb.cn から辞書の一覧を 1 回取得します。これは「辞書を自動更新」のオン・オフに関係なく行われ、リクエストに入力内容は含まれません。「中国本土以外」を選んだ場合は取得しません。GitHub からダウンロードする場合は GitHub のプライバシーポリシーが適用されます。新しい版がある場合はお知らせするだけで、自動ではダウンロードしません。
+1. **人気の辞書：** 「キーボード › 辞書 › 人気の辞書」でダウンロードするオンライン辞書（百科辞書、医学辞書など）のダウンロード元は 2 つあります。中国本土にある当方のサーバー enclavekb.cn と、GitHub（米国の GitHub, Inc. が運営）です。App Store の地域が中国本土の場合は enclavekb.cn、それ以外の地域では GitHub を先に使います。**先に使ったダウンロード元が応答しない、エラー（アクセス回数の制限を含む）を返す、ダウンロードが中断する、ファイルの検証に失敗する、または辞書の版が古い場合、本アプリはあらためて確認することなく自動でもう一方に切り替え、以後は前回成功したほうを先に使います。そのため、どの地域でも本アプリはいずれのダウンロード元にも接続する可能性があり、接続先のサーバーにはお客様の IP アドレスが伝わります。**「**辞書を自動更新**」は**初期設定でオン**です。オンの間は、人気の辞書のページを開いたとき、ダウンロードできる辞書や更新を表示するため、上記のダウンロード元から辞書の一覧を取得します。また約 7 日ごとに（アプリを開いたとき、またはシステムが許可するバックグラウンド更新のときに）上記のダウンロード元から辞書の一覧を取得し、ダウンロード済みの辞書やアプリに内蔵の辞書（ゲーム、ネット流行語、成語など）に新しい版があれば、自動でダウンロードして置き換えます。低データモードでは自動ダウンロードしません。「辞書を自動更新」は人気の辞書のページでオフにでき、オフにすると、そのページを開いても一覧を取得せず、上記のダウンロード元に接続するのは「今すぐ確認」をタップしたとき、辞書をダウンロードするとき、または「中国本土」から文章モデルをダウンロードするとき（次の項目を参照）だけになり、更新は手動になります。更新の確認と辞書のダウンロードでは、この場合もいずれのダウンロード元にも接続する可能性があり、「中国本土」から文章モデルをダウンロードする場合は enclavekb.cn にのみ接続します。
+2. **文章モデル：** ピンイン設定の「文章モデル」は、「ダウンロード」「更新」「再開」「再試行」をタップしたときだけダウンロードし、ダウンロードが中断した場合は自動で再試行します。ダウンロード元は「中国本土以外」（GitHub）と「中国本土」（当方のサーバー enclavekb.cn）から選べ、初期設定は App Store の地域に従います。文章モデルは選んだダウンロード元からのみダウンロードし、自動でもう一方に切り替わることはありません。「中国本土」を選んだ場合は、ダウンロードを開始または再開する前に毎回、文章モデルのファイルの場所とチェックサムを確認するため、enclavekb.cn から辞書の一覧を 1 回取得します。これは「辞書を自動更新」のオン・オフに関係なく行われ、リクエストに入力内容は含まれません。「中国本土以外」を選んだ場合は取得しません。新しい版がある場合はお知らせするだけで、自動ではダウンロードしません。
 
-当方のサーバーは法令に基づきアクセスログ（IP アドレス、日時、リクエスト先、端末識別情報）を 6 か月保存した後に削除します。
+当方のサーバーに接続した場合、サーバーは法令に基づきアクセスログ（IP アドレス、日時、リクエスト先、端末識別情報）を 6 か月保存した後に削除します。
+
+GitHub に接続した場合、リクエストはお客様の端末から GitHub へ直接送信され、GitHub は IP アドレス、日時、リクエストしたファイル、およびシステムが自動で付加するアプリのバージョン、OS のバージョン、言語などの情報を受け取ります。これらの情報は、GitHub がそのプライバシーステートメント（https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement）に従って米国などで処理・保存し、お客様は同ステートメントに記載の方法で GitHub に対して権利を行使できます。当方はこれらのアクセス記録を見ることができず、確認できるのは最大でもファイルがダウンロードされた合計回数だけです。
 
 ファイルから読み込んだ辞書（セル辞書 .scel、Rime 辞書 .dict.yaml）は端末内で読み込み・変換され、アップロードされることはありません。
 
@@ -495,11 +504,11 @@ AI の履歴は端末内にのみ保存され、送信されることはあり�
 
 ## 5. 第三者のサービス
 
-本アプリには、第三者の分析・広告・クラッシュレポートのツールは組み込まれていません。AI 機能で使うモデルサービスはお客様が選択・設定するもので、そのサービスの利用規約とプライバシーポリシーが適用されます。質問のウェブ検索を使う場合、検索はお客様が選んだ回答用サービス（Qwen・Kimi・Zhipu・Tencent Hunyuan）が行い、そのサービスの利用規約とプライバシーポリシーが適用されます。購入は Apple の App Store が処理し、Apple のプライバシーポリシーが適用されます。送信されたフィードバックは Tencent QQ メールの送信サービスを通じて当方へ転送され、Tencent のプライバシーポリシーが適用されます。iCloud 同期をオンにした場合、またはバックアップファイルを iCloud Drive に保存した場合、そのデータはお客様ご自身の iCloud アカウントに保存され、Apple のプライバシーポリシーが適用されます。中国本土の Apple アカウントの場合、iCloud は GCBD が運営し、iCloud（GCBD 運営）利用規約が適用されます。iCloud 同期の内容はエンドツーエンドで暗号化されており、Apple も GCBD も読み取ることはできません。
+本アプリには、第三者の分析・広告・クラッシュレポートのツールは組み込まれていません。AI 機能で使うモデルサービスはお客様が選択・設定するもので、そのサービスの利用規約とプライバシーポリシーが適用されます。質問のウェブ検索を使う場合、検索はお客様が選んだ回答用サービス（Qwen・Kimi・Zhipu・Tencent Hunyuan）が行い、そのサービスの利用規約とプライバシーポリシーが適用されます。購入は Apple の App Store が処理し、Apple のプライバシーポリシーが適用されます。送信されたフィードバックは Tencent QQ メールの送信サービスを通じて当方へ転送され、Tencent のプライバシーポリシーが適用されます。人気の辞書と文章モデルは GitHub（GitHub, Inc.、米国）からダウンロードすることがあり、GitHub のプライバシーステートメントが適用されます（第 2 節「文字入力」を参照）。iCloud 同期をオンにした場合、またはバックアップファイルを iCloud Drive に保存した場合、そのデータはお客様ご自身の iCloud アカウントに保存され、Apple のプライバシーポリシーが適用されます。中国本土の Apple アカウントの場合、iCloud は GCBD が運営し、iCloud（GCBD 運営）利用規約が適用されます。iCloud 同期の内容はエンドツーエンドで暗号化されており、Apple も GCBD も読み取ることはできません。
 
 ## 6. お客様の権利
 
-- **同意の撤回：**「設定 › プライバシー」からいつでも撤回できます。撤回後は、次回の送信前にあらためて同意をお願いします。
+- **同意の撤回：** 「設定 › プライバシー」で本ポリシーへの同意を撤回すると、基本入力のみ利用できます。本ポリシーへの同意や辞書の更新・ダウンロードに影響を与えずに、この端末のすべての AI 送信先の許可だけを取り消すこともできます。その後、AI を使う際は、実際に利用するアドレスごとに初回の送信前に同意を求めます。撤回前に同意に基づいて行われた処理には影響しません。
 - **情報の削除：** 端末に保存された AI の履歴、クリップボード履歴、入力の学習データはいつでも消去できます。本アプリの「キーボード」ページで「クリップボード履歴」をオフにする（既存の履歴も削除されます）か、クリップボード履歴を消去できます。iCloud 同期をオフにして iCloud 上の本アプリのデータを削除することも、本アプリを削除して端末上の情報を削除することもできます（キーチェーンの内容を除く。第 3 節を参照）。
 - **権限の無効化：** システムの設定で「フルアクセスを許可」をいつでもオフにできます。
 
@@ -525,9 +534,10 @@ ICP 届出番号：皖ICP备2026038401号-1A
 1. **管理者：** 当方が取り扱う個人情報の責任者は、本アプリの開発者 Gengyun Qin（中国在住の個人開発者）です。連絡先は「お問い合わせ」をご覧ください。EU・英国・スイスに代理人は置いていません。メールで直接ご連絡ください。
 2. **当方が実際に取り扱う情報と法的根拠：** 本アプリのデータの大部分はお客様の端末またはお客様自身の iCloud にのみ保存され、当方はアクセスできません（第 3 節）。AI のリクエストはお客様が選んだサービスへ端末から直接送られ、当方は受け取りません。そのサービスが自らの取り扱いに責任を負います。当方が自ら取り扱うのは次のものだけです。
    - **お客様が送信したフィードバック**（内容、連絡先、スクリーンショット、端末情報、診断記録）：お客様の同意（GDPR 第 6 条 1 項 (a)。送信と同意のチェックはお客様が選びます）と、返信および本アプリ改善のための当方の正当な利益（第 6 条 1 項 (f)）。
-   - **辞書の一覧の取得、辞書のダウンロードや自動更新、文章モデルのダウンロードの際のサーバーのアクセスログ**（IP アドレス、日時、リクエスト先、端末識別子。6 か月保存。「辞書を自動更新」は初期設定でオンです。本ポリシーに同意した後に 1 回確認し、その後、オンの間は約 7 日ごと、および人気の辞書のページを開いたときに辞書の一覧を取得します）と、フィードバック受付の**送信回数制限のカウント**（メモリ上のみ、24 時間以内に消去）：サービスの安全確保、不正利用の防止、法令に基づくログ保存のための当方の正当な利益（第 6 条 1 項 (f)）。
+   - **当方のサーバーから辞書の一覧を取得する際、辞書をダウンロード・自動更新する際、文章モデルをダウンロードする際のサーバーのアクセスログ**（IP アドレス、日時、リクエスト先、端末識別子。6 か月保存。「辞書を自動更新」は初期設定でオンです。本ポリシーに同意した後に 1 回確認し、その後、オンの間は約 7 日ごと、および人気の辞書のページを開いたときに辞書の一覧を取得します。接続先は第 2 節「文字入力」を参照）と、フィードバック受付の**送信回数制限のカウント**（メモリ上のみ、24 時間以内に消去）：サービスの安全確保、不正利用の防止、法令に基づくログ保存のための当方の正当な利益（第 6 条 1 項 (f)）。
+   - **GitHub から辞書の一覧、辞書または文章モデルを取得する場合**、リクエストはお客様の端末から GitHub へ直接送信され、その取り扱いには GitHub が自ら責任を負い、当方がお客様の IP アドレスを受け取ることはありません。本アプリがこの接続を行う根拠は、辞書のダウンロードと更新を安定して提供するための当方の正当な利益（第 6 条 1 項 (f)）です。
    - **無料体験と購入**は Apple が取り扱い、Apple がその情報の管理者です。本アプリは端末上で購入状況を読み取るだけです。
-3. **取り扱いの場所：** 当方（開発者）と当方のサーバー（enclavekb.cn）は中国本土にあり、フィードバックのメールは Google のメール（Google LLC、米国）で受け取ります。上記の情報はお客様の端末から当方へ直接送られ、中国本土と米国で取り扱われます。欧州委員会は中国について十分な保護水準を認定しておらず、そこでは欧州と同等の保護が受けられない可能性があります。フィードバックを送信する前に、本アプリは個別に同意を確認します。中国本土に情報を送りたくない場合は、フィードバックを送らない、「辞書を自動更新」をオフにする（オフにすると、「今すぐ確認」をタップしたときや辞書・文章モデルをダウンロードしたときだけ当方のサーバーに接続します）、オンライン辞書や「中国本土」経路の文章モデルをダウンロードしない、を選べます。本ポリシーに同意した後、本アプリは辞書の更新を 1 回確認します。当方のサーバーに一切接続したくない場合は、初回の説明画面で「基本機能のみ使う」を選んでください。ピンイン入力はこれまでどおり使えますが、AI 機能は使えません。メールでいつでも上記の取り扱いに異議を申し立てることもできます（GDPR 第 21 条）。Google LLC は EU・米国データプライバシーフレームワークに参加しています。
+3. **取り扱いの場所：** 当方（開発者）と当方のサーバー（enclavekb.cn）は中国本土にあり、フィードバックのメールは Google のメール（Google LLC、米国）で受け取ります。フィードバックと当方のサーバーのアクセスログは、お客様の端末から当方へ直接送られ、中国本土と米国で取り扱われます。GitHub に接続した場合、情報はお客様の端末から GitHub へ直接送られ、米国などで取り扱われます。欧州委員会は中国について十分な保護水準を認定しておらず、そこでは欧州と同等の保護が受けられない可能性があります。フィードバックを送信する前に、本アプリは個別に同意を確認します。App Store の地域が中国本土以外の場合、人気の辞書は初期設定で GitHub を先に使いますが、GitHub が応答しない、エラー（アクセス回数の制限を含む）を返す、ダウンロードが中断する、ファイルの検証に失敗する、または辞書の版が古い場合は、中国本土にある当方のサーバーに自動で切り替わり、以後もそちらを先に使うことがあります。**そのため、「辞書を自動更新」がオンの間や、「今すぐ確認」をタップしたとき、オンライン辞書をダウンロードするときは、中国本土のサーバーに接続しないことを保証できません。** 中国本土に情報を送りたくない場合は、フィードバックを送らない、「辞書を自動更新」をオフにしたうえで「今すぐ確認」をタップせずオンライン辞書もダウンロードしない、文章モデルは「中国本土以外」からダウンロードする、という方法があります。本ポリシーに同意した後、本アプリは辞書の更新を 1 回確認し、この確認でも当方のサーバーに接続することがあります。当方のサーバーに一切接続したくない場合は、初回の説明画面で「基本機能のみ使う」を選び、フィードバックを送らないでください。ピンイン入力はこれまでどおり使えますが、AI 機能は使えません。メールでいつでも上記の取り扱いに異議を申し立てることもできます（GDPR 第 21 条）。Google LLC は EU・米国データプライバシーフレームワークに参加しています。GitHub はプライバシーステートメントで、同フレームワークとその英国向け拡張、およびスイス・米国データプライバシーフレームワークを遵守すると表明しています。
 4. **お客様の権利：** 個人情報へのアクセス、訂正、削除、取り扱いの制限や異議、持ち運び可能な形式での提供を求めることができ、同意はいつでも撤回できます（撤回前の取り扱いの適法性には影響しません）。「お問い合わせ」のアドレスへメールしてください。1 か月以内に回答します。お住まいの地域のデータ保護監督機関に苦情を申し立てることもできます。英国では情報コミッショナー事務局（ICO）、スイスでは連邦データ保護・情報コミッショナー（FDPIC）です。
 5. **保存期間：** フィードバックのメールは対応完了後最長 12 か月、アクセスログは 6 か月、送信回数制限のカウントは 24 時間以内に消去します。
 6. **自動化された意思決定：** お客様に法的またはそれに類する重大な影響を与える自動化された意思決定やプロファイリングは行いません。

@@ -71,6 +71,10 @@ struct EditSession {
     var original: String
     var content: String { original }
     var currentReplySource: ReplySource?
+    // Which entry a reply joins is covered by ai_run.py with the real type.
+    static func forReply(to message: String, original: String, current: EditSession?, again: Bool) -> EditSession {
+        current ?? EditSession(mode: .polish, original: original)
+    }
 }
 enum CommandParser { static func parse(_ text: String) -> EditSession { EditSession(mode: .polish, original: text) } }
 ''' + source("Shared/HelpWait.swift") + r'''
@@ -91,6 +95,8 @@ enum CommandParser { static func parse(_ text: String) -> EditSession { EditSess
     var fullAccess = true, hasFullAccess = true, consent = true, helpReplyAvailable = true
     func refreshRequestSettings() { hasFullAccess = fullAccess }
     func reload() { refreshRequestSettings() }
+    func beginHelpPermission() -> Bool { true }
+    func checkHelpPermission() -> Bool { true }
     func passGate(then action: @escaping () -> Void) -> Bool { consent && hasFullAccess }
     func endCelebration() {}
     func stop() {}

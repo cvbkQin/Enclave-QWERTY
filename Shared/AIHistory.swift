@@ -67,6 +67,13 @@ struct AIHistoryEntry: Codable, Identifiable, Equatable {
         (versions.compactMap(\.usedAt) + versions.compactMap(\.at)).max()
     }
 
+    /// 同一条里，这份比另一份新：版本更多，或最后一步更晚。
+    func isLater(than other: AIHistoryEntry) -> Bool {
+        if versions.count != other.versions.count { return versions.count > other.versions.count }
+        guard let end = endDate, let otherEnd = other.endDate else { return false }
+        return end > otherEnd
+    }
+
     /// 搜索：原文、上下文、所有版本，大小写不敏感。
     func matches(_ query: String) -> Bool {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -182,18 +189,29 @@ enum AIHistory {
     static let maxEntries = 1000
     private static let enabledKey = "history.enabled"
     private static let retentionKey = "history.retentionDays"
+    /// 单删时原文件暂不可读或写入失败，只记编号。不能把不可读当成空库，也不能让旧行再次出现。
+    private static let pendingKey = "history.pendingDeleteIDs"
+    private static var pendingDeletes: [String] {
+        SharedStorage.defaults.object(forKey: pendingKey) as? [String] ?? []
+    }
     /// 队列只管进程内的先后。App 和键盘之间靠与 SessionStore 共用的文件锁串行读改写。
     private static let queue = DispatchQueue(label: "enclave.history")
 
     /// 「记录润色和问答」，默认开。
     static var isEnabled: Bool {
         get { SharedStorage.defaults.object(forKey: enabledKey) as? Bool ?? true }
-        set { SharedStorage.defaults.set(newValue, forKey: enabledKey) }
+        set {
+            SharedPrivacyLock.history.enforce {
+                SharedStorage.defaults.set(newValue, forKey: enabledKey)
+                // 关掉以后再打开，也不补关掉之前漏的。
+                if !newValue { SessionStore.unrecordedRevision = nil }
+            }
+        }
     }
 
     static var retention: Retention {
         get { Retention(rawValue: SharedStorage.defaults.object(forKey: retentionKey) as? Int ?? 30) ?? .month }
-        set { SharedStorage.defaults.set(newValue.rawValue, forKey: retentionKey) }
+        set { SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(newValue.rawValue, forKey: retentionKey) } }
     }
 
     static var fileURL: URL? {
@@ -202,33 +220,92 @@ enum AIHistory {
         return container.appendingPathComponent("History/ai-history.json")
     }
 
-    /// 新的在前。读不到就是空的。
-    static func load() -> [AIHistoryEntry] {
-        queue.sync { SharedPrivacyLock.history.withLock(or: []) { read() } }
+    /// 新的在前。读不到时只给列表空值，写入者不能拿这个值覆盖原文件。
+    static func load() -> [AIHistoryEntry] { loadIfReadable() ?? [] }
+
+    /// 读不到（拿不到锁、文件打不开）是 nil，和没有记录分开：历史页据此留着已经显示的。
+    static func loadIfReadable() -> [AIHistoryEntry]? {
+        #if ENCLAVE_AI_TRACE
+        AITrace.historyLoad.emit()
+        #endif
+        return queue.sync { SharedPrivacyLock.history.withFileLock(or: nil) { read() } }
+    }
+
+    /// SessionStore 存下会话时在同一把锁里调。先记下「还没写」，再排队写文件：写之前键盘被系统结束，
+    /// 或这一次没写成，之后由 recover 补上。
+    static func record(_ session: EditSession) {
+        guard isEnabled, let entry = AIHistoryEntry(session: session) else {
+            SessionStore.unrecordedRevision = nil
+            return
+        }
+        let revision = SessionStore.revisionLocked
+        SessionStore.unrecordedRevision = revision
+        enqueue(entry, session, revision)
+    }
+
+    private static func enqueue(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?, recovering: Bool = false) {
+        queue.async {
+            SharedPrivacyLock.history.withLock { storeLocked(entry, session, revision, recovering: recovering) }
+        }
     }
 
     /// 排队后 App 可能刚好删了这条或清空历史。必须在实际写文件时再核对原会话。
-    static func record(_ session: EditSession) {
-        guard isEnabled, let entry = AIHistoryEntry(session: session) else { return }
-        queue.async {
+    /// recovering：补写。主 App 可能还没看到键盘最近存的会话，历史里已经有更新的就不动。
+    private static func storeLocked(_ entry: AIHistoryEntry, _ session: EditSession, _ revision: String?,
+                                    recovering: Bool = false) {
+        guard isEnabled, SessionStore.isValidLocked(session), SessionStore.permitsHistoryLocked(revision) else { return }
+        if let revision, revision != SessionStore.revisionLocked,
+           SessionStore.loadLocked()?.historyID == session.historyID { return }
+        guard var entries = read() else { return }
+        if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+            if recovering, entries[index].isLater(than: entry) { return }
+            entries[index] = entry
+        } else {
+            entries.insert(entry, at: 0)
+        }
+        // 期间又存了新的一次：那一次自己写，不能替它清掉。
+        if write(pruned(entries)), SessionStore.unrecordedRevision == revision { SessionStore.unrecordedRevision = nil }
+    }
+
+    /// 存盘的会话还没写进历史：取出来补。存的时候关着记录、之后关过、已删或已清空的都不补。
+    private static func unrecordedLocked() -> (entry: AIHistoryEntry, session: EditSession, revision: String)? {
+        guard let revision = SessionStore.unrecordedRevision else { return nil }
+        guard isEnabled else {
+            SessionStore.unrecordedRevision = nil
+            return nil
+        }
+        guard revision == SessionStore.revisionLocked, let session = SessionStore.loadLocked(),
+              let entry = AIHistoryEntry(session: session) else { return nil }
+        return (entry, session, revision)
+    }
+
+    /// 主 App 读历史之前调。
+    static func recover() {
+        queue.sync {
             SharedPrivacyLock.history.withLock {
-                guard isEnabled, SessionStore.isValidLocked(session) else { return }
-                var entries = read()
-                if let index = entries.firstIndex(where: { $0.id == entry.id }) {
-                    entries[index] = entry
-                } else {
-                    entries.insert(entry, at: 0)
-                }
-                write(pruned(entries))
+                guard let missed = unrecordedLocked() else { return }
+                storeLocked(missed.entry, missed.session, missed.revision, recovering: true)
             }
         }
     }
 
-    static func delete(_ id: String) {
+    /// 键盘弹出时、旧会话可能被丢掉之前调。先取出来，文件在后台写，不压在弹出路上。平时没有要补的，只读一个键。
+    static func recoverLater() {
+        guard SessionStore.unrecordedRevision != nil,
+              let missed = SharedPrivacyLock.history.withLock(or: nil, { unrecordedLocked() }) else { return }
+        enqueue(missed.entry, missed.session, missed.revision, recovering: true)
+    }
+
+    /// 返回删掉没有。记下编号就算：文件暂时写不进时，之后读取都会滤掉这一条，下次写成时去掉。
+    @discardableResult
+    static func delete(_ id: String) -> Bool {
         queue.sync {
-            SharedPrivacyLock.history.withLock {
+            SharedPrivacyLock.history.change(fenceLegacy: true) {
                 SessionStore.revokeLocked(id: id)
-                write(read().filter { $0.id != id })
+                let pending = pendingDeletes
+                if !pending.contains(id) { SharedStorage.defaults.set(pending + [id], forKey: pendingKey) }
+                guard let entries = read() else { return }
+                write(entries)
             }
         }
     }
@@ -237,20 +314,32 @@ enum AIHistory {
     static func restore(_ merge: ([AIHistoryEntry]) -> (entries: [AIHistoryEntry], added: Int)) -> Int {
         queue.sync {
             SharedPrivacyLock.history.withLock(or: 0) {
-                let result = merge(read())
-                write(Array(result.entries.sorted { $0.date > $1.date }.prefix(maxEntries)))
+                guard let entries = read() else { return 0 }
+                let result = merge(entries)
+                guard write(Array(result.entries.sorted { $0.date > $1.date }.prefix(maxEntries))) else { return 0 }
                 return result.added
             }
         }
     }
 
     /// 历史页、历史记录设置、隐私页走同一路径，同时撤销所有在途旧会话。
-    static func clear() {
+    /// 返回清掉没有：拿不到锁，或文件删不掉时是 false，记录都还在。
+    @discardableResult
+    static func clear() -> Bool {
         queue.sync {
-            SharedPrivacyLock.history.withLock {
+            var removed = true
+            let changed = SharedPrivacyLock.history.change(fenceLegacy: true) {
                 SessionStore.revokeLocked()
-                if let url = fileURL { try? FileManager.default.removeItem(at: url) }
+                if let url = fileURL {
+                    do {
+                        try FileManager.default.removeItem(at: url)
+                        SharedStorage.defaults.removeObject(forKey: pendingKey)
+                    } catch CocoaError.fileNoSuchFile {
+                        SharedStorage.defaults.removeObject(forKey: pendingKey)
+                    } catch { removed = false }
+                }
             }
+            return changed && removed
         }
     }
 
@@ -258,9 +347,9 @@ enum AIHistory {
     static func prune() {
         queue.sync {
             SharedPrivacyLock.history.withLock {
-                let entries = read()
+                guard let entries = read() else { return }
                 let kept = pruned(entries)
-                if kept.count != entries.count { write(kept) }
+                if kept.count != entries.count || !pendingDeletes.isEmpty { write(kept) }
             }
         }
     }
@@ -275,20 +364,48 @@ enum AIHistory {
         return Array(kept.sorted { $0.date > $1.date }.prefix(maxEntries))
     }
 
-    private static func read() -> [AIHistoryEntry] {
-        guard let url = fileURL, let data = try? Data(contentsOf: url) else { return [] }
+    /// 只有文件不存在才从空库开始。文件保护、权限或解码错误保留原文件，等待下次再读。
+    private static func read() -> [AIHistoryEntry]? {
+        guard let url = fileURL else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.containerMissing.emit()
+            #endif
+            return nil
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        return (try? decoder.decode([AIHistoryEntry].self, from: data)) ?? []
+        do {
+            let entries = try decoder.decode([AIHistoryEntry].self, from: Data(contentsOf: url))
+            #if ENCLAVE_AI_TRACE
+            AITrace.decoded.emit()
+            #endif
+            let pending = Set(pendingDeletes)
+            return pending.isEmpty ? entries : entries.filter { !pending.contains($0.id) }
+        } catch CocoaError.fileReadNoSuchFile {
+            #if ENCLAVE_AI_TRACE
+            AITrace.missing.emit()
+            #endif
+            return []
+        } catch {
+            #if ENCLAVE_AI_TRACE
+            (error is DecodingError ? AITrace.undecodable : .unreadable).emit()
+            #endif
+            return nil
+        }
     }
 
-    private static func write(_ entries: [AIHistoryEntry]) {
-        guard let url = fileURL else { return }
+    @discardableResult
+    private static func write(_ entries: [AIHistoryEntry]) -> Bool {
+        guard let url = fileURL else { return false }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        guard let data = try? encoder.encode(entries) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // 键盘没解锁时也要能写（锁屏下用键盘），文件保护放宽到第一次解锁后。
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        do {
+            let data = try encoder.encode(entries)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // 键盘没解锁时也要能写（锁屏下用键盘），文件保护放宽到第一次解锁后。
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            if !pendingDeletes.isEmpty { SharedStorage.defaults.removeObject(forKey: pendingKey) }
+            return true
+        } catch { return false }
     }
 }

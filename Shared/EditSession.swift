@@ -94,6 +94,19 @@ struct EditSession: Codable, Equatable {
         replySources = (replySources ?? [:]).merging([String(currentIndex): source]) { $1 }
     }
 
+    /// 帮回接在哪条会话后面：回的还是最近回过的那句（重写、加要求）就接着，回另一句话就新开一条，历史按这次的时间排。
+    /// 不能只看输入框对不对得上：帮回时输入框多半空着，空的总算对得上，隔多久的帮回都会接到上一次的问答、润色后面
+    ///（12-27 cvbk：22:25 的帮回出现在 21:11 那条问答里）。
+    static func forReply(to message: String, original: String, current: EditSession?, again: Bool) -> EditSession {
+        if let current, again || current.lastReplyMessage == message { return current }
+        return EditSession(mode: .polish, original: original)
+    }
+
+    /// 最近一次帮回回的那句话。
+    private var lastReplyMessage: String? {
+        replySources?.max { (Int($0.key) ?? 0) < (Int($1.key) ?? 0) }?.value.message
+    }
+
     /// 刚出的这一版是用哪个风格、哪家服务商生成的，怎么来的、用了多久。
     mutating func noteCurrent(style: String?, provider: String?, source: String? = nil, ms: Int? = nil,
                               searchAt: Date? = nil, searchAuto: Bool? = nil, at: Date = Date()) {
@@ -263,29 +276,48 @@ enum SessionStore {
     private static let revisionKey = "session.revision"
     private static let generationKey = "history.generation"
     private static let deletedKey = "history.deletedIDs"
+    private static let unrecordedKey = "session.unrecorded"
 
     /// 开始生成时一起读取，等结果回来时两项都必须仍然一致。
     struct RequestContext {
         let authorizationID: String
+        var permit: AIWithdrawal.Permit?
         fileprivate let revision: String?
-    }
+        fileprivate let resultID = UUID().uuidString
 
-    static func requestContext() -> RequestContext? {
-        SharedPrivacyLock.history.withLock(or: nil) {
-            guard let authorizationID = PrivacyConsent.authorizationIDLocked else { return nil }
-            return RequestContext(authorizationID: authorizationID, revision: revisionLocked)
+        func permitsStartLocked(_ pending: EditSession) -> Bool {
+            revision == SessionStore.revisionLocked && SessionStore.isValidLocked(pending)
         }
     }
 
-    private static var revisionLocked: String? {
+    static func requestContext() -> RequestContext? { requestContext(permit: nil) }
+
+    static func requestContext(permit: AIWithdrawal.Permit?) -> RequestContext? {
+        SharedPrivacyLock.history.withLock(or: nil) {
+            guard let authorizationID = PrivacyConsent.authorizationIDLocked, permit?.validLocked() != false else { return nil }
+            return RequestContext(authorizationID: authorizationID, permit: permit, revision: revisionLocked)
+        }
+    }
+
+    static var revisionLocked: String? {
         SharedStorage.defaults.object(forKey: revisionKey) as? String
+    }
+
+    /// 已存盘、还没写进历史的那一次（revision）。只有开着记录时存的才有，写成了就清掉（AIHistory.record、recover）。
+    /// 不放进 EditSession：它的相等比较用来认是不是同一份结果。
+    static var unrecordedRevision: String? {
+        get { SharedStorage.defaults.object(forKey: unrecordedKey) as? String }
+        set {
+            if let newValue { SharedStorage.defaults.set(newValue, forKey: unrecordedKey) }
+            else if unrecordedRevision != nil { SharedStorage.defaults.removeObject(forKey: unrecordedKey) }
+        }
     }
 
     /// 每次清空都换一个代号，连第一版尚未返回、还没有落盘的会话也会失效。
     /// 取不到锁时给一个不会匹配存储的代号，禁止这次结果以后补写。
     static func generation() -> String? {
         SharedPrivacyLock.history.withLock(or: UUID().uuidString) {
-            SharedStorage.defaults.object(forKey: generationKey) as? String
+            SharedPrivacyLock.field(generationKey) as? String
         }
     }
 
@@ -295,17 +327,16 @@ enum SessionStore {
 
     /// 以下 Locked 方法与 AIHistory 共用一把跨进程锁，不重复加锁。
     static func isValidLocked(_ session: EditSession) -> Bool {
-        let defaults = SharedStorage.defaults
-        guard session.historyGeneration == (defaults.object(forKey: generationKey) as? String) else { return false }
+        guard session.historyGeneration == (SharedPrivacyLock.field(generationKey) as? String) else { return false }
         guard let id = session.historyID else { return true }
-        return (defaults.object(forKey: deletedKey) as? [String])?.contains(id) != true
+        return (SharedPrivacyLock.field(deletedKey) as? [String])?.contains(id) != true
     }
 
     /// 单删只记被删的编号，不留原文，不影响其他会话。整批清空后旧编号已全部失效，无需再留。
     static func revokeLocked(id: String? = nil) {
         let defaults = SharedStorage.defaults
         if let id {
-            var deleted = defaults.object(forKey: deletedKey) as? [String] ?? []
+            var deleted = SharedPrivacyLock.field(deletedKey) as? [String] ?? []
             if !deleted.contains(id) {
                 deleted.append(id)
                 defaults.set(deleted, forKey: deletedKey)
@@ -320,6 +351,7 @@ enum SessionStore {
 
     private static func removeLocked() {
         SharedStorage.defaults.removeObject(forKey: key)
+        SharedStorage.defaults.removeObject(forKey: unrecordedKey)
         ReplyTyping.clearLocked()
     }
 
@@ -345,12 +377,16 @@ enum SessionStore {
         }
     }
 
-    /// 生成结果不能借用重新同意后的授权，也不能覆盖等待期间另存的新会话或新版本。
-    static func save(_ session: EditSession, request: RequestContext?) -> Bool {
+    /// 在同一个临界区核验、保存并交付。核验未通过前不覆盖上一轮，也不排入历史，
+    /// 否则新建键盘能从共享会话载入已拒绝的结果。publish 不得等待或再次取 history 锁。
+    static func save(_ session: EditSession, request: RequestContext?, publish: () -> Void = {}) -> Bool {
         SharedPrivacyLock.history.withLock(or: false) {
             guard let request, request.authorizationID == PrivacyConsent.authorizationIDLocked,
-                  request.revision == revisionLocked else { return false }
-            return saveLocked(session)
+                  request.permit?.validLocked() != false, request.revision == revisionLocked,
+                  !Task.isCancelled else { return false }
+            guard saveLocked(session, stamp: request.permit?.stamp, resultID: request.resultID) else { return false }
+            publish()
+            return true
         }
     }
 
@@ -366,16 +402,30 @@ enum SessionStore {
         }
     }
 
-    private static func saveLocked(_ session: EditSession) -> Bool {
+    // 会话及补写共用同一个版本值。普通编辑沿用旧 UUID，AI 结果只携带批次，不含地址或文本。
+    static func permitsHistoryLocked(_ revision: String?) -> Bool {
+        guard let revision, revision.hasPrefix("ai:") else { return true }
+        guard let encoded = revision.split(separator: ":").last,
+              let data = Data(base64Encoded: String(encoded)),
+              let stamp = try? JSONDecoder().decode(AIWithdrawal.Stamp.self, from: data) else { return false }
+        return stamp.validLocked && PrivacyConsent.permitsAI
+    }
+
+    private static func saveLocked(_ session: EditSession, stamp: AIWithdrawal.Stamp? = nil, resultID: String = UUID().uuidString) -> Bool {
         guard isValidLocked(session), let data = try? JSONEncoder().encode(session) else { return false }
-        // 只有真正换掉存盘会话的这一端能清旧记号。另一端稍后丢弃内存副本时，
-        // 当前会话可能已经又换过，不能再无条件删除记号和密钥。
+        // 每次写入换代。删除时保留上次写入代号，避免从无到有再删除后误认没变过。
+        // 清空和单删由 isValidLocked 另行核对，删掉无关旧记录不打断正在生成的第一版。
+        var revision = resultID
+        if let stamp {
+            guard let encoded = try? JSONEncoder().encode(stamp) else { return false }
+            revision = "ai:" + revision + ":" + encoded.base64EncodedString()
+        }
+        SharedStorage.defaults.set(revision, forKey: revisionKey)
+        // 先核实本次写入 ID，再替换能被重载的内容。未写成时保留原会话和帮回记号。
+        guard revisionLocked == revision else { return false }
         if let marker = ReplyTyping.loadLocked(), !marker.belongs(to: session) {
             ReplyTyping.clearLocked()
         }
-        // 每次写入换代。删除时保留上次写入代号，避免从无到有再删除后误认没变过。
-        // 清空和单删由 isValidLocked 另行核对，删掉无关旧记录不打断正在生成的第一版。
-        SharedStorage.defaults.set(UUID().uuidString, forKey: revisionKey)
         SharedStorage.defaults.set(data, forKey: key)
         AIHistory.record(session)
         return true

@@ -9,6 +9,7 @@ struct EnclaveApp: App {
     @StateObject private var store = AppStore()
 
     init() {
+        PrivacyRecovery.run()
         // 内测版：收崩溃、卡死记录，只存本机。
         CrashLog.shared.start(source: "app")
         // 上次备份 / 恢复做到一半被杀时留下的词库副本，启动时清掉（后台做）。
@@ -43,6 +44,21 @@ struct EnclaveApp: App {
         // -storefront CHN：按中国大陆店面显示（接口页服务商）。
         if let index = args.firstIndex(of: "-storefront"), args.indices.contains(index + 1) {
             Storefront.debugOverride(args[index + 1])
+        }
+        // -consentDemo two / dark / old：隐私页「AI 发送」截图和界面用例用的虚构地址。two 是润色、问答各一个，dark 同 two 但用夜间，
+        // old 是换过接口、旧地址还有效。
+        if let index = args.firstIndex(of: "-consentDemo"), args.indices.contains(index + 1) {
+            let two = args[index + 1] != "old"
+            var settings = SettingsStore.load()
+            settings.baseURL = two ? "https://api.example.com/v1" : "https://gateway.company-internal.example.com:8443/v1"
+            settings.model = "demo"
+            settings.separateAnswer = two
+            settings.answerBaseURL = two ? "https://ask.example.net/v1" : ""
+            settings.answerModel = two ? "demo" : ""
+            settings.appearance = args[index + 1] == "dark" ? .dark : .system
+            SettingsStore.save(settings)
+            let addresses = two ? ["api.example.com", "ask.example.net"] : ["old.example.org", "gateway.company-internal.example.com:8443"]
+            ConsentStore.seedLegacyForTesting(addresses, date: Date(timeIntervalSince1970: 1_797_739_200))
         }
         // -keyboardWords "张三丰,me@example.com" 写进键盘常用语。
         if let index = args.firstIndex(of: "-keyboardWords"), args.indices.contains(index + 1) {
@@ -80,6 +96,11 @@ struct EnclaveApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     // 键盘里改的设置（iPad 9 键换边、长按中/英换布局）存在共用设置里：回到前台重读一次（第 86 条）。
                     store.reloadSettings()
+                    // 开机后还没解锁时启动的，回到前台再收尾一次。
+                    if PrivacyRecovery.run() { router.privacyReset() }
+                    // 撤回已经落盘但进程在停止下载前退出，回前台时只补做已证实的全局收尾。
+                    else if let state = AIWithdrawal.read(), state.global?.phase == .withdrawn,
+                            AIWithdrawal.verify(.all, expected: state) { router.finishWithdrawal() }
                     Task { await UnlockStore.shared.refresh() }
                     // iCloud 同步（关着时什么都不做）：打开 App、回到前台时同步一次，一分钟内回来多次只算一次。
                     Task { await ICloudSync.syncNow(minimumInterval: 60) }
@@ -132,7 +153,7 @@ struct EnclaveApp: App {
                     case "common-words":
                         router.openKeyboard(.commonWords)
                     case "history":
-                        router.historyPath = NavigationPath()
+                        router.historyPath = []
                         router.tab = .history
                     // 测试 iCloud 同步用（界面等 02 的稿子，做好后删掉）：enclave://icloud-sync/on、/off、/now、/keys-on、/keys-off。
                     // 只在 Debug 和开发者版装机里认，TestFlight 和正式版不认：打开同步要经过用户在界面上确认。
@@ -280,13 +301,19 @@ final class AppRouter: ObservableObject {
             // 窄变宽、点「接口」、再变窄就跳到提示词（0.99 三审 N20）。
             aiSegment = .api
         }
-        if !wide, let id = historySelection {
-            // 窄屏时详情在一列里往里推一页。
-            var path = NavigationPath()
-            path.append(HistoryPage.detail(id))
-            historyPath = path
+        if wide {
+            // 变宽后由右栏显示详情，左栏删除或清空时不留一页失效的详情。
+            if case .detail(let id) = historyPath.first {
+                historySelection = id
+                historyPath.removeFirst()
+            }
+        } else {
+            // 已在历史设置时保留原路径。只有右栏仍在显示记录时，才把它带回窄屏。
+            if historyPath.isEmpty, let id = historySelection, HistoryStore.shared.entry(id) != nil {
+                historyPath.append(.detail(id))
+            }
+            historySelection = nil
         }
-        historySelection = nil
     }
 
     /// 历史两栏（PA2 ④）右边正在看的那条；窄屏时不用（详情推进 historyPath）。
@@ -296,7 +323,7 @@ final class AppRouter: ObservableObject {
     func openHistory(_ id: String) {
         if wideLayout {
             historySelection = id
-            historyPath = NavigationPath()
+            historyPath = []
         } else {
             historyPath.append(HistoryPage.detail(id))
         }
@@ -394,7 +421,7 @@ final class AppRouter: ObservableObject {
     @Published var showsAnswerWebSearch = false
     @Published var keyboardPath = NavigationPath() { didSet { markScreen() } }
     @Published var aiPath = NavigationPath() { didSet { markScreen() } }
-    @Published var historyPath = NavigationPath() { didSet { markScreen() } }
+    @Published var historyPath: [HistoryPage] = [] { didSet { markScreen() } }
     /// 隐私政策同意情况（CP1–CP5）：首次打开整页说明，设置 › 隐私里「阅读并同意」也打开它。
     @Published var privacyAgreed = PrivacyConsent.isAgreed
     @Published var showsPrivacyWelcome = PrivacyConsent.needsPrompt
@@ -452,6 +479,7 @@ final class AppRouter: ObservableObject {
 
     func agreePrivacy() {
         PrivacyConsent.agree()
+        guard PrivacyConsent.isAgreed, let status = AIWithdrawal.read(), status.global?.phase.paused != true else { return }
         privacyAgreed = true
         showsPrivacyWelcome = false
         // 同意以后才开始自动查热门词库更新（bug #56）。
@@ -473,10 +501,18 @@ final class AppRouter: ObservableObject {
         return false
     }
 
-    func revokePrivacy() {
-        PrivacyConsent.revoke()
+    func finishWithdrawal() {
+        guard !PrivacyConsent.isAgreed else { return }
         privacyAgreed = false
         // 撤回同意：不再自动查词库更新，排着的后台刷新也取消（bug #56）。
+        DictAutoUpdate.shared.privacyChanged()
+        stopDownloadsWithoutConsent()
+    }
+
+    /// 上次撤回可能没写完，已按撤回处理：重新显示说明页。
+    func privacyReset() {
+        privacyAgreed = false
+        showsPrivacyWelcome = PrivacyConsent.needsPrompt
         DictAutoUpdate.shared.privacyChanged()
         stopDownloadsWithoutConsent()
     }
@@ -781,8 +817,7 @@ final class AppStore: ObservableObject {
             if let maxTokens = saved.maxTokens { settings.maxTokens = maxTokens }
             apiKey = key
         }
-        guard PrivacyConsent.isAgreed else { return }
-        Task { answer ? await runAnswerTest() : await runTest() }
+        // 保存、选择配置不代表同意发送。仅由明确的测试按钮发起。
     }
 
     // MARK: 接口配置（CF）
@@ -898,11 +933,25 @@ final class AppStore: ObservableObject {
     /// 问答接口的测试（接口页「测试问答接口」）。只显示在按钮旁边，不算进顶部状态卡和首页。
     @Published private(set) var answerTest: TestState = .idle
 
-    func runAnswerTest() async {
-        guard PrivacyConsent.isAgreed, settings.usesAnswerEndpoint else { return }
+    /// 点按就固定原地址、凭据和许可，排队期间换址或取消撤回都不能让旧测试继续。
+    func startTest(answer: Bool, permit: AIWithdrawal.Permit) {
+        guard PrivacyConsent.isAgreed, !answer || settings.usesAnswerEndpoint else { return }
+        var client = LLMClient(settings: answer ? settings.forAnswers : settings, apiKey: answer ? answerApiKey : apiKey)
+        client.permit = permit
+        guard permit.valid else {
+            if answer { answerTest = .failure(WithdrawalCopy.unavailable) }
+            else { test = .failure(WithdrawalCopy.unavailable) }
+            return
+        }
+        Task {
+            if answer { await runAnswerTest(client) }
+            else { await runTest(client) }
+        }
+    }
+
+    private func runAnswerTest(_ client: LLMClient) async {
         answerTest = .running
         let start = Date()
-        let client = LLMClient(settings: settings.forAnswers, apiKey: answerApiKey)
         var raw = ""
         var failure: String?
         let result: TestState
@@ -916,6 +965,10 @@ final class AppStore: ObservableObject {
             failure = UsageStats.Request.Failure.of(error)
             result = .failure(Self.testFailureText(error, failure))
         }
+        guard let permit = client.permit, permit.valid, !Task.isCancelled else {
+            answerTest = .failure(WithdrawalCopy.unavailable)
+            return
+        }
         var ok = false
         if case .success = result { ok = true }
         // 键盘按它决定显不显示问答键（QE）。
@@ -925,15 +978,15 @@ final class AppStore: ObservableObject {
         UsageStats.recordAnswerRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: settings.forAnswers.model,
                                        error: failure, test: true)
         answerTest = result
-        if ok { await checkModelListed(answer: true) }
+        if ok { await checkModelListed(answer: true, permit: permit) }
     }
 
-    private func checkModelListed(answer: Bool) async {
+    private func checkModelListed(answer: Bool, permit: AIWithdrawal.Permit) async {
         let config = answer ? settings.forAnswers : settings
         let model = config.model.trimmingCharacters(in: .whitespaces)
         guard !BuiltinAPI.isInternalBuild, !model.isEmpty, !ModelList.isUnsupported(config.baseURL),
-              let models = try? await ModelList.fetch(baseURL: config.baseURL, apiKey: answer ? answerApiKey : apiKey),
-              !models.isEmpty else { return }
+              let models = try? await ModelList.fetch(baseURL: config.baseURL, apiKey: answer ? answerApiKey : apiKey, permit: permit),
+              permit.valid, !models.isEmpty else { return }
         // 等列表回来时设置可能已经改了。
         guard (answer ? settings.forAnswers : settings).model.trimmingCharacters(in: .whitespaces) == model else { return }
         let missing = models.contains(model) ? nil : model
@@ -950,13 +1003,12 @@ final class AppStore: ObservableObject {
         return UsageStats.Request(ms: 0, ok: false, at: Date(), error: failure).failureText
     }
 
-    func runTest() async {
+    private func runTest(_ client: LLMClient) async {
         // 没同意隐私政策前不发任何网络请求（测试会把 API Key 发到外部地址），入口处会先提示。
         guard PrivacyConsent.isAgreed else { return }
         test = .running
         testFailure = nil
         let start = Date()
-        let client = LLMClient(settings: settings, apiKey: apiKey)
         var raw = ""
         var failure: String?
         let result: TestState
@@ -980,6 +1032,10 @@ final class AppStore: ObservableObject {
             default: reason = .other
             }
         }
+        guard let permit = client.permit, permit.valid, !Task.isCancelled else {
+            test = .failure(WithdrawalCopy.unavailable)
+            return
+        }
         var ok = false
         if case .success = result { ok = true }
         SharedStorage.defaults.set(ok, forKey: testKey)
@@ -992,6 +1048,6 @@ final class AppStore: ObservableObject {
         UsageStats.recordRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: settings.model, error: failure, test: true)
         testFailure = reason
         test = result
-        if ok { await checkModelListed(answer: false) }
+        if ok { await checkModelListed(answer: false, permit: permit) }
     }
 }

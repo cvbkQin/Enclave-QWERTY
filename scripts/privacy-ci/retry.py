@@ -19,7 +19,7 @@ assert len(actions) == 2, "Both the error and partial-result cards must use the 
 # Keep the actual gating, callback, client choice and built-in quota debit in this build.
 # The fake client accepts the first stream and models one successful response.
 preflight = section("    func run(_ messages:", "        isRunning = true")
-code = (root / "Shared/Consent.swift").read_text() + r"""
+code = (root / "Shared/AIWithdrawal.swift").read_text() + (root / "Shared/Consent.swift").read_text() + r"""
 final class Defaults {
     var values = [String: Any]()
     func set(_ v: Any, forKey k: String) { values[k] = v }
@@ -28,13 +28,36 @@ final class Defaults {
     func string(forKey k: String) -> String? { values[k] as? String }
     func stringArray(forKey k: String) -> [String]? { values[k] as? [String] }
 }
-enum SharedStorage { static let defaults = Defaults() }
+enum SharedStorage { static let defaults = Defaults(); static let isShared = true }
+// Locking and staleness are covered by ai_run.py and group.py with the real type.
+enum SharedPrivacyLock {
+    case history
+    static let isKeyboard = true
+    static func field(_ key: String) -> Any? { SharedStorage.defaults.object(forKey: key) }
+    enum Publication { case published, failed, changed, unknown }
+    enum PauseScope: String, Sendable { case all, interfaces }
+    enum Verification { case ready }
+    func decide(_ scope: PauseScope, pausing: Bool, _ prepare: () -> (() -> Bool)?) -> Publication { .unknown }
+    func withVerification<T>(or fallback: T, _ body: (Verification) -> T) -> T { body(.ready) }
+    func withLock<T>(or fallback: T, _ body: () -> T) -> T { body() }
+    func change(granting: Bool = false, _ body: () -> Void) { body() }
+    func enforce(_ body: () -> Void) { body() }
+    func mark() -> String? { "" }
+    func ifUnchanged(since mark: String, _ body: () -> Bool) -> Bool? { body() }
+}
 final class Controller { var hasFullAccess = true }
 enum Keychain {
     static var syncsToICloud = false, pending = ""
     static func isPending(_ name: String) -> Bool { name == pending }
 }
-enum PrivacyConsent { static var isAgreed = true, authorizationID: String? = "first" }
+enum PrivacyConsent {
+    static func invalidateRequestsLocked() {}
+    static func removeAgreementLocked() {}
+    static let currentVersion = 9, agreedVersion = 9
+    static var isAgreed = true, authorizationID: String? = "first"
+    static var permitsAI: Bool { isAgreed }
+    static var authorizationIDLocked: String? { authorizationID }
+}
 enum AIAccess {
     struct Current { var allowsAI = true }
     static var current = Current(), uses = 0
@@ -77,7 +100,11 @@ struct LLMClient {
 }
 typealias ChatMessage = String
 struct EditSession { struct ReplySource {} }
-enum SessionStore { static var valid = true; static func isValid(_ session: EditSession) -> Bool { valid } }
+enum SessionStore {
+    static var valid = true
+    static func isValid(_ session: EditSession) -> Bool { valid }
+    static func isValidLocked(_ session: EditSession) -> Bool { valid }
+}
 enum SearchProvider {
     case test, other
     var builtin: Bool { self == .other }
@@ -93,6 +120,7 @@ final class Model {
     enum Status { case running, failed }
     var quickStatus: Status?
     func endQuickMode(_ status: Status) {}
+    func settleWrite() {}
     func endCelebration() {}
     func cancelHelpWait() {}
     func clearFailure() { partialResult = nil }
@@ -194,17 +222,27 @@ for partial in [false, true] {
     }
     for kind in ["answer", "auto"] {
         let m = fresh(kind); tap(m, partial)
-        check(kind, [], m.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+        if kind == "auto" {
+            check("classify before asking B", [SettingsStore.stored.baseURL], m.gate == nil && !ConsentStore.isConsented("answer.invalid"))
+        } else {
+            check(kind, [], m.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+        }
         m.acceptConsent(); m.acceptConsent()
         check(kind + " approved", [kind == "answer" ? SettingsStore.stored.answerBaseURL : SettingsStore.stored.baseURL])
     }
     let rewrite = fresh("rewrite"); tap(rewrite, partial)
     check("explicit rewrite only", [SettingsStore.stored.baseURL])
-    let both = fresh("answer"); SettingsStore.stored.baseURL = "https://new.invalid"
+    // 自动识意在 A 完成改写时不得先问 B。指定问答只用问答地址（用户 2026-12-28 定）。
+    let both = fresh("auto"); SettingsStore.stored.baseURL = "https://new.invalid"
     tap(both, partial); both.acceptConsent()
-    check("two grants", [], both.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+    check("only classification grant", [SettingsStore.stored.baseURL], both.gate == nil && !ConsentStore.isConsented("answer.invalid"))
     both.acceptConsent()
-    check("both approved", [SettingsStore.stored.answerBaseURL])
+    check("no duplicate approval", [SettingsStore.stored.baseURL])
+    let direct = fresh("answer"); SettingsStore.stored.baseURL = "https://new.invalid"
+    tap(direct, partial)
+    check("answer ignores new main", [], direct.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+    direct.acceptConsent()
+    check("answer leaves main unapproved", [SettingsStore.stored.answerBaseURL], !ConsentStore.isConsented("new.invalid"))
     for kind in ["rewrite", "onPolish", "auto"] {
         let m = fresh(kind)
         m.settings = SettingsStore.stored
@@ -230,6 +268,99 @@ for partial in [false, true] {
         }
         tap(m, partial)
         check("during handoff " + change, [SettingsStore.stored.baseURL])
+    }
+    // F05：只配了独立问答接口。问答只依赖自己的接口和通用授权，润色、自动识意仍要主接口。
+    func answerOnly(_ kind: String) -> Model {
+        let m = fresh(kind)
+        SettingsStore.stored.baseURL = ""
+        ConsentStore.revoke(); ConsentStore.grant("answer.invalid")
+        m.settings = SettingsStore.stored
+        return m
+    }
+    let answerAPI = "https://answer.invalid/v1"
+    let alone = answerOnly("answer"); tap(alone, partial)
+    check("answer only", [answerAPI], alone.gate == nil)
+    let asking = answerOnly("answer"); ConsentStore.revoke(); tap(asking, partial)
+    check("answer only unconsented", [], asking.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+    asking.acceptConsent(); asking.acceptConsent()
+    check("answer only consented", [answerAPI])
+    for kind in ["main", "rewrite", "auto", "onPolish"] {
+        let m = answerOnly(kind); tap(m, partial)
+        check("answer only " + kind, [], m.gate == .noKey)
+    }
+    let sharedEmpty = answerOnly("answer"); SettingsStore.stored.separateAnswer = false; tap(sharedEmpty, partial)
+    check("shared without main", [], sharedEmpty.gate == .noKey)
+    for (name, gate, invalidate) in [
+        ("full", Model.AIGate.fullAccess, { (m: Model) in m.controller?.hasFullAccess = false }),
+        ("privacy", .privacy, { _ in PrivacyConsent.isAgreed = false }),
+        ("quota", .quotaUsed, { _ in AIAccess.current.allowsAI = false }),
+        ("pending", .keyPending, { _ in Keychain.syncsToICloud = true; Keychain.pending = "apiKey.answer" })
+    ] as [(String, Model.AIGate, (Model) -> Void)] {
+        let m = answerOnly("answer"); invalidate(m); tap(m, partial)
+        check("answer only " + name, [], m.gate == gate)
+    }
+    for change in ["revoked", "moved", "main added"] {
+        let m = answerOnly("answer")
+        m.beforeDispatch = {
+            switch change {
+            case "revoked": ConsentStore.revoke()
+            case "moved": SettingsStore.stored.answerBaseURL = "https://later.invalid"
+            default: SettingsStore.stored.baseURL = "https://later.invalid"
+            }
+        }
+        tap(m, partial)
+        check("answer only before dispatch " + change)
+    }
+    // F14：两个接口都同意过，只撤回其中一个。另一个的同意留着，重新确认时不写「原来是」。
+    for revoked in ["old.invalid", "answer.invalid"] {
+        let m = fresh("main")
+        SettingsStore.stored.separateAnswer = true; SettingsStore.stored.answerBaseURL = answerAPI
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        ConsentStore.revoke(revoked)
+        tap(m, partial)
+        let main = revoked == "old.invalid"
+        check("revoke \(revoked) polish", main ? [] : [SettingsStore.stored.baseURL],
+              m.gate == (main ? .consent(endpoint: "old.invalid", previous: nil, purpose: .polish) : nil)
+              && ConsentStore.isConsented(main ? "answer.invalid" : "old.invalid") && !ConsentStore.isConsented(revoked))
+    }
+    for kind in ["answer", "auto"] {
+        let m = fresh(kind)
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid"); ConsentStore.revoke("answer.invalid")
+        tap(m, partial)
+        if kind == "auto" {
+            check("revoked B not needed by rewrite", [SettingsStore.stored.baseURL], m.gate == nil && !ConsentStore.isConsented("answer.invalid"))
+        } else {
+            check("revoke answer " + kind, [], m.gate == .consent(endpoint: "answer.invalid", previous: nil, purpose: .answer))
+        }
+        m.acceptConsent(); m.acceptConsent()
+        check("revoke answer regranted " + kind, [kind == "answer" ? answerAPI : SettingsStore.stored.baseURL],
+              ConsentStore.isConsented("old.invalid"))
+    }
+    for kind in ["answer", "auto", "rewrite", "onPolish"] {
+        let m = fresh(kind)
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid"); ConsentStore.revoke("old.invalid")
+        tap(m, partial)
+        let asks = kind != "answer"
+        check("revoke polish " + kind, asks ? [] : [answerAPI],
+              m.gate == (asks ? .consent(endpoint: "old.invalid", previous: nil, purpose: .polish) : nil) && !ConsentStore.isConsented("old.invalid"))
+    }
+    let solo = answerOnly("answer")
+    ConsentStore.grant("old.invalid", retaining: "answer.invalid"); ConsentStore.revoke("old.invalid"); tap(solo, partial)
+    check("revoke polish answer only", [answerAPI], solo.gate == nil)
+    for (kind, revoked) in [("auto", "answer.invalid"), ("auto", "old.invalid")] {
+        let m = fresh(kind)
+        m.settings = SettingsStore.stored
+        ConsentStore.grant("answer.invalid", retaining: "old.invalid")
+        LLMClient.answerClassification = true
+        LLMClient.onStream = { ConsentStore.revoke(revoked) }
+        tap(m, partial)
+        // T149：识意依赖第一跳，撤任一地址都不能继续转交。另验原 F14 的独立问答。
+        check("revoke \(revoked) during dependent handoff", [SettingsStore.stored.baseURL])
+        LLMClient.onStream = nil
+        LLMClient.answerClassification = false
+        LLMClient.calls = []; BuiltinAPI.debits = 0; AIAccess.uses = 0
+        tap(Model(partial, "answer"), partial)
+        check("revoke \(revoked) then independent answer", revoked == "old.invalid" ? [answerAPI] : [])
     }
     let moved = fresh("answer"); tap(moved, partial)
     SettingsStore.afterLoad = { SettingsStore.stored.answerBaseURL = "https://second.invalid" }
@@ -275,7 +406,13 @@ for partial in [false, true] {
         m.acceptConsent()
         check("late " + event)
         if event == "newRun" { check("obsolete grant", [], !ConsentStore.isConsented("answer.invalid")) }
-        if event == "address" { m.acceptConsent(); check("moved approved", ["https://moved.invalid"]) }
+        if event == "address" {
+            m.acceptConsent()
+            check("old dialog cannot move", [], m.gate == nil && !ConsentStore.isConsented("moved.invalid"))
+            tap(m, partial)
+            m.acceptConsent()
+            check("new action moved approved", ["https://moved.invalid"])
+        }
     }
 }
 print("F01", checks - failures, "/", checks)

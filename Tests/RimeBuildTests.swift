@@ -65,11 +65,11 @@ final class RimeBuildTests: XCTestCase {
     /// 只造校验需要的配置和文件头。真实引擎的候选另由 Input quality 验证。
     private func populate(_ target: RimeBuild, grammar: Bool) throws {
         try write("schema_list:\n  - schema: enclave\n  - schema: enclave_t9\n", to: target.build, "default.yaml")
-        for name in ["enclave", "enclave_t9", "enclave_en"] {
+        for name in ["enclave", "enclave_t9", "enclave_en", "enclave_en_t9"] {
             var schema = "schema:\n  schema_id: \(name)\n"
-            if grammar && name != "enclave_en" { schema += "grammar:\n  language: \(language)\n" }
+            if grammar && !name.hasPrefix("enclave_en") { schema += "grammar:\n  language: \(language)\n" }
             try write(schema, to: target.build, name + ".schema.yaml")
-            for kind in (name == "enclave_t9" ? ["Prism"] : ["Prism", "Table", "Reverse"]) {
+            for kind in (name.hasSuffix("_t9") ? ["Prism"] : ["Prism", "Table", "Reverse"]) {
                 let header = "Rime::\(kind)/1.0" + String(repeating: "\0", count: 64)
                 try write(header, to: target.build, name + "." + kind.lowercased() + ".bin")
             }
@@ -103,7 +103,7 @@ final class RimeBuildTests: XCTestCase {
         let live = try temporaryBuild()
         try populate(live, grammar: true)
         for file in ["enclave.prism.bin", "enclave_t9.prism.bin", "enclave.table.bin",
-                     "enclave.reverse.bin", "enclave_en.prism.bin", "enclave_en.table.bin", "enclave_en.reverse.bin"] {
+                     "enclave.reverse.bin", "enclave_en.prism.bin", "enclave_en_t9.prism.bin", "enclave_en.table.bin", "enclave_en.reverse.bin"] {
             let good = try read(live.build, file)
             try write(String(good.prefix(63)), to: live.build, file)
             XCTAssertFalse(live.valid(grammar: true, language: language), file)

@@ -50,6 +50,7 @@ final class KeyboardViewController: UIInputViewController {
         NotificationCenter.default.publisher(for: .NSExtensionHostWillResignActive)
             .sink { [weak self] _ in
                 self?.hostInactive = true
+                self?.model.invalidateParts(abandonInput: true)
                 // 退后台后键盘进程可能被回收：帮回后打的字的记号存一份（只有摘要，0.99 复审 #278 X1、#279 Y1）。
                 self?.model.storeReplyTyping(park: false)
             }
@@ -113,6 +114,9 @@ final class KeyboardViewController: UIInputViewController {
     /// 对方输入框的 documentIdentifier。不能直接读 textDocumentProxy.documentIdentifier：Swift 里它是非可选的 UUID，
     /// 键盘收起时系统还会调一次 textDidChange，这时它是 nil，桥接直接崩（SIGTRAP）。从 0.96_4 起每次收起都崩，
     /// 下次弹出全是冷启动，「弹出变卡」就是这个。这里绕开桥接，按可选值读。
+    var partsDocument: UUID? { hostDocumentID }
+    var partsVisible: Bool { !keyboardHidden && !hostInactive && viewIfLoaded?.window != nil }
+
     private var hostDocumentID: UUID? {
         let selector = NSSelectorFromString("documentIdentifier")
         guard textDocumentProxy.responds(to: selector),
@@ -692,6 +696,8 @@ final class KeyboardViewController: UIInputViewController {
         PopupLog.lastTeardownMs = nil
         PopupLog.lastCleanupDone = nil
         PopupLog.lastTeardownDone = nil
+        model.invalidateParts()
+        model.settleWrite()
         clearMarkedTextOnHide()
         // 收起：帮回后打的字趁还连着输入框认一次、存一份（只有摘要），内存里的字清掉，下次弹出接着认（0.99 复审 #278 X1、#279 Y1、Y4）。
         model.storeReplyTyping(park: true)
@@ -742,6 +748,7 @@ final class KeyboardViewController: UIInputViewController {
         if model.clipboardPanelShowing { model.noteClipboardPanelLeft() }
         // 帮回还在等（HW1）：收起键盘就取消，不回。
         model.cancelHelpWait()
+        if case .consent = model.gate { model.dismissGate() }
         // 收起时关掉 Rime 会话，放开共享容器里用户词库的锁，免得挂起时被系统杀（0xDEAD10CC）。下次弹出 selectEngine 会重建。
         releaseEngine()
         model.pressedKeys = []

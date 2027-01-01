@@ -28,9 +28,10 @@ final class KeyboardModel: ObservableObject {
     /// 复制后卡片上的复制图标变紫，短暂显示「已复制」。
     @Published private(set) var copied = false
     /// 输入框太长、键盘只读到光标附近一段：替换只换了这一段，卡片上提示 4 秒。
-    /// 替换后卡片底部的一行提示：只替换了读到的一段 / 输入框改过了没替换。4 秒后消失。
+    /// 替换后卡片底部的一行提示：只替换了读到的一段 / 输入框改过了没替换 / 对方没让写进去（见 WriteCheck）。4 秒后消失。
     @Published private(set) var replaceNote: ReplaceNote?
-    enum ReplaceNote { case partial, mismatch }
+    enum ReplaceNote { case partial, mismatch, refused, notInserted, lost }
+    private var replaceNoteTimer: DispatchWorkItem?
     /// 发给 AI 的那段输入框文字在哪（选中时是选中的字）。替换照它删，不在按替换时重算。
     private var readSpan: FieldSpan? { didSet { readSpanTyped = hostTyped } }
     /// 记下 readSpan 那一刻的 hostTyped：之后又打过字，替换前核对从严（0.99 复审 S2，见 FieldSpan.precedes）。
@@ -120,7 +121,14 @@ final class KeyboardModel: ObservableObject {
     /// 输入框又改过，当前结果和输入对不上：卡片同样变灰。
     @Published private(set) var resultStale = false
     /// 点「润色」「再润」时先要过的一关：没开完全访问出提示卡，还没同意过当前接口地址出确认卡。
-    @Published private(set) var gate: AIGate? { didSet { heightMayChange?() } }
+    @Published private(set) var gate: AIGate? {
+        didSet {
+            #if ENCLAVE_AI_TRACE
+            if gate != nil { AITrace.gated.emit() }
+            #endif
+            heightMayChange?()
+        }
+    }
     /// 第一次发送前确认卡是替谁问的（11-08，RG9）：润色（帮回也是润色的一种，用这张）、问答（单独的接口）。
     enum GatePurpose: Equatable { case polish, answer }
 
@@ -161,6 +169,14 @@ final class KeyboardModel: ObservableObject {
     /// 重试用：上一次发出去的请求，原样再发一次（结果作为新的一版进翻页）。
     private var lastRun: (messages: [ChatMessage], pending: EditSession, ask: AskRequest?, reply: ReplyRequest?, origin: RunOrigin,
                           polish: Bool)?
+    private var lastPermission: AIWithdrawal.Permit?
+    var helpPermission: AIWithdrawal.Permit?
+    private var consentStamp: AIWithdrawal.Stamp?
+    private var handoffReply: CheckedContinuation<Bool, Never>?
+    private(set) var smartConsent = false
+    private(set) var directQuestionConsent = false
+    var handoffConsent: Bool { handoffReply != nil }
+    private(set) var withdrawalBlock: AIWithdrawal.Block?
     /// 8 秒还没出字：卡片第一行后面加「模型响应较慢」和「取消」（界面等稿）。出字或结束时清掉。
     @Published var responseSlow = false
     @Published var notice: String?
@@ -192,17 +208,26 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var commonWordTexts: Set<String> = []
 
     // 打字状态，逻辑在 KeyboardModel+Typing.swift
+    @Published var parts: CharacterParts?
+    var partsEpoch: UInt = 0
+    var partsHost: UUID?
+
     @Published var target: InputTarget = .host {
         didSet {
+            if target != oldValue { invalidateParts(abandonInput: true) }
             if target != .instruction, askMenu != nil { askMenu = nil }
             if (target == .card) != (oldValue == .card) { heightMayChange?() }
         }
     }
-    @Published var layer: KeyLayer = .letters
+    @Published var layer: KeyLayer = .letters {
+        didSet { if layer != oldValue { invalidateParts() } }
+    }
     /// 九宫格数字键盘点了「更多」，左列是运算符。
     @Published var digitsMore = false
     @Published var shift: ShiftState = .off
-    @Published var chineseMode = true
+    @Published var chineseMode = true {
+        didSet { if chineseMode != oldValue { invalidateParts() } }
+    }
     /// 工具栏旧点按的失效标记，以及用户从九宫格按「中/英」切到英文的次数。
     var quickEntryGeneration: UInt = 0
     var nineToEnglishSwitches: UInt = 0
@@ -263,7 +288,14 @@ final class KeyboardModel: ObservableObject {
     @Published var pinyinPopoverOpen = false
     @Published var candidates: [String] = []
     /// 联想：上屏后候选栏接着显示的下一个词，按别的键就收起。
-    @Published var predictions: [String] = []
+    @Published var predictions: [String] = [] {
+        didSet {
+            // 补全或联想可能在同一次按下与抬手间出现又收起，不能等视图刷新才作废旧触点。
+            if oldValue.isEmpty, !predictions.isEmpty {
+                quickEntryGeneration &+= 1
+            }
+        }
+    }
     var engine: InputEngine = DirectEngine()
     /// 拼音引擎最近一次准备好的时刻（CACurrentMediaTime），给开发版的弹出记录用。
     var engineReadyAt: CFTimeInterval?
@@ -296,6 +328,8 @@ final class KeyboardModel: ObservableObject {
     var recentCorrection: RecentCorrection?
     /// 刚从候选里点了不是首选的词上屏；接着被退格整个删掉，就当是点错了（见 notePickDeleted）。
     var recentPick: RecentPick?
+    var recentEnglishPick: (caret: CommitCaret, document: UUID?, time: Date, undo: WholeWord.Memory.Undo)?
+    @Published var candidateMenuID: UUID?
     /// 点错又删掉的词：引擎已经学到了它，再打同样的拼音时会排第一，那时把这次学的忘掉。
     var rejectedPick: RejectedPick?
     /// 盖在按键区上的面板：表情、颜文字、常用词。
@@ -304,7 +338,7 @@ final class KeyboardModel: ObservableObject {
             if (keysPanel == .words) != (oldValue == .words) { heightMayChange?() }
             // 分词面板不管怎么关的（也有不走 closeWordPanel 的），按键都要回来。
             if oldValue == .words, keysPanel != .words, wordKeysParked { wordKeysParked = false }
-            if keysPanel != oldValue { markScreen() }
+            if keysPanel != oldValue { invalidateParts(); markScreen() }
             // 离开「常用 / 剪贴板」：之后再存进来的记录，下次打开标「新」（T97）。
             if oldValue == .quickWords && keysPanel != .quickWords { noteClipboardPanelLeft() }
         }
@@ -409,6 +443,8 @@ final class KeyboardModel: ObservableObject {
     /// 快速模式在 AI 栏上的状态：润色中、已替换（3 秒后清掉）、失败（被点的键红底「↻ 重试」，对齐清单第 61 条）。
     @Published private(set) var quickStatus: QuickStatus?
     enum QuickStatus { case running, done, failed }
+    /// 快速模式写完了，还在看写没写进去（约 0.2 秒）：键上接着放执行中的样子，再放成功动效。
+    var quickLanding: Bool { quickStatus == .running && !isRunning }
     /// 按住放大镜弹出了「改写 / 问答」：这时 AI 栏整行要盖在回答卡上面，不然上面那颗「改写」被回答卡挡住。
     @Published var askHoldShowing = false
     /// 点 AI 栏上固定的风格键（AK5）：这一次按它的风格，不改当前选的风格。只在发起那一下有值。
@@ -442,6 +478,8 @@ final class KeyboardModel: ObservableObject {
     enum QuickOutcome { case replaced, changed, failed }
     /// 每次替换或插入记一笔：写进去的文字和被它换掉的原文。撤销和重做在两个栈之间来回挪。
     private var undoStack: [FieldEdit] = []
+    /// 刚写进输入框、还在看对方收没收下的那一次（见 WriteCheck）。
+    @Published private var writeCheck: WriteCheck?
     private var redoStack: [FieldEdit] = []
 
     init(controller: UIInputViewController) {
@@ -488,7 +526,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 没开完全访问或没配置 API：✨ 置灰，卡片位置显示检查清单。
-    var aiBlocked: Bool { !debugUnblocked && (!hasFullAccess || !settings.isConfigured) }
+    var aiBlocked: Bool { !debugUnblocked && (!hasFullAccess || !(settings.isConfigured || settings.usesAnswerEndpoint)) }
     /// 按每天次数走时今天的免费次数用完：润色按钮置灰带锁，点了出提示卡。
     var aiQuotaUsed: Bool { !debugUnblocked && aiUsesLeft == 0 }
     /// 按每天次数走时（没开始试用、试用结束）今天还剩几次（试用中、已解锁时为 nil）。润色按钮每次重画都要看，
@@ -514,10 +552,9 @@ final class KeyboardModel: ObservableObject {
     /// 截图用：直接显示某张提示卡（quotaUsed：次数用完）。
     func debugShowGate(_ gate: AIGate) { self.gate = gate }
 
-    /// 截图用：结果卡上的部分替换提示、顶上的去 App 设置提示，一直显示。
-    func debugShowNotes(partial: Bool) {
-        if partial { replaceNote = .partial } else { appHint = .api }
-    }
+    /// 截图用：结果卡底部的提示、顶上的去 App 设置提示，一直显示。
+    func debugShowNote(_ note: ReplaceNote) { replaceNote = note }
+    func debugShowAppHint() { appHint = .api }
 
     /// 截图用：不经过 App 改结果卡左边那颗键的设置。
     func debugResultKey(primary: ResultKeyAction? = nil, swipe: ResultKeySwipe? = nil, wheelUp: Bool? = nil) {
@@ -571,6 +608,7 @@ final class KeyboardModel: ObservableObject {
         KeyboardMetrics.padBase = newPad
         KeyboardMetrics.floating = floating
         guard metricsChanged || value != landscape || newPad != pad else { return }
+        partsEpoch &+= 1
         if padNine, newPad == nil, padMiddle == .quick {
             clipboardCapture.hideColumn()
         }
@@ -837,6 +875,34 @@ final class KeyboardModel: ObservableObject {
     /// either：识意让模型自己判断改写还是问答，两路都可能用到。
     enum KeyUse { case polish, answer, either }
 
+    private func dependencyHosts(_ keys: KeyUse) -> Set<String> {
+        var hosts = Set<String>()
+        if Self.needsMainAPI(settings, uses: keys), let host = ConsentStore.endpoint(of: settings.baseURL) { hosts.insert(host) }
+        if keys == .answer, let host = ConsentStore.endpoint(of: settings.forAnswers.baseURL) { hosts.insert(host) }
+        return hosts
+    }
+
+    func rejectOldAction(_ endpoints: Set<String>) {
+        dismissGate()
+        let state = AIWithdrawal.read()
+        withdrawalBlock = state?.block ?? (state?.interfaces?.phase == .withdrawn ? .permissionsWithdrawn : .unknown)
+        gate = .privacy
+    }
+
+    func beginHelpPermission() -> Bool {
+        helpPermission = AIWithdrawal.capture(dependencyHosts(.polish))
+        return checkHelpPermission()
+    }
+
+    func checkHelpPermission() -> Bool {
+        guard let permit = helpPermission, permit.valid,
+              permit.endpoints == dependencyHosts(.polish) else {
+            rejectOldAction(helpPermission?.endpoints ?? dependencyHosts(.polish))
+            return false
+        }
+        return true
+    }
+
     /// 这一次要用的 Key 是不是还在等 iCloud 钥匙串（只在点 AI 时查；没开 Key 同步时只读一个开关）。
     /// 问答没单独设接口时用的是润色的 Key。
     private static func keyPending(_ settings: EnclaveSettings, uses: KeyUse) -> Bool {
@@ -848,6 +914,11 @@ final class KeyboardModel: ObservableObject {
         case .answer: return answer()
         case .either: return polish() || (settings.usesAnswerEndpoint && Keychain.isPending("apiKey.answer"))
         }
+    }
+
+    /// 这一次要不要润色接口和它的同意。问答单独设了接口、又明确是问答时，文字只发到问答地址，不要（F05、F14）；别的都要。
+    static func needsMainAPI(_ settings: EnclaveSettings, uses: KeyUse) -> Bool {
+        !settings.usesAnswerEndpoint || uses != .answer
     }
 
     /// 重试和异步操作回到主线程时，只刷新发送条件，保留失败卡及原来的输入状态。
@@ -871,18 +942,34 @@ final class KeyboardModel: ObservableObject {
     }
 
     /// 分类、联网确认和搜索都可能等很久。后续请求仍须满足原地址和本轮授权，不在半途改投其他接口。
-    private func mayContinueRequest(_ snapshot: EnclaveSettings, pending: EditSession, keys: KeyUse,
+    /// 授权、地址、同意是分几次读的，读的途中主 App 可能刚好撤权、换址（#344 审查 P2-1）：先记下代号，
+    /// 最后在同一把锁里确认代号没变，再核对本轮授权和会话。中间改过就从头读一遍，无关的改动不耽误这次请求。
+    private func mayContinueRequest(_ snapshot: EnclaveSettings, pending: EditSession, authorization: String?, keys: KeyUse,
                                     search: SearchApproval? = nil) -> Bool {
+        guard let authorization else { return false }
+        let lock = SharedPrivacyLock.history
+        for _ in 0..<3 {
+            guard let mark = lock.mark(), allowsRequest(snapshot, keys: keys, search: search) else { return false }
+            if let valid = lock.ifUnchanged(since: mark, {
+                PrivacyConsent.authorizationIDLocked == authorization && SessionStore.isValidLocked(pending)
+                    && lastPermission?.validLocked() != false
+            }) { return valid }
+        }
+        return false
+    }
+
+    private func allowsRequest(_ snapshot: EnclaveSettings, keys: KeyUse, search: SearchApproval?) -> Bool {
         let latest = SettingsStore.load()
         guard controller?.hasFullAccess == true, PrivacyConsent.isAgreed, AIAccess.current.allowsAI,
-              snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys),
-              let main = ConsentStore.endpoint(of: latest.baseURL), ConsentStore.isConsented(main) else { return false }
+              snapshot.sameEndpoint(as: latest), !Self.keyPending(latest, uses: keys) else { return false }
+        if Self.needsMainAPI(latest, uses: keys) {
+            guard let main = ConsentStore.endpoint(of: latest.baseURL), ConsentStore.isConsented(main) else { return false }
+        }
         if keys != .polish {
             guard let answer = ConsentStore.endpoint(of: latest.forAnswers.baseURL),
                   ConsentStore.isConsented(answer) else { return false }
         }
-        if let search, !search.allows(latest) { return false }
-        return SessionStore.isValid(pending)
+        return search?.allows(latest) ?? true
     }
 
     private var consentRunToken: Int?
@@ -898,15 +985,35 @@ final class KeyboardModel: ObservableObject {
 
     /// 能不能现在发给模型；不能时弹出对应的提示卡，返回 false。
     func passGate(purpose: GatePurpose = .polish, keys: KeyUse = .polish, then action: @escaping () -> Void) -> Bool {
+        #if ENCLAVE_AI_TRACE
+        AITrace.checking.emit()
+        #endif
         if !hasFullAccess && !debugUnblocked {
             gate = .fullAccess
+            return false
+        }
+        withdrawalBlock = nil
+        guard let authority = AIWithdrawal.read() else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.unavailable.emit()
+            #endif
+            withdrawalBlock = .unknown
+            gate = .privacy
+            return false
+        }
+        smartConsent = keys == .either
+        directQuestionConsent = keys == .answer
+        consentStamp = authority.stamp
+        if let blocked = authority.block {
+            withdrawalBlock = blocked
+            gate = .privacy
             return false
         }
         if !PrivacyConsent.isAgreed {
             gate = .privacy
             return false
         }
-        if !settings.isConfigured && !debugUnblocked {
+        if !settings.isConfigured && Self.needsMainAPI(settings, uses: keys) && !debugUnblocked {
             gate = .noKey
             return false
         }
@@ -918,9 +1025,10 @@ final class KeyboardModel: ObservableObject {
             gate = .quotaUsed
             return false
         }
-        guard settings.isConfigured, let endpoint = ConsentStore.endpoint(of: settings.baseURL),
-              !ConsentStore.isConsented(endpoint) else { return true }
-        gate = .consent(endpoint: endpoint, previous: ConsentStore.consented?.endpoint, purpose: purpose)
+        guard settings.isConfigured, Self.needsMainAPI(settings, uses: keys),
+              let endpoint = ConsentStore.endpoint(of: settings.baseURL), !ConsentStore.isConsented(endpoint) else { return true }
+        let answer = settings.usesAnswerEndpoint ? ConsentStore.endpoint(of: settings.forAnswers.baseURL) : nil
+        gate = .consent(endpoint: endpoint, previous: ConsentStore.replaced(besides: answer), purpose: purpose)
         consentRunToken = runToken
         afterConsent = action
         return false
@@ -936,6 +1044,10 @@ final class KeyboardModel: ObservableObject {
     /// 联网不在这里问：模型说要联网时才在回答框里问（searchPrompt）。
     func passAnswerConsent(then action: @escaping () -> Void) -> Bool {
         guard answerConsentNeeded, let endpoint = ConsentStore.endpoint(of: settings.forAnswers.baseURL) else { return true }
+        guard let authority = AIWithdrawal.read(), authority.block == nil, consentStamp == authority.stamp else {
+            rejectOldAction([endpoint])
+            return false
+        }
         gate = .consent(endpoint: endpoint, previous: nil, purpose: .answer)
         consentRunToken = runToken
         afterConsent = action
@@ -949,14 +1061,71 @@ final class KeyboardModel: ObservableObject {
         refreshRequestSettings()
         let address = purpose == .answer ? settings.forAnswers.baseURL : settings.baseURL
         // 确认卡可能跨过撤权或配置变更。只给卡上仍在使用的地址授权，后续操作会重走检查。
-        if hasFullAccess, PrivacyConsent.isAgreed, purpose != .answer || settings.usesAnswerEndpoint,
-           ConsentStore.endpoint(of: address) == endpoint {
-            let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
-            ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired))
+        if purpose == .answer && !settings.usesAnswerEndpoint {
+            dismissGate()
+            gate = .noKey
+            return
+        }
+        guard hasFullAccess, PrivacyConsent.isAgreed,
+              let stamp = consentStamp, AIWithdrawal.read()?.stamp == stamp else {
+            rejectOldAction([endpoint])
+            return
+        }
+        guard ConsentStore.endpoint(of: address) == endpoint else {
+            // 旧选择不能主动打开另一地址的授权卡。
+            dismissGate()
+            return
+        }
+        let paired = purpose == .answer ? settings.baseURL : settings.forAnswers.baseURL
+        ConsentStore.grant(endpoint, retaining: ConsentStore.endpoint(of: paired), expecting: stamp)
+        guard AIWithdrawal.capture([endpoint], expecting: stamp) != nil else {
+            rejectOldAction([endpoint])
+            return
         }
         let action = afterConsent
+        let reply = handoffReply
+        handoffReply = nil
         dismissGate()
+        reply?.resume(returning: true)
         action?()
+    }
+
+    /// 只挂起当前分类结果。拒绝、切键盘或授权变化时结束，不重放分类，也不改投其他地址。
+    private func authorizeHandoff(_ first: AIWithdrawal.Permit, settings snapshot: EnclaveSettings,
+                                  token: Int) async throws -> AIWithdrawal.Permit {
+        guard token == runToken, !Task.isCancelled, first.valid, snapshot.sameEndpoint(as: SettingsStore.load()),
+              let next = ConsentStore.endpoint(of: snapshot.forAnswers.baseURL) else { throw CancellationError() }
+        if !ConsentStore.isConsented(next) {
+            let watch = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    try await Task.sleep(nanoseconds: 350_000_000)
+                    guard let self, self.runToken == token, self.handoffReply != nil else { return }
+                    if !first.valid || !snapshot.sameEndpoint(as: SettingsStore.load()) {
+                        self.rejectOldAction(first.endpoints)
+                        return
+                    }
+                }
+            }
+            defer { watch.cancel() }
+            let accepted = await withCheckedContinuation { continuation in
+                handoffReply = continuation
+                consentStamp = first.stamp
+                consentRunToken = token
+                afterConsent = nil
+                smartConsent = false
+                gate = .consent(endpoint: next, previous: nil, purpose: .answer)
+            }
+            guard accepted else {
+                if token == runToken { lastRun = nil }
+                throw CancellationError()
+            }
+        }
+        guard token == runToken, !Task.isCancelled, first.valid, snapshot.sameEndpoint(as: SettingsStore.load()),
+              let expanded = AIWithdrawal.capture(first.endpoints.union([next]), expecting: first.stamp) else {
+            throw CancellationError()
+        }
+        lastPermission = expanded
+        return expanded
     }
 
     /// 模型说要联网：开着、这一家同意过就直接联；否则回答框换成选择框，等用户点。
@@ -1058,6 +1227,7 @@ final class KeyboardModel: ObservableObject {
 
     func finishCardEdit() {
         guard target == .card else { return }
+        settleWrite()
         finishComposition()
         target = restingTarget
         cardSelection = nil
@@ -1249,6 +1419,13 @@ final class KeyboardModel: ObservableObject {
 
     func dismissGate() {
         consentRunToken = nil
+        consentStamp = nil
+        smartConsent = false
+        directQuestionConsent = false
+        let reply = handoffReply
+        handoffReply = nil
+        reply?.resume(returning: false)
+        withdrawalBlock = nil
         afterConsent = nil
         // 看完提示卡回来，小手指引导的 10 秒重新算。
         if coach != nil { coachTouched = true }
@@ -1336,7 +1513,15 @@ final class KeyboardModel: ObservableObject {
              polish: Bool = false) {
         // 首次和两个重试入口共用最后一次检查。在拿 Key、扣次前锁定同一份设置，
         // 不再在同意后另行换用 iCloud 刚同步的地址。
-        guard !isRunning, SessionStore.isValid(pending) else { return }
+        #if ENCLAVE_AI_TRACE
+        AITrace.entered.emit()
+        #endif
+        guard !isRunning, SessionStore.isValid(pending) else {
+            #if ENCLAVE_AI_TRACE
+            AITrace.unavailable.emit()
+            #endif
+            return
+        }
         refreshRequestSettings()
         let origin = runOrigin ?? .polish
         let previousRun = runToken
@@ -1355,15 +1540,25 @@ final class KeyboardModel: ObservableObject {
         }
         let keys: KeyUse = canAnswer ? (ask?.forced == .answer ? .answer : .either) : .polish
         guard passGate(keys: keys, then: resume),
-              !canAnswer || passAnswerConsent(then: resume) else { return }
-        guard ConsentStore.endpoint(of: settings.baseURL) != nil,
+              keys != .answer || passAnswerConsent(then: resume) else { return }
+        guard !Self.needsMainAPI(settings, uses: keys) || ConsentStore.endpoint(of: settings.baseURL) != nil,
               !canAnswer || ConsentStore.endpoint(of: settings.forAnswers.baseURL) != nil else {
             gate = .noKey
             return
         }
         // 这一次从头到尾用这一份地址和 Key（04 复审 A 可选 4）：后面联网再问时不再重新读，免得 App 在后台换了接口和配对，
         // 拿新 Key 请求这一份的旧地址。
+        #if ENCLAVE_AI_TRACE
+        AITrace.authorized.emit()
+        #endif
         let runSettings = settings
+        let hosts = dependencyHosts(keys)
+        guard var permission = AIWithdrawal.capture(hosts),
+              permission.stamp == consentStamp else {
+            rejectOldAction(hosts)
+            return
+        }
+        lastPermission = permission
         let polishKey = SettingsStore.apiKey
         let answerKey = SettingsStore.answerKey(for: runSettings)
         // 手动选了问答就直接找问答模型；自动时先用润色的快模型判断，判断是问答再换问答模型重问（answerClient）。
@@ -1391,8 +1586,11 @@ final class KeyboardModel: ObservableObject {
         // 帮回时对方是哪个输入框：取这一次系统真给的编号（AC2：原来取结果出来时「粘着的」编号，帮回那个框不给编号、
         // 之前去过给编号的框时，记号带上的是那个框的，回来以后打的字都不认）。结果在键盘收起后才回来时也还是这个框（AA7）。
         let requestDocument = hostDocumentLive
-        let requestContext = SessionStore.requestContext()
+        var requestContext = SessionStore.requestContext(permit: permission)
         let requestAuthorization = requestContext?.authorizationID
+        #if ENCLAVE_AI_TRACE
+        (requestContext == nil ? AITrace.noContext : .context).emit()
+        #endif
         let styleID = (runStyleOverride ?? settings.selectedStyle)?.id
         let styleName = (runStyleOverride ?? settings.selectedStyle)?.displayName
         let answerStyle = runAnswerStyleOverride ?? settings.selectedAnswerStyle
@@ -1415,6 +1613,9 @@ final class KeyboardModel: ObservableObject {
         let token = runToken
         task = Task { [weak self] in
             var raw = ""
+            #if ENCLAVE_AI_TRACE
+            AITrace.task.emit()
+            #endif
             var shownAt = Date.distantPast
             var messages = messages
             // 帮回卡上的识意判成改写（T6）：这一次接着当帮回跑，ask 换成 nil、reply 换成转过去的那条。
@@ -1423,6 +1624,7 @@ final class KeyboardModel: ObservableObject {
             // 模型第一行写「联网」时停下这一轮，按三档决定联不联网，再问一次（只联网一次）。
             var maySearch = ask?.search != nil
             var builtinApproval: SearchApproval?
+            var acceptsResult: (@MainActor @Sendable () -> Bool)?
             // 点了「使用联网查询」：第一轮不问模型，直接去搜。
             var forceNow = ask?.forceSearch == true && ask?.search != nil
             var initialChargePending = true
@@ -1438,10 +1640,13 @@ final class KeyboardModel: ObservableObject {
                 while true {
                     try Task.checkCancellation()
                     // 同一循环也负责改用问答、转帮回、联网后再问和拒绝联网后的直接回答。
-                    let requiredKeys: KeyUse = initialChargePending ? keys : (answerLocked ? .answer : .polish)
-                    guard self?.runToken == token, requestAuthorization != nil,
-                          requestAuthorization == PrivacyConsent.authorizationID,
-                          self?.mayContinueRequest(runSettings, pending: pending, keys: requiredKeys, search: builtinApproval) == true else {
+                    let requiredKeys: KeyUse = initialChargePending ? (keys == .either ? .polish : keys) : (answerLocked ? .answer : .polish)
+                    guard self?.runToken == token,
+                          self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                   keys: requiredKeys, search: builtinApproval) == true else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.recheckDenied.emit()
+                        #endif
                         throw CancellationError()
                     }
                     if initialChargePending && !forceNow {
@@ -1463,7 +1668,21 @@ final class KeyboardModel: ObservableObject {
                         wantsSearch = true
                         slowWatch.cancel()
                     } else {
-                    for try await piece in client.stream(messages) {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.stream.emit()
+                    #endif
+                    // 转交或联网会改变本轮使用的接口。固定这一轮的授权条件，退避后和收结果时各核一次。
+                    let authorized: @MainActor @Sendable () -> Bool = { [weak self, builtinApproval] in
+                        self?.runToken == token &&
+                            self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                     keys: requiredKeys, search: builtinApproval) == true
+                    }
+                    acceptsResult = authorized
+                    // 依赖原请求授权代次和本条会话。无关条目的单删只改变存储版本。
+                    client.permit = permission
+                    client.permit?.sessionCurrent = { [requestContext] in requestContext?.permitsStartLocked(pending) == true }
+                    for try await piece in client.stream(messages, allowRetry: authorized) {
+                        guard authorized() else { throw CancellationError() }
                         raw += piece
                         slowWatch.cancel()
                         guard let self else { continue }
@@ -1489,9 +1708,13 @@ final class KeyboardModel: ObservableObject {
                             self.askDecided(kind)
                             // 快模型判断是问答：停下，交给问答模型重新回答。内置 Key 的问答次数用完了就不换，
                             // 让润色模型接着答完（0.99 复审 #277 W7：原来先停下再看次数，用完了留下截断的一两个字）。
+                            if mayHandOff && kind == .answer {
+                                permission = try await self.authorizeHandoff(permission, settings: runSettings, token: token)
+                                requestContext?.permit = permission
+                            }
                             if kind == .answer && mayHandOff {
-                                if self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                                   self.mayContinueRequest(runSettings, pending: pending, keys: .answer),
+                                if self.runToken == token,
+                                   self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization, keys: .answer),
                                    BuiltinAPI.take(.answer, key: handOffKey) {
                                     handOff = true
                                     break
@@ -1521,7 +1744,8 @@ final class KeyboardModel: ObservableObject {
                     }
                     // 转帮回（T6）：同一个润色接口接着发帮回的请求，不另算一次；不联网、不换问答模型。
                     if toReply, let followUp = ask?.replyFollowUp {
-                        guard self?.mayContinueRequest(runSettings, pending: pending, keys: .polish) == true else {
+                        guard self?.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                       keys: .polish) == true else {
                             throw CancellationError()
                         }
                         ask = nil
@@ -1543,9 +1767,13 @@ final class KeyboardModel: ObservableObject {
                                                answerStyle: answerStyle, tendency: tendency)
                         continue
                     }
+                    if wantsSearch && mayHandOff, let self {
+                        permission = try await self.authorizeHandoff(permission, settings: runSettings, token: token)
+                        requestContext?.permit = permission
+                    }
                     guard wantsSearch, let ask, let provider = ask.search, let self else { break }
-                    guard canAnswer, self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer) else {
+                    guard canAnswer, self.runToken == token,
+                          self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization, keys: .answer) else {
                         throw CancellationError()
                     }
                     maySearch = false
@@ -1563,8 +1791,9 @@ final class KeyboardModel: ObservableObject {
                         continue
                     }
                     // 允许走外部搜索和服务商自带搜索。拒绝走上面 continue，下一轮发出前同样复核。
-                    guard self.runToken == token, requestAuthorization == PrivacyConsent.authorizationID,
-                          self.mayContinueRequest(runSettings, pending: pending, keys: .answer, search: approval) else {
+                    guard self.runToken == token,
+                          self.mayContinueRequest(runSettings, pending: pending, authorization: requestAuthorization,
+                                                  keys: .answer, search: approval) else {
                         throw CancellationError()
                     }
                     try Task.checkCancellation()
@@ -1592,7 +1821,9 @@ final class KeyboardModel: ObservableObject {
                     }
                     // Kimi：流光小字写「正在联网搜索…」，键盘拿问题原文去搜。
                     self.askSearching = true
-                    let search = WebSearch(settings: runSettings.forAnswers, apiKey: answerKey)
+                    var search = WebSearch(settings: runSettings.forAnswers, apiKey: answerKey)
+                    search.permit = permission
+                    search.permit?.sessionCurrent = { [requestContext] in requestContext?.permitsStartLocked(pending) == true }
                     let results: String
                     let searchStarted = Date()
                     do {
@@ -1601,6 +1832,7 @@ final class KeyboardModel: ObservableObject {
                         if Task.isCancelled { throw error }
                         results = ""
                     }
+                    guard permission.valid else { throw CancellationError() }
                     webSearchMs = Int(Date().timeIntervalSince(searchStarted) * 1000)
                     self.askSearching = false
                     if results.isEmpty && ask.forceSearch { throw ForcedSearchFailed() }
@@ -1612,6 +1844,9 @@ final class KeyboardModel: ObservableObject {
                 // 中途点了停止：流在取消时可能正常结束、不抛错，已出的半截不能当结果存进历史或替换输入框。
                 try Task.checkCancellation()
                 guard let self else { return }
+                #if ENCLAVE_AI_TRACE
+                AITrace.result.emit()
+                #endif
                 let cleaned = ModelOutput.clean(raw)
                 let split = ask.map { Prompts.splitAsk(cleaned, final: true, fallback: $0.fallbackAnswer || answerLocked) } ?? nil
                 let result = reply == nil ? split?.body ?? cleaned : HelpReply.single(cleaned)
@@ -1620,6 +1855,9 @@ final class KeyboardModel: ObservableObject {
                     self.errorMessage = L("模型没有返回内容。", "The model returned nothing.", "モデルから応答がありませんでした。")
                     self.endQuickMode(.failed)
                     record(ok: false, error: UsageStats.Request.Failure.empty)
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.empty.emit()
+                    #endif
                 } else {
                     var updated = pending
                     // 历史时间线：这一版怎么来的。同一句识意已经出过一版、这次又问：结果卡「⇄ 切换」重做。
@@ -1646,16 +1884,38 @@ final class KeyboardModel: ObservableObject {
                         updated.conversation.append(.assistant(result))
                     }
                     // 清空或单删可能发生在生成期间。在写入被接受前不展示结果，也不自动替换宿主文字。
-                    guard SessionStore.save(updated, request: requestContext) else { throw CancellationError() }
-                    // 被撤回、清除或新结果取代的旧请求不计成功次数。
-                    record(ok: true)
-                    if self.askKind == .answer, let id = answerStyle?.id {
-                        DailyStats.add("answer.style.\(id.uuidString)")
-                        DailyStats.flush()
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.saving.emit()
+                    #endif
+                    guard acceptsResult?() == true else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.rejected.emit()
+                        #endif
+                        throw CancellationError()
                     }
-                    AIAccess.recordUse()
-                    self.refreshAIAccess()
-                    self.session = updated
+                    // 先核验本轮许可。直到最终交付才替换可重载会话，拒绝时保留上一次成功结果。
+                    guard permission.valid else { throw CancellationError() }
+                    guard SessionStore.save(updated, request: requestContext, publish: {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.saved.emit()
+                        #endif
+                        record(ok: true)
+                        if self.askKind == .answer, let id = answerStyle?.id {
+                            DailyStats.add("answer.style.\(id.uuidString)")
+                            DailyStats.flush()
+                        }
+                        AIAccess.recordUse()
+                        self.refreshAIAccess()
+                        self.session = updated
+                    }) else {
+                        #if ENCLAVE_AI_TRACE
+                        AITrace.rejected.emit()
+                        #endif
+                        throw CancellationError()
+                    }
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.assigned.emit()
+                    #endif
                     self.resultUse = nil
                     self.resultUses = []
                     self.resultStale = false
@@ -1667,34 +1927,57 @@ final class KeyboardModel: ObservableObject {
                     var replaced = false
                     var mismatched = false
                     if let source = self.quickSource {
+                        guard permission.valid else { throw CancellationError() }
                         // 读到的没变也可能替换不了（光标前后和发出去时对不上）：按没替换算，展开面板给人看「对不上」，
                         // 不再同时放「已替换」的动效（0.99 复审 N14）。
                         let unchanged = self.readField().text == source
                         replaced = unchanged && self.replace()
                         mismatched = unchanged && !replaced
-                        self.endQuickMode(replaced ? .replaced : .changed)
+                        if replaced {
+                            // 写进去没有要等一小会儿才知道（见 WriteCheck）：没写进去就展开面板给人看结果，不放成功动效。
+                            self.whenWriteSettles { [weak self] written in
+                                self?.endQuickMode(written ? .replaced : .changed)
+                                if written { self?.celebrate(replaced: true) }
+                            }
+                        } else {
+                            self.endQuickMode(.changed)
+                        }
                     }
                     // 替换不了时 ✨ 键上也不放成功动效，只留面板上的「对不上」（0.99 复审 Q10）。
-                    if !mismatched { self.celebrate(replaced: replaced) }
+                    if !replaced, !mismatched { self.celebrate(replaced: false) }
                 }
             } catch is CancellationError {
+                #if ENCLAVE_AI_TRACE
+                AITrace.cancelled.emit()
+                #endif
                 // 不清掉随后开始的新请求。授权失效时不保留中间文字或等待中的快速替换。
                 if let self, self.runToken == token, !Task.isCancelled {
                     self.quickSource = nil
                     if self.quickStatus == .running { self.clearQuickStatus() }
                     self.streamingText = ""
+                    if !permission.valid {
+                        self.lastRun = nil
+                        self.clearFailure()
+                        self.rejectOldAction(permission.endpoints)
+                    }
                     if !SessionStore.isValid(pending) {
                         self.lastRun = nil
                         self.session = SessionStore.load()
                     }
                 }
             } catch is ForcedSearchFailed {
-                if !Task.isCancelled, let self {
+                if !Task.isCancelled, let self, self.runToken == token, permission.valid {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.failed.emit()
+                    #endif
                     record(ok: false, error: UsageStats.Request.Failure.search)
                     self.errorMessage = L("联网搜索失败", "Web search failed", "ウェブ検索に失敗しました")
                 }
             } catch {
-                if !Task.isCancelled, let self {
+                if !Task.isCancelled, let self, self.runToken == token, permission.valid {
+                    #if ENCLAVE_AI_TRACE
+                    AITrace.failed.emit()
+                    #endif
                     record(ok: false, error: UsageStats.Request.Failure.of(error))
                     let kind = LLMFailure.of(error)
                     let provider = client.settings.providerName
@@ -1750,6 +2033,13 @@ final class KeyboardModel: ObservableObject {
     func retryLastRun() {
         // 只有 run 真正通过检查、开始请求后才收起原失败卡。
         guard let last = lastRun, !isRunning else { return }
+        if let permit = lastPermission, !permit.valid {
+            lastRun = nil
+            clearFailure()
+            errorMessage = nil
+            rejectOldAction(permit.endpoints)
+            return
+        }
         start(from: last.origin) { run(last.messages, pending: last.pending, ask: last.ask, reply: last.reply, polish: last.polish) }
     }
 
@@ -1760,6 +2050,7 @@ final class KeyboardModel: ObservableObject {
 
     /// 点了「润色」或「再润」：记下是哪个按钮，没开始生成（提示、出错）就清掉。
     func start(from origin: RunOrigin, _ action: () -> Void) {
+        settleWrite()
         endCelebration()
         // 帮回还在等，又点了别的（问答、润色）：不等了，照新点的做。
         cancelHelpWait()
@@ -1781,6 +2072,7 @@ final class KeyboardModel: ObservableObject {
         task?.cancel()
         task = nil
         resolveSearchPrompt(allow: false)
+        if handoffReply != nil { dismissGate() }
         isRunning = false
         runOrigin = nil
         askRunning = false
@@ -1837,6 +2129,8 @@ final class KeyboardModel: ObservableObject {
 
     /// 快速模式开始：AI 栏进入「润色中」。
     func beginQuickMode(source: String) {
+        // 上一次的结果还在核对：先了结，别拿它的结论收这一次的尾。
+        settleWrite()
         quickSource = source
         quickStatus = .running
         unseenResult = false
@@ -1966,6 +2260,7 @@ final class KeyboardModel: ObservableObject {
     #endif
 
     func showVersion(offset: Int) {
+        settleWrite()
         coachTapped(.versions)
         if target == .card { finishCardEdit() }
         guard var session else { return }
@@ -2268,6 +2563,8 @@ final class KeyboardModel: ObservableObject {
         hostDocumentID = document
         hostDocumentLive = document
         replyTypingParked = false
+        // 上次出了结果却没写进历史的，趁会话还在先补上。
+        AIHistory.recoverLater()
         session = SessionStore.load()
         // 帮回后打的字：从收起时存的那份接着认（只有摘要）。不是这个会话的整条删；收起前那个框里的字对得上才接着认，
         // 认不出是不是原来那个框、框里又对不上的，离开帮回或说不准（X1、X8、Y1、Y4、Z4、Z5）。
@@ -2434,6 +2731,10 @@ final class KeyboardModel: ObservableObject {
         endCoach()
         if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return false }
         guard resultReady, let text = shownResultText, let proxy = editProxy else { return false }
+        // 上一下还没看出写没写进去，又点了一次：不再写，免得换两遍。
+        guard !writeUnsettled else { return false }
+        settleWrite()
+        let start = writeStart(proxy)
         let field = readField()
         if field.isSelection {
             // 选中那段前后的字，写之前读（0.99 审查 B3）。
@@ -2442,6 +2743,7 @@ final class KeyboardModel: ObservableObject {
             // 光标后不核对：有的 App 选中时把选中的字也算进光标后，记下来换一版再替换一直对不上（0.99 复审 Q7，等 N13 真机确认）。
             readSpan = FieldSpan(written: text, before: around.before)
             recordEdit(inserted: text, original: field.text, use: .replaced, around: around)
+            watchWrite(.replace, from: start, proxy)
             return true
         }
         guard let cleared = clearField(proxy) else {
@@ -2452,6 +2754,7 @@ final class KeyboardModel: ObservableObject {
         readSpan = FieldSpan(written: text, before: cleared.around.before, after: cleared.around.after)
         if cleared.partial { showReplaceNote(.partial) }
         recordEdit(inserted: text, original: cleared.removed, use: .replaced, around: cleared.around, spanAfter: cleared.around.after)
+        watchWrite(.replace, from: start, proxy)
         return true
     }
 
@@ -2459,12 +2762,15 @@ final class KeyboardModel: ObservableObject {
     func insert() {
         endCoach()
         if let session, !SessionStore.isValid(session) { self.session = SessionStore.load(); return }
-        guard resultReady, let text = shownResultText, let proxy = editProxy else { return }
+        guard resultReady, let text = shownResultText, let proxy = editProxy, !writeUnsettled else { return }
+        settleWrite()
+        let start = writeStart(proxy)
         // 写之前读光标前后（0.99 审查 B3）；选中了字时 insertText 会把它盖掉，记成原来的字，撤销时放回去。
         let around = currentAround(proxy)
         let selected = proxy.selectedText ?? ""
         proxy.insertText(text)
         recordEdit(inserted: text, original: selected, use: .inserted, around: around)
+        watchWrite(.insert, from: start, proxy)
     }
 
     /// 光标（选中的字）前后系统给的那两截，记下来撤销、重做时核对。
@@ -2474,41 +2780,49 @@ final class KeyboardModel: ObservableObject {
 
     func undo() {
         endCoach()
+        guard !writeSuspected else { return }
+        settleWrite()
         // 点的时候再核对一次光标还在 AI 写的那段后面：按钮还没来得及灰掉就点了，也不会删错（bug #59）。
-        guard let edit = undoStack.last, caretFollows(edit.inserted, edit), let proxy = editProxy else {
+        guard let edit = undoStack.last, caretFollows(edit.written, edit), let proxy = editProxy else {
             updateUndoState()
             return
         }
+        let start = writeStart(proxy)
         undoStack.removeLast()
-        swap(edit.inserted, for: edit.original, in: proxy)
+        swap(edit.written, for: edit.original, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.original, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
         var moved = edit
         moved.typedAt = hostTyped
+        moved.gone = false
         redoStack.append(moved)
         markSessionUsed(nil)
         resultUse = nil
         resultUses.remove(edit.use)
-        updateUndoState(verify: false)
         queueCardLook()
+        watchWrite(.undo, from: start, proxy)
     }
 
     func redo() {
         endCoach()
-        guard let edit = redoStack.last, caretFollows(edit.original, edit), let proxy = editProxy else {
+        guard !writeSuspected else { return }
+        settleWrite()
+        guard let edit = redoStack.last, caretFollows(edit.unwritten, edit), let proxy = editProxy else {
             updateUndoState()
             return
         }
+        let start = writeStart(proxy)
         redoStack.removeLast()
-        swap(edit.original, for: edit.inserted, in: proxy)
+        swap(edit.unwritten, for: edit.inserted, in: proxy)
         if edit.use == .replaced { readSpan = FieldSpan(written: edit.inserted, before: edit.around?.before ?? .unknown, after: edit.spanAfter) }
         var moved = edit
         moved.typedAt = hostTyped
+        moved.gone = false
         undoStack.append(moved)
         markSessionUsed(edit.use)
         resultUse = edit.use
         resultUses.insert(edit.use)
-        updateUndoState(verify: false)
         queueCardLook()
+        watchWrite(.redo, from: start, proxy)
     }
 
     /// 删掉光标前的 old，再写入 new。
@@ -2645,10 +2959,290 @@ final class KeyboardModel: ObservableObject {
         undoStack.append(FieldEdit(inserted: inserted, original: original, use: use, around: around, spanAfter: spanAfter,
                                    typedAt: hostTyped))
         redoStack.removeAll()
-        updateUndoState(verify: false)
         focusHostAfterResult()
         queueCardLook()
     }
+
+    // MARK: - 写入后核对
+
+    /// AI 替换、插入、撤销、重做以后，对方到底收没收下（限长输入框等，PR #350 实测，iOS 26.2 模拟器）：
+    /// - 写完马上读，系统给的总是写成功的样子；写成功时也不另外通知。等一会儿再读分不出成败。
+    /// - 对方拒绝时系统发一次文字变动，读到的又是写之前的样子，一般 5–25 毫秒，反应慢的 App 约 165 毫秒。
+    /// - 忙的 App 写成功也会先报一次旧内容（约 170 毫秒后才变成新的）。
+    /// 所以先照写成功记；读到旧内容、过 confirm 秒还是一模一样，才算没写进去，退回写之前的记录并提示。
+    /// 看不出来的一律算写成功（网页 maxlength 截短、App 自己裁剪、非系统输入框不吭声地拒绝，系统都不告诉键盘）。
+    /// 期间又打了字、换了输入框、收起键盘、开始新的一次，就不再核对（settleWrite）。任何时候都不自动改输入框。
+    private struct WriteCheck {
+        enum Kind { case replace, insert, undo, redo }
+        enum Doubt { case refused, gone }
+        /// 晚这么久再放成功动效、打勾，免得先说成功又收回。
+        static let hold = 0.2
+        /// 读到旧内容以后，还要一直是这样多久。旧内容可能是写之前就发出来的：键盘是一个字一个字删的，
+        /// 忙的 App 处理完近百个字要 0.5–0.9 秒（模拟器实测），这期间一声不吭。所以要删的字越多，等得越久。
+        static func confirm(deleting count: Int) -> Double { min(0.5 + 0.01 * Double(count), busy) }
+        /// 这段时间里对方还在一次次通知、内容却没变：App 忙，新的字可能还没轮到。接着等，最多等到读到旧内容以后这么久。
+        static let busy = 2.0
+        /// 变空可能是发送后清空的，也可能是没写进去，读到的一样。人来不及这么快点发送：写完这么久以内变空的才当没写进去。
+        static let instant = 0.3
+        /// 一共看多久。
+        static let watch = 3.0
+
+        let id = UUID()
+        let kind: Kind
+        let started = Date()
+        let old: FieldLook, new: FieldLook
+        let before: WriteRecord, after: WriteRecord
+        /// 对方删了那段、没写进新的时，那段后面、前面的字还对得上：照它认（nil：没有删掉过字，或前后的字不知道）。
+        let around: FieldSpan.Around?
+        let confirm: Double
+        /// 还没看出结果：勾、动效、撤销键先照写之前的显示。
+        var held = true
+        var doubt: (what: Doubt, look: FieldLook, since: Date, notices: Int)?
+        /// 已经按没写进去处理，接着看对方会不会晚一步又写进去。
+        var failed = false
+        /// 核对期间对方输入框变过。
+        var changed = false
+        var settled: [(Bool) -> Void] = []
+    }
+
+    /// 键盘读到的输入框。
+    private struct FieldLook: Equatable {
+        var before: String, selected: String, after: String
+        var text: String { before + selected + after }
+    }
+
+    /// 写之前、写之后键盘记着的东西，没写进去时整个换回去。
+    private struct WriteRecord {
+        var use: ResultUse?, uses: Set<ResultUse>, stale: Bool, askUsed: Bool
+        var undo: [FieldEdit], redo: [FieldEdit]
+        var span: FieldSpan?, spanTyped: Int
+        var session: String?, version: Int?, usedVersions: [String: String]?, usedTimes: [String: Date]?
+        /// 卡上这一版是不是用过的样子。
+        var used: Bool
+    }
+
+    private func fieldLook(_ proxy: UITextDocumentProxy) -> FieldLook {
+        FieldLook(before: proxy.documentContextBeforeInput ?? "", selected: proxy.selectedText ?? "",
+                  after: proxy.documentContextAfterInput ?? "")
+    }
+
+    private var writeRecord: WriteRecord {
+        WriteRecord(use: resultUse, uses: resultUses, stale: resultStale, askUsed: lastAsk?.used ?? false, undo: undoStack, redo: redoStack,
+                    span: readSpan, spanTyped: readSpanTyped, session: session?.historyID, version: session?.currentIndex,
+                    usedVersions: session?.usedVersions, usedTimes: session?.usedTimes,
+                    used: currentResultUsed)
+    }
+
+    private func restore(_ record: WriteRecord) {
+        resultUse = record.use
+        resultUses = record.uses
+        resultStale = record.stale
+        lastAsk?.used = record.askUsed
+        undoStack = record.undo
+        redoStack = record.redo
+        readSpan = record.span
+        readSpanTyped = record.spanTyped
+        guard var session, session.historyID == record.session, session.currentIndex == record.version,
+              session.usedVersions != record.usedVersions else { return }
+        session.usedVersions = record.usedVersions
+        session.usedTimes = record.usedTimes
+        guard SessionStore.save(session) else { self.session = SessionStore.load(); return }
+        self.session = session
+    }
+
+    /// 结果卡上打勾的、卡变不变灰：还没看出写没写进去时照写之前的。
+    var shownUses: Set<ResultUse> {
+        if let check = writeCheck, check.held { return check.before.uses }
+        return resultUses
+    }
+    var shownResultUsed: Bool {
+        if let check = writeCheck, check.held { return check.before.used }
+        return currentResultUsed
+    }
+
+    /// 刚写完，还没看出写没写进去。
+    private var writeUnsettled: Bool { writeCheck?.held == true }
+    /// 读到的像是没写进去，正等着确认：这时撤销、重做不动。
+    private var writeSuspected: Bool { writeCheck.map { $0.doubt != nil && !$0.failed } ?? false }
+
+    /// 写之前记下输入框和键盘的记录。
+    private func writeStart(_ proxy: UITextDocumentProxy) -> (look: FieldLook, record: WriteRecord) {
+        (fieldLook(proxy), writeRecord)
+    }
+
+    /// 写完了，开始核对。写完读到的和写之前一样（对方不给键盘看文字、换进去的就是原来的字）时核对不了，算写成功。
+    private func watchWrite(_ kind: WriteCheck.Kind, from start: (look: FieldLook, record: WriteRecord), _ proxy: UITextDocumentProxy) {
+        let new = fieldLook(proxy)
+        guard new.text != start.look.text else { return updateUndoState(verify: false) }
+        let edit = kind == .undo ? redoStack.last : undoStack.last
+        let (from, to) = kind == .undo ? (edit?.inserted, edit?.original) : (edit?.original, edit?.inserted)
+        var around = kind == .insert || from?.isEmpty != false || to?.isEmpty != false ? nil : edit?.around
+        if around?.before == .unknown || around?.after == .unknown { around = nil }
+        let check = WriteCheck(kind: kind, old: start.look, new: new, before: start.record, after: writeRecord, around: around,
+                               confirm: WriteCheck.confirm(deleting: from?.count ?? 0))
+        writeCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.hold) { [weak self] in
+            guard let self, self.writeCheck?.id == check.id, self.writeCheck?.doubt == nil else { return }
+            self.showWritten()
+        }
+        endWriteCheck(check.id)
+    }
+
+    private func endWriteCheck(_ id: UUID) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + WriteCheck.watch) { [weak self] in
+            guard let self, let check = self.writeCheck, check.id == id, check.failed || check.doubt == nil else { return }
+            self.writeCheck = nil
+        }
+    }
+
+    /// 看出写没写进去以后做；不在核对就马上做。
+    private func whenWriteSettles(_ action: @escaping (Bool) -> Void) {
+        guard writeUnsettled else { return action(true) }
+        writeCheck?.settled.append(action)
+    }
+
+    /// 没看出不对：打勾、放成功动效。
+    private func showWritten() {
+        guard let check = writeCheck, check.held else { return }
+        writeCheck?.held = false
+        writeCheck?.settled = []
+        updateUndoState(verify: check.changed)
+        check.settled.forEach { $0(true) }
+    }
+
+    /// 不再核对，算写成功：又打了字、换了输入框、收起键盘、开始新的一次。不提示，不改输入框。
+    func settleWrite() {
+        guard let check = writeCheck else { return }
+        writeCheck?.doubt = nil
+        showWritten()
+        writeCheck = nil
+        if check.doubt != nil, !check.failed { updateUndoState() }
+    }
+
+    /// 对方输入框变了：是不是又成了写之前的样子。
+    private func checkWrite() {
+        guard let check = writeCheck, let proxy else { return }
+        let look = fieldLook(proxy)
+        if check.failed {
+            // 对方晚一步又写进去了：刚才说错了，改回来。
+            guard look == check.new else { return }
+            writeCheck = nil
+            restore(check.after)
+            dismissReplaceNote()
+            updateUndoState()
+            refreshCardLook()
+            return
+        }
+        writeCheck?.changed = true
+        // 还是刚才那个样子：接着等，不重新计时。
+        if let doubt = check.doubt, doubt.look == look {
+            writeCheck?.doubt?.notices += 1
+            return
+        }
+        guard let doubt = writeDoubt(check, look, hasText: proxy.hasText) else {
+            guard check.doubt != nil else { return }
+            writeCheck?.doubt = nil
+            if Date().timeIntervalSince(check.started) >= WriteCheck.hold { showWritten() }
+            if Date().timeIntervalSince(check.started) >= WriteCheck.watch { writeCheck = nil }
+            return
+        }
+        let since = Date()
+        writeCheck?.doubt = (doubt, look, since, 0)
+        confirmDoubt(check, since: since)
+    }
+
+    /// 过 confirm 秒还是旧内容，才算没写进去。
+    private func confirmDoubt(_ started: WriteCheck, since: Date) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + started.confirm) { [weak self] in
+            guard let self, let check = self.writeCheck, check.id == started.id, !check.failed, let doubt = check.doubt,
+                  doubt.since == since, let proxy = self.proxy else { return }
+            // 对方没通知但已经变了，或者正在打拼音：不算。
+            guard self.fieldLook(proxy) == doubt.look, !self.isComposing else { return self.settleWrite() }
+            if doubt.notices >= 3, Date().timeIntervalSince(since) < WriteCheck.busy {
+                self.writeCheck?.doubt?.notices = 0
+                return self.confirmDoubt(started, since: since)
+            }
+            self.writeFailed(doubt.what)
+        }
+    }
+
+    private func writeDoubt(_ check: WriteCheck, _ look: FieldLook, hasText: Bool) -> WriteCheck.Doubt? {
+        let instant = Date().timeIntervalSince(check.started) <= WriteCheck.instant
+        // 替换前要先把光标挪到末尾，没写进去时光标可能留在那里：前后连起来一样就算。
+        if look.text == check.old.text {
+            // 本来就是空的：插入以后马上发送，输入框也是空的。
+            return check.old.text.isEmpty && !instant ? nil : .refused
+        }
+        guard instant, let around = check.around, !(look.text.isEmpty && hasText),
+              FieldSpan.caretFollows("", around: around, before: look.before, after: look.after, selected: look.selected)
+        else { return nil }
+        return .gone
+    }
+
+    /// 没写进去：记录退回写之前，说一声。原文被删掉的只留着撤销（重做），由用户点了再写回去。
+    private func writeFailed(_ doubt: WriteCheck.Doubt) {
+        guard let check = writeCheck, let look = check.doubt?.look else { return }
+        let edit = (check.kind == .undo ? check.after.redo : check.after.undo).last
+        restore(check.before)
+        writeCheck?.failed = true
+        writeCheck?.held = false
+        writeCheck?.settled = []
+        if let edit, let around = edit.around, doubt == .gone {
+            var gone = edit
+            gone.gone = true
+            switch check.kind {
+            case .replace, .insert:
+                undoStack.append(gone)
+                redoStack = []
+            case .undo:
+                undoStack.removeLast()
+                undoStack.append(gone)
+            case .redo:
+                redoStack.removeLast()
+                redoStack.append(gone)
+            }
+            readSpan = FieldSpan(written: "", before: around.before, after: around.after)
+        } else if let edit, edit.use == .replaced, look != check.old {
+            // 光标挪到了那段末尾。
+            let text = check.kind == .undo ? edit.inserted : edit.original
+            readSpan = FieldSpan(written: text, before: edit.around?.before ?? .unknown, after: edit.spanAfter)
+        }
+        updateUndoState()
+        refreshCardLook()
+        // 晚到的拒绝：成功动效已经放了，停下。
+        endCelebration()
+        switch (check.kind, doubt) {
+        case (.replace, .refused): showReplaceNote(.refused)
+        case (.replace, .gone): showReplaceNote(.lost)
+        case (.insert, _): showReplaceNote(.notInserted)
+        case (.undo, .refused): showWriteToast(Self.undoRefused)
+        case (.redo, .refused): showWriteToast(Self.redoRefused)
+        case (.undo, .gone), (.redo, .gone): showWriteToast(Self.fieldChanged)
+        }
+        check.settled.forEach { $0(false) }
+        endWriteCheck(check.id)
+    }
+
+    private func showWriteToast(_ toast: (text: String, detail: String?)) {
+        let (text, detail) = toast
+        showKeysToast(text, detail: detail, duration: 2.5)
+        UIAccessibility.post(notification: .announcement, argument: [text, detail].compactMap { $0 }.joined(separator: L("，", ". ", "。")))
+    }
+
+    /// 撤销、重做没写回去时按键区顶上的提示。
+    static var undoRefused: (text: String, detail: String?) {
+        (L("没能撤销，输入框没变", "Couldn't undo. Nothing changed", "取り消せませんでした。入力欄はそのままです"),
+         L("原文可能超过了这里的字数上限", "The original may be over the limit here", "元の文章が文字数の上限を超えている可能性があります"))
+    }
+    static var redoRefused: (text: String, detail: String?) {
+        (L("没能重做，输入框没变", "Couldn't redo. Nothing changed", "やり直せませんでした。入力欄はそのままです"),
+         L("结果可能超过了这里的字数上限", "The result may be over the limit here", "結果が文字数の上限を超えている可能性があります"))
+    }
+    static var fieldChanged: (text: String, detail: String?) {
+        (L("输入框有变动，可以再点一次试试", "The text field changed. Try again", "入力欄が変わりました。もう一度お試しください"), nil)
+    }
+
+    // MARK: 写入后核对到此
 
     /// 历史页标「已替换」「已插入」：记在会话里正在显示的这一版上；撤销时去掉。
     private func markSessionUsed(_ use: ResultUse?) {
@@ -2661,15 +3255,18 @@ final class KeyboardModel: ObservableObject {
     /// 撤销、重做只在光标还停在 AI 改的那段后面时能点（bug #59）：改完以后又打了字、点了别处、选了字，按记下的字数删会删错地方，
     /// 这时按钮变灰；光标挪回原处又能点。刚改完时信自己（verify: false，系统给的光标前后文字有时慢一拍），
     /// 之后对方输入框一变、松开按键就核对一次（refreshUndoState），点的时候再核对一次。
+    /// 还没看出写没写进去时先不动（见 WriteCheck），免得亮一下又灰掉。
     private func updateUndoState(verify: Bool = true) {
-        let undo = undoStack.last.map { !verify || caretFollows($0.inserted, $0) } ?? false
-        let redo = redoStack.last.map { !verify || caretFollows($0.original, $0) } ?? false
+        guard !writeUnsettled, !writeSuspected else { return }
+        let undo = undoStack.last.map { !verify || caretFollows($0.written, $0) } ?? false
+        let redo = redoStack.last.map { !verify || caretFollows($0.unwritten, $0) } ?? false
         if undo != canUndo { canUndo = undo }
         if redo != canRedo { canRedo = redo }
     }
 
     /// 对方输入框变了、松开了按键：核对撤销、重做还能不能点。没撤销记录时不读输入框。
     func refreshUndoState() {
+        checkWrite()
         guard !undoStack.isEmpty || !redoStack.isEmpty else { return }
         updateUndoState()
     }
@@ -2684,6 +3281,7 @@ final class KeyboardModel: ObservableObject {
 
     /// 经键盘往对方输入框打了字（上屏 count 个字）、删了字（负数）：撤销、重做、替换前核对用（0.99 复审 S2）。
     func noteHostTyped(_ count: Int) {
+        settleWrite()
         hostTyped &+= count
         if count < 0, Self.replyTyping != nil { noteReplyDeleted(-count) }
         queueCardLook()
@@ -2747,10 +3345,16 @@ final class KeyboardModel: ObservableObject {
     private func showReplaceNote(_ note: ReplaceNote) {
         if !aiExpanded { setAIExpanded(true) }
         withAnimation(.easeOut(duration: 0.15)) { replaceNote = note }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-            guard self?.replaceNote == note else { return }
-            withAnimation(.easeIn(duration: 0.2)) { self?.replaceNote = nil }
-        }
+        if let spoken = note.spoken { UIAccessibility.post(notification: .announcement, argument: spoken) }
+        replaceNoteTimer?.cancel()
+        let timer = DispatchWorkItem { [weak self] in self?.dismissReplaceNote() }
+        replaceNoteTimer = timer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: timer)
+    }
+
+    private func dismissReplaceNote() {
+        guard replaceNote != nil else { return }
+        withAnimation(.easeIn(duration: 0.2)) { replaceNote = nil }
     }
 
     // MARK: - 配置导入
@@ -2786,6 +3390,26 @@ private struct FieldEdit {
     var spanAfter: FieldSpan.Around.Edge = .unknown
     /// 这条记下（或撤销、重做挪过去）那一刻的 hostTyped：之后又打过字，核对从严（0.99 复审 S2）。
     var typedAt = 0
+    /// 对方把这段删了、却没让写进新的（见 WriteCheck）：输入框里这个位置现在什么都没有，撤销、重做时不用删，直接写。
+    var gone = false
+    /// 撤销时输入框里要有的（AI 写的那段）、重做时输入框里要有的（原文）。
+    var written: String { gone ? "" : inserted }
+    var unwritten: String { gone ? "" : original }
+}
+
+extension KeyboardModel.ReplaceNote {
+    var text: String {
+        switch self {
+        case .partial: return L("只替换了读到的一段，整段请先全选", "Only the part read was replaced. Select all for the whole text", "読んだ部分だけ置き換えました。全体は全選択から")
+        case .mismatch: return L("输入框改过了，没有替换，可以改用插入", "The text changed, so nothing was replaced. Try Insert instead", "入力欄が変わったため置き換えていません。挿入をお使いください")
+        case .refused: return L("没能替换，原文没动，可能超过了字数上限", "Not replaced. The result may be over the limit", "置き換えていません。文字数超過の可能性があります")
+        case .notInserted: return L("没能插入，输入框没变，可能超过了字数上限", "Not inserted. The result may be over the limit", "挿入していません。文字数超過の可能性があります")
+        case .lost: return L("没能替换，点撤销找回原文", "Not replaced. Tap Undo to restore your text", "置き換えていません。取り消すで元に戻せます")
+        }
+    }
+
+    /// 出现时读屏读一次。
+    var spoken: String? { self == .partial || self == .mismatch ? nil : text }
 }
 
 /// 通讯录人名转拼音（CFStringTransform 很慢）每次弹出都要做一遍，记下来。读通讯录的回调不一定在主线程，用锁保护。

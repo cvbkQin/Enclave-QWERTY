@@ -54,15 +54,21 @@ enum AIAccess: Equatable {
 
     /// App 读 App Store 的试用商品记录后调用：有记录写购买日，没有（或退款了）清掉。
     static func recordTrial(start: Date?) {
-        if let start {
-            SharedStorage.defaults.set(start, forKey: trialStartKey)
-        } else {
-            SharedStorage.defaults.removeObject(forKey: trialStartKey)
+        guard trialStart != start else { return }
+        SharedPrivacyLock.history.enforce {
+            if let start {
+                SharedStorage.defaults.set(start, forKey: trialStartKey)
+            } else {
+                SharedStorage.defaults.removeObject(forKey: trialStartKey)
+            }
         }
     }
 
+    /// 每次回到前台都会调。没变就不写，不打断键盘里正在进行的请求。
     static func recordPurchase(unlocked: Bool, date: Date?) {
-        SharedStorage.defaults.set(unlocked, forKey: unlockedKey)
+        if SharedStorage.defaults.bool(forKey: unlockedKey) != unlocked {
+            SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(unlocked, forKey: unlockedKey) }
+        }
         if let date { SharedStorage.defaults.set(date, forKey: purchaseDateKey) }
     }
 
@@ -115,7 +121,8 @@ enum AIAccess: Equatable {
     static var storeEnvironment: String? { SharedStorage.defaults.string(forKey: storeEnvironmentKey) }
 
     static func recordStoreEnvironment(_ value: String) {
-        SharedStorage.defaults.set(value, forKey: storeEnvironmentKey)
+        guard storeEnvironment != value else { return }
+        SharedPrivacyLock.history.enforce { SharedStorage.defaults.set(value, forKey: storeEnvironmentKey) }
     }
 
     /// 开发者版第一次启动、还没在设置里选过：默认已解锁，和用户手上一直用的一样。之后选「跟随真实」也不会再改回去。

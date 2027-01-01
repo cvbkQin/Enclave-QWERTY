@@ -22,7 +22,7 @@ enum DictUpdatePolicy {
     }
 
     /// 打开热门词库页、游戏词库页时拉不拉清单：同意了隐私政策、「自动更新词库」开着才拉（复审 AM1，05 定）。
-    /// 关着时只在点「检查更新」、下载词库、下载「中国大陆」线路的整句模型时才连 enclavekb.cn，页面用上次拉到的清单显示。
+    /// 关着时只在点「检查更新」、下载词库、下载「中国大陆」线路的整句模型时才连服务器，页面用上次拉到的清单显示。
     static func fetchesCatalogOnOpen(agreed: Bool, autoUpdate: Bool) -> Bool {
         agreed && autoUpdate
     }
@@ -42,13 +42,27 @@ enum DictUpdatePolicy {
         return cancelled ? .cancelled : .go
     }
 
-    /// 服务器上的这一份是不是新的：两边都有 sha256 就看 sha256 变没变；老记录没有 sha256 的按版本字符串比。
-    /// 版本是「2026-11-26」，同一天第二次改写成「2026-11-26.2」，按字符串比大小也是新的在后。
+    /// 服务器上的这一份是不是新的：sha256 一样就不是（内容没变）；不一样再看版本，版本更新的才算。
+    /// 两条线路（DictLine）可能一边先发、一边后发：只看 sha256 变没变的话，换到还没更新的那边会把新词库换回旧的，再换回来又更新一次。
+    /// 版本一样、sha256 不一样的也不算：分不出谁新，收下就会在两边来回换。build-ext-dicts.py 内容一变就写新版本，
+    /// 撤掉问题词、退回以前的内容也一样，所以正常更新都收得到。
     static func isNewer(remoteSHA: String?, remoteVersion: String, localSHA: String?, localVersion: String) -> Bool {
-        if let remote = remoteSHA?.lowercased(), !remote.isEmpty, let local = localSHA?.lowercased(), !local.isEmpty {
-            return remote != local
-        }
+        if let remote = remoteSHA?.lowercased(), !remote.isEmpty, let local = localSHA?.lowercased(), remote == local { return false }
         return compare(remoteVersion, localVersion) == .orderedDescending
+    }
+
+    /// 刚拉到的清单要不要换掉手上那份：同一条线路的照收；另一条线路的比手上的旧（那边还没跟上）就不换，页面不会退回旧清单。
+    /// 任何一边没写生成时间（老清单、App 自带的）时照收。
+    static func acceptsCatalog(sameLine: Bool, updated: String?, current: String?) -> Bool {
+        guard !sameLine, let updated, let current else { return true }
+        let formatter = ISO8601DateFormatter()
+        guard let new = formatter.date(from: updated), let old = formatter.date(from: current) else { return true }
+        return !new.isBefore(old)
+    }
+
+    /// 换线路以后，那边清单里的这一份能不能代替原来要下的：不比原来要下的旧才行。
+    static func canReplace(version: String, wanted: String) -> Bool {
+        compare(version, wanted) != .orderedAscending
     }
 
     /// 版本比大小：日期部分按字符串，「.2」「.3」这种同一天的序号按数字。
@@ -74,6 +88,102 @@ enum DictUpdatePolicy {
     static func newIDs(catalog: [String], seen: Set<String>?) -> Set<String> {
         guard let seen else { return [] }
         return Set(catalog).subtracting(seen)
+    }
+}
+
+/// 热门词库的两条下载线路：飞地服务器 enclavekb.cn 和 GitHub。整句模型的线路是另一套（GrammarLine），互不影响。
+/// 一边没响应、下到一半卡住、文件校验不对时自动换另一边，两边各试一次就停；清单和词库从同一边拿。
+/// 上次成功的那边下次先用，不测速。
+enum DictLine: String, CaseIterable {
+    case cn, github
+
+    /// 还能换另一边时，这么久没收到数据就换。
+    static let stallTimeout: TimeInterval = 8
+
+    /// 默认按 App Store 地区：大陆店面先用飞地服务器，其他先用 GitHub。
+    static func defaultLine(mainland: Bool) -> DictLine { mainland ? .cn : .github }
+
+    /// 能不能换到另一边。byUser：用户点的「检查更新」「下载」；自动更新、打开热门词库页时自己拉清单都算 false。
+    /// 现在都能换。以后要限制哪种情况不换（比如大陆的自动更新不连 GitHub），只改这里。
+    static func maySwitch(byUser: Bool, mainland: Bool) -> Bool { true }
+
+    /// 先试哪边、再试哪边。remembered 是上次成功的那边（没有就按地区）。
+    static func order(remembered: DictLine?, mainland: Bool, byUser: Bool) -> [DictLine] {
+        let preferred = defaultLine(mainland: mainland)
+        guard maySwitch(byUser: byUser, mainland: mainland) else { return [preferred] }
+        return order(startingWith: remembered ?? preferred)
+    }
+
+    static func order(startingWith first: DictLine) -> [DictLine] {
+        [first] + allCases.filter { $0 != first }
+    }
+
+    /// 成功以后记什么：和按地区默认的一样就不记，以后换了商店地区还能跟着变。
+    static func remembering(_ success: DictLine, mainland: Bool) -> DictLine? {
+        success == defaultLine(mainland: mainland) ? nil : success
+    }
+
+    /// 手上的清单是从哪条线路拿的。没记过的是只有飞地服务器的旧版留下的，或者还没拉过。
+    static func source(recorded: String?) -> DictLine { recorded.flatMap(DictLine.init(rawValue:)) ?? .cn }
+
+    /// 点「下载」能不能直接照手上的清单下：是从该先用的那条线路拿的才行，不然先拉那边的清单。
+    static func canUseList(from source: DictLine, order: [DictLine]) -> Bool { source == order.first }
+
+    /// 下整句模型前从飞地服务器拉的清单能不能顺便当词库的清单：词库本来就在用飞地服务器才行，不然只取整句模型那一段。
+    static func grammarListServesDicts(source: DictLine, order: [DictLine]) -> Bool {
+        source == .cn && order.first == .cn
+    }
+
+    /// 试一条线路的结果。
+    enum Attempt<Value> {
+        case success(Value)
+        /// 这边不行，换另一边。
+        case tryOther
+        /// 不换：低数据模式、被取消、手机存不下，换了也一样。
+        case stop
+    }
+
+    /// 按顺序每条线路最多试一次，成功就停，都不行返回 nil。每次连网之前先看 mayGoOn（撤回同意、被取消了就不再连）。
+    /// attempt 的第二个参数是后面还有没有别的线路可换。
+    @MainActor
+    static func firstSuccess<Value>(_ lines: [DictLine], mayGoOn: () -> Bool,
+                                    attempt: (DictLine, Bool) async -> Attempt<Value>) async -> (line: DictLine, value: Value)? {
+        for (index, line) in lines.enumerated() {
+            guard mayGoOn() else { return nil }
+            switch await attempt(line, index < lines.count - 1) {
+            case .success(let value): return (line, value)
+            case .tryOther: continue
+            case .stop: return nil
+            }
+        }
+        return nil
+    }
+}
+
+/// 一次自动更新里两条线路的情况：换过去以后剩下的词库接着用那边；连不上的那边这次不再试，两边都连不上就整个停下。
+struct DictLineRun {
+    private let lines: [DictLine]
+    private var unreachable: Set<DictLine> = []
+
+    /// 现在用的那边。
+    private(set) var current: DictLine
+
+    /// lines：这次能用的线路（DictLine.order）。
+    init(startingWith first: DictLine, lines: [DictLine]) {
+        self.lines = lines
+        current = first
+    }
+
+    /// 下一个词库依次试哪几条。
+    var candidates: [DictLine] {
+        DictLine.order(startingWith: current).filter { lines.contains($0) && !unreachable.contains($0) }
+    }
+
+    mutating func succeeded(_ line: DictLine) { current = line }
+
+    /// 只有一条线路时不记：和以前一样，一个没下成接着下下一个。
+    mutating func markUnreachable(_ line: DictLine) {
+        if lines.count > 1 { unreachable.insert(line) }
     }
 }
 

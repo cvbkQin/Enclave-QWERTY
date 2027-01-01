@@ -22,6 +22,7 @@ struct WebSearch {
 
     var settings: EnclaveSettings
     var apiKey: String?
+    var permit: AIWithdrawal.Permit?
 
     /// 键盘第一次用某一家联网问答前，在确认卡上说明过发给谁、怎么收费，并且点了同意。按服务商分开记，换了一家再确认一次。
     /// 0.87 只有 Kimi，记在 "webSearch.consented"（布尔），算 Kimi 同意过。
@@ -30,7 +31,9 @@ struct WebSearch {
     static func isConsented(_ provider: SearchProvider) -> Bool {
         SharedStorage.defaults.bool(forKey: key(provider)) || (provider == .kimi && SharedStorage.defaults.bool(forKey: legacyKey))
     }
-    static func grantConsent(_ provider: SearchProvider) { SharedStorage.defaults.set(true, forKey: key(provider)) }
+    static func grantConsent(_ provider: SearchProvider) {
+        SharedPrivacyLock.history.change { SharedStorage.defaults.set(true, forKey: key(provider)) }
+    }
 
     /// 确认卡上那一行：发什么、发给谁、谁收费。
     static func consentNote(_ provider: SearchProvider) -> String {
@@ -80,7 +83,7 @@ struct WebSearch {
             request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         }
         request.httpBody = try JSONEncoder().encode(Request(text_query: query, limit: 8, timeout_seconds: 15))
-        let (data, response) = try await BuiltinAPI.session(for: apiKey).data(for: request)
+        let (data, response) = try await AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit).data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw LLMError.http(http.statusCode, String(decoding: data.prefix(500), as: UTF8.self))
         }

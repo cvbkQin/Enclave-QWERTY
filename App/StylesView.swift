@@ -46,8 +46,6 @@ struct AIView: View {
     @State private var needsPrivacy = false
     /// 大陆店面从「禁止」改成「开 / 每次询问」前的确认框（AP4）：选的那一档。
     @State private var pendingWebMode: WebSearchMode?
-    /// 测试连接成功、这个地址还没同意过时弹出的确认（P05）。
-    @State private var consentEndpoint: ConsentPrompt?
     @State private var recent: [UsageStats.Request] = []
     @State private var answerRecent: [UsageStats.Request] = []
     /// 打开这一条的编辑页：「＋ 新建」之后、截图用（-promptsDebug）。
@@ -57,11 +55,6 @@ struct AIView: View {
     @State private var addedStyle: UUID?
     /// 右上「＋」：先问加润色风格还是问答风格。
     @State private var choosesNewKind = false
-
-    private struct ConsentPrompt: Identifiable {
-        let endpoint: String
-        var id: String { endpoint }
-    }
 
     private var locked: Bool { BuiltinAPI.isInternalBuild }
 
@@ -136,20 +129,6 @@ struct AIView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in reloadRecent() }
         .onChange(of: store.test) { _ in recent = UsageStats.polishRecent }
         .onChange(of: store.answerTest) { _ in answerRecent = UsageStats.answerRecent }
-        .onChange(of: store.test) { test in
-            guard case .success = test, let endpoint = ConsentStore.endpoint(of: store.settings.baseURL),
-                  !ConsentStore.isConsented(endpoint) else { return }
-            consentEndpoint = ConsentPrompt(endpoint: endpoint)
-        }
-        .sheet(item: $consentEndpoint) { prompt in
-            ConsentSheet(provider: Provider.detect(store.settings.baseURL).title, endpoint: prompt.endpoint) {
-                ConsentStore.grant(prompt.endpoint)
-                consentEndpoint = nil
-            } later: {
-                consentEndpoint = nil
-            }
-            .presentationDetents([.large])
-        }
         .alert(L("打开联网调用？", "Turn on web search?", "ウェブ検索をオンにしますか？"), isPresented: Binding(
             get: { pendingWebMode != nil }, set: { if !$0 { pendingWebMode = nil } })) {
             Button(L("取消", "Cancel", "キャンセル"), role: .cancel) { pendingWebMode = nil }
@@ -403,12 +382,10 @@ struct AIView: View {
         let ownAnswer = answer && store.settings.separateAnswer
         let configured = ownAnswer ? store.settings.usesAnswerEndpoint : store.settings.isConfigured
         let state = ownAnswer ? store.answerTest : store.test
-        return Button {
-            if router.privacyAgreed {
-                Task { ownAnswer ? await store.runAnswerTest() : await store.runTest() }
-            } else {
-                needsPrivacy = true
-            }
+        return EndpointButton(url: ownAnswer ? store.settings.forAnswers.baseURL : store.settings.baseURL,
+                       purpose: .test, usesKey: !(ownAnswer ? store.answerApiKey : store.apiKey).isEmpty,
+                       localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+            store.startTest(answer: ownAnswer, permit: permit)
         } label: {
             HStack(spacing: 8) {
                 Text(L("测试连接", "Test Connection", "接続テスト"))
@@ -825,14 +802,12 @@ struct PromptOptimizeButton: View {
         let empty = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         // 按钮和下面的说明 / 红字放在同一行里上下排，中间不要分隔线。
         VStack(alignment: .leading, spacing: 4) {
-            Button {
+            EndpointButton(url: store.settings.baseURL, purpose: .optimize,
+                           localAction: optimizer.running ? { optimizer.cancel() } : nil) { permit in
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 if answer { answerOptimizeSeen = true }
-                if optimizer.running {
-                    optimizer.cancel()
-                } else {
-                    optimizer.run(name: name, prompt: prompt, answer: answer, settings: store.settings, apiKey: store.apiKey)
-                }
+                optimizer.run(name: name, prompt: prompt, answer: answer, settings: store.settings,
+                              apiKey: store.apiKey, permit: permit)
             } label: {
                 HStack(spacing: 6) {
                     if optimizer.running {
@@ -962,7 +937,7 @@ final class PromptOptimizer: ObservableObject {
         for id in Array(open.keys) where id != keep { close(id) }
     }
 
-    func run(name: String, prompt: String, answer: Bool = false, settings: EnclaveSettings, apiKey: String) {
+    func run(name: String, prompt: String, answer: Bool = false, settings: EnclaveSettings, apiKey: String, permit: AIWithdrawal.Permit) {
         error = nil
         result = nil
         // 没同意隐私政策、没配置接口、到期后今天次数用完，都不发请求。
@@ -980,7 +955,8 @@ final class PromptOptimizer: ObservableObject {
             return
         }
         running = true
-        let client = LLMClient(settings: settings, apiKey: apiKey)
+        var client = LLMClient(settings: settings, apiKey: apiKey)
+        client.permit = permit
         let messages = Self.messages(name: name, prompt: prompt, answer: answer)
         let start = Date()
         task = Task { [weak self] in
@@ -999,6 +975,7 @@ final class PromptOptimizer: ObservableObject {
             }
             guard let self, !Task.isCancelled else { return }
             self.running = false
+            guard client.permit?.valid == true else { self.error = WithdrawalCopy.unavailable; return }
             let ok = failure == nil
             UsageStats.recordRequest(ms: Int(Date().timeIntervalSince(start) * 1000), ok: ok, model: client.settings.model, error: reason)
             if let failure { self.error = failure; return }

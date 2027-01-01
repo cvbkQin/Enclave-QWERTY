@@ -235,6 +235,9 @@ extension KeyboardModel {
     func startHelpReply(text given: String? = nil, fromPin: Bool = false, keepPin: Bool = false, style: StylePreset? = nil,
                         onCard: Bool = false) {
         helpClipboardCheck = nil
+        #if ENCLAVE_AI_TRACE
+        AITrace.reply.emit()
+        #endif
         endCelebration()
         if isRunning { stop(); return }
         if !keepPin { lastRunPin = fromPin ? Self.helpPinID : nil }
@@ -250,6 +253,7 @@ extension KeyboardModel {
         }), helpReplyAvailable else { return }
         // 先读、先判断，确定要帮回了再结束改卡（PR #153 三审小问题 1）：原来先结束改卡，剪贴板被拒或者是空的时候只出提示、
         // 帮回没开始，改卡却被打断了。结束改卡会记成新的一版（改过了）的话，那一版不是帮回写的，照结束以后的样子走读剪贴板。
+        guard beginHelpPermission() else { return }
         if let given {
             prepareHelpReply(given.trimmingCharacters(in: .whitespacesAndNewlines), changeCount: nil,
                              fromPin: fromPin, style: style)
@@ -308,7 +312,7 @@ extension KeyboardModel {
     // 中途失效只终止这次操作。重新授权时不能由旧检测或计时器接着读取、发送。
     private func canContinueHelpReply() -> Bool {
         refreshRequestSettings()
-        return !isRunning && passGate(then: {}) && helpReplyAvailable
+        return !isRunning && checkHelpPermission() && passGate(then: {}) && helpReplyAvailable
     }
 
     private func blockHelpReply(_ count: Int? = nil) {
@@ -442,6 +446,9 @@ extension KeyboardModel {
     /// 不等了，用等着的那句回（走满、再点帮回键、停下后写好要求点帮回或回车、写了要求点润色）。
     func runHelpWait(landed: Bool = false, style: StylePreset? = nil) {
         guard let wait = helpWait else { return }
+        #if ENCLAVE_AI_TRACE
+        AITrace.waitEnded.emit()
+        #endif
         helpWaitTimer?.cancel()
         helpWaitTimer = nil
         helpWait = nil
@@ -489,7 +496,8 @@ extension KeyboardModel {
         let parsed = CommandParser.parse(readField(remember: true).text)
         if !again { dropSession(unlessItBelongsTo: parsed.content) }
         let (messages, reply) = helpReplyPlan(message: message, changeCount: changeCount, style: override, field: parsed, again: again)
-        let pending = session ?? EditSession(mode: .polish, original: parsed.content)
+        // 新的一句另开一条。原来那条先留在卡上，等结果存成了再换（没成功的话卡上还是它）。
+        let pending = EditSession.forReply(to: message, original: parsed.content, current: session, again: again)
         if askSelected { askSelected = false }
         // 结果出在回答卡上（HW1 第 1 条：原来收着时结果直接进输入框的做法不用了）。
         if !aiExpanded { setAIExpanded(true) }

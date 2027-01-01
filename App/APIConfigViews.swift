@@ -1075,7 +1075,10 @@ struct ConfigEditor: View {
     private var testConnectionRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
-                Button { runConnectionTest() } label: {
+                EndpointButton(url: trimmedURL, purpose: .test, usesKey: !apiKey.isEmpty,
+                               localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+                    runConnectionTest(permit)
+                } label: {
                     Group {
                         if connection == .running {
                             ProgressView().controlSize(.small)
@@ -1106,19 +1109,25 @@ struct ConfigEditor: View {
         }
     }
 
-    private func runConnectionTest() {
+    private func runConnectionTest(_ permit: AIWithdrawal.Permit) {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         connection = .running
         let settings = draftSettings, key = apiKey
+        var client = LLMClient(settings: settings, apiKey: key)
+        client.permit = permit
         Task { @MainActor in
             let start = Date()
             var raw = ""
             do {
-                for try await piece in LLMClient(settings: settings, apiKey: key).stream([.user("只回复两个字：你好")], retries: 0) { raw += piece }
+                for try await piece in client.stream([.user("只回复两个字：你好")], retries: 0) { raw += piece }
+                guard client.permit?.valid == true, !Task.isCancelled,
+                      settings.baseURL == trimmedURL, settings.model == trimmedModel else { throw CancellationError() }
                 connection = ModelOutput.clean(raw).isEmpty
                     ? .failed(L("连上了，但模型没有返回内容。", "Connected, but the model returned nothing.", "接続できましたが、モデルから応答がありませんでした。"))
                     : .ok(Date().timeIntervalSince(start))
             } catch {
+                guard settings.baseURL == trimmedURL, settings.model == trimmedModel else { return }
+                guard client.permit?.valid == true else { connection = .failed(WithdrawalCopy.unavailable); return }
                 connection = .failed(AppStore.testFailureText(error, UsageStats.Request.Failure.of(error)))
             }
         }
@@ -1182,7 +1191,10 @@ struct ConfigEditor: View {
     }
 
     private func probeButton(_ title: String, filled: Bool) -> some View {
-        Button { runProbe() } label: {
+        EndpointButton(url: trimmedURL, purpose: .web,
+                       localAction: router.privacyAgreed ? nil : { needsPrivacy = true }) { permit in
+            runProbe(permit)
+        } label: {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(filled ? .white : DashColor.ai)
@@ -1194,13 +1206,14 @@ struct ConfigEditor: View {
         .disabled(!canSave)
     }
 
-    private func runProbe() {
+    private func runProbe(_ permit: AIWithdrawal.Permit) {
         guard router.privacyAgreed else { needsPrivacy = true; return }
         probe = .running
         let settings = draftSettings, key = apiKey
         Task { @MainActor in
             do {
-                let verdict = try await WebSearchProbe.run(settings: settings, apiKey: key)
+                let verdict = try await WebSearchProbe.run(settings: settings, apiKey: key, permit: permit)
+                guard permit.valid, !Task.isCancelled else { throw CancellationError() }
                 // 测的时候改了地址或模型：这次结果不算这一组的。
                 guard settings.baseURL == trimmedURL, settings.model == trimmedModel else {
                     probe = Self.storedProbe(baseURL: trimmedURL, model: trimmedModel)

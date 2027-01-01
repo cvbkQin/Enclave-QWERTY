@@ -1,0 +1,18 @@
+[Unit]
+Description=Enclave dictionaries: pull reviewed release from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/enclave/dict_sync.py
+TimeoutStartSec=45min
+UMask=0022
+# 只许写词库目录和自己的状态目录
+ProtectSystem=strict
+ReadWritePaths=/var/www/enclavekb/dicts /var/lib/enclavekb
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

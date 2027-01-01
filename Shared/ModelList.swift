@@ -100,7 +100,7 @@ enum ModelList {
         return [current] + models.filter { $0 != current }
     }
 
-    static func fetch(baseURL: String, apiKey: String?) async throws -> [String] {
+    static func fetch(baseURL: String, apiKey: String?, permit: AIWithdrawal.Permit?) async throws -> [String] {
         guard let url = url(baseURL: baseURL) else { throw Failure.badURL }
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
@@ -110,7 +110,7 @@ enum ModelList {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await BuiltinAPI.session(for: apiKey).data(for: request)
+            (data, response) = try await AITransport(base: BuiltinAPI.session(for: apiKey), permit: permit).data(for: request)
         } catch {
             throw Failure.network
         }

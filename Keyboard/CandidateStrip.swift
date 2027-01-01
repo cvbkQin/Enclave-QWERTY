@@ -13,6 +13,9 @@ final class CandidateStripView: UIScrollView, UIScrollViewDelegate {
 
     private var labels: [CandidateLabel] = []
     private var words: [String] = []
+    var menuID: UUID? {
+        didSet { if oldValue != menuID { setPressed(nil); longPressed = true } }
+    }
     private var pressed: Int?
     /// 长按出气泡后这一下松手不算点击。
     private var longPressed = false
@@ -63,7 +66,7 @@ final class CandidateStripView: UIScrollView, UIScrollViewDelegate {
     }
 
     @objc private func longPress(_ recognizer: UILongPressGestureRecognizer) {
-        guard recognizer.state == .began, !isDragging, let index = index(at: recognizer.location(in: self)),
+        guard recognizer.state == .began, pressed != nil, !longPressed, !isDragging, let index = index(at: recognizer.location(in: self)),
               index < frames.count else { return }
         longPressed = true
         setPressed(nil)
@@ -270,7 +273,7 @@ final class CandidateStripView: UIScrollView, UIScrollViewDelegate {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesEnded(touches, with: event)
         defer { setPressed(nil) }
-        guard let touch = touches.first, !isDragging, !longPressed, let index = index(at: touch.location(in: self)) else { return }
+        guard pressed != nil, let touch = touches.first, !isDragging, !longPressed, let index = index(at: touch.location(in: self)) else { return }
         onSelect?(index)
     }
 
@@ -316,21 +319,23 @@ struct CandidateStrip: UIViewRepresentable {
 
     func makeUIView(context: Context) -> CandidateStripView {
         let view = CandidateStripView()
-        view.onSelect = { [weak model] index in
-            guard let model else { return }
+        view.onSelect = { [weak model, weak view] index in
+            guard let model, let view, view.menuID == model.candidateMenuID else { return }
             if model.candidateMenu != nil { return model.dismissCandidateMenu() }
             model.keyFeedback(for: .space)
-            if model.isComposing { model.selectCandidate(index) } else { model.selectPrediction(index) }
+            if model.isComposing { model.activateCandidate(index, menu: view.menuID) } else { model.selectPrediction(index) }
         }
         view.onNearEnd = { [weak model] in model?.loadMoreCandidates() }
-        view.onLongPress = { [weak model] index, midX in
-            guard let model, model.isComposing else { return }
+        view.onLongPress = { [weak model, weak view] index, midX in
+            guard let model, view?.menuID == model.candidateMenuID, model.isComposing,
+                  ((model.engine as? QueuedEngine)?.pending ?? 0) == 0 else { return }
             model.showCandidateMenu(index: index, midX: midX)
         }
         return view
     }
 
     func updateUIView(_ view: CandidateStripView, context: Context) {
+        view.menuID = model.candidateMenuID
         // 没在打拼音时显示联想：不标常用词；开了「空格连续联想」时第一个也垫浅色块，和打字时一样提示按空格上屏的是它。
         guard model.isComposing else {
             view.update(words: model.displayWords(model.predictions), firstBlock: Predictor.spaceChains && model.chineseMode, commonWords: [])

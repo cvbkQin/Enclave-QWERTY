@@ -17,6 +17,10 @@ if [[ -z "$GROUP" || ! -d "$GROUP/Rime/user/build" ]]; then
   exit 1
 fi
 
+# 确认中英文独立查询资源来自本轮部署，缺失时保留原预编译目录。
+for file in enclave_en.schema.yaml enclave_en_t9.schema.yaml enclave_en.prism.bin enclave_en_t9.prism.bin enclave_en.table.bin; do
+  [[ -s "$GROUP/Rime/user/build/$file" ]] || { echo "英文查询资源不完整，请先重新部署词库：$file" >&2; exit 1; }
+done
 OUT="$ROOT/Vendor/RimeBuild"
 rm -rf "$OUT"
 mkdir -p "$OUT"

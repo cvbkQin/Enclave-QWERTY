@@ -183,9 +183,11 @@ if __name__ == "__main__":
     emoji_cases(fixed)
     print("Preflight: 675 fixed cases, 40 contrast sentences, 617 unique emoji test IDs")
     manifests()
+    subprocess.run([sys.executable, "-B", ROOT / "server/dict-sync/test_dict_sync.py", "-v"], check=True)
     with tempfile.TemporaryDirectory() as folder:
         dest = Path(folder)
         brands = prepare(dest)
         test_words(brands)
-        for test in (brands / "scripts/test_brand_guards.py", dest / "scripts/test-build-emoji.py"):
+        for test in (brands / "scripts/test_brand_guards.py", dest / "scripts/test-build-emoji.py",
+                     ROOT / "scripts/test_build_dict.py"):
             subprocess.run([sys.executable, "-B", test, "-v"], check=True)

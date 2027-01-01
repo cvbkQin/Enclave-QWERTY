@@ -110,11 +110,14 @@ extension KeyboardModel {
     /// 是问题就回答（0.99 复审 #275 T6，用户 12-14 定）。原来一律当改回复的要求，问「无印良品周末几点关门？」出来一条新回复。
     func askTapped(_ mode: AskMode?, contextOverride: String? = nil, onReply: Bool = false) {
         guard !isRunning, canAsk else { return }
+        // 只配了独立问答接口：没有润色接口可用来判断，识意直接当问答（F05）。手动选了改写的照旧提示去配置。
+        let chosen = mode
+        let mode = mode ?? (!settings.isConfigured && settings.usesAnswerEndpoint ? .answer : nil)
         let answerStyle = runAnswerStyleOverride
         let keys: KeyUse = mode == .rewrite ? .polish : (mode == .answer ? .answer : .either)
         guard passGate(keys: keys, then: { [weak self] in
             self?.runAnswerStyleOverride = answerStyle
-            self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
+            self?.askTapped(chosen, contextOverride: contextOverride, onReply: onReply)
             self?.runAnswerStyleOverride = nil
         }) else { return }
         #if DEBUG
@@ -124,14 +127,14 @@ extension KeyboardModel {
         if target == .card { finishCardEdit() }
         finishComposition()
         if askSelected { askSelected = false }
-        if askChoice != mode { askChoice = mode }
+        if askChoice != chosen { askChoice = chosen }
         askChoiceText = instruction
         reload()
         // 先看卡上这一版「活着」没有：checkCanAsk 会清掉出错信息，帮回出错的卡就成了「活着」（0.99 复审 #276 U4）。
         // 出错的那一次是接着卡上这一版做的，照样接着它（#277 W2，用户定 U8：卡上的内容没用过，新写的一句都是基于它的要求）；
         // 回新复制的一句出错了也拿卡上这一版当上下文（#278 X3），只是不转帮回（onReply 由 requestRewritesReply 定）。
         let live = cardResultIsLive(allowingFailedRun: true, anyFailedRun: true)
-        guard checkCanAsk() else { return }
+        guard checkCanAsk(keys) else { return }
 
         let question = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         // 卡片上是手改过的一版就拿它当原文，否则读输入框此刻的内容。
@@ -155,21 +158,19 @@ extension KeyboardModel {
         let pending = session ?? (context.isEmpty
             ? EditSession(mode: .write, original: question)
             : EditSession(mode: .polish, original: context))
-        // 帮回卡上的识意多半是改回复（0.99 复审 #277 W10）：单独设的问答接口还没同意过，不先弹问答接口的确认卡
-        //（原来写「短一点」回车先弹，关掉就什么都不发生），判成问答就用润色模型答、不联网。
-        let answerOnPolish = followUp != nil && mode == nil && answerConsentNeeded
-        let search = mode != .rewrite && !answerOnPolish ? settings.answerSearch : nil
-        if mode != .rewrite, !answerOnPolish {
+        // 自动识意先只交付主接口。实际需问答或联网时才向另一个地址索取许可。
+        let search = mode != .rewrite ? settings.answerSearch : nil
+        if mode == .answer {
             guard passAnswerConsent(then: { [weak self] in
                 self?.runAnswerStyleOverride = answerStyle
-                self?.askTapped(mode, contextOverride: contextOverride, onReply: onReply)
+                self?.askTapped(chosen, contextOverride: contextOverride, onReply: onReply)
                 self?.runAnswerStyleOverride = nil
             }) else { return }
         }
         let request = AskRequest(question: question, forced: mode,
                                  fallbackAnswer: mode.map { $0 == .answer } ?? context.isEmpty,
                                  context: context, search: search, replyFollowUp: mode == .answer ? nil : followUp,
-                                 answerOnPolish: answerOnPolish)
+                                 answerOnPolish: false)
         let messages = Prompts.ask(question, context: context, forceAnswer: mode.map { $0 == .answer }, search: search != nil,
                                    answerStyle: answerStyle ?? settings.selectedAnswerStyle, tendency: settings.tendency)
 
@@ -186,10 +187,10 @@ extension KeyboardModel {
     }
 
     /// 没开完全访问、没配置接口：展开抽屉把原因写在卡片上。
-    private func checkCanAsk() -> Bool {
+    private func checkCanAsk(_ keys: KeyUse) -> Bool {
         errorMessage = nil
         notice = nil
-        guard hasFullAccess, settings.isConfigured else {
+        guard hasFullAccess, settings.isConfigured || !Self.needsMainAPI(settings, uses: keys) else {
             errorMessage = hasFullAccess ? LLMError.notConfigured.errorDescription
                 : L("需要在 设置 › 通用 › 键盘 › 键盘 › \(Loc.nameInSettings) 里打开「允许完全访问」才能联网。", "Turn on Allow Full Access in Settings › General › Keyboard › Keyboards › \(Loc.nameInSettings) to connect.", "通信するには、設定 › 一般 › キーボード › キーボード › \(Loc.nameInSettings) で「フルアクセスを許可」をオンにしてください。")
             setAIExpanded(true)
@@ -226,6 +227,9 @@ extension KeyboardModel {
     /// 输入框里没有字（也没有手改过的一版）时不调用 AI，只提示一句（AK3）。生成中点了是停止。
     func polishKeyTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.polish.emit()
+        #endif
         if isRunning { stop(); return }
         lastRunPin = nil
         // 「复制后弹出帮回键」关着、有待回的复制、输入框空（T96 图 ⑤）：润色键换成了帮回图标，点了就帮回。
@@ -283,6 +287,9 @@ extension KeyboardModel {
     /// 收着时：回答卡展开，把输入框里的话当问题回答，这句同时填进识意框（输入框不动）；输入框也空就只展开、光标进识意框。
     func askKeyTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.answer.emit()
+        #endif
         if isRunning { stop(); return }
         lastRunPin = nil
         runAsk()
@@ -416,6 +423,9 @@ extension KeyboardModel {
     /// 点回车（不管点在哪一段）= 识意：识意框的话交给 AI 自己判断改写还是回答。执行中点了是停止（第 67 条）。
     func enterAskTapped() {
         endCelebration()
+        #if ENCLAVE_AI_TRACE
+        AITrace.automatic.emit()
+        #endif
         if isRunning { stop(); return }
         // 帮回等着、或停下来写好了要求：识意框里的回车就是「帮回」（HW1 ④）。
         // 接着帮回的两条路：从弹出的帮回键发起的，执行动效留在那颗键上，键也不收（0.99 复审 #275 T9）；
@@ -484,7 +494,7 @@ extension KeyboardModel {
         guard canForceSearch, let session, let source = session.currentAskSource, let provider = settings.answerSearch else { return }
         guard passGate(keys: .answer, then: { [weak self] in self?.forceWebSearch() }) else { return }
         reload()
-        guard checkCanAsk() else { return }
+        guard checkCanAsk(.answer) else { return }
         guard passAnswerConsent(then: { [weak self] in self?.forceWebSearch() }) else { return }
         let request = AskRequest(question: source.question, forced: .answer, fallbackAnswer: true,
                                  context: source.context, search: provider, forceSearch: true)

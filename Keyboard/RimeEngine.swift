@@ -55,6 +55,9 @@ final class RimeEngine: InputEngine {
     /// 纠错时用来问「改过的串打出什么」的第二个会话，不动用户正在打的那个。
     private var probe: UInt64 = 0
     private var probeSchema = ""
+    private var englishSession: UInt64 = 0
+    private var englishSchema = ""
+    private var availableEnglish = Set<String>()
     /// 选纠正词时重输改过的串，这期间不再纠。
     private var correcting = false
     /// 主动选回原首选后，本次键盘会话不再提升同一串。只保留最近一次的进程内哈希。
@@ -164,12 +167,21 @@ final class RimeEngine: InputEngine {
                 enclave_rime_finalize()
                 session = 0
                 probe = 0
+                englishSession = 0
+                englishSchema = ""
             }
             // 内测包自带整句模型：App 升级后包路径变了，先把用户目录里的链接指回来。
             if version.hasPrefix("shared:") { GrammarModel.linkBundled() }
             // 换了词库（App 重新部署过，或者开关完全访问时在共享和自带两份之间换）。
             prepareSteps.append(loadedVersion == nil ? "启动词库" : "重新加载词库")
             guard enclave_rime_start(paths.shared.path, paths.user.path, nil) else { return false }
+            // 旧共享目录或旧随包版本缺少索引时，仍可照常使用中文主会话。
+            let folder = (version.hasPrefix("shared:") ? paths.user : paths.shared).appendingPathComponent("build")
+            availableEnglish = Set(["enclave_en", "enclave_en_t9"].filter { name in
+                [name + ".schema.yaml", name + ".prism.bin", "enclave_en.table.bin"].allSatisfy {
+                    FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
+                }
+            })
             loadedVersion = version
             doublePinyin = DoublePinyin(versionString: version)
             doublePinyinMixFull = DoublePinyin.mixesFull(versionString: version)
@@ -369,6 +381,7 @@ final class RimeEngine: InputEngine {
     /// 扩展被挂起时还锁着共享容器里的文件，系统会直接杀掉（0xDEAD10CC），下次在别的 App 里弹出时可能等不到我们、换成系统键盘。
     /// 会话一关，librime 里最后一个引用放掉，用户词库随之关闭、解锁；下次弹出时 prepare 再建会话。
     func closeSession() {
+        closeEnglish()
         chosenSyllable = nil
         declinedContext = nil
         if session != 0 {
@@ -480,6 +493,52 @@ final class RimeEngine: InputEngine {
     }
 
     /// 两套方案共用的 enclave_t9_state.lua 写的：每行「结束位置<Tab>文字」。
+    private func closeEnglish() {
+        if englishSession != 0, enclave_rime_session_alive(englishSession) {
+            enclave_rime_destroy_session(englishSession)
+        }
+        englishSession = 0
+        englishSchema = ""
+    }
+
+    // 与纠错探针分开。只在引擎队列使用，不确认词条、不改主会话、不加入用户词典。
+    func englishWords(_ raw: String, pinned: Set<String>, memory: WholeWord.Memory,
+                      source: [String], attached: Set<Int>) -> WholeWord.Menu? {
+        let first = candidates.first ?? ""
+        guard offersEmoji, !composition.isEmpty, chosenSyllable == nil,
+              !priorityPhrases.contains(first), !pinned.contains(first),
+              let query = WholeWord.Query(raw: raw, nineKey: usesNineKey, scheme: doublePinyin) else { return nil }
+        let desired = usesNineKey ? "enclave_en_t9" : "enclave_en"
+        guard availableEnglish.contains(desired) else { return nil }
+        if desired != englishSchema || !enclave_rime_session_alive(englishSession) {
+            closeEnglish()
+            englishSession = enclave_rime_create_session(nil)
+            guard englishSession != 0, enclave_rime_select_schema(englishSession, desired) else {
+                closeEnglish()
+                return nil
+            }
+            englishSchema = desired
+            enclave_rime_set_option(englishSession, "ascii_mode", false)
+        }
+        enclave_rime_clear(englishSession)
+        defer { enclave_rime_clear(englishSession) }
+        for key in query.lookup.utf8 {
+            guard enclave_rime_process_key(englishSession, Int32(key), 0) else { return nil }
+        }
+        guard takeString(enclave_rime_get_input(englishSession)) == query.lookup else { return nil }
+        // 993 表的最大同码组 15 项。给词表升级留余量，同时限制每键工作量。
+        var buffer = [UnsafeMutablePointer<CChar>?](repeating: nil, count: 32)
+        let n = enclave_rime_get_candidates(englishSession, &buffer, 32)
+        let words = buffer.prefix(n).compactMap { takeString($0) }
+        guard !words.isEmpty else { return nil }
+        let protect = query.lookup.count <= 3 || correction != nil || raw.contains("'") ||
+            (usesNineKey && raw.contains(where: \.isLetter)) ||
+            WholeWord.protectChinese(raw: raw, spelling: composition, nineKey: usesNineKey,
+                                     scheme: doublePinyin, first: first)
+        return WholeWord.Menu(query: query, source: source, hits: words, score: memory[query.code],
+                              protectFirst: protect, attached: attached)
+    }
+
     private func readSelections() -> [InputSelection] {
         guard let value = takeString(enclave_rime_get_property(session, "enclave_selected")) else { return [] }
         return value.split(separator: "\n").compactMap { line in
