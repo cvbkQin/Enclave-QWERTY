@@ -62,6 +62,7 @@ import cn.enclavekb.enclave.R
 import cn.enclavekb.enclave.ai.AIHistory
 import cn.enclavekb.enclave.ai.AIHistoryEntry
 import cn.enclavekb.enclave.ai.HistoryBrowser
+import cn.enclavekb.enclave.ai.StyleLibrary
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.horizontalScroll
@@ -690,14 +691,21 @@ internal fun recentDetail(r: UsageStats.Request): String? {
 private fun PromptsSegment(settings: AiSettings, push: (AiRoute) -> Unit) {
     StyleGroup(settings, answer = false, push)
     StyleGroup(settings, answer = true, push)
+    DeletedStyles(settings)
 }
 
 @Composable
 private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) -> Unit) {
     val styles = if (answer) settings.answerStyles else settings.styles
     val selected = if (answer) settings.selectedAnswerStyle?.id else settings.selectedStyle?.id
+    var sorting by rememberSaveable(answer) { mutableStateOf(false) }
+    val title = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル")
+    if (sorting) {
+        OrderEditor(title, styles, { sorting = false }) { saveOrder(answer, it) }
+        return
+    }
     Group(
-        header = if (answer) L("问答风格", "Answer Styles", "回答スタイル") else L("润色风格", "Polish Styles", "整えるスタイル"),
+        header = title,
         footer = L("点名字左边选用，点右边的图钉固定到 AI 栏（最多 5 个），点行进去改。", "Tap the circle to use a style, the pin to put it on the AI bar (up to 5), or the row to edit.", "丸で選択、ピンで AI バーに固定（最大 5 つ）、行をタップで編集します。"),
     ) {
         styles.forEachIndexed { i, style ->
@@ -708,6 +716,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
                 }
                 Column(Modifier.weight(1f)) {
                     Text(style.displayName, style = MaterialTheme.typography.bodyLarge)
+                    val count = remember(settings, style.id, answer, cn.enclavekb.enclave.ui.ResumeTick.value) {
+                        StyleLibrary.weekly(AiServices.store, answer, style.id)
+                    }
+                    Text(StyleCopy.week(count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(style.prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val pinned = settings.isPinned(style.id)
@@ -717,6 +729,10 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
+        if (styles.size > 1) {
+            ActionRow(StyleCopy.reorder) { sorting = true }
+            RowDivider()
+        }
         NewStyleEntry(answer, push)
     }
 }
