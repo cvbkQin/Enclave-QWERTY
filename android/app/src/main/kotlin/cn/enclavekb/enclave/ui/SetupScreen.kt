@@ -37,7 +37,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,12 +60,12 @@ import cn.enclavekb.enclave.ai.Prompts
 import cn.enclavekb.enclave.aiapp.AiRoute
 import cn.enclavekb.enclave.aiapp.AiServices
 import cn.enclavekb.enclave.aiapp.ApiTest
-import cn.enclavekb.enclave.aiapp.ConsentDialog
+import cn.enclavekb.enclave.aiapp.AppSend
+import cn.enclavekb.enclave.aiapp.rememberAppSend
 import cn.enclavekb.enclave.aiapp.aiSettings
 import cn.enclavekb.enclave.settings.PrefKeys
 import cn.enclavekb.enclave.settings.Prefs
 import cn.enclavekb.enclave.settings.PrivacyConsent
-import kotlinx.coroutines.launch
 
 /** 输入法在系统里的状态：启用了没有、是不是当前默认的。 */
 data class ImeStatus(val enabled: Boolean, val isDefault: Boolean) {
@@ -315,9 +314,8 @@ private fun maskKey(key: String): String = if (key.length <= 10) "•".repeat(ke
 @Composable
 private fun SetupButtons(progress: SetupProgress, push: (Route) -> Unit, onPrivacy: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val settings = aiSettings()
-    var consentFor by remember { mutableStateOf<String?>(null) }
+    val sender = rememberAppSend()
     when (progress.current) {
         0 -> PrimaryButton(stringResource(R.string.setup_open_settings)) { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
         1 -> PrimaryButton(stringResource(R.string.setup_pick_ime)) { context.getSystemService(InputMethodManager::class.java).showInputMethodPicker() }
@@ -327,7 +325,7 @@ private fun SetupButtons(progress: SetupProgress, push: (Route) -> Unit, onPriva
                 val running = ApiTest.states[false] == ApiTest.State.Running
                 PrimaryButton(stringResource(if (running) R.string.setup_testing_short else R.string.setup_test_connection), enabled = !running) {
                     val (config, key) = ApiTest.current(settings, answer = false)
-                    scope.launch { consentFor = ApiTest.run(config, key, false) }
+                    sender.test(config, key, false)
                 }
                 SecondaryButton(stringResource(R.string.setup_change_api)) { push(Route.Ai(AiRoute.Api(answer = false))) }
             }
@@ -338,7 +336,6 @@ private fun SetupButtons(progress: SetupProgress, push: (Route) -> Unit, onPriva
         }
         else -> Unit
     }
-    consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
 // MARK: 一切就绪（iOS SetupDoneView，design/settings-order/SO2）
@@ -391,7 +388,7 @@ fun SetupDoneScreen(onBack: () -> Unit) {
 /** 预填一段口语原文，点「润色这句」才真的调用一次；成功上下分原文 / 润色后，失败一行红字和「再试一次」（iOS TryPolishCard）。 */
 @Composable
 private fun TryPolishCard(settings: AiSettings) {
-    val scope = rememberCoroutineScope()
+    val sender = rememberAppSend()
     val sample = stringResource(R.string.setup_try_polish_sample)
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<String, Double>?>(null) }
@@ -421,23 +418,30 @@ private fun TryPolishCard(settings: AiSettings) {
                     },
                 ),
                 Modifier.heightIn(min = 32.dp).clickable(enabled = !running) {
-                    running = true
-                    error = null
-                    scope.launch {
+                    val config = settings.polish
+                    val key = AiServices.polishKey
+                    sender.request(config, AppSend.Use.SAMPLE, {
+                        config == AiServices.settings.polish && key == AiServices.polishKey &&
+                            settings.selectedStyle == AiServices.settings.selectedStyle
+                    }) { valid ->
+                        running = true
+                        error = null
                         val started = System.currentTimeMillis()
-                        val config = settings.polish
                         try {
                             var raw = ""
-                            LLMClient(config, AiServices.polishKey).stream(Prompts.polish(sample, settings.selectedStyle)).collect { raw += it }
+                            LLMClient(config, key).stream(Prompts.polish(sample, settings.selectedStyle), canSend = valid).collect { raw += it }
+                            if (!valid()) return@request
                             val text = ModelOutput.clean(raw)
                             if (text.isEmpty()) error = failedEmpty
                             else result = text to (System.currentTimeMillis() - started) / 1000.0
                         } catch (e: Exception) {
+                            if (!valid()) return@request
                             val failure = LLMFailure.of(e)
                             val name = cn.enclavekb.enclave.aiapp.providerName(config)
                             error = failedPrefix + failure.title(name) + failedSuffix.format(failure.note(name))
+                        } finally {
+                            running = false
                         }
-                        running = false
                     }
                 }.padding(top = 6.dp),
                 fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,

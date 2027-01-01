@@ -440,9 +440,9 @@ private fun ConfigLink(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
 private fun TestRow(settings: AiSettings, answer: Boolean) {
     val scope = rememberCoroutineScope()
     val own = answer && settings.separateAnswer
-    val configured = (if (own) settings.answer else settings.polish).isConfigured
+    val configured = ApiTest.current(settings, answer).first.isConfigured
     val running = ApiTest.states[own] == ApiTest.State.Running
-    var consentFor by remember { mutableStateOf<String?>(null) }
+    val sender = rememberAppSend()
     // 没配置时灰字、点不了（iOS testRow .disabled；02 复查第 2 条）：灰度照新建配置页里的「测试连接」，比 ActionRow 默认的次要色更淡，
     // 一眼看出点不了。测试中照旧用 ActionRow 的次要色。
     val enabled = configured && !running
@@ -452,7 +452,7 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
             .then(if (enabled) Modifier.clickable {
                 if (!AiPrivacy.allows()) return@clickable
                 val (config, key) = ApiTest.current(settings, answer)
-                scope.launch { consentFor = ApiTest.run(config, key, own) }
+                sender.test(config, key, own)
             } else Modifier)
             .padding(horizontal = 16.dp, vertical = 15.dp),
         style = MaterialTheme.typography.bodyLarge,
@@ -462,12 +462,11 @@ private fun TestRow(settings: AiSettings, answer: Boolean) {
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
-    consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
 @Composable
 private fun ProbeRow(settings: AiSettings) {
-    val scope = rememberCoroutineScope()
+    val sender = rememberAppSend()
     val config = settings.answer
     var result by remember(config) { mutableStateOf(WebSearchProbe.stored(AiServices.store, config.baseURL, config.model)?.let { probeText(it) }) }
     var running by remember { mutableStateOf(false) }
@@ -476,14 +475,20 @@ private fun ProbeRow(settings: AiSettings) {
         value = if (running) L("测试中…", "Testing…", "テスト中…") else result ?: L("还没测试", "Not tested", "未テスト"),
         onClick = if (running) null else (probe@{
             if (!AiPrivacy.allows()) return@probe
-            running = true
-            scope.launch {
-                result = try {
-                    probeText(WebSearchProbe.run(config, AiServices.answerKey(settings), AiServices.store))
+            val key = AiServices.answerKey(settings)
+            sender.request(config, AppSend.Use.SEARCH, {
+                val now = AiServices.settings
+                now.answer == config && key == AiServices.answerKey(now)
+            }) { valid ->
+                running = true
+                try {
+                    val verdict = WebSearchProbe.run(config, key, AiServices.store, canSend = valid)
+                    if (valid()) result = probeText(verdict)
                 } catch (e: Exception) {
-                    LLMFailure.of(e).title(providerName(config))
+                    if (valid()) result = LLMFailure.of(e).title(providerName(config))
+                } finally {
+                    running = false
                 }
-                running = false
             }
         }),
     )
@@ -706,50 +711,51 @@ private fun StyleGroup(settings: AiSettings, answer: Boolean, push: (AiRoute) ->
             }
         }
         RowDivider()
-        ActionRow(if (answer) L("添加问答风格", "Add Answer Style", "回答スタイルを追加") else L("添加润色风格", "Add Polish Style", "整えるスタイルを追加")) {
-            val style = StylePreset(name = if (answer) L("新问答风格", "New answer style", "新しい回答スタイル") else L("新风格", "New style", "新しいスタイル"), prompt = "")
-            AiServices.set(if (answer) "answerStyles" else "styles", AiSettings.stylesJson(styles + style))
-            push(AiRoute.Style(style.id, answer))
+        NewStyleEntry(answer, push)
+    }
+}
+
+/** 只保存新建操作的 ID。等待时防连点，写入失败留在原页，重进不会误报已删除。 */
+@Composable
+private fun NewStyleEntry(answer: Boolean, push: (AiRoute) -> Unit) {
+    var pending by rememberSaveable(answer) { mutableStateOf<String?>(null) }
+    var failed by rememberSaveable(answer) { mutableStateOf(false) }
+    val open by androidx.compose.runtime.rememberUpdatedState(push)
+    LaunchedEffect(pending, answer) {
+        val id = pending ?: return@LaunchedEffect
+        val name = if (answer) L("新问答风格", "New answer style", "新しい回答スタイル") else L("新风格", "New style", "新しいスタイル")
+        val ready = addBeforeOpen(StylePreset(id, name, ""), answer)
+        pending = null
+        failed = !ready
+        if (ready) open(AiRoute.Style(id, answer))
+    }
+    if (failed) Text(L("出错了", "Something went wrong", "エラーが発生しました"),
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
+    ActionRow(if (answer) L("添加问答风格", "Add Answer Style", "回答スタイルを追加") else L("添加润色风格", "Add Polish Style", "整えるスタイルを追加"),
+        enabled = pending == null) {
+        if (pending == null) {
+            failed = false
+            pending = cn.enclavekb.enclave.ai.newId()
         }
     }
 }
 
-/** 改一条风格：名字、提示词；删掉。 */
+/** 润色和问答各自绑定当前记录，确认采用前候选不写入编辑框。 */
 @Composable
 fun StyleEditorScreen(id: String, answer: Boolean, onBack: () -> Unit) {
+    val owner = rememberStyleEditorOwner()
     val settings = aiSettings()
     val styles = if (answer) settings.answerStyles else settings.styles
     val style = styles.firstOrNull { it.id == id }
-    var name by rememberSaveable(id) { mutableStateOf(style?.name.orEmpty()) }
-    var prompt by rememberSaveable(id) { mutableStateOf(style?.prompt.orEmpty()) }
-    val key = if (answer) "answerStyles" else "styles"
-    fun commit() {
-        val list = (if (answer) AiServices.settings.answerStyles else AiServices.settings.styles)
-        if (list.none { it.id == id }) return
-        AiServices.set(key, AiSettings.stylesJson(list.map { if (it.id == id) it.copy(name = name.trim().ifEmpty { it.name }, prompt = prompt) else it }))
+    val title = if (answer) L("问答风格", "Answer Style", "回答スタイル") else L("润色风格", "Polish Style", "整えるスタイル")
+    if (style == null) {
+        Page(title, onBack) { Note(L("这条风格已经删掉了。", "This style was deleted.", "このスタイルは削除されました。")) }
+        return
     }
-    Page(if (answer) L("问答风格", "Answer Style", "回答スタイル") else L("润色风格", "Polish Style", "整えるスタイル"), onBack = { commit(); onBack() }) {
-        if (style == null) {
-            Note(L("这条风格已经删掉了。", "This style was deleted.", "このスタイルは削除されました。"))
-            return@Page
-        }
-        Group {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(L("名字", "Name", "名前")) }, singleLine = true)
-                OutlinedTextField(prompt, { prompt = it }, Modifier.fillMaxWidth().heightIn(min = 160.dp), label = { Text(L("提示词", "Prompt", "プロンプト")) })
-            }
-            RowDivider()
-            ActionRow(L("保存", "Save", "保存")) { commit(); onBack() }
-            if (styles.size > 1) {
-                RowDivider()
-                ActionRow(L("删除这条风格", "Delete Style", "このスタイルを削除"), destructive = true) {
-                    AiServices.set(key, AiSettings.stylesJson(styles.filter { it.id != id }))
-                    settings.pinnedStyleIDs.takeIf { id in it }?.let { AiServices.set("pinnedStyleIDs", AiSettings.idsJson(it - id)) }
-                    onBack()
-                }
-            }
-        }
-    }
+    val editor = remember(style, answer) { owner.open(style, answer) }
+    PromptEditorPage(title, editor, canDelete = styles.size > 1, onFinish = { delete ->
+        owner.finish(editor, delete) { saved -> if (saved) onBack() }
+    })
 }
 
 // MARK: 历史

@@ -215,13 +215,13 @@ class AIHistory(private val file: File, private val store: AiStore) {
      * 排队写历史要用的一次凭证，不等文件锁（主线程调）。补写时先拿凭证、再读存着的会话，中间清空过就不写。
      * 返回的函数在后台跑，返回 true 表示这一次有结果了、不用再补（写成了，或已经关掉记录、清空、删掉）。
      */
-    fun ticket(): (EditSession, Boolean) -> Boolean {
+    fun ticket(allowed: () -> Boolean = { true }): (EditSession, Boolean) -> Boolean {
         val queuedAt = generation.get()
         val enabled = isEnabled
         return { session, recovering ->
             synchronized(this) {
-                if (!enabled || queuedAt != generation.get()) true
-                else AIHistoryEntry.of(session)?.let { record(it, recovering) } ?: true
+                if (!enabled || queuedAt != generation.get() || !allowed()) true
+                else AIHistoryEntry.of(session)?.let { record(it, recovering, allowed) } ?: true
             }
         }
     }
@@ -235,7 +235,7 @@ class AIHistory(private val file: File, private val store: AiStore) {
 
     /** 返回 false 只有一种情况：这次没写成，之后要补。[recovering]：补写，历史里已经有更新的一份就不动。 */
     @Synchronized
-    fun record(entry: AIHistoryEntry, recovering: Boolean = false): Boolean {
+    fun record(entry: AIHistoryEntry, recovering: Boolean = false, allowed: () -> Boolean = { true }): Boolean {
         if (!isEnabled || isRevoked(entry.id)) return true
         val entries = read()?.toMutableList() ?: return false
         val index = entries.indexOfFirst { it.id == entry.id }
@@ -245,7 +245,7 @@ class AIHistory(private val file: File, private val store: AiStore) {
         } else {
             entries.add(0, entry)
         }
-        return write(pruned(entries))
+        return write(pruned(entries), allowed)
     }
 
     enum class Deletion { DONE, REMAINS, UNKNOWN }
@@ -314,11 +314,15 @@ class AIHistory(private val file: File, private val store: AiStore) {
     }
 
     /** 先写临时文件、落盘，再一步换过去：中途断掉时原来那份还是完整的。 */
-    private fun write(entries: List<AIHistoryEntry>): Boolean = runCatching {
+    private fun write(entries: List<AIHistoryEntry>, allowed: () -> Boolean = { true }): Boolean = runCatching {
         file.parentFile?.mkdirs()
         FileOutputStream(temporary).use {
             it.write(AiJson.encodeToString(AIHistoryEntry.listSerializer, entries).toByteArray())
             it.fd.sync()
+        }
+        if (!allowed()) {
+            temporary.delete()
+            return true
         }
         Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         pendingDeletes = emptySet()

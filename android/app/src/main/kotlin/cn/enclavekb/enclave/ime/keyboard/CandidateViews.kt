@@ -403,7 +403,7 @@ fun TopRow(
                 Text(stringResource(R.string.ime_needs_deploy, systemAppNameInSentence()), fontSize = dpSp(15f), color = Color(0xFFFF9F0A), maxLines = 1)
             }
             model.isComposing -> CandidateBar(model)
-            model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model, voiceActive)
+            model.predictions.isNotEmpty() && !model.landscapeSplit -> PredictionBar(model)
             ai != null && ai.target == cn.enclavekb.enclave.ime.ai.AiController.Target.CARD -> cn.enclavekb.enclave.ime.ai.CardEditBar(ai, model, inset = aiInset, barWidth = aiWidth)
             ai != null -> cn.enclavekb.enclave.ime.ai.AiBar(ai, model, voiceStatus, voiceStatusOpensApp, mic = {
                 cn.enclavekb.enclave.ime.ai.AiMicKey(model, cn.enclavekb.enclave.ime.ai.chipHeight(model.landscape), MIC_CANCEL_DP.toFloat())
@@ -487,7 +487,7 @@ fun SegmentMenu(model: KeyboardModel) {
 
 /** 联想条（07-5 的联想词、英文补全）：横着滑，点了上屏；右边 × 收起，回到工具栏。 */
 @Composable
-private fun PredictionBar(model: KeyboardModel, voiceActive: Boolean) {
+private fun PredictionBar(model: KeyboardModel) {
     val colors = LocalKeyboardColors.current
     val list = rememberLazyListState()
     val words = model.predictions
@@ -500,12 +500,6 @@ private fun PredictionBar(model: KeyboardModel, voiceActive: Boolean) {
         ) {
             item { Spacer(Modifier.width(3.dp)) }
             itemsIndexed(words) { index, word -> CandidateCell(index, word, first = false, onTap = { model.selectPrediction(index) }) }
-        }
-        if (model.showsQuickEntry && !voiceActive) {
-            Spacer(Modifier.width(5.dp))
-            cn.enclavekb.enclave.ime.ai.QuickEntryKey(model)
-            // 与 AI 栏对齐，保留分隔线和原有 54 dp 关闭区。
-            Spacer(Modifier.width((model.metrics.sidePadding + model.metrics.keyInsetX + 14f).dp))
         }
         Box(Modifier.size(1.dp, 22.dp).background(colors.separator))
         Box(

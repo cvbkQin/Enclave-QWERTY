@@ -297,6 +297,52 @@ class AiRunTest {
         assertTrue(sentBody().toString().contains("这次不能联网"))
     }
 
+    @Test fun rewriteNeverPromptsAndDeclinedTransferNeverFallsBackOrReplays() = runBlocking {
+        val s = settings("https://a.test", "fast", mapOf(
+            "separateAnswer" to true, "answerBaseURL" to "https://b.test", "answerModel" to "answer",
+        ))
+        val ask = AskRequest("abc", null, false, "xyz", null)
+        ConsentStore.grant(store, "a.test")
+        var prompts = 0
+        val listener = object : AiRun.Listener {
+            override fun canSend() = RequestRoute.of(s, ask).authorized(s, ask, store, needAnswer = false)
+            override suspend fun allowAnswer(): Boolean {
+                prompts++
+                assertEquals(2, server.count)
+                return false
+            }
+        }
+        server.enqueue(sse("ask-rewrite.txt"))
+        server.enqueue(sse("kimi-reasoning-answer.txt"))
+        server.enqueue(sse("ask-answer-sources.txt"))
+        val messages = Prompts.ask("abc", "xyz", null)
+        run(s, listener).execute(messages, ask)
+        assertEquals(1, server.count)
+        assertEquals(0, prompts)
+        val failed = runCatching { run(s, listener).execute(messages, ask) }
+        assertTrue(failed.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        assertEquals(1, prompts)
+        assertEquals(2, server.count)
+        assertTrue(ConsentStore.isConsented(store, "a.test"))
+        assertFalse(ConsentStore.isConsented(store, "b.test"))
+    }
+
+    @Test fun withdrawnAfterEnqueueBeforeNetworkSendsNothing() = runBlocking {
+        var active = true
+        val http = server.http.newBuilder().addInterceptor { chain ->
+            active = false
+            chain.proceed(chain.request())
+        }.build()
+        val config = settings("https://a.test", "fast").polish
+        server.enqueue(json("{}"))
+        val raw = runCatching { LLMClient(config, "example", false, http).completeRaw(listOf(ChatMessage.user("OK"))) { active } }
+        assertTrue(raw.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        active = true
+        val models = runCatching { ModelList.fetch(config.baseURL, "example", store, http) { active } }
+        assertTrue(models.exceptionOrNull() is kotlinx.coroutines.CancellationException)
+        assertEquals(0, server.count)
+    }
+
     @Test fun separateAnswerEndpointTakesOver() = runBlocking {
         // 快模型判断是问答：停下，交给问答模型重问。
         server.enqueue(sse("kimi-reasoning-answer.txt"))

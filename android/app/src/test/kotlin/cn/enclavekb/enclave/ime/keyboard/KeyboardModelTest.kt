@@ -15,6 +15,11 @@ import org.junit.Test
 class KeyboardModelTest {
     private class Platform : KeyboardPlatform {
         override var keyPopup = true
+        var clipboardChecks = 0
+        override val quick = object : QuickSource by QuickSource.None {
+            override fun peek(): ClipPeek? { clipboardChecks++; return null }
+            override fun readText(): String? { clipboardChecks++; return null }
+        }
         val prefs = HashMap<String, String>()
         /** 排了但不跑的定时任务（要跑的测试自己调）。 */
         val scheduled = ArrayList<Pair<Long, () -> Unit>>()
@@ -515,6 +520,12 @@ class KeyboardModelTest {
         model.toggleQuickEntry(previous, false)
         assertNull(model.panel)
         model.apply(InputOutput(candidates = listOf("示例"), isPrediction = true))
+        assertFalse(model.showsQuickEntry)
+        model.toggleQuickEntry(model.quickGeneration, false)
+        assertNull(model.panel)
+        assertEquals(listOf("示例"), model.predictions)
+        // T153：有联想时由右端 × 收起，回到工具栏后才能重新点入口。
+        model.dismissPredictions()
         model.toggleQuickEntry(model.quickGeneration, false)
         assertEquals(KeysPanel.QUICK, model.panel)
         assertTrue(model.predictions.isEmpty())
@@ -522,6 +533,89 @@ class KeyboardModelTest {
         assertTrue(output.committed.isEmpty())
         model.toggleQuickEntry(model.quickGeneration, true)
         assertNull(model.panel)
+    }
+
+    @Test fun predictionsInvalidateHeldEntryEvenIfTheToolbarReturnsBeforeRelease() {
+        for (open in listOf(false, true)) {
+            if (open) model.openQuickPanel()
+            val before = model.quickGeneration
+            val checks = platform.clipboardChecks
+            val actions = output.sent.toList()
+            val panel = model.panel
+            // 英文直接更新；同一帧内由空变为补全、下一词，再清空。
+            model.predictions = listOf("example")
+            assertFalse(model.showsQuickEntry)
+            model.predictions = listOf("next")
+            assertFalse(model.showsQuickEntry)
+            model.predictions = emptyList()
+            assertTrue(model.showsQuickEntry)
+            model.toggleQuickEntry(before, open)
+            assertEquals(panel, model.panel)
+            assertEquals(checks, platform.clipboardChecks)
+            assertEquals(actions, output.sent)
+            assertTrue(output.committed.isEmpty())
+            model.toggleQuickEntry(model.quickGeneration, open)
+            assertEquals(if (open) null else KeysPanel.QUICK, model.panel)
+            model.closePanel()
+        }
+    }
+
+    @Test fun candidatesStayInControlThroughCollapseSelectionAndPredictionChanges() {
+        for (width in listOf(320f, 375f, 740f)) {
+            model.keysWidth = width
+            model.landscape = width > 400f
+            model.apply(InputOutput(preedit = "ni", candidates = listOf("你", "妮")))
+            assertFalse(model.showsQuickEntry)
+            model.toggleCandidates()
+            assertFalse(model.showsQuickEntry)
+            model.toggleCandidates()
+            assertFalse(model.showsQuickEntry)
+            model.apply(InputOutput(candidates = listOf("好", "们"), isPrediction = true))
+            assertFalse(model.showsQuickEntry)
+            model.selectPrediction(1)
+            assertEquals(KeyAction.Candidate(1), output.sent.last())
+            model.apply(InputOutput(candidates = listOf("3"), isPrediction = true))
+            assertFalse(model.showsQuickEntry)
+            model.dismissPredictions()
+            assertEquals(KeyAction.DismissPredictions, output.sent.last())
+            assertTrue(model.showsQuickEntry)
+        }
+    }
+
+    @Test fun englishOnlySuggestionsHideTheEntryOnEveryFullKeyboardLayer() {
+        platform.prefs[KeyboardModel.PREF_INPUT_LANGUAGE] = "englishOnly"
+        model.startInput(HostField.TEXT, HostReturn.DEFAULT)
+        for (layer in listOf(KeyLayer.LETTERS, KeyLayer.NUMBERS, KeyLayer.SYMBOLS)) {
+            model.switchLayer(layer)
+            assertTrue(model.showsQuickEntry)
+            model.predictions = listOf("example")
+            assertFalse(model.showsQuickEntry)
+            model.predictions = listOf("next")
+            assertFalse(model.showsQuickEntry)
+            model.dismissPredictions()
+            assertTrue(model.showsQuickEntry)
+        }
+    }
+
+    @Test fun nineKeyShortcutAndMicStayIndependentAndSuggestionsCancelTheFade() {
+        model.clock = { 1_000L }
+        model.setLayout(KeyboardLayoutSetting.NINE_KEY)
+        model.perform(KeyKind.QuickWords)
+        assertEquals(KeysPanel.QUICK, model.panel)
+        model.closePanel()
+        model.perform(KeyKind.ToggleChinese)
+        model.predictions = listOf("example")
+        assertFalse(model.showsQuickEntry)
+        model.predictions = emptyList()
+        assertTrue(model.showsQuickEntry)
+        assertFalse(model.consumeQuickFade())
+        model.mic(true)
+        model.toggleQuickEntry(model.quickGeneration, false)
+        assertNull(model.panel)
+        model.mic(false)
+        model.perform(KeyKind.ToggleChinese)
+        assertTrue(model.nineGrid)
+        assertFalse(model.showsQuickEntry)
     }
 
     @Test fun fullKeyboardEntryAndManualFade() {

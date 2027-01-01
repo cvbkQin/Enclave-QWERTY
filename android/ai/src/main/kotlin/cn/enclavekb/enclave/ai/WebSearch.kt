@@ -41,7 +41,7 @@ class WebSearch(private val config: AiConfig, private val apiKey: String?, priva
     }
 
     /** 搜 query，最多 8 条（按次收费，多拿几条不加钱）。 */
-    suspend fun search(query: String): List<Result> {
+    suspend fun search(query: String, canSend: () -> Boolean = { true }): List<Result> {
         val body = buildJsonObject {
             put("text_query", query)
             put("limit", 8)
@@ -49,11 +49,13 @@ class WebSearch(private val config: AiConfig, private val apiKey: String?, priva
         }
         val builder = Request.Builder().url(endpoint()).post(Http.privateBody(body.toString()))
         if (!apiKey.isNullOrEmpty()) builder.header("Authorization", "Bearer $apiKey")
-        val client = http.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
+        val client = Http.guarded(http, canSend).callTimeout(20, TimeUnit.SECONDS).build()
         return withContext(Dispatchers.IO) {
             val call = client.newCall(builder.build())
             currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
+            Http.checkAccess(canSend)
             call.execute().use { response ->
+                Http.checkAccess(canSend)
                 val text = response.body.string()
                 if (!response.isSuccessful) throw LLMError.Http(response.code, text.take(500))
                 AiJson.decodeFromString(Response.serializer(), text).search_results.orEmpty()

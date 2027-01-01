@@ -38,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,7 +61,6 @@ import cn.enclavekb.enclave.ai.AiConfig
 import cn.enclavekb.enclave.ai.AiSettings
 import cn.enclavekb.enclave.ai.ChatMessage
 import cn.enclavekb.enclave.ai.ConsentStore
-import cn.enclavekb.enclave.ai.KeyAccounts
 import cn.enclavekb.enclave.ai.L
 import cn.enclavekb.enclave.ai.LLMClient
 import cn.enclavekb.enclave.ai.LLMFailure
@@ -71,7 +69,6 @@ import cn.enclavekb.enclave.ai.SavedApi
 import cn.enclavekb.enclave.ai.SavedApis
 import cn.enclavekb.enclave.ai.UsageStats
 import cn.enclavekb.enclave.ai.WebSearchProbe
-import cn.enclavekb.enclave.settings.PrivacyConsent
 import cn.enclavekb.enclave.ui.ActionRow
 import cn.enclavekb.enclave.ui.CardText
 import cn.enclavekb.enclave.ui.Dot
@@ -81,7 +78,6 @@ import cn.enclavekb.enclave.ui.RowDivider
 import cn.enclavekb.enclave.ui.SwitchRow
 import java.net.URI
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /*
  * 接口配置（07-8 第二轮，照 iOS 0.98 / T102）：
@@ -127,6 +123,7 @@ private val mainland: Boolean get() = cn.enclavekb.enclave.Region.isMainland
 // MARK: 测试连接（接口页状态卡、「接口和提示词」的「测试连接」共用）
 
 object ApiTest {
+    const val SAMPLE = "Reply with OK."
     sealed interface State {
         data object Running : State
         data class Ok(val seconds: Double) : State
@@ -136,52 +133,42 @@ object ApiTest {
     /** 润色（false）、问答（true）两边各自的测试状态。 */
     val states = mutableStateMapOf<Boolean, State>()
 
-    /** 测一次：发一句很短的话，记进最近 20 次和「测试通过」。成功了返回要先同意的地址（还没同意过的话）。 */
-    suspend fun run(config: AiConfig, key: String?, answer: Boolean): String? {
-        // 没同意隐私政策前不发（测试会把 Key 发到外部地址；入口处先弹 AiPrivacyAlert，iOS runTest 同样再挡一次）。
-        if (!PrivacyConsent.isAgreed()) return null
+    /** 只接收已经核对用途和地址的主动操作。 */
+    internal suspend fun run(config: AiConfig, key: String?, answer: Boolean, valid: () -> Boolean) {
+        val endpoint = ConsentStore.endpoint(config.baseURL) ?: return
+        val permit = cn.enclavekb.enclave.settings.SendAccess.Ticket()
+        fun allowed() = valid() && permit.approved(endpoint) && current(AiServices.settings, answer) == (config to key)
+        if (!allowed() || states[answer] == State.Running) return
         states[answer] = State.Running
         val started = System.currentTimeMillis()
-        val error = try {
-            LLMClient(config, key).completeRaw(listOf(ChatMessage.user("Reply with OK.")), 30_000)
-            null
-        } catch (e: Exception) {
-            e
+        try {
+            val error = try {
+                LLMClient(config, key).completeRaw(listOf(ChatMessage.user(ApiTest.SAMPLE)), 30_000, ::allowed)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            if (!allowed()) return
+            val ms = (System.currentTimeMillis() - started).toInt()
+            AiSettings.recordTest(AiServices.store, config, error == null)
+            UsageStats.record(
+                AiServices.store,
+                UsageStats.Request(ms = ms, ok = error == null, error = error?.let { UsageStats.Failure.of(it) }, model = config.model, test = true),
+                answer = answer,
+            )
+            states[answer] = if (error == null) State.Ok(ms / 1000.0) else {
+                val name = providerName(config)
+                State.Failed(LLMFailure.of(error).let { it.title(name) + "：" + it.note(name) })
+            }
+        } finally {
+            if (states[answer] == State.Running) states.remove(answer)
         }
-        val ms = (System.currentTimeMillis() - started).toInt()
-        AiSettings.recordTest(AiServices.store, config, error == null)
-        UsageStats.record(
-            AiServices.store,
-            UsageStats.Request(ms = ms, ok = error == null, error = error?.let { UsageStats.Failure.of(it) }, model = config.model, test = true),
-            answer = answer,
-        )
-        if (error != null) {
-            val name = providerName(config)
-            states[answer] = State.Failed(LLMFailure.of(error).let { it.title(name) + "：" + it.note(name) })
-            return null
-        }
-        states[answer] = State.Ok(ms / 1000.0)
-        val endpoint = ConsentStore.endpoint(config.baseURL) ?: return null
-        return endpoint.takeIf { !ConsentStore.isConsented(AiServices.store, it) }
-    }
-
-    /**
-     * 用上一条配置后在后台测的那一次（iOS applySavedAPI 之后的 runTest）：编辑页保存后马上返回，测完要先同意的地址记在这里，
-     * 接口页看到就弹确认框。
-     */
-    var pendingConsent by mutableStateOf<String?>(null)
-
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
-
-    fun runInBackground(config: AiConfig, key: String?, answer: Boolean) {
-        // 保存配置后的后台测试：没同意就不测，也不弹框（iOS applySavedAPI）。
-        if (!PrivacyConsent.isAgreed()) return
-        scope.launch { run(config, key, answer)?.let { pendingConsent = it } }
     }
 
     /** 正在用的配置（问答没分开时用润色的）。 */
     fun current(settings: AiSettings, answer: Boolean): Pair<AiConfig, String?> {
         val own = answer && settings.separateAnswer
+        if (own && !settings.usesAnswerEndpoint) return AiConfig("", "") to null
         return if (own) settings.answer to AiServices.answerKeyRaw else settings.polish to AiServices.polishKey
     }
 }
@@ -189,7 +176,7 @@ object ApiTest {
 /** 「连接正常 · 1.0 秒」/「连不上」/「还没测试」：颜色 + 文字。 */
 fun testStatus(settings: AiSettings, answer: Boolean): Pair<String, Color> {
     val own = answer && settings.separateAnswer
-    val config = if (own) settings.answer else settings.polish
+    val config = ApiTest.current(settings, answer).first
     if (!config.isConfigured) return L("还没有配置", "Not set up", "未設定") to Orange
     return when (val s = ApiTest.states[own]) {
         ApiTest.State.Running -> L("正在测试…", "Testing…", "テスト中…") to Orange
@@ -201,24 +188,6 @@ fun testStatus(settings: AiSettings, answer: Boolean): Pair<String, Color> {
             null -> L("还没测试", "Not tested", "未テスト") to Color(0xFF8E8E93)
         }
     }
-}
-
-/** 测试成功后第一次用这个地址：先同意发送（文案同键盘上的同意卡）。 */
-@Composable
-fun ConsentDialog(endpoint: String, onDone: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDone,
-        title = { Text(L("同意发送到这个接口？", "Send text to this API?", "この API に送信しますか？")) },
-        text = {
-            Text(
-                L("在键盘上点润色、问答、帮回时，输入框里的文字（选中时只发选中的部分）和你写的要求会发送到 $endpoint，由它处理后返回结果；无第三方中转，飞地输入法收不到你的文字。",
-                    "When you tap Polish, Ask or Reply on the keyboard, the text in the field (just the selection, if any) and your prompt are sent to $endpoint, which returns the result. No third-party relay; Enclave never receives your text.",
-                    "キーボードで「整える」「質問」「返信」をタップすると、入力欄の文章（選択時はその部分だけ）と指示が $endpoint に送られ、結果が返されます。第三者の中継はなく、Enclave が文章を受け取ることはありません。"),
-            )
-        },
-        confirmButton = { TextButton(onClick = { ConsentStore.grant(AiServices.store, endpoint, ConsentStore.paired(AiServices.settings, endpoint)); onDone() }) { Text(L("同意", "Agree", "同意する")) } },
-        dismissButton = { TextButton(onClick = onDone) { Text(L("以后再说", "Later", "後で")) } },
-    )
 }
 
 // MARK: logo
@@ -255,34 +224,11 @@ private fun hostOf(url: String): String = runCatching {
 
 // MARK: 接口页
 
-/**
- * 用一条配置（iOS applySavedAPI）：换这一边的地址、模型、Key（问答顺便分开），再测一次。
- *
- * 「测试通过」是按地址 + 模型记的（test.ok.地址|模型，和 iOS 同一个键），不含 Key。以前这里不重测：之前用错 Key 测失败过的
- * 地址 + 模型，换了对的 Key 保存后仍记着「失败」，键盘就一直不出润色键，看上去像「保存要点好几次才成功」。
- * 现在先清掉旧结果（算没测过，键盘照常显示），再在后台测一次，和 iOS 一样。
- * test = false 只给 debug 截图的示例配置用（DemoData，假 Key）：不发请求，免得后台测失败把截图开关记的「测试通过」盖掉（02 复查 #231）。
- */
-fun applySavedApi(item: SavedApi, answer: Boolean, test: Boolean = true) {
-    val key = item.apiKey(AiServices.secrets)
-    val config = item.config(AiServices.settings)
-    AiSettings.clearTest(AiServices.store, config)
-    if (answer) {
-        AiServices.setBool("separateAnswer", true)
-        AiServices.setString("answerBaseURL", item.baseURL)
-        AiServices.setString("answerModel", item.model)
-        AiServices.setNumber("answerTemperature", item.temperature)
-        AiServices.setNumber("answerMaxTokens", item.maxTokens)
-        AiServices.secrets.set(KeyAccounts.ANSWER, key)
-    } else {
-        AiServices.setString("baseURL", item.baseURL)
-        AiServices.setString("model", item.model)
-        item.temperature?.let { AiServices.setNumber("temperature", it) }
-        item.maxTokens?.let { AiServices.setNumber("maxTokens", it) }
-        AiServices.secrets.set(KeyAccounts.POLISH, key)
-    }
+/** 切换配置只清掉旧测试结果，用户主动点测试才联网。 */
+fun applySavedApi(item: SavedApi, answer: Boolean) {
+    AiSettings.clearTest(AiServices.store, item.config(AiServices.settings))
+    EndpointChange.apply(item, answer)
     ApiTest.states.remove(answer)
-    if (test) ApiTest.runInBackground(config, key, answer)
 }
 
 /**
@@ -301,15 +247,7 @@ fun deleteSavedApi(id: String) {
 
 /** 清空润色页或问答页的地址、模型和 Key（iOS EnclaveSettings.clearEndpoint）。 */
 private fun clearEndpoint(answer: Boolean) {
-    if (answer) {
-        AiServices.setString("answerBaseURL", "")
-        AiServices.setString("answerModel", "")
-        AiServices.secrets.set(KeyAccounts.ANSWER, null)
-    } else {
-        AiServices.setString("baseURL", "")
-        AiServices.setString("model", "")
-        AiServices.secrets.set(KeyAccounts.POLISH, null)
-    }
+    EndpointChange.apply(null, answer)
     ApiTest.states.remove(answer)
 }
 
@@ -341,19 +279,18 @@ private const val MIGRATED = "aiConfigs.migrated"
 @Composable
 fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) {
     val settings = aiSettings()
-    val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { migrateIfNeeded(settings); tick++ }
     val configs = remember(tick, settings) { AiServices.savedApis.all }
     val own = answer && settings.separateAnswer
     val showsList = !answer || settings.separateAnswer
     val current = remember(tick, settings) { currentSavedApi(settings, own) }
-    var consentFor by remember { mutableStateOf<String?>(null) }
+    val sender = rememberAppSend()
     Page(if (answer) L("问答接口", "Q&A API", "質問の API") else L("润色接口", "Polish API", "整える API"), onBack) {
         StatusCard(settings, answer, current) {
             if (!AiPrivacy.allows()) return@StatusCard
             val (config, key) = ApiTest.current(settings, answer)
-            scope.launch { consentFor = ApiTest.run(config, key, own) }
+            sender.test(config, key, own)
         }
         if (answer) {
             Group {
@@ -397,13 +334,12 @@ fun ApiPageScreen(answer: Boolean, onBack: () -> Unit, push: (AiRoute) -> Unit) 
             }
         }
     }
-    (consentFor ?: ApiTest.pendingConsent)?.let { ConsentDialog(it) { consentFor = null; ApiTest.pendingConsent = null } }
 }
 
 @Composable
 private fun StatusCard(settings: AiSettings, answer: Boolean, current: SavedApi?, onTest: () -> Unit) {
     val own = answer && settings.separateAnswer
-    val config = if (own) settings.answer else settings.polish
+    val config = ApiTest.current(settings, answer).first
     val configured = config.isConfigured
     val (statusText, statusColor) = testStatus(settings, answer)
     val running = ApiTest.states[own] == ApiTest.State.Running
@@ -539,7 +475,6 @@ private fun isAutoName(name: String, t: ConfigTemplate): Boolean {
 @Composable
 fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit, openCommonUrls: Boolean = false) {
     val settings = aiSettings()
-    val scope = rememberCoroutineScope()
     val existing = remember(existingId) { existingId?.let { id -> AiServices.savedApis.all.firstOrNull { it.id == id } } }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var autoName by rememberSaveable { mutableStateOf(existing?.let { e -> e.name.takeIf { isAutoName(it, ConfigTemplate.detect(e.baseURL)) } }) }
@@ -559,7 +494,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     var urlFlash by remember { mutableStateOf(false) }
     var showsCommon by remember { mutableStateOf(openCommonUrls) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var consentFor by remember { mutableStateOf<String?>(null) }
+    val sender = rememberAppSend()
     val keyFocus = remember { FocusRequester() }
     val urlFocus = remember { FocusRequester() }
     var focusKey by remember { mutableStateOf(false) }
@@ -570,7 +505,7 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     val side = detected.side(trimmedURL)
     val canSave = trimmedURL.isNotEmpty() && model.trim().isNotEmpty()
     // 地址和存进列表时一样去掉末尾的「/」：测试结果、联网测试按地址记，和列表里、设置里的对得上。
-    fun draft() = AiConfig(cn.enclavekb.enclave.ai.SavedApis.normalized(trimmedURL), model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
+    fun draft() = AiConfig(cn.enclavekb.enclave.ai.SavedApis.normalized(url.text.trim()), model.trim(), temperature.toDoubleOrNull() ?: 0.3, maxTokens.toIntOrNull() ?: 1024)
 
     /** 从常用地址里选了一家（NC1 ④，NC2 ⑧⑩）。 */
     fun pick(t: ConfigTemplate, endpoint: ConfigTemplate.Endpoint) {
@@ -606,7 +541,6 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
     LaunchedEffect(focusUrl) { if (focusUrl) { delay(300); runCatching { urlFocus.requestFocus() }; focusUrl = false } }
 
     fun fetchModels() {
-        if (!AiPrivacy.allows()) return
         modelMenu = true
         if (detected.needsKey && key.isBlank()) {
             models = emptyList()
@@ -614,16 +548,29 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
                 L("${detected.title} 要用 Key 才能列出模型。还没有 Key 的话，到服务商网站申请一个。", "${detected.title} needs a key to list its models. Get one from the provider's website.", "${detected.title} はキーがないとモデルを一覧にできません。サービスのサイトで取得してください。")
             return
         }
-        fetching = true
-        modelNote = null
-        scope.launch {
+        val original = draft()
+        if (ModelList.url(original.baseURL) == null) {
+            models = emptyList()
+            modelNote = L("未能获取模型列表", "Couldn't load the model list", "モデル一覧を取得できませんでした")
+            return
+        }
+        val secret = key.trim().ifEmpty { null }
+        sender.request(original, AppSend.Use.MODELS, {
+            draft() == original && key.trim().ifEmpty { null } == secret
+        }, hasKey = secret != null && !ModelList.isOllama(original.baseURL)) { valid ->
+            fetching = true
+            modelNote = null
             try {
-                models = ModelList.ordered(ModelList.fetch(trimmedURL, key.trim().ifEmpty { null }, AiServices.store), detected.model)
+                val list = ModelList.fetch(original.baseURL, secret, AiServices.store, canSend = valid)
+                if (valid()) models = ModelList.ordered(list, detected.model)
             } catch (e: Exception) {
-                models = emptyList()
-                modelNote = L("未能获取模型列表", "Couldn't load the model list", "モデル一覧を取得できませんでした") + (e.message?.let { "：$it" } ?: "")
+                if (valid()) {
+                    models = emptyList()
+                    modelNote = L("未能获取模型列表", "Couldn't load the model list", "モデル一覧を取得できませんでした") + (e.message?.let { "：$it" } ?: "")
+                }
+            } finally {
+                fetching = false
             }
-            fetching = false
         }
     }
 
@@ -743,25 +690,32 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             RowDivider()
             Row(Modifier.fillMaxWidth().clickable(enabled = canSave && !testing) {
                 if (!AiPrivacy.allows()) return@clickable
-                testing = true
-                connection = L("正在测试…", "Testing…", "テスト中…")
-                connectionOk = null
-                scope.launch {
+                val c = draft()
+                val secret = key.trim().ifEmpty { null }
+                sender.request(c, AppSend.Use.CONNECTION, {
+                    draft() == c && key.trim().ifEmpty { null } == secret
+                }, hasKey = secret != null) { valid ->
+                    testing = true
+                    connection = L("正在测试…", "Testing…", "テスト中…")
+                    connectionOk = null
                     val started = System.currentTimeMillis()
-                    val c = draft()
                     val error = try {
-                        LLMClient(c, key.trim().ifEmpty { null }).completeRaw(listOf(ChatMessage.user("Reply with OK.")), 30_000)
+                        LLMClient(c, secret).completeRaw(listOf(ChatMessage.user(ApiTest.SAMPLE)), 30_000, valid)
                         null
                     } catch (e: Exception) {
                         e
+                    } finally {
+                        testing = false
+                    }
+                    if (!valid()) {
+                        connection = null
+                        return@request
                     }
                     val ms = System.currentTimeMillis() - started
                     AiSettings.recordTest(AiServices.store, c, error == null)
                     connectionOk = error == null
                     connection = if (error == null) L("连接正常 · %.1f 秒", "Connected · %.1f s", "接続 OK・%.1f 秒").format(ms / 1000.0)
                     else LLMFailure.of(error).let { val n = detected.title; it.title(n) + "：" + it.note(n) }
-                    testing = false
-                    if (error == null) ConsentStore.endpoint(c.baseURL)?.takeIf { !ConsentStore.isConsented(AiServices.store, it) }?.let { consentFor = it }
                 }
             }.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(L("测试连接", "Test Connection", "接続テスト"), color = if (canSave && !testing) Purple else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -800,7 +754,6 @@ fun ConfigEditorScreen(answer: Boolean, existingId: String?, onBack: () -> Unit,
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(L("取消", "Cancel", "キャンセル")) } },
         )
     }
-    consentFor?.let { ConsentDialog(it) { consentFor = null } }
 }
 
 /** 卡片里的无框输入框。 */
@@ -846,21 +799,30 @@ private fun ProviderCard(t: ConfigTemplate, url: String, side: ConfigTemplate.Si
 
 @Composable
 private fun ProbeRowFor(config: AiConfig, key: String?) {
-    val scope = rememberCoroutineScope()
+    val sender = rememberAppSend()
+    val latest by androidx.compose.runtime.rememberUpdatedState(config to key)
     var result by remember(config.baseURL, config.model) { mutableStateOf(WebSearchProbe.stored(AiServices.store, config.baseURL, config.model)) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth().clickable(enabled = config.isConfigured && !running) {
+        // 不支持联网的模型在本地即可判定，不取得地址许可。
+        if (config.searchProvider == null) {
+            result = WebSearchProbe.Verdict.OFFLINE
+            error = null
+            return@clickable
+        }
         if (!AiPrivacy.allows()) return@clickable
-        running = true
-        error = null
-        scope.launch {
+        sender.request(config, AppSend.Use.SEARCH, { latest == (config to key) }) { valid ->
+            running = true
+            error = null
             try {
-                result = WebSearchProbe.run(config, key, AiServices.store)
+                val verdict = WebSearchProbe.run(config, key, AiServices.store, canSend = valid)
+                if (valid()) result = verdict
             } catch (e: Exception) {
-                error = LLMFailure.of(e).title(providerName(config))
+                if (valid()) error = LLMFailure.of(e).title(providerName(config))
+            } finally {
+                running = false
             }
-            running = false
         }
     }.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(L("联网 · 测试", "Web search · Test", "ウェブ検索・テスト"), color = if (config.isConfigured) Purple else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, modifier = Modifier.weight(1f))
